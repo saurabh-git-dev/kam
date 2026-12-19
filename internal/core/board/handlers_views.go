@@ -2,6 +2,7 @@ package board
 
 import (
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -46,6 +47,8 @@ type ViewColumn struct {
 	States []uuid.UUID `json:"states" check:"max=50"`
 	Hidden bool        `json:"hidden,omitempty"`
 	Sort   string      `json:"sort,omitempty" enum:"manual,status,priority,due,created,oldest,updated,title" doc:"This column's own order; empty follows the view's."`
+	// Default is the status an item dropped into the column takes; without one, the board asks which.
+	Default *uuid.UUID `json:"default,omitempty" doc:"One of the column's statuses."`
 }
 
 // problems are what the tags of a display cannot say: each field filter is "set", "none" or an id, each label or
@@ -82,6 +85,9 @@ func (v viewDisplay) problems() []base.FieldError {
 				wrong = append(wrong, base.FieldError{Pointer: at + "/states", Detail: "A status can be in one column of a view only."})
 			}
 			states[state] = true
+		}
+		if column.Default != nil && !slices.Contains(column.States, *column.Default) {
+			wrong = append(wrong, base.FieldError{Pointer: at + "/default", Detail: "Use one of the column's statuses."})
 		}
 	}
 	for i, state := range v.Removed {

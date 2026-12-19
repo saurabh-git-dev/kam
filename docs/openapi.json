@@ -12594,6 +12594,14 @@
             "maxLength": 7,
             "type": "string"
           },
+          "default": {
+            "description": "One of the column's statuses.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "hidden": {
             "type": "boolean"
           },

@@ -26,6 +26,12 @@ export interface ViewColumn {
      */
     color?: string;
     /**
+     * One of the column's statuses.
+     * @type {string}
+     * @memberof ViewColumn
+     */
+    _default?: string | null;
+    /**
      * 
      * @type {boolean}
      * @memberof ViewColumn
@@ -223,6 +229,7 @@ export function ViewColumnFromJSONTyped(json: any, ignoreDiscriminator: boolean)
     return {
         
         'color': json['color'] == null ? undefined : json['color'],
+        '_default': json['default'] == null ? undefined : json['default'],
         'hidden': json['hidden'] == null ? undefined : json['hidden'],
         'icon': json['icon'] == null ? undefined : json['icon'],
         'id': json['id'],
@@ -244,6 +251,7 @@ export function ViewColumnToJSONTyped(value?: ViewColumn | null, ignoreDiscrimin
     return {
         
         'color': value['color'],
+        'default': value['_default'],
         'hidden': value['hidden'],
         'icon': value['icon'],
         'id': value['id'],

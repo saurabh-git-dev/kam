@@ -73,7 +73,7 @@ describe("useBoardMoves", () => {
         expect(api.placeItem).not.toHaveBeenCalled()
     })
 
-    it("in a column of several statuses, takes the status of the target it is dropped on", () => {
+    it("in a column of several statuses, takes the status the dialog answered", () => {
         const review = { id: "review", name: "In Review" }
         const column = {
             id: "progress",
@@ -93,7 +93,7 @@ describe("useBoardMoves", () => {
         expect(api.placeItem).not.toHaveBeenCalled()
     })
 
-    it("asks which status when a card lands away from the targets of a column of several", () => {
+    it("asks which status when a card lands in a column of several with no default", () => {
         const review = { id: "review", name: "In Review" }
         const column = {
             id: "progress",
@@ -113,6 +113,49 @@ describe("useBoardMoves", () => {
             body: { stateId: "review", anyway: undefined },
         })
         expect(result.current.asking).toBeNull()
+    })
+
+    it("takes the column's default when dropped in from elsewhere, without asking", () => {
+        const review = { id: "review", name: "In Review" }
+        const column = {
+            id: "progress",
+            name: "In Progress",
+            value: "progress",
+            items: [],
+            states: [done, review],
+            viewColumn: {
+                id: "progress",
+                name: "In Progress",
+                states: ["done", "review"],
+                default: "review",
+            },
+        } as unknown as Column
+        const result = render({ sort: "priority" })
+        act(() => result.current.drop("a", "todo", column))
+        expect(result.current.asking).toBeNull()
+        expect(api.moveItem).toHaveBeenCalledWith({
+            key: "ATL",
+            item: "a",
+            body: { stateId: "review", anyway: undefined },
+        })
+    })
+
+    it("keeps a card's status when it moves within a column that has a default", () => {
+        const column = {
+            id: "working",
+            name: "Working",
+            value: "working",
+            items: [],
+            states: [todo, done],
+            viewColumn: {
+                id: "working",
+                name: "Working",
+                states: ["todo", "done"],
+                default: "done",
+            },
+        } as unknown as Column
+        setup({ sort: "priority" }).drop("a", "working", column)
+        expect(api.moveItem).not.toHaveBeenCalled()
     })
 
     it("places a card in manual order, in its new status at once", () => {

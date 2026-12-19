@@ -3,7 +3,7 @@ import type { Column } from "../../../items/boardDisplay"
 import { useBoard } from "../../hooks/useBoardContext"
 import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { OlderButton } from "./CardParts"
-import { ColumnHeader, StatusDrops } from "./ColumnHeader"
+import { ColumnHeader } from "./ColumnHeader"
 import { ColumnMenu } from "./ColumnMenu"
 import { WorkCard } from "./WorkCard"
 
@@ -54,7 +54,6 @@ export function Lanes() {
                     }
                 >
                     <ColumnHeader column={column} menu={<ColumnMenu column={column} />} />
-                    <StatusDrops column={column} />
                     <ColumnCards column={column} />
                     {column.states && <OlderButton stateIds={column.states.map((s) => s.id)} />}
                 </section>

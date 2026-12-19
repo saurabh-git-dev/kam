@@ -45,6 +45,8 @@ export type ViewColumn = {
     states: string[]
     hidden?: boolean
     sort?: ColumnSort
+    /** The status an item dropped in from elsewhere takes; without one, the board asks. */
+    default?: string
 }
 export type Display = {
     showCancelled?: boolean
@@ -81,7 +83,16 @@ const columnSorts = new Set<string>([...Object.keys(sortNames), "status"])
 
 function readColumn(value: unknown): ViewColumn[] {
     if (!value || typeof value !== "object") return []
-    const { id, name, icon, color, states, hidden, sort } = value as Record<string, unknown>
+    const {
+        id,
+        name,
+        icon,
+        color,
+        states,
+        hidden,
+        sort,
+        default: first,
+    } = value as Record<string, unknown>
     if (typeof id !== "string" || typeof name !== "string") return []
     return [
         {
@@ -95,6 +106,7 @@ function readColumn(value: unknown): ViewColumn[] {
                 typeof sort === "string" && columnSorts.has(sort)
                     ? (sort as ColumnSort)
                     : undefined,
+            default: typeof first === "string" && first ? first : undefined,
         },
     ]
 }

@@ -3,7 +3,8 @@ import { Columns3, Plus } from "@kam/ui/icons"
 import { useState } from "react"
 import type { Display, State, ViewColumn } from "../../../items/boardDisplay"
 import { useBoard } from "../../hooks/useBoardContext"
-import { ColumnRow, StateChip } from "./ColumnRow"
+import { ColumnRow } from "./ColumnRow"
+import { StateChip } from "./ColumnStatuses"
 
 /** A column of one status, named after it. */
 export const ownColumn = (state: State, hidden = false): ViewColumn => ({
@@ -42,7 +43,17 @@ export const leftOut = (columns: ViewColumn[], states: State[]) =>
 /** The view's columns: each any statuses under a name, an icon and a colour, in an order, shown or hidden. */
 function ColumnEditor({ close }: { close: () => void }) {
     const { display, data, arrange } = useBoard()
-    const [columns, setColumns] = useState(() => startColumns(display, data.states))
+    const [columns, setAll] = useState(() => startColumns(display, data.states))
+    const [opened, setOpened] = useState<string>()
+    // A default is one of its column's statuses, and only matters with several: anything else drops it.
+    const setColumns = (next: (all: ViewColumn[]) => ViewColumn[]) =>
+        setAll((all) =>
+            next(all).map((one) =>
+                one.default && (one.states.length < 2 || !one.states.includes(one.default))
+                    ? { ...one, default: undefined }
+                    : one,
+            ),
+        )
     const set = (at: number, change: Partial<ViewColumn>) =>
         setColumns((all) => all.map((one, i) => (i === at ? { ...one, ...change } : one)))
     const notShown = leftOut(columns, data.states)
@@ -65,10 +76,10 @@ function ColumnEditor({ close }: { close: () => void }) {
         <>
             <DialogTitle>Columns</DialogTitle>
             <DialogDescription>
-                Each column holds one or more statuses. Columns change how this view groups items,
-                never an item’s status.
+                Each column holds one or more statuses. Open a column to rename it, change its
+                statuses, or pick what a card dropped into it becomes.
             </DialogDescription>
-            <ol className="-mx-1 mt-2 max-h-[60vh] scrollbar-thin divide-y divide-line overflow-y-auto overscroll-contain px-1">
+            <ol className="-mx-1 mt-2 grid max-h-[62vh] scrollbar-thin gap-2 overflow-y-auto overscroll-contain px-1 py-0.5">
                 {columns.map((column, i) => (
                     <ColumnRow
                         key={column.id}
@@ -81,6 +92,8 @@ function ColumnEditor({ close }: { close: () => void }) {
                         remove={() => setColumns((all) => all.filter((_, at) => at !== i))}
                         first={i === 0}
                         last={i === columns.length - 1}
+                        open={opened === column.id}
+                        toggle={() => setOpened(opened === column.id ? undefined : column.id)}
                     />
                 ))}
             </ol>
@@ -111,17 +124,14 @@ function ColumnEditor({ close }: { close: () => void }) {
                 <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() =>
+                    onClick={() => {
+                        const id = crypto.randomUUID()
                         setColumns((all) => [
                             ...all,
-                            {
-                                id: crypto.randomUUID(),
-                                name: "New column",
-                                icon: "circle",
-                                states: [],
-                            },
+                            { id, name: "New column", icon: "circle", states: [] },
                         ])
-                    }
+                        setOpened(id)
+                    }}
                 >
                     <Plus size={14} />
                     Add column
@@ -159,7 +169,7 @@ export function ColumnsButton() {
                 <span className="hidden sm:inline">Columns</span>
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-lg">
+                <DialogContent className="sm:max-w-3xl">
                     {open && <ColumnEditor close={() => setOpen(false)} />}
                 </DialogContent>
             </Dialog>
@@ -174,7 +184,7 @@ export function useColumnEditor() {
         open: () => setOpen(true),
         dialog: (
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-lg">
+                <DialogContent className="sm:max-w-3xl">
                     {open && <ColumnEditor close={() => setOpen(false)} />}
                 </DialogContent>
             </Dialog>

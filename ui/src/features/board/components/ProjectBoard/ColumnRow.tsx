@@ -1,93 +1,75 @@
 import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, X } from "@kam/ui/icons"
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Trash2 } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
+import type { ReactNode } from "react"
 import { IconPicker } from "../../../../shared/components/IconPicker"
 import type { State, ViewColumn } from "../../../items/boardDisplay"
 import { colors } from "../../../projects/components/Workflow/words"
+import { AddStatus, DefaultStatus, StateChip } from "./ColumnStatuses"
 
-/** A status as a small chip, with a button beside its name when it can be taken out. */
-export function StateChip({
-    state,
-    remove,
-}: {
-    state: State
-    remove?: { label: string; run: () => void }
-}) {
-    return (
-        <span className="inline-flex h-6 items-center gap-1 rounded-md border border-line bg-(--board) pr-1 pl-1.5 text-xs">
-            <WorkflowIcon icon={state.icon} color={state.color} size={12} />
-            {state.name}
-            {remove && (
-                <button
-                    type="button"
-                    className="rounded-sm p-0.5 text-muted hover:bg-soft hover:text-foreground"
-                    aria-label={remove.label}
-                    onClick={remove.run}
-                >
-                    <X size={11} />
-                </button>
-            )}
-        </span>
-    )
-}
-
-/** The statuses a column can take: those in no column first, then those another column has. */
-function AddStatus({
+/** The column's icon on a tile of its colour, which opens the icon and colour picker. */
+function Look({
     column,
-    states,
-    owner,
-    take,
+    change,
 }: {
     column: ViewColumn
-    states: State[]
-    owner: (state: string) => ViewColumn | undefined
-    take: (state: string) => void
+    change: (change: Partial<ViewColumn>) => void
 }) {
-    const others = states.filter((s) => !column.states.includes(s.id))
-    if (!others.length) return null
-    const free = others.filter((s) => !owner(s.id))
-    const taken = others.filter((s) => owner(s.id))
-    const pick = (state: State) => (
-        <button
-            key={state.id}
-            type="button"
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-soft"
-            onClick={() => take(state.id)}
-        >
-            <WorkflowIcon icon={state.icon} color={state.color} size={13} />
-            <span className="min-w-0 flex-1 truncate">{state.name}</span>
-            {owner(state.id) && (
-                <span className="truncate text-xs text-muted">from {owner(state.id)!.name}</span>
-            )}
-        </button>
-    )
     return (
         <Popover>
             <PopoverTrigger
                 render={
                     <button
                         type="button"
-                        aria-label={"Add a status to " + column.name}
-                        className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-line px-1.5 text-xs text-muted hover:border-(--link) hover:text-foreground"
+                        aria-label={"Icon and colour of " + column.name}
+                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-line hover:border-(--link)"
+                        style={{ background: (column.color ?? "#64748b") + "1f" }}
                     />
                 }
             >
-                <Plus size={11} />
-                Status
+                <WorkflowIcon icon={column.icon} color={column.color} size={16} />
             </PopoverTrigger>
-            <PopoverContent align="start" className="grid w-64 gap-1 p-1.5">
-                {free.length > 0 && <p className="px-2 pt-1 text-xs text-muted">Not in a column</p>}
-                {free.map(pick)}
-                {taken.length > 0 && (
-                    <p className="px-2 pt-1 text-xs text-muted">Move from another column</p>
-                )}
-                {taken.map(pick)}
+            <PopoverContent align="start" className="grid w-80 gap-3">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Colour">
+                    {colors.map((value) => (
+                        <button
+                            type="button"
+                            key={value}
+                            className="size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--popover),0_0_0_4px_var(--primary)]"
+                            style={{ background: value }}
+                            aria-label={"Colour " + value}
+                            aria-pressed={column.color?.toLowerCase() === value}
+                            onClick={() => change({ color: value })}
+                        />
+                    ))}
+                </div>
+                <IconPicker
+                    value={column.icon ?? ""}
+                    color={column.color}
+                    choose={(icon) => change({ icon })}
+                />
             </PopoverContent>
         </Popover>
     )
 }
 
-/** One column in the editor: its place, icon and colour, name, statuses, and whether it shows. */
+/** A small icon button of a column's row. */
+const tool = (label: string, icon: ReactNode, run: () => void, off = false) => (
+    <Button variant="ghost" size="icon-xs" aria-label={label} disabled={off} onClick={run}>
+        {icon}
+    </Button>
+)
+
+/** One labelled part of an open column. */
+const Part = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
+    <section className="grid gap-1.5">
+        <h4 className="text-xs font-medium text-muted">{label}</h4>
+        {children}
+        {hint && <p className="text-xs text-muted">{hint}</p>}
+    </section>
+)
+
+/** One column in the editor: a row that opens to its name, look, statuses and default. One opens at a time. */
 export function ColumnRow({
     column,
     states,
@@ -98,6 +80,8 @@ export function ColumnRow({
     remove,
     first,
     last,
+    open,
+    toggle,
 }: {
     column: ViewColumn
     states: State[]
@@ -110,113 +94,124 @@ export function ColumnRow({
     remove: () => void
     first: boolean
     last: boolean
+    open: boolean
+    toggle: () => void
 }) {
     const members = column.states.flatMap((id) => states.find((s) => s.id === id) ?? [])
+    const preset = members.find((state) => state.id === column.default)
     return (
         <li
             aria-label={column.name}
-            className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 gap-y-1.5 py-2.5"
+            className={
+                "rounded-xl border transition-colors " +
+                (open ? "border-(--link)/50 bg-soft/40" : "border-line")
+            }
         >
-            <Popover>
-                <PopoverTrigger
-                    render={
-                        <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={"Icon and colour of " + column.name}
-                        />
-                    }
+            <div className="flex items-center gap-2 p-2">
+                <Look column={column} change={change} />
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-label={(open ? "Close " : "Open ") + column.name}
+                    onClick={toggle}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left hover:bg-soft"
                 >
-                    <WorkflowIcon icon={column.icon} color={column.color} />
-                </PopoverTrigger>
-                <PopoverContent align="start" className="grid w-80 gap-3">
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Colour">
-                        {colors.map((value) => (
-                            <button
-                                type="button"
-                                key={value}
-                                className="size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--popover),0_0_0_4px_var(--primary)]"
-                                style={{ background: value }}
-                                aria-label={"Colour " + value}
-                                aria-pressed={column.color?.toLowerCase() === value}
-                                onClick={() => change({ color: value })}
-                            />
-                        ))}
-                    </div>
-                    <IconPicker
-                        value={column.icon ?? ""}
-                        color={column.color}
-                        choose={(icon) => change({ icon })}
-                    />
-                </PopoverContent>
-            </Popover>
-            <Input
-                aria-label="Column name"
-                maxLength={120}
-                className={"h-8 font-medium" + (column.hidden ? " text-muted" : "")}
-                value={column.name}
-                onChange={(e) => change({ name: e.target.value })}
-            />
-            <span className="flex items-center">
-                <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label="Move up"
-                    disabled={first}
-                    onClick={() => move(-1)}
-                >
-                    <ArrowUp size={13} />
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label="Move down"
-                    disabled={last}
-                    onClick={() => move(1)}
-                >
-                    <ArrowDown size={13} />
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={(column.hidden ? "Show " : "Hide ") + column.name}
-                    aria-pressed={!column.hidden}
-                    title={column.hidden ? "Hidden: shown from Display" : "Shown"}
-                    onClick={() => change({ hidden: !column.hidden })}
-                >
-                    {column.hidden ? <EyeOff size={13} /> : <Eye size={13} />}
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={"Remove " + column.name}
-                    onClick={remove}
-                >
-                    <Trash2 size={13} />
-                </Button>
-            </span>
-            <div className="col-start-2 col-end-4 flex flex-wrap items-center gap-1">
-                {column.hidden && (
-                    <span className="mr-1 rounded-sm bg-soft px-1.5 py-0.5 text-[11px] text-muted">
-                        Hidden
+                    <span className="min-w-0 flex-1">
+                        <span
+                            className={
+                                "block truncate text-sm font-medium" +
+                                (column.hidden ? " text-muted" : "")
+                            }
+                        >
+                            {column.name || "Untitled"}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                            {members.length ? (
+                                members.map((state) => (
+                                    <span key={state.id} className="inline-flex items-center gap-1">
+                                        <WorkflowIcon
+                                            icon={state.icon}
+                                            color={state.color}
+                                            size={11}
+                                        />
+                                        {state.name}
+                                    </span>
+                                ))
+                            ) : (
+                                <span>No statuses</span>
+                            )}
+                            {preset && <span>· drops become {preset.name}</span>}
+                            {column.hidden && <span>· hidden</span>}
+                        </span>
                     </span>
-                )}
-                {members.map((state) => (
-                    <StateChip
-                        key={state.id}
-                        state={state}
-                        remove={{
-                            label: "Take " + state.name + " out of " + column.name,
-                            run: () =>
-                                change({ states: column.states.filter((id) => id !== state.id) }),
-                        }}
+                    <ChevronDown
+                        size={15}
+                        className={
+                            "shrink-0 text-muted transition-transform" + (open ? " rotate-180" : "")
+                        }
                     />
-                ))}
-                {!members.length && (
-                    <span className="text-xs text-muted">No statuses: the column won't show.</span>
-                )}
-                <AddStatus column={column} states={states} owner={owner} take={take} />
+                </button>
+                <span className="flex shrink-0 items-center">
+                    {tool("Move up", <ArrowUp size={13} />, () => move(-1), first)}
+                    {tool("Move down", <ArrowDown size={13} />, () => move(1), last)}
+                    {tool(
+                        (column.hidden ? "Show " : "Hide ") + column.name,
+                        column.hidden ? <EyeOff size={13} /> : <Eye size={13} />,
+                        () => change({ hidden: !column.hidden }),
+                    )}
+                    {tool("Remove " + column.name, <Trash2 size={13} />, remove)}
+                </span>
             </div>
+            {open && (
+                <div className="grid gap-4 border-t border-line px-3 pt-3 pb-4 sm:grid-cols-2">
+                    <Part label="Name">
+                        <Input
+                            aria-label="Column name"
+                            maxLength={120}
+                            className="h-8"
+                            value={column.name}
+                            onChange={(e) => change({ name: e.target.value })}
+                        />
+                    </Part>
+                    <Part
+                        label="Statuses"
+                        hint={members.length ? undefined : "No statuses: the column won't show."}
+                    >
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {members.map((state) => (
+                                <StateChip
+                                    key={state.id}
+                                    state={state}
+                                    remove={{
+                                        label: "Take " + state.name + " out of " + column.name,
+                                        run: () =>
+                                            change({
+                                                states: column.states.filter(
+                                                    (id) => id !== state.id,
+                                                ),
+                                            }),
+                                    }}
+                                />
+                            ))}
+                            <AddStatus column={column} states={states} owner={owner} take={take} />
+                        </div>
+                    </Part>
+                    {members.length > 1 && (
+                        <div className="sm:col-span-2">
+                            <Part
+                                label="A card dropped in from another column becomes"
+                                hint="Moving a card within the column keeps its status."
+                            >
+                                <DefaultStatus
+                                    members={members}
+                                    value={preset?.id}
+                                    choose={(value) => change({ default: value })}
+                                />
+                            </Part>
+                        </div>
+                    )}
+                </div>
+            )}
         </li>
     )
 }

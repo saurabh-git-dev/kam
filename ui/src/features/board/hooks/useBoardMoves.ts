@@ -45,7 +45,7 @@ export function useBoardMoves({
     const client = useQueryClient()
     // The group, or the group and card, that a dragged card is over.
     const [over, setOver] = useState("")
-    // A card dropped on a column of several statuses, away from their targets, waits for one to be picked.
+    // A card dropped on a column of several statuses with no default waits for one to be picked.
     const [asking, setAsking] = useState<Asking | null>(null)
     const anItem = (item: string) => ({ key: projectKey, item })
     // A column in manual order takes cards where they are dropped; a sorted one only changes their status.
@@ -102,9 +102,10 @@ export function useBoardMoves({
         }
         const change = (run: () => Promise<unknown>) => write.mutate(run, { onSuccess: place })
         if (column.states) {
-            // A drop target of one status chooses it; elsewhere the card keeps its status if the column has it.
+            // Within its column a card keeps its status; from elsewhere it takes the column's default, or one asked for.
             const known = column.states.some((state) => state.id === item.stateId)
-            if (!stateId && !known && column.states.length > 1)
+            const preset = column.states.find((state) => state.id === column.viewColumn?.default)
+            if (!stateId && !known && !preset && column.states.length > 1)
                 return setAsking({
                     id,
                     from,
@@ -112,7 +113,8 @@ export function useBoardMoves({
                     beforeId,
                     key: projectKey + "-" + item.number,
                 })
-            const value = stateId ?? dropState(column.states, item.stateId).id
+            const value =
+                stateId ?? (known || !preset ? dropState(column.states, item.stateId) : preset).id
             if (value === item.stateId) return place()
             if (manual) placeItem(id, { stateId: value, beforeId: beforeId ?? null })
             else move(id, value)
@@ -143,8 +145,8 @@ export function useBoardMoves({
             else remove()
         } else place()
     }
-    function dropTarget(column: Column, item?: Item, stateId?: string) {
-        const target = column.id + (stateId ? "#" + stateId : "") + (item ? "/" + item.id : "")
+    function dropTarget(column: Column, item?: Item) {
+        const target = column.id + (item ? "/" + item.id : "")
         return {
             onDragOver: (event: DragEvent) => {
                 if (!canEdit) return
@@ -157,7 +159,7 @@ export function useBoardMoves({
                 event.stopPropagation()
                 setOver("")
                 const [id, from = ""] = event.dataTransfer.getData("text/plain").split("|")
-                drop(id, from, column, item?.id, stateId)
+                drop(id, from, column, item?.id)
             },
         }
     }
@@ -177,11 +179,6 @@ export function useBoardMoves({
         // A column's heading stands for its top.
         headingTarget: (column: Column) =>
             dropTarget(column, manualIn(column) ? column.items[0] : undefined),
-        /** Whether a dragged card is over this column, so it shows a drop target for each of its statuses. */
-        dragOver: (column: Column) =>
-            over === column.id ||
-            over.startsWith(column.id + "#") ||
-            over.startsWith(column.id + "/"),
         manualIn,
         nudge(event: KeyboardEvent, column: Column, item: Item) {
             if (

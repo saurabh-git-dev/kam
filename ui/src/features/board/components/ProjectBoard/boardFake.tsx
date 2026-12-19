@@ -71,7 +71,6 @@ export function fakeBoard(part: Partial<BoardPage> = {}, display: object = {}): 
         headingTarget: () => ({ onDragOver: noop, onDrop: noop }),
         nudge: noop,
         draggable: () => ({ draggable: false, onDragEnd: noop, onDragStart: noop }),
-        dragOver: () => false,
         manualIn: () => true,
     }
     return {

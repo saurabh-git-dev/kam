@@ -13,6 +13,11 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
     const { data, moves, openCreate, display } = useBoard()
     const columnOlder = useColumnOlder()
     const sorted = column.sort && column.sort !== "manual" && column.sort !== display.sort
+    // Several statuses with one marked default: a card dropped in from elsewhere takes it.
+    const preset =
+        (column.states?.length ?? 0) > 1
+            ? column.states!.find((state) => state.id === column.viewColumn?.default)
+            : undefined
     return (
         <div className="sticky top-0 z-1 bg-(--board)">
             <h2
@@ -36,41 +41,26 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
                             variant="ghost"
                             size="icon-sm"
                             aria-label={"Add to " + column.name}
-                            onClick={() => openCreate(column.states![0].id)}
+                            onClick={() => openCreate((preset ?? column.states![0]).id)}
                         >
                             <Plus size={15} />
                         </Button>
                     )}
                 </span>
             </h2>
+            {preset && (
+                <p
+                    className="flex items-center gap-1 px-1 pb-1 text-xs text-muted"
+                    title="Cards dropped in from another column take this status"
+                >
+                    Drops become
+                    <WorkflowIcon icon={preset.icon} color={preset.color} size={12} />
+                    <span className="text-foreground">{preset.name}</span>
+                </p>
+            )}
             {sorted && (
                 <p className="px-1 pb-1 text-xs text-muted">Sorted by {sortLabel(column.sort!)}</p>
             )}
-        </div>
-    )
-}
-
-/** While a card is over a column of several statuses, one target per status: where it lands decides its status. */
-export function StatusDrops({ column }: { column: Column }) {
-    const { moves } = useBoard()
-    if ((column.states?.length ?? 0) < 2 || !moves.dragOver(column)) return null
-    return (
-        <div className="mb-2 grid gap-1.5">
-            {column.states!.map((state) => (
-                <div
-                    key={state.id}
-                    {...moves.dropTarget(column, undefined, state.id)}
-                    className={
-                        "flex min-h-14 items-center gap-1.5 rounded-[9px] border border-dashed border-line px-3 py-4 text-sm text-muted" +
-                        (moves.over === column.id + "#" + state.id
-                            ? " border-(--link) bg-primary/8 text-foreground"
-                            : "")
-                    }
-                >
-                    <WorkflowIcon icon={state.icon} color={state.color} size={14} />
-                    {state.name}
-                </div>
-            ))}
         </div>
     )
 }
