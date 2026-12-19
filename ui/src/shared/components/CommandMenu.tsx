@@ -1,4 +1,4 @@
-import { Button, Input } from "@kam/ui"
+import { Button, Input, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { useEffect, useRef, useState } from "react"
 import { Search, X } from "@kam/ui/icons"
 
@@ -39,18 +39,25 @@ export function CommandMenu({ title, commands }: CommandProps) {
     }, [])
     return (
         <>
-            <Button
-                variant="outline"
-                size="sm"
-                aria-haspopup="dialog"
-                aria-keyshortcuts="Control+K Meta+K"
-                onClick={() => setOpen(true)}
-                aria-label={title}
-                title={title}
-            >
-                <Search size={16} />
-                <kbd className="max-md:hidden">{mac ? "⌘K" : "Ctrl K"}</kbd>
-            </Button>
+            <Tooltip delay={250}>
+                <TooltipTrigger
+                    render={
+                        <Button
+                            variant="outline"
+                            size="icon-sm"
+                            aria-haspopup="dialog"
+                            aria-keyshortcuts="Control+K Meta+K"
+                            onClick={() => setOpen(true)}
+                            aria-label={title}
+                        />
+                    }
+                >
+                    <Search size={16} />
+                </TooltipTrigger>
+                <TooltipContent>
+                    {title} <kbd className="ml-1 opacity-70">{mac ? "⌘K" : "Ctrl K"}</kbd>
+                </TooltipContent>
+            </Tooltip>
             {open && (
                 <CommandDialog
                     title={title}

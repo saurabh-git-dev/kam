@@ -104,7 +104,9 @@ export function useBoardMoves({
         if (column.states) {
             // Within its column a card keeps its status; from elsewhere it takes the column's default, or one asked for.
             const known = column.states.some((state) => state.id === item.stateId)
-            const preset = column.states.find((state) => state.id === column.viewColumn?.default)
+            const preset = column.states.find(
+                (state) => state.id === column.viewColumn?.defaultState,
+            )
             if (!stateId && !known && !preset && column.states.length > 1)
                 return setAsking({
                     id,

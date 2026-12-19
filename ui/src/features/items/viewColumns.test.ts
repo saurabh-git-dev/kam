@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { ViewColumnToJSON } from "@kam/api"
 import { readDisplay, viewColumns, type Item, type State } from "./boardDisplay"
 
 const states: State[] = [
@@ -69,4 +70,17 @@ it("reads a view's columns and picked statuses, and drops what it doesn't know",
             color: undefined,
         },
     ])
+})
+
+describe("a column's default status", () => {
+    const column = { id: "w", name: "Working", states: ["doing", "review"], defaultState: "review" }
+
+    it("is read back from a stored view", () => {
+        const display = readDisplay(JSON.stringify({ group: "state", columns: [column] }))
+        expect(display.columns?.[0].defaultState).toBe("review")
+    })
+
+    it("is sent when a view is saved", () => {
+        expect(ViewColumnToJSON(column)).toMatchObject({ defaultState: "review" })
+    })
 })

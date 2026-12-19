@@ -16,7 +16,7 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
     // New items from the column's + start in its default, when it has one.
     const preset =
         (column.states?.length ?? 0) > 1
-            ? column.states!.find((state) => state.id === column.viewColumn?.default)
+            ? column.states!.find((state) => state.id === column.viewColumn?.defaultState)
             : undefined
     return (
         <div className="sticky top-0 z-1 bg-(--board)">

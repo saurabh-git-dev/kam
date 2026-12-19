@@ -127,7 +127,7 @@ describe("useBoardMoves", () => {
                 id: "progress",
                 name: "In Progress",
                 states: ["done", "review"],
-                default: "review",
+                defaultState: "review",
             },
         } as unknown as Column
         const result = render({ sort: "priority" })
@@ -151,7 +151,7 @@ describe("useBoardMoves", () => {
                 id: "working",
                 name: "Working",
                 states: ["todo", "done"],
-                default: "done",
+                defaultState: "done",
             },
         } as unknown as Column
         setup({ sort: "priority" }).drop("a", "working", column)

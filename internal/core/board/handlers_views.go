@@ -47,8 +47,9 @@ type ViewColumn struct {
 	States []uuid.UUID `json:"states" check:"max=50"`
 	Hidden bool        `json:"hidden,omitempty"`
 	Sort   string      `json:"sort,omitempty" enum:"manual,status,priority,due,created,oldest,updated,title" doc:"This column's own order; empty follows the view's."`
-	// Default is the status an item dropped into the column takes; without one, the board asks which.
-	Default *uuid.UUID `json:"default,omitempty" doc:"One of the column's statuses."`
+	// DefaultState is the status an item dropped into the column takes; without one, the board asks which.
+	// Not "default", which API clients rename as a reserved word.
+	DefaultState *uuid.UUID `json:"defaultState,omitempty" doc:"One of the column's statuses."`
 }
 
 // problems are what the tags of a display cannot say: each field filter is "set", "none" or an id, each label or
@@ -86,8 +87,8 @@ func (v viewDisplay) problems() []base.FieldError {
 			}
 			states[state] = true
 		}
-		if column.Default != nil && !slices.Contains(column.States, *column.Default) {
-			wrong = append(wrong, base.FieldError{Pointer: at + "/default", Detail: "Use one of the column's statuses."})
+		if column.DefaultState != nil && !slices.Contains(column.States, *column.DefaultState) {
+			wrong = append(wrong, base.FieldError{Pointer: at + "/defaultState", Detail: "Use one of the column's statuses."})
 		}
 	}
 	for i, state := range v.Removed {

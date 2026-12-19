@@ -21,13 +21,13 @@ func TestViewDisplayLabelsAndAssignees(t *testing.T) {
 
 func TestViewColumnDefaultIsOneOfItsStatuses(t *testing.T) {
 	doing, review, done := uuid.New(), uuid.New(), uuid.New()
-	column := ViewColumn{ID: "working", Name: "Working", States: []uuid.UUID{doing, review}, Default: &review}
+	column := ViewColumn{ID: "working", Name: "Working", States: []uuid.UUID{doing, review}, DefaultState: &review}
 	if wrong := (viewDisplay{Columns: []ViewColumn{column}}).problems(); len(wrong) != 0 {
 		t.Fatalf("a status of the column is a fine default, got %v", wrong)
 	}
-	column.Default = &done
+	column.DefaultState = &done
 	wrong := (viewDisplay{Columns: []ViewColumn{column}}).problems()
-	if len(wrong) != 1 || wrong[0].Pointer != "#/display/columns/0/default" {
+	if len(wrong) != 1 || wrong[0].Pointer != "#/display/columns/0/defaultState" {
 		t.Fatalf("a default outside the column is named, got %v", wrong)
 	}
 }

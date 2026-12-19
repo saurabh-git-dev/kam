@@ -49,8 +49,9 @@ function ColumnEditor({ close }: { close: () => void }) {
     const setColumns = (next: (all: ViewColumn[]) => ViewColumn[]) =>
         setAll((all) =>
             next(all).map((one) =>
-                one.default && (one.states.length < 2 || !one.states.includes(one.default))
-                    ? { ...one, default: undefined }
+                one.defaultState &&
+                (one.states.length < 2 || !one.states.includes(one.defaultState))
+                    ? { ...one, defaultState: undefined }
                     : one,
             ),
         )

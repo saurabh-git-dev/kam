@@ -98,7 +98,7 @@ export function ColumnRow({
     toggle: () => void
 }) {
     const members = column.states.flatMap((id) => states.find((s) => s.id === id) ?? [])
-    const preset = members.find((state) => state.id === column.default)
+    const preset = members.find((state) => state.id === column.defaultState)
     return (
         <li
             aria-label={column.name}
@@ -205,7 +205,7 @@ export function ColumnRow({
                                 <DefaultStatus
                                     members={members}
                                     value={preset?.id}
-                                    choose={(value) => change({ default: value })}
+                                    choose={(value) => change({ defaultState: value })}
                                 />
                             </Part>
                         </div>

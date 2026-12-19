@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Button, DropdownMenuTrigger } from "@kam/ui"
+import { Button, DropdownMenuTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { Sparkles } from "@kam/ui/icons"
 import type { Item } from "../items/boardDisplay"
 import {
@@ -140,12 +140,20 @@ export function ProjectSummary({
                     if (!write.data && !write.isPending) write.mutate()
                 }}
             >
-                <DropdownMenuTrigger
-                    render={<Button size="sm" variant="outline" aria-label="Pilot" />}
-                >
-                    <Sparkles />
-                    <span className="hidden md:inline">Pilot</span>
-                </DropdownMenuTrigger>
+                <Tooltip delay={250}>
+                    <TooltipTrigger
+                        render={
+                            <DropdownMenuTrigger
+                                render={
+                                    <Button size="icon-sm" variant="outline" aria-label="Pilot" />
+                                }
+                            />
+                        }
+                    >
+                        <Sparkles />
+                    </TooltipTrigger>
+                    <TooltipContent>Pilot</TooltipContent>
+                </Tooltip>
             </PilotMenu>
             <SummaryPopup
                 title="Project summary"

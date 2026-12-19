@@ -30,7 +30,7 @@ export interface ViewColumn {
      * @type {string}
      * @memberof ViewColumn
      */
-    _default?: string | null;
+    defaultState?: string | null;
     /**
      * 
      * @type {boolean}
@@ -229,7 +229,7 @@ export function ViewColumnFromJSONTyped(json: any, ignoreDiscriminator: boolean)
     return {
         
         'color': json['color'] == null ? undefined : json['color'],
-        '_default': json['default'] == null ? undefined : json['default'],
+        'defaultState': json['defaultState'] == null ? undefined : json['defaultState'],
         'hidden': json['hidden'] == null ? undefined : json['hidden'],
         'icon': json['icon'] == null ? undefined : json['icon'],
         'id': json['id'],
@@ -251,7 +251,7 @@ export function ViewColumnToJSONTyped(value?: ViewColumn | null, ignoreDiscrimin
     return {
         
         'color': value['color'],
-        'default': value['_default'],
+        'defaultState': value['defaultState'],
         'hidden': value['hidden'],
         'icon': value['icon'],
         'id': value['id'],
