@@ -6,7 +6,7 @@ import { listMachinesOptions } from "../../../../shared/api/hooks/settings"
 import { dayOnly } from "../../../../shared/lib/dates"
 import { roleName, useRoles } from "../../hooks/useSettings"
 import { Popup } from "../Kit/Dialog"
-import { Advanced, Notes, Section, Steps, Summary } from "../Kit/Layout"
+import { Advanced, Notes, Section, Steps } from "../Kit/Layout"
 import { Aside, List, Listed, RowButton, RowText } from "../Kit/Lists"
 import { EditMachine } from "./EditMachine"
 import type { Machine } from "./MachineFields"
@@ -32,22 +32,6 @@ export function Machines() {
                 </Button>
             }
         >
-            {machines.data && (
-                <Summary
-                    facts={[
-                        { label: "Machine accounts", value: list.length },
-                        {
-                            label: "Ended",
-                            value: list.filter(ended).length,
-                            tone: list.some(ended) ? "off" : undefined,
-                        },
-                        {
-                            label: "Never used",
-                            value: list.filter((one) => !one.usedAt).length,
-                        },
-                    ]}
-                />
-            )}
             {machines.data && !list.length && (
                 <Steps
                     label="Set up a machine account"

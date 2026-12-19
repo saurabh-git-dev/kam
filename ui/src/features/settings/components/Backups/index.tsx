@@ -5,7 +5,7 @@ import { Button } from "@kam/ui"
 import { Pencil } from "@kam/ui/icons"
 import { showBackupsOptions } from "../../../../shared/api/hooks/settings"
 import { Popup } from "../Kit/Dialog"
-import { Advanced, Section, Steps, Summary } from "../Kit/Layout"
+import { Advanced, Section, Steps } from "../Kit/Layout"
 import { IconAction, List, Listed, Row, RowText } from "../Kit/Lists"
 import { EditStorage } from "./EditStorage"
 import { Recent } from "./Recent"
@@ -76,9 +76,6 @@ export function Backups() {
                             </div>
                         ) : (
                             <>
-                                <Summary
-                                    facts={[{ label: "Backups", value: "Not set up", tone: "off" }]}
-                                />
                                 <Steps
                                     label="Set up backups"
                                     steps={[

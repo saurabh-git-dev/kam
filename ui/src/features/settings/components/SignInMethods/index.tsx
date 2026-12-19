@@ -15,7 +15,7 @@ import { count, useRules } from "../../hooks/useSettings"
 import { LastErrorNote } from "../../LastError"
 import { PausedSignIn } from "../../PausedSignIn"
 import { Popup } from "../Kit/Dialog"
-import { Section, Steps, Summary } from "../Kit/Layout"
+import { Section, Steps } from "../Kit/Layout"
 import { Aside, List, Listed, RowButton, RowText } from "../Kit/Lists"
 import { EditProvider } from "./EditProvider"
 import { signIn, signIns } from "../../../../providers/registry"
@@ -26,17 +26,8 @@ import { productName } from "../../../../shared/lib/product"
 /** How people get in: the password, the second steps, and the sign-in providers. */
 export function SignInMethods() {
     const rulesState = useRules()
-    const { rules } = rulesState
     const list = useQuery(listProvidersOptions())
     const [open, setOpen] = useState<SignInProvider | null>(null)
-    const providers = list.data?.providers
-    const steps = rules.data
-        ? [
-              rules.data.stepApp && "Authenticator app",
-              rules.data.stepPasskey && "Passkey",
-              rules.data.stepEmail && "Email",
-          ].filter(Boolean)
-        : []
     return (
         <Section
             title="Sign-in methods"
@@ -57,28 +48,6 @@ export function SignInMethods() {
                 </DropdownMenu>
             }
         >
-            {rules.data && providers && (
-                <Summary
-                    facts={[
-                        {
-                            label: "Password",
-                            value: rules.data.passwordLogin ? "On" : "Off",
-                            tone: rules.data.passwordLogin ? "good" : "off",
-                        },
-                        { label: "Second steps", value: steps.join(", ") || "None" },
-                        {
-                            label: "Providers",
-                            value: providers.length
-                                ? providers.filter((one) => one.enabled).length +
-                                  " of " +
-                                  providers.length +
-                                  " on"
-                                : "None",
-                            tone: providers.some((one) => one.enabled) ? "good" : "off",
-                        },
-                    ]}
-                />
-            )}
             <PausedSignIn />
             <SecondSteps {...rulesState} />
             <h3 className="mb-3 font-semibold">Providers</h3>

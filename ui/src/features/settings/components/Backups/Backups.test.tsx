@@ -55,7 +55,7 @@ describe("Backups", () => {
         renderSettings(<Backups />, {
             known: [[showBackupsOptions().queryKey, pageOf(settingsOf({ database: null }), [])]],
         })
-        expect(within(screen.getByLabelText("Now")).getByText("Not set up")).toBeTruthy()
+        expect(screen.queryByLabelText("Now")).toBeNull()
         expect(screen.getByRole("list", { name: "Set up backups" })).toBeTruthy()
         expect(screen.getByRole("button", { name: "Set up backups" })).toBeTruthy()
     })

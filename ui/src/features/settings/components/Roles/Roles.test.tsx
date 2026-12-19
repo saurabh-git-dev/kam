@@ -12,11 +12,9 @@ afterEach(() => vi.restoreAllMocks())
 const roleOf = (id: string) => rolesOf().find((one) => one.id === id)!
 
 describe("Roles", () => {
-    it("opens with how many roles there are, then lists each kind", () => {
+    it("lists each kind of role, with no summary above", () => {
         renderSettings(<Roles />)
-        const now = within(screen.getByLabelText("Now"))
-        expect(now.getByText("Roles in kam").nextSibling?.textContent).toBe("3")
-        expect(now.getByText("Made here").nextSibling?.textContent).toBe("2")
+        expect(screen.queryByLabelText("Now")).toBeNull()
         const kam = screen.getByRole("list", { name: "Roles in kam" })
         expect(within(kam).getAllByRole("button")).toHaveLength(3)
         expect(within(kam).getAllByLabelText("Part of kam: it can’t be changed")).toHaveLength(2)

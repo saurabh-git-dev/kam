@@ -7,7 +7,7 @@ import { useMe } from "../../../../shared/lib/me"
 import type { Person } from "../../hooks/useEditPerson"
 import { count, useRoles } from "../../hooks/useSettings"
 import { Popup } from "../Kit/Dialog"
-import { Section, Summary } from "../Kit/Layout"
+import { Section } from "../Kit/Layout"
 import { List, Listed } from "../Kit/Lists"
 import { DeletedPerson } from "./AskPerson"
 import { EditPerson } from "./EditPerson"
@@ -42,7 +42,6 @@ export function People() {
         .toSorted((a, b) => place(a) - place(b))
     const person = people.data?.find((one) => one.id === open)
     const all = people.data?.filter((one) => deleted || !one.deleted).length
-    const here = people.data?.filter((one) => one.active && !one.deleted) ?? []
     return (
         <Section
             title={all === undefined ? "People" : "People · " + all}
@@ -53,25 +52,6 @@ export function People() {
                 </Button>
             }
         >
-            {people.data && (
-                <Summary
-                    facts={[
-                        { label: "Active", value: count(here.length, "person", "people") },
-                        {
-                            label: "Deactivated",
-                            value: people.data.filter((one) => !one.active && !one.deleted).length,
-                        },
-                        {
-                            label: "Without access",
-                            value: here.filter((one) => !one.role).length,
-                        },
-                        {
-                            label: "Never signed in",
-                            value: here.filter((one) => !one.seenAt).length,
-                        },
-                    ]}
-                />
-            )}
             <div className="mb-3 flex flex-wrap items-center gap-4">
                 <input
                     type="search"

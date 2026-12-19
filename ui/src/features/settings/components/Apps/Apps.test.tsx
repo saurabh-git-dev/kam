@@ -34,7 +34,7 @@ describe("Machine accounts", () => {
         expect(screen.getByText("No machine accounts yet.")).toBeTruthy()
     })
 
-    it("opens with how many there are and which ended, then lists them", () => {
+    it("lists them, with no summary above", () => {
         renderSettings(<Machines />, {
             known: [
                 [
@@ -46,8 +46,7 @@ describe("Machine accounts", () => {
                 ],
             ],
         })
-        const now = within(screen.getByLabelText("Now"))
-        expect(now.getByText("Ended").nextSibling?.textContent).toBe("1")
+        expect(screen.queryByLabelText("Now")).toBeNull()
         expect(screen.queryByRole("list", { name: "Set up a machine account" })).toBeNull()
         const list = screen.getByRole("list", { name: "Machine accounts" })
         expect(within(list).getAllByRole("button")).toHaveLength(2)

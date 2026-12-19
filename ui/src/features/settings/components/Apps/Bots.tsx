@@ -12,7 +12,7 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { CodeHostMark } from "../../../../shared/components/CodeHostMark"
 import { can, useMe } from "../../../../shared/lib/me"
 import { useAI } from "../../../pilot/useAI"
-import { Advanced, Notes, Section, Summary } from "../Kit/Layout"
+import { Advanced, Notes, Section } from "../Kit/Layout"
 import { List } from "../Kit/Lists"
 import { BotRow } from "./BotRow"
 import { productName } from "../../../../shared/lib/product"
@@ -33,16 +33,6 @@ export function Bots() {
             title="Bots"
             about={`Helpers that come with ${productName}. Each says what it may do.`}
         >
-            {ai.data && (
-                <Summary
-                    facts={[
-                        { label: "Pilot", value: pilotState, tone: pilotOn ? "good" : "off" },
-                        ...(bots.data
-                            ? [{ label: "Code host bots", value: bots.data.length }]
-                            : []),
-                    ]}
-                />
-            )}
             <List label="Bots">
                 <BotRow
                     logo={<Sparkles size={18} />}

@@ -3,18 +3,12 @@ import { renameKamOptions } from "../../shared/api/hooks/settings"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { confirm } from "../../shared/lib/confirm"
 import { useMe } from "../../shared/lib/me"
-import { fieldsOf, useChange, useRules, type Rules } from "./hooks/useSettings"
+import { fieldsOf, useChange, useRules } from "./hooks/useSettings"
 import { SwitchRow } from "./components/Kit/Inputs"
-import { Section, Summary } from "./components/Kit/Layout"
+import { Section } from "./components/Kit/Layout"
 import { Listed, Switches } from "./components/Kit/Lists"
 import { productName } from "../../shared/lib/product"
 import { Logo } from "./components/General/Logo"
-
-const twoStep = (rules: Rules) => {
-    if (rules.twoStepRequired)
-        return rules.rootTwoStep ? "Everyone with a password" : "Everyone but Root"
-    return rules.rootTwoStep ? "Root only" : "Nobody has to"
-}
 
 /** The name and logo of this workspace, and the rules for everyone. Only for Root. */
 export function General() {
@@ -26,21 +20,6 @@ export function General() {
             title="General"
             about={`The name and logo of this ${productName}, and rules for everyone.`}
         >
-            {me.data && rules.data && (
-                <Summary
-                    facts={[
-                        { label: "Name", value: me.data.instance },
-                        {
-                            label: "Two-step sign-in",
-                            value: twoStep(rules.data),
-                            tone:
-                                rules.data.twoStepRequired || rules.data.rootTwoStep
-                                    ? "good"
-                                    : "off",
-                        },
-                    ]}
-                />
-            )}
             <form
                 className="mb-5 flex max-w-md items-end gap-2"
                 onSubmit={(event) => rename.mutate({ name: fieldsOf(event).name })}

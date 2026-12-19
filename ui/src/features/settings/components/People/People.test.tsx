@@ -32,7 +32,7 @@ const button = (name: string) => screen.getByRole("button", { name, hidden: true
 afterEach(() => vi.restoreAllMocks())
 
 describe("People", () => {
-    it("opens with who is here, then finds people by name", async () => {
+    it("lists people with no summary above, and finds them by name", async () => {
         renderSettings(<People />, {
             known: [
                 [
@@ -45,8 +45,7 @@ describe("People", () => {
                 ],
             ],
         })
-        const now = within(screen.getByLabelText("Now"))
-        expect(now.getByText("2 people")).toBeTruthy()
+        expect(screen.queryByLabelText("Now")).toBeNull()
         const list = screen.getByRole("list", { name: "People" })
         expect(within(list).getAllByRole("button")).toHaveLength(3)
         await userEvent.type(screen.getByRole("searchbox", { name: "Find a person" }), "lin")

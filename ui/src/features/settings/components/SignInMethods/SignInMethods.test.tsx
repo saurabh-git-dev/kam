@@ -43,16 +43,14 @@ const button = (name: string) => screen.getByRole("button", { name, hidden: true
 afterEach(() => vi.restoreAllMocks())
 
 describe("Sign-in methods", () => {
-    it("opens with what is on now", () => {
+    it("lists the providers, with no summary above", () => {
         renderSettings(<SignInMethods />, {
             known: [
                 [showRulesOptions().queryKey, rules],
                 [listProvidersOptions().queryKey, providers([{}, { enabled: false }])],
             ],
         })
-        const now = screen.getByLabelText("Now")
-        expect(within(now).getByText("Authenticator app")).toBeTruthy()
-        expect(within(now).getByText("1 of 2 on")).toBeTruthy()
+        expect(screen.queryByLabelText("Now")).toBeNull()
         expect(
             within(screen.getByRole("list", { name: "Providers" })).getAllByRole("button"),
         ).toHaveLength(2)

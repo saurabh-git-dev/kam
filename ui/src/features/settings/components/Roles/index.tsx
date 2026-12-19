@@ -3,7 +3,7 @@ import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { Lock, Plus } from "@kam/ui/icons"
 import { count, useRoles, type Role } from "../../hooks/useSettings"
 import { Popup } from "../Kit/Dialog"
-import { Section, Summary } from "../Kit/Layout"
+import { Section } from "../Kit/Layout"
 import { Aside, List, Listed, RowButton, RowText } from "../Kit/Lists"
 import { EditRole } from "./EditRole"
 import { productName } from "../../../../shared/lib/product"
@@ -42,18 +42,6 @@ export function Roles() {
     const of = (kind: string) => (roles.data ?? []).filter((role) => role.kind === kind)
     return (
         <>
-            {roles.data && (
-                <Summary
-                    facts={[
-                        { label: `Roles in ${productName}`, value: of("instance").length },
-                        { label: "Roles in projects", value: of("project").length },
-                        {
-                            label: "Made here",
-                            value: roles.data.filter((role) => !role.fixed).length,
-                        },
-                    ]}
-                />
-            )}
             {kinds.map(({ kind, title, about, one, many }, i) => (
                 <div key={kind} className={i ? "mt-10" : undefined}>
                     <Section
