@@ -12,17 +12,15 @@ demo=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))
 root=$(cd "$demo/../../.." && (pwd -W 2>/dev/null || pwd))
 out="$demo/out"
 runtime="$out/runtime"
-testdata=$(cd "$demo/../testdata" && (pwd -W 2>/dev/null || pwd))
 goroot=$(go env GOROOT | tr '\\' '/')
 tags=kamnoint,kamslim,nomsgpack
 rm -rf "$out" && mkdir -p "$runtime/pglite"
 [ -d "$demo/node_modules/@electric-sql/pglite-socket" ] || (cd "$demo" && npm ci --no-audit --no-fund)
 
-# The server: pgconn imports os/user, which has no js code; the overlay adds a stub to GOROOT for this build only.
-printf '{"Replace":{"%s/src/os/user/zz_wasm_stub.go":"%s/os_user_stub.go"}}' "$goroot" "$testdata" >"$testdata/overlay.json"
+# The server. cgo stays off: os/user, which pgconn imports, has its wasm code only without cgo.
 cd "$root"
 go generate ./...
-GOOS=js GOARCH=wasm go build -overlay="$testdata/overlay.json" -trimpath -ldflags="-s -w" -tags $tags \
+CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -tags $tags \
     -o "$runtime/kam.wasm" ./cmd/kam-wasm
 cp "$goroot/lib/wasm/wasm_exec.js" "$runtime/"
 
