@@ -95,6 +95,19 @@
         note.firstChild.textContent = `kam demo could not start: ${why}. `
         note.style.background = "#b91c1c"
     }
+    // The sign-in form comes filled with the demo's own account, each time it shows.
+    const demo = { login: "admin@demo.test", password: "demo-password" }
+    new MutationObserver(() => {
+        for (const form of document.querySelectorAll(
+            'form:has(input[name="login"]):not([data-demo])',
+        )) {
+            form.dataset.demo = ""
+            for (const [name, value] of Object.entries(demo)) {
+                const input = form.querySelector(`input[name="${name}"]`)
+                if (input && !input.value) input.value = value
+            }
+        }
+    }).observe(document.documentElement, { childList: true, subtree: true })
     if (document.body) document.body.append(note)
     else addEventListener("DOMContentLoaded", () => document.body.append(note))
     await import(new URL(script.dataset.app, location.href))
