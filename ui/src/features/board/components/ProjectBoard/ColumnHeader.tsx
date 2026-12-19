@@ -13,7 +13,7 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
     const { data, moves, openCreate, display } = useBoard()
     const columnOlder = useColumnOlder()
     const sorted = column.sort && column.sort !== "manual" && column.sort !== display.sort
-    // Several statuses with one marked default: a card dropped in from elsewhere takes it.
+    // New items from the column's + start in its default, when it has one.
     const preset =
         (column.states?.length ?? 0) > 1
             ? column.states!.find((state) => state.id === column.viewColumn?.default)
@@ -48,16 +48,6 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
                     )}
                 </span>
             </h2>
-            {preset && (
-                <p
-                    className="flex items-center gap-1 px-1 pb-1 text-xs text-muted"
-                    title="Cards dropped in from another column take this status"
-                >
-                    Drops become
-                    <WorkflowIcon icon={preset.icon} color={preset.color} size={12} />
-                    <span className="text-foreground">{preset.name}</span>
-                </p>
-            )}
             {sorted && (
                 <p className="px-1 pb-1 text-xs text-muted">Sorted by {sortLabel(column.sort!)}</p>
             )}
