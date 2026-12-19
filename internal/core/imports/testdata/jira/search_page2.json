@@ -1,0 +1,39 @@
+{
+  "issues": [
+    {
+      "id": "10003",
+      "key": "PROJ-3",
+      "fields": {
+        "summary": "Fix the build",
+        "description": {"type": "doc", "version": 1, "content": []},
+        "status": {"name": "Done", "statusCategory": {"key": "done"}},
+        "priority": {"name": "Highest"},
+        "labels": ["ci"],
+        "assignee": {"displayName": "Sam Lee", "emailAddress": "sam@example.com"},
+        "fixVersions": [],
+        "created": "2024-02-01T09:15:00.000+0000",
+        "issuetype": {"name": "Bug"},
+        "customfield_10020": [
+          {"id": 3, "name": "Sprint 3", "state": "closed", "startDate": "2024-02-01T09:00:00.000Z", "endDate": "2024-02-14T17:00:00.000Z"},
+          {"id": 1, "name": "Sprint 1", "state": "closed", "startDate": "2024-01-01T09:00:00.000Z", "endDate": "2024-01-14T17:00:00.000Z"},
+          {"id": 9, "name": "Later", "state": "future"}
+        ],
+        "comment": {"startAt": 0, "maxResults": 0, "total": 0, "comments": []}
+      }
+    },
+    {
+      "id": "10004",
+      "key": "PROJ-4",
+      "fields": {
+        "summary": "Write the onboarding guide",
+        "status": {"name": "To Do", "statusCategory": {"key": "new"}},
+        "priority": {"name": "Medium"},
+        "created": "2024-02-02T09:15:00.000+0000",
+        "issuetype": {"name": "Task"},
+        "customfield_10020": [{"id": 9, "name": "Later", "state": "future"}],
+        "comment": {"startAt": 0, "maxResults": 0, "total": 0, "comments": []}
+      }
+    }
+  ],
+  "isLast": true
+}

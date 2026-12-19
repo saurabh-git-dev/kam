@@ -1,0 +1,3 @@
+[
+  {"id": "summary", "name": "Summary", "custom": false, "schema": {"type": "string", "system": "summary"}}
+]

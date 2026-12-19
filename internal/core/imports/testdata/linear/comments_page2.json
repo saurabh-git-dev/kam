@@ -1,0 +1,12 @@
+{
+  "data": {
+    "issue": {
+      "comments": {
+        "nodes": [
+          { "id": "c-2", "body": "Fixed by adding a retry, see ENG-2.", "createdAt": "2026-10-04T16:30:00.000Z", "user": { "name": "Alex Rivera", "email": "alex@example.com" } }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": "comments-cursor-2" }
+      }
+    }
+  }
+}

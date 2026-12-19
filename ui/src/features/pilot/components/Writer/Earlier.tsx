@@ -1,0 +1,33 @@
+import { useQuery } from "@tanstack/react-query"
+import { History } from "@kam/ui/icons"
+import { listChatsOptions } from "../../../../shared/api/hooks/pilot"
+import { currentWorkspace } from "../../../../shared/lib/batch"
+import { dateText } from "../../../../shared/lib/dates"
+
+/** Earlier texts for this page, kept as chats. */
+export function Earlier({ page, open }: { page: string; open: (chat: string) => void }) {
+    const list = useQuery(listChatsOptions(currentWorkspace(), page))
+    if (!list.data?.length) return null
+    return (
+        <section aria-label="Earlier texts for this page" className="grid gap-1">
+            <h3 className="text-xs font-medium text-muted">Earlier texts for this page</h3>
+            <ul className="grid">
+                {list.data.slice(0, 5).map((chat) => (
+                    <li key={chat.id}>
+                        <button
+                            type="button"
+                            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                            onClick={() => open(chat.id)}
+                        >
+                            <History size={14} className="shrink-0 text-muted" />
+                            <span className="truncate">{chat.title}</span>
+                            <span className="ml-auto shrink-0 text-xs text-muted">
+                                {dateText(chat.usedAt)}
+                            </span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    )
+}

@@ -1,0 +1,72 @@
+name: kam-dev
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${KAM_DEV_DATABASE_PASSWORD:?Set the dev database password}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  s3:
+    image: chrislusf/seaweedfs:3.97
+    restart: unless-stopped
+    command: ["server", "-ip=s3", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
+    volumes:
+      - objects:/data
+      - ../.progress/dev/s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      - "127.0.0.1:18333:8333"
+  migrate:
+    image: kam-personal-dev:local
+    build: ..
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:${KAM_DEV_DATABASE_PASSWORD:?Set the dev database password}@db:5432/postgres?sslmode=disable
+    command: ["migration", "up"]
+  kam:
+    image: kam-personal-dev:local
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      s3:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://postgres:${KAM_DEV_DATABASE_PASSWORD:?Set the dev database password}@db:5432/postgres?sslmode=disable
+      KAM_EMAIL_PROVIDER: ${KAM_EMAIL_PROVIDER:-}
+      KAM_EMAIL_FROM: ${KAM_EMAIL_FROM:-}
+      KAM_SMTP_TLS: ${KAM_SMTP_TLS:-}
+      KAM_SES_REGION: ${KAM_SES_REGION:-}
+      KAM_SES_ACCESS_KEY: ${KAM_SES_ACCESS_KEY:-}
+      KAM_SES_SECRET_KEY: ${KAM_SES_SECRET_KEY:-}
+      KAM_SES_SESSION_TOKEN: ${KAM_SES_SESSION_TOKEN:-}
+      KAM_SES_ENDPOINT: ${KAM_SES_ENDPOINT:-}
+      KAM_SMTP_ADDR: ${KAM_SMTP_ADDR:-}
+      KAM_SMTP_FROM: ${KAM_SMTP_FROM:-}
+      KAM_SMTP_USER: ${KAM_SMTP_USER:-}
+      KAM_SMTP_PASSWORD: ${KAM_SMTP_PASSWORD:-}
+      KAM_ORIGIN: http://localhost:5181
+      KAM_S3_ENDPOINT: http://s3:8333
+      KAM_S3_BUCKET: kam-dev
+      KAM_S3_ACCESS_KEY: ${KAM_DEV_S3_KEY:?Set the dev S3 access key}
+      KAM_S3_SECRET_KEY: ${KAM_DEV_S3_SECRET:?Set the dev S3 secret key}
+    volumes:
+      - integration-keys:/var/lib/kam
+    ports:
+      - "127.0.0.1:5181:8080"
+volumes:
+  postgres:
+    external: true
+    name: kam-personal-dev-data
+  objects:
+  integration-keys:

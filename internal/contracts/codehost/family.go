@@ -1,0 +1,108 @@
+package codehost
+
+import (
+	"context"
+	"strings"
+
+	"kam/internal/contracts/extension"
+	"kam/internal/contracts/provider"
+)
+
+// Family is one kind of host software and what kam needs to talk to it. A family can answer to more than one kind:
+// Forgejo is a kind of the Gitea family.
+type Family struct {
+	// Kinds are the kinds of this family, the family's own first.
+	Kinds []Kind
+	// Open gives the adapter of a host of one of the kinds. The token may be empty for what needs no account.
+	Open func(kind, address, token string) (Host, error)
+	// Find says which of the kinds answers at an address, or "" when none does. The token is only sent after the
+	// address answered like a host of this family.
+	Find func(ctx context.Context, address, token string) (string, error)
+	// FilePath reads the path of the web address of a file at a commit: the repository, the commit and the file.
+	FilePath func(rest string) (path, commit, file string, ok bool)
+	// Reach is set for a family whose hosts kam reaches through an app that its provider keeps, such as GitHub's
+	// App: the app is the host's way in, so no admin connects such a host with an account, and its row in the hosts
+	// has no token. It gives the app as one kam reaches it, with what the Plug of that kam hands the provider.
+	Reach func(p *provider.Plug) Reach
+}
+
+// Reader reads code, issues and pull requests, with their progress, as one account.
+type Reader interface {
+	Code
+	Reviewed
+}
+
+// Kind is one kind of host, with what people call it.
+type Kind struct{ ID, Name string }
+
+// Name is the family's own name: its first kind.
+func (f Family) Name() string { return f.Kinds[0].ID }
+
+// Names are what people call the family's kinds, joined by the word, such as "Gitea or Forgejo".
+func (f Family) Names(word string) string {
+	names := make([]string, len(f.Kinds))
+	for i, k := range f.Kinds {
+		names[i] = k.Name
+	}
+	return strings.Join(names, " "+word+" ")
+}
+
+// Families is the extension point of code hosts. Each code-host integration in internal/integrations implements it with its family,
+// in the order of integrations/all, which is the order Find asks them in.
+var Families = extension.Point[Family]{Name: "codehost"}
+
+// families are the registered families, in order.
+func families() []Family {
+	var all []Family
+	for _, one := range Families.All() {
+		all = append(all, one.Impl)
+	}
+	return all
+}
+
+// Connected are the families that an admin connects with an account, in order: every family but those reached through
+// an app.
+func Connected() []Family {
+	var all []Family
+	for _, f := range families() {
+		if f.Reach == nil {
+			all = append(all, f)
+		}
+	}
+	return all
+}
+
+// Kinds are the kinds that an admin connects, in order.
+func Kinds() []string {
+	var all []string
+	for _, f := range Connected() {
+		for _, k := range f.Kinds {
+			all = append(all, k.ID)
+		}
+	}
+	return all
+}
+
+// Lookup finds the family of a kind.
+func Lookup(kind string) (Family, bool) {
+	for _, f := range families() {
+		for _, k := range f.Kinds {
+			if k.ID == kind {
+				return f, true
+			}
+		}
+	}
+	return Family{}, false
+}
+
+// Name is what people call a kind, or "" for one that no family has.
+func Name(kind string) string {
+	for _, f := range families() {
+		for _, k := range f.Kinds {
+			if k.ID == kind {
+				return k.Name
+			}
+		}
+	}
+	return ""
+}

@@ -1,0 +1,134 @@
+import { useEffect } from "react"
+import { ArrowUp, Square } from "@kam/ui/icons"
+import { AppLink } from "../../../../shared/components/AppLink"
+import { ErrorText } from "../../../../shared/components/ErrorText"
+import { ItemKeyLink } from "../../../../shared/editor/ItemReferences"
+import type { PilotChat } from "../../hooks/usePilotChat"
+import type { PilotComposer } from "../../hooks/usePilotComposer"
+import { TipButton } from "../../TipButton"
+import { PointButtons } from "../../usePointing"
+import { AttachButton, PickedFiles } from "./ComposerFiles"
+import { Scope } from "./Scope"
+import { columnClass } from "./Thread"
+
+/** Sends or stops: Send while nothing is written, Stop while Pilot answers. */
+function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
+    const { answer, stop } = chat
+    if (answer || chat.working)
+        return (
+            <TipButton
+                label="Stop"
+                variant="default"
+                className="ml-auto rounded-[10px]"
+                disabled={answer ? answer.stopping : stop.isPending}
+                onClick={answer ? answer.stop : () => stop.mutate()}
+            >
+                <Square className="size-3.25" fill="currentColor" />
+            </TipButton>
+        )
+    return (
+        <TipButton
+            label="Send"
+            tip={chat.answering ? "Pilot is still answering in another chat" : "Send"}
+            type="submit"
+            variant="default"
+            className="ml-auto rounded-[10px]"
+            disabled={
+                !text.trim() || chat.send.isPending || chat.answering || !chat.ai.data?.enabled
+            }
+        >
+            <ArrowUp />
+        </TipButton>
+    )
+}
+
+/** Where the next question is written, with where Pilot may look and what the chat is about. */
+export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotComposer }) {
+    const { text, type, pointing } = composer
+    const { box } = pointing
+    const enabled = !!chat.ai.data?.enabled
+    const page = chat.place.id && chat.chat.data?.page
+    const submit = () => chat.submit(text, pointing.sources, composer.files)
+    useEffect(() => {
+        if (window.innerWidth >= 768) box.current?.focus()
+    }, [box, chat.ai.isPending])
+    return (
+        <form
+            className={columnClass + " shrink-0 pt-0 pb-3 max-md:pt-0"}
+            onSubmit={(event) => {
+                event.preventDefault()
+                submit()
+            }}
+        >
+            <ErrorText error={chat.problem} />
+            <div className="relative mb-1.5 rounded-[14px] border border-input bg-card p-2 focus-within:border-(--link)">
+                {pointing.list && (
+                    <div className="absolute inset-x-0 bottom-full z-10 mb-2">{pointing.list}</div>
+                )}
+                <PickedFiles composer={composer} />
+                <textarea
+                    ref={box}
+                    aria-label="Message to Pilot"
+                    placeholder={
+                        chat.item
+                            ? "Ask about " + chat.item + "…"
+                            : "Ask about work items, projects or the wiki…"
+                    }
+                    rows={1}
+                    maxLength={10000}
+                    value={text}
+                    disabled={!enabled}
+                    className="m-0 block w-full resize-none border-0 bg-transparent px-1.75 py-1.25 text-sm/normal outline-none focus-visible:outline-none max-md:text-base"
+                    {...pointing.aria}
+                    onChange={(event) => {
+                        type(event.target.value)
+                        pointing.look(event.target)
+                    }}
+                    onClick={(event) => pointing.look(event.currentTarget)}
+                    onPaste={(event) => {
+                        const pasted = [...event.clipboardData.files]
+                        if (!pasted.length) return
+                        event.preventDefault()
+                        composer.add(pasted)
+                    }}
+                    onKeyDown={(event) => {
+                        if (pointing.key(event)) return
+                        if (
+                            event.key !== "Enter" ||
+                            event.shiftKey ||
+                            event.nativeEvent.isComposing
+                        )
+                            return
+                        event.preventDefault()
+                        submit()
+                    }}
+                />
+                <div className="flex items-center gap-2">
+                    <Scope
+                        value={chat.scope}
+                        projects={chat.projects}
+                        readOnly={chat.readOnly}
+                        setReadOnly={chat.setReadOnly}
+                        change={chat.setScope}
+                    />
+                    <PointButtons start={pointing.start} disabled={!enabled} />
+                    <AttachButton composer={composer} disabled={!enabled} />
+                    {chat.item && (
+                        <span className="text-[13px] text-muted">
+                            About <ItemKeyLink label={chat.item} />
+                        </span>
+                    )}
+                    {page && (
+                        <span className="truncate text-[13px] text-muted">
+                            For <AppLink href={"/wiki?page=" + page.id}>{page.title}</AppLink>
+                        </span>
+                    )}
+                    <SendButton chat={chat} text={text} />
+                </div>
+            </div>
+            <small className="block text-center text-muted">
+                Pilot can make mistakes. Check important details.
+            </small>
+        </form>
+    )
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@kam/api",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check": "node scripts/generate.mjs --check"
+  },
+  "devDependencies": {
+    "@openapitools/openapi-generator-cli": "2.18.4"
+  }
+}

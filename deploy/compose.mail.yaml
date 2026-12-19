@@ -1,0 +1,14 @@
+# Use with compose.dev.yaml. Catches all mail of a development kam, so nothing reaches a real address.
+# Read the mail at http://localhost:5183.
+services:
+  mail:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5183:8025"
+  kam:
+    environment:
+      KAM_EMAIL_PROVIDER: smtp
+      KAM_EMAIL_FROM: kam@example.test
+      KAM_SMTP_ADDR: mail:1025
+      KAM_SMTP_TLS: none

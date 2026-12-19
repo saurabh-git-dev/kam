@@ -1,0 +1,191 @@
+import type { ChangeChatInput } from "@kam/api"
+import { useLayoutEffect, useRef, useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRouter } from "@tanstack/react-router"
+import {
+    changeChat,
+    newChat,
+    pilotKeys,
+    removeChat,
+    showChatOptions,
+    stopResearch,
+} from "../../../shared/api/hooks/pilot"
+import { addChatFile } from "../../../shared/api/hooks/pilotFiles"
+import { useAction } from "../../../shared/api/useAction"
+import { ask, reloadChat, useAnswer, useAnswering } from "../pilotAnswer"
+import { kindOf } from "../Research"
+import { useAI } from "../useAI"
+import type { Source } from "../usePointing"
+
+export const pilotHere = "/pilot"
+
+/** Which chat the address opens: a saved one, or a new one about an item or project, or for longer research. */
+export function placeOf(search: string) {
+    const params = new URLSearchParams(search)
+    const id = params.get("chat") ?? undefined
+    const about = params.get("item")?.toUpperCase() ?? ""
+    return {
+        id,
+        about,
+        project: params.get("project") ?? (about ? about.split("-")[0] : ""),
+        research: about && kindOf(params.get("research")),
+        /** Changes when another chat is opened, so the screen starts again. */
+        opened: id ?? search,
+    }
+}
+export type Place = ReturnType<typeof placeOf>
+
+/** One chat with Pilot: what it says, what a new one may use, and asking, stopping, renaming and deleting. */
+export function usePilotChat(workspace: string, place: Place, sent: () => void) {
+    const { id, about, research, project } = place
+    const router = useRouter()
+    const client = useQueryClient()
+    const ai = useAI(workspace)
+    const chatKey = pilotKeys.chat(workspace, id ?? "")
+    const chats = pilotKeys.chats(workspace)
+    const chat = useQuery({
+        ...showChatOptions(workspace, id ?? ""),
+        enabled: !!id,
+        refetchInterval: (query) => (query.state.data?.working ? 3000 : false),
+    })
+    const answer = useAnswer(id)
+    const answering = useAnswering()
+    const projects = ai.data?.projects.filter((p) => p.mode !== "off") ?? []
+    const entries = chat.data?.messages ?? []
+
+    // What a new chat may use. It starts with the project it was opened from.
+    const [fresh, setFresh] = useState<string[] | null>(project ? [project] : null)
+    const [freshReadOnly, setFreshReadOnly] = useState(false)
+
+    const send = useMutation({
+        mutationFn: async (
+            asked:
+                | { text: string; sources?: Source[]; repositories?: string[]; files?: File[] }
+                | { retry: true },
+        ) => {
+            const to =
+                id ??
+                (
+                    await newChat({
+                        projects: fresh ?? [],
+                        readOnly: freshReadOnly,
+                        ...(about && { item: about }),
+                        ...(research && { research }),
+                    })
+                ).id
+            const key = pilotKeys.chat(workspace, to)
+            try {
+                // Files go into the chat first, so the question can name them.
+                const { files, ...rest } = "text" in asked ? asked : { ...asked, files: undefined }
+                const ids = []
+                for (const file of files ?? []) ids.push(await addChatFile(to, file))
+                const body = ids.length ? { ...rest, files: ids } : rest
+                const before = entries.filter((entry) => entry.role === "user").length
+                await ask(
+                    "/api/v1/ai/chats/" + to,
+                    to,
+                    body,
+                    "text" in body ? before : before - 1,
+                    async (interrupted) => {
+                        await reloadChat(client, key, interrupted)
+                        void client.invalidateQueries({ queryKey: chats })
+                    },
+                    !!(id ? chat.data?.research : research),
+                )
+            } catch (problem) {
+                // Nothing was asked, so the new chat has no use. The question's own problem is the one to show.
+                if (!id) await removeChat(to).catch(() => {})
+                throw problem
+            }
+            void client.invalidateQueries({ queryKey: chats })
+            return to
+        },
+        onSuccess: (to) => {
+            sent()
+            if (!id) router.history.push(pilotHere + "?chat=" + to)
+        },
+    })
+    const change = useAction({ mutationFn: (body: ChangeChatInput) => changeChat(id!, body) }, [
+        chatKey,
+        chats,
+    ])
+    const stop = useAction({ mutationFn: () => stopResearch(id!) }, [chatKey])
+    const remove = useAction(
+        {
+            mutationFn: async () => {
+                answer?.stop()
+                await removeChat(id!)
+            },
+        },
+        [chats],
+        () => {
+            router.history.push(pilotHere)
+            client.removeQueries({ queryKey: chatKey })
+        },
+    )
+
+    // The thread follows a new answer down unless the person scrolled up to read.
+    const thread = useRef<HTMLDivElement>(null)
+    const following = useRef(true)
+    useLayoutEffect(() => {
+        if (following.current && thread.current)
+            thread.current.scrollTop = thread.current.scrollHeight
+    }, [entries.length, answer, chat.isPending])
+
+    // The answer is written without this page, for example after it was closed and opened again.
+    const working = !!chat.data?.working && !answer
+    const latest = entries.at(-1)
+    const interrupted =
+        !!chat.data?.research &&
+        !working &&
+        !answer &&
+        !!latest &&
+        !latest.ending &&
+        (latest.role === "user" || !!latest.parts.at(-1)?.step)
+    // While an answer is written, everything after its question comes from the live answer.
+    const questions = entries.flatMap((entry, i) => (entry.role === "user" ? [i] : []))
+    const current = answer && questions[answer.before]
+
+    return {
+        workspace,
+        place,
+        ai,
+        chat,
+        answer,
+        answering,
+        projects,
+        entries,
+        visible: current === undefined ? entries : entries.slice(0, current + 1),
+        /** The live answer's question, when the saved chat does not have it yet. */
+        asking: current === undefined ? answer?.question : undefined,
+        working,
+        interrupted,
+        item: id ? chat.data?.item : about,
+        scope: id ? (chat.data?.everything ? null : (chat.data?.projects ?? null)) : fresh,
+        readOnly: id ? !!chat.data?.readOnly : freshReadOnly,
+        fresh,
+        freshReadOnly,
+        setFresh,
+        setFreshReadOnly,
+        setScope: (next: string[] | null) =>
+            id ? change.mutate({ projects: next ?? [] }) : setFresh(next),
+        setReadOnly: (next: boolean) =>
+            id ? change.mutate({ readOnly: next }) : setFreshReadOnly(next),
+        rename: (title: string) => change.mutate({ title }),
+        send,
+        stop,
+        remove,
+        problem: send.error ?? change.error ?? stop.error ?? remove.error,
+        thread,
+        follow: (node: HTMLElement) => {
+            following.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60
+        },
+        submit: (value: string, sources: Source[], files: File[] = []) => {
+            if (!value.trim() || answer || working || send.isPending) return
+            following.current = true
+            send.mutate({ text: value.trim(), sources, files })
+        },
+    }
+}
+
+export type PilotChat = ReturnType<typeof usePilotChat>

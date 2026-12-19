@@ -1,0 +1,179 @@
+package slack
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"time"
+
+	"kam/internal/integrations/slack/queries"
+	kit "kam/internal/libs/slack"
+	"kam/internal/platform/support"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
+)
+
+// slackSetupChallenge answers Slack's address check while an app is being created. Slack sends it before kam
+// has the signing secret, so it cannot be verified; the reply only repeats the caller's own value.
+func (h handlers) slackSetupChallenge(c *gin.Context, ctx context.Context) bool {
+	if _, err := h.store.GetSlackCommandSettings(ctx); !errors.Is(err, pgx.ErrNoRows) {
+		return false
+	}
+	var envelope EventEnvelope
+	if json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, 4<<10)).Decode(&envelope) != nil ||
+		envelope.Type != "url_verification" || envelope.Challenge == "" || len(envelope.Challenge) > 255 {
+		h.web.Problem(c, http.StatusUnauthorized, "")
+		return true
+	}
+	c.JSON(http.StatusOK, support.H{"challenge": envelope.Challenge})
+	return true
+}
+
+// Events answers what Slack sends of its events: mentions of Pilot, direct messages to it, and reactions.
+func (h handlers) Events(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 2300*time.Millisecond)
+	defer cancel()
+	if h.slackSetupChallenge(c, ctx) {
+		return
+	}
+	body, settings, ok := h.verifiedSlackBody(c, ctx, commandLimit)
+	if !ok {
+		return
+	}
+	var envelope EventEnvelope
+	if json.Unmarshal(body, &envelope) != nil {
+		h.web.Problem(c, http.StatusBadRequest, "")
+		return
+	}
+	if envelope.Type == "url_verification" && envelope.Challenge != "" && len(envelope.Challenge) <= 255 {
+		c.JSON(http.StatusOK, support.H{"challenge": envelope.Challenge})
+		return
+	}
+	if envelope.Type != "event_callback" || envelope.TeamID != settings.TeamID || !EventID.MatchString(envelope.EventID) {
+		h.web.Problem(c, http.StatusForbidden, "")
+		return
+	}
+	event := envelope.Event
+	if event.BotID != "" || event.Subtype != "" && event.Subtype != "file_share" || !kit.MemberID.MatchString(event.User) {
+		if event.Type == "app_mention" {
+			log.Printf("Pilot skipped a Slack mention %s: subtype %q, from a bot %t", envelope.EventID, event.Subtype, event.BotID != "")
+		}
+		c.Status(http.StatusOK)
+		return
+	}
+	if event.Type == "reaction_added" || event.Type == "reaction_removed" {
+		if event.Item.Type != "message" {
+			c.Status(http.StatusOK)
+			return
+		}
+		h.reaction(c, ctx, slackReaction{Team: settings.TeamID, Member: event.User, Name: event.Reaction,
+			Channel: event.Item.Channel, Message: event.Item.TS, Added: event.Type == "reaction_added"})
+		return
+	}
+	direct := event.Type == "message" && event.ChannelType == "im" && kit.DMID.MatchString(event.Channel)
+	if !direct && (event.Type != "app_mention" || !ChannelID.MatchString(event.Channel)) || len(event.Text) > 12000 {
+		if event.Type == "app_mention" {
+			log.Printf("Pilot skipped a Slack mention %s: channel accepted %t, %d characters", envelope.EventID, ChannelID.MatchString(event.Channel), len(event.Text))
+		}
+		c.Status(http.StatusOK)
+		return
+	}
+	bot := ""
+	for _, authorization := range envelope.Authorizations {
+		if authorization.IsBot {
+			bot = authorization.UserID
+		}
+	}
+	if match := FirstMention.FindStringSubmatch(event.Text); bot == "" && !direct && match != nil {
+		bot = match[1]
+	}
+	token, err := h.open(settings.EncryptedToken, TokenScope)
+	if err != nil {
+		h.web.Problem(c, http.StatusServiceUnavailable, "")
+		return
+	}
+	tx, err := h.BeginChange(ctx)
+	if err != nil {
+		h.web.Problem(c, http.StatusServiceUnavailable, "")
+		return
+	}
+	defer tx.Rollback(context.WithoutCancel(ctx))
+	chat := h.NewPilotChat(tx, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User})
+	chat.Token = string(token)
+	chat.Bot, chat.Until = bot, event.TS
+	chat.Files = h.FileIDs(event.Files)
+	if !direct {
+		chat.Source = ThreadSource{Channel: event.Channel, Thread: event.Thread}
+		if event.Thread == "" {
+			chat.Source.Thread = event.TS
+		}
+	}
+	claimed, err := chat.q().ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: settings.TeamID, ViewID: envelope.EventID})
+	if err != nil {
+		h.web.Problem(c, http.StatusServiceUnavailable, "")
+		return
+	}
+	if claimed == 0 {
+		c.Status(http.StatusOK)
+		return
+	}
+	reply, err := chat.Reply(ctx, h.core.Clean(event.Text, bot), direct)
+	if err != nil {
+		log.Printf("Pilot could not answer the Slack message %s: %v", envelope.EventID, err)
+		h.web.Problem(c, http.StatusServiceUnavailable, "")
+		return
+	}
+	// A confirmation must never describe something that was not stored, so saved work is committed before it is sent.
+	// Other replies are sent first, so Slack's retry gets another chance to show them.
+	if reply.Saved || reply.Text == "" {
+		if err := tx.Commit(ctx); err != nil {
+			h.web.Problem(c, http.StatusServiceUnavailable, "")
+			return
+		}
+	}
+	if reply.Text == "" {
+		c.Status(http.StatusOK)
+		return
+	}
+	method := "chat.postEphemeral"
+	message := support.H{"channel": event.Channel, "text": support.Cut(reply.Text, 3000), "unfurl_links": false, "unfurl_media": false}
+	if direct {
+		method = "chat.postMessage"
+	} else {
+		message["user"] = event.User
+	}
+	if len(reply.Blocks) > 0 {
+		message["blocks"] = reply.Blocks
+	}
+	if MessageTS.MatchString(event.Thread) {
+		message["thread_ts"] = event.Thread
+	}
+	err = kit.Call(ctx, kit.Client, string(token), http.MethodPost, method, message, nil)
+	if err == nil && reply.Ask != "" {
+		h.askPilotAI(ctx, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User}, string(token), method, message, reply.Ask)
+	}
+	if reply.Saved {
+		if err != nil {
+			log.Printf("Pilot saved a message but could not confirm it: %v", err)
+		}
+		c.Status(http.StatusOK)
+		return
+	}
+	if err != nil {
+		if code, ok := err.(kit.APIError); ok && (code == "user_not_in_channel" || code == "channel_not_found" || code == "not_in_channel" || code == "cannot_reply_to_message") {
+			c.Status(http.StatusOK)
+			return
+		}
+		log.Printf("Pilot could not send its Slack answer to %s: %v", envelope.EventID, err)
+		h.web.Problem(c, http.StatusServiceUnavailable, "")
+		return
+	}
+	if err := tx.Commit(ctx); err != nil {
+		h.web.Problem(c, http.StatusServiceUnavailable, "")
+		return
+	}
+	c.Status(http.StatusOK)
+}

@@ -1,0 +1,319 @@
+// Package contract is the one conformance test that every provider runs from its contract_test.go:
+// contract.Run(t, New()). It checks what kam relies on, whatever the vendor, and the addresses and jobs that a
+// provider adds through Plug.
+package contract
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"kam/internal/contracts/auth"
+	"kam/internal/contracts/chat"
+	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/inference"
+	"kam/internal/contracts/provider"
+
+	"github.com/gin-gonic/gin"
+)
+
+var kindShape = regexp.MustCompile(`^[a-z][a-z0-9]{1,30}$`)
+
+// Run checks a provider. It registers it when nothing has yet.
+func Run(t *testing.T, p provider.Provider) {
+	t.Helper()
+	kind, about := p.Kind(), p.About()
+	if !kindShape.MatchString(kind) || about.Name == "" || about.Point == "" {
+		t.Fatalf("kind %q, about %+v: a kind is lowercase letters and digits, and About names the provider and its point", kind, about)
+	}
+	switch about.Point {
+	case codehost.Families.Name:
+		if _, ok := codehost.Lookup(kind); !ok {
+			if err := provider.Register([]provider.Provider{p}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		codeHost(t, kind)
+	case inference.Models.Name:
+		if _, ok := inference.Lookup(kind); !ok {
+			if err := provider.Register([]provider.Provider{p}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		model(t, kind)
+	case auth.Families.Name:
+		if _, ok := auth.Lookup(kind); !ok {
+			if err := provider.Register([]provider.Provider{p}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		signIn(t, kind)
+	case chat.Families.Name:
+		if _, ok := chat.Lookup(kind); !ok {
+			if err := provider.Register([]provider.Provider{p}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		chatService(t, kind)
+	default:
+		t.Fatalf("the contract test has no checks for the point %q", about.Point)
+	}
+	plugged(t, p)
+}
+
+// plugged checks what a provider adds to one kam: each address declares what it answers, and each job has a name and
+// runs again.
+func plugged(t *testing.T, p provider.Provider) {
+	t.Helper()
+	plug := &provider.Plug{Kind: p.Kind()}
+	if a, ok := p.(provider.Addressed); ok {
+		hooks, at, item := &routes{}, provider.Addresses{Settings: &routes{}, Personal: &routes{}}, &routes{}
+		a.Hooks(plug, hooks, nil)
+		a.Routes(plug, at)
+		a.ItemRoutes(plug, item, nil)
+		all := slices.Concat(hooks.all(), at.Settings.(*routes).all(), at.Personal.(*routes).all(), item.all())
+		if len(all) == 0 {
+			t.Errorf("%s: addressed, but adds no address", p.Kind())
+		}
+		for _, one := range all {
+			if one.handler == nil || !one.answers || (one.path != "" && !strings.HasPrefix(one.path, "/")) {
+				t.Errorf("%s: %s %q needs a handler, a path below its group and what it answers", p.Kind(), one.method, one.path)
+			}
+		}
+	}
+	if s, ok := p.(provider.Scheduled); ok {
+		for _, job := range s.Jobs(plug) {
+			if job.Name == "" || job.Every <= 0 || job.First < 0 || job.Round == nil {
+				t.Errorf("%s: job %+v needs a name, a round and a time to run again", p.Kind(), job)
+			}
+		}
+	}
+}
+
+// routes keeps what a provider declares.
+type routes struct {
+	prefix string
+	routes *[]*route
+}
+
+type route struct {
+	method, path string
+	handler      gin.HandlerFunc
+	answers      bool
+}
+
+func (r *routes) all() []*route {
+	if r.routes == nil {
+		return nil
+	}
+	return *r.routes
+}
+
+func (r *routes) Group(path string) provider.Routes {
+	if r.routes == nil {
+		r.routes = &[]*route{}
+	}
+	return &routes{r.prefix + path, r.routes}
+}
+
+func (r *routes) add(method, path string, handler gin.HandlerFunc) provider.Route {
+	if r.routes == nil {
+		r.routes = &[]*route{}
+	}
+	one := &route{method: method, path: r.prefix + path, handler: handler}
+	*r.routes = append(*r.routes, one)
+	return one
+}
+
+func (r *routes) GET(path string, handler gin.HandlerFunc) provider.Route {
+	return r.add("GET", path, handler)
+}
+func (r *routes) POST(path string, handler gin.HandlerFunc) provider.Route {
+	return r.add("POST", path, handler)
+}
+
+func (r *route) Says(string) provider.Route      { return r }
+func (r *route) Reads(any) provider.Route        { return r }
+func (r *route) ReadsRaw(string) provider.Route  { return r }
+func (r *route) Query(any) provider.Route        { return r }
+func (r *route) Problems(...int) provider.Route  { return r }
+func (r *route) Named(string) provider.Route     { return r }
+func (r *route) Returns(int, any) provider.Route { r.answers = true; return r }
+func (r *route) Redirects(int) provider.Route    { r.answers = true; return r }
+func (r *route) Raw(int, string) provider.Route  { r.answers = true; return r }
+
+func codeHost(t *testing.T, kind string) {
+	t.Helper()
+	var family codehost.Family
+	for _, one := range codehost.Families.All() {
+		if one.Kind == kind {
+			family = one.Impl
+		}
+	}
+	switch {
+	case len(family.Kinds) == 0 || family.Name() != kind:
+		t.Fatalf("%s: the family's own kind comes first", kind)
+	case family.Open == nil || family.Find == nil || family.FilePath == nil:
+		t.Fatalf("%s: the family needs Open, Find and FilePath", kind)
+	}
+	for _, k := range family.Kinds {
+		if k.ID == "" || k.Name == "" {
+			t.Errorf("%s: kind %+v needs its ID and name", kind, k)
+		}
+		if found, ok := codehost.Lookup(k.ID); !ok || found.Name() != kind {
+			t.Errorf("%s: Lookup(%s) does not give this family", kind, k.ID)
+		}
+		if host, err := codehost.Open(k.ID, "https://code.example.test", ""); err != nil || host == nil {
+			t.Errorf("%s: opens without a token for what needs no account: %v", k.ID, err)
+		}
+	}
+	if _, _, _, ok := family.FilePath("/"); ok {
+		t.Errorf("%s: reads a file from an address without one", kind)
+	}
+	if family.Reach != nil {
+		app(t, kind)
+	}
+	// An address that is no host is not taken for one, and hears no token.
+	var mu sync.Mutex
+	var heard []string
+	nothing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		for name := range r.Header {
+			if slices.Contains([]string{"Authorization", "Private-Token"}, name) {
+				heard = append(heard, name)
+			}
+		}
+		http.NotFound(w, r)
+	}))
+	defer nothing.Close()
+	found, err := family.Find(t.Context(), nothing.URL, "secret-token")
+	if found != "" {
+		t.Errorf("%s: took an address that is no host for %q (%v)", kind, found, err)
+	}
+	if len(heard) > 0 {
+		t.Errorf("%s: sent %v to an address that did not answer like a host", kind, heard)
+	}
+}
+
+// refusing answers every request as an API does to a wrong key, and keeps where they went.
+type refusing struct{ sent []string }
+
+func (r *refusing) RoundTrip(req *http.Request) (*http.Response, error) {
+	r.sent = append(r.sent, req.URL.Scheme+"://"+req.URL.Host)
+	return &http.Response{StatusCode: 401, Header: http.Header{"Content-Type": {"application/json"}},
+		Body: io.NopCloser(strings.NewReader(`{"error":{"message":"bad key"}}`)), Request: req}, nil
+}
+
+func model(t *testing.T, kind string) {
+	t.Helper()
+	m, _ := inference.Lookup(kind)
+	way := &refusing{}
+	s := inference.Settings{HTTP: &http.Client{Transport: way}, Key: "wrong-key-for-tests", Model: "some-model"}
+	turn := inference.Turn{Rules: "Rules", History: []inference.Message{{Role: "user", Content: inference.Pack(inference.Part{Type: "text", Text: "Hi"})}},
+		MaxTokens: 100, Effort: "medium", Said: func(string) {}, Looked: func(inference.Step, bool) {}}
+	reply, chat := m.Chat(t.Context(), s, turn)
+	answer, complete := m.Complete(t.Context(), s, inference.Request{System: "S", Prompt: "P", MaxTokens: 100, Schema: map[string]any{"type": "object"}})
+	for what, err := range map[string]error{"Check": m.Check(t.Context(), s), "Chat": chat, "Complete": complete} {
+		if !errors.Is(err, inference.ErrKey) || inference.Failure(err) != "key" {
+			t.Errorf("%s: %s with a wrong key gives %v, not the key failure", kind, what, err)
+		}
+	}
+	if reply.Usage.Cost != nil || answer.Usage.Cost != nil || reply.Usage.Tokens() != 0 || answer.Usage.Tokens() != 0 {
+		t.Errorf("%s: a refused call reported usage: %+v, %+v", kind, reply.Usage, answer.Usage)
+	}
+	for _, to := range way.sent {
+		if !strings.HasPrefix(to, "https://") {
+			t.Errorf("%s: called %s without https", kind, to)
+		}
+	}
+	if len(way.sent) == 0 {
+		t.Errorf("%s: called nothing with the client it was given", kind)
+	}
+}
+
+// signIn checks a family of sign-in providers: it settles what it decides itself, refuses places it cannot read, and
+// sends people and its own calls only over https.
+func signIn(t *testing.T, kind string) {
+	t.Helper()
+	family, _ := auth.Lookup(kind)
+	if family.Word == "" || family.Open == nil || family.Settle == nil {
+		t.Fatalf("%s: a family needs its word, Open and Settle", kind)
+	}
+	settings := auth.Settings{Issuer: "https://id.example.test", Scopes: "profile", OnlyFrom: "not a place!"}
+	problem := family.Settle(&settings)
+	switch {
+	case settings.Scopes == "":
+		t.Errorf("%s: settled no scopes", kind)
+	case auth.Issuer(settings.Issuer) != nil:
+		t.Errorf("%s: settled the issuer %q", kind, settings.Issuer)
+	case problem == "" && settings.OnlyFrom != "":
+		t.Errorf("%s: kept places it cannot read: %q", kind, settings.OnlyFrom)
+	}
+	sent := &refusing{}
+	auth.Transport = sent
+	defer func() { auth.Transport = nil }()
+	config := auth.Config{Kind: kind, Issuer: settings.Issuer, ClientID: "kam", ClientSecret: "secret", RedirectURL: "https://kam.example.test/back", Scopes: settings.Scopes}
+	method, err := family.Open(context.Background(), config)
+	if err == nil {
+		if begin := method.Begin("state", "nonce", "verifier-verifier-verifier-verifier-verifier"); !strings.HasPrefix(begin, "https://") {
+			t.Errorf("%s: sends people to %q", kind, begin)
+		}
+	}
+	for _, to := range sent.sent {
+		if !strings.HasPrefix(to, "https://") {
+			t.Errorf("%s: called %s without https", kind, to)
+		}
+	}
+}
+
+// app checks a family whose hosts kam reaches through an app: no admin connects one, and a host reads its own
+// addresses and no other host's.
+func app(t *testing.T, kind string) {
+	t.Helper()
+	if slices.Contains(codehost.Kinds(), kind) {
+		t.Errorf("%s: a family reached through an app is no kind to connect", kind)
+	}
+	address := "https://code.example.test"
+	if _, ok := codehost.ReadLink(kind, address, "https://other.example.test/team/shop/issues/3"); ok {
+		t.Errorf("%s: read a link of another host", kind)
+	}
+	host, err := codehost.Open(kind, address, "")
+	if err != nil {
+		t.Fatalf("%s: %v", kind, err)
+	}
+	for _, sort := range []string{codehost.Issue, codehost.PullRequest} {
+		link, ok := codehost.ReadLink(kind, address, host.SubjectURL("team/shop", sort, 3))
+		if !ok || link.Path != "team/shop" || link.Kind != sort || link.Number != 3 {
+			t.Errorf("%s: does not read its own address of a %s", kind, sort)
+		}
+	}
+}
+
+// chatService checks a chat service: it says which service it is, once.
+func chatService(t *testing.T, kind string) {
+	t.Helper()
+	family, _ := chat.Lookup(kind)
+	if family.Kind.ID != kind || family.Kind.Name == "" {
+		t.Fatalf("%s: the family names its own kind and what people call it: %+v", kind, family.Kind)
+	}
+	seen := 0
+	for _, one := range chat.Families.All() {
+		if one.Impl.Kind.ID == kind {
+			seen++
+		}
+		if one.Kind != one.Impl.Kind.ID {
+			t.Errorf("%s: implemented the point as %q", one.Impl.Kind.ID, one.Kind)
+		}
+	}
+	if seen != 1 {
+		t.Errorf("%s: %d families of this kind", kind, seen)
+	}
+}

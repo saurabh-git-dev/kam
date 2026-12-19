@@ -1,0 +1,28 @@
+services:
+  kam:
+    environment:
+      KAM_SLACK_SIGN_IN_CALLBACK_ORIGIN: ${KAM_SLACK_SIGN_IN_CALLBACK_ORIGIN:-}
+      KAM_SLACK_COMMAND_RELAY_ENABLED: ${KAM_SLACK_COMMAND_RELAY_ENABLED:-false}
+      KAM_SLACK_INTERACTION_RELAY_ENABLED: ${KAM_SLACK_INTERACTION_RELAY_ENABLED:-false}
+  slack-callback-bridge:
+    image: node:22-bookworm-slim
+    init: true
+    user: node
+    environment:
+      KAM_SLACK_CALLBACK_LOCAL_ORIGIN: ${KAM_SLACK_CALLBACK_LOCAL_ORIGIN:-http://localhost:5181}
+      KAM_SLACK_COMMAND_RELAY_ENABLED: ${KAM_SLACK_COMMAND_RELAY_ENABLED:-false}
+      KAM_SLACK_INTERACTION_RELAY_ENABLED: ${KAM_SLACK_INTERACTION_RELAY_ENABLED:-false}
+    volumes:
+      - ./slack-callback-bridge.mjs:/app/slack-callback-bridge.mjs:ro
+    command: ["node", "/app/slack-callback-bridge.mjs"]
+    networks: [slack-callback, default]
+  slack-callback-tunnel:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://slack-callback-bridge:8080"]
+    depends_on:
+      slack-callback-bridge:
+        condition: service_started
+    networks: [slack-callback]
+
+networks:
+  slack-callback:

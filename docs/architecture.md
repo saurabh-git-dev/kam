@@ -1,0 +1,143 @@
+# How the backend fits together
+
+[layout.md](layout.md) lists the folders. This page follows a request through them and says where routes,
+middleware, the request's context and background work live. The add-feature, add-route and add-job skills in
+`.claude/skills` say how to add each.
+
+## A request, from address to answer
+
+`GET /api/v1/projects/:key/items/:item`:
+
+1. `internal/core/router.go` sets up the layers. First the middleware that every request passes: `registry.Mark` puts
+   the route's flags on the request, `base.RequestIDs` gives it an id, then recovery, the answer checker and
+   `Protect`, which refuses changes sent by another site. Then the public, webhook and MCP routes; `/api` behind
+   `RequireSession`; and `/api/v1` behind `RequireRole` as well, which hides it from a person without an kam role.
+2. `internal/core/items/routes.go` declares the route: which handler answers, and what it reads and answers.
+   [routes.md](routes.md) lists every route with its file.
+3. `RequireSession` finds who is signed in and stores them with `base.SetPerson`.
+4. `internal/core/items/handlers_details.go` `ItemDetails` reads them with `base.Me(c)` and calls `s.Queries.ItemDetails`.
+5. The SQL in `internal/core/items/queries/items.sql`, generated beside it, checks `project_can(p.id, actor, 'project.read')`.
+6. No row becomes a 404 through `base.ItemError`.
+
+Permissions are checked in the query, never in Go. Keep it that way: every read goes through the query layer.
+
+One server runs one kam. Nothing is scoped by a workspace: settings that exist once (AI, delivery, Slack, GitHub)
+are one row each, keyed like `instance_settings`, and the name of the kam is `instance_settings.name`.
+
+## Routes
+
+- **One file per area** in `internal/core`: `public`, `person`, `apps`, `settings`, `people`, `inbox`, `wiki`,
+  `search` and `items`, `pilot`, `board`, `projects`, plus `slack`, `github` and `mcp`. Each route says what it reads
+  and answers, and `internal/core/spec` turns that into `docs/openapi.json`.
+- **Flags** say how the middleware treats a route, where the route is declared: `.Is(base.OpenWhenArchived)`,
+  `base.Personal`, `base.BeforeLinking`, `base.AnyOrigin`, `base.Signed`. The middleware asks `base.Flagged(c, …)`;
+  it keeps no lists of paths.
+- `kam routes` prints every address with its area and handler.
+
+## What a request carries
+
+Only the helpers in `internal/core/base` read or write the request's context:
+
+| Helper | What |
+|---|---|
+| `base.Me(c)` | the person who is signed in, behind `RequireSession` |
+| `base.RequestID(c)` | the request's id, for log lines and problem answers |
+| `base.Flagged(c, flag)` | the flags of the route that answers |
+
+## Speed: reading the numbers
+
+`bash scripts/e2e.sh` ends with what the requests cost:
+
+- **Most queries per request** and **Slowest requests** list routes by their largest count and their slowest answer,
+  each with the median. Queries are counted per request through a pgx tracer, so background jobs don't add to them.
+- **A route that makes more queries than `test/baseline.json` allows fails the run.** Fix it, or say why on the
+  item and save a new baseline with `E2E_BASELINE=write`.
+- **"Slower than the baseline"** compares times. Six suites share one machine by default, so a route can look twice
+  as slow in one run and not in the next. Believe a time only when it repeats with `E2E_PARALLEL=1`.
+- **N+1:** `test/speed` reads each list with one entry and then with twenty. A read whose query count grows fails,
+  unless it is listed in `growing` with why.
+- **Slow statements:** `E2E_PARALLEL=1 E2E_SLOW_MS=10 bash scripts/e2e.sh` writes every statement over 10 ms to
+  `test/slow.log`. Creating the suites' databases and migrating them is always there; anything else is a lead,
+  and `EXPLAIN ANALYZE` on a copy of it says why.
+- Login and setting a password are slow on purpose: hashing a password takes about 60 ms.
+
+## Background work
+
+- `internal/app/jobs_schedule.go` lists all background work in `app.Schedule`: a name, how long after the start it first
+  runs, and how long it waits after each round. `Start` runs each entry in its own goroutine.
+- Work is queued in tables, mostly by Postgres triggers, and each round claims rows with `FOR UPDATE SKIP LOCKED`, so
+  several kam processes can run together. Backups claim each run in the database.
+- `kam jobs` prints the schedule.
+- River is gone: migration 0063 dropped its tables, and backups never held them.
+
+## Database
+
+Every change to the database is a migration with an owner: core's are in `internal/core/migrations`
+(`NNNN_<area>_<what>.sql`, tables, functions and triggers), each integration's in its own `migrations` folder, every name
+in them starting with its prefix such as `slack_`. `go generate ./internal/database/migrations` checks them and combines
+them, core first, into the folder that `internal/database/migration` runs and records in `schema_history` with
+their ways down. An integration taken out of the build keeps its tables, with its triggers on core's tables off and its
+foreign keys into them kept aside in `schema_detached` until it comes back or `kam migration drop` removes it.
+`TestMigrations` runs them up, down and up again, and checks that `docs/schema` describes the tables
+([add-migration](../.claude/skills/add-migration/SKILL.md)).
+
+## Providers
+
+Something from outside kam plugs in as a provider: one vendor, in `internal/integrations/<vendor>`, on
+every extension point it serves; sign-in providers are in `internal/signin/<vendor>`. `internal/integrations/all` is the one list; `provider.Register` registers each
+once at start (the server, the routes and the test support call `all.Register`), and its order is the order each point
+asks its providers in. A point is a variable of `extension.Point[T]` in the package that uses it. A provider uses only
+its point, `provider`, `extension` and `outside`, never the database, a service or another provider, and nothing
+outside its folder checks its kind: `internal/layout_test.go` enforces both. `contract.Run` (`test/contracts/provider`)
+is the conformance test every provider runs, and `GET /api/v1/integrations` lists what registered
+([add-provider](../.claude/skills/add-provider/SKILL.md)).
+
+- **Code hosts** (`codehost.Families`): GitLab, Gitea and Forgejo, which share the API client in `internal/libs/gitea`. Each gives a
+  `codehost.Family`: its kinds and their names, how to open a host, how to find out which kind answers at an address,
+  and how to read the address of a file. `Open`, `Find`, `ReadLink`, the Pilot settings and the API's enums
+  (`enum:"@codehost"`, `enum:"@codehost-family"`, read by `base.EnumValues`) ask it. The database keeps the kind as
+  text (0065).
+- **AI models** (`inference.Models`): Claude, OpenAI and OpenRouter, each an integration;
+  `internal/libs/openaicompat` is the Chat Completions adapter the last two share. Pilot (`internal/core/pilot/assistant`) builds a turn and
+  asks the providers in the admin's order; it imports `inference` only, and a provider sees only what Pilot sends.
+  Golden files in `internal/core/pilot/assistant/testdata/golden` pin every request they send. The database keeps the kind as
+  text (0066).
+- **Sign-in** (`auth.Families`): OpenID Connect, Google and GitHub, in `internal/signin`; `openid` is the
+  OpenID Connect adapter the first two share. A family opens a provider, settles what it decides itself (issuer,
+  scopes, the domains or organizations people come from), and says whether an admin sets it up as OpenID Connect,
+  which can sign people in again, follow their session and sign them out there. The database keeps the kind as text
+  (0067). GitHub for sign-in and GitHub for code are separate providers: a kind is unique per point.
+- GitHub's code host, with its App, webhooks, accounts and job, is the integration `internal/integrations/github`. It
+  is a code host like the others, at github.com or a GitHub Enterprise server, with `Open`, `Find` and a row in
+  `code_hosts`; that row is marked `app`, because its way in is the App and not an admin's account (`Family.Reach`).
+  The integration keeps the App's installation and the host's address in `code_host_sites`, which core's trigger
+  turns into the host's row (0022), and its people's logins in `code_host_people` for core to read. Its routes,
+  webhooks, job, tables and secrets come through `provider.Plug`, which `core/codehosts` builds for each kam; core
+  reaches it only as a `codehost.Reach` and answers it as `codehost.Core`.
+- **Chat** (`chat.Families`): Slack is the chat integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
+  helpers in `internal/libs/slack`, and all of Slack in
+  kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
+  answers what Slack sends (`/pilot`, mentions and direct messages, buttons, menus and forms), shows Pilot's replies
+  and cards, sends notifications, thread posts and files in the background, and answers the web app's addresses about
+  an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
+  - **`chat.Core`** is everything else the provider asks of core, with the person whose rights apply: who a person is
+    in kam and what they may do (the provider knows from its store whose Slack account a member is), the work items
+    and the validations of their fields, the notifications and thread posts core queues, files, and Pilot (the rules
+    of `internal/core/pilot/intent` and Pilot AI). `core/chat` answers it, built on the services of items, files and
+    Pilot, with the rights checked in SQL as for the web app. A method that takes the provider's `pgx.Tx` runs in the same
+    transaction as the provider's own writes.
+  - **Hooks**: a `chat.Family` gives core what core starts: `FetchFile` in core's file work, `Connected` for the
+    delivery settings, and `Forget`, which removes a deleted person's accounts in core's transaction.
+  - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
+    middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; each handler asks
+    `chat.Core.ItemAccess` what the person may do with the item.
+- **The core of a point** is in `provider.Plug.Core`. The point's service puts it there as the point's own type, and the
+  provider takes it out with `provider.CoreOf[chat.Core](p)` or `provider.CoreOf[codehost.Core](p)`, which stops at once
+  if a Plug ever hands another.
+
+`internal/core/services` builds every service once; the handlers and the background jobs take theirs from
+`services.Core`.
+
+Anything sensitive, such as adding a way into an account, asks `base.RecentProof` first: `access.StepUp` lets in a
+session that signed in or proved it is the person in the last 10 minutes, and otherwise the answer is 403 with
+`prove`, which makes the web app ask. No feature picks its own window.

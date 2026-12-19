@@ -1,0 +1,326 @@
+package slack
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"kam/internal/integrations/slack/queries"
+	kit "kam/internal/libs/slack"
+	"kam/internal/platform/product"
+	"kam/internal/platform/support"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+const InteractionPath = "/api/webhooks/slack/interactions"
+
+// What a person is told when a form cannot open.
+var (
+	ErrLinkedActor       = errors.New("Link your Slack account in " + product.Name + " to use this action.")
+	ErrNoWritableProject = errors.New("You don't have permission to create work in any available " + product.Name + " project.")
+	ErrNoWritableItem    = errors.New("There are no work items you can update in this workspace.")
+	ErrItemNotAvailable  = errors.New("This work item is unavailable or you don't have the necessary " + product.Name + " permissions.")
+)
+
+var (
+	ChannelID = regexp.MustCompile(`^[CG][A-Z0-9]{3,31}$`)
+	MessageTS = regexp.MustCompile(`^[0-9]{1,16}\.[0-9]{6}$`)
+	ViewID    = regexp.MustCompile(`^V[A-Z0-9]{3,31}$`)
+)
+
+type ThreadSource struct {
+	Channel string `json:"channel"`
+	Thread  string `json:"thread"`
+}
+
+func (source ThreadSource) Valid() bool {
+	return ChannelID.MatchString(source.Channel) && MessageTS.MatchString(source.Thread)
+}
+
+// ItemMetadata carries the item when a dialog was opened for one instead of offering a picker.
+type ItemMetadata struct {
+	ThreadSource
+	Item   string      `json:"item,omitempty"`
+	Origin slackOrigin `json:"origin,omitzero"`
+	Files  []string    `json:"files,omitempty"`
+}
+
+type InteractionPayload struct {
+	Type        string `json:"type"`
+	CallbackID  string `json:"callback_id"`
+	Trigger     string `json:"trigger_id"`
+	BlockID     string `json:"block_id"`
+	ActionID    string `json:"action_id"`
+	Value       string `json:"value"`
+	ResponseURL string `json:"response_url"`
+	Container   struct {
+		Type      string `json:"type"`
+		Ephemeral bool   `json:"is_ephemeral"`
+	} `json:"container"`
+	Team    struct{ ID string } `json:"team"`
+	User    struct{ ID string } `json:"user"`
+	Channel struct{ ID string } `json:"channel"`
+	Actions []struct {
+		ID        string                 `json:"action_id"`
+		Value     string                 `json:"value"`
+		Timestamp string                 `json:"action_ts"`
+		Selected  struct{ Value string } `json:"selected_option"`
+	} `json:"actions"`
+	Message struct {
+		TS       string      `json:"ts"`
+		ThreadTS string      `json:"thread_ts"`
+		Files    []slackFile `json:"files"`
+	} `json:"message"`
+	View struct {
+		ID         string    `json:"id"`
+		Hash       string    `json:"hash"`
+		CallbackID string    `json:"callback_id"`
+		Metadata   string    `json:"private_metadata"`
+		State      FormState `json:"state"`
+	} `json:"view"`
+	// The choices in a message's own select menus when one of its buttons is clicked.
+	State FormState `json:"state"`
+}
+
+type FormState struct {
+	Values map[string]map[string]struct {
+		Value      string                   `json:"value"`
+		Date       string                   `json:"selected_date"`
+		Selected   struct{ Value string }   `json:"selected_option"`
+		Selections []struct{ Value string } `json:"selected_options"`
+	} `json:"values"`
+}
+
+// slackAccount is a member of the connected Slack team.
+type slackAccount struct {
+	TeamID      string
+	SlackUserID string
+}
+
+// slackUpdatesChoice asks whether the thread should follow the work item.
+func slackUpdatesChoice() support.H {
+	return support.H{"type": "input", "block_id": "updates", "optional": true, "label": kit.Plain("Thread updates"),
+		"hint":    kit.Plain("Everyone in the channel can see the title, status and assignee."),
+		"element": support.H{"type": "checkboxes", "action_id": "updates", "options": []support.H{Option("on", "Post status and assignee changes in this thread")}}}
+}
+
+func (p InteractionPayload) Input(field string) string {
+	value := p.View.State.Values[field][field]
+	if value.Date != "" {
+		return value.Date
+	}
+	if value.Selected.Value != "" {
+		return strings.TrimSpace(value.Selected.Value)
+	}
+	return strings.TrimSpace(value.Value)
+}
+
+// interactionURL is where Slack sends buttons, menus and forms. Cards offer them only once it is https://.
+func (h Hub) interactionURL() string {
+	return h.core.Addresses().InteractionOrigin + InteractionPath
+}
+
+// commandURL is where Slack sends /pilot.
+func (h Hub) commandURL() string {
+	return h.core.Addresses().CommandOrigin + CommandPath
+}
+
+// eventsURL is where Slack sends its events. They go the way of the interactions.
+func (h Hub) eventsURL() string {
+	return h.core.Addresses().InteractionOrigin + EventsPath
+}
+
+func (h Hub) slackWorkItemURL(key string, id uuid.UUID) string {
+	return h.plug.Origin + "/projects/" + url.PathEscape(key) + "?item=" + id.String()
+}
+
+func Option(value, label string) support.H {
+	return support.H{"text": kit.Plain(support.Cut(label, 75)), "value": value}
+}
+
+func Button(action, value, label string) support.H {
+	return support.H{"type": "button", "action_id": action, "text": kit.Plain(label), "value": value}
+}
+
+func slackTextInput(id, label, value string, limit int, multiline bool) support.H {
+	element := support.H{"type": "plain_text_input", "action_id": id, "max_length": limit, "multiline": multiline}
+	if value != "" {
+		element["initial_value"] = value
+	}
+	return support.H{"type": "input", "block_id": id, "label": kit.Plain(label), "element": element}
+}
+
+func (h Hub) OpenItemModal(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource) error {
+	return h.OpenItemModalWith(ctx, settings, account, trigger, action, initial, source, FormStart{})
+}
+
+// FormStart is what a form opens with: its fields, and the message behind it.
+type FormStart struct {
+	values map[string]string
+	Files  []string
+	origin slackOrigin
+}
+
+// OpenItemModalWith also fills in fields of the create and comment forms.
+func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource, start FormStart) error {
+	if trigger == "" || len(trigger) > 255 {
+		return errors.New("invalid Slack trigger")
+	}
+	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrLinkedActor
+	}
+	if err != nil {
+		return err
+	}
+	token, err := h.open(settings.EncryptedToken, TokenScope)
+	if err != nil {
+		return err
+	}
+	if source.Valid() {
+		var profile struct {
+			Channel struct {
+				ID        string `json:"id"`
+				IsChannel bool   `json:"is_channel"`
+				IsGroup   bool   `json:"is_group"`
+				IsIM      bool   `json:"is_im"`
+				IsMPIM    bool   `json:"is_mpim"`
+			} `json:"channel"`
+		}
+		err = kit.Call(ctx, kit.Client, string(token), http.MethodGet, "conversations.info?channel="+url.QueryEscape(source.Channel), nil, &profile)
+		if err != nil {
+			return err
+		}
+		channel := profile.Channel
+		if channel.ID != source.Channel || channel.IsIM || channel.IsMPIM || !(channel.IsChannel || channel.IsGroup) {
+			return errors.New("Pilot can link threads from Slack channels only")
+		}
+	}
+	if action == "create" {
+		view, err := h.CreateView(ctx, actor, CreateMetadata{ThreadSource: source, Project: start.values["project"], Files: start.Files}, initial)
+		if err != nil {
+			return err
+		}
+		fillSlackForm(view["blocks"].([]support.H), start.values)
+		return kit.Call(ctx, kit.Client, string(token), http.MethodPost, "views.open", support.H{"trigger_id": trigger, "view": view}, nil)
+	}
+	if action == "update" || action == "details" {
+		view, err := h.ExistingItemView(ctx, actor, action, initial)
+		if err != nil {
+			return err
+		}
+		return kit.Call(ctx, kit.Client, string(token), http.MethodPost, "views.open", support.H{"trigger_id": trigger, "view": view}, nil)
+	}
+	var title, submit string
+	var blocks []support.H
+	metadata := ItemMetadata{ThreadSource: source, Files: start.Files, Origin: start.origin}
+	switch action {
+	case "link":
+		title, submit = "Link thread to work", "Link"
+		picker, err := h.slackItemPicker(ctx, actor, "")
+		if err != nil {
+			return err
+		}
+		blocks = []support.H{picker, slackUpdatesChoice()}
+	case "comment":
+		title, submit = "Comment on work item", "Comment"
+		key, number := h.ParseWorkKey(initial)
+		item, err := h.core.Item(ctx, nil, actor, key, number)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err == nil && item.CanEdit {
+			metadata.Item = key + "-" + strconv.FormatInt(number, 10)
+			blocks = append(slackContextSummary(key, number, item).blocks(), support.H{"type": "divider"})
+		} else {
+			picker, err := h.slackItemPicker(ctx, actor, initial)
+			if err != nil {
+				return err
+			}
+			blocks = []support.H{picker}
+		}
+		blocks = append(blocks, slackTextInput("comment", "Comment visible in "+product.Name, start.values["comment"], 2000, true))
+		if len(start.Files) > 0 {
+			blocks = append(blocks, slackFilesChoice(start.Files))
+		}
+	default:
+		return errors.New("unknown Slack action")
+	}
+	encoded, err := json.Marshal(metadata)
+	if err != nil {
+		return err
+	}
+	return kit.Call(ctx, kit.Client, string(token), http.MethodPost, "views.open", support.H{
+		"trigger_id": trigger,
+		"view": support.H{"type": "modal", "title": kit.Plain(title), "submit": kit.Plain(submit), "close": kit.Plain("Cancel"),
+			"callback_id": "pilot_" + action, "private_metadata": string(encoded), "blocks": blocks},
+	}, nil)
+}
+
+// ShortcutError shows in a form why it could not open.
+func (h Hub) ShortcutError(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger string, actionErr error) {
+	message := "Pilot could not open this form. Check that Pilot can access this Slack channel and try again."
+	if unread, ok := errors.AsType[DiscussionError](actionErr); ok {
+		message = string(unread)
+	}
+	if errors.Is(actionErr, ErrLinkedActor) || errors.Is(actionErr, ErrNoWritableProject) || errors.Is(actionErr, ErrNoWritableItem) || errors.Is(actionErr, ErrItemNotAvailable) {
+		message = actionErr.Error()
+	}
+	h.formProblem(ctx, settings, trigger, message)
+}
+
+func (h Hub) formProblem(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger, message string) {
+	token, err := h.open(settings.EncryptedToken, TokenScope)
+	if err != nil {
+		return
+	}
+	_ = kit.Call(ctx, kit.Client, string(token), http.MethodPost, "views.open", support.H{"trigger_id": trigger,
+		"view": support.H{"type": "modal", "title": kit.Plain("Pilot"), "close": kit.Plain("Close"),
+			"blocks": []support.H{{"type": "section", "text": kit.Plain(message)}}}}, nil)
+}
+
+func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount, actor uuid.UUID, action, key string, number int64, payload InteractionPayload, comment string, source ThreadSource, files []string, origin slackOrigin) (uuid.UUID, int64, error) {
+	var id uuid.UUID
+	if action == "pilot_create" {
+		created, createdNumber, err := h.createSlackWorkItem(ctx, tx, key, actor, payload)
+		if err != nil {
+			return id, 0, err
+		}
+		id, number = created, createdNumber
+	} else {
+		var err error
+		id, err = h.core.WritableItem(ctx, tx, actor, key, number)
+		if err != nil {
+			return id, 0, err
+		}
+	}
+	if action == "pilot_comment" {
+		saved, err := h.core.Comment(ctx, tx, actor, key, id, comment)
+		if err == nil {
+			err = errors.Join(h.queueSlackFiles(ctx, tx, actor, id, saved, files), origin.save(ctx, h.store.WithTx(tx), saved))
+		}
+		return id, number, err
+	}
+	if err := h.queueSlackFiles(ctx, tx, actor, id, 0, files); err != nil {
+		return id, 0, err
+	}
+	if source.Valid() {
+		// The thread is linked only for who may edit the item.
+		can, err := h.core.CanEdit(ctx, tx, actor, id)
+		if err == nil && can {
+			err = h.store.WithTx(tx).LinkSlackItemThread(ctx, queries.LinkSlackItemThreadParams{TeamID: account.TeamID, Actor: actor, ItemID: id, ChannelID: source.Channel, ThreadTs: source.Thread,
+				Updates: len(payload.View.State.Values["updates"]["updates"].Selections) > 0})
+		}
+		if err != nil {
+			return id, 0, err
+		}
+	}
+	return id, number, nil
+}

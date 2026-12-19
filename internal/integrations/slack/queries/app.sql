@@ -1,0 +1,46 @@
+-- name: SaveSlackAppConfiguration :exec
+INSERT INTO slack_app_configurations(encrypted_access_token,encrypted_refresh_token,expires_at)
+VALUES ($1,$2,$3)
+ON CONFLICT(one) DO UPDATE SET encrypted_access_token=excluded.encrypted_access_token,
+ encrypted_refresh_token=excluded.encrypted_refresh_token,expires_at=excluded.expires_at;
+
+-- name: LockSlackAppConfiguration :one
+SELECT encrypted_access_token,encrypted_refresh_token,(expires_at>now()+interval '5 minutes')::boolean AS current
+FROM slack_app_configurations FOR UPDATE;
+
+-- name: HasSlackAppConfiguration :one
+SELECT EXISTS(SELECT 1 FROM slack_app_configurations);
+
+-- name: DeleteSlackAppConfiguration :exec
+DELETE FROM slack_app_configurations;
+
+-- name: StartSlackInstall :exec
+INSERT INTO slack_install_states(person_id,config_id,state_hash,expires_at)
+VALUES ($1,$2,$3,now()+interval '10 minutes')
+ON CONFLICT(person_id) DO UPDATE SET config_id=excluded.config_id,state_hash=excluded.state_hash,expires_at=excluded.expires_at;
+
+-- name: ConsumeSlackInstall :one
+DELETE FROM slack_install_states WHERE person_id=$1 AND state_hash=$2 AND expires_at>now()
+RETURNING config_id;
+
+-- name: SaveReinstalledSlackBot :execrows
+UPDATE slack_workspace_connections SET encrypted_token=sqlc.arg(encrypted_token)::bytea,team_name=sqlc.arg(team_name)::text,verified_at=now()
+WHERE team_id=sqlc.arg(team_id)::text AND bot_id=sqlc.arg(bot_id)::text;
+
+-- name: SavePendingSlackApp :exec
+INSERT INTO slack_pending_apps(app_id,client_id,encrypted_client_secret,encrypted_signing_secret)
+VALUES ($1,$2,$3,$4)
+ON CONFLICT(one) DO UPDATE SET config_id=gen_random_uuid(),app_id=excluded.app_id,client_id=excluded.client_id,
+ encrypted_client_secret=excluded.encrypted_client_secret,encrypted_signing_secret=excluded.encrypted_signing_secret;
+
+-- name: GetPendingSlackApp :one
+SELECT config_id,app_id,client_id,encrypted_client_secret,encrypted_signing_secret FROM slack_pending_apps;
+
+-- name: DeletePendingSlackApp :exec
+DELETE FROM slack_pending_apps;
+
+-- name: GetSlackAppName :one
+SELECT coalesce((SELECT name FROM slack_app_names),'')::text;
+
+-- name: SaveSlackAppName :exec
+INSERT INTO slack_app_names(name) VALUES ($1) ON CONFLICT(one) DO UPDATE SET name=excluded.name;

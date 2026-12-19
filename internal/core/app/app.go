@@ -1,0 +1,69 @@
+// Package app holds what the whole server shares: the database, the settings it runs with and live updates.
+package app
+
+import (
+	"context"
+	"crypto/cipher"
+	"net/http"
+
+	"kam/internal/contracts/auth"
+	"kam/internal/contracts/provider"
+	"kam/internal/core/app/queries"
+	"kam/internal/platform/email"
+	"kam/internal/platform/objectstore"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// App holds what every part of kam needs.
+type App struct {
+	PushTransport http.RoundTripper
+	ClaudeHTTP    *http.Client
+	// Email is nil when the server has no email set up.
+	Email                        email.Sender
+	IntegrationCipher            cipher.AEAD
+	DevRelayURL                  string
+	SlackSignInCallbackOrigin    string
+	SlackCommandRelayEnabled     bool
+	SlackInteractionRelayEnabled bool
+	DB                           *pgxpool.Pool
+	Attachments                  *objectstore.S3
+	Events                       *ProjectEvents
+	// SharedDB is the database that Shared reads. Nil uses DB; a test hands its own.
+	SharedDB queries.DBTX
+	// ProviderDB is the database that the stores of providers use. Nil uses DB; a test hands its own.
+	ProviderDB provider.DB
+	// TrustedProxies are the addresses that may say where a request came from.
+	TrustedProxies []string
+	Methods        *auth.Methods
+	// Documents reads a file that an app publishes about itself.
+	Documents func(context.Context, string) ([]byte, error)
+	Origin    string
+}
+
+// Shared are the queries on what the whole instance shares: its settings and name, the history of changes, the
+// errors of integrations and the state of background work. Everything else belongs to an area's own queries.
+func (s *App) Shared() *queries.Queries {
+	if s.SharedDB != nil {
+		return queries.New(s.SharedDB)
+	}
+	return queries.New(s.DB)
+}
+
+// Tx runs work in one transaction. An area takes its own queries into it with WithTx(tx).
+func (s *App) Tx(ctx context.Context, work func(pgx.Tx) error) error {
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := work(tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// SealScope is in the context of secrets that kam seals. kam once had workspaces, and the only one was named
+// default; secrets sealed then carry the name, so new ones carry it too and every secret opens with the same text.
+const SealScope = "default"

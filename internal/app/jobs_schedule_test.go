@@ -1,0 +1,52 @@
+package app
+
+import (
+	"testing"
+	"time"
+
+	"kam/internal/integrations/all"
+)
+
+// The schedule keeps the intervals the loops had before it (ATL-234 P2).
+func TestSchedule(t *testing.T) {
+	want := map[string][2]time.Duration{
+		"inbox and email":      {5 * time.Second, 5 * time.Second},
+		"notification cleanup": {time.Minute, time.Minute},
+		"web push":             {3 * time.Second, 3 * time.Second},
+		"webhooks":             {2 * time.Second, 2 * time.Second},
+		"webhook cleanup":      {time.Hour, time.Hour},
+		"attachment work":      {0, 5 * time.Second},
+		"chat cleanup":         {0, time.Hour},
+		"reminders":            {0, 5 * time.Minute},
+		"backups":              {0, 30 * time.Second},
+		"code-host hooks":      {30 * time.Second, time.Hour},
+	}
+	if len(Schedule) != len(want) {
+		t.Errorf("%d entries, want %d", len(Schedule), len(want))
+	}
+	for _, entry := range Schedule {
+		if got, ok := want[entry.Name]; !ok || got != [2]time.Duration{entry.First, entry.Every} || entry.Round == nil {
+			t.Errorf("%s: first %s, every %s; want %v", entry.Name, entry.First, entry.Every, got)
+		}
+	}
+}
+
+// The providers' jobs keep theirs too: Slack's senders moved into its provider (ATL-234 P9).
+func TestPlugged(t *testing.T) {
+	if err := all.Register(); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][2]time.Duration{
+		"github installations": {30 * time.Second, time.Hour},
+		"slack notifications":  {0, 5 * time.Second},
+	}
+	plugged := Plugged()
+	if len(plugged) != len(want) {
+		t.Errorf("%d entries, want %d", len(plugged), len(want))
+	}
+	for _, entry := range plugged {
+		if got, ok := want[entry.Name]; !ok || got != [2]time.Duration{entry.First, entry.Every} || entry.Round == nil {
+			t.Errorf("%s: first %s, every %s; want %v", entry.Name, entry.First, entry.Every, got)
+		}
+	}
+}

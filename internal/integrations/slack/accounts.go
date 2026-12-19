@@ -1,0 +1,160 @@
+package slack
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"kam/internal/contracts/provider"
+	"kam/internal/integrations/slack/queries"
+	kit "kam/internal/libs/slack"
+	"kam/internal/platform/support"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// forget removes, in core's transaction, the Slack account of a person whose account is deleted, and what they had
+// started: linking an account, signing in and installing the app.
+func forget(p *provider.Plug) func(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
+	return func(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
+		return queries.New(tx).ForgetSlackPerson(ctx, person)
+	}
+}
+
+func (s handlers) AccountStatus(c *gin.Context) {
+	actor := s.web.Me(c)
+	status, err := s.store.GetSlackAccountStatus(c.Request.Context(), actor.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		c.JSON(http.StatusOK, AccountStatusAnswer{})
+		return
+	}
+	if err != nil {
+		s.itemError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, AccountStatusAnswer{
+		Available: true, CodePending: status.CodePending, MemberID: status.SlackUserID, Notifications: status.Notify,
+		SignInReady: status.SignInReady, TeamID: status.TeamID, TeamName: status.TeamName,
+	})
+}
+
+func (s handlers) StartAccountLink(c *gin.Context) {
+	var input StartAccountLinkInput
+	problems, ok := s.web.Read(c, &input, 4096)
+	if !ok {
+		return
+	}
+	member := strings.TrimSpace(input.MemberID)
+	if !kit.MemberID.MatchString(member) {
+		problems = append(problems, provider.FieldError{Pointer: "#/memberId", Detail: "Enter your member ID from your Slack profile, such as U012AB3CD."})
+	}
+	if s.web.Refuse(c, problems...) {
+		return
+	}
+	ctx := c.Request.Context()
+	actor := s.web.Me(c)
+	connection, err := s.store.GetSlackWorkspaceConnection(ctx)
+	if err != nil {
+		s.itemError(c, err)
+		return
+	}
+	token, err := s.open(connection.EncryptedToken, TokenScope)
+	if err != nil {
+		s.web.Problem(c, http.StatusInternalServerError, "")
+		return
+	}
+	var randomCode [8]byte
+	rand.Read(randomCode[:])
+	code := strings.ToUpper(hex.EncodeToString(randomCode[:]))
+	stored, err := s.store.StartSlackAccountChallenge(ctx, queries.StartSlackAccountChallengeParams{
+		PersonID: actor.ID, SlackUserID: member, CodeHash: support.Digest(code), EncryptedToken: connection.EncryptedToken,
+	})
+	if err != nil {
+		s.itemError(c, err)
+		return
+	}
+	if stored == 0 {
+		s.web.Problem(c, http.StatusTooManyRequests, "")
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	err = SendLinkCode(ctx, kit.Client, string(token), connection.TeamID, member, code)
+	switch {
+	case err == nil:
+		c.Status(http.StatusNoContent)
+	case errors.Is(err, kit.APIError("missing_scope")):
+		s.web.Problem(c, http.StatusFailedDependency, "")
+	case errors.Is(err, kit.ErrMember), errors.Is(err, kit.APIError("user_not_found")):
+		s.web.Problem(c, http.StatusUnprocessableEntity, "")
+	default:
+		s.web.Problem(c, http.StatusBadGateway, "")
+	}
+}
+
+func (s handlers) ConfirmAccountLink(c *gin.Context) {
+	var input ConfirmAccountLinkInput
+	problems, ok := s.web.Read(c, &input, 4096)
+	if !ok {
+		return
+	}
+	code := strings.ToUpper(strings.TrimSpace(input.Code))
+	if _, err := hex.DecodeString(code); err != nil || len(code) != 16 {
+		problems = append(problems, provider.FieldError{Pointer: "#/code", Detail: "Enter the 16-character code that Pilot sent you in Slack."})
+	}
+	if s.web.Refuse(c, problems...) {
+		return
+	}
+	actor := s.web.Me(c)
+	_, err := s.store.LinkSlackAccount(c.Request.Context(), queries.LinkSlackAccountParams{
+		PersonID: actor.ID, CodeHash: support.Digest(code),
+	})
+	var conflict *pgconn.PgError
+	switch {
+	case err == nil:
+		c.Status(http.StatusNoContent)
+	case errors.Is(err, pgx.ErrNoRows):
+		s.web.Problem(c, http.StatusUnprocessableEntity, "")
+	case errors.As(err, &conflict) && conflict.Code == "23505":
+		s.web.Problem(c, http.StatusConflict, "")
+	default:
+		s.itemError(c, err)
+	}
+}
+
+func (s handlers) UnlinkAccount(c *gin.Context) {
+	actor := s.web.Me(c)
+	if err := s.store.UnlinkSlackAccount(c.Request.Context(), actor.ID); err != nil {
+		s.itemError(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// StartAccountLinkInput is what StartAccountLink reads.
+type StartAccountLinkInput struct {
+	MemberID string `json:"memberId,omitempty" check:"required,max=200" doc:"A Slack member ID, such as U012AB3CD."`
+}
+
+// ConfirmAccountLinkInput is what ConfirmAccountLink reads.
+type ConfirmAccountLinkInput struct {
+	Code string `json:"code,omitempty" check:"required,max=200" doc:"The 16 hexadecimal characters Pilot sent in Slack."`
+}
+
+// AccountStatusAnswer is the caller's own Slack link. Only available is set when the workspace has no Slack connection.
+type AccountStatusAnswer struct {
+	Available     bool    `json:"available"`
+	CodePending   bool    `json:"codePending,omitempty"`
+	MemberID      *string `json:"memberId,omitempty"`
+	Notifications bool    `json:"notifications,omitempty"`
+	SignInReady   bool    `json:"signInReady,omitempty"`
+	TeamID        string  `json:"teamId,omitempty"`
+	TeamName      string  `json:"teamName,omitempty"`
+}

@@ -1,0 +1,160 @@
+import { useRef } from "react"
+import { useAction } from "../../../shared/api/useAction"
+import type { NewItemHandle } from "../../items/NewItem"
+import { projectArea } from "../../projects/projectArea"
+import { useBoardArrangement } from "./useBoardArrangement"
+import { useBoardData, type Board } from "./useBoardData"
+import { useBoardFilters } from "./useBoardFilters"
+import { useBoardItemURL } from "./useBoardItemURL"
+import { useBoardLive } from "./useBoardLive"
+import { useBoardMoves } from "./useBoardMoves"
+import { useBoardSelection } from "./useBoardSelection"
+import { useBoardShortcuts } from "./useBoardShortcuts"
+import { useBoardViews } from "./useBoardViews"
+import { boardView, useSnoozeClock } from "./useBoardView"
+
+/** What the board shows before its first answer: the controls stay in place while the items load. */
+export const emptyBoard: Board = {
+    restrictedRelations: [],
+    references: [],
+    blockedRule: "warn",
+    fields: [],
+    fieldValues: {},
+    people: [],
+    templates: [],
+    views: [],
+    labels: [],
+    modules: [],
+    cycles: [],
+    items: [],
+    related: [],
+    older: {},
+    states: [],
+    canEdit: false,
+    canManage: false,
+    canComment: false,
+    canManageMembers: false,
+    canManageRepositories: false,
+}
+
+/** Everything the project page needs: the board as filtered and arranged, what changes it, and the open item. */
+export function useBoardPage(workspace: string, projectKey: string) {
+    const { layout, display, setLayout, arrange, setArrangement } = useBoardArrangement(
+        workspace,
+        projectKey,
+    )
+    const filters = useBoardFilters()
+    const area = projectArea()
+    const { board, key, request, problem, broken, development, pinned, setPinned } = useBoardData({
+        workspace,
+        projectKey,
+        layout,
+        display,
+        filters,
+        area,
+    })
+    const { reference, selected, setSelected } = useBoardItemURL({
+        projectKey,
+        data: board.data,
+        waiting: !board.data || board.isPlaceholderData,
+        pinned,
+        setPinned,
+    })
+    // Every change of the board is one call of the generated client; then the board is read again.
+    const write = useAction({ mutationFn: (run: () => Promise<unknown>) => run() }, [key])
+    const newItem = useRef<NewItemHandle>(null)
+    const openCreate = (state = "") => {
+        write.reset()
+        newItem.current?.open(state)
+    }
+    const searchInput = useRef<HTMLInputElement>(null)
+    const connected = !!board.data && !broken
+    useBoardShortcuts(connected, {
+        focusSearch: () => searchInput.current?.focus(),
+        setLayout,
+        create: board.data?.canEdit ? () => openCreate() : undefined,
+    })
+    const live = useBoardLive({ workspace, projectKey, connected, selected })
+    const now = useSnoozeClock(board.data?.items)
+    // The search box and other controls stay in place while the items load.
+    const loading = !board.data
+    const data = board.data ?? emptyBoard
+    const { search, onlyMine, priority } = filters
+    const view = boardView({ data, display, request, projectKey, search, onlyMine, priority, now })
+    // Shown in the order of the board's columns, so Shift picks what lies between on screen.
+    const { selection, setSelection, selecting, pick } = useBoardSelection(
+        view.columns.flatMap((column) => column.items),
+        data.canEdit,
+    )
+    const moves = useBoardMoves({
+        projectKey,
+        boardKey: key,
+        items: data.items,
+        canEdit: data.canEdit,
+        display,
+        write,
+        selecting,
+    })
+    const views = useBoardViews({
+        views: data.views,
+        loaded: !loading,
+        projectKey,
+        layout,
+        display,
+        filters,
+        setArrangement,
+        write,
+    })
+    return {
+        workspace,
+        projectKey,
+        path: "/api/v1/projects/" + encodeURIComponent(projectKey),
+        area,
+        board,
+        key,
+        data,
+        loading,
+        problem,
+        broken,
+        request,
+        layout,
+        display,
+        setLayout,
+        arrange,
+        filters,
+        view,
+        development,
+        selection,
+        setSelection,
+        selecting,
+        pick,
+        write,
+        moves,
+        live,
+        reference,
+        selected,
+        openItem: setSelected,
+        newItem,
+        openCreate,
+        searchInput,
+        views,
+        resetFilters() {
+            filters.clearSearch()
+            filters.setOnlyMine(false)
+            filters.setPriority("")
+            arrange({
+                labels: [],
+                assignees: [],
+                state: "",
+                states: [],
+                cycle: "",
+                module: "",
+                snooze: view.allItems.some(view.isSnoozed) ? "all" : "active",
+                showCancelled: true,
+                fieldFilters: {},
+            })
+        },
+    }
+}
+
+export type BoardPage = ReturnType<typeof useBoardPage>

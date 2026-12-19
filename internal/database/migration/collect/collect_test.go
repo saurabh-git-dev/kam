@@ -1,0 +1,108 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"kam/internal/database/migration/rules"
+)
+
+// The combined migrations are those of core and the providers as they are now: go generate ran after the last change.
+func TestCombinedIsCurrent(t *testing.T) {
+	root, err := repository()
+	if err != nil {
+		t.Fatal(err)
+	}
+	copied, err := filepath.Glob(filepath.Join(root, "internal", "database", "migrations", "*", "*.sql"))
+	if err != nil || len(copied) == 0 {
+		t.Fatal("nothing combined: run go generate ./internal/database/migrations", err)
+	}
+	sources := map[string]string{"core": filepath.Join(root, "internal", "core", "migrations")}
+	owners, err := Providers(filepath.Join(root, "internal", "integrations"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range owners {
+		sources[o] = filepath.Join(root, "internal", "integrations", o, "migrations")
+	}
+	seen := 0
+	for folder, dir := range sources {
+		files, _ := filepath.Glob(filepath.Join(dir, "*.sql"))
+		for _, file := range files {
+			seen++
+			want, _ := os.ReadFile(file)
+			got, err := os.ReadFile(filepath.Join(root, "internal", "database", "migrations", folder, filepath.Base(file)))
+			if err != nil || string(got) != strings.ReplaceAll(string(want), "\r\n", "\n") {
+				t.Errorf("%s is not combined as it is: run go generate ./internal/database/migrations", file)
+			}
+		}
+	}
+	if seen != len(copied) {
+		t.Errorf("%d migrations combined, %d written: run go generate ./internal/database/migrations", len(copied), seen)
+	}
+}
+
+// A provider's queries read and write only its own tables, which carry its prefix. What it needs of core, it asks
+// through Plug.
+func TestProviderQueriesUseOwnTables(t *testing.T) {
+	root, err := repository()
+	if err != nil {
+		t.Fatal(err)
+	}
+	owners, err := Providers(filepath.Join(root, "internal", "integrations"))
+	if err != nil || len(owners) < 5 {
+		t.Fatal("providers:", owners, err)
+	}
+	checked := 0
+	for _, o := range owners {
+		files, _ := filepath.Glob(filepath.Join(root, "internal", "integrations", o, "queries", "*.sql"))
+		for _, file := range files {
+			text, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, use := range rules.QueryTables(string(text)) {
+				checked++
+				if table := use[strings.Index(use, ": ")+2:]; !strings.HasPrefix(table, rules.Prefix(o)) {
+					t.Errorf("%s: %s is not a table of %s (%s…)", file, use, o, rules.Prefix(o))
+				}
+			}
+		}
+	}
+	if checked < 50 {
+		t.Errorf("checked only %d uses of tables", checked)
+	}
+}
+
+func TestRules(t *testing.T) {
+	for _, c := range []struct {
+		owner, sql string
+		ok         bool
+	}{
+		{"slack", "CREATE TABLE slack_x (id int, CONSTRAINT slack_x_ok CHECK (id > 0));", true},
+		{"slack", "CREATE TABLE chat_x (id int);", false},
+		{"slack", "ALTER TABLE work_items ADD COLUMN x int;", false},
+		{"slack", "CREATE OR REPLACE TRIGGER slack_t AFTER UPDATE ON item_activity FOR EACH ROW EXECUTE FUNCTION slack_f();", true},
+		{"slack", "CREATE OR REPLACE TRIGGER t AFTER UPDATE ON item_activity FOR EACH ROW EXECUTE FUNCTION slack_f();", false},
+		{"slack", "INSERT INTO people (id) VALUES (1);", false},
+		{"slack", "CREATE FUNCTION slack_f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELETE FROM people; END $$;", true},
+		{"mycustom", "CREATE INDEX mycustom_i ON mycustom_t (x);", true},
+	} {
+		if err := rules.CheckProvider(c.owner, "0001_x.sql", c.sql); (err == nil) != c.ok {
+			t.Errorf("%s %q: %v", c.owner, c.sql, err)
+		}
+	}
+	if err := rules.CheckCore("0001_x.sql", "CREATE TABLE github_x (id int);", []string{"github"}); err == nil {
+		t.Error("core made a table with a point's prefix")
+	}
+	for _, sql := range []string{"CREATE TABLE kam_x (id int);", "CREATE OR REPLACE FUNCTION kam_can() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;"} {
+		if err := rules.CheckCore("0001_x.sql", sql, nil); err == nil {
+			t.Error("core made a name with the product's name:", sql)
+		}
+	}
+	if err := rules.Numbered([]string{"0001_a.sql", "0003_b.sql"}); err == nil {
+		t.Error("a gap in the numbers passed")
+	}
+}

@@ -1,0 +1,93 @@
+import { Button, Input } from "@kam/ui"
+import { ListChecks, Search } from "@kam/ui/icons"
+import { ErrorText } from "../../../../shared/components/ErrorText"
+import { LoadingRows } from "../../../../shared/components/Loading"
+import { dayOf, dayOnly, today } from "../../../../shared/lib/dates"
+import { filters, useInbox, type Inbox } from "../../hooks/useInbox"
+import { RootNotices } from "../../RootNotices"
+import { InboxEmpty } from "./InboxEmpty"
+import { NoticeGroup } from "./NoticeGroup"
+
+function day(at: string) {
+    const date = dayOf(at)
+    if (date === today()) return "Today"
+    return date === dayOf(Date.now() - 24 * 60 * 60 * 1000) ? "Yesterday" : dayOnly(at)
+}
+
+/** The filters, the search and marking what shows as read. */
+function Tools({ inbox }: { inbox: Inbox }) {
+    const { filter, update, pending } = inbox
+    return (
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="flex max-w-full items-center overflow-auto rounded-lg border border-line bg-soft p-1">
+                {filters.map((label) => (
+                    <button
+                        type="button"
+                        key={label}
+                        aria-pressed={filter === label}
+                        onClick={() => inbox.setFilter(label)}
+                        className="flex items-center gap-1 rounded-md px-2 py-1.5 font-medium text-muted hover:text-foreground aria-pressed:bg-panel aria-pressed:text-foreground aria-pressed:shadow-sm"
+                    >
+                        {label}
+                        {label === "Unread" && (
+                            <span className="rounded-sm bg-blue-500/10 px-1 text-accent">
+                                {inbox.unread}
+                            </span>
+                        )}
+                    </button>
+                ))}
+            </div>
+            <div className="relative ml-auto flex min-w-32 flex-1 items-center sm:max-w-56">
+                <Search size={14} className="pointer-events-none absolute left-2 text-muted" />
+                <Input
+                    type="search"
+                    aria-label="Search inbox"
+                    placeholder="Search inbox"
+                    className="mt-0 pl-7"
+                    value={inbox.query}
+                    onChange={(e) => inbox.setQuery(e.target.value)}
+                />
+            </div>
+            <Button
+                variant="outline"
+                size="sm"
+                disabled={!pending.length || update.isPending}
+                onClick={() => update.mutate({ ids: pending, seen: true })}
+            >
+                <ListChecks size={15} />
+                Mark visible as read
+            </Button>
+        </div>
+    )
+}
+
+/** The person's inbox: what happened on their items, newest first, by day and item. */
+export function InboxFeed({ workspace }: { workspace: string }) {
+    const inbox = useInbox(workspace)
+    const { notices } = inbox
+    // An error hides what was there before it.
+    const groups = notices.error ? [] : inbox.groups
+    return (
+        <div>
+            <Tools inbox={inbox} />
+            <ErrorText error={inbox.update.error} className="mt-3 text-red-500" />
+            <RootNotices />
+            {notices.error && <p role="alert">{notices.error.message}</p>}
+            {notices.isPending && <LoadingRows label="Loading inbox" rows={6} />}
+            {notices.isSuccess && !groups.length && <InboxEmpty inbox={inbox} />}
+            {groups.map((group, i) => (
+                <div key={group[0].itemId}>
+                    {(!i || day(groups[i - 1][0].at) !== day(group[0].at)) && (
+                        <h3 className="mt-6 mb-2 text-xs font-semibold text-muted">
+                            {day(group[0].at)}
+                        </h3>
+                    )}
+                    <NoticeGroup group={group} update={inbox.update} />
+                </div>
+            ))}
+            {inbox.rows.length === 100 && (
+                <p className="mt-3 text-xs text-muted">Showing the latest 100 notifications.</p>
+            )}
+        </div>
+    )
+}

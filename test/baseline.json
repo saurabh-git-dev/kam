@@ -1,0 +1,884 @@
+{
+  "GET /.well-known/oauth-authorization-server": {
+    "requests": 1,
+    "queriesMedian": 1,
+    "queriesMost": 1,
+    "medianMs": 1.053,
+    "slowestMs": 1.053
+  },
+  "GET /.well-known/oauth-protected-resource": {
+    "requests": 1,
+    "queriesMedian": 0,
+    "queriesMost": 0,
+    "medianMs": 0,
+    "slowestMs": 0
+  },
+  "GET /.well-known/oauth-protected-resource/mcp": {
+    "requests": 1,
+    "queriesMedian": 0,
+    "queriesMost": 0,
+    "medianMs": 0,
+    "slowestMs": 0
+  },
+  "GET /api/auth/options": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.101,
+    "slowestMs": 2.101
+  },
+  "GET /api/health": {
+    "requests": 1,
+    "queriesMedian": 0,
+    "queriesMost": 0,
+    "medianMs": 0.51,
+    "slowestMs": 0.51
+  },
+  "GET /api/me": {
+    "requests": 108,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 3.676,
+    "slowestMs": 15.126
+  },
+  "GET /api/oauth/request": {
+    "requests": 10,
+    "queriesMedian": 2,
+    "queriesMost": 3,
+    "medianMs": 1.616,
+    "slowestMs": 3.117
+  },
+  "GET /api/own-apps": {
+    "requests": 5,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 2.08,
+    "slowestMs": 4.154
+  },
+  "GET /api/restore-status": {
+    "requests": 9,
+    "queriesMedian": 0,
+    "queriesMost": 0,
+    "medianMs": 0,
+    "slowestMs": 0
+  },
+  "GET /api/settings/backups": {
+    "requests": 2,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 7.412,
+    "slowestMs": 7.412
+  },
+  "GET /api/settings/backups/list": {
+    "requests": 31,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 4.087,
+    "slowestMs": 11.513
+  },
+  "GET /api/settings/email": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.125,
+    "slowestMs": 2.125
+  },
+  "GET /api/settings/history": {
+    "requests": 2,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.108,
+    "slowestMs": 2.108
+  },
+  "GET /api/settings/machines": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.076,
+    "slowestMs": 2.076
+  },
+  "GET /api/settings/people": {
+    "requests": 12,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.573,
+    "slowestMs": 4.314
+  },
+  "GET /api/settings/roles": {
+    "requests": 5,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.615,
+    "slowestMs": 3.741
+  },
+  "GET /api/settings/rules": {
+    "requests": 6,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.58,
+    "slowestMs": 2.083
+  },
+  "GET /api/v1/ai": {
+    "requests": 2,
+    "queriesMedian": 5,
+    "queriesMost": 5,
+    "medianMs": 6.375,
+    "slowestMs": 6.375
+  },
+  "GET /api/v1/ai/chats": {
+    "requests": 9,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.052,
+    "slowestMs": 2.084
+  },
+  "GET /api/v1/ai/chats/{chat}": {
+    "requests": 4,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 5.7,
+    "slowestMs": 9.24
+  },
+  "GET /api/v1/integrations/ai": {
+    "requests": 2,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 5.312,
+    "slowestMs": 5.312
+  },
+  "GET /api/v1/integrations/ai/providers": {
+    "requests": 7,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.705,
+    "slowestMs": 2.829
+  },
+  "GET /api/v1/integrations/code-host-accounts": {
+    "requests": 4,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 2.592,
+    "slowestMs": 2.629
+  },
+  "GET /api/v1/integrations/code-hosts": {
+    "requests": 4,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 2.074,
+    "slowestMs": 5.502
+  },
+  "GET /api/v1/integrations/github": {
+    "requests": 4,
+    "queriesMedian": 6,
+    "queriesMost": 6,
+    "medianMs": 5.881,
+    "slowestMs": 6.451
+  },
+  "GET /api/v1/integrations/github/account": {
+    "requests": 4,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.549,
+    "slowestMs": 2.688
+  },
+  "GET /api/v1/integrations/host-bots": {
+    "requests": 2,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 4.327,
+    "slowestMs": 4.327
+  },
+  "GET /api/v1/integrations/slack": {
+    "requests": 2,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 6.231,
+    "slowestMs": 6.231
+  },
+  "GET /api/v1/integrations/slack/account": {
+    "requests": 4,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.096,
+    "slowestMs": 3.757
+  },
+  "GET /api/v1/item-references": {
+    "requests": 3,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.584,
+    "slowestMs": 3.632
+  },
+  "GET /api/v1/projects": {
+    "requests": 19,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.658,
+    "slowestMs": 3.673
+  },
+  "GET /api/v1/projects/{key}/board": {
+    "requests": 37,
+    "queriesMedian": 14,
+    "queriesMost": 16,
+    "medianMs": 20.511,
+    "slowestMs": 57.137
+  },
+  "GET /api/v1/projects/{key}/changes": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.607,
+    "slowestMs": 2.607
+  },
+  "GET /api/v1/projects/{key}/items/{item}": {
+    "requests": 95,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 7.289,
+    "slowestMs": 19.451
+  },
+  "GET /api/v1/projects/{key}/items/{item}/summary": {
+    "requests": 1,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 11.766,
+    "slowestMs": 11.766
+  },
+  "GET /api/v1/projects/{key}/members": {
+    "requests": 7,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 3.644,
+    "slowestMs": 9.526
+  },
+  "GET /api/v1/projects/{key}/states/{id}/items": {
+    "requests": 4,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.706,
+    "slowestMs": 1.955
+  },
+  "GET /api/v1/search": {
+    "requests": 17,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 2.609,
+    "slowestMs": 9.962
+  },
+  "GET /api/v1/webhooks": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.647,
+    "slowestMs": 2.647
+  },
+  "GET /api/v1/webhooks/{webhook}/deliveries": {
+    "requests": 2,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 4.229,
+    "slowestMs": 4.229
+  },
+  "GET /api/v1/wiki": {
+    "requests": 15,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 2.662,
+    "slowestMs": 4.764
+  },
+  "GET /api/v1/wiki/{page}": {
+    "requests": 34,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 2.63,
+    "slowestMs": 5.286
+  },
+  "GET /api/v1/wiki/{page}/versions": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.068,
+    "slowestMs": 2.068
+  },
+  "GET /api/v1/wiki/{page}/versions/{revision}": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.566,
+    "slowestMs": 1.566
+  },
+  "POST /api/auth/forgot": {
+    "requests": 2,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 6.37,
+    "slowestMs": 6.37
+  },
+  "POST /api/auth/login": {
+    "requests": 98,
+    "queriesMedian": 12,
+    "queriesMost": 12,
+    "medianMs": 100.132,
+    "slowestMs": 199.622
+  },
+  "POST /api/auth/password": {
+    "requests": 6,
+    "queriesMedian": 10,
+    "queriesMost": 11,
+    "medianMs": 69.511,
+    "slowestMs": 102.837
+  },
+  "POST /api/auth/password-link": {
+    "requests": 1,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 2.602,
+    "slowestMs": 2.602
+  },
+  "POST /api/auth/step/code": {
+    "requests": 2,
+    "queriesMedian": 13,
+    "queriesMost": 13,
+    "medianMs": 13.824,
+    "slowestMs": 13.824
+  },
+  "POST /api/auth/step/confirm": {
+    "requests": 17,
+    "queriesMedian": 14,
+    "queriesMost": 14,
+    "medianMs": 21.2,
+    "slowestMs": 34.916
+  },
+  "POST /api/auth/step/email": {
+    "requests": 1,
+    "queriesMedian": 5,
+    "queriesMost": 5,
+    "medianMs": 5.284,
+    "slowestMs": 5.284
+  },
+  "POST /api/auth/step/setup": {
+    "requests": 17,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 5.771,
+    "slowestMs": 10.349
+  },
+  "POST /api/oauth/approve": {
+    "requests": 9,
+    "queriesMedian": 5,
+    "queriesMost": 6,
+    "medianMs": 3.859,
+    "slowestMs": 6.907
+  },
+  "POST /api/oauth/logout": {
+    "requests": 1,
+    "queriesMedian": 1,
+    "queriesMost": 1,
+    "medianMs": 3.107,
+    "slowestMs": 3.107
+  },
+  "POST /api/oauth/revoke": {
+    "requests": 2,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.028,
+    "slowestMs": 2.028
+  },
+  "POST /api/oauth/token": {
+    "requests": 10,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 5.75,
+    "slowestMs": 8.601
+  },
+  "POST /api/own-apps": {
+    "requests": 5,
+    "queriesMedian": 7,
+    "queriesMost": 7,
+    "medianMs": 5.237,
+    "slowestMs": 8.917
+  },
+  "POST /api/password-link": {
+    "requests": 1,
+    "queriesMedian": 10,
+    "queriesMost": 10,
+    "medianMs": 6.265,
+    "slowestMs": 6.265
+  },
+  "POST /api/settings/backups": {
+    "requests": 1,
+    "queriesMedian": 10,
+    "queriesMost": 10,
+    "medianMs": 14.766,
+    "slowestMs": 14.766
+  },
+  "POST /api/settings/backups/check": {
+    "requests": 1,
+    "queriesMedian": 6,
+    "queriesMost": 6,
+    "medianMs": 58.675,
+    "slowestMs": 58.675
+  },
+  "POST /api/settings/backups/restore": {
+    "requests": 1,
+    "queriesMedian": 10,
+    "queriesMost": 10,
+    "medianMs": 60.976,
+    "slowestMs": 60.976
+  },
+  "POST /api/settings/backups/run": {
+    "requests": 1,
+    "queriesMedian": 9,
+    "queriesMost": 9,
+    "medianMs": 57.433,
+    "slowestMs": 57.433
+  },
+  "POST /api/settings/backups/test": {
+    "requests": 1,
+    "queriesMedian": 1,
+    "queriesMost": 1,
+    "medianMs": 8,
+    "slowestMs": 8
+  },
+  "POST /api/settings/machines": {
+    "requests": 1,
+    "queriesMedian": 12,
+    "queriesMost": 12,
+    "medianMs": 10.547,
+    "slowestMs": 10.547
+  },
+  "POST /api/settings/name": {
+    "requests": 1,
+    "queriesMedian": 6,
+    "queriesMost": 6,
+    "medianMs": 9.203,
+    "slowestMs": 9.203
+  },
+  "POST /api/settings/people": {
+    "requests": 4,
+    "queriesMedian": 10,
+    "queriesMost": 10,
+    "medianMs": 8.915,
+    "slowestMs": 10.878
+  },
+  "POST /api/settings/people/{person}/activate": {
+    "requests": 1,
+    "queriesMedian": 7,
+    "queriesMost": 7,
+    "medianMs": 5.915,
+    "slowestMs": 5.915
+  },
+  "POST /api/settings/people/{person}/deactivate": {
+    "requests": 1,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 6.24,
+    "slowestMs": 6.24
+  },
+  "POST /api/settings/people/{person}/role": {
+    "requests": 2,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 9.587,
+    "slowestMs": 9.587
+  },
+  "POST /api/settings/roles": {
+    "requests": 3,
+    "queriesMedian": 7,
+    "queriesMost": 7,
+    "medianMs": 6.255,
+    "slowestMs": 6.744
+  },
+  "POST /api/settings/roles/remove": {
+    "requests": 1,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 5.964,
+    "slowestMs": 5.964
+  },
+  "POST /api/settings/rules": {
+    "requests": 4,
+    "queriesMedian": 9,
+    "queriesMost": 9,
+    "medianMs": 6.34,
+    "slowestMs": 8.46
+  },
+  "POST /api/two-step/confirm": {
+    "requests": 1,
+    "queriesMedian": 10,
+    "queriesMost": 10,
+    "medianMs": 9.958,
+    "slowestMs": 9.958
+  },
+  "POST /api/two-step/email": {
+    "requests": 1,
+    "queriesMedian": 5,
+    "queriesMost": 5,
+    "medianMs": 7.748,
+    "slowestMs": 7.748
+  },
+  "POST /api/two-step/prove": {
+    "requests": 1,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 68.474,
+    "slowestMs": 68.474
+  },
+  "POST /api/v1/ai/chats": {
+    "requests": 2,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 5.2,
+    "slowestMs": 5.2
+  },
+  "POST /api/v1/ai/chats/{chat}": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.641,
+    "slowestMs": 2.641
+  },
+  "POST /api/v1/ai/chats/{chat}/remove": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.615,
+    "slowestMs": 2.615
+  },
+  "POST /api/v1/integrations/ai": {
+    "requests": 1,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 5.391,
+    "slowestMs": 5.391
+  },
+  "POST /api/v1/integrations/ai/providers/{kind}/remove": {
+    "requests": 1,
+    "queriesMedian": 6,
+    "queriesMost": 6,
+    "medianMs": 5.718,
+    "slowestMs": 5.718
+  },
+  "POST /api/v1/integrations/code-hosts": {
+    "requests": 1,
+    "queriesMedian": 7,
+    "queriesMost": 7,
+    "medianMs": 7.933,
+    "slowestMs": 7.933
+  },
+  "POST /api/v1/integrations/code-hosts/{host}": {
+    "requests": 1,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 7.792,
+    "slowestMs": 7.792
+  },
+  "POST /api/v1/integrations/code-hosts/{host}/remove": {
+    "requests": 1,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 7.866,
+    "slowestMs": 7.866
+  },
+  "POST /api/v1/integrations/github": {
+    "requests": 2,
+    "queriesMedian": 3,
+    "queriesMost": 3,
+    "medianMs": 4.298,
+    "slowestMs": 4.298
+  },
+  "POST /api/v1/integrations/slack/disconnect": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.06,
+    "slowestMs": 2.06
+  },
+  "POST /api/v1/projects": {
+    "requests": 38,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 4.73,
+    "slowestMs": 10.652
+  },
+  "POST /api/v1/projects/{key}": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 5.789,
+    "slowestMs": 5.789
+  },
+  "POST /api/v1/projects/{key}/ai": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 3.113,
+    "slowestMs": 3.113
+  },
+  "POST /api/v1/projects/{key}/archive": {
+    "requests": 2,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 7.309,
+    "slowestMs": 7.309
+  },
+  "POST /api/v1/projects/{key}/archived": {
+    "requests": 1,
+    "queriesMedian": 7,
+    "queriesMost": 7,
+    "medianMs": 5.73,
+    "slowestMs": 5.73
+  },
+  "POST /api/v1/projects/{key}/bulk-move": {
+    "requests": 1,
+    "queriesMedian": 5,
+    "queriesMost": 5,
+    "medianMs": 8.445,
+    "slowestMs": 8.445
+  },
+  "POST /api/v1/projects/{key}/cycle-items": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 13.703,
+    "slowestMs": 13.703
+  },
+  "POST /api/v1/projects/{key}/cycles": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 5.845,
+    "slowestMs": 5.845
+  },
+  "POST /api/v1/projects/{key}/cycles/{cycle}": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 7.822,
+    "slowestMs": 7.822
+  },
+  "POST /api/v1/projects/{key}/cycles/{cycle}/remove": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 7.265,
+    "slowestMs": 7.265
+  },
+  "POST /api/v1/projects/{key}/delete": {
+    "requests": 1,
+    "queriesMedian": 11,
+    "queriesMost": 11,
+    "medianMs": 18.173,
+    "slowestMs": 18.173
+  },
+  "POST /api/v1/projects/{key}/fields": {
+    "requests": 1,
+    "queriesMedian": 6,
+    "queriesMost": 6,
+    "medianMs": 5.443,
+    "slowestMs": 5.443
+  },
+  "POST /api/v1/projects/{key}/items": {
+    "requests": 58,
+    "queriesMedian": 6,
+    "queriesMost": 10,
+    "medianMs": 9.535,
+    "slowestMs": 30.158
+  },
+  "POST /api/v1/projects/{key}/items/{item}": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 14.214,
+    "slowestMs": 14.214
+  },
+  "POST /api/v1/projects/{key}/items/{item}/assignees": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 10.012,
+    "slowestMs": 10.012
+  },
+  "POST /api/v1/projects/{key}/items/{item}/comments": {
+    "requests": 21,
+    "queriesMedian": 6,
+    "queriesMost": 6,
+    "medianMs": 5.235,
+    "slowestMs": 22.819
+  },
+  "POST /api/v1/projects/{key}/items/{item}/comments/{comment}": {
+    "requests": 1,
+    "queriesMedian": 6,
+    "queriesMost": 6,
+    "medianMs": 6.32,
+    "slowestMs": 6.32
+  },
+  "POST /api/v1/projects/{key}/items/{item}/fields/{field}": {
+    "requests": 1,
+    "queriesMedian": 7,
+    "queriesMost": 7,
+    "medianMs": 10.425,
+    "slowestMs": 10.425
+  },
+  "POST /api/v1/projects/{key}/items/{item}/labels": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 12.657,
+    "slowestMs": 12.657
+  },
+  "POST /api/v1/projects/{key}/items/{item}/links": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 7.305,
+    "slowestMs": 7.305
+  },
+  "POST /api/v1/projects/{key}/items/{item}/move": {
+    "requests": 1,
+    "queriesMedian": 5,
+    "queriesMost": 5,
+    "medianMs": 12.118,
+    "slowestMs": 12.118
+  },
+  "POST /api/v1/projects/{key}/items/{item}/place": {
+    "requests": 1,
+    "queriesMedian": 6,
+    "queriesMost": 6,
+    "medianMs": 7.318,
+    "slowestMs": 7.318
+  },
+  "POST /api/v1/projects/{key}/items/{item}/relations": {
+    "requests": 1,
+    "queriesMedian": 7,
+    "queriesMost": 7,
+    "medianMs": 11.254,
+    "slowestMs": 11.254
+  },
+  "POST /api/v1/projects/{key}/labels": {
+    "requests": 4,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 4.748,
+    "slowestMs": 5.803
+  },
+  "POST /api/v1/projects/{key}/labels/{id}": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 5.335,
+    "slowestMs": 5.335
+  },
+  "POST /api/v1/projects/{key}/labels/{id}/remove": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 5.217,
+    "slowestMs": 5.217
+  },
+  "POST /api/v1/projects/{key}/members": {
+    "requests": 36,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 6.778,
+    "slowestMs": 13.356
+  },
+  "POST /api/v1/projects/{key}/members/remove": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 3.655,
+    "slowestMs": 3.655
+  },
+  "POST /api/v1/projects/{key}/modules": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 4.71,
+    "slowestMs": 4.71
+  },
+  "POST /api/v1/projects/{key}/modules/{module}/items": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 9.938,
+    "slowestMs": 9.938
+  },
+  "POST /api/v1/projects/{key}/states": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 5.291,
+    "slowestMs": 5.291
+  },
+  "POST /api/v1/projects/{key}/states/{id}": {
+    "requests": 1,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 4.235,
+    "slowestMs": 4.235
+  },
+  "POST /api/v1/webhooks": {
+    "requests": 1,
+    "queriesMedian": 8,
+    "queriesMost": 8,
+    "medianMs": 6.92,
+    "slowestMs": 6.92
+  },
+  "POST /api/v1/webhooks/{webhook}/test": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.617,
+    "slowestMs": 2.617
+  },
+  "POST /api/v1/wiki": {
+    "requests": 25,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 2.745,
+    "slowestMs": 18.726
+  },
+  "POST /api/v1/wiki/{page}": {
+    "requests": 1,
+    "queriesMedian": 5,
+    "queriesMost": 5,
+    "medianMs": 3.652,
+    "slowestMs": 3.652
+  },
+  "POST /api/v1/wiki/{page}/delete": {
+    "requests": 1,
+    "queriesMedian": 5,
+    "queriesMost": 5,
+    "medianMs": 3.134,
+    "slowestMs": 3.134
+  },
+  "POST /api/v1/wiki/{page}/move": {
+    "requests": 2,
+    "queriesMedian": 7,
+    "queriesMost": 7,
+    "medianMs": 5.281,
+    "slowestMs": 5.281
+  },
+  "POST /api/v1/wiki/{page}/restore": {
+    "requests": 1,
+    "queriesMedian": 2,
+    "queriesMost": 2,
+    "medianMs": 1.551,
+    "slowestMs": 1.551
+  },
+  "POST /api/webhooks/github": {
+    "requests": 4,
+    "queriesMedian": 4,
+    "queriesMost": 4,
+    "medianMs": 3.106,
+    "slowestMs": 4.328
+  },
+  "POST /mcp": {
+    "requests": 12,
+    "queriesMedian": 2,
+    "queriesMost": 4,
+    "medianMs": 1.57,
+    "slowestMs": 5.265
+  }
+}

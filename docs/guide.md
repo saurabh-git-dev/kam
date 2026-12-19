@@ -1,0 +1,733 @@
+# Guide
+
+How to run kam and use each of its features. [deploy.md](deploy.md) is the guide to running it for a team.
+
+## Run kam
+
+Set `DATABASE_URL` and `POSTGRES_PASSWORD` in your shell. For the bundled Compose deployment, the database
+host is `db`, the user and database are both `kam`, and the URL must contain the same password with any
+reserved characters percent-encoded.
+
+```powershell
+docker compose -f deploy/compose.yaml up --build -d
+docker compose -f deploy/compose.yaml run --rm -e KAM_ACCOUNT_PASSWORD kam account add admin@example.org "kam Admin" admin
+```
+
+Set `KAM_ACCOUNT_PASSWORD` in your shell before running the account command and clear it afterward.
+Open [kam locally](http://localhost:8080). A signed-in user sees the Projects page.
+
+For development against a separate Postgres instance, run `go generate ./...` first: it writes the Go code of the
+queries (`*.gen.go`, not in git) with the sqlc pinned in `go.mod`, which needs cgo and a C compiler. Then run
+`pnpm --dir ui install --frozen-lockfile`, `pnpm --dir ui run build`, `go run ./cmd/kam migration up`, then
+`go run ./cmd/kam serve`. Run `task gen` (the same `go generate ./...`) after changing migrations or queries.
+
+### Work items
+
+| Feature | How it works |
+| --- | --- |
+| Dates | Items have a start and a due date. Open work past its due date is marked **Overdue** |
+| People | One assignee, and others under **Also assigned**. All of them see the item in **My work** |
+| Watching | The creator and everyone assigned get updates. Anyone who can open an item can watch it or stop watching |
+| Text | Descriptions and comments use Markdown, with formatting buttons and a preview |
+| Comments | People edit and delete their own. Project admins can delete anyone's. Copies already shared to Slack stay |
+| Board | Group by status, priority, assignee or label, sort, and hide properties. Saved views remember this |
+| Manual order | Drag an item, or focus its title and press Alt with an arrow key. Everyone sees the same order |
+| Calendar and timeline | Drag an item to change its dates, or press Alt with an arrow key. A red arrow marks an item that starts before its blocker is due |
+| Archive | Hides an item from the board, lists and pickers. It still counts in its cycle and module, and can be restored |
+| Archived projects | In the settings of a project, its admins archive and restore it. Everyone who could open it can still read it, and nobody can change it. It is listed under Archived on the Projects page. Only Root deletes an archived project, or a role with **Delete projects** |
+| Export | Project admins download a project under **Project settings → Export**, also an archived one: a zip with `project-export.json` (statuses, labels, modules, cycles, fields, members, and every item with its comments and history), a Markdown page per item and, if ticked, the files. Items in projects they cannot open are written as `hidden`. Each export is in the History |
+| Templates | Project admins add them under **Project settings → Templates**. They fill in the title, type, priority, description and labels |
+| Search | Looks through titles, descriptions and comments in every project you can open, including archived items |
+
+### Integrations
+
+Open **Settings → Integrations** to set up GitHub and Slack for this kam.
+
+#### Create and install from kam
+
+1. Open **Settings → Integrations**, enter your GitHub username or organization and an App name, then choose
+   **Create GitHub App**. For local development, kam uses the configured tunnel URL when the **Public webhook URL**
+   field is blank. You can enter a different [HTTPS tunnel URL](#local-webhook-testing-with-an-https-tunnel) when needed.
+2. Approve the App registration in GitHub. kam uses a GitHub App manifest to set up its webhook, event
+   subscriptions, and read access to Issues, Pull requests, Contents and Checks. GitHub generates the webhook secret and returns it to
+   kam, which encrypts it for later signature verification. [GitHub App manifest guide](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest)
+3. Back in kam, choose **Install GitHub App** and approve the repositories on GitHub. kam records the installation
+   when it receives GitHub’s signed installation event. The installation’s repository access and event subscriptions
+   determine which events GitHub delivers to kam.
+4. Use **Manage repository access** to change selected repositories or **Manage permissions and events on GitHub** to
+   edit subscriptions and requested permissions. GitHub requires an administrator to approve any new permissions before
+   they take effect. kam shows the permissions reported by the installation. An App created before kam showed
+   checks has no **Checks: read**: add it there and accept it, or linked pull requests show their reviews and
+   commit statuses without the GitHub checks. [GitHub permission changes](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration)
+
+#### Link a GitHub account and verify repository access
+
+In **Settings → Linked Accounts**, choose **Connect GitHub account** and authorize
+the App in GitHub. kam verifies your identity and uses your GitHub account for repository access checks.
+[GitHub App user authorization](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+
+People who manage integrations can list the repositories granted to the App installation using its read-only metadata
+permission. The admin list includes private repository names and IDs, and is available without personal account linking.
+Members link their own GitHub accounts for access checks against their GitHub permissions.
+
+#### Link issues and pull requests to work items
+
+Mention a work item key such as `ATL-42` in the title, description or branch name of an issue or pull request. When GitHub
+delivers the event, kam links it in the item's **Development** section and keeps its title and state current. You can
+also paste a GitHub URL there. A link you remove stays removed until you add it again by URL.
+
+**Mark as done when merged** is a switch under the links of an item, and off at first. When the last open pull request of
+the item is merged, the item moves to the first completed status of its project. Closing a pull request without merging
+changes nothing. An item that is blocked by open work stays where it is, unless the project allows that, and everyone who
+follows it is told. kam makes the change in the name of the person who switched it on, so it stops when they may not
+change the item any more. This works for GitHub and for every connected code host.
+
+Each person sees only the repositories their linked GitHub account can read. Events received before this feature was
+installed are not linked; edit the issue or pull request, or paste its URL.
+
+#### Reinstall or recreate the GitHub App
+
+- In step 2, open **Reinstall GitHub App** to reach the existing installation on GitHub. Uninstall it there,
+  then refresh kam and use **Install GitHub App** to select repositories again. The personal account link belongs to the App registration.
+- In step 1, open **Recreate GitHub App** to register a replacement. kam switches to the replacement after GitHub
+  approves registration. Install the replacement and reconnect personal GitHub accounts. Use GitHub's installation settings
+  to remove the old App's repository access after switching. [GitHub installation settings](https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps)
+
+Apps created by kam now receive the OAuth callback URL in their manifest. For an earlier kam-created App, copy
+**OAuth callback URL** from Integrations into the App’s **Callback URL** setting on GitHub. The callback is separate
+from the public webhook URL. A webhook-only connection needs the guided App setup before account linking is available.
+
+#### Existing webhook-only connections
+
+To rotate the secret on an existing webhook-only connection, update it in GitHub and save the replacement in
+**Settings → Integrations → Legacy webhook maintenance**. To enable account linking, choose
+**Create GitHub App** in kam. The existing connection stays active until GitHub confirms the replacement installation.
+
+For Compose deployments, back up the `integration-keys` volume alongside Postgres. Native installs keep the key in
+`.kam-data` by default.
+
+#### Local webhook testing with an HTTPS tunnel
+
+The optional Compose tunnel uses Cloudflare Quick Tunnels and forwards only `POST /api/webhooks/github`.
+It streams the signed body to kam. Cloudflare carries the webhook traffic and the hostname changes when the tunnel
+restarts. kam sign-in and OAuth callbacks still use the local address.
+
+```powershell
+docker compose --env-file .progress/dev/compose.env -f deploy/compose.dev.yaml -f deploy/compose.github-tunnel.yaml up -d --no-deps github-webhook-proxy github-tunnel
+docker compose --env-file .progress/dev/compose.env -f deploy/compose.dev.yaml -f deploy/compose.github-tunnel.yaml logs github-tunnel
+```
+
+With the dev stack running, copy the `https://…trycloudflare.com` hostname from the logs and append
+`/api/webhooks/github`. Use that full URL in kam during guided setup or update **Webhook URL** in the
+existing GitHub App’s settings. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+
+#### Optional Smee relay
+
+Create a channel at [Smee](https://smee.io/) and use its URL as the **Webhook URL** for your test GitHub App.
+Use a test repository since anyone with the channel URL can read its deliveries.
+[GitHub’s guide to testing webhooks](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/testing-webhooks)
+
+With the local Compose stack, you can keep the relay running in a separate container.
+Add `KAM_DEV_SMEE_URL` to the ignored `.progress/dev/smee.env` file.
+
+```powershell
+docker compose --env-file .progress/dev/compose.env --env-file .progress/dev/smee.env -f deploy/compose.dev.yaml -f deploy/compose.smee.yaml up -d smee
+```
+
+For OAuth, register a separate kam callback URL. Smee forwards webhook POSTs to kam.
+
+If kam returns HTTP 401 for a relayed delivery, check that both apps use the same webhook secret. Smee reserializes
+JSON, which can change the signed bytes. If the secrets match and signatures still fail, use an HTTPS tunnel that
+preserves the original request body. [Smee client forwarding implementation](https://github.com/probot/smee-client/blob/master/index.ts)
+
+After fixing a failed delivery, open the GitHub App’s **Advanced → Recent deliveries**, select the delivery, and choose
+**Redeliver**. In kam, use **Refresh status**. A verified ping confirms that kam can authenticate requests.
+To verify delivery, open or edit a test issue in any installed repository. In kam, select **Refresh status**
+under **Install GitHub App on an Account or Organization** and check that **Last event received** updated.
+[GitHub’s guide to redelivering webhooks](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks)
+
+#### Connect a Slack workspace
+
+kam needs a public HTTPS address that Slack can reach. In **Settings → Integrations → Slack**, a workspace
+admin does steps 1 and 2 once:
+
+1. **Create Slack app.** Slack opens with the [Pilot manifest](../deploy/slack/manifest.yaml) filled in. Create the app, then
+   copy its **Client ID**, **Client Secret** and **Signing Secret** from **Basic Information** into kam. Or give kam a
+   **refresh token** from **Your App Configuration Tokens** in [Slack App settings](https://api.slack.com/apps), and it
+   creates the app and saves those values itself.
+2. **Install to your Slack workspace.** Choose **Install Pilot** and approve it in Slack. kam saves the workspace, bot
+   and bot token.
+3. **Link accounts.** Each person sends `/pilot connect` in Slack and opens the link, or signs in with Slack from kam.
+
+**Update Slack app** needs a refresh token. It is stored encrypted, renews the 12-hour access token, and is used to
+apply new commands, permissions or addresses. **Reinstall** approves changed permissions. The token can change any Slack
+app its owner manages; **Remove token** deletes it from kam.
+
+For local standard OAuth, `deploy/compose.slack-callback.yaml` provides an optional Cloudflare HTTPS callback
+bridge. Start `slack-callback-bridge` and `slack-callback-tunnel` with the dev Compose files and read
+the tunnel hostname from `docker compose logs slack-callback-tunnel`. Set `KAM_SLACK_SIGN_IN_CALLBACK_ORIGIN`
+to that HTTPS origin in the local Compose environment and recreate the `kam` service. Start the sign-in from local kam so the
+browser can return with its kam session. The temporary endpoint accepts only the Slack callback
+and redirects OAuth code and state to loopback kam. Choose **Update Slack app** if the tunnel hostname
+changes.
+
+#### Look up kam work items in Slack
+
+Once your Slack account is linked, try `/pilot ATL-42` or `/pilot build pipeline`. Pilot replies privately with up to
+five items you can read, including the work item key, status, a description excerpt, and an kam link.
+
+#### Write to Pilot in plain words
+
+Mention Pilot in a channel or thread, or message it directly. It uses rules, not AI, and only you see the reply.
+
+| Message | What happens |
+| --- | --- |
+| `@Pilot mark ATL-42 as done` | The status changes. Priority, type and assignee work the same way: `assign ATL-42 to me` |
+| `@Pilot ATL-42 due Friday` | The due date changes. `20 Dec`, `in 2 weeks` and `2026-12-20` work too, and `remove the due date from ATL-42` clears it |
+| `@Pilot ATL-42 the fix works on staging` | The text is added as a comment |
+| `@Pilot create a bug: export crashes` | Pilot shows a draft to create or edit |
+| `@Pilot create a task from this discussion` | In a thread, Pilot drafts a work item from its messages |
+| `@Pilot the export button crashes` | Pilot suggests similar work items, or a new one |
+| `@Pilot link this to ATL-42` | Pilot offers to link the thread |
+| `@Pilot ATL-42` or `is ATL-42 done?` | The work item card |
+
+For new work, Pilot suggests the type, priority and status from the wording: "crashes" makes a bug, "urgently" makes it
+Urgent in the first to-do status, and "no rush" makes it Low in the backlog. The draft shows them before anything is saved.
+
+Days count from the sender's time zone in Slack. Dates like `3/4` are not accepted, because people read them in two ways.
+New work can end with a date: `create a task to update the docs by Friday`.
+
+For a discussion, Pilot reads the thread and uses rules to pick a title, key points and open questions in people's own
+words. The messages follow in the description, up to 3,000 characters in all, and the thread is linked. Messages that
+look like they contain a password or key are left out. Nothing from the thread is stored until you choose **Create**.
+This needs the `channels:history` and `groups:history` permissions: for an app made earlier, choose **Update Slack app**
+and then **Reinstall**.
+
+Files come along when you save a message as a comment or a work item, up to 10 at a time and 200 MB each. Text files that
+seem to contain a password or key are left out. This needs the `files:read` permission, added the same way.
+
+Saved changes and comments come with **Undo**. Pilot asks first when a message is a remark ("ATL-42 is done"), could mean
+more than one thing, or is a comment from a private channel. You can also write a
+key as `atl42`, `ATL 42` or `#ATL-42`. In a thread linked to one work item you can leave out the
+key. Pilot sees only the message that mentions it, unless you ask for work from a discussion, and does not save messages that look like they contain a password or key.
+
+#### Personal notifications
+
+Open **Settings → Notifications** or **Notification settings** from Inbox.
+Preferences apply to your account. The inbox keeps all updates from watched items
+and assignments to you. Your own changes do not generate alerts. Each inbox entry queues the selected channels
+independently. Reading the entry before delivery suppresses pending alerts. Restoring defaults resets event
+choices and preserves the Slack account mute.
+
+Inbox groups updates by work item immediately. Expand a group to see earlier changes. Opening the item marks
+the visible updates in that group as read. Pending alerts combine repeated field edits and skip changes
+that return to the original value. Browser and Slack batches wait for ten seconds of quiet, up to one minute
+from the first change.
+
+- **Inbox** gets everything first, and the other channels follow it. Comments, mentions and assignments to you arrive at once. Other
+  changes arrive when nobody has changed the item for two minutes, or after ten minutes: several changes become one, and changes that were
+  undone are left out. Opening an item marks its updates as read and cancels alerts that still wait. Choose under **Settings →
+  Notifications** which kinds reach your inbox. Labels, priority, title, description, module, cycle, start date, archive and snooze are off at first.
+- **Reminders** go to the people assigned, not to everyone who watches: once when an open item is due today or tomorrow, and
+  once the day after its due date when it is not done, each on their own day. kam takes the time zone from the browser the first
+  time, and it can be changed under **Settings → Notifications → Time zone**. Pilot uses it for what is overdue. A new due date is reminded again. Completed, cancelled, archived and
+  snoozed items, and work overdue for more than three days when reminders start, are left out. Pilot is named as the sender, and the
+  item's history shows each reminder. Turn **Due soon and overdue reminders** off under **Settings → Notifications** for any channel.
+  They are on for Inbox and Slack at first.
+- **Slack** defaults to direct assignments, comments and status changes once linked. Pilot waits at least 30 seconds
+  and sends one private message per work item in a batch and rechecks project access before sending. Use `/pilot notifications off` to pause
+  direct messages and `/pilot notifications on` to resume them. Choose **Send test notification** under
+  **Settings → Notifications → Delivery channels** to check that messages reach you.
+- **Web Push** starts off. An admin enables it under **Settings → Web push** with a
+  contact email for the push service. On HTTPS or localhost, open **Settings → Notifications**,
+  select Push events and choose **Enable on this browser** on each device. Notifications can arrive with
+  the kam tab closed. Signing out or session expiry stops delivery. The server uses encrypted subscriptions
+  and a signing key of its own, and accepts Google, Mozilla, Apple and Windows push endpoints. Allow outbound
+  HTTPS to your browser's push service. You get at most one summary every 30 seconds.
+  Click it to open the item or, for multiple items, your Inbox. If delivery fails on all devices with a
+  transient error, kam retries up to twice. The Inbox retains updates even if push delivery fails.
+- **Email** starts off for each person. It needs email on the server, see [Email](#email). A two-minute digest goes to the
+  account's email address with update counts and an inbox link. Private work item details stay in kam.
+
+#### Pilot AI
+
+AI is off at first. Someone who manages AI adds an API key under **Settings → Integrations** for **Claude**, **OpenAI** or **OpenRouter**,
+then turns AI on under **Settings → Pilot AI**. Keys are stored encrypted. With several providers, Pilot asks the first one and goes on to
+the next when one is down, has no balance left or rejects its key. Pilot is written for and tested with Claude; with another model, try some
+questions first. Websites can only be read while Claude answers.
+
+When someone asks for a summary or asks Pilot a question, the work items and wiki pages it needs are sent to that provider, and at no other time. Text that looks like a password or key is left out first, but
+the check is pattern-based and can miss some.
+
+- **Summarize** on a work item saves the summary for everyone who can read the project. If the item has changed, the
+  saved summary shows first and is updated when someone asks for it. Project summaries are not saved.
+- **Pilot** in the sidebar answers questions from the work items and wiki pages you can open, and shows what it looked up.
+  It can also prepare new work items, changes and comments as cards. Nothing is saved until you press **Apply** or
+  **Create**. Tell it how work is going (“this works now”, “this may not be possible”) and it offers what fits, such as
+  a comment that mentions someone, with a new status or label to tick. You can edit a card first or undo it afterwards. Changes are recorded under your name. Choose which projects a chat may use, or start from **Ask about this** in the Pilot menu of
+  an item or project. Only you can see your chats. A chat locks if you lose access to a project it has read, and is
+  deleted after 90 days without use.
+- **Code.** Pilot can read the repositories that are connected to a project, on GitHub, GitLab, Gitea and Forgejo. It is off at first:
+  someone who manages the project allows it under **Settings → Pilot AI** of the project. Pilot reads the main branch with the linked account
+  of the person who asks, so nobody gets code that they cannot open themselves. The code is held in memory for one answer and not saved,
+  but what Pilot quotes stays in the chat. Files that hold passwords, such as `.env`, are never read, and likely passwords in other files
+  are left out. An answer in a comment uses public repositories only. A GitHub App from before this needs the permission
+  **Contents: Read-only**: add it on GitHub under **Permissions & events**, then approve it for the installation.
+- **Find the cause** and **Make a plan** in the Pilot menu of a work item are for longer work. Pilot follows the code for some minutes and
+  links the lines it talks about. A cause ends with a comment to add, and a plan with a work item for each step. You can close the page and
+  come back. One such run takes up to 60 lookups and stops looking at about $2 or after 20 minutes.
+- **@Pilot** in a comment on a work item gets an answer as a comment, which everyone on the item reads. Pilot looks with the access of the
+  person who asked, but reads only what everyone who can open the item may open. It names other work by its key, and private wiki pages by
+  a link, without their content. Suggested changes show only to the person who asked, who can apply them there or continue in a private
+  chat. Asking needs the permission **Use Pilot** and counts toward that person's limit. Apps and machine accounts cannot ask.
+- Pilot can read web pages when someone who manages AI allows it: none (the default), a list of websites, or any website. It searches
+  and opens pages by itself when a question needs it, and links what it used. Each search costs 1 cent. Anthropic does this, so Pilot cannot
+  reach anything inside your network, and pages behind a sign-in do not work.
+- **Instructions** under **Settings → Pilot AI** tell Pilot about your words, style and way of working, for chats and for summaries. They
+  are added to its fixed rules, which you can read there and which always win. Every change is in the settings history.
+- The thumbs under an answer in a chat say if it was good, and what was not. **Settings → Pilot AI → Analytics** shows the result without
+  names, questions or answers.
+- `/pilot ask` in Slack gives an answer that only the person who asked sees. It uses what they can open in kam, counts toward the same
+  limits, and can go on as a private chat in kam.
+- **Other services.** Under **Settings → Pilot AI → Other services**, connect a service that has an MCP server, such as an error tracker.
+  Sign in with a page (OAuth) or a key for each person under **Settings → Linked Accounts**, with one shared key, with a client ID and secret
+  for kam itself, or not at all. A key can be a token, a user name and password, or several headers. Only admins may use a new
+  service; choose more roles or single people under **Who may use it**. Servers that run as a local program (stdio) are not supported. Load its tools and allow
+  each one. Pilot only reads: tools that change something cannot be allowed, and a tool that changed is off again. Limit a service to some
+  projects if needed. Answers in comments use a service only when it is marked **Fine for everyone**, and never a personal sign-in. Pilot
+  shows which tool it used and what it sent.
+- **Analytics** on the same page shows requests, cost and failures, what happened to suggested changes, and how many Slack messages Pilot
+  understood. Counts hold no names and stay. The words of Slack messages it did not understand are kept only when an admin turns that on,
+  for 30 days. Check whether you have to tell your team.
+- Admins set a spending limit per person per day ($2 by default) and for the whole kam per month ($50 by default).
+  Costs are estimates from list prices.
+- Project admins choose under **Project settings → Pilot AI** whether Pilot may read the project and suggest changes,
+  only read it, or not use it at all.
+- Two more switches there, off at first, let Pilot read **attached text files** (up to 1 MB) and **linked issues and pull
+  requests** on every connected code host (GitHub, GitLab, Gitea, Forgejo) with their comments, reviews and changed code. Each host is
+  read with the account that the person who asks linked there, and only what is linked to the work item. An answer in a comment uses only public repositories; others are named by their address. `.env` and
+  key files are never read, and values that look like passwords or keys are removed from the rest.
+
+If Claude's safety checks decline a request, the Claude API can retry it on another Claude model, at that model's price.
+
+#### Webhooks
+
+kam can call a web address when work changes, for Zapier, n8n, Make or a script of your own. Add one under **Settings → Webhooks**
+(needs the right to manage integrations) and choose the events and projects.
+
+- A webhook sends only what the person who added it can open at that moment. Others can turn it off or remove it, but not change it.
+- The events are `item.created`, `item.changed`, `comment.created` and `test`. The body is JSON with `type`, `timestamp` and `data`:
+  the project, the item as it is now, who did it, and `change` with the field, `from` and `to`. The text of a description is never sent,
+  and the words of comments only if you allow it.
+- Messages are signed the [Standard Webhooks](https://www.standardwebhooks.com) way, with the headers `webhook-id`, `webhook-timestamp` and
+  `webhook-signature`. Check them with the signing secret that kam shows once. A repeated message keeps its ID.
+- Any 2xx answer counts as received. Otherwise kam tries up to six times over almost nine hours, so messages can arrive twice or out
+  of order. A 410 answer turns the webhook off, and so do three days without success.
+- kam sends to the internet only over https. Inside your own network, http works too. Redirects are not followed.
+
+#### Calendar
+
+**Settings → Linked Apps → Calendar** makes a secret link for Google Calendar, Outlook or Apple Calendar. It shows the person's open work items with a
+due date, and the cycles of the projects they are a member of, with the access they have at that moment. Whoever has the link can read this without signing in, so kam
+stores only a hash of it, and a new link ends the old one. Root can switch the links off under **Settings → External Apps**. Google and
+Outlook on the web need an address of kam that can be reached from the internet.
+
+#### Coding agents (MCP)
+
+AI tools such as Claude Code and Codex can use kam at `<KAM_ORIGIN>/mcp`. For Claude Code:
+
+```sh
+claude mcp add --scope user --transport http kam https://kam.example.com/mcp
+claude mcp login kam
+```
+
+For Codex:
+
+```sh
+codex mcp add kam --url https://kam.example.com/mcp
+codex mcp login kam
+```
+
+The second command opens kam to sign in. There the person ticks what the tool may do: read work items, create them, change them,
+comment, and read the wiki. Reading is ticked at first. They can change this or disconnect the tool at any time under
+**Settings → Linked Apps**, where **Guide to connect** shows these commands too.
+
+A tool finds projects, work items and wiki pages that the person can open, and text files and linked issues and pull requests where
+**AI access** allows it. A project with AI access **Off** stays closed to it. kam makes no Claude calls for this and needs no Claude key,
+but what a tool reads goes to the AI service that it uses.
+
+All of these have to allow something, and each counts at once, also for tools that are connected already:
+
+| Who decides | What |
+| --- | --- |
+| Root, under **Settings → External Apps** | Whether anyone can use MCP. It is on at first |
+| The role | **Use MCP** (Admin and Member have it). A tool also loses everything else that the person loses when their role changes |
+| The person who connects | What this tool may do |
+| The project's **AI access** | Only **Read and suggest changes** lets tools change work there |
+
+Changes are saved at once. History names the person and the app, such as "Robin with Claude Code". Agents cannot delete anything, and
+access that was approved for MCP does not open the rest of the API.
+
+#### Linked Slack threads
+
+Link a thread with the **Link to kam work item** message shortcut, or create a work item from a message. Tick **Post status
+and assignee changes in this thread** to have Pilot reply there, or switch it later under **Slack threads** on the work
+item. **Unlink** removes the link there, or write `@Pilot unlink this` in the thread.
+It is off by default because everyone in the channel can read the replies. Comments stay in kam until someone chooses
+**Share to #channel** under one.
+
+You need edit access to the work item and membership of the channel. When switching it on in kam, Pilot must be in the
+channel too: type `/invite @Pilot`. Updates stop if the person who turned them on loses access, or Pilot is removed.
+
+### Wiki
+
+- **Blocks.** Type `/` for notes, folding sections, formulas (KaTeX), diagrams (Mermaid) and drawings (Excalidraw). They also work in
+  comments and descriptions. Diagrams and drawings never load anything from another website.
+- **Versions.** The **…** menu of a page shows its earlier versions and what changed. Restoring one makes a new version.
+- **Writing together.** Several people can change a page at the same time. Readers see the old text until someone publishes the new one.
+
+### GitLab, Gitea and Forgejo
+
+Under **Settings → Integrations**, in **GitLab** or in **Gitea and Forgejo**, an admin connects a host with its address and a token, then chooses the
+repositories. kam adds a webhook to each of them, so the host must be able to reach kam. A self-hosted one may block addresses of a
+local network: see `ALLOWED_HOST_LIST` of Gitea and Forgejo, and the outbound requests setting of GitLab.
+
+| Host | Token of the admin | Token of each person |
+| --- | --- | --- |
+| GitLab | `api`, and Maintainer of the projects | `read_api` |
+| Gitea, Forgejo | Shown next to the token field | Shown next to the token field |
+
+Write a key such as `ATL-42` in a title, description, branch name or commit message to link it. Each person adds a token under
+**Settings → Linked Accounts**, and sees only what that token can read.
+
+### Attachments
+
+Attachments use a private bucket on an S3-compatible service such as MinIO. Create the bucket and give kam
+credentials with `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on the bucket's objects. kam checks project
+permissions before serving downloads. Each file can be up to 200 MB.
+
+Files can also be placed inside descriptions, comments and wiki pages. A file on a work item opens only for people who can
+open its project. A file on a wiki page opens for people who can open the page. Uploads that were never saved are deleted after a
+day, or after 30 days for wiki pages.
+
+Wiki pages are for everyone in this kam, or private. Only you see the pages in your **Private** section, and admins
+do not. Move a page with its menu or by dragging it, and the pages under it move along. Once a page is shared, only the
+person who made it or an admin can move it to Private.
+
+Comments and wiki pages have links to their parts. Choose **Copy link** on a comment, or point at a heading, paragraph or
+list entry on a wiki page. With the keyboard, press Tab until the link button shows, then use the up and down keys.
+Files of a wiki page show beside it, or below it on narrow screens. **Delete page** hides a wiki page for everyone, and people who can edit the wiki can restore it
+under **Deleted pages**.
+
+| Variable | Value |
+| --- | --- |
+| `KAM_S3_ENDPOINT` | S3 API endpoint without the bucket or a path, such as `https://minio.example.org` |
+| `KAM_S3_BUCKET` | Existing private bucket |
+| `KAM_S3_ACCESS_KEY` and `KAM_S3_SECRET_KEY` | Credentials for kam |
+| `KAM_S3_REGION` | Signing region from your provider, defaults to `us-east-1` |
+| `KAM_S3_ADDRESSING` | Defaults to `path`. Set to `virtual` for providers that expect the bucket in the hostname |
+| `KAM_S3_SESSION_TOKEN` | Optional session token for temporary credentials |
+
+With no S3 configuration, kam runs with attachments disabled. If you previously used local storage, copy the files from
+the old attachment directory or Compose volume into the root of the bucket, keeping each UUID filename as its object
+key. This reconnects your existing attachment records to their files. Back up the bucket and Postgres together.
+
+### Accounts and sign-in
+
+Everything is under **Settings**, and everyone sees only the pages that their role allows. The first account has the role **Root**.
+
+1. Start kam. While nobody can sign in as Root, it writes a setup code to its log at every start.
+2. Open `/setup`, enter the newest code, your name, email address and a password. Root also needs an authenticator app at first.
+3. Give a second person the role Root under **People**, so that nobody is locked out.
+
+`kam account root EMAIL` on the server makes an existing account Root. It also helps a Root who is locked out: it turns password
+sign-in on, resets two-step sign-in and prints a link to choose a password, which works once, for an hour. The command
+`kam account add EMAIL NAME admin|member` still works for scripts.
+
+**People** adds accounts. A new person chooses a password through a link that works once, for three days. People sign in with their
+username or email address. Changes in the settings are written to **History**.
+
+#### Roles
+
+A role is a set of permissions. Everyone has one role in kam. People also have a role in each project they are added to.
+
+| Role | What it allows |
+| --- | --- |
+| Root | Everything (`*`), now and later. It cannot be changed or removed, and only Root changes sign-in methods and the name of kam |
+| Admin | People, roles, apps, integrations, AI, history, the wiki and every project |
+| Member | Create projects, read and write the wiki, use Pilot, and the projects they are added to |
+| Viewer | Read the wiki, use Pilot, and the projects they are added to |
+| Project admin | Everything in one project. It cannot be changed or removed |
+| Member, Viewer | In one project: work on items, or only read |
+
+Under **Roles**, change the others or add your own. Permissions for projects can also be part of a role in kam, where they count in
+every project. Nobody can give, change or take over a role or an account that can do more than they can. The last Root who can sign in
+always stays. Someone who manages people can make a password link for an account, so give that permission with care.
+
+#### When someone leaves
+
+- **Deactivate** signs a person out and keeps them out. Their work stays, and you can hand their open items to someone else.
+  **Activate** undoes it.
+- **Delete** is for a deactivated account and cannot be undone. It removes the email address, ways to sign in, linked Slack and GitHub
+  accounts, the inbox and Pilot chats. The name, username and everything they wrote stay. The address is free for a new account.
+- **Remove the name** is for a deleted account. Their work and mentions then show “Former user”. A name that someone typed by hand
+  stays. This cannot be undone either.
+
+Only Root can do the last two, until you give that permission to another role. Backups keep what was in them.
+
+#### Sign-in limits
+
+Wrong passwords are limited for each account and address for 15 minutes. If kam runs behind a reverse proxy, set
+`KAM_TRUSTED_PROXIES` to the proxy's addresses (such as `10.0.0.0/8`), or everyone seems to come from the proxy.
+
+#### Health and background work
+
+- `GET /api/health` answers 204 while kam reaches its database, and 503 when it does not. Use it to check that the server is up.
+- `GET /api/ready` also answers 503 when no background work (notifications, email, webhooks, Slack, files) ran in the last
+  three minutes on any kam process. Both say nothing more, since anyone may ask.
+- Root sees how each kind of background work went under **Settings → Background work**: when it last ran and last went well,
+  how many times in a row it failed, and the last error with what kam was doing. Addresses and secrets are taken out of errors.
+- Set `KAM_LOG_FORMAT=json` to write the log as one JSON object a line, for a log collector.
+
+#### Backups and restore
+
+Root sets backups up under **Settings → Backups**. Each part is optional and runs in the background without blocking anyone:
+
+- **Database → S3**, every 12 hours by default. A backup is the whole database, compressed and encrypted with a passphrase
+  that Root chooses (at least 12 characters). It also holds the key of this server (`KAM_DATA_DIR/integration.key`), so the
+  secrets in it open after a restore on another machine. Keep the passphrase somewhere safe: without it, no backup can be
+  restored. Backups are kept for a number of days (14 by default) or by count (the newest N); the newest always stays.
+- **Files → S3**, every 12 hours by default: new files in the file storage (`KAM_S3_*`) are copied to the backup storage,
+  under `files/` when it shares the storage of database backups. Files that left the file storage stay in the backup as long
+  as database backups are kept.
+- Any S3-compatible storage works (AWS, MinIO, Cloudflare R2, Backblaze, SeaweedFS). The secret keys and the passphrase are
+  stored sealed with the key of this server. **Test** writes, reads, lists and removes a small file.
+- When a backup fails, or none went well for a day past its schedule (for example because kam was off), Root gets a
+  notice at the top of the inbox, an email once a day when email is set up, and the error under **Settings → Background work**.
+
+**Restore.** On a new server, the setup page (with the setup code from the log) asks for the S3 settings and offers the
+database backups in it, or to start empty. On a running kam, Root chooses a backup under Settings → Backups; kam backs up
+the current data first. Both compare the backup with this server first, and name only what really differs: a restore of
+the same server's data warns about nothing. A backup from a newer kam stops the restore. When the address of kam is
+different, sign-in providers (which send people back to the old address) and passkeys (which belong to the old host name)
+are turned off for now; so is two-step sign-in when Root gets codes by email and this server has no email. They are kept,
+Root's password always works, and **Settings → Sign-in methods** turns each on again once the address, keys or email are
+right. Slack, GitHub and webhook addresses, email that stops, and files that the file storage here does not have are only
+named. The restore runs in one transaction, so when anything fails the data that was there stays.
+Files are not copied back: point `KAM_S3_*` at the storage that has them, such as the file backup.
+
+For a backup too large for the browser, copy the file to the server, stop kam, and run `kam restore FILE`. It reads
+the passphrase from its input, prints the check, and changes nothing without `--yes`. `--turn-off providers,passkeys,two-step`
+turns these off as well, on top of what the check turns off. Start kam again afterwards.
+
+**S3 permissions for backups.** The key given under Settings → Backups needs only these calls, inside the bucket and
+folder it is given: write a file (`PutObject`), read one (`GetObject`), list the folder (`ListObjectsV2`, which IAM calls
+`s3:ListBucket`) and remove one (`DeleteObject`). Database backups use all four: listing and reading to show and restore
+them, removing for retention and for the file that **Test** writes. The file backup lists, writes and removes on the backup
+side, and lists and reads on the file storage (`KAM_S3_*`), so that key needs `s3:ListBucket` too if it does not have it
+already. kam never creates or configures buckets: create the bucket first. A smallest AWS policy, with `BUCKET` and
+`FOLDER` replaced (one statement pair per bucket when files go to a separate one):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListTheFolder",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::BUCKET",
+      "Condition": { "StringLike": { "s3:prefix": ["FOLDER/*"] } }
+    },
+    {
+      "Sid": "FilesInTheFolder",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::BUCKET/FOLDER/*"
+    }
+  ]
+}
+```
+
+With no folder, drop the `Condition` and use `arn:aws:s3:::BUCKET/*`. A bucket encrypted with a KMS key of your own also
+needs `kms:GenerateDataKey` and `kms:Decrypt` on that key. With versioning on, removed backups stay as old versions until a
+lifecycle rule expires them. Other S3-compatible stores:
+
+- **MinIO, SeaweedFS:** the same policy JSON works (`mc admin policy create`); use path addressing.
+- **Cloudflare R2:** an API token with *Object Read & Write* for the bucket; endpoint
+  `https://ACCOUNT_ID.r2.cloudflarestorage.com`, region `auto`, path addressing.
+- **Backblaze B2:** an application key limited to the bucket (and the folder as its name prefix) with `listFiles`,
+  `readFiles`, `writeFiles` and `deleteFiles`; endpoint `https://s3.REGION.backblazeb2.com` and that region.
+
+#### Two-step sign-in
+
+People with a password can add one or more second steps under **Settings → Sign-in and security**, and choose which one kam asks for first. Root
+chooses which of them exist, under **Sign-in methods**:
+
+- **Authenticator app:** a code from the phone. On at first.
+- **Passkey:** fingerprint, face, PIN or a security key. Browsers allow it only when kam has a name with HTTPS as its address, or on
+  `localhost`, and not with a number such as `127.0.0.1`.
+- **Email:** a code to the address of the account, valid for 10 minutes. It needs [email](#email) on the server. When this is someone's
+  second step, a link to reset the password by email also asks for a recovery code or a code from the app, because the mailbox alone
+  would otherwise be enough.
+
+Ten recovery codes help when everything else is lost. Under **General**, Root can require a second step for everyone with a password. Root
+needs one too, unless you switch that off there. When a second step is switched off here, people who have only that one set up another
+at their next sign-in. People who sign in through a provider are not asked, because that is the provider's job.
+
+A change to the second steps asks for proof again: the password before the first one, and a second step after that.
+
+Someone without any second step and recovery codes needs a person who manages people, who can **Reset two-step sign-in** on their account.
+For the only Root, run `kam account root EMAIL` on the server.
+
+#### Single sign-on
+
+kam works with any OpenID Connect provider, and with several at once. Under **Sign-in methods**:
+
+1. Register kam at the provider as a confidential client with the authorization code flow and S256 PKCE. The return address is
+   `<KAM_ORIGIN>/api/auth/oidc/callback`. Google and GitHub have their own: `/api/auth/google/callback` and
+   `/api/auth/github/callback`. The form shows the right one.
+2. Choose **Add provider** and enter its issuer address, client ID and secret. The issuer needs HTTPS, except on `localhost`.
+   kam encrypts the secret and never shows it again. **Save and test** reads the provider's public settings.
+3. Say where the roles are, if the provider should decide them: a path in the ID token, or in the user info when the ID token
+   has no such field. Names with dots go in quotes, such as `resource_access."my.app".roles`.
+4. Add rows to the role table: the exact value from the provider, and a role in kam. A row without a value is for everyone who signs
+   in through this provider, so put it last. A provider cannot give Root.
+
+The table is applied at every sign-in. The first row that matches counts. A role that the provider
+gives cannot be changed by hand, and is removed at the next sign-in after the provider takes it away. Until then, or to act at
+once, use **Deactivate** or **Sign out everywhere** under **People**. Without a match, the person cannot sign in. Without a table,
+roles are set in kam.
+
+**Create accounts** adds people who sign in for the first time. **Join accounts by email** connects a provider account to an
+existing kam account with the same confirmed address. Whoever controls the provider can then sign in as those people, so it is
+off at first.
+
+**Google and GitHub** have their own entries under **Add provider**, with everything filled in that is the same for everyone:
+
+| | Google | GitHub |
+|---|---|---|
+| Where to register kam | Google Cloud → Google Auth Platform → Clients, type **Web application** | Settings → Developer settings → **OAuth Apps**. This is not the GitHub App for repositories |
+| Who gets in | Company domains, checked with what Google says about the account and not with the address | Organizations. An organization that restricts OAuth apps has to approve kam first |
+| Values for the role table | A domain, such as `example.com` | An organization or a team, such as `acme` or `acme/support` |
+
+Domains and organizations are optional. A **default role** with **Create accounts** and no domain or organization lets anyone
+with such an account join, so the form warns about it.
+
+**Roles** come from the role table of the provider, or from its default role for people who match no row. With **Sync roles**
+on, they replace the role in kam at every sign-in. Off, they only give a first role. It is on for OpenID Connect and off for
+Google and GitHub at first. A role can always be changed under People, and the page says when the next sign-in may replace it.
+
+**Sync name** replaces the name in kam with the one from the provider at every sign-in. Off at first.
+
+**Signing out** of kam or of the provider ends only that side, unless you set up more for OpenID Connect:
+
+- **Sign out there too:** when someone who signed in with that provider clicks Sign out, kam asks whether to sign out of
+  the provider as well (**Sign out of both**) or of kam only. With both, kam sends the provider the session's ID token,
+  which it keeps sealed like the provider secrets, so the provider signs out without asking again. Add
+  `https://<your kam>/login` as a post-logout redirect URI at the provider. kam asks only when the provider publishes
+  a sign-out address (`end_session_endpoint`).
+- **Back-channel logout:** enter the address the provider form shows (`/api/auth/oidc/logout/<provider id>`) as the
+  back-channel logout URL at the provider, such as in a Keycloak client. Signing out there then ends the kam sessions that
+  came from it.
+
+Google and GitHub offer neither, so their kam sessions end on their own: after 4 days without use, or 30 days at most.
+**Follow the provider's session** (OpenID Connect, on at first) ties each kam session to the provider's session. kam keeps
+the provider's refresh token, sealed, and uses it when it renews its own sign-in, every 15 minutes while the page is open:
+
+- If the person clicked, typed or scrolled since the last renewal, kam refreshes at the provider. Using kam keeps the
+  provider's session alive, up to its maximum (in Keycloak, SSO Session Max, or the Remember Me maximum).
+  The renewed ID token gives the role and name as a sign-in does (with Sync roles and Sync name), so a role changed at the
+  provider counts within 15 minutes, and a person left without a role is signed out.
+- If not, kam only asks the provider whether the session is still on (token introspection), which keeps nothing alive. A
+  page left open on someone else's computer ends when the provider's idle time runs out (in Keycloak, SSO Session Idle).
+- When the provider says the session is over, timed out or ended by someone, the kam session ends at that renewal.
+
+Nothing is needed at the provider beyond refresh tokens, which Keycloak gives by default. Do not add the `offline_access`
+scope: offline tokens outlive the provider's session. Sessions that began before it was switched on are not followed. With it
+off, the provider's session times out on its own and kam stays signed in; the provider asks for the password at the next
+sign-in through it.
+
+**Required for** lists the roles that have to link a provider before they can use kam. Until then, kam shows them only a
+page to link it, and they can't unlink it. Root is never held back, so a provider that is down can't lock everyone out.
+
+**Passwords for accounts from a provider:** an account that a provider created signs in through its providers only. Under
+People, **Allow a password** makes it local, so a password link works and the person can choose one under Sign-in and
+security. **Providers only** does the opposite for an account with a linked provider that is on: the password stops working and
+is removed.
+
+**Linked providers:** each person sees theirs under Sign-in and security, with the account they use there. There they link more, unlink one as long as another way in
+stays, and choose a password if their account came through a provider. People who manage accounts can unlink them under People,
+or make a password link. GitHub is asked for the confirmed main
+address, and for organizations and teams only when the settings use them. kam does not keep the token.
+
+Checked with two other providers:
+
+| | Keycloak 26.4 | Dex 2.45 |
+|---|---|---|
+| Issuer | `https://HOST/realms/REALM` | `https://HOST/dex` |
+| Where the roles are | `realm_access.roles`. Add the realm role mapper to the ID token | `groups`, if the connector gives groups |
+| Extra scope | none | `groups` |
+
+Older versions read `KAM_OIDC_*`, `KAM_KEYCLOAK_*` and `KAM_LOCAL_LOGIN`. The first start of this version copies them into a
+provider under **Sign-in methods**. After that kam ignores them, except that `kam account add` with a subject uses the issuer.
+
+#### Connected apps, machine accounts and bots
+
+kam is its own OAuth server, with the authorization code flow and S256 PKCE, refresh tokens that change at every use, and client
+credentials. Clients find its addresses at `<KAM_ORIGIN>/.well-known/oauth-authorization-server`. There are three kinds:
+
+- An **OAuth app** belongs to the person who adds it under **Settings → Linked Apps**, and only they can sign in with it. They
+  need the permission **Create OAuth apps** (Admin has it), and Root can switch these apps off under **External Apps**. The owner ticks
+  what the app may do, and can allow less when signing in. Nobody else sees the app or changes it. It never gets more than its owner has at that moment. Add it with its exact
+  return addresses. An app on the person's own computer uses `http://127.0.0.1/PATH` and may use any port.
+- A **machine account** is for scripts and other systems. It has its own name, role and optional last day, and keeps working when the person who made
+  it leaves. It cannot be assigned work. Like an app, it has a list of what it may do, and its role has to allow that too. With the role Admin it opens every project. For
+  another role, add it to a project under **Members**. It cannot be Root. After you
+  remove it, what it did stays and shows as a removed machine account.
+- A **bot** is someone to talk to. Pilot is the only one now, and it comes with kam.
+
+Each kind has its own look. People have a round picture with their letters. Machine accounts, bots and the system have a square one with
+a sign, and a badge next to the name.
+
+A script asks for access with its client ID and secret, then sends it with each request:
+
+```sh
+curl -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials https://kam.example.org/api/oauth/token
+curl -H "Authorization: Bearer $ACCESS_TOKEN" https://kam.example.org/api/v1/projects
+```
+
+Access lasts 15 minutes. After that, a script asks again and an app uses its refresh token. A refresh token that is used twice ends
+the connection, because someone may have copied it. **New secret** leaves the old one working for a day, so there is time to
+replace it. Connected apps and machine accounts reach projects, items, the wiki, files, search and the inbox. They never reach settings, accounts or
+Pilot.
+
+AI tools that connect over MCP need no app. They describe themselves at their own web address (a client ID metadata document), and can
+use only MCP. Nobody checks them first, so kam shows people where the tool comes from.
+
+The web app uses the same tokens in cookies that scripts in a page cannot read. No other app can ask for that. Serve kam and its API
+from one address, such as `example.com` and `example.com/api`.
+
+### Email
+
+Email is set up on the server with environment variables. kam uses it for notifications and for links to
+choose a new password. Without it, people ask someone who manages people for such a link. **Settings → Email** shows the provider and the last failure, and
+sends a test message.
+
+| Variable | Meaning |
+|---|---|
+| `KAM_EMAIL_PROVIDER` | `smtp` or `ses`. Empty means `smtp` if `KAM_SMTP_ADDR` is set |
+| `KAM_EMAIL_FROM` | Sender address. `KAM_SMTP_FROM` still works |
+| `KAM_SMTP_ADDR` | Host and port, such as `smtp.example.org:587` |
+| `KAM_SMTP_TLS` | `starttls`, `tls` (encrypted from the start) or `none`. Empty means `tls` on ports 465 and 2465, else `starttls` |
+| `KAM_SMTP_USER`, `KAM_SMTP_PASSWORD` | Set both, if the server asks for them |
+| `KAM_SES_REGION` | Region of Amazon SES, such as `eu-west-1` |
+| `KAM_SES_ACCESS_KEY`, `KAM_SES_SECRET_KEY` | Keys of a user that may only call `ses:SendEmail` |
+| `KAM_SES_SESSION_TOKEN`, `KAM_SES_ENDPOINT` | Optional, for temporary keys and private endpoints |
+
+With `starttls`, kam sends nothing if the server does not offer encryption. If you used encryption from the start on another port
+than 465, set `KAM_SMTP_TLS=tls`.
+
+### Licences
+
+kam is under the MIT licence. The licences of the software inside it are at `/licenses.txt` of every running kam.

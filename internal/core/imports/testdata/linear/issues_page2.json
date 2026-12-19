@@ -1,0 +1,62 @@
+{
+  "data": {
+    "team": {
+      "issues": {
+        "nodes": [
+          {
+            "id": "a1000000-0000-4000-8000-000000000003",
+            "identifier": "ENG-3",
+            "url": "https://linear.app/example/issue/ENG-3/update-the-docs",
+            "title": "Update the docs",
+            "description": "Done in the last release.",
+            "priority": 3,
+            "dueDate": null,
+            "createdAt": "2026-09-12T08:00:00.000Z",
+            "state": { "name": "Done", "type": "completed" },
+            "labels": { "nodes": [ { "name": "Docs" } ] },
+            "assignee": { "name": "Sam Lee", "email": "sam@example.com" },
+            "parent": null,
+            "cycle": { "name": "Sprint Alpha", "number": 3, "startsAt": "2026-10-19T00:00:00.000Z", "endsAt": "2026-11-02T00:00:00.000Z" },
+            "project": { "name": "Docs site" },
+            "comments": { "nodes": [], "pageInfo": { "hasNextPage": false, "endCursor": null } }
+          },
+          {
+            "id": "a1000000-0000-4000-8000-000000000004",
+            "identifier": "ENG-4",
+            "url": "https://linear.app/example/issue/ENG-4/old-idea",
+            "title": "Old idea",
+            "description": "",
+            "priority": 4,
+            "dueDate": null,
+            "createdAt": "2026-08-01T08:00:00.000Z",
+            "state": { "name": "Canceled", "type": "canceled" },
+            "labels": { "nodes": [] },
+            "assignee": null,
+            "parent": null,
+            "cycle": null,
+            "project": null,
+            "comments": { "nodes": [], "pageInfo": { "hasNextPage": false, "endCursor": null } }
+          },
+          {
+            "id": "a1000000-0000-4000-8000-000000000005",
+            "identifier": "ENG-5",
+            "url": "https://linear.app/example/issue/ENG-5/plan-the-next-release",
+            "title": "Plan the next release",
+            "description": "",
+            "priority": 2,
+            "dueDate": null,
+            "createdAt": "2026-10-05T08:00:00.000Z",
+            "state": { "name": "Todo", "type": "unstarted" },
+            "labels": { "nodes": [] },
+            "assignee": null,
+            "parent": null,
+            "cycle": null,
+            "project": null,
+            "comments": { "nodes": [], "pageInfo": { "hasNextPage": false, "endCursor": null } }
+          }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": "issues-cursor-2" }
+      }
+    }
+  }
+}

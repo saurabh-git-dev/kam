@@ -1,0 +1,67 @@
+{
+  "issues": [
+    {
+      "id": "10001",
+      "key": "PROJ-1",
+      "fields": {
+        "summary": "Build the login page",
+        "description": {
+          "type": "doc", "version": 1,
+          "content": [
+            {"type": "paragraph", "content": [
+              {"type": "text", "text": "The page needs "},
+              {"type": "text", "text": "two", "marks": [{"type": "strong"}]},
+              {"type": "text", "text": " fields:"}
+            ]},
+            {"type": "bulletList", "content": [
+              {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "email"}]}]},
+              {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "password"}]}]}
+            ]}
+          ]
+        },
+        "status": {"name": "In Progress", "statusCategory": {"key": "indeterminate", "name": "In Progress"}},
+        "priority": {"name": "High"},
+        "labels": ["backend", "api"],
+        "assignee": {"accountId": "a1", "displayName": "Jane Doe"},
+        "duedate": "2024-03-01",
+        "fixVersions": [{"id": "1", "name": "v1.2"}, {"id": "2", "name": "v1.3"}],
+        "created": "2024-01-15T10:30:00.000+0000",
+        "issuetype": {"name": "Story"},
+        "customfield_10020": [
+          {"id": 1, "name": "Sprint 1", "state": "closed", "startDate": "2024-01-01T09:00:00.000Z", "endDate": "2024-01-14T17:00:00.000Z"},
+          {"id": 2, "name": "Sprint 2", "state": "active", "startDate": "2024-01-15T09:00:00.000Z", "endDate": "2024-01-28T17:00:00.000Z"}
+        ],
+        "comment": {
+          "startAt": 0, "maxResults": 2, "total": 3,
+          "comments": [
+            {"id": "100", "author": {"displayName": "Jane Doe", "emailAddress": "jane@example.com"}, "created": "2024-01-16T08:00:00.000+0000",
+             "body": {"type": "doc", "version": 1, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Started on this."}]}]}},
+            {"id": "101", "author": {"displayName": "Sam Lee"}, "created": "2024-01-17T08:00:00.000+0000",
+             "body": {"type": "doc", "version": 1, "content": [{"type": "paragraph", "content": [{"type": "mention", "attrs": {"id": "a1", "text": "@Jane Doe"}}, {"type": "text", "text": " looks good"}]}]}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "10002",
+      "key": "PROJ-2",
+      "fields": {
+        "summary": "Old duplicate of the login work",
+        "description": null,
+        "status": {"name": "Won't Do", "statusCategory": {"key": "done"}},
+        "priority": {"name": "Lowest"},
+        "labels": [],
+        "assignee": null,
+        "duedate": null,
+        "parent": {"id": "10001", "key": "PROJ-1"},
+        "fixVersions": [],
+        "created": "2024-01-16T11:00:00.000+0000",
+        "issuetype": {"name": "Subtask"},
+        "customfield_10020": null,
+        "comment": {"startAt": 0, "maxResults": 0, "total": 0, "comments": []}
+      }
+    }
+  ],
+  "nextPageToken": "page-2-token",
+  "isLast": false
+}

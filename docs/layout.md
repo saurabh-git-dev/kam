@@ -1,0 +1,39 @@
+# Layout
+
+Where the code of kam lives, and how to find the file behind an address. [architecture.md](architecture.md) follows a request through these folders.
+
+
+## Find your way
+
+One feature is one folder, `internal/core/<area>`. To follow `POST /api/v1/projects/:key/labels`:
+[docs/routes.md](routes.md) says its handler is in `internal/core/board/handlers_customize.go`;
+`internal/core/router.go` mounts the board's `routes.go` on the project group with its middleware; the handler calls
+the board's service in `service*.go`, whose SQL is in `queries/board.sql`; `go generate ./...` writes its Go beside it. A provider's
+addresses are in its own folder under `internal/integrations`.
+
+| Path | What |
+|---|---|
+| `cmd/kam` | The binary: `serve`, `migration …`, `account …`, `restore`, and `routes` and `jobs`, which list every address and the background work |
+| `internal/app` | Start-up (`app.Start`) and the one schedule of background work in `jobs_schedule.go` |
+| `internal/core/<area>` | One folder per area: `board`, `items`, `projects`, `wiki`, `inbox`, `notifications`, `pilot`, `accounts`, `people`, `settings`, `backups`, `webhooks`, `codehosts`, `chat`, `mcp` …, each with its `routes.go`, `handlers*.go`, `service*.go` and `<area>.sql` |
+| `internal/core/router.go` | Mounts every area's routes on its group with its middleware. `base`, `middleware` and `spec` are what all handlers share |
+| `internal/core/spec` | Turns the route declarations into `docs/openapi.json`, from which `ui/packages/api` generates the web app's client, and checks real answers against them. `docs/routes.md` lists every route with its file |
+| `internal/core/access`, `internal/core/<area>/queries` | Who may see what, and each area's queries (the query layer every read goes through); `internal/core/app/queries` holds what the whole instance shares |
+| `internal/contracts/<point>` | What an integration can implement: interfaces and registries (`chat`, `codehost`, `inference`, `auth`, `provider`) |
+| `internal/integrations/<vendor>` | Integrations, one folder per vendor, each a provider on the extension points it serves: code hosts, AI models for Pilot, Slack on the chat point. Each keeps its own tables in its `migrations` folder, named with its prefix such as `slack_`. Listed once in `internal/integrations/all` |
+| `internal/signin/<vendor>` | Sign-in providers, apart from the integrations even for the same vendor |
+| `internal/libs/<name>` | Helpers for one outside service that know nothing of kam: `slack` (Block Kit, mrkdwn, the Web API, signatures), `gitea` (the Gitea and Forgejo API), `openaicompat` |
+| `internal/platform/<name>` | Technical blocks with no rules of kam: `config` (the only place that reads the environment), `email`, `objectstore`, `web` (the embedded UI) … |
+| `internal/core/migrations` | Core's migrations (`NNNN_<area>_<what>.sql`, tables, functions and triggers) |
+| `internal/database` | The runner in `migration`; `go generate ./internal/database/migrations` combines core's migrations and each integration's into the gitignored `migrations` folder, with `sqlc.yaml`; `go generate ./...` also runs sqlc. `docs/schema` describes the tables |
+| `internal/core/app`, `internal/platform/support` | What everything shares, and small helpers |
+| `internal/integration`, `test/fakes`, `test/contracts` | Tests that need a database and cover several areas, the fakes of outside services, and the contract test every provider runs |
+| `ui/` | The React web app, embedded into the binary at build. [ui/README.md](../ui/README.md) has its folders |
+| `scripts/test-db.sh` | Runs all Go tests with an empty Postgres in Docker |
+| `test/harness` | The end-to-end harness: kam on a free port with its own database and mail catcher, seeded people, and checkers that hold every answer to `docs/openapi.json`, RFC 9457, the OAuth RFCs, MCP and Standard Webhooks |
+| `test/core/<area>`, `test/integrations` | The end-to-end suites, one per area and one for the integrations, each with who may and who may not. `task e2e` runs them (`scripts/e2e.sh`), and `task e2e:ui` runs the browser tests in `ui/e2e`. [The add-test skill](../.claude/skills/add-test/SKILL.md) says how to add one |
+| `test/baseline.json` | Queries and times per route from the last accepted run. A run that makes more queries fails; `E2E_BASELINE=write` saves a new one |
+| `deploy/` | Docker Compose and the optional AWS CDK stack |
+| `docs/` | How the backend fits together ([architecture.md](architecture.md)), deployment notes, and the README's teaser video in `media/` |
+
+

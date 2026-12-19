@@ -1,0 +1,49 @@
+// The pages and notices of the workspace, each loaded when it shows, so the first screen is only the frame (ATL-234 P10).
+import { lazy } from "react"
+
+export const InboxFeed = lazy(() =>
+    import("../features/inbox/InboxFeed").then((m) => ({ default: m.InboxFeed })),
+)
+export const PersonalSettings = lazy(() =>
+    import("../features/account/PersonalSettings").then((m) => ({ default: m.PersonalSettings })),
+)
+export const ProjectBoard = lazy(() =>
+    import("../features/board/components/ProjectBoard").then((m) => ({ default: m.ProjectBoard })),
+)
+export const Search = lazy(() =>
+    import("../features/search/Search").then((m) => ({ default: m.Search })),
+)
+export const Pilot = lazy(() =>
+    import("../features/pilot/Pilot").then((m) => ({ default: m.Pilot })),
+)
+export const SettingsPage = lazy(() =>
+    import("../features/settings/SettingsPages").then((m) => ({ default: m.SettingsPage })),
+)
+export const Directory = lazy(() =>
+    import("../features/integrations/Integrations").then((m) => ({ default: m.Directory })),
+)
+export const Wiki = lazy(() => import("../features/wiki/Wiki").then((m) => ({ default: m.Wiki })))
+// The first screen loads only the frame: every page and notice below comes when it shows (ATL-234 P10).
+export const MyWork = lazy(() =>
+    import("../features/items/MyWork").then((m) => ({ default: m.MyWork })),
+)
+export const ProjectList = lazy(() =>
+    import("../features/projects/ProjectList").then((m) => ({ default: m.ProjectList })),
+)
+export const BlockedQuestion = lazy(() =>
+    import("../features/items/BlockedWork").then((m) => ({ default: m.BlockedQuestion })),
+)
+export const ArchivedNotice = lazy(() =>
+    import("../features/projects/ProjectArchive").then((m) => ({ default: m.ArchivedNotice })),
+)
+export const FormerMentions = lazy(() =>
+    import("../shared/components/People").then((m) => ({ default: m.FormerMentions })),
+)
+export const AuthPage = lazy(() =>
+    import("../features/sign-in/SignIn").then((m) => ({ default: m.AuthPage })),
+)
+export const LinkRequired = lazy(() =>
+    import("../features/account/MyProviders").then((m) => ({ default: m.LinkRequired })),
+)
+// Scalar is large, so it loads only when someone opens the developer docs.
+export const ApiDocs = lazy(() => import("../features/docs/ApiDocs"))

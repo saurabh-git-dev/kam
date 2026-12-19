@@ -1,0 +1,90 @@
+<p align="center">
+  <img src="ui/public/logo.svg" width="96" alt="kam logo">
+</p>
+
+<h1 align="center">kam</h1>
+
+<p align="center">/kaːm/ · <em>"kaam"</em>, "work"</p>
+
+<p align="center"><strong>One place for your team's work and knowledge.</strong><br>
+Self-hosted. Slack stays where you talk; kam keeps the record.</p>
+
+<p align="center">
+  <a href="docs/media/kam-teaser.mp4"><img src="docs/media/kam-teaser.jpg" width="720" alt="kam in 15 seconds: board, search, your logo. Click to watch."></a><br>
+  <sub>▶ <a href="docs/media/kam-teaser.mp4">Watch kam in 15 seconds</a></sub>
+</p>
+
+## 💡 What is kam?
+
+kam keeps a team's projects, tasks, wiki pages and decisions in one database, linked to the Slack threads where they
+were discussed and to the code that carries them out. Anyone can look things up across all of it: on the web, in Slack,
+or from a coding agent.
+
+Its assistant, **Pilot**, answers in Slack and on the web. It works without AI by default, and uses AI only when someone
+asks for it.
+
+You run kam on your own server. Your data stays with you.
+
+## ✨ Features
+
+**📋 Plan the work**
+- Projects with work items: statuses, priorities, labels, assignees, start and due dates
+- Board, list, calendar and timeline views; saved views; drag to reorder or reschedule
+- Cycles, modules, templates, archive and export
+- Search across every project you can open
+- Import from GitHub and Linear
+
+**📝 Write it down**
+- A wiki with versions, and several people writing at once
+- Markdown with formulas, diagrams and drawings, also in descriptions and comments
+- Attachments up to 200 MB, kept in your own S3-compatible storage
+
+**💬 Work from Slack**
+- Look up items with `/pilot ATL-42` or plain words
+- Create an item from a message, or link a thread to one
+- Post status changes back into the thread, only when you ask
+- Personal notifications in Slack, by email or as browser push
+
+**🤖 Pilot, the assistant**
+- Finds items, pages and threads without AI
+- With AI turned on, it can answer questions, plan work and write summaries using Claude, OpenAI or OpenRouter
+- AI runs only when someone asks; keys are stored encrypted, and passwords or keys found in text are left out first
+
+**🔗 Connect your code**
+- GitHub, GitLab, Gitea and Forgejo: link issues, branches and pull requests to work items
+- Coding agents such as Claude Code and Codex use kam through MCP
+
+**🔒 Safe by design**
+- People only ever see what they're allowed to see, everywhere: web, Slack, MCP and Pilot
+- Data brought in from Slack or a repository keeps the visibility it had there
+- Roles, two-step sign-in (app, passkey or email) and single sign-on with any OpenID Connect provider, Google or GitHub
+- kam is its own OAuth server for apps, machine accounts and bots
+- History of every settings change; encrypted backups to S3, and restore
+- Webhooks, and a calendar feed of your work
+
+**🎨 Make it yours**
+- Set your workspace's name and logo under **Settings → General**. The logo replaces kam's everywhere: the sidebar,
+  the sign-in pages, the browser tab and the installed app.
+
+## 🚀 Get started
+
+Set `POSTGRES_PASSWORD` and `DATABASE_URL` in your shell (the database host is `db`, user and database `kam`), then:
+
+```powershell
+docker compose -f deploy/compose.yaml up --build -d
+```
+
+Then open `http://localhost:8080/setup` and use the setup code from the server log to create the first account.
+[docs/deploy.md](docs/deploy.md) is the full guide: settings, Slack, code hosts, backups and upgrades.
+
+## 📚 Docs
+
+| Doc | What |
+|---|---|
+| [docs/deploy.md](docs/deploy.md) | How to run your own kam: Compose, settings, backups, Slack, code hosts, upgrades |
+| [docs/guide.md](docs/guide.md) | Each feature in detail: Slack, Pilot, code hosts, sign-in, roles, backups, email |
+| [docs/layout.md](docs/layout.md) | Where the code lives, for developers |
+| [docs/routes.md](docs/routes.md) | Every API address and the file that answers it |
+| [ui/README.md](ui/README.md) | The web app |
+
+Local planning documents, such as the product design, live in the Git-ignored `.progress/` directory.

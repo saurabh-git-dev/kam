@@ -1,0 +1,128 @@
+/* The web app's colours and its base layer; the text the editor and the Markdown draw is in editor.css. The theme is @kam/ui/styles.css. */
+@import "@kam/ui/styles.css";
+@import "../shared/editor/editor.css";
+
+:root {
+    color-scheme: light;
+    --foreground: #1b2230;
+    --sidebar: #f8f9fb;
+    --border: #e2e6eb;
+    --muted-foreground: #606b7d;
+    --board: #f6f8fb;
+    --link: #15629f;
+}
+html.dark {
+    color-scheme: dark;
+    --background: #15181e;
+    --foreground: #e9edf4;
+    --sidebar: #111419;
+    --board: #101318;
+    --card: #1d222b;
+    --card-foreground: #eef2f8;
+    --muted: #232934;
+    --muted-foreground: #a3afc2;
+    --border: #2c333e;
+    --input: #394354;
+    --accent: #293241;
+    --accent-foreground: #f0f5ff;
+    --primary: #79baff;
+    --primary-foreground: #071b32;
+    --link: #79baff;
+    --ring: #79baff;
+    --popover: #202632;
+    --popover-foreground: #eef2f8;
+}
+.text-muted {
+    color: var(--muted-foreground);
+}
+.text-accent {
+    color: var(--link);
+}
+html:not(.dark) :is(.text-white:not(.bg-blue-600), .hover\:text-white:hover) {
+    color: var(--foreground);
+}
+html:not(.dark) .text-red-300 {
+    color: #b3293a;
+}
+@layer base {
+    body {
+        font-size: 13px;
+        -webkit-font-smoothing: antialiased;
+    }
+    button,
+    summary,
+    select,
+    input[type="checkbox"] {
+        cursor: pointer;
+    }
+    button:disabled,
+    select:disabled {
+        cursor: default;
+    }
+    button:disabled:not(.people-field button) {
+        opacity: 0.6;
+    }
+    :focus-visible {
+        outline: 2px solid var(--link);
+        outline-offset: 2px;
+    }
+    button,
+    a,
+    summary {
+        touch-action: manipulation;
+    }
+    label {
+        font-weight: 500;
+        font-size: 13px;
+    }
+    input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+    select,
+    textarea {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        margin-top: 4px;
+        border: 1px solid var(--input);
+        border-radius: 7px;
+        padding: 7px 10px;
+        font-size: 13px;
+        background: var(--background);
+        color: var(--foreground);
+    }
+    input[type="color"] {
+        height: 32px;
+        width: 48px;
+    }
+    input[type="checkbox"] {
+        accent-color: var(--primary);
+    }
+    dialog {
+        background: var(--background);
+        color: var(--foreground);
+    }
+    dialog::backdrop {
+        background: #070b134d;
+        backdrop-filter: blur(2px);
+    }
+    [hidden] {
+        display: none !important;
+    }
+    summary {
+        font-weight: 550;
+    }
+    [role="alert"] {
+        color: #df5966;
+        padding: 8px 16px;
+        font-size: 13px;
+    }
+    svg {
+        flex-shrink: 0;
+    }
+}
+
+/* An iPhone zooms in when someone types in a field with smaller letters, and stays like that. */
+@media (max-width: 720px) and (pointer: coarse) {
+    :where(input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea) {
+        font-size: 16px;
+    }
+}

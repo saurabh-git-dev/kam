@@ -1,0 +1,26 @@
+[
+  {
+    "repository_url": "https://api.github.com/repos/example-org/web-app",
+    "html_url": "https://github.com/example-org/web-app/issues/3",
+    "id": 3000000003,
+    "number": 3,
+    "title": "Pick the dark palette",
+    "state": "closed"
+  },
+  {
+    "repository_url": "https://api.github.com/repos/example-org/web-app",
+    "html_url": "https://github.com/example-org/web-app/issues/5",
+    "id": 3000000005,
+    "number": 5,
+    "title": "Dark mode for the profile page",
+    "state": "open"
+  },
+  {
+    "repository_url": "https://api.github.com/repos/example-org/design-system",
+    "html_url": "https://github.com/example-org/design-system/issues/9",
+    "id": 3000000109,
+    "number": 9,
+    "title": "Dark tokens",
+    "state": "open"
+  }
+]

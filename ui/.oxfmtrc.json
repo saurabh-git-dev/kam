@@ -1,0 +1,23 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "tabWidth": 4,
+    "useTabs": false,
+    "printWidth": 100,
+    "semi": false,
+    "sortPackageJson": true,
+    "sortTailwindcss": {
+        "stylesheet": "./packages/components/src/styles.css",
+        "functions": ["cn", "cva"]
+    },
+    "ignorePatterns": [
+        "packages/api/**",
+        "**/node_modules/**",
+        "**/storybook-static/**",
+        "test-results/**",
+        "playwright-report/**",
+        "pnpm-lock.yaml",
+        "**/*.md",
+        "**/*.yaml",
+        "**/*.html"
+    ]
+}

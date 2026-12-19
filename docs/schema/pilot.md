@@ -1,0 +1,420 @@
+# Pilot
+
+Pilot: AI providers, chats, suggestions, replies, usage and outside connections.
+
+Made from the migrations of `internal/core/migrations/*_pilot_*.sql`. Written by
+`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
+
+```mermaid
+erDiagram
+    ai_chats }o--|| ai_chat_files : "chat_id"
+    ai_chats }o--|| ai_chat_projects : "chat_id"
+    ai_chats }o--|| ai_messages : "chat_id"
+    ai_chats }o--|| ai_replies : "chat_id"
+    ai_chats }o--|| ai_suggestions : "chat_id"
+    ai_messages }o--|| ai_ratings : "message_id"
+    item_activity }o--|| ai_replies : "answer_id"
+    item_activity }o--|| ai_replies : "question_id"
+    people }o--|| ai_chats : "person_id"
+    people }o--|| ai_replies : "person_id"
+    people }o--|| ai_usage : "person_id"
+    people }o--|| pilot_connection_access : "person_id"
+    people }o--|| pilot_connection_accounts : "person_id"
+    people }o--|| pilot_connection_states : "person_id"
+    people }o--|| pilot_tool_calls : "person_id"
+    pilot_connections }o--|| pilot_connection_access : "connection_id"
+    pilot_connections }o--|| pilot_connection_accounts : "connection_id"
+    pilot_connections }o--|| pilot_connection_projects : "connection_id"
+    pilot_connections }o--|| pilot_connection_states : "connection_id"
+    pilot_connections }o--|| pilot_connection_tool_access : "connection_id"
+    pilot_connections }o--|| pilot_tool_calls : "connection_id"
+    projects }o--|| ai_project_settings : "project_id"
+    projects }o--|| ai_suggestions : "project_id"
+    projects }o--|| ai_usage : "project_id"
+    projects }o--|| pilot_connection_projects : "project_id"
+    roles }o--|| pilot_connection_access : "role_kind, role"
+    roles }o--|| pilot_connection_tool_access : "role_kind, role"
+    wiki_pages }o--|| ai_chats : "page_id"
+    work_items }o--|| ai_chats : "item_id"
+    work_items }o--|| ai_replies : "item_id"
+    work_items }o--|| ai_suggestions : "item_id"
+    work_items }o--|| ai_summaries : "item_id"
+```
+
+## ai_chat_files
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  |  |
+| chat_id | uuid |  |  |
+| file_name | text |  |  |
+| size_bytes | bigint |  |  |
+| media_type | text |  | ''::text |
+| sha256 | text |  | ''::text |
+| created_at | timestamp with time zone |  | now() |
+
+- FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX ai_chat_files_chat ON ai_chat_files (chat_id)
+
+## ai_chat_projects
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| chat_id | uuid |  |  |
+| project_id | uuid |  |  |
+
+- FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+- PRIMARY KEY (chat_id, project_id)
+
+## ai_chats
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  | gen_random_uuid() |
+| person_id | uuid |  |  |
+| title | text |  | ''::text |
+| scope | uuid[] | yes |  |
+| item_id | uuid | yes |  |
+| created_at | timestamp with time zone |  | now() |
+| used_at | timestamp with time zone |  | now() |
+| read_only | boolean |  | false |
+| page_id | uuid | yes |  |
+| research | text |  | ''::text |
+| working_until | timestamp with time zone | yes |  |
+| working_on | bigint | yes |  |
+
+- CHECK ((length(title) <= 120))
+- CHECK ((research = ANY (ARRAY[''::text, 'cause'::text, 'plan'::text])))
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
+- FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX ai_chats_owner ON ai_chats (person_id, used_at DESC)
+- CREATE INDEX ai_chats_used ON ai_chats (used_at)
+
+## ai_messages
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| chat_id | uuid |  |  |
+| role | text |  |  |
+| content | json |  |  |
+| ending | text |  | ''::text |
+| created_at | timestamp with time zone |  | now() |
+
+- CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
+- CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text])))
+- FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX ai_messages_chat ON ai_messages (chat_id, id)
+
+## ai_project_settings
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| project_id | uuid |  |  |
+| mode | text |  |  |
+| read_files | boolean |  | false |
+| read_code | boolean |  | false |
+| read_source | boolean |  | false |
+| in_comments | boolean |  | true |
+
+- CHECK ((mode = ANY (ARRAY['off'::text, 'read'::text, 'propose'::text])))
+- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+- PRIMARY KEY (project_id)
+
+## ai_providers
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| kind | text |  |  |
+| sealed_key | bytea |  |  |
+| key_hint | text |  |  |
+| model | text |  | ''::text |
+| enabled | boolean |  | true |
+| position | integer |  |  |
+| failed_at | timestamp with time zone | yes |  |
+| failure | text |  | ''::text |
+
+- CHECK ((failure = ANY (ARRAY[''::text, 'key'::text, 'balance'::text, 'busy'::text, 'model'::text, 'down'::text])))
+- CHECK ((length(model) <= 200))
+- CHECK ((sealed_key <> '\x'::bytea))
+- PRIMARY KEY (kind)
+
+## ai_ratings
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| message_id | bigint | yes |  |
+| good | boolean |  |  |
+| reason | text |  | ''::text |
+| note | text |  | ''::text |
+| created_at | timestamp with time zone |  | now() |
+
+- CHECK ((length(note) <= 500))
+- CHECK ((reason = ANY (ARRAY[''::text, 'wrong'::text, 'missing'::text, 'long'::text, 'other'::text])))
+- FOREIGN KEY (message_id) REFERENCES ai_messages(id) ON DELETE SET NULL
+- PRIMARY KEY (id)
+- UNIQUE (message_id)
+- CREATE INDEX ai_ratings_created ON ai_ratings (created_at)
+
+## ai_replies
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| question_id | bigint |  |  |
+| item_id | uuid |  |  |
+| person_id | uuid |  |  |
+| chat_id | uuid | yes |  |
+| answer_id | bigint | yes |  |
+| status | text |  | 'running'::text |
+| message | text |  | ''::text |
+| created_at | timestamp with time zone |  | now() |
+| private_answer | text | yes |  |
+
+- CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text])))
+- FOREIGN KEY (answer_id) REFERENCES item_activity(id) ON DELETE SET NULL
+- FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE SET NULL
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (question_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- PRIMARY KEY (question_id)
+- UNIQUE (answer_id)
+- CREATE INDEX ai_replies_chat ON ai_replies (chat_id)
+- CREATE INDEX ai_replies_item ON ai_replies (item_id)
+
+## ai_settings
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| one | boolean |  | true |
+| enabled | boolean |  | false |
+| web_mode | text |  | 'off'::text |
+| web_sites | text[] |  | '{}'::text[] |
+| keep_unclear | boolean |  | false |
+| chat_instructions | text |  | ''::text |
+| summary_instructions | text |  | ''::text |
+| person_daily_tokens | bigint |  | 2000000 |
+| monthly_tokens | bigint |  | 50000000 |
+
+- CHECK ((length(chat_instructions) <= 4000))
+- CHECK ((length(summary_instructions) <= 4000))
+- CHECK ((monthly_tokens >= 0))
+- CHECK (one)
+- CHECK ((person_daily_tokens >= 0))
+- CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text])))
+- PRIMARY KEY (one)
+
+## ai_suggestions
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  |  |
+| chat_id | uuid |  |  |
+| call_id | text |  |  |
+| position | integer |  |  |
+| project_id | uuid |  |  |
+| item_id | uuid | yes |  |
+| is_new | boolean |  |  |
+| fields | jsonb |  |  |
+| status | text |  | 'open'::text |
+| activity | bigint[] |  | '{}'::bigint[] |
+| created_at | timestamp with time zone |  | now() |
+
+- CHECK ((is_new OR (item_id IS NOT NULL)))
+- CHECK ((status = ANY (ARRAY['open'::text, 'applied'::text, 'dismissed'::text, 'undone'::text])))
+- FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX ai_suggestions_chat ON ai_suggestions (chat_id, created_at, call_id, "position")
+- CREATE INDEX ai_suggestions_item ON ai_suggestions (item_id)
+- CREATE INDEX ai_suggestions_project ON ai_suggestions (project_id)
+
+## ai_summaries
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| item_id | uuid |  |  |
+| body | text |  |  |
+| source_hash | bytea |  |  |
+| created_at | timestamp with time zone |  | now() |
+
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+- PRIMARY KEY (item_id)
+
+## ai_usage
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| person_id | uuid |  |  |
+| project_id | uuid | yes |  |
+| feature | text |  |  |
+| status | text |  | 'running'::text |
+| model | text |  | ''::text |
+| input_tokens | bigint |  | 0 |
+| output_tokens | bigint |  | 0 |
+| created_at | timestamp with time zone |  | now() |
+| provider | text |  | ''::text |
+| cache_read_tokens | bigint |  | 0 |
+| cache_write_tokens | bigint |  | 0 |
+| reserved_tokens | bigint |  | 0 |
+| input_cost | double precision | yes |  |
+| output_cost | double precision | yes |  |
+| total_cost | double precision | yes |  |
+
+- CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text])))
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+- PRIMARY KEY (id)
+- CREATE INDEX ai_usage_period ON ai_usage (created_at)
+
+## pilot_connection_access
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| connection_id | uuid |  |  |
+| role_kind | text |  | 'instance'::text |
+| role | text | yes |  |
+| person_id | uuid | yes |  |
+
+- CHECK ((num_nonnulls(role, person_id) = 1))
+- FOREIGN KEY (connection_id) REFERENCES pilot_connections(id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (role_kind, role) REFERENCES roles(kind, id) ON DELETE CASCADE
+- UNIQUE NULLS NOT DISTINCT (connection_id, role, person_id)
+
+## pilot_connection_accounts
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| connection_id | uuid |  |  |
+| person_id | uuid |  |  |
+| sealed_token | bytea |  |  |
+| created_at | timestamp with time zone |  | now() |
+
+- FOREIGN KEY (connection_id) REFERENCES pilot_connections(id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- PRIMARY KEY (connection_id, person_id)
+
+## pilot_connection_projects
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| connection_id | uuid |  |  |
+| project_id | uuid |  |  |
+
+- FOREIGN KEY (connection_id) REFERENCES pilot_connections(id) ON DELETE CASCADE
+- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+- PRIMARY KEY (connection_id, project_id)
+
+## pilot_connection_states
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| state_hash | bytea |  |  |
+| connection_id | uuid |  |  |
+| person_id | uuid |  |  |
+| sealed | bytea |  |  |
+| expires_at | timestamp with time zone |  | (now() + '00:10:00'::interval) |
+
+- FOREIGN KEY (connection_id) REFERENCES pilot_connections(id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- PRIMARY KEY (state_hash)
+
+## pilot_connection_tool_access
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| connection_id | uuid |  |  |
+| tool | text |  |  |
+| role_kind | text |  | 'instance'::text |
+| role | text |  |  |
+
+- CHECK ((char_length(tool) <= 4000))
+- FOREIGN KEY (connection_id) REFERENCES pilot_connections(id) ON DELETE CASCADE
+- FOREIGN KEY (role_kind, role) REFERENCES roles(kind, id) ON DELETE CASCADE
+- PRIMARY KEY (connection_id, tool, role)
+
+## pilot_connections
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  | gen_random_uuid() |
+| name | text |  |  |
+| url | text |  |  |
+| sign_in | text |  |  |
+| header | text |  | 'Authorization'::text |
+| sealed_key | bytea | yes |  |
+| sealed_app | bytea | yes |  |
+| enabled | boolean |  | true |
+| for_everyone | boolean |  | false |
+| all_projects | boolean |  | true |
+| tools | jsonb |  | '[]'::jsonb |
+| loaded_at | timestamp with time zone | yes |  |
+| created_at | timestamp with time zone |  | now() |
+| sealed_headers | bytea | yes |  |
+| own_form | jsonb |  | '{}'::jsonb |
+| scopes | text |  | ''::text |
+| authorize_url | text |  | ''::text |
+| token_url | text |  | ''::text |
+
+- CHECK ((char_length(authorize_url) <= 500))
+- CHECK (((char_length(name) >= 1) AND (char_length(name) <= 40)))
+- CHECK ((char_length(scopes) <= 1000))
+- CHECK ((char_length(token_url) <= 500))
+- CHECK ((char_length(url) <= 500))
+- CHECK (((NOT for_everyone) OR (sign_in <> ALL (ARRAY['personal'::text, 'own_key'::text]))))
+- CHECK ((sign_in = ANY (ARRAY['none'::text, 'key'::text, 'own_key'::text, 'personal'::text, 'app'::text])))
+- PRIMARY KEY (id)
+- CREATE UNIQUE INDEX pilot_connections_name ON pilot_connections (lower(name))
+
+## pilot_counts
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| day | date |  | ((now() AT TIME ZONE 'UTC'::text))::date |
+| topic | text |  |  |
+| name | text |  |  |
+| count | bigint |  | 1 |
+
+- CHECK ((length(name) <= 40))
+- CHECK ((topic = ANY (ARRAY['slack'::text, 'request'::text, 'suggestion'::text])))
+- PRIMARY KEY (day, topic, name)
+
+## pilot_tool_calls
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| connection_id | uuid | yes |  |
+| connection_name | text |  |  |
+| tool | text |  |  |
+| tool_title | text |  |  |
+| person_id | uuid | yes |  |
+| outcome | text |  |  |
+| at | timestamp with time zone |  | now() |
+
+- CHECK ((char_length(connection_name) <= 40))
+- CHECK ((char_length(tool) <= 4000))
+- CHECK ((char_length(tool_title) <= 4000))
+- FOREIGN KEY (connection_id) REFERENCES pilot_connections(id) ON DELETE SET NULL
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE SET NULL
+- PRIMARY KEY (id)
+- CREATE INDEX pilot_tool_calls_connection ON pilot_tool_calls (connection_id, id DESC)
+
+## pilot_unclear
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| body | text |  |  |
+| created_at | timestamp with time zone |  | now() |
+
+- CHECK ((length(body) <= 1000))
+- PRIMARY KEY (id)
+- CREATE INDEX pilot_unclear_time ON pilot_unclear (created_at)

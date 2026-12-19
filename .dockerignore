@@ -1,0 +1,8 @@
+**/node_modules
+**/storybook-static
+.git
+.env
+.progress
+internal/platform/web/dist
+kam-files
+/.kam-data/

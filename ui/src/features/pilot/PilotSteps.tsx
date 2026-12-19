@@ -1,0 +1,69 @@
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kam/ui"
+import { Check, ChevronRight, CircleAlert, RefreshCw } from "@kam/ui/icons"
+import { AppLink } from "../../shared/components/AppLink"
+import { ItemKeyLink } from "../../shared/editor/ItemReferences"
+import type { Piece } from "./pilotAnswer"
+
+export const endings: Record<string, string> = {
+    stopped: "You stopped this answer.",
+    cut_off: "This answer was too long and was cut off.",
+    declined: "Claude declined to answer this.",
+    limit: "A limit was reached before this answer was finished.",
+    failed: "Claude did not finish this answer.",
+}
+
+type Step = NonNullable<Piece["step"]>
+
+function StepIcon({ step }: { step: Step }) {
+    if (step.running)
+        return (
+            <RefreshCw
+                size={13}
+                className="relative top-0.5 animate-spin motion-reduce:animate-none"
+                aria-label="Working"
+            />
+        )
+    const Icon = step.failed ? CircleAlert : Check
+    return <Icon size={13} className="relative top-0.5" aria-hidden />
+}
+
+/** What Pilot looked up for an answer. A long list folds once every lookup is done. */
+export function Steps({ steps }: { steps: Step[] }) {
+    const list = (
+        <ul className="grid gap-1.25 text-[13px] text-muted [&_a:not(.mention)]:text-accent">
+            {steps.map((step) => (
+                <li key={step.id} className="flex items-baseline gap-1.75">
+                    <StepIcon step={step} />
+                    <span>
+                        {step.text} {step.item && <ItemKeyLink label={step.item} full />}
+                        {step.page && step.title && (
+                            <AppLink href={"/wiki?page=" + step.page}>{step.title}</AppLink>
+                        )}
+                        {step.url && (
+                            <a href={step.url} target="_blank" rel="noreferrer">
+                                {step.title || step.url.replace(/^https?:\/\//, "")}
+                            </a>
+                        )}
+                        {step.failed &&
+                            (step.item || step.page || step.url) &&
+                            " (nothing available)"}
+                    </span>
+                </li>
+            ))}
+        </ul>
+    )
+    if (steps.length < 4 || steps.some((step) => step.running)) return list
+    return (
+        <Collapsible>
+            <CollapsibleTrigger className="group/steps flex items-center gap-1 text-[13px] font-medium text-muted">
+                <ChevronRight
+                    size={13}
+                    className="transition-transform group-aria-expanded/steps:rotate-90"
+                    aria-hidden
+                />
+                Looked up {steps.length} things
+            </CollapsibleTrigger>
+            <CollapsibleContent className="mt-1.5 pl-3">{list}</CollapsibleContent>
+        </Collapsible>
+    )
+}

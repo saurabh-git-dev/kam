@@ -1,0 +1,220 @@
+package assistant
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"kam/internal/integrations/all"
+)
+
+// The golden files hold every request that each provider sends and what Pilot reads from the answers. Moving a
+// provider must not change a byte of them (ATL-234 P4). KAM_UPDATE_GOLDEN=1 writes them again.
+
+type goldenTransport struct {
+	t       *testing.T
+	log     strings.Builder
+	answers []string
+}
+
+func (g *goldenTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	var body []byte
+	if req.Body != nil {
+		body, _ = io.ReadAll(req.Body)
+	}
+	fmt.Fprintf(&g.log, "%s %s\n", req.Method, req.URL)
+	var names []string
+	for name := range req.Header {
+		if !strings.HasPrefix(name, "X-Stainless") && name != "User-Agent" && name != "Idempotency-Key" {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		fmt.Fprintf(&g.log, "%s: %s\n", name, strings.Join(req.Header[name], ", "))
+	}
+	if len(body) > 0 {
+		var pretty bytes.Buffer
+		if json.Indent(&pretty, body, "", "  ") == nil {
+			body = pretty.Bytes()
+		}
+		fmt.Fprintf(&g.log, "\n%s\n", body)
+	}
+	g.log.WriteString("\n")
+	if len(g.answers) == 0 {
+		g.t.Fatalf("no answer left for %s %s", req.Method, req.URL)
+	}
+	answer := g.answers[0]
+	g.answers = g.answers[1:]
+	status, kind := 200, "application/json"
+	if code, rest, ok := strings.Cut(answer, " "); ok && len(code) == 3 && code[0] >= '1' && code[0] <= '5' {
+		fmt.Sscan(code, &status)
+		answer = rest
+	}
+	if strings.HasPrefix(answer, "event:") || strings.HasPrefix(answer, "data:") {
+		kind = "text/event-stream"
+	}
+	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {kind}, "Request-Id": {"req_golden"}},
+		Body: io.NopCloser(strings.NewReader(answer)), Request: req}, nil
+}
+
+var randomCall = regexp.MustCompile(`call_[0-9a-f]{32}`)
+
+func init() { all.MustRegister() }
+
+func golden(t *testing.T, name string, g *goldenTransport, results ...any) {
+	t.Helper()
+	for _, result := range results {
+		if err, ok := result.(error); ok || result == nil {
+			fmt.Fprintf(&g.log, "error: %v\n", err)
+			continue
+		}
+		raw, err := json.MarshalIndent(result, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(&g.log, "result: %s\n", raw)
+	}
+	path := filepath.Join("testdata", "golden", name+".txt")
+	// Calls of the Chat Completions format get a random ID.
+	got := randomCall.ReplaceAllString(g.log.String(), "call_random")
+	if os.Getenv("KAM_UPDATE_GOLDEN") == "1" {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != strings.ReplaceAll(string(want), "\r\n", "\n") {
+		t.Errorf("%s changed. Run with KAM_UPDATE_GOLDEN=1 and read the diff.\n%s", name, got)
+	}
+}
+
+func claudeStream(stop string, blocks ...string) string {
+	var out strings.Builder
+	event := func(name, data string) { fmt.Fprintf(&out, "event: %s\ndata: %s\n\n", name, data) }
+	event("message_start", `{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5","content":[],"stop_reason":null,"usage":{"input_tokens":1000,"output_tokens":1,"cache_creation_input_tokens":200,"cache_read_input_tokens":300}}}`)
+	for i := 0; i < len(blocks); i += 2 {
+		index := i / 2
+		event("content_block_start", fmt.Sprintf(`{"type":"content_block_start","index":%d,"content_block":%s}`, index, blocks[i]))
+		if blocks[i+1] != "" {
+			event("content_block_delta", fmt.Sprintf(`{"type":"content_block_delta","index":%d,"delta":%s}`, index, blocks[i+1]))
+		}
+		event("content_block_stop", fmt.Sprintf(`{"type":"content_block_stop","index":%d}`, index))
+	}
+	event("message_delta", fmt.Sprintf(`{"type":"message_delta","delta":{"stop_reason":%q,"stop_sequence":null},"usage":{"output_tokens":100,"server_tool_use":{"web_search_requests":1}}}`, stop))
+	event("message_stop", `{"type":"message_stop"}`)
+	return out.String()
+}
+
+func chunks(list ...string) string {
+	out := ": waiting\n\n"
+	for _, chunk := range list {
+		out += "data: " + chunk + "\n\n"
+	}
+	return out + "data: [DONE]\n\n"
+}
+
+var goldenHistory = []Message{
+	{Role: "user", Content: json.RawMessage(`[{"type":"text","text":"<context>today</context>"},{"type":"text","text":"What is TST-1?"}]`)},
+	{Role: "assistant", Content: json.RawMessage(`[{"type":"thinking","thinking":"","signature":"sig"},{"type":"text","text":"Looking."},{"type":"tool_use","id":"toolu_1","name":"get_item","input":{"key":"TST-1"}}]`)},
+	{Role: "user", Content: json.RawMessage(`[{"type":"tool_result","tool_use_id":"toolu_1","content":"TST-1: Start"}]`)},
+	{Role: "assistant", Content: json.RawMessage(`[{"type":"server_tool_use","id":"srv_1","name":"web_fetch","input":{"url":"https://docs.example.com/a"}},{"type":"web_fetch_tool_result","tool_use_id":"srv_1","content":{"type":"web_fetch_result","url":"https://docs.example.com/a","content":{"type":"document","source":{"type":"text","media_type":"text/plain","data":"A"},"title":"Docs"}}},{"type":"text","text":"It is started."}]`)},
+	{Role: "user", Content: json.RawMessage(`[{"type":"text","text":"And now?"}]`)},
+}
+
+var goldenOffers = []Offer{{Name: OfferPrefix + "tickets_find", From: "Tickets", About: "Find a ticket.",
+	Schema: json.RawMessage(`{"type":"object","properties":{"query":{"type":"string"}},"required":["query"],"additionalProperties":false}`)}}
+
+func goldenRequest() Request {
+	return Request{System: "Summarize.", Prompt: "Text", Effort: "low", MaxTokens: 500,
+		Schema: map[string]any{"type": "object", "properties": map[string]any{"summary": map[string]any{"type": "string"}}, "required": []string{"summary"}, "additionalProperties": false}}
+}
+
+func TestGoldenClaude(t *testing.T) {
+	g := &goldenTransport{t: t, answers: []string{
+		claudeStream("tool_use",
+			`{"type":"thinking","thinking":"","signature":""}`, `{"type":"signature_delta","signature":"sig2"}`,
+			`{"type":"text","text":""}`, `{"type":"text_delta","text":"Let me look."}`,
+			`{"type":"server_tool_use","id":"srv_2","name":"web_search","input":{}}`, `{"type":"input_json_delta","partial_json":"{\"query\":\"kam docs\"}"}`,
+			`{"type":"web_search_tool_result","tool_use_id":"srv_2","content":[{"type":"web_search_result","url":"https://docs.example.com","title":"Docs","encrypted_content":"x","page_age":null}]}`, ``,
+			`{"type":"text","text":""}`, `{"type":"text_delta","text":"Found it."}`,
+			`{"type":"tool_use","id":"toolu_2","name":"get_item","input":{}}`, `{"type":"input_json_delta","partial_json":"{\"key\":\"TST-2\"}"}`),
+		claudeStream("end_turn", `{"type":"text","text":""}`, `{"type":"text_delta","text":"Done."}`),
+		`{"id":"msg_2","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"{\"summary\":\"S\"}"}],"stop_reason":"end_turn","usage":{"input_tokens":50,"output_tokens":10}}`,
+		`{"id":"claude-opus-5-5","type":"model"}`,
+		`401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}`,
+	}}
+	var heard []string
+	var steps []Step
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden"}}, Instructions: "Be brief.", Deep: true}
+	reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
+		func(text string) { heard = append(heard, text) }, func(step Step, running bool) { steps = append(steps, step) })
+	p.Deep = false
+	last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, func(string) {}, func(Step, bool) {})
+	answer, answerErr := p.Complete(t.Context(), goldenRequest())
+	checkErr := p.Check(t.Context())
+	badErr := p.Check(t.Context())
+	golden(t, "claude", g, reply, err, heard, steps, last, lastErr, answer, answerErr, checkErr, badErr, Failure(badErr), errors.Is(badErr, ErrKey))
+}
+
+func TestGoldenCompatible(t *testing.T) {
+	for _, kind := range []string{"openai", "openrouter"} {
+		t.Run(kind, func(t *testing.T) {
+			g := &goldenTransport{t: t}
+			if kind == "openrouter" {
+				g.answers = append(g.answers, `{"data":{}}`)
+			}
+			g.answers = append(g.answers,
+				`{"data":[{"id":"maker/good","name":"Good","pricing":{"prompt":"0.000002","completion":"0.00001"},"supported_parameters":["tools"]},{"id":"maker/plain","name":"Plain","pricing":{"prompt":"0","completion":"0"},"supported_parameters":[]},{"id":"openrouter/auto","pricing":{"prompt":"-1","completion":"-1"},"supported_parameters":["tools"]}]}`,
+				chunks(`{"model":"maker/good-1","choices":[{"delta":{"role":"assistant","content":"Let me "}}]}`,
+					`{"choices":[{"delta":{"content":"look.","tool_calls":[{"index":0,"id":"call_1","function":{"name":"get_item","arguments":""}}]}}]}`,
+					`{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"key\":\"TST-2\"}"}}]}}]}`,
+					`{"choices":[{"delta":{},"finish_reason":"tool_calls"}]}`, `{"choices":[],"usage":{"prompt_tokens":1000,"completion_tokens":100,"cost":0.0123}}`),
+				chunks(`{"model":"maker/good-1","choices":[{"delta":{"content":"Done."},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5}}`),
+				`{"model":"maker/good-1","choices":[{"message":{"content":"{\"summary\":\"S\"}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`,
+				`429 {"error":{"message":"Slow down"}}`,
+			)
+			one := Provider{Kind: kind, Key: "sk-golden", Model: "maker/good"}
+			p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{one}, Instructions: "Be brief."}
+			models, modelsErr := p.Models(t.Context(), one)
+			var heard []string
+			reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true}, goldenOffers, false, func(text string) { heard = append(heard, text) }, func(Step, bool) {})
+			last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, func(string) {}, func(Step, bool) {})
+			answer, answerErr := p.Complete(t.Context(), goldenRequest())
+			_, busyErr := p.Complete(t.Context(), goldenRequest())
+			golden(t, kind, g, models, modelsErr, reply, err, heard, last, lastErr, answer, answerErr, busyErr, Failure(busyErr), Explain(busyErr), Reason(busyErr))
+		})
+	}
+}
+
+// One that cannot answer at all hands the question to the next, and the report says so.
+func TestGoldenFallback(t *testing.T) {
+	g := &goldenTransport{t: t, answers: []string{
+		`529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`,
+		`529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`,
+		`{"model":"maker/good-1","choices":[{"message":{"content":"{\"summary\":\"S\"}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`,
+	}}
+	var reports []string
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden"}, {Kind: "openai", Key: "sk-golden", Model: "maker/good"}},
+		Report: func(kind, failure string, err error) {
+			reports = append(reports, fmt.Sprintf("%s %q %v", kind, failure, Reason(err)))
+		}}
+	answer, err := p.Complete(t.Context(), goldenRequest())
+	golden(t, "fallback", g, answer, err, reports, Reserve(goldenRequest()), p.ReserveChat(goldenHistory, Web{On: true}, goldenOffers))
+}

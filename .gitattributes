@@ -1,0 +1,11 @@
+# The generated API client keeps LF on every system, so generating on Windows changes no file it did not change.
+ui/packages/api/src/generated/** text eol=lf
+
+# The web app is formatted by oxfmt with LF line endings, so every checkout keeps LF, also with core.autocrlf on Windows.
+ui/** text=auto eol=lf
+
+# Go and SQL keep LF on every checkout, so gofmt -l and sqlc see the files as they are committed, also on Windows.
+*.go text eol=lf
+*.sql text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf

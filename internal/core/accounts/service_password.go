@@ -1,0 +1,101 @@
+package accounts
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+
+	shared "kam/internal/core/app/queries"
+
+	"kam/internal/contracts/auth"
+	"kam/internal/core/access"
+	"kam/internal/core/accounts/queries"
+	"kam/internal/platform/email"
+	"kam/internal/platform/product"
+	"kam/internal/platform/support"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+func (s Service) SendReset(ctx context.Context, login string) error {
+	person, err := s.Queries.PersonForReset(ctx, login)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	token := support.Token()
+	if err := s.Queries.AddEmailLink(ctx, queries.AddEmailLinkParams{TokenHash: support.Digest(token), PersonID: person.ID}); err != nil {
+		return err
+	}
+	return s.SendEmail(ctx, email.Message{To: person.Email, Subject: "Choose a new " + product.Name + " password", Text: "Hello " + person.Name + ",\n\nsomeone asked for a new password for your " + product.Name + " account. Open this link within 30 minutes to choose one:\n\n" +
+		s.Origin + "/password#" + token + "\n\nThe link works once. If you did not ask for this, ignore this message. Your password stays as it is."})
+}
+
+// RootAccount gives an existing account the Root role and makes a link to sign in with. It is for the first Root, and for one
+// who is locked out. Only someone with access to the server can run it.
+func RootAccount(ctx context.Context, db queries.DBTX, origin, email string) (string, error) {
+	q := queries.New(db)
+	person, err := q.PersonByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", errors.New("there is no account with that email address")
+	}
+	if err != nil {
+		return "", err
+	}
+	if !person.Active {
+		return "", errors.New("that account is deactivated")
+	}
+	if _, err := q.SetRole(ctx, queries.SetRoleParams{PersonID: person.ID, Role: access.RootRole}); err != nil {
+		return "", err
+	}
+	// The phone may be lost as well, and a broken provider may be the only other way in.
+	if _, err := q.RemoveTwoStep(ctx, person.ID); err != nil {
+		return "", err
+	}
+	if err := q.AllowPasswords(ctx); err != nil {
+		return "", err
+	}
+	if err := shared.New(db).AddHistory(ctx, shared.AddHistoryParams{Actor: "Server command", Action: "Made someone Root and reset their sign-in", SubjectID: support.Maybe(person.ID)}); err != nil {
+		return "", err
+	}
+	return PasswordLink(ctx, db, origin, person.ID, time.Hour)
+}
+
+// passwordWork limits how many passwords are checked at once. Each check needs 64 MB.
+var passwordWork = make(chan struct{}, 4)
+
+var noPassword, _ = auth.HashPassword("no account has this password")
+
+func CheckPassword(ctx context.Context, password string, hash *string) bool {
+	select {
+	case passwordWork <- struct{}{}:
+		defer func() { <-passwordWork }()
+	case <-ctx.Done():
+		return false
+	}
+	if hash == nil {
+		// Takes as long as a real check, so the time does not tell whether an account exists.
+		auth.CheckPassword(password, noPassword)
+		return false
+	}
+	return auth.CheckPassword(password, *hash)
+}
+
+// PasswordLink makes a link to choose a password. Earlier links for that account stop working. db is the database
+// or the transaction of the change.
+func PasswordLink(ctx context.Context, db queries.DBTX, origin string, person uuid.UUID, valid time.Duration) (string, error) {
+	token := support.Token()
+	q := queries.New(db)
+	if err := q.DropPasswordLinks(ctx, person); err != nil {
+		return "", err
+	}
+	if err := q.AddPasswordLink(ctx, queries.AddPasswordLinkParams{TokenHash: support.Digest(token), PersonID: person, Minutes: int32(valid / time.Minute)}); err != nil {
+		return "", err
+	}
+	// Browsers do not send the part after #, so it stays out of server logs.
+	return origin + "/password#" + token, nil
+}

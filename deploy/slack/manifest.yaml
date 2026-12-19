@@ -1,0 +1,24 @@
+display_information:
+  name: APP_NAME
+features:
+  app_home:
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: APP_NAME
+oauth_config:
+  scopes:
+    bot:
+      - chat:write
+      - commands
+      - app_mentions:read
+      - channels:read
+      - groups:read
+      - channels:history
+      - groups:history
+      - im:write
+      - im:history
+      - users:read
+      - files:read
+      - reactions:read
+      - reactions:write

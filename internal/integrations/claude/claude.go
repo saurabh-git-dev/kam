@@ -1,0 +1,330 @@
+// Package claude answers Pilot with the Claude API. It never reads credentials from the environment: kam uses the
+// key an admin set.
+package claude
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"kam/internal/contracts/inference"
+	"kam/internal/contracts/provider"
+
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
+	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
+)
+
+// Model is the one in design D10. Run the evals in design §11 before changing it.
+const Model = "claude-opus-5-5"
+
+const kind = "claude"
+
+// Provider is Claude on the inference extension point.
+type Provider struct{}
+
+func New() Provider { return Provider{} }
+
+func (Provider) Kind() string { return kind }
+
+func (Provider) About() provider.About {
+	return provider.About{Name: "Claude", Point: inference.Models.Name}
+}
+
+func (p Provider) Register(*provider.Plug) error {
+	inference.Models.Implement(kind, p)
+	return nil
+}
+
+// Fixed is the one model: an admin has no choice.
+func (Provider) Fixed() string { return Model }
+
+func client(s inference.Settings) anthropic.Client {
+	way := s.HTTP
+	if way == nil {
+		way = &http.Client{Timeout: 90 * time.Second}
+	}
+	return anthropic.NewClient(option.WithoutEnvironmentDefaults(), option.WithAPIKey(s.Key), option.WithHTTPClient(way), option.WithMaxRetries(1))
+}
+
+// Check confirms that a key works and can use the model. It uses no tokens.
+func (Provider) Check(ctx context.Context, s inference.Settings) error {
+	client := client(s)
+	_, err := client.Models.Get(ctx, Model, anthropic.ModelGetParams{})
+	return refusal(err)
+}
+
+// Models has nothing to choose: Claude answers with the one model.
+func (Provider) Models(context.Context, inference.Settings) ([]inference.ModelInfo, error) {
+	return nil, nil
+}
+
+// refusal turns an answer of the API that says no into the error that Pilot reads.
+func refusal(err error) error {
+	var apiErr *anthropic.Error
+	if !errors.As(err, &apiErr) {
+		return err
+	}
+	if apiErr.StatusCode == 401 || apiErr.StatusCode == 403 {
+		return inference.ErrKey
+	}
+	return &inference.APIError{Status: apiErr.StatusCode, Text: apiErr.RawJSON(), RequestID: apiErr.RequestID, Err: err}
+}
+
+// Complete asks one question. A declined or cut-off answer still returns its usage.
+func (Provider) Complete(ctx context.Context, s inference.Settings, request inference.Request) (inference.Answer, error) {
+	client := client(s)
+	message, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
+		Model:        Model,
+		MaxTokens:    request.MaxTokens,
+		System:       []anthropic.BetaTextBlockParam{{Text: request.System}},
+		Messages:     []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(request.Prompt))},
+		OutputConfig: anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(request.Effort), Format: anthropic.BetaJSONOutputFormatParam{Schema: request.Schema}},
+		// Design §8.1: a declined request is retried on the server by a suitable model.
+		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
+		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
+	})
+	if err != nil {
+		return inference.Answer{}, refusal(err)
+	}
+	answer := inference.Answer{Model: string(message.Model)}
+	answer.Usage = usage(message)
+	var out strings.Builder
+	for _, block := range message.Content {
+		if part, ok := block.AsAny().(anthropic.BetaTextBlock); ok {
+			out.WriteString(part.Text)
+		}
+	}
+	answer.Text = strings.TrimSpace(out.String())
+	switch {
+	case message.StopReason == anthropic.BetaStopReasonRefusal:
+		return answer, inference.ErrDeclined
+	case message.StopReason != anthropic.BetaStopReasonEndTurn || answer.Text == "":
+		return answer, inference.ErrCutOff
+	}
+	return answer, nil
+}
+
+// usage adds up the tokens of a reply. With a fallback there is one entry per attempt. The API counts cached input
+// apart from the rest, and Usage counts it as input too. It reports no cost.
+func usage(message *anthropic.BetaMessage) inference.Usage {
+	var used inference.Usage
+	add := func(in, out, cacheRead, cacheWrite int64) {
+		used.Input += in + cacheRead + cacheWrite
+		used.Output += out
+		used.CacheRead += cacheRead
+		used.CacheWrite += cacheWrite
+	}
+	for _, attempt := range message.Usage.Iterations {
+		add(attempt.InputTokens, attempt.OutputTokens, attempt.CacheReadInputTokens, attempt.CacheCreationInputTokens)
+	}
+	if len(message.Usage.Iterations) == 0 {
+		add(message.Usage.InputTokens, message.Usage.OutputTokens, message.Usage.CacheReadInputTokens, message.Usage.CacheCreationInputTokens)
+	}
+	return used
+}
+
+func tools(turn inference.Turn) []anthropic.BetaToolUnionParam {
+	tools := make([]anthropic.BetaToolUnionParam, 0, len(turn.Tools)+len(turn.Offers)+2)
+	for _, tool := range turn.Tools {
+		tools = append(tools, anthropic.BetaToolUnionParam{OfTool: &anthropic.BetaToolParam{Name: tool.Name, Description: anthropic.String(tool.Description),
+			InputSchema: anthropic.BetaToolInputSchemaParam{Properties: tool.Properties, Required: tool.Required}}})
+	}
+	for _, offer := range turn.Offers {
+		var schema map[string]any
+		if json.Unmarshal(offer.Schema, &schema) != nil {
+			continue
+		}
+		input := anthropic.BetaToolInputSchemaParam{Properties: schema["properties"]}
+		if input.Properties == nil {
+			input.Properties = map[string]any{}
+		}
+		if required, ok := schema["required"].([]any); ok {
+			for _, name := range required {
+				if name, ok := name.(string); ok {
+					input.Required = append(input.Required, name)
+				}
+			}
+		}
+		for _, name := range []string{"type", "properties", "required"} {
+			delete(schema, name)
+		}
+		input.ExtraFields = schema
+		tools = append(tools, anthropic.BetaToolUnionParam{OfTool: &anthropic.BetaToolParam{Name: offer.Name, Description: anthropic.String(offer.Description), InputSchema: input}})
+	}
+	if turn.Web.On {
+		// Without this, Claude may search and read from inside code it runs, where nobody sees what it looked at.
+		direct := []string{"direct"}
+		sites := turn.Web.Sites
+		tools = append(tools,
+			anthropic.BetaToolUnionParam{OfWebSearchTool20260318: &anthropic.BetaWebSearchTool20260318Param{MaxUses: anthropic.Int(inference.WebSearches), AllowedDomains: sites, AllowedCallers: direct}},
+			anthropic.BetaToolUnionParam{OfWebFetchTool20260318: &anthropic.BetaWebFetchTool20260318Param{MaxUses: anthropic.Int(inference.WebPages), MaxContentTokens: anthropic.Int(inference.WebPageTokens), AllowedDomains: sites, AllowedCallers: direct}})
+	}
+	return tools
+}
+
+// Chat asks for the next reply and passes its text on as it arrives. With turn.Last, the model must answer without
+// more lookups. A reply that ended early still returns its text and its cost.
+func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.Turn) (inference.Reply, error) {
+	if s.HTTP == nil {
+		// The context sets the time limit. A client timeout would also cut off a long answer.
+		s.HTTP = &http.Client{}
+	}
+	client := client(s)
+	messages := make([]anthropic.BetaMessageParam, 0, len(turn.History))
+	for _, message := range turn.History {
+		raw := fmt.Sprintf(`{"role":%q,"content":%s}`, message.Role, message.Content)
+		messages = append(messages, param.Override[anthropic.BetaMessageParam](json.RawMessage(raw)))
+	}
+	params := anthropic.BetaMessageNewParams{
+		Model:     Model,
+		MaxTokens: turn.MaxTokens,
+		System:    []anthropic.BetaTextBlockParam{{Text: turn.Rules, CacheControl: anthropic.NewBetaCacheControlEphemeralParam()}},
+		Messages:  messages,
+		Tools:     tools(turn),
+		// Caches the conversation so far, which the next lookup or question sends again.
+		CacheControl: anthropic.NewBetaCacheControlEphemeralParam(),
+		OutputConfig: anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(turn.Effort)},
+		// After an update changes the rules or the tools, older chats lose their saved reasoning instead of failing.
+		Thinking: anthropic.BetaThinkingConfigParamUnion{OfAdaptive: &anthropic.BetaThinkingConfigAdaptiveParam{
+			BlockBinding: anthropic.BetaThinkingBlockBindingParam{PrefixMismatchBehavior: anthropic.BetaThinkingPrefixMismatchBehaviorDropBlock}}},
+		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
+		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01, anthropic.AnthropicBetaThinkingBindingControls2026_08_01},
+	}
+	if turn.Last {
+		params.ToolChoice = anthropic.BetaToolChoiceUnionParam{OfNone: &anthropic.BetaToolChoiceNoneParam{}}
+	}
+	started := time.Now()
+	stream := client.Beta.Messages.NewStreaming(ctx, params)
+	defer stream.Close()
+	var message anthropic.BetaMessage
+	var text strings.Builder
+	done := false
+	var failure error
+	for failure == nil && stream.Next() {
+		event := stream.Current()
+		if failure = message.Accumulate(event); failure != nil {
+			break
+		}
+		switch event.Type {
+		case "content_block_start":
+			// Text around a lookup comes in separate blocks. Text with sources does too, but in the middle of a sentence.
+			if event.ContentBlock.Type == "text" && text.Len() > 0 && !afterText(message.Content, len(message.Content)-1) {
+				text.WriteString("\n\n")
+				turn.Said("\n\n")
+			}
+		case "content_block_delta":
+			if event.Delta.Type == "text_delta" {
+				text.WriteString(event.Delta.Text)
+				turn.Said(event.Delta.Text)
+			}
+		case "content_block_stop":
+			if step, running, ok := webProgress(&message, int(event.Index)); ok {
+				turn.Looked(step, running)
+			}
+		case "message_stop":
+			done = true
+		}
+	}
+	reply := inference.Reply{Text: strings.TrimSpace(text.String()), Model: string(message.Model)}
+	if failure == nil {
+		failure = stream.Err()
+	}
+	reply.Usage = usage(&message)
+	if failure == nil && !done {
+		failure = errors.New("the stream ended early")
+	}
+	if failure != nil {
+		if message.ID != "" {
+			// The real count only arrives at the end. Faster than 100 tokens a second is unlikely, so this is on the high side.
+			reply.Usage.Output = min(turn.MaxTokens, int64(time.Since(started).Seconds()*100)+1)
+		}
+		if ctx.Err() != nil {
+			failure = ctx.Err()
+		}
+		return reply, refusal(failure)
+	}
+	switch message.StopReason {
+	case anthropic.BetaStopReasonEndTurn, anthropic.BetaStopReasonToolUse:
+	case anthropic.BetaStopReasonPauseTurn:
+		reply.Paused = true
+	case anthropic.BetaStopReasonRefusal:
+		return reply, inference.ErrDeclined
+	default:
+		return reply, inference.ErrCutOff
+	}
+	content := message.Content
+	// When another model took over halfway, only text from before that point may be sent back.
+	switched := -1
+	for i, block := range content {
+		if block.Type == "fallback" {
+			switched = i
+		}
+	}
+	blocks := make([]anthropic.BetaContentBlockParamUnion, 0, len(content))
+	for i, block := range content {
+		if i < switched && block.Type != "text" && block.Type != "fallback" || block.Type == "text" && block.Text == "" {
+			continue
+		}
+		if block.Type == "tool_use" {
+			call := inference.Call{ID: block.ID, Name: block.Name, Input: json.RawMessage(block.Input)}
+			if !json.Valid(call.Input) {
+				return reply, inference.ErrCutOff
+			}
+			reply.Calls = append(reply.Calls, call)
+		}
+		switch block.Type {
+		case "text":
+			if reply.Final != "" && !afterText(content, i) {
+				reply.Final += "\n\n"
+			}
+			reply.Final += block.Text
+		case "web_fetch_tool_result", "web_search_tool_result":
+			reply.Final = ""
+			reply.Read += len(block.RawJSON())
+		}
+		blocks = append(blocks, block.ToParam())
+	}
+	if len(reply.Calls) == 0 && reply.Text == "" && !reply.Paused {
+		return reply, inference.ErrCutOff
+	}
+	var err error
+	reply.Content, err = json.Marshal(blocks)
+	return reply, err
+}
+
+func afterText(content []anthropic.BetaContentBlockUnion, at int) bool {
+	return at > 0 && at <= len(content) && content[at-1].Type == "text"
+}
+
+// webProgress describes a finished block that asks for something on the web or brings it.
+func webProgress(message *anthropic.BetaMessage, index int) (step inference.Step, running, ok bool) {
+	if index < 0 || index >= len(message.Content) {
+		return step, false, false
+	}
+	read := func(i int) (block inference.WebBlock) {
+		raw, err := json.Marshal(message.Content[i].ToParam())
+		if err == nil {
+			_ = json.Unmarshal(raw, &block)
+		}
+		return block
+	}
+	block := read(index)
+	switch {
+	case block.OnWeb():
+		return block.Step(nil), true, true
+	case inference.AnswersWeb(block.Type):
+		result := &inference.WebResult{}
+		_ = json.Unmarshal(block.Content, result)
+		for i := range index {
+			if asked := read(i); asked.OnWeb() && asked.ID == block.ToolUseID {
+				return asked.Step(result), false, true
+			}
+		}
+	}
+	return step, false, false
+}

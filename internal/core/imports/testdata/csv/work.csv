@@ -1,0 +1,7 @@
+Key,Summary,Description,Status,Priority,Labels,Assignee,Due date,Parent,Sprint,Milestone,Link,Notes
+WEB-1,Set up the build,"Run it on *every* push.
+Use token: abcdefgh12345678",In Progress,High,"build, ci",sam@example.com,2027-02-01,,Sprint 3,Launch,https://tracker.example.com/WEB-1,ignored
+WEB-2,Write the docs,,Done,Low,docs,Unknown Person,02/Mar/27,WEB-1,,Launch,,
+WEB-3,,No title here,To Do,,,,,,,,,
+WEB-2,Twice,,To Do,,,,,,,,,
+WEB-4,Fix the [@Root](person:00000000-0000-0000-0000-000000000001) link,,Won't do,Urgent,,,not a date,,,,,

@@ -1,0 +1,117 @@
+import { productName } from "../../../../shared/lib/product"
+// The permissions a role can give, and what each one needs.
+export type Permission = { id: string; name: string; about: string; needs?: string }
+
+// The server knows the same list, and adds what a permission needs by itself.
+export const kamPermissions: Permission[] = [
+    {
+        id: "people.manage",
+        name: "Manage people",
+        about: "Adds accounts, gives roles and deactivates people. Also makes password links, which open an account.",
+    },
+    {
+        id: "people.delete",
+        name: "Delete accounts",
+        about: "Deletes deactivated accounts for good.",
+        needs: "people.manage",
+    },
+    { id: "roles.manage", name: "Manage roles", about: "Adds, changes and removes roles." },
+    {
+        id: "apps.manage",
+        name: "Manage machine accounts and bots",
+        about: "Accounts for scripts and other systems.",
+    },
+    {
+        id: "mcp.use",
+        name: "Use MCP",
+        about: "Connects AI tools such as Claude Code, which then act as them.",
+    },
+    {
+        id: "apps.create",
+        name: "Create OAuth apps",
+        about: `Adds apps of their own for the ${productName} API.`,
+    },
+    {
+        id: "integrations.manage",
+        name: "Manage integrations",
+        about: "GitHub, Slack, web push and email.",
+    },
+    { id: "ai.manage", name: "Manage AI", about: "Turns it on, and sets limits on what it costs." },
+    { id: "ai.use", name: "Use Pilot", about: "Chats and summaries. Each one costs a little." },
+    { id: "history.read", name: "See the history", about: "Who changed what in the settings." },
+    {
+        id: "projects.create",
+        name: "Create projects",
+        about: "Whoever creates a project is its admin.",
+    },
+    {
+        id: "projects.delete",
+        name: "Delete projects",
+        about: "Archived ones that they can open, for good and with everything in them.",
+    },
+    { id: "wiki.read", name: "Read the wiki", about: "Private pages stay private." },
+    {
+        id: "wiki.write",
+        name: "Write in the wiki",
+        about: "Adds and edits pages and comments.",
+        needs: "wiki.read",
+    },
+    {
+        id: "wiki.manage",
+        name: "Manage the wiki",
+        about: "Also edits locked pages, and deletes pages of others.",
+        needs: "wiki.write",
+    },
+]
+export const projectPermissions: Permission[] = [
+    {
+        id: "project.read",
+        name: "Open the project",
+        about: "Sees its items, plans, comments and files.",
+    },
+    {
+        id: "comments.write",
+        name: "Comment",
+        about: "Writes comments, and edits their own.",
+        needs: "project.read",
+    },
+    {
+        id: "items.write",
+        name: "Work on items",
+        about: "Adds and changes items, cycles, modules and links.",
+        needs: "project.read",
+    },
+    {
+        id: "project.manage",
+        name: "Manage the project",
+        about: "Statuses, labels and templates. Also deletes comments of others.",
+        needs: "project.read",
+    },
+    {
+        id: "members.manage",
+        name: "Manage members",
+        about: "Adds people to the project and removes them.",
+        needs: "project.read",
+    },
+    {
+        id: "repositories.manage",
+        name: "Manage repositories",
+        about: "Chooses the repositories of the project, from repositories that their own account can open.",
+        needs: "project.read",
+    },
+]
+const all = [...kamPermissions, ...projectPermissions]
+
+/** Turns a permission on or off, with what it needs on, and what needs it off. */
+export function turn(list: string[], id: string, on: boolean): string[] {
+    if (!on)
+        return all
+            .filter((one) => one.needs === id && list.includes(one.id))
+            .reduce(
+                (rest, one) => turn(rest, one.id, false),
+                list.filter((one) => one !== id),
+            )
+    const needs = all.find((one) => one.id === id)?.needs
+    const next = list.includes(id) ? list : [...list, id]
+    return needs ? turn(next, needs, true) : next
+}

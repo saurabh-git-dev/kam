@@ -1,0 +1,156 @@
+import type { ChatEnd, ChatStep, ChatText, Step } from "@kam/api"
+import { useSyncExternalStore } from "react"
+import type { QueryClient } from "@tanstack/react-query"
+import type { Source } from "./usePointing"
+import { stopResearch } from "../../shared/api/hooks/pilot"
+import { productName } from "../../shared/lib/product"
+
+export type { Step }
+/** A piece of an answer. A lookup that is still running says so. */
+export type Piece = { text?: string; step?: (Step & { running?: boolean }) | null }
+/** `before` is how many questions the chat had, so saved parts of this answer are not shown twice. */
+type Answer = {
+    question?: string
+    before: number
+    parts: Piece[]
+    stopping: boolean
+    /** Longer work that goes on without this page. Other questions can be asked meanwhile. */
+    research: boolean
+    stop: () => void
+}
+
+// Answers that are still being written. They live outside the page, so opening a source does not stop one.
+const running = new Map<string, Answer>()
+const watchers = new Set<() => void>()
+const watch = (changed: () => void) => {
+    watchers.add(changed)
+    return () => void watchers.delete(changed)
+}
+const set = (chat: string, answer?: Answer) => {
+    if (answer) running.set(chat, answer)
+    else running.delete(chat)
+    for (const changed of watchers) changed()
+}
+export const useAnswer = (chat?: string) =>
+    useSyncExternalStore(watch, () => running.get(chat ?? ""))
+export const useAnswering = () =>
+    useSyncExternalStore(watch, () => [...running.values()].some((answer) => !answer.research))
+export function stopAnswers() {
+    // Longer work goes on, so it can be opened again later.
+    for (const answer of running.values()) if (!answer.research) answer.stop()
+}
+
+/** Asks for text for a place in a wiki page. `look` lets Pilot look things up, `again` changes its last text. */
+export type Writing = {
+    title: string
+    before?: string
+    selected?: string
+    after?: string
+    again?: boolean
+    look?: boolean
+}
+
+/** One line of the answer as it is written: one of ChatQuiet, ChatText, ChatStep and, last, ChatEnd. */
+type Line = Partial<ChatText & ChatStep & ChatEnd>
+
+function add(parts: Piece[], { text, step, running: busy }: Line): Piece[] {
+    const last = parts[parts.length - 1]
+    if (text)
+        return last?.text
+            ? [...parts.slice(0, -1), { text: last.text + text }]
+            : [...parts, { text }]
+    if (!step) return parts
+    const next = { step: { ...step, running: busy } }
+    return parts.some((part) => part.step?.id === step.id)
+        ? parts.map((part) => (part.step?.id === step.id ? next : part))
+        : [...parts, next]
+}
+
+/**
+ * Sends a question, or tries the last one again. Resolves once kam has accepted it and throws its reason if not.
+ * `saved` runs when the answer is over, and the answer stays on screen until it resolves.
+ */
+export async function ask(
+    url: string,
+    chat: string,
+    body:
+        | {
+              text: string
+              writing?: Writing
+              sources?: Source[]
+              repositories?: string[]
+              files?: string[]
+          }
+        | { retry: true },
+    before: number,
+    saved: (interrupted: boolean) => Promise<unknown>,
+    research = false,
+) {
+    const abort = new AbortController()
+    const stop = () => {
+        const now = running.get(chat)
+        if (now) set(chat, { ...now, stopping: true })
+        // kam ends longer work itself and sends what there is.
+        if (research) void stopResearch(chat).catch(() => {})
+        else abort.abort()
+    }
+    const response = await fetch(url + "/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: abort.signal,
+    }).catch(() => {
+        throw Error(`Could not reach ${productName}. Try again.`)
+    })
+    if (!response.ok || !response.body) {
+        const problem = await response.json().catch(() => null)
+        throw Error(problem?.detail ?? "Something went wrong. Try again.")
+    }
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    set(chat, {
+        question: "text" in body ? body.text : undefined,
+        before,
+        parts: [],
+        stopping: false,
+        research,
+        stop,
+    })
+    void (async () => {
+        let rest = ""
+        let ended = false
+        try {
+            while (!ended) {
+                const { done, value } = await reader.read()
+                if (done) break
+                const lines = (rest + value).split("\n")
+                rest = lines.pop() ?? ""
+                const now = running.get(chat)
+                if (!now) break
+                let parts = now.parts
+                for (const line of lines) {
+                    if (!line) continue
+                    const part: Line = JSON.parse(line)
+                    ended ||= !!part.end
+                    parts = add(parts, part)
+                }
+                if (parts !== now.parts) set(chat, { ...now, parts })
+            }
+        } catch {
+            // Stopped, or the connection was lost. What kam saved is loaded next.
+        }
+        await saved(!ended).catch(() => {})
+        set(chat)
+    })()
+}
+
+/** Loads a chat again after an answer. After Stop or a lost connection, kam needs a moment to save what there was. */
+export async function reloadChat(client: QueryClient, chatKey: string[], interrupted: boolean) {
+    for (let i = 0; i < (interrupted ? 8 : 1); i++) {
+        if (interrupted) await new Promise((next) => setTimeout(next, 250))
+        await client.refetchQueries({ queryKey: chatKey, exact: true, type: "all" })
+        const last = client
+            .getQueryData<{ messages: { role: string; ending?: string }[] }>(chatKey)
+            ?.messages.at(-1)
+        if (last?.role === "assistant" && (last.ending || !interrupted)) return
+    }
+}

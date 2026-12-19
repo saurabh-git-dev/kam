@@ -1,0 +1,70 @@
+-- name: ListInbox :many
+-- picked takes the newest 100 entries the caller may still see before anything else is looked up, so a long inbox
+-- stays quick; allowed decides each project once (ATL-224).
+WITH allowed AS MATERIALIZED (
+ SELECT p.id FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+), picked AS MATERIALIZED (
+ SELECT e.activity_id,e.recipient,e.read_at,e.first_activity_id,e.reaction,e.reacted_by,e.reacted_at FROM inbox_entries e
+ WHERE e.recipient=sqlc.arg(actor)::uuid
+  AND (NOT sqlc.arg(web_only)::boolean AND e.shown_at<=now() OR sqlc.arg(web_only)::boolean AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL)
+  AND EXISTS(SELECT 1 FROM item_activity a JOIN work_items w ON w.id=a.item_id WHERE a.id=e.activity_id AND w.project_id IN (SELECT id FROM allowed))
+  -- The next page starts before the last entry of the one before.
+  AND (sqlc.narg(before)::bigint IS NULL OR e.activity_id<sqlc.narg(before)::bigint)
+ ORDER BY e.activity_id DESC LIMIT 100
+)
+-- A note of a reaction is about the author's own comment: who reacted, and when, stand in for the comment's.
+SELECT e.activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,a.field,coalesce(rb.name,u.name)::text AS actor_name,coalesce(e.reacted_by,a.actor)::uuid AS actor_id,coalesce(e.reacted_at,a.at)::timestamptz AS at,(e.read_at IS NOT NULL)::boolean AS seen,p.name AS project_name,
+ (CASE WHEN coalesce(initial.old_value,'')='' THEN ''
+  WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=initial.old_value AND x.project_id=p.id),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=initial.old_value AND t.project_id=p.id),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=initial.old_value AND t.project_id=p.id),'Deleted status')
+  WHEN a.field IN ('assignee','also assigned') AND initial.old_value<>e.recipient::text THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=initial.old_value),'Unknown person')
+  WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=initial.old_value AND x.project_id=p.id),'Deleted module')
+  WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=initial.old_value AND x.project_id=p.id),'Deleted cycle')
+  WHEN a.field IN ('assignee','also assigned') AND initial.old_value=e.recipient::text THEN 'you' ELSE left(plain_mentions(initial.old_value),240) END)::text AS old_value,
+ (CASE WHEN coalesce(a.new_value,'')='' THEN ''
+  WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.new_value AND t.project_id=p.id),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.new_value AND t.project_id=p.id),'Deleted status')
+  WHEN a.field IN ('assignee','also assigned') AND a.new_value<>e.recipient::text THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
+  WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.new_value AND x.project_id=p.id),'Deleted module')
+  WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.new_value AND x.project_id=p.id),'Deleted cycle')
+  WHEN a.field IN ('assignee','also assigned') AND a.new_value=e.recipient::text THEN 'you' ELSE left(plain_mentions(a.new_value),240) END)::text AS new_value,
+ (e.recipient=ANY(a.mentions))::boolean AS mentioned,(a.reply_to IS NOT NULL)::boolean AS reply,
+ coalesce(before_state.color,'')::text AS old_color,coalesce(after_state.color,'')::text AS new_color,
+ coalesce(before_state.icon,'')::text AS old_icon,coalesce(after_state.icon,'')::text AS new_icon,coalesce(e.reaction,'')::text AS reaction
+FROM picked e JOIN item_activity a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+LEFT JOIN people rb ON rb.id=e.reacted_by
+JOIN item_activity initial ON initial.id=coalesce(e.first_activity_id,a.id) AND initial.item_id=a.item_id
+LEFT JOIN project_states before_state ON a.field='state' AND before_state.project_id=p.id AND before_state.id::text=initial.old_value
+LEFT JOIN project_states after_state ON a.field='state' AND after_state.project_id=p.id AND after_state.id::text=a.new_value
+ORDER BY coalesce(e.reacted_at,a.at) DESC,e.activity_id DESC;
+
+-- name: FillInbox :one
+-- Moves changes that have waited long enough into the inbox.
+SELECT fill_inbox(NULL)::int;
+
+-- name: ReadInbox :execrows
+-- An entry read in the inbox counts as read everywhere: every change it holds stops showing on open boards. Marked
+-- unread, they show again.
+WITH cleared AS (
+ DELETE FROM notification_deliveries d WHERE d.person_id=sqlc.arg(actor)::uuid
+ AND d.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND sqlc.arg(seen)::boolean
+), held AS (
+ SELECT x.id FROM inbox_entries e JOIN item_activity a ON a.id=e.activity_id JOIN item_activity x ON x.item_id=a.item_id
+ AND x.id BETWEEN coalesce(e.first_activity_id,e.activity_id) AND e.activity_id AND x.actor<>sqlc.arg(actor)::uuid
+ JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+ WHERE e.recipient=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[])
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+), marked AS (
+ INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,held.id,'read' FROM held WHERE sqlc.arg(seen)::boolean
+ ON CONFLICT DO NOTHING
+), unmarked AS (
+ DELETE FROM seen_changes s USING held WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=held.id AND NOT sqlc.arg(seen)::boolean
+)
+UPDATE inbox_entries e SET read_at=CASE WHEN sqlc.arg(seen)::boolean THEN coalesce(e.read_at,now()) ELSE NULL END FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+WHERE a.id=e.activity_id AND e.recipient=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+
+-- name: MyWork :many
+SELECT p.key AS project_key,p.name AS project_name,w.id,w.number,w.title,s.name AS state,s.state_group,w.priority,coalesce(w.due_date::text,'')::text AS due_date
+FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states s ON s.id=w.state_id
+WHERE w.archived_at IS NULL AND p.archived_at IS NULL
+ AND (EXISTS(SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id=sqlc.arg(actor)::uuid))
+AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY (s.state_group IN ('completed','cancelled')),w.due_date NULLS LAST,p.key,w.number;

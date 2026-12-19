@@ -1,0 +1,38 @@
+[
+  {
+    "url": "https://api.github.com/repos/example-org/web-app/issues/4",
+    "repository_url": "https://api.github.com/repos/example-org/web-app",
+    "html_url": "https://github.com/example-org/web-app/issues/4",
+    "id": 3000000004,
+    "number": 4,
+    "title": "Support Internet Explorer",
+    "user": { "login": "octo-alex", "id": 101, "type": "User" },
+    "labels": [ { "id": 13, "name": "wontfix", "color": "ffffff", "default": true } ],
+    "state": "closed",
+    "assignees": [],
+    "milestone": null,
+    "comments": 0,
+    "created_at": "2026-09-01T09:15:00Z",
+    "closed_at": "2026-09-02T09:15:00Z",
+    "body": "",
+    "state_reason": "not_planned"
+  },
+  {
+    "url": "https://api.github.com/repos/example-org/web-app/issues/5",
+    "repository_url": "https://api.github.com/repos/example-org/web-app",
+    "html_url": "https://github.com/example-org/web-app/issues/5",
+    "id": 3000000005,
+    "number": 5,
+    "title": "Dark mode for the profile page",
+    "user": { "login": "octo-alex", "id": 101, "type": "User" },
+    "labels": [],
+    "state": "open",
+    "assignees": [],
+    "milestone": { "id": 501, "number": 2, "title": "v2.0", "state": "open", "due_on": null },
+    "comments": 0,
+    "created_at": "2026-10-04T09:15:00Z",
+    "body": "Same as the settings page.",
+    "state_reason": null,
+    "sub_issues_summary": { "total": 0, "completed": 0, "percent_completed": 0 }
+  }
+]

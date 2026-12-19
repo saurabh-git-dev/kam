@@ -1,0 +1,22 @@
+services:
+  kam:
+    environment:
+      KAM_DEV_GITHUB_RELAY_URL: ${KAM_DEV_SMEE_URL:?Set the local Smee channel URL}
+  smee:
+    image: node:22-bookworm-slim
+    init: true
+    restart: unless-stopped
+    depends_on:
+      kam:
+        condition: service_started
+    command:
+      - npm
+      - exec
+      - --yes
+      - --package=smee-client@5.0.0
+      - --
+      - smee
+      - --url
+      - ${KAM_DEV_SMEE_URL:?Set the local Smee channel URL}
+      - --target
+      - http://kam:8080/api/webhooks/github

@@ -1,0 +1,140 @@
+import type { PlaceSettings } from "@kam/api"
+import { Button } from "@kam/ui"
+import { Bell, Inbox, Plus } from "@kam/ui/icons"
+import { SlackMark } from "../../../../shared/components/PlatformMarks"
+import { confirm } from "../../../../shared/lib/confirm"
+import type { NotificationsState } from "../../hooks/useNotifications"
+import { newRule, placeNames, type Place, type Provider } from "../../notificationRules"
+import { EmailSetup, SlackSetup, WebSetup } from "./PlaceSetup"
+import { RuleCard } from "./RuleCard"
+import { Advanced } from "../../../settings/SettingsParts"
+import { productName } from "../../../../shared/lib/product"
+
+const whenItArrives: Record<Provider, string> = {
+    inbox: `In ${productName}'s inbox, about 20 seconds after a change, so quick edits come as one. A bundle shows everything it collected at once.`,
+    slack: `A direct message from ${productName}. Each work item gets one message that is updated as more happens, for up to a week; then a new one starts. Mentions and new comments also reply in its thread, so Slack still notifies you. Rules decide how soon: right away is about 20 seconds after a change, and a bundle sends at fixed times.`,
+    email: `An email that sums up what you haven't seen in ${productName} yet. Nothing is sent when everything is seen. Email is never right away: each rule is a summary, at least 15 minutes apart, and a change that matches several rules comes once, in the earliest.`,
+    web: `A notification from your browser or phone, even when ${productName} isn't open. Only on devices where you turned it on.`,
+}
+
+const marks = {
+    inbox: <Inbox size={16} className="text-accent" />,
+    slack: <SlackMark />,
+    email: <Inbox size={16} />,
+    web: <Bell size={16} />,
+}
+
+/** One place: when its messages arrive, what it needs first, its rules, and restoring its defaults. */
+export function PlacePanel({
+    place,
+    workspace,
+    email,
+    emailAvailable,
+    state,
+}: {
+    place: PlaceSettings
+    workspace: string
+    email: string
+    emailAvailable: boolean
+    state: NotificationsState
+}) {
+    const { provider, rules } = place
+    const { save, setup } = state
+    const name = placeNames[provider]
+    const disabled = save.isPending || (provider === "email" && !emailAvailable)
+    const change = (next: Place) => save.mutate({ provider, place: next })
+    let example = ""
+    if (rules.length && provider === "email") example = " (for example, urgent work every 15 min)"
+    else if (rules.length) example = " (for example, bundle low-priority changes every hour)"
+    return (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            <div className="flex gap-2 rounded-xl bg-soft px-4 py-3">
+                <span className="mt-0.5 shrink-0">{marks[provider]}</span>
+                <p>
+                    <strong>When it arrives:</strong> {whenItArrives[provider]}
+                </p>
+            </div>
+            {provider === "slack" && <SlackSetup state={state} />}
+            {provider === "email" && <EmailSetup problem={setup.email} email={email} />}
+            {provider === "web" && <WebSetup workspace={workspace} />}
+            {rules.map((rule, i) => (
+                <RuleCard
+                    key={i}
+                    index={i}
+                    rule={rule}
+                    provider={provider}
+                    projects={state.projects}
+                    disabled={disabled}
+                    onChange={(next) =>
+                        change({ rules: rules.map((r, j) => (j === i ? next : r)) })
+                    }
+                    onRemove={() => change({ rules: rules.filter((_, j) => j !== i) })}
+                    onDuplicate={
+                        rules.length < 10
+                            ? () =>
+                                  change({
+                                      rules: [
+                                          ...rules.slice(0, i + 1),
+                                          rule,
+                                          ...rules.slice(i + 1),
+                                      ],
+                                  })
+                            : undefined
+                    }
+                />
+            ))}
+            {rules.length < 10 && (
+                <Button
+                    variant="outline"
+                    className="h-auto justify-start border-dashed py-2 text-left whitespace-normal text-muted"
+                    disabled={disabled}
+                    onClick={() => change({ rules: [...rules, newRule(provider, place)] })}
+                >
+                    <Plus />
+                    Add a rule{example}
+                </Button>
+            )}
+            {!rules.length && (
+                <p className="text-xs text-muted">
+                    {provider === "email"
+                        ? "No rules, so no email is sent."
+                        : "No rules, so " + name + " tells you nothing."}
+                </p>
+            )}
+            <p className="text-xs text-muted">Changes save as you make them.</p>
+            {save.error && (
+                <p role="alert" className="text-rose-500">
+                    Could not save. Please try again.
+                </p>
+            )}
+            {place.customized && (
+                <Advanced className="" title="Defaults">
+                    <p className="text-muted">
+                        Your rules for {name} differ from the defaults of this {productName}.
+                    </p>
+                    <div>
+                        <Button
+                            variant="outline"
+                            disabled={save.isPending}
+                            onClick={() =>
+                                confirm(
+                                    {
+                                        title: "Restore the defaults for " + name + "?",
+                                        about:
+                                            "Your rules for " +
+                                            name +
+                                            " are replaced by the defaults.",
+                                        action: "Restore defaults",
+                                    },
+                                    () => save.mutate({ provider, place: null }),
+                                )
+                            }
+                        >
+                            Restore defaults
+                        </Button>
+                    </div>
+                </Advanced>
+            )}
+        </div>
+    )
+}

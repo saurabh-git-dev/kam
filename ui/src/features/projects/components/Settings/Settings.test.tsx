@@ -1,0 +1,92 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import type { ReactNode } from "react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { authKeys } from "../../../../shared/api/hooks/auth"
+import { projectKeys, projectsApi } from "../../../../shared/api/hooks/projects"
+import { settingsKeys } from "../../../../shared/api/hooks/settings"
+import type { Project } from "../../useProjects"
+import { Archive } from "./Archive"
+import { Export } from "./Export"
+import { Members } from "./Members"
+
+function show(node: ReactNode, permissions: string[] = []) {
+    const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    })
+    client.setQueryData(authKeys.me(), { permissions })
+    client.setQueryData(settingsKeys.of("/roles"), [
+        { id: "member", name: "Member", kind: "project" },
+        { id: "viewer", name: "Viewer", kind: "project" },
+    ])
+    client.setQueryData(projectKeys.members("acme", "ATL"), {
+        members: [
+            { email: "ada@x.test", name: "Ada", role: "member", roleName: "Member", active: true },
+        ],
+        others: [{ email: "bo@x.test", name: "Bo", machine: false }],
+    })
+    return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>)
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe("The members of a project", () => {
+    it("adds someone with a role in two steps", async () => {
+        const set = vi.spyOn(projectsApi, "setMember").mockResolvedValue(undefined as never)
+        show(<Members workspace="acme" projectKey="ATL" canManage />)
+        fireEvent.change(screen.getByRole("combobox", { name: "Person" }), {
+            target: { value: "bo@x.test" },
+        })
+        fireEvent.change(screen.getByRole("combobox", { name: "Role" }), {
+            target: { value: "viewer" },
+        })
+        await userEvent.click(screen.getByRole("button", { name: "Add to project" }))
+        await waitFor(() =>
+            expect(set.mock.calls[0][0]).toEqual({
+                key: "ATL",
+                body: { email: "bo@x.test", role: "viewer" },
+            }),
+        )
+    })
+
+    it("shows only the roles to someone who doesn't manage members", () => {
+        show(<Members workspace="acme" projectKey="ATL" canManage={false} />)
+        expect(screen.getByText("Member")).toBeTruthy()
+        expect(screen.queryByRole("form", { name: "Add someone" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Remove Ada" })).toBeNull()
+    })
+})
+
+describe("The archive of a project", () => {
+    const project = { key: "ATL", name: "kam", canArchive: true } as Project
+
+    it("says the project is in use and offers to archive it", () => {
+        show(<Archive workspace="acme" project={{ ...project, archivedAt: null } as Project} />)
+        expect(screen.getByText("Active")).toBeTruthy()
+        expect(screen.getByRole("button", { name: "Archive project" })).toBeTruthy()
+    })
+
+    it("keeps deleting an archived project closed away", async () => {
+        show(
+            <Archive
+                workspace="acme"
+                project={{ ...project, archivedAt: "2026-01-01T00:00:00Z" } as Project}
+            />,
+            ["projects.delete"],
+        )
+        expect(screen.getByText("Archived")).toBeTruthy()
+        const closed = screen.getByRole("button", { name: "Delete" })
+        expect(closed.getAttribute("aria-expanded")).toBe("false")
+    })
+})
+
+describe("The export of a project", () => {
+    it("leaves the files out when asked", async () => {
+        show(<Export projectKey="ATL" />)
+        const link = screen.getByRole("link", { name: "Download export" })
+        expect(link.getAttribute("href")).toBe("/api/v1/projects/ATL/export")
+        await userEvent.click(screen.getByRole("checkbox", { name: "Include the attached files" }))
+        expect(link.getAttribute("href")).toBe("/api/v1/projects/ATL/export?files=false")
+    })
+})

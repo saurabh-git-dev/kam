@@ -1,0 +1,53 @@
+# Notes for AI agents
+
+kam is a self-hosted platform for a team's knowledge: topics, tasks, decisions and projects in one Postgres
+database, with Slack as the place people talk and one query layer that every surface uses. **Pilot** is its assistant
+(the Slack bot, Ask and the Planner). When available, read the local [.progress/design.md](.progress/design.md) before changing anything. It is the source
+for the data model, the permissions model, the stack (D7) and the phase plan.
+
+## Where code belongs
+
+Read the skill before you start: [add-feature](.claude/skills/add-feature/SKILL.md) for the backend,
+[add-migration](.claude/skills/add-migration/SKILL.md) for the database, [add-page](.claude/skills/add-page/SKILL.md) and
+[add-component](.claude/skills/add-component/SKILL.md) for the web app. The folders are listed in [docs/layout.md](docs/layout.md) and [ui/README.md](ui/README.md). Tests check them.
+
+One feature is one folder, `internal/core/<area>`: its `routes.go`, `handlers*.go`, `service*.go` and `queries/*.sql`.
+An area reads only its own queries; another area's data comes through what that area offers in `service_shared.go`.
+`go generate ./...` writes the Go code of every query (`*.gen.go`, never committed) before a build.
+`internal/core/router.go` only mounts the areas, and `docs/routes.md` says which file answers each address. Vendors are
+in `internal/integrations`, contracts with them in `internal/contracts`, technical blocks in `internal/platform`, and
+start-up and the background schedule in `internal/app`. Tests bigger than a unit test go in `test/`.
+
+## Rules
+
+- **No team's specifics in the code.** Names, repos, channels, decision formats and cross-repo rules come from kam
+  settings (design §5.1). One server runs one kam: there are no workspaces..
+- **Slack is not rebuilt here.** No chat between people, threads or presence in the web app; private
+  chats with Pilot are allowed. Conversations stay in Slack; kam stores
+  tracked threads only.
+- **Every read goes through the query layer**, which applies the caller's permissions. The web app, the Slack app, the
+  MCP server and Pilot never query the database directly.
+- **Visibility travels with the data.** Anything ingested keeps the visibility of its source (private channel members,
+  repo access). Never drop it, never widen it.
+- **AI only when asked.** Nothing that runs per message or per event calls Claude; only explicit commands, Pilot
+  chats, the Summarize buttons and the weekly decision drafts do (design D14). Opening a page never does.
+- **The decisions repo owns decision records.** kam drafts them as pull requests in that repo's own format; it does
+  not keep its own copy as the source.
+- **No secrets in the store.** Ingestion scrubs credentials and skips excluded paths before storing or embedding.
+- **Integrations are providers.** Each vendor lives in `internal/integrations/<vendor>`, serves the extension points
+  it needs, registers in `internal/integrations/all` and uses only what it is handed: never the database, nor another
+  integration ([add-provider](.claude/skills/add-provider/SKILL.md)). Sign-in providers are in
+  `internal/signin`, separate from integrations even for the same vendor. Helpers for one outside service that
+  know nothing of kam go in `internal/libs/<name>`.
+- **No `switch` or `if` on a provider kind outside its own folder.** Ask the registry of its extension point.
+- **UI:** a file holds at most 300 lines; data comes only through the hooks in `shared/api/hooks`, and changes go
+  through `useAction`; no swallowed errors ([add-component](.claude/skills/add-component/SKILL.md)).
+- **Format before committing:** `gofmt` for Go, `pnpm format` in `ui/` (oxfmt). Run
+  [review-clutter](.claude/skills/review-clutter/SKILL.md) over the change.
+- **Schema changes are migrations.** Add a new one, core's in `internal/core/migrations` and an integration's in its own
+  `migrations` with its prefix; never edit an applied one ([add-migration](.claude/skills/add-migration/SKILL.md)).
+- **Models:** `claude-opus-5-5` for Ask, the Planner and drafts. Don't change them without running the evals in the
+  design's §11.
+- Ask before adding a major dependency. Don't fix unrelated code alongside a change.
+
+- Keep temporary development documents, drafts and investigation notes in `.progress/`. Update `.progress/checklist.md` and `.progress/log.md` as work advances. Create them locally as needed.

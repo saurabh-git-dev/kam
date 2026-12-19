@@ -1,0 +1,36 @@
+version: '3'
+tasks:
+  gen:
+    desc: The code that is not in git, combined migrations and the queries' Go code (scripts/generate.sh)
+    cmds:
+      - bash scripts/generate.sh
+  migrate:
+    deps: [gen]
+    cmds:
+      - go run ./cmd/kam migration up
+  build:
+    deps: [gen]
+    cmds:
+      - pnpm --dir ui build
+      - go build -o kam ./cmd/kam
+  dev:
+    deps: [gen]
+    cmds:
+      - pnpm --dir ui build
+      - go run ./cmd/kam serve
+  e2e:
+    desc: The end-to-end suites in test/, with a disposable Postgres (scripts/e2e.sh)
+    cmds:
+      - bash scripts/e2e.sh {{.CLI_ARGS}}
+  test:core:
+    desc: The end-to-end suites of core's areas in test/core
+    cmds:
+      - bash scripts/e2e.sh ./test/core/... {{.CLI_ARGS}}
+  test:integrations:
+    desc: The end-to-end suites of the integrations in test/integrations
+    cmds:
+      - bash scripts/e2e.sh ./test/integrations/... {{.CLI_ARGS}}
+  e2e:ui:
+    desc: Browser tests in ui/e2e against an kam from the e2e harness (Git Bash, Docker)
+    cmds:
+      - bash scripts/e2e-ui.sh {{.CLI_ARGS}}

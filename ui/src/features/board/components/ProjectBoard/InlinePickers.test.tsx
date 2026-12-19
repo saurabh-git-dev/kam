@@ -1,0 +1,103 @@
+import { fireEvent, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { BoardWrite } from "../../hooks/useBoardMoves"
+import { fakeBoard, fakeData, fakeItem, renderBoard } from "./boardFake"
+
+const api = vi.hoisted(() => ({
+    bulkEditProperties: vi.fn(() => Promise.resolve()),
+    setLabel: vi.fn(() => Promise.resolve()),
+    editItem: vi.fn(() => Promise.resolve()),
+}))
+vi.mock("../../../../shared/api/hooks/items", () => ({ itemsApi: api }))
+const { InlineAssignees, InlineDates, InlineLabels, InlinePriority } =
+    await import("./InlinePickers")
+
+const item = fakeItem(1, { priority: "none", labelIds: [], title: "One", dueDate: "" })
+const write = {
+    isPending: false,
+    mutate: vi.fn((run: () => unknown) => run()),
+} as unknown as BoardWrite
+const board = (canEdit = true) => fakeBoard({ data: fakeData({ items: [item], canEdit }), write })
+
+/** What a card shows of these dates. */
+const dated = (startDate: string, dueDate: string) =>
+    renderBoard(<InlineDates item={{ ...item, startDate, dueDate }} />, board()).container
+        .textContent
+
+describe("the pickers on a card", () => {
+    beforeEach(() => vi.clearAllMocks())
+
+    it("changes the priority in place, from the crossed-out mark", async () => {
+        renderBoard(<InlinePriority item={item} />, board())
+        await userEvent.click(screen.getByRole("button", { name: "Priority: No priority" }))
+        await userEvent.click(screen.getByRole("button", { name: "High", hidden: true }))
+        expect(api.bulkEditProperties).toHaveBeenCalledWith({
+            key: "ATL",
+            body: { itemIds: ["i1"], priority: "high" },
+        })
+    })
+
+    it("adds a label from the tag icon, found by its search and shown with its icon", async () => {
+        renderBoard(<InlineLabels item={item} />, board())
+        await userEvent.click(screen.getByRole("button", { name: "Labels" }))
+        fireEvent.change(screen.getByRole("searchbox", { name: "Find labels", hidden: true }), {
+            target: { value: "bu" },
+        })
+        const bug = screen.getByRole("button", { name: "Bug", hidden: true })
+        expect(bug.querySelector("svg")).toBeTruthy()
+        expect(bug.querySelector(".rounded-full")).toBeNull()
+        await userEvent.click(bug)
+        expect(api.setLabel).toHaveBeenCalledWith({
+            key: "ATL",
+            item: "i1",
+            body: { labelId: "bug", selected: true },
+        })
+    })
+
+    it("sets the due day and keeps the title and priority", () => {
+        renderBoard(<InlineDates item={item} />, board())
+        fireEvent.click(screen.getByRole("button", { name: "Dates" }))
+        fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-01-05" } })
+        expect(api.editItem).toHaveBeenCalledWith({
+            key: "ATL",
+            item: "i1",
+            body: expect.objectContaining({
+                title: "One",
+                priority: "none",
+                dueDate: "2027-01-05",
+            }),
+        })
+    })
+
+    it("offers a deleted account only on an item that still has it", async () => {
+        const people = [
+            { id: "p1", name: "Ana Ray", email: "", bot: false, assignable: true },
+            { id: "p2", name: "Gone Person", email: "", bot: false, assignable: false },
+        ]
+        const has = fakeItem(2, { assigneeIds: ["p2"] })
+        const data = (one: typeof item) =>
+            fakeBoard({ data: fakeData({ items: [one], people } as never), write })
+        const first = renderBoard(<InlineAssignees item={item} />, data(item))
+        await userEvent.click(screen.getByRole("button", { name: "Assign" }))
+        expect(screen.queryByRole("button", { name: /^Gone Person/, hidden: true })).toBeNull()
+        first.unmount()
+        renderBoard(<InlineAssignees item={has} />, data(has))
+        await userEvent.click(screen.getByRole("button", { name: "Assignees: Gone Person" }))
+        expect(screen.getByRole("button", { name: /^Gone Person/, hidden: true })).toBeTruthy()
+    })
+
+    it("reads its dates as start → due, start → or → due", () => {
+        expect(dated("2027-01-01", "2027-01-05")).toMatch(/\S → \S/)
+        expect(dated("2027-01-01", "")).toMatch(/\S →$/)
+        expect(dated("", "2027-01-05")).toMatch(/^→ \S/)
+    })
+
+    it("can't be changed by someone who only reads", () => {
+        renderBoard(<InlinePriority item={item} />, board(false))
+        expect(
+            (screen.getByRole("button", { name: "Priority: No priority" }) as HTMLButtonElement)
+                .disabled,
+        ).toBe(true)
+    })
+})

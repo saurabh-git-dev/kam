@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Not found · kam</title>
+        <meta name="color-scheme" content="light dark" />
+        <style>
+            body {
+                display: grid;
+                place-content: center;
+                min-height: 100vh;
+                margin: 0;
+                font-family: "Inter Variable", Inter, system-ui, sans-serif;
+                text-align: center;
+            }
+            p {
+                opacity: 0.7;
+            }
+            a {
+                color: #8b5cf6;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- GitHub Pages serves this file for any address it has no file for. Links are
+             absolute to the site root here, since this page can be served at any depth. -->
+        <h1>Not found</h1>
+        <p>There is no page at this address.</p>
+        <p><a id="home" href="/">Back to kam</a></p>
+        <script>
+            // Pages has no rewrites: a deep link into the demo comes here, and goes back to the
+            // demo as ?to=, which the demo's boot script puts back before the app reads it.
+            const at = location.pathname.indexOf("/demo/")
+            if (at >= 0) {
+                const demo = location.pathname.slice(0, at + "/demo/".length)
+                location.replace(
+                    demo +
+                        "?to=" +
+                        encodeURIComponent(
+                            location.pathname.slice(demo.length) + location.search + location.hash,
+                        ),
+                )
+            }
+            // The site's root: on a project site (user.github.io/repo/) the first path segment.
+            const repo = location.hostname.endsWith(".github.io")
+                ? location.pathname.split("/")[1]
+                : ""
+            document.getElementById("home").href =
+                at > 0 ? location.pathname.slice(0, at + 1) : repo ? `/${repo}/` : "/"
+        </script>
+    </body>
+</html>

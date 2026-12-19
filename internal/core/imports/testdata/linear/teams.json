@@ -1,0 +1,9 @@
+{
+  "data": {
+    "teams": {
+      "nodes": [
+        { "id": "5b1c9e3a-2f4d-4c8e-9a7b-1d2e3f4a5b6c", "key": "ENG", "name": "Engineering" }
+      ]
+    }
+  }
+}

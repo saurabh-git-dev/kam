@@ -1,0 +1,683 @@
+-- name: ItemDetails :one
+SELECT w.id,w.snoozed_until,w.number,w.title,w.description,w.priority,w.state_id,
+ coalesce(w.start_date::text,'')::text AS start_date,coalesce(w.due_date::text,'')::text AS due_date,w.created_at,w.updated_at,w.archived_at,
+ (SELECT c.name FROM people c WHERE c.id=w.created_by)::text AS created_by,w.created_by AS created_by_id,
+ ARRAY(SELECT a.person_id FROM item_assignees a WHERE a.item_id=w.id ORDER BY a.person_id)::uuid[] AS assignee_ids,
+ EXISTS(SELECT 1 FROM item_followers(w.id) f WHERE f.person_id=sqlc.arg(actor)::uuid AND f.watching)::boolean AS watching,
+ ARRAY(SELECT x.name FROM item_followers(w.id) f JOIN people x ON x.id=f.person_id AND x.active AND NOT x.machine WHERE f.watching ORDER BY x.name)::text[] AS watchers
+FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+
+-- name: ItemHistory :many
+-- Some fields are stored as IDs. Readers get the names.
+SELECT a.id,a.reply_to,a.answers,a.field,a.at,a.via,a.edited_at,u.name,a.actor AS actor_id,
+ -- A bot that acted for someone, such as the bot of a code host completing an item when a pull request is merged.
+ coalesce((SELECT x.name FROM people x WHERE x.id=a.on_behalf_of),'')::text AS on_behalf_of,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.old_value,'') ELSE '' END)::text AS old_person,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.new_value,'') ELSE '' END)::text AS new_person,(a.actor=sqlc.arg(actor)::uuid)::boolean AS mine,
+ (CASE WHEN coalesce(a.old_value,'')='' THEN ''
+  WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.old_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.old_value AND t.project_id=ANY(f.projects)),'Deleted status')
+  WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.old_value),'Unknown person')
+  WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted module')
+  WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted cycle')
+  ELSE a.old_value END)::text AS old_value,
+ (CASE WHEN coalesce(a.new_value,'')='' THEN ''
+  WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),'Deleted status')
+  WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
+  WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted module')
+  WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted cycle')
+  ELSE a.new_value END)::text AS new_value
+FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activity a ON a.item_id=w.id JOIN people u ON u.id=a.actor
+ -- A moved item's history names the statuses, cycles and modules of the projects it was in (ATL-268).
+ CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.at,a.id;
+
+-- name: AddItem :one
+WITH target AS (
+ SELECT p.id AS project_id,s.id AS state_id,s.state_group FROM projects p JOIN project_states s ON s.project_id=p.id
+ WHERE p.key=$1 AND s.id=sqlc.arg(state_id)::uuid AND project_can(p.id, sqlc.arg(actor)::uuid,'items.write')
+ AND (sqlc.arg(parent)::text='' OR EXISTS (SELECT 1 FROM work_items parent WHERE parent.project_id=p.id AND parent.id=nullif(sqlc.arg(parent)::text,'')::uuid))
+), counter AS (
+ INSERT INTO project_counters SELECT project_id,1 FROM target ON CONFLICT(project_id) DO UPDATE SET last_number=project_counters.last_number+1 RETURNING *
+), added AS (
+ INSERT INTO work_items(project_id,number,title,state_id,created_by,completed_at)
+ SELECT t.project_id,c.last_number,sqlc.arg(title)::text,t.state_id,sqlc.arg(actor)::uuid,CASE WHEN t.state_group='completed' THEN now() END
+ FROM target t JOIN counter c USING(project_id) RETURNING *
+), linked AS (
+ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+ SELECT project_id,id,nullif(sqlc.arg(parent)::text,'')::uuid,'parent' FROM added WHERE sqlc.arg(parent)::text<>''
+), classified AS (
+ INSERT INTO item_labels(project_id,item_id,label_id)
+ SELECT a.project_id,a.id,l.id FROM added a JOIN labels l ON l.project_id=a.project_id
+ WHERE l.default_key=sqlc.arg(classification_key)::text ON CONFLICT DO NOTHING
+), activity AS (
+ INSERT INTO item_activity(item_id,actor,field,new_value) SELECT id,created_by,'created',title FROM added
+)
+SELECT id,number,title,state_id FROM added;
+
+-- name: EditItem :one
+WITH prior AS (
+ SELECT w.*,u.id AS selected FROM work_items w JOIN projects p ON p.id=w.project_id
+ LEFT JOIN (people u JOIN project_members m ON m.person_id=u.id AND u.active) ON m.project_id=p.id AND u.email=sqlc.arg(email)::text
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND (sqlc.arg(email)::text='' OR u.id IS NOT NULL) FOR UPDATE OF w
+), changed AS (
+ UPDATE work_items w SET title=sqlc.arg(title)::text,description=coalesce(sqlc.narg(description)::text,prior.description),priority=sqlc.arg(priority)::text,
+ start_date=CASE WHEN sqlc.narg(start_date)::text IS NULL THEN prior.start_date ELSE nullif(sqlc.narg(start_date)::text,'')::date END,
+ due_date=CASE WHEN sqlc.narg(due_date)::text IS NULL THEN prior.due_date ELSE nullif(sqlc.narg(due_date)::text,'')::date END
+ FROM prior WHERE w.id=prior.id RETURNING w.*
+), assigned AS (
+ INSERT INTO item_assignees(item_id,person_id)
+ SELECT c.id,p.selected FROM changed c JOIN prior p USING(id) WHERE p.selected IS NOT NULL
+ ON CONFLICT DO NOTHING RETURNING item_id,person_id
+), assignment_log AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',person_id::text FROM assigned
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT c.id,sqlc.arg(actor)::uuid,v.field,v.old_value,v.new_value FROM changed c JOIN prior b USING(id)
+ CROSS JOIN LATERAL (VALUES ('title',b.title,c.title),('description',b.description,c.description),('priority',b.priority,c.priority),
+  ('start date',coalesce(b.start_date::text,''),coalesce(c.start_date::text,'')),('due date',coalesce(b.due_date::text,''),coalesce(c.due_date::text,''))) v(field,old_value,new_value)
+ WHERE v.old_value IS DISTINCT FROM v.new_value
+) SELECT id FROM changed;
+
+-- name: SaveDescription :one
+-- Saves while someone types. The change is refused when the text is no longer what they started from. Saves by the same
+-- person within 15 minutes are one entry in the history.
+WITH prior AS (
+ SELECT w.id,w.description FROM work_items w JOIN projects p ON p.id=w.project_id
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') FOR UPDATE OF w
+), changed AS (
+ UPDATE work_items w SET description=sqlc.arg(description)::text,updated_at=now() FROM prior
+ WHERE w.id=prior.id AND prior.description=sqlc.arg(was)::text AND prior.description<>sqlc.arg(description)::text RETURNING w.id
+), latest AS (
+ SELECT a.id,a.actor,a.at,a.new_value FROM item_activity a JOIN changed ON changed.id=a.item_id WHERE a.field='description' ORDER BY a.id DESC LIMIT 1
+), merged AS (
+ UPDATE item_activity a SET new_value=sqlc.arg(description)::text FROM latest
+ WHERE a.id=latest.id AND latest.actor=sqlc.arg(actor)::uuid AND latest.at>now()-interval '15 minutes' AND latest.new_value=sqlc.arg(was)::text RETURNING a.id
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT prior.id,sqlc.arg(actor)::uuid,'description',prior.description,sqlc.arg(description)::text FROM prior JOIN changed USING(id)
+ WHERE NOT EXISTS(SELECT 1 FROM merged)
+)
+SELECT (prior.description IN (sqlc.arg(was)::text,sqlc.arg(description)::text))::boolean AS saved,prior.description AS current FROM prior;
+
+-- name: BulkEditItemProperties :one
+WITH prior AS (
+ SELECT w.id,w.priority,w.due_date,u.id AS selected
+ FROM work_items w JOIN projects p ON p.id=w.project_id
+ LEFT JOIN (people u JOIN project_members m ON m.person_id=u.id AND u.active)
+ ON m.project_id=p.id AND u.email=sqlc.arg(email)::text
+ WHERE p.key=sqlc.arg(key)::text
+   AND w.id=ANY(sqlc.arg(item_ids)::uuid[])
+   AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+   AND (NOT sqlc.arg(set_assignee)::boolean OR sqlc.arg(email)::text='' OR u.id IS NOT NULL)
+ ORDER BY w.id FOR UPDATE OF w
+), changed AS (
+ UPDATE work_items w
+ SET priority=coalesce(nullif(sqlc.arg(priority)::text,''),prior.priority),
+     due_date=CASE WHEN sqlc.narg(due_date)::text IS NULL THEN prior.due_date ELSE nullif(sqlc.narg(due_date)::text,'')::date END
+ FROM prior
+ WHERE w.id=prior.id AND (SELECT count(*) FROM prior)=cardinality(sqlc.arg(item_ids)::uuid[])
+ RETURNING w.id,w.priority,w.due_date
+), assigned AS (
+ INSERT INTO item_assignees(item_id,person_id)
+ SELECT c.id,p.selected FROM changed c JOIN prior p USING(id) WHERE sqlc.arg(set_assignee)::boolean AND p.selected IS NOT NULL
+ ON CONFLICT DO NOTHING RETURNING item_id,person_id
+), assignment_log AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',person_id::text FROM assigned
+), cleared AS (
+ DELETE FROM item_assignees a USING changed c
+ WHERE a.item_id=c.id AND sqlc.arg(set_assignee)::boolean AND sqlc.arg(email)::text=''
+ RETURNING a.item_id,a.person_id
+), removal_log AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT item_id,sqlc.arg(actor)::uuid,'assignee',person_id::text,'' FROM cleared
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT c.id,sqlc.arg(actor)::uuid,v.field,v.old_value,v.new_value
+ FROM changed c JOIN prior p USING(id)
+ CROSS JOIN LATERAL (VALUES ('priority',p.priority,c.priority),
+   ('due date',coalesce(p.due_date::text,''),coalesce(c.due_date::text,''))) v(field,old_value,new_value)
+ WHERE v.old_value IS DISTINCT FROM v.new_value
+)
+SELECT count(*)::int FROM changed;
+
+-- name: ViewItem :exec
+-- Someone who opened the item has seen its changes so far: nothing that waits has to reach the inbox, Slack or email.
+-- Comments are the exception: each counts once it was read in the open item (ReadChanges).
+WITH changes AS (
+ SELECT a.id,a.actor,a.at FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+ WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.field<>'comment'
+), saved AS (
+ INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,changes.id,'item' FROM changes
+ WHERE changes.actor<>sqlc.arg(actor)::uuid AND changes.at>now()-interval '30 days' ON CONFLICT DO NOTHING
+), waiting AS (
+ DELETE FROM inbox_queue q USING changes WHERE q.activity_id=changes.id AND q.recipient=sqlc.arg(actor)::uuid
+), alerts AS (
+ DELETE FROM notification_deliveries d USING changes WHERE d.activity_id=changes.id AND d.person_id=sqlc.arg(actor)::uuid
+)
+UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=changes.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
+
+-- name: PlaceItem :one
+-- Puts an item right before another one, or last.
+WITH target AS (
+ SELECT w.id,w.project_id FROM work_items w JOIN projects p ON p.id=w.project_id
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') FOR UPDATE OF w
+), place AS (
+ SELECT t.id,CASE WHEN sqlc.narg(before_id)::uuid IS NULL THEN floor((SELECT max(o.rank) FROM work_items o WHERE o.project_id=t.project_id))+1
+  ELSE (SELECT (b.rank+coalesce((SELECT max(o.rank) FROM work_items o WHERE o.project_id=t.project_id AND o.rank<b.rank AND o.id<>t.id),b.rank-2))*0.5
+   FROM work_items b WHERE b.id=sqlc.narg(before_id)::uuid AND b.project_id=t.project_id AND b.id<>t.id) END AS rank
+ FROM target t
+)
+UPDATE work_items w SET rank=place.rank FROM place WHERE w.id=place.id AND place.rank IS NOT NULL RETURNING w.id;
+
+-- name: ArchiveItems :one
+WITH target AS (
+ SELECT w.id,w.archived_at FROM work_items w JOIN projects p ON p.id=w.project_id
+ WHERE p.key=sqlc.arg(key)::text AND w.id=ANY(sqlc.arg(item_ids)::uuid[])
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ ORDER BY w.id FOR UPDATE OF w
+), changed AS (
+ UPDATE work_items w SET archived_at=CASE WHEN sqlc.arg(archived)::boolean THEN coalesce(w.archived_at,now()) END
+ FROM target t WHERE w.id=t.id AND (SELECT count(*) FROM target)=cardinality(sqlc.arg(item_ids)::uuid[]) RETURNING w.id
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT t.id,sqlc.arg(actor)::uuid,'archive',CASE WHEN sqlc.arg(archived)::boolean THEN '' ELSE 'archived' END,CASE WHEN sqlc.arg(archived)::boolean THEN 'archived' ELSE '' END
+ FROM target t JOIN changed USING(id) WHERE (t.archived_at IS NOT NULL)<>sqlc.arg(archived)::boolean
+)
+SELECT count(*)::int FROM changed;
+
+-- name: MoveItems :one
+WITH target AS (
+ SELECT w.id,w.state_id AS old_state,s.id AS new_state,s.state_group FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states s ON s.project_id=p.id
+ WHERE p.key=$1 AND w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND s.id=sqlc.arg(state_id)::uuid AND project_can(p.id, sqlc.arg(actor)::uuid,'items.write')
+ ORDER BY w.id FOR UPDATE OF w
+), moved AS (
+ UPDATE work_items w SET state_id=t.new_state,completed_at=CASE WHEN t.state_group='completed' THEN coalesce(w.completed_at,now()) END,
+ snoozed_until=CASE WHEN t.state_group NOT IN ('completed','cancelled') THEN w.snoozed_until END FROM target t WHERE w.id=t.id AND (SELECT count(*) FROM target)=cardinality(sqlc.arg(item_ids)::uuid[]) RETURNING w.id
+), activity AS (
+ -- A bot can move them for the person whose rights it uses. Then the history names the bot, and that person beside it.
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value,on_behalf_of)
+ SELECT t.id,coalesce(sqlc.narg(shown_as)::uuid,sqlc.arg(actor)::uuid),'state',t.old_state::text,t.new_state::text,
+  CASE WHEN sqlc.narg(shown_as)::uuid IS NOT NULL THEN sqlc.arg(actor)::uuid END
+ FROM target t JOIN moved USING(id) WHERE t.old_state<>t.new_state
+)
+SELECT count(*)::int FROM moved;
+
+-- name: LockParentChange :one
+-- Take the row lock in a separate statement so SetItemParent sees a fresh
+-- snapshot of any parent assigned while this request was waiting.
+SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
+WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+FOR UPDATE OF w;
+
+-- name: SetItemParent :one
+WITH target AS (
+ SELECT w.id,w.project_id,nullif(sqlc.arg(parent)::text,'')::uuid AS parent_id
+ FROM work_items w JOIN projects p ON p.id=w.project_id
+ WHERE p.key=sqlc.arg(key)::text
+ AND w.id=sqlc.arg(item_id)::uuid
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND (sqlc.arg(parent)::text='' OR EXISTS (
+   SELECT 1 FROM work_items parent JOIN projects pp ON pp.id=parent.project_id
+   WHERE parent.id=nullif(sqlc.arg(parent)::text,'')::uuid
+    AND project_can(pp.id,sqlc.arg(actor)::uuid,'items.write')
+ ))
+ AND NOT EXISTS (SELECT 1 FROM work_item_relations old WHERE old.source_id=w.id AND old.kind='parent'
+  AND NOT project_can(old.target_project_id,sqlc.arg(actor)::uuid,'items.write'))
+ FOR UPDATE OF w
+), removed AS (
+ DELETE FROM work_item_relations r USING target t
+ WHERE r.kind='parent' AND r.source_id=t.id AND t.parent_id IS NULL
+), linked AS (
+ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+ SELECT t.project_id,t.id,t.parent_id,'parent' FROM target t WHERE t.parent_id IS NOT NULL
+ ON CONFLICT (source_id) WHERE kind='parent' DO UPDATE SET target_id=excluded.target_id
+)
+SELECT id FROM target;
+
+-- name: SetItemSnooze :one
+WITH prior AS (
+ SELECT w.id,w.snoozed_until
+ FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states s ON s.id=w.state_id
+ WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+   AND s.state_group NOT IN ('completed','cancelled') AND w.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ FOR UPDATE OF w
+), changed AS (
+ UPDATE work_items w SET snoozed_until=sqlc.narg(until_at)::timestamptz
+ FROM prior WHERE w.id=prior.id RETURNING w.id,w.snoozed_until
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT c.id,sqlc.arg(actor)::uuid,'snooze',p.snoozed_until::text,coalesce(c.snoozed_until::text,'')
+ FROM prior p JOIN changed c USING(id)
+ WHERE p.snoozed_until IS DISTINCT FROM c.snoozed_until
+)
+SELECT id FROM changed;
+
+-- name: ResolveDuplicate :one
+WITH target AS (
+ SELECT w.id,w.project_id,w.state_id,original.id AS original_id,closed.id AS closed_id,l.id AS label_id
+ FROM work_items w
+ JOIN projects p ON p.id=w.project_id
+ JOIN labels l ON l.project_id=p.id AND l.default_key='duplicate'
+ JOIN project_states closed ON closed.project_id=p.id AND closed.state_group='cancelled'
+ JOIN work_items original ON original.project_id=p.id AND original.archived_at IS NULL
+ WHERE p.key=sqlc.arg(key)::text
+   AND w.id=sqlc.arg(item_id)::uuid AND original.id=sqlc.arg(original_id)::uuid AND w.id<>original.id
+   AND closed.id=sqlc.arg(state_id)::uuid
+   AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND NOT EXISTS(SELECT 1 FROM work_item_relations r JOIN work_items other ON other.id=r.duplicate_item_id
+   JOIN project_states ds ON ds.id=other.state_id AND ds.state_group='cancelled'
+   WHERE (w.id IN(r.source_id,r.target_id) AND other.id<>w.id)
+     OR other.id=original.id)
+ AND NOT EXISTS(SELECT 1 FROM work_item_relations r WHERE r.duplicate_item_id=w.id
+   AND original.id NOT IN(r.source_id,r.target_id))
+ FOR UPDATE OF w,original
+), linked AS (
+ INSERT INTO work_item_relations(project_id,source_id,target_id,kind,duplicate_item_id)
+ SELECT project_id,least(id,original_id),greatest(id,original_id),'duplicate',id FROM target
+ ON CONFLICT(source_id,target_id,kind) DO UPDATE SET duplicate_item_id=EXCLUDED.duplicate_item_id
+), tagged AS (
+ INSERT INTO item_labels(project_id,item_id,label_id)
+ SELECT project_id,id,label_id FROM target ON CONFLICT DO NOTHING
+), resolved AS (
+ UPDATE work_items w SET state_id=t.closed_id,snoozed_until=NULL,completed_at=NULL
+ FROM target t WHERE w.id=t.id RETURNING w.id
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT t.id,sqlc.arg(actor)::uuid,'state',t.state_id::text,t.closed_id::text FROM target t JOIN resolved USING(id)
+)
+SELECT id FROM resolved;
+
+-- name: PlanItem :one
+WITH prior AS (
+ SELECT w.id,w.module_id,w.cycle_id FROM work_items w JOIN projects p ON p.id=w.project_id
+ WHERE p.key=$1 AND w.id=sqlc.arg(item_id)::uuid
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') FOR UPDATE OF w
+), changed AS (
+ UPDATE work_items w SET module_id=sqlc.narg(module_id)::uuid,cycle_id=sqlc.narg(cycle_id)::uuid FROM prior WHERE w.id=prior.id RETURNING w.id,w.module_id,w.cycle_id
+), history AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT changed.id,sqlc.arg(actor)::uuid,v.field,v.old_value,coalesce(v.new_value,'') FROM changed JOIN prior USING(id)
+ CROSS JOIN LATERAL (VALUES ('module',prior.module_id::text,changed.module_id::text),('cycle',prior.cycle_id::text,changed.cycle_id::text)) AS v(field,old_value,new_value)
+ WHERE v.old_value IS DISTINCT FROM v.new_value
+) SELECT id FROM changed;
+
+-- name: ApplyTemplate :one
+-- Fills in work that was just added. Labels deleted since the template was saved are left out.
+WITH template AS (
+ SELECT t.* FROM item_templates t JOIN projects p ON p.id=t.project_id
+ WHERE t.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+), filled AS (
+ UPDATE work_items w SET description=t.description,priority=t.priority FROM template t
+ WHERE w.id=sqlc.arg(item_id)::uuid AND w.project_id=t.project_id RETURNING w.id,w.project_id
+), labelled AS (
+ INSERT INTO item_labels(project_id,item_id,label_id)
+ SELECT f.project_id,f.id,l.id FROM filled f CROSS JOIN template t JOIN labels l ON l.project_id=f.project_id AND l.id=ANY(t.label_ids)
+ ON CONFLICT DO NOTHING
+)
+SELECT id FROM filled;
+
+-- name: ToggleItemAssignee :one
+WITH target AS (
+ SELECT w.id,u.id AS person_id FROM work_items w JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=sqlc.arg(person_id)::uuid
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND (NOT sqlc.arg(selected)::boolean OR (u.active AND NOT u.machine AND EXISTS(SELECT 1 FROM project_members m WHERE m.project_id=p.id AND m.person_id=u.id)))
+ FOR UPDATE OF w
+), added AS (
+ INSERT INTO item_assignees SELECT id,person_id FROM target WHERE sqlc.arg(selected)::boolean ON CONFLICT DO NOTHING RETURNING item_id
+), removed AS (
+ DELETE FROM item_assignees a USING target t WHERE NOT sqlc.arg(selected)::boolean AND a.item_id=t.id AND a.person_id=t.person_id RETURNING a.item_id
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT t.id,sqlc.arg(actor)::uuid,'assignee',CASE WHEN sqlc.arg(selected)::boolean THEN '' ELSE t.person_id::text END,CASE WHEN sqlc.arg(selected)::boolean THEN t.person_id::text ELSE '' END
+ FROM target t WHERE EXISTS(SELECT 1 FROM added) OR EXISTS(SELECT 1 FROM removed)
+)
+SELECT id FROM target;
+
+-- name: SetWatching :one
+INSERT INTO item_watchers(item_id,person_id,watching)
+SELECT w.id,sqlc.arg(actor)::uuid,sqlc.arg(watching)::boolean FROM work_items w JOIN projects p ON p.id=w.project_id
+WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ON CONFLICT(item_id,person_id) DO UPDATE SET watching=excluded.watching RETURNING item_id;
+
+-- name: ItemField :one
+-- Locks the item, so two changes at once are told in the right order.
+SELECT f.kind FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_fields f ON f.project_id=p.id AND f.archived_at IS NULL
+WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND f.id=sqlc.arg(field_id)::uuid
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') FOR UPDATE OF w;
+
+-- name: SetItemField :one
+WITH prior AS (
+ SELECT f.id,f.project_id,f.kind,f.name,(SELECT v.value FROM item_field_values v WHERE v.item_id=sqlc.arg(item_id)::uuid AND v.field_id=f.id) AS value
+ FROM project_fields f WHERE f.id=sqlc.arg(field_id)::uuid
+), checked AS (
+ SELECT prior.*,(CASE
+  WHEN prior.kind IN ('choice','choices') THEN NOT EXISTS(SELECT 1 FROM unnest(sqlc.arg(value)::text[]) x WHERE NOT EXISTS(
+   SELECT 1 FROM project_field_options o WHERE o.field_id=prior.id AND o.id::text=x AND (NOT o.archived OR x=ANY(prior.value))))
+  WHEN prior.kind='person' THEN cardinality(sqlc.arg(value)::text[])=0 OR EXISTS(SELECT 1 FROM people p JOIN project_members m ON m.person_id=p.id AND m.project_id=prior.project_id
+   WHERE p.id::text=(sqlc.arg(value)::text[])[1] AND p.active)
+  ELSE true END)::boolean AS ok FROM prior
+), saved AS (
+ INSERT INTO item_field_values(project_id,item_id,field_id,value) SELECT c.project_id,sqlc.arg(item_id)::uuid,c.id,sqlc.arg(value)::text[] FROM checked c WHERE c.ok AND cardinality(sqlc.arg(value)::text[])>0
+ ON CONFLICT(item_id,field_id) DO UPDATE SET value=excluded.value
+), cleared AS (
+ DELETE FROM item_field_values v USING checked c WHERE c.ok AND cardinality(sqlc.arg(value)::text[])=0 AND v.item_id=sqlc.arg(item_id)::uuid AND v.field_id=c.id
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,'field:'||c.name,field_words(c.id,c.kind,c.value),field_words(c.id,c.kind,nullif(sqlc.arg(value)::text[],'{}'))
+ FROM checked c WHERE c.ok AND coalesce(c.value,'{}')<>sqlc.arg(value)::text[]
+)
+SELECT ok FROM checked;
+
+-- name: AssignedLabels :many
+SELECT l.label_id FROM item_labels l JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY l.label_id;
+
+-- name: ToggleItemLabel :one
+WITH target AS (
+ SELECT w.id,p.id AS project_id,l.id AS label_id,l.name FROM work_items w JOIN projects p ON p.id=w.project_id JOIN labels l ON l.project_id=p.id
+ WHERE w.id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(label_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') FOR UPDATE OF w FOR KEY SHARE OF l
+), added AS (
+ INSERT INTO item_labels SELECT project_id,id,label_id FROM target WHERE sqlc.arg(selected)::boolean ON CONFLICT DO NOTHING RETURNING item_id
+), removed AS (
+ DELETE FROM item_labels il USING target t WHERE NOT sqlc.arg(selected)::boolean AND il.item_id=t.id AND il.label_id=t.label_id RETURNING il.item_id
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ SELECT t.id,sqlc.arg(actor)::uuid,'label',CASE WHEN NOT sqlc.arg(selected)::boolean THEN t.name END,CASE WHEN sqlc.arg(selected)::boolean THEN t.name ELSE '' END FROM target t
+ WHERE EXISTS(SELECT 1 FROM added) OR EXISTS(SELECT 1 FROM removed)
+) SELECT id FROM target;
+
+-- name: CommentItem :one
+-- An answer to a reply joins the same thread, so there is only one level.
+INSERT INTO item_activity(item_id,actor,field,new_value,reply_to,answers) SELECT w.id,sqlc.arg(actor)::uuid,'comment',sqlc.arg(body)::text,coalesce(parent.reply_to,parent.id),parent.id
+FROM work_items w JOIN projects p ON p.id=w.project_id LEFT JOIN item_activity parent ON parent.id=sqlc.narg(reply_to)::bigint AND parent.item_id=w.id AND parent.field='comment'
+WHERE (sqlc.narg(reply_to)::bigint IS NULL OR parent.id IS NOT NULL) AND p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write') RETURNING id;
+
+-- name: EditComment :one
+UPDATE item_activity a SET new_value=sqlc.arg(body)::text,edited_at=CASE WHEN a.new_value=sqlc.arg(body)::text AND NOT sqlc.arg(files_changed)::boolean THEN a.edited_at ELSE now() END
+FROM work_items w JOIN projects p ON p.id=w.project_id
+WHERE a.id=sqlc.arg(id)::bigint AND a.field='comment' AND a.actor=sqlc.arg(actor)::uuid AND a.item_id=w.id AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write')
+RETURNING a.id;
+
+-- name: DeleteComment :one
+-- People remove their own comments. Whoever manages the project can remove anyone's.
+DELETE FROM item_activity a USING work_items w,projects p
+WHERE a.id=sqlc.arg(id)::bigint AND a.field='comment' AND a.item_id=w.id AND w.id=sqlc.arg(item_id)::uuid AND p.id=w.project_id AND p.key=sqlc.arg(key)::text
+ AND ((a.actor=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
+  OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
+RETURNING a.id;
+
+-- name: LinkCommentFiles :execrows
+-- Only files the author just uploaded to this item, so a comment cannot claim someone else's.
+UPDATE item_attachments a SET comment_id=sqlc.arg(comment_id)::bigint FROM item_activity h
+WHERE h.id=sqlc.arg(comment_id)::bigint AND h.field='comment' AND a.item_id=h.item_id AND a.uploaded_by=h.actor
+ AND a.id=ANY(sqlc.arg(files)::uuid[]) AND a.comment_id IS NULL AND NOT a.removed;
+
+-- name: DiscardCommentFiles :execrows
+WITH gone AS (
+ UPDATE item_attachments a SET removed=true
+ WHERE a.comment_id=sqlc.arg(comment_id)::bigint AND a.id=ANY(sqlc.arg(files)::uuid[]) AND NOT a.removed RETURNING a.id
+)
+INSERT INTO discarded_files(id) SELECT id FROM gone ON CONFLICT DO NOTHING;
+
+-- name: CountCommentFiles :one
+SELECT count(*) FROM item_attachments WHERE comment_id=sqlc.arg(comment_id)::bigint AND NOT removed;
+
+-- name: CanAttachFile :one
+SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
+
+-- name: AddAttachment :one
+INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,media_type,sha256,modified_ms,draft)
+SELECT sqlc.arg(attachment_id)::uuid,w.id,sqlc.arg(file_name)::text,sqlc.arg(size_bytes)::bigint,sqlc.arg(actor)::uuid,sqlc.arg(media_type)::text,sqlc.arg(digest)::text,nullif(sqlc.arg(modified)::bigint,0),sqlc.arg(draft)::boolean
+ FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') RETURNING id;
+
+-- name: ListAttachments :many
+SELECT a.id,a.file_name,a.size_bytes,a.created_at,u.name AS uploader,a.media_type,a.sha256,
+ coalesce(a.modified_ms,0)::bigint AS modified_ms,coalesce(a.comment_id,0)::bigint AS comment_id,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=a.id)::boolean AS missing
+FROM item_attachments a JOIN people u ON u.id=a.uploaded_by JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+WHERE NOT a.removed AND NOT a.draft AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.created_at,a.id;
+
+-- name: DownloadAttachment :one
+-- Drafts are the uploader's own.
+SELECT a.id,a.file_name,a.size_bytes FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+WHERE NOT a.removed AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uuid) AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+
+-- name: RemoveAttachment :one
+-- The file waits to be deleted from storage in the same step, so it is never left there.
+WITH gone AS (
+ UPDATE item_attachments a SET removed=true FROM work_items w JOIN projects p ON p.id=w.project_id
+ WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+  AND NOT a.removed AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') RETURNING a.id
+), queued AS (
+ INSERT INTO discarded_files(id) SELECT id FROM gone ON CONFLICT DO NOTHING
+)
+SELECT id FROM gone;
+
+-- name: ListItemLinks :many
+SELECT a.id,a.title,a.url FROM work_item_links a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.title,a.id;
+
+-- name: SaveItemLink :one
+INSERT INTO work_item_links(item_id,title,url)
+SELECT w.id,sqlc.arg(title)::text,sqlc.arg(url)::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ON CONFLICT(item_id,url) DO UPDATE SET title=excluded.title RETURNING id;
+
+-- name: RemoveItemLink :one
+DELETE FROM work_item_links l USING work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND l.item_id=w.id AND l.id=sqlc.arg(link_id)::uuid RETURNING l.id;
+
+-- name: ListItemRelations :many
+SELECT r.id,r.kind,(coalesce(r.duplicate_item_id,r.source_id)=sqlc.arg(item_id)::uuid)::boolean AS outgoing,
+ (r.duplicate_item_id IS NOT NULL)::boolean AS directed,
+ EXISTS(SELECT 1 FROM work_items d JOIN project_states ds ON ds.id=d.state_id WHERE d.id=r.duplicate_item_id AND ds.state_group='cancelled')::boolean AS locked,
+ w.id AS other_id,w.number,w.title,other.key AS other_key,
+ project_can(other.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit_other
+FROM work_item_relations r JOIN work_items anchor ON anchor.id=sqlc.arg(item_id)::uuid JOIN projects p ON p.id=anchor.project_id
+JOIN work_items w ON w.id=CASE WHEN r.source_id=sqlc.arg(item_id)::uuid THEN r.target_id ELSE r.source_id END
+-- Hierarchy is already projected in BoardItems and SlackChildItems.
+JOIN projects other ON other.id=w.project_id
+WHERE project_can(other.id,sqlc.arg(actor)::uuid,'project.read')
+ AND r.kind <> 'parent' AND sqlc.arg(item_id)::uuid IN (r.source_id,r.target_id) AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY w.number,r.kind,r.id;
+
+-- name: AddItemRelation :one
+INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+SELECT a.project_id,a.id,b.id,sqlc.arg(kind)::text
+FROM projects p JOIN work_items anchor ON anchor.project_id=p.id
+JOIN work_items a ON a.id=sqlc.arg(source_id)::uuid JOIN projects pa ON pa.id=a.project_id
+JOIN work_items b ON b.id=sqlc.arg(target_id)::uuid JOIN projects pb ON pb.id=b.project_id
+WHERE anchor.id=sqlc.arg(item_id)::uuid AND anchor.id IN (a.id,b.id)
+ AND project_can(pa.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(pb.id,sqlc.arg(actor)::uuid,'items.write') AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ON CONFLICT (source_id,target_id,kind) DO UPDATE SET kind=EXCLUDED.kind
+RETURNING id;
+
+-- name: UpdateItemRelation :one
+UPDATE work_item_relations r SET project_id=a.project_id,source_id=a.id,target_id=b.id,kind=sqlc.arg(kind)::text
+FROM projects p JOIN work_items anchor ON anchor.project_id=p.id
+JOIN work_items a ON a.id=sqlc.arg(source_id)::uuid JOIN projects pa ON pa.id=a.project_id
+JOIN work_items b ON b.id=sqlc.arg(target_id)::uuid JOIN projects pb ON pb.id=b.project_id
+WHERE r.id=sqlc.arg(relation_id)::uuid AND anchor.id=sqlc.arg(item_id)::uuid
+ AND project_can(pa.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(pb.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(r.project_id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(r.target_project_id,sqlc.arg(actor)::uuid,'items.write')
+ AND r.kind <> 'parent' AND r.duplicate_item_id IS NULL
+ AND sqlc.arg(item_id)::uuid IN (r.source_id,r.target_id)
+ AND sqlc.arg(item_id)::uuid IN (a.id,b.id)
+ AND a.id=sqlc.arg(source_id)::uuid AND b.id=sqlc.arg(target_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+RETURNING r.id;
+
+-- name: RemoveItemRelation :one
+DELETE FROM work_item_relations r USING projects p JOIN work_items anchor ON anchor.project_id=p.id
+WHERE NOT EXISTS(SELECT 1 FROM work_items d JOIN project_states ds ON ds.id=d.state_id WHERE d.id=r.duplicate_item_id AND ds.state_group='cancelled')
+ AND r.id=sqlc.arg(relation_id)::uuid AND sqlc.arg(item_id)::uuid IN (r.source_id,r.target_id)
+ AND anchor.id=sqlc.arg(item_id)::uuid
+ AND project_can(r.project_id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(r.target_project_id,sqlc.arg(actor)::uuid,'items.write') AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+RETURNING r.id;
+
+-- name: ExternalRelationItems :many
+-- The editor searches writable projects for what someone typed, a page at a time, without exposing
+-- inaccessible parents or siblings. The board's linked rows come from BoardRelationItems.
+SELECT w.id,w.number,w.title,w.archived_at,w.state_id,w.priority,p.key AS project_key,
+ st.name AS status_name,st.state_group,st.icon,st.color,h.target_id AS parent_id,
+ EXISTS(SELECT 1 FROM work_item_relations r WHERE r.source_id=w.id AND r.kind='parent'
+   AND NOT project_can(r.target_project_id,sqlc.arg(actor)::uuid,'items.write')) AS parent_restricted,
+ coalesce(w.start_date::text,'')::text AS start_date,coalesce(w.due_date::text,'')::text AS due_date,
+ project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS writable,
+ ARRAY(SELECT u.name FROM item_assignees a JOIN people u ON u.id=a.person_id WHERE a.item_id=w.id ORDER BY u.name)::text[] AS assignees
+FROM projects home JOIN projects p ON p.id<>home.id
+JOIN work_items w ON w.project_id=p.id JOIN project_states st ON st.id=w.state_id
+CROSS JOIN LATERAL (SELECT lower(p.key || '-' || w.number::text) AS name,lower(trim(sqlc.arg(search)::text)) AS asked) t
+LEFT JOIN work_item_relations h ON h.source_id=w.id AND h.kind='parent'
+ AND project_can(h.target_project_id,sqlc.arg(actor)::uuid,'project.read')
+WHERE home.key=sqlc.arg(key)::text
+ AND project_can(home.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND CASE WHEN sqlc.arg(candidates)::boolean THEN w.archived_at IS NULL
+       AND project_can(home.id,sqlc.arg(actor)::uuid,'items.write')
+       AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+       AND (t.asked='' OR starts_with(t.name,t.asked) OR starts_with(w.number::text,t.asked) OR strpos(lower(w.title),t.asked)>0)
+  ELSE EXISTS (SELECT 1 FROM work_item_relations r WHERE
+    (r.source_id=w.id AND r.target_project_id=home.id) OR (r.target_id=w.id AND r.project_id=home.id)) END
+ORDER BY (sqlc.arg(candidates)::boolean AND (t.name=t.asked OR w.number::text=t.asked)) DESC,
+ (sqlc.arg(candidates)::boolean AND t.asked<>'' AND (starts_with(t.name,t.asked) OR starts_with(w.number::text,t.asked))) DESC,
+ CASE WHEN sqlc.arg(candidates)::boolean THEN w.updated_at END DESC NULLS LAST,p.key,w.number
+LIMIT CASE WHEN sqlc.arg(candidates)::boolean THEN 50 END;
+
+-- name: OpenBlockers :many
+-- What stands in the way of completing these items. Items that are completed together don't hold each other up.
+-- A blocker that the person cannot open has no key and no title.
+SELECT p.blocked_rule AS rule,w.number,
+ (CASE WHEN seen.ok THEN bp.key||'-'||b.number ELSE '' END)::text AS blocker_key,(CASE WHEN seen.ok THEN b.title ELSE '' END)::text AS blocker_title
+FROM projects p JOIN project_states s ON s.project_id=p.id AND s.id=sqlc.arg(state_id)::uuid AND s.state_group='completed'
+JOIN work_items w ON w.project_id=p.id AND w.id=ANY(sqlc.arg(item_ids)::uuid[])
+JOIN project_states now ON now.id=w.state_id AND now.state_group NOT IN ('completed','cancelled')
+JOIN work_item_relations r ON r.target_id=w.id AND r.kind='blocks'
+JOIN work_items b ON b.id=r.source_id AND b.archived_at IS NULL AND b.id<>ALL(sqlc.arg(item_ids)::uuid[])
+JOIN project_states bs ON bs.id=b.state_id AND bs.state_group NOT IN ('completed','cancelled')
+JOIN projects bp ON bp.id=b.project_id
+CROSS JOIN LATERAL (SELECT project_can(bp.id,sqlc.arg(actor)::uuid,'project.read') AS ok) seen
+WHERE p.key=sqlc.arg(key)::text AND p.blocked_rule<>'inform' AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ORDER BY w.number,seen.ok DESC,bp.key,b.number;
+
+-- name: NoteBlocked :exec
+SELECT note_blocked(x,sqlc.arg(actor)::uuid) FROM unnest(sqlc.arg(item_ids)::uuid[]) x;
+
+-- name: RelationTarget :one
+-- Only for use next to a change of the same link, which checks the rights.
+SELECT target_id FROM work_item_relations WHERE id=sqlc.arg(relation_id)::uuid;
+
+-- name: SearchWorkItems :many
+-- The text indexes pick the candidates first: the newest 300 items whose words or title match, and the items of the
+-- newest 300 matching comments, in projects the caller can read. Ranking and excerpts then look at those only, so a
+-- common word stays quick in a large kam (ATL-224).
+WITH asked AS (
+ SELECT websearch_to_tsquery('english'::regconfig,sqlc.arg(search)::text) AS words,lower(btrim(sqlc.arg(search)::text)) AS plain
+), visible AS MATERIALIZED (
+ SELECT p.id,p.key,p.name FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+), readable AS MATERIALIZED (
+ -- Checked by hash: a common word is in tens of thousands of comments, far more than the planner expects.
+ SELECT w.id FROM work_items w JOIN visible v ON v.id=w.project_id
+), candidates AS (
+ (SELECT w.id FROM asked,work_items w JOIN visible v ON v.id=w.project_id
+  WHERE to_tsvector('english'::regconfig,w.title || ' ' || w.description) @@ asked.words ORDER BY w.updated_at DESC LIMIT 300)
+ UNION
+ (SELECT w.id FROM asked,work_items w JOIN visible v ON v.id=w.project_id
+  WHERE strpos(lower(w.title),asked.plain)>0 ORDER BY w.updated_at DESC LIMIT 300)
+ UNION
+ (SELECT w.id FROM asked,visible v JOIN work_items w ON w.project_id=v.id WHERE lower(v.key || '-' || w.number::text)=asked.plain)
+ UNION
+ -- A key the item had before it moved to another project (ATL-268).
+ (SELECT f.item_id FROM asked,item_former_keys f JOIN projects fp ON fp.id=f.project_id
+  WHERE lower(fp.key || '-' || f.number::text)=asked.plain AND f.item_id IN (SELECT id FROM readable))
+ UNION
+ (SELECT a.item_id FROM asked,item_activity a
+  WHERE a.field='comment' AND to_tsvector('english'::regconfig,a.new_value) @@ asked.words AND a.item_id IN (SELECT id FROM readable)
+  ORDER BY a.id DESC LIMIT 300)
+)
+SELECT w.id,p.key AS project_key,p.name AS project_name,w.number,w.title,st.name AS state,st.state_group,w.priority,
+ coalesce(w.due_date::text,'')::text AS due_date,(w.archived_at IS NOT NULL)::boolean AS archived,assignee_names(w.id)::text AS assignees,
+ (said.body IS NOT NULL)::boolean AS in_comment,
+ -- The excerpt is cut from the text without its Markdown (table rows, links, marks), so it never ends inside a mark.
+ coalesce(ts_headline('english'::regconfig,regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(plain_mentions(CASE WHEN said.body IS NOT NULL THEN said.body
+  WHEN to_tsvector('english'::regconfig,w.description) @@ asked.words THEN w.description END),
+  '^[ \t]*(```|~~~).*$|^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-*:?[ \t]*)*\|?[ \t]*$|^[ \t]*([-*_][ \t]*){3,}$','','gn'),
+  '^[ \t]*\|[ \t]*|[ \t]*\|[ \t]*$','','gn'),'[ \t]*\|[ \t]*',' · ','g'),
+  '^[ \t]*(>[ \t]?)*(#{1,6}[ \t]+|([-*+]|[0-9]+[.)])[ \t]+(\[[ xX]\][ \t]+)?)?','','gn'),
+  '!?\[([^]\n]*)\]\([^)\n]*\)','\1','g'),'\*+|~~|`+','','g'),
+  asked.words,'StartSel="",StopSel="",MaxWords=35,MinWords=15'),'')::text AS excerpt
+FROM asked CROSS JOIN visible p JOIN work_items w ON w.project_id=p.id JOIN candidates c ON c.id=w.id JOIN project_states st ON st.id=w.state_id
+CROSS JOIN LATERAL (SELECT (to_tsvector('english'::regconfig,w.title || ' ' || w.description) @@ asked.words OR strpos(lower(w.title),asked.plain)>0) AS written,
+ (lower(p.key || '-' || w.number::text)=asked.plain OR EXISTS(SELECT 1 FROM item_former_keys f JOIN projects fp ON fp.id=f.project_id
+  WHERE f.item_id=w.id AND lower(fp.key || '-' || f.number::text)=asked.plain)) AS named) hit
+LEFT JOIN LATERAL (
+ SELECT a.new_value AS body FROM item_activity a WHERE a.item_id=w.id AND a.field='comment' AND NOT hit.written
+ AND to_tsvector('english'::regconfig,a.new_value) @@ asked.words ORDER BY a.at DESC LIMIT 1
+) said ON true
+WHERE asked.plain<>'' AND (hit.named OR hit.written OR said.body IS NOT NULL)
+ORDER BY hit.named DESC,(w.archived_at IS NOT NULL),(strpos(lower(w.title),asked.plain)>0) DESC,hit.written DESC,
+ ts_rank(to_tsvector('english'::regconfig,w.title || ' ' || w.description),asked.words) DESC,w.updated_at DESC
+LIMIT 51;
+
+-- name: ItemReferences :many
+-- Either the items with the given IDs or keys, or the best matches for what someone typed after a #. A search finds only
+-- items the caller can open. Of an item they can't open, they get only its key and status, without its title (ATL-216):
+-- asked for by its ID, which only a saved reference gives away, or by its key once a comment or description they can read
+-- mentions it, so that keys can't be tried one by one. Then the ID is given only to someone who already had it.
+SELECT (CASE WHEN r.open OR cardinality(sqlc.arg(ids)::uuid[])>0 THEN w.id::text ELSE '' END)::text AS id,p.key AS project_key,w.number,
+ (CASE WHEN r.open THEN w.title ELSE '' END)::text AS title,st.name AS state,st.icon,st.color,(NOT coalesce(r.open,false))::boolean AS restricted
+FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
+CROSS JOIN LATERAL (SELECT lower(p.key || '-' || w.number::text) AS name,lower(sqlc.arg(search)::text) AS asked,p.key || '-' || w.number::text AS item_key,
+ '(^|[^A-Za-z0-9-])' || p.key || '-' || w.number::text || '($|[^0-9])' AS mention) t
+CROSS JOIN LATERAL (SELECT project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AS open) r
+WHERE CASE WHEN cardinality(sqlc.arg(ids)::uuid[])>0 THEN w.id=ANY(sqlc.arg(ids)::uuid[])
+  WHEN cardinality(sqlc.arg(keys)::text[])>0 THEN t.item_key=ANY(sqlc.arg(keys)::text[]) AND (r.open
+   OR EXISTS (SELECT 1 FROM item_activity c JOIN work_items seen ON seen.id=c.item_id JOIN projects sp ON sp.id=seen.project_id
+    WHERE c.field='comment' AND strpos(c.new_value,t.item_key)>0 AND c.new_value ~ t.mention
+     AND project_can(sp.id,sqlc.arg(actor)::uuid,'project.read'))
+   OR EXISTS (SELECT 1 FROM work_items seen JOIN projects sp ON sp.id=seen.project_id
+    WHERE strpos(seen.description,t.item_key)>0 AND seen.description ~ t.mention
+     AND project_can(sp.id,sqlc.arg(actor)::uuid,'project.read')))
+  ELSE r.open AND w.archived_at IS NULL AND (starts_with(t.name,t.asked) OR starts_with(w.number::text,t.asked) OR strpos(lower(w.title),t.asked)>0) END
+ORDER BY (t.name=t.asked OR w.number::text=t.asked) DESC,(starts_with(t.name,t.asked) OR starts_with(w.number::text,t.asked)) DESC,w.updated_at DESC
+LIMIT CASE WHEN cardinality(sqlc.arg(ids)::uuid[])+cardinality(sqlc.arg(keys)::text[])>0 THEN 50 ELSE 8 END;
+
+-- name: PilotReplies :many
+-- Everyone on the item sees who asked. The chat with its suggestions, and why an answer failed, are only for that person.
+-- An answer that takes longer than any may was lost in a restart. A private answer, and the reply it belongs to, are only for
+-- the person who asked. An earlier answer to the same question comes after the current one, as done, with nothing private.
+SELECT x.question_id,x.answer_id,x.person_id,x.person,x.status,x.message,x.chat,x.suggests,x.private_answer FROM (
+ SELECT r.question_id,r.answer_id,r.person_id,u.name AS person,false AS earlier,
+  (CASE WHEN r.status='running' AND r.created_at<now()-interval '7 minutes' THEN 'failed' ELSE r.status END)::text AS status,
+  (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN r.message ELSE '' END)::text AS message,
+  (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN coalesce(r.chat_id::text,'') ELSE '' END)::text AS chat,
+  (r.person_id=sqlc.arg(actor)::uuid AND EXISTS(SELECT 1 FROM ai_suggestions g WHERE g.chat_id=r.chat_id))::boolean AS suggests,
+  (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN coalesce(r.private_answer,'') ELSE '' END)::text AS private_answer
+ FROM ai_replies r JOIN people u ON u.id=r.person_id JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND (r.private_answer IS NULL OR r.person_id=sqlc.arg(actor)::uuid)
+ UNION ALL
+ SELECT r.question_id,a.id,r.person_id,u.name,true,'done','','',false,''::text
+ FROM ai_replies r JOIN people u ON u.id=r.person_id JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
+ JOIN item_activity a ON a.item_id=w.id AND a.answers=r.question_id AND a.actor=pilot() AND a.field='comment'
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.id IS DISTINCT FROM r.answer_id
+) x ORDER BY x.question_id,x.earlier,x.answer_id;

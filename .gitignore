@@ -1,0 +1,21 @@
+/kam.exe
+/kam
+/.env
+/ui/node_modules/
+/ui/packages/*/node_modules/
+/ui/packages/*/storybook-static/
+/internal/platform/web/dist/*
+!/internal/platform/web/dist/.gitkeep
+/.progress/
+/kam-files/
+/.kam-data/
+/ui/test-results/
+/ui/playwright-report/
+/test/slow.log
+/internal/database/migrations/*
+!/internal/database/migrations/files.go
+!/internal/database/migrations/README.md
+/internal/database/schema/
+/internal/database/sqlc.yaml
+# Generated Go, such as what sqlc writes into each queries folder: go generate ./... writes it again.
+*.gen.go

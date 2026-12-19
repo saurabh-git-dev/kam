@@ -1,0 +1,48 @@
+/* The text layer that PDF.js draws over a page, so its text can be selected and found. */
+.pdf-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    --scale-round-x: 0.01px;
+    --scale-round-y: 0.01px;
+    --min-font-size: 1;
+    line-height: 1;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-align: initial;
+    text-size-adjust: none;
+    transform-origin: top left;
+    forced-color-adjust: none;
+    user-select: text;
+}
+.pdf-text[data-main-rotation="90"] {
+    transform: rotate(90deg) translateY(-100%);
+}
+.pdf-text[data-main-rotation="180"] {
+    transform: rotate(180deg) translate(-100%, -100%);
+}
+.pdf-text[data-main-rotation="270"] {
+    transform: rotate(270deg) translateX(-100%);
+}
+.pdf-text :is(span, br) {
+    position: absolute;
+    white-space: pre;
+    color: transparent;
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
+    transform-origin: top left;
+    font-size: calc(var(--font-height, 0px) * var(--total-scale-factor) * var(--min-font-size));
+    transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1))
+        scale(calc(1 / var(--min-font-size)));
+}
+.pdf-text .markedContent {
+    display: contents;
+}
+.pdf-text span::selection {
+    color: transparent;
+    background: rgb(54 126 248 / 35%);
+}
+.pdf-text br::selection {
+    background: transparent;
+}

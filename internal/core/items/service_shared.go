@@ -1,0 +1,148 @@
+package items
+
+// What other parts of kam may read and change in items. Each runs on db: the database, or the transaction
+// of the caller's change.
+
+import (
+	"context"
+	"fmt"
+
+	"kam/internal/core/items/queries"
+
+	"github.com/google/uuid"
+)
+
+type (
+	AddAttachmentParams          = queries.AddAttachmentParams
+	AddItemParams                = queries.AddItemParams
+	AddItemRow                   = queries.AddItemRow
+	ArchiveItemsParams           = queries.ArchiveItemsParams
+	BulkEditItemPropertiesParams = queries.BulkEditItemPropertiesParams
+	CommentItemParams            = queries.CommentItemParams
+	EditItemParams               = queries.EditItemParams
+	ItemDetailsParams            = queries.ItemDetailsParams
+	ItemDetailsRow               = queries.ItemDetailsRow
+	ItemHistoryParams            = queries.ItemHistoryParams
+	ItemHistoryRow               = queries.ItemHistoryRow
+	ItemReferencesParams         = queries.ItemReferencesParams
+	ItemReferencesRow            = queries.ItemReferencesRow
+	ListAttachmentsParams        = queries.ListAttachmentsParams
+	ListAttachmentsRow           = queries.ListAttachmentsRow
+	LinkCommentFilesParams       = queries.LinkCommentFilesParams
+	ListItemLinksParams          = queries.ListItemLinksParams
+	ListItemLinksRow             = queries.ListItemLinksRow
+	ListItemRelationsParams      = queries.ListItemRelationsParams
+	ListItemRelationsRow         = queries.ListItemRelationsRow
+	NoteBlockedParams            = queries.NoteBlockedParams
+	PlanItemParams               = queries.PlanItemParams
+	RemoveAttachmentParams       = queries.RemoveAttachmentParams
+	SearchWorkItemsParams        = queries.SearchWorkItemsParams
+	SearchWorkItemsRow           = queries.SearchWorkItemsRow
+	ToggleItemAssigneeParams     = queries.ToggleItemAssigneeParams
+	ToggleItemLabelParams        = queries.ToggleItemLabelParams
+)
+
+// AddAttachment records a stored file on a work item where the actor may change work.
+func AddAttachment(ctx context.Context, db queries.DBTX, arg AddAttachmentParams) (uuid.UUID, error) {
+	return queries.New(db).AddAttachment(ctx, arg)
+}
+
+func AddItem(ctx context.Context, db queries.DBTX, arg AddItemParams) (AddItemRow, error) {
+	return queries.New(db).AddItem(ctx, arg)
+}
+
+func ArchiveItems(ctx context.Context, db queries.DBTX, arg ArchiveItemsParams) (int32, error) {
+	return queries.New(db).ArchiveItems(ctx, arg)
+}
+
+func BulkEditItemProperties(ctx context.Context, db queries.DBTX, arg BulkEditItemPropertiesParams) (int32, error) {
+	return queries.New(db).BulkEditItemProperties(ctx, arg)
+}
+
+// An answer to a reply joins the same thread, so there is only one level.
+func CommentItem(ctx context.Context, db queries.DBTX, arg CommentItemParams) (int64, error) {
+	return queries.New(db).CommentItem(ctx, arg)
+}
+
+func EditItem(ctx context.Context, db queries.DBTX, arg EditItemParams) (uuid.UUID, error) {
+	return queries.New(db).EditItem(ctx, arg)
+}
+
+func ItemDetails(ctx context.Context, db queries.DBTX, arg ItemDetailsParams) (ItemDetailsRow, error) {
+	return queries.New(db).ItemDetails(ctx, arg)
+}
+
+// Some fields are stored as IDs. Readers get the names.
+func ItemHistory(ctx context.Context, db queries.DBTX, arg ItemHistoryParams) ([]ItemHistoryRow, error) {
+	return queries.New(db).ItemHistory(ctx, arg)
+}
+
+// Either the items with the given IDs or keys, or the best matches for what someone typed after a #. A search finds only
+// items the caller can open. Of an item they can't open, they get only its key and status, without its title (ATL-216):
+// asked for by its ID, which only a saved reference gives away, or by its key once a comment or description they can read
+// mentions it, so that keys can't be tried one by one. Then the ID is given only to someone who already had it.
+func ItemReferences(ctx context.Context, db queries.DBTX, arg ItemReferencesParams) ([]ItemReferencesRow, error) {
+	return queries.New(db).ItemReferences(ctx, arg)
+}
+
+func ListAttachments(ctx context.Context, db queries.DBTX, arg ListAttachmentsParams) ([]ListAttachmentsRow, error) {
+	return queries.New(db).ListAttachments(ctx, arg)
+}
+
+// LinkCommentFiles puts files the comment's author just attached to its item under the comment.
+func LinkCommentFiles(ctx context.Context, db queries.DBTX, arg LinkCommentFilesParams) (int64, error) {
+	return queries.New(db).LinkCommentFiles(ctx, arg)
+}
+
+// RemoveAttachment takes a file off a work item and queues its stored bytes for deletion.
+func RemoveAttachment(ctx context.Context, db queries.DBTX, arg RemoveAttachmentParams) (uuid.UUID, error) {
+	return queries.New(db).RemoveAttachment(ctx, arg)
+}
+
+func ListItemLinks(ctx context.Context, db queries.DBTX, arg ListItemLinksParams) ([]ListItemLinksRow, error) {
+	return queries.New(db).ListItemLinks(ctx, arg)
+}
+
+// Hierarchy is already projected in BoardItems and SlackChildItems.
+func ListItemRelations(ctx context.Context, db queries.DBTX, arg ListItemRelationsParams) ([]ListItemRelationsRow, error) {
+	return queries.New(db).ListItemRelations(ctx, arg)
+}
+
+func NoteBlocked(ctx context.Context, db queries.DBTX, arg NoteBlockedParams) error {
+	return queries.New(db).NoteBlocked(ctx, arg)
+}
+
+func PlanItem(ctx context.Context, db queries.DBTX, arg PlanItemParams) (uuid.UUID, error) {
+	return queries.New(db).PlanItem(ctx, arg)
+}
+
+// The text indexes pick the candidates first: the newest 300 items whose words or title match, and the items of the
+// newest 300 matching comments, in projects the caller can read. Ranking and excerpts then look at those only, so a
+// common word stays quick in a large kam (ATL-224).
+func SearchWorkItems(ctx context.Context, db queries.DBTX, arg SearchWorkItemsParams) ([]SearchWorkItemsRow, error) {
+	return queries.New(db).SearchWorkItems(ctx, arg)
+}
+
+func ToggleItemAssignee(ctx context.Context, db queries.DBTX, arg ToggleItemAssigneeParams) (uuid.UUID, error) {
+	return queries.New(db).ToggleItemAssignee(ctx, arg)
+}
+
+func ToggleItemLabel(ctx context.Context, db queries.DBTX, arg ToggleItemLabelParams) (uuid.UUID, error) {
+	return queries.New(db).ToggleItemLabel(ctx, arg)
+}
+
+// MovedKey finds where a key such as ATL-12 leads now, for a person who can read the item there.
+func MovedKey(ctx context.Context, db queries.DBTX, person uuid.UUID, project string, number int64) (key string, id uuid.UUID, err error) {
+	row, err := queries.New(db).MovedItemKey(ctx, queries.MovedItemKeyParams{Key: project, Number: number, Actor: person})
+	return fmt.Sprintf("%s-%d", row.Key, row.Number), row.ID, err
+}
+
+type (
+	MoveChoicesParams = queries.MoveChoicesParams
+	MoveChoicesRow    = queries.MoveChoicesRow
+)
+
+// MoveChoices are what a move to another project offers and picks for the item, and what does not carry over.
+func MoveChoices(ctx context.Context, db queries.DBTX, arg MoveChoicesParams) ([]MoveChoicesRow, error) {
+	return queries.New(db).MoveChoices(ctx, arg)
+}

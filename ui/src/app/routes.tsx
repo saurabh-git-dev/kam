@@ -1,0 +1,174 @@
+import { lazy, Suspense, useEffect } from "react"
+import {
+    createRootRoute,
+    createRoute,
+    createRouter,
+    Outlet,
+    lazyRouteComponent,
+    redirect,
+} from "@tanstack/react-router"
+import { Login, returnKey, SlackConnect } from "./Login"
+import { Workspace } from "./Workspace"
+import { appHistory } from "./history"
+import { currentWorkspace } from "../shared/lib/batch"
+import { returnPage } from "../features/integrations/returnPage"
+
+const Authorize = lazy(() =>
+    import("../features/account/Authorize").then((m) => ({ default: m.Authorize })),
+)
+
+function Home() {
+    useEffect(() => {
+        const destination = sessionStorage.getItem(returnKey)
+        sessionStorage.removeItem(returnKey)
+        if (
+            destination &&
+            (destination.startsWith("/authorize?") ||
+                /^\/connect\/slack#slack-connect=[A-Za-z0-9_-]{32,1024}$/.test(destination))
+        )
+            location.replace(destination)
+    }, [])
+    return <Workspace />
+}
+
+const root = createRootRoute({ component: Outlet })
+const home = createRoute({ getParentRoute: () => root, path: "/", component: Home })
+const login = createRoute({
+    getParentRoute: () => root,
+    path: "/login",
+    component: () => <Login />,
+})
+// A provider's sign-in that found an existing account comes here, to sign in to that account first (ATL-238).
+const linkAccount = createRoute({
+    getParentRoute: () => root,
+    path: "/link-account",
+    component: () => <Login />,
+})
+const password = createRoute({
+    getParentRoute: () => root,
+    path: "/password",
+    component: lazyRouteComponent(() => import("../features/sign-in/SignIn"), "ChoosePassword"),
+})
+const setup = createRoute({
+    getParentRoute: () => root,
+    path: "/setup",
+    component: lazyRouteComponent(() => import("../features/sign-in/SignIn"), "SetUp"),
+})
+const authorize = createRoute({
+    getParentRoute: () => root,
+    path: "/authorize",
+    component: () => (
+        <Suspense fallback={null}>
+            <Authorize signIn={<Login />} />
+        </Suspense>
+    ),
+})
+const wsProjects = createRoute({
+    getParentRoute: () => root,
+    path: "/projects",
+    component: () => <Workspace />,
+})
+const wsBoard = createRoute({
+    getParentRoute: () => root,
+    path: "/projects/$key",
+    component: () => <Workspace projectKey={wsBoard.useParams().key} />,
+})
+const myWork = createRoute({
+    getParentRoute: () => root,
+    path: "/my-work",
+    component: () => <Workspace mine />,
+})
+const inboxRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/inbox",
+    component: () => <Workspace inbox />,
+})
+const searchRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/search",
+    component: () => <Workspace search />,
+})
+// Everyone may open their notifications, so Settings starts there.
+const settingsHome = createRoute({
+    getParentRoute: () => root,
+    path: "/settings",
+    beforeLoad: () => {
+        throw redirect({
+            to: "/settings/$section",
+            params: { section: "notifications" },
+            replace: true,
+        })
+    },
+})
+const settingsRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/settings/$section",
+    // A return from GitHub or Slack to the list goes on to that integration's own page (ATL-237).
+    beforeLoad: () => {
+        const page = returnPage(location.pathname, location.search, location.hash)
+        if (page) throw redirect({ href: page, replace: true })
+    },
+    component: () => <Workspace {...settingsRoute.useParams()} />,
+})
+const providerRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/settings/integrations/$provider",
+    component: () => <Workspace {...providerRoute.useParams()} section="integrations" />,
+})
+const slackConnectRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/connect/slack",
+    component: () => <SlackConnect workspace={currentWorkspace()} />,
+})
+const wikiRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/wiki",
+    component: () => <Workspace wiki />,
+})
+const docsRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/docs",
+    component: () => <Workspace docs />,
+})
+// The reference was a settings page first.
+const oldDocs = createRoute({
+    getParentRoute: () => root,
+    path: "/settings/api",
+    beforeLoad: () => {
+        throw redirect({ to: "/docs" })
+    },
+})
+const pilotRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/pilot",
+    component: () => <Workspace pilot />,
+})
+export const router = createRouter({
+    // "/" unless the web app is built for a sub-path, as the browser demo is (ATL-275).
+    basepath: import.meta.env.BASE_URL,
+    history: appHistory(),
+    routeTree: root.addChildren([
+        home,
+        login,
+        linkAccount,
+        password,
+        authorize,
+        setup,
+        wikiRoute,
+        docsRoute,
+        oldDocs,
+        pilotRoute,
+        wsProjects,
+        wsBoard,
+        myWork,
+        inboxRoute,
+        searchRoute,
+        settingsHome,
+        settingsRoute,
+        providerRoute,
+        slackConnectRoute,
+    ]),
+})
+
+// Pages read the address while they render. Without this, the router changes it just after it asks them to render.
+router.history.subscribe(() => router.history.flush())

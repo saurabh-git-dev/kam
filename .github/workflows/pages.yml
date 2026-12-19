@@ -1,0 +1,72 @@
+# Publishes kam's public site to GitHub Pages: the landing page in site/ at the root, and the
+# in-browser demo at /demo/. Every link in the site is relative, so it works under
+# https://<user>.github.io/<repo>/ as well as on a custom domain.
+name: Pages
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+concurrency:
+    group: pages
+    cancel-in-progress: false
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Build the landing page
+              env:
+                  REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+              run: |
+                  mkdir -p _site/media
+                  cp -r site/. _site/
+                  # The logo and the teaser are kept once, where the README uses them.
+                  cp ui/public/logo.svg docs/media/kam-teaser.mp4 docs/media/kam-teaser.jpg _site/media/
+                  sed -i "s#{{REPO_URL}}#${REPO_URL}#g" _site/*.html
+
+            # The live demo: kam's server compiled to wasm, running over PGlite in the visitor's
+            # browser, served at /demo/. Its deep links come back through site/404.html.
+            - uses: actions/setup-go@v5
+              with:
+                  go-version-file: go.mod
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 11
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+                  cache-dependency-path: ui/pnpm-lock.yaml
+            - name: Build the demo
+              run: |
+                  (cd ui && pnpm install --frozen-lockfile)
+                  go generate ./...
+                  bash cmd/kam-wasm/demo/build.sh "/${{ github.event.repository.name }}/demo/"
+                  mkdir -p _site/demo
+                  cp -r cmd/kam-wasm/demo/out/. _site/demo/
+                  # The site's own 404.html already sends deep links back to the demo.
+                  rm _site/demo/404.html
+
+            - uses: actions/configure-pages@v5
+            - uses: actions/upload-pages-artifact@v3
+              with:
+                  path: _site
+
+    deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - id: deployment
+              uses: actions/deploy-pages@v4

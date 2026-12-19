@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState } from "react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Button, DropdownMenuTrigger } from "@kam/ui"
+import { Sparkles } from "@kam/ui/icons"
+import type { Item } from "../items/boardDisplay"
+import {
+    itemSummaryOptions,
+    pilotKeys,
+    projectSummaryOptions,
+    refreshItemSummaryOptions,
+} from "../../shared/api/hooks/pilot"
+import { ItemNoteView, ProjectFacts, ProjectNoteView, type Work } from "./SummaryParts"
+import { closing, PilotMenu, SummaryPopup } from "./SummaryPopup"
+import { useAI } from "./useAI"
+
+export { ProjectAI } from "./ProjectAI"
+
+function useAllowed(workspace: string, projectKey: string) {
+    const { data } = useAI(workspace)
+    return !!data?.enabled && data.projects.some((p) => p.key === projectKey && p.mode !== "off")
+}
+
+// Nothing is loaded or written until someone asks. The saved summary appears at once, and is replaced if the item changed.
+export function ItemSummary({
+    workspace,
+    projectKey,
+    id,
+    version,
+    work,
+}: {
+    workspace: string
+    projectKey: string
+    id: string
+    version: string
+    work: Work
+}) {
+    const allowed = useAllowed(workspace, projectKey)
+    const client = useQueryClient()
+    const [open, setOpen] = useState(false)
+    const asked = useRef(false)
+    const queryKey = pilotKeys.itemSummary(workspace, projectKey, id)
+    const summaryOptions = itemSummaryOptions(workspace, projectKey, id, version)
+    const saved = useQuery({
+        ...summaryOptions,
+        enabled: open,
+        retry: false,
+        staleTime: 0,
+        placeholderData: keepPreviousData,
+    })
+    const write = useMutation({
+        ...refreshItemSummaryOptions(projectKey, id),
+        onSuccess: (summary) => client.setQueryData(summaryOptions.queryKey, summary),
+        onSettled: () => client.invalidateQueries({ queryKey }),
+    })
+    const summary = saved.data
+    useEffect(() => {
+        if (!open || !asked.current || saved.isFetching || !summary) return
+        asked.current = false
+        if (!summary.note || summary.changed) write.mutate(false)
+    }, [open, saved.isFetching, summary, write])
+    if (!allowed) return null
+    const item = work.items.find((row) => row.id === id)
+    let busy: string | false = false
+    if (write.isPending && write.variables) busy = "Writing it again…"
+    else if (write.isPending && summary?.note) busy = "This item changed. Updating the summary…"
+    else if (write.isPending) busy = "Reading this item…"
+    else if (saved.isPending) busy = "Loading…"
+    return (
+        <>
+            <PilotMenu
+                what="item"
+                item
+                about={"item=" + projectKey + "-" + item?.number}
+                summarize={() => {
+                    asked.current = true
+                    write.reset()
+                    setOpen(true)
+                }}
+            >
+                <DropdownMenuTrigger
+                    render={
+                        <Button size="icon-sm" variant="ghost" title="Pilot" aria-label="Pilot" />
+                    }
+                >
+                    <Sparkles className="text-accent" />
+                </DropdownMenuTrigger>
+            </PilotMenu>
+            <SummaryPopup
+                title="Summary"
+                subject={item && projectKey + "-" + item.number + " · " + item.title}
+                open={open}
+                setOpen={setOpen}
+                busy={busy}
+                again={() => write.mutate(true)}
+                error={write.error ?? saved.error}
+                retry={() => write.mutate(write.variables ?? false)}
+                written={summary?.note ? summary.createdAt : undefined}
+            >
+                {summary?.note && (
+                    <ItemNoteView note={summary.note} work={closing(work, () => setOpen(false))} />
+                )}
+                {summary?.changed && !write.isPending && (
+                    <p className="mt-4 text-muted">
+                        This item changed since.{" "}
+                        <button
+                            type="button"
+                            className="underline"
+                            onClick={() => write.mutate(false)}
+                        >
+                            Update
+                        </button>
+                    </p>
+                )}
+            </SummaryPopup>
+        </>
+    )
+}
+
+export function ProjectSummary({
+    workspace,
+    work,
+    blocked,
+}: {
+    workspace: string
+    work: Work
+    blocked: (item: Item) => boolean
+}) {
+    const { projectKey } = work
+    const allowed = useAllowed(workspace, projectKey)
+    const [open, setOpen] = useState(false)
+    const write = useMutation(projectSummaryOptions(projectKey))
+    if (!allowed) return null
+    return (
+        <>
+            <PilotMenu
+                what="project"
+                about={"project=" + encodeURIComponent(projectKey)}
+                summarize={() => {
+                    setOpen(true)
+                    if (!write.data && !write.isPending) write.mutate()
+                }}
+            >
+                <DropdownMenuTrigger
+                    render={<Button size="sm" variant="outline" aria-label="Pilot" />}
+                >
+                    <Sparkles />
+                    <span className="hidden md:inline">Pilot</span>
+                </DropdownMenuTrigger>
+            </PilotMenu>
+            <SummaryPopup
+                title="Project summary"
+                open={open}
+                setOpen={setOpen}
+                busy={write.isPending && "Reading this project…"}
+                again={() => write.mutate()}
+                error={write.error}
+                retry={() => write.mutate()}
+                before={<ProjectFacts work={work} blocked={blocked} />}
+                written={write.data?.createdAt}
+            >
+                {write.data?.note && (
+                    <ProjectNoteView
+                        note={write.data.note}
+                        work={closing(work, () => setOpen(false))}
+                    />
+                )}
+            </SummaryPopup>
+        </>
+    )
+}

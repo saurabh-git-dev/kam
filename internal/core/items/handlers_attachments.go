@@ -1,0 +1,91 @@
+package items
+
+import (
+	"context"
+	"strings"
+
+	"kam/internal/core/base"
+	"kam/internal/core/files"
+	"kam/internal/core/items/queries"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+)
+
+func (s Handlers) UploadAttachment(c *gin.Context) {
+	scope, ok := base.DetailScope(c)
+	if !ok {
+		return
+	}
+	name := strings.TrimSpace(c.Query("name"))
+	if !files.ValidFileName(name) {
+		base.Problem(c, base.BadRequest, "")
+		return
+	}
+	_, err := s.Queries.CanAttachFile(c.Request.Context(), queries.CanAttachFileParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	location := func(id uuid.UUID) string {
+		return "/api/v1/projects/" + scope.Key + "/items/" + scope.ItemID.String() + "/attachments/" + id.String()
+	}
+	s.StoreUpload(c, location, func(ctx context.Context, id uuid.UUID, file files.ReceivedFile, modified int64) error {
+		_, err := s.Queries.AddAttachment(ctx, queries.AddAttachmentParams{AttachmentID: id, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor, FileName: name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest, Modified: modified, Draft: c.Query("draft") == "true"})
+		return err
+	})
+}
+
+func attachmentScope(c *gin.Context) (queries.DownloadAttachmentParams, bool) {
+	scope, ok := base.DetailScope(c)
+	if !ok {
+		return queries.DownloadAttachmentParams{}, false
+	}
+	id, err := uuid.Parse(c.Param("attachment"))
+	if err != nil {
+		base.Problem(c, base.BadRequest, "")
+		return queries.DownloadAttachmentParams{}, false
+	}
+	return queries.DownloadAttachmentParams{AttachmentID: id, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor}, true
+}
+
+func (s Handlers) DownloadAttachment(c *gin.Context) {
+	scope, ok := attachmentScope(c)
+	if !ok {
+		return
+	}
+	file, err := s.Queries.DownloadAttachment(c.Request.Context(), scope)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	s.ServeFile(c, base.StoredFile(file))
+}
+
+func (s Handlers) RemoveAttachment(c *gin.Context) {
+	scope, ok := attachmentScope(c)
+	if !ok {
+		return
+	}
+	if s.Attachments == nil {
+		base.Problem(c, base.Unavailable, "")
+		return
+	}
+	id, err := s.Queries.RemoveAttachment(c.Request.Context(), queries.RemoveAttachmentParams{AttachmentID: scope.AttachmentID, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	// The file is already waiting for the cleanup. Deleting it now is only quicker; if the storage fails, the cleanup tries again.
+	if s.Files.DeleteObject(c.Request.Context(), id) == nil {
+		_ = s.Files.Discarded(c.Request.Context(), id)
+	}
+	c.Status(204)
+}
+
+// UploadAttachmentQuery is the query that UploadAttachment reads.
+type UploadAttachmentQuery struct {
+	// Draft is "true" for a file of a comment that is not posted yet.
+	Draft string `json:"draft,omitempty" enum:"true,false"`
+	Name  string `json:"name" doc:"The file's name."`
+}

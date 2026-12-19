@@ -1,0 +1,110 @@
+import type { WorkspaceStatusAnswer } from "@kam/api"
+import { useMutation } from "@tanstack/react-query"
+import { Button } from "@kam/ui"
+import { CircleCheck, Link2Off } from "@kam/ui/icons"
+import {
+    disconnectWorkspaceOptions,
+    startInstallOptions,
+    verifyWorkspaceOptions,
+} from "../../../../shared/api/hooks/slack"
+import { confirm } from "../../../../shared/lib/confirm"
+import { fullText } from "../../../../shared/lib/dates"
+import { openInstall, type Note, type SlackChange } from "../../hooks/useSlackChange"
+import { ChangeNote } from "./ChangeNote"
+import { Step } from "../../../settings/SettingsParts"
+import { productName } from "../../../../shared/lib/product"
+
+const installResults: Record<string, Note> = {
+    done: { text: "Pilot is installed. Each person links their own account in step 3." },
+    cancelled: { text: "The install was cancelled in Slack. Nothing changed." },
+    mismatch: {
+        text: "Slack approved a different app or workspace. Try again and choose the workspace this app belongs to.",
+        error: true,
+    },
+    failed: {
+        text: "Pilot could not be installed. Try again. If it keeps failing, check the Client ID and Client Secret.",
+        error: true,
+    },
+}
+
+/** Checking the bot's connection, or disconnecting Slack. */
+function Installed({ slack, change }: { slack: WorkspaceStatusAnswer; change: SlackChange }) {
+    const verify = useMutation(verifyWorkspaceOptions())
+    const disconnect = useMutation(disconnectWorkspaceOptions())
+    return (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+            {slack.verifiedAt && <span>Last verified {fullText(slack.verifiedAt)}</span>}
+            <Button
+                variant="outline"
+                size="sm"
+                disabled={!!change.busy}
+                onClick={() =>
+                    void change.run("verify", "install", async () => {
+                        await verify.mutateAsync()
+                        return "The connection works."
+                    })
+                }
+            >
+                <CircleCheck aria-hidden />
+                Verify connection
+            </Button>
+            <Button
+                variant="destructive"
+                size="sm"
+                disabled={!!change.busy}
+                onClick={() =>
+                    confirm(
+                        {
+                            title: "Disconnect Slack?",
+                            about: `Pilot stops working, and everyone’s account links and the saved credentials are removed from ${productName}. The app stays in Slack until you delete it there.`,
+                            action: "Disconnect",
+                            danger: true,
+                        },
+                        () =>
+                            void change.run(
+                                "disconnect",
+                                "install",
+                                async () => void (await disconnect.mutateAsync()),
+                            ),
+                    )
+                }
+            >
+                <Link2Off aria-hidden />
+                Disconnect
+            </Button>
+        </div>
+    )
+}
+
+/** Step 2: installing the Pilot bot in the Slack workspace, and what Slack said when it sent someone back. */
+export function InstallStep({
+    slack,
+    change,
+}: {
+    slack: WorkspaceStatusAnswer
+    change: SlackChange
+}) {
+    const start = useMutation(startInstallOptions())
+    const result = installResults[new URLSearchParams(location.search).get("slackInstall") ?? ""]
+    return (
+        <Step id="slack" number={2} title="Install Pilot bot" done={slack.connected}>
+            {slack.connected && <Installed slack={slack} change={change} />}
+            {!slack.connected && slack.appCreated && (
+                <Button
+                    className="w-fit"
+                    disabled={!!change.busy}
+                    onClick={() =>
+                        void change.run("install", "install", () => openInstall(start.mutateAsync))
+                    }
+                >
+                    {change.busy === "install" ? "Opening Slack…" : "Install Pilot bot"}
+                </Button>
+            )}
+            {!slack.connected && !slack.appCreated && (
+                <p className="text-sm text-muted">Available after step 1.</p>
+            )}
+            {!change.busy && <ChangeNote note={result} />}
+            <ChangeNote note={change.noteOf("install")} />
+        </Step>
+    )
+}

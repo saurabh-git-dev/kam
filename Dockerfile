@@ -1,0 +1,36 @@
+FROM node:22-bookworm-slim AS web
+WORKDIR /src/ui
+RUN npm install --global pnpm@11.2.2
+COPY ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml ./
+COPY ui/packages/components/package.json ./packages/components/
+COPY ui/packages/api/package.json ./packages/api/
+RUN pnpm install --frozen-lockfile
+COPY ui/ ./
+RUN pnpm run build && node licenses.mjs ../internal/platform/web/dist/licenses.txt
+
+FROM golang:1.27-bookworm AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd ./cmd
+COPY internal ./internal
+COPY deploy/slack ./deploy/slack
+COPY --from=web /src/internal/platform/web/dist ./internal/platform/web/dist
+# The combined migrations and the queries' Go code are not in git: sqlc writes them here (its parser needs cgo).
+RUN go generate ./...
+# kam shows these at /licenses.txt, together with those of the web app.
+RUN go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' ./cmd/kam | sort -u | while read -r name version dir; do \
+  printf '\n%s\n\n%s %s\n\n' "$(printf '=%.0s' $(seq 80))" "$name" "$version"; \
+  find "$dir" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'notice*' -o -iname 'copying*' \) -exec cat {} +; \
+ done >> internal/platform/web/dist/licenses.txt
+RUN CGO_ENABLED=0 go build -trimpath -o /kam ./cmd/kam
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=build /kam /usr/local/bin/kam
+RUN install -d -m 0700 -o 65532 -g 65532 /var/lib/kam
+USER 65532:65532
+ENV KAM_LISTEN=0.0.0.0:8080 GIN_MODE=release KAM_DATA_DIR=/var/lib/kam
+EXPOSE 8080
+ENTRYPOINT ["kam"]
+CMD ["serve"]

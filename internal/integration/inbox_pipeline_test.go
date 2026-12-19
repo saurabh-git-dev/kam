@@ -1,0 +1,285 @@
+package integration
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	itemsq "kam/internal/core/items/queries"
+	notificationsq "kam/internal/core/notifications/queries"
+	projectsq "kam/internal/core/projects/queries"
+
+	inboxq "kam/internal/core/inbox/queries"
+
+	"kam/internal/database/migration"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func TestInboxPipeline(t *testing.T) {
+	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
+	}
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	if err := migration.Run(ctx, db, false); err != nil {
+		t.Fatal(err)
+	}
+	q := newTestQueries(db)
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	owner, worker := uuid.New(), uuid.New()
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'worker@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, worker)
+	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test", CreatorID: owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES($1,$2,'member') ON CONFLICT DO NOTHING", project.ID, worker)
+	item := uuid.New()
+	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'One',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", item, project.ID, owner)
+	exec("INSERT INTO item_assignees VALUES($1,$2)", item, worker)
+	by := func(actor uuid.UUID, field, old, next string) {
+		t.Helper()
+		exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, actor, field, old, next)
+	}
+	change := func(field, old, next string) { t.Helper(); by(owner, field, old, next) }
+	// The unread entries of the worker: "field:before>after".
+	expect := func(why, want string) {
+		t.Helper()
+		var got string
+		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(a.field||':'||coalesce(f.old_value,'')||'>'||a.new_value,' ' ORDER BY a.id),'')
+ FROM inbox_entries e JOIN item_activity a ON a.id=e.activity_id JOIN item_activity f ON f.id=coalesce(e.first_activity_id,a.id)
+ WHERE e.recipient=$1 AND e.read_at IS NULL`, worker).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("%s: got %q, want %q", why, got, want)
+		}
+	}
+	pass := func(wait string) {
+		t.Helper()
+		exec("UPDATE inbox_queue SET ready_at=ready_at-$1::text::interval,started_at=started_at-$1::text::interval", wait)
+	}
+	fill := func() {
+		t.Helper()
+		if _, err := q.FillInbox(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	clear := func() { t.Helper(); exec("DELETE FROM inbox_queue"); exec("DELETE FROM inbox_entries") }
+	clear()
+
+	change("comment", "", "Hi")
+	expect("a comment is there at once", "comment:>Hi")
+	clear()
+
+	change("state", "todo", "doing")
+	pass("15 seconds")
+	fill()
+	expect("a status waits", "")
+	change("state", "doing", "done")
+	pass("15 seconds")
+	fill()
+	expect("another change starts the quiet time again", "")
+	pass("6 seconds")
+	fill()
+	expect("two changes are one", "state:todo>done")
+	change("due date", "", "2030-01-01")
+	change("state", "done", "review")
+	pass("121 seconds")
+	fill()
+	expect("an unread entry grows", "due date:>2030-01-01 state:todo>review")
+	change("state", "review", "todo")
+	expect("undone before it was read", "due date:>2030-01-01")
+	clear()
+
+	for range 7 {
+		change("state", "a", "b")
+		change("state", "b", "c")
+		pass("15 seconds")
+		fill()
+		expect("still quiet", "")
+	}
+	change("state", "a", "b")
+	change("state", "b", "c")
+	pass("15 seconds")
+	fill()
+	expect("never longer than two minutes", "state:a>c")
+	clear()
+
+	change("state", "todo", "done")
+	by(worker, "state", "done", "todo")
+	pass("121 seconds")
+	fill()
+	expect("someone who undid it themselves", "")
+
+	change("label", "", "x")
+	change("title", "One", "Two")
+	pass("121 seconds")
+	fill()
+	expect("labels and titles are off at first", "")
+
+	change("also assigned", "", worker.String())
+	expect("an assignment is there at once", "also assigned:>"+worker.String())
+	exec("DELETE FROM item_assignees")
+	change("also assigned", worker.String(), "")
+	expect("taken back", "")
+	exec("INSERT INTO item_assignees VALUES($1,$2)", item, worker)
+	clear()
+
+	change("state", "todo", "done")
+	pass("121 seconds")
+	fill()
+	change("comment", "", "Seen")
+	change("due date", "", "2030-01-01")
+	if err := q.ViewItem(ctx, itemsq.ViewItemParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
+		t.Fatal(err)
+	}
+	pass("121 seconds")
+	fill()
+	expect("seen in the item, except the comment, which counts once it is read", "comment:>Seen")
+	var waiting int
+	if err := db.QueryRow(ctx, "SELECT (SELECT count(*) FROM inbox_queue WHERE recipient=$1)+(SELECT count(*) FROM notification_deliveries d JOIN item_activity a ON a.id=d.activity_id WHERE d.person_id=$1 AND a.field<>'comment')", worker).Scan(&waiting); err != nil || waiting != 0 {
+		t.Fatalf("%d still waiting %v", waiting, err)
+	}
+	clear()
+
+	// Read entries stay as they are.
+	change("state", "todo", "done")
+	pass("121 seconds")
+	fill()
+	exec("UPDATE inbox_entries SET read_at=now()")
+	change("state", "done", "todo")
+	pass("121 seconds")
+	fill()
+	expect("undone after it was read", "state:done>todo")
+	clear()
+
+	// An alert was sent about the change, so the way back is told too.
+	// Email is an hourly summary by default, and status changes count.
+	change("state", "todo", "done")
+	pass("121 seconds")
+	fill()
+	exec("UPDATE notification_deliveries SET attempts=1")
+	change("state", "done", "todo")
+	pass("121 seconds")
+	fill()
+	expect("undone after an alert", "state:done>todo")
+	clear()
+	exec("DELETE FROM notification_deliveries")
+
+	// An open board shows what other people changed and the person hasn't opened or read, never their own changes.
+	exec("DELETE FROM seen_changes")
+	exec("UPDATE unread_changes_start SET at=(SELECT max(at) FROM item_activity)")
+	unread := func(who uuid.UUID) string {
+		t.Helper()
+		rows, err := q.UnreadProjectChanges(ctx, projectsq.UnreadProjectChangesParams{Key: "TST", Actor: who})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, row := range rows {
+			got = append(got, row.Field+" by "+row.ActorName)
+		}
+		return strings.Join(got, ", ")
+	}
+	change("state", "todo", "done")
+	change("comment", "", "Look")
+	if got := unread(worker); got != "state by Casey, comment by Casey" {
+		t.Fatalf("unread on the board: %q", got)
+	}
+	by(worker, "priority", "low", "high")
+	if got := unread(worker); got != "" {
+		t.Fatalf("someone who changed the item since saw what came before: %q", got)
+	}
+	exec("DELETE FROM item_activity WHERE actor=$1 AND field='priority'", worker)
+	outsider := uuid.New()
+	exec("INSERT INTO people(id,email,name) VALUES($1,'out@example.test','Out')", outsider)
+	exec("INSERT INTO members(person_id,role) VALUES($1,'member')", outsider)
+	if got := unread(outsider); got != "" {
+		t.Fatalf("someone outside the project sees %q", got)
+	}
+
+	// Opening the item reads its changes but not its comments; each comment is read on its own.
+	var stateID, commentID int64
+	if err := db.QueryRow(ctx, "SELECT max(id) FILTER (WHERE field='state'),max(id) FILTER (WHERE field='comment') FROM item_activity").Scan(&stateID, &commentID); err != nil {
+		t.Fatal(err)
+	}
+	exec("DELETE FROM inbox_queue")
+	exec("INSERT INTO inbox_queue(activity_id,recipient,ready_at) VALUES($1,$3,now()+interval '1 hour'),($2,$3,now()+interval '1 hour')", stateID, commentID, worker)
+	seen := func(why, want string) {
+		t.Helper()
+		var got string
+		if err := db.QueryRow(ctx, "SELECT coalesce(string_agg(a.field||'@'||s.place,' ' ORDER BY a.id),'') FROM seen_changes s JOIN item_activity a ON a.id=s.activity_id WHERE a.id IN ($1,$2)", stateID, commentID).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("%s: got %q, want %q", why, got, want)
+		}
+	}
+	if err := q.ViewItem(ctx, itemsq.ViewItemParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
+		t.Fatal(err)
+	}
+	if got := unread(worker); got != "comment by Casey" {
+		t.Fatalf("after opening the item: %q", got)
+	}
+	read := func(who uuid.UUID, place string, ids ...int64) {
+		t.Helper()
+		if err := q.ReadChanges(ctx, projectsq.ReadChangesParams{Key: "TST", Actor: who, Ids: ids, Place: place}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read(outsider, "read", commentID)
+	if got := unread(worker); got != "comment by Casey" {
+		t.Fatalf("someone else read it: %q", got)
+	}
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_queue WHERE recipient=$1", worker).Scan(&waiting); err != nil || waiting != 1 {
+		t.Fatalf("%d waiting after opening, want the comment only %v", waiting, err)
+	}
+	read(worker, "read", commentID)
+	seen("opened, then the comment read", "state@item comment@read")
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_queue WHERE recipient=$1", worker).Scan(&waiting); err != nil || waiting != 0 {
+		t.Fatalf("%d waiting after reading %v", waiting, err)
+	}
+
+	// Read in the inbox counts everywhere; marked unread, it shows again.
+	exec("DELETE FROM seen_changes")
+	exec("DELETE FROM inbox_entries")
+	exec("INSERT INTO inbox_entries(recipient,activity_id,first_activity_id) VALUES($1,$2,$3)", worker, commentID, stateID)
+	inbox := func(on bool) {
+		t.Helper()
+		if n, err := q.ReadInbox(ctx, inboxq.ReadInboxParams{Actor: worker, Ids: []int64{commentID}, Seen: on}); err != nil || n != 1 {
+			t.Fatal(n, err)
+		}
+	}
+	inbox(true)
+	if got := unread(worker); got != "" {
+		t.Fatalf("read in the inbox: %q", got)
+	}
+	inbox(false)
+	if got := unread(worker); got != "state by Casey, comment by Casey" {
+		t.Fatalf("marked unread in the inbox: %q", got)
+	}
+
+	// Settings start at their defaults, and only allowed intervals are kept.
+	settings, err := q.LiveChangeSettings(ctx, worker)
+	if err != nil || !settings.ShowOnBoard || settings.Sound || settings.SoundMinutes != 5 {
+		t.Fatalf("defaults %+v %v", settings, err)
+	}
+	if _, err := q.SetLiveChangeSettings(ctx, notificationsq.SetLiveChangeSettingsParams{PersonID: worker, ShowOnBoard: false, Sound: true, SoundMinutes: 3}); err == nil {
+		t.Error("an interval of 3 minutes was kept")
+	}
+	if n, err := q.SetLiveChangeSettings(ctx, notificationsq.SetLiveChangeSettingsParams{PersonID: worker, ShowOnBoard: false, Sound: true, SoundMinutes: 15}); err != nil || n != 1 {
+		t.Fatalf("saving settings: %d %v", n, err)
+	}
+}

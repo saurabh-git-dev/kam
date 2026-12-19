@@ -1,0 +1,219 @@
+-- name: NotificationPlaces :many
+-- Each place of a person, with their own settings or the defaults, and the defaults beside them.
+SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,
+ coalesce((SELECT jsonb_agg(jsonb_build_object('everyMinutes',r.every_minutes,'events',r.events,'priorities',r.priorities,
+  'relations',r.relations,'projects',r.projects) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=pl.id),'[]')::jsonb AS rules,
+ coalesce((SELECT jsonb_agg(jsonb_build_object('everyMinutes',r.every_minutes,'events',r.events,'priorities',r.priorities,
+  'relations',r.relations,'projects',r.projects) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=d.id),'[]')::jsonb AS default_rules
+FROM members m JOIN notification_providers c ON c.provider IN ('inbox','slack','email','web')
+CROSS JOIN LATERAL notification_place(m.person_id,c.provider) pl
+JOIN notification_places d ON d.person_id IS NULL AND d.provider=c.provider
+WHERE m.person_id=sqlc.arg(person_id)::uuid
+ORDER BY array_position(ARRAY['inbox','slack','email','web'],c.provider);
+
+-- name: SaveNotificationPlace :one
+WITH place AS (
+ INSERT INTO notification_places(person_id,provider)
+ SELECT m.person_id,sqlc.arg(provider)::text FROM members m
+ WHERE m.person_id=sqlc.arg(person_id)::uuid
+ ON CONFLICT(person_id,provider) DO UPDATE SET provider=excluded.provider RETURNING id
+), cleared AS (
+ DELETE FROM notification_rules r USING place WHERE r.place_id=place.id
+)
+SELECT id FROM place;
+
+-- name: AddNotificationRule :exec
+INSERT INTO notification_rules(place_id,position,every_minutes,events,priorities,relations,projects)
+VALUES(sqlc.arg(place_id)::bigint,sqlc.arg(position)::int,sqlc.arg(every_minutes)::int,sqlc.arg(events)::text[],
+ sqlc.arg(priorities)::text[],sqlc.arg(relations)::text[],sqlc.arg(projects)::uuid[]);
+
+-- name: ResetNotificationPlace :exec
+DELETE FROM notification_places WHERE person_id=sqlc.arg(person_id)::uuid AND provider=sqlc.arg(provider)::text;
+
+-- name: RescheduleNotifications :exec
+-- After a place changed: what waits for it and no longer matches is dropped, and the rest waits as the new rules say.
+WITH pending AS (
+ SELECT n.activity_id,rule_minutes(n.person_id,n.provider,a) AS minutes FROM notification_deliveries n
+ JOIN item_activity a ON a.id=n.activity_id
+ WHERE n.person_id=sqlc.arg(person_id)::uuid AND n.provider=sqlc.arg(provider)::text AND n.attempts=0
+), dropped AS (
+ DELETE FROM notification_deliveries n USING pending p
+ WHERE p.minutes IS NULL AND n.person_id=sqlc.arg(person_id)::uuid
+  AND n.provider=sqlc.arg(provider)::text AND n.activity_id=p.activity_id
+)
+UPDATE notification_deliveries n SET every_minutes=p.minutes,
+ due_at=CASE WHEN p.minutes>0 OR n.provider='email' THEN next_bundle(n.person_id,greatest(p.minutes,15)) ELSE least(n.due_at,now()+interval '20 seconds') END
+FROM pending p WHERE p.minutes IS NOT NULL AND p.minutes<>n.every_minutes
+ AND n.person_id=sqlc.arg(person_id)::uuid AND n.provider=sqlc.arg(provider)::text AND n.activity_id=p.activity_id;
+
+-- name: ClaimWebNotifications :many
+-- Claim in the same transaction as ListInbox and FinishWebNotifications.
+WITH due AS MATERIALIZED (
+ SELECT n.activity_id FROM notification_deliveries n
+ JOIN inbox_entries e ON e.activity_id=n.activity_id AND e.recipient=n.person_id
+ JOIN item_activity a ON a.id=n.activity_id JOIN work_items w ON w.id=a.item_id
+ JOIN projects p ON p.id=w.project_id
+ WHERE n.provider='web' AND n.person_id=sqlc.arg(person_id)::uuid
+  AND e.read_at IS NULL AND n.attempts<3 AND n.due_at<=now() AND n.due_at>now()-interval '2 minutes'
+  AND project_can(p.id,n.person_id,'project.read')
+ ORDER BY n.activity_id LIMIT 100 FOR UPDATE OF n SKIP LOCKED
+), claimed AS (
+ INSERT INTO browser_notification_windows(person_id,next_at)
+ SELECT sqlc.arg(person_id)::uuid,now()+interval '30 seconds' WHERE EXISTS(SELECT 1 FROM due)
+ ON CONFLICT(person_id) DO UPDATE SET next_at=excluded.next_at
+ WHERE browser_notification_windows.next_at<=now() RETURNING person_id
+)
+SELECT due.activity_id FROM due CROSS JOIN claimed;
+
+-- name: LeasePush :exec
+UPDATE notification_deliveries SET attempts=attempts+1,due_at=now()+interval '45 seconds'
+WHERE provider='web' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]);
+
+-- name: FinishWebNotifications :exec
+WITH told AS (UPDATE inbox_entries SET alerted=true WHERE recipient=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]))
+DELETE FROM notification_deliveries WHERE provider='web' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]);
+
+-- name: LeaseEmailDelivery :many
+WITH batch AS (
+ SELECT n.person_id,n.attempts FROM notification_deliveries n
+ JOIN members m ON m.person_id=n.person_id
+ WHERE n.provider='email' AND n.due_at<=now() AND n.due_at>now()-interval '1 day'
+ ORDER BY n.due_at,n.activity_id LIMIT 1 FOR NO KEY UPDATE OF m SKIP LOCKED
+)
+UPDATE notification_deliveries n SET attempts=n.attempts+1,due_at=now()+interval '1 minute'*(2^least(8,n.attempts+1))
+FROM batch b WHERE n.provider='email' AND n.person_id=b.person_id AND n.due_at<=now()
+ AND n.attempts=b.attempts AND n.due_at>now()-interval '1 day'
+RETURNING n.person_id,n.activity_id,n.attempts;
+
+-- name: EmailDestination :one
+SELECT u.email,count(distinct w.id)::int AS items,count(*)::int AS updates FROM notification_deliveries n
+JOIN members m ON m.person_id=n.person_id
+JOIN people u ON u.id=m.person_id AND u.active
+JOIN inbox_entries e ON e.activity_id=n.activity_id AND e.recipient=u.id
+JOIN item_activity a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id
+JOIN projects p ON p.id=w.project_id
+WHERE n.provider='email' AND n.person_id=$1 AND n.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL
+ AND project_can(p.id,m.person_id,'project.read') GROUP BY u.email;
+
+-- name: FinishEmailDelivery :exec
+DELETE FROM notification_deliveries WHERE provider='email' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]);
+
+-- name: ExpireNotifications :exec
+DELETE FROM notification_deliveries WHERE (provider='web' AND due_at<now()-interval '2 minutes')
+ OR (provider='email' AND due_at<now()-interval '1 day');
+
+-- name: QuietHours :one
+SELECT coalesce(q.enabled,false)::boolean AS enabled,coalesce(q.days,'{0,1,2,3,4,5,6}')::int[] AS days,
+ to_char(coalesce(q.start_time,'22:00'),'HH24:MI')::text AS start,to_char(coalesce(q.end_time,'08:00'),'HH24:MI')::text AS "end",
+ coalesce(q.urgent_through,true)::boolean AS urgent_through,
+ CASE WHEN q.snoozed_until>now() THEN q.snoozed_until END::timestamptz AS snoozed_until,
+ quiet_until(m.person_id,'',now())::timestamptz AS quiet_until,
+ time_zone(m.person_id)::text AS time_zone
+FROM members m LEFT JOIN quiet_hours q ON q.person_id=m.person_id
+WHERE m.person_id=sqlc.arg(person_id)::uuid;
+
+-- name: SetQuietHours :execrows
+INSERT INTO quiet_hours(person_id,enabled,days,start_time,end_time,urgent_through)
+SELECT m.person_id,sqlc.arg(enabled)::boolean,sqlc.arg(days)::int[],sqlc.arg(start)::text::time,sqlc.arg(finish)::text::time,sqlc.arg(urgent_through)::boolean
+FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+ON CONFLICT(person_id) DO UPDATE SET enabled=excluded.enabled,days=excluded.days,start_time=excluded.start_time,
+ end_time=excluded.end_time,urgent_through=excluded.urgent_through;
+
+-- name: SnoozeNotifications :execrows
+-- A one-off pause: an hour, until 08:00 tomorrow or until 08:00 on Monday in the person's time zone, or none.
+INSERT INTO quiet_hours(person_id,snoozed_until)
+SELECT m.person_id,CASE sqlc.arg(until)::text
+  WHEN 'hour' THEN now()+interval '1 hour'
+  WHEN 'tomorrow' THEN ((today(m.person_id)+1)+time '08:00') AT TIME ZONE time_zone(m.person_id)
+  WHEN 'monday' THEN ((today(m.person_id)+(8-extract(isodow FROM today(m.person_id))::int))+time '08:00') AT TIME ZONE time_zone(m.person_id)
+ END
+FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+ AND sqlc.arg(until)::text IN ('hour','tomorrow','monday','off')
+ON CONFLICT(person_id) DO UPDATE SET snoozed_until=excluded.snoozed_until;
+
+-- name: HoldNotifications :exec
+-- After quiet hours or a snooze changed: what waits goes out when its rule says, held to the end of quiet hours that now
+-- cover it. So quiet hours made shorter let it go at their new end, and made longer hold it until then.
+UPDATE notification_deliveries n SET due_at=greatest(CASE
+  WHEN n.every_minutes>0 OR n.provider='email' THEN least(n.due_at,next_bundle(n.person_id,greatest(n.every_minutes,15)))
+  ELSE least(n.due_at,now()+interval '20 seconds') END,x.quiet)
+FROM (SELECT d.activity_id,d.provider,quiet_until(d.person_id,w.priority,now()) AS quiet
+ FROM notification_deliveries d JOIN item_activity a ON a.id=d.activity_id JOIN work_items w ON w.id=a.item_id
+ WHERE d.person_id=sqlc.arg(person_id)::uuid AND d.attempts=0 AND d.due_at>now()) x
+WHERE n.person_id=sqlc.arg(person_id)::uuid AND n.activity_id=x.activity_id AND n.provider=x.provider;
+-- name: DeliveryStatus :one
+SELECT EXISTS(SELECT FROM code_host_sites WHERE installation_id IS NOT NULL) AS github,
+ -- Whether a chat service is connected, which its provider says: the inbox sets it after this query.
+ false::boolean AS slack,
+ coalesce(d.push_enabled,false)::boolean AS push,
+ coalesce(d.contact,'')::text AS contact, coalesce(d.public_key,'')::text AS public_key,
+ EXISTS(SELECT FROM push_devices WHERE grant_id=sqlc.arg(grant_id)) AS registered
+FROM instance_settings i LEFT JOIN delivery_settings d ON true;
+
+
+-- name: ConfigurePush :exec
+INSERT INTO delivery_settings(push_enabled,contact,public_key,sealed_key) VALUES($1,$2,$3,$4)
+ON CONFLICT(one) DO UPDATE SET push_enabled=excluded.push_enabled,
+ contact=CASE WHEN excluded.push_enabled THEN excluded.contact ELSE delivery_settings.contact END,
+ public_key=CASE WHEN delivery_settings.public_key='' THEN excluded.public_key ELSE delivery_settings.public_key END,
+ sealed_key=CASE WHEN delivery_settings.public_key='' THEN excluded.sealed_key ELSE delivery_settings.sealed_key END;
+
+-- name: ClearProviderQueue :exec
+DELETE FROM notification_deliveries WHERE provider=$1;
+
+-- name: SaveDevice :execrows
+INSERT INTO push_devices(person_id,grant_id,endpoint_hash,subscription)
+SELECT s.person_id,s.id,sqlc.arg(endpoint_hash),sqlc.arg(subscription)
+FROM delivery_settings d CROSS JOIN oauth_grants s
+WHERE d.push_enabled AND d.public_key=sqlc.arg(public_key)
+ AND s.id=sqlc.arg(grant_id) AND s.person_id=sqlc.arg(person_id)
+ON CONFLICT(grant_id) DO UPDATE SET endpoint_hash=excluded.endpoint_hash, subscription=excluded.subscription;
+
+-- name: RemoveDevice :exec
+DELETE FROM push_devices WHERE grant_id=$1;
+
+-- name: ExpireDevice :exec
+DELETE FROM push_devices WHERE endpoint_hash=$1 AND subscription=$2;
+
+-- name: DuePush :many
+SELECT n.person_id,min(n.due_at) AS due
+FROM notification_deliveries n JOIN delivery_settings d ON d.push_enabled
+LEFT JOIN browser_notification_windows b ON b.person_id=n.person_id
+WHERE n.provider='web' AND n.attempts<3 AND n.due_at<=now() AND n.due_at>now()-interval '2 minutes'
+AND (b.next_at IS NULL OR b.next_at<=now()) AND EXISTS(
+ SELECT FROM push_devices p JOIN oauth_grants s ON s.id=p.grant_id
+ WHERE p.person_id=n.person_id AND s.idle_until>now() AND s.expires_at>now())
+GROUP BY n.person_id ORDER BY min(n.due_at) LIMIT 50;
+
+-- name: PushDevices :many
+SELECT p.endpoint_hash,p.subscription,d.contact,d.sealed_key,d.public_key
+FROM push_devices p JOIN oauth_grants s ON s.id=p.grant_id AND s.person_id=p.person_id
+JOIN people u ON u.id=p.person_id AND u.active
+JOIN members m ON m.person_id=p.person_id
+JOIN delivery_settings d ON d.push_enabled
+WHERE p.person_id=$1 AND s.idle_until>now() AND s.expires_at>now()
+ AND (sqlc.narg(grant_id)::uuid IS NULL OR p.grant_id=sqlc.narg(grant_id));
+-- name: SendReminders :one
+-- Sends the reminders that are due, once each, and says how many.
+SELECT send_reminders()::integer;
+
+-- name: LiveChangeSettings :one
+SELECT coalesce(s.show_on_board,true)::boolean AS show_on_board,coalesce(s.sound,false)::boolean AS sound,coalesce(s.sound_minutes,5)::int AS sound_minutes
+FROM members m LEFT JOIN live_change_settings s ON s.person_id=m.person_id
+WHERE m.person_id=sqlc.arg(person_id)::uuid;
+
+-- name: SetLiveChangeSettings :execrows
+INSERT INTO live_change_settings(person_id,show_on_board,sound,sound_minutes)
+SELECT m.person_id,sqlc.arg(show_on_board)::boolean,sqlc.arg(sound)::boolean,sqlc.arg(sound_minutes)::int
+FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+ON CONFLICT(person_id) DO UPDATE SET show_on_board=excluded.show_on_board,sound=excluded.sound,sound_minutes=excluded.sound_minutes;
+
+-- name: ReactionNotes :one
+-- Whether the person hears in the inbox of reactions to their comments.
+SELECT coalesce((SELECT x.enabled FROM notification_preferences x WHERE x.person_id=sqlc.arg(person_id)::uuid AND x.provider='inbox' AND x.kind='reaction'),
+ (SELECT t.inbox_default FROM notification_types t WHERE t.kind='reaction'),false)::boolean AS enabled;
+
+-- name: SetReactionNotes :execrows
+INSERT INTO notification_preferences(person_id,provider,kind,enabled)
+SELECT m.person_id,'inbox','reaction',sqlc.arg(enabled)::boolean FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+ON CONFLICT(person_id,provider,kind) DO UPDATE SET enabled=excluded.enabled;

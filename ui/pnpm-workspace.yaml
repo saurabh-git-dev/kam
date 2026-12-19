@@ -1,0 +1,21 @@
+packages: [ 'packages/*' ]
+allowBuilds:
+  '@nestjs/core': false
+  '@openapitools/openapi-generator-cli': false
+  esbuild: true
+  vue-demi: false
+minimumReleaseAgeExclude:
+  - '@storybook/builder-vite@11.0.5'
+  - '@storybook/react-vite@11.0.5'
+  - '@storybook/react@11.0.5'
+  - lucide-react@1.91.0
+  - storybook@11.0.5
+# One copy of each library in the build (ATL-234 P1). Mermaid's katex and lowlight's highlight.js follow ours.
+overrides:
+  katex: 0.19.1
+  highlight.js: 11.12.0
+# Excalidraw's Radix 1.0 still names React 18 as its peer; it works with 19.
+peerDependencyRules:
+  allowedVersions:
+    react: '19'
+    react-dom: '19'

@@ -1,0 +1,176 @@
+-- name: ListProjects :many
+SELECT p.id,p.key,p.name,p.description,p.archived_at,project_allows(p.id,sqlc.arg(actor)::uuid,'project.manage') AS can_archive FROM projects p
+WHERE project_can(p.id, sqlc.arg(actor)::uuid,'project.read')
+ORDER BY name, key;
+
+-- name: CreateProject :one
+WITH project AS (
+ INSERT INTO projects (key,name) VALUES ($1,$2) RETURNING *
+), membership AS (
+ INSERT INTO project_members (project_id,person_id,role)
+ SELECT id,sqlc.arg(creator_id)::uuid,'admin' FROM project
+), seeded AS (
+ INSERT INTO labels(project_id,name,color,icon,position,default_key)
+ SELECT p.id,d.name,d.color,d.icon,d.position,d.default_key FROM project p CROSS JOIN workflow_label_defaults d
+), states AS (
+ INSERT INTO project_states (project_id,name,state_group,position,icon,color)
+ SELECT project.id,d.name,d.grp,d.pos,d.icon,d.color FROM project CROSS JOIN (VALUES
+ ('Backlog','backlog',0,'backlog','#64748b'),('Todo','unstarted',1,'circle','#2563eb'),
+ ('In Progress','started',2,'progress','#d97706'),('Review','started',3,'review','#7c3aed'),
+ ('Completed','completed',4,'done','#16a34a'),('Cancelled','cancelled',5,'cancel','#dc2626')
+ ) AS d(name,grp,pos,icon,color)
+)
+SELECT id,key,name FROM project;
+
+-- name: RenameProject :one
+-- The key stays: item keys and links use it. An archived project is read-only, so it keeps its name too.
+UPDATE projects p SET name=sqlc.arg(name)::text,description=sqlc.arg(description)::text
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+RETURNING p.id;
+
+-- name: ProjectMembers :many
+SELECT u.name,u.email,m.role,r.name AS role_name,u.active FROM project_members m JOIN projects p ON p.id=m.project_id JOIN people u ON u.id=m.person_id JOIN roles r ON r.kind='project' AND r.id=m.role
+WHERE p.key=$1 AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY u.active DESC,lower(u.name),u.email;
+
+-- name: PeopleToAdd :many
+-- Who is not in the project yet, for those who may add them.
+SELECT u.name,u.email,u.machine FROM projects p CROSS JOIN members w JOIN people u ON u.id=w.person_id AND u.active
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')
+ AND NOT EXISTS(SELECT 1 FROM project_members m WHERE m.project_id=p.id AND m.person_id=u.id) ORDER BY lower(u.name),u.email;
+
+-- name: SetProjectMember :one
+-- Nobody gives more than they have in this project, and nobody changes someone who has more.
+INSERT INTO project_members(project_id,person_id,role)
+SELECT p.id,u.id,sqlc.arg(role)::text FROM projects p JOIN people u ON u.email=sqlc.arg(email)::text AND u.active
+WHERE p.key=$1 AND EXISTS(SELECT 1 FROM members wm WHERE wm.person_id=u.id) AND u.id<>sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')
+ AND NOT EXISTS(SELECT 1 FROM role_permissions r WHERE r.kind='project' AND (r.role=sqlc.arg(role)::text OR r.role=(SELECT m.role FROM project_members m WHERE m.project_id=p.id AND m.person_id=u.id)) AND NOT project_can(p.id,sqlc.arg(actor)::uuid,r.permission))
+ON CONFLICT(project_id,person_id) DO UPDATE SET role=excluded.role
+RETURNING person_id;
+
+-- name: RemoveProjectMember :one
+DELETE FROM project_members m USING projects p,people u
+WHERE m.project_id=p.id AND m.person_id=u.id AND p.key=$1 AND u.email=sqlc.arg(email)::text AND u.id<>sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')
+ AND NOT EXISTS(SELECT 1 FROM role_permissions r WHERE r.kind='project' AND r.role=m.role AND NOT project_can(p.id,sqlc.arg(actor)::uuid,r.permission))
+RETURNING m.person_id;
+
+-- name: ArchiveProject :one
+UPDATE projects p SET archived_at=CASE WHEN sqlc.arg(archived)::boolean THEN now() END
+WHERE p.key=sqlc.arg(key)::text AND project_allows(p.id,sqlc.arg(actor)::uuid,'project.manage')
+ AND (p.archived_at IS NULL)=sqlc.arg(archived)::boolean RETURNING p.name;
+
+-- name: ProjectToDelete :one
+SELECT p.id,p.name FROM projects p
+WHERE p.key=sqlc.arg(key)::text AND p.archived_at IS NOT NULL
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND can(sqlc.arg(actor)::uuid,'projects.delete') FOR UPDATE;
+
+-- name: BlockedElsewhere :many
+-- Items of other projects that wait for an item of this one.
+SELECT DISTINCT r.target_id FROM work_item_relations r
+WHERE r.kind='blocks' AND r.project_id=sqlc.arg(project_id)::uuid AND r.target_project_id<>sqlc.arg(project_id)::uuid ORDER BY r.target_id;
+
+-- name: DiscardProjectFiles :exec
+INSERT INTO discarded_files(id) SELECT a.id FROM item_attachments a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=sqlc.arg(project_id)::uuid ON CONFLICT DO NOTHING;
+
+-- name: DeleteProject :exec
+DELETE FROM projects WHERE id=sqlc.arg(project_id)::uuid;
+
+-- name: ProjectExport :one
+-- Everything in a project, as JSON, for someone who manages it, also while it is archived. Names stand in for IDs, so the export reads on its own.
+-- People also have their ID next to the name, because two can have the same name and the ID matches them again in kam.
+-- Items in other projects are named only when the person may open them.
+WITH p AS (
+ SELECT * FROM projects WHERE key=sqlc.arg(key)::text
+  AND project_allows(id,sqlc.arg(actor)::uuid,'project.manage')
+), name_of AS (
+ SELECT id,name FROM people
+)
+SELECT jsonb_build_object(
+ 'format','project-export','version',1,'exportedAt',now(),
+ 'project',jsonb_build_object('key',p.key,'name',p.name,'archived',p.archived_at IS NOT NULL,'blockedRule',p.blocked_rule),
+ 'states',coalesce((SELECT jsonb_agg(jsonb_build_object('name',s.name,'group',s.state_group,'color',s.color,'icon',s.icon) ORDER BY s.position) FROM project_states s WHERE s.project_id=p.id),'[]'),
+ 'labels',coalesce((SELECT jsonb_agg(jsonb_build_object('name',l.name,'color',l.color,'icon',l.icon) ORDER BY l.position,l.name) FROM labels l WHERE l.project_id=p.id),'[]'),
+ 'modules',coalesce((SELECT jsonb_agg(jsonb_build_object('name',m.name) ORDER BY m.name) FROM modules m WHERE m.project_id=p.id),'[]'),
+ 'cycles',coalesce((SELECT jsonb_agg(jsonb_build_object('name',c.name,'startsOn',c.starts_on,'endsOn',c.ends_on) ORDER BY c.starts_on) FROM cycles c WHERE c.project_id=p.id),'[]'),
+ 'fields',coalesce((SELECT jsonb_agg(jsonb_build_object('name',f.name,'kind',f.kind,'hint',f.hint,'archived',f.archived_at IS NOT NULL,
+   'options',coalesce((SELECT jsonb_agg(o.name ORDER BY o.position) FROM project_field_options o WHERE o.field_id=f.id),'[]')) ORDER BY f.position) FROM project_fields f WHERE f.project_id=p.id),'[]'),
+ 'members',coalesce((SELECT jsonb_agg(jsonb_build_object('id',u.id,'name',u.name,'role',m.role,'active',u.active) ORDER BY lower(u.name)) FROM project_members m JOIN people u ON u.id=m.person_id WHERE m.project_id=p.id),'[]'),
+ 'items',coalesce((SELECT jsonb_agg(jsonb_build_object(
+   'key',p.key||'-'||w.number,'number',w.number,'title',w.title,'description',w.description,'priority',w.priority,
+   'state',s.name,'stateGroup',s.state_group,'startDate',w.start_date,'dueDate',w.due_date,
+   'createdAt',w.created_at,'updatedAt',w.updated_at,'completedAt',w.completed_at,'archivedAt',w.archived_at,'snoozedUntil',w.snoozed_until,
+   'createdBy',(SELECT name FROM name_of WHERE id=w.created_by),'createdById',w.created_by,
+   'module',(SELECT name FROM modules WHERE id=w.module_id),'cycle',(SELECT name FROM cycles WHERE id=w.cycle_id),
+   'assignees',coalesce((SELECT jsonb_agg(u.name ORDER BY u.name,u.id) FROM item_assignees a JOIN people u ON u.id=a.person_id WHERE a.item_id=w.id),'[]'),
+   'assigneeIds',coalesce((SELECT jsonb_agg(u.id ORDER BY u.name,u.id) FROM item_assignees a JOIN people u ON u.id=a.person_id WHERE a.item_id=w.id),'[]'),
+   'labels',coalesce((SELECT jsonb_agg(l.name ORDER BY l.position,l.name) FROM item_labels il JOIN labels l ON l.id=il.label_id WHERE il.item_id=w.id),'[]'),
+   'fields',coalesce((SELECT jsonb_object_agg(f.name,(SELECT jsonb_agg(coalesce(o.name,v.x)) FROM unnest(fv.value) v(x) LEFT JOIN project_field_options o ON o.field_id=f.id AND o.id::text=v.x))
+     FROM item_field_values fv JOIN project_fields f ON f.id=fv.field_id WHERE fv.item_id=w.id),'{}'),
+   'relations',coalesce((SELECT jsonb_agg(jsonb_build_object('kind',r.kind,'direction',CASE WHEN r.source_id=w.id THEN 'to' ELSE 'from' END,
+     'item',CASE WHEN project_can(o.project_id,sqlc.arg(actor)::uuid,'project.read') THEN op.key||'-'||o.number ELSE 'hidden' END) ORDER BY r.kind,op.key,o.number)
+     FROM work_item_relations r JOIN work_items o ON o.id=CASE WHEN r.source_id=w.id THEN r.target_id ELSE r.source_id END JOIN projects op ON op.id=o.project_id
+     WHERE r.source_id=w.id OR r.target_id=w.id),'[]'),
+   'links',coalesce((SELECT jsonb_agg(jsonb_build_object('title',k.title,'url',k.url) ORDER BY k.title) FROM work_item_links k WHERE k.item_id=w.id),'[]'),
+   'attachments',coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.file_name,'size',f.size_bytes,'mediaType',f.media_type,'sha256',f.sha256,
+     'uploadedBy',(SELECT name FROM name_of WHERE id=f.uploaded_by),'uploadedById',f.uploaded_by,'uploadedAt',f.created_at,'comment',f.comment_id) ORDER BY f.created_at,f.id)
+     FROM item_attachments f WHERE f.item_id=w.id AND NOT f.removed AND NOT f.draft),'[]'),
+   'activity',coalesce((SELECT jsonb_agg(jsonb_build_object('id',h.id,'at',h.at,'by',u.name,'byId',u.id,'field',h.field,
+     -- The IDs of the people whose assignment changed.
+     'oldId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.old_value END,'newId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.new_value END,'via',h.via,'replyTo',h.reply_to,'editedAt',h.edited_at,
+     'old',CASE h.field WHEN 'state' THEN (SELECT name FROM project_states WHERE id::text=h.old_value)
+       WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.old_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.old_value)
+       WHEN 'assignee' THEN (SELECT name FROM name_of WHERE id::text=h.old_value) WHEN 'also assigned' THEN (SELECT name FROM name_of WHERE id::text=h.old_value)
+       ELSE h.old_value END,
+     'new',CASE h.field WHEN 'state' THEN (SELECT name FROM project_states WHERE id::text=h.new_value)
+       WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.new_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.new_value)
+       WHEN 'assignee' THEN (SELECT name FROM name_of WHERE id::text=h.new_value) WHEN 'also assigned' THEN (SELECT name FROM name_of WHERE id::text=h.new_value)
+       ELSE h.new_value END) ORDER BY h.at,h.id)
+     FROM item_activity h JOIN people u ON u.id=h.actor WHERE h.item_id=w.id),'[]')
+  ) ORDER BY w.number)
+  FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.project_id=p.id),'[]')
+)::jsonb AS export
+FROM p;
+
+-- name: UnreadProjectChanges :many
+-- Changes by other people that the caller hasn't opened or read yet, for an open board. Changes made before the
+-- caller's own later change to the item were seen by them. Imports and reminders are nobody's change.
+SELECT a.id,w.id AS item_id,w.number,a.field,a.at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,
+ (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
+  WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value
+FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND a.at>greatest((SELECT max(s.at) FROM unread_changes_start s),now()-interval '7 days')
+ AND a.actor<>sqlc.arg(actor)::uuid AND a.field<>'reminder' AND a.via<>'import' AND w.archived_at IS NULL
+ AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
+ AND NOT EXISTS(SELECT 1 FROM item_activity mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
+ORDER BY a.id LIMIT 500;
+
+-- name: UnreadProjectCounts :many
+-- For each project the caller can read, how many items have changes they haven't opened or read yet, by the same rules
+-- as UnreadProjectChanges. Projects with none are left out.
+SELECT p.key,count(DISTINCT w.id)::int AS items
+FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+WHERE p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND a.at>greatest((SELECT max(s.at) FROM unread_changes_start s),now()-interval '7 days')
+ AND a.actor<>sqlc.arg(actor)::uuid AND a.field<>'reminder' AND a.via<>'import' AND w.archived_at IS NULL
+ AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
+ AND NOT EXISTS(SELECT 1 FROM item_activity mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
+GROUP BY p.key;
+
+-- name: ReadChanges :exec
+-- Changes the caller opened ('item') or read one by one ('read'): they leave the inbox, and no other place sends them.
+WITH changes AS (
+ SELECT a.id FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+ WHERE a.id=ANY(sqlc.arg(ids)::bigint[]) AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.actor<>sqlc.arg(actor)::uuid
+), saved AS (
+ INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,changes.id,sqlc.arg(place)::text FROM changes ON CONFLICT DO NOTHING
+), waiting AS (
+ DELETE FROM inbox_queue q USING changes WHERE q.activity_id=changes.id AND q.recipient=sqlc.arg(actor)::uuid
+), alerts AS (
+ DELETE FROM notification_deliveries d USING changes WHERE d.activity_id=changes.id AND d.person_id=sqlc.arg(actor)::uuid
+)
+UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=changes.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
+
+-- name: ForgetSeenChanges :exec
+-- Only what is still on its way needs the record; a month covers the longest bundle.
+DELETE FROM seen_changes WHERE at<now()-interval '30 days';

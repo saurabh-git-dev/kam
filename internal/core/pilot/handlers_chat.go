@@ -1,0 +1,669 @@
+package pilot
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+
+	"kam/internal/core/base"
+	"kam/internal/core/items"
+	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/queries"
+	"kam/internal/platform/support"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+func (s Handlers) ListChats(c *gin.Context) {
+	person := base.Me(c)
+	search := strings.TrimSpace(c.Query("q"))
+	if utf8.RuneCountInString(search) > 120 || !utf8.ValidString(search) || strings.ContainsRune(search, 0) {
+		base.Problem(c, base.BadRequest, "")
+		return
+	}
+	// Only the chats that wrote for one wiki page.
+	var page pgtype.UUID
+	if value := c.Query("page"); value != "" && page.Scan(value) != nil {
+		base.Problem(c, base.BadRequest, "")
+		return
+	}
+	usedBefore, after, ok := base.TimeCursor(c)
+	if !ok {
+		return
+	}
+	rows, err := s.Queries.AIChats(c.Request.Context(), queries.AIChatsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after})
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	next := ""
+	if len(rows) == 200 {
+		next = base.NextTime(true, rows[len(rows)-1].UsedAt, rows[len(rows)-1].ID)
+	}
+	base.List(c, rows, next)
+}
+
+// chatScope turns project keys into a scope. No keys means every project the person can read, also later ones.
+func (s Handlers) chatScope(c *gin.Context, keys []string) ([]uuid.UUID, error) {
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	person := base.Me(c)
+	projects, err := s.Queries.AIProjects(c.Request.Context(), person.ID)
+	if err != nil {
+		return nil, err
+	}
+	scope := make([]uuid.UUID, 0, len(keys))
+	for _, key := range keys {
+		i := slices.IndexFunc(projects, func(p queries.AIProjectsRow) bool { return p.Key == key })
+		if i < 0 {
+			return nil, pgx.ErrNoRows
+		}
+		scope = append(scope, projects[i].ID)
+	}
+	return scope, nil
+}
+
+// People lists who a question can point to: those this person already sees in projects and the wiki.
+func (s Handlers) People(c *gin.Context) {
+	person := base.Me(c)
+	people, err := s.Queries.AIPeople(c.Request.Context(), person.ID)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	base.List(c, people, "")
+}
+
+func (s Handlers) NewChat(c *gin.Context) {
+	var input NewChatInput
+	problems, ok := base.Read(c, &input, 4096)
+	if !ok {
+		return
+	}
+	if input.Research != "" && input.Item == "" {
+		problems = append(problems, base.FieldError{Pointer: "#/item", Detail: "Research needs a work item."})
+	}
+	if base.Refuse(c, problems...) {
+		return
+	}
+	ctx := c.Request.Context()
+	person := base.Me(c)
+	scope, err := s.chatScope(c, input.Projects)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	var item pgtype.UUID
+	if input.Item != "" {
+		found, err := items.ItemReferences(ctx, s.DB, items.ItemReferencesParams{Actor: person.ID, Ids: []uuid.UUID{}, Keys: []string{input.Item}})
+		// A chat is only about work that its person can open.
+		if err == nil && (len(found) == 0 || found[0].Restricted) {
+			err = pgx.ErrNoRows
+		}
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		item = pgtype.UUID{Bytes: uuid.MustParse(found[0].ID), Valid: true}
+	}
+	var page pgtype.UUID
+	if input.Page != nil {
+		page = pgtype.UUID{Bytes: *input.Page, Valid: true}
+	}
+	id, err := s.Queries.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Scope: scope, ItemID: item, ReadOnly: input.ReadOnly, PageID: page, Research: input.Research})
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	base.Created(c, "/api/v1/ai/chats/"+id.String(), NewChatAnswer{ID: id})
+}
+
+// chatPage is the wiki page a chat writes for, while its owner can open it.
+func chatPage(chat queries.AIChatRow) *ChatPage {
+	if !chat.PageID.Valid {
+		return nil
+	}
+	return &ChatPage{ID: uuid.UUID(chat.PageID.Bytes), Title: chat.PageTitle}
+}
+
+// ownChat finds a chat of the signed-in person. For anyone else it does not exist.
+func (s Handlers) ownChat(c *gin.Context) (queries.AIChatRow, error) {
+	person := base.Me(c)
+	id, err := uuid.Parse(c.Param("chat"))
+	if err != nil {
+		return queries.AIChatRow{}, pgx.ErrNoRows
+	}
+	return s.Queries.AIChat(c.Request.Context(), queries.AIChatParams{ID: id, Actor: person.ID})
+}
+
+func (s Handlers) ShowChat(c *gin.Context) {
+	ctx := c.Request.Context()
+	person := base.Me(c)
+	chat, err := s.ownChat(c)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	entries := []assistant.Entry{}
+	if !chat.Locked {
+		rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat.ID, Actor: person.ID})
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		var messages []assistant.Message
+		var endings []string
+		var times []time.Time
+		for _, row := range rows {
+			messages, endings, times = append(messages, assistant.Message{Role: row.Role, Content: row.Content}), append(endings, row.Ending), append(times, row.CreatedAt.Time)
+		}
+		if entries, err = assistant.Show(messages, endings, times); err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		for i := range entries {
+			if entries[i].Role != "assistant" {
+				continue
+			}
+			row := rows[entries[i].Last]
+			if entries[i].ID = row.ID; row.Good != nil {
+				entries[i].Rating = &assistant.Rating{Good: *row.Good, Reason: row.Reason, Note: row.Note}
+			}
+		}
+	}
+	projects, err := s.Queries.AIProjects(ctx, person.ID)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	scope := []string{}
+	for _, p := range projects {
+		if slices.Contains(chat.Scope, p.ID) {
+			scope = append(scope, p.Key)
+		}
+	}
+	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Working: chat.Working})
+}
+
+func (s Handlers) ChangeChat(c *gin.Context) {
+	person := base.Me(c)
+	id, err := uuid.Parse(c.Param("chat"))
+	if err != nil {
+		base.Problem(c, base.NotFound, "")
+		return
+	}
+	var input ChangeChatInput
+	problems, ok := base.Read(c, &input, 4096)
+	if !ok {
+		return
+	}
+	change := queries.ChangeAIChatParams{ID: id, Actor: person.ID, ReadOnly: input.ReadOnly}
+	if input.Title != nil {
+		title := strings.Join(strings.Fields(*input.Title), " ")
+		if !support.ValidName(title) {
+			problems = append(problems, base.FieldError{Pointer: "#/title", Detail: "Give it a title of up to 120 characters."})
+		}
+		change.Title = &title
+	}
+	if base.Refuse(c, problems...) {
+		return
+	}
+	if input.Projects != nil {
+		change.SetScope = true
+		if change.Scope, err = s.chatScope(c, *input.Projects); err != nil {
+			base.ItemError(c, err)
+			return
+		}
+	}
+	count, err := s.Queries.ChangeAIChat(c.Request.Context(), change)
+	if err == nil && count == 0 {
+		err = pgx.ErrNoRows
+	}
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	c.Status(204)
+}
+
+func (s Handlers) RemoveChat(c *gin.Context) {
+	person := base.Me(c)
+	id, err := uuid.Parse(c.Param("chat"))
+	if err != nil {
+		base.Problem(c, base.NotFound, "")
+		return
+	}
+	count, err := s.Queries.DeleteAIChat(c.Request.Context(), queries.DeleteAIChatParams{ID: id, Actor: person.ID})
+	if err == nil && count == 0 {
+		err = pgx.ErrNoRows
+	}
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	c.Status(204)
+}
+
+// AskChat answers one message. The reply is a line of JSON for each piece of text and each lookup.
+// Closing the connection stops the answer.
+func (s Handlers) AskChat(c *gin.Context) {
+	var input AskChatInput
+	problems, ok := base.Read(c, &input, 65536)
+	if !ok {
+		return
+	}
+	input.Text = strings.TrimSpace(input.Text)
+	if input.Text == "" && !input.Retry {
+		problems = append(problems, base.FieldError{Pointer: "#/text", Detail: "Write a question."})
+	} else if input.Text != "" && input.Retry {
+		problems = append(problems, base.FieldError{Pointer: "#/text", Detail: "Leave the text out to try again."})
+	}
+	pointed, ok := assistant.PointedTo(input.Sources)
+	if !ok {
+		problems = append(problems, base.FieldError{Pointer: "#/sources", Detail: "Point to work items by their keys, and to pages and people by their ids."})
+	}
+	var page string
+	if input.Writing != nil {
+		var err error
+		if page, err = assistant.InPage(input.Writing.Passage); err != nil {
+			problems = append(problems, base.FieldError{Pointer: "#/writing/selected", Detail: "The selected text seems to hold a password or a key, so it was not sent. Select the text without it."})
+		}
+	}
+	if slices.ContainsFunc(input.Repositories, func(name string) bool { return name == "" || len(name) > 300 }) {
+		problems = append(problems, base.FieldError{Pointer: "#/repositories", Detail: "Name each repository, in at most 300 characters."})
+	}
+	if base.Refuse(c, problems...) {
+		return
+	}
+	chat, err := s.ownChat(c)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	place := assistant.FromItem(chat.Item)
+	if input.Writing != nil {
+		place = page
+		// What it writes goes into the page, so there is nothing to suggest.
+		chat.ReadOnly = true
+	}
+	if chat.Working {
+		aiError(c, Refusal{Status: 409, Message: "Pilot is still working on this. Wait until it finishes, or stop it."})
+		return
+	}
+	if chat.Locked {
+		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read. Start a new chat."})
+		return
+	}
+	who, projects, err := s.aiProjects(c)
+	if err != nil {
+		aiError(c, err)
+		return
+	}
+	// Only the person reads a private chat, so it may read whatever repositories their own accounts open (ATL-230).
+	who.Wider = true
+	for _, key := range chat.ReadProjects {
+		if !slices.Contains(who.Projects, key) {
+			aiError(c, Refusal{Status: 409, Message: "AI is now turned off in " + key + ", which this chat has read. Start a new chat."})
+			return
+		}
+	}
+	person := base.Me(c)
+	ctx := c.Request.Context()
+	var names []string
+	who.Projects = slices.DeleteFunc(who.Projects, func(key string) bool {
+		i := slices.IndexFunc(projects, func(p queries.AIProjectsRow) bool { return p.Key == key })
+		if chat.Scope != nil && !slices.Contains(chat.Scope, projects[i].ID) {
+			return true
+		}
+		names = append(names, projects[i].Name+" ("+key+")")
+		if !chat.ReadOnly && projects[i].Mode == "propose" && projects[i].CanEdit {
+			who.Suggests = append(who.Suggests, key)
+		}
+		return false
+	})
+	a := Answer{Service: s.Service, Who: who, Chat: chat.ID, Research: chat.Research, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
+	if a.Web, err = s.Service.Web(ctx); err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	if a.Outside, err = s.Service.OutsideFor(ctx, who, false, chat.ReadProjects); err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	defer a.Outside.Close()
+	var last string
+	if a.History, last, err = s.Service.ChatHistory(ctx, chat.ID, person.ID, input.Retry); err != nil {
+		aiError(c, err)
+		return
+	}
+	if input.Retry {
+		if last != "user" {
+			aiError(c, Refusal{Status: 409, Message: "There is nothing to try again."})
+			return
+		}
+	} else {
+		if len(a.History) == 0 && chat.Research != "" && chat.Item != "" {
+			place += assistant.Researching(chat.Research, chat.Item, input.Repositories)
+		}
+		earlier, err := s.Service.EarlierSuggestions(ctx, chat.ID)
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		added, err := s.Queries.ChatFiles(ctx, queries.ChatFilesParams{Ids: input.Files, ChatID: chat.ID, Actor: person.ID})
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		if len(added) != len(slices.Compact(slices.Clone(input.Files))) {
+			base.Refuse(c, base.FieldError{Pointer: "#/files", Detail: "A file is no longer in this chat. Add it again."})
+			return
+		}
+		files := make([]assistant.ChatFile, 0, len(added))
+		for _, file := range added {
+			files = append(files, assistant.ChatFile{ID: file.ID, Name: file.FileName, MediaType: file.MediaType, Size: file.SizeBytes})
+		}
+		question := assistant.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, place+pointed+a.Web.Context()+a.Outside.Context(), earlier)
+		a.History = append(a.History, assistant.WithFiles(question, files))
+	}
+	size := 0
+	for _, message := range a.History {
+		size += len(message.Content)
+	}
+	if size > MaxChat(chat.Research) {
+		aiError(c, Refusal{Status: 409, Message: "This chat has become too long. Start a new one."})
+		return
+	}
+
+	// The server's normal deadlines are shorter than an answer. A passed read deadline would also cancel the request.
+	longest, feature := AnswerTimeout, "chat"
+	if chat.Research != "" {
+		longest, feature = ResearchTimeout, Research
+	}
+	writer := http.NewResponseController(c.Writer)
+	_ = writer.SetReadDeadline(time.Now().Add(longest + 15*time.Second))
+	_ = writer.SetWriteDeadline(time.Now().Add(longest + 15*time.Second))
+	if a.Providers, err = s.Service.Providers(ctx); err == nil {
+		a.Usage, err = s.Service.ReserveAI(ctx, who, pgtype.UUID{}, feature, a.Providers.ReserveChat(a.History, a.Web, a.Outside.Offers))
+	}
+	if err != nil {
+		aiError(c, err)
+		return
+	}
+	title := ChatTitle(input.Text)
+	if chat.Research != "" && chat.Item != "" {
+		title = assistant.ResearchTitle(chat.Research, chat.Item)
+	}
+	status, unsure := "failed", int64(0)
+	settle := func() { s.Service.FinishAI(ctx, a.Usage, status, a.Model, a.Used, unsure) }
+	err = s.Tx(ctx, func(tx pgx.Tx) error {
+		q := s.Queries.WithTx(tx)
+		if input.Retry {
+			if err := q.DropUnfinishedAnswer(ctx, chat.ID); err != nil {
+				return err
+			}
+		} else if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content}); err != nil {
+			return err
+		}
+		if chat.Research != "" {
+			if err := q.StartResearch(ctx, queries.StartResearchParams{Usage: a.Usage, ID: chat.ID}); err != nil {
+				return err
+			}
+		}
+		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title})
+	})
+	if err != nil {
+		settle()
+		base.ItemError(c, err)
+		return
+	}
+
+	c.Header("Content-Type", "application/x-ndjson")
+	c.Header("Cache-Control", "no-store")
+	c.Header("X-Accel-Buffering", "no")
+	c.Status(200)
+	var mu sync.Mutex
+	encoder := json.NewEncoder(c.Writer)
+	a.Emit = func(v any) {
+		mu.Lock()
+		defer mu.Unlock()
+		// The request context reports a closed connection, so a failed write needs no handling.
+		if encoder.Encode(v) == nil {
+			c.Writer.Flush()
+		}
+	}
+	work := ctx
+	if chat.Research != "" {
+		// It goes on when the person closes the page, and ends when they press Stop.
+		work = context.WithoutCancel(ctx)
+	}
+	work, stop := context.WithCancelCause(work)
+	defer stop(nil)
+	run, cancel := context.WithTimeout(work, longest)
+	defer cancel()
+	ended := func() {}
+	if chat.Research != "" {
+		ended = s.Service.KeepResearching(work, chat.ID, a.Usage, func() { stop(ErrStopped) })
+	}
+	// Empty pieces keep proxies from closing a quiet connection while the model thinks.
+	a.Emit(ChatQuiet{})
+	quiet := make(chan struct{})
+	var pinging sync.WaitGroup
+	pinging.Go(func() {
+		ticker := time.NewTicker(15 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-quiet:
+				return
+			case <-ticker.C:
+				a.Emit(ChatQuiet{})
+			}
+		}
+	})
+	ending, message := "", ""
+	defer func() {
+		close(quiet)
+		pinging.Wait()
+		// Before the last line, because the next question may follow it at once.
+		ended()
+		settle()
+		a.Emit(ChatEnd{End: true, Ending: ending, Message: message})
+	}()
+
+	partial, held, err := a.Run(run)
+	if err == nil {
+		status = "done"
+		return
+	}
+	unsure = held
+	var refusal Refusal
+	switch {
+	case chat.Research == "" && ctx.Err() != nil, errors.Is(context.Cause(work), ErrStopped):
+		ending = "stopped"
+	case errors.Is(run.Err(), context.DeadlineExceeded) && chat.Research != "":
+		ending, message = "limit", "This took too long."
+	case errors.As(err, &refusal):
+		ending, message = "limit", refusal.Message
+	case errors.Is(err, assistant.ErrDeclined):
+		// What a declined answer said so far is not meant to be read.
+		ending, partial = "declined", ""
+	case errors.Is(err, assistant.ErrCutOff):
+		ending = "cut_off"
+	case errors.Is(err, assistant.ErrKey):
+		ending, message = "failed", KeyProblem
+	default:
+		if ending = "failed"; assistant.Failure(err) == "balance" {
+			message = BalanceProblem
+		}
+		log.Printf("AI request failed (chat, %s)", assistant.Reason(err))
+	}
+	save, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer done()
+	// The chat may have been deleted meanwhile.
+	if err := s.Queries.AddAIMessage(save, queries.AddAIMessageParams{ChatID: chat.ID, Role: "assistant", Content: assistant.PartialAnswer(partial).Content, Ending: ending}); err != nil {
+		log.Print("A chat answer could not be saved")
+	}
+}
+
+// StopResearch ends longer work. The answer keeps what was written so far.
+func (s Handlers) StopResearch(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("chat"))
+	if err != nil {
+		base.Problem(c, base.NotFound, "")
+		return
+	}
+	count, err := s.Queries.StopResearch(c.Request.Context(), queries.StopResearchParams{ID: id, Actor: base.Me(c).ID})
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	if count == 0 {
+		base.Problem(c, base.NotFound, "")
+		return
+	}
+	c.Status(204)
+}
+
+// Repositories lists the code that research can use, for the person who asks. Without a project, it looks in all of them.
+func (s Handlers) Repositories(c *gin.Context) {
+	who, projects, err := s.aiProjects(c)
+	if err != nil {
+		aiError(c, err)
+		return
+	}
+	places, found, missing := []ResearchProject{}, []ResearchRepository{}, false
+	asked := c.QueryArray("project")
+	for _, p := range projects {
+		if slices.Contains(who.Projects, p.Key) && (len(asked) == 0 || slices.Contains(asked, p.Key)) {
+			places = append(places, ResearchProject{p.Key, p.ReadSource, p.CanManage})
+		}
+	}
+	who.Source = slices.DeleteFunc(who.Source, func(key string) bool { return len(asked) > 0 && !slices.Contains(asked, key) })
+	if len(who.Source) > 0 {
+		sources := &Sources{Service: s.Service, Person: base.Me(c)}
+		all, gone, err := sources.Repositories(c.Request.Context(), who)
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		missing = gone
+		for _, one := range all {
+			found = append(found, ResearchRepository{one.Name, one.Projects, one.Broken})
+		}
+	}
+	c.JSON(200, RepositoriesAnswer{Projects: places, Missing: missing, Repositories: found})
+}
+
+// ListChatsQuery is the query that ListChats reads.
+type ListChatsQuery struct {
+	base.Paging
+	// Page keeps the chats that wrote for this wiki page.
+	Page string `json:"page,omitempty" format:"uuid"`
+	// Q finds chats by their title.
+	Q string `json:"q,omitempty"`
+}
+
+// NewChatInput is what NewChat reads.
+type NewChatInput struct {
+	Projects []string `json:"projects,omitempty" check:"max=1000" doc:"Project keys; none means every project."`
+	Item     string   `json:"item,omitempty" check:"max=4000" doc:"The key of a work item."`
+	ReadOnly bool     `json:"readOnly,omitempty"`
+	// Page is the wiki page it writes for.
+	Page *uuid.UUID `json:"page,omitempty"`
+	// Research is cause or plan, for longer work on the item.
+	Research string `json:"research,omitempty" enum:"cause,plan" doc:"Needs an item."`
+}
+
+// ChangeChatInput is what ChangeChat reads.
+type ChangeChatInput struct {
+	Title    *string   `json:"title,omitempty" check:"max=4000" doc:"Up to 120 characters once spaces are tidied."`
+	Projects *[]string `json:"projects,omitempty" check:"max=1000"`
+	ReadOnly *bool     `json:"readOnly,omitempty"`
+}
+
+// AskChatInput is what AskChat reads.
+type AskChatInput struct {
+	Text  string `json:"text,omitempty" check:"max=10000" doc:"Needed unless retry, and left out with it."`
+	Retry bool   `json:"retry,omitempty"`
+	// Files were added to the chat for this question. Not with retry.
+	Files []uuid.UUID `json:"files,omitempty" check:"max=10"`
+	// Sources are what the text points to.
+	Sources []assistant.Source `json:"sources,omitempty" check:"max=20"`
+	// Repositories are those to look in first, for research.
+	Repositories []string `json:"repositories,omitempty" check:"max=20" doc:"Each of 1 to 300 bytes."`
+	// Writing asks for text for a wiki page. Without Look, Pilot only works with the text it gets.
+	Writing *AskChatWriting `json:"writing,omitempty"`
+}
+
+// AskChatWriting asks for text for a place in a wiki page.
+type AskChatWriting struct {
+	assistant.Passage
+	// Look lets Pilot look things up.
+	Look bool `json:"look,omitempty"`
+}
+
+// ResearchProject is a project whose code Pilot may read for research.
+type ResearchProject struct {
+	Key       string `json:"key"`
+	Allowed   bool   `json:"allowed"`
+	CanManage bool   `json:"canManage"`
+}
+
+// ResearchRepository is a repository Pilot can read for research. Problem says why it cannot be read now.
+type ResearchRepository struct {
+	Name     string   `json:"name"`
+	Projects []string `json:"projects"`
+	Problem  string   `json:"problem"`
+}
+
+// RepositoriesQuery is the query that Repositories reads.
+type RepositoriesQuery struct {
+	Project []string `json:"project,omitempty"`
+}
+
+// NewChatAnswer is what NewChat answers.
+type NewChatAnswer struct {
+	ID uuid.UUID `json:"id"`
+}
+
+// RepositoriesAnswer is what Pilot can read for research in the projects asked for.
+type RepositoriesAnswer struct {
+	Projects []ResearchProject `json:"projects"`
+	// Missing says that some repositories could not be listed.
+	Missing      bool                 `json:"missing"`
+	Repositories []ResearchRepository `json:"repositories"`
+}
+
+// ChatPage is the wiki page a chat writes for.
+type ChatPage struct {
+	ID    uuid.UUID `json:"id"`
+	Title string    `json:"title"`
+}
+
+// ShowChatAnswer is a chat with its messages. A locked chat shows none.
+type ShowChatAnswer struct {
+	ID     uuid.UUID `json:"id"`
+	Title  string    `json:"title"`
+	Item   string    `json:"item"`
+	Page   *ChatPage `json:"page"`
+	Locked bool      `json:"locked"`
+	// Everything is set when the chat reads every project the person may.
+	Everything bool              `json:"everything"`
+	ReadOnly   bool              `json:"readOnly"`
+	Projects   []string          `json:"projects"`
+	Messages   []assistant.Entry `json:"messages"`
+	Research   string            `json:"research" enum:",cause,plan"`
+	Working    bool              `json:"working"`
+}

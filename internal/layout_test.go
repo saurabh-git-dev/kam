@@ -1,0 +1,432 @@
+package internal
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"kam/internal/platform/product"
+)
+
+// TestLayout fails when code lands in the wrong place. Each message says where it belongs instead.
+func TestLayout(t *testing.T) {
+	read := 0
+	err := walkGo(func(name, file string) error {
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		var imports []string
+		for _, one := range parsed.Imports {
+			used, err := strconv.Unquote(one.Path.Value)
+			if err != nil {
+				return err
+			}
+			imports = append(imports, used)
+		}
+		read++
+		for _, problem := range misplaced(name, imports) {
+			t.Errorf("%s: %s", name, problem)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read < 100 {
+		t.Errorf("read only %d files", read)
+	}
+}
+
+// walkGo calls fn for each Go file of internal, with its path below internal, such as core/board/routes.go.
+func walkGo(fn func(name, file string) error) error {
+	return filepath.WalkDir(".", func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || !strings.HasSuffix(file, ".go") {
+			return err
+		}
+		return fn(filepath.ToSlash(file), file)
+	})
+}
+
+// TestOneStepUp keeps the step-up check in one place: only core/access's StepUp asks whether a session proved recently that
+// it is the person, so no feature picks its own window.
+func TestOneStepUp(t *testing.T) {
+	err := filepath.WalkDir(".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || !strings.HasSuffix(name, ".go") {
+			return err
+		}
+		dir := filepath.ToSlash(filepath.Dir(name))
+		if dir == "core/access" || dir == "core/access/queries" || name == "layout_test.go" {
+			return nil
+		}
+		text, err := os.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		for _, call := range []string{".GrantRecent(", ".ProveGrant("} {
+			if strings.Contains(string(text), call) {
+				t.Errorf("%s: ask core/access's StepUp instead of %s", name, strings.Trim(call, ".("))
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestMisplaced(t *testing.T) {
+	for _, one := range []struct {
+		name, used string
+		wrong      bool
+	}{
+		{"core/board/service.go", "testing", true},
+		{"services/items.go", "fmt", true},
+		{"services/items/board.go", "github.com/gin-gonic/gin", true},
+		{"services/items/board.go", "kam/internal/core/base", true},
+		{"jobs/push.go", "kam/internal/core", true},
+		{"app/start.go", "kam/internal/core", false},
+		{"app/start.go", "kam/internal/core/base", true},
+		{"core/board/handlers.go", "kam/internal/core/base", false},
+		{"core/board/handlers.go", "github.com/gin-gonic/gin", false},
+		{"core/board/service.go", "github.com/gin-gonic/gin", true},
+		{"core/board/service.go", "kam/internal/core/base", true},
+		{"core/board/handlers_board.go", "github.com/gin-gonic/gin", false},
+		{"core/board/handlers_board.go", "kam/internal/core/base", false},
+		{"core/board/service_fields.go", "github.com/gin-gonic/gin", true},
+		{"core/board/service.go", "kam/internal/core/base", true},
+		{"platform/email/email.go", "kam/internal/platform/support", false},
+		{"platform/email/email.go", "kam/internal/core/accounts", true},
+		{"core/spec/routes.go", "github.com/gin-gonic/gin", false},
+		{"core/router.go", "kam/internal/core/board", false},
+		{"services/chat/items.go", "kam/internal/core/items", false},
+		{"services/chat/test.go", "testing", true},
+		{"services/chat/items_test.go", "testing", false},
+		{"integrations/gitlab/gitlab.go", "kam/internal/contracts/codehost", false},
+		{"integrations/github/hub.go", "kam/internal/integrations/github/store", false},
+		{"integrations/github/hub.go", "github.com/gin-gonic/gin", false},
+		{"integrations/github/hub.go", "kam/internal/core/base", true},
+		{"integrations/github/store/db.go", "kam/internal/core/store", true},
+		{"integrations/gitlab/gitlab.go", "kam/internal/integrations/github/queries", true},
+		{"services/codehosts/site.go", "kam/internal/integrations/github/queries", true},
+		{"contracts/provider/web.go", "github.com/gin-gonic/gin", false},
+		{"integrations/gitlab/gitlab.go", "kam/internal/platform/outside", false},
+		{"integrations/gitlab/gitlab.go", "kam/internal/core/store", true},
+		{"integrations/gitlab/gitlab.go", "kam/internal/core/app", true},
+		{"integrations/gitlab/gitlab.go", "kam/internal/core/items", true},
+		{"integrations/gitlab/gitlab.go", "kam/internal/contracts/inference", false},
+		{"integrations/gitlab/gitlab.go", "kam/internal/integrations/claude", true},
+		{"integrations/openai/openai.go", "kam/internal/libs/openaicompat", false},
+		{"integrations/openai/openai.go", "kam/internal/integrations/claude", true},
+		{"integrations/claude/claude.go", "kam/internal/core/pilot", true},
+		{"integrations/claude/claude.go", "github.com/anthropics/anthropic-sdk-go/v2", false},
+		{"core/pilot/assistant/providers.go", "kam/internal/integrations/claude", true},
+		{"core/pilot/assistant/providers.go", "kam/internal/contracts/inference", false},
+		{"integrations/all/all.go", "kam/internal/integrations/claude", false},
+		{"core/pilot/assistant/golden_test.go", "kam/internal/integrations/all", false},
+		{"integrations/mycustom/mycustom.go", "kam/internal/contracts/codehost", false},
+		{"integrations/mycustom/mycustom.go", "kam/internal/core/app", true},
+		{"integrations/mycustom/store/db.go", "kam/internal/core/store", true},
+		{"signin/oidc/oidc.go", "kam/internal/signin/openid", false},
+		{"integrations/gitlab/gitlab.go", "kam/internal/signin/openid", true},
+		{"integrations/slack/chat.go", "kam/internal/libs/slack", false},
+		{"integrations/slack/chat.go", "kam/internal/contracts/chat", false},
+		{"integrations/slack/chat.go", "kam/internal/contracts/codehost", false},
+		{"libs/slack/blocks.go", "kam/internal/platform/support", false},
+		{"libs/slack/blocks.go", "kam/internal/contracts/chat", false},
+		{"libs/slack/blocks.go", "kam/internal/core/app", true},
+		{"libs/slack/blocks.go", "kam/internal/integrations/slack/store", true},
+		{"libs/gitea/client.go", "kam/internal/libs/openaicompat", false},
+		{"signin/google/google.go", "kam/internal/contracts/codehost", true},
+		{"libs/openaicompat/client.go", "kam/internal/contracts/inference", false},
+		{"libs/openaicompat/client.go", "kam/internal/core/store", true},
+		{"contracts/inference/model.go", "kam/internal/core/pilot/assistant", true},
+		{"contracts/inference/model.go", "kam/internal/contracts/extension", false},
+		{"contracts/codehost/codehost.go", "kam/internal/core/store", true},
+		{"contracts/codehost/codehost.go", "kam/internal/platform/outside", false},
+	} {
+		if got := misplaced(one.name, []string{one.used}); (len(got) > 0) != one.wrong {
+			t.Errorf("%s with %s: %q", one.name, one.used, got)
+		}
+	}
+}
+
+func misplaced(name string, imports []string) (problems []string) {
+	const own = "kam/internal/"
+	dir := path.Dir(name)
+	// The tests of the whole may use everything.
+	if dir == "integration" {
+		return nil
+	}
+	if dir == "http" || dir == "services" {
+		problems = append(problems, "put this in the package of its area, such as "+dir+"/items")
+	}
+	// A folder below a provider, such as its store, is part of it.
+	owner, point, _, isProvider := providerOf(dir)
+	// Providers answer their own addresses through what Plug hands them, so they may use gin too.
+	// An area of core keeps its handlers and its service side by side; only the handlers answer requests.
+	area := isArea(dir)
+	service := area && strings.HasPrefix(path.Base(name), "service")
+	web := area && !service || dir == "core/spec" || dir == "core/base" || dir == "core/middleware" || dir == "core" || dir == "contracts/provider" || isProvider
+	// The fakes and the contract tests in test/ are only for tests.
+	test := strings.HasSuffix(name, "_test.go")
+	for _, used := range imports {
+		switch {
+		case !test && (used == "testing" || strings.HasPrefix(used, "kam/test/")):
+			problems = append(problems, "Go runs tests only from files that end in _test.go")
+		case service && (used == "github.com/gin-gonic/gin" || used == own+"core/base" || used == own+"core/spec"):
+			problems = append(problems, "a service knows nothing of HTTP, because Slack, MCP, Pilot and jobs call it too: keep the part that answers a request in handlers_*.go")
+		case !web && used == "github.com/gin-gonic/gin":
+			problems = append(problems, "only handlers and core's router may use gin, so keep the part that answers a request in an area's handlers_*.go")
+		// app starts kam, so it is the one place outside core that hands the shared app to the router.
+		case dir == "app" && used == own+"core":
+		case !web && (used == own+"core/base" || used == own+"core/middleware" || used == own+"core"):
+			problems = append(problems, "nothing outside the handlers and core's router may use "+used+", so move the shared rule to a service")
+		case !test && strings.HasPrefix(dir, "contracts/") && strings.HasPrefix(used, own) && !strings.HasPrefix(used, own+"contracts/") &&
+			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
+			problems = append(problems, "a contract is interfaces and registries, and uses only contracts, platform and libs, never "+used)
+		case strings.HasPrefix(dir, "platform/") && strings.HasPrefix(used, own) &&
+			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
+			problems = append(problems, "platform holds building blocks with no rules of kam and uses only platform and libs, never "+used)
+		}
+		problems = append(problems, providerProblems(dir, owner, point, isProvider, test, used)...)
+	}
+	return problems
+}
+
+// isArea tells whether a folder is an area of core, such as core/board, rather than core's own HTTP frame.
+func isArea(dir string) bool {
+	rest, found := strings.CutPrefix(dir, "core/")
+	return found && !strings.Contains(rest, "/") && !slices.Contains([]string{"app", "base", "middleware", "spec", "services"}, rest)
+}
+
+// providerOf tells whether a folder is part of an integration, internal/integrations/<vendor>, or of a sign-in
+// provider, signin/<vendor>, and which. openid is shared by the sign-in providers and is none itself.
+func providerOf(dir string) (owner, point string, shared, ok bool) {
+	if rest, found := strings.CutPrefix(dir, "integrations/"); found && dir != "integrations/all" {
+		vendor, _, _ := strings.Cut(rest, "/")
+		return "integrations/" + vendor, "", false, true
+	}
+	if rest, found := strings.CutPrefix(dir, "signin/"); found {
+		vendor, _, _ := strings.Cut(rest, "/")
+		return "signin/" + vendor, "contracts/auth", vendor == "openid", true
+	}
+	return "", "", false, false
+}
+
+// points are the extension points an integration may implement, as many as it serves.
+var points = []string{"contracts/auth", "contracts/chat", "contracts/codehost", "contracts/inference"}
+
+// providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,
+// the app or another point's providers; only integrations/all lists providers; the inference point knows no Pilot.
+func providerProblems(dir, owner, point string, isProvider, test bool, used string) []string {
+	inner, ours := strings.CutPrefix(used, "kam/internal/")
+	if !ours || test {
+		return nil
+	}
+	usedOwner, _, usedShared, usedProvider := providerOf(inner)
+	lib := strings.HasPrefix(inner, "libs/")
+	allowed := []string{"contracts/provider", "contracts/extension", "contracts/icon", "platform/product", "platform/outside", "platform/support"}
+	switch {
+	case strings.HasPrefix(dir, "libs/") && !lib && !slices.Contains(allowed, inner) && !slices.Contains(points, inner):
+		return []string{"a library uses only the points' types, provider, extension, icon, product, outside, support and other libraries: keep what needs more of kam in the integration"}
+	case isProvider && usedProvider && usedOwner == owner:
+		return nil
+	case usedProvider && inner != usedOwner:
+		return []string{"only its provider may use " + used}
+	case isProvider && usedProvider && !(usedShared && point == "contracts/auth"):
+		return []string{"an integration or provider may not use another; share code in internal/libs instead"}
+	case isProvider && !usedProvider && !lib && !slices.Contains(allowed, inner) &&
+		!(point == "" && slices.Contains(points, inner)) && inner != point:
+		return []string{"an integration gets what Plug hands it, never " + used + " (the plan's §4.3)"}
+	case !isProvider && usedProvider && dir != "integrations/all":
+		return []string{"only integrations/all lists providers; use the extension point instead of " + used}
+	case dir == "contracts/inference" && inner != "contracts/extension":
+		return []string{"inference is what Pilot needs from a model and uses nothing of kam but extension"}
+	}
+	return nil
+}
+
+// TestAreasUseServices keeps each area readable on its own: an area uses another area's service, never its handlers.
+// Only core's router builds the handlers.
+func TestAreasUseServices(t *testing.T) {
+	err := walkGo(func(name, file string) error {
+		dir := path.Dir(name)
+		if !isArea(dir) {
+			return nil
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		areas := map[string]string{}
+		for _, one := range parsed.Imports {
+			used, _ := strconv.Unquote(one.Path.Value)
+			inner, ours := strings.CutPrefix(used, "kam/internal/")
+			if !ours || !isArea(inner) || inner == dir {
+				continue
+			}
+			local := path.Base(inner)
+			if one.Name != nil {
+				local = one.Name.Name
+			}
+			areas[local] = inner
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			if sel, ok := n.(*ast.SelectorExpr); ok {
+				if id, ok := sel.X.(*ast.Ident); ok && areas[id.Name] != "" && strings.Contains(sel.Sel.Name, "Handlers") {
+					t.Errorf("%s: uses %s.%s; use the service of %s instead", name, id.Name, sel.Sel.Name, areas[id.Name])
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestProviderContracts checks that every provider runs the contract test of test/contracts/provider.
+func TestProviderContracts(t *testing.T) {
+	for _, parent := range []string{"integrations", "signin"} {
+		list, err := os.ReadDir(parent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range list {
+			dir := parent + "/" + entry.Name()
+			if _, _, shared, ok := providerOf(dir); !entry.IsDir() || !ok || shared {
+				continue
+			}
+			if _, err := os.Stat(filepath.Join(dir, "contract_test.go")); err != nil {
+				t.Errorf("%s has no contract_test.go that runs contract.Run(t, New()) from test/contracts/provider", dir)
+			}
+		}
+	}
+}
+
+// TestCoreTestsNoVendor keeps the end-to-end tests of core apart from any vendor: they may register all
+// providers, as the server does, but not reach into one.
+func TestCoreTestsNoVendor(t *testing.T) {
+	err := filepath.WalkDir("../test/core", func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || !strings.HasSuffix(file, ".go") {
+			return err
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, one := range parsed.Imports {
+			used, _ := strconv.Unquote(one.Path.Value)
+			if strings.HasPrefix(used, "kam/internal/integrations/") && used != "kam/internal/integrations/all" {
+				t.Errorf("%s: a test of core uses %s; test an integration in test/integrations", filepath.ToSlash(file), used)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestProductNameInOnePlace keeps the product's name in platform/product: a string that people see says product.Name, so the
+// name changes in one place. Tests, tags and generated code may write it.
+func TestProductNameInOnePlace(t *testing.T) {
+	err := walkGo(func(name, file string) error {
+		dir := path.Dir(name)
+		if strings.HasSuffix(name, "_test.go") || dir == "platform/product" || strings.HasSuffix(name, ".gen.go") {
+			return nil
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		skip := map[*ast.BasicLit]bool{}
+		for _, one := range parsed.Imports {
+			skip[one.Path] = true
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			if field, ok := n.(*ast.Field); ok && field.Tag != nil {
+				skip[field.Tag] = true
+			}
+			if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING && !skip[lit] && strings.Contains(lit.Value, product.Name) {
+				t.Errorf("%s: %s names the product; write product.Name instead", name, lit.Value)
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestOwnQueries keeps each area's queries its own: core/<area>/queries is used only inside that area, and an
+// integration's queries only inside its folder. Another area's data comes through that area's service_shared.go, and
+// app's queries, on what the whole instance shares, serve all of core and the schedule. Tests and core's router, which
+// names row types for the answer check, may read any.
+func TestOwnQueries(t *testing.T) {
+	err := walkGo(func(name, file string) error {
+		if strings.HasSuffix(name, "_test.go") || strings.HasPrefix(name, "integration/") || path.Dir(name) == "core" {
+			return nil
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, one := range parsed.Imports {
+			used, _ := strconv.Unquote(one.Path.Value)
+			owner, ok := strings.CutSuffix(strings.TrimPrefix(used, "kam/internal/"), "/queries")
+			if !ok || owner == used {
+				continue
+			}
+			inside := name == owner || strings.HasPrefix(name, owner+"/")
+			shared := owner == "core/app" && (strings.HasPrefix(name, "core/") || strings.HasPrefix(name, "app/"))
+			if !inside && !shared {
+				t.Errorf("%s: uses the queries of %s; call what %s offers in its service_shared.go instead", name, owner, owner)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestGeneratedNames keeps generated Go recognisable and out of git: a generated file is named *.gen.go, which the one
+// rule in .gitignore covers, and git tracks none.
+func TestGeneratedNames(t *testing.T) {
+	err := walkGo(func(name, file string) error {
+		head := make([]byte, 64)
+		f, err := os.Open(file)
+		if err != nil {
+			return err
+		}
+		n, _ := f.Read(head)
+		f.Close()
+		if strings.HasPrefix(string(head[:n]), "// Code generated") && !strings.HasSuffix(name, ".gen.go") {
+			t.Errorf("%s is generated, so name it *.gen.go", name)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tracked, err := exec.Command("git", "ls-files", "--", "*.gen.go").Output()
+	if err != nil {
+		t.Skip("git cannot list the tracked files here")
+	}
+	if list := strings.TrimSpace(string(tracked)); list != "" {
+		t.Errorf("generated files are in git; remove them with git rm --cached:\n%s", list)
+	}
+}

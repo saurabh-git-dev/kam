@@ -1,0 +1,133 @@
+import { useEffect, useRef, useState } from "react"
+import { Pdf } from "../PdfPage"
+import { icons, lost, mediaDetails, pages, type Kind, type Shown } from "./kinds"
+
+function PlainText({ src, onError }: { src: string; onError: () => void }) {
+    const [text, setText] = useState("Loading…")
+    const failed = useRef(onError)
+    useEffect(() => {
+        failed.current = onError
+    })
+    useEffect(() => {
+        const controller = new AbortController()
+        fetch(src, { headers: { Range: "bytes=0-199999" }, signal: controller.signal })
+            .then(async (response) => {
+                if (!response.ok) throw new Error()
+                const body = await response.text()
+                const cut = response.status === 206 && body.length >= 199999
+                setText(body + (cut ? "\n… Preview truncated" : ""))
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) failed.current()
+            })
+        return () => controller.abort()
+    }, [src])
+    return (
+        <pre className="m-1.25 max-w-full self-start wrap-anywhere whitespace-pre-wrap text-[#f2f6ff]">
+            {text}
+        </pre>
+    )
+}
+
+/** The file itself in the preview, on a dark stage, or what to do when it can't be shown. */
+export function ViewerMedia({
+    file,
+    type,
+    src,
+    page,
+    zoom,
+    failed,
+    gone,
+    onPages,
+    report,
+    onError,
+}: {
+    file: Shown
+    type: Kind
+    src: string
+    page: number
+    zoom: number
+    failed: boolean
+    gone: boolean
+    onPages: (n: number) => void
+    report: (v: string) => void
+    onError: () => void
+}) {
+    const stage = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        stage.current?.scrollTo(0, 0)
+    }, [page])
+    const Icon = icons[type]
+    const shown = failed || type === "file" ? "fallback" : type
+    return (
+        <div
+            ref={stage}
+            className={
+                "flex min-h-0 flex-1 overflow-auto bg-[#10131a] p-3.5 *:m-auto" +
+                (shown === "pdf" ? " @container-size" : "")
+            }
+            style={{ "--zoom": zoom + "%" } as React.CSSProperties}
+        >
+            {shown === "fallback" && (
+                <div className="grid justify-items-center gap-2.5 text-white [&_svg]:size-3.75">
+                    <Icon />
+                    <b>{gone ? lost : "Preview unavailable"}</b>
+                    {gone ? (
+                        <span>
+                            The storage no longer has this file. Attach it again if you still have
+                            it.
+                        </span>
+                    ) : (
+                        <a href={src} download={file.fileName}>
+                            Download file
+                        </a>
+                    )}
+                </div>
+            )}
+            {shown === "pdf" && (
+                <Pdf
+                    src={src}
+                    page={page}
+                    zoom={zoom}
+                    onCount={(n) => {
+                        onPages(n)
+                        report(pages(n))
+                    }}
+                    onError={onError}
+                />
+            )}
+            {shown === "image" && (
+                <img
+                    alt={file.fileName}
+                    src={src}
+                    className="h-(--zoom) w-auto max-w-(--zoom) flex-none object-contain"
+                    onLoad={(e) =>
+                        report(e.currentTarget.naturalWidth + " × " + e.currentTarget.naturalHeight)
+                    }
+                    onError={onError}
+                />
+            )}
+            {shown === "video" && (
+                // oxlint-disable-next-line jsx-a11y/media-has-caption -- attached files come without captions
+                <video
+                    controls
+                    playsInline
+                    src={src}
+                    className="max-h-full max-w-full"
+                    onLoadedMetadata={(e) => report(mediaDetails(e.currentTarget))}
+                    onError={onError}
+                />
+            )}
+            {shown === "audio" && (
+                // oxlint-disable-next-line jsx-a11y/media-has-caption -- attached files come without captions
+                <audio
+                    controls
+                    src={src}
+                    onLoadedMetadata={(e) => report(mediaDetails(e.currentTarget))}
+                    onError={onError}
+                />
+            )}
+            {shown === "text" && <PlainText src={src} onError={onError} />}
+        </div>
+    )
+}

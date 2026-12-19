@@ -1,0 +1,265 @@
+import { Button } from "@kam/ui"
+import { useRouter } from "@tanstack/react-router"
+import { AppLink } from "../shared/components/AppLink"
+import { AppMark } from "../shared/components/AppMark"
+import { PoweredBy } from "../shared/components/PoweredBy"
+import { useEffect, useState, type ReactNode } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { inboxOptions } from "../shared/api/hooks/inbox"
+import { projectChangeCountsOptions } from "../shared/api/hooks/projects"
+import { useReadSync } from "../shared/lib/readSync"
+import {
+    BookOpen,
+    ChevronRight,
+    FolderKanban,
+    Inbox,
+    ListChecks,
+    LogOut,
+    PanelLeft,
+    Search,
+    Settings2,
+    Sparkles,
+    UserRound,
+    X,
+} from "@kam/ui/icons"
+import { projectArea } from "../features/projects/projectArea"
+import { navLink, ProjectEntry, sectionURL, sections } from "./ProjectEntry"
+import { ThemeMenu } from "./ThemeMenu"
+const links = [
+    ["My work", "my-work", ListChecks],
+    ["Inbox", "inbox", Inbox],
+    ["Search", "search", Search],
+    ["Wiki", "wiki", BookOpen],
+    ["Pilot", "pilot", Sparkles],
+] as const
+
+/** How many notices in the inbox are unread. Shares its cache with the Inbox page, so marking read there shows at once. */
+function useUnread(workspace: string) {
+    const inbox = useQuery({ ...inboxOptions(workspace), refetchInterval: 60000 })
+    return inbox.data?.filter((n) => !n.seen).length ?? 0
+}
+
+export function WorkspaceShell({
+    name,
+    projects,
+    projectKey,
+    projectName,
+    person,
+    logout,
+    children,
+    heading,
+    commands,
+    workspace = "default",
+}: {
+    name: string
+    projects: { key: string; name: string }[]
+    projectKey?: string
+    projectName?: string
+    person: string
+    logout: () => void
+    children: ReactNode
+    heading: string
+    commands: ReactNode
+    workspace?: string
+}) {
+    const router = useRouter()
+    const [nav, setNav] = useState(window.innerWidth >= 1024)
+    useEffect(() => {
+        const wide = window.matchMedia("(min-width: 1024px)")
+        const resize = () => setNav(wide.matches)
+        wide.addEventListener("change", resize)
+        return () => wide.removeEventListener("change", resize)
+    }, [])
+    useEffect(
+        () =>
+            router.subscribe("onResolved", () => {
+                if (window.innerWidth < 1024) setNav(false)
+            }),
+        [router],
+    )
+    const area = projectArea()
+    const unread = useUnread(workspace)
+    const changed = useQuery({ ...projectChangeCountsOptions(workspace), refetchInterval: 60000 })
+    useReadSync(workspace)
+    useEffect(() => {
+        const plain = document.title.replace(/^\(\d+\+?\) /, "")
+        document.title = unread ? `(${unread > 99 ? "99+" : unread}) ${plain}` : plain
+    }, [unread])
+    return (
+        <div className="flex h-dvh overflow-hidden">
+            <a
+                href="#main"
+                className="sr-only z-50 rounded-md bg-panel px-3 py-2 font-medium text-accent shadow-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+                onClick={(event) => {
+                    event.preventDefault()
+                    document.getElementById("main")?.focus()
+                }}
+            >
+                Skip to content
+            </a>
+            {nav && (
+                <>
+                    <button
+                        aria-label="Dismiss navigation"
+                        onClick={() => setNav(false)}
+                        className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+                    />
+                    <aside className="fixed inset-y-0 z-40 flex w-56 shrink-0 flex-col gap-1 border-r bg-sidebar p-3 lg:static">
+                        <div className="mb-1 flex items-center gap-2 p-1 text-sm font-semibold">
+                            <AppMark size={28} className="shrink-0" />
+                            <span className="truncate" title={name}>
+                                {name}
+                            </span>
+                            <button
+                                aria-label="Close navigation"
+                                className="-my-2 ml-auto p-2.5 lg:hidden"
+                                onClick={() => setNav(false)}
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+                        <nav aria-label="Workspace">
+                            {links.map(([title, path, Icon]) => (
+                                <AppLink
+                                    className={navLink}
+                                    aria-current={heading === title ? "page" : undefined}
+                                    key={path}
+                                    href={"/" + path}
+                                >
+                                    <Icon size={16} />
+                                    {title}
+                                    {path === "inbox" && unread > 0 && (
+                                        <span className="ml-auto rounded-sm bg-blue-500/10 px-1.5 text-xs font-medium text-accent">
+                                            {unread > 99 ? "99+" : unread}
+                                            <span className="sr-only"> unread</span>
+                                        </span>
+                                    )}
+                                </AppLink>
+                            ))}
+                        </nav>
+                        <AppLink
+                            href={"/projects"}
+                            className="mt-4 flex items-center justify-between px-2 py-1 text-[11px] font-semibold tracking-wider text-muted uppercase hover:text-foreground"
+                        >
+                            Projects <FolderKanban size={14} />
+                        </AppLink>
+                        <nav aria-label="Projects" className="min-h-0 flex-1 overflow-y-auto">
+                            {projects.map((p, i) => (
+                                <ProjectEntry
+                                    key={p.key}
+                                    project={p}
+                                    url={"/projects/" + encodeURIComponent(p.key)}
+                                    area={projectKey === p.key ? area : undefined}
+                                    color={i % 2 ? "#9974dd" : "#4899ef"}
+                                    changed={changed.data?.get(p.key) ?? 0}
+                                />
+                            ))}
+                        </nav>
+                        <div className="border-t pt-2">
+                            <AppLink
+                                className={navLink}
+                                aria-current={heading === "Settings" ? "page" : undefined}
+                                href={"/settings/notifications"}
+                            >
+                                <Settings2 size={16} />
+                                Settings
+                            </AppLink>
+                            <ThemeMenu />
+                            <div className="flex items-center gap-2 px-2 py-1">
+                                <AppLink
+                                    className="flex min-w-0 items-center gap-2 hover:text-accent"
+                                    title="Your settings"
+                                    href={"/settings/notifications"}
+                                >
+                                    <UserRound size={15} />
+                                    <span className="truncate">{person}</span>
+                                </AppLink>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    className="ml-auto"
+                                    onClick={logout}
+                                    title="Sign out"
+                                    aria-label="Sign out"
+                                >
+                                    <LogOut size={15} />
+                                </Button>
+                            </div>
+                            <PoweredBy className="px-2 pt-1" />
+                        </div>
+                    </aside>
+                </>
+            )}
+            <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
+                <header
+                    className={
+                        "flex min-h-13 shrink-0 items-center gap-2 border-b border-line px-4.5 max-[721px]:gap-1 max-[721px]:px-2 max-[721px]:text-xs [&_kbd]:text-[11px]" +
+                        (projectKey ? " flex-wrap max-md:pt-2 md:flex-nowrap" : "")
+                    }
+                >
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Toggle navigation"
+                        onClick={() => setNav(!nav)}
+                    >
+                        <PanelLeft size={16} />
+                    </Button>
+                    {projectKey ? (
+                        <>
+                            <h1
+                                className="max-w-56 min-w-0 truncate font-semibold max-md:max-w-none max-md:flex-1"
+                                title={projectName}
+                            >
+                                {projectName ?? projectKey}
+                                <span className="sr-only">: {heading}</span>
+                            </h1>
+                            <nav
+                                aria-label="Project"
+                                className="order-last flex w-full gap-1 overflow-x-auto pb-2 md:order-0 md:ml-2 md:w-auto md:shrink-0 md:pb-0"
+                            >
+                                {sections.map(([value, title, Icon]) => (
+                                    <AppLink
+                                        key={value}
+                                        href={sectionURL(
+                                            "/projects/" + encodeURIComponent(projectKey),
+                                            value,
+                                        )}
+                                        aria-current={area === value ? "page" : undefined}
+                                        className={
+                                            "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap " +
+                                            (area === value
+                                                ? "bg-soft text-accent"
+                                                : "text-muted hover:bg-soft hover:text-foreground")
+                                        }
+                                    >
+                                        <Icon size={15} className="md:max-xl:hidden" />
+                                        {title}
+                                    </AppLink>
+                                ))}
+                            </nav>
+                        </>
+                    ) : heading === "Wiki" ? (
+                        // The wiki shows its own path above the page title.
+                        <h1 className="sr-only">{heading}</h1>
+                    ) : (
+                        <>
+                            <span className="hidden max-w-48 truncate text-muted sm:inline">
+                                {name}
+                            </span>
+                            <ChevronRight className="hidden text-muted sm:block" size={14} />
+                            <h1 className="truncate font-semibold">{heading}</h1>
+                        </>
+                    )}
+                    <div
+                        className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap"
+                        id="page-actions"
+                    >
+                        {commands}
+                    </div>
+                </header>
+                {children}
+            </main>
+        </div>
+    )
+}

@@ -1,0 +1,44 @@
+/* Keep the proposal scoped to this story, including portalled menus. */
+html.dark:has(.kam-preview),
+html.dark:has(.kam-preview) .dark {
+    color-scheme: dark;
+    --background: #15181e;
+    --foreground: #e9edf4;
+    --sidebar: #111419;
+    --card: #1d222b;
+    --card-foreground: #eef2f8;
+    --muted: #232934;
+    --muted-foreground: #a3afc2;
+    --border: #2c333e;
+    --input: #394354;
+    --accent: #293241;
+    --accent-foreground: #f0f5ff;
+    --primary: #79baff;
+    --primary-foreground: #071b32;
+    --ring: #79baff;
+    --popover: #202632;
+    --popover-foreground: #eef2f8;
+}
+html.dark .kam-preview button.bg-card {
+    color: var(--card-foreground);
+}
+html.dark .kam-preview button.bg-card:hover {
+    background-color: #242b36;
+}
+html.dark .kam-preview button.bg-card svg {
+    filter: brightness(1.2);
+}
+
+.item-preview[data-side="right"] {
+    width: min(100vw, 560px);
+    max-width: none;
+    gap: 0;
+}
+.item-preview.item-split[data-side="right"] {
+    width: min(96vw, 1040px);
+}
+@media (max-width: 390px) {
+    .item-preview [role="tab"] svg {
+        display: none;
+    }
+}

@@ -1,0 +1,347 @@
+// Package gitea talks to Gitea and Forgejo, which kept the same API: their code-host family, webhooks and API.
+package gitea
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"kam/internal/contracts/codehost"
+	"kam/internal/platform/outside"
+)
+
+// Family is one of Gitea and Forgejo, which kept the same API, as a code host: kind is codehost.Gitea or
+// codehost.Forgejo. Both find which of the two an address is.
+func Family(kind codehost.Kind) codehost.Family {
+	return codehost.Family{
+		Kinds: []codehost.Kind{kind},
+		Open: func(_, address, token string) (codehost.Host, error) {
+			g, err := openGitea(address, token)
+			if err != nil {
+				return nil, err
+			}
+			return g, nil
+		},
+		Find: func(ctx context.Context, address, token string) (string, error) {
+			version, signIn, err := gitea{outside.Service{URL: address}}.here(ctx)
+			if err != nil {
+				return "", err
+			}
+			if signIn {
+				one, err := openGitea(address, token)
+				if err != nil {
+					return "", err
+				}
+				if version, err = one.version(ctx); err != nil {
+					return "", err
+				}
+			}
+			switch {
+			case version == "":
+				return "", nil
+			// Forgejo names the Gitea version that its API is equal to, such as 11.0.1+gitea-1.22.0.
+			case strings.Contains(version, "+gitea-") || strings.Contains(strings.ToLower(version), "forgejo"):
+				return codehost.Forgejo, nil
+			}
+			return codehost.Gitea, nil
+		},
+		FilePath: func(rest string) (path, commit, file string, ok bool) {
+			match := giteaFilePath.FindStringSubmatch(rest)
+			if match == nil {
+				return "", "", "", false
+			}
+			return match[1] + "/" + match[2], match[3], match[4], true
+		},
+	}
+}
+
+var giteaFilePath = regexp.MustCompile(`^/([A-Za-z0-9._-]{1,100})/([A-Za-z0-9._-]{1,100})/src/commit/([0-9a-f]{7,64})/(.+)$`)
+
+// gitea talks to Gitea and to Forgejo, which kept the same API.
+type gitea struct{ service outside.Service }
+
+func openGitea(address, token string) (gitea, error) {
+	var headers []outside.Header
+	if token != "" {
+		var err error
+		if headers, err = outside.Headers(outside.Bearer, nil, []string{token}); err != nil {
+			return gitea{}, err
+		}
+	}
+	return gitea{outside.Service{URL: address, Headers: headers}}, nil
+}
+
+func (g gitea) do(ctx context.Context, method, path string, input, output any) (int, error) {
+	return codehost.Ask(ctx, g.service, method, "/api/v1"+path, input, output)
+}
+
+func (g gitea) get(ctx context.Context, path string, output any) error {
+	_, err := g.do(ctx, http.MethodGet, path, nil, output)
+	return err
+}
+
+// here asks for the version without a token. An instance that wants everyone to sign in says so in its own words.
+func (g gitea) here(ctx context.Context) (version string, signIn bool, err error) {
+	answer, err := codehost.Probe(ctx, g.service, "/api/v1/version")
+	if answer.Status == http.StatusOK {
+		version = answer.Version
+	}
+	return version, answer.Status == http.StatusForbidden && answer.Message == "Only signed in user is allowed to call APIs.", err
+}
+
+func (g gitea) version(ctx context.Context) (string, error) {
+	var found struct{ Version string }
+	err := g.get(ctx, "/version", &found)
+	return found.Version, err
+}
+
+func (g gitea) Account(ctx context.Context) (codehost.Account, error) {
+	var user struct {
+		ID    int64
+		Login string
+	}
+	err := g.get(ctx, "/user", &user)
+	if err == nil && (user.ID <= 0 || user.Login == "") {
+		err = codehost.ErrUnknown
+	}
+	return codehost.Account{ID: user.ID, Login: user.Login}, err
+}
+
+type giteaRepository struct {
+	ID          int64
+	FullName    string `json:"full_name"`
+	Permissions struct{ Admin bool }
+}
+
+func (r giteaRepository) shape() codehost.Repository {
+	return codehost.Repository{ID: r.ID, Path: r.FullName, Admin: r.Permissions.Admin}
+}
+
+func (g gitea) Repositories(ctx context.Context) ([]codehost.Repository, error) {
+	all := []codehost.Repository{}
+	// A server may send fewer than asked for, so only an empty page is the end.
+	for page := 1; page <= 40; page++ {
+		var found []giteaRepository
+		if err := g.get(ctx, fmt.Sprintf("/user/repos?limit=50&page=%d", page), &found); err != nil {
+			return nil, err
+		}
+		if len(found) == 0 {
+			break
+		}
+		for _, one := range found {
+			if one.ID > 0 && one.FullName != "" {
+				all = append(all, one.shape())
+			}
+		}
+	}
+	return all, nil
+}
+
+func (g gitea) Repository(ctx context.Context, id int64) (codehost.Repository, error) {
+	var found giteaRepository
+	if err := g.get(ctx, fmt.Sprintf("/repositories/%d", id), &found); err != nil {
+		return codehost.Repository{}, err
+	}
+	if found.ID != id || found.FullName == "" {
+		return codehost.Repository{}, errors.New("the host answered with another repository")
+	}
+	return found.shape(), nil
+}
+
+type giteaSubject struct {
+	Number      int64
+	Title       string
+	Body        string
+	State       string
+	Draft       bool
+	Merged      bool
+	MergedAt    *time.Time `json:"merged_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	Head        struct{ Ref string }
+	PullRequest json.RawMessage `json:"pull_request"`
+}
+
+func (s giteaSubject) shape(kind string) codehost.Subject {
+	state := "open"
+	switch {
+	case s.Merged || s.MergedAt != nil:
+		state = "merged"
+	case s.State == "closed":
+		state = "closed"
+	case s.Draft:
+		state = "draft"
+	}
+	return codehost.Subject{Kind: kind, Number: s.Number, Title: s.Title, Body: s.Body, State: state, Branch: s.Head.Ref, UpdatedAt: s.UpdatedAt}
+}
+
+func (g gitea) Subject(ctx context.Context, path, kind string, number int64) (codehost.Repository, codehost.Subject, error) {
+	var source giteaRepository
+	var found giteaSubject
+	if err := g.get(ctx, codehost.RepositoryPath(path), &source); err != nil {
+		return codehost.Repository{}, codehost.Subject{}, err
+	}
+	if kind == codehost.Issue {
+		if err := g.get(ctx, fmt.Sprintf("%s/issues/%d", codehost.RepositoryPath(source.FullName), number), &found); err != nil {
+			return codehost.Repository{}, codehost.Subject{}, err
+		}
+		// Pull requests are served under /issues too.
+		if len(found.PullRequest) > 0 && string(found.PullRequest) != "null" {
+			kind, found = codehost.PullRequest, giteaSubject{}
+		}
+	}
+	if kind == codehost.PullRequest {
+		if err := g.get(ctx, fmt.Sprintf("%s/pulls/%d", codehost.RepositoryPath(source.FullName), number), &found); err != nil {
+			return codehost.Repository{}, codehost.Subject{}, err
+		}
+	}
+	if source.ID <= 0 || found.Number != number || found.UpdatedAt.IsZero() {
+		return codehost.Repository{}, codehost.Subject{}, errors.New("the host answered with another subject")
+	}
+	return source.shape(), found.shape(kind), nil
+}
+
+// Readable asks once for the kind, because the rights of Gitea are for all issues or all pull requests of a repository.
+// The list is refused without the right. It has at least one entry when one is linked.
+func (g gitea) Readable(ctx context.Context, from codehost.Repository, kind string, numbers []int64) ([]codehost.Subject, error) {
+	list := "/issues?type=issues&state=all&limit=1"
+	if kind == codehost.PullRequest {
+		list = "/pulls?state=all&limit=1"
+	}
+	if ok, err := g.reads(ctx, from, list); !ok {
+		return nil, err
+	}
+	all := make([]codehost.Subject, len(numbers))
+	for i, one := range numbers {
+		all[i] = codehost.Subject{Kind: kind, Number: one}
+	}
+	return all, nil
+}
+
+func (g gitea) ReadsCode(ctx context.Context, from codehost.Repository) (bool, error) {
+	return g.reads(ctx, from, "/branches?limit=1")
+}
+
+func (g gitea) reads(ctx context.Context, from codehost.Repository, list string) (bool, error) {
+	var found []json.RawMessage
+	err := g.get(ctx, codehost.RepositoryPath(from.Path)+list, &found)
+	if errors.Is(err, codehost.ErrHidden) {
+		return false, nil
+	}
+	return err == nil && len(found) > 0, err
+}
+
+func (g gitea) Watch(ctx context.Context, path, address, secret string) (int64, error) {
+	var made struct{ ID int64 }
+	_, err := g.do(ctx, http.MethodPost, codehost.RepositoryPath(path)+"/hooks", map[string]any{
+		"type": "gitea", "active": true, "events": []string{"issues", "pull_request", "push", "delete"},
+		"config": map[string]string{"url": address, "content_type": "json", "secret": secret},
+	}, &made)
+	return made.ID, err
+}
+
+func (g gitea) Unwatch(ctx context.Context, path string, hook int64) error {
+	_, err := g.do(ctx, http.MethodDelete, fmt.Sprintf("%s/hooks/%d", codehost.RepositoryPath(path), hook), nil, nil)
+	return err
+}
+
+func (g gitea) Event(header http.Header, body []byte, secret string) (codehost.Event, error) {
+	first := func(name string) string {
+		if value := header.Get("X-Forgejo-" + name); value != "" {
+			return value
+		}
+		return header.Get("X-Gitea-" + name)
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(body)
+	digest, err := hex.DecodeString(first("Signature"))
+	if err != nil || secret == "" || !hmac.Equal(digest, mac.Sum(nil)) {
+		return codehost.Event{}, codehost.ErrSignature
+	}
+	var sent struct {
+		Action      string
+		Repository  giteaRepository
+		Issue       *giteaSubject
+		PullRequest *giteaSubject `json:"pull_request"`
+		Ref         string
+		RefType     string `json:"ref_type"`
+		After       string
+		Commits     []struct{ ID, Message string }
+	}
+	if err := json.Unmarshal(body, &sent); err != nil {
+		return codehost.Event{}, err
+	}
+	event := codehost.Event{Name: first("Event"), Delivery: codehost.Delivery(first("Delivery")), Repository: sent.Repository.shape()}
+	subject := func(from *giteaSubject, kind string) {
+		if from == nil || from.Number <= 0 {
+			return
+		}
+		one := from.shape(kind)
+		event.Subject, event.Removed = &one, sent.Action == "deleted"
+	}
+	switch event.Name {
+	case "issues":
+		subject(sent.Issue, codehost.Issue)
+	case "pull_request":
+		subject(sent.PullRequest, codehost.PullRequest)
+	case "delete":
+		if sent.RefType == "branch" {
+			event.Branch, event.Gone = strings.TrimPrefix(sent.Ref, "refs/heads/"), true
+		}
+	case "push":
+		branch, ok := strings.CutPrefix(sent.Ref, "refs/heads/")
+		if !ok {
+			break // A tag.
+		}
+		event.Branch, event.Gone = branch, strings.Trim(sent.After, "0") == ""
+		for _, one := range sent.Commits {
+			event.Changes = append(event.Changes, codehost.Change{Hash: one.ID, Message: one.Message})
+		}
+	}
+	return event, nil
+}
+
+var giteaSubjectPath = regexp.MustCompile(`^/([A-Za-z0-9._-]{1,100})/([A-Za-z0-9._-]{1,100})/(pulls|issues)/([1-9][0-9]{0,8})(?:/.*)?$`)
+
+func (g gitea) ParseURL(typed string) (path, kind string, number int64, ok bool) {
+	rest, inside := codehost.Below(g.service.URL, typed)
+	match := giteaSubjectPath.FindStringSubmatch(rest)
+	if !inside || match == nil || strings.Trim(match[1], ".") == "" || strings.Trim(match[2], ".") == "" {
+		return "", "", 0, false
+	}
+	number, err := strconv.ParseInt(match[4], 10, 64)
+	kind = codehost.Issue
+	if match[3] == "pulls" {
+		kind = codehost.PullRequest
+	}
+	return match[1] + "/" + match[2], kind, number, err == nil
+}
+
+func (g gitea) page(path string) string {
+	owner, name, _ := strings.Cut(path, "/")
+	return g.service.URL + "/" + url.PathEscape(owner) + "/" + url.PathEscape(name)
+}
+
+func (g gitea) SubjectURL(path, kind string, number int64) string {
+	part := "issues"
+	if kind == codehost.PullRequest {
+		part = "pulls"
+	}
+	return fmt.Sprintf("%s/%s/%d", g.page(path), part, number)
+}
+
+func (g gitea) RefURL(path, kind, ref string) string {
+	if kind == codehost.Commit {
+		return g.page(path) + "/commit/" + url.PathEscape(ref)
+	}
+	return g.page(path) + "/src/branch/" + codehost.Escaped(ref)
+}

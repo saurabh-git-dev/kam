@@ -1,0 +1,465 @@
+/* kam's own look: the neutrals and radius of ui/packages/components/src/styles.css, the purples of the logo. */
+:root {
+    --background: oklch(0.995 0.003 285);
+    --foreground: oklch(0.18 0.02 285);
+    --card: #ffffff;
+    --muted-foreground: oklch(0.5 0.02 285);
+    --border: oklch(0.92 0.01 285);
+    --brand: #4338ca;
+    --brand-soft: #8b5cf6;
+    --brand-foreground: #ffffff;
+    --glow: rgb(139 92 246 / 18%);
+    --shadow: 0 1px 2px rgb(30 27 75 / 6%), 0 8px 24px rgb(30 27 75 / 6%);
+    --radius: 0.9rem;
+    --font-sans:
+        "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+        sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: oklch(0.15 0.015 285);
+        --foreground: oklch(0.97 0.005 285);
+        --card: oklch(0.2 0.02 285);
+        --muted-foreground: oklch(0.72 0.02 285);
+        --border: oklch(1 0 0 / 9%);
+        --brand: #6d5ff0;
+        --brand-soft: #a78bfa;
+        --glow: rgb(139 92 246 / 22%);
+        --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 30px rgb(0 0 0 / 25%);
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    color: var(--brand-soft);
+}
+
+main,
+.hero-inner,
+footer {
+    width: min(100% - 2.5rem, 68rem);
+    margin-inline: auto;
+}
+
+/* Hero: a soft purple glow behind the logo and the words. */
+.hero {
+    position: relative;
+    overflow: hidden;
+    padding: 4.5rem 0 3.5rem;
+    text-align: center;
+    background:
+        radial-gradient(60rem 26rem at 50% -6rem, var(--glow), transparent 70%),
+        radial-gradient(30rem 18rem at 85% 10%, rgb(67 56 202 / 10%), transparent 70%);
+}
+
+.alpha {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    padding: 0.3rem 0.85rem 0.3rem 0.35rem;
+    border: 1px solid color-mix(in oklab, var(--brand-soft) 40%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--brand-soft) 10%, var(--card));
+    font-size: 0.85rem;
+    color: var(--foreground);
+}
+
+.alpha b {
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-soft));
+    color: var(--brand-foreground);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.logo {
+    display: block;
+    margin: 0 auto 1rem;
+    filter: drop-shadow(0 10px 24px rgb(99 102 241 / 35%));
+}
+
+h1 {
+    margin: 0;
+    font-size: clamp(2.75rem, 8vw, 3.75rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+
+.say {
+    margin: 0.5rem 0 1.75rem;
+    color: var(--muted-foreground);
+    font-size: 0.95rem;
+}
+
+.tagline {
+    margin: 0 auto;
+    max-width: 22ch;
+    font-size: clamp(1.9rem, 5.5vw, 3rem);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    background: linear-gradient(120deg, var(--foreground) 30%, var(--brand-soft));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.sub {
+    margin: 1rem auto 0;
+    max-width: 40ch;
+    font-size: 1.15rem;
+    color: var(--muted-foreground);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.9rem;
+    padding: 0 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--foreground);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--shadow);
+    transition:
+        transform 0.15s,
+        box-shadow 0.15s;
+}
+
+.button:hover {
+    transform: translateY(-1px);
+}
+
+.button.primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--brand), var(--brand-soft));
+    color: var(--brand-foreground);
+    box-shadow: 0 8px 24px rgb(99 102 241 / 35%);
+}
+
+.button.primary:hover {
+    box-shadow: 0 12px 30px rgb(99 102 241 / 45%);
+}
+
+.button svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Video */
+.video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    background: #1e1b4b;
+    box-shadow:
+        0 0 0 1px var(--border),
+        0 30px 80px rgb(67 56 202 / 25%);
+}
+
+section + section {
+    margin-top: 6rem;
+}
+
+.eyebrow {
+    margin: 0 0 0.5rem;
+    color: var(--brand-soft);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+h2 {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.75rem, 4.5vw, 2.4rem);
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-align: center;
+}
+
+section .lead {
+    margin: 0 auto 2.75rem;
+    max-width: 46ch;
+    color: var(--muted-foreground);
+    font-size: 1.1rem;
+    text-align: center;
+}
+
+/* Why kam: four numbered points on one strip. */
+.why ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0;
+    margin: 2.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: why;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.why li {
+    counter-increment: why;
+    padding: 1.6rem 1.5rem;
+    border-left: 1px solid var(--border);
+}
+
+.why li:first-child {
+    border-left: 0;
+}
+
+.why li::before {
+    content: "0" counter(why);
+    display: block;
+    margin-bottom: 0.6rem;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--brand), var(--brand-soft));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.why p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.95rem;
+}
+
+@media (max-width: 40rem) {
+    .why li {
+        border-left: 0;
+        border-top: 1px solid var(--border);
+    }
+    .why li:first-child {
+        border-top: 0;
+    }
+}
+
+/* Features: each one gets its own colour, so they read at a glance. */
+.features ul {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.features li {
+    --tint: #8b5cf6;
+    position: relative;
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    transition:
+        transform 0.15s,
+        border-color 0.15s;
+}
+
+.features li:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--tint) 45%, var(--border));
+}
+
+.features li:nth-child(1) {
+    --tint: #6366f1;
+}
+.features li:nth-child(2) {
+    --tint: #0ea5e9;
+}
+.features li:nth-child(3) {
+    --tint: #e11d48;
+}
+.features li:nth-child(4) {
+    --tint: #a855f7;
+}
+.features li:nth-child(5) {
+    --tint: #f59e0b;
+}
+.features li:nth-child(6) {
+    --tint: #10b981;
+}
+.features li:nth-child(7) {
+    --tint: #14b8a6;
+}
+.features li:nth-child(8) {
+    --tint: #64748b;
+}
+
+.features .icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 1rem;
+    border-radius: 0.75rem;
+    background: color-mix(in oklab, var(--tint) 14%, transparent);
+    color: var(--tint);
+}
+
+.features svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.features p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.95rem;
+}
+
+/* Run your own */
+.host {
+    padding: 2.5rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) * 1.4);
+    background: radial-gradient(30rem 14rem at 100% 0%, var(--glow), transparent 70%), var(--card);
+    box-shadow: var(--shadow);
+}
+
+.host h2,
+.host .eyebrow {
+    text-align: left;
+}
+
+.host p {
+    max-width: 60ch;
+    color: var(--muted-foreground);
+}
+
+code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+}
+
+pre {
+    margin: 1.25rem 0;
+    padding: 1.1rem 1.25rem;
+    overflow-x: auto;
+    border-radius: 0.7rem;
+    background: #1e1b4b;
+    color: #e0e7ff;
+    font-size: 0.9rem;
+    line-height: 1.7;
+}
+
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 5rem;
+    padding: 2rem 0 3rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+}
+
+footer a {
+    color: inherit;
+    text-decoration: none;
+}
+
+footer a:hover {
+    color: var(--foreground);
+}
+
+.dot {
+    opacity: 0.5;
+}
+
+/* 8 features: rows of 4, 2 or 1, never a row with a hole. */
+@media (max-width: 64rem) {
+    .features ul {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 40rem) {
+    .features ul {
+        grid-template-columns: 1fr;
+    }
+    .hero {
+        padding-top: 3rem;
+    }
+    .actions {
+        flex-direction: column;
+        align-items: stretch;
+        width: min(100%, 20rem);
+        margin-inline: auto;
+    }
+    .button {
+        justify-content: center;
+    }
+    section + section {
+        margin-top: 4rem;
+    }
+    .host {
+        padding: 1.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button,
+    .features li {
+        transition: none;
+    }
+}

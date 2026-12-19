@@ -1,0 +1,132 @@
+import {
+    Button,
+    Empty,
+    EmptyContent,
+    EmptyDescription,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
+    cn,
+} from "@kam/ui"
+import { Plus, SquareCheck } from "@kam/ui/icons"
+import { lazy, Suspense } from "react"
+import { LoadingItems } from "../../../../shared/components/Loading"
+import { Priority } from "../../../items/WorkUI"
+import type { Schedule } from "../../ScheduleItem"
+import { useBoard } from "../../hooks/useBoardContext"
+import { ItemFaces, OlderButton, SelectBox, useShows } from "./CardParts"
+import { Lanes } from "./Lanes"
+import { ListView } from "./ListView"
+import { TableView } from "./TableView"
+
+const CalendarView = lazy(() =>
+    import("../../CalendarView").then((m) => ({ default: m.CalendarView })),
+)
+const TimelineView = lazy(() =>
+    import("../../TimelineView").then((m) => ({ default: m.TimelineView })),
+)
+
+// The calendar and the timeline fill the surface and scroll inside. Late work is red in light and dark.
+const scheduleSurface = cn(
+    "flex flex-col overflow-hidden [--late:#b3293a] [--weekend:color-mix(in_srgb,var(--muted)_55%,transparent)] dark:[--late:#fca5a5] [&>p]:px-4",
+)
+
+/** What the calendar and the timeline get from the board. */
+function useSchedule(): Schedule {
+    const { view, display, data, projectKey, selection, write, openItem, moves, filters } =
+        useBoard()
+    const shows = useShows()
+    return {
+        items: view.visibleItems,
+        columns: view.columns,
+        grouped: display.group !== "none",
+        states: data.states,
+        projectKey,
+        canMove: data.canEdit && !selection && !write.isPending,
+        selectItem: (item) => <SelectBox item={item} />,
+        details: (item) => (
+            <>
+                {shows("priority") && item.priority !== "none" && (
+                    <Priority value={item.priority} compact />
+                )}
+                {shows("assignee") && <ItemFaces item={item} />}
+            </>
+        ),
+        openItem,
+        setDates: moves.setDates,
+        onRange: filters.showRange,
+    }
+}
+
+/** The items in the chosen layout, or what to do when there are none. */
+export function BoardSurface() {
+    const { layout, loading, view, data, openCreate } = useBoard()
+    const schedule = useSchedule()
+    const { visibleItems, allItems, filtered, olderTotal } = view
+    return (
+        <div
+            data-board-surface
+            className={
+                "min-h-0 flex-1 overflow-auto" +
+                (layout === "board" ? " bg-(--board) px-4" : layout === "table" ? " block" : "") +
+                (layout === "calendar" || layout === "timeline" ? " " + scheduleSurface : "")
+            }
+        >
+            {!loading && visibleItems.length === 0 && (allItems.length > 0 || filtered) && (
+                <p role="status" className="my-3 text-sm text-muted">
+                    No work items match this view. Choose Show all items to clear filters.
+                </p>
+            )}
+            {loading ? (
+                <LoadingItems layout={layout === "board" ? "board" : "list"} />
+            ) : !allItems.length && !filtered && !olderTotal ? (
+                <Empty className="my-12">
+                    <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                            <SquareCheck />
+                        </EmptyMedia>
+                        <EmptyTitle>No work items yet</EmptyTitle>
+                        <EmptyDescription>
+                            {data.canEdit
+                                ? "Add the first item to start tracking work in this project."
+                                : "Items appear here when someone adds them."}
+                        </EmptyDescription>
+                    </EmptyHeader>
+                    {data.canEdit && (
+                        <EmptyContent>
+                            <Button size="sm" onClick={() => openCreate()}>
+                                <Plus />
+                                Add item
+                            </Button>
+                        </EmptyContent>
+                    )}
+                </Empty>
+            ) : layout === "calendar" || layout === "timeline" ? (
+                <Suspense fallback={<LoadingItems layout="list" />}>
+                    {layout === "calendar" ? (
+                        <CalendarView schedule={schedule} />
+                    ) : (
+                        <TimelineView schedule={schedule} />
+                    )}
+                </Suspense>
+            ) : layout === "table" ? (
+                <TableView />
+            ) : layout === "list" ? (
+                <ListView />
+            ) : (
+                <Lanes />
+            )}
+            {!loading &&
+                !view.byState &&
+                (layout === "board" || layout === "list" || layout === "table") && (
+                    <div className="flex flex-wrap gap-2 py-2">
+                        {view.shownStates.map((state) => (
+                            <span key={state.id}>
+                                <OlderButton stateIds={[state.id]} name={state.name} />
+                            </span>
+                        ))}
+                    </div>
+                )}
+        </div>
+    )
+}
