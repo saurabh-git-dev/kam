@@ -22,14 +22,28 @@
     window.fetch = async (input, init) => {
         const request = new Request(input, init)
         const url = new URL(request.url)
-        if (url.origin !== location.origin || !url.pathname.startsWith("/api/")) return pageFetch(input, init)
+        if (url.origin !== location.origin || !url.pathname.startsWith("/api/"))
+            return pageFetch(input, init)
         // Live streams are not in the demo; a 204 ends an EventSource for good.
         if (url.pathname.endsWith("/events")) return new Response(null, { status: 204 })
         const body = ["GET", "HEAD"].includes(request.method) ? null : await request.arrayBuffer()
         const asked = performance.now()
-        const answer = await ask({ method: request.method, url: url.pathname + url.search, headers: [...request.headers], body })
+        const answer = await ask({
+            method: request.method,
+            url: url.pathname + url.search,
+            headers: [...request.headers],
+            body,
+        })
         const { status, headers, body: data } = answer
-        window.kamDemoTimes.push([request.method, url.pathname, status, Math.round(asked), Math.round(performance.now() - asked)])
+        // The worker answers 503 when the demo could not start; the app only says it is unavailable, so say why.
+        if (status === 503) problem(reason(data))
+        window.kamDemoTimes.push([
+            request.method,
+            url.pathname,
+            status,
+            Math.round(asked),
+            Math.round(performance.now() - asked),
+        ])
         const empty = [204, 205, 304].includes(status) || request.method === "HEAD"
         return new Response(empty ? null : data, { status, headers })
     }
@@ -64,8 +78,23 @@
         "kam demo: runs in this browser only. Sign in as admin@demo.test with demo-password. <button type=button>Reset demo</button>"
     note.style.cssText =
         "position:fixed;right:8px;bottom:8px;z-index:99999;padding:4px 10px;border-radius:6px;font:12px system-ui;background:#4338ca;color:#fff;opacity:.9"
-    note.querySelector("button").style.cssText = "margin-left:6px;text-decoration:underline;color:inherit;font:inherit"
+    note.querySelector("button").style.cssText =
+        "margin-left:6px;text-decoration:underline;color:inherit;font:inherit"
     note.querySelector("button").onclick = reset
+    function reason(data) {
+        try {
+            return JSON.parse(new TextDecoder().decode(data)).title
+        } catch {
+            return "unknown error"
+        }
+    }
+    // A worker that dies, for example out of memory on a phone, answers nothing again.
+    worker.onerror = (event) => problem(event.message || "the demo's worker stopped")
+    function problem(why) {
+        console.error("kam demo could not start:", why)
+        note.firstChild.textContent = `kam demo could not start: ${why}. `
+        note.style.background = "#b91c1c"
+    }
     if (document.body) document.body.append(note)
     else addEventListener("DOMContentLoaded", () => document.body.append(note))
     await import(new URL(script.dataset.app, location.href))
