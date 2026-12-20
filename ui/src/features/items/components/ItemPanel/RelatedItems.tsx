@@ -10,7 +10,7 @@ import { RelationForm } from "./RelationForm"
 import { relationConflict, relationLabel } from "./relationKinds"
 
 const kindBox = cn(
-    "inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted",
+    "inline-flex items-center gap-1 rounded-sm border border-line bg-muted px-1.5 py-0.5 text-xs text-muted",
 )
 
 /** Blocks, implements, relates to and duplicates, each in both directions, and the form to add or change one. */
@@ -44,9 +44,16 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                             tabIndex={-1}
                             className="flex flex-wrap items-center gap-1"
                         >
-                            <span className={"shrink-0 " + kindBox}>
-                                <RelationIcon label={label} />
-                                {label}
+                            <span className="flex shrink-0 items-center gap-2">
+                                <span className={kindBox}>
+                                    <RelationIcon label={label} />
+                                    {label}
+                                </span>
+                                {relation.locked && (
+                                    <small className="text-xs text-muted">
+                                        Reopen the duplicate to unlink
+                                    </small>
+                                )}
                             </span>
                             {target ? (
                                 <LinkedItem row={target} label={label} />
@@ -72,11 +79,7 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                                     <Pencil size={14} />
                                 </Button>
                             )}
-                            {relation.locked && (
-                                <small className="order-last basis-full pl-1 text-xs text-muted">
-                                    Reopen the duplicate to unlink
-                                </small>
-                            )}
+
                             {canEdit && relation.canEditOther && !relation.locked && (
                                 <Button
                                     variant="ghost"
