@@ -23,15 +23,6 @@ Made from the migrations of `internal/core/migrations/*_backups_*.sql`. Written 
 - PRIMARY KEY (id)
 - CREATE UNIQUE INDEX admin_notices_open ON admin_notices (kind) WHERE (dismissed_at IS NULL)
 
-## backup_files_gone
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| key | text |  |  |
-| gone_at | timestamp with time zone |  | now() |
-
-- PRIMARY KEY (key)
-
 ## backup_runs
 
 | Column | Type | Null | Default |
@@ -89,3 +80,12 @@ Made from the migrations of `internal/core/migrations/*_backups_*.sql`. Written 
 - CHECK ((length(prefix) <= 200))
 - CHECK ((purpose = ANY (ARRAY['database'::text, 'files'::text])))
 - PRIMARY KEY (purpose)
+
+## missing_backup_files
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| key | text |  |  |
+| gone_at | timestamp with time zone |  | now() |
+
+- PRIMARY KEY (key)

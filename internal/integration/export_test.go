@@ -20,7 +20,7 @@ func testExport(t *testing.T, owner, person *browser, robin uuid.UUID, exec func
  SELECT p.id,n,t,'Some *text*',(SELECT id FROM project_states s WHERE s.project_id=p.id ORDER BY position LIMIT 1),$1,'2027-01-02'
  FROM projects p, (VALUES ('EXP',1,'Ship the export'),('SEC',1,'Secret plan')) x(k,n,t) WHERE p.key=x.k`, robin)
 	exec(addComments(`SELECT w.id AS item_id,$1::uuid AS author,'Looks good' AS body,now() AS at FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='EXP'`), robin)
-	exec(`INSERT INTO work_item_relations(project_id,source_id,target_id,kind,target_project_id)
+	exec(`INSERT INTO item_relations(project_id,source_id,target_id,kind,target_project_id)
  SELECT b.project_id,b.id,a.id,'blocks',a.project_id FROM work_items a JOIN projects pa ON pa.id=a.project_id AND pa.key='EXP',
   work_items b JOIN projects pb ON pb.id=b.project_id AND pb.key='SEC'`)
 	exec(`UPDATE members SET role='member' WHERE person_id=$1`, robin)

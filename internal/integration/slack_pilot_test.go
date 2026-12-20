@@ -661,12 +661,12 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	unclear := count("slack", "unsure")
 	say("UOWNER", "don't mark TST-1 as done <@UVIEWER>", "not sure what to do")
-	if count("slack", "unsure") == unclear || query("SELECT count(*)::text FROM pilot_unclear") != "0" {
+	if count("slack", "unsure") == unclear || query("SELECT count(*)::text FROM pilot_unclear_questions") != "0" {
 		t.Fatal("an unclear message was not counted, or it was kept")
 	}
 	exec("INSERT INTO ai_settings(keep_unclear) VALUES (true)")
 	say("UOWNER", "don't mark TST-1 as done <@UVIEWER>", "not sure what to do")
-	if got := query("SELECT string_agg(body,'|') FROM pilot_unclear"); got != "don't mark TST-1 as done @…" {
+	if got := query("SELECT string_agg(body,'|') FROM pilot_unclear_questions"); got != "don't mark TST-1 as done @…" {
 		t.Fatal(got)
 	}
 	// With two projects and none named, the card asks for a project first and has no status to show yet.

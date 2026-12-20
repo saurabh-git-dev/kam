@@ -223,7 +223,7 @@ erDiagram
 - PRIMARY KEY (person_id, activity_id)
 - CREATE INDEX seen_changes_at ON seen_changes (at)
 
-## unread_changes_start
+## unread_starts
 
 | Column | Type | Null | Default |
 |---|---|---|---|

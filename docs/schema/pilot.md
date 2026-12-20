@@ -407,7 +407,7 @@ erDiagram
 - PRIMARY KEY (id)
 - CREATE INDEX pilot_tool_calls_connection ON pilot_tool_calls (connection_id, id DESC)
 
-## pilot_unclear
+## pilot_unclear_questions
 
 | Column | Type | Null | Default |
 |---|---|---|---|
@@ -417,4 +417,4 @@ erDiagram
 
 - CHECK ((length(body) <= 1000))
 - PRIMARY KEY (id)
-- CREATE INDEX pilot_unclear_time ON pilot_unclear (created_at)
+- CREATE INDEX pilot_unclear_questions_time ON pilot_unclear_questions (created_at)

@@ -147,7 +147,7 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 	}
 	use(writer, "update_items", `{"changes":[{"key":"CHG-2","start_date":"2026-05-02","due_date":"2026-05-01"}]}`, "due date", `"isError":true`)
 	// All of it or nothing. CHG-2 blocks CHG-1, so CHG-1 cannot be finished.
-	exec("INSERT INTO work_item_relations(project_id,source_id,target_id,kind) SELECT p.id,b.id,a.id,'blocks' FROM projects p JOIN work_items a ON a.project_id=p.id AND a.number=1 JOIN work_items b ON b.project_id=p.id AND b.number=2 WHERE p.key='CHG'")
+	exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT p.id,b.id,a.id,'blocks' FROM projects p JOIN work_items a ON a.project_id=p.id AND a.number=1 JOIN work_items b ON b.project_id=p.id AND b.number=2 WHERE p.key='CHG'")
 	done := text("SELECT s.name FROM project_states s JOIN projects p ON p.id=s.project_id WHERE p.key='CHG' AND s.state_group='completed'")
 	use(writer, "update_items", `{"changes":[{"key":"CHG-2","title":"Half"},{"key":"CHG-1","status":"`+done+`"}]}`, "Nothing was saved", `"isError":true`)
 	if got := text("SELECT title FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='CHG' AND w.number=2"); got != "By an agent" {

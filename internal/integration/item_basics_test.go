@@ -62,7 +62,7 @@ INSERT INTO project_states(project_id,name,state_group,position) SELECT id,'To d
 INSERT INTO work_items(project_id,number,title,state_id,created_by)
  SELECT s.project_id,n,title,s.id,u.id FROM project_states s CROSS JOIN people u CROSS JOIN (VALUES (1,'Parent'),(2,'Child'),(3,'Second parent')) i(n,title)
  WHERE s.name='To do' AND u.email='first@example.test';
-INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+INSERT INTO item_relations(project_id,source_id,target_id,kind)
  SELECT c.project_id,c.id,p.id,'parent' FROM work_items c CROSS JOIN work_items p WHERE c.title='Child' AND p.title='Parent';`); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 		{"Parent", "Child", "item_parent_acyclic"},
 		{"Parent", "Parent", "item_parent_acyclic"},
 	} {
-		_, err := db.Exec(ctx, `INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+		_, err := db.Exec(ctx, `INSERT INTO item_relations(project_id,source_id,target_id,kind)
       SELECT c.project_id,c.id,p.id,'parent' FROM work_items c CROSS JOIN work_items p WHERE c.title=$1 AND p.title=$2`, test.child, test.parent)
 		var pgErr *pgconn.PgError
 		if !errors.As(err, &pgErr) || pgErr.ConstraintName != test.constraint {
@@ -492,7 +492,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 	}
 	post(404, "owner", "/items/"+c+"/relations/"+relation.ID, object{"kind": "related", "otherId": a})
 	post(200, "owner", "/items/"+a+"/relations/"+relation.ID, object{"kind": "blocked_by", "otherId": c})
-	if query("SELECT source_id::text FROM work_item_relations WHERE id=$1", relation.ID) != c {
+	if query("SELECT source_id::text FROM item_relations WHERE id=$1", relation.ID) != c {
 		t.Fatal("wrong direction after edit")
 	}
 	post(204, "owner", "/items/"+a+"/relations/"+relation.ID+"/remove", object{})
@@ -701,7 +701,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
  INSERT INTO work_items(project_id,number,title,state_id,created_by) SELECT project_id,1,'Secret plan',id,(SELECT id FROM people WHERE email='owner@example.test') FROM st`); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := db.Exec(ctx, "INSERT INTO work_item_relations(project_id,source_id,target_id,kind) SELECT h.project_id,h.id,$1::uuid,'blocks' FROM work_items h WHERE h.title='Secret plan'", b); err != nil {
+		if _, err := db.Exec(ctx, "INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT h.project_id,h.id,$1::uuid,'blocks' FROM work_items h WHERE h.title='Secret plan'", b); err != nil {
 			t.Fatal(err)
 		}
 		if got := move(409, "member", b, done, false); !strings.Contains(got, `"hidden":1`) || strings.Contains(got, "HID") || strings.Contains(got, "Secret") {
@@ -1174,7 +1174,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 		t.Fatal("duplicate counted or still snoozed")
 	}
 	post(404, "member", path+"/snooze", object{"until": future})
-	rel := query("SELECT id::text FROM work_item_relations WHERE duplicate_item_id=$1", workflowItem)
+	rel := query("SELECT id::text FROM item_relations WHERE duplicate_item_id=$1", workflowItem)
 	post(404, "member", path+"/relations/"+rel+"/remove", nil)
 	post(204, "member", path+"/move", object{"stateId": state("backlog")})
 	post(204, "member", path+"/relations/"+rel+"/remove", nil)

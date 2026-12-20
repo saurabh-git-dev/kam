@@ -231,7 +231,7 @@ func TestSlackCollaboration(t *testing.T) {
 	}
 	check(lookup("U456", "TST-1"), 200, "No matching work items")
 	exec(`UPDATE work_items SET description='Private description' WHERE number=1`)
-	exec(`INSERT INTO work_item_links(item_id,title,url,added_by) SELECT id,'Release notes','https://example.test/release',created_by FROM work_items WHERE number=1`)
+	exec(`INSERT INTO item_links(item_id,title,url,added_by) SELECT id,'Release notes','https://example.test/release',created_by FROM work_items WHERE number=1`)
 	exec(`INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by) SELECT gen_random_uuid(),id,'test.txt',1024,$1 FROM work_items WHERE number=1`, owner)
 	details := `{"type":"block_actions","team":{"id":"T123"},"user":{"id":"U123"},"trigger_id":"view-details","actions":[{"action_id":"pilot_details","value":"TST-1"}]}`
 	check(request("interactions", form(details), true), 200, "")
@@ -251,7 +251,7 @@ func TestSlackCollaboration(t *testing.T) {
 	"parent_TST":{"parent_TST":{"selected_option":{"value":"PARENT_ID"}}},"labels_TST":{"labels_TST":{"selected_options":[{"value":"LABEL_ID"}]}}}}}}`)
 	check(request("interactions", form(createExtra), true), 200, "Created TST-2")
 	var childSaved bool
-	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM work_items w JOIN item_labels l ON l.item_id=w.id WHERE w.number=2 AND w.state_id=$1 AND w.module_id=$2 AND w.cycle_id=$3 AND EXISTS (SELECT 1 FROM work_item_relations r WHERE r.source_id=w.id AND r.kind='parent' AND r.target_id=$4) AND l.label_id=$5 AND EXISTS (SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id=$6) AND w.title='Child fixture' AND w.description='Extra details' AND w.priority='medium' AND (SELECT b.default_key FROM item_labels x JOIN labels b ON b.id=x.label_id WHERE x.item_id=w.id AND b.default_key='bug')='bug')`, stateID, moduleID, cycleID, parentID, labelID, owner).Scan(&childSaved); err != nil || !childSaved {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM work_items w JOIN item_labels l ON l.item_id=w.id WHERE w.number=2 AND w.state_id=$1 AND w.module_id=$2 AND w.cycle_id=$3 AND EXISTS (SELECT 1 FROM item_relations r WHERE r.source_id=w.id AND r.kind='parent' AND r.target_id=$4) AND l.label_id=$5 AND EXISTS (SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id=$6) AND w.title='Child fixture' AND w.description='Extra details' AND w.priority='medium' AND (SELECT b.default_key FROM item_labels x JOIN labels b ON b.id=x.label_id WHERE x.item_id=w.id AND b.default_key='bug')='bug')`, stateID, moduleID, cycleID, parentID, labelID, owner).Scan(&childSaved); err != nil || !childSaved {
 		t.Fatalf("extra fields were not saved: %v", err)
 	}
 	update := strings.ReplaceAll(`{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V127","callback_id":"pilot_update","private_metadata":"{\"project\":\"TST\",\"number\":1}","state":{"values":{
@@ -287,7 +287,7 @@ func TestSlackCollaboration(t *testing.T) {
 	check(request("interactions", form(strings.ReplaceAll(statusAction, "U123", "U456")), true), 403, "")
 	// Something blocks the item: the status stays, and the card offers to go on.
 	exec("INSERT INTO work_items(project_id,number,title,state_id,created_by) SELECT project_id,900,'Open work',state_id,created_by FROM work_items WHERE id=$1", parentID)
-	exec("INSERT INTO work_item_relations(project_id,source_id,target_id,kind) SELECT b.project_id,b.id,$1::uuid,'blocks' FROM work_items b WHERE b.number=900", parentID)
+	exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT b.project_id,b.id,$1::uuid,'blocks' FROM work_items b WHERE b.number=900", parentID)
 	check(request("interactions", form(strings.ReplaceAll(statusAction, "1234567890.000001", "1234567889.000001")), true), 200, "")
 	if statusChanges != 0 || !strings.Contains(blockedCard, "TST-900 Open work") || !strings.Contains(blockedCard, "TST-1 "+completedID.String()) {
 		t.Fatalf("wrong warning for blocked work: %d %s", statusChanges, blockedCard)

@@ -204,7 +204,7 @@ func TestBackups(t *testing.T) {
 	if _, err := service.SyncFiles(ctx); err != nil || !strings.Contains(backupBucket.keys(), "kam/files/2222") {
 		t.Fatal("a file that left the storage was removed from the backup at once", err)
 	}
-	exec(`UPDATE backup_files_gone SET gone_at=now()-interval '400 days'`)
+	exec(`UPDATE missing_backup_files SET gone_at=now()-interval '400 days'`)
 	if _, err := service.SyncFiles(ctx); err != nil || strings.Contains(backupBucket.keys(), "kam/files/2222") || !strings.Contains(backupBucket.keys(), "kam/files/1111") {
 		t.Fatal(backupBucket.keys(), err)
 	}
@@ -332,7 +332,7 @@ func TestBackups(t *testing.T) {
 			t.Fatal(kind, err)
 		}
 	}
-	if got := text(`SELECT (SELECT count(*) FROM passkeys)||'/'||(SELECT count(*) FROM two_steps WHERE email)||'/'||(SELECT count(*) FROM sign_in_providers WHERE enabled)||'/'||(SELECT root_two_step FROM instance_settings)||'/'||(SELECT count(*) FROM sign_in_paused)`); got != "1/1/1/true/0" {
+	if got := text(`SELECT (SELECT count(*) FROM passkeys)||'/'||(SELECT count(*) FROM two_steps WHERE email)||'/'||(SELECT count(*) FROM sign_in_providers WHERE enabled)||'/'||(SELECT root_two_step FROM instance_settings)||'/'||(SELECT count(*) FROM sign_in_pauses)`); got != "1/1/1/true/0" {
 		t.Fatal(got)
 	}
 

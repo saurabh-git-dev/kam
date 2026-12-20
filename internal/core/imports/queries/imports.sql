@@ -166,17 +166,17 @@ ON CONFLICT DO NOTHING;
 
 -- name: AddImportedLink :exec
 -- The item keeps where it came from.
-INSERT INTO work_item_links(item_id,title,url,added_by)
+INSERT INTO item_links(item_id,title,url,added_by)
 SELECT w.id,sqlc.arg(title)::text,sqlc.arg(url)::text,sqlc.arg(actor)::uuid FROM work_items w
 WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage')
 ON CONFLICT DO NOTHING;
 
 -- name: SetImportedParent :execrows
 -- The parent is set only when the item has none, so a parent chosen in kam stays.
-INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+INSERT INTO item_relations(project_id,source_id,target_id,kind)
 SELECT c.project_id,c.id,p.id,'parent' FROM work_items c JOIN work_items p ON p.project_id=c.project_id
 WHERE c.id=sqlc.arg(child)::uuid AND p.id=sqlc.arg(parent)::uuid AND project_can(c.project_id,sqlc.arg(actor)::uuid,'project.manage')
- AND NOT EXISTS(SELECT 1 FROM work_item_relations r WHERE r.source_id=c.id AND r.kind='parent')
+ AND NOT EXISTS(SELECT 1 FROM item_relations r WHERE r.source_id=c.id AND r.kind='parent')
 ON CONFLICT DO NOTHING;
 
 -- name: ImportedComments :many

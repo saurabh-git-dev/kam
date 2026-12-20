@@ -16,7 +16,7 @@ erDiagram
     people }o--|| passkeys : "person_id"
     people }o--|| password_links : "person_id"
     people }o--|| pending_sign_in_links : "person_id"
-    people }o--|| sign_in_paused : "person_id"
+    people }o--|| sign_in_pauses : "person_id"
     people }o--|| sign_in_steps : "person_id"
     people }o--|| two_step_challenges : "person_id"
     people }o--|| two_steps : "person_id"
@@ -25,7 +25,7 @@ erDiagram
     roles }o--|| sign_in_roles : "role_kind, role"
     sign_in_providers }o--|| members : "provider_id"
     sign_in_providers }o--|| pending_sign_in_links : "provider_id"
-    sign_in_providers }o--|| sign_in_paused : "provider_id"
+    sign_in_providers }o--|| sign_in_pauses : "provider_id"
     sign_in_providers }o--|| sign_in_roles : "provider_id"
 ```
 
@@ -239,7 +239,7 @@ erDiagram
 
 - PRIMARY KEY (key)
 
-## sign_in_paused
+## sign_in_pauses
 
 | Column | Type | Null | Default |
 |---|---|---|---|

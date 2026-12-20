@@ -17,7 +17,7 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 	// The owner is an admin of kam. The item waits in the other project.
 	s.exec(`INSERT INTO work_items(project_id,number,title,state_id,created_by) SELECT p.id,1,'First',st.id,$1 FROM projects p JOIN project_states st ON st.project_id=p.id AND st.state_group='unstarted' WHERE p.key IN('OLD','NEW')`, s.member)
 	s.exec(`INSERT INTO item_assignees(item_id,person_id) SELECT w.id,$1 FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='OLD'`, s.member)
-	s.exec(`INSERT INTO work_item_relations(project_id,source_id,target_id,kind) SELECT a.project_id,a.id,b.id,'blocks' FROM work_items a JOIN projects pa ON pa.id=a.project_id AND pa.key='OLD',work_items b JOIN projects pb ON pb.id=b.project_id AND pb.key='NEW'`)
+	s.exec(`INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT a.project_id,a.id,b.id,'blocks' FROM work_items a JOIN projects pa ON pa.id=a.project_id AND pa.key='OLD',work_items b JOIN projects pb ON pb.id=b.project_id AND pb.key='NEW'`)
 	s.exec(`SELECT note_blocked(w.id,$1) FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='NEW'`, s.member)
 	s.exec(addComments(`SELECT w.id AS item_id,$1::uuid AS author,'With a file' AS body,now() AS at FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='OLD'`), s.member)
 	s.exec(`WITH c AS (SELECT id,item_id FROM item_comments WHERE body='With a file')

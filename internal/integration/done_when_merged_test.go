@@ -177,7 +177,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	// A pull request that was never seen open counts as well, and two items of it may block each other.
 	last, lastKey := item()
 	first, firstKey := item()
-	exec("INSERT INTO work_item_relations(project_id,source_id,target_id,kind) VALUES ($3,$1,$2,'blocks')", first, last, project)
+	exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) VALUES ($3,$1,$2,'blocks')", first, last, project)
 	turn(204, "owner", last, `{"on":true}`)
 	turn(204, "owner", first, `{"on":true}`)
 	pull(106, lastKey+" and "+firstKey, "merged")
@@ -188,7 +188,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	held, heldKey := item()
 	exec("INSERT INTO item_assignees(item_id,person_id) VALUES ($1,$2)", held, people["colleague"])
 	blocker, _ := item()
-	exec("INSERT INTO work_item_relations(project_id,source_id,target_id,kind) VALUES ($3,$1,$2,'blocks')", blocker, held, project)
+	exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) VALUES ($3,$1,$2,'blocks')", blocker, held, project)
 	turn(204, "owner", held, `{"on":true}`)
 	pull(107, heldKey, "merged")
 	want(held, "started", "blocked")

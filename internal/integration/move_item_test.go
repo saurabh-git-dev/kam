@@ -69,7 +69,7 @@ INSERT INTO work_items(project_id,number,title,state_id,created_by,rank)
  SELECT p.id,i.n,i.title,s.id,$1::uuid,i.n FROM projects p JOIN (VALUES ('MVA',1,'Parent','Review'),('MVA',2,'Child','Doing'),('MVA',3,'Blocker','Todo'),
   ('MVA',4,'Second child','Todo'),('MVA',5,'Alone','Todo'),('MVA',6,'Its child','Todo'),('MVB',1,'Already there','Todo')) i(k,n,title,st) ON i.k=p.key
  JOIN project_states s ON s.project_id=p.id AND s.name=i.st;
-INSERT INTO work_item_relations(project_id,source_id,target_id,kind,target_project_id)
+INSERT INTO item_relations(project_id,source_id,target_id,kind,target_project_id)
  SELECT c.project_id,c.id,t.id,r.kind,t.project_id FROM (VALUES ('Child','Parent','parent'),('Second child','Parent','parent'),('Blocker','Parent','blocks'),
   ('Its child','Alone','parent'),('Blocker','Alone','blocks')) r(c,t,kind) JOIN work_items c ON c.title=r.c JOIN work_items t ON t.title=r.t;
 INSERT INTO item_labels(project_id,item_id,label_id) SELECT w.project_id,w.id,l.id FROM work_items w JOIN labels l ON l.project_id=w.project_id WHERE w.title='Parent';
@@ -153,7 +153,7 @@ INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$2::uuid,true FR
 		{"SELECT string_agg(u.name,',') FROM item_assignees a JOIN people u ON u.id=a.person_id WHERE a.item_id=$1", "Mover"},
 		{"SELECT count(*)::text FROM item_watchers WHERE item_id=$1", "0"},
 		// Relations stay, with the projects they point at.
-		{"SELECT string_agg(s.title||'>'||r.kind||'>'||t.title,',' ORDER BY s.title) FROM work_item_relations r JOIN work_items s ON s.id=r.source_id AND s.project_id=r.project_id JOIN work_items t ON t.id=r.target_id AND t.project_id=r.target_project_id WHERE r.target_id=$1", "Blocker>blocks>Parent,Child>parent>Parent,Second child>parent>Parent"},
+		{"SELECT string_agg(s.title||'>'||r.kind||'>'||t.title,',' ORDER BY s.title) FROM item_relations r JOIN work_items s ON s.id=r.source_id AND s.project_id=r.project_id JOIN work_items t ON t.id=r.target_id AND t.project_id=r.target_project_id WHERE r.target_id=$1", "Blocker>blocks>Parent,Child>parent>Parent,Second child>parent>Parent"},
 	} {
 		args := []any{}
 		if strings.Contains(check.sql, "$1") {
@@ -178,10 +178,10 @@ INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$2::uuid,true FR
 	if moved.Key() != "MVB-5" || len(moved.SubItems) != 0 || todo.Name != "Todo" {
 		t.Fatalf("moved alone: %+v, status %s", moved, todo.Name)
 	}
-	if got := text("SELECT p.key||'-'||w.number||' '||(SELECT count(*) FROM work_item_relations r WHERE w.id IN (r.source_id,r.target_id)) FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.title='Its child'"); got != "MVA-6 0" {
+	if got := text("SELECT p.key||'-'||w.number||' '||(SELECT count(*) FROM item_relations r WHERE w.id IN (r.source_id,r.target_id)) FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.title='Its child'"); got != "MVA-6 0" {
 		t.Fatalf("the sub-item that stays: %s", got)
 	}
-	if got := text("SELECT count(*)::text FROM work_item_relations r WHERE $1 IN (r.source_id,r.target_id)", alone); got != "0" {
+	if got := text("SELECT count(*)::text FROM item_relations r WHERE $1 IN (r.source_id,r.target_id)", alone); got != "0" {
 		t.Fatalf("relations of the moved item: %s", got)
 	}
 	// Moving back gives a new number again, and every old key still leads to it.

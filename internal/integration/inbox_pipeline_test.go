@@ -184,7 +184,7 @@ func TestInboxPipeline(t *testing.T) {
 
 	// An open board shows what other people changed and the person hasn't opened or read, never their own changes.
 	exec("DELETE FROM seen_changes")
-	exec("UPDATE unread_changes_start SET at=(SELECT max(at) FROM item_activity)")
+	exec("UPDATE unread_starts SET at=(SELECT max(at) FROM item_activity)")
 	unread := func(who uuid.UUID) string {
 		t.Helper()
 		rows, err := q.UnreadProjectChanges(ctx, projectsq.UnreadProjectChangesParams{Key: "TST", Actor: who})

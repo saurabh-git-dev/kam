@@ -128,7 +128,7 @@ SELECT r.kind,(r.source_id=anchor.id)::boolean AS outgoing,other.key AS project_
  (other.id=home.id)::boolean AS same_project,
  (CASE WHEN seen.readable THEN w.title ELSE '' END)::text AS title,(CASE WHEN seen.readable THEN st.name ELSE '' END)::text AS state
 FROM work_items anchor JOIN projects home ON home.id=anchor.project_id
-JOIN work_item_relations r ON anchor.id IN (r.source_id,r.target_id)
+JOIN item_relations r ON anchor.id IN (r.source_id,r.target_id)
 JOIN work_items w ON w.id=CASE WHEN r.source_id=anchor.id THEN r.target_id ELSE r.source_id END
 JOIN project_states st ON st.id=w.state_id JOIN projects other ON other.id=w.project_id
 CROSS JOIN LATERAL (SELECT project_can(other.id,sqlc.arg(actor)::uuid,'project.read') AS readable) seen
@@ -156,7 +156,7 @@ WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND w.archived_at IS NULL
   AND (lower(c.name)=lower(sqlc.arg(cycle)::text) OR sqlc.arg(cycle)::text='current' AND today(sqlc.arg(actor)::uuid) BETWEEN c.starts_on AND c.ends_on)))
  AND (NOT sqlc.arg(blocked)::boolean
   OR EXISTS(SELECT 1 FROM item_labels il JOIN labels l ON l.id=il.label_id WHERE il.item_id=w.id AND l.default_key='blocked')
-  OR EXISTS(SELECT 1 FROM work_item_relations r JOIN work_items b ON b.id=r.source_id JOIN project_states bs ON bs.id=b.state_id
+  OR EXISTS(SELECT 1 FROM item_relations r JOIN work_items b ON b.id=r.source_id JOIN project_states bs ON bs.id=b.state_id
    WHERE r.target_id=w.id AND r.kind='blocks' AND b.archived_at IS NULL AND bs.state_group NOT IN ('completed','cancelled')))
 ORDER BY w.due_date NULLS LAST,array_position(ARRAY['urgent','high','medium','low','none'],w.priority),p.key,w.number
 LIMIT sqlc.arg(max_rows)::int;

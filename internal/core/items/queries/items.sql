@@ -86,7 +86,7 @@ WITH target AS (
  SELECT t.project_id,c.last_number,sqlc.arg(title)::text,t.state_id,sqlc.arg(actor)::uuid,CASE WHEN t.state_group='completed' THEN now() END
  FROM target t JOIN counter c USING(project_id) RETURNING *
 ), linked AS (
- INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+ INSERT INTO item_relations(project_id,source_id,target_id,kind)
  SELECT project_id,id,nullif(sqlc.arg(parent)::text,'')::uuid,'parent' FROM added WHERE sqlc.arg(parent)::text<>''
 ), classified AS (
  INSERT INTO item_labels(project_id,item_id,label_id)
@@ -273,14 +273,14 @@ WITH target AS (
    WHERE parent.id=nullif(sqlc.arg(parent)::text,'')::uuid
     AND project_can(pp.id,sqlc.arg(actor)::uuid,'items.write')
  ))
- AND NOT EXISTS (SELECT 1 FROM work_item_relations old WHERE old.source_id=w.id AND old.kind='parent'
+ AND NOT EXISTS (SELECT 1 FROM item_relations old WHERE old.source_id=w.id AND old.kind='parent'
   AND NOT project_can(old.target_project_id,sqlc.arg(actor)::uuid,'items.write'))
  FOR UPDATE OF w
 ), removed AS (
- DELETE FROM work_item_relations r USING target t
+ DELETE FROM item_relations r USING target t
  WHERE r.kind='parent' AND r.source_id=t.id AND t.parent_id IS NULL
 ), linked AS (
- INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+ INSERT INTO item_relations(project_id,source_id,target_id,kind)
  SELECT t.project_id,t.id,t.parent_id,'parent' FROM target t WHERE t.parent_id IS NOT NULL
  ON CONFLICT (source_id) WHERE kind='parent' DO UPDATE SET target_id=excluded.target_id
 )
@@ -316,15 +316,15 @@ WITH target AS (
    AND w.id=sqlc.arg(item_id)::uuid AND original.id=sqlc.arg(original_id)::uuid AND w.id<>original.id
    AND closed.id=sqlc.arg(state_id)::uuid
    AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
- AND NOT EXISTS(SELECT 1 FROM work_item_relations r JOIN work_items other ON other.id=r.duplicate_item_id
+ AND NOT EXISTS(SELECT 1 FROM item_relations r JOIN work_items other ON other.id=r.duplicate_item_id
    JOIN project_states ds ON ds.id=other.state_id AND ds.state_group='cancelled'
    WHERE (w.id IN(r.source_id,r.target_id) AND other.id<>w.id)
      OR other.id=original.id)
- AND NOT EXISTS(SELECT 1 FROM work_item_relations r WHERE r.duplicate_item_id=w.id
+ AND NOT EXISTS(SELECT 1 FROM item_relations r WHERE r.duplicate_item_id=w.id
    AND original.id NOT IN(r.source_id,r.target_id))
  FOR UPDATE OF w,original
 ), linked AS (
- INSERT INTO work_item_relations(project_id,source_id,target_id,kind,duplicate_item_id)
+ INSERT INTO item_relations(project_id,source_id,target_id,kind,duplicate_item_id)
  SELECT project_id,least(id,original_id),greatest(id,original_id),'duplicate',id FROM target
  ON CONFLICT(source_id,target_id,kind) DO UPDATE SET duplicate_item_id=EXCLUDED.duplicate_item_id
 ), tagged AS (
@@ -479,19 +479,19 @@ WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(it
 RETURNING a.id;
 
 -- name: ListItemLinks :many
-SELECT a.id,a.title,a.url,u.name AS added_by,a.created_at,a.added_by AS added_by_id FROM work_item_links a JOIN people u ON u.id=a.added_by
+SELECT a.id,a.title,a.url,u.name AS added_by,a.created_at,a.added_by AS added_by_id FROM item_links a JOIN people u ON u.id=a.added_by
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY lower(coalesce(a.title,a.url)),a.id;
 
 -- name: SaveItemLink :one
-INSERT INTO work_item_links(item_id,title,url,added_by)
+INSERT INTO item_links(item_id,title,url,added_by)
 SELECT w.id,nullif(sqlc.arg(title)::text,''),sqlc.arg(url)::text,sqlc.arg(actor)::uuid FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 ON CONFLICT(item_id,url) DO UPDATE SET title=excluded.title RETURNING id;
 
 -- name: RemoveItemLink :one
-DELETE FROM work_item_links l USING work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+DELETE FROM item_links l USING work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
  AND l.item_id=w.id AND l.id=sqlc.arg(link_id)::uuid RETURNING l.id;
 
@@ -501,7 +501,7 @@ SELECT r.id,r.kind,(coalesce(r.duplicate_item_id,r.source_id)=sqlc.arg(item_id):
  EXISTS(SELECT 1 FROM work_items d JOIN project_states ds ON ds.id=d.state_id WHERE d.id=r.duplicate_item_id AND ds.state_group='cancelled')::boolean AS locked,
  w.id AS other_id,w.number,w.title,other.key AS other_key,
  project_can(other.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit_other
-FROM work_item_relations r JOIN work_items anchor ON anchor.id=sqlc.arg(item_id)::uuid JOIN projects p ON p.id=anchor.project_id
+FROM item_relations r JOIN work_items anchor ON anchor.id=sqlc.arg(item_id)::uuid JOIN projects p ON p.id=anchor.project_id
 JOIN work_items w ON w.id=CASE WHEN r.source_id=sqlc.arg(item_id)::uuid THEN r.target_id ELSE r.source_id END
 -- Hierarchy is already projected in BoardItems and SlackChildItems.
 JOIN projects other ON other.id=w.project_id
@@ -511,7 +511,7 @@ WHERE project_can(other.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY w.number,r.kind,r.id;
 
 -- name: AddItemRelation :one
-INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+INSERT INTO item_relations(project_id,source_id,target_id,kind)
 SELECT a.project_id,a.id,b.id,sqlc.arg(kind)::text
 FROM projects p JOIN work_items anchor ON anchor.project_id=p.id
 JOIN work_items a ON a.id=sqlc.arg(source_id)::uuid JOIN projects pa ON pa.id=a.project_id
@@ -524,7 +524,7 @@ ON CONFLICT (source_id,target_id,kind) DO UPDATE SET kind=EXCLUDED.kind
 RETURNING id;
 
 -- name: UpdateItemRelation :one
-UPDATE work_item_relations r SET project_id=a.project_id,source_id=a.id,target_id=b.id,kind=sqlc.arg(kind)::text
+UPDATE item_relations r SET project_id=a.project_id,source_id=a.id,target_id=b.id,kind=sqlc.arg(kind)::text
 FROM projects p JOIN work_items anchor ON anchor.project_id=p.id
 JOIN work_items a ON a.id=sqlc.arg(source_id)::uuid JOIN projects pa ON pa.id=a.project_id
 JOIN work_items b ON b.id=sqlc.arg(target_id)::uuid JOIN projects pb ON pb.id=b.project_id
@@ -541,7 +541,7 @@ WHERE r.id=sqlc.arg(relation_id)::uuid AND anchor.id=sqlc.arg(item_id)::uuid
 RETURNING r.id;
 
 -- name: RemoveItemRelation :one
-DELETE FROM work_item_relations r USING projects p JOIN work_items anchor ON anchor.project_id=p.id
+DELETE FROM item_relations r USING projects p JOIN work_items anchor ON anchor.project_id=p.id
 WHERE NOT EXISTS(SELECT 1 FROM work_items d JOIN project_states ds ON ds.id=d.state_id WHERE d.id=r.duplicate_item_id AND ds.state_group='cancelled')
  AND r.id=sqlc.arg(relation_id)::uuid AND sqlc.arg(item_id)::uuid IN (r.source_id,r.target_id)
  AND anchor.id=sqlc.arg(item_id)::uuid
@@ -555,7 +555,7 @@ RETURNING r.id;
 -- inaccessible parents or siblings. The board's linked rows come from BoardRelationItems.
 SELECT w.id,w.number,w.title,w.archived_at,w.state_id,w.priority,p.key AS project_key,
  st.name AS status_name,st.state_group,st.icon,st.color,h.target_id AS parent_id,
- EXISTS(SELECT 1 FROM work_item_relations r WHERE r.source_id=w.id AND r.kind='parent'
+ EXISTS(SELECT 1 FROM item_relations r WHERE r.source_id=w.id AND r.kind='parent'
    AND NOT project_can(r.target_project_id,sqlc.arg(actor)::uuid,'items.write')) AS parent_restricted,
  coalesce(w.start_date::text,'')::text AS start_date,coalesce(w.due_date::text,'')::text AS due_date,
  project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS writable,
@@ -563,7 +563,7 @@ SELECT w.id,w.number,w.title,w.archived_at,w.state_id,w.priority,p.key AS projec
 FROM projects home JOIN projects p ON p.id<>home.id
 JOIN work_items w ON w.project_id=p.id JOIN project_states st ON st.id=w.state_id
 CROSS JOIN LATERAL (SELECT lower(p.key || '-' || w.number::text) AS name,lower(trim(sqlc.arg(search)::text)) AS asked) t
-LEFT JOIN work_item_relations h ON h.source_id=w.id AND h.kind='parent'
+LEFT JOIN item_relations h ON h.source_id=w.id AND h.kind='parent'
  AND project_can(h.target_project_id,sqlc.arg(actor)::uuid,'project.read')
 WHERE home.key=sqlc.arg(key)::text
  AND project_can(home.id,sqlc.arg(actor)::uuid,'project.read')
@@ -572,7 +572,7 @@ WHERE home.key=sqlc.arg(key)::text
        AND project_can(home.id,sqlc.arg(actor)::uuid,'items.write')
        AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
        AND (t.asked='' OR starts_with(t.name,t.asked) OR starts_with(w.number::text,t.asked) OR strpos(lower(w.title),t.asked)>0)
-  ELSE EXISTS (SELECT 1 FROM work_item_relations r WHERE
+  ELSE EXISTS (SELECT 1 FROM item_relations r WHERE
     (r.source_id=w.id AND r.target_project_id=home.id) OR (r.target_id=w.id AND r.project_id=home.id)) END
 ORDER BY (sqlc.arg(candidates)::boolean AND (t.name=t.asked OR w.number::text=t.asked)) DESC,
  (sqlc.arg(candidates)::boolean AND t.asked<>'' AND (starts_with(t.name,t.asked) OR starts_with(w.number::text,t.asked))) DESC,
@@ -587,7 +587,7 @@ SELECT p.blocked_rule AS rule,w.number,
 FROM projects p JOIN project_states s ON s.project_id=p.id AND s.id=sqlc.arg(state_id)::uuid AND s.state_group='completed'
 JOIN work_items w ON w.project_id=p.id AND w.id=ANY(sqlc.arg(item_ids)::uuid[])
 JOIN project_states now ON now.id=w.state_id AND now.state_group NOT IN ('completed','cancelled')
-JOIN work_item_relations r ON r.target_id=w.id AND r.kind='blocks'
+JOIN item_relations r ON r.target_id=w.id AND r.kind='blocks'
 JOIN work_items b ON b.id=r.source_id AND b.archived_at IS NULL AND b.id<>ALL(sqlc.arg(item_ids)::uuid[])
 JOIN project_states bs ON bs.id=b.state_id AND bs.state_group NOT IN ('completed','cancelled')
 JOIN projects bp ON bp.id=b.project_id
@@ -600,7 +600,7 @@ SELECT note_blocked(x,sqlc.arg(actor)::uuid) FROM unnest(sqlc.arg(item_ids)::uui
 
 -- name: RelationTarget :one
 -- Only for use next to a change of the same link, which checks the rights.
-SELECT target_id FROM work_item_relations WHERE id=sqlc.arg(relation_id)::uuid;
+SELECT target_id FROM item_relations WHERE id=sqlc.arg(relation_id)::uuid;
 
 -- name: SearchWorkItems :many
 -- The text indexes pick the candidates first: the newest 300 items whose words or title match, and the items of the

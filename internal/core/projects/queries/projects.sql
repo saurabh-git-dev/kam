@@ -65,7 +65,7 @@ WHERE p.key=sqlc.arg(key)::text AND p.archived_at IS NOT NULL
 
 -- name: BlockedElsewhere :many
 -- Items of other projects that wait for an item of this one.
-SELECT DISTINCT r.target_id FROM work_item_relations r
+SELECT DISTINCT r.target_id FROM item_relations r
 WHERE r.kind='blocks' AND r.project_id=sqlc.arg(project_id)::uuid AND r.target_project_id<>sqlc.arg(project_id)::uuid ORDER BY r.target_id;
 
 -- name: DiscardProjectFiles :exec
@@ -107,9 +107,9 @@ SELECT jsonb_build_object(
      FROM item_field_values fv JOIN project_fields f ON f.id=fv.field_id WHERE fv.item_id=w.id),'{}'),
    'relations',coalesce((SELECT jsonb_agg(jsonb_build_object('kind',r.kind,'direction',CASE WHEN r.source_id=w.id THEN 'to' ELSE 'from' END,
      'item',CASE WHEN project_can(o.project_id,sqlc.arg(actor)::uuid,'project.read') THEN op.key||'-'||o.number ELSE 'hidden' END) ORDER BY r.kind,op.key,o.number)
-     FROM work_item_relations r JOIN work_items o ON o.id=CASE WHEN r.source_id=w.id THEN r.target_id ELSE r.source_id END JOIN projects op ON op.id=o.project_id
+     FROM item_relations r JOIN work_items o ON o.id=CASE WHEN r.source_id=w.id THEN r.target_id ELSE r.source_id END JOIN projects op ON op.id=o.project_id
      WHERE r.source_id=w.id OR r.target_id=w.id),'[]'),
-   'links',coalesce((SELECT jsonb_agg(jsonb_build_object('title',k.title,'url',k.url) ORDER BY k.title) FROM work_item_links k WHERE k.item_id=w.id),'[]'),
+   'links',coalesce((SELECT jsonb_agg(jsonb_build_object('title',k.title,'url',k.url) ORDER BY k.title) FROM item_links k WHERE k.item_id=w.id),'[]'),
    'attachments',coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.file_name,'size',f.size_bytes,'mediaType',f.media_type,'sha256',f.sha256,
      'uploadedBy',(SELECT name FROM name_of WHERE id=f.uploaded_by),'uploadedById',f.uploaded_by,'uploadedAt',f.created_at,'comment',f.comment_id) ORDER BY f.created_at,f.id)
      FROM item_attachments f WHERE f.item_id=w.id AND f.deleted_at IS NULL AND NOT f.draft),'[]'),
@@ -138,7 +138,7 @@ SELECT a.id,w.id AS item_id,w.number,a.field,a.at,u.name AS actor_name,(sqlc.arg
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value
 FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
- AND a.at>greatest((SELECT max(s.at) FROM unread_changes_start s),now()-interval '7 days')
+ AND a.at>greatest((SELECT max(s.at) FROM unread_starts s),now()-interval '7 days')
  AND a.actor<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import' AND w.archived_at IS NULL
  AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
  AND NOT EXISTS(SELECT 1 FROM item_activity mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
@@ -150,7 +150,7 @@ ORDER BY a.id LIMIT 500;
 SELECT p.key,count(DISTINCT w.id)::int AS items
 FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
- AND a.at>greatest((SELECT max(s.at) FROM unread_changes_start s),now()-interval '7 days')
+ AND a.at>greatest((SELECT max(s.at) FROM unread_starts s),now()-interval '7 days')
  AND a.actor<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import' AND w.archived_at IS NULL
  AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
  AND NOT EXISTS(SELECT 1 FROM item_activity mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)

@@ -199,7 +199,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 		t.Fatalf("unexpected new work %+v", one)
 	}
 	want(decide(chat, "apply", one.ID, two.ID), fine)
-	want(text("SELECT w.description||' '||w.priority||' '||w.due_date||' '||assignee_names(w.id)||' '||(SELECT string_agg(l.name,',') FROM item_labels i JOIN labels l ON l.id=i.label_id WHERE i.item_id=w.id)||' '||(SELECT p.number FROM work_item_relations r JOIN work_items p ON p.id=r.target_id WHERE r.source_id=w.id AND r.kind='parent') FROM work_items w WHERE w.title='One'"),
+	want(text("SELECT w.description||' '||w.priority||' '||w.due_date||' '||assignee_names(w.id)||' '||(SELECT string_agg(l.name,',') FROM item_labels i JOIN labels l ON l.id=i.label_id WHERE i.item_id=w.id)||' '||(SELECT p.number FROM item_relations r JOIN work_items p ON p.id=r.target_id WHERE r.source_id=w.id AND r.kind='parent') FROM work_items w WHERE w.title='One'"),
 		"Why medium 2031-01-02 Jordan Bug 1")
 	if got := list(chat); got[len(got)-1].Item == "" || got[len(got)-1].Status != "applied" {
 		t.Fatalf("the new item is not shown: %+v", got[len(got)-1])

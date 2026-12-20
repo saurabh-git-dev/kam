@@ -54,9 +54,9 @@ UNION ALL
 SELECT 'unwatched',u.id,u.name,false,0,'','','' FROM item i CROSS JOIN LATERAL item_followers(i.id) f JOIN people u ON u.id=f.person_id,target t
 WHERE NOT project_can(t.id,u.id,'project.read')
 UNION ALL
-SELECT 'children','00000000-0000-0000-0000-000000000000'::uuid,count(*)::text,false,0,'','','' FROM item i JOIN work_item_relations r ON r.target_id=i.id AND r.kind='parent' JOIN work_items c ON c.id=r.source_id AND c.project_id=i.project_id
+SELECT 'children','00000000-0000-0000-0000-000000000000'::uuid,count(*)::text,false,0,'','','' FROM item i JOIN item_relations r ON r.target_id=i.id AND r.kind='parent' JOIN work_items c ON c.id=r.source_id AND c.project_id=i.project_id
 UNION ALL
-SELECT 'relations','00000000-0000-0000-0000-000000000000'::uuid,count(*)::text,false,0,'','','' FROM item i JOIN work_item_relations r ON i.id IN (r.source_id,r.target_id)
+SELECT 'relations','00000000-0000-0000-0000-000000000000'::uuid,count(*)::text,false,0,'','','' FROM item i JOIN item_relations r ON i.id IN (r.source_id,r.target_id)
 WHERE NOT (r.kind='parent' AND r.target_id=i.id)
 ORDER BY 1,5,3;
 
@@ -65,7 +65,7 @@ ORDER BY 1,5,3;
 WITH RECURSIVE tree(id) AS (
  SELECT sqlc.arg(item_id)::uuid
  UNION
- SELECT r.source_id FROM tree t JOIN work_item_relations r ON r.target_id=t.id AND r.kind='parent'
+ SELECT r.source_id FROM tree t JOIN item_relations r ON r.target_id=t.id AND r.kind='parent'
  JOIN work_items c ON c.id=r.source_id AND c.project_id=sqlc.arg(from_project)::uuid
  WHERE sqlc.arg(with_children)::boolean
 )
@@ -73,12 +73,12 @@ SELECT id FROM tree;
 
 -- name: UnlinkChildren :exec
 -- Sub-items that stay lose their parent.
-DELETE FROM work_item_relations r USING work_items c
+DELETE FROM item_relations r USING work_items c
 WHERE r.target_id=sqlc.arg(item_id)::uuid AND r.kind='parent' AND c.id=r.source_id AND c.project_id=sqlc.arg(from_project)::uuid;
 
 -- name: DropRelations :exec
 -- Skip relations: every link of the moving items goes, except the parent links among them.
-DELETE FROM work_item_relations r
+DELETE FROM item_relations r
 WHERE (r.source_id=ANY(sqlc.arg(item_ids)::uuid[]) OR r.target_id=ANY(sqlc.arg(item_ids)::uuid[]))
  AND NOT (r.kind='parent' AND r.source_id=ANY(sqlc.arg(item_ids)::uuid[]) AND r.target_id=ANY(sqlc.arg(item_ids)::uuid[]));
 
@@ -106,7 +106,7 @@ WITH moving AS (
   updated_at=now()
  FROM numbered n JOIN project_states s ON s.id=n.state_id AND s.project_id=sqlc.arg(to_project)::uuid WHERE w.id=n.id RETURNING w.id
 ), relations AS (
- UPDATE work_item_relations r SET
+ UPDATE item_relations r SET
   project_id=CASE WHEN r.source_id IN (SELECT id FROM numbered) THEN sqlc.arg(to_project)::uuid ELSE r.project_id END,
   target_project_id=CASE WHEN r.target_id IN (SELECT id FROM numbered) THEN sqlc.arg(to_project)::uuid ELSE r.target_project_id END
  WHERE r.source_id IN (SELECT id FROM numbered) OR r.target_id IN (SELECT id FROM numbered)

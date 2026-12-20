@@ -26,22 +26,22 @@ erDiagram
     people }o--|| item_comments : "author"
     people }o--|| item_comments : "deleted_by"
     people }o--|| item_comments : "on_behalf_of"
+    people }o--|| item_links : "added_by"
     people }o--|| item_merge_rules : "set_by"
     people }o--|| item_reminders : "person_id"
     people }o--|| item_text_versions : "edited_by"
     people }o--|| item_watchers : "person_id"
     people }o--|| saved_view_choices : "person_id"
     people }o--|| saved_views : "owner_id"
-    people }o--|| work_item_links : "added_by"
     people }o--|| work_items : "created_by"
     project_fields }o--|| item_field_values : "project_id, field_id"
     project_states }o--|| work_items : "project_id, state_id"
     projects }o--|| item_former_keys : "project_id"
+    projects }o--|| item_relations : "project_id"
+    projects }o--|| item_relations : "target_project_id"
     projects }o--|| item_templates : "project_id"
     projects }o--|| saved_view_choices : "project_id"
     projects }o--|| saved_views : "project_id"
-    projects }o--|| work_item_relations : "project_id"
-    projects }o--|| work_item_relations : "target_project_id"
     projects }o--|| work_items : "project_id"
     saved_views }o--|| saved_view_choices : "view_id"
     work_items }o--|| item_activity : "item_id"
@@ -51,13 +51,13 @@ erDiagram
     work_items }o--|| item_field_values : "project_id, item_id"
     work_items }o--|| item_former_keys : "item_id"
     work_items }o--|| item_labels : "project_id, item_id"
+    work_items }o--|| item_links : "item_id"
     work_items }o--|| item_merge_rules : "item_id"
+    work_items }o--|| item_relations : "project_id, source_id"
+    work_items }o--|| item_relations : "target_project_id, target_id"
     work_items }o--|| item_reminders : "item_id"
     work_items }o--|| item_text_versions : "item_id"
     work_items }o--|| item_watchers : "item_id"
-    work_items }o--|| work_item_links : "item_id"
-    work_items }o--|| work_item_relations : "project_id, source_id"
-    work_items }o--|| work_item_relations : "target_project_id, target_id"
 ```
 
 ## comment_reactions
@@ -227,6 +227,24 @@ erDiagram
 - PRIMARY KEY (item_id, label_id)
 - CREATE INDEX item_labels_label ON item_labels (label_id)
 
+## item_links
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  | gen_random_uuid() |
+| item_id | uuid |  |  |
+| title | text | yes |  |
+| url | text |  |  |
+| added_by | uuid |  |  |
+| created_at | timestamp with time zone |  | now() |
+
+- CHECK (((length(title) >= 1) AND (length(title) <= 200)))
+- CHECK (((octet_length(url) >= 1) AND (octet_length(url) <= 2048)))
+- FOREIGN KEY (added_by) REFERENCES people(id)
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- UNIQUE (item_id, url)
+
 ## item_merge_rules
 
 | Column | Type | Null | Default |
@@ -238,6 +256,31 @@ erDiagram
 - FOREIGN KEY (set_by) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (item_id)
 - CREATE INDEX item_merge_rules_set_by ON item_merge_rules (set_by)
+
+## item_relations
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  | gen_random_uuid() |
+| project_id | uuid |  |  |
+| source_id | uuid |  |  |
+| target_id | uuid |  |  |
+| kind | text |  |  |
+| duplicate_item_id | uuid | yes |  |
+| target_project_id | uuid |  |  |
+
+- CHECK (((duplicate_item_id IS NULL) OR ((kind = 'duplicate'::text) AND ((duplicate_item_id = source_id) OR (duplicate_item_id = target_id)))))
+- CHECK (((kind <> ALL (ARRAY['related'::text, 'duplicate'::text])) OR (source_id < target_id)))
+- CHECK ((kind = ANY (ARRAY['blocks'::text, 'implements'::text, 'related'::text, 'duplicate'::text, 'parent'::text])))
+- CHECK ((source_id <> target_id))
+- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+- FOREIGN KEY (project_id, source_id) REFERENCES work_items(project_id, id) ON DELETE CASCADE
+- FOREIGN KEY (target_project_id) REFERENCES projects(id) ON DELETE CASCADE
+- FOREIGN KEY (target_project_id, target_id) REFERENCES work_items(project_id, id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- UNIQUE (source_id, target_id, kind)
+- CREATE INDEX item_relations_target ON item_relations (target_id)
+- CREATE UNIQUE INDEX work_item_single_parent ON item_relations (source_id) WHERE (kind = 'parent'::text)
 
 ## item_reminders
 
@@ -369,49 +412,6 @@ erDiagram
 - UNIQUE (project_id, owner_id, name)
 - CREATE UNIQUE INDEX saved_views_project_default ON saved_views (project_id) WHERE project_default
 - CREATE UNIQUE INDEX saved_views_slug ON saved_views (project_id, slug)
-
-## work_item_links
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | uuid |  | gen_random_uuid() |
-| item_id | uuid |  |  |
-| title | text | yes |  |
-| url | text |  |  |
-| added_by | uuid |  |  |
-| created_at | timestamp with time zone |  | now() |
-
-- CHECK (((length(title) >= 1) AND (length(title) <= 200)))
-- CHECK (((octet_length(url) >= 1) AND (octet_length(url) <= 2048)))
-- FOREIGN KEY (added_by) REFERENCES people(id)
-- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
-- PRIMARY KEY (id)
-- UNIQUE (item_id, url)
-
-## work_item_relations
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | uuid |  | gen_random_uuid() |
-| project_id | uuid |  |  |
-| source_id | uuid |  |  |
-| target_id | uuid |  |  |
-| kind | text |  |  |
-| duplicate_item_id | uuid | yes |  |
-| target_project_id | uuid |  |  |
-
-- CHECK (((duplicate_item_id IS NULL) OR ((kind = 'duplicate'::text) AND ((duplicate_item_id = source_id) OR (duplicate_item_id = target_id)))))
-- CHECK (((kind <> ALL (ARRAY['related'::text, 'duplicate'::text])) OR (source_id < target_id)))
-- CHECK ((kind = ANY (ARRAY['blocks'::text, 'implements'::text, 'related'::text, 'duplicate'::text, 'parent'::text])))
-- CHECK ((source_id <> target_id))
-- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-- FOREIGN KEY (project_id, source_id) REFERENCES work_items(project_id, id) ON DELETE CASCADE
-- FOREIGN KEY (target_project_id) REFERENCES projects(id) ON DELETE CASCADE
-- FOREIGN KEY (target_project_id, target_id) REFERENCES work_items(project_id, id) ON DELETE CASCADE
-- PRIMARY KEY (id)
-- UNIQUE (source_id, target_id, kind)
-- CREATE INDEX work_item_relations_target ON work_item_relations (target_id)
-- CREATE UNIQUE INDEX work_item_single_parent ON work_item_relations (source_id) WHERE (kind = 'parent'::text)
 
 ## work_items
 

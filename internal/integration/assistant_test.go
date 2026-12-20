@@ -78,8 +78,8 @@ func TestAssistant(t *testing.T) {
 	}
 	item, secret := newItem(open, 1, "Fix checkout"), newItem(hidden, 1, "Confidential launch")
 	exec("UPDATE work_items SET due_date=current_date-2 WHERE id=$1", item)
-	exec("INSERT INTO work_item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,$2,'blocks' FROM work_items WHERE id=$1", secret, item)
-	exec("INSERT INTO work_item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,greatest($1::uuid,$2::uuid),'related' FROM work_items WHERE id=least($1::uuid,$2::uuid)", secret, item)
+	exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,$2,'blocks' FROM work_items WHERE id=$1", secret, item)
+	exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,greatest($1::uuid,$2::uuid),'related' FROM work_items WHERE id=least($1::uuid,$2::uuid)", secret, item)
 	comment := func(text string) {
 		t.Helper()
 		exec(addComment, item, member, text)

@@ -57,11 +57,11 @@ WITH allowed AS MATERIALIZED (
  UNION
  SELECT w.id FROM project p JOIN work_items w ON w.project_id=p.id WHERE w.id=sqlc.narg(include_id)::uuid
 ), related AS (
- SELECT r.target_id AS id FROM work_item_relations r JOIN chosen c ON c.id=r.source_id WHERE r.kind='parent'
+ SELECT r.target_id AS id FROM item_relations r JOIN chosen c ON c.id=r.source_id WHERE r.kind='parent'
  UNION
- SELECT r.source_id FROM work_item_relations r JOIN chosen c ON c.id=r.target_id WHERE r.kind='parent'
+ SELECT r.source_id FROM item_relations r JOIN chosen c ON c.id=r.target_id WHERE r.kind='parent'
  UNION
- SELECT r.source_id FROM work_item_relations r JOIN chosen c ON c.id=r.target_id
+ SELECT r.source_id FROM item_relations r JOIN chosen c ON c.id=r.target_id
  JOIN work_items b ON b.id=r.source_id JOIN project_states st ON st.id=b.state_id
  WHERE r.kind='blocks' AND b.archived_at IS NULL AND st.state_group NOT IN ('completed','cancelled')
 ), shown AS (
@@ -75,7 +75,7 @@ WITH allowed AS MATERIALIZED (
  SELECT a.item_id,count(*)::int AS n FROM item_attachments a JOIN shown s ON s.id=a.item_id
  WHERE a.deleted_at IS NULL AND NOT a.draft AND standalone_file(a.id,a.item_id,a.comment_id) GROUP BY a.item_id
 ), links AS (
- SELECT l.item_id,count(*)::int AS n FROM work_item_links l JOIN shown s ON s.id=l.item_id GROUP BY l.item_id
+ SELECT l.item_id,count(*)::int AS n FROM item_links l JOIN shown s ON s.id=l.item_id GROUP BY l.item_id
 ), comments AS (
  SELECT c.item_id,count(*)::int AS n FROM item_comments c JOIN shown s ON s.id=c.item_id WHERE c.deleted_at IS NULL GROUP BY c.item_id
 ), assigned AS (
@@ -85,7 +85,7 @@ WITH allowed AS MATERIALIZED (
  SELECT l.item_id,array_agg(l.label_id ORDER BY l.label_id) AS ids FROM item_labels l JOIN shown s ON s.id=l.item_id GROUP BY l.item_id
 ), blockers AS (
  SELECT r.target_id AS item_id,array_agg(r.source_id ORDER BY b.number) AS ids
- FROM work_item_relations r JOIN shown s ON s.id=r.target_id
+ FROM item_relations r JOIN shown s ON s.id=r.target_id
  JOIN work_items b ON b.id=r.source_id JOIN project_states st ON st.id=b.state_id
  WHERE r.kind='blocks' AND b.archived_at IS NULL AND st.state_group NOT IN ('completed','cancelled')
   AND b.project_id IN (SELECT id FROM allowed WHERE can_read)
@@ -100,8 +100,8 @@ SELECT w.id,s.context,w.snoozed_until,hierarchy.target_id AS parent_id,
  coalesce(assigned.ids,'{}')::uuid[] AS assignee_ids,coalesce(labelled.ids,'{}')::uuid[] AS label_ids,
  coalesce(assigned.mine,false)::boolean AS assigned_to_me
 FROM shown s JOIN work_items w ON w.id=s.id
-LEFT JOIN work_item_relations parent ON parent.source_id=w.id AND parent.kind='parent'
-LEFT JOIN work_item_relations hierarchy ON hierarchy.id=parent.id
+LEFT JOIN item_relations parent ON parent.source_id=w.id AND parent.kind='parent'
+LEFT JOIN item_relations hierarchy ON hierarchy.id=parent.id
  AND hierarchy.target_project_id IN (SELECT id FROM allowed WHERE can_read)
 LEFT JOIN attachments ON attachments.item_id=w.id
 LEFT JOIN links ON links.item_id=w.id
@@ -459,20 +459,20 @@ WITH allowed AS MATERIALIZED (
 ), home AS (
  SELECT p.id FROM projects p JOIN allowed a ON a.id=p.id AND a.can_read WHERE p.key=sqlc.arg(key)::text
 ), linked AS (
- SELECT r.source_id AS id FROM work_item_relations r JOIN home ON r.target_project_id=home.id
+ SELECT r.source_id AS id FROM item_relations r JOIN home ON r.target_project_id=home.id
  UNION
- SELECT r.target_id FROM work_item_relations r JOIN home ON r.project_id=home.id
+ SELECT r.target_id FROM item_relations r JOIN home ON r.project_id=home.id
 )
 SELECT w.id,w.number,w.title,w.archived_at,w.state_id,w.priority,p.key AS project_key,
  st.name AS status_name,st.state_group,st.icon,st.color,h.target_id AS parent_id,
- EXISTS(SELECT 1 FROM work_item_relations r WHERE r.source_id=w.id AND r.kind='parent'
+ EXISTS(SELECT 1 FROM item_relations r WHERE r.source_id=w.id AND r.kind='parent'
    AND r.target_project_id NOT IN (SELECT id FROM allowed WHERE can_write)) AS parent_restricted,
  coalesce(w.start_date::text,'')::text AS start_date,coalesce(w.due_date::text,'')::text AS due_date,
  (p.id IN (SELECT id FROM allowed WHERE can_write))::boolean AS writable,
  ARRAY(SELECT u.name FROM item_assignees a JOIN people u ON u.id=a.person_id WHERE a.item_id=w.id ORDER BY u.name)::text[] AS assignees
 FROM linked l JOIN work_items w ON w.id=l.id JOIN projects p ON p.id=w.project_id
 JOIN allowed a ON a.id=p.id AND a.can_read JOIN project_states st ON st.id=w.state_id
-LEFT JOIN work_item_relations h ON h.source_id=w.id AND h.kind='parent' AND h.target_project_id IN (SELECT id FROM allowed WHERE can_read)
+LEFT JOIN item_relations h ON h.source_id=w.id AND h.kind='parent' AND h.target_project_id IN (SELECT id FROM allowed WHERE can_read)
 WHERE p.id NOT IN (SELECT id FROM home)
 ORDER BY p.key,w.number;
 
@@ -486,10 +486,10 @@ WITH allowed AS MATERIALIZED (
 ), home AS (
  SELECT a.id FROM allowed a JOIN projects p ON p.id=a.id WHERE a.can_read AND p.key=sqlc.arg(key)::text
 ), edges AS (
- SELECT r.source_id AS local_id,r.target_id AS other_id,r.kind,r.source_id AS src FROM work_item_relations r JOIN home ON r.project_id=home.id
+ SELECT r.source_id AS local_id,r.target_id AS other_id,r.kind,r.source_id AS src FROM item_relations r JOIN home ON r.project_id=home.id
  WHERE r.kind IN ('parent','blocks') AND r.target_project_id IN (SELECT id FROM allowed WHERE NOT can_read)
  UNION ALL
- SELECT r.target_id,r.source_id,r.kind,r.source_id FROM work_item_relations r JOIN home ON r.target_project_id=home.id
+ SELECT r.target_id,r.source_id,r.kind,r.source_id FROM item_relations r JOIN home ON r.target_project_id=home.id
  WHERE r.kind IN ('parent','blocks') AND r.project_id IN (SELECT id FROM allowed WHERE NOT can_read)
 )
 SELECT e.local_id AS item_id,(remote.key || '-' || other.number::text)::text AS display_key,st.name AS state,st.icon,st.color,

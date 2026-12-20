@@ -54,7 +54,7 @@ SELECT w.id,w.title,w.description,ARRAY(SELECT l.icon||':'||l.name FROM labels l
  project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit
 FROM projects p JOIN work_items w ON w.project_id=p.id JOIN project_states s ON s.project_id=p.id AND s.id=w.state_id
 LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id
-LEFT JOIN work_item_relations hierarchy ON hierarchy.source_id=w.id AND hierarchy.kind='parent'
+LEFT JOIN item_relations hierarchy ON hierarchy.source_id=w.id AND hierarchy.kind='parent'
 LEFT JOIN work_items parent ON parent.id=hierarchy.target_id AND parent.project_id=p.id
 WHERE w.id=item_by_key(sqlc.arg(project_key)::text,sqlc.arg(item_number)::bigint)
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
@@ -62,7 +62,7 @@ WHERE w.id=item_by_key(sqlc.arg(project_key)::text,sqlc.arg(item_number)::bigint
 -- name: SlackChildItems :many
 SELECT child.id,child.number,child.title,st.name AS state,st.state_group,st.icon AS state_icon,count(*) OVER ()::int AS total
 FROM work_items parent JOIN projects p ON p.id=parent.project_id
-JOIN work_item_relations hierarchy ON hierarchy.target_id=parent.id AND hierarchy.kind='parent'
+JOIN item_relations hierarchy ON hierarchy.target_id=parent.id AND hierarchy.kind='parent'
 JOIN work_items child ON child.id=hierarchy.source_id AND child.project_id=p.id
 JOIN project_states st ON st.id=child.state_id AND st.project_id=p.id
 WHERE parent.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text
@@ -327,7 +327,7 @@ WHERE p.id=w.project_id AND p.key=sqlc.arg(project_key)::text AND w.number=sqlc.
  AND w.created_by=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
  AND w.archived_at IS NULL AND w.updated_at=w.created_at
  AND NOT EXISTS (SELECT 1 FROM item_activity h WHERE h.item_id=w.id AND (h.actor<>w.created_by OR h.at<>w.created_at))
- AND NOT EXISTS (SELECT 1 FROM work_item_relations r WHERE w.id IN (r.source_id,r.target_id))
+ AND NOT EXISTS (SELECT 1 FROM item_relations r WHERE w.id IN (r.source_id,r.target_id))
  AND NOT EXISTS (SELECT 1 FROM item_attachments a WHERE a.item_id=w.id);
 -- name: ThreadActivityDetails :many
 -- The changes of a work item to post to a thread, each with who turned updates on or shared it. That person must
@@ -369,7 +369,7 @@ ON CONFLICT(day,topic,name) DO UPDATE SET count=pilot_counts.count+1;
 
 -- name: KeepUnclearMessage :exec
 -- Only where an admin turned this on.
-INSERT INTO pilot_unclear(body) SELECT left(sqlc.arg(body)::text,1000) FROM ai_settings a WHERE a.keep_unclear;
+INSERT INTO pilot_unclear_questions(body) SELECT left(sqlc.arg(body)::text,1000) FROM ai_settings a WHERE a.keep_unclear;
 
 -- name: ChatAsker :one
 -- A person while they are active, whom Pilot AI answers as when they ask in a chat service. The provider knows whose

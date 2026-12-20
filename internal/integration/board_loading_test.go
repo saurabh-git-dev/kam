@@ -74,9 +74,9 @@ WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activity','id')) AS id,w.
  c AS (INSERT INTO item_comments(id,item_id,author,body) SELECT id,item_id,$5,'Note' FROM n)
 INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id) OVERRIDING SYSTEM VALUE SELECT id,item_id,$5,'comment','Note',id FROM n;
 -- An open item whose parent was finished long ago.
-INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
+INSERT INTO item_relations(project_id,source_id,target_id,kind)
  SELECT $1,c.id,p.id,'parent' FROM work_items c,work_items p WHERE c.project_id=$1 AND p.project_id=$1 AND c.number=1 AND p.number=5000;
-ANALYZE work_items; ANALYZE item_assignees; ANALYZE item_activity; ANALYZE work_item_relations;`)); err != nil {
+ANALYZE work_items; ANALYZE item_assignees; ANALYZE item_activity; ANALYZE item_relations;`)); err != nil {
 		t.Fatal(err)
 	}
 

@@ -131,10 +131,13 @@ func Docs(ctx context.Context, q interface {
 // cell keeps text in one cell of a Markdown table.
 func cell(s string) string { return strings.ReplaceAll(s, "|", `\|`) }
 
-var created = regexp.MustCompile(`(?im)^CREATE (?:VIEW|TABLE) (?:IF NOT EXISTS )?(\w+)`)
+var (
+	created = regexp.MustCompile(`(?im)^CREATE (?:VIEW|TABLE) (?:IF NOT EXISTS )?(\w+)`)
+	renamed = regexp.MustCompile(`(?im)^ALTER TABLE (?:IF EXISTS )?(\w+) RENAME TO (\w+)`)
+)
 
 // areas says which area each table belongs to, and what each area is about. A table of core's is in the area of the
-// migration that makes it, NNNN_<area>_<what>.sql; a provider's tables are an area of their own, named after it, such
+// migration that makes it, NNNN_<area>_<what>.sql, under the name it was last given; a provider's tables are an area of their own, named after it, such
 // as slack. The title is the first comment of the area's first migration.
 func areas() (map[string]string, map[string]string, error) {
 	all, err := owners()
@@ -155,6 +158,11 @@ func areas() (map[string]string, map[string]string, error) {
 			}
 			for _, m := range created.FindAllStringSubmatch(f.Up, -1) {
 				areaOf[m[1]] = area
+			}
+			for _, m := range renamed.FindAllStringSubmatch(f.Up, -1) {
+				if was, ok := areaOf[m[1]]; ok {
+					areaOf[m[2]] = was
+				}
 			}
 		}
 	}

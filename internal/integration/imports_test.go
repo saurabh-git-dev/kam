@@ -137,10 +137,10 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	}
 	items := `FROM work_items w JOIN projects p ON p.id=w.project_id AND p.key='IMP'`
 	check("3", `SELECT count(*)::text `+items)
-	check("Parent", `SELECT w.title `+items+` WHERE w.id=(SELECT r.target_id FROM work_item_relations r WHERE r.kind='parent')`)
+	check("Parent", `SELECT w.title `+items+` WHERE w.id=(SELECT r.target_id FROM item_relations r WHERE r.kind='parent')`)
 	check("completed", `SELECT s.state_group `+items+` JOIN project_states s ON s.id=w.state_id AND w.title='Old'`)
 	check("Launch|Imported label", `SELECT m.name||'|'||l.name `+items+` JOIN modules m ON m.id=w.module_id JOIN item_labels il ON il.item_id=w.id JOIN labels l ON l.id=il.label_id`)
-	check("#1 in GitHub|https://github.example.test/acme/web/issues/1", `SELECT k.title||'|'||k.url `+items+` JOIN work_item_links k ON k.item_id=w.id AND w.title='Parent'`)
+	check("#1 in GitHub|https://github.example.test/acme/web/issues/1", `SELECT k.title||'|'||k.url `+items+` JOIN item_links k ON k.item_id=w.id AND w.title='Parent'`)
 	check("2025-01-02", `SELECT w.created_at::date::text `+items+` WHERE w.title='Parent'`)
 	// Oldest first, whatever order the source lists them in.
 	check("Parent,Child,Old", `SELECT string_agg(w.title,',' ORDER BY w.number) `+items)

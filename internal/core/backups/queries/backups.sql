@@ -53,13 +53,13 @@ WHERE CASE WHEN r.kind='database' THEN s.database_on ELSE s.files_on END
 UPDATE backup_runs SET notified_at=now() WHERE kind=$1 AND (notified_at IS NULL OR notified_at<now()-interval '1 day');
 
 -- name: NoteFilesGone :exec
-INSERT INTO backup_files_gone(key) SELECT unnest(sqlc.arg(keys)::text[]) ON CONFLICT DO NOTHING;
+INSERT INTO missing_backup_files(key) SELECT unnest(sqlc.arg(keys)::text[]) ON CONFLICT DO NOTHING;
 
 -- name: ForgetFilesGone :exec
-DELETE FROM backup_files_gone WHERE key=ANY(sqlc.arg(keys)::text[]);
+DELETE FROM missing_backup_files WHERE key=ANY(sqlc.arg(keys)::text[]);
 
 -- name: FilesGoneBefore :many
-SELECT key FROM backup_files_gone WHERE gone_at<now()-make_interval(days=>sqlc.arg(days)::int) ORDER BY key LIMIT 1000;
+SELECT key FROM missing_backup_files WHERE gone_at<now()-make_interval(days=>sqlc.arg(days)::int) ORDER BY key LIMIT 1000;
 
 -- name: BackupSummary :one
 -- What a backup holds, for the check before a restore.
@@ -101,29 +101,29 @@ WHERE m.role='root' AND p.active AND NOT p.machine ORDER BY p.email;
 
 -- name: PauseProviders :exec
 WITH off AS (UPDATE sign_in_providers SET enabled=false,changed_at=now() WHERE enabled RETURNING id)
-INSERT INTO sign_in_paused(kind,provider_id) SELECT 'provider',id FROM off;
+INSERT INTO sign_in_pauses(kind,provider_id) SELECT 'provider',id FROM off;
 
 -- name: PausePasskeys :exec
 WITH off AS (DELETE FROM passkeys RETURNING *)
-INSERT INTO sign_in_paused(kind,person_id,data) SELECT 'passkey',off.person_id,to_jsonb(off) FROM off;
+INSERT INTO sign_in_pauses(kind,person_id,data) SELECT 'passkey',off.person_id,to_jsonb(off) FROM off;
 
 -- name: PauseTwoSteps :exec
 WITH rules AS (
- INSERT INTO sign_in_paused(kind,data) SELECT 'rules',jsonb_build_object('twoStepRequired',two_step_required,'rootTwoStep',root_two_step)
+ INSERT INTO sign_in_pauses(kind,data) SELECT 'rules',jsonb_build_object('twoStepRequired',two_step_required,'rootTwoStep',root_two_step)
  FROM instance_settings WHERE two_step_required OR root_two_step
 ), plain AS (
  UPDATE instance_settings SET two_step_required=false,root_two_step=false
 ), off AS (DELETE FROM two_steps RETURNING *)
-INSERT INTO sign_in_paused(kind,person_id,data) SELECT 'two_step',off.person_id,to_jsonb(off) FROM off;
+INSERT INTO sign_in_pauses(kind,person_id,data) SELECT 'two_step',off.person_id,to_jsonb(off) FROM off;
 
 -- name: PausedSignIn :many
 SELECT s.id,s.kind,s.paused_at,coalesce(p.name,'')::text AS person,coalesce(o.name,'')::text AS provider
-FROM sign_in_paused s LEFT JOIN people p ON p.id=s.person_id LEFT JOIN sign_in_providers o ON o.id=s.provider_id
+FROM sign_in_pauses s LEFT JOIN people p ON p.id=s.person_id LEFT JOIN sign_in_providers o ON o.id=s.provider_id
 ORDER BY s.kind,p.name,o.name,s.id;
 
 -- name: TakePausedSignIn :many
 -- Everything of one kind, or one provider, to turn on again.
-DELETE FROM sign_in_paused WHERE kind=sqlc.arg(kind)::text AND (sqlc.narg(id)::bigint IS NULL OR id=sqlc.narg(id)::bigint)
+DELETE FROM sign_in_pauses WHERE kind=sqlc.arg(kind)::text AND (sqlc.narg(id)::bigint IS NULL OR id=sqlc.narg(id)::bigint)
 RETURNING kind,provider_id,data;
 
 -- name: ResumeProvider :exec
