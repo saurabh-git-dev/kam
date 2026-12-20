@@ -157,7 +157,8 @@ export function Composer({ added, hidden }: { added: () => void; hidden: boolean
             available={detail?.attachments}
             draft={drafts + "new"}
             label="Comment"
-            rows={3}
+            // A big screen has room for one more line.
+            rows={matchMedia("(min-width: 1280px)").matches ? 4 : 3}
             required
             people={people}
             submit={

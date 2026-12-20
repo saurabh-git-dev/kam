@@ -44,7 +44,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                             />
                         )}
                     </div>
-                    <div className="flex max-w-1/2 flex-wrap items-center text-muted-foreground [&_button]:size-5.5 max-[721px]:[&_button]:h-9 max-[721px]:[&_button]:w-8">
+                    <div className="flex max-w-1/2 flex-wrap items-center text-muted-foreground [&_button:not([role=dialog]_*)]:size-5.5 max-[721px]:[&_button:not([role=dialog]_*)]:h-9 max-[721px]:[&_button:not([role=dialog]_*)]:w-8">
                         {" "}
                         <CommentActions entry={h} />
                     </div>
