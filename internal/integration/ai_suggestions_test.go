@@ -73,7 +73,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	x.exec("INSERT INTO project_counters(project_id,last_number) VALUES($1,1) ON CONFLICT(project_id) DO UPDATE SET last_number=1", x.projects["TST"])
 	status := text("SELECT name FROM project_states WHERE project_id=$1 AND state_group='completed' LIMIT 1", x.projects["TST"])
 	before := item("(SELECT name FROM project_states s WHERE s.id=w.state_id)")
-	history := x.number("SELECT count(*) FROM item_activity")
+	history := x.number("SELECT count(*) FROM item_activities")
 
 	// A suggestion changes nothing until it is applied, and it shows the values from before and after.
 	chat := x.start("member", `{"projects":["TST","OPS"]}`)
@@ -81,7 +81,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	x.check(out, true, `"suggests":true`, "Preparing suggestions")
 	x.check(x.sent(-2), true, "Projects where you may suggest changes: TST\\n")
 	x.check(x.sent(-1), true, "Nothing is saved yet")
-	if n := x.number("SELECT count(*) FROM item_activity"); n != history || item("priority") != "none" {
+	if n := x.number("SELECT count(*) FROM item_activities"); n != history || item("priority") != "none" {
 		t.Fatal("a suggestion was saved without Apply")
 	}
 	s := latest(chat)
@@ -112,7 +112,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	want(item("(SELECT name FROM project_states s WHERE s.id=w.state_id)"), status)
 	want(item("priority||' '||due_date||' '||(SELECT name FROM modules m WHERE m.id=w.module_id)||' '||assignee_names(w.id)"), "high 2031-02-03 Payments Jordan")
 	want(item("description"), "First line\n\nSecond line")
-	if n := x.number("SELECT count(*) FROM item_activity WHERE via='pilot' AND actor=$1", x.member); n != 8 {
+	if n := x.number("SELECT count(*) FROM item_activities WHERE via='pilot' AND actor=$1", x.member); n != 8 {
 		t.Fatalf("want 8 history entries, got %d", n)
 	}
 
@@ -136,7 +136,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	x.exec("UPDATE work_items SET priority='urgent' WHERE project_id=$1", x.projects["TST"])
 	want(decide(chat, "apply", s.ID), "priority of TST-1 changed in the meantime")
 	want(item("title||' '||priority"), "Checkout fails urgent")
-	if latest(chat).Status != "open" || x.number("SELECT count(*) FROM item_activity WHERE new_value='Hello'") != 0 {
+	if latest(chat).Status != "open" || x.number("SELECT count(*) FROM item_activities WHERE new_value='Hello'") != 0 {
 		t.Fatal("a refused suggestion was partly saved")
 	}
 	x.exec("UPDATE work_items SET priority='none' WHERE project_id=$1", x.projects["TST"])

@@ -113,7 +113,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	pull(103, "Second "+oneKey, "merged")
 	want(one, "completed", "both are merged")
 	// GitHub's bot did it. The person who switched the rule on is only named beside it.
-	if got := text("SELECT string_agg(p.name||' '||p.kind||' '||a.via||' for '||coalesce(o.name,'-'),',') FROM item_activity a JOIN people p ON p.id=a.actor LEFT JOIN people o ON o.id=a.on_behalf_of WHERE a.item_id=$1 AND a.field='state'", one); got != "GitHub bot merge for owner" {
+	if got := text("SELECT string_agg(p.name||' '||p.kind||' '||a.via||' for '||coalesce(o.name,'-'),',') FROM item_activities a JOIN people p ON p.id=a.actor LEFT JOIN people o ON o.id=a.on_behalf_of WHERE a.item_id=$1 AND a.field='state'", one); got != "GitHub bot merge for owner" {
 		t.Fatalf("history %s", got)
 	}
 	if got := send("colleague", "GET", "/projects/MRG/items/"+one+"/activities", "").Body.String(); !strings.Contains(got, `"onBehalfOf":{"id":`) || !strings.Contains(got, `"name":"owner"}`) {
@@ -192,7 +192,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	turn(204, "owner", held, `{"on":true}`)
 	pull(107, heldKey, "merged")
 	want(held, "started", "blocked")
-	if got := text("SELECT string_agg(p.name,',' ORDER BY p.name) FROM inbox_queue i JOIN item_activity a ON a.id=i.activity_id JOIN people p ON p.id=i.recipient WHERE a.item_id=$1 AND a.field='merge'", held); got != "colleague,owner" {
+	if got := text("SELECT string_agg(p.name,',' ORDER BY p.name) FROM inbox_queue i JOIN item_activities a ON a.id=i.activity_id JOIN people p ON p.id=i.recipient WHERE a.item_id=$1 AND a.field='merge'", held); got != "colleague,owner" {
 		t.Fatalf("told %s", got)
 	}
 

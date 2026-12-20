@@ -7,7 +7,7 @@ WITH allowed AS MATERIALIZED (
  SELECT e.activity_id,e.recipient,e.read_at,e.first_activity_id,e.reaction,e.reacted_by,e.reacted_at FROM inbox_entries e
  WHERE e.recipient=sqlc.arg(actor)::uuid
   AND (NOT sqlc.arg(web_only)::boolean AND e.shown_at<=now() OR sqlc.arg(web_only)::boolean AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL)
-  AND EXISTS(SELECT 1 FROM item_activity a JOIN work_items w ON w.id=a.item_id WHERE a.id=e.activity_id AND w.project_id IN (SELECT id FROM allowed))
+  AND EXISTS(SELECT 1 FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE a.id=e.activity_id AND w.project_id IN (SELECT id FROM allowed))
   -- The next page starts before the last entry of the one before.
   AND (sqlc.narg(before)::bigint IS NULL OR e.activity_id<sqlc.narg(before)::bigint)
  ORDER BY e.activity_id DESC LIMIT 100
@@ -30,9 +30,9 @@ SELECT e.activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,a.fie
  (e.recipient=ANY(a.mentions))::boolean AS mentioned,EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.reply_to IS NOT NULL)::boolean AS reply,
  coalesce(before_state.color,'')::text AS old_color,coalesce(after_state.color,'')::text AS new_color,
  coalesce(before_state.icon,'')::text AS old_icon,coalesce(after_state.icon,'')::text AS new_icon,coalesce(e.reaction,'')::text AS reaction
-FROM picked e JOIN item_activity a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+FROM picked e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 LEFT JOIN people rb ON rb.id=e.reacted_by
-JOIN item_activity initial ON initial.id=coalesce(e.first_activity_id,a.id) AND initial.item_id=a.item_id
+JOIN item_activities initial ON initial.id=coalesce(e.first_activity_id,a.id) AND initial.item_id=a.item_id
 LEFT JOIN project_states before_state ON a.field='state' AND before_state.project_id=p.id AND before_state.id::text=initial.old_value
 LEFT JOIN project_states after_state ON a.field='state' AND after_state.project_id=p.id AND after_state.id::text=a.new_value
 ORDER BY coalesce(e.reacted_at,a.at) DESC,e.activity_id DESC;
@@ -48,7 +48,7 @@ WITH cleared AS (
  DELETE FROM notification_deliveries d WHERE d.person_id=sqlc.arg(actor)::uuid
  AND d.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND sqlc.arg(seen)::boolean
 ), held AS (
- SELECT x.id FROM inbox_entries e JOIN item_activity a ON a.id=e.activity_id JOIN item_activity x ON x.item_id=a.item_id
+ SELECT x.id FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN item_activities x ON x.item_id=a.item_id
  AND x.id BETWEEN coalesce(e.first_activity_id,e.activity_id) AND e.activity_id AND x.actor<>sqlc.arg(actor)::uuid
  JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE e.recipient=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[])
@@ -59,7 +59,7 @@ WITH cleared AS (
 ), unmarked AS (
  DELETE FROM seen_changes s USING held WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=held.id AND NOT sqlc.arg(seen)::boolean
 )
-UPDATE inbox_entries e SET read_at=CASE WHEN sqlc.arg(seen)::boolean THEN coalesce(e.read_at,now()) ELSE NULL END FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+UPDATE inbox_entries e SET read_at=CASE WHEN sqlc.arg(seen)::boolean THEN coalesce(e.read_at,now()) ELSE NULL END FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.id=e.activity_id AND e.recipient=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: MyWork :many

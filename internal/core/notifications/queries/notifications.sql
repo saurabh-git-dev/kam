@@ -34,7 +34,7 @@ DELETE FROM notification_places WHERE person_id=sqlc.arg(person_id)::uuid AND pr
 -- After a place changed: what waits for it and no longer matches is dropped, and the rest waits as the new rules say.
 WITH pending AS (
  SELECT n.activity_id,rule_minutes(n.person_id,n.provider,a) AS minutes FROM notification_deliveries n
- JOIN item_activity a ON a.id=n.activity_id
+ JOIN item_activities a ON a.id=n.activity_id
  WHERE n.person_id=sqlc.arg(person_id)::uuid AND n.provider=sqlc.arg(provider)::text AND n.attempts=0
 ), dropped AS (
  DELETE FROM notification_deliveries n USING pending p
@@ -51,7 +51,7 @@ FROM pending p WHERE p.minutes IS NOT NULL AND p.minutes<>n.every_minutes
 WITH due AS MATERIALIZED (
  SELECT n.activity_id FROM notification_deliveries n
  JOIN inbox_entries e ON e.activity_id=n.activity_id AND e.recipient=n.person_id
- JOIN item_activity a ON a.id=n.activity_id JOIN work_items w ON w.id=a.item_id
+ JOIN item_activities a ON a.id=n.activity_id JOIN work_items w ON w.id=a.item_id
  JOIN projects p ON p.id=w.project_id
  WHERE n.provider='web' AND n.person_id=sqlc.arg(person_id)::uuid
   AND e.read_at IS NULL AND n.attempts<3 AND n.due_at<=now() AND n.due_at>now()-interval '2 minutes'
@@ -90,7 +90,7 @@ SELECT u.email,count(distinct w.id)::int AS items,count(*)::int AS updates FROM 
 JOIN members m ON m.person_id=n.person_id
 JOIN people u ON u.id=m.person_id AND u.active
 JOIN inbox_entries e ON e.activity_id=n.activity_id AND e.recipient=u.id
-JOIN item_activity a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id
+JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id
 JOIN projects p ON p.id=w.project_id
 WHERE n.provider='email' AND n.person_id=$1 AND n.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL
  AND project_can(p.id,m.person_id,'project.read') GROUP BY u.email;
@@ -138,7 +138,7 @@ UPDATE notification_deliveries n SET due_at=greatest(CASE
   WHEN n.every_minutes>0 OR n.provider='email' THEN least(n.due_at,next_bundle(n.person_id,greatest(n.every_minutes,15)))
   ELSE least(n.due_at,now()+interval '20 seconds') END,x.quiet)
 FROM (SELECT d.activity_id,d.provider,quiet_until(d.person_id,w.priority,now()) AS quiet
- FROM notification_deliveries d JOIN item_activity a ON a.id=d.activity_id JOIN work_items w ON w.id=a.item_id
+ FROM notification_deliveries d JOIN item_activities a ON a.id=d.activity_id JOIN work_items w ON w.id=a.item_id
  WHERE d.person_id=sqlc.arg(person_id)::uuid AND d.attempts=0 AND d.due_at>now()) x
 WHERE n.person_id=sqlc.arg(person_id)::uuid AND n.activity_id=x.activity_id AND n.provider=x.provider;
 -- name: DeliveryStatus :one

@@ -134,10 +134,15 @@ func cell(s string) string { return strings.ReplaceAll(s, "|", `\|`) }
 var (
 	created = regexp.MustCompile(`(?im)^CREATE (?:VIEW|TABLE) (?:IF NOT EXISTS )?(\w+)`)
 	renamed = regexp.MustCompile(`(?im)^ALTER TABLE (?:IF EXISTS )?(\w+) RENAME TO (\w+)`)
+	// A migration of core that makes tables of several areas, such as the first, says the area of each before it
+	// (-- area: items), and what each area is about (-- area items: Work items, …).
+	inArea    = regexp.MustCompile(`(?m)^-- area: (\w+)\n(?:--.*\n)*CREATE (?:VIEW|TABLE) (?:IF NOT EXISTS )?(\w+)`)
+	areaTitle = regexp.MustCompile(`(?m)^-- area (\w+): (.*)$`)
 )
 
 // areas says which area each table belongs to, and what each area is about. A table of core's is in the area of the
-// migration that makes it, NNNN_<area>_<what>.sql, under the name it was last given; a provider's tables are an area of their own, named after it, such
+// migration that makes it, NNNN_<area>_<what>.sql, or the one it says (-- area: <area>), under the name it was last
+// given; a provider's tables are an area of their own, named after it, such
 // as slack. The title is the first comment of the area's first migration.
 func areas() (map[string]string, map[string]string, error) {
 	all, err := owners()
@@ -156,8 +161,16 @@ func areas() (map[string]string, map[string]string, error) {
 					titles[area] = strings.TrimPrefix(line, "-- ")
 				}
 			}
+			for _, m := range areaTitle.FindAllStringSubmatch(f.Up, -1) {
+				if _, ok := titles[m[1]]; !ok {
+					titles[m[1]] = m[2]
+				}
+			}
 			for _, m := range created.FindAllStringSubmatch(f.Up, -1) {
 				areaOf[m[1]] = area
+			}
+			for _, m := range inArea.FindAllStringSubmatch(f.Up, -1) {
+				areaOf[m[2]] = m[1]
 			}
 			for _, m := range renamed.FindAllStringSubmatch(f.Up, -1) {
 				if was, ok := areaOf[m[1]]; ok {
@@ -177,5 +190,5 @@ func sourceOf(area string) string {
 			return "`internal/integrations/" + area + "/migrations`"
 		}
 	}
-	return "`internal/core/migrations/*_" + area + "_*.sql`"
+	return "`internal/core/migrations`, area " + area
 }

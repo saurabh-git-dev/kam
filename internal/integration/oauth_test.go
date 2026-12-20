@@ -511,7 +511,7 @@ func TestOAuth(t *testing.T) {
 		if _, err := db.Exec(ctx, "INSERT INTO item_assignees(item_id,person_id) VALUES($1,$2)", item, machine); err == nil {
 			t.Fatal("a machine was assigned")
 		}
-		exec("INSERT INTO inbox_entries(recipient,activity_id) SELECT $1,id FROM item_activity WHERE item_id=$2", machine, item)
+		exec("INSERT INTO inbox_entries(recipient,activity_id) SELECT $1,id FROM item_activities WHERE item_id=$2", machine, item)
 		if text("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1", machine) != "0" {
 			t.Fatal("a bot got something that was not for it")
 		}

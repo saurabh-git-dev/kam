@@ -2,7 +2,7 @@
 
 People, their roles and how they sign in.
 
-Made from the migrations of `internal/core/migrations/*_accounts_*.sql`. Written by
+Made from the migrations of `internal/core/migrations`, area accounts. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid

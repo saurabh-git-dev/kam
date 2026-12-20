@@ -54,7 +54,7 @@ func TestInboxPipeline(t *testing.T) {
 			exec(addComment, item, actor, next)
 			return
 		}
-		exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, actor, field, old, next)
+		exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, actor, field, old, next)
 	}
 	change := func(field, old, next string) { t.Helper(); by(owner, field, old, next) }
 	// The unread entries of the worker: "field:before>after".
@@ -62,7 +62,7 @@ func TestInboxPipeline(t *testing.T) {
 		t.Helper()
 		var got string
 		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(a.field||':'||coalesce(f.old_value,'')||'>'||coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),' ' ORDER BY a.id),'')
- FROM inbox_entries e JOIN item_activity a ON a.id=e.activity_id JOIN item_activity f ON f.id=coalesce(e.first_activity_id,a.id)
+ FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN item_activities f ON f.id=coalesce(e.first_activity_id,a.id)
  WHERE e.recipient=$1 AND e.read_at IS NULL`, worker).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
@@ -153,7 +153,7 @@ func TestInboxPipeline(t *testing.T) {
 	fill()
 	expect("seen in the item, except the comment, which counts once it is read", "comment:>Seen")
 	var waiting int
-	if err := db.QueryRow(ctx, "SELECT (SELECT count(*) FROM inbox_queue WHERE recipient=$1)+(SELECT count(*) FROM notification_deliveries d JOIN item_activity a ON a.id=d.activity_id WHERE d.person_id=$1 AND a.field<>'comment')", worker).Scan(&waiting); err != nil || waiting != 0 {
+	if err := db.QueryRow(ctx, "SELECT (SELECT count(*) FROM inbox_queue WHERE recipient=$1)+(SELECT count(*) FROM notification_deliveries d JOIN item_activities a ON a.id=d.activity_id WHERE d.person_id=$1 AND a.field<>'comment')", worker).Scan(&waiting); err != nil || waiting != 0 {
 		t.Fatalf("%d still waiting %v", waiting, err)
 	}
 	clear()
@@ -184,7 +184,7 @@ func TestInboxPipeline(t *testing.T) {
 
 	// An open board shows what other people changed and the person hasn't opened or read, never their own changes.
 	exec("DELETE FROM seen_changes")
-	exec("UPDATE unread_starts SET at=(SELECT max(at) FROM item_activity)")
+	exec("UPDATE unread_starts SET at=(SELECT max(at) FROM item_activities)")
 	unread := func(who uuid.UUID) string {
 		t.Helper()
 		rows, err := q.UnreadProjectChanges(ctx, projectsq.UnreadProjectChangesParams{Key: "TST", Actor: who})
@@ -206,7 +206,7 @@ func TestInboxPipeline(t *testing.T) {
 	if got := unread(worker); got != "" {
 		t.Fatalf("someone who changed the item since saw what came before: %q", got)
 	}
-	exec("DELETE FROM item_activity WHERE actor=$1 AND field='priority'", worker)
+	exec("DELETE FROM item_activities WHERE actor=$1 AND field='priority'", worker)
 	outsider := uuid.New()
 	exec("INSERT INTO people(id,email,name) VALUES($1,'out@example.test','Out')", outsider)
 	exec("INSERT INTO members(person_id,role) VALUES($1,'member')", outsider)
@@ -216,7 +216,7 @@ func TestInboxPipeline(t *testing.T) {
 
 	// Opening the item reads its changes but not its comments; each comment is read on its own.
 	var stateID, commentID int64
-	if err := db.QueryRow(ctx, "SELECT max(id) FILTER (WHERE field='state'),max(id) FILTER (WHERE field='comment') FROM item_activity").Scan(&stateID, &commentID); err != nil {
+	if err := db.QueryRow(ctx, "SELECT max(id) FILTER (WHERE field='state'),max(id) FILTER (WHERE field='comment') FROM item_activities").Scan(&stateID, &commentID); err != nil {
 		t.Fatal(err)
 	}
 	exec("DELETE FROM inbox_queue")
@@ -224,7 +224,7 @@ func TestInboxPipeline(t *testing.T) {
 	seen := func(why, want string) {
 		t.Helper()
 		var got string
-		if err := db.QueryRow(ctx, "SELECT coalesce(string_agg(a.field||'@'||s.place,' ' ORDER BY a.id),'') FROM seen_changes s JOIN item_activity a ON a.id=s.activity_id WHERE a.id IN ($1,$2)", stateID, commentID).Scan(&got); err != nil {
+		if err := db.QueryRow(ctx, "SELECT coalesce(string_agg(a.field||'@'||s.place,' ' ORDER BY a.id),'') FROM seen_changes s JOIN item_activities a ON a.id=s.activity_id WHERE a.id IN ($1,$2)", stateID, commentID).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		if got != want {

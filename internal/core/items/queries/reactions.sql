@@ -34,7 +34,7 @@ SELECT count(*)::int FROM comment_reactions WHERE comment_id=sqlc.arg(comment_id
 -- Tells the author in the inbox, unless they reacted themselves, turned it off, or may no longer read the item.
 INSERT INTO inbox_entries(recipient,activity_id,reaction,reacted_by,reacted_at)
 SELECT a.actor,a.id,sqlc.arg(emoji)::text,sqlc.arg(actor)::uuid,now()
-FROM item_activity a JOIN work_items w ON w.id=a.item_id
+FROM item_activities a JOIN work_items w ON w.id=a.item_id
 JOIN people u ON u.id=a.actor AND u.active AND u.kind='person' AND NOT u.machine
 WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor<>sqlc.arg(actor)::uuid
  AND inbox_wants(w.id,a.actor,'reaction') AND project_can(w.project_id,a.actor,'project.read')

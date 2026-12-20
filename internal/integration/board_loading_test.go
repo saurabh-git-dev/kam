@@ -70,13 +70,13 @@ SELECT $1,n,'Item '||n,
  CASE WHEN n%10=0 THEN current_date-(n/10) END,CASE WHEN n%10=0 THEN current_date-(n/10)+2 END
 FROM generate_series(1,20000) n;
 INSERT INTO item_assignees(item_id,person_id) SELECT id,$5 FROM work_items WHERE project_id=$1 AND number%3=0;
-WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activity','id')) AS id,w.id AS item_id FROM work_items w WHERE project_id=$1 AND number%7=0),
+WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activities','id')) AS id,w.id AS item_id FROM work_items w WHERE project_id=$1 AND number%7=0),
  c AS (INSERT INTO item_comments(id,item_id,author,body) SELECT id,item_id,$5,'Note' FROM n)
-INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id) OVERRIDING SYSTEM VALUE SELECT id,item_id,$5,'comment','Note',id FROM n;
+INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id) OVERRIDING SYSTEM VALUE SELECT id,item_id,$5,'comment','Note',id FROM n;
 -- An open item whose parent was finished long ago.
 INSERT INTO item_relations(project_id,source_id,target_id,kind)
  SELECT $1,c.id,p.id,'parent' FROM work_items c,work_items p WHERE c.project_id=$1 AND p.project_id=$1 AND c.number=1 AND p.number=5000;
-ANALYZE work_items; ANALYZE item_assignees; ANALYZE item_activity; ANALYZE item_relations;`)); err != nil {
+ANALYZE work_items; ANALYZE item_assignees; ANALYZE item_activities; ANALYZE item_relations;`)); err != nil {
 		t.Fatal(err)
 	}
 

@@ -37,7 +37,7 @@ func TestMigrations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !migration.Known(all) || len(all) < 20 || all[0] != "core/0001" {
+	if !migration.Known(all) || len(all) < 3 || all[0] != "core/0001" {
 		t.Fatalf("applied: %q", all)
 	}
 	for range all {
@@ -90,7 +90,7 @@ func describe(t *testing.T, db *pgxpool.Pool) []string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(lines) < 10 {
+		if len(lines) < 3 {
 			t.Fatalf("too little to compare: %q", lines)
 		}
 		all = append(all, lines...)

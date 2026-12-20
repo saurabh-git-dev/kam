@@ -2,24 +2,24 @@
 
 Work items, their activity, people, values and links.
 
-Made from the migrations of `internal/core/migrations/*_items_*.sql`. Written by
+Made from the migrations of `internal/core/migrations`, area items. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid
 erDiagram
-    code_host_objects }o--|| item_activity : "code_object_id"
+    code_host_objects }o--|| item_activities : "code_object_id"
     cycles }o--|| work_items : "project_id, cycle_id"
     item_attachments }o--|| item_text_version_files : "file_id"
     item_comments }o--|| comment_reactions : "comment_id"
-    item_comments }o--|| item_activity : "comment_id"
+    item_comments }o--|| item_activities : "comment_id"
     item_comments }o--|| item_attachments : "comment_id"
     item_comments }o--|| item_text_versions : "comment_id"
     item_text_versions }o--|| item_text_version_files : "version_id"
     labels }o--|| item_labels : "project_id, label_id"
     modules }o--|| work_items : "project_id, module_id"
     people }o--|| comment_reactions : "person_id"
-    people }o--|| item_activity : "actor"
-    people }o--|| item_activity : "on_behalf_of"
+    people }o--|| item_activities : "actor"
+    people }o--|| item_activities : "on_behalf_of"
     people }o--|| item_assignees : "person_id"
     people }o--|| item_attachments : "deleted_by"
     people }o--|| item_attachments : "uploaded_by"
@@ -44,7 +44,7 @@ erDiagram
     projects }o--|| saved_views : "project_id"
     projects }o--|| work_items : "project_id"
     saved_views }o--|| saved_view_choices : "view_id"
-    work_items }o--|| item_activity : "item_id"
+    work_items }o--|| item_activities : "item_id"
     work_items }o--|| item_assignees : "item_id"
     work_items }o--|| item_attachments : "item_id"
     work_items }o--|| item_comments : "item_id"
@@ -83,7 +83,7 @@ erDiagram
 
 - PRIMARY KEY (id)
 
-## item_activity
+## item_activities
 
 | Column | Type | Null | Default |
 |---|---|---|---|
@@ -108,11 +108,11 @@ erDiagram
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (on_behalf_of) REFERENCES people(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
-- CREATE INDEX item_activity_at ON item_activity (at)
-- CREATE INDEX item_activity_code_object ON item_activity (code_object_id) WHERE (code_object_id IS NOT NULL)
-- CREATE INDEX item_activity_comment ON item_activity (comment_id) WHERE (comment_id IS NOT NULL)
-- CREATE INDEX item_activity_comments ON item_activity (item_id) WHERE (field = 'comment'::text)
-- CREATE INDEX item_activity_latest ON item_activity (item_id, at DESC, id DESC)
+- CREATE INDEX item_activities_at ON item_activities (at)
+- CREATE INDEX item_activities_code_object ON item_activities (code_object_id) WHERE (code_object_id IS NOT NULL)
+- CREATE INDEX item_activities_comment ON item_activities (comment_id) WHERE (comment_id IS NOT NULL)
+- CREATE INDEX item_activities_comments ON item_activities (item_id) WHERE (field = 'comment'::text)
+- CREATE INDEX item_activities_latest ON item_activities (item_id, at DESC, id DESC)
 
 ## item_assignees
 

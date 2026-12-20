@@ -70,7 +70,7 @@ func TestDueReminders(t *testing.T) {
 		}
 		var got string
 		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(w.title||':'||a.new_value,' ' ORDER BY w.title),'') FROM inbox_entries e
- JOIN item_activity a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id WHERE e.recipient=$1 AND a.field='reminder' AND e.shown_at<=now()`, person).Scan(&got); err != nil {
+ JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id WHERE e.recipient=$1 AND a.field='reminder' AND e.shown_at<=now()`, person).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		return got
@@ -103,7 +103,7 @@ func TestDueReminders(t *testing.T) {
 		t.Fatal("outside the project:", got)
 	}
 	var calls int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM webhook_deliveries d JOIN item_activity a ON a.id=d.activity_id WHERE a.field='reminder'").Scan(&calls); err != nil || calls != 0 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM webhook_deliveries d JOIN item_activities a ON a.id=d.activity_id WHERE a.field='reminder'").Scan(&calls); err != nil || calls != 0 {
 		t.Fatal("a reminder called a webhook", calls, err)
 	}
 	exec("DELETE FROM webhooks WHERE name='All' AND owner=$1", owner)

@@ -7,7 +7,7 @@ Made from the migrations of `internal/integrations/slack/migrations`. Written by
 
 ```mermaid
 erDiagram
-    item_activity }o--|| slack_thread_posts : "activity_id"
+    item_activities }o--|| slack_thread_posts : "activity_id"
     item_comments }o--|| slack_comment_messages : "comment_id"
     item_comments }o--|| slack_files : "comment_id"
     members }o--|| slack_item_messages : "person_id"
@@ -248,7 +248,7 @@ erDiagram
 | attempts | integer |  | 0 |
 | sent_at | timestamp with time zone | yes |  |
 
-- FOREIGN KEY (activity_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (shared_by) REFERENCES people(id) ON DELETE CASCADE
 - FOREIGN KEY (thread_id) REFERENCES slack_item_threads(id) ON DELETE CASCADE
 - PRIMARY KEY (thread_id, activity_id)

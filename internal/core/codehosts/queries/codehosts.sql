@@ -98,7 +98,7 @@ ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
  (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,g.title,h.id AS host_id,
  (CASE WHEN a.via='mention' OR a.new_value='completed' THEN h.name ELSE u.name END)::text AS name,u.id::text AS person
-FROM item_activity a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
+FROM item_activities a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
 JOIN code_hosts h ON h.id::text=g.host AND NOT h.app
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 WHERE a.field='code' AND p.key=sqlc.arg(key)::text
@@ -146,7 +146,7 @@ RETURNING l.item_id;
 -- name: SweepCodeObjects :execrows
 -- What no item links to any more and no history names is forgotten. The host tells about it again when it changes.
 DELETE FROM code_host_objects o WHERE NOT EXISTS(SELECT 1 FROM item_code_links l WHERE l.object_id=o.id)
- AND NOT EXISTS(SELECT 1 FROM item_activity a WHERE a.code_object_id=o.id);
+ AND NOT EXISTS(SELECT 1 FROM item_activities a WHERE a.code_object_id=o.id);
 
 -- Keeps a host from being removed while something is saved for it.
 -- name: AppHost :one
@@ -347,7 +347,7 @@ RETURNING l.item_id,l.object_id,(NOT was.dismissed)::boolean AS changed;
 -- The history of links, which the items area writes. What a host did by itself is done by its bot.
 SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
  (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,g.title,u.name,u.id::text AS person
-FROM item_activity a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
+FROM item_activities a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 WHERE a.field='code' AND g.host=sqlc.arg(host)::text AND p.key=sqlc.arg(key)::text
  AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')

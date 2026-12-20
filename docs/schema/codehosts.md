@@ -2,7 +2,7 @@
 
 Code hosts: accounts, repositories, deliveries and what items link to.
 
-Made from the migrations of `internal/core/migrations/*_codehosts_*.sql`. Written by
+Made from the migrations of `internal/core/migrations`, area codehosts. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid

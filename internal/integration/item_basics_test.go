@@ -641,11 +641,11 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		}
 		was := func(item string) string {
 			t.Helper()
-			return query("SELECT coalesce((SELECT new_value FROM item_activity WHERE item_id=$1 AND field='blocked' ORDER BY id DESC LIMIT 1),'-')", item)
+			return query("SELECT coalesce((SELECT new_value FROM item_activities WHERE item_id=$1 AND field='blocked' ORDER BY id DESC LIMIT 1),'-')", item)
 		}
 		waiting := func(item string) string {
 			t.Helper()
-			return query("SELECT count(*)::text FROM inbox_queue q JOIN item_activity x ON x.id=q.activity_id WHERE x.item_id=$1 AND x.field='blocked'", item)
+			return query("SELECT count(*)::text FROM inbox_queue q JOIN item_activities x ON x.id=q.activity_id WHERE x.item_id=$1 AND x.field='blocked'", item)
 		}
 		move(204, "owner", a, open, false)
 		move(204, "owner", b, open, false)
@@ -737,7 +737,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	}
 	small, large := option("Small"), option("Large")
 	last := func() string {
-		return query("SELECT field||'|'||old_value||'|'||new_value FROM item_activity WHERE item_id=$1 ORDER BY id DESC LIMIT 1", a)
+		return query("SELECT field||'|'||old_value||'|'||new_value FROM item_activities WHERE item_id=$1 ORDER BY id DESC LIMIT 1", a)
 	}
 	setField := func(want int, who, id string, value ...string) {
 		t.Helper()
@@ -751,9 +751,9 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if got := last(); got != "field:Size|Small|Large" {
 		t.Fatal(got)
 	}
-	entries := query("SELECT count(*)::text FROM item_activity WHERE item_id=$1", a)
+	entries := query("SELECT count(*)::text FROM item_activities WHERE item_id=$1", a)
 	setField(204, "member", size, large)
-	if query("SELECT count(*)::text FROM item_activity WHERE item_id=$1", a) != entries {
+	if query("SELECT count(*)::text FROM item_activities WHERE item_id=$1", a) != entries {
 		t.Fatal("the same value again is no change")
 	}
 	// A choice that is gone stays where it was used. Unused ones disappear, and its name brings it back.
@@ -780,7 +780,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			setField(422, "member", id, values[1])
 		}
 	}
-	if got := query("SELECT new_value FROM item_activity WHERE item_id=$1 AND field='field:One person'", a); got == "" || len(got) > 30 {
+	if got := query("SELECT new_value FROM item_activities WHERE item_id=$1 AND field='field:One person'", a); got == "" || len(got) > 30 {
 		t.Fatal("the history holds the name of the person", got)
 	}
 	several := field(object{"name": "Platforms", "kind": "choices", "options": []object{{"name": "Web"}, {"name": "Phone"}}})
@@ -954,14 +954,14 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	post(204, "owner", "/items/"+a+"/comments/"+theirs+"/remove", nil) // Project admins can remove anyone's.
 	post(204, "owner", change+"/remove", nil)
 	post(404, "owner", change+"/remove", nil)
-	created := query("SELECT id::text FROM item_activity WHERE item_id=$1 AND field='created'", a)
+	created := query("SELECT id::text FROM item_activities WHERE item_id=$1 AND field='created'", a)
 	post(404, "owner", "/items/"+a+"/comments/"+created+"/remove", nil)
 
 	// Mentions.
 	at := func(name string) string { return "[@" + name + "](person:" + people[name].String() + ")" }
 	unread := func(name string) string {
 		return query(`SELECT coalesce(string_agg(notification_kind(h.field,h.new_value,h.mentions,e.recipient),' ' ORDER BY h.id),'')
- FROM inbox_entries e JOIN item_activity h ON h.id=e.activity_id WHERE e.recipient=$1 AND e.read_at IS NULL`, people[name])
+ FROM inbox_entries e JOIN item_activities h ON h.id=e.activity_id WHERE e.recipient=$1 AND e.read_at IS NULL`, people[name])
 	}
 	expect := func(why string, want map[string]string) {
 		t.Helper()
@@ -981,20 +981,20 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if got := call(200, "viewer", http.MethodGet, "/inbox", nil); !strings.Contains(got, "Hello @viewer and @viewer, @outsider, @owner") || !strings.Contains(got, `"mentioned":true`) {
 		t.Fatalf("the inbox must show names, not ids: %s", got)
 	}
-	said := query("SELECT max(id)::text FROM item_activity WHERE field='comment'")
+	said := query("SELECT max(id)::text FROM item_activities WHERE field='comment'")
 	post(204, "viewer", "/items/"+a+"/watch", object{"watching": true})
 	reword := func(body string) { t.Helper(); post(204, "owner", "/items/"+a+"/comments/"+said, object{"body": body}) }
 	reword("Hello again " + at("viewer"))
 	expect("rewording must not notify again", map[string]string{"viewer": ""})
 	comment(201, "owner", "Plain update")
 	expect("watchers get comments", map[string]string{"viewer": "comment"})
-	said = query("SELECT max(id)::text FROM item_activity WHERE field='comment'")
+	said = query("SELECT max(id)::text FROM item_activities WHERE field='comment'")
 	reword("Plain update for " + at("viewer") + " " + at("member"))
 	expect("people added in an edit are told, even if they read it before", map[string]string{"viewer": "mention", "member": "mention"})
 	edit(204, "owner", object{"description": "Ask " + at("member")})
 	edit(204, "owner", object{"description": "Please ask " + at("member") + " for words"})
 	expect("a description mentions someone once", map[string]string{"member": "mention", "viewer": ""})
-	if n := query("SELECT count(*)::text FROM notification_deliveries n JOIN item_activity a ON a.id=n.activity_id WHERE n.person_id=$1 AND n.provider='email' AND a.field='description'", people["member"]); n != "1" {
+	if n := query("SELECT count(*)::text FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1 AND n.provider='email' AND a.field='description'", people["member"]); n != "1" {
 		t.Fatalf("a later edit must not drop the mention, got %s", n)
 	}
 	if n := query("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1", people["outsider"]); n != "0" {
@@ -1009,7 +1009,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if strings.Contains(call(200, "member", http.MethodGet, "/my-work", nil), "Alpha") {
 		t.Fatal("archived work must leave My work")
 	}
-	if n := query("SELECT count(*)::text FROM item_activity WHERE item_id=$1 AND field='archive'", d); n != "1" {
+	if n := query("SELECT count(*)::text FROM item_activities WHERE item_id=$1 AND field='archive'", d); n != "1" {
 		t.Fatalf("archiving twice is one change, got %s", n)
 	}
 	post(204, "owner", "/archive", object{"itemIds": []string{a}, "archived": false})
@@ -1234,10 +1234,10 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	}
 	history := func() string {
 		t.Helper()
-		return query("SELECT string_agg(old_value||'>'||new_value,',' ORDER BY id) FROM item_activity WHERE field='description' AND item_id='" + a + "'")
+		return query("SELECT string_agg(old_value||'>'||new_value,',' ORDER BY id) FROM item_activities WHERE field='description' AND item_id='" + a + "'")
 	}
 	query("UPDATE work_items SET description='' WHERE id='" + a + "' RETURNING ''")
-	query("WITH gone AS (DELETE FROM item_activity WHERE field='description' AND item_id='" + a + "') SELECT ''")
+	query("WITH gone AS (DELETE FROM item_activities WHERE field='description' AND item_id='" + a + "') SELECT ''")
 	about(204, "member", "", "One")
 	about(204, "member", "One", "One two")
 	about(204, "member", "One", "One two")
@@ -1436,7 +1436,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		call(404, "viewer", http.MethodPost, "/projects/TST/cycles/"+cycle+"/remove", nil)
 		call(204, "member", http.MethodPost, "/projects/TST/cycles/"+cycle+"/remove", nil)
 		call(204, "member", http.MethodPost, "/projects/TST/modules/"+module+"/remove", nil)
-		if got := query("SELECT string_agg(field||':'||old_value||'>'||new_value||':'||(actor=$4)::text,',' ORDER BY id) FROM item_activity WHERE item_id=$1 AND field IN ('cycle','module') AND old_value IN ($2,$3)", a, cycle, module, people["member"]); got != "cycle:"+cycle+">:true,module:"+module+">:true" {
+		if got := query("SELECT string_agg(field||':'||old_value||'>'||new_value||':'||(actor=$4)::text,',' ORDER BY id) FROM item_activities WHERE item_id=$1 AND field IN ('cycle','module') AND old_value IN ($2,$3)", a, cycle, module, people["member"]); got != "cycle:"+cycle+">:true,module:"+module+">:true" {
 			t.Fatalf("history of a deleted cycle and module: %q", got)
 		}
 		if got := query("SELECT (cycle_id IS NULL AND module_id IS NULL)::text FROM work_items WHERE id=$1", a); got != "true" {

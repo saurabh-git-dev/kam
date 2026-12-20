@@ -51,7 +51,7 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 			s.exec(addComment, item, s.member, next)
 			return
 		}
-		s.exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, s.member, field, old, next)
+		s.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, s.member, field, old, next)
 	}
 
 	s.call("member", "GET", "/webhooks", "", 403)
@@ -103,7 +103,7 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	}
 
 	// Names instead of IDs, no comment text unless it was asked for, and no credentials.
-	s.exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) SELECT $1,$2,'state',a.id::text,b.id::text FROM project_states a,project_states b WHERE a.project_id=$3 AND a.name='Todo' AND b.project_id=$3 AND b.name='Done'", item, s.member, project)
+	s.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT $1,$2,'state',a.id::text,b.id::text FROM project_states a,project_states b WHERE a.project_id=$3 AND a.name='Todo' AND b.project_id=$3 AND b.name='Done'", item, s.member, project)
 	s.check(send()[0].body, true, `"from":"Todo"`, `"to":"Done"`, `"field":"state"`)
 	change(item, "description", "before", "a long secret plan")
 	s.check(send()[0].body, false, "secret plan")

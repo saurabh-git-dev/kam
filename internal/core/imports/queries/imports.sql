@@ -124,7 +124,7 @@ WITH target AS (
  INSERT INTO imported_items(project_id,source,site,source_key,item_id,source_url,import_id)
  SELECT project_id,sqlc.arg(source)::text,sqlc.arg(site)::text,sqlc.arg(source_key)::text,id,sqlc.arg(source_url)::text,sqlc.arg(import_id)::uuid FROM added
 ), activity AS (
- INSERT INTO item_activity(item_id,actor,field,new_value) SELECT id,created_by,'created',title FROM added
+ INSERT INTO item_activities(item_id,actor,field,new_value) SELECT id,created_by,'created',title FROM added
 )
 SELECT id FROM added;
 
@@ -147,7 +147,7 @@ WITH target AS (
    coalesce(sqlc.narg(cycle_id)::uuid,w.cycle_id),coalesce(sqlc.narg(module_id)::uuid,w.module_id))
  RETURNING w.id
 ), activity AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT t.id,sqlc.arg(actor)::uuid,'state',t.old_state::text,t.new_state::text FROM target t JOIN changed USING(id) WHERE t.old_state<>t.new_state
 )
 SELECT id FROM changed;

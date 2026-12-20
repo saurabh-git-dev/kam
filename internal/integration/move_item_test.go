@@ -147,7 +147,7 @@ INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$2::uuid,true FR
 		// The old keys lead to the moved items, and the history says so.
 		{"SELECT w.title FROM work_items w WHERE w.id=item_by_key('MVA',1)", "Parent"},
 		{"SELECT w.title FROM work_items w WHERE w.id=item_by_key('MVA',4)", "Second child"},
-		{"SELECT old_value||' '||new_value FROM item_activity WHERE field='moved' AND item_id=$1", "MVA-1 MVB-2"},
+		{"SELECT old_value||' '||new_value FROM item_activities WHERE field='moved' AND item_id=$1", "MVA-1 MVB-2"},
 		{"SELECT string_agg(l.name,',') FROM item_labels x JOIN labels l ON l.id=x.label_id AND l.project_id=x.project_id WHERE x.item_id=$1", "Bug"},
 		{"SELECT string_agg(f.name||'='||CASE f.kind WHEN 'choice' THEN (SELECT o.name FROM project_field_options o WHERE o.id::text=v.value[1]) ELSE v.value[1] END,',' ORDER BY f.name) FROM item_field_values v JOIN project_fields f ON f.id=v.field_id AND f.project_id=v.project_id WHERE v.item_id=$1", "Area=x,size=3"},
 		{"SELECT string_agg(u.name,',') FROM item_assignees a JOIN people u ON u.id=a.person_id WHERE a.item_id=$1", "Mover"},

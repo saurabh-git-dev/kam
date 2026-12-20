@@ -177,7 +177,7 @@ SELECT p.name,
  count(w.id) FILTER (WHERE st.state_group='started')::bigint AS started,count(w.id) FILTER (WHERE st.state_group='completed')::bigint AS completed,
  count(w.id) FILTER (WHERE st.state_group='cancelled')::bigint AS cancelled,
  count(w.id) FILTER (WHERE w.created_at>now()-interval '7 days')::bigint AS created_this_week,
- count(w.id) FILTER (WHERE st.state_group='completed' AND EXISTS(SELECT 1 FROM item_activity a WHERE a.item_id=w.id AND a.field='state'
+ count(w.id) FILTER (WHERE st.state_group='completed' AND EXISTS(SELECT 1 FROM item_activities a WHERE a.item_id=w.id AND a.field='state'
   AND a.new_value=w.state_id::text AND a.at>now()-interval '7 days'))::bigint AS completed_this_week
 FROM projects p LEFT JOIN work_items w ON w.project_id=p.id AND w.archived_at IS NULL LEFT JOIN project_states st ON st.id=w.state_id
 WHERE p.key=sqlc.arg(key)::text
@@ -186,7 +186,7 @@ GROUP BY p.id,p.name;
 
 -- name: AIProjectChanges :many
 SELECT w.number,w.title,u.name AS actor,s.name AS state,a.at
-FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 JOIN project_states s ON s.project_id=p.id AND s.id::text=a.new_value
 WHERE a.field='state' AND a.at>now()-interval '7 days' AND w.archived_at IS NULL AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
@@ -347,10 +347,10 @@ UPDATE ai_suggestions SET status=sqlc.arg(status)::text,fields=sqlc.arg(fields):
 
 -- name: ActivityJustAdded :many
 -- What this person's current transaction added to an item's history.
-SELECT id FROM item_activity WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND at=now() ORDER BY id;
+SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND at=now() ORDER BY id;
 
 -- name: OthersWorkedOn :one
-SELECT EXISTS(SELECT 1 FROM item_activity WHERE item_id=sqlc.arg(item_id)::uuid AND actor<>sqlc.arg(actor)::uuid)::boolean AS others;
+SELECT EXISTS(SELECT 1 FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor<>sqlc.arg(actor)::uuid)::boolean AS others;
 
 -- name: MarkPilotSource :exec
 SELECT set_config('app.via','pilot',true);
@@ -435,4 +435,4 @@ WITH people_waiting AS (
 )
 DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)::bigint[])
  AND (EXISTS(SELECT 1 FROM people_waiting p WHERE p.person_id=n.person_id AND p.provider=n.provider)
-  OR EXISTS(SELECT 1 FROM item_activity h WHERE h.id=n.activity_id AND h.field='assignee'));
+  OR EXISTS(SELECT 1 FROM item_activities h WHERE h.id=n.activity_id AND h.field='assignee'));

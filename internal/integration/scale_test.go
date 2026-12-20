@@ -143,8 +143,8 @@ func TestScale(t *testing.T) {
 			return n
 		}
 		told := func(module uuid.UUID) int {
-			return count(`SELECT (SELECT count(*) FROM inbox_queue q JOIN item_activity a ON a.id=q.activity_id WHERE a.field='module' AND a.old_value=$1::text)
- + (SELECT count(*) FROM inbox_entries e JOIN item_activity a ON a.id=e.activity_id WHERE a.field='module' AND a.old_value=$1::text)`, module)
+			return count(`SELECT (SELECT count(*) FROM inbox_queue q JOIN item_activities a ON a.id=q.activity_id WHERE a.field='module' AND a.old_value=$1::text)
+ + (SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE a.field='module' AND a.old_value=$1::text)`, module)
 		}
 		// The member wants to hear of module changes, so a deleted module would tell them of each of its items.
 		if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO notification_places(person_id,provider) VALUES($1,'inbox')
@@ -168,14 +168,14 @@ func TestScale(t *testing.T) {
 		once(t, "deleting a module of 2,000 items", 1500*time.Millisecond, func() {
 			_, _ = q.DeleteModule(ctx, boardq.DeleteModuleParams{ModuleID: module, Key: s.key, Actor: s.owner})
 		})
-		if n := count("SELECT count(*) FROM item_activity WHERE field='module' AND old_value=$1::text", module); n != 1999 {
+		if n := count("SELECT count(*) FROM item_activities WHERE field='module' AND old_value=$1::text", module); n != 1999 {
 			t.Fatalf("each item keeps in its history that it left the module: %d", n)
 		}
 		if n := told(module); n != 0 {
 			t.Fatalf("a deleted module should tell nobody of each item, told %d", n)
 		}
 		// Taking one item out of a module that stays is still news for those who follow it.
-		if _, err := db.Exec(ctx, "WITH w AS (UPDATE work_items SET module_id=NULL WHERE project_id=$1 AND number=2 RETURNING id) INSERT INTO item_activity(item_id,actor,field,old_value,new_value) SELECT id,$2,'module',$3::text,'' FROM w", s.project, s.owner, kept); err != nil {
+		if _, err := db.Exec(ctx, "WITH w AS (UPDATE work_items SET module_id=NULL WHERE project_id=$1 AND number=2 RETURNING id) INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT id,$2,'module',$3::text,'' FROM w", s.project, s.owner, kept); err != nil {
 			t.Fatal(err)
 		}
 		if n := told(kept); n != 1 {
@@ -212,7 +212,7 @@ func TestScale(t *testing.T) {
 		item := s.items[300] // Number 301: it has three comments, one for each run.
 		quick(t, "deleting a comment with inbox entries", 150*time.Millisecond, func() {
 			var id int64
-			if err := db.QueryRow(ctx, "SELECT min(id) FROM item_activity WHERE field='comment' AND item_id=$1", item).Scan(&id); err != nil {
+			if err := db.QueryRow(ctx, "SELECT min(id) FROM item_activities WHERE field='comment' AND item_id=$1", item).Scan(&id); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := items.DeleteComment(ctx, db, id, s.owner); err != nil {
@@ -281,16 +281,16 @@ FROM generate_series(1,20000) n;
 INSERT INTO project_counters(project_id,last_number) VALUES ($project,20000) ON CONFLICT (project_id) DO UPDATE SET last_number=20000;
 INSERT INTO item_assignees(item_id,person_id) SELECT id,$member FROM work_items WHERE project_id=$project AND number%2=0;
 INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$member,true FROM work_items WHERE project_id=$project;
-WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activity','id')) AS id,w.id AS item_id,'Comment '||k||' about the webhook and the release' AS body,w.created_at+make_interval(days=>k) AS at
+WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activities','id')) AS id,w.id AS item_id,'Comment '||k||' about the webhook and the release' AS body,w.created_at+make_interval(days=>k) AS at
   FROM work_items w,generate_series(1,3) k WHERE w.project_id=$project AND w.number%2=1),
  c AS (INSERT INTO item_comments(id,item_id,author,body,created_at) SELECT id,item_id,$owner,body,at FROM n)
-INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,at) OVERRIDING SYSTEM VALUE SELECT id,item_id,$owner,'comment',body,id,at FROM n;
-INSERT INTO item_activity(item_id,actor,field,old_value,new_value,at)
+INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,at) OVERRIDING SYSTEM VALUE SELECT id,item_id,$owner,'comment',body,id,at FROM n;
+INSERT INTO item_activities(item_id,actor,field,old_value,new_value,at)
  SELECT w.id,$owner,'state',$open::text,w.state_id::text,w.created_at FROM work_items w WHERE w.project_id=$project;
 INSERT INTO inbox_entries(activity_id,recipient,read_at,first_activity_id,alerted,shown_at)
  SELECT a.id,$member,CASE WHEN a.id%5<>0 THEN a.at END,a.id,true,a.at
- FROM item_activity a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=$project;
-ANALYZE work_items; ANALYZE item_activity; ANALYZE inbox_entries; ANALYZE item_assignees; ANALYZE item_watchers;`)); err != nil {
+ FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=$project;
+ANALYZE work_items; ANALYZE item_activities; ANALYZE inbox_entries; ANALYZE item_assignees; ANALYZE item_watchers;`)); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(ctx); err != nil {

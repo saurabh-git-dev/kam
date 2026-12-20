@@ -70,7 +70,7 @@ func TestNotificationRules(t *testing.T) {
 		if field == "comment" {
 			exec(addComment, item, owner, next)
 		} else {
-			exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,'',$4)", item, owner, field, next)
+			exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,'',$4)", item, owner, field, next)
 		}
 		exec("UPDATE inbox_queue SET ready_at=now()-interval '1 second'")
 		if _, err := q.FillInbox(ctx); err != nil {
@@ -81,7 +81,7 @@ func TestNotificationRules(t *testing.T) {
 	waiting := func() string {
 		t.Helper()
 		return text(`SELECT coalesce(string_agg(n.provider||':'||a.field||'@'||n.every_minutes,' ' ORDER BY n.provider,a.id),'')
- FROM notification_deliveries n JOIN item_activity a ON a.id=n.activity_id WHERE n.person_id=$1`, worker)
+ FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1`, worker)
 	}
 	clear := func() {
 		exec("DELETE FROM inbox_queue")
@@ -116,11 +116,11 @@ func TestNotificationRules(t *testing.T) {
 
 	// A mention is split by whether the person watches the item.
 	change(other, "comment", "Hey", worker)
-	if got := text("SELECT notification_event(a,$1) FROM item_activity a ORDER BY id DESC LIMIT 1", worker); got != "mention unwatched" {
+	if got := text("SELECT notification_event(a,$1) FROM item_activities a ORDER BY id DESC LIMIT 1", worker); got != "mention unwatched" {
 		t.Fatal(got)
 	}
 	exec("INSERT INTO item_watchers(item_id,person_id,watching) VALUES($1,$2,true)", other, worker)
-	if got := text("SELECT notification_event(a,$1) FROM item_activity a ORDER BY id DESC LIMIT 1", worker); got != "mention watched" {
+	if got := text("SELECT notification_event(a,$1) FROM item_activities a ORDER BY id DESC LIMIT 1", worker); got != "mention watched" {
 		t.Fatal(got)
 	}
 	exec("DELETE FROM item_watchers WHERE item_id=$1", other)
@@ -149,7 +149,7 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "comment", "Other project")
 	set("web", "{comment,state}", "0|||state")
 	change(mine, "comment", "Not this event")
-	if got := text("SELECT coalesce(string_agg(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),',' ORDER BY a.id),'') FROM notification_deliveries n JOIN item_activity a ON a.id=n.activity_id WHERE n.person_id=$1", worker); got != "Urgent,Assigned" {
+	if got := text("SELECT coalesce(string_agg(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),',' ORDER BY a.id),'') FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1", worker); got != "Urgent,Assigned" {
 		t.Fatal("filters:", got)
 	}
 	// What only other places wanted never shows in the inbox.
@@ -237,13 +237,13 @@ func TestNotificationRules(t *testing.T) {
 
 	// Seen: a board in front shows a status change, but a mention or a comment counts only once the item is opened.
 	set("web", "{state,comment,mention watched}", "0")
-	first := text("SELECT coalesce(max(id),0)::text FROM item_activity")
+	first := text("SELECT coalesce(max(id),0)::text FROM item_activities")
 	change(mine, "state", "doing")
 	change(mine, "comment", "Read me")
 	change(mine, "description", "Look", worker)
-	exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,'state','','waiting')", mine, owner)
+	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,'state','','waiting')", mine, owner)
 	var seenIDs []int64
-	rows, err := db.Query(ctx, "SELECT id FROM item_activity WHERE id>$1::bigint ORDER BY id", first)
+	rows, err := db.Query(ctx, "SELECT id FROM item_activities WHERE id>$1::bigint ORDER BY id", first)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ func TestNotificationRules(t *testing.T) {
 	// Reading the status changes in another workspace changes nothing; reading them here does.
 	var states []int64
 	for _, id := range seenIDs {
-		if text("SELECT field FROM item_activity WHERE id=$1::bigint", strconv.FormatInt(id, 10)) == "state" {
+		if text("SELECT field FROM item_activities WHERE id=$1::bigint", strconv.FormatInt(id, 10)) == "state" {
 			states = append(states, id)
 		}
 	}
@@ -267,7 +267,7 @@ func TestNotificationRules(t *testing.T) {
 	if got := text("SELECT count(*)::text FROM inbox_queue WHERE recipient=$1", worker); got != "0" {
 		t.Fatal("a change in the quiet time that was read still waits")
 	}
-	if got := text(`SELECT string_agg(a.field||':'||(e.read_at IS NOT NULL),',' ORDER BY a.id) FROM inbox_entries e JOIN item_activity a ON a.id=e.activity_id WHERE e.recipient=$1`, worker); got != "state:true,comment:false,description:false" {
+	if got := text(`SELECT string_agg(a.field||':'||(e.read_at IS NOT NULL),',' ORDER BY a.id) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient=$1`, worker); got != "state:true,comment:false,description:false" {
 		t.Fatal("read:", got)
 	}
 	if got := waiting(); got != "email:comment@60 email:description@60 web:comment@0 web:description@0" {
@@ -275,7 +275,7 @@ func TestNotificationRules(t *testing.T) {
 	}
 	// A change that was seen before it reaches the inbox arrives read, and no place sends it.
 	change(mine, "state", "done")
-	last := text("SELECT max(id)::text FROM item_activity")
+	last := text("SELECT max(id)::text FROM item_activities")
 	exec("DELETE FROM inbox_entries WHERE activity_id=$1::bigint", last)
 	exec("INSERT INTO seen_changes(person_id,activity_id,place) VALUES($1,$2::bigint,'item')", worker, last)
 	exec("INSERT INTO inbox_entries(recipient,activity_id) VALUES($1,$2::bigint)", worker, last)
@@ -355,7 +355,7 @@ func TestNotificationRules(t *testing.T) {
 	if got := held(); got != "held" {
 		t.Fatal("quiet hours:", got)
 	}
-	if got := text("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1 AND shown_at<=now() AND activity_id=(SELECT max(id) FROM item_activity)", worker); got != "1" {
+	if got := text("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1 AND shown_at<=now() AND activity_id=(SELECT max(id) FROM item_activities)", worker); got != "1" {
 		t.Fatal("the inbox still fills:", got)
 	}
 	exec("UPDATE work_items SET priority='urgent' WHERE id=$1", mine)

@@ -2,16 +2,16 @@
 
 What tells people about changes: the inbox, deliveries, rules and quiet hours.
 
-Made from the migrations of `internal/core/migrations/*_notifications_*.sql`. Written by
+Made from the migrations of `internal/core/migrations`, area notifications. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid
 erDiagram
     inbox_entries }o--|| notification_deliveries : "person_id, activity_id"
-    item_activity }o--|| inbox_entries : "activity_id"
-    item_activity }o--|| inbox_entries : "first_activity_id"
-    item_activity }o--|| inbox_queue : "activity_id"
-    item_activity }o--|| inbox_queue : "first_activity_id"
+    item_activities }o--|| inbox_entries : "activity_id"
+    item_activities }o--|| inbox_entries : "first_activity_id"
+    item_activities }o--|| inbox_queue : "activity_id"
+    item_activities }o--|| inbox_queue : "first_activity_id"
     members }o--|| browser_notification_windows : "person_id"
     members }o--|| notification_deliveries : "person_id"
     members }o--|| notification_places : "person_id"
@@ -76,8 +76,8 @@ erDiagram
 | reacted_by | uuid | yes |  |
 | reacted_at | timestamp with time zone | yes |  |
 
-- FOREIGN KEY (activity_id) REFERENCES item_activity(id) ON DELETE CASCADE
-- FOREIGN KEY (first_activity_id) REFERENCES item_activity(id) ON DELETE SET NULL
+- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
+- FOREIGN KEY (first_activity_id) REFERENCES item_activities(id) ON DELETE SET NULL
 - FOREIGN KEY (reacted_by) REFERENCES people(id) ON DELETE CASCADE
 - FOREIGN KEY (recipient) REFERENCES people(id)
 - PRIMARY KEY (recipient, activity_id)
@@ -94,8 +94,8 @@ erDiagram
 | started_at | timestamp with time zone |  | now() |
 | ready_at | timestamp with time zone |  |  |
 
-- FOREIGN KEY (activity_id) REFERENCES item_activity(id) ON DELETE CASCADE
-- FOREIGN KEY (first_activity_id) REFERENCES item_activity(id) ON DELETE SET NULL
+- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
+- FOREIGN KEY (first_activity_id) REFERENCES item_activities(id) ON DELETE SET NULL
 - FOREIGN KEY (recipient) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (recipient, activity_id)
 - CREATE INDEX inbox_queue_ready ON inbox_queue (ready_at)

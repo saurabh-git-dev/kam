@@ -15,7 +15,7 @@ WITH saved AS (
  WHERE NOT (s.comment_id IS NULL AND s.body IS NOT DISTINCT FROM coalesce((SELECT body FROM latest),''))
  RETURNING id
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,new_value,comment_id)
+ INSERT INTO item_activities(item_id,actor,field,new_value,comment_id)
  SELECT s.item_id,sqlc.arg(edited_by)::uuid,'comment edited','',s.comment_id FROM saved s
  WHERE s.comment_id IS NOT NULL AND EXISTS(SELECT 1 FROM latest) AND EXISTS(SELECT 1 FROM added)
 ), shown AS (

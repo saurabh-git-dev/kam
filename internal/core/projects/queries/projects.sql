@@ -124,7 +124,7 @@ SELECT jsonb_build_object(
        WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.new_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.new_value)
        WHEN 'assignee' THEN (SELECT name FROM name_of WHERE id::text=h.new_value) WHEN 'also assigned' THEN (SELECT name FROM name_of WHERE id::text=h.new_value)
        WHEN 'comment' THEN c.body ELSE h.new_value END) ORDER BY h.at,h.id)
-     FROM item_activity h JOIN people u ON u.id=h.actor LEFT JOIN item_comments c ON c.id=h.comment_id WHERE h.item_id=w.id AND h.field<>'code'),'[]')
+     FROM item_activities h JOIN people u ON u.id=h.actor LEFT JOIN item_comments c ON c.id=h.comment_id WHERE h.item_id=w.id AND h.field<>'code'),'[]')
   ) ORDER BY w.number)
   FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.project_id=p.id),'[]')
 )::jsonb AS export
@@ -136,30 +136,30 @@ FROM p;
 SELECT a.id,w.id AS item_id,w.number,a.field,a.at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value
-FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND a.at>greatest((SELECT max(s.at) FROM unread_starts s),now()-interval '7 days')
  AND a.actor<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import' AND w.archived_at IS NULL
  AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
- AND NOT EXISTS(SELECT 1 FROM item_activity mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
+ AND NOT EXISTS(SELECT 1 FROM item_activities mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
 ORDER BY a.id LIMIT 500;
 
 -- name: UnreadProjectCounts :many
 -- For each project the caller can read, how many items have changes they haven't opened or read yet, by the same rules
 -- as UnreadProjectChanges. Projects with none are left out.
 SELECT p.key,count(DISTINCT w.id)::int AS items
-FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND a.at>greatest((SELECT max(s.at) FROM unread_starts s),now()-interval '7 days')
  AND a.actor<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import' AND w.archived_at IS NULL
  AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
- AND NOT EXISTS(SELECT 1 FROM item_activity mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
+ AND NOT EXISTS(SELECT 1 FROM item_activities mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
 GROUP BY p.key;
 
 -- name: ReadChanges :exec
 -- Changes the caller opened ('item') or read one by one ('read'): they leave the inbox, and no other place sends them.
 WITH changes AS (
- SELECT a.id FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+ SELECT a.id FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE a.id=ANY(sqlc.arg(ids)::bigint[]) AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.actor<>sqlc.arg(actor)::uuid
 ), saved AS (

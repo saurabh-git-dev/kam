@@ -2,12 +2,12 @@
 
 Outgoing webhooks and their deliveries.
 
-Made from the migrations of `internal/core/migrations/*_webhooks_*.sql`. Written by
+Made from the migrations of `internal/core/migrations`, area webhooks. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid
 erDiagram
-    item_activity }o--|| webhook_deliveries : "activity_id"
+    item_activities }o--|| webhook_deliveries : "activity_id"
     people }o--|| webhooks : "owner"
     projects }o--|| webhook_projects : "project_id"
     webhooks }o--|| webhook_deliveries : "webhook_id"
@@ -29,7 +29,7 @@ erDiagram
 | problem | text |  | ''::text |
 | sent_at | timestamp with time zone | yes |  |
 
-- FOREIGN KEY (activity_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (webhook_id) REFERENCES webhooks(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - CREATE INDEX webhook_deliveries_activity ON webhook_deliveries (activity_id)

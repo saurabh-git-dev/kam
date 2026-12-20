@@ -142,7 +142,7 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 	if got := text("SELECT w.title||'|'||w.description FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='CHG' AND w.number=1"); got != "Changed|Old text\n\nMore" {
 		t.Fatal(got)
 	}
-	if got := text("SELECT string_agg(DISTINCT h.field||' '||h.via,', ') FROM item_activity h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='CHG' AND h.actor=$1", robin); !strings.Contains(got, "comment app:Helper") || !strings.Contains(got, "title app:Helper") {
+	if got := text("SELECT string_agg(DISTINCT h.field||' '||h.via,', ') FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='CHG' AND h.actor=$1", robin); !strings.Contains(got, "comment app:Helper") || !strings.Contains(got, "title app:Helper") {
 		t.Fatal(got)
 	}
 	use(writer, "update_items", `{"changes":[{"key":"CHG-2","start_date":"2026-05-02","due_date":"2026-05-01"}]}`, "due date", `"isError":true`)

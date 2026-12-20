@@ -43,13 +43,13 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted cycle')
   ELSE a.new_value END)::text AS new_value
-FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activity a ON a.item_id=w.id JOIN people u ON u.id=a.actor
+FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activities a ON a.item_id=w.id JOIN people u ON u.id=a.actor
  LEFT JOIN item_comments c ON c.id=a.comment_id
  -- A moved item's history names the statuses, cycles and modules of the projects it was in (ATL-268).
  CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND CASE sqlc.arg(part)::text
   WHEN 'comments' THEN a.field='comment' AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
-  WHEN 'activity' THEN sqlc.arg(before)::bigint=0 OR (a.at,a.id)<(SELECT b.at,b.id FROM item_activity b WHERE b.id=sqlc.arg(before)::bigint AND b.item_id=w.id)
+  WHEN 'activity' THEN sqlc.arg(before)::bigint=0 OR (a.at,a.id)<(SELECT b.at,b.id FROM item_activities b WHERE b.id=sqlc.arg(before)::bigint AND b.item_id=w.id)
   ELSE true END
 ORDER BY CASE WHEN sqlc.arg(part)::text='activity' THEN a.at END DESC,CASE WHEN sqlc.arg(part)::text='activity' THEN a.id END DESC,a.at,a.id
 LIMIT CASE WHEN sqlc.arg(part)::text='activity' THEN sqlc.arg(page)::int END;
@@ -64,13 +64,13 @@ ORDER BY c.id DESC LIMIT sqlc.arg(page)::int;
 -- name: ItemCounts :one
 -- What the tabs of an item count: its comments that are there, and its log.
 SELECT (SELECT count(*) FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL)::bigint AS comments,
- (SELECT count(*) FROM item_activity a WHERE a.item_id=w.id)::bigint AS activities
+ (SELECT count(*) FROM item_activities a WHERE a.item_id=w.id)::bigint AS activities
 FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: DescriptionChange :one
 -- One change of the description, which the Activities tab names, with its text before and after.
-SELECT coalesce(a.old_value,'')::text AS old_value,a.new_value FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+SELECT coalesce(a.old_value,'')::text AS old_value,a.new_value FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.id=sqlc.arg(id)::bigint AND a.field='description' AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
@@ -93,7 +93,7 @@ WITH target AS (
  SELECT a.project_id,a.id,l.id FROM added a JOIN labels l ON l.project_id=a.project_id
  WHERE l.default_key=sqlc.arg(classification_key)::text ON CONFLICT DO NOTHING
 ), activity AS (
- INSERT INTO item_activity(item_id,actor,field,new_value) SELECT id,created_by,'created',title FROM added
+ INSERT INTO item_activities(item_id,actor,field,new_value) SELECT id,created_by,'created',title FROM added
 )
 SELECT id,number,title,state_id FROM added;
 
@@ -112,10 +112,10 @@ WITH prior AS (
  SELECT c.id,p.selected FROM changed c JOIN prior p USING(id) WHERE p.selected IS NOT NULL
  ON CONFLICT DO NOTHING RETURNING item_id,person_id
 ), assignment_log AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',person_id::text FROM assigned
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT c.id,sqlc.arg(actor)::uuid,v.field,v.old_value,v.new_value FROM changed c JOIN prior b USING(id)
  CROSS JOIN LATERAL (VALUES ('title',b.title,c.title),('description',b.description,c.description),('priority',b.priority,c.priority),
   ('start date',coalesce(b.start_date::text,''),coalesce(c.start_date::text,'')),('due date',coalesce(b.due_date::text,''),coalesce(c.due_date::text,''))) v(field,old_value,new_value)
@@ -137,7 +137,7 @@ WITH prior AS (
  UPDATE work_items w SET description=sqlc.arg(description)::text,updated_at=now() FROM prior
  WHERE w.id=prior.id AND prior.description=sqlc.arg(was)::text AND prior.description<>sqlc.arg(description)::text RETURNING w.id
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT prior.id,sqlc.arg(actor)::uuid,'description',prior.description,sqlc.arg(description)::text FROM prior JOIN changed USING(id)
 ), kept AS (
  -- The person's drafts that the save names, or that the text shows, are kept.
@@ -170,17 +170,17 @@ WITH prior AS (
  SELECT c.id,p.selected FROM changed c JOIN prior p USING(id) WHERE sqlc.arg(set_assignee)::boolean AND p.selected IS NOT NULL
  ON CONFLICT DO NOTHING RETURNING item_id,person_id
 ), assignment_log AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',person_id::text FROM assigned
 ), cleared AS (
  DELETE FROM item_assignees a USING changed c
  WHERE a.item_id=c.id AND sqlc.arg(set_assignee)::boolean AND sqlc.arg(email)::text=''
  RETURNING a.item_id,a.person_id
 ), removal_log AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT item_id,sqlc.arg(actor)::uuid,'assignee',person_id::text,'' FROM cleared
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT c.id,sqlc.arg(actor)::uuid,v.field,v.old_value,v.new_value
  FROM changed c JOIN prior p USING(id)
  CROSS JOIN LATERAL (VALUES ('priority',p.priority,c.priority),
@@ -193,7 +193,7 @@ SELECT count(*)::int FROM changed;
 -- Someone who opened the item has seen its changes so far: nothing that waits has to reach the inbox, Slack or email.
 -- Comments are the exception: each counts once it was read in the open item (ReadChanges).
 WITH changes AS (
- SELECT a.id,a.actor,a.at FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+ SELECT a.id,a.actor,a.at FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.field<>'comment'
 ), saved AS (
@@ -230,7 +230,7 @@ WITH target AS (
  UPDATE work_items w SET archived_at=CASE WHEN sqlc.arg(archived)::boolean THEN coalesce(w.archived_at,now()) END
  FROM target t WHERE w.id=t.id AND (SELECT count(*) FROM target)=cardinality(sqlc.arg(item_ids)::uuid[]) RETURNING w.id
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT t.id,sqlc.arg(actor)::uuid,'archive',CASE WHEN sqlc.arg(archived)::boolean THEN '' ELSE 'archived' END,CASE WHEN sqlc.arg(archived)::boolean THEN 'archived' ELSE '' END
  FROM target t JOIN changed USING(id) WHERE (t.archived_at IS NOT NULL)<>sqlc.arg(archived)::boolean
 )
@@ -246,7 +246,7 @@ WITH target AS (
  snoozed_until=CASE WHEN t.state_group NOT IN ('completed','cancelled') THEN w.snoozed_until END FROM target t WHERE w.id=t.id AND (SELECT count(*) FROM target)=cardinality(sqlc.arg(item_ids)::uuid[]) RETURNING w.id
 ), activity AS (
  -- A bot can move them for the person whose rights it uses. Then the history names the bot, and that person beside it.
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value,on_behalf_of)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value,on_behalf_of)
  SELECT t.id,coalesce(sqlc.narg(shown_as)::uuid,sqlc.arg(actor)::uuid),'state',t.old_state::text,t.new_state::text,
   CASE WHEN sqlc.narg(shown_as)::uuid IS NOT NULL THEN sqlc.arg(actor)::uuid END
  FROM target t JOIN moved USING(id) WHERE t.old_state<>t.new_state
@@ -297,7 +297,7 @@ WITH prior AS (
  UPDATE work_items w SET snoozed_until=sqlc.narg(until_at)::timestamptz
  FROM prior WHERE w.id=prior.id RETURNING w.id,w.snoozed_until
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT c.id,sqlc.arg(actor)::uuid,'snooze',p.snoozed_until::text,coalesce(c.snoozed_until::text,'')
  FROM prior p JOIN changed c USING(id)
  WHERE p.snoozed_until IS DISTINCT FROM c.snoozed_until
@@ -334,7 +334,7 @@ WITH target AS (
  UPDATE work_items w SET state_id=t.closed_id,snoozed_until=NULL,completed_at=NULL
  FROM target t WHERE w.id=t.id RETURNING w.id
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT t.id,sqlc.arg(actor)::uuid,'state',t.state_id::text,t.closed_id::text FROM target t JOIN resolved USING(id)
 )
 SELECT id FROM resolved;
@@ -347,7 +347,7 @@ WITH prior AS (
 ), changed AS (
  UPDATE work_items w SET module_id=sqlc.narg(module_id)::uuid,cycle_id=sqlc.narg(cycle_id)::uuid FROM prior WHERE w.id=prior.id RETURNING w.id,w.module_id,w.cycle_id
 ), history AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT changed.id,sqlc.arg(actor)::uuid,v.field,v.old_value,coalesce(v.new_value,'') FROM changed JOIN prior USING(id)
  CROSS JOIN LATERAL (VALUES ('module',prior.module_id::text,changed.module_id::text),('cycle',prior.cycle_id::text,changed.cycle_id::text)) AS v(field,old_value,new_value)
  WHERE v.old_value IS DISTINCT FROM v.new_value
@@ -381,7 +381,7 @@ WITH target AS (
 ), removed AS (
  DELETE FROM item_assignees a USING target t WHERE NOT sqlc.arg(selected)::boolean AND a.item_id=t.id AND a.person_id=t.person_id RETURNING a.item_id
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT t.id,sqlc.arg(actor)::uuid,'assignee',CASE WHEN sqlc.arg(selected)::boolean THEN '' ELSE t.person_id::text END,CASE WHEN sqlc.arg(selected)::boolean THEN t.person_id::text ELSE '' END
  FROM target t WHERE EXISTS(SELECT 1 FROM added) OR EXISTS(SELECT 1 FROM removed)
 )
@@ -417,7 +417,7 @@ WITH prior AS (
 ), cleared AS (
  DELETE FROM item_field_values v USING checked c WHERE c.ok AND cardinality(sqlc.arg(value)::text[])=0 AND v.item_id=sqlc.arg(item_id)::uuid AND v.field_id=c.id
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,'field:'||c.name,field_words(c.id,c.kind,c.value),field_words(c.id,c.kind,nullif(sqlc.arg(value)::text[],'{}'))
  FROM checked c WHERE c.ok AND coalesce(c.value,'{}')<>sqlc.arg(value)::text[]
 )
@@ -435,7 +435,7 @@ WITH target AS (
 ), removed AS (
  DELETE FROM item_labels il USING target t WHERE NOT sqlc.arg(selected)::boolean AND il.item_id=t.id AND il.label_id=t.label_id RETURNING il.item_id
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT t.id,sqlc.arg(actor)::uuid,'label',CASE WHEN NOT sqlc.arg(selected)::boolean THEN t.name END,CASE WHEN sqlc.arg(selected)::boolean THEN t.name ELSE '' END FROM target t
  WHERE EXISTS(SELECT 1 FROM added) OR EXISTS(SELECT 1 FROM removed)
 ) SELECT id FROM target;

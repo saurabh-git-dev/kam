@@ -44,8 +44,8 @@ WITH open AS (
  WHERE a.person_id=sqlc.arg(from_person)::uuid AND EXISTS(SELECT 1 FROM project_members m JOIN people u ON u.id=m.person_id AND u.active AND NOT u.machine WHERE m.project_id=w.project_id AND m.person_id=sqlc.arg(to_person)::uuid)
 ), added AS (INSERT INTO item_assignees(item_id,person_id) SELECT item_id,sqlc.arg(to_person)::uuid FROM open ON CONFLICT DO NOTHING RETURNING item_id),
  gone AS (DELETE FROM item_assignees a USING open WHERE a.item_id=open.item_id AND a.person_id=sqlc.arg(from_person)::uuid),
- left_log AS (INSERT INTO item_activity(item_id,actor,field,old_value,new_value) SELECT item_id,sqlc.arg(actor)::uuid,'assignee',sqlc.arg(from_person)::uuid::text,'' FROM open),
- new_log AS (INSERT INTO item_activity(item_id,actor,field,old_value,new_value) SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',sqlc.arg(to_person)::uuid::text FROM added)
+ left_log AS (INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT item_id,sqlc.arg(actor)::uuid,'assignee',sqlc.arg(from_person)::uuid::text,'' FROM open),
+ new_log AS (INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',sqlc.arg(to_person)::uuid::text FROM added)
 SELECT count(*)::int FROM open;
 
 -- name: DeletePerson :execrows
@@ -88,7 +88,7 @@ UPDATE people SET name='Former user',username=NULL WHERE id=sqlc.arg(id)::uuid A
 WITH d AS (UPDATE work_items SET description=regexp_replace(description,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g') WHERE strpos(description,'](person:'||sqlc.arg(id)::uuid::text||')')>0),
  c AS (UPDATE item_comments SET body=regexp_replace(body,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g') WHERE strpos(body,'](person:'||sqlc.arg(id)::uuid::text||')')>0),
  v AS (UPDATE item_text_versions SET body=regexp_replace(body,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g') WHERE strpos(body,'](person:'||sqlc.arg(id)::uuid::text||')')>0)
-UPDATE item_activity SET old_value=regexp_replace(old_value,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g'),new_value=regexp_replace(new_value,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g')
+UPDATE item_activities SET old_value=regexp_replace(old_value,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g'),new_value=regexp_replace(new_value,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g')
 WHERE strpos(old_value,'](person:'||sqlc.arg(id)::uuid::text||')')>0 OR strpos(new_value,'](person:'||sqlc.arg(id)::uuid::text||')')>0;
 
 -- name: AnonymizeWikiMentions :exec

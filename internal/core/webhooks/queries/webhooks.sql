@@ -39,7 +39,7 @@ DELETE FROM webhooks WHERE id=sqlc.arg(id)::uuid RETURNING name;
 
 -- name: WebhookDeliveries :many
 SELECT d.id,d.event,d.created_at,d.due_at,d.attempts,d.status,d.problem,d.sent_at,coalesce(p.key||'-'||w.number,'')::text AS item
-FROM webhook_deliveries d JOIN webhooks h ON h.id=d.webhook_id LEFT JOIN item_activity a ON a.id=d.activity_id LEFT JOIN work_items w ON w.id=a.item_id LEFT JOIN projects p ON p.id=w.project_id
+FROM webhook_deliveries d JOIN webhooks h ON h.id=d.webhook_id LEFT JOIN item_activities a ON a.id=d.activity_id LEFT JOIN work_items w ON w.id=a.item_id LEFT JOIN projects p ON p.id=w.project_id
 WHERE h.id=sqlc.arg(id)::uuid AND h.owner=sqlc.arg(owner)::uuid AND (p.id IS NULL OR project_can(p.id,h.owner,'project.read'))
  AND (sqlc.narg(created_before)::timestamptz IS NULL OR d.created_at<sqlc.narg(created_before)::timestamptz
   OR d.created_at=sqlc.narg(created_before)::timestamptz AND d.id>sqlc.narg(after_id)::uuid)
@@ -73,7 +73,7 @@ SELECT d.event,d.created_at,h.id AS webhook_id,h.url,h.sealed_secret,h.texts,a.a
  (CASE WHEN a.field='comment' AND h.texts THEN plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),'')) ELSE '' END)::text AS comment,
  coalesce(change_text(a.field,a.old_value),'')::text AS changed_from,coalesce(change_text(a.field,a.new_value),'')::text AS changed_to
 FROM webhook_deliveries d JOIN webhooks h ON h.id=d.webhook_id
-LEFT JOIN item_activity a ON a.id=d.activity_id LEFT JOIN people u ON u.id=a.actor
+LEFT JOIN item_activities a ON a.id=d.activity_id LEFT JOIN people u ON u.id=a.actor
 LEFT JOIN work_items w ON w.id=a.item_id LEFT JOIN projects p ON p.id=w.project_id LEFT JOIN project_states s ON s.id=w.state_id
 WHERE d.id=sqlc.arg(id)::uuid AND (d.activity_id IS NULL OR h.enabled AND webhook_reads(h,p.id));
 

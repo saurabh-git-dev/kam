@@ -263,8 +263,8 @@ func TestSlackPilotMessages(t *testing.T) {
 	status := func(number int) string {
 		return query("SELECT s.name FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.number=$1", number)
 	}
-	comments := func() string { return query("SELECT count(*)::text FROM item_activity WHERE field='comment'") }
-	history := func() string { return query("SELECT count(*)::text FROM item_activity") }
+	comments := func() string { return query("SELECT count(*)::text FROM item_activities WHERE field='comment'") }
+	history := func() string { return query("SELECT count(*)::text FROM item_activities") }
 
 	query("WITH x AS (INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,created_by,true FROM work_items RETURNING 1) SELECT count(*)::text FROM x")
 	// A clear instruction is saved, confirmed privately, and can be undone.
@@ -285,7 +285,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if waiting() != "0" {
 		t.Fatal("a quick undo must cancel both messages")
 	}
-	if query("SELECT count(*)::text FROM item_activity WHERE field='state'") != "2" {
+	if query("SELECT count(*)::text FROM item_activities WHERE field='state'") != "2" {
 		t.Fatal("both changes belong in the history")
 	}
 
@@ -500,16 +500,16 @@ func TestSlackPilotMessages(t *testing.T) {
 	sent = "1700000000.000001"
 
 	// Everything so far was saved from Slack, and changes made elsewhere are not marked.
-	if got := query("SELECT count(*)::text FROM item_activity WHERE via<>'slack'"); got != "0" {
+	if got := query("SELECT count(*)::text FROM item_activities WHERE via<>'slack'"); got != "0" {
 		t.Fatalf("%s changes miss their source", got)
 	}
-	exec("INSERT INTO item_activity(item_id,actor,field,new_value) SELECT id,$1,'title','x' FROM work_items WHERE number=1", owner)
-	if got := query("SELECT via FROM item_activity WHERE field='title'"); got != "" {
+	exec("INSERT INTO item_activities(item_id,actor,field,new_value) SELECT id,$1,'title','x' FROM work_items WHERE number=1", owner)
+	if got := query("SELECT via FROM item_activities WHERE field='title'"); got != "" {
 		t.Fatalf("a web change is marked %q", got)
 	}
 
 	// The history shown in kam has names, not the stored IDs.
-	exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) SELECT id,$1,'state',gen_random_uuid()::text,state_id::text FROM work_items WHERE number=1", owner)
+	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT id,$1,'state',gen_random_uuid()::text,state_id::text FROM work_items WHERE number=1", owner)
 	rows, err := q.ItemHistory(ctx, itemsq.ItemHistoryParams{Key: "TST", ItemID: uuid.MustParse(query("SELECT id::text FROM work_items WHERE number=1")), Actor: owner})
 	if err != nil {
 		t.Fatal(err)

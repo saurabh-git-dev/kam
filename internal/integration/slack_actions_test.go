@@ -308,7 +308,7 @@ func TestSlackCollaboration(t *testing.T) {
 		t.Fatal("it was not completed anyway")
 	}
 	exec("DELETE FROM work_items WHERE number=900")
-	exec("DELETE FROM item_activity WHERE item_id=$1 AND field='state' AND new_value=$2", parentID, completedID.String())
+	exec("DELETE FROM item_activities WHERE item_id=$1 AND field='state' AND new_value=$2", parentID, completedID.String())
 	exec("UPDATE work_items SET state_id=$2 WHERE id=$1", parentID, before)
 	statusChanges = 0
 	check(request("interactions", form(statusAction), true), 200, "")
@@ -316,7 +316,7 @@ func TestSlackCollaboration(t *testing.T) {
 	if statusChanges != 2 {
 		t.Fatalf("expected a status card reply and a retry reply, got %d", statusChanges)
 	}
-	if err := db.QueryRow(ctx, `SELECT count(*) FROM item_activity WHERE item_id=$1 AND field='state' AND new_value=$2`, parentID, completedID.String()).Scan(&count); err != nil || count != 1 {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM item_activities WHERE item_id=$1 AND field='state' AND new_value=$2`, parentID, completedID.String()).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("status retries must log one change: count=%d err=%v", count, err)
 	}
 	if _, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "ALT", Name: "Other project", CreatorID: owner}); err != nil {

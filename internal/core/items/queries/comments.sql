@@ -3,12 +3,12 @@
 -- the same thread, so there is only one level. The text is the comment's alone; its log row carries the people it
 -- mentions, whom its triggers tell. The author's drafts that the text shows are kept.
 WITH asked AS (
- SELECT w.id AS item_id,nextval(pg_get_serial_sequence('item_activity','id')) AS id,coalesce(parent.reply_to,parent.id) AS reply_to,parent.id AS answers,
+ SELECT w.id AS item_id,nextval(pg_get_serial_sequence('item_activities','id')) AS id,coalesce(parent.reply_to,parent.id) AS reply_to,parent.id AS answers,
   text_mentions(w.id,sqlc.arg(author)::uuid,sqlc.arg(body)::text,'','{}') AS mentions
  FROM work_items w LEFT JOIN item_comments parent ON parent.id=sqlc.narg(reply_to)::bigint AND parent.item_id=w.id AND parent.deleted_at IS NULL
  WHERE w.id=sqlc.arg(item_id)::uuid AND (sqlc.narg(reply_to)::bigint IS NULL OR parent.id IS NOT NULL)
 ), logged AS (
- INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,mentions) OVERRIDING SYSTEM VALUE
+ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,mentions) OVERRIDING SYSTEM VALUE
  SELECT id,item_id,sqlc.arg(author)::uuid,'comment','',id,sqlc.narg(on_behalf_of)::uuid,coalesce(sqlc.narg(at)::timestamptz,now()),mentions
  FROM asked RETURNING id,item_id,actor,via,mentions,on_behalf_of,at
 ), kept AS (
@@ -45,7 +45,7 @@ WITH found AS (
  SELECT c.id,text_mentions(c.item_id,c.author,sqlc.arg(body)::text,c.body,c.mentions) AS mentions FROM item_comments c
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL
 ), logged AS (
- UPDATE item_activity a SET mentions=f.mentions FROM found f WHERE a.comment_id=f.id AND a.field='comment' AND a.mentions IS DISTINCT FROM f.mentions
+ UPDATE item_activities a SET mentions=f.mentions FROM found f WHERE a.comment_id=f.id AND a.field='comment' AND a.mentions IS DISTINCT FROM f.mentions
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM item_comments c
  WHERE c.id=sqlc.arg(id)::bigint AND f.item_id=c.item_id AND f.draft AND f.uploaded_by=c.author AND f.id=ANY(text_files(sqlc.arg(body)::text))
@@ -62,9 +62,9 @@ WITH marked AS (
 ), files AS (
  UPDATE item_attachments f SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid FROM marked WHERE f.comment_id=marked.id AND f.deleted_at IS NULL
 ), gone AS (
- DELETE FROM item_activity a USING marked WHERE a.comment_id=marked.id AND a.field='comment'
+ DELETE FROM item_activities a USING marked WHERE a.comment_id=marked.id AND a.field='comment'
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment deleted','',id FROM marked
+ INSERT INTO item_activities(item_id,actor,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment deleted','',id FROM marked
 )
 SELECT count(*) FROM marked;
 
@@ -82,9 +82,9 @@ WITH was AS (
 ), files AS (
  UPDATE item_attachments f SET deleted_at=NULL,deleted_by=NULL FROM was WHERE f.comment_id=was.id AND f.deleted_at=was.deleted_at
 ), gone AS (
- DELETE FROM item_activity a USING restored r WHERE a.comment_id=r.id AND a.field='comment deleted'
+ DELETE FROM item_activities a USING restored r WHERE a.comment_id=r.id AND a.field='comment deleted'
 ), logged AS (
- INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,via,mentions) OVERRIDING SYSTEM VALUE
+ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,via,mentions) OVERRIDING SYSTEM VALUE
  SELECT id,item_id,author,'comment','',id,on_behalf_of,created_at,'restore',mentions FROM restored
 )
 SELECT id FROM restored;

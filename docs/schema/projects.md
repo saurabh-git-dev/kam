@@ -2,12 +2,12 @@
 
 Projects, their states, labels, fields, cycles and modules, and who saw which changes.
 
-Made from the migrations of `internal/core/migrations/*_projects_*.sql`. Written by
+Made from the migrations of `internal/core/migrations`, area projects. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid
 erDiagram
-    item_activity }o--|| seen_changes : "activity_id"
+    item_activities }o--|| seen_changes : "activity_id"
     members }o--|| live_change_settings : "person_id"
     people }o--|| project_members : "person_id"
     people }o--|| seen_changes : "person_id"
@@ -218,7 +218,7 @@ erDiagram
 | at | timestamp with time zone |  | now() |
 
 - CHECK ((place = ANY (ARRAY['item'::text, 'read'::text])))
-- FOREIGN KEY (activity_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (person_id, activity_id)
 - CREATE INDEX seen_changes_at ON seen_changes (at)

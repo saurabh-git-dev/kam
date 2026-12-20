@@ -133,7 +133,7 @@ WITH moving AS (
 ), former AS (
  INSERT INTO item_former_keys(project_id,number,item_id) SELECT sqlc.arg(from_project)::uuid,n.old_number,n.id FROM numbered n
 ), logged AS (
- INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT n.id,sqlc.arg(actor)::uuid,'moved',sqlc.arg(from_key)::text||'-'||n.old_number::text,sqlc.arg(to_key)::text||'-'||n.new_number::text FROM numbered n
 )
 SELECT n.id,n.old_number,n.new_number::bigint AS new_number FROM numbered n JOIN moved USING(id) ORDER BY n.new_number;
