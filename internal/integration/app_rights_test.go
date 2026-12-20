@@ -20,12 +20,9 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	owner.call(404, "POST", "/api/own-apps", map[string]any{"id": id, "name": "Mine", "redirects": []string{"https://evil.example/"}, "rights": oauth.AllRights})
 	owner.call(404, "POST", "/api/own-apps/secret", map[string]any{"id": id})
 	owner.call(404, "POST", "/api/own-apps/remove", map[string]any{"id": id})
-	owner.call(404, "POST", "/api/settings/machines/secret", map[string]any{"id": id})
-	owner.call(404, "POST", "/api/settings/machines/remove", map[string]any{"id": id})
 	if list := owner.call(200, "GET", "/api/settings/machines", nil); strings.Contains(list, id) {
 		t.Fatal("the app of a person is shown to the workspace")
 	}
-	owner.call(404, "POST", "/api/settings/machines", map[string]any{"id": id, "name": "Mine", "rights": oauth.AllRights})
 
 	// What the app may not ask for is not offered, and what was not ticked does not work.
 	person.call(400, "POST", "/api/oauth/approve", map[string]any{"query": query(id), "allow": true, "rights": []string{oauth.ReadInbox}})

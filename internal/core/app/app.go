@@ -30,6 +30,8 @@ type App struct {
 	DB                           *pgxpool.Pool
 	Attachments                  *objectstore.S3
 	Events                       *ProjectEvents
+	// Keys are the API keys checked a moment ago. StartLiveUpdates clears them when the database says a key changed.
+	Keys *KeyCache
 	// SharedDB is the database that Shared reads. Nil uses DB; a test hands its own.
 	SharedDB queries.DBTX
 	// ProviderDB is the database that the stores of providers use. Nil uses DB; a test hands its own.

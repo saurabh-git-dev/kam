@@ -43,6 +43,9 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 	if a.Events == nil {
 		a.Events = app.NewProjectEvents()
 	}
+	if a.Keys == nil {
+		a.Keys = app.NewKeyCache()
+	}
 	a.Methods = &auth.Methods{}
 	if a.Documents == nil {
 		a.Documents = linkpreview.New().Document

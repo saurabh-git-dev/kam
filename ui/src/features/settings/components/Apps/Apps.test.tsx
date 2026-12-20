@@ -12,13 +12,12 @@ import { NewMachine } from "./NewMachine"
 const machineOf = (change: Partial<MachinesRow> = {}): MachinesRow => ({
     id: "m1",
     name: "Deploy",
-    role: "member",
-    rights: ["items.read"],
-    secrets: 1,
-    createdAt: "2026-11-01T10:00:00Z",
-    createdBy: "Ada",
-    endsAt: null,
-    usedAt: null,
+    permissions: ["project.read"],
+    keyId: "abcdefghabcdefgh",
+    keyCreatedAt: "2026-11-01T10:00:00Z",
+    keyCreatedBy: "Ada",
+    expiresAt: null,
+    lastUsedAt: null,
     ...change,
 })
 
@@ -41,7 +40,7 @@ describe("Machine accounts", () => {
                     listMachinesOptions().queryKey,
                     [
                         machineOf(),
-                        machineOf({ id: "m2", name: "Sync", endsAt: "2026-01-01T00:00:00Z" }),
+                        machineOf({ id: "m2", name: "Sync", expiresAt: "2026-01-01T00:00:00Z" }),
                     ],
                 ],
             ],
@@ -50,13 +49,15 @@ describe("Machine accounts", () => {
         expect(screen.queryByRole("list", { name: "Set up a machine account" })).toBeNull()
         const list = screen.getByRole("list", { name: "Machine accounts" })
         expect(within(list).getAllByRole("button")).toHaveLength(2)
-        expect(within(list).getAllByText("Member")).toHaveLength(2)
+        expect(within(list).getAllByText("Open the project")).toHaveLength(2)
+        expect(within(list).getByText("Key expired")).toBeTruthy()
+        expect(within(list).getByText("Never expires")).toBeTruthy()
     })
 
-    it("adds one and shows its secret once", async () => {
+    it("adds one and shows its key once", async () => {
         const save = vi
             .spyOn(settingsApi, "saveMachine")
-            .mockResolvedValue({ id: "m9", secret: "s3cret" } as never)
+            .mockResolvedValue({ id: "m9", key: "kam_m_abc_s3cret" } as never)
         renderSettings(inPopup(<NewMachine onClose={vi.fn()} />))
         fireEvent.change(screen.getByRole("textbox", { name: "Name", hidden: true }), {
             target: { value: "CI" },
@@ -66,10 +67,10 @@ describe("Machine accounts", () => {
         )
         await waitFor(() =>
             expect(save).toHaveBeenCalledWith({
-                body: { name: "CI", endsOn: "", role: "member", rights: ["items.read"] },
+                body: { name: "CI", expiresOn: "", permissions: [] },
             }),
         )
-        expect(await screen.findByDisplayValue("s3cret")).toBeTruthy()
+        expect(await screen.findByDisplayValue("kam_m_abc_s3cret")).toBeTruthy()
     })
 })
 

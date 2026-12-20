@@ -19,6 +19,7 @@ import (
 	accountsq "kam/internal/core/accounts/queries"
 
 	"kam/internal/core"
+	"kam/internal/core/accounts/keys"
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/app"
 	"kam/internal/database/migration"
@@ -398,7 +399,6 @@ func TestOAuth(t *testing.T) {
 		person = signIn()
 		got = ask(200, exchange(approve(query(), true).Get("code"))...)
 		// The app of a person is theirs alone, also for Root.
-		owner.call(404, "POST", instance+"/machines/remove", object{"id": app})
 		person.call(204, "POST", "/api/own-apps/remove", object{"id": app})
 		api(401, "GET", projects, got.Access)
 		person.call(200, "GET", "/api/me", nil)
@@ -462,38 +462,48 @@ func TestOAuth(t *testing.T) {
 		testAgentChanges(t, handler, db, s, origin, owner, person, robin, exec, text)
 	})
 
-	t.Run("a machine works under its own name", func(t *testing.T) {
-		made := owner.call(201, "POST", instance+"/machines", object{"kind": "machine", "name": "Deploy bot", "role": "admin", "rights": oauth.AllRights})
-		id, secret := field(t, made, "id"), field(t, made, "secret")
-		if !strings.HasPrefix(id, "deploy-bot-") {
-			t.Fatal(id)
+	t.Run("a machine works under its own name with its key", func(t *testing.T) {
+		send := func(method, path, token, body string) *httptest.ResponseRecorder {
+			req := httptest.NewRequest(method, path, strings.NewReader(body))
+			req.Header.Set("Authorization", "Bearer "+token)
+			res := httptest.NewRecorder()
+			handler.ServeHTTP(res, req)
+			return res
 		}
-		login := func(want int, secret string, more ...string) tokens {
-			t.Helper()
-			return ask(want, append([]string{"grant_type", "client_credentials", "client_id", id, "client_secret", secret}, more...)...)
+		made := owner.call(201, "POST", instance+"/machines", object{"name": "Deploy bot", "permissions": []string{"projects.create", "items.write"}})
+		machine, key := field(t, made, "id"), field(t, made, "key")
+		if !strings.HasPrefix(key, keys.Prefix) {
+			t.Fatal(key)
 		}
-		login(401, "")
-		login(401, "wrong")
-		got := login(200, secret)
-		if got.Scope != "read write" || got.Refresh != "" {
-			t.Fatal(got)
+		for _, wrong := range []string{keys.Prefix, keys.Prefix + "x_y", key + "x", key[:len(key)-1]} {
+			if res := send("GET", projects, wrong, ""); res.Code != 401 || !strings.Contains(res.Body.String(), "Invalid key.") {
+				t.Fatal(wrong, res.Code, res.Body)
+			}
 		}
-		basic := http.Header{"Authorization": {"Basic " + base64.StdEncoding.EncodeToString([]byte(id+":"+secret))}}
-		if res := form(oauth.OAuthPath+"/token", basic, nil, "grant_type", "client_credentials", "scope", "read"); res.Code != 200 || !strings.Contains(res.Body.String(), `"scope":"read"`) {
+		if res := send("POST", projects, key, `{"key":"MAC","name":"Made by a machine"}`); res.Code != 201 {
 			t.Fatal(res.Code, res.Body)
 		}
-		req := httptest.NewRequest("POST", projects, strings.NewReader(`{"key":"MAC","name":"Made by a machine"}`))
-		req.Header.Set("Authorization", "Bearer "+got.Access)
-		res := httptest.NewRecorder()
-		handler.ServeHTTP(res, req)
-		if res.Code != 201 {
-			t.Fatal(res.Code, res.Body)
+		// Its role is hidden, its own, and counts in every project.
+		if text("SELECT role_kind||' '||role FROM members WHERE person_id=$1", machine) != "machine "+machine {
+			t.Fatal("a machine account should have its own machine role")
 		}
-		if res := form(oauth.OAuthPath+"/token", nil, nil, "grant_type", "authorization_code", "client_id", id, "client_secret", secret); !strings.Contains(res.Body.String(), "unauthorized_client") {
-			t.Fatal(res.Body)
+		if text("SELECT project_can(id,$1,'items.write')::text FROM projects WHERE key='MAC'", machine) != "true" {
+			t.Fatal("a machine role counts in every project")
+		}
+		if strings.Contains(owner.call(200, "GET", instance+"/roles", nil), machine) {
+			t.Fatal("a machine role is among the roles")
+		}
+		if _, err := db.Exec(ctx, "UPDATE members SET role='admin' WHERE person_id=$1", machine); err == nil {
+			t.Fatal("a machine account took a role of kam")
+		}
+		other := text("INSERT INTO people(name,email,machine,kind) VALUES('Other','other@machine.invalid',true,'machine') RETURNING id::text")
+		if _, err := db.Exec(ctx, "INSERT INTO members(person_id,role) VALUES($1,$2)", other, machine); err == nil {
+			t.Fatal("two machine accounts share a role")
+		}
+		if _, err := db.Exec(ctx, "INSERT INTO role_permissions(kind,role,permission) VALUES('machine',$1,'*')", machine); err == nil {
+			t.Fatal("a machine role got everything")
 		}
 		// Nobody hands it work, and it is in no list of people.
-		machine := text("SELECT machine_id::text FROM oauth_apps WHERE id=$1", id)
 		if strings.Contains(owner.call(200, "GET", instance+"/people", nil), machine) {
 			t.Fatal("a machine is among the people")
 		}
@@ -523,37 +533,42 @@ func TestOAuth(t *testing.T) {
 		if _, err := db.Exec(ctx, "UPDATE people SET password_hash='x' WHERE id=$1", machine); err == nil {
 			t.Fatal("a machine got a password")
 		}
+		if res := form(oauth.OAuthPath+"/token", nil, nil, "grant_type", "client_credentials"); res.Code == 200 {
+			t.Fatal("a token for client credentials", res.Body)
+		}
 
-		// Both secrets work while a script is changed over.
-		second := field(t, owner.call(200, "POST", instance+"/machines/secret", object{"id": id}), "secret")
-		login(200, secret)
-		got = login(200, second)
-		third := field(t, owner.call(200, "POST", instance+"/machines/secret", object{"id": id, "now": true}), "secret")
-		login(401, secret)
-		login(401, second)
-		api(401, "GET", projects, got.Access)
-		got = login(200, third)
-		api(200, "GET", projects, got.Access)
-
-		change := object{"id": id, "name": "Reader bot", "rights": []string{oauth.ReadItems}}
+		// A new key replaces the old one at once, and the last use shows.
+		api(200, "GET", projects, key)
+		second := field(t, owner.call(200, "POST", instance+"/machines/key", object{"id": machine}), "key")
+		api(401, "GET", projects, key)
+		api(200, "GET", projects, second)
+		if list := owner.call(200, "GET", instance+"/machines", nil); !strings.Contains(list, `"lastUsedAt":"`) {
+			t.Fatal("the last use of the key is not shown", list)
+		}
+		// Less access counts at once.
+		change := object{"id": machine, "name": "Reader bot", "permissions": []string{"project.read"}}
 		owner.call(204, "POST", instance+"/machines", change)
-		// Less access counts for tokens that are out already as well.
-		api(200, "GET", projects, got.Access)
-		api(403, "POST", projects, got.Access)
-		api(403, "GET", "/api/v1/wiki", got.Access)
-		login(400, third, "scope", "write")
-		got = login(200, third)
-		api(403, "POST", projects, got.Access)
-		change["endsOn"] = "2020-01-01"
+		api(200, "GET", projects, second)
+		if res := send("POST", projects, second, `{"key":"MAD","name":"Not allowed"}`); res.Code != 403 {
+			t.Fatal(res.Code, res.Body)
+		}
+		api(403, "GET", "/api/settings/machines", second)
+		change["expiresOn"] = "2020-01-01"
 		owner.call(204, "POST", instance+"/machines", change)
-		login(401, third)
-		api(401, "GET", projects, got.Access)
-		delete(change, "endsOn")
-		owner.call(204, "POST", instance+"/machines/remove", object{"id": id})
-		if text("SELECT name FROM people WHERE id=$1 AND NOT active", machine) != "Reader bot" {
+		api(401, "GET", projects, second)
+		delete(change, "expiresOn")
+		owner.call(204, "POST", instance+"/machines", change)
+		api(200, "GET", projects, second)
+		owner.call(204, "POST", instance+"/machines/key/remove", object{"id": machine})
+		api(401, "GET", projects, second)
+		owner.call(204, "POST", instance+"/machines/remove", object{"id": machine})
+		if text("SELECT name FROM people WHERE id=$1 AND NOT active AND deleted_at IS NOT NULL", machine) != "Reader bot" {
 			t.Fatal("the name should stay for the history")
 		}
-		owner.call(404, "POST", instance+"/machines/remove", object{"id": oauth.WebApp})
+		if text("SELECT count(*)::text FROM roles WHERE kind='machine' AND id=$1", machine) != "0" {
+			t.Fatal("the role of a removed machine account stays")
+		}
+		owner.call(404, "POST", instance+"/machines/remove", object{"id": machine})
 	})
 
 	t.Run("the description files match", func(t *testing.T) {

@@ -13,6 +13,7 @@ import (
 	"kam/internal/core/base"
 	"kam/internal/platform/product"
 
+	"kam/internal/core/accounts/keys"
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/platform/support"
 
@@ -30,6 +31,10 @@ func (s Middleware) RequireSession(c *gin.Context) {
 		token, _ = c.Cookie(product.Name + "_access")
 	} else if kind, value, _ := strings.Cut(header, " "); strings.EqualFold(kind, "Bearer") {
 		token = strings.TrimSpace(value)
+	}
+	if !web && keys.IsKey(token) {
+		s.keySession(c, token)
+		return
 	}
 	person, err := s.Shared().SessionPerson(c.Request.Context(), shared.SessionPersonParams{TokenHash: support.Digest(token), Web: web})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -101,4 +106,37 @@ func hasWebCookie(c *gin.Context) bool {
 		}
 	}
 	return false
+}
+
+// keySession lets in a machine account by its API key. What it may do is what its role allows, in the parts of kam that
+// apps may use.
+func (s Middleware) keySession(c *gin.Context, key string) {
+	person, err := s.KeyPerson(c.Request.Context(), key)
+	if errors.Is(err, app.ErrInvalidKey) {
+		c.Header("WWW-Authenticate", `Bearer error="invalid_token"`)
+		base.Problem(c, base.Unauthorized, "Invalid key.")
+		return
+	}
+	if err != nil {
+		log.Printf("A key could not be checked: %v", err)
+		base.Problem(c, base.Internal, "")
+		return
+	}
+	if c.FullPath() == oauth.MCPPath {
+		settings, err := s.Shared().InstanceSettings(c.Request.Context())
+		if err != nil {
+			log.Printf("The rules could not be read: %v", err)
+			base.Problem(c, base.Internal, "")
+			return
+		}
+		if problem := oauth.MCPProblem(settings.Mcp, person.Permissions); problem != "" {
+			base.Problem(c, base.Forbidden, problem)
+			return
+		}
+	} else if _, open := oauth.Needed(c.Request.Method, c.FullPath()); !open {
+		base.Problem(c, base.Forbidden, "Apps cannot use this part of "+product.Name+".")
+		return
+	}
+	base.SetPerson(c, person)
+	c.Next()
 }

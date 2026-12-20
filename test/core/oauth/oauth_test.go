@@ -9,7 +9,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"net/http"
 	"net/url"
 	"slices"
 	"testing"
@@ -182,28 +181,18 @@ func TestOAuth(t *testing.T) {
 		people.Outsider.Get(t, "/api/oauth/request?"+codeQuery(mine.ID, challenge).Encode()).Want(400)
 	})
 
-	t.Run("a machine account signs in with its secret", func(t *testing.T) {
+	t.Run("a machine account uses its key, not client credentials", func(t *testing.T) {
 		var machine struct {
-			ID     string `json:"id"`
-			Secret string `json:"secret"`
+			ID  string `json:"id"`
+			Key string `json:"key"`
 		}
-		people.Admin.Post(t, "/api/settings/machines", map[string]any{"name": "E2E machine", "role": "member", "rights": []string{"items.read"}}).Want(201).JSON(&machine)
-		header := http.Header{}
-		request, _ := http.NewRequest("POST", "/", nil)
-		request.SetBasicAuth(url.QueryEscape(machine.ID), url.QueryEscape(machine.Secret))
-		header.Set("Authorization", request.Header.Get("Authorization"))
+		people.Admin.Post(t, "/api/settings/machines", map[string]any{"name": "E2E machine", "permissions": []string{"project.read"}}).Want(201).JSON(&machine)
+		app.WithToken(machine.Key).Get(t, "/api/v1/projects").Want(200)
+		app.WithToken(machine.Key + "x").Get(t, "/api/v1/projects").Want(401)
 		form := []byte(url.Values{"grant_type": {"client_credentials"}, "scope": {"read"}}.Encode())
-		var got tokens
-		app.Send(t, "POST", checkoauth.TokenPath, "application/x-www-form-urlencoded", form, header).Want(200).JSON(&got)
-		if got.Refresh != "" {
-			t.Error("client_credentials must not give a refresh token (RFC 6749 §4.4.3)")
-		}
-		app.WithToken(got.Access).Get(t, "/api/v1/projects").Want(200)
-
-		request.SetBasicAuth(url.QueryEscape(machine.ID), "wrong")
-		header.Set("Authorization", request.Header.Get("Authorization"))
-		if answer := app.Send(t, "POST", checkoauth.TokenPath, "application/x-www-form-urlencoded", form, header).Want(401).Map(); answer["error"] != "invalid_client" {
-			t.Errorf("a wrong secret gives %v", answer["error"])
+		// No client is a machine account any more, so client credentials name no known client.
+		if answer := app.Send(t, "POST", checkoauth.TokenPath, "application/x-www-form-urlencoded", form, nil).Want(401).Map(); answer["error"] != "invalid_client" {
+			t.Errorf("client credentials give %v", answer["error"])
 		}
 	})
 

@@ -1,36 +1,41 @@
-import type { SaveMachineInputRightsEnum } from "@kam/api"
 import { useState } from "react"
 import type { UseMutationResult } from "@tanstack/react-query"
 import { Button, DialogDescription, DialogTitle } from "@kam/ui"
 import {
-    newMachineSecretOptions,
+    newMachineKeyOptions,
+    removeMachineKeyOptions,
     removeMachineOptions,
     saveMachineOptions,
 } from "../../../../shared/api/hooks/settings"
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { dayOnly } from "../../../../shared/lib/dates"
-import { AppSecrets, Credentials, type Made } from "../../AppCredentials"
 import { fieldsOf, useChange, useChanges } from "../../hooks/useSettings"
 import { Fields } from "../Kit/Dialog"
-import { EndsOn, MachineRights, MachineRole, type Machine } from "./MachineFields"
+import { KeyExpires, lastDay, MachinePermissions, ShownKey, type Machine } from "./MachineFields"
 
-// The end date is the first moment it no longer works, so the last day is just before it.
-const lastDay = (machine: Machine) =>
-    machine.endsAt
-        ? new Date(new Date(machine.endsAt).getTime() - 1000).toISOString().slice(0, 10)
-        : ""
+function keyState(machine: Machine) {
+    if (!machine.keyId) return "It has no key, so nothing can use it."
+    const made = `Key made by ${machine.keyCreatedBy} on ${dayOnly(machine.keyCreatedAt!)}`
+    return (
+        made +
+        (machine.lastUsedAt ? `, last used ${dayOnly(machine.lastUsedAt)}.` : ", not used yet.")
+    )
+}
 
-/** A machine account in a dialog: its name, role, last day and rights, its secrets, and removing it. */
+const ask = (title: string, about: string, action: string, then: () => void) =>
+    confirm({ title, about, action, danger: true }, then)
+
+/** A machine account in a dialog: its name, permissions and key expiry, a new key, and removing the key or it. */
 export function EditMachine({ machine, onClose }: { machine: Machine; onClose: () => void }) {
-    const [made, setMade] = useState<Made>()
-    const [rights, setRights] = useState(machine.rights)
-    const [role, setRole] = useState(machine.role)
+    const [key, setKey] = useState("")
+    const [permissions, setPermissions] = useState(machine.permissions)
     const [said, setSaid] = useState("")
     const save = useChange(saveMachineOptions())
-    const renew = useChange(newMachineSecretOptions())
+    const renew = useChange(newMachineKeyOptions())
+    const dropKey = useChange(removeMachineKeyOptions())
     const remove = useChange(removeMachineOptions())
-    const change = useChanges([save, renew, remove])
+    const change = useChanges([save, renew, dropKey, remove])
     const run = <T, V>(
         one: UseMutationResult<T, Error, V>,
         variables: V,
@@ -45,77 +50,84 @@ export function EditMachine({ machine, onClose }: { machine: Machine; onClose: (
             },
         })
     }
-    const secret = (now: boolean) =>
-        run(
-            renew,
-            { id: machine.id, now },
-            now ? "The old secret stopped." : "The old secret works for one more day.",
-            setMade,
-        )
     return (
         <>
             <form
                 onSubmit={(event) => {
-                    const { name, endsOn } = fieldsOf(event)
-                    run(
-                        save,
-                        {
-                            name,
-                            endsOn,
-                            id: machine.id,
-                            rights: rights as SaveMachineInputRightsEnum[],
-                            role,
-                        },
-                        "Saved.",
-                    )
+                    const { name, expiresOn } = fieldsOf(event)
+                    run(save, { id: machine.id, name, expiresOn, permissions }, "Saved.")
                 }}
             >
                 <DialogTitle>{machine.name}</DialogTitle>
-                <DialogDescription className="break-all">{machine.id}</DialogDescription>
+                <DialogDescription>{keyState(machine)}</DialogDescription>
                 <Fields>
                     <label>
                         Name
                         <input name="name" maxLength={120} defaultValue={machine.name} required />
                     </label>
-                    <MachineRole value={role} onChange={setRole} />
-                    <small>To let it work in one project, add it there under Members.</small>
-                    <EndsOn value={lastDay(machine)} />
-                    <MachineRights value={rights} onChange={setRights} />
+                    <KeyExpires value={lastDay(machine)} />
                 </Fields>
+                <MachinePermissions value={permissions} onChange={setPermissions} />
                 <Button
                     type="submit"
                     variant="outline"
                     className="justify-self-start"
-                    disabled={change.isPending || !rights.length}
+                    disabled={change.isPending}
                 >
                     Save
                 </Button>
             </form>
-            {made && <Credentials made={made} machine />}
+            {key && <ShownKey value={key} />}
             <ErrorText error={change.error} />
             {said && !change.error && (
                 <p role="status" className="text-sm text-muted">
                     {said}
                 </p>
             )}
-            <small>
-                Added by {machine.createdBy} on {dayOnly(machine.createdAt)}
-                {machine.secrets > 1 && ". Two secrets work now"}.
-            </small>
             <footer>
-                <AppSecrets name={machine.name} disabled={change.isPending} onRenew={secret} />
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={change.isPending}
+                    onClick={() =>
+                        ask("Make a new key?", "The old key stops working now.", "New key", () =>
+                            run(
+                                renew,
+                                { id: machine.id, expiresOn: lastDay(machine) },
+                                "The old key stopped.",
+                                (answer) => setKey(answer.key),
+                            ),
+                        )
+                    }
+                >
+                    New key
+                </Button>
+                {machine.keyId && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={change.isPending}
+                        onClick={() =>
+                            ask(
+                                "Remove the key?",
+                                `${machine.name} gets no access until it has a new key.`,
+                                "Remove key",
+                                () => run(dropKey, { id: machine.id }, "The key stopped."),
+                            )
+                        }
+                    >
+                        Remove key
+                    </Button>
+                )}
                 <Button
                     type="button"
                     variant="destructive"
                     disabled={change.isPending}
                     onClick={() =>
-                        confirm(
-                            {
-                                title: "Remove " + machine.name + "?",
-                                about: "It loses access now. What it wrote stays and shows as a removed machine account.",
-                                action: "Remove",
-                                danger: true,
-                            },
+                        ask(
+                            "Remove " + machine.name + "?",
+                            "It loses access now. What it wrote stays and shows as a removed machine account.",
+                            "Remove",
                             () => change.run(remove, { id: machine.id }, { onSuccess: onClose }),
                         )
                     }

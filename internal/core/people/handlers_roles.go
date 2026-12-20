@@ -43,11 +43,7 @@ func (s Handlers) SaveRole(c *gin.Context) {
 			problems = append(problems, base.FieldError{Pointer: "#/permissions/" + strconv.Itoa(i), Detail: "This kind of role can't have this permission."})
 			continue
 		}
-		for ; one != ""; one = access.Needs[one] {
-			if !slices.Contains(permissions, one) {
-				permissions = append(permissions, one)
-			}
-		}
+		permissions = access.WithNeeds(permissions, one)
 	}
 	if input.Kind == "project" && len(input.Permissions) == 0 {
 		problems = append(problems, base.FieldError{Pointer: "#/permissions", Detail: "A project role has to allow at least reading."})

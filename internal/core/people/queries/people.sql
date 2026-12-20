@@ -4,7 +4,7 @@ SELECT r.kind,r.id,r.name,r.about,r.fixed,
  -- Someone in several projects counts once for each.
  (CASE WHEN r.kind='instance' THEN (SELECT count(*) FROM members m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL WHERE m.role=r.id)
   ELSE (SELECT count(*) FROM project_members m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL WHERE m.role=r.id) END)::int AS people
-FROM roles r ORDER BY r.kind,r.position,lower(r.name),r.id;
+FROM roles r WHERE r.kind<>'machine' ORDER BY r.kind,r.position,lower(r.name),r.id;
 
 -- name: CreateRole :exec
 INSERT INTO roles(kind,id,name,about) VALUES(sqlc.arg(kind)::text,sqlc.arg(id)::text,sqlc.arg(name)::text,sqlc.arg(about)::text);
@@ -28,7 +28,7 @@ SELECT (CASE WHEN sqlc.arg(kind)::text='instance' THEN EXISTS(SELECT 1 FROM memb
 
 -- name: AccountToManage :one
 SELECT p.id,p.name,p.email,p.active,p.machine,(p.deleted_at IS NOT NULL)::boolean AS deleted,coalesce(m.role,'')::text AS role,(m.provider_id IS NOT NULL)::boolean AS from_provider,
- coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind='instance' AND r.role=m.role),'{}')::text[] AS permissions
+ coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
 FROM people p LEFT JOIN members m ON m.person_id=p.id WHERE p.id=sqlc.arg(id)::uuid;
 
 -- name: TakeRole :execrows

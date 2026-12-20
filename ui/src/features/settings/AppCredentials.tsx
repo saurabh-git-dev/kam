@@ -4,11 +4,11 @@ import { CopyField, Given } from "./components/Kit/Inputs"
 import { confirm } from "../../shared/lib/confirm"
 import { productName } from "../../shared/lib/product"
 
-// A new secret, of an own app or a machine account, shown once.
+// A new secret of an own app, shown once.
 export type Made = AppSecret
 
-/** The client ID, the secret and the address that a new app or machine account needs. */
-export function Credentials({ made, machine }: { made: Made; machine?: boolean }) {
+/** The client ID, the secret and the address that a new app needs. */
+export function Credentials({ made }: { made: Made }) {
     return (
         <Given>
             <CopyField label="Client ID" value={made.id} />
@@ -16,15 +16,12 @@ export function Credentials({ made, machine }: { made: Made; machine?: boolean }
                 <>
                     <CopyField label="Client secret" value={made.secret} />
                     <p>
-                        {productName} shows the secret only now. Keep it where the{" "}
-                        {machine ? "script" : "app"} reads its secrets.
+                        {productName} shows the secret only now. Keep it where the app reads its
+                        secrets.
                     </p>
                 </>
             )}
-            <CopyField
-                label={machine ? "Token address" : `${productName} address`}
-                value={location.origin + (machine ? "/api/oauth/token" : "")}
-            />
+            <CopyField label={`${productName} address`} value={location.origin} />
         </Given>
     )
 }

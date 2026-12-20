@@ -674,33 +674,36 @@ provider under **Sign-in methods**. After that kam ignores them, except that `ka
 
 #### Connected apps, machine accounts and bots
 
-kam is its own OAuth server, with the authorization code flow and S256 PKCE, refresh tokens that change at every use, and client
-credentials. Clients find its addresses at `<KAM_ORIGIN>/.well-known/oauth-authorization-server`. There are three kinds:
+kam is its own OAuth server, with the authorization code flow and S256 PKCE and refresh tokens that change at every use. Clients find its addresses at `<KAM_ORIGIN>/.well-known/oauth-authorization-server`. There are three kinds:
 
 - An **OAuth app** belongs to the person who adds it under **Settings → Linked Apps**, and only they can sign in with it. They
   need the permission **Create OAuth apps** (Admin has it), and Root can switch these apps off under **External Apps**. The owner ticks
   what the app may do, and can allow less when signing in. Nobody else sees the app or changes it. It never gets more than its owner has at that moment. Add it with its exact
   return addresses. An app on the person's own computer uses `http://127.0.0.1/PATH` and may use any port.
-- A **machine account** is for scripts and other systems. It has its own name, role and optional last day, and keeps working when the person who made
-  it leaves. It cannot be assigned work. Like an app, it has a list of what it may do, and its role has to allow that too. With the role Admin it opens every project. For
-  another role, add it to a project under **Members**. It cannot be Root. After you
-  remove it, what it did stays and shows as a removed machine account.
+- A **machine account** is for scripts and other systems. It has its own name and one API key, and keeps working when the person
+  who made it leaves. It cannot be assigned work. Under **Settings → Machine accounts** you tick what it may do, in the same
+  grid as a role: **In kam** and **In every project**. The ticks are its own hidden role, so the key can do exactly that, in every
+  project, without being added to any. You can only tick what you can do yourself, and it can never be Root. After you remove
+  it, what it did stays and shows as a removed machine account.
 - A **bot** is someone to talk to. Pilot is the only one now, and it comes with kam.
 
 Each kind has its own look. People have a round picture with their letters. Machine accounts, bots and the system have a square one with
 a sign, and a badge next to the name.
 
-A script asks for access with its client ID and secret, then sends it with each request:
+A machine account sends its key with each request:
 
 ```sh
-curl -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials https://kam.example.org/api/oauth/token
-curl -H "Authorization: Bearer $ACCESS_TOKEN" https://kam.example.org/api/v1/projects
+curl -H "Authorization: Bearer $KAM_KEY" https://kam.example.org/api/v1/projects
 ```
 
-Access lasts 15 minutes. After that, a script asks again and an app uses its refresh token. A refresh token that is used twice ends
-the connection, because someone may have copied it. **New secret** leaves the old one working for a day, so there is time to
-replace it. Connected apps and machine accounts reach projects, items, the wiki, files, search and the inbox. They never reach settings, accounts or
-Pilot.
+The key looks like `kam_m_<id>_<secret>` and is shown once. It may have a last day, or never expire. **New key** stops the old
+one at once, and **Remove key** leaves the account with no way in. Any key that is broken, unknown, expired or removed gets
+"Invalid key". Machine accounts and connected apps reach projects, items, the wiki, files, search and the inbox. They never
+reach settings, accounts or Pilot.
+
+An app asks for access with its client ID and secret, and its access lasts 15 minutes. After that, it uses its refresh
+token. A refresh token that is used twice ends the connection, because someone may have copied it. **New secret** leaves the old
+one working for a day, so there is time to replace it.
 
 AI tools that connect over MCP need no app. They describe themselves at their own web address (a client ID metadata document), and can
 use only MCP. Nobody checks them first, so kam shows people where the tool comes from.

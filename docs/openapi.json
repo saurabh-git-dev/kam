@@ -5967,33 +5967,40 @@
         },
         "type": "object"
       },
-      "MachineSecret": {
+      "MachineInput": {
         "additionalProperties": false,
         "properties": {
           "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "MachineKey": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
             "type": "string"
           },
-          "secret": {
+          "key": {
             "type": "string"
           }
         },
         "required": [
           "id",
-          "secret"
+          "key"
         ],
         "type": "object"
       },
       "MachinesRow": {
         "additionalProperties": false,
         "properties": {
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "createdBy": {
-            "type": "string"
-          },
-          "endsAt": {
+          "expiresAt": {
             "format": "date-time",
             "type": [
               "string",
@@ -6001,41 +6008,54 @@
             ]
           },
           "id": {
+            "format": "uuid",
             "type": "string"
           },
-          "name": {
-            "type": "string"
-          },
-          "rights": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "role": {
-            "type": "string"
-          },
-          "secrets": {
-            "type": "integer"
-          },
-          "usedAt": {
+          "keyCreatedAt": {
             "format": "date-time",
             "type": [
               "string",
               "null"
             ]
+          },
+          "keyCreatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "keyId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
-          "createdAt",
-          "createdBy",
-          "endsAt",
+          "expiresAt",
           "id",
+          "keyCreatedAt",
+          "keyCreatedBy",
+          "keyId",
+          "lastUsedAt",
           "name",
-          "rights",
-          "role",
-          "secrets",
-          "usedAt"
+          "permissions"
         ],
         "type": "object"
       },
@@ -6581,17 +6601,21 @@
         },
         "type": "object"
       },
-      "NewMachineSecretInput": {
+      "NewMachineKeyInput": {
         "additionalProperties": false,
         "properties": {
-          "id": {
-            "maxLength": 4000,
+          "expiresOn": {
+            "format": "date",
             "type": "string"
           },
-          "now": {
-            "type": "boolean"
+          "id": {
+            "format": "uuid",
+            "type": "string"
           }
         },
+        "required": [
+          "id"
+        ],
         "type": "object"
       },
       "NewOwnSecretInput": {
@@ -9087,16 +9111,6 @@
         },
         "type": "object"
       },
-      "RemoveMachineInput": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "maxLength": 4000,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "RemoveMemberInput": {
         "additionalProperties": false,
         "properties": {
@@ -9866,13 +9880,14 @@
       "SaveMachineInput": {
         "additionalProperties": false,
         "properties": {
-          "endsOn": {
+          "expiresOn": {
+            "description": "The last day the key works. Empty: it never expires.",
             "format": "date",
             "type": "string"
           },
           "id": {
             "description": "Only when changing one.",
-            "maxLength": 4000,
+            "format": "uuid",
             "type": "string"
           },
           "name": {
@@ -9880,34 +9895,17 @@
             "minLength": 1,
             "type": "string"
           },
-          "rights": {
-            "description": "Each at most once.",
+          "permissions": {
+            "description": "What it may do in kam and in every project. Each brings what it needs.",
             "items": {
-              "enum": [
-                "items.read",
-                "items.create",
-                "items.change",
-                "comments.write",
-                "wiki.read",
-                "wiki.write",
-                "inbox.read",
-                "inbox.write",
-                "projects.manage"
-              ],
               "type": "string"
             },
-            "maxItems": 9,
-            "minItems": 1,
+            "maxItems": 40,
             "type": "array"
-          },
-          "role": {
-            "maxLength": 4000,
-            "type": "string"
           }
         },
         "required": [
-          "name",
-          "rights"
+          "name"
         ],
         "type": "object"
       },
@@ -16363,7 +16361,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineSecret"
+                  "$ref": "#/components/schemas/MachineKey"
                 }
               }
             },
@@ -16405,14 +16403,63 @@
         "x-codegen-request-body-name": "body"
       }
     },
-    "/api/settings/machines/remove": {
+    "/api/settings/machines/key": {
       "post": {
-        "operationId": "removeMachine",
+        "operationId": "newMachineKey",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RemoveMachineInput"
+                "$ref": "#/components/schemas/NewMachineKeyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineKey"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-codegen-request-body-name": "body"
+      }
+    },
+    "/api/settings/machines/key/remove": {
+      "post": {
+        "operationId": "removeMachineKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineInput"
               }
             }
           },
@@ -16447,29 +16494,22 @@
         "x-codegen-request-body-name": "body"
       }
     },
-    "/api/settings/machines/secret": {
+    "/api/settings/machines/remove": {
       "post": {
-        "operationId": "newMachineSecret",
+        "operationId": "removeMachine",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewMachineSecretInput"
+                "$ref": "#/components/schemas/MachineInput"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MachineSecret"
-                }
-              }
-            },
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "$ref": "#/components/responses/Problem"

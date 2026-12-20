@@ -51,7 +51,6 @@ export function RightsPicker({
     value,
     can,
     blocked = [],
-    machine,
     disabled,
     wide,
     onChange,
@@ -60,16 +59,11 @@ export function RightsPicker({
     can: string[]
     // What the role does not allow now. It can be ticked, and counts when the role changes.
     blocked?: string[]
-    machine?: boolean
     disabled?: boolean
     // Two columns, where there is room.
     wide?: boolean
     onChange: (value: string[]) => void
 }) {
-    const own = (text: string) =>
-        machine
-            ? text.replace("your inbox", "its inbox").replace(" where you can", " where it can")
-            : text
     return (
         <ul
             className={wide ? "grid gap-2 sm:grid-cols-2" : "divide-y rounded-lg border"}
@@ -81,20 +75,14 @@ export function RightsPicker({
                     <li key={id} className={wide ? "rounded-lg border" : undefined}>
                         <label className="flex h-full cursor-pointer items-center justify-between gap-4 px-3 py-2 font-normal">
                             <span className="min-w-0">
-                                {own(name)}
+                                {name}
                                 {blocked.includes(id) ? (
                                     <small className="block text-xs text-destructive">
                                         Your role does not allow this now.
                                     </small>
                                 ) : (
                                     about && (
-                                        <small className="block text-xs text-muted">
-                                            {machine
-                                                ? own(about)
-                                                      .replace("In your name. ", "")
-                                                      .replace("that you can", "that it can")
-                                                : about}
-                                        </small>
+                                        <small className="block text-xs text-muted">{about}</small>
                                     )
                                 )}
                             </span>

@@ -1,4 +1,4 @@
-// Package oauth gives tokens to the web app, other apps and machine accounts.
+// Package oauth gives tokens to the web app and other apps. Machine accounts use API keys instead (package keys).
 package oauth
 
 import (

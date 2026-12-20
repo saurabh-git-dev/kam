@@ -24,19 +24,7 @@ export interface MachinesRow {
      * @type {string}
      * @memberof MachinesRow
      */
-    createdAt: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof MachinesRow
-     */
-    createdBy: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof MachinesRow
-     */
-    endsAt: string | null;
+    expiresAt: string | null;
     /**
      * 
      * @type {string}
@@ -48,46 +36,51 @@ export interface MachinesRow {
      * @type {string}
      * @memberof MachinesRow
      */
+    keyCreatedAt: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof MachinesRow
+     */
+    keyCreatedBy: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof MachinesRow
+     */
+    keyId: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof MachinesRow
+     */
+    lastUsedAt: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof MachinesRow
+     */
     name: string;
     /**
      * 
      * @type {Array<string>}
      * @memberof MachinesRow
      */
-    rights: Array<string>;
-    /**
-     * 
-     * @type {string}
-     * @memberof MachinesRow
-     */
-    role: string;
-    /**
-     * 
-     * @type {number}
-     * @memberof MachinesRow
-     */
-    secrets: number;
-    /**
-     * 
-     * @type {string}
-     * @memberof MachinesRow
-     */
-    usedAt: string | null;
+    permissions: Array<string>;
 }
 
 /**
  * Check if a given object implements the MachinesRow interface.
  */
 export function instanceOfMachinesRow(value: object): value is MachinesRow {
-    if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
-    if (!('createdBy' in value) || value['createdBy'] === undefined) return false;
-    if (!('endsAt' in value) || value['endsAt'] === undefined) return false;
+    if (!('expiresAt' in value) || value['expiresAt'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
+    if (!('keyCreatedAt' in value) || value['keyCreatedAt'] === undefined) return false;
+    if (!('keyCreatedBy' in value) || value['keyCreatedBy'] === undefined) return false;
+    if (!('keyId' in value) || value['keyId'] === undefined) return false;
+    if (!('lastUsedAt' in value) || value['lastUsedAt'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
-    if (!('rights' in value) || value['rights'] === undefined) return false;
-    if (!('role' in value) || value['role'] === undefined) return false;
-    if (!('secrets' in value) || value['secrets'] === undefined) return false;
-    if (!('usedAt' in value) || value['usedAt'] === undefined) return false;
+    if (!('permissions' in value) || value['permissions'] === undefined) return false;
     return true;
 }
 
@@ -101,15 +94,14 @@ export function MachinesRowFromJSONTyped(json: any, ignoreDiscriminator: boolean
     }
     return {
         
-        'createdAt': json['createdAt'],
-        'createdBy': json['createdBy'],
-        'endsAt': json['endsAt'],
+        'expiresAt': json['expiresAt'],
         'id': json['id'],
+        'keyCreatedAt': json['keyCreatedAt'],
+        'keyCreatedBy': json['keyCreatedBy'],
+        'keyId': json['keyId'],
+        'lastUsedAt': json['lastUsedAt'],
         'name': json['name'],
-        'rights': json['rights'],
-        'role': json['role'],
-        'secrets': json['secrets'],
-        'usedAt': json['usedAt'],
+        'permissions': json['permissions'],
     };
 }
 
@@ -124,15 +116,14 @@ export function MachinesRowToJSONTyped(value?: MachinesRow | null, ignoreDiscrim
 
     return {
         
-        'createdAt': value['createdAt'],
-        'createdBy': value['createdBy'],
-        'endsAt': value['endsAt'],
+        'expiresAt': value['expiresAt'],
         'id': value['id'],
+        'keyCreatedAt': value['keyCreatedAt'],
+        'keyCreatedBy': value['keyCreatedBy'],
+        'keyId': value['keyId'],
+        'lastUsedAt': value['lastUsedAt'],
         'name': value['name'],
-        'rights': value['rights'],
-        'role': value['role'],
-        'secrets': value['secrets'],
-        'usedAt': value['usedAt'],
+        'permissions': value['permissions'],
     };
 }
 

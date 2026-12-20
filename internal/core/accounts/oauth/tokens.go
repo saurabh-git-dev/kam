@@ -21,8 +21,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// The OAuth layer. It follows OAuth 2.1: a one-time code with PKCE for apps that act for a person, a client ID and secret
-// for machines, and refresh tokens that change at every use. Tokens are random values, and only their hashes are stored.
+// The OAuth layer. It follows OAuth 2.1: a one-time code with PKCE for apps that act for a person, a client secret where
+// the app has one, and refresh tokens that change at every use. Tokens are random values, and only their hashes are stored.
 //
 // The web app uses the same tokens, but gets them in cookies that scripts in the page cannot read. No other app can.
 
@@ -75,21 +75,6 @@ func (s Service) Renew(ctx context.Context, app, token string) (access, refresh 
 		err = ErrGrant
 	}
 	return access, refresh, write, err
-}
-
-func (s Service) MachineToken(ctx context.Context, app string, rights []string) (string, error) {
-	access := support.Token()
-	return access, s.Tx(ctx, func(tx pgx.Tx) error {
-		q := s.Queries.WithTx(tx)
-		grant, err := q.MachineGrant(ctx, queries.MachineGrantParams{AppID: app, Rights: rights})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrGrant
-		}
-		if err != nil {
-			return err
-		}
-		return q.AddOAuthToken(ctx, queries.AddOAuthTokenParams{TokenHash: support.Digest(access), GrantID: grant})
-	})
 }
 
 var verifierFormat = regexp.MustCompile(`^[A-Za-z0-9._~-]{43,128}$`)

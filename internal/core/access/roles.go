@@ -43,3 +43,13 @@ func MayGive(ctx context.Context, db shared.DBTX, giver []string, role string) e
 	}
 	return err
 }
+
+// WithNeeds adds a permission to a list, with every permission that it needs.
+func WithNeeds(list []string, one string) []string {
+	for ; one != ""; one = Needs[one] {
+		if !slices.Contains(list, one) {
+			list = append(list, one)
+		}
+	}
+	return list
+}

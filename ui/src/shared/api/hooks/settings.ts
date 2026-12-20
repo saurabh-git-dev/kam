@@ -6,9 +6,9 @@ import {
     type ClearIntegrationErrorInput,
     type ClearWorkErrorInput,
     type DeactivatePersonInput,
-    type NewMachineSecretInput,
+    type MachineInput,
+    type NewMachineKeyInput,
     type PersonInput,
-    type RemoveMachineInput,
     type RemoveRoleInput,
     type RenameKamInput,
     type RestoreInput,
@@ -188,14 +188,19 @@ export const anonymizePersonOptions = () =>
 export const saveMachineOptions = () =>
     mutationOptions({ mutationFn: (body: SaveMachineInput) => settingsApi.saveMachine({ body }) })
 
-export const newMachineSecretOptions = () =>
+export const newMachineKeyOptions = () =>
     mutationOptions({
-        mutationFn: (body: NewMachineSecretInput) => settingsApi.newMachineSecret({ body }),
+        mutationFn: (body: NewMachineKeyInput) => settingsApi.newMachineKey({ body }),
+    })
+
+export const removeMachineKeyOptions = () =>
+    mutationOptions({
+        mutationFn: (body: MachineInput) => settingsApi.removeMachineKey({ body }),
     })
 
 export const removeMachineOptions = () =>
     mutationOptions({
-        mutationFn: (body: RemoveMachineInput) => settingsApi.removeMachine({ body }),
+        mutationFn: (body: MachineInput) => settingsApi.removeMachine({ body }),
     })
 
 export const addProviderOptions = () =>

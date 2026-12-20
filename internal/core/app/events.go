@@ -85,6 +85,9 @@ func (events *ProjectEvents) Hears() bool {
 // any copy of kam, and from Slack, GitHub or background work. Call it before Handler.
 func (s *App) StartLiveUpdates(ctx context.Context) {
 	s.Events = NewProjectEvents()
+	if s.Keys == nil {
+		s.Keys = NewKeyCache()
+	}
 	go func() {
 		for ctx.Err() == nil {
 			err := s.hearChanges(ctx)
@@ -109,15 +112,24 @@ func (s *App) hearChanges(ctx context.Context) error {
 	// This connection keeps listening, so it must never go back to the pool.
 	conn := pooled.Hijack()
 	defer conn.Close(context.WithoutCancel(ctx))
+	if _, err := conn.Exec(ctx, "LISTEN key_changes"); err != nil {
+		return err
+	}
 	if _, err := conn.Exec(ctx, "LISTEN project_changes"); err != nil {
 		return err
 	}
+	// Notices about keys may have been missed while nobody listened.
+	s.Keys.Forget()
 	s.Events.listen(true)
 	for {
 		wait, stop := context.WithTimeout(ctx, 30*time.Second)
 		message, err := conn.WaitForNotification(wait)
 		quiet := wait.Err() != nil && ctx.Err() == nil
 		stop()
+		if err == nil && message.Channel == "key_changes" {
+			s.Keys.Forget()
+			continue
+		}
 		if err == nil {
 			// A copy of kam from before ATL-234 still names the workspace first, as default/KEY.
 			key := message.Payload

@@ -20,11 +20,11 @@ import { mapValues } from '../runtime';
  */
 export interface SaveMachineInput {
     /**
-     * 
+     * The last day the key works. Empty: it never expires.
      * @type {string}
      * @memberof SaveMachineInput
      */
-    endsOn?: string;
+    expiresOn?: string;
     /**
      * Only when changing one.
      * @type {string}
@@ -38,43 +38,18 @@ export interface SaveMachineInput {
      */
     name: string;
     /**
-     * Each at most once.
-     * @type {Array<SaveMachineInputRightsEnum>}
+     * What it may do in kam and in every project. Each brings what it needs.
+     * @type {Array<string>}
      * @memberof SaveMachineInput
      */
-    rights: Array<SaveMachineInputRightsEnum>;
-    /**
-     * 
-     * @type {string}
-     * @memberof SaveMachineInput
-     */
-    role?: string;
+    permissions?: Array<string>;
 }
-
-
-/**
- * @export
- */
-export const SaveMachineInputRightsEnum = {
-    items_read: 'items.read',
-    items_create: 'items.create',
-    items_change: 'items.change',
-    comments_write: 'comments.write',
-    wiki_read: 'wiki.read',
-    wiki_write: 'wiki.write',
-    inbox_read: 'inbox.read',
-    inbox_write: 'inbox.write',
-    projects_manage: 'projects.manage'
-} as const;
-export type SaveMachineInputRightsEnum = typeof SaveMachineInputRightsEnum[keyof typeof SaveMachineInputRightsEnum];
-
 
 /**
  * Check if a given object implements the SaveMachineInput interface.
  */
 export function instanceOfSaveMachineInput(value: object): value is SaveMachineInput {
     if (!('name' in value) || value['name'] === undefined) return false;
-    if (!('rights' in value) || value['rights'] === undefined) return false;
     return true;
 }
 
@@ -88,11 +63,10 @@ export function SaveMachineInputFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
         
-        'endsOn': json['endsOn'] == null ? undefined : json['endsOn'],
+        'expiresOn': json['expiresOn'] == null ? undefined : json['expiresOn'],
         'id': json['id'] == null ? undefined : json['id'],
         'name': json['name'],
-        'rights': json['rights'],
-        'role': json['role'] == null ? undefined : json['role'],
+        'permissions': json['permissions'] == null ? undefined : json['permissions'],
     };
 }
 
@@ -107,11 +81,10 @@ export function SaveMachineInputToJSONTyped(value?: SaveMachineInput | null, ign
 
     return {
         
-        'endsOn': value['endsOn'],
+        'expiresOn': value['expiresOn'],
         'id': value['id'],
         'name': value['name'],
-        'rights': value['rights'],
-        'role': value['role'],
+        'permissions': value['permissions'],
     };
 }
 

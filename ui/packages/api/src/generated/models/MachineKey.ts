@@ -16,52 +16,52 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface MachineSecret
+ * @interface MachineKey
  */
-export interface MachineSecret {
+export interface MachineKey {
     /**
      * 
      * @type {string}
-     * @memberof MachineSecret
+     * @memberof MachineKey
      */
     id: string;
     /**
      * 
      * @type {string}
-     * @memberof MachineSecret
+     * @memberof MachineKey
      */
-    secret: string;
+    key: string;
 }
 
 /**
- * Check if a given object implements the MachineSecret interface.
+ * Check if a given object implements the MachineKey interface.
  */
-export function instanceOfMachineSecret(value: object): value is MachineSecret {
+export function instanceOfMachineKey(value: object): value is MachineKey {
     if (!('id' in value) || value['id'] === undefined) return false;
-    if (!('secret' in value) || value['secret'] === undefined) return false;
+    if (!('key' in value) || value['key'] === undefined) return false;
     return true;
 }
 
-export function MachineSecretFromJSON(json: any): MachineSecret {
-    return MachineSecretFromJSONTyped(json, false);
+export function MachineKeyFromJSON(json: any): MachineKey {
+    return MachineKeyFromJSONTyped(json, false);
 }
 
-export function MachineSecretFromJSONTyped(json: any, ignoreDiscriminator: boolean): MachineSecret {
+export function MachineKeyFromJSONTyped(json: any, ignoreDiscriminator: boolean): MachineKey {
     if (json == null) {
         return json;
     }
     return {
         
         'id': json['id'],
-        'secret': json['secret'],
+        'key': json['key'],
     };
 }
 
-export function MachineSecretToJSON(json: any): MachineSecret {
-    return MachineSecretToJSONTyped(json, false);
+export function MachineKeyToJSON(json: any): MachineKey {
+    return MachineKeyToJSONTyped(json, false);
 }
 
-export function MachineSecretToJSONTyped(value?: MachineSecret | null, ignoreDiscriminator: boolean = false): any {
+export function MachineKeyToJSONTyped(value?: MachineKey | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -69,7 +69,7 @@ export function MachineSecretToJSONTyped(value?: MachineSecret | null, ignoreDis
     return {
         
         'id': value['id'],
-        'secret': value['secret'],
+        'key': value['key'],
     };
 }
 

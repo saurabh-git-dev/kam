@@ -1,29 +1,22 @@
-import type { SaveMachineInputRightsEnum } from "@kam/api"
 import { useState } from "react"
 import { Button, DialogDescription, DialogTitle } from "@kam/ui"
 import { saveMachineOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Credentials, type Made } from "../../AppCredentials"
+import { productName } from "../../../../shared/lib/product"
 import { fieldsOf, useChange } from "../../hooks/useSettings"
 import { Fields } from "../Kit/Dialog"
-import { EndsOn, MachineRights, MachineRole } from "./MachineFields"
-import { productName } from "../../../../shared/lib/product"
+import { KeyExpires, MachinePermissions, ShownKey } from "./MachineFields"
 
-/** Adds a machine account, then shows its client ID and secret once. */
+/** Adds a machine account, then shows its key once. */
 export function NewMachine({ onClose }: { onClose: () => void }) {
-    const [made, setMade] = useState<Made>()
-    const [role, setRole] = useState("member")
-    const [rights, setRights] = useState(["items.read"])
-    const add = useChange(saveMachineOptions(), (answer) => answer && setMade(answer))
-    if (made)
+    const [key, setKey] = useState("")
+    const [permissions, setPermissions] = useState<string[]>([])
+    const add = useChange(saveMachineOptions(), (answer) => answer && setKey(answer.key))
+    if (key)
         return (
             <>
                 <DialogTitle>Machine account added</DialogTitle>
-                <Credentials made={made} machine />
-                <p className="text-sm text-muted">
-                    To let it work in a project, add it there under Members. A role that opens every
-                    project does not need that.
-                </p>
+                <ShownKey value={key} />
                 <footer>
                     <Button onClick={onClose}>Done</Button>
                 </footer>
@@ -32,13 +25,14 @@ export function NewMachine({ onClose }: { onClose: () => void }) {
     return (
         <form
             onSubmit={(event) => {
-                const { name, endsOn } = fieldsOf(event)
-                add.mutate({ name, endsOn, role, rights: rights as SaveMachineInputRightsEnum[] })
+                const { name, expiresOn } = fieldsOf(event)
+                add.mutate({ name, expiresOn, permissions })
             }}
         >
             <DialogTitle>Add a machine account</DialogTitle>
             <DialogDescription>
-                It uses {productName} with a client ID and a secret, never on the web.
+                It uses the {productName} API with one key, never the web app. It can do what you
+                tick here, and nothing that you can’t do yourself.
             </DialogDescription>
             <Fields>
                 <label>
@@ -51,16 +45,15 @@ export function NewMachine({ onClose }: { onClose: () => void }) {
                         autoFocus
                     />
                 </label>
-                <MachineRole value={role} onChange={setRole} />
-                <EndsOn />
-                <MachineRights value={rights} onChange={setRights} />
+                <KeyExpires />
             </Fields>
+            <MachinePermissions value={permissions} onChange={setPermissions} />
             <ErrorText error={add.error} />
             <footer>
                 <Button type="button" variant="outline" onClick={onClose}>
                     Cancel
                 </Button>
-                <Button type="submit" disabled={add.isPending || !rights.length}>
+                <Button type="submit" disabled={add.isPending}>
                     Add machine account
                 </Button>
             </footer>

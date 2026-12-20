@@ -59,15 +59,20 @@ import {
     ListProvidersAnswerToJSON,
 } from '../models/ListProvidersAnswer';
 import {
-    type MachineSecret,
-    MachineSecretFromJSON,
-    MachineSecretToJSON,
-} from '../models/MachineSecret';
+    type MachineInput,
+    MachineInputFromJSON,
+    MachineInputToJSON,
+} from '../models/MachineInput';
 import {
-    type NewMachineSecretInput,
-    NewMachineSecretInputFromJSON,
-    NewMachineSecretInputToJSON,
-} from '../models/NewMachineSecretInput';
+    type MachineKey,
+    MachineKeyFromJSON,
+    MachineKeyToJSON,
+} from '../models/MachineKey';
+import {
+    type NewMachineKeyInput,
+    NewMachineKeyInputFromJSON,
+    NewMachineKeyInputToJSON,
+} from '../models/NewMachineKeyInput';
 import {
     type PageOfAdminNoticesRow,
     PageOfAdminNoticesRowFromJSON,
@@ -148,11 +153,6 @@ import {
     ProgressFromJSON,
     ProgressToJSON,
 } from '../models/Progress';
-import {
-    type RemoveMachineInput,
-    RemoveMachineInputFromJSON,
-    RemoveMachineInputToJSON,
-} from '../models/RemoveMachineInput';
 import {
     type RemoveRoleInput,
     RemoveRoleInputFromJSON,
@@ -299,8 +299,8 @@ export interface EndPersonSessionRequest {
     session: string;
 }
 
-export interface NewMachineSecretRequest {
-    body: NewMachineSecretInput;
+export interface NewMachineKeyRequest {
+    body: NewMachineKeyInput;
 }
 
 export interface PersonPasswordLinkRequest {
@@ -312,7 +312,11 @@ export interface PersonSessionsRequest {
 }
 
 export interface RemoveMachineRequest {
-    body: RemoveMachineInput;
+    body: MachineInput;
+}
+
+export interface RemoveMachineKeyRequest {
+    body: MachineInput;
 }
 
 export interface RemoveProviderRequest {
@@ -1760,13 +1764,13 @@ export class SettingsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for newMachineSecret without sending the request
+     * Creates request options for newMachineKey without sending the request
      */
-    async newMachineSecretRequestOpts(requestParameters: NewMachineSecretRequest): Promise<runtime.RequestOpts> {
+    async newMachineKeyRequestOpts(requestParameters: NewMachineKeyRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['body'] == null) {
             throw new runtime.RequiredError(
                 'body',
-                'Required parameter "body" was null or undefined when calling newMachineSecret().'
+                'Required parameter "body" was null or undefined when calling newMachineKey().'
             );
         }
 
@@ -1785,30 +1789,30 @@ export class SettingsApi extends runtime.BaseAPI {
             }
         }
 
-        let urlPath = `/api/settings/machines/secret`;
+        let urlPath = `/api/settings/machines/key`;
 
         return {
             path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: NewMachineSecretInputToJSON(requestParameters['body']),
+            body: NewMachineKeyInputToJSON(requestParameters['body']),
         };
     }
 
     /**
      */
-    async newMachineSecretRaw(requestParameters: NewMachineSecretRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<MachineSecret>> {
-        const requestOptions = await this.newMachineSecretRequestOpts(requestParameters);
+    async newMachineKeyRaw(requestParameters: NewMachineKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<MachineKey>> {
+        const requestOptions = await this.newMachineKeyRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => MachineSecretFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => MachineKeyFromJSON(jsonValue));
     }
 
     /**
      */
-    async newMachineSecret(requestParameters: NewMachineSecretRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MachineSecret> {
-        const response = await this.newMachineSecretRaw(requestParameters, initOverrides);
+    async newMachineKey(requestParameters: NewMachineKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MachineKey> {
+        const response = await this.newMachineKeyRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -2066,7 +2070,7 @@ export class SettingsApi extends runtime.BaseAPI {
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: RemoveMachineInputToJSON(requestParameters['body']),
+            body: MachineInputToJSON(requestParameters['body']),
         };
     }
 
@@ -2083,6 +2087,58 @@ export class SettingsApi extends runtime.BaseAPI {
      */
     async removeMachine(requestParameters: RemoveMachineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.removeMachineRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for removeMachineKey without sending the request
+     */
+    async removeMachineKeyRequestOpts(requestParameters: RemoveMachineKeyRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['body'] == null) {
+            throw new runtime.RequiredError(
+                'body',
+                'Required parameter "body" was null or undefined when calling removeMachineKey().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/settings/machines/key/remove`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: MachineInputToJSON(requestParameters['body']),
+        };
+    }
+
+    /**
+     */
+    async removeMachineKeyRaw(requestParameters: RemoveMachineKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.removeMachineKeyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async removeMachineKey(requestParameters: RemoveMachineKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.removeMachineKeyRaw(requestParameters, initOverrides);
     }
 
     /**
@@ -2519,16 +2575,16 @@ export class SettingsApi extends runtime.BaseAPI {
 
     /**
      */
-    async saveMachineRaw(requestParameters: SaveMachineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<MachineSecret>> {
+    async saveMachineRaw(requestParameters: SaveMachineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<MachineKey>> {
         const requestOptions = await this.saveMachineRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => MachineSecretFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => MachineKeyFromJSON(jsonValue));
     }
 
     /**
      */
-    async saveMachine(requestParameters: SaveMachineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MachineSecret | null | undefined > {
+    async saveMachine(requestParameters: SaveMachineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MachineKey | null | undefined > {
         const response = await this.saveMachineRaw(requestParameters, initOverrides);
         switch (response.raw.status) {
             case 201:

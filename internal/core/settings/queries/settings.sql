@@ -31,21 +31,56 @@ DELETE FROM integration_errors WHERE integration=$1;
 SELECT email_failure,email_failed_at FROM instance_settings;
 
 -- name: Machines :many
-SELECT a.id,a.name,a.rights,a.ends_at,a.created_by,a.created_at,
- (SELECT count(*) FROM oauth_secrets s WHERE s.app_id=a.id AND (s.expires_at IS NULL OR s.expires_at>now()))::int AS secrets,
- (SELECT max(g.idle_until)-interval '4 days' FROM oauth_grants g WHERE g.app_id=a.id)::timestamptz AS used_at,
- coalesce((SELECT m.role FROM members m WHERE m.person_id=a.machine_id),'')::text AS role
-FROM oauth_apps a WHERE a.kind='machine' ORDER BY lower(a.name),a.id;
+SELECT p.id,p.name,
+ coalesce((SELECT array_agg(r.permission ORDER BY r.permission) FROM role_permissions r WHERE r.kind='machine' AND r.role=m.role),'{}')::text[] AS permissions,
+ k.id AS key_id,k.expires_at,k.last_used_at,k.created_by AS key_created_by,k.created_at AS key_created_at
+FROM people p JOIN members m ON m.person_id=p.id AND m.role_kind='machine' LEFT JOIN account_keys k ON k.person_id=p.id
+WHERE p.kind='machine' AND p.deleted_at IS NULL ORDER BY lower(p.name),p.id;
 
 -- name: CreateMachine :one
 INSERT INTO people(name,email,machine,kind) VALUES(sqlc.arg(name)::text,sqlc.arg(email)::text,true,'machine') RETURNING id;
 
+-- name: CreateMachineRole :exec
+-- The role is hidden and belongs to this account alone, so it is named after the account's id.
+WITH r AS (INSERT INTO roles(kind,id,name) VALUES('machine',sqlc.arg(person_id)::uuid::text,sqlc.arg(person_id)::uuid::text))
+INSERT INTO members(person_id,role) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(person_id)::uuid::text);
+
+-- name: RenameMachine :one
+UPDATE people SET name=sqlc.arg(name)::text WHERE id=sqlc.arg(id)::uuid AND kind='machine' AND deleted_at IS NULL RETURNING id;
+
 -- name: MachineName :one
-SELECT name FROM oauth_apps WHERE id=sqlc.arg(id)::text AND kind='machine';
+SELECT name FROM people WHERE id=sqlc.arg(id)::uuid AND kind='machine' AND deleted_at IS NULL;
 
 -- name: MachinePermissions :one
--- Empty for an app that has no account of its own.
-SELECT coalesce((SELECT array_agg(r.permission) FROM oauth_apps a JOIN members m ON m.person_id=a.machine_id JOIN role_permissions r ON r.kind='instance' AND r.role=m.role WHERE a.id=sqlc.arg(id)::text),'{}')::text[] AS permissions;
+SELECT coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind='machine' AND r.role=sqlc.arg(id)::uuid::text),'{}')::text[] AS permissions;
+
+-- name: ClearMachinePermissions :exec
+DELETE FROM role_permissions WHERE kind='machine' AND role=sqlc.arg(id)::uuid::text;
+
+-- name: FillMachinePermissions :exec
+INSERT INTO role_permissions(kind,role,permission) SELECT 'machine',sqlc.arg(id)::uuid::text,unnest(sqlc.arg(permissions)::text[]);
+
+-- name: SetMachineKey :exec
+-- A new key replaces the old one at once.
+INSERT INTO account_keys(id,person_id,secret_hash,created_by,expires_at)
+VALUES(sqlc.arg(key_id)::text,sqlc.arg(person_id)::uuid,sqlc.arg(secret_hash)::bytea,sqlc.arg(created_by)::text,sqlc.narg(expires_at)::timestamptz)
+ON CONFLICT(person_id) DO UPDATE SET id=excluded.id,secret_hash=excluded.secret_hash,created_by=excluded.created_by,created_at=now(),expires_at=excluded.expires_at,last_used_at=NULL;
+
+-- name: SetMachineKeyExpiry :exec
+UPDATE account_keys SET expires_at=sqlc.narg(expires_at)::timestamptz WHERE person_id=sqlc.arg(person_id)::uuid;
+
+-- name: RemoveMachineKey :execrows
+DELETE FROM account_keys WHERE person_id=sqlc.arg(person_id)::uuid;
+
+-- name: RemoveMachine :one
+-- The person row stays, deleted, so the history of what it did still names it.
+WITH p AS (UPDATE people SET active=false,deleted_at=now() WHERE id=sqlc.arg(id)::uuid AND kind='machine' AND deleted_at IS NULL RETURNING id,name),
+ k AS (DELETE FROM account_keys USING p WHERE person_id=p.id),
+ m AS (DELETE FROM members USING p WHERE person_id=p.id)
+SELECT name FROM p;
+
+-- name: RemoveMachineRole :exec
+DELETE FROM roles WHERE kind='machine' AND id=sqlc.arg(id)::uuid::text;
 
 -- name: SignInProviders :many
 SELECT p.id,p.kind,p.only_from,p.name,p.issuer,p.client_id,(p.sealed_secret IS NOT NULL)::boolean AS has_secret,p.scopes,p.roles_path,p.enabled,p.create_people,p.sync_roles,p.sync_name,p.sign_out_there,p.follow_session,p.required_roles,(SELECT count(*) FROM oidc_identities i WHERE i.issuer=p.issuer)::int AS people,

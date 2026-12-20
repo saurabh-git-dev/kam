@@ -164,7 +164,7 @@ func (s Handlers) DescribeSignIn(c *gin.Context) {
 		return
 	}
 	base, methods := s.Origin+oauth.OAuthPath, []string{"none", "client_secret_basic", "client_secret_post"}
-	c.JSON(200, DescribeSignInAnswer{Issuer: s.Origin, AuthorizationEndpoint: base + "/authorize", TokenEndpoint: base + "/token", RevocationEndpoint: base + "/revoke", ScopesSupported: []string{"read", "write"}, ResponseTypesSupported: []string{"code"}, ResponseModesSupported: []string{"query"}, GrantTypesSupported: []string{"authorization_code", "refresh_token", "client_credentials"}, CodeChallengeMethodsSupported: []string{"S256"}, TokenEndpointAuthMethodsSupported: methods, RevocationEndpointAuthMethodsSupported: methods, AuthorizationResponseIssParameterSupported: true, ClientIDMetadataDocumentSupported: settings.Mcp})
+	c.JSON(200, DescribeSignInAnswer{Issuer: s.Origin, AuthorizationEndpoint: base + "/authorize", TokenEndpoint: base + "/token", RevocationEndpoint: base + "/revoke", ScopesSupported: []string{"read", "write"}, ResponseTypesSupported: []string{"code"}, ResponseModesSupported: []string{"query"}, GrantTypesSupported: []string{"authorization_code", "refresh_token"}, CodeChallengeMethodsSupported: []string{"S256"}, TokenEndpointAuthMethodsSupported: methods, RevocationEndpointAuthMethodsSupported: methods, AuthorizationResponseIssParameterSupported: true, ClientIDMetadataDocumentSupported: settings.Mcp})
 }
 
 // DescribeResource tells other apps who gives tokens for a part of kam.
@@ -217,7 +217,7 @@ func (s Handlers) oauthForm(c *gin.Context) (url.Values, queries.OAuthAppRow, bo
 		base.Problem(c, base.Internal, "")
 		return nil, app, false
 	}
-	needed := app.HasSecret || app.Kind == "machine"
+	needed := app.HasSecret
 	if err != nil || needed && !app.SecretRight || !needed && secret != "" {
 		oauthError(c, 401, "invalid_client", "The app’s ID or secret is not right.")
 		return nil, app, false
@@ -258,26 +258,15 @@ func (s Handlers) OAuthToken(c *gin.Context) {
 	var write bool
 	var err error
 	switch {
-	case kind == "client_credentials" && app.Kind == "machine":
-		var known bool
-		if write, known = oauth.WantsWrite(form.Get("scope"), oauth.Writes(app.Rights)); !known || write && !oauth.Writes(app.Rights) {
-			oauthError(c, 400, "invalid_scope", "This machine account does not have that access.")
-			return
-		}
-		rights := app.Rights
-		if !write {
-			rights = oauth.Reads(rights)
-		}
-		access, err = s.OAuth.MachineToken(ctx, app.ID, rights)
-	case kind == "authorization_code" && app.Kind != "machine":
+	case kind == "authorization_code":
 		access, refresh, write, err = s.OAuth.UseCodeGrant(ctx, app, form)
-	case kind == "refresh_token" && app.Kind != "machine":
+	case kind == "refresh_token":
 		access, refresh, write, err = s.OAuth.Renew(ctx, app.ID, form.Get("refresh_token"))
-	case kind == "client_credentials" || kind == "authorization_code" || kind == "refresh_token":
-		oauthError(c, 400, "unauthorized_client", "This app cannot get tokens that way.")
+	case kind == "client_credentials":
+		oauthError(c, 400, "unauthorized_client", "Machine accounts send their API key instead.")
 		return
 	default:
-		oauthError(c, 400, "unsupported_grant_type", "Use authorization_code, refresh_token or client_credentials.")
+		oauthError(c, 400, "unsupported_grant_type", "Use authorization_code or refresh_token.")
 		return
 	}
 	if errors.Is(err, oauth.ErrGrant) {

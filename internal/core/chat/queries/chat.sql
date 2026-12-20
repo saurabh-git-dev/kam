@@ -373,6 +373,6 @@ INSERT INTO pilot_unclear(body) SELECT left(sqlc.arg(body)::text,1000) FROM ai_s
 -- name: ChatAsker :one
 -- A person while they are active, whom Pilot AI answers as when they ask in a chat service. The provider knows whose
 -- account there it is.
-SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind='instance' AND r.role=m.role),'{}')::text[] AS permissions
+SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
 FROM people p JOIN members m ON m.person_id=p.id
 WHERE p.id=sqlc.arg(person_id)::uuid AND p.active;

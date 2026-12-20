@@ -403,26 +403,25 @@ func TestInstance(t *testing.T) {
 		if body := owner.call(422, "POST", instance+"/roles", object{"kind": "project", "name": " "}); !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/permissions"`) {
 			t.Fatalf("a role with two wrong fields does not name both: %s", body)
 		}
-		// A bot opens everything its role allows, so it counts the same.
-		secret := field(t, owner.call(201, "POST", instance+"/machines", object{"name": "Strong", "role": "admin", "rights": []string{"items.read"}}), "id")
+		// A machine account's key opens everything its role allows, so it counts the same.
+		strong := field(t, owner.call(201, "POST", instance+"/machines", object{"name": "Strong", "permissions": []string{"people.manage"}}), "id")
 		appsRole := field(t, owner.call(200, "POST", instance+"/roles", object{"kind": "instance", "name": "Apps only", "permissions": []string{"apps.manage"}}), "id")
 		owner.call(204, "POST", instance+"/people/"+extra+"/role", object{"role": appsRole})
 		apps := signedIn("extra@example.test")
-		apps.call(409, "POST", instance+"/machines/secret", object{"id": secret})
-		apps.call(409, "POST", instance+"/machines/remove", object{"id": secret})
-		apps.call(409, "POST", instance+"/machines", object{"name": "Mine", "role": "member", "rights": []string{"items.read"}})
-		// One that can do no more than they can, they may remove.
-		same := field(t, owner.call(201, "POST", instance+"/machines", object{"name": "Same", "role": appsRole, "rights": []string{"items.read"}}), "id")
+		apps.call(409, "POST", instance+"/machines/key", object{"id": strong})
+		apps.call(409, "POST", instance+"/machines/key/remove", object{"id": strong})
+		apps.call(409, "POST", instance+"/machines/remove", object{"id": strong})
+		apps.call(409, "POST", instance+"/machines", object{"name": "Mine", "permissions": []string{"wiki.read"}})
+		// One that can do no more than they can, they may make and remove.
+		same := field(t, apps.call(201, "POST", instance+"/machines", object{"name": "Same", "permissions": []string{"apps.manage"}}), "id")
 		apps.call(204, "POST", instance+"/machines/remove", object{"id": same})
-		owner.call(409, "POST", instance+"/machines", object{"name": "Root", "role": "root", "rights": []string{"items.read"}})
-		// Its role can change later, within the same limits.
-		machine := object{"rights": []string{"items.read"}, "id": secret, "name": "Strong", "role": "root"}
-		owner.call(409, "POST", instance+"/machines", machine)
-		machine["role"] = "viewer"
+		owner.call(422, "POST", instance+"/machines", object{"name": "Root", "permissions": []string{"*"}})
+		owner.call(422, "POST", instance+"/machines", object{"name": " ", "permissions": []string{"wiki.read"}})
+		// What it may do can change later, within the same limits.
+		machine := object{"id": strong, "name": "Strong", "permissions": []string{"wiki.read"}}
 		owner.call(204, "POST", instance+"/machines", machine)
-		machine["role"] = "admin"
 		apps.call(409, "POST", instance+"/machines", machine)
-		owner.call(204, "POST", instance+"/machines/remove", object{"id": secret})
+		owner.call(204, "POST", instance+"/machines/remove", object{"id": strong})
 		// Root itself, and roles that someone has, stay.
 		for _, kept := range []object{{"kind": "instance", "id": "root"}, {"kind": "project", "id": "admin"}, {"kind": "instance", "id": appsRole}} {
 			owner.call(409, "POST", instance+"/roles/remove", kept)

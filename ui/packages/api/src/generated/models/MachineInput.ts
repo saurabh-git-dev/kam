@@ -16,43 +16,44 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface RemoveMachineInput
+ * @interface MachineInput
  */
-export interface RemoveMachineInput {
+export interface MachineInput {
     /**
      * 
      * @type {string}
-     * @memberof RemoveMachineInput
+     * @memberof MachineInput
      */
-    id?: string;
+    id: string;
 }
 
 /**
- * Check if a given object implements the RemoveMachineInput interface.
+ * Check if a given object implements the MachineInput interface.
  */
-export function instanceOfRemoveMachineInput(value: object): value is RemoveMachineInput {
+export function instanceOfMachineInput(value: object): value is MachineInput {
+    if (!('id' in value) || value['id'] === undefined) return false;
     return true;
 }
 
-export function RemoveMachineInputFromJSON(json: any): RemoveMachineInput {
-    return RemoveMachineInputFromJSONTyped(json, false);
+export function MachineInputFromJSON(json: any): MachineInput {
+    return MachineInputFromJSONTyped(json, false);
 }
 
-export function RemoveMachineInputFromJSONTyped(json: any, ignoreDiscriminator: boolean): RemoveMachineInput {
+export function MachineInputFromJSONTyped(json: any, ignoreDiscriminator: boolean): MachineInput {
     if (json == null) {
         return json;
     }
     return {
         
-        'id': json['id'] == null ? undefined : json['id'],
+        'id': json['id'],
     };
 }
 
-export function RemoveMachineInputToJSON(json: any): RemoveMachineInput {
-    return RemoveMachineInputToJSONTyped(json, false);
+export function MachineInputToJSON(json: any): MachineInput {
+    return MachineInputToJSONTyped(json, false);
 }
 
-export function RemoveMachineInputToJSONTyped(value?: RemoveMachineInput | null, ignoreDiscriminator: boolean = false): any {
+export function MachineInputToJSONTyped(value?: MachineInput | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

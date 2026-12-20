@@ -51,7 +51,7 @@ FROM roles r WHERE r.kind=sqlc.arg(kind)::text AND r.id=sqlc.arg(id)::text;
 
 -- name: SessionPerson :one
 -- A token of the web app only counts in its cookie, and a token of any other app never does.
-SELECT p.id,p.email,p.name,coalesce(m.role,'')::text AS role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind='instance' AND r.role=m.role),'{}')::text[] AS permissions,g.id AS grant_id,(a.kind='web')::boolean AS web,g.only_mcp,a.name AS app,
+SELECT p.id,p.email,p.name,coalesce(m.role,'')::text AS role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions,g.id AS grant_id,(a.kind='web')::boolean AS web,g.only_mcp,a.name AS app,
  -- Less access for the app counts at once, for tokens that are out already as well.
  (CASE WHEN a.kind='address' THEN g.rights ELSE ARRAY(SELECT one FROM unnest(g.rights) one WHERE one=ANY(a.rights)) END)::text[] AS rights,
  (CASE a.kind WHEN 'address' THEN NOT (SELECT mcp FROM instance_settings)
@@ -64,3 +64,13 @@ FROM oauth_tokens t JOIN oauth_grants g ON g.id=t.grant_id JOIN oauth_apps a ON 
 LEFT JOIN members m ON m.person_id=p.id
 WHERE t.token_hash=sqlc.arg(token_hash)::bytea AND NOT t.refresh AND t.expires_at>now() AND g.idle_until>now() AND g.expires_at>now()
  AND p.active AND (a.ends_at IS NULL OR a.ends_at>now()) AND (a.kind='web')=sqlc.arg(web)::boolean;
+
+-- name: KeyPerson :one
+-- The machine account of an API key while it is active, with what its own role allows.
+SELECT k.secret_hash,k.expires_at,k.last_used_at,p.id,p.email,p.name,m.role,
+ coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
+FROM account_keys k JOIN people p ON p.id=k.person_id AND p.active AND p.kind='machine' JOIN members m ON m.person_id=p.id
+WHERE k.id=sqlc.arg(id)::text;
+
+-- name: KeyUsed :exec
+UPDATE account_keys SET last_used_at=now() WHERE id=sqlc.arg(id)::text;

@@ -34,9 +34,10 @@ func (s Handlers) Routes(api *spec.Group) {
 	root.POST("/notices/dismiss", s.DismissAdminNotice).Reads(DismissAdminNoticeInput{}).Returns(204, nil).Problems(400, 409)
 	machines := api.Group("/machines", middleware.Need("apps.manage"))
 	machines.GET("", s.ListMachines).Returns(200, base.Page[queries.MachinesRow]{})
-	machines.POST("", s.SaveMachine).Reads(SaveMachineInput{}).Returns(201, MachineSecret{}).Returns(204, nil).Problems(400, 409)
-	machines.POST("/secret", s.NewMachineSecret).Reads(NewMachineSecretInput{}).Returns(200, MachineSecret{}).Problems(400, 409)
-	machines.POST("/remove", s.RemoveMachine).Reads(RemoveMachineInput{}).Returns(204, nil).Problems(400, 409)
+	machines.POST("", s.SaveMachine).Reads(SaveMachineInput{}).Returns(201, MachineKey{}).Returns(204, nil).Problems(400, 409)
+	machines.POST("/key", s.NewMachineKey).Reads(NewMachineKeyInput{}).Returns(200, MachineKey{}).Problems(400, 409)
+	machines.POST("/key/remove", s.RemoveMachineKey).Reads(MachineInput{}).Returns(204, nil).Problems(400, 409)
+	machines.POST("/remove", s.RemoveMachine).Reads(MachineInput{}).Returns(204, nil).Problems(400, 409)
 }
 
 // IntegrationRoutes say which providers this kam has. Everyone who signed in may know.

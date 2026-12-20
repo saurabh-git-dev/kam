@@ -198,7 +198,7 @@ func TestFieldsHaveJSONNames(t *testing.T) {
 var notCreates = map[string]string{
 	"newCalendarLink":  "replaces the person's calendar link",
 	"newOwnSecret":     "replaces the secret of an app",
-	"newMachineSecret": "replaces the secret of a machine account",
+	"newMachineKey":    "replaces the key of a machine account",
 	"createApp":        "makes the Slack app at Slack",
 	"createView":       "a view has no address of its own: the board lists it",
 	// Links a repository to the project by its host and id: the link has no address, the project's list shows it.

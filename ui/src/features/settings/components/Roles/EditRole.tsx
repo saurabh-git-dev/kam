@@ -1,15 +1,13 @@
 import { useState } from "react"
 import type { SaveRoleInputKindEnum } from "@kam/api"
-import { Button, DialogDescription, DialogTitle, cn } from "@kam/ui"
+import { Button, DialogDescription, DialogTitle } from "@kam/ui"
 import { removeRoleOptions, saveRoleOptions } from "../../../../shared/api/hooks/settings"
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { can, covers, useMe } from "../../../../shared/lib/me"
+import { covers, useMe } from "../../../../shared/lib/me"
 import { fieldsOf, useChange, useChanges, type Role } from "../../hooks/useSettings"
-import { kamPermissions, projectPermissions, turn, type Permission } from "./permissions"
+import { columns, PermissionGrid } from "./PermissionGrid"
 import { productName } from "../../../../shared/lib/product"
-
-const columns = cn("grid items-start gap-x-4 gap-y-3 md:grid-cols-2")
 
 function describe(role: Role, strong: boolean) {
     if (role.fixed) return `This role is part of ${productName}. It can’t be changed or removed.`
@@ -26,30 +24,6 @@ export function EditRole({ role, onClose }: { role: Role; onClose: () => void })
     const change = useChanges([save, remove])
     const strong = !covers(me.data, role.permissions)
     const locked = role.fixed || strong
-    const boxes = (list: Permission[]) => (
-        <div className={columns}>
-            {list.map((one) => (
-                <label
-                    key={one.id}
-                    className="flex items-start gap-2.5 font-medium has-disabled:opacity-65"
-                >
-                    <input
-                        type="checkbox"
-                        className="m-0 mt-0.75 w-auto"
-                        checked={permissions.includes("*") || permissions.includes(one.id)}
-                        disabled={locked || !can(me.data, one.id)}
-                        onChange={(event) =>
-                            setPermissions(turn(permissions, one.id, event.target.checked))
-                        }
-                    />
-                    <span>
-                        {one.name}
-                        <small className="block">{one.about}</small>
-                    </span>
-                </label>
-            ))}
-        </div>
-    )
     return (
         <form
             onSubmit={(event) => {
@@ -85,21 +59,13 @@ export function EditRole({ role, onClose }: { role: Role; onClose: () => void })
                     </label>
                 </div>
             )}
-            {role.kind === "instance" && (
-                <fieldset>
-                    <legend>In {productName}</legend>
-                    {boxes(kamPermissions)}
-                </fieldset>
-            )}
-            <fieldset>
-                <legend>{role.kind === "instance" ? "In every project" : "In the project"}</legend>
-                {role.kind === "instance" && (
-                    <p className="text-muted">
-                        Without these, people open only the projects they were added to.
-                    </p>
-                )}
-                {boxes(projectPermissions)}
-            </fieldset>
+            <PermissionGrid
+                value={permissions}
+                onChange={setPermissions}
+                locked={locked}
+                project={role.kind !== "instance"}
+                everyProject="Without these, people open only the projects they were added to."
+            />
             <ErrorText error={change.error} />
             <footer>
                 {role.id && !locked && (

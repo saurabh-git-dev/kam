@@ -197,12 +197,6 @@ WITH a AS (DELETE FROM oauth_apps WHERE id=sqlc.arg(id)::text AND kind=sqlc.arg(
  m AS (DELETE FROM members USING a WHERE person_id=a.machine_id)
 SELECT name FROM a;
 
--- name: MachineGrant :one
--- A machine has one grant for each list of rights, and its tokens belong to that.
-WITH known AS (UPDATE oauth_grants SET idle_until=now()+interval '4 days',expires_at=now()+interval '30 days' WHERE id=(SELECT id FROM oauth_grants g WHERE g.app_id=sqlc.arg(app_id)::text AND g.rights=sqlc.arg(rights)::text[] LIMIT 1) RETURNING id),
- fresh AS (INSERT INTO oauth_grants(app_id,person_id,rights) SELECT a.id,a.machine_id,sqlc.arg(rights)::text[] FROM oauth_apps a JOIN people p ON p.id=a.machine_id AND p.active WHERE a.id=sqlc.arg(app_id)::text AND NOT EXISTS(SELECT 1 FROM known) RETURNING id)
-SELECT id FROM known UNION ALL SELECT id FROM fresh;
-
 -- name: AddPendingLink :exec
 -- A provider sign-in that found an existing account, waiting for that account to sign in. Old ones go on the way.
 WITH old AS (DELETE FROM pending_sign_in_links WHERE expires_at<=now())

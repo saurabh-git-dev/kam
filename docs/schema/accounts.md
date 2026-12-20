@@ -7,6 +7,7 @@ Made from the migrations of `internal/core/migrations/*_accounts_*.sql`. Written
 
 ```mermaid
 erDiagram
+    people }o--|| account_keys : "person_id"
     people }o--|| calendar_links : "person_id"
     people }o--|| instance_history : "actor_id"
     people }o--|| instance_history : "subject_id"
@@ -27,6 +28,23 @@ erDiagram
     sign_in_providers }o--|| sign_in_paused : "provider_id"
     sign_in_providers }o--|| sign_in_roles : "provider_id"
 ```
+
+## account_keys
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | text |  |  |
+| person_id | uuid |  |  |
+| secret_hash | bytea |  |  |
+| created_by | text |  |  |
+| created_at | timestamp with time zone |  | now() |
+| expires_at | timestamp with time zone | yes |  |
+| last_used_at | timestamp with time zone | yes |  |
+
+- CHECK ((char_length(id) <= 40))
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- UNIQUE (person_id)
 
 ## calendar_links
 
@@ -87,12 +105,13 @@ erDiagram
 | person_id | uuid |  |  |
 | role | text |  |  |
 | provider_id | uuid | yes |  |
-| role_kind | text |  | 'instance'::text |
+| role_kind | text |  |  |
 
 - FOREIGN KEY (person_id) REFERENCES people(id)
 - FOREIGN KEY (provider_id) REFERENCES sign_in_providers(id) ON DELETE SET NULL
 - FOREIGN KEY (role_kind, role) REFERENCES roles(kind, id)
 - PRIMARY KEY (person_id)
+- CREATE UNIQUE INDEX members_machine_role ON members (role) WHERE (role_kind = 'machine'::text)
 
 ## oidc_identities
 
@@ -204,7 +223,7 @@ erDiagram
 | fixed | boolean |  | false |
 | position | integer |  | 100 |
 
-- CHECK ((kind = ANY (ARRAY['instance'::text, 'project'::text])))
+- CHECK ((kind = ANY (ARRAY['instance'::text, 'project'::text, 'machine'::text])))
 - CHECK ((length(about) <= 200))
 - CHECK (((length(name) >= 1) AND (length(name) <= 60)))
 - PRIMARY KEY (kind, id)

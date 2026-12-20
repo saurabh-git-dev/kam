@@ -354,9 +354,10 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/settings/notices` | `internal/core/settings/handlers_notices.go` `AdminNotices` |  | 200 base.Page[core/settings/queries.AdminNoticesRow] |
 | POST `/api/settings/notices/dismiss` | `internal/core/settings/handlers_notices.go` `DismissAdminNotice` | settings.DismissAdminNoticeInput | 204 |
 | GET `/api/settings/machines` | `internal/core/settings/handlers_apps.go` `ListMachines` |  | 200 base.Page[core/settings/queries.MachinesRow] |
-| POST `/api/settings/machines` | `internal/core/settings/handlers_apps.go` `SaveMachine` | settings.SaveMachineInput | 201 settings.MachineSecret, 204 |
-| POST `/api/settings/machines/secret` | `internal/core/settings/handlers_apps.go` `NewMachineSecret` | settings.NewMachineSecretInput | 200 settings.MachineSecret |
-| POST `/api/settings/machines/remove` | `internal/core/settings/handlers_apps.go` `RemoveMachine` | settings.RemoveMachineInput | 204 |
+| POST `/api/settings/machines` | `internal/core/settings/handlers_apps.go` `SaveMachine` | settings.SaveMachineInput | 201 settings.MachineKey, 204 |
+| POST `/api/settings/machines/key` | `internal/core/settings/handlers_apps.go` `NewMachineKey` | settings.NewMachineKeyInput | 200 settings.MachineKey |
+| POST `/api/settings/machines/key/remove` | `internal/core/settings/handlers_apps.go` `RemoveMachineKey` | settings.MachineInput | 204 |
+| POST `/api/settings/machines/remove` | `internal/core/settings/handlers_apps.go` `RemoveMachine` | settings.MachineInput | 204 |
 | GET `/api/settings/backups` | `internal/core/backups/handlers_backups.go` `ShowBackups` |  | 200 backups.ShowBackupsAnswer |
 | POST `/api/settings/backups` | `internal/core/backups/handlers_backups.go` `SaveBackups` | backups.SettingsInput | 204 |
 | POST `/api/settings/backups/test` | `internal/core/backups/handlers_backups.go` `TestBackupStorage` | backups.TestBackupStorageInput | 204 |

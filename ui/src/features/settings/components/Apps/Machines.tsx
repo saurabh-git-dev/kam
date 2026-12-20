@@ -4,20 +4,16 @@ import { Badge, Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { listMachinesOptions } from "../../../../shared/api/hooks/settings"
 import { dayOnly } from "../../../../shared/lib/dates"
-import { roleName, useRoles } from "../../hooks/useSettings"
 import { Popup } from "../Kit/Dialog"
 import { Advanced, Notes, Section, Steps } from "../Kit/Layout"
 import { Aside, List, Listed, RowButton, RowText } from "../Kit/Lists"
 import { EditMachine } from "./EditMachine"
-import type { Machine } from "./MachineFields"
+import { expired, lastDay, summary, type Machine } from "./MachineFields"
 import { NewMachine } from "./NewMachine"
 import { productName } from "../../../../shared/lib/product"
 
-const ended = (machine: Machine) => !!machine.endsAt && new Date(machine.endsAt) < new Date()
-
 /** Accounts for scripts and other systems: how many there are, how to add one, and the list. */
 export function Machines() {
-    const roles = useRoles()
     const machines = useQuery(listMachinesOptions())
     const [open, setOpen] = useState<string | null>(null)
     const close = () => setOpen(null)
@@ -25,7 +21,7 @@ export function Machines() {
     return (
         <Section
             title="Machine accounts"
-            about="Accounts for integrations, with their own name and role."
+            about="Accounts for integrations, each with its own name, permissions and one API key."
             action={
                 <Button onClick={() => setOpen("new")}>
                     <Plus size={15} /> Add machine account
@@ -38,15 +34,11 @@ export function Machines() {
                     steps={[
                         {
                             title: "Add a machine account",
-                            about: "Give it a name, a role and what it may do.",
+                            about: "Give it a name and tick what it may do.",
                         },
                         {
-                            title: "Copy its client ID and secret into the script",
-                            about: `${productName} shows the secret only once.`,
-                        },
-                        {
-                            title: "Add it to projects under Members",
-                            about: "Not needed for a role that opens every project.",
+                            title: "Copy its key into the script",
+                            about: `${productName} shows the key only once.`,
                         },
                     ]}
                 />
@@ -56,11 +48,18 @@ export function Machines() {
                     <List label="Machine accounts">
                         {list.map((one) => (
                             <RowButton key={one.id} onClick={() => setOpen(one.id)}>
-                                <RowText title={one.name} about={one.id} />
-                                {ended(one) && <Badge variant="destructive">Ended</Badge>}
-                                <Aside>{roleName(roles.data, one.role) || "No access"}</Aside>
+                                <RowText title={one.name} about={summary(one.permissions)} />
+                                {!one.keyId && <Badge variant="outline">No key</Badge>}
+                                {expired(one) && <Badge variant="destructive">Key expired</Badge>}
                                 <Aside>
-                                    {one.usedAt ? "Used " + dayOnly(one.usedAt) : "Not used"}
+                                    {one.expiresAt
+                                        ? "Works until " + dayOnly(lastDay(one))
+                                        : "Never expires"}
+                                </Aside>
+                                <Aside>
+                                    {one.lastUsedAt
+                                        ? "Used " + dayOnly(one.lastUsedAt)
+                                        : "Not used"}
                                 </Aside>
                             </RowButton>
                         ))}
@@ -75,10 +74,17 @@ export function Machines() {
                             `Scripts and other systems that use the ${productName} API on their own, such as a deploy or a sync.`,
                         ],
                         ["Acts as", "Itself. What it does shows its own name and a Machine badge."],
-                        ["Sign-in", "With a client ID and a secret that you copy into the script."],
+                        [
+                            "Sign-in",
+                            "With one API key that you copy into the script. New key stops the old one at once.",
+                        ],
+                        [
+                            "May do",
+                            "What you tick, in every project, and never more than you can do yourself.",
+                        ],
                         [
                             "Ends",
-                            "On its last day, or when you remove it. It stays when the person who added it leaves.",
+                            "When its key expires or is removed, or when you remove the account. It stays when the person who added it leaves.",
                         ],
                         [
                             "Not for",
