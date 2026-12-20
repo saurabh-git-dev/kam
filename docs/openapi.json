@@ -5718,10 +5718,7 @@
           },
           "createdAt": {
             "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "id": {
             "format": "uuid",

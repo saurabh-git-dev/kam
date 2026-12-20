@@ -231,7 +231,7 @@ func TestSlackCollaboration(t *testing.T) {
 	}
 	check(lookup("U456", "TST-1"), 200, "No matching work items")
 	exec(`UPDATE work_items SET description='Private description' WHERE number=1`)
-	exec(`INSERT INTO work_item_links(item_id,title,url) SELECT id,'Release notes','https://example.test/release' FROM work_items WHERE number=1`)
+	exec(`INSERT INTO work_item_links(item_id,title,url,added_by) SELECT id,'Release notes','https://example.test/release',created_by FROM work_items WHERE number=1`)
 	exec(`INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by) SELECT gen_random_uuid(),id,'test.txt',1024,$1 FROM work_items WHERE number=1`, owner)
 	details := `{"type":"block_actions","team":{"id":"T123"},"user":{"id":"U123"},"trigger_id":"view-details","actions":[{"action_id":"pilot_details","value":"TST-1"}]}`
 	check(request("interactions", form(details), true), 200, "")

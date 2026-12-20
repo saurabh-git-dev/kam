@@ -31,6 +31,7 @@ func present(registry *spec.Registry) {
 	registry.Present(itemsq.ItemDetailsRow{}, "createdAt", "updatedAt")
 	registry.Present(itemsq.ItemHistoryRow{}, "at")
 	registry.Present(itemsq.ListAttachmentsRow{}, "createdAt")
+	registry.Present(itemsq.ListItemLinksRow{}, "createdAt")
 	registry.Present(itemsq.TextVersionsRow{}, "editedAt")
 	registry.Present(itemsq.DeletedCommentsRow{}, "createdAt", "deletedAt")
 	registry.Present(boardq.BoardItemsRow{}, "createdAt", "updatedAt")

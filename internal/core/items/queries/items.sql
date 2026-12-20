@@ -439,8 +439,7 @@ WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(it
 RETURNING a.id;
 
 -- name: ListItemLinks :many
--- Who added a link and when are empty for links added before kam kept them.
-SELECT a.id,a.title,a.url,coalesce(u.name,'')::text AS added_by,a.created_at FROM work_item_links a LEFT JOIN people u ON u.id=a.added_by
+SELECT a.id,a.title,a.url,u.name AS added_by,a.created_at FROM work_item_links a JOIN people u ON u.id=a.added_by
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY lower(coalesce(a.title,a.url)),a.id;

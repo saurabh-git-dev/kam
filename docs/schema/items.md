@@ -378,12 +378,12 @@ erDiagram
 | item_id | uuid |  |  |
 | title | text | yes |  |
 | url | text |  |  |
-| added_by | uuid | yes |  |
-| created_at | timestamp with time zone | yes | now() |
+| added_by | uuid |  |  |
+| created_at | timestamp with time zone |  | now() |
 
 - CHECK (((length(title) >= 1) AND (length(title) <= 200)))
 - CHECK (((octet_length(url) >= 1) AND (octet_length(url) <= 2048)))
-- FOREIGN KEY (added_by) REFERENCES people(id) ON DELETE SET NULL
+- FOREIGN KEY (added_by) REFERENCES people(id)
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - UNIQUE (item_id, url)

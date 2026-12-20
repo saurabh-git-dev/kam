@@ -30,7 +30,7 @@ export interface ListItemLinksRow {
      * @type {string}
      * @memberof ListItemLinksRow
      */
-    createdAt: string | null;
+    createdAt: string;
     /**
      * 
      * @type {string}

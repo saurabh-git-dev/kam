@@ -166,8 +166,8 @@ ON CONFLICT DO NOTHING;
 
 -- name: AddImportedLink :exec
 -- The item keeps where it came from.
-INSERT INTO work_item_links(item_id,title,url)
-SELECT w.id,sqlc.arg(title)::text,sqlc.arg(url)::text FROM work_items w
+INSERT INTO work_item_links(item_id,title,url,added_by)
+SELECT w.id,sqlc.arg(title)::text,sqlc.arg(url)::text,sqlc.arg(actor)::uuid FROM work_items w
 WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage')
 ON CONFLICT DO NOTHING;
 

@@ -23,8 +23,7 @@ export function typeText(file: Attachment) {
     return ext ? ext + " " + word : word.charAt(0).toUpperCase() + word.slice(1)
 }
 
-function When({ at }: { at?: string | null }) {
-    if (!at) return <>unknown</>
+function When({ at }: { at: string }) {
     return (
         <time dateTime={at} title={fullText(at)}>
             {agoText(at)}
@@ -57,7 +56,7 @@ function About({ name, rows }: { name: string; rows: [string, ReactNode][] }) {
 
 export function FileAbout({ file, comment }: { file: Attachment; comment?: string }) {
     const rows: [string, ReactNode][] = [
-        ["Added by", file.uploader || "unknown"],
+        ["Added by", file.uploader],
         ["Added", <When key="when" at={file.createdAt} />],
         ["Type", typeText(file)],
         ["Size", bytes(file.sizeBytes)],
@@ -83,7 +82,7 @@ export function LinkAbout({ link }: { link: ItemLink }) {
         <About
             name={link.title ?? link.url}
             rows={[
-                ["Added by", link.addedBy || "unknown"],
+                ["Added by", link.addedBy],
                 ["Added", <When key="when" at={link.createdAt} />],
                 [
                     "Address",

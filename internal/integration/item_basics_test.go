@@ -1226,7 +1226,8 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 		t.Fatal(got)
 	}
 
-	// Saving while someone types makes one history entry, and never replaces text they have not seen.
+	// Each save is one history entry, a save of the same text again adds none, and a save never replaces text the
+	// writer has not seen.
 	about := func(want int, name, was, text string) string {
 		t.Helper()
 		return call(want, name, http.MethodPost, "/projects/TST/items/"+a+"/description", object{"was": was, "description": text})
@@ -1240,7 +1241,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 	about(204, "member", "", "One")
 	about(204, "member", "One", "One two")
 	about(204, "member", "One", "One two")
-	if got := history(); got != ">One two" {
+	if got := history(); got != ">One,One>One two" {
 		t.Fatalf("history %q", got)
 	}
 	if got := about(409, "owner", "One", "Mine"); !strings.Contains(got, "One two") {
@@ -1248,7 +1249,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 	}
 	about(204, "owner", "One two", "Mine")
 	about(204, "member", "Mine", "Ours")
-	if got := history(); got != ">One two,One two>Mine,Mine>Ours" {
+	if got := history(); got != ">One,One>One two,One two>Mine,Mine>Ours" {
 		t.Fatalf("history %q", got)
 	}
 	about(404, "viewer", "Ours", "No")
