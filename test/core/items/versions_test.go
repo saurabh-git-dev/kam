@@ -80,6 +80,10 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 		t.Fatal("a file the description shows is standalone")
 	}
 	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second", "was": shown}).Want(204)
+	// Once shown, it stays an inline file when the text drops it: older versions show it, and restoring one needs it.
+	if standalone() {
+		t.Fatal("a file the description showed before is standalone again")
+	}
 
 	people.Member.Post(t, item+"/comments", map[string]any{"body": "Hello"}).Want(201)
 	d := history(t, people.Member, item)
