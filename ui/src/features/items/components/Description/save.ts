@@ -9,18 +9,24 @@ export class Conflict extends Error {
     }
 }
 
-/** Saves the description if it is still `was`; the error says what the person can do. */
+/** The files a text shows, as links to file:<id>. */
+export const filesShown = (text: string) => [
+    ...new Set(Array.from(text.matchAll(/\]\(file:([0-9a-f-]{36})\)/g), (m) => m[1])),
+]
+
+/** Saves the description, with the files it shows, if it is still `was`; the error says what the person can do. */
 export async function saveDescription(itemURL: string, description: string, was: string) {
-    const body = { description, was }
+    const body = { description, was, files: filesShown(description) }
     try {
-        await itemsApi.saveDescription(
-            { ...itemAt(itemURL), body },
-            // Lets the last save finish when the page is closed. Browsers only allow it for small requests.
-            { keepalive: JSON.stringify(body).length < 20_000 },
-        )
+        await itemsApi.saveDescription({ ...itemAt(itemURL), body })
     } catch (problem) {
         if (!(problem instanceof Refused) || problem.status === 0 || problem.status >= 500)
-            throw Error(`Not saved. ${productName} will try again soon.`, { cause: problem })
+            throw Error(
+                `Not saved: ${productName} could not be reached. Your draft is kept in this browser.`,
+                {
+                    cause: problem,
+                },
+            )
         if (problem.status === 409) throw new Conflict(String(problem.problem?.current ?? ""))
         throw Error("Not saved. Check your project access.", { cause: problem })
     }

@@ -50,10 +50,17 @@ describe("Saving a description", () => {
         expect((failure as Conflict).current).toBe("Their text")
     })
 
-    it("says kam will try again when it could not be reached", async () => {
+    it("says the draft is kept when kam could not be reached", async () => {
         vi.spyOn(itemsApi, "saveDescription").mockRejectedValue(new TypeError("offline"))
         await expect(saveDescription("/api/projects/ATL/items/i1", "Mine", "Old")).rejects.toThrow(
-            "Not saved. kam will try again soon.",
+            "Not saved: kam could not be reached. Your draft is kept in this browser.",
         )
+    })
+
+    it("names the files the text shows", async () => {
+        const save = vi.spyOn(itemsApi, "saveDescription").mockResolvedValue()
+        const id = "0b9e7c2a-5d1f-4a8e-9c3b-2f6d8e1a4b7c"
+        await saveDescription("/api/projects/ATL/items/i1", `![a](file:${id}) [a](file:${id})`, "")
+        expect(save.mock.calls[0][0].body.files).toEqual([id])
     })
 })

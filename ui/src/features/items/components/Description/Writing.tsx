@@ -7,7 +7,7 @@ import type { Mentionable } from "../../../../shared/editor/Mentions"
 import { TextEditor } from "../../../../shared/editor/TextEditor"
 import { useWriting, type Draft } from "./useWriting"
 
-/** The description in its editor, saved while it is typed. Escape or Ctrl+Enter leaves it. */
+/** The description in its editor, kept as a draft until Save. Ctrl+Enter saves; Escape leaves it if nothing changed. */
 export function Writing({
     itemURL,
     text,
@@ -18,8 +18,8 @@ export function Writing({
     at,
     draft,
     draftKey,
-    status,
     done,
+    versions,
 }: {
     itemURL: string
     text: string
@@ -30,25 +30,24 @@ export function Writing({
     at?: Spot
     draft?: Draft
     draftKey: string
-    status: (text: string) => void
     done: () => void
+    /** Opens the saved versions. */
+    versions: () => void
 }) {
-    const writing = useWriting({ itemURL, text, draft, draftKey, saved, status, done })
-    const { version, theirs, problem } = writing
+    const writing = useWriting({ itemURL, text, draft, draftKey, saved, done })
+    const { version, theirs, problem, changed, saving } = writing
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape and Ctrl+Enter from the editor inside
         <div
-            ref={writing.root}
-            onBlur={writing.blur}
             onKeyDown={(event) => {
-                if (
-                    event.key !== "Escape" &&
-                    !(event.key === "Enter" && (event.ctrlKey || event.metaKey))
-                )
-                    return
+                const send = event.key === "Enter" && (event.ctrlKey || event.metaKey)
+                if (event.key !== "Escape" && !send) return
                 event.preventDefault()
                 event.stopPropagation()
-                if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+                if (send) void writing.save()
+                else if (!changed) writing.discard()
+                else if (document.activeElement instanceof HTMLElement)
+                    document.activeElement.blur()
             }}
         >
             {theirs !== undefined && (
@@ -88,12 +87,25 @@ export function Writing({
             />
             {problem && (
                 <p role="alert" className="mt-2 text-sm">
-                    {problem}{" "}
-                    <button type="button" className="underline" onClick={() => void writing.save()}>
-                        Save now
-                    </button>
+                    {problem}
                 </p>
             )}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button size="sm" disabled={!changed || saving} onClick={() => void writing.save()}>
+                    {saving ? "Saving…" : "Save"}
+                </Button>
+                <Button size="sm" variant="outline" disabled={saving} onClick={writing.discard}>
+                    {changed ? "Discard draft" : "Cancel"}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={versions}>
+                    See revisions
+                </Button>
+                {changed && (
+                    <small className="text-muted" role="status">
+                        Draft kept in this browser
+                    </small>
+                )}
+            </div>
         </div>
     )
 }

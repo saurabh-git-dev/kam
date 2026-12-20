@@ -57,8 +57,7 @@ export function CommentActions({ entry: h }: { entry: Entry }) {
 }
 
 function CommentMenu({ entry: h }: { entry: Entry }) {
-    const { url, at, itemLink, canComment, canManage, write, detail, history, commenting } =
-        usePanel()
+    const { url, at, itemLink, canComment, canManage, write, history, commenting } = usePanel()
     const share = useShareComment(url, h.id)
     const [copied, setCopied] = useCopied()
     const [copyError, setCopyError] = useState<Error | null>(null)
@@ -87,10 +86,8 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
             run: () =>
                 confirm(
                     {
-                        title: detail?.attachments.some((f) => f.commentId === h.id)
-                            ? "Delete this comment and its files?"
-                            : "Delete this comment?",
-                        about: "Its line stays in the thread, where it can be restored. Copies shared to Slack stay there.",
+                        title: "Delete this comment?",
+                        about: "It’s marked as deleted, not erased.",
                         action: "Delete",
                         danger: true,
                     },

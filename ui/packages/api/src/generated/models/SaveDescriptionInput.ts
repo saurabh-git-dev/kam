@@ -27,6 +27,12 @@ export interface SaveDescriptionInput {
     description?: string;
     /**
      * 
+     * @type {Array<string>}
+     * @memberof SaveDescriptionInput
+     */
+    files?: Array<string>;
+    /**
+     * 
      * @type {string}
      * @memberof SaveDescriptionInput
      */
@@ -51,6 +57,7 @@ export function SaveDescriptionInputFromJSONTyped(json: any, ignoreDiscriminator
     return {
         
         'description': json['description'] == null ? undefined : json['description'],
+        'files': json['files'] == null ? undefined : json['files'],
         'was': json['was'] == null ? undefined : json['was'],
     };
 }
@@ -67,6 +74,7 @@ export function SaveDescriptionInputToJSONTyped(value?: SaveDescriptionInput | n
     return {
         
         'description': value['description'],
+        'files': value['files'],
         'was': value['was'],
     };
 }

@@ -32,14 +32,27 @@ FROM item_text_versions v JOIN people u ON u.id=v.edited_by WHERE v.item_id=$1::
 		return got
 	}
 
-	// Saves by one person within 15 minutes are one version, as they are one entry in the history.
+	// Each save is a version; a save that changes nothing adds none.
 	people.Member.Post(t, item+"/description", map[string]any{"description": "First", "was": ""}).Want(204)
 	people.Member.Post(t, item+"/description", map[string]any{"description": "First draft", "was": "First"}).Want(204)
 	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second", "was": "First draft"}).Want(204)
 	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second", "was": "Second"}).Want(204)
-	if got, want := versions(""), "1:First draft:Max Member | 2:Second:Ada Admin"; got != want {
+	if got, want := versions(""), "1:First:Max Member | 2:First draft:Max Member | 3:Second:Ada Admin"; got != want {
 		t.Fatalf("description versions: %q, want %q", got, want)
 	}
+
+	// A file the save names is kept with it, though the text does not show it.
+	var file string
+	if err := env.DB.QueryRow(context.Background(), `INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,draft)
+SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='Ada Admin' RETURNING id::text`, made.ID).Scan(&file); err != nil {
+		t.Fatal(err)
+	}
+	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second, with a file", "was": "Second", "files": []string{file}}).Want(204)
+	var draft bool
+	if err := env.DB.QueryRow(context.Background(), `SELECT draft FROM item_attachments WHERE id=$1::uuid`, file).Scan(&draft); err != nil || draft {
+		t.Fatalf("the named file is still a draft (%v)", err)
+	}
+	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second", "was": "Second, with a file"}).Want(204)
 
 	people.Member.Post(t, item+"/comments", map[string]any{"body": "Hello"}).Want(201)
 	var d struct {
@@ -95,7 +108,7 @@ FROM item_text_versions v JOIN people u ON u.id=v.edited_by WHERE v.item_id=$1::
 		t.Fatalf("versions %+v", listed.Versions)
 	}
 	people.Viewer.Get(t, item+"/versions").Want(200).JSON(&listed)
-	if len(listed.Versions) != 2 || listed.Versions[0].Body != "Second" {
+	if len(listed.Versions) != 5 || listed.Versions[0].Body != "Second" {
 		t.Fatalf("description versions %+v", listed.Versions)
 	}
 

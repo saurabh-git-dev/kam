@@ -86,8 +86,8 @@ WITH prior AS (
 ) SELECT id FROM changed;
 
 -- name: SaveDescription :one
--- Saves while someone types. The change is refused when the text is no longer what they started from. Saves by the same
--- person within 15 minutes are one entry in the history.
+-- Saves the description when its writer says so; each save is one entry in the history. The change is refused when the
+-- text is no longer what they started from.
 WITH prior AS (
  SELECT w.id,w.description FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
@@ -95,19 +95,14 @@ WITH prior AS (
 ), changed AS (
  UPDATE work_items w SET description=sqlc.arg(description)::text,updated_at=now() FROM prior
  WHERE w.id=prior.id AND prior.description=sqlc.arg(was)::text AND prior.description<>sqlc.arg(description)::text RETURNING w.id
-), latest AS (
- SELECT a.id,a.actor,a.at,a.new_value FROM item_activity a JOIN changed ON changed.id=a.item_id WHERE a.field='description' ORDER BY a.id DESC LIMIT 1
-), merged AS (
- UPDATE item_activity a SET new_value=sqlc.arg(description)::text FROM latest
- WHERE a.id=latest.id AND latest.actor=sqlc.arg(actor)::uuid AND latest.at>now()-interval '15 minutes' AND latest.new_value=sqlc.arg(was)::text RETURNING a.id
 ), logged AS (
  INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
  SELECT prior.id,sqlc.arg(actor)::uuid,'description',prior.description,sqlc.arg(description)::text FROM prior JOIN changed USING(id)
- WHERE NOT EXISTS(SELECT 1 FROM merged)
 ), kept AS (
- -- The person's drafts that the text shows are kept.
+ -- The person's drafts that the save names, or that the text shows, are kept.
  UPDATE item_attachments f SET draft=false FROM changed
- WHERE f.item_id=changed.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid AND f.id=ANY(text_files(sqlc.arg(description)::text))
+ WHERE f.item_id=changed.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid
+  AND (f.id=ANY(sqlc.arg(files)::uuid[]) OR f.id=ANY(text_files(sqlc.arg(description)::text)))
 )
 SELECT (prior.description IN (sqlc.arg(was)::text,sqlc.arg(description)::text))::boolean AS saved,prior.description AS current FROM prior;
 

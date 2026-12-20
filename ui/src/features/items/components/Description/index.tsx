@@ -38,15 +38,14 @@ function stopEscape(event: KeyboardEvent) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
 }
 
-/** The description, written in place and saved while typing. */
+/** The description, written in place and saved with Save. */
 export function Description(props: Props) {
     const { itemURL, text, canEdit, canAttach, people, files, saved, refresh, attach } = props
     const me = useQueryClient().getQueryData<{ email: string }>(authKeys.me())?.email ?? ""
     const draftKey = me + ":" + itemURL
     const [draft, setDraft] = useState(() => {
         const kept = canEdit ? readDraft<Draft>(draftKey) : null
-        // A newer one belongs to another tab that is still saving it.
-        return kept && kept.text !== text && Date.now() - kept.at > 10_000 ? kept : undefined
+        return kept && kept.text !== text ? kept : undefined
     })
     // Markdown that was typed and not saved comes back for a few minutes, so closing the item does not lose it.
     const markdownDraft = draftKey + ":md"
@@ -55,12 +54,10 @@ export function Description(props: Props) {
         return canEdit && readDraft(markdownDraft) ? "markdown" : "read"
     })
     const [at, setAt] = useState<Spot>()
-    const [status, setStatus] = useState("")
     const [versions, setVersions] = useState(false)
     const start = canEdit
         ? (spot?: Spot) => {
               setAt(spot)
-              setStatus("")
               setMode(needsMarkdown(text) ? "markdown" : "write")
           }
         : undefined
@@ -98,7 +95,7 @@ export function Description(props: Props) {
                 at={at}
                 draft={draft}
                 draftKey={draftKey}
-                status={setStatus}
+                versions={() => setVersions(true)}
                 done={() => {
                     setDraft(undefined)
                     setMode("read")
@@ -113,9 +110,6 @@ export function Description(props: Props) {
             <h3 className="mb-1.5 flex items-center justify-between text-[15px] font-semibold">
                 Description
                 <span className="flex items-center gap-2">
-                    <small className="font-normal text-muted" role="status">
-                        {status}
-                    </small>
                     {attach && (
                         <Tool name="Add a file or link" tip="Attach" onClick={attach}>
                             <Paperclip />

@@ -154,7 +154,7 @@ func (s Handlers) SaveDescription(c *gin.Context) {
 	if !base.BindUpTo(c, &input, 2*65536) {
 		return
 	}
-	row, err := s.Queries.SaveDescription(c.Request.Context(), queries.SaveDescriptionParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Description: input.Description, Was: input.Was})
+	row, err := s.Queries.SaveDescription(c.Request.Context(), queries.SaveDescriptionParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Description: input.Description, Was: input.Was, Files: input.Files})
 	if err != nil {
 		itemEditError(c, err)
 		return
@@ -263,6 +263,8 @@ type SaveDescriptionInput struct {
 	Description string `json:"description,omitempty" check:"max=10000"`
 	// Was is the description this one replaces, as the editor last read it.
 	Was string `json:"was,omitempty" check:"max=131072"`
+	// Files are the person's uploads that the text shows; they are kept with it. Files the text shows are kept anyway.
+	Files []uuid.UUID `json:"files,omitempty" check:"max=50"`
 }
 
 // CommentInput is what Comment reads.

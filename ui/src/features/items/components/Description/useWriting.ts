@@ -1,17 +1,16 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { keepDraft } from "../../../../shared/lib/drafts"
 import { Conflict, saveDescription } from "./save"
 
 export type Draft = { text: string; was: string }
 
-/** Saves the description while it is typed: a second after the last key, on leaving, and on closing. */
+/** The description being written: a draft kept in this browser until the person saves it or lets it go. */
 export function useWriting({
     itemURL,
     text,
     draft,
     draftKey,
     saved,
-    status,
     done,
 }: {
     itemURL: string
@@ -19,122 +18,64 @@ export function useWriting({
     draft?: Draft
     draftKey: string
     saved: (text: string) => void
-    status: (text: string) => void
     done: () => void
 }) {
-    const root = useRef<HTMLDivElement>(null)
     const [version, setVersion] = useState({ text: draft?.text ?? text, key: 0 })
     const [theirs, setTheirs] = useState<string>()
     const [problem, setProblem] = useState("")
-    // Typing goes on while a save is under way, so what matters is read when it is needed.
-    const now = useRef({
-        text: draft?.text ?? text,
-        was: draft?.was ?? text,
-        busy: false,
-        leaving: false,
-        conflict: false,
-        gone: false,
-        timer: 0,
-        job: undefined as Promise<boolean> | undefined,
-    }).current
+    const [changed, setChanged] = useState(!!draft)
+    const [saving, setSaving] = useState(false)
+    // Typing goes on while the editor works, so what matters is read when it is needed.
+    const now = useRef({ text: draft?.text ?? text, was: draft?.was ?? text, busy: false }).current
 
-    function save(): Promise<boolean> {
-        clearTimeout(now.timer)
-        if (now.job) return now.job.then((ok) => ok && save())
-        if (now.text === now.was) {
-            keepDraft(draftKey)
-            return Promise.resolve(true)
-        }
-        if (now.conflict) return Promise.resolve(false)
+    async function save() {
+        if (now.busy) return setProblem("Wait for the files to finish uploading.")
+        if ([...now.text].length > 10_000)
+            return setProblem("Not saved. Shorten the text to 10,000 characters.")
         const next = now.text
-        if ([...next].length > 10_000) {
-            setProblem("Not saved. Shorten the text to 10,000 characters.")
-            return Promise.resolve(false)
+        setSaving(true)
+        try {
+            if (next !== now.was) await saveDescription(itemURL, next, now.was)
+            keepDraft(draftKey)
+            saved(next)
+            done()
+        } catch (failure) {
+            if (failure instanceof Conflict) setTheirs(failure.current)
+            else setProblem((failure as Error).message)
+        } finally {
+            setSaving(false)
         }
-        status("Saving…")
-        now.job = saveDescription(itemURL, next, now.was)
-            .then(() => {
-                now.was = next
-                keepDraft(draftKey, now.text === next ? undefined : { text: now.text, was: next })
-                setProblem("")
-                status("Saved")
-                saved(next)
-                return true
-            })
-            .catch((failure: Error) => {
-                status("")
-                if (failure instanceof Conflict) {
-                    now.conflict = true
-                    setTheirs(failure.current)
-                } else {
-                    setProblem(failure.message)
-                    if (!now.gone) now.timer = window.setTimeout(save, 10_000)
-                }
-                return false
-            })
-            .finally(() => {
-                now.job = undefined
-            })
-        return now.job
     }
-
-    async function leave() {
-        // A file that is still on its way needs the editor to stay.
-        now.leaving = now.busy
-        if (now.busy) return
-        const ok = await save()
-        if (ok && !now.gone && !root.current?.contains(document.activeElement)) done()
-    }
-
-    // A kept draft is saved at once; whatever is typed is saved when the editor goes.
-    const open = useEffectEvent(() => {
-        now.gone = false
-        if (draft) void save()
-    })
-    const close = useEffectEvent(() => {
-        now.gone = true
-        void save()
-    })
-    useEffect(() => {
-        open()
-        return close
-    }, [])
 
     return {
-        root,
         version,
         theirs,
         problem,
+        changed,
+        saving,
         save,
+        /** Forgets the draft and shows the saved text again. */
+        discard() {
+            keepDraft(draftKey)
+            done()
+        },
         /** Keeps this text over theirs, or takes theirs. */
         settle(keep: boolean) {
             now.was = theirs!
-            now.conflict = false
             setTheirs(undefined)
-            if (!keep) {
-                now.text = now.was
-                saved(now.was)
-                setVersion({ text: now.was, key: version.key + 1 })
-            }
-            void save()
-        },
-        blur() {
-            setTimeout(() => {
-                if (now.gone || root.current?.contains(document.activeElement)) return
-                // Choosing a file or another window takes the focus too, and then it comes back.
-                if (document.hasFocus()) void leave()
-                else void save()
-            })
+            if (keep) return void save()
+            now.text = now.was
+            keepDraft(draftKey)
+            saved(now.was)
+            setChanged(false)
+            setVersion({ text: now.was, key: version.key + 1 })
         },
         change(next: string, busy: boolean) {
             now.text = next
             now.busy = busy
-            clearTimeout(now.timer)
-            if (next !== now.was) {
-                keepDraft(draftKey, { text: next, was: now.was })
-                now.timer = window.setTimeout(save, 1000)
-            }
-            if (now.leaving && !busy) void leave()
+            setProblem("")
+            setChanged(next !== now.was)
+            keepDraft(draftKey, next === now.was ? undefined : { text: next, was: now.was })
         },
     }
 }

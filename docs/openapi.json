@@ -9857,6 +9857,14 @@
             "maxLength": 10000,
             "type": "string"
           },
+          "files": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
           "was": {
             "maxLength": 131072,
             "type": "string"
