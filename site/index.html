@@ -52,15 +52,19 @@
 
         <main>
             <section class="video">
-                <iframe
-                    src="https://player.cloudinary.com/embed/?cloud_name=ddxvynsfk-&amp;public_id=kam-promo-1080p-optimized_oy8hrd&amp;player[autoplay]=true&amp;player[muted]=true&amp;player[autoplayMode]=on-scroll&amp;player[loop]=true"
-                    title="kam: a tour of the board, search, Pilot and your own logo"
-                    width="1280"
-                    height="720"
-                    loading="lazy"
-                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                    allowfullscreen
-                ></iframe>
+                <video
+                    id="promo"
+                    src="media/kam-promo.mp4"
+                    poster="media/kam-promo.jpg"
+                    muted
+                    loop
+                    playsinline
+                    controls
+                    preload="none"
+                    width="1920"
+                    height="1080"
+                    aria-label="kam: a tour of the board, search, Pilot and your own logo"
+                ></video>
             </section>
 
             <section class="why" aria-labelledby="why-title">
@@ -263,6 +267,20 @@ docker compose --env-file .env -f deploy/compose.yaml up --build -d</code></pre>
             <span class="dot">·</span>
             <span>Made by <a href="https://github.com/saurabh-git-dev">@saurabh-git-dev</a></span>
         </footer>
+
+        <script>
+            // The video is 16 MB: load and play it only once it scrolls into view.
+            const promo = document.getElementById("promo")
+            const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+            if (!still && "IntersectionObserver" in window) {
+                new IntersectionObserver((entries, observer) => {
+                    if (entries.some((e) => e.isIntersecting)) {
+                        observer.disconnect()
+                        promo.play().catch(() => {})
+                    }
+                }).observe(promo)
+            }
+        </script>
 
     </body>
 </html>

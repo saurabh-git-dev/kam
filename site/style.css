@@ -229,12 +229,10 @@ h1 {
 }
 
 /* Video */
-.video iframe {
+.video video {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 9;
-    border: 0;
     border-radius: var(--radius);
     background: #1e1b4b;
     box-shadow:
