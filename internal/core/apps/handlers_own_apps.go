@@ -42,7 +42,12 @@ func (s Handlers) OwnApps(c *gin.Context) {
 	for i, a := range rows {
 		apps[i] = OwnApp{ID: a.ID, Name: a.Name, Redirects: a.Redirects, Rights: a.Rights, Secrets: a.Secrets, CreatedAt: a.CreatedAt, UsedAt: a.UsedAt}
 	}
-	c.JSON(200, OwnAppsAnswer{Apps: apps, Blocked: oauth.Blocked(oauth.AllRights, me.Permissions), McpProblem: oauth.MCPProblem(settings.Mcp, me.Permissions), Problem: problem})
+	has, err := s.OAuth.Has(c.Request.Context(), me)
+	if err != nil {
+		base.SettingsError(c, err)
+		return
+	}
+	c.JSON(200, OwnAppsAnswer{Apps: apps, Can: oauth.Offered(access.OAuthGrantable, has), McpProblem: oauth.MCPProblem(settings.Mcp, me.Permissions), Problem: problem})
 }
 
 func (s Handlers) SaveOwnApp(c *gin.Context) {
@@ -58,13 +63,18 @@ func (s Handlers) SaveOwnApp(c *gin.Context) {
 	if !oauth.ValidRedirects(input.Redirects) {
 		problems = append(problems, base.FieldError{Pointer: "#/redirects", Detail: "Enter at least one full address that people return to, such as https://app.example.org/callback. Only an app on the person’s own computer can use http."})
 	}
-	if !oauth.ValidRights(input.Rights, oauth.AllRights) {
-		problems = append(problems, base.FieldError{Pointer: "#/rights", Detail: "Choose at least one thing that the app may do."})
+	me := base.Me(c)
+	has, err := s.OAuth.Has(c.Request.Context(), me)
+	if err != nil {
+		base.SettingsError(c, err)
+		return
+	}
+	if !oauth.ValidRights(input.Rights, oauth.Offered(access.OAuthGrantable, has)) {
+		problems = append(problems, base.FieldError{Pointer: "#/rights", Detail: "Choose at least one thing that the app may do, of what you may do yourself."})
 	}
 	if base.Refuse(c, problems...) {
 		return
 	}
-	me := base.Me(c)
 	if input.ID != "" {
 		if s.SettingsChange(c, "Changed an app", func(ctx context.Context, tx pgx.Tx) (string, error) {
 			q := s.Queries.WithTx(tx)
@@ -149,7 +159,7 @@ type SaveOwnAppInput struct {
 	ID        string   `json:"id,omitempty" check:"max=4000" doc:"Only when changing one."`
 	Name      string   `json:"name,omitempty" check:"required,max=120"`
 	Redirects []string `json:"redirects,omitempty" check:"required,max=20" doc:"Full addresses; http only for an app on the person’s own computer."`
-	Rights    []string `json:"rights,omitempty" check:"required,max=9" enum:"items.read,items.create,items.change,comments.write,wiki.read,wiki.write,inbox.read,inbox.write,projects.manage" doc:"Each at most once."`
+	Rights    []string `json:"rights,omitempty" check:"required,max=6" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use" doc:"Each at most once."`
 	Secret    bool     `json:"secret,omitempty"`
 }
 
@@ -177,8 +187,9 @@ type OwnApp struct {
 
 // OwnAppsAnswer is someone's own apps, and why they may not make more or connect AI tools, when they may not.
 type OwnAppsAnswer struct {
-	Apps       []OwnApp `json:"apps"`
-	Blocked    []string `json:"blocked"`
+	Apps []OwnApp `json:"apps"`
+	// Can are what the person may put on an app of their own: what they have of the allow-list.
+	Can        []string `json:"can"`
 	McpProblem string   `json:"mcpProblem"`
 	Problem    string   `json:"problem"`
 }

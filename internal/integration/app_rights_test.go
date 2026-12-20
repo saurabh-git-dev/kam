@@ -2,6 +2,7 @@ package integration
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -9,15 +10,15 @@ import (
 	"github.com/google/uuid"
 )
 
-// testAppRights checks the two lists of an app, and that the role of the person counts as it is at that moment.
+// testAppRights checks the two lists of an app, named with role permissions, and that the role of the person counts as it is at that moment.
 func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec func(string, ...any), add func(...string) string, connect func(string, ...string) string, query func(string) string, api func(int, string, string, string)) {
 	const work, wiki, inbox = "/api/v1/projects", "/api/v1/wiki", "/api/v1/inbox"
-	id := add(oauth.ReadItems, oauth.ReadWiki, oauth.WriteWiki, oauth.WriteComments)
+	id := add(oauth.ReadProject, oauth.ReadWiki, oauth.WriteWiki, oauth.WriteComments)
 	// Nobody else signs in with it, changes it or gets a secret, not even an owner of this kam.
 	if got := owner.call(400, "GET", "/api/oauth/request?"+query(id), nil); !strings.Contains(got, "someone else") {
 		t.Fatal(got)
 	}
-	owner.call(404, "POST", "/api/own-apps", map[string]any{"id": id, "name": "Mine", "redirects": []string{"https://evil.example/"}, "rights": oauth.AllRights})
+	owner.call(404, "POST", "/api/own-apps", map[string]any{"id": id, "name": "Mine", "redirects": []string{"https://evil.example/"}, "rights": []string{oauth.ReadWiki}})
 	owner.call(404, "POST", "/api/own-apps/secret", map[string]any{"id": id})
 	owner.call(404, "POST", "/api/own-apps/remove", map[string]any{"id": id})
 	if list := owner.call(200, "GET", "/api/settings/machines", nil); strings.Contains(list, id) {
@@ -25,11 +26,12 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	}
 
 	// What the app may not ask for is not offered, and what was not ticked does not work.
-	person.call(400, "POST", "/api/oauth/approve", map[string]any{"query": query(id), "allow": true, "rights": []string{oauth.ReadInbox}})
+	person.call(400, "POST", "/api/oauth/approve", map[string]any{"query": query(id), "allow": true, "rights": []string{oauth.WriteItems}})
 	token := connect(id, oauth.ReadWiki, oauth.WriteComments)
 	api(200, "GET", wiki, token)
 	api(403, "GET", work, token)
-	api(403, "GET", inbox, token)
+	// Their own inbox needs no permission.
+	api(200, "GET", inbox, token)
 	api(403, "POST", wiki, token)
 	api(403, "POST", work+"/X/items", token)
 	// Allowed, but there is no such item.
@@ -37,9 +39,9 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 
 	// The person changes it later, within what the app may ask for.
 	var list []struct {
-		ID              string
-		Rights, Blocked []string
-		Stopped         string
+		ID      string
+		Rights  []string
+		Stopped string
 	}
 	read := func() {
 		t.Helper()
@@ -51,10 +53,10 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	read()
 	connection := "/api/connected-apps/" + list[0].ID
 	owner.call(404, "POST", connection, map[string]any{"rights": []string{oauth.ReadWiki}})
-	for _, bad := range [][]string{{}, {oauth.ReadInbox}, {"people.manage"}} {
+	for _, bad := range [][]string{{}, {oauth.WriteItems}, {"people.manage"}} {
 		person.call(422, "POST", connection, map[string]any{"rights": bad})
 	}
-	person.call(204, "POST", connection, map[string]any{"rights": []string{oauth.ReadItems, oauth.ReadWiki, oauth.WriteWiki}})
+	person.call(204, "POST", connection, map[string]any{"rights": []string{oauth.ReadProject, oauth.ReadWiki, oauth.WriteWiki}})
 	api(200, "GET", work, token)
 	api(403, "POST", work+"/X/items/x/comments", token)
 	// Files can be from items and from the wiki, so they need both.
@@ -79,7 +81,7 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	role("narrow")
 	api(200, "GET", wiki, token)
 	api(403, "POST", wiki, token)
-	if read(); strings.Join(list[0].Blocked, "") != oauth.WriteWiki || list[0].Stopped != "" {
+	if read(); slices.Contains(list[0].Rights, oauth.WriteWiki) || !slices.Contains(list[0].Rights, oauth.ReadWiki) || list[0].Stopped != "" {
 		t.Fatal(list)
 	}
 	exec("DELETE FROM role_permissions WHERE role='narrow' AND permission='wiki.read'")
@@ -89,7 +91,7 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	exec("DELETE FROM role_permissions WHERE role='narrow' AND permission='apps.create'")
 	api(403, "GET", wiki, token)
 	person.call(400, "GET", "/api/oauth/request?"+query(id), nil)
-	person.call(403, "POST", "/api/own-apps", map[string]any{"name": "More", "redirects": []string{"https://app.example.test/"}, "rights": oauth.AllRights})
+	person.call(403, "POST", "/api/own-apps", map[string]any{"name": "More", "redirects": []string{"https://app.example.test/"}, "rights": []string{oauth.ReadWiki}})
 	if read(); list[0].Stopped == "" {
 		t.Fatal(list)
 	}
@@ -100,7 +102,7 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	// The switch of the workspace stops all of them.
 	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "ownApps": false})
 	api(403, "GET", wiki, token)
-	person.call(409, "POST", "/api/own-apps", map[string]any{"name": "More", "redirects": []string{"https://app.example.test/"}, "rights": oauth.AllRights})
+	person.call(409, "POST", "/api/own-apps", map[string]any{"name": "More", "redirects": []string{"https://app.example.test/"}, "rights": []string{oauth.ReadWiki}})
 	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "ownApps": true})
 	api(200, "GET", wiki, token)
 	person.call(204, "POST", "/api/own-apps/remove", map[string]any{"id": id})

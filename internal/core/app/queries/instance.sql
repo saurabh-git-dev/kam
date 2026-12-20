@@ -74,3 +74,8 @@ WHERE k.id=sqlc.arg(id)::text;
 
 -- name: KeyUsed :exec
 UPDATE account_keys SET last_used_at=now() WHERE id=sqlc.arg(id)::text;
+
+-- name: ProjectPermissionsAnywhere :many
+-- The permissions that someone has in at least one project, for what they may give an app.
+SELECT DISTINCT r.permission FROM project_members pm JOIN projects p ON p.id=pm.project_id AND p.archived_at IS NULL
+JOIN role_permissions r ON r.kind='project' AND r.role=pm.role WHERE pm.person_id=$1 ORDER BY r.permission;

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"kam/internal/core/access"
 	"kam/internal/core/accounts/queries"
 	"kam/internal/core/app"
 	"kam/internal/platform/product"
@@ -28,8 +29,8 @@ type Authorization struct {
 	State     string
 	// Agent means that the access is only for MCP.
 	Agent bool
-	// Can is what the person can choose from. Blocked are those that their role does not allow now.
-	Can, Blocked []string
+	// Can is what the person can choose from: what the app asks for that they have, on the allow-list.
+	Can []string
 }
 
 // Shown is a problem to show on the page. It must not go back to the app, because the app or the address is not known.
@@ -87,8 +88,13 @@ func (s Service) ReadAuthorization(ctx context.Context, query url.Values, person
 		}
 		a.Can = MCPRights
 	} else {
-		a.Can = AllRights
+		a.Can = access.OAuthGrantable
 	}
+	has, err := s.Has(ctx, person)
+	if err != nil {
+		return a, err
+	}
+	a.Can = Offered(a.Can, has)
 	if a.App.Kind != "address" {
 		a.Can = Both(a.Can, a.App.Rights)
 	}
@@ -98,7 +104,6 @@ func (s Service) ReadAuthorization(ctx context.Context, query url.Values, person
 	if len(a.Can) == 0 {
 		return a, SentBack{"invalid_scope", "This app may not do what it asks for."}
 	}
-	a.Blocked = Blocked(a.Can, person.Permissions)
 	return a, nil
 }
 

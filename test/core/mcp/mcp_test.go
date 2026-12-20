@@ -133,9 +133,8 @@ func TestMCP(t *testing.T) {
 	people.Owner.Post(t, "/api/settings/people/"+outsider.ID+"/role", map[string]string{"role": role.ID}).Want(204)
 
 	anonymous := env.NewClient("anonymous")
-	reader := anonymous.WithToken(connect(t, env, people.Admin, []string{"items.read"}))
-	writer := anonymous.WithToken(connect(t, env, people.Admin, []string{"items.read", "items.create"}))
-	stranger := anonymous.WithToken(connect(t, env, people.Outsider, []string{"items.read"}))
+	reader := anonymous.WithToken(connect(t, env, people.Admin, []string{"project.read"}))
+	writer := anonymous.WithToken(connect(t, env, people.Admin, []string{"project.read", "items.write"}))
 
 	t.Run("no token is a 401 that points at the resource metadata", func(t *testing.T) {
 		call(t, anonymous, `{"jsonrpc":"2.0","id":1,"method":"ping"}`).Want(401)
@@ -202,7 +201,7 @@ func TestMCP(t *testing.T) {
 			}
 		}
 		if len(changes) == 0 {
-			t.Fatal("a grant with items.create offers no change")
+			t.Fatal("a grant with items.write offers no change")
 		}
 		if got := errorCode(t, call(t, reader, `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"`+changes[0]+`","arguments":{}}}`).Want(200)); got != -32602 {
 			t.Errorf("a read grant calling %s gives %v, want -32602", changes[0], got)
@@ -215,15 +214,13 @@ func TestMCP(t *testing.T) {
 		if failed || !strings.Contains(got, harness.Project) {
 			t.Errorf("the admin's agent doesn't see %s: %q", harness.Project, got)
 		}
-		got, _ = text(t, call(t, stranger, body))
-		if strings.Contains(got, harness.Project) {
-			t.Errorf("an agent of someone in no project sees %s: %q", harness.Project, got)
-		}
+		// Someone in no project has nothing to give an agent that reads projects.
+		people.Outsider.Post(t, "/api/own-apps", map[string]any{"name": "E2E agent", "redirects": []string{redirect}, "rights": []string{"project.read"}}).Want(422)
 	})
 
 	t.Run("a tool's own failure is isError, not a protocol error", func(t *testing.T) {
 		body, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": map[string]any{"name": "get_item", "arguments": map[string]any{"key": harness.Project + "-999999"}}})
-		if _, failed := text(t, call(t, stranger, string(body))); !failed {
+		if _, failed := text(t, call(t, reader, string(body))); !failed {
 			t.Error("an item the person can't see should come back with isError true")
 		}
 	})

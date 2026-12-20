@@ -1,7 +1,6 @@
 package oauth
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -9,23 +8,24 @@ import (
 func TestNeeded(t *testing.T) {
 	const at = "/api/v1/"
 	for _, one := range []struct{ method, path, want string }{
-		{"GET", at + "projects/:key/board", ReadItems},
-		{"GET", at + "projects/:key/items/:item/summary", ReadItems},
-		{"POST", at + "projects", ManageProjects},
-		{"POST", at + "projects/:key/items", CreateItems},
-		{"POST", at + "projects/:key/items/:item/children", CreateItems},
-		{"POST", at + "projects/:key/items/:item", ChangeItems},
-		{"POST", at + "projects/:key/bulk-move", ChangeItems},
+		{"GET", at + "projects/:key/board", ReadProject},
+		{"GET", at + "projects/:key/items/:item/summary", ReadProject},
+		{"POST", at + "projects", "project.manage"},
+		{"POST", at + "projects/:key/items", WriteItems},
+		{"POST", at + "projects/:key/items/:item/children", WriteItems},
+		{"POST", at + "projects/:key/items/:item", WriteItems},
+		{"POST", at + "projects/:key/bulk-move", WriteItems},
 		{"POST", at + "projects/:key/items/:item/comments/:comment/remove", WriteComments},
 		{"POST", at + "projects/:key/items/:item/slack-threads/:thread/share", WriteComments},
-		{"POST", at + "projects/:key/items/:item/slack-threads/:thread", ChangeItems},
-		{"POST", at + "projects/:key/labels", ManageProjects},
-		{"POST", at + "projects/:key/modules/:module", ManageProjects},
-		{"POST", at + "projects/:key/modules/:module/items", ChangeItems},
+		{"POST", at + "projects/:key/items/:item/slack-threads/:thread", WriteItems},
+		{"POST", at + "projects/:key/labels", "project.manage"},
+		{"POST", at + "projects/:key/modules/:module", "project.manage"},
+		{"POST", at + "projects/:key/modules/:module/items", WriteItems},
 		{"GET", at + "wiki/:page", ReadWiki},
 		{"POST", at + "wiki-files/attachments", WriteWiki},
-		{"GET", at + "files/:file", ReadItems + " " + ReadWiki},
-		{"GET", at + "my-work", ReadInbox},
+		{"GET", at + "files/:file", ReadProject + " " + ReadWiki},
+		{"GET", at + "my-work", ""},
+		{"POST", at + "inbox/read", ""},
 		{"GET", "/api/me", ""},
 		{"POST", at + "projects/:key/ai", "no"},
 		{"POST", at + "projects/:key/summary", "no"},
@@ -51,13 +51,19 @@ func TestNeeded(t *testing.T) {
 }
 
 func TestRights(t *testing.T) {
-	if got := Counts(AllRights, []string{"wiki.read"}); slices.Contains(got, WriteWiki) || len(got) != len(AllRights)-1 {
+	// The allow-list and the role decide: a project permission is checked in each project.
+	all := []string{ReadProject, WriteItems, WriteComments, ReadWiki, WriteWiki, "project.manage", "roles.manage"}
+	if got := Counts(all, []string{"wiki.read", "roles.manage"}); strings.Join(got, " ") != "project.read items.write comments.write wiki.read" {
 		t.Error(got)
 	}
-	if got := Blocked(AllRights, []string{"*"}); len(got) != 0 {
+	// Only what the person has anywhere, and only what an app may ever be given.
+	if got := Offered(all, []string{"*"}); strings.Join(got, " ") != "project.read items.write comments.write wiki.read wiki.write" {
 		t.Error(got)
 	}
-	if ValidRights(nil, AllRights) || ValidRights([]string{ReadItems, ReadItems}, AllRights) || ValidRights([]string{WriteWiki}, MCPRights) || !ValidRights(MCPRights, AllRights) {
+	if got := Offered(all, []string{"project.read", "wiki.read", "roles.manage"}); strings.Join(got, " ") != "project.read wiki.read" {
+		t.Error(got)
+	}
+	if ValidRights(nil, all) || ValidRights([]string{ReadProject, ReadProject}, all) || ValidRights([]string{WriteWiki}, MCPRights) || !ValidRights(MCPRights, all) {
 		t.Error("wrong rights pass")
 	}
 	if Writes(reads) || !Writes([]string{WriteComments}) {

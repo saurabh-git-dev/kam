@@ -56,15 +56,12 @@ export interface SaveOwnAppInput {
  * @export
  */
 export const SaveOwnAppInputRightsEnum = {
-    items_read: 'items.read',
-    items_create: 'items.create',
-    items_change: 'items.change',
+    project_read: 'project.read',
+    items_write: 'items.write',
     comments_write: 'comments.write',
     wiki_read: 'wiki.read',
     wiki_write: 'wiki.write',
-    inbox_read: 'inbox.read',
-    inbox_write: 'inbox.write',
-    projects_manage: 'projects.manage'
+    mcp_use: 'mcp.use'
 } as const;
 export type SaveOwnAppInputRightsEnum = typeof SaveOwnAppInputRightsEnum[keyof typeof SaveOwnAppInputRightsEnum];
 

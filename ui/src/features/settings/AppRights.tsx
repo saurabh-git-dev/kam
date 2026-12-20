@@ -1,40 +1,17 @@
 import { Switch } from "@kam/ui"
+import { kamPermissions, projectPermissions } from "./components/Roles/permissions"
 
-// What an app may do. The server has the same list, and lets an app do nothing that is not ticked.
-const rights = [
-    ["items.read", "Read projects and work items", "Boards, items, comments and their files."],
-    ["items.create", "Create work items", "In projects where you can add work."],
-    [
-        "items.change",
-        "Change work items",
-        "Status, people, labels, dates and text. Also archives them.",
-    ],
-    [
-        "comments.write",
-        "Comment on work items",
-        "In your name. People who watch the item are notified.",
-    ],
-    ["wiki.read", "Read the wiki", "Pages that you can open."],
-    ["wiki.write", "Write in the wiki", "Adds, changes and deletes pages and their files."],
-    ["inbox.read", "Read your inbox and My work", "What you are notified about, and your tasks."],
-    ["inbox.write", "Mark your inbox as read", ""],
-    [
-        "projects.manage",
-        "Manage projects",
-        "Adds projects, and changes their statuses, labels, cycles and modules.",
-    ],
-] as const
+// What an app may do is named with the permissions of roles, with the same words as the roles (ATL-297). The server
+// offers only those its person has, of the few that an app may ever be given.
+const rights = [...projectPermissions, ...kamPermissions]
 
-export const allRights: string[] = rights.map(([id]) => id)
-export const readRights = ["items.read", "wiki.read", "inbox.read"]
+export const readRights = ["project.read", "wiki.read"]
 
 const verbs: Record<string, string> = {
-    "items.create": "creates",
-    "items.change": "changes",
+    "items.write": "works on items",
     "comments.write": "comments",
     "wiki.write": "writes in the wiki",
-    "inbox.write": "marks your inbox",
-    "projects.manage": "manages projects",
+    "mcp.use": "uses MCP",
 }
 
 // A short text for a list, such as "Reads, creates and comments".
@@ -50,15 +27,12 @@ export function rightsText(chosen: string[]) {
 export function RightsPicker({
     value,
     can,
-    blocked = [],
     disabled,
     wide,
     onChange,
 }: {
     value: string[]
     can: string[]
-    // What the role does not allow now. It can be ticked, and counts when the role changes.
-    blocked?: string[]
     disabled?: boolean
     // Two columns, where there is room.
     wide?: boolean
@@ -70,21 +44,13 @@ export function RightsPicker({
             aria-label="What it may do"
         >
             {rights
-                .filter(([id]) => can.includes(id))
-                .map(([id, name, about]) => (
+                .filter(({ id }) => can.includes(id))
+                .map(({ id, name, about }) => (
                     <li key={id} className={wide ? "rounded-lg border" : undefined}>
                         <label className="flex h-full cursor-pointer items-center justify-between gap-4 px-3 py-2 font-normal">
                             <span className="min-w-0">
                                 {name}
-                                {blocked.includes(id) ? (
-                                    <small className="block text-xs text-destructive">
-                                        Your role does not allow this now.
-                                    </small>
-                                ) : (
-                                    about && (
-                                        <small className="block text-xs text-muted">{about}</small>
-                                    )
-                                )}
+                                <small className="block text-xs text-muted">{about}</small>
                             </span>
                             <Switch
                                 checked={value.includes(id)}

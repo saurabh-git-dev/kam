@@ -67,7 +67,7 @@ func TestOAuth(t *testing.T) {
 	var made struct {
 		ID string `json:"id"`
 	}
-	people.Admin.Post(t, "/api/own-apps", map[string]any{"name": "E2E app", "redirects": []string{redirect}, "rights": []string{"items.read"}}).Want(201).JSON(&made)
+	people.Admin.Post(t, "/api/own-apps", map[string]any{"name": "E2E app", "redirects": []string{redirect}, "rights": []string{"project.read"}}).Want(201).JSON(&made)
 
 	exchange := func(t *testing.T, code, v string) *harness.Response {
 		return app.Post(t, checkoauth.TokenPath, url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {redirect}, "client_id": {made.ID}, "code_verifier": {v}})
@@ -75,7 +75,7 @@ func TestOAuth(t *testing.T) {
 
 	t.Run("code with PKCE, then the token reads as that person", func(t *testing.T) {
 		v, challenge := verifier()
-		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"items.read"})
+		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"project.read"})
 		var got tokens
 		exchange(t, back.Get("code"), v).Want(200).JSON(&got)
 		reader := app.WithToken(got.Access)
@@ -86,7 +86,7 @@ func TestOAuth(t *testing.T) {
 
 	t.Run("a code works once, and using it again ends what it gave", func(t *testing.T) {
 		v, challenge := verifier()
-		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"items.read"})
+		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"project.read"})
 		var got tokens
 		exchange(t, back.Get("code"), v).Want(200).JSON(&got)
 		answer := exchange(t, back.Get("code"), v).Want(400).Map()
@@ -99,13 +99,13 @@ func TestOAuth(t *testing.T) {
 
 	t.Run("a wrong verifier or redirect is invalid_grant", func(t *testing.T) {
 		v, challenge := verifier()
-		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"items.read"})
+		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"project.read"})
 		other, _ := verifier()
 		if got := exchange(t, back.Get("code"), other).Want(400).Map(); got["error"] != "invalid_grant" {
 			t.Errorf("a wrong verifier gives %v", got["error"])
 		}
 		v2, challenge2 := verifier()
-		back2 := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge2), []string{"items.read"})
+		back2 := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge2), []string{"project.read"})
 		wrong := app.Post(t, checkoauth.TokenPath, url.Values{"grant_type": {"authorization_code"}, "code": {back2.Get("code")}, "redirect_uri": {"http://127.0.0.1:9/else"}, "client_id": {made.ID}, "code_verifier": {v2}})
 		if got := wrong.Want(400).Map(); got["error"] != "invalid_grant" {
 			t.Errorf("a different redirect_uri gives %v", got["error"])
@@ -130,7 +130,7 @@ func TestOAuth(t *testing.T) {
 
 	t.Run("a refresh token turns over, and an old one ends the sign-in", func(t *testing.T) {
 		v, challenge := verifier()
-		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"items.read"})
+		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"project.read"})
 		var first, second tokens
 		exchange(t, back.Get("code"), v).Want(200).JSON(&first)
 		refresh := func(token string) *harness.Response {
@@ -156,7 +156,7 @@ func TestOAuth(t *testing.T) {
 
 	t.Run("revoking ends a token, and an unknown token is fine", func(t *testing.T) {
 		v, challenge := verifier()
-		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"items.read"})
+		back := approve(t, env, people.Admin, made.ID, codeQuery(made.ID, challenge), []string{"project.read"})
 		var got tokens
 		exchange(t, back.Get("code"), v).Want(200).JSON(&got)
 		app.Post(t, checkoauth.RevokePath, url.Values{"token": {"not-a-token"}, "client_id": {made.ID}}).Want(200)
@@ -175,7 +175,7 @@ func TestOAuth(t *testing.T) {
 		var mine struct {
 			ID string `json:"id"`
 		}
-		people.Owner.Post(t, "/api/own-apps", map[string]any{"name": "Owner's app", "redirects": []string{redirect}, "rights": []string{"items.read"}}).Want(201).JSON(&mine)
+		people.Owner.Post(t, "/api/own-apps", map[string]any{"name": "Owner's app", "redirects": []string{redirect}, "rights": []string{"project.read"}}).Want(201).JSON(&mine)
 		// The outsider can't use someone else's own app at all.
 		_, challenge := verifier()
 		people.Outsider.Get(t, "/api/oauth/request?"+codeQuery(mine.ID, challenge).Encode()).Want(400)

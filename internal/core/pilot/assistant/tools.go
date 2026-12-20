@@ -164,7 +164,7 @@ func LookupRight(tool Tool) string {
 	if tool.Name == "search_wiki" || tool.Name == "get_wiki_page" {
 		return "wiki.read"
 	}
-	return "items.read"
+	return "project.read"
 }
 
 func listProjects(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {

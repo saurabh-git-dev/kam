@@ -63,8 +63,7 @@ export function Authorize({ signIn }: { signIn: ReactNode }) {
         )
     const app = asked.data
     // Reading is ticked at first. Everything that changes something is for the person to tick.
-    const rights =
-        ticked ?? app.can.filter((one) => readRights.includes(one) && !app.blocked.includes(one))
+    const rights = ticked ?? app.can.filter((one) => readRights.includes(one))
     return (
         <AuthPage
             title={"Connect " + app.name + "?"}
@@ -73,7 +72,6 @@ export function Authorize({ signIn }: { signIn: ReactNode }) {
             <RightsPicker
                 value={rights}
                 can={app.can}
-                blocked={app.blocked}
                 disabled={answer.isPending}
                 onChange={setTicked}
             />

@@ -1,41 +1,34 @@
 package oauth
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
 
 	"kam/internal/core/access"
+	"kam/internal/core/app"
 	"kam/internal/platform/product"
 )
 
-// What an app may do. The owner of an app decides what it can ask for, and the person who signs in decides what it gets. Both
-// only take away: an app never has more than the person has at that moment.
+// What an app may do is named with the permissions of roles: a part of access.OAuthGrantable that its person has. The owner
+// of an app decides what it can ask for, and the person who signs in decides what it gets. Both only take away: an app
+// never has more than the person has at that moment. Someone's own inbox and My work need none.
 const (
-	ReadItems      = "items.read"
-	CreateItems    = "items.create"
-	ChangeItems    = "items.change"
-	WriteComments  = "comments.write"
-	ReadWiki       = "wiki.read"
-	WriteWiki      = "wiki.write"
-	ReadInbox      = "inbox.read"
-	WriteInbox     = "inbox.write"
-	ManageProjects = "projects.manage"
-)
-
-// What a role has to allow.
-const (
-	UseMCP     = "mcp.use"
+	ReadProject   = "project.read"
+	WriteItems    = "items.write"
+	WriteComments = "comments.write"
+	ReadWiki      = "wiki.read"
+	WriteWiki     = "wiki.write"
+	UseMCP        = "mcp.use"
+	// CreateApps is what a role has to allow for someone to make apps of their own. No app is given it.
 	CreateApps = "apps.create"
 )
 
 var (
-	AllRights = []string{ReadItems, CreateItems, ChangeItems, WriteComments, ReadWiki, WriteWiki, ReadInbox, WriteInbox, ManageProjects}
 	// MCPRights are those that the MCP server has tools for.
-	MCPRights = []string{ReadItems, CreateItems, ChangeItems, WriteComments, ReadWiki}
-	reads     = []string{ReadItems, ReadWiki, ReadInbox}
-	// Permissions of a role that a right is of no use without. What someone may do in a project is checked there.
-	rolePermission = map[string]string{ReadWiki: "wiki.read", WriteWiki: "wiki.write"}
+	MCPRights = []string{ReadProject, WriteItems, WriteComments, ReadWiki}
+	reads     = []string{ReadProject, ReadWiki}
 )
 
 func only(rights []string, keep func(string) bool) []string {
@@ -64,18 +57,18 @@ func ValidRights(chosen, from []string) bool {
 	return len(chosen) > 0 && len(chosen) <= len(from) && len(Both(chosen, from)) == len(chosen) && len(Both(from, chosen)) == len(chosen)
 }
 
-// Blocked are the rights that the role of the person does not allow now. They count again when the role does.
-func Blocked(rights, permissions []string) []string {
-	return only(rights, func(one string) bool {
-		needs := rolePermission[one]
-		return needs != "" && !access.Can(permissions, needs)
-	})
+// Offered are the permissions of the list that may be given to an app of someone who has these anywhere: kam-wide,
+// or in at least one project.
+func Offered(list, has []string) []string {
+	return only(Both(list, access.OAuthGrantable), func(one string) bool { return access.Can(has, one) })
 }
 
-// Counts are the rights that an app has at this moment.
+// Counts are the rights that an app has at this moment: those on the allow-list that its person's role allows now.
+// A project permission is checked in each project, so it counts here.
 func Counts(rights, permissions []string) []string {
-	blocked := Blocked(rights, permissions)
-	return only(rights, func(one string) bool { return !slices.Contains(blocked, one) })
+	return only(Both(rights, access.OAuthGrantable), func(one string) bool {
+		return slices.Contains(access.ProjectPermissions, one) || access.Can(permissions, one)
+	})
 }
 
 // MCPOff is why nobody can connect now.
@@ -116,15 +109,16 @@ func Needed(method, path string) (rights []string, open bool) {
 	switch area {
 	case "files":
 		// Files of items and of wiki pages, whatever is asked for.
-		return []string{ReadItems, ReadWiki}, read
+		return []string{ReadProject, ReadWiki}, read
 	case "wiki", "wiki-files":
 		return choose(ReadWiki, WriteWiki)
 	case "inbox", "my-work":
-		return choose(ReadInbox, WriteInbox)
+		// Someone's own; any app that acts for them may use it.
+		return nil, true
 	case "search", "item-references":
-		return choose(ReadItems, "")
+		return choose(ReadProject, "")
 	case "projects":
-		return choose(ReadItems, projectRight(below))
+		return choose(ReadProject, projectRight(below))
 	}
 	return nil, false
 }
@@ -138,12 +132,19 @@ func projectRight(path string) string {
 		// These cost money, change who may do what, or end a project.
 		return ""
 	case path == "items" || item == "/children":
-		return CreateItems
+		return WriteItems
 	case strings.HasPrefix(item, "/comments"), strings.HasPrefix(item, "/slack-threads") && strings.HasSuffix(item, "/share"):
 		// Sharing posts a comment in Slack.
 		return WriteComments
 	case inItem, strings.HasPrefix(path, "bulk-"), path == "archive", path == "cycle-items", path == "modules/:module/items":
-		return ChangeItems
+		return WriteItems
 	}
-	return ManageProjects
+	// Off the allow-list, so no OAuth app gets it; a machine account's role decides for its key.
+	return "project.manage"
+}
+
+// Has are the permissions that someone has anywhere: kam-wide, or in at least one project.
+func (s Service) Has(ctx context.Context, person app.Person) ([]string, error) {
+	inProjects, err := s.Shared().ProjectPermissionsAnywhere(ctx, person.ID)
+	return append(slices.Clone(person.Permissions), inProjects...), err
 }

@@ -848,19 +848,16 @@
             "description": "At least one when allowing, each once, of what the app can ask for.",
             "items": {
               "enum": [
-                "items.read",
-                "items.create",
-                "items.change",
+                "project.read",
+                "items.write",
                 "comments.write",
                 "wiki.read",
                 "wiki.write",
-                "inbox.read",
-                "inbox.write",
-                "projects.manage"
+                "mcp.use"
               ],
               "type": "string"
             },
-            "maxItems": 9,
+            "maxItems": 6,
             "type": "array"
           }
         },
@@ -1889,19 +1886,16 @@
             "description": "Each once, of what the app can do.",
             "items": {
               "enum": [
-                "items.read",
-                "items.create",
-                "items.change",
+                "project.read",
+                "items.write",
                 "comments.write",
                 "wiki.read",
                 "wiki.write",
-                "inbox.read",
-                "inbox.write",
-                "projects.manage"
+                "mcp.use"
               ],
               "type": "string"
             },
-            "maxItems": 9,
+            "maxItems": 6,
             "minItems": 1,
             "type": "array"
           }
@@ -2769,12 +2763,6 @@
       "ConnectedApp": {
         "additionalProperties": false,
         "properties": {
-          "blocked": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "can": {
             "items": {
               "type": "string"
@@ -2813,7 +2801,6 @@
           }
         },
         "required": [
-          "blocked",
           "can",
           "createdAt",
           "from",
@@ -7344,7 +7331,7 @@
             },
             "type": "array"
           },
-          "blocked": {
+          "can": {
             "items": {
               "type": "string"
             },
@@ -7359,7 +7346,7 @@
         },
         "required": [
           "apps",
-          "blocked",
+          "can",
           "mcpProblem",
           "problem"
         ],
@@ -10537,19 +10524,16 @@
             "description": "Each at most once.",
             "items": {
               "enum": [
-                "items.read",
-                "items.create",
-                "items.change",
+                "project.read",
+                "items.write",
                 "comments.write",
                 "wiki.read",
                 "wiki.write",
-                "inbox.read",
-                "inbox.write",
-                "projects.manage"
+                "mcp.use"
               ],
               "type": "string"
             },
-            "maxItems": 9,
+            "maxItems": 6,
             "minItems": 1,
             "type": "array"
           },
@@ -11696,12 +11680,6 @@
           "agent": {
             "type": "boolean"
           },
-          "blocked": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "can": {
             "items": {
               "type": "string"
@@ -11726,7 +11704,6 @@
         },
         "required": [
           "agent",
-          "blocked",
           "can",
           "from",
           "local",

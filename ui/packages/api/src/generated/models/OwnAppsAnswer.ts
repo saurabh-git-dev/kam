@@ -38,7 +38,7 @@ export interface OwnAppsAnswer {
      * @type {Array<string>}
      * @memberof OwnAppsAnswer
      */
-    blocked: Array<string>;
+    can: Array<string>;
     /**
      * 
      * @type {string}
@@ -58,7 +58,7 @@ export interface OwnAppsAnswer {
  */
 export function instanceOfOwnAppsAnswer(value: object): value is OwnAppsAnswer {
     if (!('apps' in value) || value['apps'] === undefined) return false;
-    if (!('blocked' in value) || value['blocked'] === undefined) return false;
+    if (!('can' in value) || value['can'] === undefined) return false;
     if (!('mcpProblem' in value) || value['mcpProblem'] === undefined) return false;
     if (!('problem' in value) || value['problem'] === undefined) return false;
     return true;
@@ -75,7 +75,7 @@ export function OwnAppsAnswerFromJSONTyped(json: any, ignoreDiscriminator: boole
     return {
         
         'apps': ((json['apps'] as Array<any>).map(OwnAppFromJSON)),
-        'blocked': json['blocked'],
+        'can': json['can'],
         'mcpProblem': json['mcpProblem'],
         'problem': json['problem'],
     };
@@ -93,7 +93,7 @@ export function OwnAppsAnswerToJSONTyped(value?: OwnAppsAnswer | null, ignoreDis
     return {
         
         'apps': ((value['apps'] as Array<any>).map(OwnAppToJSON)),
-        'blocked': value['blocked'],
+        'can': value['can'],
         'mcpProblem': value['mcpProblem'],
         'problem': value['problem'],
     };

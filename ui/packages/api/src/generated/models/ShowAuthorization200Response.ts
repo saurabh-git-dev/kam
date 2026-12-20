@@ -51,12 +51,6 @@ export interface ShowAuthorization200Response {
      * @type {Array<string>}
      * @memberof ShowAuthorization200Response
      */
-    blocked: Array<string>;
-    /**
-     * 
-     * @type {Array<string>}
-     * @memberof ShowAuthorization200Response
-     */
     can: Array<string>;
     /**
      * 
@@ -96,7 +90,6 @@ export interface ShowAuthorization200Response {
 export function instanceOfShowAuthorization200Response(value: object): value is ShowAuthorization200Response {
     if (!('redirect' in value) || value['redirect'] === undefined) return false;
     if (!('agent' in value) || value['agent'] === undefined) return false;
-    if (!('blocked' in value) || value['blocked'] === undefined) return false;
     if (!('can' in value) || value['can'] === undefined) return false;
     if (!('from' in value) || value['from'] === undefined) return false;
     if (!('local' in value) || value['local'] === undefined) return false;
@@ -118,7 +111,6 @@ export function ShowAuthorization200ResponseFromJSONTyped(json: any, ignoreDiscr
         
         'redirect': json['redirect'],
         'agent': json['agent'],
-        'blocked': json['blocked'],
         'can': json['can'],
         'from': json['from'],
         'local': json['local'],
@@ -141,7 +133,6 @@ export function ShowAuthorization200ResponseToJSONTyped(value?: ShowAuthorizatio
         
         'redirect': value['redirect'],
         'agent': value['agent'],
-        'blocked': value['blocked'],
         'can': value['can'],
         'from': value['from'],
         'local': value['local'],

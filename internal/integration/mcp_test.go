@@ -35,7 +35,7 @@ func testMCP(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, or
 	exec("INSERT INTO oauth_apps(id,kind,name,redirects,rights) VALUES('mcp-test','registered','Agent','{http://127.0.0.1/back}',$1)", oauth.MCPRights)
 	connect := func(person uuid.UUID) string {
 		t.Helper()
-		grant, err := newTestQueries(s.DB).StartGrant(ctx, accountsq.StartGrantParams{AppID: "mcp-test", PersonID: person, Rights: []string{oauth.ReadItems, oauth.ReadWiki}})
+		grant, err := newTestQueries(s.DB).StartGrant(ctx, accountsq.StartGrantParams{AppID: "mcp-test", PersonID: person, Rights: []string{oauth.ReadProject, oauth.ReadWiki}})
 		if err != nil {
 			t.Fatal(err)
 		}

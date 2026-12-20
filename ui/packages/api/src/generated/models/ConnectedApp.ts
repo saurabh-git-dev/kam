@@ -24,12 +24,6 @@ export interface ConnectedApp {
      * @type {Array<string>}
      * @memberof ConnectedApp
      */
-    blocked: Array<string>;
-    /**
-     * 
-     * @type {Array<string>}
-     * @memberof ConnectedApp
-     */
     can: Array<string>;
     /**
      * 
@@ -85,7 +79,6 @@ export interface ConnectedApp {
  * Check if a given object implements the ConnectedApp interface.
  */
 export function instanceOfConnectedApp(value: object): value is ConnectedApp {
-    if (!('blocked' in value) || value['blocked'] === undefined) return false;
     if (!('can' in value) || value['can'] === undefined) return false;
     if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('from' in value) || value['from'] === undefined) return false;
@@ -108,7 +101,6 @@ export function ConnectedAppFromJSONTyped(json: any, ignoreDiscriminator: boolea
     }
     return {
         
-        'blocked': json['blocked'],
         'can': json['can'],
         'createdAt': json['createdAt'],
         'from': json['from'],
@@ -132,7 +124,6 @@ export function ConnectedAppToJSONTyped(value?: ConnectedApp | null, ignoreDiscr
 
     return {
         
-        'blocked': value['blocked'],
         'can': value['can'],
         'createdAt': value['createdAt'],
         'from': value['from'],

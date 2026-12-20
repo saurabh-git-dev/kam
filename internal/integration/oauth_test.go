@@ -257,7 +257,7 @@ func TestOAuth(t *testing.T) {
 
 	t.Run("an app gets access after someone approves", func(t *testing.T) {
 		for _, bad := range []string{"http://app.example.test/", "javascript:alert(1)", "https://a.example/#x", "/local", "https://*.example.test/"} {
-			person.call(422, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{bad}, "rights": oauth.AllRights})
+			person.call(422, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{bad}, "rights": allRights})
 		}
 		person.call(422, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{back}})
 		person.call(422, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{back}, "rights": []string{"people.manage"}})
@@ -265,13 +265,13 @@ func TestOAuth(t *testing.T) {
 		if body := person.call(422, "POST", "/api/own-apps", object{"name": " ", "redirects": []string{"ftp://x"}}); !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/redirects"`) || !strings.Contains(body, `"pointer":"#/rights"`) {
 			t.Fatalf("an app with wrong fields does not name each: %s", body)
 		}
-		app = field(t, person.call(201, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{back, "http://127.0.0.1/back"}, "rights": oauth.AllRights}), "id")
+		app = field(t, person.call(201, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{back, "http://127.0.0.1/back"}, "rights": allRights}), "id")
 
 		res := person.send("GET", oauth.OAuthPath+"/authorize?"+query(), nil)
 		if res.Code != 302 || res.Header().Get("Location") != "/authorize?"+query() || res.Header().Get("X-Frame-Options") == "" {
 			t.Fatal(res.Code, res.Header())
 		}
-		if got := person.call(200, "GET", "/api/oauth/request?"+query(), nil); field(t, got, "name") != "Notes" || field(t, got, "to") != "app.example.test" || !strings.Contains(got, oauth.ManageProjects) {
+		if got := person.call(200, "GET", "/api/oauth/request?"+query(), nil); field(t, got, "name") != "Notes" || field(t, got, "to") != "app.example.test" || !strings.Contains(got, oauth.WriteWiki) || strings.Contains(got, "project.manage") {
 			t.Fatal(got)
 		}
 		// These must never send anyone anywhere.
@@ -316,16 +316,16 @@ func TestOAuth(t *testing.T) {
 		// Access that is asked for MCP opens only that, and only what MCP has tools for.
 		mcp := query("resource", origin+oauth.MCPPath)
 		person.call(400, "GET", "/api/oauth/request?"+mcp, nil)
-		person.call(400, "POST", "/api/oauth/approve", object{"query": mcp, "allow": true, "rights": []string{oauth.ReadItems}})
+		person.call(400, "POST", "/api/oauth/approve", object{"query": mcp, "allow": true, "rights": []string{oauth.ReadProject}})
 		exec("UPDATE instance_settings SET mcp=true")
 		if shown := person.call(200, "GET", "/api/oauth/request?"+mcp, nil); field(t, shown, "agent") != "true" || strings.Contains(shown, oauth.WriteWiki) || !strings.Contains(shown, oauth.WriteComments) {
 			t.Fatal(shown)
 		}
-		for _, bad := range [][]string{{}, {oauth.WriteWiki}, {oauth.ReadItems, oauth.ReadItems}} {
+		for _, bad := range [][]string{{}, {oauth.WriteWiki}, {oauth.ReadProject, oauth.ReadProject}} {
 			person.call(400, "POST", "/api/oauth/approve", object{"query": mcp, "allow": true, "rights": bad})
 		}
 		person.call(422, "POST", "/api/oauth/approve", object{"query": mcp, "allow": true, "rights": []string{"people.manage"}})
-		agent := ask(200, exchange(approve(mcp, true, oauth.ReadItems, oauth.WriteComments).Get("code"))...)
+		agent := ask(200, exchange(approve(mcp, true, oauth.ReadProject, oauth.WriteComments).Get("code"))...)
 		if agent.Scope != "read write" {
 			t.Fatal(agent)
 		}
@@ -368,12 +368,12 @@ func TestOAuth(t *testing.T) {
 		if next.Scope != "read" || next.Refresh == got.Refresh {
 			t.Fatal(next)
 		}
-		other := field(t, person.call(201, "POST", "/api/own-apps", object{"name": "Other", "redirects": []string{back}, "rights": oauth.AllRights, "secret": true}), "id")
+		other := field(t, person.call(201, "POST", "/api/own-apps", object{"name": "Other", "redirects": []string{back}, "rights": allRights, "secret": true}), "id")
 		if res := form(oauth.OAuthPath+"/token", nil, nil, "grant_type", "refresh_token", "client_id", other, "refresh_token", next.Refresh); res.Code != 401 {
 			t.Fatal("an app with a secret got in without it", res.Code)
 		}
 		// Another app can neither use nor end it.
-		second := field(t, person.call(201, "POST", "/api/own-apps", object{"name": "Second", "redirects": []string{back}, "rights": oauth.AllRights}), "id")
+		second := field(t, person.call(201, "POST", "/api/own-apps", object{"name": "Second", "redirects": []string{back}, "rights": allRights}), "id")
 		ask(400, "grant_type", "refresh_token", "client_id", second, "refresh_token", next.Refresh)
 		form(oauth.OAuthPath+"/revoke", nil, nil, "client_id", second, "token", next.Refresh)
 		api(200, "GET", projects, next.Access)
@@ -585,3 +585,6 @@ func TestOAuth(t *testing.T) {
 		}
 	})
 }
+
+// allRights are every permission that an app may be given; the people of these tests have each of them.
+var allRights = []string{oauth.ReadProject, oauth.WriteItems, oauth.WriteComments, oauth.ReadWiki, oauth.WriteWiki}

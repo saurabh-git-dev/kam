@@ -30,12 +30,6 @@ export interface ShowAuthorizationAnswer {
      * @type {Array<string>}
      * @memberof ShowAuthorizationAnswer
      */
-    blocked: Array<string>;
-    /**
-     * 
-     * @type {Array<string>}
-     * @memberof ShowAuthorizationAnswer
-     */
     can: Array<string>;
     /**
      * 
@@ -74,7 +68,6 @@ export interface ShowAuthorizationAnswer {
  */
 export function instanceOfShowAuthorizationAnswer(value: object): value is ShowAuthorizationAnswer {
     if (!('agent' in value) || value['agent'] === undefined) return false;
-    if (!('blocked' in value) || value['blocked'] === undefined) return false;
     if (!('can' in value) || value['can'] === undefined) return false;
     if (!('from' in value) || value['from'] === undefined) return false;
     if (!('local' in value) || value['local'] === undefined) return false;
@@ -95,7 +88,6 @@ export function ShowAuthorizationAnswerFromJSONTyped(json: any, ignoreDiscrimina
     return {
         
         'agent': json['agent'],
-        'blocked': json['blocked'],
         'can': json['can'],
         'from': json['from'],
         'local': json['local'],
@@ -117,7 +109,6 @@ export function ShowAuthorizationAnswerToJSONTyped(value?: ShowAuthorizationAnsw
     return {
         
         'agent': value['agent'],
-        'blocked': value['blocked'],
         'can': value['can'],
         'from': value['from'],
         'local': value['local'],

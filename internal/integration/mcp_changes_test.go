@@ -98,14 +98,14 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 		return strings.Join(names, " ")
 	}
 	create, change, comment := `{"project":"CHG","items":[{"title":"By an agent","priority":"high","assignees":["me"]}]}`, `{"changes":[{"key":"CHG-1","title":"Changed","add_to_description":"More"}]}`, `{"key":"CHG-1","comment":"Done, **all** of it"}`
-	writer, guest := connect(robin, true, oauth.ReadItems), connect(viewer, true, oauth.MCPRights...)
+	writer, guest := connect(robin, true, oauth.ReadProject), connect(viewer, true, oauth.MCPRights...)
 	for name, input := range map[string]string{"create_items": create, "update_items": change, "comment_on_item": comment, "search_wiki": `{"query":"x"}`} {
 		use(writer, name, input, "-32602", "may not do that")
 	}
 	web.call(403, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "mcp": false})
 
 	// Each permission allows one thing only, and works without signing in again.
-	for _, one := range [][2]string{{oauth.CreateItems, "create_items"}, {oauth.ChangeItems, "update_items move_item"}, {oauth.WriteComments, "comment_on_item"}} {
+	for _, one := range [][2]string{{oauth.WriteItems, "create_items update_items move_item"}, {oauth.WriteComments, "comment_on_item react_to_comment"}} {
 		allow(one[0])
 		if got := tools(writer); got != one[1] {
 			t.Fatal(one, got)
@@ -113,7 +113,7 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 		use(writer, "list_projects", "{}", "may not do that")
 	}
 	use(writer, "update_items", change, "may not do that")
-	allow(oauth.CreateItems, oauth.ChangeItems)
+	allow(oauth.WriteItems)
 	// A comment does not get in by another way.
 	use(writer, "update_items", `{"changes":[{"key":"CHG-1","title":"Sneaky","comment":"Hi"}]}`, "cannot comment", `"isError":true`)
 	allow(oauth.MCPRights...)

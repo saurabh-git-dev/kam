@@ -11,7 +11,7 @@ import {
     saveOwnAppOptions,
 } from "../../shared/api/hooks/auth"
 import { AppSecrets, Credentials, type Made } from "../settings/AppCredentials"
-import { allRights, RightsPicker, rightsText } from "../settings/AppRights"
+import { RightsPicker, rightsText } from "../settings/AppRights"
 import {
     day,
     Fields,
@@ -89,7 +89,7 @@ export function OwnApps({ own }: { own: Own }) {
 }
 
 function AppForm({ app, own, onClose }: { app?: OwnApp; own: Own; onClose: () => void }) {
-    const [rights, setRights] = useState(app?.rights ?? ["items.read"])
+    const [rights, setRights] = useState(app?.rights ?? ["project.read"])
     const [secret, setSecret] = useState(false)
     const [made, setMade] = useState<Made>()
     const save = useAction(saveOwnAppOptions(), changed, (answer) =>
@@ -163,13 +163,7 @@ function AppForm({ app, own, onClose }: { app?: OwnApp; own: Own; onClose: () =>
                     )}
                     <div className="grid gap-2">
                         <span className="font-medium">What it may do</span>
-                        <RightsPicker
-                            wide
-                            value={rights}
-                            can={allRights}
-                            blocked={own.blocked}
-                            onChange={setRights}
-                        />
+                        <RightsPicker wide value={rights} can={own.can} onChange={setRights} />
                         <small>
                             {app
                                 ? "Taking something away counts at once. For something new, sign in again or change it under Connected apps."

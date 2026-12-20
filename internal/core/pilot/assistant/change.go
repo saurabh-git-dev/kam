@@ -29,9 +29,9 @@ var Changes = func() []Change {
 	delete(fields, "optional")
 	entry["properties"], changes["items"] = fields, entry
 	return []Change{
-		{Right: "items.create", Name: "create_items", Description: "Create work items in a project. They are saved at once, in the name of the connected person. Search first, so that nothing is created twice.",
+		{Right: "items.write", Name: "create_items", Description: "Create work items in a project. They are saved at once, in the name of the connected person. Search first, so that nothing is created twice.",
 			Properties: map[string]any{"project": suggest[0].Properties["project"], "items": items}, Required: []string{"project", "items"}, run: createItems},
-		{Right: "items.change", Overwrites: true, Name: "update_items", Description: "Change existing work items: title, description, status, priority, people, labels, module, cycle and dates. The changes are saved at once, in the name of the connected person. Read an item first, and give only the fields that should change. Nothing is saved when one of the changes is not possible.",
+		{Right: "items.write", Overwrites: true, Name: "update_items", Description: "Change existing work items: title, description, status, priority, people, labels, module, cycle and dates. The changes are saved at once, in the name of the connected person. Read an item first, and give only the fields that should change. Nothing is saved when one of the changes is not possible.",
 			Properties: map[string]any{"changes": changes}, Required: []string{"changes"}, run: changeItems},
 		{Right: "comments.write", Name: "comment_on_item", Description: "Add a comment to a work item. It is posted at once, in the name of the connected person, and people who follow the item are notified.",
 			Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "comment": text("The comment in Markdown. Write @Full Name to mention a project member, who is then notified")},

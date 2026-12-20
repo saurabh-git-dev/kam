@@ -75,14 +75,7 @@ function EditConnection({ app, onClose }: { app: ConnectedApp; onClose: () => vo
                 {app.from && app.from + " · "}Connected {day(app.createdAt)}
             </DialogDescription>
             {app.stopped && <p role="status">{app.stopped}</p>}
-            <RightsPicker
-                wide
-                value={rights}
-                can={app.can}
-                blocked={app.blocked}
-                disabled={busy}
-                onChange={setRights}
-            />
+            <RightsPicker wide value={rights} can={app.can} disabled={busy} onChange={setRights} />
             {app.mcp && (
                 <small>A tool that is open now may need a new session to see a change.</small>
             )}
