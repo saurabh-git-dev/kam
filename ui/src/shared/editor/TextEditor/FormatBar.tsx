@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import type { Editor } from "@tiptap/react"
-import { AtSign, Hash, Image, Maximize2, Minimize2, Plus, Redo2, Undo2 } from "@kam/ui/icons"
+import { AtSign, Hash, Image, Plus, Redo2, Undo2 } from "@kam/ui/icons"
 import { CopyText } from "../../components/linked"
-import { iconButton, iconButtonEnd, toolbar } from "./chrome"
+import { iconButton, toolbar } from "./chrome"
 
 /** Writes @ or # at the cursor, with a space before it when it follows a word. */
 function startWith(editor: Editor, sign: string) {
@@ -15,7 +15,7 @@ function startWith(editor: Editor, sign: string) {
         .run()
 }
 
-/** The toolbar above a text box: formats, references, files, blocks, undo, copy and its size. */
+/** The toolbar above a text box: formats, references, files, blocks, undo and copy. */
 export function FormatBar({
     editor,
     label,
@@ -25,8 +25,6 @@ export function FormatBar({
     pickFile,
     blocksOpen,
     toggleBlocks,
-    bigger,
-    resize,
 }: {
     editor: Editor
     label: string
@@ -37,8 +35,6 @@ export function FormatBar({
     pickFile?: () => void
     blocksOpen: boolean
     toggleBlocks: () => void
-    bigger: boolean
-    resize: () => void
 }) {
     return (
         <div
@@ -120,15 +116,6 @@ export function FormatBar({
                 size={16}
                 disabled={!value.trim()}
             />
-            <button
-                type="button"
-                className={iconButtonEnd}
-                title={bigger ? "Make smaller" : "Make bigger"}
-                aria-label={bigger ? "Make smaller" : "Make bigger"}
-                onClick={resize}
-            >
-                {bigger ? <Minimize2 /> : <Maximize2 />}
-            </button>
         </div>
     )
 }

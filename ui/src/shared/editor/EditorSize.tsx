@@ -1,4 +1,4 @@
-import { useState, type RefObject } from "react"
+import { useRef, useState, type RefObject } from "react"
 
 const smallest = 60
 const largest = () => Math.round(innerHeight * 0.55)
@@ -25,6 +25,8 @@ export function SizeGrip({
     size: ReturnType<typeof useEditorSize>
     label: string
 }) {
+    // A double tap on a phone, which does not always send a double-click.
+    const lastTap = useRef(0)
     return (
         <div
             className="h-2.5 flex-none cursor-ns-resize touch-none before:mx-auto before:mt-1 before:mb-0.75 before:block before:h-0.75 before:w-9 before:rounded-[3px] before:bg-input hover:before:bg-primary focus-visible:before:bg-primary in-[.composer]:order-first"
@@ -35,14 +37,23 @@ export function SizeGrip({
             aria-valuemin={smallest}
             aria-valuemax={largest()}
             aria-valuenow={size.height || smallest}
-            title="Drag to make the box bigger or smaller. Double-click to reset."
-            onDoubleClick={() => size.height && size.toggle()}
+            title="Drag to make the box bigger or smaller. Double-click to make it as big as it goes, or back."
+            onDoubleClick={size.toggle}
             onKeyDown={(event) => {
                 if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return
                 event.preventDefault()
                 size.set(size.now() + ((event.key === "ArrowUp") === size.upwards() ? 24 : -24))
             }}
             onPointerDown={(event) => {
+                if (event.pointerType === "touch") {
+                    const now = event.timeStamp
+                    if (now - lastTap.current < 300) {
+                        lastTap.current = 0
+                        event.preventDefault()
+                        return size.toggle()
+                    }
+                    lastTap.current = now
+                }
                 const grip = event.currentTarget
                 const from = event.clientY
                 const start = size.now()

@@ -41,11 +41,6 @@ export const iconButton = cn(
 export const textButton = cn(
     "inline-flex items-center gap-1.5 rounded-[5px] px-1.75 py-1 font-medium hover:bg-primary/12 hover:text-(--link) aria-pressed:bg-primary/12 aria-pressed:text-(--link)",
 )
-/** The last button of the toolbar, at its right end. */
-export const iconButtonEnd = cn(
-    "ml-auto inline-flex items-center gap-1.5 rounded-[5px] p-1.25 font-medium hover:bg-primary/12 hover:text-(--link) aria-pressed:bg-primary/12 aria-pressed:text-(--link) [&_svg]:size-3.5",
-)
-
 /** A choice in the menu of a block. It can be reached with the arrow keys. */
 export const menuItem = cn(
     "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] hover:bg-primary/16 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-45",

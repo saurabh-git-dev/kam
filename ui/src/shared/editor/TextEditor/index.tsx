@@ -184,8 +184,6 @@ export function TextEditor({
                         pickFile={upload && (() => picker.current?.click())}
                         blocksOpen={menus.menu !== undefined}
                         toggleBlocks={menus.toggleMenu}
-                        bigger={!!size.height}
-                        resize={size.toggle}
                     />
                 )}
                 {!inline && linkForm}
