@@ -1,4 +1,4 @@
-import { Code, FileText, History, MessageSquare, Network, Paperclip } from "@kam/ui/icons"
+import { Code, FileText, History, MessageSquare, Network } from "@kam/ui/icons"
 import { feedLook } from "./styles"
 import { useState, type ReactNode } from "react"
 import { useItemPanelLinks } from "../../hooks/useItemPanelRelations"
@@ -9,7 +9,6 @@ const tabIcons: Record<ItemTab, typeof FileText> = {
     Comments: MessageSquare,
     Activity: History,
     Relations: Network,
-    Attachments: Paperclip,
     "Development and Slack": Code,
 }
 
@@ -17,7 +16,7 @@ export function tabId(name: ItemTab) {
     return "item-tab-" + name.replaceAll(" ", "-")
 }
 
-/** The tabs, with how many comments, relations and files there are. Arrows, Home and End move between them. */
+/** The tabs, with how many comments and relations there are. Arrows, Home and End move between them. */
 export function TabList({ split }: { split: boolean }) {
     const { current, setTab, detail, restrictedRefs, history } = usePanel()
     const { parent, children } = useItemPanelLinks()
@@ -25,7 +24,6 @@ export function TabList({ split }: { split: boolean }) {
         (name) => !split || name !== "Overview",
     )
     const counts: Partial<Record<ItemTab, number>> = {
-        Attachments: (detail?.attachments.length ?? 0) + (detail?.links.length ?? 0),
         Comments: history.comments.length,
         Relations:
             (parent ? 1 : 0) +
@@ -114,9 +112,7 @@ export function ItemTabPanel({
             aria-labelledby={tabId(name)}
             hidden={!selected}
         >
-            {name !== "Development and Slack" && name !== "Attachments" && (
-                <h3 className="mb-3 font-semibold">{name}</h3>
-            )}
+            {name !== "Development and Slack" && <h3 className="mb-3 font-semibold">{name}</h3>}
             {(selected || visited) && children}
         </div>
     )

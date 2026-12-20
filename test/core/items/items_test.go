@@ -59,7 +59,8 @@ type details struct {
 	Assigned  []string   `json:"assigned"`
 	Relations []relation `json:"relations"`
 	Links     []struct {
-		URL string `json:"url"`
+		URL   string  `json:"url"`
+		Title *string `json:"title"`
 	} `json:"links"`
 	History []entry `json:"history"`
 }
@@ -190,13 +191,16 @@ func TestItems(t *testing.T) {
 		other := add(t, people.Member, "Kestrel prerequisite")
 		people.Member.Post(t, item+"/relations", map[string]any{"otherId": other, "kind": "blocks"}).Want(201)
 		people.Member.Post(t, item+"/links", map[string]any{"title": "Spec", "url": "https://example.test/spec"}).Want(200)
+		// A link without a name shows its address.
+		people.Member.Post(t, item+"/links", map[string]any{"url": "https://example.test/notes"}).Want(200)
 		d := read(t, people.Member, id)
 		if !slices.ContainsFunc(d.Relations, func(r relation) bool {
 			return r.OtherID == other && r.Kind == "blocks"
 		}) {
 			t.Errorf("relations %+v", d.Relations)
 		}
-		if len(d.Links) != 1 || d.Links[0].URL != "https://example.test/spec" {
+		if len(d.Links) != 2 || d.Links[0].URL != "https://example.test/notes" || d.Links[0].Title != nil ||
+			d.Links[1].Title == nil || *d.Links[1].Title != "Spec" {
 			t.Errorf("links %+v", d.Links)
 		}
 	})

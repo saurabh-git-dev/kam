@@ -27,9 +27,6 @@ func (s Handlers) SaveItemLink(c *gin.Context) {
 	if err != nil || parsed.Hostname() == "" || parsed.User != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || strings.ContainsAny(input.URL, "\\ \t\r\n") || len(input.URL) > 2048 {
 		problems = append(problems, base.FieldError{Pointer: "#/url", Detail: "Use a full web address, such as https://example.com."})
 	}
-	if input.Title == "" {
-		problems = append(problems, base.FieldError{Pointer: "#/title", Detail: "Give this."})
-	}
 	if base.Refuse(c, problems...) {
 		return
 	}
@@ -61,7 +58,8 @@ func (s Handlers) RemoveItemLink(c *gin.Context) {
 
 // SaveItemLinkInput is what SaveItemLink reads.
 type SaveItemLinkInput struct {
-	Title string `json:"title,omitempty" check:"required,max=200"`
+	// Title is the name the link shows. Without one it shows its address.
+	Title string `json:"title,omitempty" check:"max=200"`
 	// An http or https address of at most 2048 bytes, with no user in it.
 	URL string `json:"url,omitempty" check:"required,max=2048"`
 }

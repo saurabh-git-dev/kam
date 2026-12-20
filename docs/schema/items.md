@@ -375,7 +375,7 @@ erDiagram
 |---|---|---|---|
 | id | uuid |  | gen_random_uuid() |
 | item_id | uuid |  |  |
-| title | text |  |  |
+| title | text | yes |  |
 | url | text |  |  |
 
 - CHECK (((length(title) >= 1) AND (length(title) <= 200)))

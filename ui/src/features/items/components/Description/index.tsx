@@ -1,3 +1,4 @@
+import { Paperclip } from "@kam/ui/icons"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState, type KeyboardEvent } from "react"
 import { authKeys } from "../../../../shared/api/hooks/auth"
@@ -7,6 +8,7 @@ import { FileForm } from "../../../../shared/editor/FileForm"
 import type { Mentionable } from "../../../../shared/editor/Mentions"
 import { needsMarkdown } from "../../../../shared/editor/TextEditor"
 import type { Attachment } from "../../../../shared/files/Attachments"
+import { Tool } from "../../../../shared/files/Attachments/Tool"
 import { readDraft } from "../../../../shared/lib/drafts"
 import { saveDescription } from "./save"
 import type { Draft } from "./useWriting"
@@ -22,6 +24,8 @@ type Props = {
     /** Called with text that kam has accepted. */
     saved: (text: string) => void
     refresh: () => Promise<void>
+    /** Opens the dialog that adds files or a link to the item. */
+    attach?: () => void
 }
 
 /** Escape leaves the text, not the item around it. */
@@ -34,7 +38,7 @@ function stopEscape(event: KeyboardEvent) {
 
 /** The description, written in place and saved while typing. */
 export function Description(props: Props) {
-    const { itemURL, text, canEdit, canAttach, people, files, saved, refresh } = props
+    const { itemURL, text, canEdit, canAttach, people, files, saved, refresh, attach } = props
     const me = useQueryClient().getQueryData<{ email: string }>(authKeys.me())?.email ?? ""
     const draftKey = me + ":" + itemURL
     const [draft, setDraft] = useState(() => {
@@ -109,6 +113,11 @@ export function Description(props: Props) {
                     <small className="font-normal text-muted" role="status">
                         {status}
                     </small>
+                    {attach && (
+                        <Tool name="Add a file or link" tip="Attach" onClick={attach}>
+                            <Paperclip />
+                        </Tool>
+                    )}
                     {(text || canEdit) && mode !== "markdown" && (
                         <TextMenu
                             label="Description"

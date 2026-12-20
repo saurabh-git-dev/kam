@@ -112,6 +112,7 @@ export {
     CircleCheck,
     Clock,
     Paperclip,
+    FileArchive,
     Hash,
     Link2,
     Link2Off,

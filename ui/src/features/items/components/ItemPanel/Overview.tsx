@@ -1,5 +1,3 @@
-import { Button } from "@kam/ui"
-import { Paperclip } from "@kam/ui/icons"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { itemKeys } from "../../../../shared/api/hooks/items"
@@ -9,6 +7,8 @@ import { Description } from "../../Description"
 import { DevelopmentSummary } from "../../DevelopmentLinks"
 import { DueDate } from "../../DueDate"
 import { usePanel, type Detail } from "./context"
+import { AddAttachment } from "./AddAttachment"
+import { ItemFiles } from "./ItemFiles"
 import { MoveDialog } from "./MoveDialog"
 import { Properties } from "./Properties"
 import { RelationSummary } from "./RelationSummary"
@@ -18,9 +18,9 @@ export function Overview({ compact }: { compact: boolean }) {
     const { detail, url, id, canEdit, people, states, refresh, setTab, projectKey } = usePanel()
     const client = useQueryClient()
     const [moving, setMoving] = useState(false)
+    const [adding, setAdding] = useState(false)
     const item = detail?.item
     if (!item) return null
-    const files = detail.attachments.length
     const stateGroup = states.find((state) => state.id === item.stateId)?.stateGroup
     return (
         <div className="[--face-ring:0_0_0_2px_var(--background)] [--face:23px]">
@@ -46,19 +46,13 @@ export function Overview({ compact }: { compact: boolean }) {
                     )
                 }
                 refresh={refresh}
+                attach={canEdit ? () => setAdding(true) : undefined}
             />
-
-            {files > 0 && (
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="px-1.5 text-muted"
-                    onClick={() => setTab("Attachments")}
-                >
-                    <Paperclip size={14} /> {files} {files === 1 ? "file" : "files"}
-                </Button>
-            )}
+            <ItemFiles
+                description={item.description}
+                add={canEdit ? () => setAdding(true) : undefined}
+            />
+            {adding && <AddAttachment close={() => setAdding(false)} />}
             <footer className="mt-3 border-t border-line pt-1">
                 {" "}
                 <p className="mt-2 text-xs text-muted">

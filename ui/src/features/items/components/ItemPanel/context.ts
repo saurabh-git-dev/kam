@@ -22,13 +22,7 @@ export type Write = {
     conflict?: string
 }
 
-export type ItemTab =
-    | "Overview"
-    | "Comments"
-    | "Activity"
-    | "Relations"
-    | "Attachments"
-    | "Development and Slack"
+export type ItemTab = "Overview" | "Comments" | "Activity" | "Relations" | "Development and Slack"
 
 export type Person = {
     id: string

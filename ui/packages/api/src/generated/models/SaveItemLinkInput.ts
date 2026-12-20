@@ -24,7 +24,7 @@ export interface SaveItemLinkInput {
      * @type {string}
      * @memberof SaveItemLinkInput
      */
-    title: string;
+    title?: string;
     /**
      * 
      * @type {string}
@@ -37,7 +37,6 @@ export interface SaveItemLinkInput {
  * Check if a given object implements the SaveItemLinkInput interface.
  */
 export function instanceOfSaveItemLinkInput(value: object): value is SaveItemLinkInput {
-    if (!('title' in value) || value['title'] === undefined) return false;
     if (!('url' in value) || value['url'] === undefined) return false;
     return true;
 }
@@ -52,7 +51,7 @@ export function SaveItemLinkInputFromJSONTyped(json: any, ignoreDiscriminator: b
     }
     return {
         
-        'title': json['title'],
+        'title': json['title'] == null ? undefined : json['title'],
         'url': json['url'],
     };
 }

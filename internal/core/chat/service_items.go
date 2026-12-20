@@ -168,7 +168,12 @@ func (c chatCore) Details(ctx context.Context, person uuid.UUID, key string, ite
 		return details, err
 	}
 	for _, link := range links {
-		details.Links = append(details.Links, chat.Link{URL: link.Url, Title: link.Title})
+		// A link without a name shows its address.
+		title := link.Url
+		if link.Title != nil {
+			title = *link.Title
+		}
+		details.Links = append(details.Links, chat.Link{URL: link.Url, Title: title})
 	}
 	for _, relation := range relations {
 		details.Relations = append(details.Relations, chat.Relation{Kind: relation.Kind, Outgoing: relation.Outgoing, OtherID: relation.OtherID,

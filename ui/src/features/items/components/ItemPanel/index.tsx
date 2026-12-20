@@ -24,7 +24,6 @@ import { ItemLoading } from "./Loading"
 import { Notices, ReadOnlyNote } from "./Notices"
 import { Overview } from "./Overview"
 import { Relations } from "./Relations"
-import { Resources } from "./Resources"
 import { ItemTabPanel, TabList, tabId } from "./Tabs"
 
 export type { ItemPanelProps } from "./context"
@@ -138,12 +137,6 @@ export function ItemPanel(props: ItemPanelProps) {
                                         selected={current === "Relations"}
                                     >
                                         <Relations selected={current === "Relations"} />
-                                    </ItemTabPanel>
-                                    <ItemTabPanel
-                                        name="Attachments"
-                                        selected={current === "Attachments"}
-                                    >
-                                        <Resources />
                                     </ItemTabPanel>
                                     <ItemTabPanel
                                         name="Development and Slack"

@@ -5655,7 +5655,10 @@
             "type": "string"
           },
           "title": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "url": {
             "type": "string"
@@ -9920,7 +9923,6 @@
         "properties": {
           "title": {
             "maxLength": 200,
-            "minLength": 1,
             "type": "string"
           },
           "url": {
@@ -9930,7 +9932,6 @@
           }
         },
         "required": [
-          "title",
           "url"
         ],
         "type": "object"

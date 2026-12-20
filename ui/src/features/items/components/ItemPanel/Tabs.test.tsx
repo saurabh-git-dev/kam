@@ -25,7 +25,7 @@ function Switch() {
 const change = (id: number) => ({ id, field: "state", actor: "Ada", value: "Done" }) as never
 
 describe("The tabs of an open item", () => {
-    it("counts comments always, and files with links only when there are some", () => {
+    it("counts comments always", () => {
         renderPanel(<TabList split={false} />, {
             detail: detailOf({ history: [comment], links: [] }),
         })
@@ -35,11 +35,9 @@ describe("The tabs of an open item", () => {
             "Comments",
             "Activity",
             "Relations",
-            "Attachments",
             "Development and Slack",
         ])
         expect(screen.getByRole("tab", { name: "Comments" }).textContent).toBe("Comments1")
-        expect(screen.getByRole("tab", { name: "Attachments" }).textContent).toBe("Attachments")
         expect(screen.getByRole("tab", { name: "Development and Slack" }).textContent).toBe(
             "Dev & Slack",
         )
