@@ -1,9 +1,8 @@
-import { DropdownMenuItem } from "@kam/ui"
 import { Paperclip } from "@kam/ui/icons"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { authKeys } from "../../../../shared/api/hooks/auth"
-import { EditableText, TextMenu } from "../../../../shared/editor/EditableText"
+import { EditableText } from "../../../../shared/editor/EditableText"
 import type { Spot } from "../../../../shared/editor/EditorTools"
 import { FileForm } from "../../../../shared/editor/FileForm"
 import type { Mentionable } from "../../../../shared/editor/Mentions"
@@ -13,6 +12,7 @@ import { Tool } from "../../../../shared/files/Attachments/Tool"
 import { readDraft } from "../../../../shared/lib/drafts"
 import { saveDescription } from "./save"
 import type { Draft } from "./useWriting"
+import { DescriptionMenu } from "./Menu"
 import { DescriptionVersions } from "./Versions"
 import { Writing } from "./Writing"
 
@@ -153,18 +153,12 @@ export function Description(props: Props) {
                         </Tool>
                     )}
                     {(text || canEdit) && mode !== "markdown" && (
-                        <TextMenu
-                            label="Description"
+                        <DescriptionMenu
                             text={text}
                             edit={start && mode === "read" ? () => start() : undefined}
                             editMarkdown={canEdit ? () => setMode("markdown") : undefined}
-                        >
-                            {revised && (
-                                <DropdownMenuItem onClick={() => setVersions(true)}>
-                                    Versions
-                                </DropdownMenuItem>
-                            )}
-                        </TextMenu>
+                            versions={revised ? () => setVersions(true) : undefined}
+                        />
                     )}
                 </span>
             </h3>
