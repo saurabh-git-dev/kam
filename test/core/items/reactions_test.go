@@ -21,39 +21,37 @@ func TestCommentReactions(t *testing.T) {
 	people.Member.Post(t, project+"/items", map[string]any{"title": "Reactions", "stateId": b.States[0].ID}).Want(201).JSON(&made)
 	item := project + "/items/" + made.ID
 	people.Member.Post(t, item+"/comments", map[string]any{"body": "Shipped"}).Want(201)
+	// The comment carries its reactions: each emoji once, with how many, whether the reader's is among them, and who.
+	var d itemHistory
 	type reaction struct {
-		CommentID int64  `json:"commentId"`
-		Emoji     string `json:"emoji"`
-		Mine      bool   `json:"mine"`
+		Emoji string
+		Count int
+		Mine  bool
 	}
-	var d struct {
-		History   []entry    `json:"comments"`
-		Reactions []reaction `json:"reactions"`
-	}
+	var got []reaction
 	read := func(c *harness.Client) {
 		t.Helper()
 		c.Get(t, item+"/comments").Want(200).JSON(&d)
-	}
-	read(people.Member)
-	var comment int64
-	for _, h := range d.History {
-		if h.Field == "comment" {
-			comment = h.ID
+		got = nil
+		for _, r := range d.Comments[0].Reactions {
+			got = append(got, reaction{r.Emoji, r.Count, r.Mine})
 		}
 	}
+	read(people.Member)
+	comment := d.Comments[0].ID
 	reactions := item + "/comments/" + strconv.FormatInt(comment, 10) + "/reactions"
 
 	people.Viewer.Post(t, reactions, map[string]any{"emoji": "🎉", "added": true}).Want(204)
 	people.Viewer.Post(t, reactions, map[string]any{"emoji": "🎉", "added": true}).Want(204)
 	people.Admin.Post(t, reactions, map[string]any{"emoji": "🎉", "added": true}).Want(204)
 	read(people.Viewer)
-	if len(d.Reactions) != 2 || !d.Reactions[0].Mine || d.Reactions[1].Mine || d.Reactions[0].Emoji != "🎉" {
-		t.Fatalf("one reaction each, the viewer's marked as theirs: %+v", d.Reactions)
+	if len(got) != 1 || got[0] != (reaction{"🎉", 2, true}) || len(d.Comments[0].Reactions[0].People) != 2 {
+		t.Fatalf("one reaction each, the viewer's among them: %+v", got)
 	}
 	people.Viewer.Post(t, reactions, map[string]any{"emoji": "🎉", "added": false}).Want(204)
 	read(people.Viewer)
-	if len(d.Reactions) != 1 || d.Reactions[0].Mine {
-		t.Fatalf("the viewer took theirs off: %+v", d.Reactions)
+	if len(got) != 1 || got[0] != (reaction{"🎉", 1, false}) {
+		t.Fatalf("the viewer took theirs off: %+v", got)
 	}
 
 	people.Member.Post(t, reactions, map[string]any{"emoji": "not an emoji", "added": true}).Want(422)

@@ -13,64 +13,60 @@
  */
 
 import { mapValues } from '../runtime';
+import type { Person } from './Person';
+import {
+    PersonFromJSON,
+    PersonFromJSONTyped,
+    PersonToJSON,
+    PersonToJSONTyped,
+} from './Person';
+
 /**
  * 
  * @export
- * @interface PilotReply
+ * @interface PilotState
  */
-export interface PilotReply {
+export interface PilotState {
     /**
      * 
      * @type {number}
-     * @memberof PilotReply
+     * @memberof PilotState
      */
     answerId: number | null;
     /**
      * 
-     * @type {string}
-     * @memberof PilotReply
+     * @type {Person}
+     * @memberof PilotState
      */
-    chat: string;
+    askedBy: Person;
     /**
      * 
      * @type {string}
-     * @memberof PilotReply
+     * @memberof PilotState
      */
-    message: string;
+    chat: string | null;
     /**
      * 
      * @type {string}
-     * @memberof PilotReply
+     * @memberof PilotState
      */
-    person: string;
+    message: string | null;
     /**
      * 
      * @type {string}
-     * @memberof PilotReply
+     * @memberof PilotState
      */
-    personId: string;
+    privateAnswer: string | null;
     /**
      * 
-     * @type {string}
-     * @memberof PilotReply
+     * @type {PilotStateStatusEnum}
+     * @memberof PilotState
      */
-    privateAnswer: string;
-    /**
-     * 
-     * @type {number}
-     * @memberof PilotReply
-     */
-    questionId: number;
-    /**
-     * 
-     * @type {PilotReplyStatusEnum}
-     * @memberof PilotReply
-     */
-    status: PilotReplyStatusEnum;
+    status: PilotStateStatusEnum;
     /**
      * 
      * @type {boolean}
-     * @memberof PilotReply
+     * @memberof PilotState
      */
     suggests: boolean;
 }
@@ -79,57 +75,53 @@ export interface PilotReply {
 /**
  * @export
  */
-export const PilotReplyStatusEnum = {
+export const PilotStateStatusEnum = {
     running: 'running',
     done: 'done',
     failed: 'failed'
 } as const;
-export type PilotReplyStatusEnum = typeof PilotReplyStatusEnum[keyof typeof PilotReplyStatusEnum];
+export type PilotStateStatusEnum = typeof PilotStateStatusEnum[keyof typeof PilotStateStatusEnum];
 
 
 /**
- * Check if a given object implements the PilotReply interface.
+ * Check if a given object implements the PilotState interface.
  */
-export function instanceOfPilotReply(value: object): value is PilotReply {
+export function instanceOfPilotState(value: object): value is PilotState {
     if (!('answerId' in value) || value['answerId'] === undefined) return false;
+    if (!('askedBy' in value) || value['askedBy'] === undefined) return false;
     if (!('chat' in value) || value['chat'] === undefined) return false;
     if (!('message' in value) || value['message'] === undefined) return false;
-    if (!('person' in value) || value['person'] === undefined) return false;
-    if (!('personId' in value) || value['personId'] === undefined) return false;
     if (!('privateAnswer' in value) || value['privateAnswer'] === undefined) return false;
-    if (!('questionId' in value) || value['questionId'] === undefined) return false;
     if (!('status' in value) || value['status'] === undefined) return false;
     if (!('suggests' in value) || value['suggests'] === undefined) return false;
     return true;
 }
 
-export function PilotReplyFromJSON(json: any): PilotReply {
-    return PilotReplyFromJSONTyped(json, false);
+export function PilotStateFromJSON(json: any): PilotState {
+    return PilotStateFromJSONTyped(json, false);
 }
 
-export function PilotReplyFromJSONTyped(json: any, ignoreDiscriminator: boolean): PilotReply {
+export function PilotStateFromJSONTyped(json: any, ignoreDiscriminator: boolean): PilotState {
     if (json == null) {
         return json;
     }
     return {
         
         'answerId': json['answerId'],
+        'askedBy': PersonFromJSON(json['askedBy']),
         'chat': json['chat'],
         'message': json['message'],
-        'person': json['person'],
-        'personId': json['personId'],
         'privateAnswer': json['privateAnswer'],
-        'questionId': json['questionId'],
         'status': json['status'],
         'suggests': json['suggests'],
     };
 }
 
-export function PilotReplyToJSON(json: any): PilotReply {
-    return PilotReplyToJSONTyped(json, false);
+export function PilotStateToJSON(json: any): PilotState {
+    return PilotStateToJSONTyped(json, false);
 }
 
-export function PilotReplyToJSONTyped(value?: PilotReply | null, ignoreDiscriminator: boolean = false): any {
+export function PilotStateToJSONTyped(value?: PilotState | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -137,12 +129,10 @@ export function PilotReplyToJSONTyped(value?: PilotReply | null, ignoreDiscrimin
     return {
         
         'answerId': value['answerId'],
+        'askedBy': PersonToJSON(value['askedBy']),
         'chat': value['chat'],
         'message': value['message'],
-        'person': value['person'],
-        'personId': value['personId'],
         'privateAnswer': value['privateAnswer'],
-        'questionId': value['questionId'],
         'status': value['status'],
         'suggests': value['suggests'],
     };

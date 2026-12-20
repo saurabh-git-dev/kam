@@ -3,7 +3,9 @@ import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-q
 import { render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { vi } from "vitest"
-import type { ActivityEntry, ItemCommentsAnswer } from "@kam/api"
+import type { ActivityEntry, Comment } from "@kam/api"
+import type { DeletedLine } from "../../hooks/historyAnswers"
+import type { Reply } from "../../../pilot/PilotReply"
 import { historyOf, type ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import {
     ItemPanelContext,
@@ -14,11 +16,89 @@ import {
 } from "./context"
 
 /** What a test gives of an item: its details, and the history its tabs read from their own addresses. */
-type Fixture = Partial<Omit<Detail, "revised">> &
-    Partial<Omit<ItemCommentsAnswer, "comments" | "revised">> & {
-        history?: Entry[]
-        revised?: boolean | number[]
+type Fixture = Partial<Omit<Detail, "revised">> & {
+    history?: Entry[]
+    revised?: boolean | number[]
+    deletedComments?: DeletedLine[]
+    pilot?: Reply[]
+    /** Each reaction by itself: whose, to which comment. */
+    reactions?: {
+        commentId: number
+        emoji: string
+        personId: string
+        name: string
+        mine: boolean
+    }[]
+}
+
+/** The comments of a test's history as the Comments answer has them. */
+function commentsOf(fixture: Fixture, revised: number[]): Comment[] {
+    const reactionsOf = (id: number) => {
+        const groups: Comment["reactions"] = []
+        for (const row of fixture.reactions ?? []) {
+            if (row.commentId !== id) continue
+            let group = groups.find((one) => one.emoji === row.emoji)
+            if (!group) {
+                group = { emoji: row.emoji, count: 0, mine: false, people: [] }
+                groups.push(group)
+            }
+            group.count++
+            group.mine ||= row.mine
+            group.people.push({ id: row.personId, name: row.name })
+        }
+        return groups
     }
+    const live = (fixture.history ?? [])
+        .filter((one) => one.field === "comment")
+        .map((one): Comment => {
+            const asked = fixture.pilot?.find((reply) => reply.questionId === one.id)
+            return {
+                id: one.id,
+                author: { id: one.actorId, name: one.name },
+                body: one.newValue,
+                replyTo: one.replyTo ?? null,
+                answers: one.answers ?? null,
+                via: one.via ?? "",
+                onBehalfOf: null,
+                createdAt: one.at,
+                editedAt: one.editedAt ?? null,
+                versions: revised.includes(one.id) ? 2 : 1,
+                deleted: null,
+                reactions: reactionsOf(one.id),
+                files: [],
+                pilot: asked
+                    ? {
+                          status: asked.status as "done",
+                          answerId: asked.answerId,
+                          askedBy: { id: asked.personId, name: asked.person },
+                          message: asked.message || null,
+                          chat: asked.chat || null,
+                          suggests: asked.suggests,
+                          privateAnswer: asked.privateAnswer || null,
+                      }
+                    : null,
+                can: { edit: one.mine, remove: one.mine, restore: false, purge: false },
+            }
+        })
+    const deleted = (fixture.deletedComments ?? []).map((one): Comment => ({
+        id: one.id,
+        author: { id: "", name: one.author },
+        body: null,
+        replyTo: one.replyTo,
+        answers: null,
+        via: "",
+        onBehalfOf: null,
+        createdAt: one.createdAt,
+        editedAt: null,
+        versions: 1,
+        deleted: { at: one.deletedAt, by: { id: "", name: one.deletedBy } },
+        reactions: [],
+        files: [],
+        pilot: null,
+        can: { edit: false, remove: false, restore: one.mine, purge: false },
+    }))
+    return [...live, ...deleted].toSorted((a, b) => a.id - b.id)
+}
 
 export function detailOf(change: Fixture = {}, item: Partial<Detail["item"]> = {}) {
     return {
@@ -162,16 +242,9 @@ function activityEntryOf(row: Entry): ActivityEntry {
 function historyFor(fixture: Fixture = {}, current: Value["current"]) {
     const all = fixture.history ?? []
     const revised = Array.isArray(fixture.revised) ? fixture.revised : []
-    const comments = all.filter((one) => one.field === "comment")
     const read = historyOf(
         {
-            comments: {
-                comments,
-                deletedComments: fixture.deletedComments ?? [],
-                reactions: fixture.reactions ?? [],
-                pilot: fixture.pilot ?? [],
-                revised,
-            },
+            comments: { comments: commentsOf(fixture, revised), next: null },
             activity: { entries: all.toReversed().map(activityEntryOf), next: null },
         },
         current,

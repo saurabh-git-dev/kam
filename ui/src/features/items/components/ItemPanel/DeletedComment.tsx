@@ -1,4 +1,4 @@
-import type { DeletedCommentsRow } from "@kam/api"
+import type { DeletedLine } from "../../hooks/historyAnswers"
 import { Button } from "@kam/ui"
 import { useState, type ReactNode } from "react"
 import {
@@ -14,13 +14,7 @@ import { usePanel } from "./context"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
 /** A deleted comment in its place in the thread: one faded line, with its replies `below`. */
-export function DeletedComment({
-    comment,
-    below,
-}: {
-    comment: DeletedCommentsRow
-    below?: ReactNode
-}) {
+export function DeletedComment({ comment, below }: { comment: DeletedLine; below?: ReactNode }) {
     const [open, setOpen] = useState(false)
     return (
         <li id={"comment-" + comment.id} className="py-1">
@@ -40,13 +34,7 @@ export function DeletedComment({
 }
 
 /** What the comment said, who deleted it and when, and bringing it back or deleting it for good. */
-export function DeletedDialog({
-    comment,
-    close,
-}: {
-    comment: DeletedCommentsRow
-    close: () => void
-}) {
+export function DeletedDialog({ comment, close }: { comment: DeletedLine; close: () => void }) {
     const { url, canManage } = usePanel()
     const refresh = [itemKeys.detail(url)]
     const restore = useAction(restoreCommentOptions(url), refresh, close)

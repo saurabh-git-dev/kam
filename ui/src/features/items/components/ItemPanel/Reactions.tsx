@@ -9,7 +9,11 @@ import { ReactionPicker } from "./ReactionPicker"
  * A click on a chip puts the reader's own on or takes it off. */
 export function Reactions({ entry: h }: { entry: Entry }) {
     const { url, history } = usePanel()
-    const { groups, toggle, pending, error } = useReactions(url, history.reactions, h.id)
+    const { groups, toggle, pending, error } = useReactions(
+        url,
+        history.reactions.get(h.id) ?? [],
+        h.id,
+    )
     return (
         <div
             className="mt-1.5 flex flex-wrap items-center gap-1"

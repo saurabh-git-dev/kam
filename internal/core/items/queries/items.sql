@@ -446,7 +446,7 @@ SELECT sqlc.arg(attachment_id)::uuid,w.id,sqlc.arg(file_name)::text,sqlc.arg(siz
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') RETURNING id;
 
 -- name: ListAttachments :many
-SELECT a.id,a.file_name,a.size_bytes,a.created_at,u.name AS uploader,a.media_type,a.sha256,
+SELECT a.id,a.file_name,a.size_bytes,a.created_at,u.name AS uploader,a.uploaded_by,a.media_type,a.sha256,
  coalesce(a.modified_ms,0)::bigint AS modified_ms,coalesce(a.comment_id,0)::bigint AS comment_id,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=a.id)::boolean AS missing,
  standalone_file(a.id,a.item_id,a.comment_id)::boolean AS standalone
 FROM item_attachments a JOIN people u ON u.id=a.uploaded_by JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id

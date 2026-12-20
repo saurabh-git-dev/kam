@@ -1,4 +1,3 @@
-import type { PilotReply } from "@kam/api"
 import { Badge, buttonVariants, Spinner, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { Bot, Lock } from "@kam/ui/icons"
 import { CopyText } from "../../shared/components/linked"
@@ -9,7 +8,18 @@ import { Markdown } from "../../shared/editor/Markdown"
 import { currentWorkspace } from "../../shared/lib/batch"
 import { ChatSuggestions } from "./PilotSuggestions"
 
-type Reply = PilotReply
+/** Pilot's answer to a comment that asked it. message, chat, suggests and privateAnswer are only for who asked. */
+export type Reply = {
+    questionId: number
+    answerId: number | null
+    personId: string
+    person: string
+    status: string
+    message: string
+    chat: string
+    suggests: boolean
+    privateAnswer: string
+}
 
 /** Under a comment that asks Pilot something, until the answer is there. */
 export function PilotWaiting({ reply }: { reply?: Reply }) {

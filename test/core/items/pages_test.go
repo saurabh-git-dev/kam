@@ -24,18 +24,18 @@ func TestHistoryPages(t *testing.T) {
 	}
 
 	var page struct {
-		Comments []entry `json:"comments"`
-		Next     int64   `json:"next"`
+		Comments []comment `json:"comments"`
+		Next     *int64    `json:"next"`
 	}
 	people.Viewer.Get(t, item+"/comments").Want(200).JSON(&page)
-	if len(page.Comments) != 30 || page.Next == 0 || page.Comments[0].NewValue != "Thread 2" || page.Comments[29].NewValue != "Thread 31" {
-		t.Fatalf("the newest 30 threads, oldest first, and where the next page starts: %d, next %d", len(page.Comments), page.Next)
+	if len(page.Comments) != 30 || page.Next == nil || *page.Comments[0].Body != "Thread 2" || *page.Comments[29].Body != "Thread 31" {
+		t.Fatalf("the newest 30 threads, oldest first, and where the next page starts: %d, next %v", len(page.Comments), page.Next)
 	}
-	next := page.Next
-	page.Next = 0
+	next := *page.Next
+	page.Next = nil
 	people.Viewer.Get(t, item+"/comments?before="+strconv.FormatInt(next, 10)).Want(200).JSON(&page)
-	if len(page.Comments) != 2 || page.Next != 0 || page.Comments[1].NewValue != "Thread 1" {
-		t.Fatalf("the last page: %+v, next %d", page.Comments, page.Next)
+	if len(page.Comments) != 2 || page.Next != nil || *page.Comments[1].Body != "Thread 1" {
+		t.Fatalf("the last page: %+v, next %v", page.Comments, page.Next)
 	}
 
 	var log struct {

@@ -89,9 +89,7 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	d := history(t, people.Member, item)
 	var comment string
 	for _, h := range d.Comments {
-		if h.Field == "comment" {
-			comment = strconv.FormatInt(h.ID, 10)
-		}
+		comment = strconv.FormatInt(h.ID, 10)
 	}
 	people.Member.Post(t, item+"/comments/"+comment, map[string]any{"body": "Hello again"}).Want(204)
 	people.Admin.Post(t, item+"/comments", map[string]any{"body": "A reply", "replyTo": d.Comments[len(d.Comments)-1].ID}).Want(201)
@@ -106,8 +104,14 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 		Revised bool `json:"revised"`
 	}
 	people.Viewer.Get(t, item).Want(200).JSON(&revised)
-	if id, _ := strconv.ParseInt(comment, 10, 64); !revised.Revised || !slices.Equal(d.Revised, []int64{id}) {
-		t.Fatalf("revised: description %v, comments %v, want the comment %s", revised.Revised, d.Revised, comment)
+	var more []int64
+	for _, one := range d.Comments {
+		if one.Versions > 1 {
+			more = append(more, one.ID)
+		}
+	}
+	if id, _ := strconv.ParseInt(comment, 10, 64); !revised.Revised || !slices.Equal(more, []int64{id}) {
+		t.Fatalf("revised: description %v, comments %v, want the comment %s", revised.Revised, more, comment)
 	}
 	people.Member.Post(t, item+"/comments/"+comment+"/remove", nil).Want(204)
 	if got, want := versions(comment), "1:Hello:Max Member | 2:Hello again:Max Member"; got != want {
@@ -118,7 +122,7 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 		t.Helper()
 		after = history(t, people.Viewer, item)
 		for _, h := range after.Comments {
-			if strconv.FormatInt(h.ID, 10) == comment {
+			if strconv.FormatInt(h.ID, 10) == comment && h.Deleted == nil {
 				comments++
 			}
 		}
@@ -129,8 +133,8 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 		}
 		return comments, deletedRows
 	}
-	if shown, rows := read(); shown != 0 || rows != 1 || len(after.Deleted) != 1 || after.Deleted[0].Author != "Max Member" {
-		t.Fatalf("after deleting: %d shown, %d rows, deleted %+v", shown, rows, after.Deleted)
+	if shown, rows := read(); shown != 0 || rows != 1 || len(after.deleted()) != 1 || after.deleted()[0].Author.Name != "Max Member" || after.deleted()[0].Body != nil {
+		t.Fatalf("after deleting: %d shown, %d rows, deleted %+v", shown, rows, after.deleted())
 	}
 	// Anyone who reads the item reads the versions of a deleted comment.
 	var listed struct {
@@ -152,20 +156,20 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	// Its author brings it back; it tells nobody again.
 	people.Viewer.Post(t, item+"/comments/"+comment+"/restore", nil).Want(404)
 	people.Member.Post(t, item+"/comments/"+comment+"/restore", nil).Want(204)
-	if shown, rows := read(); shown != 1 || rows != 0 || len(after.Deleted) != 0 {
-		t.Fatalf("after restoring: %d shown, %d rows, deleted %+v", shown, rows, after.Deleted)
+	if shown, rows := read(); shown != 1 || rows != 0 || len(after.deleted()) != 0 {
+		t.Fatalf("after restoring: %d shown, %d rows, deleted %+v", shown, rows, after.deleted())
 	}
 
 	// Only whoever manages the project deletes it for good, and its reply stays.
 	people.Member.Post(t, item+"/comments/"+comment+"/remove", nil).Want(204)
 	people.Member.Post(t, item+"/comments/"+comment+"/purge", nil).Want(404)
 	people.Admin.Post(t, item+"/comments/"+comment+"/purge", nil).Want(204)
-	if shown, rows := read(); shown != 0 || rows != 0 || len(after.Deleted) != 0 || versions(comment) != "" {
-		t.Fatalf("after deleting for good: %d shown, %d rows, deleted %+v", shown, rows, after.Deleted)
+	if shown, rows := read(); shown != 0 || rows != 0 || len(after.deleted()) != 0 || versions(comment) != "" {
+		t.Fatalf("after deleting for good: %d shown, %d rows, deleted %+v", shown, rows, after.deleted())
 	}
 	replies := 0
 	for _, h := range after.Comments {
-		if h.Field == "comment" {
+		if h.Deleted == nil {
 			replies++
 		}
 	}

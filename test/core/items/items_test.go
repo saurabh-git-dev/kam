@@ -43,18 +43,45 @@ type entry struct {
 // itemHistory is what an item's Comments and Activity tabs read from their own addresses: the comments with their
 // text, then the log, where a comment is only named.
 type itemHistory struct {
-	Comments []entry    `json:"comments"`
+	Comments []comment  `json:"comments"`
 	Entries  []logEntry `json:"entries"`
-	Deleted  []struct {
-		ID     int64  `json:"id"`
-		Author string `json:"author"`
-	} `json:"deletedComments"`
+}
+
+type named struct {
+	Name string `json:"name"`
+}
+
+// comment is one comment of the Comments answer, which carries all that belongs to it.
+type comment struct {
+	ID       int64   `json:"id"`
+	Author   named   `json:"author"`
+	Body     *string `json:"body"`
+	Versions int     `json:"versions"`
+	Deleted  *struct {
+		By *named `json:"by"`
+	} `json:"deleted"`
 	Reactions []struct {
-		CommentID int64  `json:"commentId"`
-		Emoji     string `json:"emoji"`
-		Mine      bool   `json:"mine"`
+		Emoji  string  `json:"emoji"`
+		Count  int     `json:"count"`
+		Mine   bool    `json:"mine"`
+		People []named `json:"people"`
 	} `json:"reactions"`
-	Revised []int64 `json:"revised"`
+	Can struct {
+		Edit    bool `json:"edit"`
+		Remove  bool `json:"remove"`
+		Restore bool `json:"restore"`
+		Purge   bool `json:"purge"`
+	} `json:"can"`
+}
+
+// deleted is the comments read that are deleted.
+func (h itemHistory) deleted() (gone []comment) {
+	for _, one := range h.Comments {
+		if one.Deleted != nil {
+			gone = append(gone, one)
+		}
+	}
+	return gone
 }
 
 // logEntry is a line of the Activity answer: its kind, the new value of a plain change, and the comment it names.
@@ -128,7 +155,12 @@ func TestItems(t *testing.T) {
 		var d details
 		c.Get(t, project+"/items/"+id).Want(200).JSON(&d)
 		read := history(t, c, project+"/items/"+id)
-		d.History = read.Comments
+		d.History = nil
+		for _, one := range read.Comments {
+			if one.Body != nil {
+				d.History = append(d.History, entry{ID: one.ID, Field: "comment", NewValue: *one.Body, Mine: one.Can.Edit})
+			}
+		}
 		for _, one := range read.Entries {
 			to := ""
 			if one.To != nil {

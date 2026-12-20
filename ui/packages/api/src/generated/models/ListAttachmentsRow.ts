@@ -84,6 +84,12 @@ export interface ListAttachmentsRow {
      * @type {string}
      * @memberof ListAttachmentsRow
      */
+    uploadedBy: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ListAttachmentsRow
+     */
     uploader: string;
 }
 
@@ -101,6 +107,7 @@ export function instanceOfListAttachmentsRow(value: object): value is ListAttach
     if (!('sha256' in value) || value['sha256'] === undefined) return false;
     if (!('sizeBytes' in value) || value['sizeBytes'] === undefined) return false;
     if (!('standalone' in value) || value['standalone'] === undefined) return false;
+    if (!('uploadedBy' in value) || value['uploadedBy'] === undefined) return false;
     if (!('uploader' in value) || value['uploader'] === undefined) return false;
     return true;
 }
@@ -125,6 +132,7 @@ export function ListAttachmentsRowFromJSONTyped(json: any, ignoreDiscriminator: 
         'sha256': json['sha256'],
         'sizeBytes': json['sizeBytes'],
         'standalone': json['standalone'],
+        'uploadedBy': json['uploadedBy'],
         'uploader': json['uploader'],
     };
 }
@@ -150,6 +158,7 @@ export function ListAttachmentsRowToJSONTyped(value?: ListAttachmentsRow | null,
         'sha256': value['sha256'],
         'sizeBytes': value['sizeBytes'],
         'standalone': value['standalone'],
+        'uploadedBy': value['uploadedBy'],
         'uploader': value['uploader'],
     };
 }

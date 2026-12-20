@@ -66,54 +66,43 @@ func (s Handlers) ItemComments(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	answer := ItemCommentsAnswer{Comments: []queries.ItemHistoryRow{}, DeletedComments: []queries.DeletedCommentsRow{}, Reactions: []queries.CommentReactionsRow{}, Pilot: []PilotReply{}, Revised: []int64{}}
+	answer := ItemCommentsAnswer{Comments: []Comment{}}
 	if len(roots) > threadsPage {
 		roots = roots[:threadsPage]
-		answer.Next = roots[threadsPage-1]
+		answer.Next = &roots[threadsPage-1]
 	}
-	if len(roots) > 0 {
-		if answer.Comments, err = s.Queries.ItemHistory(ctx, queries.ItemHistoryParams{Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor, Part: "comments", Roots: roots}); err != nil {
-			base.ItemError(c, err)
-			return
-		}
-		if answer.DeletedComments, err = s.Queries.DeletedComments(ctx, queries.DeletedCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor, Roots: roots}); err != nil {
-			base.ItemError(c, err)
-			return
-		}
+	if len(roots) == 0 {
+		c.JSON(200, answer)
+		return
+	}
+	rows, err := s.Queries.ThreadComments(ctx, queries.ThreadCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor, Roots: roots})
+	if err != nil {
+		base.ItemError(c, err)
+		return
 	}
 	reactions, err := CommentReactions(ctx, s.DB, scope.Actor, scope.Key, scope.ItemID, 0)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	shown := map[int64]bool{}
-	for _, one := range answer.Comments {
-		shown[one.ID] = true
-	}
-	for _, one := range reactions {
-		if shown[one.CommentID] {
-			answer.Reactions = append(answer.Reactions, one)
-		}
+	files, err := s.Queries.ListAttachments(ctx, queries.ListAttachmentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err != nil {
+		base.ItemError(c, err)
+		return
 	}
 	replies, err := s.Queries.PilotReplies(ctx, queries.PilotRepliesParams(scope))
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	for _, one := range replies {
-		if shown[one.QuestionID] || one.AnswerID != nil && shown[*one.AnswerID] {
-			answer.Pilot = append(answer.Pilot, PilotReply(one))
+	asked := map[int64]*queries.PilotRepliesRow{}
+	for i := range replies {
+		if asked[replies[i].QuestionID] == nil {
+			asked[replies[i].QuestionID] = &replies[i]
 		}
 	}
-	revised, err := s.Queries.RevisedTexts(ctx, queries.RevisedTextsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	for _, id := range revised {
-		if shown[id] {
-			answer.Revised = append(answer.Revised, id)
-		}
+	for _, row := range rows {
+		answer.Comments = append(answer.Comments, commentOf(row, reactions, files, asked[row.ID]))
 	}
 	c.JSON(200, answer)
 }
@@ -180,17 +169,6 @@ func (s Handlers) DescriptionChange(c *gin.Context) {
 		return
 	}
 	c.JSON(200, change)
-}
-
-// ItemCommentsAnswer is a page of threads. Next, when there are older ones, is what the next page is before.
-type ItemCommentsAnswer struct {
-	Comments        []queries.ItemHistoryRow      `json:"comments"`
-	DeletedComments []queries.DeletedCommentsRow  `json:"deletedComments"`
-	Reactions       []queries.CommentReactionsRow `json:"reactions"`
-	Pilot           []PilotReply                  `json:"pilot"`
-	// Revised is the comments of the page that have more than one version, which their menus offer to show.
-	Revised []int64 `json:"revised"`
-	Next    int64   `json:"next,omitempty"`
 }
 
 // ItemActivityAnswer is a page of the log, newest first. Next, when there is older, is what the next page is before.

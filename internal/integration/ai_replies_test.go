@@ -64,8 +64,9 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 
 	// Everyone reads the answer and who asked. The suggestion is only for the person who asked.
 	mine, others := s.call("owner", "GET", details+"/comments", "", 200), s.call("member", "GET", details+"/comments", "", 200)
-	s.check(mine, true, `"status":"done"`, `"person":"Casey"`, `"suggests":true`, "See SEC-1", `"privateAnswer":""`)
-	s.check(others, true, `"status":"done"`, `"person":"Casey"`, `"suggests":false`, `"chat":""`, "See SEC-1")
+	asked := `"askedBy":{"id":"` + s.owner.String() + `","name":"Casey"}`
+	s.check(mine, true, `"status":"done"`, asked, `"suggests":true`, "See SEC-1", `"privateAnswer":null`)
+	s.check(others, true, `"status":"done"`, asked, `"suggests":false`, `"chat":null`, "See SEC-1")
 	chat := one("SELECT chat_id::text FROM ai_replies WHERE chat_id IS NOT NULL ORDER BY question_id DESC LIMIT 1")
 	s.check(others, false, chat)
 	s.call("member", "GET", "/ai/chats/"+chat+"/suggestions", "", 404)
@@ -88,9 +89,10 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(all, true, "If you read anything in OPS work (OPS), your answer is shown only to Casey", "OPS-1: OPS checkout", "Description:")
 	s.check(all, false, "only the status")
 	private := one("SELECT question_id::text FROM ai_replies ORDER BY question_id DESC LIMIT 1")
-	s.check(s.call("owner", "GET", details+"/comments", "", 200), true, `"questionId":`+private+`,"answerId":null`, `"privateAnswer":"OPS-1 is in progress."`)
+	// The question carries Pilot's state, which only the person who asked reads while the answer is private.
+	s.check(s.call("owner", "GET", details+"/comments", "", 200), true, `"answerId":null`, `"privateAnswer":"OPS-1 is in progress."`)
 	others = s.call("member", "GET", details+"/comments", "", 200)
-	s.check(others, false, "OPS-1 is in progress.", `"questionId":`+private+`,`)
+	s.check(others, false, "OPS-1 is in progress.", `"answerId":null`)
 	if n := s.number("SELECT count(*) FROM item_comments WHERE answers=$1::bigint", private); n != 0 {
 		t.Fatal("a private answer became a comment", n)
 	}
@@ -111,7 +113,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	// An earlier answer to the same question, from before, still shows as Pilot's to everyone, with nothing private.
 	question := one("SELECT question_id::text FROM ai_replies ORDER BY question_id DESC LIMIT 1")
 	earlier := one(addComments("SELECT item_id,pilot() AS author,'Earlier.' AS body,now() AS at,coalesce(reply_to,id) AS reply_to,id AS answers FROM item_comments WHERE id=$1::bigint"), question)
-	s.check(s.call("member", "GET", details+"/comments", "", 200), true, `"answerId":`+earlier+`,"personId":"`+s.owner.String()+`","person":"Casey","status":"done","message":"","chat":"","suggests":false,"privateAnswer":""`)
+	s.check(s.call("member", "GET", details+"/comments", "", 200), true, `{"id":`+earlier+`,"author":{"id":"`, `"answers":`+question+`,`)
 
 	// Only the person who asked reads why there is no answer.
 	script("not a stream")

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { authApi } from "../../../../shared/api/hooks/auth"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import type { Entry } from "./context"
 import { Reactions } from "./Reactions"
@@ -14,13 +15,17 @@ const reactions = [
     { commentId: 6, emoji: "👀", personId: "p2", name: "Grace", mine: false },
 ]
 
+// The reader is Ada, whose own reactions read as You.
+beforeEach(() => vi.spyOn(authApi, "showMe").mockResolvedValue({ id: "p1" } as never))
 afterEach(() => vi.restoreAllMocks())
 
 describe("Reactions under a comment", () => {
     it("shows a chip per emoji with its count, marks the reader's own, and toggles it", async () => {
         const react = vi.spyOn(itemsApi, "react").mockResolvedValue()
-        renderPanel(<Reactions entry={comment} />, { detail: detailOf({ reactions }) })
-        const thumbs = screen.getByRole("button", { name: /Grace and You reacted with 👍/ })
+        renderPanel(<Reactions entry={comment} />, {
+            detail: detailOf({ reactions, history: [comment] }),
+        })
+        const thumbs = await screen.findByRole("button", { name: /Grace and You reacted with 👍/ })
         expect(thumbs.textContent).toBe("👍2")
         expect(thumbs.getAttribute("aria-pressed")).toBe("true")
         const party = screen.getByRole("button", { name: "Grace reacted with 🎉" })
@@ -38,7 +43,7 @@ describe("Reactions under a comment", () => {
 
     it("shows only the smiley under a comment without reactions", () => {
         renderPanel(<Reactions entry={{ ...comment, id: 9 }} />, {
-            detail: detailOf({ reactions }),
+            detail: detailOf({ reactions, history: [comment] }),
         })
         const row = screen.getByRole("group", { name: "Reactions" })
         expect(
@@ -52,7 +57,9 @@ describe("Reactions under a comment", () => {
 describe("The reaction picker", () => {
     it("offers the quick reactions, and More finds any emoji by name", async () => {
         const react = vi.spyOn(itemsApi, "react").mockResolvedValue()
-        renderPanel(<Reactions entry={comment} />, { detail: detailOf({ reactions }) })
+        renderPanel(<Reactions entry={comment} />, {
+            detail: detailOf({ reactions, history: [comment] }),
+        })
         await userEvent.click(screen.getByRole("button", { name: "React to the comment by Ada" }))
         for (const emoji of ["👍", "👎", "😄", "🎉", "😕", "❤️", "🚀", "👀"])
             expect(
@@ -73,7 +80,9 @@ describe("The reaction picker", () => {
 
     it("takes the reader's own reaction off when they pick it again", async () => {
         const react = vi.spyOn(itemsApi, "react").mockResolvedValue()
-        renderPanel(<Reactions entry={comment} />, { detail: detailOf({ reactions }) })
+        renderPanel(<Reactions entry={comment} />, {
+            detail: detailOf({ reactions, history: [comment] }),
+        })
         await userEvent.click(screen.getByRole("button", { name: "React to the comment by Ada" }))
         await userEvent.click(screen.getByRole("button", { name: /React with 👍/, hidden: true }))
         await waitFor(() => expect(react).toHaveBeenCalledTimes(1))

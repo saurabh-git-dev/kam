@@ -1,4 +1,4 @@
-import type { ItemDetailsAnswer, ItemHistoryRow } from "@kam/api"
+import type { ItemDetailsAnswer } from "@kam/api"
 import type { UseMutationResult } from "@tanstack/react-query"
 import { createContext, useContext } from "react"
 import type { LiveChange } from "../../../board/liveChanges"
@@ -11,7 +11,29 @@ import type { Field } from "../../Fields"
 import type { Cycle } from "../../PlanningPreview"
 
 export type Detail = ItemDetailsAnswer
-export type Entry = ItemHistoryRow
+/** A row of the Comments or the Activity tab: a comment, or a change of the item. */
+export type Entry = {
+    id: number
+    replyTo: number | null
+    /** The comment that Pilot's answer answers. */
+    answers: number | null
+    field: string
+    at: string
+    via: string
+    editedAt: string | null
+    name: string
+    actorId: string
+    onBehalfOf: string
+    oldPerson: string
+    newPerson: string
+    mine: boolean
+    commentId: number | null
+    commentGone: boolean
+    descriptionVersion: number
+    oldValue: string
+    textChange: string
+    newValue: string
+}
 
 /** A change of the item panel: the call, and what it touches. */
 export type Write = {

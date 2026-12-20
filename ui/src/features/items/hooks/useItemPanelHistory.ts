@@ -1,8 +1,8 @@
-import type { DeletedCommentsRow, ItemActivityAnswer, ItemCommentsAnswer } from "@kam/api"
+import type { ItemActivityAnswer, ItemCommentsAnswer } from "@kam/api"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { itemActivityOptions, itemCommentsOptions } from "../../../shared/api/hooks/items"
 import { privateAnswer } from "../../pilot/PilotReply"
-import { activityRow } from "./historyAnswers"
+import { activityRow, commentParts, type DeletedLine } from "./historyAnswers"
 import type { Entry, ItemTab } from "../components/ItemPanel/context"
 import { useDevelopment } from "../DevelopmentLinks"
 import { foldMerges, mergeComments } from "../mergedEntries"
@@ -10,7 +10,7 @@ import { foldMerges, mergeComments } from "../mergedEntries"
 type Event = { id: number; at: string; completed: boolean }
 
 /** A comment of a thread, or a deleted one that stands in its place. */
-export type Said = Entry | DeletedCommentsRow
+export type Said = Entry | DeletedLine
 
 export const isEntry = (one: Said): one is Entry => "field" in one
 
@@ -18,10 +18,10 @@ export const isEntry = (one: Said): one is Entry => "field" in one
  * A comment with its replies. `gone` is a first comment that was deleted; neither is there when it was deleted for
  * good before its replies were let go.
  */
-export type Thread = { id: number; first?: Entry; gone?: DeletedCommentsRow; replies: Said[] }
+export type Thread = { id: number; first?: Entry; gone?: DeletedLine; replies: Said[] }
 
 /** The comments and the deleted ones, each with its replies, in the order they were written. */
-export function threadsOf(comments: Entry[], deleted: DeletedCommentsRow[] = []) {
+export function threadsOf(comments: Entry[], deleted: DeletedLine[] = []) {
     const threads: Thread[] = []
     for (const one of [...comments, ...deleted].toSorted((a, b) => a.id - b.id)) {
         const thread = one.replyTo ? threads.find((each) => each.id === one.replyTo) : undefined
@@ -61,12 +61,8 @@ export function useItemPanelHistory(url: string, current: ItemTab) {
     })
     const loaded: Loaded = {
         comments: joined(comments.data?.pages, (all, page) => ({
-            ...page,
             comments: [...page.comments, ...all.comments],
-            deletedComments: [...page.deletedComments, ...all.deletedComments],
-            reactions: [...all.reactions, ...page.reactions],
-            pilot: [...all.pilot, ...page.pilot],
-            revised: [...all.revised, ...page.revised],
+            next: page.next,
         })),
         activity: joined(activity.data?.pages, (all, page) => ({
             ...all,
@@ -92,7 +88,8 @@ export function useItemPanelHistory(url: string, current: ItemTab) {
 export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, known: E[]) {
     // A link to code that the Development panel lets this person open shows as its event, with its title.
     const opened = new Set(known.map((one) => one.id))
-    const comments = loaded.comments?.comments ?? []
+    const said = commentParts(loaded.comments?.comments ?? [])
+    const comments = said.rows
     const log = (loaded.activity?.entries ?? [])
         .map(activityRow)
         .filter((h) => h.field !== "code" || !opened.has(h.id))
@@ -110,8 +107,8 @@ export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, kno
               (a, b) => Date.parse(b.at) - Date.parse(a.at),
           )
         : history
-    const pilot = loaded.comments?.pilot ?? []
-    const threads = threadsOf(comments, loaded.comments?.deletedComments)
+    const pilot = said.pilot
+    const threads = threadsOf(comments, said.deleted)
     return {
         comments,
         threads,
@@ -124,9 +121,12 @@ export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, kno
         merges,
         // The bot's merge comment shows its pull request in every view, from the viewer's own development entries.
         mergeRefs: mergeComments(comments, known),
-        reactions: loaded.comments?.reactions ?? [],
+        /** The reactions of each comment read. */
+        reactions: said.reactions,
         /** The comments read that have more than one version. */
-        revised: loaded.comments?.revised ?? [],
+        revised: said.revised,
+        /** The files of the comments read. */
+        files: said.files,
         /** Pilot's answers, by the comment that is the answer. */
         answers: new Map(pilot.map((one) => [one.answerId, one])),
         /** Pilot's answer to a comment that only the person who asked sees. It shows as a reply, but it is no comment. */

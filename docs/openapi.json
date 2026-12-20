@@ -2344,6 +2344,115 @@
         },
         "type": "object"
       },
+      "Comment": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "can": {
+            "$ref": "#/components/schemas/CommentRights"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deleted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Deletion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "editedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "onBehalfOf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Person"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pilot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reactions": {
+            "items": {
+              "$ref": "#/components/schemas/CommentReaction"
+            },
+            "type": "array"
+          },
+          "replyTo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "versions": {
+            "type": "integer"
+          },
+          "via": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answers",
+          "author",
+          "body",
+          "can",
+          "createdAt",
+          "deleted",
+          "editedAt",
+          "files",
+          "id",
+          "onBehalfOf",
+          "pilot",
+          "reactions",
+          "replyTo",
+          "versions",
+          "via"
+        ],
+        "type": "object"
+      },
       "CommentInput": {
         "additionalProperties": false,
         "properties": {
@@ -2389,10 +2498,10 @@
         ],
         "type": "object"
       },
-      "CommentReactionsRow": {
+      "CommentReaction": {
         "additionalProperties": false,
         "properties": {
-          "commentId": {
+          "count": {
             "type": "integer"
           },
           "emoji": {
@@ -2401,20 +2510,18 @@
           "mine": {
             "type": "boolean"
           },
-          "name": {
-            "type": "string"
-          },
-          "personId": {
-            "format": "uuid",
-            "type": "string"
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array"
           }
         },
         "required": [
-          "commentId",
+          "count",
           "emoji",
           "mine",
-          "name",
-          "personId"
+          "people"
         ],
         "type": "object"
       },
@@ -2438,6 +2545,30 @@
           "deleted",
           "id",
           "replyTo"
+        ],
+        "type": "object"
+      },
+      "CommentRights": {
+        "additionalProperties": false,
+        "properties": {
+          "edit": {
+            "type": "boolean"
+          },
+          "purge": {
+            "type": "boolean"
+          },
+          "remove": {
+            "type": "boolean"
+          },
+          "restore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "edit",
+          "purge",
+          "remove",
+          "restore"
         ],
         "type": "object"
       },
@@ -3391,47 +3522,6 @@
         },
         "type": "object"
       },
-      "DeletedCommentsRow": {
-        "additionalProperties": false,
-        "properties": {
-          "author": {
-            "type": "string"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "deletedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "deletedBy": {
-            "type": "string"
-          },
-          "id": {
-            "type": "integer"
-          },
-          "mine": {
-            "type": "boolean"
-          },
-          "replyTo": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "author",
-          "createdAt",
-          "deletedAt",
-          "deletedBy",
-          "id",
-          "mine",
-          "replyTo"
-        ],
-        "type": "object"
-      },
       "DeletedWikiPagesRow": {
         "additionalProperties": false,
         "properties": {
@@ -3459,6 +3549,30 @@
           "id",
           "private",
           "title"
+        ],
+        "type": "object"
+      },
+      "Deletion": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Person"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "by"
         ],
         "type": "object"
       },
@@ -4449,6 +4563,51 @@
         ],
         "type": "object"
       },
+      "File": {
+        "additionalProperties": false,
+        "properties": {
+          "addedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "addedBy": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "id": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "boolean"
+          },
+          "modifiedMs": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "addedAt",
+          "addedBy",
+          "id",
+          "missing",
+          "modifiedMs",
+          "name",
+          "sha256",
+          "size",
+          "type"
+        ],
+        "type": "object"
+      },
       "FileFrom": {
         "additionalProperties": false,
         "properties": {
@@ -5155,44 +5314,20 @@
         "properties": {
           "comments": {
             "items": {
-              "$ref": "#/components/schemas/ItemHistoryRow"
-            },
-            "type": "array"
-          },
-          "deletedComments": {
-            "items": {
-              "$ref": "#/components/schemas/DeletedCommentsRow"
+              "$ref": "#/components/schemas/Comment"
             },
             "type": "array"
           },
           "next": {
-            "type": "integer"
-          },
-          "pilot": {
-            "items": {
-              "$ref": "#/components/schemas/PilotReply"
-            },
-            "type": "array"
-          },
-          "reactions": {
-            "items": {
-              "$ref": "#/components/schemas/CommentReactionsRow"
-            },
-            "type": "array"
-          },
-          "revised": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array"
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
           "comments",
-          "deletedComments",
-          "pilot",
-          "reactions",
-          "revised"
+          "next"
         ],
         "type": "object"
       },
@@ -5422,113 +5557,6 @@
           "settingsPath",
           "status",
           "unverified"
-        ],
-        "type": "object"
-      },
-      "ItemHistoryRow": {
-        "additionalProperties": false,
-        "properties": {
-          "actorId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "answers": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "commentGone": {
-            "type": "boolean"
-          },
-          "commentId": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "descriptionVersion": {
-            "type": "integer"
-          },
-          "editedAt": {
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "field": {
-            "type": "string"
-          },
-          "id": {
-            "type": "integer"
-          },
-          "mine": {
-            "type": "boolean"
-          },
-          "name": {
-            "type": "string"
-          },
-          "newPerson": {
-            "type": "string"
-          },
-          "newValue": {
-            "type": "string"
-          },
-          "oldPerson": {
-            "type": "string"
-          },
-          "oldValue": {
-            "type": "string"
-          },
-          "onBehalfOf": {
-            "type": "string"
-          },
-          "onBehalfOfId": {
-            "format": "uuid",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "replyTo": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "textChange": {
-            "type": "string"
-          },
-          "via": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "actorId",
-          "answers",
-          "at",
-          "commentGone",
-          "commentId",
-          "descriptionVersion",
-          "editedAt",
-          "field",
-          "id",
-          "mine",
-          "name",
-          "newPerson",
-          "newValue",
-          "oldPerson",
-          "oldValue",
-          "onBehalfOf",
-          "onBehalfOfId",
-          "replyTo",
-          "textChange",
-          "via"
         ],
         "type": "object"
       },
@@ -5808,6 +5836,10 @@
           "standalone": {
             "type": "boolean"
           },
+          "uploadedBy": {
+            "format": "uuid",
+            "type": "string"
+          },
           "uploader": {
             "type": "string"
           }
@@ -5823,6 +5855,7 @@
           "sha256",
           "sizeBytes",
           "standalone",
+          "uploadedBy",
           "uploader"
         ],
         "type": "object"
@@ -8344,7 +8377,7 @@
         ],
         "type": "object"
       },
-      "PilotReply": {
+      "PilotState": {
         "additionalProperties": false,
         "properties": {
           "answerId": {
@@ -8353,24 +8386,26 @@
               "null"
             ]
           },
+          "askedBy": {
+            "$ref": "#/components/schemas/Person"
+          },
           "chat": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "message": {
-            "type": "string"
-          },
-          "person": {
-            "type": "string"
-          },
-          "personId": {
-            "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "privateAnswer": {
-            "type": "string"
-          },
-          "questionId": {
-            "type": "integer"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "enum": [
@@ -8386,12 +8421,10 @@
         },
         "required": [
           "answerId",
+          "askedBy",
           "chat",
           "message",
-          "person",
-          "personId",
           "privateAnswer",
-          "questionId",
           "status",
           "suggests"
         ],

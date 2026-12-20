@@ -13,34 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
-import type { DeletedCommentsRow } from './DeletedCommentsRow';
+import type { Comment } from './Comment';
 import {
-    DeletedCommentsRowFromJSON,
-    DeletedCommentsRowFromJSONTyped,
-    DeletedCommentsRowToJSON,
-    DeletedCommentsRowToJSONTyped,
-} from './DeletedCommentsRow';
-import type { ItemHistoryRow } from './ItemHistoryRow';
-import {
-    ItemHistoryRowFromJSON,
-    ItemHistoryRowFromJSONTyped,
-    ItemHistoryRowToJSON,
-    ItemHistoryRowToJSONTyped,
-} from './ItemHistoryRow';
-import type { CommentReactionsRow } from './CommentReactionsRow';
-import {
-    CommentReactionsRowFromJSON,
-    CommentReactionsRowFromJSONTyped,
-    CommentReactionsRowToJSON,
-    CommentReactionsRowToJSONTyped,
-} from './CommentReactionsRow';
-import type { PilotReply } from './PilotReply';
-import {
-    PilotReplyFromJSON,
-    PilotReplyFromJSONTyped,
-    PilotReplyToJSON,
-    PilotReplyToJSONTyped,
-} from './PilotReply';
+    CommentFromJSON,
+    CommentFromJSONTyped,
+    CommentToJSON,
+    CommentToJSONTyped,
+} from './Comment';
 
 /**
  * 
@@ -50,40 +29,16 @@ import {
 export interface ItemCommentsAnswer {
     /**
      * 
-     * @type {Array<ItemHistoryRow>}
+     * @type {Array<Comment>}
      * @memberof ItemCommentsAnswer
      */
-    comments: Array<ItemHistoryRow>;
-    /**
-     * 
-     * @type {Array<DeletedCommentsRow>}
-     * @memberof ItemCommentsAnswer
-     */
-    deletedComments: Array<DeletedCommentsRow>;
+    comments: Array<Comment>;
     /**
      * 
      * @type {number}
      * @memberof ItemCommentsAnswer
      */
-    next?: number;
-    /**
-     * 
-     * @type {Array<PilotReply>}
-     * @memberof ItemCommentsAnswer
-     */
-    pilot: Array<PilotReply>;
-    /**
-     * 
-     * @type {Array<CommentReactionsRow>}
-     * @memberof ItemCommentsAnswer
-     */
-    reactions: Array<CommentReactionsRow>;
-    /**
-     * 
-     * @type {Array<number>}
-     * @memberof ItemCommentsAnswer
-     */
-    revised: Array<number>;
+    next: number | null;
 }
 
 /**
@@ -91,10 +46,7 @@ export interface ItemCommentsAnswer {
  */
 export function instanceOfItemCommentsAnswer(value: object): value is ItemCommentsAnswer {
     if (!('comments' in value) || value['comments'] === undefined) return false;
-    if (!('deletedComments' in value) || value['deletedComments'] === undefined) return false;
-    if (!('pilot' in value) || value['pilot'] === undefined) return false;
-    if (!('reactions' in value) || value['reactions'] === undefined) return false;
-    if (!('revised' in value) || value['revised'] === undefined) return false;
+    if (!('next' in value) || value['next'] === undefined) return false;
     return true;
 }
 
@@ -108,12 +60,8 @@ export function ItemCommentsAnswerFromJSONTyped(json: any, ignoreDiscriminator: 
     }
     return {
         
-        'comments': ((json['comments'] as Array<any>).map(ItemHistoryRowFromJSON)),
-        'deletedComments': ((json['deletedComments'] as Array<any>).map(DeletedCommentsRowFromJSON)),
-        'next': json['next'] == null ? undefined : json['next'],
-        'pilot': ((json['pilot'] as Array<any>).map(PilotReplyFromJSON)),
-        'reactions': ((json['reactions'] as Array<any>).map(CommentReactionsRowFromJSON)),
-        'revised': json['revised'],
+        'comments': ((json['comments'] as Array<any>).map(CommentFromJSON)),
+        'next': json['next'],
     };
 }
 
@@ -128,12 +76,8 @@ export function ItemCommentsAnswerToJSONTyped(value?: ItemCommentsAnswer | null,
 
     return {
         
-        'comments': ((value['comments'] as Array<any>).map(ItemHistoryRowToJSON)),
-        'deletedComments': ((value['deletedComments'] as Array<any>).map(DeletedCommentsRowToJSON)),
+        'comments': ((value['comments'] as Array<any>).map(CommentToJSON)),
         'next': value['next'],
-        'pilot': ((value['pilot'] as Array<any>).map(PilotReplyToJSON)),
-        'reactions': ((value['reactions'] as Array<any>).map(CommentReactionsRowToJSON)),
-        'revised': value['revised'],
     };
 }
 
