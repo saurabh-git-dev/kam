@@ -6,7 +6,8 @@ import { commentOptions } from "../../../../shared/api/hooks/items"
 import { FileForm } from "../../../../shared/editor/FileForm"
 import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { PilotPrivateAnswer } from "../../../pilot/PilotReply"
-import type { Thread } from "../../hooks/useItemPanelHistory"
+import { isEntry, type Thread } from "../../hooks/useItemPanelHistory"
+import { DeletedComment } from "./DeletedComment"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
 
@@ -53,7 +54,7 @@ export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
     ]
 }
 
-function Conversation({ thread: { id: thread, first, replies } }: { thread: Thread }) {
+function Conversation({ thread: { id: thread, first, gone, replies } }: { thread: Thread }) {
     const { linked, canComment, history, commenting } = usePanel()
     const { replying, openThreads } = commenting
     const long = replies.length > shownReplies + 1
@@ -79,16 +80,23 @@ function Conversation({ thread: { id: thread, first, replies } }: { thread: Thre
             {(shown.length > 0 || first) && (
                 <ol>
                     {first && <Privately question={first.id} />}
-                    {shown.map((one) => [
-                        <HistoryEntry key={one.id} entry={one} />,
-                        <Privately key={"private-" + one.id} question={one.id} />,
-                    ])}
+                    {shown.map((one) =>
+                        isEntry(one) ? (
+                            [
+                                <HistoryEntry key={one.id} entry={one} />,
+                                <Privately key={"private-" + one.id} question={one.id} />,
+                            ]
+                        ) : (
+                            <DeletedComment key={one.id} comment={one} />
+                        ),
+                    )}
                 </ol>
             )}
             {answering && canComment && <ReplyForm key={replying} thread={thread} />}
         </div>
     )
     if (first) return <HistoryEntry entry={first} below={below} />
+    if (gone) return <DeletedComment comment={gone} below={below} />
     return (
         <li className={entryLook}>
             <div className="min-w-0 flex-1">

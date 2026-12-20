@@ -181,6 +181,9 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/projects/:key/items/:item/comments` | `internal/core/items/handlers_details.go` `Comment` | items.CommentInput | 201 |
 | POST `/api/v1/projects/:key/items/:item/comments/:comment` | `internal/core/items/handlers_items.go` `ChangeComment` | items.EditCommentInput | 204 |
 | POST `/api/v1/projects/:key/items/:item/comments/:comment/reactions` | `internal/core/items/handlers_reactions.go` `React` | items.ReactInput | 204 |
+| POST `/api/v1/projects/:key/items/:item/comments/:comment/restore` | `internal/core/items/handlers_versions.go` `CommentChange` |  | 204 |
+| POST `/api/v1/projects/:key/items/:item/comments/:comment/purge` | `internal/core/items/handlers_versions.go` `CommentChange` |  | 204 |
+| GET `/api/v1/projects/:key/items/:item/versions` | `internal/core/items/handlers_versions.go` `TextVersions` | items.TextVersionsQuery | 200 items.TextVersionsAnswer |
 | POST `/api/v1/projects/:key/items/:item/comments/:comment/remove` | `internal/core/items/handlers_items.go` `ChangeComment` | items.EditCommentInput | 204 |
 | POST `/api/v1/projects/:key/bulk-properties` | `internal/core/items/handlers_details.go` `BulkEditProperties` | items.BulkEditPropertiesInput | 204 |
 | POST `/api/v1/projects/:key/bulk-move` | `internal/core/items/handlers_board.go` `BulkMove` | items.BulkMoveInput | 204 |

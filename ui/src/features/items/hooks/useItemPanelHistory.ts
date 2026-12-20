@@ -1,3 +1,4 @@
+import type { DeletedCommentsRow } from "@kam/api"
 import { privateAnswer } from "../../pilot/PilotReply"
 import type { Detail, Entry, ItemTab } from "../components/ItemPanel/context"
 import { useDevelopment } from "../DevelopmentLinks"
@@ -5,17 +6,26 @@ import { foldMerges, mergeComments } from "../mergedEntries"
 
 type Event = { id: number; at: string; completed: boolean }
 
-/** A comment with its replies. Its first comment is gone when it was deleted. */
-export type Thread = { id: number; first?: Entry; replies: Entry[] }
+/** A comment of a thread, or a deleted one that stands in its place. */
+export type Said = Entry | DeletedCommentsRow
 
-/** The comments, each with its replies. A thread stays together when its first comment is gone. */
-export function threadsOf(comments: Entry[]) {
+export const isEntry = (one: Said): one is Entry => "field" in one
+
+/**
+ * A comment with its replies. `gone` is a first comment that was deleted; neither is there when it was deleted for
+ * good before its replies were let go.
+ */
+export type Thread = { id: number; first?: Entry; gone?: DeletedCommentsRow; replies: Said[] }
+
+/** The comments and the deleted ones, each with its replies, in the order they were written. */
+export function threadsOf(comments: Entry[], deleted: DeletedCommentsRow[] = []) {
     const threads: Thread[] = []
-    for (const one of comments) {
+    for (const one of [...comments, ...deleted].toSorted((a, b) => a.id - b.id)) {
         const thread = one.replyTo ? threads.find((each) => each.id === one.replyTo) : undefined
         if (thread) thread.replies.push(one)
         else if (one.replyTo) threads.push({ id: one.replyTo, replies: [one] })
-        else threads.push({ id: one.id, first: one, replies: [] })
+        else if (isEntry(one)) threads.push({ id: one.id, first: one, replies: [] })
+        else threads.push({ id: one.id, gone: one, replies: [] })
     }
     threads.sort((a, b) => a.id - b.id)
     return threads
@@ -48,12 +58,15 @@ export function historyOf<E extends Event>(
               (a, b) => Date.parse(b.at) - Date.parse(a.at),
           )
         : history
-    const threads = threadsOf(comments)
+    const threads = threadsOf(comments, detail?.deletedComments)
     return {
         comments,
         threads,
         /** The comments in the order they are read, for the large view. */
-        inOrder: threads.flatMap((each) => [...(each.first ? [each.first] : []), ...each.replies]),
+        inOrder: threads.flatMap((each) => [
+            ...(each.first ? [each.first] : []),
+            ...each.replies.filter(isEntry),
+        ]),
         timeline,
         merges,
         // The bot's merge comment shows its pull request in every view, from the viewer's own development entries.

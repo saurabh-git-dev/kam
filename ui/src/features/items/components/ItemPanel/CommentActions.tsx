@@ -1,6 +1,7 @@
 import { Button } from "@kam/ui"
 import {
     Copy,
+    History,
     Link2,
     Maximize2,
     MoreHorizontal,
@@ -10,7 +11,8 @@ import {
     Trash2,
 } from "@kam/ui/icons"
 import { useState } from "react"
-import { itemsApi } from "../../../../shared/api/hooks/items"
+import { editCommentOptions, itemKeys, itemsApi } from "../../../../shared/api/hooks/items"
+import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Copied, useCopied } from "../../../../shared/components/Loading"
 import { confirm } from "../../../../shared/lib/confirm"
@@ -20,6 +22,7 @@ import { pilotMarkdown } from "../../../../shared/editor/pilotText"
 import { ActionMenu, type MenuEntry } from "../../../board/components/ProjectBoard/ActionMenu"
 import { SharedComment, useShareComment } from "../../SlackThreads"
 import { usePanel, type Entry } from "./context"
+import { VersionList, VersionsDialog } from "./TextVersions"
 
 /** The buttons of a comment: read it large, reply, and a menu with the rest. */
 export function CommentActions({ entry: h }: { entry: Entry }) {
@@ -59,6 +62,7 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
     const share = useShareComment(url, h.id)
     const [copied, setCopied] = useCopied()
     const [copyError, setCopyError] = useState<Error | null>(null)
+    const [versions, setVersions] = useState(false)
     const copyNow = (text: string | Promise<string>) =>
         Promise.resolve(text).then(copy).then(setCopied, setCopyError)
     const text = withoutFilesText(h.newValue)
@@ -72,6 +76,7 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
             run: () => copyNow(history.answers.has(h.id) ? pilotMarkdown(text) : text),
         },
         { label: "Copy link", icon: Link2, run: () => copyNow(itemLink + "#comment-" + h.id) },
+        { label: "Versions", icon: History, run: () => setVersions(true) },
         ...(canComment ? share.entries.map((e) => ({ ...e, icon: Share2 })) : []),
     ]
     if (canComment && (h.mine || canManage))
@@ -85,7 +90,7 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
                         title: detail?.attachments.some((f) => f.commentId === h.id)
                             ? "Delete this comment and its files?"
                             : "Delete this comment?",
-                        about: "This can’t be undone. Copies shared to Slack stay there.",
+                        about: "Its line stays in the thread, where it can be restored. Copies shared to Slack stay there.",
                         action: "Delete",
                         danger: true,
                     },
@@ -121,6 +126,42 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
                 }
             />
             <ErrorText error={copyError ?? share.change.error} />
+            {versions && (
+                <CommentVersions
+                    entry={h}
+                    mine={canComment && h.mine}
+                    close={() => setVersions(false)}
+                />
+            )}
         </>
+    )
+}
+
+/** The versions of a comment. Its author restores an older one as the newest. */
+function CommentVersions({
+    entry,
+    mine,
+    close,
+}: {
+    entry: Entry
+    mine: boolean
+    close: () => void
+}) {
+    const { url } = usePanel()
+    const restore = useAction(editCommentOptions(url), [itemKeys.detail(url)], close)
+    return (
+        <VersionsDialog title={"Versions of the comment by " + entry.name} close={close}>
+            <VersionList
+                url={url}
+                comment={entry.id}
+                busy={restore.isPending}
+                restore={
+                    mine
+                        ? (body) => restore.mutate({ comment: entry.id, body: { body } })
+                        : undefined
+                }
+            />
+            <ErrorText error={restore.error} />
+        </VersionsDialog>
     )
 }

@@ -179,6 +179,11 @@ import {
     SnoozeItemInputToJSON,
 } from '../models/SnoozeItemInput';
 import {
+    type TextVersionsAnswer,
+    TextVersionsAnswerFromJSON,
+    TextVersionsAnswerToJSON,
+} from '../models/TextVersionsAnswer';
+import {
     type Uploaded,
     UploadedFromJSON,
     UploadedToJSON,
@@ -292,6 +297,12 @@ export interface PreviewLinkRequest {
     body: PreviewLinkInput;
 }
 
+export interface PurgeCommentRequest {
+    key: string;
+    item: string;
+    comment: string;
+}
+
 export interface ReactRequest {
     key: string;
     item: string;
@@ -341,6 +352,12 @@ export interface RestoreAttachmentRequest {
     attachment: string;
 }
 
+export interface RestoreCommentRequest {
+    key: string;
+    item: string;
+    comment: string;
+}
+
 export interface SaveDescriptionRequest {
     key: string;
     item: string;
@@ -386,6 +403,12 @@ export interface SnoozeItemRequest {
     key: string;
     item: string;
     body: SnoozeItemInput;
+}
+
+export interface TextVersionsRequest {
+    key: string;
+    item: string;
+    comment?: number;
 }
 
 export interface UpdateRelationRequest {
@@ -1584,6 +1607,72 @@ export class ItemsApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for purgeComment without sending the request
+     */
+    async purgeCommentRequestOpts(requestParameters: PurgeCommentRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling purgeComment().'
+            );
+        }
+
+        if (requestParameters['item'] == null) {
+            throw new runtime.RequiredError(
+                'item',
+                'Required parameter "item" was null or undefined when calling purgeComment().'
+            );
+        }
+
+        if (requestParameters['comment'] == null) {
+            throw new runtime.RequiredError(
+                'comment',
+                'Required parameter "comment" was null or undefined when calling purgeComment().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/items/{item}/comments/{comment}/purge`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+        urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
+        urlPath = urlPath.replace('{comment}', encodeURIComponent(String(requestParameters['comment'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async purgeCommentRaw(requestParameters: PurgeCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.purgeCommentRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async purgeComment(requestParameters: PurgeCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.purgeCommentRaw(requestParameters, initOverrides);
+    }
+
+    /**
      * Creates request options for react without sending the request
      */
     async reactRequestOpts(requestParameters: ReactRequest): Promise<runtime.RequestOpts> {
@@ -2123,6 +2212,72 @@ export class ItemsApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for restoreComment without sending the request
+     */
+    async restoreCommentRequestOpts(requestParameters: RestoreCommentRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling restoreComment().'
+            );
+        }
+
+        if (requestParameters['item'] == null) {
+            throw new runtime.RequiredError(
+                'item',
+                'Required parameter "item" was null or undefined when calling restoreComment().'
+            );
+        }
+
+        if (requestParameters['comment'] == null) {
+            throw new runtime.RequiredError(
+                'comment',
+                'Required parameter "comment" was null or undefined when calling restoreComment().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/items/{item}/comments/{comment}/restore`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+        urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
+        urlPath = urlPath.replace('{comment}', encodeURIComponent(String(requestParameters['comment'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async restoreCommentRaw(requestParameters: RestoreCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.restoreCommentRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async restoreComment(requestParameters: RestoreCommentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.restoreCommentRaw(requestParameters, initOverrides);
+    }
+
+    /**
      * Creates request options for saveDescription without sending the request
      */
     async saveDescriptionRequestOpts(requestParameters: SaveDescriptionRequest): Promise<runtime.RequestOpts> {
@@ -2652,6 +2807,69 @@ export class ItemsApi extends runtime.BaseAPI {
      */
     async snoozeItem(requestParameters: SnoozeItemRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.snoozeItemRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for textVersions without sending the request
+     */
+    async textVersionsRequestOpts(requestParameters: TextVersionsRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling textVersions().'
+            );
+        }
+
+        if (requestParameters['item'] == null) {
+            throw new runtime.RequiredError(
+                'item',
+                'Required parameter "item" was null or undefined when calling textVersions().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['comment'] != null) {
+            queryParameters['comment'] = requestParameters['comment'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/items/{item}/versions`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+        urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async textVersionsRaw(requestParameters: TextVersionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TextVersionsAnswer>> {
+        const requestOptions = await this.textVersionsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TextVersionsAnswerFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async textVersions(requestParameters: TextVersionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TextVersionsAnswer> {
+        const response = await this.textVersionsRaw(requestParameters, initOverrides);
+        return await response.value();
     }
 
     /**

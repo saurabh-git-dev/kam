@@ -107,3 +107,25 @@ export const reactOptions = (url: string) =>
         mutationFn: ({ comment, body }: { comment: number; body: ReactInput }) =>
             itemsApi.react({ ...itemAt(url), comment: String(comment), body }),
     })
+
+/** The versions of the description, or of one comment, newest first. */
+export const textVersionsOptions = (url: string, comment?: number) =>
+    queryOptions({
+        queryKey: [...itemKeys.detail(url), "versions", comment ?? 0] as const,
+        queryFn: async ({ signal }) =>
+            (await itemsApi.textVersions({ ...itemAt(url), comment }, { signal })).versions,
+    })
+
+/** Brings a deleted comment back. */
+export const restoreCommentOptions = (url: string) =>
+    mutationOptions({
+        mutationFn: (comment: number) =>
+            itemsApi.restoreComment({ ...itemAt(url), comment: String(comment) }),
+    })
+
+/** Deletes a deleted comment for good. */
+export const purgeCommentOptions = (url: string) =>
+    mutationOptions({
+        mutationFn: (comment: number) =>
+            itemsApi.purgeComment({ ...itemAt(url), comment: String(comment) }),
+    })

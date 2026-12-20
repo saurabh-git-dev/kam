@@ -48,6 +48,11 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
+	deleted, err := s.Queries.DeletedComments(c.Request.Context(), queries.DeletedCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
 	replies, err := s.Queries.PilotReplies(c.Request.Context(), queries.PilotRepliesParams(scope))
 	if err != nil {
 		base.ItemError(c, err)
@@ -66,7 +71,7 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 	for i, one := range replies {
 		shownReplies[i] = PilotReply(one)
 	}
-	c.JSON(200, ItemDetailsAnswer{Pilot: shownReplies, Links: links, AttachmentsEnabled: s.Attachments != nil, Attachments: attachments, Relations: shownRelations, Assigned: assigned, Item: item, History: history, Reactions: reactions})
+	c.JSON(200, ItemDetailsAnswer{Pilot: shownReplies, Links: links, AttachmentsEnabled: s.Attachments != nil, Attachments: attachments, Relations: shownRelations, Assigned: assigned, Item: item, History: history, Reactions: reactions, DeletedComments: deleted})
 }
 
 func (s Handlers) BulkEditProperties(c *gin.Context) {
@@ -280,6 +285,8 @@ type ItemDetailsAnswer struct {
 	History            []queries.ItemHistoryRow     `json:"history"`
 	// Reactions to its comments, oldest first.
 	Reactions []queries.CommentReactionsRow `json:"reactions"`
+	// Deleted comments, which stand in their place as one line until they are deleted for good.
+	DeletedComments []queries.DeletedCommentsRow `json:"deletedComments"`
 }
 
 // Relation is a link to another item. The database keeps its kind as text.

@@ -52,15 +52,59 @@ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL;
 
 -- name: DeleteComment :execrows
 -- The caller has checked who may delete. The comment stays, marked deleted, and so do its files; its log row goes, and
--- what waits on it.
+-- what waits on it. A row in the history says who deleted it.
 WITH marked AS (
- UPDATE item_comments SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid WHERE id=sqlc.arg(id)::bigint AND deleted_at IS NULL RETURNING id
+ UPDATE item_comments SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid WHERE id=sqlc.arg(id)::bigint AND deleted_at IS NULL RETURNING id,item_id
 ), files AS (
  UPDATE item_attachments f SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid FROM marked WHERE f.comment_id=marked.id AND f.deleted_at IS NULL
 ), gone AS (
  DELETE FROM item_activity a USING marked WHERE a.comment_id=marked.id
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment deleted','',id FROM marked
 )
 SELECT count(*) FROM marked;
+
+-- name: RestoreComment :execrows
+-- Its author or whoever manages the project brings a deleted comment back, with the files it lost then. Its log row
+-- comes back with its id and time, telling nobody again.
+WITH was AS (
+ SELECT c.id,c.deleted_at FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+  AND ((c.author=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
+   OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
+), restored AS (
+ UPDATE item_comments c SET deleted_at=NULL,deleted_by=NULL FROM was WHERE c.id=was.id
+ RETURNING c.id,c.item_id,c.author,c.body,c.on_behalf_of,c.created_at
+), files AS (
+ UPDATE item_attachments f SET deleted_at=NULL,deleted_by=NULL FROM was WHERE f.comment_id=was.id AND f.deleted_at=was.deleted_at
+), gone AS (
+ DELETE FROM item_activity a USING restored r WHERE a.comment_id=r.id AND a.field='comment deleted'
+), logged AS (
+ INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,via) OVERRIDING SYSTEM VALUE
+ SELECT id,item_id,author,'comment',body,id,on_behalf_of,created_at,'restore' FROM restored
+)
+SELECT id FROM restored;
+
+-- name: LoosenReplies :exec
+-- The replies of a comment that goes for good stay, on their own, and answer nothing. The caller deletes it in the
+-- same transaction.
+UPDATE item_comments SET reply_to=NULL,answers=NULL WHERE reply_to=sqlc.arg(id)::bigint;
+
+-- name: PurgeComment :execrows
+-- Whoever manages the project deletes a deleted comment for good, with its versions.
+DELETE FROM item_comments c USING work_items w JOIN projects p ON p.id=w.project_id
+WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=c.item_id AND w.id=sqlc.arg(item_id)::uuid
+ AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
+
+-- name: DeletedComments :many
+-- The deleted comments of an item, for the line that stands in each one's place.
+SELECT c.id,c.reply_to,c.created_at,c.deleted_at,coalesce(a.name,'Unknown person')::text AS author,
+ coalesce(d.name,'')::text AS deleted_by,(c.author=sqlc.arg(actor)::uuid)::boolean AS mine
+FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+LEFT JOIN people a ON a.id=c.author LEFT JOIN people d ON d.id=c.deleted_by
+WHERE c.deleted_at IS NOT NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY c.id;
 
 -- name: LinkCommentFiles :execrows
 -- Only files the author just uploaded to this item, so a comment cannot claim someone else's. They are drafts no more.

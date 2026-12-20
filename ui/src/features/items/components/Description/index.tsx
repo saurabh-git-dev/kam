@@ -1,3 +1,4 @@
+import { DropdownMenuItem } from "@kam/ui"
 import { Paperclip } from "@kam/ui/icons"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState, type KeyboardEvent } from "react"
@@ -12,6 +13,7 @@ import { Tool } from "../../../../shared/files/Attachments/Tool"
 import { readDraft } from "../../../../shared/lib/drafts"
 import { saveDescription } from "./save"
 import type { Draft } from "./useWriting"
+import { DescriptionVersions } from "./Versions"
 import { Writing } from "./Writing"
 
 type Props = {
@@ -54,6 +56,7 @@ export function Description(props: Props) {
     })
     const [at, setAt] = useState<Spot>()
     const [status, setStatus] = useState("")
+    const [versions, setVersions] = useState(false)
     const start = canEdit
         ? (spot?: Spot) => {
               setAt(spot)
@@ -124,11 +127,23 @@ export function Description(props: Props) {
                             text={text}
                             edit={start && mode === "read" ? () => start() : undefined}
                             editMarkdown={canEdit ? () => setMode("markdown") : undefined}
-                        />
+                        >
+                            <DropdownMenuItem onClick={() => setVersions(true)}>
+                                Versions
+                            </DropdownMenuItem>
+                        </TextMenu>
                     )}
                 </span>
             </h3>
             {shown[mode]}
+            {versions && (
+                <DescriptionVersions
+                    itemURL={itemURL}
+                    text={text}
+                    canEdit={canEdit}
+                    close={() => setVersions(false)}
+                />
+            )}
         </section>
     )
 }

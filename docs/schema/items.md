@@ -100,7 +100,7 @@ erDiagram
 | code_object_id | bigint | yes |  |
 
 - CHECK (((field <> 'comment'::text) OR (comment_id IS NOT NULL)))
-- CHECK (((via = ANY (ARRAY[''::text, 'slack'::text, 'pilot'::text, 'merge'::text, 'import'::text, 'mention'::text])) OR (via ~~ 'app:_%'::text)))
+- CHECK (((via = ANY (ARRAY[''::text, 'slack'::text, 'pilot'::text, 'merge'::text, 'import'::text, 'mention'::text, 'restore'::text])) OR (via ~~ 'app:_%'::text)))
 - FOREIGN KEY (actor) REFERENCES people(id)
 - FOREIGN KEY (code_object_id) REFERENCES code_host_objects(id) ON DELETE SET NULL
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE

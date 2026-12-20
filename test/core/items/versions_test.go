@@ -53,15 +53,73 @@ FROM item_text_versions v JOIN people u ON u.id=v.edited_by WHERE v.item_id=$1::
 		}
 	}
 	people.Member.Post(t, item+"/comments/"+comment, map[string]any{"body": "Hello again"}).Want(204)
+	people.Admin.Post(t, item+"/comments", map[string]any{"body": "A reply", "replyTo": d.History[len(d.History)-1].ID}).Want(201)
 	people.Viewer.Post(t, item+"/comments/"+comment, map[string]any{"body": "Not mine"}).Want(404)
 	people.Member.Post(t, item+"/comments/"+comment+"/remove", nil).Want(204)
 	if got, want := versions(comment), "1:Hello:Max Member | 2:Hello again:Max Member"; got != want {
 		t.Fatalf("comment versions: %q, want %q", got, want)
 	}
-	people.Member.Get(t, item).Want(200).JSON(&d)
-	for _, h := range d.History {
-		if h.Field == "comment" {
-			t.Fatal("a deleted comment still shows")
+	var after struct {
+		History []entry `json:"history"`
+		Deleted []struct {
+			ID     int64  `json:"id"`
+			Author string `json:"author"`
+		} `json:"deletedComments"`
+	}
+	read := func() (comments int, deletedRows int) {
+		t.Helper()
+		people.Viewer.Get(t, item).Want(200).JSON(&after)
+		for _, h := range after.History {
+			if h.Field == "comment" && strconv.FormatInt(h.ID, 10) == comment {
+				comments++
+			}
+			if h.Field == "comment deleted" {
+				deletedRows++
+			}
 		}
+		return comments, deletedRows
+	}
+	if shown, rows := read(); shown != 0 || rows != 1 || len(after.Deleted) != 1 || after.Deleted[0].Author != "Max Member" {
+		t.Fatalf("after deleting: %d shown, %d rows, deleted %+v", shown, rows, after.Deleted)
+	}
+	// Anyone who reads the item reads the versions of a deleted comment.
+	var listed struct {
+		Versions []struct {
+			Version int    `json:"version"`
+			Body    string `json:"body"`
+			Editor  string `json:"editor"`
+		} `json:"versions"`
+	}
+	people.Viewer.Get(t, item+"/versions?comment="+comment).Want(200).JSON(&listed)
+	if len(listed.Versions) != 2 || listed.Versions[0].Body != "Hello again" || listed.Versions[1].Editor != "Max Member" {
+		t.Fatalf("versions %+v", listed.Versions)
+	}
+	people.Viewer.Get(t, item+"/versions").Want(200).JSON(&listed)
+	if len(listed.Versions) != 2 || listed.Versions[0].Body != "Second" {
+		t.Fatalf("description versions %+v", listed.Versions)
+	}
+
+	// Its author brings it back; it tells nobody again.
+	people.Viewer.Post(t, item+"/comments/"+comment+"/restore", nil).Want(404)
+	people.Member.Post(t, item+"/comments/"+comment+"/restore", nil).Want(204)
+	if shown, rows := read(); shown != 1 || rows != 0 || len(after.Deleted) != 0 {
+		t.Fatalf("after restoring: %d shown, %d rows, deleted %+v", shown, rows, after.Deleted)
+	}
+
+	// Only whoever manages the project deletes it for good, and its reply stays.
+	people.Member.Post(t, item+"/comments/"+comment+"/remove", nil).Want(204)
+	people.Member.Post(t, item+"/comments/"+comment+"/purge", nil).Want(404)
+	people.Admin.Post(t, item+"/comments/"+comment+"/purge", nil).Want(204)
+	if shown, rows := read(); shown != 0 || rows != 0 || len(after.Deleted) != 0 || versions(comment) != "" {
+		t.Fatalf("after deleting for good: %d shown, %d rows, deleted %+v", shown, rows, after.Deleted)
+	}
+	replies := 0
+	for _, h := range after.History {
+		if h.Field == "comment" {
+			replies++
+		}
+	}
+	if replies != 1 {
+		t.Fatalf("%d comments left, want the reply", replies)
 	}
 }

@@ -54,6 +54,7 @@ export function ActivityChange({
         )
     if (field === "description")
         return <p>{newValue ? "Updated the description" : "Removed the description"}</p>
+    if (field === "comment deleted") return <p>Deleted a comment</p>
     if (field === "triage snooze" || field === "snooze")
         return (
             <p>

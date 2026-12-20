@@ -38,3 +38,12 @@ SELECT v.id,a.id,'attached' FROM item_attachments a
 CROSS JOIN LATERAL (SELECT x.id FROM item_text_versions x WHERE x.comment_id=a.comment_id ORDER BY x.version DESC LIMIT 1) v
 WHERE a.comment_id=sqlc.arg(comment_id)::bigint AND a.deleted_at IS NULL AND NOT a.draft
 ON CONFLICT (version_id,file_id) DO NOTHING;
+
+-- name: TextVersions :many
+-- The versions of the description, or of a comment, deleted or not, newest first.
+SELECT v.version,v.body,v.edited_at,v.edited_by,coalesce(u.name,'Unknown person')::text AS editor
+FROM item_text_versions v JOIN work_items w ON w.id=v.item_id JOIN projects p ON p.id=w.project_id
+LEFT JOIN people u ON u.id=v.edited_by
+WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND v.comment_id IS NOT DISTINCT FROM sqlc.narg(comment_id)::bigint
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY v.version DESC LIMIT 200;

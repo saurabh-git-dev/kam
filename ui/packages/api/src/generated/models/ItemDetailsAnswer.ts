@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { DeletedCommentsRow } from './DeletedCommentsRow';
+import {
+    DeletedCommentsRowFromJSON,
+    DeletedCommentsRowFromJSONTyped,
+    DeletedCommentsRowToJSON,
+    DeletedCommentsRowToJSONTyped,
+} from './DeletedCommentsRow';
 import type { ListAttachmentsRow } from './ListAttachmentsRow';
 import {
     ListAttachmentsRowFromJSON,
@@ -89,6 +96,12 @@ export interface ItemDetailsAnswer {
     attachmentsEnabled: boolean;
     /**
      * 
+     * @type {Array<DeletedCommentsRow>}
+     * @memberof ItemDetailsAnswer
+     */
+    deletedComments: Array<DeletedCommentsRow>;
+    /**
+     * 
      * @type {Array<ItemHistoryRow>}
      * @memberof ItemDetailsAnswer
      */
@@ -132,6 +145,7 @@ export function instanceOfItemDetailsAnswer(value: object): value is ItemDetails
     if (!('assigned' in value) || value['assigned'] === undefined) return false;
     if (!('attachments' in value) || value['attachments'] === undefined) return false;
     if (!('attachmentsEnabled' in value) || value['attachmentsEnabled'] === undefined) return false;
+    if (!('deletedComments' in value) || value['deletedComments'] === undefined) return false;
     if (!('history' in value) || value['history'] === undefined) return false;
     if (!('item' in value) || value['item'] === undefined) return false;
     if (!('links' in value) || value['links'] === undefined) return false;
@@ -154,6 +168,7 @@ export function ItemDetailsAnswerFromJSONTyped(json: any, ignoreDiscriminator: b
         'assigned': json['assigned'],
         'attachments': ((json['attachments'] as Array<any>).map(ListAttachmentsRowFromJSON)),
         'attachmentsEnabled': json['attachmentsEnabled'],
+        'deletedComments': ((json['deletedComments'] as Array<any>).map(DeletedCommentsRowFromJSON)),
         'history': ((json['history'] as Array<any>).map(ItemHistoryRowFromJSON)),
         'item': ItemDetailsRowFromJSON(json['item']),
         'links': ((json['links'] as Array<any>).map(ListItemLinksRowFromJSON)),
@@ -177,6 +192,7 @@ export function ItemDetailsAnswerToJSONTyped(value?: ItemDetailsAnswer | null, i
         'assigned': value['assigned'],
         'attachments': ((value['attachments'] as Array<any>).map(ListAttachmentsRowToJSON)),
         'attachmentsEnabled': value['attachmentsEnabled'],
+        'deletedComments': ((value['deletedComments'] as Array<any>).map(DeletedCommentsRowToJSON)),
         'history': ((value['history'] as Array<any>).map(ItemHistoryRowToJSON)),
         'item': ItemDetailsRowToJSON(value['item']),
         'links': ((value['links'] as Array<any>).map(ListItemLinksRowToJSON)),

@@ -10,7 +10,9 @@ FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key=sqlc.arg(key)
 -- name: ItemHistory :many
 -- Some fields are stored as IDs. Readers get the names. Links to code are left to the Development panel, which checks
 -- each repository with the reader's account.
-SELECT a.id,c.reply_to,c.answers,a.field,a.at,a.via,c.edited_at,u.name,a.actor AS actor_id,
+SELECT a.id,c.reply_to,c.answers,a.field,a.at,
+ -- A comment brought back keeps the way it was first written.
+ (CASE WHEN a.via='restore' THEN coalesce(c.via,'') ELSE a.via END)::text AS via,c.edited_at,u.name,a.actor AS actor_id,
  -- A bot that acted for someone, such as the bot of a code host completing an item when a pull request is merged.
  coalesce((SELECT x.name FROM people x WHERE x.id=a.on_behalf_of),'')::text AS on_behalf_of,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.old_value,'') ELSE '' END)::text AS old_person,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.new_value,'') ELSE '' END)::text AS new_person,(a.actor=sqlc.arg(actor)::uuid)::boolean AS mine,
  (CASE WHEN coalesce(a.old_value,'')='' THEN ''
