@@ -1,7 +1,7 @@
 import { DropdownMenuItem } from "@kam/ui"
 import { Paperclip } from "@kam/ui/icons"
 import { useQueryClient } from "@tanstack/react-query"
-import { useState, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { authKeys } from "../../../../shared/api/hooks/auth"
 import { EditableText, TextMenu } from "../../../../shared/editor/EditableText"
 import type { Spot } from "../../../../shared/editor/EditorTools"
@@ -38,6 +38,29 @@ function stopEscape(event: KeyboardEvent) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
 }
 
+/** Whether the element after `mark` sticks to the top of the pane: `mark` has scrolled out of it. */
+function useStuck() {
+    const mark = useRef<HTMLDivElement>(null)
+    const [stuck, setStuck] = useState(false)
+    useEffect(() => {
+        if (!mark.current || typeof IntersectionObserver === "undefined") return
+        let pane = mark.current.parentElement
+        while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY))
+            pane = pane.parentElement
+        // Out of sight above the pane's top: the header is stuck. Below it, the pane has not scrolled.
+        const watch = new IntersectionObserver(
+            ([one]) =>
+                setStuck(
+                    !one.isIntersecting && one.boundingClientRect.top < (one.rootBounds?.top ?? 0),
+                ),
+            { root: pane },
+        )
+        watch.observe(mark.current)
+        return () => watch.disconnect()
+    }, [])
+    return { mark, stuck }
+}
+
 /** The description, written in place and saved with Save. */
 export function Description(props: Props) {
     const { itemURL, text, canEdit, canAttach, people, files, saved, refresh, attach } = props
@@ -55,6 +78,7 @@ export function Description(props: Props) {
     })
     const [at, setAt] = useState<Spot>()
     const [versions, setVersions] = useState(false)
+    const { mark, stuck } = useStuck()
     const start = canEdit
         ? (spot?: Spot) => {
               setAt(spot)
@@ -107,7 +131,14 @@ export function Description(props: Props) {
     }
     return (
         <section className="mt-3 border-t border-line pt-3">
-            <h3 className="mb-1.5 flex items-center justify-between text-[15px] font-semibold">
+            <div ref={mark} aria-hidden />
+            {/* The header stays at the top of the pane while the description scrolls under it. */}
+            <h3
+                className={
+                    "sticky -top-3.5 z-10 mb-1.5 flex items-center justify-between border-b bg-background py-1 text-[15px] font-semibold " +
+                    (stuck ? "border-line" : "border-transparent")
+                }
+            >
                 Description
                 <span className="flex items-center gap-2">
                     {attach && (
