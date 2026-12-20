@@ -120,7 +120,7 @@ func TestBoard(t *testing.T) {
 	})
 
 	t.Run("a project admin adds and renames a state", func(t *testing.T) {
-		id := made(t, people.Admin.Post(t, project+"/states", map[string]any{"name": "Review", "group": "started"}))
+		id := made(t, people.Admin.Post(t, project+"/states", map[string]any{"name": "Checking", "group": "started"}))
 		people.Admin.Post(t, project+"/states/"+id, map[string]any{"name": "In review"}).Want(204)
 		if !has(read(t, people.Viewer).States, id, "In review") {
 			t.Error("the renamed state is not on the board")
