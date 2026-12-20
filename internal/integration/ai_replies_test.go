@@ -110,7 +110,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(s.call("member", "GET", details, "", 200), true, "OPS-1 is ready.")
 	// An earlier answer to the same question, from before, still shows as Pilot's to everyone, with nothing private.
 	question := one("SELECT question_id::text FROM ai_replies ORDER BY question_id DESC LIMIT 1")
-	earlier := one("INSERT INTO item_activity(item_id,actor,field,new_value,reply_to,answers) SELECT item_id,pilot(),'comment','Earlier.',coalesce(reply_to,id),id FROM item_activity WHERE id=$1::bigint RETURNING id::text", question)
+	earlier := one(addComments("SELECT item_id,pilot() AS author,'Earlier.' AS body,now() AS at,coalesce(reply_to,id) AS reply_to,id AS answers FROM item_comments WHERE id=$1::bigint"), question)
 	s.check(s.call("member", "GET", details, "", 200), true, `"answerId":`+earlier+`,"personId":"`+s.owner.String()+`","person":"Casey","status":"done","message":"","chat":"","suggests":false,"privateAnswer":""`)
 
 	// Only the person who asked reads why there is no answer.

@@ -13,8 +13,8 @@ erDiagram
     ai_chats }o--|| ai_replies : "chat_id"
     ai_chats }o--|| ai_suggestions : "chat_id"
     ai_messages }o--|| ai_ratings : "message_id"
-    item_activity }o--|| ai_replies : "answer_id"
-    item_activity }o--|| ai_replies : "question_id"
+    item_comments }o--|| ai_replies : "answer_id"
+    item_comments }o--|| ai_replies : "question_id"
     people }o--|| ai_chats : "person_id"
     people }o--|| ai_replies : "person_id"
     people }o--|| ai_usage : "person_id"
@@ -176,11 +176,11 @@ erDiagram
 | private_answer | text | yes |  |
 
 - CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text])))
-- FOREIGN KEY (answer_id) REFERENCES item_activity(id) ON DELETE SET NULL
+- FOREIGN KEY (answer_id) REFERENCES item_comments(id) ON DELETE SET NULL
 - FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE SET NULL
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
-- FOREIGN KEY (question_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- FOREIGN KEY (question_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - PRIMARY KEY (question_id)
 - UNIQUE (answer_id)
 - CREATE INDEX ai_replies_chat ON ai_replies (chat_id)

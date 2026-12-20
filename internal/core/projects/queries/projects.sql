@@ -115,7 +115,7 @@ SELECT jsonb_build_object(
      FROM item_attachments f WHERE f.item_id=w.id AND NOT f.removed AND NOT f.draft),'[]'),
    'activity',coalesce((SELECT jsonb_agg(jsonb_build_object('id',h.id,'at',h.at,'by',u.name,'byId',u.id,'field',h.field,
      -- The IDs of the people whose assignment changed.
-     'oldId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.old_value END,'newId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.new_value END,'via',h.via,'replyTo',h.reply_to,'editedAt',h.edited_at,
+     'oldId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.old_value END,'newId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.new_value END,'via',h.via,'replyTo',c.reply_to,'editedAt',c.edited_at,
      'old',CASE h.field WHEN 'state' THEN (SELECT name FROM project_states WHERE id::text=h.old_value)
        WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.old_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.old_value)
        WHEN 'assignee' THEN (SELECT name FROM name_of WHERE id::text=h.old_value) WHEN 'also assigned' THEN (SELECT name FROM name_of WHERE id::text=h.old_value)
@@ -123,8 +123,8 @@ SELECT jsonb_build_object(
      'new',CASE h.field WHEN 'state' THEN (SELECT name FROM project_states WHERE id::text=h.new_value)
        WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.new_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.new_value)
        WHEN 'assignee' THEN (SELECT name FROM name_of WHERE id::text=h.new_value) WHEN 'also assigned' THEN (SELECT name FROM name_of WHERE id::text=h.new_value)
-       ELSE h.new_value END) ORDER BY h.at,h.id)
-     FROM item_activity h JOIN people u ON u.id=h.actor WHERE h.item_id=w.id),'[]')
+       WHEN 'comment' THEN c.body ELSE h.new_value END) ORDER BY h.at,h.id)
+     FROM item_activity h JOIN people u ON u.id=h.actor LEFT JOIN item_comments c ON c.id=h.comment_id WHERE h.item_id=w.id),'[]')
   ) ORDER BY w.number)
   FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.project_id=p.id),'[]')
 )::jsonb AS export

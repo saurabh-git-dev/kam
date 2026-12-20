@@ -361,8 +361,8 @@ SELECT set_config('app.via','app:'||sqlc.arg(app)::text,true);
 
 -- name: StartPilotReply :execrows
 INSERT INTO ai_replies(question_id,item_id,person_id,chat_id)
-SELECT a.id,w.id,a.actor,sqlc.arg(chat_id)::uuid FROM item_activity a JOIN work_items w ON w.id=a.item_id
-WHERE a.id=sqlc.arg(question_id)::bigint AND a.field='comment' AND w.id=sqlc.arg(item_id)::uuid AND a.actor=sqlc.arg(person_id)::uuid AND ai_on(w.project_id);
+SELECT c.id,w.id,c.author,sqlc.arg(chat_id)::uuid FROM item_comments c JOIN work_items w ON w.id=c.item_id
+WHERE c.id=sqlc.arg(question_id)::bigint AND c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(person_id)::uuid AND ai_on(w.project_id);
 
 -- name: PilotProjects :many
 -- What the person who asked can read. in_comments tells whether the project lets a reply in another project read it.
@@ -377,23 +377,21 @@ ORDER BY p.name,p.key;
 SELECT (NOT EXISTS(SELECT 1 FROM projects p JOIN people u ON u.active AND u.id<>pilot() AND project_can(p.id,u.id,'project.read')
  WHERE p.key=sqlc.arg(key)::text AND NOT can(u.id,'wiki.read')))::boolean AS open;
 
--- name: PostPilotReply :one
-WITH ready AS (
- SELECT r.question_id,r.item_id FROM ai_replies r JOIN work_items w ON w.id=r.item_id
- WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.status='running' AND project_can(w.project_id,r.person_id,'project.read')
-  AND NOT EXISTS(SELECT 1 FROM projects p WHERE p.id=w.project_id AND p.archived_at IS NOT NULL) FOR UPDATE OF r
-), posted AS (
- INSERT INTO item_activity(item_id,actor,field,new_value,reply_to,answers) SELECT ready.item_id,pilot(),'comment',sqlc.arg(body)::text,coalesce(asked.reply_to,asked.id),asked.id
- FROM ready JOIN item_activity asked ON asked.id=ready.question_id RETURNING id
-)
-UPDATE ai_replies r SET status='done',answer_id=posted.id FROM ready,posted WHERE r.question_id=ready.question_id RETURNING posted.id;
+-- name: ReadyPilotReply :one
+-- A reply still running, held until its answer is posted, while the person who asked may read the item.
+SELECT r.item_id,pilot()::uuid AS pilot FROM ai_replies r JOIN work_items w ON w.id=r.item_id
+WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.status='running' AND project_can(w.project_id,r.person_id,'project.read')
+ AND NOT EXISTS(SELECT 1 FROM projects p WHERE p.id=w.project_id AND p.archived_at IS NOT NULL) FOR UPDATE OF r;
+
+-- name: FinishPilotReply :exec
+UPDATE ai_replies SET status='done',answer_id=sqlc.arg(answer_id)::bigint WHERE question_id=sqlc.arg(question_id)::bigint;
 
 -- name: KeepPrivateReply :execrows
 -- An answer only for the person who asked. It is not a comment, so nobody else is told or can read it.
 UPDATE ai_replies r SET status='done',private_answer=sqlc.arg(body)::text FROM work_items w
 WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.status='running' AND w.id=r.item_id AND project_can(w.project_id,r.person_id,'project.read')
  AND NOT EXISTS(SELECT 1 FROM projects p WHERE p.id=w.project_id AND p.archived_at IS NOT NULL)
- AND EXISTS(SELECT 1 FROM item_activity asked WHERE asked.id=r.question_id);
+ AND EXISTS(SELECT 1 FROM item_comments asked WHERE asked.id=r.question_id AND asked.deleted_at IS NULL);
 
 -- name: TellAboutReply :exec
 -- The person who asked hears of the answer, also without watching the item.
@@ -423,11 +421,11 @@ SELECT DISTINCT r.host::uuid AS host_id,r.repository_id FROM project_repositorie
  LEFT JOIN ai_project_settings a ON a.project_id=p.id
 WHERE NOT (coalesce(a.mode,'propose')<>'off' AND coalesce(a.read_source,false));
 
--- name: DeleteOwnComment :execrows
-DELETE FROM item_activity h USING work_items w,projects p
-WHERE h.id=sqlc.arg(id)::bigint AND h.item_id=sqlc.arg(item_id)::uuid AND h.actor=sqlc.arg(actor)::uuid AND h.field='comment'
- AND w.id=h.item_id AND p.id=w.project_id AND p.key=sqlc.arg(project_key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
+-- name: MayDeleteOwnComment :one
+-- A comment of the person, while they may edit the item.
+SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+ WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
+  AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write'))::boolean;
 
 -- name: CancelUndoneMessages :exec
 -- Whoever has not been told about a change does not hear about its undo either. Reassigning back is never announced.

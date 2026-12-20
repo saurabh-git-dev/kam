@@ -688,10 +688,10 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	order(say("UOWNER", "is the recent export button task done?", "Also related:"), "TST-2", "Also related:", "TST-40")
 	order(say("UOWNER", "is the export button task done?", "Also related:"), "TST-40", "Also related:", "TST-2")
-	exec(`INSERT INTO item_activity(item_id,actor,field,new_value) SELECT w.id,$1,'comment','The crash comes from stale cookies'
- FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1`, owner)
+	exec(addComments(`SELECT w.id AS item_id,$1::uuid AS author,'The crash comes from stale cookies' AS body,now() AS at
+ FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1`), owner)
 	say("UOWNER", "which task is about the stale cookies?", "TST-1 ")
-	exec("DELETE FROM item_activity a USING work_items w JOIN projects p ON p.id=w.project_id WHERE a.item_id=w.id AND p.key='TST' AND w.number=1 AND a.new_value='The crash comes from stale cookies'")
+	exec("DELETE FROM item_comments a USING work_items w JOIN projects p ON p.id=w.project_id WHERE a.item_id=w.id AND p.key='TST' AND w.number=1 AND a.body='The crash comes from stale cookies'")
 	exec("DELETE FROM work_items w USING projects p WHERE p.id=w.project_id AND p.key='TST' AND w.number=40")
 
 	// A number two projects have names the most recently changed item, and lists the other after it (ATL-248).
@@ -729,7 +729,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	// Once someone else has touched it, it stays.
 	made = say("UOWNER", "create an TST task to fix the login page, status in progress, assign it to me", fmt.Sprintf("Created TST-%d", last+2), "🚧 In Progress", "Assignee: Casey Roe")
-	exec("INSERT INTO item_activity(item_id,actor,field,new_value) SELECT w.id,$1,'comment','seen' FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=$2", nora, last+2)
+	exec(addComments("SELECT w.id AS item_id,$1::uuid AS author,'seen' AS body,now() AS at FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=$2"), nora, last+2)
 	click("UOWNER", made, "Undo", "I left TST-")
 	if newest() != last+2 || !strings.HasPrefix(created(last+2), "Fix the login page|In Progress||Casey Roe|") {
 		t.Fatalf("touched work was deleted or changed: %s", created(last+2))

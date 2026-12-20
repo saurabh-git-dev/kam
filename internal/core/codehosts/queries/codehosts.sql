@@ -375,5 +375,3 @@ SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;
 -- name: HostBotMayComment :one
 SELECT coalesce((SELECT b.may_comment FROM code_host_bots b WHERE b.person_id=sqlc.arg(bot)::uuid),false)::boolean;
 
--- name: CommentAsHostBot :exec
-INSERT INTO item_activity(item_id,actor,field,new_value,on_behalf_of) VALUES (sqlc.arg(item_id)::uuid,sqlc.arg(bot)::uuid,'comment',sqlc.arg(body)::text,sqlc.arg(actor)::uuid);

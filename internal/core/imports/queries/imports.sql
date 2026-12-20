@@ -180,20 +180,12 @@ WHERE c.id=sqlc.arg(child)::uuid AND p.id=sqlc.arg(parent)::uuid AND project_can
 ON CONFLICT DO NOTHING;
 
 -- name: ImportedComments :many
-SELECT c.source_id,c.activity_id,a.new_value FROM imported_comments c JOIN item_activity a ON a.id=c.activity_id
+-- A deleted comment stays known, so importing again does not bring it back.
+SELECT c.source_id,c.comment_id,x.body FROM imported_comments c JOIN item_comments x ON x.id=c.comment_id
 WHERE c.item_id=sqlc.arg(item_id)::uuid;
 
--- name: AddImportedComment :one
-WITH added AS (
- INSERT INTO item_activity(item_id,actor,field,new_value,at)
- SELECT w.id,sqlc.arg(author)::uuid,'comment',sqlc.arg(body)::text,sqlc.arg(at)::timestamptz FROM work_items w
- WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage')
- RETURNING id,item_id
-), remembered AS (
- INSERT INTO imported_comments(item_id,source_id,activity_id) SELECT item_id,sqlc.arg(source_id)::text,id FROM added
-)
-SELECT id FROM added;
+-- name: MayImportComments :one
+SELECT EXISTS(SELECT 1 FROM work_items w WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage'))::boolean;
 
--- name: EditImportedComment :exec
-UPDATE item_activity a SET new_value=sqlc.arg(body)::text FROM work_items w
-WHERE a.id=sqlc.arg(id)::bigint AND w.id=a.item_id AND a.field='comment' AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage');
+-- name: RememberImportedComment :exec
+INSERT INTO imported_comments(item_id,source_id,comment_id) VALUES (sqlc.arg(item_id)::uuid,sqlc.arg(source_id)::text,sqlc.arg(comment_id)::bigint);

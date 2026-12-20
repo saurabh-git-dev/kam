@@ -9,6 +9,8 @@ import (
 
 	"kam/internal/core/items/queries"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/google/uuid"
 )
 
@@ -18,7 +20,8 @@ type (
 	AddItemRow                   = queries.AddItemRow
 	ArchiveItemsParams           = queries.ArchiveItemsParams
 	BulkEditItemPropertiesParams = queries.BulkEditItemPropertiesParams
-	CommentItemParams            = queries.CommentItemParams
+	AddCommentParams             = queries.AddCommentParams
+	EditCommentParams            = queries.EditCommentParams
 	EditItemParams               = queries.EditItemParams
 	ItemDetailsParams            = queries.ItemDetailsParams
 	ItemDetailsRow               = queries.ItemDetailsRow
@@ -59,9 +62,43 @@ func BulkEditItemProperties(ctx context.Context, db queries.DBTX, arg BulkEditIt
 	return queries.New(db).BulkEditItemProperties(ctx, arg)
 }
 
-// An answer to a reply joins the same thread, so there is only one level.
+// CommentItemParams is a person's comment, or reply, on an item.
+type CommentItemParams struct {
+	Key     string
+	Actor   uuid.UUID
+	ItemID  uuid.UUID
+	Body    string
+	ReplyTo *int64
+}
+
+// CommentItem adds a person's comment where they may comment. An answer to a reply joins the same thread, so there is
+// only one level.
 func CommentItem(ctx context.Context, db queries.DBTX, arg CommentItemParams) (int64, error) {
-	return queries.New(db).CommentItem(ctx, arg)
+	q := queries.New(db)
+	may, err := q.MayComment(ctx, queries.MayCommentParams{Key: arg.Key, ItemID: arg.ItemID, Actor: arg.Actor, ReplyTo: arg.ReplyTo})
+	if err != nil {
+		return 0, err
+	}
+	if !may {
+		return 0, pgx.ErrNoRows
+	}
+	return q.AddComment(ctx, queries.AddCommentParams{ItemID: arg.ItemID, Author: arg.Actor, Body: arg.Body, ReplyTo: arg.ReplyTo})
+}
+
+// AddComment is the one way a comment is written, by a person, Pilot, a bot or an import. The caller has checked who
+// may.
+func AddComment(ctx context.Context, db queries.DBTX, arg AddCommentParams) (int64, error) {
+	return queries.New(db).AddComment(ctx, arg)
+}
+
+// EditComment changes the text of a comment that is not deleted. The caller has checked who may.
+func EditComment(ctx context.Context, db queries.DBTX, arg EditCommentParams) (int64, error) {
+	return queries.New(db).EditComment(ctx, arg)
+}
+
+// DeleteComment marks a comment deleted by the actor. The caller has checked who may.
+func DeleteComment(ctx context.Context, db queries.DBTX, id int64, actor uuid.UUID) (int64, error) {
+	return queries.New(db).DeleteComment(ctx, queries.DeleteCommentParams{ID: id, Actor: actor})
 }
 
 func EditItem(ctx context.Context, db queries.DBTX, arg EditItemParams) (uuid.UUID, error) {

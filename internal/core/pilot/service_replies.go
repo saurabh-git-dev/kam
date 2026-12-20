@@ -84,8 +84,15 @@ func (r commentReply) write(ctx context.Context) {
 		err = r.s.Tx(save, func(tx pgx.Tx) error {
 			q := r.s.Queries.WithTx(tx)
 			// Nothing comes back when the question was deleted, or when the person lost access meanwhile.
-			answer, err := q.PostPilotReply(save, queries.PostPilotReplyParams{QuestionID: r.comment, Body: text})
+			ready, err := q.ReadyPilotReply(save, r.comment)
 			if err != nil {
+				return err
+			}
+			answer, err := items.AddComment(save, tx, items.AddCommentParams{ItemID: ready.ItemID, Author: ready.Pilot, Body: text, ReplyTo: &r.comment})
+			if err != nil {
+				return err
+			}
+			if err := q.FinishPilotReply(save, queries.FinishPilotReplyParams{QuestionID: r.comment, AnswerID: answer}); err != nil {
 				return err
 			}
 			return q.TellAboutReply(save, queries.TellAboutReplyParams{PersonID: r.person.ID, ActivityID: answer})

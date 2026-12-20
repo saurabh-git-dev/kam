@@ -192,7 +192,7 @@ func (s Handlers) Comment(c *gin.Context) {
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
 	q := s.Queries.WithTx(tx)
-	id, err := q.CommentItem(ctx, queries.CommentItemParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Body: input.Body, ReplyTo: input.ReplyTo})
+	id, err := CommentItem(ctx, tx, CommentItemParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Body: input.Body, ReplyTo: input.ReplyTo})
 	if err == nil && len(input.Files) > 0 {
 		var linked int64
 		linked, err = q.LinkCommentFiles(ctx, queries.LinkCommentFilesParams{CommentID: id, Files: input.Files})

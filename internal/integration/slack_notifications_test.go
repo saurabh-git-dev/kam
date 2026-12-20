@@ -82,6 +82,10 @@ func TestSlackNotifications(t *testing.T) {
 		exec("INSERT INTO item_assignees VALUES ($1,$2)", items[i], worker)
 	}
 	change := func(item, actor uuid.UUID, field, value string) {
+		if field == "comment" {
+			exec(addComment, item, actor, value)
+			return
+		}
 		exec("INSERT INTO item_activity(item_id,actor,field,new_value) VALUES ($1,$2,$3,$4)", item, actor, field, value)
 	}
 	arrive := func() { exec("UPDATE inbox_queue SET ready_at=now()"); exec("SELECT fill_inbox(NULL)") }
@@ -327,10 +331,10 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("two changes are one entry")
 	}
 	change(items[0], owner, "comment", "Mistake")
-	exec("DELETE FROM item_activity WHERE new_value='Mistake'")
+	exec("DELETE FROM item_comments WHERE body='Mistake'")
 	queued(0)
 	change(items[0], owner, "comment", "Draft")
-	exec("UPDATE item_activity SET new_value='All channels' WHERE new_value='Draft'")
+	exec("WITH c AS (UPDATE item_comments SET body='All channels' WHERE body='Draft') UPDATE item_activity SET new_value='All channels' WHERE new_value='Draft'")
 	change(items[1], owner, "comment", "Second item")
 	queued(2)
 	var valid bool

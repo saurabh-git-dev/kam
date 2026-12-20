@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/core/webhooks"
 	"github.com/google/uuid"
+	"kam/internal/core/webhooks"
 )
 
 func testWebhooks(t *testing.T, s suggestionTest) {
@@ -47,6 +47,10 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	}
 	change := func(item uuid.UUID, field, old, next string) {
 		t.Helper()
+		if field == "comment" {
+			s.exec(addComment, item, s.member, next)
+			return
+		}
 		s.exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, s.member, field, old, next)
 	}
 

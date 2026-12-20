@@ -71,10 +71,11 @@ ORDER BY child.number LIMIT 10;
 
 -- name: SlackRecentItemActivity :many
 SELECT h.field,h.at,u.name,
- CASE WHEN h.field='comment' THEN left(plain_mentions(h.new_value),361) ELSE '' END::text AS comment,
+ CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce(c.body,'')),361) ELSE '' END::text AS comment,
  coalesce(st.name,'')::text AS changed_state,coalesce(st.icon,'')::text AS changed_icon,
  count(*) OVER ()::int AS total
 FROM item_activity h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
+LEFT JOIN item_comments c ON c.id=h.comment_id
 JOIN people u ON u.id=h.actor
 LEFT JOIN project_states st ON h.field='state' AND st.project_id=p.id AND st.id::text=h.new_value
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid
@@ -118,7 +119,7 @@ SELECT w.id,p.key AS project_key,w.number,w.title,w.description,st.name AS state
  coalesce(latest.field,'')::text AS activity_field,
  coalesce(nullif(author.name,''),author.email,'')::text AS activity_author,
  latest.at AS activity_at,
- CASE WHEN latest.field='comment' THEN left(plain_mentions(latest.new_value),361) ELSE '' END::text AS activity_excerpt
+ CASE WHEN latest.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=latest.comment_id),'')),361) ELSE '' END::text AS activity_excerpt
 FROM people actor
 JOIN members wm ON wm.person_id=actor.id
 CROSS JOIN projects p
@@ -128,7 +129,7 @@ LEFT JOIN modules m ON m.project_id=p.id AND m.id=w.module_id
 LEFT JOIN cycles cycle ON cycle.project_id=p.id AND cycle.id=w.cycle_id
 -- A reminder is not work on the item, so it never counts as its latest activity.
 LEFT JOIN LATERAL (
- SELECT a.actor,a.field,a.new_value,a.at FROM item_activity a WHERE a.item_id=w.id AND a.field<>'reminder' ORDER BY a.at DESC,a.id DESC LIMIT 1
+ SELECT a.actor,a.field,a.comment_id,a.at FROM item_activity a WHERE a.item_id=w.id AND a.field<>'reminder' ORDER BY a.at DESC,a.id DESC LIMIT 1
 ) latest ON true
 LEFT JOIN people author ON author.id=latest.actor
 WHERE actor.id=sqlc.arg(actor)::uuid AND actor.active
@@ -181,7 +182,7 @@ WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND pro
 
 -- name: ChatItemComment :one
 -- Whether an activity is a comment of an item.
-SELECT EXISTS(SELECT 1 FROM item_activity h WHERE h.id=sqlc.arg(activity_id)::bigint AND h.item_id=sqlc.arg(item_id)::uuid AND h.field='comment')::boolean;
+SELECT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=sqlc.arg(activity_id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.deleted_at IS NULL)::boolean;
 -- name: SlackListFilterNames :many
 WITH readable_projects AS (
  SELECT id FROM projects WHERE project_can(id,sqlc.arg(actor)::uuid,'project.read')
@@ -258,7 +259,7 @@ SELECT h.id AS activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title
  CASE WHEN h.field IN ('assignee','also assigned') AND h.new_value<>person.id::text THEN 'assignees' WHEN h.field='blocked' THEN h.new_value WHEN h.field='reminder' THEN h.new_value ELSE h.field END::text AS field,u.name AS actor_name,h.at,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.icon,'')::text AS changed_icon,
  CASE WHEN h.field='priority' THEN coalesce(initial.old_value,'') ELSE '' END::text AS prior_priority,
  CASE WHEN h.field='priority' THEN h.new_value ELSE '' END::text AS next_priority,
- CASE WHEN h.field='comment' THEN left(plain_mentions(h.new_value),2001) ELSE '' END::text AS comment,
+ CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id),'')),2001) ELSE '' END::text AS comment,
  (person.id=ANY(h.mentions))::boolean AS mentioned,
  project_can(p.id,person.id,'items.write') AS can_edit
 FROM people person
@@ -286,8 +287,8 @@ SELECT w.id,p.key AS project_key,w.number,w.title,st.name AS state,st.icon AS st
  project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit
 FROM words CROSS JOIN work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id AND st.project_id=p.id
 CROSS JOIN LATERAL (
- SELECT w.title || ' ' || w.description || ' ' || coalesce((SELECT string_agg(c.new_value,' ') FROM (SELECT a.new_value FROM item_activity a
-  WHERE a.item_id=w.id AND a.field='comment' ORDER BY a.id DESC LIMIT 20) c),'') AS body
+ SELECT w.title || ' ' || w.description || ' ' || coalesce((SELECT string_agg(c.body,' ') FROM (SELECT a.body FROM item_comments a
+  WHERE a.item_id=w.id AND a.deleted_at IS NULL ORDER BY a.id DESC LIMIT 20) c),'') AS body
 ) said
 CROSS JOIN LATERAL (
  SELECT (SELECT count(*) FROM unnest(words.list) word WHERE word=ANY(tsvector_to_array(to_tsvector('english'::regconfig,said.body)))) AS total,
@@ -338,7 +339,7 @@ SELECT w.id AS item_id,p.key AS project_key,w.number,w.title,
  h.id AS activity_id,h.field,h.at,u.name AS actor_name,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.state_group,'')::text AS changed_group,coalesce(changed.icon,'')::text AS changed_icon,
  coalesce(old.name,'')::text AS old_state,coalesce(old.state_group,'')::text AS old_group,coalesce(old.icon,'')::text AS old_icon,
  coalesce(assigned.name,'')::text AS changed_assignee,(h.field='assignee' AND h.new_value=h.actor::text)::boolean AS self_assigned,
- CASE WHEN h.field='comment' THEN left(plain_mentions(h.new_value),2001) ELSE '' END::text AS comment
+ CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id),'')),2001) ELSE '' END::text AS comment
 FROM x
 JOIN item_activity h ON h.id=x.activity_id AND h.item_id=sqlc.arg(item_id)::uuid JOIN people u ON u.id=h.actor
 JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id

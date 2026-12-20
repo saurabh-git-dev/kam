@@ -70,7 +70,7 @@ SELECT d.event,d.created_at,h.id AS webhook_id,h.url,h.sealed_secret,h.texts,a.a
  coalesce(s.name,'')::text AS state,coalesce(s.state_group,'')::text AS state_group,
  ARRAY(SELECT x.name FROM item_assignees i JOIN people x ON x.id=i.person_id WHERE i.item_id=w.id ORDER BY x.name)::text[] AS assignees,
  ARRAY(SELECT l.name FROM item_labels i JOIN labels l ON l.id=i.label_id WHERE i.item_id=w.id ORDER BY l.name)::text[] AS labels,
- (CASE WHEN a.field='comment' AND h.texts THEN plain_mentions(a.new_value) ELSE '' END)::text AS comment,
+ (CASE WHEN a.field='comment' AND h.texts THEN plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),'')) ELSE '' END)::text AS comment,
  coalesce(change_text(a.field,a.old_value),'')::text AS changed_from,coalesce(change_text(a.field,a.new_value),'')::text AS changed_to
 FROM webhook_deliveries d JOIN webhooks h ON h.id=d.webhook_id
 LEFT JOIN item_activity a ON a.id=d.activity_id LEFT JOIN people u ON u.id=a.actor

@@ -82,6 +82,12 @@ func TestSlackThreadPosts(t *testing.T) {
 	change := func(field, value string) int64 {
 		t.Helper()
 		var id int64
+		if field == "comment" {
+			if err := db.QueryRow(ctx, addComment, item, owner, value).Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			return id
+		}
 		if err := db.QueryRow(ctx, "INSERT INTO item_activity(item_id,actor,field,new_value,old_value) VALUES ($1,$2,$3,$4,(SELECT new_value FROM item_activity WHERE item_id=$1 AND field=$3 ORDER BY id DESC LIMIT 1)) RETURNING id", item, owner, field, value).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
@@ -249,7 +255,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	other := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,2,'Other work',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", other, project.ID, owner)
 	exec("UPDATE item_activity SET at=now()-interval '2 hours' WHERE item_id=$1", item)
-	exec("INSERT INTO item_activity(item_id,actor,field,new_value,at) VALUES ($1,$2,'comment','Latest work',now()-interval '1 hour')", item, owner)
+	exec(addComments("SELECT $1::uuid AS item_id,$2::uuid AS author,'Latest work' AS body,now()-interval '1 hour' AS at"), item, owner)
 	exec("INSERT INTO item_activity(item_id,actor,field,new_value,at) VALUES ($1,$2,'state',$3,now()-interval '30 minutes')", other, owner, state("started"))
 	exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value,at) VALUES ($1,pilot(),'reminder','due','2026-01-01',now())", item)
 	found, err := q.SearchChatWorkItems(ctx, chatq.SearchChatWorkItemsParams{Actor: owner, Search: "TST-1"})

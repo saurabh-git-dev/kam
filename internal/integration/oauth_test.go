@@ -519,7 +519,7 @@ func TestOAuth(t *testing.T) {
 		bot := text("INSERT INTO people(name,email,machine,kind) VALUES('Helper','helper@bot.invalid',true,'bot') RETURNING id::text")
 		exec("INSERT INTO members(person_id,role) VALUES($1,'admin')", bot)
 		say := func(actor string) {
-			exec("INSERT INTO item_activity(item_id,actor,field,new_value) VALUES($1,$2,'comment',$3)", item, actor, "[@Deploy bot](person:"+machine+") [@Helper](person:"+bot+")")
+			exec(addComment, item, actor, "[@Deploy bot](person:"+machine+") [@Helper](person:"+bot+")")
 		}
 		heard := func() string {
 			return text("SELECT count(*) FILTER (WHERE recipient=$1)||' '||count(*) FILTER (WHERE recipient=$2) FROM inbox_entries", machine, bot)

@@ -431,7 +431,7 @@ func (d *Deciding) undo(ctx context.Context, row queries.LockSuggestionRow, fiel
 		}
 		// Only entries that are comments are removed.
 		for _, id := range row.Activity {
-			if _, err := d.Q.DeleteOwnComment(ctx, queries.DeleteOwnCommentParams{ID: id, ProjectKey: d.key, ItemID: item.ID, Actor: d.Actor}); err != nil {
+			if _, err := DeleteOwnComment(ctx, d.Tx, DeleteOwnCommentParams{ID: id, ProjectKey: d.key, ItemID: item.ID, Actor: d.Actor}); err != nil {
 				return err
 			}
 		}

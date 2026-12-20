@@ -7,9 +7,9 @@ Made from the migrations of `internal/integrations/slack/migrations`. Written by
 
 ```mermaid
 erDiagram
-    item_activity }o--|| slack_comment_messages : "comment_id"
-    item_activity }o--|| slack_files : "comment_id"
     item_activity }o--|| slack_thread_posts : "activity_id"
+    item_comments }o--|| slack_comment_messages : "comment_id"
+    item_comments }o--|| slack_files : "comment_id"
     members }o--|| slack_item_messages : "person_id"
     people }o--|| slack_account_challenges : "person_id"
     people }o--|| slack_account_links : "person_id"
@@ -100,7 +100,7 @@ erDiagram
 | thread_ts | text |  |  |
 
 - CHECK (one)
-- FOREIGN KEY (comment_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE
 - PRIMARY KEY (comment_id, channel_id, message_ts)
 
@@ -120,7 +120,7 @@ erDiagram
 - CHECK ((file_id ~ '^F[A-Z0-9]{3,31}$'::text))
 - CHECK (one)
 - FOREIGN KEY (actor) REFERENCES people(id) ON DELETE CASCADE
-- FOREIGN KEY (comment_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE
 - PRIMARY KEY (id)

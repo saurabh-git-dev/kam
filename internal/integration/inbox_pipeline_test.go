@@ -50,6 +50,10 @@ func TestInboxPipeline(t *testing.T) {
 	exec("INSERT INTO item_assignees VALUES($1,$2)", item, worker)
 	by := func(actor uuid.UUID, field, old, next string) {
 		t.Helper()
+		if field == "comment" {
+			exec(addComment, item, actor, next)
+			return
+		}
 		exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, actor, field, old, next)
 	}
 	change := func(field, old, next string) { t.Helper(); by(owner, field, old, next) }

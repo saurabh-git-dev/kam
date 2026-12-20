@@ -67,7 +67,11 @@ func TestNotificationRules(t *testing.T) {
 		for _, who := range mentions {
 			next += " [@Jordan](person:" + who.String() + ")"
 		}
-		exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,'',$4)", item, owner, field, next)
+		if field == "comment" {
+			exec(addComment, item, owner, next)
+		} else {
+			exec("INSERT INTO item_activity(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,'',$4)", item, owner, field, next)
+		}
 		exec("UPDATE inbox_queue SET ready_at=now()-interval '1 second'")
 		if _, err := q.FillInbox(ctx); err != nil {
 			t.Fatal(err)

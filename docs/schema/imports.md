@@ -7,7 +7,7 @@ Made from the migrations of `internal/core/migrations/*_imports_*.sql`. Written 
 
 ```mermaid
 erDiagram
-    item_activity }o--|| imported_comments : "activity_id"
+    item_comments }o--|| imported_comments : "comment_id"
     item_imports }o--|| imported_items : "import_id"
     people }o--|| item_imports : "started_by"
     projects }o--|| item_imports : "project_id"
@@ -21,9 +21,9 @@ erDiagram
 |---|---|---|---|
 | item_id | uuid |  |  |
 | source_id | text |  |  |
-| activity_id | bigint |  |  |
+| comment_id | bigint |  |  |
 
-- FOREIGN KEY (activity_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - PRIMARY KEY (item_id, source_id)
 

@@ -9,7 +9,7 @@ FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key=sqlc.arg(key)
 
 -- name: ItemHistory :many
 -- Some fields are stored as IDs. Readers get the names.
-SELECT a.id,a.reply_to,a.answers,a.field,a.at,a.via,a.edited_at,u.name,a.actor AS actor_id,
+SELECT a.id,c.reply_to,c.answers,a.field,a.at,a.via,c.edited_at,u.name,a.actor AS actor_id,
  -- A bot that acted for someone, such as the bot of a code host completing an item when a pull request is merged.
  coalesce((SELECT x.name FROM people x WHERE x.id=a.on_behalf_of),'')::text AS on_behalf_of,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.old_value,'') ELSE '' END)::text AS old_person,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.new_value,'') ELSE '' END)::text AS new_person,(a.actor=sqlc.arg(actor)::uuid)::boolean AS mine,
  (CASE WHEN coalesce(a.old_value,'')='' THEN ''
@@ -18,13 +18,14 @@ SELECT a.id,a.reply_to,a.answers,a.field,a.at,a.via,a.edited_at,u.name,a.actor A
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted cycle')
   ELSE a.old_value END)::text AS old_value,
- (CASE WHEN coalesce(a.new_value,'')='' THEN ''
+ (CASE WHEN a.field='comment' THEN coalesce(c.body,'') WHEN coalesce(a.new_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted cycle')
   ELSE a.new_value END)::text AS new_value
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activity a ON a.item_id=w.id JOIN people u ON u.id=a.actor
+ LEFT JOIN item_comments c ON c.id=a.comment_id
  -- A moved item's history names the statuses, cycles and modules of the projects it was in (ATL-268).
  CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.at,a.id;
 
@@ -391,43 +392,6 @@ WITH target AS (
  WHERE EXISTS(SELECT 1 FROM added) OR EXISTS(SELECT 1 FROM removed)
 ) SELECT id FROM target;
 
--- name: CommentItem :one
--- An answer to a reply joins the same thread, so there is only one level.
-INSERT INTO item_activity(item_id,actor,field,new_value,reply_to,answers) SELECT w.id,sqlc.arg(actor)::uuid,'comment',sqlc.arg(body)::text,coalesce(parent.reply_to,parent.id),parent.id
-FROM work_items w JOIN projects p ON p.id=w.project_id LEFT JOIN item_activity parent ON parent.id=sqlc.narg(reply_to)::bigint AND parent.item_id=w.id AND parent.field='comment'
-WHERE (sqlc.narg(reply_to)::bigint IS NULL OR parent.id IS NOT NULL) AND p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write') RETURNING id;
-
--- name: EditComment :one
-UPDATE item_activity a SET new_value=sqlc.arg(body)::text,edited_at=CASE WHEN a.new_value=sqlc.arg(body)::text AND NOT sqlc.arg(files_changed)::boolean THEN a.edited_at ELSE now() END
-FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE a.id=sqlc.arg(id)::bigint AND a.field='comment' AND a.actor=sqlc.arg(actor)::uuid AND a.item_id=w.id AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write')
-RETURNING a.id;
-
--- name: DeleteComment :one
--- People remove their own comments. Whoever manages the project can remove anyone's.
-DELETE FROM item_activity a USING work_items w,projects p
-WHERE a.id=sqlc.arg(id)::bigint AND a.field='comment' AND a.item_id=w.id AND w.id=sqlc.arg(item_id)::uuid AND p.id=w.project_id AND p.key=sqlc.arg(key)::text
- AND ((a.actor=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
-  OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
-RETURNING a.id;
-
--- name: LinkCommentFiles :execrows
--- Only files the author just uploaded to this item, so a comment cannot claim someone else's.
-UPDATE item_attachments a SET comment_id=sqlc.arg(comment_id)::bigint FROM item_activity h
-WHERE h.id=sqlc.arg(comment_id)::bigint AND h.field='comment' AND a.item_id=h.item_id AND a.uploaded_by=h.actor
- AND a.id=ANY(sqlc.arg(files)::uuid[]) AND a.comment_id IS NULL AND NOT a.removed;
-
--- name: DiscardCommentFiles :execrows
-WITH gone AS (
- UPDATE item_attachments a SET removed=true
- WHERE a.comment_id=sqlc.arg(comment_id)::bigint AND a.id=ANY(sqlc.arg(files)::uuid[]) AND NOT a.removed RETURNING a.id
-)
-INSERT INTO discarded_files(id) SELECT id FROM gone ON CONFLICT DO NOTHING;
-
--- name: CountCommentFiles :one
-SELECT count(*) FROM item_attachments WHERE comment_id=sqlc.arg(comment_id)::bigint AND NOT removed;
-
 -- name: CanAttachFile :one
 SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
@@ -609,9 +573,9 @@ WITH asked AS (
  (SELECT f.item_id FROM asked,item_former_keys f JOIN projects fp ON fp.id=f.project_id
   WHERE lower(fp.key || '-' || f.number::text)=asked.plain AND f.item_id IN (SELECT id FROM readable))
  UNION
- (SELECT a.item_id FROM asked,item_activity a
-  WHERE a.field='comment' AND to_tsvector('english'::regconfig,a.new_value) @@ asked.words AND a.item_id IN (SELECT id FROM readable)
-  ORDER BY a.id DESC LIMIT 300)
+ (SELECT c.item_id FROM asked,item_comments c
+  WHERE c.deleted_at IS NULL AND to_tsvector('english'::regconfig,c.body) @@ asked.words AND c.item_id IN (SELECT id FROM readable)
+  ORDER BY c.id DESC LIMIT 300)
 )
 SELECT w.id,p.key AS project_key,p.name AS project_name,w.number,w.title,st.name AS state,st.state_group,w.priority,
  coalesce(w.due_date::text,'')::text AS due_date,(w.archived_at IS NOT NULL)::boolean AS archived,assignee_names(w.id)::text AS assignees,
@@ -629,8 +593,8 @@ CROSS JOIN LATERAL (SELECT (to_tsvector('english'::regconfig,w.title || ' ' || w
  (lower(p.key || '-' || w.number::text)=asked.plain OR EXISTS(SELECT 1 FROM item_former_keys f JOIN projects fp ON fp.id=f.project_id
   WHERE f.item_id=w.id AND lower(fp.key || '-' || f.number::text)=asked.plain)) AS named) hit
 LEFT JOIN LATERAL (
- SELECT a.new_value AS body FROM item_activity a WHERE a.item_id=w.id AND a.field='comment' AND NOT hit.written
- AND to_tsvector('english'::regconfig,a.new_value) @@ asked.words ORDER BY a.at DESC LIMIT 1
+ SELECT c.body FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL AND NOT hit.written
+ AND to_tsvector('english'::regconfig,c.body) @@ asked.words ORDER BY c.created_at DESC LIMIT 1
 ) said ON true
 WHERE asked.plain<>'' AND (hit.named OR hit.written OR said.body IS NOT NULL)
 ORDER BY hit.named DESC,(w.archived_at IS NOT NULL),(strpos(lower(w.title),asked.plain)>0) DESC,hit.written DESC,
@@ -650,8 +614,8 @@ CROSS JOIN LATERAL (SELECT lower(p.key || '-' || w.number::text) AS name,lower(s
 CROSS JOIN LATERAL (SELECT project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AS open) r
 WHERE CASE WHEN cardinality(sqlc.arg(ids)::uuid[])>0 THEN w.id=ANY(sqlc.arg(ids)::uuid[])
   WHEN cardinality(sqlc.arg(keys)::text[])>0 THEN t.item_key=ANY(sqlc.arg(keys)::text[]) AND (r.open
-   OR EXISTS (SELECT 1 FROM item_activity c JOIN work_items seen ON seen.id=c.item_id JOIN projects sp ON sp.id=seen.project_id
-    WHERE c.field='comment' AND strpos(c.new_value,t.item_key)>0 AND c.new_value ~ t.mention
+   OR EXISTS (SELECT 1 FROM item_comments c JOIN work_items seen ON seen.id=c.item_id JOIN projects sp ON sp.id=seen.project_id
+    WHERE c.deleted_at IS NULL AND strpos(c.body,t.item_key)>0 AND c.body ~ t.mention
      AND project_can(sp.id,sqlc.arg(actor)::uuid,'project.read'))
    OR EXISTS (SELECT 1 FROM work_items seen JOIN projects sp ON sp.id=seen.project_id
     WHERE strpos(seen.description,t.item_key)>0 AND seen.description ~ t.mention
@@ -677,7 +641,7 @@ SELECT x.question_id,x.answer_id,x.person_id,x.person,x.status,x.message,x.chat,
  UNION ALL
  SELECT r.question_id,a.id,r.person_id,u.name,true,'done','','',false,''::text
  FROM ai_replies r JOIN people u ON u.id=r.person_id JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
- JOIN item_activity a ON a.item_id=w.id AND a.answers=r.question_id AND a.actor=pilot() AND a.field='comment'
+ JOIN item_comments a ON a.item_id=w.id AND a.answers=r.question_id AND a.author=pilot() AND a.deleted_at IS NULL
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
   AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.id IS DISTINCT FROM r.answer_id
 ) x ORDER BY x.question_id,x.earlier,x.answer_id;

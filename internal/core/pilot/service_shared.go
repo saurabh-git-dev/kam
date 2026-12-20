@@ -6,6 +6,7 @@ package pilot
 import (
 	"context"
 
+	"kam/internal/core/items"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -17,7 +18,7 @@ type (
 	CancelUndoneMessagesParams = queries.CancelUndoneMessagesParams
 	CreateAIChatParams         = queries.CreateAIChatParams
 	DeleteAIChatParams         = queries.DeleteAIChatParams
-	DeleteOwnCommentParams     = queries.DeleteOwnCommentParams
+	DeleteOwnCommentParams     = queries.MayDeleteOwnCommentParams
 	TouchAIChatParams          = queries.TouchAIChatParams
 )
 
@@ -45,8 +46,12 @@ func DeleteAIChat(ctx context.Context, db queries.DBTX, arg DeleteAIChatParams) 
 	return queries.New(db).DeleteAIChat(ctx, arg)
 }
 
+// DeleteOwnComment deletes a comment of the person, while they may edit the item. Anything else is left alone.
 func DeleteOwnComment(ctx context.Context, db queries.DBTX, arg DeleteOwnCommentParams) (int64, error) {
-	return queries.New(db).DeleteOwnComment(ctx, arg)
+	if own, err := queries.New(db).MayDeleteOwnComment(ctx, arg); err != nil || !own {
+		return 0, err
+	}
+	return items.DeleteComment(ctx, db, arg.ID, arg.Actor)
 }
 
 func DiscardOldChats(ctx context.Context, db queries.DBTX) (int64, error) {

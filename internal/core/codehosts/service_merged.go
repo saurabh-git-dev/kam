@@ -77,7 +77,8 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 			}
 			// The comment names no repository, because not everyone who reads the item may open it.
 			if comments {
-				if err := q.CommentAsHostBot(ctx, queries.CommentAsHostBotParams{ItemID: item.ID, Bot: bot, Body: "Done: " + mergedWord(one.Number) + ".", Actor: item.SetBy}); err != nil {
+				if _, err := items.AddComment(ctx, tx, items.AddCommentParams{ItemID: item.ID, Author: bot, Body: "Done: " + mergedWord(one.Number) + ".",
+					OnBehalfOf: pgtype.UUID{Bytes: item.SetBy, Valid: true}}); err != nil {
 					return err
 				}
 			}

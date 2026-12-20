@@ -1,6 +1,7 @@
 package imports
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -383,7 +384,7 @@ func (r *run) write(ctx context.Context, batch Batch, mapping map[string]uuid.UU
 		}
 		err := r.app.Tx(ctx, func(tx pgx.Tx) error {
 			tq := r.queries.WithTx(tx)
-			return r.one(ctx, tq, item, batch.Site, tracker, state, known, labels, modules, cycles, match)
+			return r.one(ctx, tx, tq, item, batch.Site, tracker, state, known, labels, modules, cycles, match)
 		})
 		if err != nil && ctx.Err() != nil {
 			return ctx.Err()
@@ -425,7 +426,7 @@ func day(v string) pgtype.Date {
 }
 
 // one writes one item: made the first time, brought up to date on a later run.
-func (r *run) one(ctx context.Context, q *queries.Queries, item Item, site, tracker string, state uuid.UUID, known, labels, modules map[string]uuid.UUID,
+func (r *run) one(ctx context.Context, tx pgx.Tx, q *queries.Queries, item Item, site, tracker string, state uuid.UUID, known, labels, modules map[string]uuid.UUID,
 	cycles map[string]pgtype.UUID, match func(Person) (uuid.UUID, bool)) (failed error) {
 	if err := q.MarkImportSource(ctx); err != nil {
 		return err
@@ -552,7 +553,7 @@ func (r *run) one(ctx context.Context, q *queries.Queries, item Item, site, trac
 			return err
 		}
 	}
-	if err := r.comments(ctx, q, id, item, tracker, match); err != nil {
+	if err := r.comments(ctx, tx, q, id, item, tracker, match); err != nil {
 		return err
 	}
 	// Caches change only once the transaction may commit.
@@ -566,9 +567,12 @@ func (r *run) one(ctx context.Context, q *queries.Queries, item Item, site, trac
 	return nil
 }
 
-func (r *run) comments(ctx context.Context, q *queries.Queries, item uuid.UUID, from Item, tracker string, match func(Person) (uuid.UUID, bool)) error {
+func (r *run) comments(ctx context.Context, tx pgx.Tx, q *queries.Queries, item uuid.UUID, from Item, tracker string, match func(Person) (uuid.UUID, bool)) error {
 	if len(from.Comments) == 0 {
 		return nil
+	}
+	if may, err := q.MayImportComments(ctx, queries.MayImportCommentsParams{ItemID: item, Actor: r.actor}); err != nil || !may {
+		return cmp.Or(err, pgx.ErrNoRows)
 	}
 	had, err := q.ImportedComments(ctx, item)
 	if err != nil {
@@ -590,8 +594,8 @@ func (r *run) comments(ctx context.Context, q *queries.Queries, item uuid.UUID, 
 			continue
 		}
 		if old, ok := before[c.ID]; ok {
-			if old.NewValue != body {
-				if err := q.EditImportedComment(ctx, queries.EditImportedCommentParams{ID: old.ActivityID, Body: body, Actor: r.actor}); err != nil {
+			if old.Body != body {
+				if _, err := items.EditComment(ctx, tx, items.EditCommentParams{ID: old.CommentID, Body: body}); err != nil {
 					return err
 				}
 			}
@@ -601,7 +605,11 @@ func (r *run) comments(ctx context.Context, q *queries.Queries, item uuid.UUID, 
 		if !at.Valid {
 			at = pgtype.Timestamptz{Time: time.Now(), Valid: true}
 		}
-		if _, err := q.AddImportedComment(ctx, queries.AddImportedCommentParams{ItemID: item, Author: author, Body: body, At: at, SourceID: c.ID, Actor: r.actor}); err != nil {
+		id, err := items.AddComment(ctx, tx, items.AddCommentParams{ItemID: item, Author: author, Body: body, At: at})
+		if err != nil {
+			return err
+		}
+		if err := q.RememberImportedComment(ctx, queries.RememberImportedCommentParams{ItemID: item, SourceID: c.ID, CommentID: id}); err != nil {
 			return err
 		}
 	}

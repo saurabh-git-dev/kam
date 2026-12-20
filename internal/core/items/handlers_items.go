@@ -15,6 +15,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 var itemKey = regexp.MustCompile(`^[A-Z][A-Z0-9]*-[0-9]{1,18}$`)
@@ -144,7 +145,7 @@ func (s Handlers) ChangeComment(remove bool) gin.HandlerFunc {
 			return
 		}
 		if remove {
-			_, err = s.Queries.DeleteComment(c.Request.Context(), queries.DeleteCommentParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, ID: id})
+			err = s.deleteComment(c.Request.Context(), queries.ItemDetailsParams(scope), id)
 		} else {
 			s.editComment(c, queries.ItemDetailsParams(scope), id)
 			return
@@ -155,6 +156,17 @@ func (s Handlers) ChangeComment(remove bool) gin.HandlerFunc {
 		}
 		c.Status(http.StatusNoContent)
 	}
+}
+
+func (s Handlers) deleteComment(ctx context.Context, scope queries.ItemDetailsParams, id int64) error {
+	may, err := s.Queries.MayDeleteComment(ctx, queries.MayDeleteCommentParams{ID: id, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err == nil && !may {
+		err = pgx.ErrNoRows
+	}
+	if err == nil {
+		_, err = DeleteComment(ctx, s.DB, id, scope.Actor)
+	}
+	return err
 }
 
 // editComment changes the text and the files together, so a failed save leaves the comment as it was.
@@ -181,8 +193,7 @@ func (s Handlers) editComment(c *gin.Context, scope queries.ItemDetailsParams, i
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
 	q := s.Queries.WithTx(tx)
-	edit := queries.EditCommentParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, ID: id,
-		Body: strings.TrimSpace(input.Body), FilesChanged: len(input.Files)+len(input.RemoveFiles) > 0}
+	edit := queries.EditCommentParams{ID: id, Body: strings.TrimSpace(input.Body), FilesChanged: len(input.Files)+len(input.RemoveFiles) > 0}
 	if edit.Body == "" {
 		kept, err := q.CountCommentFiles(ctx, id)
 		if err != nil {
@@ -195,8 +206,15 @@ func (s Handlers) editComment(c *gin.Context, scope queries.ItemDetailsParams, i
 		base.Fields(c, "", base.FieldError{Pointer: "#/body", Detail: "Write a comment or keep a file."})
 		return
 	}
-	// This checks that the comment is the caller's own, before its files change.
-	if _, err = q.EditComment(ctx, edit); err == nil {
+	// The comment must be the caller's own, before its files change.
+	own, err := q.OwnComment(ctx, queries.OwnCommentParams{ID: id, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err == nil && !own {
+		err = pgx.ErrNoRows
+	}
+	if err == nil {
+		_, err = q.EditComment(ctx, edit)
+	}
+	if err == nil {
 		err = ChangeCommentFiles(ctx, q, id, input.Files, input.RemoveFiles)
 	}
 	if err == nil {

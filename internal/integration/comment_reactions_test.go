@@ -57,7 +57,7 @@ func TestCommentReactions(t *testing.T) {
 	item := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Item',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", item, project.ID, author)
 	var comment int64
-	if err := db.QueryRow(ctx, "INSERT INTO item_activity(item_id,actor,field,new_value) VALUES($1,$2,'comment','Hello') RETURNING id", item, author).Scan(&comment); err != nil {
+	if err := db.QueryRow(ctx, addComment, item, author, "Hello").Scan(&comment); err != nil {
 		t.Fatal(err)
 	}
 	react := func(who uuid.UUID, emoji string, added bool, via string) (items.Reacted, error) {
@@ -143,7 +143,7 @@ func TestCommentReactions(t *testing.T) {
 	want(react(reader, "🚀", false, ""))(true, 0)
 
 	// Reactions go with their comment.
-	exec("DELETE FROM item_activity WHERE id=$1", comment)
+	exec("DELETE FROM item_comments WHERE id=$1", comment)
 	if n := count("SELECT count(*) FROM comment_reactions"); n != 0 {
 		t.Fatalf("%d reactions outlived their comment", n)
 	}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	boardq "kam/internal/core/board/queries"
+	"kam/internal/core/items"
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
 
@@ -190,7 +191,7 @@ func TestScale(t *testing.T) {
 
 	t.Run("a comment", func(t *testing.T) {
 		quick(t, "a comment on an item with followers", 150*time.Millisecond, func() {
-			if _, err := q.CommentItem(ctx, itemsq.CommentItemParams{Actor: s.owner, Body: "Checked again", Key: s.key, ItemID: s.items[100]}); err != nil {
+			if _, err := items.CommentItem(ctx, db, items.CommentItemParams{Actor: s.owner, Body: "Checked again", Key: s.key, ItemID: s.items[100]}); err != nil {
 				t.Fatal(err)
 			}
 		})
@@ -214,7 +215,7 @@ func TestScale(t *testing.T) {
 			if err := db.QueryRow(ctx, "SELECT min(id) FROM item_activity WHERE field='comment' AND item_id=$1", item).Scan(&id); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := q.DeleteComment(ctx, itemsq.DeleteCommentParams{ID: id, ItemID: item, Key: s.key, Actor: s.owner}); err != nil {
+			if _, err := items.DeleteComment(ctx, db, id, s.owner); err != nil {
 				t.Fatal(err)
 			}
 		})
@@ -280,9 +281,10 @@ FROM generate_series(1,20000) n;
 INSERT INTO project_counters(project_id,last_number) VALUES ($project,20000) ON CONFLICT (project_id) DO UPDATE SET last_number=20000;
 INSERT INTO item_assignees(item_id,person_id) SELECT id,$member FROM work_items WHERE project_id=$project AND number%2=0;
 INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$member,true FROM work_items WHERE project_id=$project;
-INSERT INTO item_activity(item_id,actor,field,new_value,at)
- SELECT w.id,$owner,'comment','Comment '||k||' about the webhook and the release',w.created_at+make_interval(days=>k)
- FROM work_items w,generate_series(1,3) k WHERE w.project_id=$project AND w.number%2=1;
+WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activity','id')) AS id,w.id AS item_id,'Comment '||k||' about the webhook and the release' AS body,w.created_at+make_interval(days=>k) AS at
+  FROM work_items w,generate_series(1,3) k WHERE w.project_id=$project AND w.number%2=1),
+ c AS (INSERT INTO item_comments(id,item_id,author,body,created_at) SELECT id,item_id,$owner,body,at FROM n)
+INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,at) OVERRIDING SYSTEM VALUE SELECT id,item_id,$owner,'comment',body,id,at FROM n;
 INSERT INTO item_activity(item_id,actor,field,old_value,new_value,at)
  SELECT w.id,$owner,'state',$open::text,w.state_id::text,w.created_at FROM work_items w WHERE w.project_id=$project;
 INSERT INTO inbox_entries(activity_id,recipient,read_at,first_activity_id,alerted,shown_at)

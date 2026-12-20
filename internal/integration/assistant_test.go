@@ -82,7 +82,7 @@ func TestAssistant(t *testing.T) {
 	exec("INSERT INTO work_item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,greatest($1::uuid,$2::uuid),'related' FROM work_items WHERE id=least($1::uuid,$2::uuid)", secret, item)
 	comment := func(text string) {
 		t.Helper()
-		exec("INSERT INTO item_activity(item_id,actor,field,new_value) VALUES ($1,$2,'comment',$3)", item, member, text)
+		exec(addComment, item, member, text)
 	}
 	comment("Checkout fails for saved cards")
 

@@ -6,10 +6,10 @@ import (
 	"sync"
 	"testing"
 
-	"kam/internal/core/app"
-	"kam/internal/core/pilot"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"kam/internal/core/app"
+	"kam/internal/core/pilot"
 )
 
 type suggestionTest struct {
@@ -208,7 +208,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	if x.number("SELECT count(*) FROM work_items WHERE title='Two' AND archived_at IS NOT NULL") != 1 {
 		t.Fatal("undoing new work should archive it")
 	}
-	x.exec("INSERT INTO item_activity(item_id,actor,field,new_value) SELECT id,$1,'comment','On it' FROM work_items WHERE title='One'", x.owner)
+	x.exec(addComments("SELECT id AS item_id,$1::uuid AS author,'On it' AS body,now() AS at FROM work_items WHERE title='One'"), x.owner)
 	want(decide(chat, "undo", one.ID), "Someone else has worked on")
 
 	// A description that Pilot did not see in full is never replaced.

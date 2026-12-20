@@ -334,7 +334,7 @@ func TestSlackCollaboration(t *testing.T) {
 		t.Fatalf("expected six dialogs, got %d modals", modalCalls)
 	}
 	exec("UPDATE work_items SET module_id=$1,cycle_id=$2 WHERE project_id=$3 AND number=3", moduleID, cycleID, project.ID)
-	exec(`INSERT INTO item_activity(item_id,actor,field,new_value,at) SELECT id,$1,'comment','Newer update',now() FROM work_items WHERE project_id=$2 AND number=102`, owner, project.ID)
+	exec(addComments(`SELECT id AS item_id,$1::uuid AS author,'Newer update' AS body,now() AS at FROM work_items WHERE project_id=$2 AND number=102`), owner, project.ID)
 	list := lookup("U123", "list Cycle one Completed Platform")
 	check(list, 200, `"color":"green","text":"✅ Completed"`)
 	for _, fragment := range []string{`"response_type":"ephemeral"`, `"type":"data_table"`, `"page_size":5`, "Load more", "pilot_details:TST-3", "pilot_update:TST-3", "pilot_details:TST-102", "pilot_details:TST-103"} {

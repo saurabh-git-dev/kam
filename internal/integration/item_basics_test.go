@@ -466,7 +466,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 			t.Fatal("a refused edit changed files")
 		}
 		post(204, "member", edit, object{"body": "", "files": []string{swapped.AttachmentID.String()}, "removeFiles": []string{upload.AttachmentID.String()}})
-		if query("SELECT string_agg(a.id::text,',') FROM item_attachments a JOIN item_activity h ON h.id=a.comment_id WHERE NOT a.removed AND h.edited_at IS NOT NULL AND h.new_value='Attached 1 file.'") != swapped.AttachmentID.String() {
+		if query("SELECT string_agg(a.id::text,',') FROM item_attachments a JOIN item_comments h ON h.id=a.comment_id WHERE NOT a.removed AND h.edited_at IS NOT NULL AND h.body='Attached 1 file.'") != swapped.AttachmentID.String() {
 			t.Fatal("wrong files after the edit")
 		}
 		if _, err := db.Exec(ctx, "DELETE FROM discarded_files WHERE id=$1", upload.AttachmentID); err != nil {
@@ -595,7 +595,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 				body["replyTo"] = json.Number(to)
 			}
 			post(want, who, "/items/"+a+"/comments", body)
-			return query("SELECT id::text||' '||coalesce(reply_to::text,'-') FROM item_activity WHERE field='comment' ORDER BY id DESC LIMIT 1")
+			return query("SELECT id::text||' '||coalesce(reply_to::text,'-') FROM item_comments ORDER BY id DESC LIMIT 1")
 		}
 		heard := func(email, comment string) bool {
 			t.Helper()
@@ -1559,7 +1559,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 			t.Fatal(err)
 		}
 		hears("many items in one change", board, 1)
-		if _, err := db.Exec(ctx, "INSERT INTO item_activity(item_id,actor,field,new_value) VALUES($1,$2,'comment','From Slack')", a, people["member"]); err != nil {
+		if _, err := db.Exec(ctx, addComment, a, people["member"], "From Slack"); err != nil {
 			t.Fatal(err)
 		}
 		hears("a comment from Slack", board, 1)

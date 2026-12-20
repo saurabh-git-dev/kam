@@ -8,8 +8,9 @@ Made from the migrations of `internal/core/migrations/*_items_*.sql`. Written by
 ```mermaid
 erDiagram
     cycles }o--|| work_items : "project_id, cycle_id"
-    item_activity }o--|| comment_reactions : "comment_id"
-    item_activity }o--|| item_attachments : "comment_id"
+    item_comments }o--|| comment_reactions : "comment_id"
+    item_comments }o--|| item_activity : "comment_id"
+    item_comments }o--|| item_attachments : "comment_id"
     labels }o--|| item_labels : "project_id, label_id"
     modules }o--|| work_items : "project_id, module_id"
     people }o--|| comment_reactions : "person_id"
@@ -17,6 +18,9 @@ erDiagram
     people }o--|| item_activity : "on_behalf_of"
     people }o--|| item_assignees : "person_id"
     people }o--|| item_attachments : "uploaded_by"
+    people }o--|| item_comments : "author"
+    people }o--|| item_comments : "deleted_by"
+    people }o--|| item_comments : "on_behalf_of"
     people }o--|| item_merge_rules : "set_by"
     people }o--|| item_reminders : "person_id"
     people }o--|| item_watchers : "person_id"
@@ -36,6 +40,7 @@ erDiagram
     work_items }o--|| item_activity : "item_id"
     work_items }o--|| item_assignees : "item_id"
     work_items }o--|| item_attachments : "item_id"
+    work_items }o--|| item_comments : "item_id"
     work_items }o--|| item_field_values : "project_id, item_id"
     work_items }o--|| item_former_keys : "item_id"
     work_items }o--|| item_labels : "project_id, item_id"
@@ -57,7 +62,7 @@ erDiagram
 | via | text |  | ''::text |
 | at | timestamp with time zone |  | now() |
 
-- FOREIGN KEY (comment_id) REFERENCES item_activity(id) ON DELETE CASCADE
+- FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (comment_id, person_id, emoji)
 
@@ -87,19 +92,22 @@ erDiagram
 | reply_to | bigint | yes |  |
 | answers | bigint | yes |  |
 | on_behalf_of | uuid | yes |  |
+| comment_id | bigint | yes |  |
 
 - CHECK (((answers IS NULL) OR (reply_to IS NOT NULL)))
+- CHECK (((field <> 'comment'::text) OR (comment_id IS NOT NULL)))
 - CHECK (((reply_to IS NULL) OR (field = 'comment'::text)))
 - CHECK (((via = ANY (ARRAY[''::text, 'slack'::text, 'pilot'::text, 'merge'::text, 'import'::text])) OR (via ~~ 'app:_%'::text)))
 - FOREIGN KEY (actor) REFERENCES people(id)
+- FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (on_behalf_of) REFERENCES people(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
 - CREATE INDEX item_activity_at ON item_activity (at)
+- CREATE INDEX item_activity_comment ON item_activity (comment_id) WHERE (comment_id IS NOT NULL)
 - CREATE INDEX item_activity_comments ON item_activity (item_id) WHERE (field = 'comment'::text)
 - CREATE INDEX item_activity_latest ON item_activity (item_id, at DESC, id DESC)
 - CREATE INDEX item_activity_replies ON item_activity (reply_to) WHERE (reply_to IS NOT NULL)
-- CREATE INDEX item_comment_words ON item_activity USING gin (to_tsvector('english'::regconfig, new_value)) WHERE (field = 'comment'::text)
 
 ## item_assignees
 
@@ -132,13 +140,43 @@ erDiagram
 
 - CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200)))
 - CHECK ((size_bytes >= 0))
-- FOREIGN KEY (comment_id) REFERENCES item_activity(id) ON DELETE SET NULL
+- FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE SET NULL
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (uploaded_by) REFERENCES people(id)
 - PRIMARY KEY (id)
 - CREATE INDEX item_attachments_comment ON item_attachments (comment_id) WHERE (comment_id IS NOT NULL)
 - CREATE INDEX item_attachments_draft ON item_attachments (created_at) WHERE draft
 - CREATE INDEX item_attachments_item ON item_attachments (item_id)
+
+## item_comments
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  |  |
+| item_id | uuid |  |  |
+| author | uuid |  |  |
+| body | text |  |  |
+| reply_to | bigint | yes |  |
+| answers | bigint | yes |  |
+| via | text |  | ''::text |
+| mentions | uuid[] |  | '{}'::uuid[] |
+| on_behalf_of | uuid | yes |  |
+| created_at | timestamp with time zone |  | now() |
+| edited_at | timestamp with time zone | yes |  |
+| deleted_at | timestamp with time zone | yes |  |
+| deleted_by | uuid | yes |  |
+
+- CHECK (((answers IS NULL) OR (reply_to IS NOT NULL)))
+- FOREIGN KEY (answers) REFERENCES item_comments(id) ON DELETE SET NULL
+- FOREIGN KEY (author) REFERENCES people(id)
+- FOREIGN KEY (deleted_by) REFERENCES people(id) ON DELETE SET NULL
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+- FOREIGN KEY (on_behalf_of) REFERENCES people(id) ON DELETE SET NULL
+- FOREIGN KEY (reply_to) REFERENCES item_comments(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX item_comments_item ON item_comments (item_id) WHERE (deleted_at IS NULL)
+- CREATE INDEX item_comments_replies ON item_comments (reply_to) WHERE (reply_to IS NOT NULL)
+- CREATE INDEX item_comments_words ON item_comments USING gin (to_tsvector('english'::regconfig, body)) WHERE (deleted_at IS NULL)
 
 ## item_field_values
 

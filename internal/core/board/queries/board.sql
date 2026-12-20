@@ -75,7 +75,7 @@ WITH allowed AS MATERIALIZED (
 ), links AS (
  SELECT l.item_id,count(*)::int AS n FROM work_item_links l JOIN shown s ON s.id=l.item_id GROUP BY l.item_id
 ), comments AS (
- SELECT h.item_id,count(*)::int AS n FROM item_activity h JOIN shown s ON s.id=h.item_id WHERE h.field='comment' GROUP BY h.item_id
+ SELECT c.item_id,count(*)::int AS n FROM item_comments c JOIN shown s ON s.id=c.item_id WHERE c.deleted_at IS NULL GROUP BY c.item_id
 ), assigned AS (
  SELECT a.item_id,array_agg(a.person_id ORDER BY a.person_id) AS ids,bool_or(a.person_id=sqlc.arg(actor)::uuid) AS mine
  FROM item_assignees a JOIN shown s ON s.id=a.item_id GROUP BY a.item_id
