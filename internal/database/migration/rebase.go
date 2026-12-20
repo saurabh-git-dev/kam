@@ -12,10 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Rebase moves a database that the migrations before the fold (ATL-294) made onto the first migrations of today, all
-// in one transaction: item_activity takes its new name, the functions are written again from today's files, and
-// schema_history lists today's migrations instead of the old ones. Before it changes the history, it builds a database
-// from today's files apart, in a schema of its own, and refuses when the two differ. A database already on today's
+// Rebase moves a database that the migrations before the fold (ATL-294) made onto the fold's migrations, all in one
+// transaction: item_activity takes its new name, the functions are written again from the fold's files, and
+// schema_history lists the fold's migrations instead of the old ones. migration up runs the newer ones after. Before it changes the history, it builds a database
+// from the fold's files apart, in a schema of its own, and refuses when the two differ. A database already on today's
 // migrations is left as it is.
 func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 	all, err := owners()
@@ -25,9 +25,13 @@ func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 	return rebase(ctx, db, all)
 }
 
+// fold is the last migration of each owner that the fold made. A database is moved onto those, and migration up runs
+// the newer ones after.
+var fold = map[string]int{"core": 20, "github": 2, "slack": 2}
+
 // rebase is Rebase with the migrations of this kam given.
 func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
-	files := Order(all)
+	files := slices.DeleteFunc(Order(all), func(f File) bool { return f.Number > fold[f.Owner] })
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return false, err
@@ -68,13 +72,13 @@ func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
 	return true, tx.Commit(ctx)
 }
 
-// current says whether the history is today's migrations already.
+// current says whether the history starts with the fold's migrations already.
 func current(files []File, done []applied) bool {
-	if len(done) != len(files) {
+	if len(done) < len(files) {
 		return false
 	}
-	for i, a := range done {
-		if f := files[i]; a.owner != f.Owner || a.number != f.Number || a.checksum != f.Checksum {
+	for i, f := range files {
+		if a := done[i]; a.owner != f.Owner || a.number != f.Number || a.checksum != f.Checksum {
 			return false
 		}
 	}

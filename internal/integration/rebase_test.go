@@ -30,6 +30,23 @@ func TestRebase(t *testing.T) {
 	if moved, err := migration.Rebase(ctx, db); err != nil || moved {
 		t.Fatal("a database on today's migrations moved:", moved, err)
 	}
+	// The old migrations made what the fold makes, without the migrations after it.
+	toFold := func() {
+		t.Helper()
+		for {
+			done, err := migration.Applied(ctx, db)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(done) <= 24 {
+				return
+			}
+			if err := migration.Run(ctx, db, true); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	toFold()
 	// As before the fold: the old name, a function that reads it by that name, and the old history.
 	old := func(extra string) {
 		t.Helper()
@@ -68,6 +85,7 @@ DELETE FROM schema_history; INSERT INTO schema_history (owner, number, name, che
 	}
 
 	// As after the first fold, one file a owner (b34919cf): the names of today, another history.
+	toFold()
 	if _, err := db.Exec(ctx, `DELETE FROM schema_history; INSERT INTO schema_history (owner, number, name, checksum, down) VALUES
  ('core', 1, '0001_core_tables.sql', 'single', 'SELECT 1'), ('github', 1, '0001_github_tables.sql', 'single', 'SELECT 1'),
  ('slack', 1, '0001_slack_tables.sql', 'single', 'SELECT 1')`); err != nil {
