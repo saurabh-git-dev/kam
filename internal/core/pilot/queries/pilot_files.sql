@@ -24,7 +24,7 @@ WHERE f.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 -- names its project and item, a chat's file only its chat.
 SELECT a.file_name,a.size_bytes,a.media_type,a.sha256,p.key AS project_key,w.id AS item_id,NULL::uuid AS chat_id
 FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE a.id=sqlc.arg(id)::uuid AND NOT a.removed AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 UNION ALL
 SELECT f.file_name,f.size_bytes,f.media_type,f.sha256,''::text,'00000000-0000-0000-0000-000000000000'::uuid,c.id
 FROM ai_chat_files f JOIN ai_chats c ON c.id=f.chat_id WHERE f.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid

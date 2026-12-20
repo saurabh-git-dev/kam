@@ -466,16 +466,19 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 			t.Fatal("a refused edit changed files")
 		}
 		post(204, "member", edit, object{"body": "", "files": []string{swapped.AttachmentID.String()}, "removeFiles": []string{upload.AttachmentID.String()}})
-		if query("SELECT string_agg(a.id::text,',') FROM item_attachments a JOIN item_comments h ON h.id=a.comment_id WHERE NOT a.removed AND h.edited_at IS NOT NULL AND h.body='Attached 1 file.'") != swapped.AttachmentID.String() {
+		if query("SELECT string_agg(a.id::text,',') FROM item_attachments a JOIN item_comments h ON h.id=a.comment_id WHERE a.deleted_at IS NULL AND h.edited_at IS NOT NULL AND h.body='Attached 1 file.'") != swapped.AttachmentID.String() {
 			t.Fatal("wrong files after the edit")
 		}
-		if _, err := db.Exec(ctx, "DELETE FROM discarded_files WHERE id=$1", upload.AttachmentID); err != nil {
-			t.Fatal(err)
+		deleted := func(id uuid.UUID) bool {
+			return query("SELECT (deleted_at IS NOT NULL)::text FROM item_attachments WHERE id=$1::text::uuid", id.String()) == "true"
+		}
+		if !deleted(upload.AttachmentID) {
+			t.Fatal("a file taken off a comment is not marked deleted")
 		}
 		upload = swapped
 		post(204, "member", comment+"/"+commentID+"/remove", nil)
-		if rows = list("viewer"); len(rows) != 1 || query("SELECT id::text FROM discarded_files") != upload.AttachmentID.String() {
-			t.Fatal("the comment's file was kept", rows)
+		if rows = list("viewer"); len(rows) != 1 || !deleted(upload.AttachmentID) || query("SELECT count(*)::text FROM discarded_files") != "0" {
+			t.Fatal("the deleted comment's file is not kept, marked deleted", rows)
 		}
 		upload = other
 		_, err := q.RemoveAttachment(ctx, itemsq.RemoveAttachmentParams{AttachmentID: upload.AttachmentID, ItemID: itemID, Key: "TST", Actor: upload.Actor})
@@ -1409,32 +1412,19 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 	}
 	call(204, "owner", http.MethodPost, "/wiki-files/attachments/"+attached+"/remove", nil)
 
-	// A removed file leaves the storage, also when the storage fails at that moment.
+	// A removed file is marked deleted and stays in the storage, so its uploader or a manager can restore it.
 	{
-		queued := func(id string) string {
-			return query("SELECT count(*)::text FROM discarded_files WHERE id='" + id + "'")
-		}
 		route := "/projects/TST/items/" + a + "/attachments"
-		gone, kept := upload(201, "member", route+"?name=gone.txt"), upload(201, "member", route+"?name=kept.txt")
+		gone := upload(201, "member", route+"?name=gone.txt")
 		call(404, "viewer", http.MethodPost, route+"/"+gone+"/remove", nil)
 		call(204, "member", http.MethodPost, route+"/"+gone+"/remove", nil)
-		if stored.all()[gone] != "" || queued(gone) != "0" {
-			t.Fatal("a removed file stayed")
+		if stored.all()[gone] == "" || query("SELECT count(*)::text FROM discarded_files WHERE id='"+gone+"'") != "0" {
+			t.Fatal("a deleted file left the storage")
 		}
-		stored.failDeletes(true)
-		call(204, "member", http.MethodPost, route+"/"+kept+"/remove", nil)
-		if stored.all()[kept] == "" || queued(kept) != "1" {
-			t.Fatal("a file the storage could not delete is not waiting to be deleted")
-		}
-		call(404, "member", http.MethodGet, route+"/"+kept, nil)
-		stored.failDeletes(false)
-		query("UPDATE discarded_files SET due_at=now()-interval '1 minute' WHERE id='" + kept + "' RETURNING ''")
-		if found, err := files.NewService(&s).ClearDiscardedFile(ctx); err != nil || !found {
-			t.Fatal("nothing to clear", err)
-		}
-		if stored.all()[kept] != "" || queued(kept) != "0" {
-			t.Fatal("the cleanup did not delete the file")
-		}
+		call(404, "member", http.MethodGet, route+"/"+gone, nil)
+		call(404, "viewer", http.MethodPost, route+"/"+gone+"/restore", nil)
+		call(204, "owner", http.MethodPost, route+"/"+gone+"/restore", nil)
+		call(200, "member", http.MethodGet, route+"/"+gone, nil)
 	}
 
 	// Deleting a cycle or module says so in the history of each item that was in it.
@@ -1453,11 +1443,11 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 		}
 	}
 
-	// Uploads nobody saved are cleared after a day.
+	// Uploads nobody saved are cleared after a week.
 	if _, err := db.Exec(ctx, "DELETE FROM discarded_files WHERE id<>$1", attached); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(ctx, "UPDATE item_attachments SET created_at=now()-interval '2 days' WHERE id IN ($1,$2)", inText, unsaved); err != nil {
+	if _, err := db.Exec(ctx, "UPDATE item_attachments SET created_at=now()-interval '8 days' WHERE id IN ($1,$2)", inText, unsaved); err != nil {
 		t.Fatal(err)
 	}
 	if found, err := files.NewService(&s).DiscardDrafts(ctx); err != nil || !found {

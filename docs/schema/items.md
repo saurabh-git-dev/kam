@@ -17,6 +17,7 @@ erDiagram
     people }o--|| item_activity : "actor"
     people }o--|| item_activity : "on_behalf_of"
     people }o--|| item_assignees : "person_id"
+    people }o--|| item_attachments : "deleted_by"
     people }o--|| item_attachments : "uploaded_by"
     people }o--|| item_comments : "author"
     people }o--|| item_comments : "deleted_by"
@@ -125,16 +126,18 @@ erDiagram
 | size_bytes | bigint |  |  |
 | uploaded_by | uuid |  |  |
 | created_at | timestamp with time zone |  | now() |
-| removed | boolean |  | false |
 | media_type | text |  | ''::text |
 | sha256 | text |  | ''::text |
 | modified_ms | bigint | yes |  |
 | comment_id | bigint | yes |  |
 | draft | boolean |  | false |
+| deleted_at | timestamp with time zone | yes |  |
+| deleted_by | uuid | yes |  |
 
 - CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200)))
 - CHECK ((size_bytes >= 0))
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE SET NULL
+- FOREIGN KEY (deleted_by) REFERENCES people(id) ON DELETE SET NULL
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (uploaded_by) REFERENCES people(id)
 - PRIMARY KEY (id)

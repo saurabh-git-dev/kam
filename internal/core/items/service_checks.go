@@ -52,7 +52,7 @@ func ValidComment(body string) bool {
 
 func ChangeCommentFiles(ctx context.Context, q *queries.Queries, id int64, add, remove []uuid.UUID) error {
 	if len(remove) > 0 {
-		if removed, err := q.DiscardCommentFiles(ctx, queries.DiscardCommentFilesParams{CommentID: id, Files: remove}); err != nil {
+		if removed, err := q.DeleteCommentFiles(ctx, queries.DeleteCommentFilesParams{CommentID: id, Files: remove}); err != nil {
 			return err
 		} else if int(removed) != len(remove) {
 			return pgx.ErrNoRows

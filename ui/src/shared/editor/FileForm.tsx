@@ -108,7 +108,7 @@ export function FileForm({
             setSent(0)
             for (const [index, file] of files.entries()) {
                 if (!uploaded.current.has(file))
-                    uploaded.current.set(file, await uploadFile(itemURL, file))
+                    uploaded.current.set(file, await uploadFile(itemURL, file, { draft: "true" }))
                 setSent(index + 1)
             }
             // Saving closes this form, so the copy goes first and comes back when saving fails.

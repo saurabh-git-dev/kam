@@ -402,7 +402,7 @@ UPDATE ai_replies SET status='failed',message=sqlc.arg(message)::text WHERE ques
 
 -- name: AIFile :one
 SELECT a.file_name,a.size_bytes,a.media_type,p.key AS project_key,w.number FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE a.id=sqlc.arg(id)::uuid AND NOT a.removed AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: ProjectRepositories :many
 -- The connected repositories of these projects, where this person can read the project. The caller must still check each

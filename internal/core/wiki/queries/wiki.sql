@@ -212,7 +212,7 @@ SELECT f.id,f.file_name,f.size_bytes,f.created_at,u.name AS uploader,f.media_typ
 FROM (
  SELECT a.id,a.file_name,a.size_bytes,a.created_at,a.uploaded_by,a.media_type,a.sha256,coalesce(a.modified_ms,0) AS modified_ms
  FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
- WHERE a.id=ANY(sqlc.arg(ids)::uuid[]) AND NOT a.removed AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uuid) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ WHERE a.id=ANY(sqlc.arg(ids)::uuid[]) AND a.deleted_at IS NULL AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uuid) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  UNION ALL
  SELECT x.id,x.file_name,x.size_bytes,x.created_at,x.uploaded_by,x.media_type,x.sha256,coalesce(x.modified_ms,0)
  FROM wiki_files x JOIN members m ON m.person_id=sqlc.arg(actor)::uuid

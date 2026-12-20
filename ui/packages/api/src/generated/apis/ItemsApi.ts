@@ -335,6 +335,12 @@ export interface ResolveDuplicateRequest {
     body: ResolveDuplicateInput;
 }
 
+export interface RestoreAttachmentRequest {
+    key: string;
+    item: string;
+    attachment: string;
+}
+
 export interface SaveDescriptionRequest {
     key: string;
     item: string;
@@ -2048,6 +2054,72 @@ export class ItemsApi extends runtime.BaseAPI {
      */
     async resolveDuplicate(requestParameters: ResolveDuplicateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.resolveDuplicateRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for restoreAttachment without sending the request
+     */
+    async restoreAttachmentRequestOpts(requestParameters: RestoreAttachmentRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling restoreAttachment().'
+            );
+        }
+
+        if (requestParameters['item'] == null) {
+            throw new runtime.RequiredError(
+                'item',
+                'Required parameter "item" was null or undefined when calling restoreAttachment().'
+            );
+        }
+
+        if (requestParameters['attachment'] == null) {
+            throw new runtime.RequiredError(
+                'attachment',
+                'Required parameter "attachment" was null or undefined when calling restoreAttachment().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/items/{item}/attachments/{attachment}/restore`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+        urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
+        urlPath = urlPath.replace('{attachment}', encodeURIComponent(String(requestParameters['attachment'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async restoreAttachmentRaw(requestParameters: RestoreAttachmentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.restoreAttachmentRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async restoreAttachment(requestParameters: RestoreAttachmentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.restoreAttachmentRaw(requestParameters, initOverrides);
     }
 
     /**

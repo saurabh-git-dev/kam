@@ -171,6 +171,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/projects/:key/items/:item/attachments` | `internal/core/items/handlers_attachments.go` `UploadAttachment` | items.UploadAttachmentQuery, application/octet-stream | 201 base.Uploaded |
 | GET `/api/v1/projects/:key/items/:item/attachments/:attachment` | `internal/core/items/handlers_attachments.go` `DownloadAttachment` | base.FileQuery | 200 application/octet-stream, 206 application/octet-stream |
 | POST `/api/v1/projects/:key/items/:item/attachments/:attachment/remove` | `internal/core/items/handlers_attachments.go` `RemoveAttachment` |  | 204 |
+| POST `/api/v1/projects/:key/items/:item/attachments/:attachment/restore` | `internal/core/items/handlers_attachments.go` `RestoreAttachment` |  | 204 |
 | POST `/api/v1/projects/:key/items/:item/children` | `internal/core/items/handlers_board.go` `AddItem` | items.AddItemInput | 201 queries.AddItemRow |
 | POST `/api/v1/projects/:key/items/:item/parent` | `internal/core/items/handlers_board.go` `SetItemParent` | items.SetItemParentInput | 204 |
 | POST `/api/v1/projects/:key/items/:item/relations` | `internal/core/items/handlers_relations.go` `SaveRelation` | items.SaveRelationInput | 201 items.SaveRelationAnswer |

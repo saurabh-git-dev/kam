@@ -71,21 +71,30 @@ func (s Handlers) RemoveAttachment(c *gin.Context) {
 		base.Problem(c, base.Unavailable, "")
 		return
 	}
-	id, err := s.Queries.RemoveAttachment(c.Request.Context(), queries.RemoveAttachmentParams{AttachmentID: scope.AttachmentID, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
-	if err != nil {
+	if _, err := s.Queries.RemoveAttachment(c.Request.Context(), queries.RemoveAttachmentParams(scope)); err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	// The file is already waiting for the cleanup. Deleting it now is only quicker; if the storage fails, the cleanup tries again.
-	if s.Files.DeleteObject(c.Request.Context(), id) == nil {
-		_ = s.Files.Discarded(c.Request.Context(), id)
+	c.Status(204)
+}
+
+// RestoreAttachment brings back a file that was marked deleted. Its stored bytes were kept.
+func (s Handlers) RestoreAttachment(c *gin.Context) {
+	scope, ok := attachmentScope(c)
+	if !ok {
+		return
+	}
+	if _, err := s.Queries.RestoreAttachment(c.Request.Context(), queries.RestoreAttachmentParams{AttachmentID: scope.AttachmentID, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor}); err != nil {
+		base.ItemError(c, err)
+		return
 	}
 	c.Status(204)
 }
 
 // UploadAttachmentQuery is the query that UploadAttachment reads.
 type UploadAttachmentQuery struct {
-	// Draft is "true" for a file of a comment that is not posted yet.
+	// Draft is "true" for a file of a comment or description that is not saved yet, and left out for a file added
+	// straight to the item. A draft that no save keeps is deleted after a week.
 	Draft string `json:"draft,omitempty" enum:"true,false"`
 	Name  string `json:"name" doc:"The file's name."`
 }

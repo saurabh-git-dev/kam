@@ -71,7 +71,7 @@ WITH allowed AS MATERIALIZED (
  SELECT r.id,true FROM related r JOIN work_items w ON w.id=r.id JOIN project p ON p.id=w.project_id
  WHERE NOT EXISTS(SELECT 1 FROM chosen c WHERE c.id=r.id)
 ), attachments AS (
- SELECT a.item_id,count(*)::int AS n FROM item_attachments a JOIN shown s ON s.id=a.item_id WHERE NOT a.removed AND NOT a.draft GROUP BY a.item_id
+ SELECT a.item_id,count(*)::int AS n FROM item_attachments a JOIN shown s ON s.id=a.item_id WHERE a.deleted_at IS NULL AND NOT a.draft GROUP BY a.item_id
 ), links AS (
  SELECT l.item_id,count(*)::int AS n FROM work_item_links l JOIN shown s ON s.id=l.item_id GROUP BY l.item_id
 ), comments AS (

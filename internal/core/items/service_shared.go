@@ -131,7 +131,7 @@ func LinkCommentFiles(ctx context.Context, db queries.DBTX, arg LinkCommentFiles
 	return queries.New(db).LinkCommentFiles(ctx, arg)
 }
 
-// RemoveAttachment takes a file off a work item and queues its stored bytes for deletion.
+// RemoveAttachment marks a file of a work item deleted, keeping its stored bytes so it can be restored.
 func RemoveAttachment(ctx context.Context, db queries.DBTX, arg RemoveAttachmentParams) (uuid.UUID, error) {
 	return queries.New(db).RemoveAttachment(ctx, arg)
 }

@@ -28,6 +28,7 @@ func (s Handlers) Routes(g *spec.Group) {
 	g.POST("/projects/:key/items/:item/attachments", s.UploadAttachment).ReadsRaw("application/octet-stream").Query(UploadAttachmentQuery{}).Returns(201, base.Uploaded{}).Problems(400, 404, 413, 503)
 	g.GET("/projects/:key/items/:item/attachments/:attachment", s.DownloadAttachment).Query(base.FileQuery{}).Raw(200, "application/octet-stream").Raw(206, "application/octet-stream").Problems(400, 404, 502, 503)
 	g.POST("/projects/:key/items/:item/attachments/:attachment/remove", s.RemoveAttachment).Returns(204, nil).Problems(400, 503)
+	g.POST("/projects/:key/items/:item/attachments/:attachment/restore", s.RestoreAttachment).Returns(204, nil).Problems(400)
 	g.POST("/projects/:key/items/:item/children", s.AddItem).Reads(AddItemInput{}).Returns(201, queries.AddItemRow{}).Problems(400).Named("addChildItem")
 	g.POST("/projects/:key/items/:item/parent", s.SetItemParent).Reads(SetItemParentInput{}).Returns(204, nil).Problems(400, 409)
 	g.POST("/projects/:key/items/:item/relations", s.SaveRelation).Reads(SaveRelationInput{}).Returns(201, SaveRelationAnswer{}).Problems(400).Named("addRelation")

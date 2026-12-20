@@ -75,6 +75,10 @@ WITH prior AS (
  CROSS JOIN LATERAL (VALUES ('title',b.title,c.title),('description',b.description,c.description),('priority',b.priority,c.priority),
   ('start date',coalesce(b.start_date::text,''),coalesce(c.start_date::text,'')),('due date',coalesce(b.due_date::text,''),coalesce(c.due_date::text,''))) v(field,old_value,new_value)
  WHERE v.old_value IS DISTINCT FROM v.new_value
+ -- The person's drafts that the text shows are kept.
+), kept AS (
+ UPDATE item_attachments f SET draft=false FROM changed c
+ WHERE f.item_id=c.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid AND f.id=ANY(text_files(c.description))
 ) SELECT id FROM changed;
 
 -- name: SaveDescription :one
@@ -96,6 +100,10 @@ WITH prior AS (
  INSERT INTO item_activity(item_id,actor,field,old_value,new_value)
  SELECT prior.id,sqlc.arg(actor)::uuid,'description',prior.description,sqlc.arg(description)::text FROM prior JOIN changed USING(id)
  WHERE NOT EXISTS(SELECT 1 FROM merged)
+), kept AS (
+ -- The person's drafts that the text shows are kept.
+ UPDATE item_attachments f SET draft=false FROM changed
+ WHERE f.item_id=changed.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid AND f.id=ANY(text_files(sqlc.arg(description)::text))
 )
 SELECT (prior.description IN (sqlc.arg(was)::text,sqlc.arg(description)::text))::boolean AS saved,prior.description AS current FROM prior;
 
@@ -406,25 +414,28 @@ SELECT sqlc.arg(attachment_id)::uuid,w.id,sqlc.arg(file_name)::text,sqlc.arg(siz
 SELECT a.id,a.file_name,a.size_bytes,a.created_at,u.name AS uploader,a.media_type,a.sha256,
  coalesce(a.modified_ms,0)::bigint AS modified_ms,coalesce(a.comment_id,0)::bigint AS comment_id,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=a.id)::boolean AS missing
 FROM item_attachments a JOIN people u ON u.id=a.uploaded_by JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE NOT a.removed AND NOT a.draft AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+WHERE a.deleted_at IS NULL AND NOT a.draft AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.created_at,a.id;
 
 -- name: DownloadAttachment :one
 -- Drafts are the uploader's own.
 SELECT a.id,a.file_name,a.size_bytes FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE NOT a.removed AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uuid) AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+WHERE a.deleted_at IS NULL AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uuid) AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: RemoveAttachment :one
--- The file waits to be deleted from storage in the same step, so it is never left there.
-WITH gone AS (
- UPDATE item_attachments a SET removed=true FROM work_items w JOIN projects p ON p.id=w.project_id
- WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
-  AND NOT a.removed AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') RETURNING a.id
-), queued AS (
- INSERT INTO discarded_files(id) SELECT id FROM gone ON CONFLICT DO NOTHING
-)
-SELECT id FROM gone;
+-- Marks a file deleted, keeping what is stored so it can be restored. Its uploader may, or whoever manages the project.
+UPDATE item_attachments a SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid FROM work_items w JOIN projects p ON p.id=w.project_id
+WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND a.deleted_at IS NULL
+ AND ((a.uploaded_by=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')) OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
+RETURNING a.id;
+
+-- name: RestoreAttachment :one
+-- Its uploader may, or whoever manages the project.
+UPDATE item_attachments a SET deleted_at=NULL,deleted_by=NULL FROM work_items w JOIN projects p ON p.id=w.project_id
+WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND a.deleted_at IS NOT NULL
+ AND ((a.uploaded_by=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')) OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
+RETURNING a.id;
 
 -- name: ListItemLinks :many
 SELECT a.id,a.title,a.url FROM work_item_links a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id

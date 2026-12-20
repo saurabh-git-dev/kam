@@ -75,7 +75,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	}
 	raw, _ := json.Marshal(map[string]any{"action": "apply", "ids": []uuid.UUID{made.ID}, "take": map[uuid.UUID][]int{made.ID: take}})
 	s.check(s.call("owner", "POST", chat+"/suggestions", string(raw), 200), true, `{"problems":{}}`)
-	copied := one("SELECT string_agg(a.id::text||' '||a.file_name||' '||p.key,',') FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE w.title='Broken screen' AND NOT a.removed")
+	copied := one("SELECT string_agg(a.id::text||' '||a.file_name||' '||p.key,',') FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE w.title='Broken screen' AND a.deleted_at IS NULL")
 	id, rest, _ := strings.Cut(copied, " ")
 	if rest != "shot.png TST" || id == added.ID || id == log {
 		t.Fatalf("want one copy of the picture under a new ID on the new item, got %q", copied)

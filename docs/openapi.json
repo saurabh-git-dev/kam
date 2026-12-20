@@ -24902,6 +24902,54 @@
         ]
       }
     },
+    "/api/v1/projects/{key}/items/{item}/attachments/{attachment}/restore": {
+      "post": {
+        "operationId": "restoreAttachment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachment",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "items"
+        ]
+      }
+    },
     "/api/v1/projects/{key}/items/{item}/children": {
       "post": {
         "operationId": "addChildItem",

@@ -577,7 +577,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		}
 	}
 	saved := func() string {
-		return query("SELECT coalesce(string_agg(a.file_name||':'||(a.comment_id IS NOT NULL)||':'||u.name,',' ORDER BY a.created_at),'') FROM item_attachments a JOIN people u ON u.id=a.uploaded_by WHERE NOT a.removed")
+		return query("SELECT coalesce(string_agg(a.file_name||':'||(a.comment_id IS NOT NULL)||':'||u.name,',' ORDER BY a.created_at),'') FROM item_attachments a JOIN people u ON u.id=a.uploaded_by WHERE a.deleted_at IS NULL")
 	}
 	queued := func() string { return query("SELECT count(*)::text FROM slack_files") }
 	say("UOWNER", "TST-1 here is the screenshot", "Added your comment to TST-1", "Attaching 1 file.")
@@ -605,16 +605,18 @@ func TestSlackPilotMessages(t *testing.T) {
 	if saved() != "" {
 		t.Fatal("the file outlived its comment")
 	}
-	if found, err := fileservice.NewService(&s).ClearDiscardedFile(ctx); err != nil || !found || len(stored.all()) != 0 {
-		t.Fatalf("stored file not cleared: %t %v", found, err)
+	// It is marked deleted with the comment, and stays stored so both can be restored.
+	if found, err := fileservice.NewService(&s).ClearDiscardedFile(ctx); err != nil || found || len(stored.all()) != 1 {
+		t.Fatalf("the stored file of a deleted comment was cleared: %t %v", found, err)
 	}
-	// A credential never reaches the store, and neither does the token leave Slack.
+	// A credential never reaches the store, and neither does the token leave Slack. The one stored file is the deleted
+	// comment's.
 	content = strings.Repeat("log line\n", 200000) + "password = hunter2hunter2"
 	sent = "1700000700.000011"
 	say("UOWNER", "TST-1 here is the log", "Attaching 1 file.")
 	calls = nil
 	work()
-	if saved() != "" || len(stored.all()) != 0 || len(calls) != 1 || !strings.Contains(calls[0].raw, "seems to contain a password or key") {
+	if saved() != "" || len(stored.all()) != 1 || len(calls) != 1 || !strings.Contains(calls[0].raw, "seems to contain a password or key") {
 		t.Fatalf("secret was stored: %v", calls)
 	}
 	if _, err := slackprovider.Bind(chatservice.NewService(&s).Plug(slackprovider.Kind)).DownloadFile(ctx, "token", "https://files.slack.com.example.test/x", ""); err == nil {
@@ -625,7 +627,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	say("UOWNER", "TST-1 here is the last one", "Attaching 1 file.")
 	exec("UPDATE project_members SET role='viewer' WHERE person_id=(SELECT person_id FROM slack_account_links WHERE slack_user_id='UOWNER')")
 	work()
-	if saved() != "" || len(stored.all()) != 0 || queued() != "0" {
+	if saved() != "" || len(stored.all()) != 1 || queued() != "0" {
 		t.Fatal("a file was saved without access")
 	}
 	exec("UPDATE project_members SET role='admin' WHERE person_id=(SELECT person_id FROM slack_account_links WHERE slack_user_id='UOWNER')")

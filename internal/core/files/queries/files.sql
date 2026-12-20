@@ -1,7 +1,7 @@
 -- name: DiscardDrafts :execrows
--- Wiki pages wait longer, because an unpublished draft stays in the writer's browser.
+-- A week, because a description or comment not saved yet stays in the writer's browser. Wiki pages wait longer still.
 WITH items AS (
- UPDATE item_attachments SET removed=true,draft=false WHERE draft AND created_at<now()-interval '1 day' RETURNING id
+ DELETE FROM item_attachments WHERE draft AND created_at<now()-interval '7 days' RETURNING id
 ), pages AS (
  DELETE FROM wiki_files WHERE page_id IS NULL AND created_at<now()-interval '30 days' RETURNING id
 )

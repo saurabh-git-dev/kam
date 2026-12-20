@@ -112,7 +112,7 @@ SELECT jsonb_build_object(
    'links',coalesce((SELECT jsonb_agg(jsonb_build_object('title',k.title,'url',k.url) ORDER BY k.title) FROM work_item_links k WHERE k.item_id=w.id),'[]'),
    'attachments',coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.file_name,'size',f.size_bytes,'mediaType',f.media_type,'sha256',f.sha256,
      'uploadedBy',(SELECT name FROM name_of WHERE id=f.uploaded_by),'uploadedById',f.uploaded_by,'uploadedAt',f.created_at,'comment',f.comment_id) ORDER BY f.created_at,f.id)
-     FROM item_attachments f WHERE f.item_id=w.id AND NOT f.removed AND NOT f.draft),'[]'),
+     FROM item_attachments f WHERE f.item_id=w.id AND f.deleted_at IS NULL AND NOT f.draft),'[]'),
    'activity',coalesce((SELECT jsonb_agg(jsonb_build_object('id',h.id,'at',h.at,'by',u.name,'byId',u.id,'field',h.field,
      -- The IDs of the people whose assignment changed.
      'oldId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.old_value END,'newId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.new_value END,'via',h.via,'replyTo',c.reply_to,'editedAt',c.edited_at,
