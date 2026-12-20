@@ -5,6 +5,7 @@ import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { DevelopmentActivity } from "../../DevelopmentLinks"
 import { CommentEvent, commentFields } from "./CommentEvent"
 import { Comments, Privately } from "./Comments"
+import { DescriptionEvent } from "./DescriptionEvent"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
 import { tabId } from "./Tabs"
@@ -62,6 +63,8 @@ export function Activity({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
             <DevelopmentActivity key={"github-" + h.id} event={h} />
         ) : commentFields.has(h.field) ? (
             <CommentEvent key={h.id} entry={h} />
+        ) : h.field === "description" ? (
+            <DescriptionEvent key={h.id} entry={h} />
         ) : (
             <HistoryEntry
                 key={h.id}

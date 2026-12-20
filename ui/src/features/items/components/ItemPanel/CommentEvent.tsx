@@ -12,7 +12,7 @@ import { VersionList, VersionsDialog } from "./TextVersions"
 /** The comment entries of the history: written, edited and deleted. Each names its comment. */
 export const commentFields = new Set(["comment", "comment edited", "comment deleted"])
 
-const linkLook = "underline underline-offset-2 hover:text-(--link)"
+export const linkLook = "underline underline-offset-2 hover:text-(--link)"
 
 /** A comment in the Activity tab: one line, whose word "comment" opens it. */
 export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
@@ -34,6 +34,25 @@ export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactN
     else if (h.field === "comment deleted") said = <>deleted a {word("comment")}</>
     else if (h.replyTo) said = <>replied to a {word("comment")}</>
     return (
+        <EventLine entry={h} said={said}>
+            {below}
+            {open && live && <CommentDialog entry={live} close={() => setOpen(false)} />}
+            {open && !live && gone && <DeletedDialog comment={gone} close={() => setOpen(false)} />}
+        </EventLine>
+    )
+}
+
+/** One line of the Activity tab: who, what they did, and when. */
+export function EventLine({
+    entry: h,
+    said,
+    children,
+}: {
+    entry: Entry
+    said: ReactNode
+    children?: ReactNode
+}) {
+    return (
         <li className={entryLook}>
             <Faces people={[{ id: h.actorId, name: h.name }]} />
             <div className="min-w-0 flex-1">
@@ -44,10 +63,8 @@ export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactN
                 <time dateTime={h.at} title={fullText(h.at)}>
                     {agoText(h.at)}
                 </time>
-                {below}
+                {children}
             </div>
-            {open && live && <CommentDialog entry={live} close={() => setOpen(false)} />}
-            {open && !live && gone && <DeletedDialog comment={gone} close={() => setOpen(false)} />}
         </li>
     )
 }
