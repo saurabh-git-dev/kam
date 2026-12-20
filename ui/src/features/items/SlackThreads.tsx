@@ -1,6 +1,6 @@
 import { dayOnly } from "../../shared/lib/dates"
 import { SlackMark } from "../../shared/components/PlatformMarks"
-import { Share2, Link2Off, ArrowUpRight } from "@kam/ui/icons"
+import { Link2Off, ArrowUpRight } from "@kam/ui/icons"
 import { Button } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
 import type { ItemThread } from "@kam/api"
@@ -148,52 +148,46 @@ export function SharedCopyNote({ itemURL, commentId }: { itemURL: string; commen
     ) : null
 }
 
-export function ShareComment({ itemURL, commentId }: { itemURL: string; commentId: number }) {
-    const { threads, change } = useSlackThreads(itemURL)
+/** Where a comment was shared to, as links to the copies. */
+export function SharedComment({ itemURL, commentId }: { itemURL: string; commentId: number }) {
+    const { threads } = useSlackThreads(itemURL)
     const shared = threads.some((thread) => thread.shared?.includes(commentId))
     const copies = useSlackMessages(itemURL, shared ? commentId : 0, true)
-    return (
-        <>
-            {threads.map((thread, index) =>
-                thread.shared?.includes(commentId) ? (
-                    <span key={thread.id} className="mr-3 text-xs text-muted">
-                        {copies.length === 1 ? (
-                            <a
-                                href={copies[0].url}
-                                target="_blank"
-                                rel="noreferrer"
-                                title="Open in Slack"
-                            >
-                                Shared to {threadName(threads, index)}{" "}
-                                <ArrowUpRight size={11} className="inline" />
-                            </a>
-                        ) : (
-                            "Shared to " + threadName(threads, index)
-                        )}
-                    </span>
+    return threads.map((thread, index) =>
+        thread.shared?.includes(commentId) ? (
+            <span key={thread.id} className="mr-3 text-xs text-muted">
+                {copies.length === 1 ? (
+                    <a href={copies[0].url} target="_blank" rel="noreferrer" title="Open in Slack">
+                        Shared to {threadName(threads, index)}{" "}
+                        <ArrowUpRight size={11} className="inline" />
+                    </a>
                 ) : (
-                    <Button
-                        key={thread.id}
-                        variant="ghost"
-                        size="icon-sm"
-                        title={"Share to " + threadName(threads, index)}
-                        aria-label={"Share to " + threadName(threads, index)}
-                        disabled={change.isPending}
-                        onClick={() =>
-                            change.mutate((at) =>
-                                slackApi.shareComment({
-                                    ...at,
-                                    thread: thread.id,
-                                    body: { commentId },
-                                }),
-                            )
-                        }
-                    >
-                        <Share2 size={14} />
-                    </Button>
-                ),
-            )}
-            <ErrorText error={change.error} />
-        </>
+                    "Shared to " + threadName(threads, index)
+                )}
+            </span>
+        ) : null,
     )
+}
+
+/** The menu rows that share a comment to each linked thread it is not in yet, and the share's state. */
+export function useShareComment(itemURL: string, commentId: number) {
+    const { threads, change } = useSlackThreads(itemURL)
+    const entries = threads.flatMap((thread, index) =>
+        thread.shared?.includes(commentId)
+            ? []
+            : [
+                  {
+                      label: "Share to " + threadName(threads, index),
+                      run: () =>
+                          change.mutate((at) =>
+                              slackApi.shareComment({
+                                  ...at,
+                                  thread: thread.id,
+                                  body: { commentId },
+                              }),
+                          ),
+                  },
+              ],
+    )
+    return { entries, change }
 }

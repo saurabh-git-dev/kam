@@ -1,20 +1,24 @@
 import { Button } from "@kam/ui"
-import { Maximize2, Pencil, Reply, Trash2 } from "@kam/ui/icons"
+import { Maximize2, MoreHorizontal, Reply } from "@kam/ui/icons"
+import { useState } from "react"
 import { itemsApi } from "../../../../shared/api/hooks/items"
+import { ErrorText } from "../../../../shared/components/ErrorText"
+import { Copied, useCopied } from "../../../../shared/components/Loading"
 import { confirm } from "../../../../shared/lib/confirm"
-import { CopyLink, CopyText } from "../../../../shared/components/linked"
+import { copy } from "../../../../shared/lib/copy"
 import { withoutFilesText } from "../../../../shared/editor/FileForm"
 import { pilotMarkdown } from "../../../../shared/editor/pilotText"
-import { ShareComment } from "../../SlackThreads"
+import { ActionMenu, type MenuEntry } from "../../../board/components/ProjectBoard/ActionMenu"
+import { SharedComment, useShareComment } from "../../SlackThreads"
 import { usePanel, type Entry } from "./context"
 
-/** The buttons of a comment: read it large, copy it, and for who may comment reply, edit, share and delete. */
+/** The buttons of a comment: read it large, reply, and a menu with the rest. */
 export function CommentActions({ entry: h }: { entry: Entry }) {
-    const { url, at, itemLink, canComment, canManage, write, detail, history, commenting } =
-        usePanel()
+    const { url, canComment, commenting } = usePanel()
     if (h.field !== "comment" || commenting.editing === h.id) return null
     return (
         <>
+            <SharedComment itemURL={url} commentId={h.id} />
             <Button
                 variant="ghost"
                 size="icon-sm"
@@ -24,75 +28,88 @@ export function CommentActions({ entry: h }: { entry: Entry }) {
             >
                 <Maximize2 size={14} />
             </Button>
-            <CopyLink label="Copy link to comment" link={() => itemLink + "#comment-" + h.id} />
-            <CopyText
-                label={"Copy the comment by " + h.name + " as Markdown"}
-                title="Copy as Markdown"
-                text={() =>
-                    history.answers.has(h.id)
-                        ? pilotMarkdown(withoutFilesText(h.newValue))
-                        : withoutFilesText(h.newValue)
-                }
-                done="Markdown copied"
-            />
             {canComment && (
-                <>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Reply"
+                    aria-label={"Reply to " + h.name}
+                    onClick={() => commenting.setReplying(h.id)}
+                >
+                    <Reply size={14} />
+                </Button>
+            )}
+            <CommentMenu entry={h} />
+        </>
+    )
+}
+
+function CommentMenu({ entry: h }: { entry: Entry }) {
+    const { url, at, itemLink, canComment, canManage, write, detail, history, commenting } =
+        usePanel()
+    const share = useShareComment(url, h.id)
+    const [copied, setCopied] = useCopied()
+    const [copyError, setCopyError] = useState<Error | null>(null)
+    const copyNow = (text: string | Promise<string>) =>
+        Promise.resolve(text).then(copy).then(setCopied, setCopyError)
+    const text = withoutFilesText(h.newValue)
+    const entries: MenuEntry[] = [
+        ...(canComment && h.mine
+            ? [{ label: "Edit", run: () => commenting.setEditing(h.id) }]
+            : []),
+        {
+            label: "Copy text",
+            hint: "Markdown",
+            run: () => copyNow(history.answers.has(h.id) ? pilotMarkdown(text) : text),
+        },
+        { label: "Copy link", run: () => copyNow(itemLink + "#comment-" + h.id) },
+        ...(canComment ? share.entries : []),
+    ]
+    if (canComment && (h.mine || canManage))
+        entries.push("-", {
+            label: "Delete",
+            danger: true,
+            run: () =>
+                confirm(
+                    {
+                        title: detail?.attachments.some((f) => f.commentId === h.id)
+                            ? "Delete this comment and its files?"
+                            : "Delete this comment?",
+                        about: "This can’t be undone. Copies shared to Slack stay there.",
+                        action: "Delete",
+                        danger: true,
+                    },
+                    () =>
+                        write.mutate({
+                            run: () =>
+                                itemsApi.removeComment({
+                                    ...at,
+                                    comment: String(h.id),
+                                    body: {},
+                                }),
+                        }),
+                ),
+        })
+    return (
+        <>
+            <ActionMenu
+                title="Comment"
+                entries={entries}
+                trigger={
                     <Button
                         variant="ghost"
                         size="icon-sm"
-                        title="Reply"
-                        aria-label={"Reply to " + h.name}
-                        onClick={() => commenting.setReplying(h.id)}
+                        className="relative"
+                        title="More"
+                        aria-label={"More for the comment by " + h.name}
+                        disabled={write.isPending || share.change.isPending}
                     >
-                        <Reply size={14} />
+                        <MoreHorizontal size={14} />
+                        <Copied show={copied} />
                     </Button>
-                    {h.mine && (
-                        <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            title="Edit comment"
-                            aria-label="Edit comment"
-                            onClick={() => commenting.setEditing(h.id)}
-                        >
-                            <Pencil size={14} />
-                        </Button>
-                    )}
-                    <ShareComment itemURL={url} commentId={h.id} />
-                    {(h.mine || canManage) && (
-                        <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="hover:text-red-500"
-                            title="Delete comment"
-                            aria-label="Delete comment"
-                            disabled={write.isPending}
-                            onClick={() =>
-                                confirm(
-                                    {
-                                        title: detail?.attachments.some((f) => f.commentId === h.id)
-                                            ? "Delete this comment and its files?"
-                                            : "Delete this comment?",
-                                        about: "This can’t be undone. Copies shared to Slack stay there.",
-                                        action: "Delete",
-                                        danger: true,
-                                    },
-                                    () =>
-                                        write.mutate({
-                                            run: () =>
-                                                itemsApi.removeComment({
-                                                    ...at,
-                                                    comment: String(h.id),
-                                                    body: {},
-                                                }),
-                                        }),
-                                )
-                            }
-                        >
-                            <Trash2 size={14} />
-                        </Button>
-                    )}
-                </>
-            )}
+                }
+            />
+            <ErrorText error={copyError ?? share.change.error} />
         </>
     )
 }
