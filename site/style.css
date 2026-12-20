@@ -264,7 +264,7 @@ section .lead {
     color: transparent;
 }
 
-.why p {
+.why li p {
     margin: 0;
     color: var(--muted-foreground);
     font-size: 0.95rem;
