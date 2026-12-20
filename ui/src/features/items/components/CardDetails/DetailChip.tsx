@@ -16,6 +16,8 @@ export const popupRow = cn(
     "flex items-center gap-2 rounded-[5px] p-1.5 text-left wrap-anywhere hover:bg-soft [&_small]:block [&_small]:text-[11px] [&_small]:text-muted-foreground [&_svg]:shrink-0",
 )
 
+const stop = (event: { stopPropagation: () => void }) => event.stopPropagation()
+
 /** A small chip of a card that opens a popup with more about it. */
 export function DetailChip({
     label,
@@ -45,6 +47,11 @@ export function DetailChip({
                 <span className="truncate">{value}</span>
             </PopoverTrigger>
             <PopoverContent
+                // The popup and what opens from it, such as a file's view, are in the card in React's tree though
+                // not on the page: their clicks, presses and keys must not reach the card and open or drag it.
+                onClick={stop}
+                onPointerDown={stop}
+                onKeyDown={stop}
                 aria-label={label}
                 align="start"
                 className="z-60 w-[min(310px,calc(100vw-24px))] gap-1 text-[13px] [&>strong]:px-1.5 [&>strong]:pt-0.75 [&>strong]:pb-1.5"

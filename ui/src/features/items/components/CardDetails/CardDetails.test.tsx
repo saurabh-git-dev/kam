@@ -1,8 +1,11 @@
-import { render, screen } from "@testing-library/react"
+import { Dialog, DialogContent, DialogTitle } from "@kam/ui"
+import { fireEvent, render, screen } from "@testing-library/react"
+import { useState } from "react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import type { Item } from "../../boardDisplay"
 import { CardDates, CardDetails, RestrictedLink } from "."
+import { DetailChip } from "./DetailChip"
 
 function item(change: Partial<Item>): Item {
     return {
@@ -127,5 +130,47 @@ describe("A link to an item the person can't open", () => {
             screen.getByRole("button", { name: "Copy access request", hidden: true }),
         )
         expect(await screen.findByText("Request copied")).toBeTruthy()
+    })
+})
+
+/** A popup row that opens a dialog, as a file opens its view. */
+function Opens() {
+    const [open, setOpen] = useState(false)
+    return (
+        <>
+            <button onClick={() => setOpen(true)}>Open the file</button>
+            {open && (
+                <Dialog open>
+                    <DialogContent>
+                        <DialogTitle>The file</DialogTitle>
+                        <p>Its text</p>
+                    </DialogContent>
+                </Dialog>
+            )}
+        </>
+    )
+}
+
+describe("A card's popup", () => {
+    it("keeps its clicks, presses and keys from the card, also from a dialog it opens", async () => {
+        const card = vi.fn()
+        render(
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- stands for the card
+            <div onClick={card} onPointerDown={card} onKeyDown={card}>
+                <DetailChip label="Attachments · 1" icon={null} value={1}>
+                    <Opens />
+                </DetailChip>
+            </div>,
+        )
+        await userEvent.click(screen.getByRole("button", { name: "Attachments · 1" }))
+        card.mockClear()
+        await userEvent.click(
+            await screen.findByRole("button", { name: "Open the file", hidden: true }),
+        )
+        const text = await screen.findByText("Its text")
+        fireEvent.pointerDown(text)
+        fireEvent.click(text)
+        fireEvent.keyDown(text, { key: "Enter" })
+        expect(card).not.toHaveBeenCalled()
     })
 })
