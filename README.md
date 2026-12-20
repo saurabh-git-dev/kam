@@ -14,6 +14,11 @@ Self-hosted. Slack stays where you talk; kam keeps the record.</p>
   <sub>🌐 <a href="https://saurabh-git-dev.github.io/kam/">Website, video and live demo</a></sub>
 </p>
 
+> [!NOTE]
+> **The live demo runs only in your browser.** Your data stays on your device.
+> Some features are switched off there, but you can still look around freely.
+> To use every feature, [host kam yourself](#-get-started).
+
 ## 💡 What is kam?
 
 kam keeps a team's projects, tasks, wiki pages and decisions in one database, linked to the Slack threads where they
