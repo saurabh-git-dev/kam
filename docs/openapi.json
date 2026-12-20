@@ -434,6 +434,100 @@
         ],
         "type": "object"
       },
+      "ActivityEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodeRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommentRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DescriptionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "onBehalfOf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Person"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "people": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeopleChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "via": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "at",
+          "from",
+          "id",
+          "kind",
+          "onBehalfOf",
+          "to",
+          "via"
+        ],
+        "type": "object"
+      },
       "AddCodeHostAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -2177,6 +2271,27 @@
         ],
         "type": "object"
       },
+      "CodeRef": {
+        "additionalProperties": false,
+        "properties": {
+          "change": {
+            "enum": [
+              "linked",
+              "unlinked",
+              "completed"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "change",
+          "kind"
+        ],
+        "type": "object"
+      },
       "CodeSubject": {
         "additionalProperties": false,
         "properties": {
@@ -2300,6 +2415,29 @@
           "mine",
           "name",
           "personId"
+        ],
+        "type": "object"
+      },
+      "CommentRef": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "replyTo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "deleted",
+          "id",
+          "replyTo"
         ],
         "type": "object"
       },
@@ -3550,6 +3688,27 @@
         "required": [
           "newValue",
           "oldValue"
+        ],
+        "type": "object"
+      },
+      "DescriptionRef": {
+        "additionalProperties": false,
+        "properties": {
+          "change": {
+            "enum": [
+              "added",
+              "edited",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "change",
+          "version"
         ],
         "type": "object"
       },
@@ -4972,32 +5131,22 @@
       "ItemActivityAnswer": {
         "additionalProperties": false,
         "properties": {
-          "deletedComments": {
-            "items": {
-              "$ref": "#/components/schemas/DeletedCommentsRow"
-            },
-            "type": "array"
-          },
           "entries": {
             "items": {
-              "$ref": "#/components/schemas/ItemHistoryRow"
-            },
-            "type": "array"
-          },
-          "liveComments": {
-            "items": {
-              "type": "integer"
+              "$ref": "#/components/schemas/ActivityEntry"
             },
             "type": "array"
           },
           "next": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
-          "deletedComments",
           "entries",
-          "liveComments"
+          "next"
         ],
         "type": "object"
       },
@@ -5293,6 +5442,18 @@
             "format": "date-time",
             "type": "string"
           },
+          "commentGone": {
+            "type": "boolean"
+          },
+          "commentId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "descriptionVersion": {
+            "type": "integer"
+          },
           "editedAt": {
             "format": "date-time",
             "type": [
@@ -5327,6 +5488,13 @@
           "onBehalfOf": {
             "type": "string"
           },
+          "onBehalfOfId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "replyTo": {
             "type": [
               "integer",
@@ -5344,6 +5512,9 @@
           "actorId",
           "answers",
           "at",
+          "commentGone",
+          "commentId",
+          "descriptionVersion",
           "editedAt",
           "field",
           "id",
@@ -5354,6 +5525,7 @@
           "oldPerson",
           "oldValue",
           "onBehalfOf",
+          "onBehalfOfId",
           "replyTo",
           "textChange",
           "via"
@@ -8040,6 +8212,28 @@
         ],
         "type": "object"
       },
+      "PeopleChange": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "removed"
+        ],
+        "type": "object"
+      },
       "PeopleToAddRow": {
         "additionalProperties": false,
         "properties": {
@@ -8056,6 +8250,23 @@
         "required": [
           "email",
           "machine",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Person": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
           "name"
         ],
         "type": "object"

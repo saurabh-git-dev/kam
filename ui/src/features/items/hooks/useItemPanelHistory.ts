@@ -2,6 +2,7 @@ import type { DeletedCommentsRow, ItemActivityAnswer, ItemCommentsAnswer } from 
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { itemActivityOptions, itemCommentsOptions } from "../../../shared/api/hooks/items"
 import { privateAnswer } from "../../pilot/PilotReply"
+import { activityRow } from "./historyAnswers"
 import type { Entry, ItemTab } from "../components/ItemPanel/context"
 import { useDevelopment } from "../DevelopmentLinks"
 import { foldMerges, mergeComments } from "../mergedEntries"
@@ -92,9 +93,9 @@ export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, kno
     // A link to code that the Development panel lets this person open shows as its event, with its title.
     const opened = new Set(known.map((one) => one.id))
     const comments = loaded.comments?.comments ?? []
-    const log = (loaded.activity?.entries ?? []).filter(
-        (h) => h.field !== "code" || !opened.has(h.id),
-    )
+    const log = (loaded.activity?.entries ?? [])
+        .map(activityRow)
+        .filter((h) => h.field !== "code" || !opened.has(h.id))
     const history = current === "Activity" ? log : comments
     // While older pages are not read, older events wait with them.
     const oldest = loaded.activity?.next ? log.at(-1)?.at : undefined
@@ -126,9 +127,6 @@ export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, kno
         reactions: loaded.comments?.reactions ?? [],
         /** The comments read that have more than one version. */
         revised: loaded.comments?.revised ?? [],
-        /** What the log names of comments: those still there, and the deleted ones. */
-        live: new Set(loaded.activity?.liveComments ?? []),
-        deleted: loaded.activity?.deletedComments ?? [],
         /** Pilot's answers, by the comment that is the answer. */
         answers: new Map(pilot.map((one) => [one.answerId, one])),
         /** Pilot's answer to a comment that only the person who asked sees. It shows as a reply, but it is no comment. */

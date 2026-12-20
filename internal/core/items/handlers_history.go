@@ -135,7 +135,7 @@ func (s Handlers) ItemActivity(c *gin.Context) {
 	since := pgtype.Timestamptz{}
 	if len(entries) > activityPage {
 		entries = entries[:activityPage]
-		answer.Next = entries[activityPage-1].ID
+		answer.Next = &entries[activityPage-1].ID
 		since = entries[activityPage-1].At
 	}
 	edits, err := s.Queries.CommentEdits(ctx, queries.CommentEditsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor, Since: since, Before: before})
@@ -143,17 +143,22 @@ func (s Handlers) ItemActivity(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	answer.Entries = withCommentEdits(entries, edits)
-	slices.SortStableFunc(answer.Entries, func(a, b queries.ItemHistoryRow) int {
+	rows := withCommentEdits(entries, edits)
+	slices.SortStableFunc(rows, func(a, b queries.ItemHistoryRow) int {
 		return cmp.Or(b.At.Time.Compare(a.At.Time), cmp.Compare(b.ID, a.ID))
 	})
-	if answer.DeletedComments, err = s.Queries.DeletedComments(ctx, queries.DeletedCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor}); err != nil {
+	ids, err := s.Queries.LiveComments(ctx, queries.LiveCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	if answer.LiveComments, err = s.Queries.LiveComments(ctx, queries.LiveCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor}); err != nil {
-		base.ItemError(c, err)
-		return
+	live := map[int64]bool{}
+	for _, id := range ids {
+		live[id] = true
+	}
+	answer.Entries = make([]ActivityEntry, len(rows))
+	for i, row := range rows {
+		answer.Entries[i] = activityEntry(row, live)
 	}
 	c.JSON(200, answer)
 }
@@ -189,10 +194,7 @@ type ItemCommentsAnswer struct {
 }
 
 // ItemActivityAnswer is a page of the log, newest first. Next, when there is older, is what the next page is before.
-// The tab opens a comment it names when it is among LiveComments, or shows the line of a deleted one.
 type ItemActivityAnswer struct {
-	Entries         []queries.ItemHistoryRow     `json:"entries"`
-	DeletedComments []queries.DeletedCommentsRow `json:"deletedComments"`
-	LiveComments    []int64                      `json:"liveComments"`
-	Next            int64                        `json:"next,omitempty"`
+	Entries []ActivityEntry `json:"entries"`
+	Next    *int64          `json:"next"`
 }

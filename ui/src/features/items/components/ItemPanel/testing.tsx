@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-q
 import { render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { vi } from "vitest"
-import type { ItemCommentsAnswer } from "@kam/api"
+import type { ActivityEntry, ItemCommentsAnswer } from "@kam/api"
 import { historyOf, type ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import {
     ItemPanelContext,
@@ -136,6 +136,28 @@ export function renderPanel(ui: ReactNode, change: Partial<Value> = {}) {
     )
 }
 
+/** A row of a test's history as the Activity answer has it. */
+function activityEntryOf(row: Entry): ActivityEntry {
+    const comment = row.field.startsWith("comment")
+    return {
+        id: row.id,
+        at: row.at,
+        actor: { id: row.actorId, name: row.name },
+        via: row.via,
+        onBehalfOf: null,
+        kind: row.field,
+        from: row.oldValue || null,
+        to: row.newValue || null,
+        comment: comment
+            ? {
+                  id: row.field === "comment" ? row.id : Number(row.newValue),
+                  replyTo: row.replyTo,
+                  deleted: false,
+              }
+            : undefined,
+    }
+}
+
 /** The tabs' history of a test's item, as if every page were read. */
 function historyFor(fixture: Fixture = {}, current: Value["current"]) {
     const all = fixture.history ?? []
@@ -150,11 +172,7 @@ function historyFor(fixture: Fixture = {}, current: Value["current"]) {
                 pilot: fixture.pilot ?? [],
                 revised,
             },
-            activity: {
-                entries: all.toReversed(),
-                deletedComments: fixture.deletedComments ?? [],
-                liveComments: comments.map((one) => one.id),
-            },
+            activity: { entries: all.toReversed().map(activityEntryOf), next: null },
         },
         current,
         [],

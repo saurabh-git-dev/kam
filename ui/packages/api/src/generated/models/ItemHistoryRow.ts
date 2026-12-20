@@ -39,6 +39,24 @@ export interface ItemHistoryRow {
     at: string;
     /**
      * 
+     * @type {boolean}
+     * @memberof ItemHistoryRow
+     */
+    commentGone: boolean;
+    /**
+     * 
+     * @type {number}
+     * @memberof ItemHistoryRow
+     */
+    commentId: number | null;
+    /**
+     * 
+     * @type {number}
+     * @memberof ItemHistoryRow
+     */
+    descriptionVersion: number;
+    /**
+     * 
      * @type {string}
      * @memberof ItemHistoryRow
      */
@@ -99,6 +117,12 @@ export interface ItemHistoryRow {
     onBehalfOf: string;
     /**
      * 
+     * @type {string}
+     * @memberof ItemHistoryRow
+     */
+    onBehalfOfId: string | null;
+    /**
+     * 
      * @type {number}
      * @memberof ItemHistoryRow
      */
@@ -124,6 +148,9 @@ export function instanceOfItemHistoryRow(value: object): value is ItemHistoryRow
     if (!('actorId' in value) || value['actorId'] === undefined) return false;
     if (!('answers' in value) || value['answers'] === undefined) return false;
     if (!('at' in value) || value['at'] === undefined) return false;
+    if (!('commentGone' in value) || value['commentGone'] === undefined) return false;
+    if (!('commentId' in value) || value['commentId'] === undefined) return false;
+    if (!('descriptionVersion' in value) || value['descriptionVersion'] === undefined) return false;
     if (!('editedAt' in value) || value['editedAt'] === undefined) return false;
     if (!('field' in value) || value['field'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
@@ -134,6 +161,7 @@ export function instanceOfItemHistoryRow(value: object): value is ItemHistoryRow
     if (!('oldPerson' in value) || value['oldPerson'] === undefined) return false;
     if (!('oldValue' in value) || value['oldValue'] === undefined) return false;
     if (!('onBehalfOf' in value) || value['onBehalfOf'] === undefined) return false;
+    if (!('onBehalfOfId' in value) || value['onBehalfOfId'] === undefined) return false;
     if (!('replyTo' in value) || value['replyTo'] === undefined) return false;
     if (!('textChange' in value) || value['textChange'] === undefined) return false;
     if (!('via' in value) || value['via'] === undefined) return false;
@@ -153,6 +181,9 @@ export function ItemHistoryRowFromJSONTyped(json: any, ignoreDiscriminator: bool
         'actorId': json['actorId'],
         'answers': json['answers'],
         'at': json['at'],
+        'commentGone': json['commentGone'],
+        'commentId': json['commentId'],
+        'descriptionVersion': json['descriptionVersion'],
         'editedAt': json['editedAt'],
         'field': json['field'],
         'id': json['id'],
@@ -163,6 +194,7 @@ export function ItemHistoryRowFromJSONTyped(json: any, ignoreDiscriminator: bool
         'oldPerson': json['oldPerson'],
         'oldValue': json['oldValue'],
         'onBehalfOf': json['onBehalfOf'],
+        'onBehalfOfId': json['onBehalfOfId'],
         'replyTo': json['replyTo'],
         'textChange': json['textChange'],
         'via': json['via'],
@@ -183,6 +215,9 @@ export function ItemHistoryRowToJSONTyped(value?: ItemHistoryRow | null, ignoreD
         'actorId': value['actorId'],
         'answers': value['answers'],
         'at': value['at'],
+        'commentGone': value['commentGone'],
+        'commentId': value['commentId'],
+        'descriptionVersion': value['descriptionVersion'],
         'editedAt': value['editedAt'],
         'field': value['field'],
         'id': value['id'],
@@ -193,6 +228,7 @@ export function ItemHistoryRowToJSONTyped(value?: ItemHistoryRow | null, ignoreD
         'oldPerson': value['oldPerson'],
         'oldValue': value['oldValue'],
         'onBehalfOf': value['onBehalfOf'],
+        'onBehalfOfId': value['onBehalfOfId'],
         'replyTo': value['replyTo'],
         'textChange': value['textChange'],
         'via': value['via'],

@@ -123,7 +123,7 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 			}
 		}
 		for _, h := range after.Entries {
-			if h.Field == "comment deleted" && h.NewValue == comment {
+			if h.Kind == "comment deleted" && h.Comment != nil && strconv.FormatInt(h.Comment.ID, 10) == comment {
 				deletedRows++
 			}
 		}
@@ -174,9 +174,9 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	}
 }
 
-func countEntries(history []entry, field, value string) (n int) {
+func countEntries(history []logEntry, kind, comment string) (n int) {
 	for _, h := range history {
-		if h.Field == field && h.NewValue == value {
+		if h.Kind == kind && h.Comment != nil && strconv.FormatInt(h.Comment.ID, 10) == comment {
 			n++
 		}
 	}

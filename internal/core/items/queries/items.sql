@@ -18,6 +18,8 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
  (CASE WHEN a.via='restore' THEN coalesce(c.via,'') ELSE a.via END)::text AS via,c.edited_at,u.name,a.actor AS actor_id,
  -- A bot that acted for someone, such as the bot of a code host completing an item when a pull request is merged.
  coalesce((SELECT x.name FROM people x WHERE x.id=a.on_behalf_of),'')::text AS on_behalf_of,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.old_value,'') ELSE '' END)::text AS old_person,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.new_value,'') ELSE '' END)::text AS new_person,(a.actor=sqlc.arg(actor)::uuid)::boolean AS mine,
+ a.on_behalf_of AS on_behalf_of_id,a.comment_id,(a.comment_id IS NOT NULL AND (c.id IS NULL OR c.deleted_at IS NOT NULL))::boolean AS comment_gone,
+ (CASE WHEN a.field='description' THEN (SELECT count(*) FROM item_text_versions v WHERE v.item_id=w.id AND v.comment_id IS NULL AND v.edited_at<=a.at) ELSE 0 END)::int AS description_version,
  (CASE WHEN a.field='code' THEN coalesce((SELECT o.kind FROM code_host_objects o WHERE o.id=a.code_object_id),'')
   WHEN coalesce(a.old_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.old_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.old_value AND t.project_id=ANY(f.projects)),'Deleted status')

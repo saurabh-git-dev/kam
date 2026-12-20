@@ -43,8 +43,8 @@ type entry struct {
 // itemHistory is what an item's Comments and Activity tabs read from their own addresses: the comments with their
 // text, then the log, where a comment is only named.
 type itemHistory struct {
-	Comments []entry `json:"comments"`
-	Entries  []entry `json:"entries"`
+	Comments []entry    `json:"comments"`
+	Entries  []logEntry `json:"entries"`
 	Deleted  []struct {
 		ID     int64  `json:"id"`
 		Author string `json:"author"`
@@ -55,6 +55,17 @@ type itemHistory struct {
 		Mine      bool   `json:"mine"`
 	} `json:"reactions"`
 	Revised []int64 `json:"revised"`
+}
+
+// logEntry is a line of the Activity answer: its kind, the new value of a plain change, and the comment it names.
+type logEntry struct {
+	ID      int64   `json:"id"`
+	Kind    string  `json:"kind"`
+	To      *string `json:"to"`
+	Comment *struct {
+		ID      int64 `json:"id"`
+		Deleted bool  `json:"deleted"`
+	} `json:"comment"`
 }
 
 // history reads the first page of an item's comments and of its log, as c.
@@ -117,7 +128,14 @@ func TestItems(t *testing.T) {
 		var d details
 		c.Get(t, project+"/items/"+id).Want(200).JSON(&d)
 		read := history(t, c, project+"/items/"+id)
-		d.History = append(read.Comments, read.Entries...)
+		d.History = read.Comments
+		for _, one := range read.Entries {
+			to := ""
+			if one.To != nil {
+				to = *one.To
+			}
+			d.History = append(d.History, entry{ID: one.ID, Field: one.Kind, NewValue: to})
+		}
 		return d
 	}
 	edit := map[string]any{"title": "Kestrel migration plan", "priority": "high", "startDate": "2026-12-01", "dueDate": "2026-12-20"}

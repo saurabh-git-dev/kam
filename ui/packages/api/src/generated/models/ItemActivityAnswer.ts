@@ -13,20 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
-import type { DeletedCommentsRow } from './DeletedCommentsRow';
+import type { ActivityEntry } from './ActivityEntry';
 import {
-    DeletedCommentsRowFromJSON,
-    DeletedCommentsRowFromJSONTyped,
-    DeletedCommentsRowToJSON,
-    DeletedCommentsRowToJSONTyped,
-} from './DeletedCommentsRow';
-import type { ItemHistoryRow } from './ItemHistoryRow';
-import {
-    ItemHistoryRowFromJSON,
-    ItemHistoryRowFromJSONTyped,
-    ItemHistoryRowToJSON,
-    ItemHistoryRowToJSONTyped,
-} from './ItemHistoryRow';
+    ActivityEntryFromJSON,
+    ActivityEntryFromJSONTyped,
+    ActivityEntryToJSON,
+    ActivityEntryToJSONTyped,
+} from './ActivityEntry';
 
 /**
  * 
@@ -36,37 +29,24 @@ import {
 export interface ItemActivityAnswer {
     /**
      * 
-     * @type {Array<DeletedCommentsRow>}
+     * @type {Array<ActivityEntry>}
      * @memberof ItemActivityAnswer
      */
-    deletedComments: Array<DeletedCommentsRow>;
-    /**
-     * 
-     * @type {Array<ItemHistoryRow>}
-     * @memberof ItemActivityAnswer
-     */
-    entries: Array<ItemHistoryRow>;
-    /**
-     * 
-     * @type {Array<number>}
-     * @memberof ItemActivityAnswer
-     */
-    liveComments: Array<number>;
+    entries: Array<ActivityEntry>;
     /**
      * 
      * @type {number}
      * @memberof ItemActivityAnswer
      */
-    next?: number;
+    next: number | null;
 }
 
 /**
  * Check if a given object implements the ItemActivityAnswer interface.
  */
 export function instanceOfItemActivityAnswer(value: object): value is ItemActivityAnswer {
-    if (!('deletedComments' in value) || value['deletedComments'] === undefined) return false;
     if (!('entries' in value) || value['entries'] === undefined) return false;
-    if (!('liveComments' in value) || value['liveComments'] === undefined) return false;
+    if (!('next' in value) || value['next'] === undefined) return false;
     return true;
 }
 
@@ -80,10 +60,8 @@ export function ItemActivityAnswerFromJSONTyped(json: any, ignoreDiscriminator: 
     }
     return {
         
-        'deletedComments': ((json['deletedComments'] as Array<any>).map(DeletedCommentsRowFromJSON)),
-        'entries': ((json['entries'] as Array<any>).map(ItemHistoryRowFromJSON)),
-        'liveComments': json['liveComments'],
-        'next': json['next'] == null ? undefined : json['next'],
+        'entries': ((json['entries'] as Array<any>).map(ActivityEntryFromJSON)),
+        'next': json['next'],
     };
 }
 
@@ -98,9 +76,7 @@ export function ItemActivityAnswerToJSONTyped(value?: ItemActivityAnswer | null,
 
     return {
         
-        'deletedComments': ((value['deletedComments'] as Array<any>).map(DeletedCommentsRowToJSON)),
-        'entries': ((value['entries'] as Array<any>).map(ItemHistoryRowToJSON)),
-        'liveComments': value['liveComments'],
+        'entries': ((value['entries'] as Array<any>).map(ActivityEntryToJSON)),
         'next': value['next'],
     };
 }

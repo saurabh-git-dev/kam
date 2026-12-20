@@ -39,11 +39,11 @@ func TestHistoryPages(t *testing.T) {
 	}
 
 	var log struct {
-		Entries []entry `json:"entries"`
-		Next    int64   `json:"next"`
+		Entries []logEntry `json:"entries"`
+		Next    *int64     `json:"next"`
 	}
 	people.Viewer.Get(t, item+"/activity").Want(200).JSON(&log)
-	if len(log.Entries) != 33 || log.Next != 0 || log.Entries[0].Field != "comment" || log.Entries[0].NewValue != "" || log.Entries[32].Field != "created" {
+	if len(log.Entries) != 33 || log.Next != nil || log.Entries[0].Kind != "comment" || log.Entries[0].Comment == nil || log.Entries[0].To != nil || log.Entries[32].Kind != "created" {
 		t.Fatalf("the log, newest first, naming comments without their text: %+v", log.Entries)
 	}
 	newest := log.Entries[0].ID

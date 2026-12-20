@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import type { ActivityEntry } from "@kam/api"
 import type { Entry } from "../components/ItemPanel/context"
 import { historyOf, isEntry, threadsOf } from "./useItemPanelHistory"
 
@@ -25,18 +26,21 @@ describe("Threads with deleted comments", () => {
     })
 })
 
-const code = (id: number) =>
-    ({
-        id,
-        field: "code",
-        newValue: "linked",
-        oldValue: "pull_request",
-        at: "2026-12-1" + id,
-    }) as Entry
+const code = (id: number): ActivityEntry => ({
+    id,
+    at: "2026-12-1" + id,
+    actor: { id: "p1", name: "Ada" },
+    via: "",
+    onBehalfOf: null,
+    kind: "code",
+    from: null,
+    to: null,
+    code: { kind: "pull_request", change: "linked" },
+})
 
 describe("Links to code in the Activity tab", () => {
     it("shows the event of a link the person may open, and only the kind of one they may not", () => {
-        const activity = { entries: [code(2), code(1)], deletedComments: [], liveComments: [] }
+        const activity = { entries: [code(2), code(1)], next: null }
         const known = [{ id: 1, at: "2026-12-11", completed: false, linked: true }]
         const { timeline } = historyOf({ activity }, "Activity", known)
         expect(timeline.map((one) => ("linked" in one ? "event " : "row ") + one.id)).toEqual([

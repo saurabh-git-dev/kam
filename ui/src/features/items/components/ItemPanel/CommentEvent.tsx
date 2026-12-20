@@ -8,7 +8,6 @@ import { Markdown } from "../../../../shared/editor/Markdown"
 import { CommentFiles } from "../../../../shared/files/Attachments"
 import { agoText, fullText } from "../../../../shared/lib/dates"
 import { usePanel, type Entry } from "./context"
-import { DeletedDialog } from "./DeletedComment"
 import { entryLook } from "./styles"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
@@ -19,13 +18,10 @@ export const linkLook = "underline underline-offset-2 hover:text-(--link)"
 
 /** A comment in the Activity tab: one line, whose word "comment" opens it. */
 export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
-    const { history } = usePanel()
     const [open, setOpen] = useState(false)
-    const id = h.field === "comment" ? h.id : Number(h.newValue)
-    const live = history.live.has(id)
-    const gone = history.deleted.find((one) => one.id === id)
+    const id = h.commentId ?? h.id
     const word = (text: string) =>
-        live || gone ? (
+        id ? (
             <button type="button" className={linkLook} onClick={() => setOpen(true)}>
                 {text}
             </button>
@@ -39,8 +35,7 @@ export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactN
     return (
         <EventLine entry={h} said={said}>
             {below}
-            {open && live && <CommentDialog id={id} close={() => setOpen(false)} />}
-            {open && !live && gone && <DeletedDialog comment={gone} close={() => setOpen(false)} />}
+            {open && <CommentDialog id={id} deleted={h.commentGone} close={() => setOpen(false)} />}
         </EventLine>
     )
 }
@@ -73,7 +68,15 @@ export function EventLine({
 }
 
 /** A comment by itself, read when it is opened: its text and files, who wrote it when, and its versions if it was edited. */
-function CommentDialog({ id, close }: { id: number; close: () => void }) {
+function CommentDialog({
+    id,
+    deleted,
+    close,
+}: {
+    id: number
+    deleted: boolean
+    close: () => void
+}) {
     const { url, detail } = usePanel()
     const versions = useQuery(textVersionsOptions(url, id))
     const first = versions.data?.at(-1)
@@ -90,6 +93,13 @@ function CommentDialog({ id, close }: { id: number; close: () => void }) {
             close={close}
         >
             <ErrorText error={versions.error} />
+            {deleted && (
+                <p className="text-sm text-muted">
+                    {versions.data?.length === 0
+                        ? "This comment was deleted for good."
+                        : "This comment is deleted. The Comments tab can bring it back."}
+                </p>
+            )}
             {!versions.data && !versions.error && <p className="text-sm text-muted">Loading…</p>}
             {versions.data?.[0] && <Markdown text={withoutFilesText(versions.data[0].body)} />}
             <CommentFiles
