@@ -16,43 +16,55 @@ import { mapValues } from '../runtime';
 /**
  * 
  * @export
- * @interface HostBot
+ * @interface Bot
  */
-export interface HostBot {
+export interface Bot {
+    /**
+     * 
+     * @type {BotAccessEnum}
+     * @memberof Bot
+     */
+    access: BotAccessEnum;
     /**
      * 
      * @type {string}
-     * @memberof HostBot
+     * @memberof Bot
      */
-    host: string;
-    /**
-     * 
-     * @type {HostBotKindEnum}
-     * @memberof HostBot
-     */
-    kind: HostBotKindEnum;
+    description: string;
     /**
      * 
      * @type {boolean}
-     * @memberof HostBot
+     * @memberof Bot
      */
-    mayComment: boolean;
+    enabled: boolean;
+    /**
+     * 
+     * @type {string}
+     * @memberof Bot
+     */
+    id: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof Bot
+     */
+    kind: string;
     /**
      * 
      * @type {boolean}
-     * @memberof HostBot
+     * @memberof Bot
      */
     mentionable: boolean;
     /**
      * 
      * @type {string}
-     * @memberof HostBot
+     * @memberof Bot
      */
     name: string;
     /**
      * 
      * @type {string}
-     * @memberof HostBot
+     * @memberof Bot
      */
     personId: string;
 }
@@ -61,61 +73,65 @@ export interface HostBot {
 /**
  * @export
  */
-export const HostBotKindEnum = {
-    github: 'github',
-    gitlab: 'gitlab',
-    gitea: 'gitea',
-    forgejo: 'forgejo'
+export const BotAccessEnum = {
+    delegated: 'delegated',
+    own: 'own'
 } as const;
-export type HostBotKindEnum = typeof HostBotKindEnum[keyof typeof HostBotKindEnum];
+export type BotAccessEnum = typeof BotAccessEnum[keyof typeof BotAccessEnum];
 
 
 /**
- * Check if a given object implements the HostBot interface.
+ * Check if a given object implements the Bot interface.
  */
-export function instanceOfHostBot(value: object): value is HostBot {
-    if (!('host' in value) || value['host'] === undefined) return false;
+export function instanceOfBot(value: object): value is Bot {
+    if (!('access' in value) || value['access'] === undefined) return false;
+    if (!('description' in value) || value['description'] === undefined) return false;
+    if (!('enabled' in value) || value['enabled'] === undefined) return false;
+    if (!('id' in value) || value['id'] === undefined) return false;
     if (!('kind' in value) || value['kind'] === undefined) return false;
-    if (!('mayComment' in value) || value['mayComment'] === undefined) return false;
     if (!('mentionable' in value) || value['mentionable'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('personId' in value) || value['personId'] === undefined) return false;
     return true;
 }
 
-export function HostBotFromJSON(json: any): HostBot {
-    return HostBotFromJSONTyped(json, false);
+export function BotFromJSON(json: any): Bot {
+    return BotFromJSONTyped(json, false);
 }
 
-export function HostBotFromJSONTyped(json: any, ignoreDiscriminator: boolean): HostBot {
+export function BotFromJSONTyped(json: any, ignoreDiscriminator: boolean): Bot {
     if (json == null) {
         return json;
     }
     return {
         
-        'host': json['host'],
+        'access': json['access'],
+        'description': json['description'],
+        'enabled': json['enabled'],
+        'id': json['id'],
         'kind': json['kind'],
-        'mayComment': json['mayComment'],
         'mentionable': json['mentionable'],
         'name': json['name'],
         'personId': json['personId'],
     };
 }
 
-export function HostBotToJSON(json: any): HostBot {
-    return HostBotToJSONTyped(json, false);
+export function BotToJSON(json: any): Bot {
+    return BotToJSONTyped(json, false);
 }
 
-export function HostBotToJSONTyped(value?: HostBot | null, ignoreDiscriminator: boolean = false): any {
+export function BotToJSONTyped(value?: Bot | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
 
     return {
         
-        'host': value['host'],
+        'access': value['access'],
+        'description': value['description'],
+        'enabled': value['enabled'],
+        'id': value['id'],
         'kind': value['kind'],
-        'mayComment': value['mayComment'],
         'mentionable': value['mentionable'],
         'name': value['name'],
         'personId': value['personId'],

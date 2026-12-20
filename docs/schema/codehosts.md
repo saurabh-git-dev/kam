@@ -14,7 +14,6 @@ erDiagram
     code_hosts }o--|| code_host_deliveries : "host_id"
     code_hosts }o--|| code_host_repositories : "host_id"
     people }o--|| code_host_accounts : "person_id"
-    people }o--|| code_host_bots : "person_id"
     people }o--|| code_host_people : "person_id"
     people }o--|| item_code_links : "changed_by"
     people }o--|| project_repositories : "added_by"
@@ -34,22 +33,6 @@ erDiagram
 - FOREIGN KEY (host_id) REFERENCES code_hosts(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (host_id, person_id)
-
-## code_host_bots
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| host | text |  |  |
-| kind | text |  |  |
-| person_id | uuid |  |  |
-| may_comment | boolean |  | false |
-| mentionable | boolean |  | false |
-| retired_at | timestamp with time zone | yes |  |
-
-- CHECK (((NOT mentionable) OR may_comment))
-- FOREIGN KEY (person_id) REFERENCES people(id)
-- UNIQUE (person_id)
-- CREATE UNIQUE INDEX code_host_bots_current ON code_host_bots (host) WHERE (retired_at IS NULL)
 
 ## code_host_deliveries
 

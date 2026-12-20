@@ -13,7 +13,14 @@ import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Steps, useRoles } from "../../../settings/SettingsParts"
 
-/** Who can open the project and their roles first; then, for people who manage it, adding someone in two steps. */
+/** What a choice is, beside its name, when it isn't a person. */
+function kindOf(one: { bot: boolean; machine: boolean }) {
+    if (one.bot) return " (bot)"
+    return one.machine ? " (machine account)" : ""
+}
+
+/** Who can open the project and their roles first, with the bots that act for whoever asks; then, for people who
+ * manage it, adding someone or a bot in two steps. */
 export function Members({
     projectKey,
     workspace,
@@ -98,6 +105,18 @@ export function Members({
                             )}
                         </li>
                     ))}
+                    {list.data?.bots.map((one) => (
+                        <li
+                            key={"bot:" + one.name}
+                            className="flex flex-wrap items-center gap-3 py-2"
+                        >
+                            <span className="min-w-0 flex-1" title={one.description}>
+                                {one.name}
+                                <span className="text-muted"> · Acts for whoever asks</span>
+                            </span>
+                            <span className="text-muted">In every project</span>
+                        </li>
+                    ))}
                 </ul>
             </div>
             {canManage && !!list.data?.others.length && (
@@ -120,17 +139,21 @@ export function Members({
                                         aria-label="Person"
                                         value={adding.email}
                                         required
-                                        onChange={(event) =>
-                                            setAdding({ ...adding, email: event.target.value })
-                                        }
+                                        onChange={(event) => {
+                                            const email = event.target.value
+                                            // A bot gets the Bot role at first.
+                                            const bot = list.data.others.some(
+                                                (one) => one.email === email && one.bot,
+                                            )
+                                            setAdding({ email, role: bot ? "bot" : adding.role })
+                                        }}
                                     >
                                         <NativeSelectOption value="" disabled>
                                             Choose a person
                                         </NativeSelectOption>
                                         {list.data.others.map((one) => (
                                             <NativeSelectOption key={one.email} value={one.email}>
-                                                {one.name +
-                                                    (one.machine ? " (machine account)" : "")}
+                                                {one.name + kindOf(one)}
                                             </NativeSelectOption>
                                         ))}
                                     </NativeSelect>

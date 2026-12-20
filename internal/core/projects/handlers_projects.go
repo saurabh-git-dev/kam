@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	"kam/internal/contracts/bot"
 	"kam/internal/core/base"
 	"kam/internal/core/items"
 	"kam/internal/core/projects/queries"
@@ -50,12 +51,25 @@ func (s Handlers) Members(c *gin.Context) {
 		return
 	}
 	// Empty for people who may not add anyone.
-	others, err := s.Queries.PeopleToAdd(ctx, queries.PeopleToAddParams{Key: key, Actor: actor})
+	others, err := s.Queries.PeopleToAdd(ctx, queries.PeopleToAddParams{Key: key, Actor: actor, Own: s.botKeys(bot.Own)})
 	if err != nil {
 		base.Problem(c, base.Internal, "")
 		return
 	}
-	c.JSON(200, MembersAnswer{Members: members, Others: others})
+	rows, err := s.Queries.DelegatedBots(ctx, queries.DelegatedBotsParams{Key: key, Actor: actor, Delegated: s.botKeys(bot.Delegated)})
+	if err != nil {
+		base.Problem(c, base.Internal, "")
+		return
+	}
+	delegated := make([]DelegatedBot, 0, len(rows))
+	for _, row := range rows {
+		for _, kind := range s.Bots.Kinds() {
+			if kind.Key == row.Key {
+				delegated = append(delegated, DelegatedBot{Name: row.Name, Description: kind.Description})
+			}
+		}
+	}
+	c.JSON(200, MembersAnswer{Members: members, Others: others, Bots: delegated})
 }
 
 func (s Handlers) SetMember(c *gin.Context) {
@@ -63,7 +77,7 @@ func (s Handlers) SetMember(c *gin.Context) {
 	if !base.Bind(c, &input) {
 		return
 	}
-	_, err := s.Queries.SetProjectMember(c.Request.Context(), queries.SetProjectMemberParams{Key: c.Param("key"), Actor: base.Me(c).ID, Email: strings.ToLower(strings.TrimSpace(input.Email)), Role: input.Role})
+	_, err := s.Queries.SetProjectMember(c.Request.Context(), queries.SetProjectMemberParams{Key: c.Param("key"), Actor: base.Me(c).ID, Email: strings.ToLower(strings.TrimSpace(input.Email)), Role: input.Role, Own: s.botKeys(bot.Own)})
 	if err != nil {
 		base.PlanningError(c, err)
 		return
@@ -132,6 +146,14 @@ type RenameInput struct {
 type MembersAnswer struct {
 	Members []queries.ProjectMembersRow `json:"members"`
 	Others  []queries.PeopleToAddRow    `json:"others"`
+	// Bots act for whoever asks them, in every project while they are on. Nobody adds or removes them.
+	Bots []DelegatedBot `json:"bots"`
+}
+
+// DelegatedBot is a bot that acts for whoever asks it, with that person's rights.
+type DelegatedBot struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
 }
 
 func (s Handlers) ListProjects(c *gin.Context) {

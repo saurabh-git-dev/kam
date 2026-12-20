@@ -29,20 +29,30 @@ WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'proj
 RETURNING p.id;
 
 -- name: ProjectMembers :many
-SELECT u.name,u.email,m.role,r.name AS role_name,u.active FROM project_members m JOIN projects p ON p.id=m.project_id JOIN people u ON u.id=m.person_id JOIN roles r ON r.kind='project' AND r.id=m.role
+SELECT u.name,u.email,m.role,r.name AS role_name,u.active,(u.kind='bot')::boolean AS bot FROM project_members m JOIN projects p ON p.id=m.project_id JOIN people u ON u.id=m.person_id JOIN roles r ON r.kind='project' AND r.id=m.role
 WHERE p.key=$1 AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY u.active DESC,lower(u.name),u.email;
 
 -- name: PeopleToAdd :many
--- Who is not in the project yet, for those who may add them.
-SELECT u.name,u.email,u.machine FROM projects p CROSS JOIN members w JOIN people u ON u.id=w.person_id AND u.active
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')
+-- Who is not in the project yet, for those who may add them: people, and the bots that have their own role in projects.
+SELECT u.name,u.email,u.machine,(u.kind='bot')::boolean AS bot FROM projects p CROSS JOIN people u
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage') AND u.active
+ AND (EXISTS(SELECT 1 FROM members w WHERE w.person_id=u.id)
+  OR EXISTS(SELECT 1 FROM bots b WHERE b.person_id=u.id AND b.enabled AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(own)::text[])))
  AND NOT EXISTS(SELECT 1 FROM project_members m WHERE m.project_id=p.id AND m.person_id=u.id) ORDER BY lower(u.name),u.email;
+
+-- name: DelegatedBots :many
+-- The bots that act for whoever asks, in every project while they are on. Nobody adds or removes them.
+SELECT b.key,u.name FROM bots b JOIN people u ON u.id=b.person_id AND u.active JOIN projects p ON p.key=sqlc.arg(key)::text
+WHERE b.enabled AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(delegated)::text[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY u.name;
 
 -- name: SetProjectMember :one
 -- Nobody gives more than they have in this project, and nobody changes someone who has more.
 INSERT INTO project_members(project_id,person_id,role)
 SELECT p.id,u.id,sqlc.arg(role)::text FROM projects p JOIN people u ON u.email=sqlc.arg(email)::text AND u.active
-WHERE p.key=$1 AND EXISTS(SELECT 1 FROM members wm WHERE wm.person_id=u.id) AND u.id<>sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')
+WHERE p.key=$1 AND (EXISTS(SELECT 1 FROM members wm WHERE wm.person_id=u.id)
+  OR EXISTS(SELECT 1 FROM bots b WHERE b.person_id=u.id AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(own)::text[])))
+ AND u.id<>sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')
  AND NOT EXISTS(SELECT 1 FROM role_permissions r WHERE r.kind='project' AND (r.role=sqlc.arg(role)::text OR r.role=(SELECT m.role FROM project_members m WHERE m.project_id=p.id AND m.person_id=u.id)) AND NOT project_can(p.id,sqlc.arg(actor)::uuid,r.permission))
 ON CONFLICT(project_id,person_id) DO UPDATE SET role=excluded.role
 RETURNING person_id;

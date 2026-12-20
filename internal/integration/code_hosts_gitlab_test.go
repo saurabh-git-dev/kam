@@ -164,7 +164,10 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	if got := call(200, "viewer", "GET", item, ""); strings.Contains(got, "seven") || strings.Contains(got, "group/sub") {
 		t.Fatalf("viewer sees %s", got)
 	}
-	// A merged merge request completes the item that waits for it.
+	// A merged merge request completes the item that waits for it, done by the host's bot that the project added.
+	if _, err := db.Exec(ctx, "INSERT INTO project_members(project_id,person_id,role) SELECT p.id,host_bot($1),'bot' FROM projects p WHERE p.key='TST'", made.ID); err != nil {
+		t.Fatal(err)
+	}
 	call(204, "owner", "POST", item+"/done-when-merged", `{"on":true}`)
 	if _, err := db.Exec(ctx, "UPDATE code_host_objects SET state='merged' WHERE kind='pull_request' AND host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')"); err != nil {
 		t.Fatal(err)

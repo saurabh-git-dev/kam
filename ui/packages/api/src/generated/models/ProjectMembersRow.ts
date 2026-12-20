@@ -27,6 +27,12 @@ export interface ProjectMembersRow {
     active: boolean;
     /**
      * 
+     * @type {boolean}
+     * @memberof ProjectMembersRow
+     */
+    bot: boolean;
+    /**
+     * 
      * @type {string}
      * @memberof ProjectMembersRow
      */
@@ -56,6 +62,7 @@ export interface ProjectMembersRow {
  */
 export function instanceOfProjectMembersRow(value: object): value is ProjectMembersRow {
     if (!('active' in value) || value['active'] === undefined) return false;
+    if (!('bot' in value) || value['bot'] === undefined) return false;
     if (!('email' in value) || value['email'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('role' in value) || value['role'] === undefined) return false;
@@ -74,6 +81,7 @@ export function ProjectMembersRowFromJSONTyped(json: any, ignoreDiscriminator: b
     return {
         
         'active': json['active'],
+        'bot': json['bot'],
         'email': json['email'],
         'name': json['name'],
         'role': json['role'],
@@ -93,6 +101,7 @@ export function ProjectMembersRowToJSONTyped(value?: ProjectMembersRow | null, i
     return {
         
         'active': value['active'],
+        'bot': value['bot'],
         'email': value['email'],
         'name': value['name'],
         'role': value['role'],

@@ -24,6 +24,18 @@ export interface ItemMergeRuleRow {
      * @type {string}
      * @memberof ItemMergeRuleRow
      */
+    bot: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemMergeRuleRow
+     */
+    botEmail: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemMergeRuleRow
+     */
     name: string;
     /**
      * 
@@ -37,6 +49,8 @@ export interface ItemMergeRuleRow {
  * Check if a given object implements the ItemMergeRuleRow interface.
  */
 export function instanceOfItemMergeRuleRow(value: object): value is ItemMergeRuleRow {
+    if (!('bot' in value) || value['bot'] === undefined) return false;
+    if (!('botEmail' in value) || value['botEmail'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('works' in value) || value['works'] === undefined) return false;
     return true;
@@ -52,6 +66,8 @@ export function ItemMergeRuleRowFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
         
+        'bot': json['bot'],
+        'botEmail': json['botEmail'],
         'name': json['name'],
         'works': json['works'],
     };
@@ -68,6 +84,8 @@ export function ItemMergeRuleRowToJSONTyped(value?: ItemMergeRuleRow | null, ign
 
     return {
         
+        'bot': value['bot'],
+        'botEmail': value['botEmail'],
         'name': value['name'],
         'works': value['works'],
     };

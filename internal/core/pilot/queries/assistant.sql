@@ -374,7 +374,7 @@ WHERE home.key=sqlc.arg(key)::text AND coalesce(a.mode,'propose')<>'off'
 ORDER BY p.name,p.key;
 
 -- name: PilotWikiOpen :one
-SELECT (NOT EXISTS(SELECT 1 FROM projects p JOIN people u ON u.active AND u.id<>pilot() AND project_can(p.id,u.id,'project.read')
+SELECT (NOT EXISTS(SELECT 1 FROM projects p JOIN people u ON u.active AND u.kind<>'bot' AND project_can(p.id,u.id,'project.read')
  WHERE p.key=sqlc.arg(key)::text AND NOT can(u.id,'wiki.read')))::boolean AS open;
 
 -- name: ReadyPilotReply :one
@@ -436,3 +436,7 @@ WITH people_waiting AS (
 DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)::bigint[])
  AND (EXISTS(SELECT 1 FROM people_waiting p WHERE p.person_id=n.person_id AND p.provider=n.provider)
   OR EXISTS(SELECT 1 FROM item_activities h WHERE h.id=n.activity_id AND h.field='assignee'));
+
+-- name: PilotOffered :one
+-- Pilot is offered in a project's @ picker to people who may use it, where AI is on.
+SELECT (can(sqlc.arg(actor)::uuid,'ai.use') AND ai_on(p.id))::boolean FROM projects p WHERE p.key=sqlc.arg(key)::text;

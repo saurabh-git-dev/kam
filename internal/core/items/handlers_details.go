@@ -192,9 +192,7 @@ func (s Handlers) Comment(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	if MentionsPilot(input.Body) {
-		s.Pilot.AskPilot(ctx, base.Me(c), queries.ItemDetailsParams(scope), id, input.Body)
-	}
+	s.Bots.Mentioned(ctx, base.Me(c), scope.Key, scope.ItemID, id, input.Body)
 	// A comment has no address of its own; it is read with its item.
 	base.Created(c, "/api/v1/projects/"+scope.Key+"/items/"+scope.ItemID.String(), nil)
 }

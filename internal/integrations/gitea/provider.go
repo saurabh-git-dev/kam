@@ -19,6 +19,6 @@ func (Provider) About() provider.About {
 }
 
 func (Provider) Register(*provider.Plug) error {
-	codehost.Families.Implement(codehost.Gitea, api.Family(codehost.Kind{ID: codehost.Gitea, Name: "Gitea"}))
+	codehost.Implement(codehost.Gitea, api.Family(codehost.Kind{ID: codehost.Gitea, Name: "Gitea"}))
 	return nil
 }

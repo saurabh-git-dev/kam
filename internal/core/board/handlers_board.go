@@ -87,7 +87,7 @@ func (s Handlers) Board(c *gin.Context) {
 		base.Problem(c, base.Internal, "")
 		return
 	}
-	people, err := s.Queries.BoardPeople(c.Request.Context(), queries.BoardPeopleParams(planScope))
+	people, err := s.Service.boardPeople(c.Request.Context(), planScope.Key, planScope.Actor)
 	if err != nil {
 		base.Problem(c, base.Internal, "")
 		return

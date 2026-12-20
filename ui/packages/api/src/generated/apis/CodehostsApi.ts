@@ -94,11 +94,6 @@ import {
     PageOfGitHubRepositoryNameToJSON,
 } from '../models/PageOfGitHubRepositoryName';
 import {
-    type PageOfHostBot,
-    PageOfHostBotFromJSON,
-    PageOfHostBotToJSON,
-} from '../models/PageOfHostBot';
-import {
     type PageOfRepositoryChoice,
     PageOfRepositoryChoiceFromJSON,
     PageOfRepositoryChoiceToJSON,
@@ -153,11 +148,6 @@ import {
     SaveGitHubIntegrationInputFromJSON,
     SaveGitHubIntegrationInputToJSON,
 } from '../models/SaveGitHubIntegrationInput';
-import {
-    type SetHostBotInput,
-    SetHostBotInputFromJSON,
-    SetHostBotInputToJSON,
-} from '../models/SetHostBotInput';
 import {
     type StartGitHubRegistrationInput,
     StartGitHubRegistrationInputFromJSON,
@@ -277,11 +267,6 @@ export interface RenewCodeHostTokenRequest {
 
 export interface SaveGitHubIntegrationRequest {
     body: SaveGitHubIntegrationInput;
-}
-
-export interface SetHostBotRequest {
-    host: string;
-    body: SetHostBotInput;
 }
 
 export interface SetRepositoryLinkingRequest {
@@ -1262,49 +1247,6 @@ export class CodehostsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for listHostBots without sending the request
-     */
-    async listHostBotsRequestOpts(): Promise<runtime.RequestOpts> {
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("oauth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/api/v1/integrations/host-bots`;
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     */
-    async listHostBotsRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PageOfHostBot>> {
-        const requestOptions = await this.listHostBotsRequestOpts();
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => PageOfHostBotFromJSON(jsonValue));
-    }
-
-    /**
-     */
-    async listHostBots(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PageOfHostBot> {
-        const response = await this.listHostBotsRaw(initOverrides);
-        return await response.value();
-    }
-
-    /**
      * Creates request options for previewCode without sending the request
      */
     async previewCodeRequestOpts(requestParameters: PreviewCodeRequest): Promise<runtime.RequestOpts> {
@@ -1815,66 +1757,6 @@ export class CodehostsApi extends runtime.BaseAPI {
      */
     async saveGitHubIntegration(requestParameters: SaveGitHubIntegrationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.saveGitHubIntegrationRaw(requestParameters, initOverrides);
-    }
-
-    /**
-     * Creates request options for setHostBot without sending the request
-     */
-    async setHostBotRequestOpts(requestParameters: SetHostBotRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['host'] == null) {
-            throw new runtime.RequiredError(
-                'host',
-                'Required parameter "host" was null or undefined when calling setHostBot().'
-            );
-        }
-
-        if (requestParameters['body'] == null) {
-            throw new runtime.RequiredError(
-                'body',
-                'Required parameter "body" was null or undefined when calling setHostBot().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("oauth", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/api/v1/integrations/host-bots/{host}`;
-        urlPath = urlPath.replace('{host}', encodeURIComponent(String(requestParameters['host'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: SetHostBotInputToJSON(requestParameters['body']),
-        };
-    }
-
-    /**
-     */
-    async setHostBotRaw(requestParameters: SetHostBotRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
-        const requestOptions = await this.setHostBotRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.VoidApiResponse(response);
-    }
-
-    /**
-     */
-    async setHostBot(requestParameters: SetHostBotRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
-        await this.setHostBotRaw(requestParameters, initOverrides);
     }
 
     /**

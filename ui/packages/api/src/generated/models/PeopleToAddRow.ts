@@ -21,6 +21,12 @@ import { mapValues } from '../runtime';
 export interface PeopleToAddRow {
     /**
      * 
+     * @type {boolean}
+     * @memberof PeopleToAddRow
+     */
+    bot: boolean;
+    /**
+     * 
      * @type {string}
      * @memberof PeopleToAddRow
      */
@@ -43,6 +49,7 @@ export interface PeopleToAddRow {
  * Check if a given object implements the PeopleToAddRow interface.
  */
 export function instanceOfPeopleToAddRow(value: object): value is PeopleToAddRow {
+    if (!('bot' in value) || value['bot'] === undefined) return false;
     if (!('email' in value) || value['email'] === undefined) return false;
     if (!('machine' in value) || value['machine'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
@@ -59,6 +66,7 @@ export function PeopleToAddRowFromJSONTyped(json: any, ignoreDiscriminator: bool
     }
     return {
         
+        'bot': json['bot'],
         'email': json['email'],
         'machine': json['machine'],
         'name': json['name'],
@@ -76,6 +84,7 @@ export function PeopleToAddRowToJSONTyped(value?: PeopleToAddRow | null, ignoreD
 
     return {
         
+        'bot': value['bot'],
         'email': value['email'],
         'machine': value['machine'],
         'name': value['name'],

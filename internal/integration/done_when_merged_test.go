@@ -99,12 +99,30 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 		}
 		return fmt.Sprint(found.DoneWhenMerged)
 	}
-	if got := shown("colleague", one) + shown("outsider", one); got != "map[name:owner works:true]<nil>" {
+	// GitHub's bot completes it, so it works only once the project adds the bot.
+	bot := text("SELECT person_id FROM bots WHERE connection=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")
+	email := text("SELECT email FROM people WHERE id=$1", bot)
+	pull(102, "First "+oneKey, "open")
+	if got := shown("colleague", one) + shown("outsider", one); got != "map[bot:GitHub botEmail:"+email+" name:owner works:false]<nil>" {
+		t.Fatalf("shown %s", got)
+	}
+	if res := send("colleague", "POST", "/projects/MRG/members", `{"email":"`+email+`","role":"bot"}`); res.Code != 404 {
+		t.Fatalf("a member adds the bot: %d", res.Code)
+	}
+	if got := send("owner", "GET", "/projects/MRG/members", "").Body.String(); !strings.Contains(got, `"email":"`+email+`","machine":true,"bot":true`) || !strings.Contains(got, `"bots":[{"name":"Pilot"`) {
+		t.Fatalf("members %s", got)
+	}
+	if res := send("owner", "POST", "/projects/MRG/members", `{"email":"pilot@bot.invalid","role":"bot"}`); res.Code != 404 {
+		t.Fatalf("Pilot added like a person: %d", res.Code)
+	}
+	if res := send("owner", "POST", "/projects/MRG/members", `{"email":"`+email+`","role":"bot"}`); res.Code != 204 {
+		t.Fatalf("add the bot: %d %s", res.Code, res.Body)
+	}
+	if got := shown("colleague", one); got != "map[bot: botEmail: name:owner works:true]" {
 		t.Fatalf("shown %s", got)
 	}
 
 	// It waits for the last open one. Closing without merging does nothing.
-	pull(102, "First "+oneKey, "open")
 	pull(103, "Second "+oneKey, "open")
 	pull(104, "Dropped "+oneKey, "open")
 	pull(104, "Dropped "+oneKey, "closed")
@@ -112,39 +130,20 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	want(one, "started", "another one is open")
 	pull(103, "Second "+oneKey, "merged")
 	want(one, "completed", "both are merged")
-	// GitHub's bot did it. The person who switched the rule on is only named beside it.
-	if got := text("SELECT string_agg(p.name||' '||p.kind||' '||a.via||' for '||coalesce(o.name,'-'),',') FROM item_activities a JOIN people p ON p.id=a.actor LEFT JOIN people o ON o.id=a.on_behalf_of WHERE a.item_id=$1 AND a.field='state'", one); got != "GitHub bot merge for owner" {
+	// GitHub's bot did it, with its own role, for nobody else.
+	if got := text("SELECT string_agg(p.name||' '||p.kind||' '||a.via||' for '||coalesce(o.name,'-'),',') FROM item_activities a JOIN people p ON p.id=a.actor LEFT JOIN people o ON o.id=a.on_behalf_of WHERE a.item_id=$1 AND a.field='state'", one); got != "GitHub bot merge for -" {
 		t.Fatalf("history %s", got)
 	}
-	if got := send("colleague", "GET", "/projects/MRG/items/"+one+"/activities", "").Body.String(); !strings.Contains(got, `"onBehalfOf":{"id":`) || !strings.Contains(got, `"name":"owner"}`) {
-		t.Fatalf("history shown %s", got)
-	}
-	bot := text("SELECT person_id FROM code_host_bots WHERE host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")
 	if got := send("owner", "GET", path(one), "").Body.String(); !strings.Contains(got, `"name":"GitHub","person":"`+bot+`"`) {
 		t.Fatalf("the merge is not GitHub's: %s", got)
 	}
 
-	// The bot in Settings: only for those who manage integrations. It can be mentioned only when it may comment.
-	if res := send("colleague", "GET", "/integrations/host-bots", ""); res.Code != 403 {
-		t.Fatalf("colleague sees bots: %d", res.Code)
-	}
-	exec("UPDATE members SET role='admin' WHERE person_id=$1", people["owner"])
-	if got := send("owner", "GET", "/integrations/host-bots", "").Body.String(); !strings.Contains(got, `"host":"`+text("SELECT id::text FROM code_hosts WHERE app AND kind='github'")+`","kind":"github","personId":"`+bot+`","name":"GitHub","mayComment":false,"mentionable":false`) {
-		t.Fatalf("bots %s", got)
-	}
+	// It can't be mentioned: its description says so.
 	mentionable := func() bool {
 		return strings.Contains(send("colleague", "GET", "/projects/MRG/board", "").Body.String(), `"id":"`+bot+`"`)
 	}
-	for body, status := range map[string]int{`{"mentionable":true}`: 422, `{"mayComment":true,"mentionable":true}`: 204} {
-		if res := send("owner", "POST", "/integrations/host-bots/github", body); res.Code != status {
-			t.Fatalf("%s: %d %s", body, res.Code, res.Body)
-		}
-	}
-	if res := send("owner", "POST", "/integrations/host-bots/nope", `{}`); res.Code != 404 {
-		t.Fatalf("unknown host: %d", res.Code)
-	}
-	if !mentionable() {
-		t.Fatal("the bot can't be mentioned")
+	if mentionable() {
+		t.Fatal("the bot can be mentioned")
 	}
 	// Now it says so in a comment, without naming the repository.
 	said, saidKey := item()
@@ -153,11 +152,6 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	want(said, "completed", "merged with a comment")
 	if got := text("SELECT string_agg(p.name||': '||a.body,',') FROM item_comments a JOIN people p ON p.id=a.author WHERE a.item_id=$1", said); got != "GitHub: Done: PR merged." {
 		t.Fatalf("comment %s", got)
-	}
-	send("owner", "POST", "/integrations/host-bots/github", `{}`)
-	exec("UPDATE members SET role='member' WHERE person_id=$1", people["owner"])
-	if mentionable() {
-		t.Fatal("the bot can still be mentioned")
 	}
 	// Who did it is told to people who can open the repository, and to nobody else.
 	for name, sees := range map[string]bool{"owner": true, "colleague": false} {
@@ -196,11 +190,12 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 		t.Fatalf("told %s", got)
 	}
 
-	// It never does more than the person who switched it on can do now.
+	// It never does more than the bot's own role lets it.
 	lost, lostKey := item()
 	turn(204, "colleague", lost, `{"on":true}`)
-	exec("UPDATE project_members SET role='viewer' WHERE project_id=$1 AND person_id=$2", project, people["colleague"])
-	if got := shown("owner", lost); got != "map[name:colleague works:false]" {
+	pull(108, lostKey, "open")
+	exec("UPDATE project_members SET role='viewer' WHERE project_id=$1 AND person_id=$2", project, bot)
+	if got := shown("owner", lost); got != "map[bot:GitHub botEmail:"+email+" name:colleague works:false]" {
 		t.Fatalf("shown %s", got)
 	}
 	pull(108, lostKey, "merged")

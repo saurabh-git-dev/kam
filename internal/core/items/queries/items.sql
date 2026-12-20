@@ -245,10 +245,9 @@ WITH target AS (
  UPDATE work_items w SET state_id=t.new_state,completed_at=CASE WHEN t.state_group='completed' THEN coalesce(w.completed_at,now()) END,
  snoozed_until=CASE WHEN t.state_group NOT IN ('completed','cancelled') THEN w.snoozed_until END FROM target t WHERE w.id=t.id AND (SELECT count(*) FROM target)=cardinality(sqlc.arg(item_ids)::uuid[]) RETURNING w.id
 ), activity AS (
- -- A bot can move them for the person whose rights it uses. Then the history names the bot, and that person beside it.
+ -- A bot that moves them for someone names that person beside it in the history.
  INSERT INTO item_activities(item_id,actor,field,old_value,new_value,on_behalf_of)
- SELECT t.id,coalesce(sqlc.narg(shown_as)::uuid,sqlc.arg(actor)::uuid),'state',t.old_state::text,t.new_state::text,
-  CASE WHEN sqlc.narg(shown_as)::uuid IS NOT NULL THEN sqlc.arg(actor)::uuid END
+ SELECT t.id,sqlc.arg(actor)::uuid,'state',t.old_state::text,t.new_state::text,sqlc.narg(on_behalf_of)::uuid
  FROM target t JOIN moved USING(id) WHERE t.old_state<>t.new_state
 )
 SELECT count(*)::int FROM moved;

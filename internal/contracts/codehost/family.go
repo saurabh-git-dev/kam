@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"kam/internal/contracts/bot"
 	"kam/internal/contracts/extension"
 	"kam/internal/contracts/provider"
 )
@@ -105,4 +106,18 @@ func Name(kind string) string {
 		}
 	}
 	return ""
+}
+
+// Implement registers the family of a kind, with the bot that each host of that kind has. The bot completes items
+// when their pull requests are merged, with its own role in each project that adds it.
+func Implement(kind string, f Family) {
+	Families.Implement(kind, f)
+	name := kind
+	for _, k := range f.Kinds {
+		if k.ID == kind {
+			name = k.Name
+		}
+	}
+	bot.Bots.Implement(kind, bot.Bot{Key: kind, Name: name, Access: bot.Own, PerConnection: true,
+		Description: "Acts for each " + name + " connection: completes items when their pull requests are merged."})
 }

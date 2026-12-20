@@ -19,6 +19,6 @@ func (Provider) About() provider.About {
 }
 
 func (Provider) Register(*provider.Plug) error {
-	codehost.Families.Implement(codehost.Forgejo, gitea.Family(codehost.Kind{ID: codehost.Forgejo, Name: "Forgejo"}))
+	codehost.Implement(codehost.Forgejo, gitea.Family(codehost.Kind{ID: codehost.Forgejo, Name: "Forgejo"}))
 	return nil
 }

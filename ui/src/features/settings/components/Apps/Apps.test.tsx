@@ -1,8 +1,8 @@
-import type { HostBot, MachinesRow } from "@kam/api"
+import type { Bot, MachinesRow } from "@kam/api"
 import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { codeHostsApi, listHostBotsOptions } from "../../../../shared/api/hooks/hostBots"
+import { botsApi, listBotsOptions } from "../../../../shared/api/hooks/bots"
 import { listMachinesOptions, settingsApi } from "../../../../shared/api/hooks/settings"
 import { inPopup, renderSettings } from "../../testing"
 import { Bots } from "./Bots"
@@ -75,25 +75,29 @@ describe("Machine accounts", () => {
 })
 
 describe("Bots", () => {
-    const bot: HostBot = {
-        host: "h1",
-        kind: "github" as HostBot["kind"],
+    const bot: Bot = {
+        id: "b1",
+        personId: "p1",
+        kind: "github",
         name: "GitHub",
-        mayComment: false,
+        description: "Completes items when their pull requests are merged.",
         mentionable: false,
-        personId: "b1",
+        access: "own",
+        enabled: true,
     }
 
-    it("lets a code host bot comment, from its switch", async () => {
-        const set = vi.spyOn(codeHostsApi, "setHostBot").mockResolvedValue(undefined as never)
-        renderSettings(<Bots />, { known: [[listHostBotsOptions().queryKey, [bot]]] })
+    it("shows what the bot's description says, and turns it off from its switch", async () => {
+        const set = vi.spyOn(botsApi, "setBot").mockResolvedValue(undefined as never)
+        renderSettings(<Bots />, { known: [[listBotsOptions().queryKey, [bot]]] })
+        expect(screen.getByText("Has its own role in projects")).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: /GitHub/ }))
-        await userEvent.click(screen.getByRole("switch", { name: /^GitHub can comment/ }))
+        expect(screen.getByRole("switch", { name: /^Can’t be mentioned/ })).toHaveProperty(
+            "disabled",
+            true,
+        )
+        await userEvent.click(screen.getByRole("switch", { name: /^On/ }))
         await waitFor(() =>
-            expect(set).toHaveBeenCalledWith({
-                host: "h1",
-                body: { mayComment: true, mentionable: false },
-            }),
+            expect(set).toHaveBeenCalledWith({ bot: "b1", body: { enabled: false } }),
         )
     })
 })

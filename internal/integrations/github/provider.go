@@ -31,7 +31,7 @@ func (Provider) About() provider.About {
 }
 
 func (Provider) Register(*provider.Plug) error {
-	codehost.Families.Implement(Kind, Family)
+	codehost.Implement(Kind, Family)
 	return nil
 }
 

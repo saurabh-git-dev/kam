@@ -20,6 +20,13 @@ import {
     PeopleToAddRowToJSON,
     PeopleToAddRowToJSONTyped,
 } from './PeopleToAddRow';
+import type { DelegatedBot } from './DelegatedBot';
+import {
+    DelegatedBotFromJSON,
+    DelegatedBotFromJSONTyped,
+    DelegatedBotToJSON,
+    DelegatedBotToJSONTyped,
+} from './DelegatedBot';
 import type { ProjectMembersRow } from './ProjectMembersRow';
 import {
     ProjectMembersRowFromJSON,
@@ -34,6 +41,12 @@ import {
  * @interface MembersAnswer
  */
 export interface MembersAnswer {
+    /**
+     * 
+     * @type {Array<DelegatedBot>}
+     * @memberof MembersAnswer
+     */
+    bots: Array<DelegatedBot>;
     /**
      * 
      * @type {Array<ProjectMembersRow>}
@@ -52,6 +65,7 @@ export interface MembersAnswer {
  * Check if a given object implements the MembersAnswer interface.
  */
 export function instanceOfMembersAnswer(value: object): value is MembersAnswer {
+    if (!('bots' in value) || value['bots'] === undefined) return false;
     if (!('members' in value) || value['members'] === undefined) return false;
     if (!('others' in value) || value['others'] === undefined) return false;
     return true;
@@ -67,6 +81,7 @@ export function MembersAnswerFromJSONTyped(json: any, ignoreDiscriminator: boole
     }
     return {
         
+        'bots': ((json['bots'] as Array<any>).map(DelegatedBotFromJSON)),
         'members': ((json['members'] as Array<any>).map(ProjectMembersRowFromJSON)),
         'others': ((json['others'] as Array<any>).map(PeopleToAddRowFromJSON)),
     };
@@ -83,6 +98,7 @@ export function MembersAnswerToJSONTyped(value?: MembersAnswer | null, ignoreDis
 
     return {
         
+        'bots': ((value['bots'] as Array<any>).map(DelegatedBotToJSON)),
         'members': ((value['members'] as Array<any>).map(ProjectMembersRowToJSON)),
         'others': ((value['others'] as Array<any>).map(PeopleToAddRowToJSON)),
     };

@@ -87,7 +87,7 @@ func TestIntegrations(t *testing.T) {
 		if sl.Connected {
 			t.Error("Slack is connected in a new kam")
 		}
-		people.Admin.Get(t, integrations+"/host-bots").Want(200)
+		people.Admin.Get(t, "/api/settings/bots").Want(200)
 		people.Admin.Get(t, "/api/settings/email").Want(200)
 	})
 
@@ -111,7 +111,7 @@ func TestIntegrations(t *testing.T) {
 
 	t.Run("nobody without integrations.manage reads or changes them", func(t *testing.T) {
 		for _, c := range others {
-			for _, path := range []string{github, codeHosts, slack, integrations + "/host-bots", "/api/settings/email"} {
+			for _, path := range []string{github, codeHosts, slack, "/api/settings/bots", "/api/settings/email"} {
 				c.Get(t, path).Want(403)
 			}
 			c.Post(t, github, map[string]any{"installationId": 42, "webhookSecret": secret}).Want(403)
@@ -212,13 +212,15 @@ func TestIntegrations(t *testing.T) {
 		}
 		var bots struct {
 			Items []struct {
-				Host string `json:"host"`
+				Kind   string `json:"kind"`
+				Name   string `json:"name"`
+				Access string `json:"access"`
 			} `json:"items"`
 		}
-		people.Admin.Get(t, integrations+"/host-bots").Want(200).JSON(&bots)
+		people.Admin.Get(t, "/api/settings/bots").Want(200).JSON(&bots)
 		found := false
 		for _, one := range bots.Items {
-			found = found || one.Host == host.ID
+			found = found || one.Kind == "gitea" && one.Name == "Local Gitea" && one.Access == "own"
 		}
 		if !found {
 			t.Errorf("no bot for the new host: %+v", bots.Items)

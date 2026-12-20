@@ -18,6 +18,6 @@ func (Provider) About() provider.About {
 }
 
 func (Provider) Register(*provider.Plug) error {
-	codehost.Families.Implement(codehost.GitLab, Family)
+	codehost.Implement(codehost.GitLab, Family)
 	return nil
 }

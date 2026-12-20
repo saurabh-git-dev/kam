@@ -1,111 +1,74 @@
-import type { HostBot } from "@kam/api"
+import type { Bot } from "@kam/api"
 import { useQuery } from "@tanstack/react-query"
 import { Sparkles } from "@kam/ui/icons"
-import {
-    hostBotKeys,
-    listHostBotsOptions,
-    setHostBotOptions,
-} from "../../../../shared/api/hooks/hostBots"
+import { botKeys, listBotsOptions, setBotOptions } from "../../../../shared/api/hooks/bots"
 import { useAction } from "../../../../shared/api/useAction"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { CodeHostMark } from "../../../../shared/components/CodeHostMark"
 import { can, useMe } from "../../../../shared/lib/me"
-import { useAI } from "../../../pilot/useAI"
 import { Advanced, Notes, Section } from "../Kit/Layout"
 import { List } from "../Kit/Lists"
 import { BotRow } from "./BotRow"
 import { productName } from "../../../../shared/lib/product"
 
-/** The helpers that come with kam: whether they are on, and what each may do. */
+const access = {
+    delegated: "Acts for whoever asks",
+    own: "Has its own role in projects",
+}
+
+/** The bots that come with kam. What each is and does comes with it; an admin only turns it on or off. */
 export function Bots() {
-    const ai = useAI("default")
     const me = useMe()
     const manages = can(me.data, "integrations.manage")
-    const bots = useQuery({ ...listHostBotsOptions(), enabled: manages })
-    const set = useAction(setHostBotOptions(), [hostBotKeys.list])
-    const pilotOn = !!ai.data?.enabled
-    const pilotState = pilotOn ? "On" : "Off"
-    const change = (bot: HostBot, mayComment: boolean, mentionable: boolean) =>
-        set.mutate({ host: bot.host, body: { mayComment, mentionable: mayComment && mentionable } })
+    const bots = useQuery({ ...listBotsOptions(), enabled: manages })
+    const set = useAction(setBotOptions(), [botKeys.list])
+    const rights = (bot: Bot) => [
+        {
+            name: "On",
+            about:
+                bot.access === "delegated"
+                    ? "While it’s on, it’s in every project and can be asked there."
+                    : "While it’s on, it acts in the projects that added it, with the role they gave it.",
+            on: bot.enabled,
+            change: set.isPending
+                ? undefined
+                : (on: boolean) => set.mutate({ bot: bot.id, body: { enabled: on } }),
+        },
+        {
+            name: bot.mentionable ? "Can be mentioned" : "Can’t be mentioned",
+            about: bot.mentionable
+                ? "People pick it after @ in a comment, and it hears of it."
+                : "It isn’t offered after @.",
+            on: bot.mentionable,
+        },
+    ]
     return (
         <Section
             title="Bots"
-            about={`Helpers that come with ${productName}. Each says what it may do.`}
+            about={`Helpers that come with ${productName}. Each says what it does and where its rights come from.`}
         >
             <List label="Bots">
-                <BotRow
-                    logo={<Sparkles size={18} />}
-                    name="Pilot"
-                    tag="Assistant"
-                    about="Answers when someone asks it, in a comment or a private chat."
-                    state={ai.data && pilotState}
-                    rights={[
-                        {
-                            name: "Pilot can comment",
-                            about: "It answers in the comment thread it was asked in.",
-                            on: pilotOn,
-                        },
-                        {
-                            name: "Anyone can mention @Pilot",
-                            about: "Write @Pilot in a comment to ask it.",
-                            on: pilotOn,
-                        },
-                        {
-                            name: "Pilot acts by itself",
-                            about: "Never. It suggests changes, and the person who asked applies them.",
-                            on: false,
-                        },
-                    ]}
-                    more={
-                        <AppLink className="text-sm text-accent underline" href="/settings/pilot">
-                            Pilot settings
-                        </AppLink>
-                    }
-                />
                 {bots.data?.map((bot) => (
                     <BotRow
-                        key={bot.host}
-                        logo={<CodeHostMark kind={bot.kind} size={18} />}
-                        name={bot.name}
-                        tag="Built in"
-                        about={
-                            "Does what " +
-                            bot.name +
-                            " does by itself, such as Done when merged. It never answers."
+                        key={bot.id}
+                        logo={
+                            bot.access === "delegated" ? (
+                                <Sparkles size={18} />
+                            ) : (
+                                <CodeHostMark kind={bot.kind} size={18} />
+                            )
                         }
-                        state="On"
-                        rights={[
-                            {
-                                name: bot.name + " can comment",
-                                about: "When a merge moves an item to Done, it says so in a comment. Only people who can open the repository see which pull request.",
-                                on: bot.mayComment,
-                                change: set.isPending
-                                    ? undefined
-                                    : (on) => change(bot, on, bot.mentionable),
-                            },
-                            {
-                                name: "Anyone can mention @" + bot.name,
-                                about: bot.mayComment
-                                    ? "People can pick it after @. It doesn’t answer."
-                                    : "Needs " + bot.name + " can comment first.",
-                                on: bot.mentionable,
-                                change:
-                                    set.isPending || !bot.mayComment
-                                        ? undefined
-                                        : (on) => change(bot, bot.mayComment, on),
-                            },
-                            {
-                                name: bot.name + " acts by itself",
-                                about: "Moves an item to Done when its linked pull request is merged and the item asks for it.",
-                                on: true,
-                            },
-                        ]}
+                        name={bot.name}
+                        tag={access[bot.access]}
+                        about={bot.description}
+                        state={bot.enabled ? "On" : "Off"}
+                        rights={rights(bot)}
                     />
                 ))}
             </List>
             <ErrorText error={bots.error ?? set.error} />
-            {manages && bots.data && !bots.data.length && (
+            {manages && bots.data && bots.data.length < 2 && (
                 <p className="mt-3 text-sm text-muted">
                     Each code host gets a bot of its own when it’s connected in{" "}
                     <AppLink className="underline" href="/settings/integrations">
@@ -118,12 +81,12 @@ export function Bots() {
                 <Notes
                     rows={[
                         [
-                            "Pilot",
-                            "Asking questions and getting help, in words. It sees only what the person who asks may open.",
+                            access.delegated,
+                            "Like Pilot: it uses the rights of the person who asked, and sees only what they may open. It’s in every project while it’s on.",
                         ],
                         [
-                            "Code host bots",
-                            "One for each connected code host. It does what the host does by itself, such as completing an item when its pull request is merged, with the rights of the person who switched that on.",
+                            access.own,
+                            "Like a code host’s bot: a project adds it in Members with a role, usually Bot. It completes items when their pull requests are merged.",
                         ],
                         [
                             "Adding",

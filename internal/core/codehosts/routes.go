@@ -21,10 +21,6 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	people.GET("", s.ListCodeHostAccounts).Returns(200, base.Page[CodeHostLogin]{})
 	people.POST("/:host", s.LinkCodeHostAccount).Reads(TokenInput{}).Returns(204, nil).Problems(400, 404, 409, 422, 502)
 	people.POST("/:host/remove", s.UnlinkCodeHostAccount).Returns(204, nil).Problems(404)
-	// Each host with its integration on is a built-in bot.
-	bots := scoped.Group("/integrations/host-bots", middleware.Need("integrations.manage"))
-	bots.GET("", s.ListHostBots).Returns(200, base.Page[HostBot]{})
-	bots.POST("/:host", s.SetHostBot).Reads(SetHostBotInput{}).Returns(204, nil).Problems(404, 422)
 	g := scoped.Group("/integrations/code-hosts", middleware.Need("integrations.manage"))
 	g.GET("", s.ListCodeHosts).Returns(200, base.Page[CodeHostSettings]{})
 	g.POST("", s.AddCodeHost).Reads(AddCodeHostInput{}).Returns(201, AddCodeHostAnswer{}).Problems(400, 409, 422, 502)

@@ -89,6 +89,13 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/docs/problems` | `internal/core/base/problem_docs.go` `ProblemPage` |  | 200 text/html |
 | GET `/docs/problems/:slug` | `internal/core/base/problem_docs.go` `ProblemPage` |  | 200 text/html |
 
+## bots
+
+| Route | Handler | Reads | Answers |
+| --- | --- | --- | --- |
+| GET `/api/settings/bots` | `internal/core/bots/handlers.go` `ListBots` |  | 200 base.Page[core/bots.Bot] |
+| POST `/api/settings/bots/:bot` | `internal/core/bots/handlers.go` `SetBot` | bots.SetBotInput | 204 |
+
 ## codehosts
 
 | Route | Handler | Reads | Answers |
@@ -110,8 +117,6 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/integrations/code-host-accounts` | `internal/core/codehosts/handlers_hosts.go` `ListCodeHostAccounts` |  | 200 base.Page[core/codehosts.CodeHostLogin] |
 | POST `/api/v1/integrations/code-host-accounts/:host` | `internal/core/codehosts/handlers_hosts.go` `LinkCodeHostAccount` | codehosts.TokenInput | 204 |
 | POST `/api/v1/integrations/code-host-accounts/:host/remove` | `internal/core/codehosts/handlers_hosts.go` `UnlinkCodeHostAccount` |  | 204 |
-| GET `/api/v1/integrations/host-bots` | `internal/core/codehosts/handlers_host_bots.go` `ListHostBots` |  | 200 base.Page[core/codehosts.HostBot] |
-| POST `/api/v1/integrations/host-bots/:host` | `internal/core/codehosts/handlers_host_bots.go` `SetHostBot` | codehosts.SetHostBotInput | 204 |
 | GET `/api/v1/integrations/code-hosts` | `internal/core/codehosts/handlers_hosts.go` `ListCodeHosts` |  | 200 base.Page[core/codehosts.CodeHostSettings] |
 | POST `/api/v1/integrations/code-hosts` | `internal/core/codehosts/handlers_hosts.go` `AddCodeHost` | codehosts.AddCodeHostInput | 201 codehosts.AddCodeHostAnswer |
 | POST `/api/v1/integrations/code-hosts/:host` | `internal/core/codehosts/handlers_hosts.go` `RenameCodeHost` | codehosts.RenameCodeHostInput | 204 |

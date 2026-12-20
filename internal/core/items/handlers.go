@@ -10,6 +10,8 @@ import (
 	"kam/internal/core/base"
 	"kam/internal/core/files"
 	"kam/internal/core/items/queries"
+
+	"github.com/google/uuid"
 )
 
 // Handlers answer the routes of work items.
@@ -18,15 +20,15 @@ type Handlers struct {
 	Queries *queries.Queries
 	Files   files.Service
 	Service Service
-	Pilot   Pilot
+	Bots    Bots
 }
 
-// Pilot answers a comment that mentions it. The pilot area does; items can't import it, because Pilot uses items'
-// rules.
-type Pilot interface {
-	AskPilot(ctx context.Context, person app.Person, scope queries.ItemDetailsParams, comment int64, text string)
+// Bots hear of comments that mention them. The bots area does; items can't import it, because Pilot, one of the bots,
+// uses items' rules.
+type Bots interface {
+	Mentioned(ctx context.Context, person app.Person, project string, item uuid.UUID, comment int64, text string)
 }
 
-func NewHandlers(b base.Controller, files files.Service, service Service, pilot Pilot) Handlers {
-	return Handlers{Controller: b, Queries: queries.New(b.DB), Files: files, Service: service, Pilot: pilot}
+func NewHandlers(b base.Controller, files files.Service, service Service, bots Bots) Handlers {
+	return Handlers{Controller: b, Queries: queries.New(b.DB), Files: files, Service: service, Bots: bots}
 }

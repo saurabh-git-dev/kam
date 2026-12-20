@@ -214,7 +214,9 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	}
 	set(func() { fake.Ended = "" })
 
-	// Newer news moves a link, older news changes nothing, and other repositories are ignored.
+	// Newer news moves a link, older news changes nothing, and other repositories are ignored. The host's bot completes
+	// the item, so the project adds it first.
+	exec("INSERT INTO project_members(project_id,person_id,role) SELECT p.id,host_bot($1),'bot' FROM projects p WHERE p.key='TST'", made.ID)
 	call(204, "owner", "POST", "/projects/TST/items/"+items[1].String()+"/development/done-when-merged", `{"on":true}`)
 	send(202, "pull_request", pull("Forgejo panel TST-2", "x", "closed", "2026-12-01T12:00:00Z"))
 	if n := count("SELECT count(*) FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.id=$1 AND s.state_group='completed'", items[1]); n != 1 {

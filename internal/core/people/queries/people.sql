@@ -104,8 +104,8 @@ UPDATE wiki_pages SET body=regexp_replace(body,'\[@[^]\n]+\](\(person:'||sqlc.ar
 -- name: MarkedAccounts :many
 -- Accounts that look different wherever their name shows: those of programs, and those that nobody can use now.
 -- host is the kind of code host whose bot it is, such as github, or empty.
-SELECT u.id,u.active,(u.deleted_at IS NOT NULL)::boolean AS deleted,u.kind,coalesce(b.kind,'')::text AS host
-FROM people u LEFT JOIN code_host_bots b ON b.person_id=u.id WHERE NOT u.active OR u.machine;
+SELECT u.id,u.active,(u.deleted_at IS NOT NULL)::boolean AS deleted,u.kind,coalesce(b.key,'')::text AS host
+FROM people u LEFT JOIN bots b ON b.person_id=u.id AND b.connection IS NOT NULL WHERE NOT u.active OR u.machine;
 
 -- name: InstancePeople :many
 SELECT p.id,p.name,(CASE WHEN p.deleted_at IS NULL THEN p.email ELSE '' END)::text AS email,coalesce(p.username,'')::text AS username,p.active,(p.deleted_at IS NOT NULL)::boolean AS deleted,

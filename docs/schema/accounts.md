@@ -8,6 +8,7 @@ Made from the migrations of `internal/core/migrations/*_accounts_*.sql`. Written
 ```mermaid
 erDiagram
     people }o--|| account_keys : "person_id"
+    people }o--|| bots : "person_id"
     people }o--|| calendar_links : "person_id"
     people }o--|| instance_history : "actor_id"
     people }o--|| instance_history : "subject_id"
@@ -45,6 +46,22 @@ erDiagram
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - UNIQUE (person_id)
+
+## bots
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  | gen_random_uuid() |
+| key | text |  |  |
+| connection | text | yes |  |
+| person_id | uuid |  |  |
+| enabled | boolean |  | true |
+| retired_at | timestamp with time zone | yes |  |
+
+- FOREIGN KEY (person_id) REFERENCES people(id)
+- PRIMARY KEY (id)
+- UNIQUE (person_id)
+- CREATE UNIQUE INDEX bots_current ON bots (key, COALESCE(connection, ''::text)) WHERE (retired_at IS NULL)
 
 ## calendar_links
 

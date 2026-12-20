@@ -80,6 +80,7 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 	settings := private.Group("/settings")
 	s.People.Routes(settings)
 	s.Settings.Routes(settings)
+	s.Bots.Routes(settings)
 	s.Backups.Routes(settings)
 	scoped := private.Group("/v1", s.Middleware.RequireRole)
 	s.slackRoutes(scoped)

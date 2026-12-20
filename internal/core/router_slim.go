@@ -75,6 +75,7 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 	settings := private.Group("/settings")
 	s.People.Routes(settings)
 	s.Settings.Routes(settings)
+	s.Bots.Routes(settings)
 	scoped := private.Group("/v1", s.Middleware.RequireRole)
 	s.workspaceRoutes(scoped)
 	// Last, because what they add to the group counts for everything after them.

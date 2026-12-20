@@ -400,7 +400,9 @@ UPDATE projects p SET blocked_rule=sqlc.arg(rule)::text WHERE p.key=sqlc.arg(key
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage') RETURNING p.id;
 
 -- name: BoardPeople :many
--- Project members, anyone who still has work here after leaving, and the bots that can be mentioned here.
+-- Project members, anyone who still has work here after leaving, and the bots that can be mentioned here: those that act
+-- for whoever asks, to people who may comment, and those with their own role where they are members. bot_key is the
+-- kind of a bot, so the caller can ask its description too.
 -- busy lists who has work here once, instead of a lookup for every person (ATL-224).
 WITH busy AS MATERIALIZED (
  SELECT DISTINCT a.person_id FROM projects bp JOIN work_items w ON w.project_id=bp.id JOIN item_assignees a ON a.item_id=w.id
@@ -411,18 +413,17 @@ SELECT u.id,u.name,u.email,(m.person_id IS NOT NULL AND u.active AND NOT u.machi
  -- The name of their role when it only reads here, so pickers can say so; empty when it may change items (also while
  -- the project is archived, when nobody changes anything).
  (CASE WHEN m.person_id IS NOT NULL AND NOT u.machine AND NOT project_allows(p.id,u.id,'items.write')
-  THEN COALESCE(r.name,'') ELSE '' END)::text AS read_only
+  THEN COALESCE(r.name,'') ELSE '' END)::text AS read_only,
+ coalesce(b.key,'')::text AS bot_key
 FROM projects p CROSS JOIN people u LEFT JOIN project_members m ON m.project_id=p.id AND m.person_id=u.id
  LEFT JOIN roles r ON r.kind='project' AND r.id=m.role
+ LEFT JOIN bots b ON b.person_id=u.id AND b.enabled AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(mentionable)::text[])
 WHERE p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
- AND (m.person_id IS NOT NULL
+ AND (m.person_id IS NOT NULL AND u.kind<>'bot'
   OR u.id IN (SELECT person_id FROM busy)
-  OR u.kind='bot' AND u.active AND (CASE WHEN u.id<>pilot() THEN project_can(p.id,u.id,'project.read')
-   -- Pilot is offered to people who may use it, where AI is on.
-   ELSE can(sqlc.arg(actor)::uuid,'ai.use') AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write') AND ai_on(p.id) END)
-  -- The bot of a code host only where an admin let it be mentioned, while its integration is on. It doesn't answer.
-  OR u.active AND u.id IN (SELECT b.person_id FROM code_host_bots b WHERE b.mentionable AND b.retired_at IS NULL AND host_on(b.host)))
+  OR u.active AND b.key IS NOT NULL AND (CASE WHEN b.key=ANY(sqlc.arg(delegated)::text[])
+   THEN project_can(p.id,sqlc.arg(actor)::uuid,'comments.write') ELSE m.person_id IS NOT NULL END))
 ORDER BY u.name,u.email;
 
 -- name: ListTemplates :many

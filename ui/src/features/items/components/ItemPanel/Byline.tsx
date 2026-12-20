@@ -7,7 +7,7 @@ import { mergeCommentText } from "../../mergedEntries"
 import { SlackSource } from "../../SlackSource"
 import { usePanel, type Entry } from "./context"
 
-/** Who wrote it and when, and how: from Slack, with Pilot, with an app, or by a merge. */
+/** Who wrote it and when, for whom a bot did it, and how: from Slack, with Pilot, with an app, or by a merge. */
 export function Byline({ entry: h }: { entry: Entry }) {
     const { url, current, history } = usePanel()
     const asked = history.answers.get(h.id)
@@ -16,6 +16,7 @@ export function Byline({ entry: h }: { entry: Entry }) {
             <strong>
                 <Name badge id={h.actorId} name={h.name} />
             </strong>
+            {h.onBehalfOf && !asked && <span className="text-muted">, for {h.onBehalfOf}</span>}
             {asked && (
                 <span className="text-muted">
                     {" "}
@@ -27,13 +28,7 @@ export function Byline({ entry: h }: { entry: Entry }) {
             )}
             {h.via === "pilot" && <span className="text-muted"> with Pilot</span>}
             {h.via === "merge" && h.field === "state" && (
-                <span
-                    title={
-                        h.onBehalfOf
-                            ? "Done when merged, switched on by " + h.onBehalfOf
-                            : undefined
-                    }
-                >
+                <span>
                     {" "}
                     · <MergedBy event={history.merges.merged.get(h.id)} actor={h.actorId} />
                 </span>

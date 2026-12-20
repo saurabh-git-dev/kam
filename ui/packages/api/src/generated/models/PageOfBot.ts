@@ -13,70 +13,70 @@
  */
 
 import { mapValues } from '../runtime';
-import type { HostBot } from './HostBot';
+import type { Bot } from './Bot';
 import {
-    HostBotFromJSON,
-    HostBotFromJSONTyped,
-    HostBotToJSON,
-    HostBotToJSONTyped,
-} from './HostBot';
+    BotFromJSON,
+    BotFromJSONTyped,
+    BotToJSON,
+    BotToJSONTyped,
+} from './Bot';
 
 /**
  * 
  * @export
- * @interface PageOfHostBot
+ * @interface PageOfBot
  */
-export interface PageOfHostBot {
+export interface PageOfBot {
     /**
      * 
-     * @type {Array<HostBot>}
-     * @memberof PageOfHostBot
+     * @type {Array<Bot>}
+     * @memberof PageOfBot
      */
-    items: Array<HostBot>;
+    items: Array<Bot>;
     /**
      * 
      * @type {string}
-     * @memberof PageOfHostBot
+     * @memberof PageOfBot
      */
     next: string;
 }
 
 /**
- * Check if a given object implements the PageOfHostBot interface.
+ * Check if a given object implements the PageOfBot interface.
  */
-export function instanceOfPageOfHostBot(value: object): value is PageOfHostBot {
+export function instanceOfPageOfBot(value: object): value is PageOfBot {
     if (!('items' in value) || value['items'] === undefined) return false;
     if (!('next' in value) || value['next'] === undefined) return false;
     return true;
 }
 
-export function PageOfHostBotFromJSON(json: any): PageOfHostBot {
-    return PageOfHostBotFromJSONTyped(json, false);
+export function PageOfBotFromJSON(json: any): PageOfBot {
+    return PageOfBotFromJSONTyped(json, false);
 }
 
-export function PageOfHostBotFromJSONTyped(json: any, ignoreDiscriminator: boolean): PageOfHostBot {
+export function PageOfBotFromJSONTyped(json: any, ignoreDiscriminator: boolean): PageOfBot {
     if (json == null) {
         return json;
     }
     return {
         
-        'items': ((json['items'] as Array<any>).map(HostBotFromJSON)),
+        'items': ((json['items'] as Array<any>).map(BotFromJSON)),
         'next': json['next'],
     };
 }
 
-export function PageOfHostBotToJSON(json: any): PageOfHostBot {
-    return PageOfHostBotToJSONTyped(json, false);
+export function PageOfBotToJSON(json: any): PageOfBot {
+    return PageOfBotToJSONTyped(json, false);
 }
 
-export function PageOfHostBotToJSONTyped(value?: PageOfHostBot | null, ignoreDiscriminator: boolean = false): any {
+export function PageOfBotToJSONTyped(value?: PageOfBot | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
 
     return {
         
-        'items': ((value['items'] as Array<any>).map(HostBotToJSON)),
+        'items': ((value['items'] as Array<any>).map(BotToJSON)),
         'next': value['next'],
     };
 }

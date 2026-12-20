@@ -156,19 +156,10 @@ SELECT id FROM code_hosts WHERE app AND kind=$1;
 -- name: HoldCodeHost :one
 SELECT id FROM code_hosts WHERE id=$1 FOR KEY SHARE;
 
--- name: HostBots :many
--- The bots of the code hosts whose integration is on, for Settings, with the name and kind of their host.
-SELECT b.host,b.kind,b.person_id,u.name,b.may_comment,b.mentionable FROM code_host_bots b JOIN people u ON u.id=b.person_id
-WHERE b.retired_at IS NULL AND host_on(b.host) ORDER BY EXISTS(SELECT FROM code_hosts h WHERE h.app AND h.id::text=b.host) DESC,u.name;
-
 -- name: EnsureHostBots :exec
 -- A host that was connected gets its bot; one reached through an app, while the app is registered.
 SELECT host_bot(h.id::text) FROM code_hosts h
 WHERE NOT h.app OR EXISTS(SELECT FROM code_host_sites s WHERE s.kind=h.kind);
-
--- name: SetHostBot :execrows
-UPDATE code_host_bots SET may_comment=sqlc.arg(may_comment)::boolean,mentionable=sqlc.arg(mentionable)::boolean
-WHERE host=sqlc.arg(host)::text AND retired_at IS NULL AND host_on(host);
 
 -- name: ProjectRepositoryList :many
 -- The repositories of a project, for whoever may manage them, with their host and whether they are connected. One at a
@@ -361,9 +352,15 @@ WHERE g.host=sqlc.arg(host)::text AND p.key=sqlc.arg(key)::text
  AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 -- name: ItemMergeRule :one
--- It does nothing any more when the person who switched it on may not change the item now.
-SELECT u.name,(u.active AND project_allows(p.id,u.id,'items.write'))::boolean AS works
+-- The bot of the host completes the item, so the rule works only while that bot may change items in the project.
+-- bot is the bot of a linked host that may not yet, with its address, for the project's managers to add.
+SELECT u.name,EXISTS(SELECT 1 FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id JOIN bots b ON b.connection=o.host AND b.retired_at IS NULL
+  WHERE l.item_id=w.id AND NOT l.dismissed AND project_allows(p.id,b.person_id,'items.write'))::boolean AS works,
+ coalesce(missing.name,'')::text AS bot,coalesce(missing.email,'')::text AS bot_email
 FROM item_merge_rules r JOIN people u ON u.id=r.set_by JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
+LEFT JOIN LATERAL (SELECT x.name,x.email FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
+  JOIN bots b ON b.connection=o.host AND b.retired_at IS NULL JOIN people x ON x.id=b.person_id
+  WHERE l.item_id=w.id AND NOT l.dismissed AND NOT project_allows(p.id,b.person_id,'items.write') ORDER BY x.name,x.id LIMIT 1) missing ON true
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
@@ -393,12 +390,12 @@ WHERE o.host=$1 AND o.repository_id=$2 AND o.number=sqlc.arg(number)::bigint AND
 ORDER BY r.item_id FOR UPDATE OF r;
 
 -- name: ItemsToComplete :many
-SELECT w.id,p.key,r.set_by,done.id AS state_id
-FROM item_merge_rules r JOIN people u ON u.id=r.set_by AND u.active
-JOIN work_items w ON w.id=r.item_id AND w.archived_at IS NULL JOIN projects p ON p.id=w.project_id
+-- The bot of the host completes them, with its own role in the project.
+SELECT w.id,p.key,r.set_by,done.id AS state_id,project_can(p.id,sqlc.arg(bot)::uuid,'comments.write')::boolean AS comments
+FROM item_merge_rules r JOIN work_items w ON w.id=r.item_id AND w.archived_at IS NULL JOIN projects p ON p.id=w.project_id
 JOIN project_states s ON s.id=w.state_id AND s.state_group NOT IN ('completed','cancelled')
 CROSS JOIN LATERAL (SELECT x.id FROM project_states x WHERE x.project_id=p.id AND x.state_group='completed' ORDER BY x.position,x.id LIMIT 1) done
-WHERE w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND project_can(p.id,r.set_by,'items.write')
+WHERE w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND project_can(p.id,sqlc.arg(bot)::uuid,'items.write')
  AND NOT EXISTS(SELECT 1 FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id
   WHERE l.item_id=w.id AND NOT l.dismissed AND g.kind='pull_request' AND g.state IN ('open','draft'))
 ORDER BY p.key,w.number;
@@ -413,6 +410,4 @@ SELECT note_merge_held(sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,sqlc.arg(bo
 -- The bot of a host, made the first time. It does what the host does by itself, such as completing an item.
 SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;
 
--- name: HostBotMayComment :one
-SELECT coalesce((SELECT b.may_comment FROM code_host_bots b WHERE b.person_id=sqlc.arg(bot)::uuid),false)::boolean;
 

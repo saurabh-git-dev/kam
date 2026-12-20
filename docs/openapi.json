@@ -1494,6 +1494,9 @@
           "bot": {
             "type": "boolean"
           },
+          "botKey": {
+            "type": "string"
+          },
           "email": {
             "type": "string"
           },
@@ -1511,6 +1514,7 @@
         "required": [
           "assignable",
           "bot",
+          "botKey",
           "email",
           "id",
           "name",
@@ -1686,6 +1690,52 @@
         "required": [
           "labels",
           "states"
+        ],
+        "type": "object"
+      },
+      "Bot": {
+        "additionalProperties": false,
+        "properties": {
+          "access": {
+            "enum": [
+              "delegated",
+              "own"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mentionable": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "personId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access",
+          "description",
+          "enabled",
+          "id",
+          "kind",
+          "mentionable",
+          "name",
+          "personId"
         ],
         "type": "object"
       },
@@ -3542,6 +3592,22 @@
         ],
         "type": "object"
       },
+      "DelegatedBot": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "name"
+        ],
+        "type": "object"
+      },
       "DeleteInput": {
         "additionalProperties": false,
         "properties": {
@@ -4920,44 +4986,6 @@
         ],
         "type": "object"
       },
-      "HostBot": {
-        "additionalProperties": false,
-        "properties": {
-          "host": {
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "github",
-              "gitlab",
-              "gitea",
-              "forgejo"
-            ],
-            "type": "string"
-          },
-          "mayComment": {
-            "type": "boolean"
-          },
-          "mentionable": {
-            "type": "boolean"
-          },
-          "name": {
-            "type": "string"
-          },
-          "personId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "host",
-          "kind",
-          "mayComment",
-          "mentionable",
-          "name",
-          "personId"
-        ],
-        "type": "object"
-      },
       "IconInfo": {
         "additionalProperties": false,
         "properties": {
@@ -5620,6 +5648,12 @@
       "ItemMergeRuleRow": {
         "additionalProperties": false,
         "properties": {
+          "bot": {
+            "type": "string"
+          },
+          "botEmail": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -5628,6 +5662,8 @@
           }
         },
         "required": [
+          "bot",
+          "botEmail",
           "name",
           "works"
         ],
@@ -6520,6 +6556,12 @@
       "MembersAnswer": {
         "additionalProperties": false,
         "properties": {
+          "bots": {
+            "items": {
+              "$ref": "#/components/schemas/DelegatedBot"
+            },
+            "type": "array"
+          },
           "members": {
             "items": {
               "$ref": "#/components/schemas/ProjectMembersRow"
@@ -6534,6 +6576,7 @@
           }
         },
         "required": [
+          "bots",
           "members",
           "others"
         ],
@@ -7548,6 +7591,25 @@
         ],
         "type": "object"
       },
+      "PageOfBot": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Bot"
+            },
+            "type": "array"
+          },
+          "next": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
       "PageOfCodeHostLogin": {
         "additionalProperties": false,
         "properties": {
@@ -7668,25 +7730,6 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/GitHubRepositoryName"
-            },
-            "type": "array"
-          },
-          "next": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "items",
-          "next"
-        ],
-        "type": "object"
-      },
-      "PageOfHostBot": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/HostBot"
             },
             "type": "array"
           },
@@ -8312,6 +8355,9 @@
       "PeopleToAddRow": {
         "additionalProperties": false,
         "properties": {
+          "bot": {
+            "type": "boolean"
+          },
           "email": {
             "type": "string"
           },
@@ -8323,6 +8369,7 @@
           }
         },
         "required": [
+          "bot",
           "email",
           "machine",
           "name"
@@ -8801,6 +8848,9 @@
           "active": {
             "type": "boolean"
           },
+          "bot": {
+            "type": "boolean"
+          },
           "email": {
             "type": "string"
           },
@@ -8816,6 +8866,7 @@
         },
         "required": [
           "active",
+          "bot",
           "email",
           "name",
           "role",
@@ -11109,6 +11160,18 @@
         ],
         "type": "object"
       },
+      "SetBotInput": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "SetDeliveryInput": {
         "additionalProperties": false,
         "properties": {
@@ -11133,23 +11196,6 @@
         "required": [
           "enabled",
           "provider"
-        ],
-        "type": "object"
-      },
-      "SetHostBotInput": {
-        "additionalProperties": false,
-        "properties": {
-          "mayComment": {
-            "type": "boolean"
-          },
-          "mentionable": {
-            "description": "Only together with mayComment.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "mayComment",
-          "mentionable"
         ],
         "type": "object"
       },
@@ -16656,6 +16702,87 @@
         "x-codegen-request-body-name": "body"
       }
     },
+    "/api/settings/bots": {
+      "get": {
+        "operationId": "listBots",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfBot"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "bots"
+        ]
+      }
+    },
+    "/api/settings/bots/{bot}": {
+      "post": {
+        "operationId": "setBot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bot",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBotInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "bots"
+        ],
+        "x-codegen-request-body-name": "body"
+      }
+    },
     "/api/settings/email": {
       "get": {
         "operationId": "showEmail",
@@ -22044,81 +22171,6 @@
         "tags": [
           "codehosts"
         ]
-      }
-    },
-    "/api/v1/integrations/host-bots": {
-      "get": {
-        "operationId": "listHostBots",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PageOfHostBot"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "tags": [
-          "codehosts"
-        ]
-      }
-    },
-    "/api/v1/integrations/host-bots/{host}": {
-      "post": {
-        "operationId": "setHostBot",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "host",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetHostBotInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "401": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "413": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "422": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "tags": [
-          "codehosts"
-        ],
-        "x-codegen-request-body-name": "body"
       }
     },
     "/api/v1/integrations/slack": {
@@ -31239,6 +31291,9 @@
     },
     {
       "name": "base"
+    },
+    {
+      "name": "bots"
     },
     {
       "name": "codehosts"

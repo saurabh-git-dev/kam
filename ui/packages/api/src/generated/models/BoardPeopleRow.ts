@@ -36,6 +36,12 @@ export interface BoardPeopleRow {
      * @type {string}
      * @memberof BoardPeopleRow
      */
+    botKey: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof BoardPeopleRow
+     */
     email: string;
     /**
      * 
@@ -63,6 +69,7 @@ export interface BoardPeopleRow {
 export function instanceOfBoardPeopleRow(value: object): value is BoardPeopleRow {
     if (!('assignable' in value) || value['assignable'] === undefined) return false;
     if (!('bot' in value) || value['bot'] === undefined) return false;
+    if (!('botKey' in value) || value['botKey'] === undefined) return false;
     if (!('email' in value) || value['email'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
@@ -82,6 +89,7 @@ export function BoardPeopleRowFromJSONTyped(json: any, ignoreDiscriminator: bool
         
         'assignable': json['assignable'],
         'bot': json['bot'],
+        'botKey': json['botKey'],
         'email': json['email'],
         'id': json['id'],
         'name': json['name'],
@@ -102,6 +110,7 @@ export function BoardPeopleRowToJSONTyped(value?: BoardPeopleRow | null, ignoreD
         
         'assignable': value['assignable'],
         'bot': value['bot'],
+        'botKey': value['botKey'],
         'email': value['email'],
         'id': value['id'],
         'name': value['name'],

@@ -2,6 +2,7 @@
 /* eslint-disable */
 export * from './AuthApi';
 export * from './BaseApi';
+export * from './BotsApi';
 export * from './CodehostsApi';
 export * from './InboxApi';
 export * from './ItemsApi';

@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // saveSubject keeps what a host says about an issue or pull request and links it to the items it names. An item that
@@ -68,23 +67,19 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 	if err != nil || len(ids) == 0 {
 		return err
 	}
-	waiting, err := q.ItemsToComplete(ctx, ids)
+	// The bot of the host does it, with its own role in each project.
+	bot, err := q.HostBot(ctx, one.Host)
+	if err != nil {
+		return err
+	}
+	waiting, err := q.ItemsToComplete(ctx, queries.ItemsToCompleteParams{ItemIds: ids, Bot: bot})
 	if err != nil || len(waiting) == 0 {
 		return err
 	}
 	if err := q.MarkMergeSource(ctx); err != nil {
 		return err
 	}
-	// The bot of the host does it. The person who switched the rule on only lends their rights.
-	bot, err := q.HostBot(ctx, one.Host)
-	if err != nil {
-		return err
-	}
 	object, err := q.CodeSubjectID(ctx, queries.CodeSubjectIDParams{Host: one.Host, RepositoryID: one.RepositoryID, Number: one.Number})
-	if err != nil {
-		return err
-	}
-	comments, err := q.HostBotMayComment(ctx, bot)
 	if err != nil {
 		return err
 	}
@@ -93,8 +88,7 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 		moved = false
 		var refused []queries.ItemsToCompleteRow
 		for _, item := range waiting {
-			count, err := items.MoveItems(ctx, tx, items.MoveItemsParams{Key: item.Key, Actor: item.SetBy, ItemIds: []uuid.UUID{item.ID}, StateID: item.StateID,
-				ShownAs: pgtype.UUID{Bytes: bot, Valid: true}}, false)
+			count, err := items.MoveItems(ctx, tx, items.MoveItemsParams{Key: item.Key, Actor: bot, ItemIds: []uuid.UUID{item.ID}, StateID: item.StateID}, false)
 			if _, ok := errors.AsType[*items.BlockedWork](err); ok {
 				refused = append(refused, item)
 				continue
@@ -110,9 +104,8 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 				return err
 			}
 			// The comment names no repository, because not everyone who reads the item may open it.
-			if comments {
-				if _, err := items.AddComment(ctx, tx, items.AddCommentParams{ItemID: item.ID, Author: bot, Body: "Done: " + mergedWord(one.Number) + ".",
-					OnBehalfOf: pgtype.UUID{Bytes: item.SetBy, Valid: true}}); err != nil {
+			if item.Comments {
+				if _, err := items.AddComment(ctx, tx, items.AddCommentParams{ItemID: item.ID, Author: bot, Body: "Done: " + mergedWord(one.Number) + "."}); err != nil {
 					return err
 				}
 			}

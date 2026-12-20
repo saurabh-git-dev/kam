@@ -19,12 +19,17 @@ function show(node: ReactNode, permissions: string[] = []) {
     client.setQueryData(settingsKeys.of("/roles"), [
         { id: "member", name: "Member", kind: "project" },
         { id: "viewer", name: "Viewer", kind: "project" },
+        { id: "bot", name: "Bot", kind: "project" },
     ])
     client.setQueryData(projectKeys.members("acme", "ATL"), {
         members: [
             { email: "ada@x.test", name: "Ada", role: "member", roleName: "Member", active: true },
         ],
-        others: [{ email: "bo@x.test", name: "Bo", machine: false }],
+        others: [
+            { email: "bo@x.test", name: "Bo", machine: false, bot: false },
+            { email: "gh@bot.invalid", name: "GitHub", machine: true, bot: true },
+        ],
+        bots: [{ name: "Pilot", description: "Answers when mentioned." }],
     })
     return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>)
 }
@@ -48,6 +53,16 @@ describe("The members of a project", () => {
                 body: { email: "bo@x.test", role: "viewer" },
             }),
         )
+    })
+
+    it("gives a bot the Bot role at first, and shows Pilot in every project", () => {
+        show(<Members workspace="acme" projectKey="ATL" canManage />)
+        expect(screen.getByText("Pilot")).toBeTruthy()
+        expect(screen.queryByRole("button", { name: "Remove Pilot" })).toBeNull()
+        fireEvent.change(screen.getByRole("combobox", { name: "Person" }), {
+            target: { value: "gh@bot.invalid" },
+        })
+        expect(screen.getByRole("combobox", { name: "Role" })).toHaveProperty("value", "bot")
     })
 
     it("shows only the roles to someone who doesn't manage members", () => {
