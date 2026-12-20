@@ -9,11 +9,18 @@ import {
     DropdownMenuTrigger,
 } from "@kam/ui"
 import { Check } from "@kam/ui/icons"
-import { useEffect, useState, type ReactElement } from "react"
+import { useEffect, useState, type ComponentType, type ReactElement } from "react"
 
 /** A row of a menu: something to do, a heading, or a line between groups. */
 export type MenuEntry =
-    | { label: string; run: () => void; checked?: boolean; hint?: string; danger?: boolean }
+    | {
+          label: string
+          run: () => void
+          checked?: boolean
+          hint?: string
+          danger?: boolean
+          icon?: ComponentType<{ size?: number }>
+      }
     | { heading: string }
     | "-"
 
@@ -31,17 +38,19 @@ export function usePhone() {
     return phone
 }
 
-/** A menu that drops down from its button, and on a phone opens as a sheet from the bottom with large rows. */
+/** A menu that drops down from its button, and on a phone opens as a sheet from the bottom with large rows. Narrow suits a few short rows. */
 export function ActionMenu({
     title,
     trigger,
     entries,
+    narrow,
     open,
     onOpenChange,
 }: {
     title: string
     trigger: ReactElement
     entries: MenuEntry[]
+    narrow?: boolean
     open?: boolean
     onOpenChange?: (open: boolean) => void
 }) {
@@ -81,6 +90,7 @@ export function ActionMenu({
                                             entry.run()
                                         }}
                                     >
+                                        {entry.icon && <entry.icon size={16} />}
                                         <span className="flex-1">{entry.label}</span>
                                         {entry.hint && (
                                             <span className="text-xs text-muted">{entry.hint}</span>
@@ -97,7 +107,10 @@ export function ActionMenu({
     return (
         <DropdownMenu open={shown} onOpenChange={setShown}>
             <DropdownMenuTrigger render={trigger} />
-            <DropdownMenuContent align="end" className="w-auto min-w-52">
+            <DropdownMenuContent
+                align="end"
+                className={narrow ? "w-auto min-w-36" : "w-auto min-w-52"}
+            >
                 {entries.map((entry, i) =>
                     entry === "-" ? (
                         <DropdownMenuSeparator key={i} />
@@ -114,6 +127,7 @@ export function ActionMenu({
                             variant={entry.danger ? "destructive" : "default"}
                             onClick={entry.run}
                         >
+                            {entry.icon && <entry.icon />}
                             <span className="flex-1">{entry.label}</span>
                             {entry.hint && <span className="text-xs text-muted">{entry.hint}</span>}
                             {entry.checked && <Check aria-label="Chosen" />}

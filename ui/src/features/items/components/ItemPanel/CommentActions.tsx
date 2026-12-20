@@ -1,5 +1,14 @@
 import { Button } from "@kam/ui"
-import { Maximize2, MoreHorizontal, Reply } from "@kam/ui/icons"
+import {
+    Copy,
+    Link2,
+    Maximize2,
+    MoreHorizontal,
+    Pencil,
+    Reply,
+    Share2,
+    Trash2,
+} from "@kam/ui/icons"
 import { useState } from "react"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { ErrorText } from "../../../../shared/components/ErrorText"
@@ -55,19 +64,20 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
     const text = withoutFilesText(h.newValue)
     const entries: MenuEntry[] = [
         ...(canComment && h.mine
-            ? [{ label: "Edit", run: () => commenting.setEditing(h.id) }]
+            ? [{ label: "Edit", icon: Pencil, run: () => commenting.setEditing(h.id) }]
             : []),
         {
             label: "Copy text",
-            hint: "Markdown",
+            icon: Copy,
             run: () => copyNow(history.answers.has(h.id) ? pilotMarkdown(text) : text),
         },
-        { label: "Copy link", run: () => copyNow(itemLink + "#comment-" + h.id) },
-        ...(canComment ? share.entries : []),
+        { label: "Copy link", icon: Link2, run: () => copyNow(itemLink + "#comment-" + h.id) },
+        ...(canComment ? share.entries.map((e) => ({ ...e, icon: Share2 })) : []),
     ]
     if (canComment && (h.mine || canManage))
         entries.push("-", {
             label: "Delete",
+            icon: Trash2,
             danger: true,
             run: () =>
                 confirm(
@@ -95,6 +105,7 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
             <ActionMenu
                 title="Comment"
                 entries={entries}
+                narrow
                 trigger={
                     <Button
                         variant="ghost"
