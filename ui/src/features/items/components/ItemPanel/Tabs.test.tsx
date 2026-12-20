@@ -30,7 +30,7 @@ describe("The tabs of an open item", () => {
             detail: detailOf({
                 history: [comment],
                 links: [],
-                counts: { comments: 1, activity: 1 },
+                counts: { comments: 1, activity: 1, relations: 0, attachments: 0 },
             }),
         })
         const tabs = screen.getAllByRole("tab")

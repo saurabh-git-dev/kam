@@ -64,15 +64,15 @@ import {
     ItemActivityAnswerToJSON,
 } from '../models/ItemActivityAnswer';
 import {
+    type ItemAnswer,
+    ItemAnswerFromJSON,
+    ItemAnswerToJSON,
+} from '../models/ItemAnswer';
+import {
     type ItemCommentsAnswer,
     ItemCommentsAnswerFromJSON,
     ItemCommentsAnswerToJSON,
 } from '../models/ItemCommentsAnswer';
-import {
-    type ItemDetailsAnswer,
-    ItemDetailsAnswerFromJSON,
-    ItemDetailsAnswerToJSON,
-} from '../models/ItemDetailsAnswer';
 import {
     type MoveItemInput,
     MoveItemInputFromJSON,
@@ -1374,16 +1374,16 @@ export class ItemsApi extends runtime.BaseAPI {
 
     /**
      */
-    async itemDetailsRaw(requestParameters: ItemDetailsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ItemDetailsAnswer>> {
+    async itemDetailsRaw(requestParameters: ItemDetailsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ItemAnswer>> {
         const requestOptions = await this.itemDetailsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => ItemDetailsAnswerFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => ItemAnswerFromJSON(jsonValue));
     }
 
     /**
      */
-    async itemDetails(requestParameters: ItemDetailsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ItemDetailsAnswer> {
+    async itemDetails(requestParameters: ItemDetailsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ItemAnswer> {
         const response = await this.itemDetailsRaw(requestParameters, initOverrides);
         return await response.value();
     }

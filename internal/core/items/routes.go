@@ -17,7 +17,7 @@ func (s Handlers) SearchRoutes(scoped *spec.Group) {
 // Routes are the work items of a project.
 func (s Handlers) Routes(g *spec.Group) {
 	g.GET("/projects/:key/relation-items", s.RelationItems).Query(RelationItemsQuery{}).Returns(200, base.Page[queries.ExternalRelationItemsRow]{})
-	g.GET("/projects/:key/items/:item", s.ItemDetails).Returns(200, ItemDetailsAnswer{})
+	g.GET("/projects/:key/items/:item", s.ItemDetails).Returns(200, ItemAnswer{})
 	g.GET("/projects/:key/items/:item/comments", s.ItemComments).Query(PageQuery{}).Returns(200, ItemCommentsAnswer{}).Problems(400, 404)
 	g.GET("/projects/:key/items/:item/activity", s.ItemActivity).Query(PageQuery{}).Returns(200, ItemActivityAnswer{}).Problems(400, 404)
 	g.GET("/projects/:key/items/:item/activity/:entry", s.DescriptionChange).Returns(200, queries.DescriptionChangeRow{}).Problems(400, 404)

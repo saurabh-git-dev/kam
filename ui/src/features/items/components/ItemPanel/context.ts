@@ -1,4 +1,4 @@
-import type { ItemDetailsAnswer } from "@kam/api"
+import type { Detail } from "../../hooks/itemAnswer"
 import type { UseMutationResult } from "@tanstack/react-query"
 import { createContext, useContext } from "react"
 import type { LiveChange } from "../../../board/liveChanges"
@@ -10,7 +10,8 @@ import type { RestrictedRef } from "../../CardDetails"
 import type { Field } from "../../Fields"
 import type { Cycle } from "../../PlanningPreview"
 
-export type Detail = ItemDetailsAnswer
+export type { Detail }
+
 /** A row of the Comments or the Activity tab: a comment, or a change of the item. */
 export type Entry = {
     id: number

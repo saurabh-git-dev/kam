@@ -161,7 +161,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/item-references` | `internal/core/items/handlers_items.go` `ItemReferences` | items.ItemReferencesQuery | 200 base.Page[core/items/queries.ItemReferencesRow] |
 | POST `/api/v1/link-preview` | `internal/core/items/handlers_link_preview.go` `PreviewLink` | items.PreviewLinkInput | 200 items.PreviewLinkAnswer |
 | GET `/api/v1/projects/:key/relation-items` | `internal/core/items/handlers_relations.go` `RelationItems` | items.RelationItemsQuery | 200 base.Page[core/items/queries.ExternalRelationItemsRow] |
-| GET `/api/v1/projects/:key/items/:item` | `internal/core/items/handlers_details.go` `ItemDetails` |  | 200 items.ItemDetailsAnswer |
+| GET `/api/v1/projects/:key/items/:item` | `internal/core/items/handlers_details.go` `ItemDetails` |  | 200 items.ItemAnswer |
 | GET `/api/v1/projects/:key/items/:item/comments` | `internal/core/items/handlers_history.go` `ItemComments` | items.PageQuery | 200 items.ItemCommentsAnswer |
 | GET `/api/v1/projects/:key/items/:item/activity` | `internal/core/items/handlers_history.go` `ItemActivity` | items.PageQuery | 200 items.ItemActivityAnswer |
 | GET `/api/v1/projects/:key/items/:item/activity/:entry` | `internal/core/items/handlers_history.go` `DescriptionChange` |  | 200 queries.DescriptionChangeRow |

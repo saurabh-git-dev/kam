@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { itemDetailsOptions } from "../../../../shared/api/hooks/items"
+import { detailOf } from "../../hooks/itemAnswer"
 import { FileRow, LinkRow } from "../AttachmentRows"
 import { FileView } from "../AttachmentRows/FileView"
 
 /** An item's files and links, read when its chip opens: open, about and download, without removing. */
 export function Resources({ url }: { url: string }) {
-    const { data, isError } = useQuery(itemDetailsOptions(url))
+    const { data, isError } = useQuery({
+        ...itemDetailsOptions(url),
+        select: (answer) => detailOf(answer),
+    })
     const [viewing, setViewing] = useState("")
     if (isError) return <p role="alert">Unable to load details.</p>
     if (!data) return <p>Loading…</p>

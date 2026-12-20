@@ -2,6 +2,7 @@
 // the panel's rows are one shape for comments and changes.
 import type { ActivityEntry, Comment } from "@kam/api"
 import type { Reply } from "../../pilot/PilotReply"
+import { fileRow } from "./itemAnswer"
 import type { Entry } from "../components/ItemPanel/context"
 
 /** A line of the log as a row of the Activity tab. */
@@ -129,6 +130,6 @@ export function commentParts(comments: Comment[]) {
         pilot: [...pilot, ...earlier],
         reactions: new Map(comments.map((one) => [one.id, one.reactions])),
         revised: comments.filter((one) => one.versions > 1).map((one) => one.id),
-        files: comments.flatMap((one) => one.files.map((file) => ({ ...file, commentId: one.id }))),
+        files: comments.flatMap((one) => one.files.map((file) => fileRow(file, one.id))),
     }
 }

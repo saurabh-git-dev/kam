@@ -2,7 +2,6 @@ package items
 
 import (
 	"context"
-	"slices"
 	"strings"
 
 	"kam/internal/core/app"
@@ -44,22 +43,12 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	revised, err := s.Queries.RevisedTexts(c.Request.Context(), queries.RevisedTextsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
 	counts, err := s.Queries.ItemCounts(c.Request.Context(), queries.ItemCountsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	shownRelations := make([]Relation, len(relations))
-	for i, one := range relations {
-		shownRelations[i] = Relation(one)
-	}
-	c.JSON(200, ItemDetailsAnswer{Links: links, AttachmentsEnabled: s.Attachments != nil, Attachments: attachments, Relations: shownRelations, Assigned: assigned, Item: item,
-		Revised: slices.Contains(revised, 0), Counts: counts})
+	c.JSON(200, itemAnswer(scope.Key, item, assigned, attachments, links, relations, counts, s.Attachments != nil))
 }
 
 func (s Handlers) BulkEditProperties(c *gin.Context) {
@@ -261,48 +250,4 @@ type CommentInput struct {
 	Body    string      `json:"body,omitempty" check:"max=10000"`
 	Files   []uuid.UUID `json:"files,omitempty" check:"max=20"`
 	ReplyTo *int64      `json:"replyTo,omitempty"`
-}
-
-// ItemDetailsAnswer is what ItemDetails answers.
-type ItemDetailsAnswer struct {
-	Links              []queries.ListItemLinksRow   `json:"links"`
-	AttachmentsEnabled bool                         `json:"attachmentsEnabled"`
-	Attachments        []queries.ListAttachmentsRow `json:"attachments"`
-	Relations          []Relation                   `json:"relations"`
-	Assigned           []uuid.UUID                  `json:"assigned"`
-	Item               queries.ItemDetailsRow       `json:"item"`
-	// Revised says whether the description has more than one version, which its menu offers to show.
-	Revised bool `json:"revised"`
-	// Counts is what the Comments and Activity tabs count; each tab reads its own address.
-	Counts queries.ItemCountsRow `json:"counts"`
-}
-
-// Relation is a link to another item. The database keeps its kind as text.
-type Relation struct {
-	ID           uuid.UUID `json:"id"`
-	Kind         string    `json:"kind" enum:"blocks,implements,related,duplicate"`
-	Outgoing     bool      `json:"outgoing"`
-	Directed     bool      `json:"directed"`
-	Locked       bool      `json:"locked"`
-	OtherID      uuid.UUID `json:"otherId"`
-	Number       int64     `json:"number"`
-	Title        string    `json:"title"`
-	OtherKey     string    `json:"otherKey"`
-	CanEditOther bool      `json:"canEditOther"`
-}
-
-// PilotReply is Pilot's answer to a question in a comment. The database keeps its status as text.
-//
-// message, chat and suggests are only there for the person who asked. privateAnswer is an answer that read a project
-// which keeps Pilot's findings out of other projects' comments: it is only for the person who asked, and is no comment.
-type PilotReply struct {
-	QuestionID    int64     `json:"questionId"`
-	AnswerID      *int64    `json:"answerId"`
-	PersonID      uuid.UUID `json:"personId"`
-	Person        string    `json:"person"`
-	Status        string    `json:"status" enum:"running,done,failed"`
-	Message       string    `json:"message"`
-	Chat          string    `json:"chat"`
-	Suggests      bool      `json:"suggests"`
-	PrivateAnswer string    `json:"privateAnswer"`
 }

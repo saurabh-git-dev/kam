@@ -3,6 +3,7 @@ import { body, overview, rail, sheet } from "./styles"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { itemDetailsOptions } from "../../../../shared/api/hooks/items"
+import { detailOf } from "../../hooks/itemAnswer"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { CommentDialog } from "../../CommentDialog"
 import { DevelopmentLinks } from "../../DevelopmentLinks"
@@ -53,7 +54,9 @@ export function ItemPanel(props: ItemPanelProps) {
     itemLink.searchParams.set("item", linkItem ? projectKey + "-" + linkItem.number : id)
     const at = { key: projectKey, item: id }
     const detail = useQuery(itemDetailsOptions(url))
-    const item = detail.data?.item
+    const history = useItemPanelHistory(url, current)
+    const shown = detail.data && detailOf(detail.data, history.files)
+    const item = shown?.item
     const reads = useItemPanelReads({
         opened: detail.isSuccess,
         at,
@@ -65,8 +68,7 @@ export function ItemPanel(props: ItemPanelProps) {
     })
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
     const focusProperty = useItemPanelShortcuts({ dialog, canEdit, split, setTab })
-    const relationEditor = useRelationEditor(detail.data?.relations ?? [], setTab)
-    const history = useItemPanelHistory(url, current)
+    const relationEditor = useRelationEditor(shown?.relations ?? [], setTab)
     const { linked, linkGone } = useItemPanelScroll({
         feed,
         current,
@@ -83,7 +85,7 @@ export function ItemPanel(props: ItemPanelProps) {
         url,
         itemLink: itemLink.href,
         at,
-        detail: detail.data,
+        detail: shown,
         write,
         busy: write.isPending || !canEdit,
         refresh,
@@ -175,7 +177,7 @@ export function ItemPanel(props: ItemPanelProps) {
                         open={commenting.reading}
                         show={commenting.setReading}
                         about={byline}
-                        files={detail.data?.attachments ?? []}
+                        files={shown?.attachments ?? []}
                         base={url + "/attachments/"}
                         pilot={(one) => history.answers.has(one)}
                         body={(one) => mergedBody(one, history.mergeRefs)}

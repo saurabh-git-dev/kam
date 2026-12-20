@@ -13,89 +13,97 @@
  */
 
 import { mapValues } from '../runtime';
+import type { Person } from './Person';
+import {
+    PersonFromJSON,
+    PersonFromJSONTyped,
+    PersonToJSON,
+    PersonToJSONTyped,
+} from './Person';
+
 /**
  * 
  * @export
- * @interface ListItemLinksRow
+ * @interface Link
  */
-export interface ListItemLinksRow {
+export interface Link {
     /**
      * 
      * @type {string}
-     * @memberof ListItemLinksRow
+     * @memberof Link
      */
-    addedBy: string;
+    addedAt: string;
     /**
      * 
-     * @type {string}
-     * @memberof ListItemLinksRow
+     * @type {Person}
+     * @memberof Link
      */
-    createdAt: string;
+    addedBy: Person;
     /**
      * 
      * @type {string}
-     * @memberof ListItemLinksRow
+     * @memberof Link
      */
     id: string;
     /**
      * 
      * @type {string}
-     * @memberof ListItemLinksRow
+     * @memberof Link
      */
-    title: string | null;
+    name: string | null;
     /**
      * 
      * @type {string}
-     * @memberof ListItemLinksRow
+     * @memberof Link
      */
     url: string;
 }
 
 /**
- * Check if a given object implements the ListItemLinksRow interface.
+ * Check if a given object implements the Link interface.
  */
-export function instanceOfListItemLinksRow(value: object): value is ListItemLinksRow {
+export function instanceOfLink(value: object): value is Link {
+    if (!('addedAt' in value) || value['addedAt'] === undefined) return false;
     if (!('addedBy' in value) || value['addedBy'] === undefined) return false;
-    if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
-    if (!('title' in value) || value['title'] === undefined) return false;
+    if (!('name' in value) || value['name'] === undefined) return false;
     if (!('url' in value) || value['url'] === undefined) return false;
     return true;
 }
 
-export function ListItemLinksRowFromJSON(json: any): ListItemLinksRow {
-    return ListItemLinksRowFromJSONTyped(json, false);
+export function LinkFromJSON(json: any): Link {
+    return LinkFromJSONTyped(json, false);
 }
 
-export function ListItemLinksRowFromJSONTyped(json: any, ignoreDiscriminator: boolean): ListItemLinksRow {
+export function LinkFromJSONTyped(json: any, ignoreDiscriminator: boolean): Link {
     if (json == null) {
         return json;
     }
     return {
         
-        'addedBy': json['addedBy'],
-        'createdAt': json['createdAt'],
+        'addedAt': json['addedAt'],
+        'addedBy': PersonFromJSON(json['addedBy']),
         'id': json['id'],
-        'title': json['title'],
+        'name': json['name'],
         'url': json['url'],
     };
 }
 
-export function ListItemLinksRowToJSON(json: any): ListItemLinksRow {
-    return ListItemLinksRowToJSONTyped(json, false);
+export function LinkToJSON(json: any): Link {
+    return LinkToJSONTyped(json, false);
 }
 
-export function ListItemLinksRowToJSONTyped(value?: ListItemLinksRow | null, ignoreDiscriminator: boolean = false): any {
+export function LinkToJSONTyped(value?: Link | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
 
     return {
         
-        'addedBy': value['addedBy'],
-        'createdAt': value['createdAt'],
+        'addedAt': value['addedAt'],
+        'addedBy': PersonToJSON(value['addedBy']),
         'id': value['id'],
-        'title': value['title'],
+        'name': value['name'],
         'url': value['url'],
     };
 }

@@ -13,128 +13,150 @@
  */
 
 import { mapValues } from '../runtime';
+import type { Description } from './Description';
+import {
+    DescriptionFromJSON,
+    DescriptionFromJSONTyped,
+    DescriptionToJSON,
+    DescriptionToJSONTyped,
+} from './Description';
+import type { Person } from './Person';
+import {
+    PersonFromJSON,
+    PersonFromJSONTyped,
+    PersonToJSON,
+    PersonToJSONTyped,
+} from './Person';
+
 /**
  * 
  * @export
- * @interface ItemDetailsRow
+ * @interface ItemInfo
  */
-export interface ItemDetailsRow {
+export interface ItemInfo {
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     archivedAt: string | null;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof ItemDetailsRow
+     * @type {Array<Person>}
+     * @memberof ItemInfo
      */
-    assigneeIds: Array<string>;
+    assignees: Array<Person>;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     createdAt: string;
     /**
      * 
-     * @type {string}
-     * @memberof ItemDetailsRow
+     * @type {Person}
+     * @memberof ItemInfo
      */
-    createdBy: string;
+    createdBy: Person;
+    /**
+     * 
+     * @type {Description}
+     * @memberof ItemInfo
+     */
+    description: Description;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
-    createdById: string;
+    dueDate: string | null;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
-     */
-    description: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof ItemDetailsRow
-     */
-    dueDate: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     id: string;
     /**
      * 
+     * @type {string}
+     * @memberof ItemInfo
+     */
+    key: string;
+    /**
+     * 
+     * @type {Array<string>}
+     * @memberof ItemInfo
+     */
+    labels: Array<string>;
+    /**
+     * 
      * @type {number}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     number: number;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     priority: string;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     snoozedUntil: string | null;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
-    startDate: string;
+    startDate: string | null;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     stateId: string;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     title: string;
     /**
      * 
      * @type {string}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     updatedAt: string;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof ItemDetailsRow
+     * @type {Array<Person>}
+     * @memberof ItemInfo
      */
-    watchers: Array<string>;
+    watchers: Array<Person>;
     /**
      * 
      * @type {boolean}
-     * @memberof ItemDetailsRow
+     * @memberof ItemInfo
      */
     watching: boolean;
 }
 
 /**
- * Check if a given object implements the ItemDetailsRow interface.
+ * Check if a given object implements the ItemInfo interface.
  */
-export function instanceOfItemDetailsRow(value: object): value is ItemDetailsRow {
+export function instanceOfItemInfo(value: object): value is ItemInfo {
     if (!('archivedAt' in value) || value['archivedAt'] === undefined) return false;
-    if (!('assigneeIds' in value) || value['assigneeIds'] === undefined) return false;
+    if (!('assignees' in value) || value['assignees'] === undefined) return false;
     if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('createdBy' in value) || value['createdBy'] === undefined) return false;
-    if (!('createdById' in value) || value['createdById'] === undefined) return false;
     if (!('description' in value) || value['description'] === undefined) return false;
     if (!('dueDate' in value) || value['dueDate'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
+    if (!('key' in value) || value['key'] === undefined) return false;
+    if (!('labels' in value) || value['labels'] === undefined) return false;
     if (!('number' in value) || value['number'] === undefined) return false;
     if (!('priority' in value) || value['priority'] === undefined) return false;
     if (!('snoozedUntil' in value) || value['snoozedUntil'] === undefined) return false;
@@ -147,24 +169,25 @@ export function instanceOfItemDetailsRow(value: object): value is ItemDetailsRow
     return true;
 }
 
-export function ItemDetailsRowFromJSON(json: any): ItemDetailsRow {
-    return ItemDetailsRowFromJSONTyped(json, false);
+export function ItemInfoFromJSON(json: any): ItemInfo {
+    return ItemInfoFromJSONTyped(json, false);
 }
 
-export function ItemDetailsRowFromJSONTyped(json: any, ignoreDiscriminator: boolean): ItemDetailsRow {
+export function ItemInfoFromJSONTyped(json: any, ignoreDiscriminator: boolean): ItemInfo {
     if (json == null) {
         return json;
     }
     return {
         
         'archivedAt': json['archivedAt'],
-        'assigneeIds': json['assigneeIds'],
+        'assignees': ((json['assignees'] as Array<any>).map(PersonFromJSON)),
         'createdAt': json['createdAt'],
-        'createdBy': json['createdBy'],
-        'createdById': json['createdById'],
-        'description': json['description'],
+        'createdBy': PersonFromJSON(json['createdBy']),
+        'description': DescriptionFromJSON(json['description']),
         'dueDate': json['dueDate'],
         'id': json['id'],
+        'key': json['key'],
+        'labels': json['labels'],
         'number': json['number'],
         'priority': json['priority'],
         'snoozedUntil': json['snoozedUntil'],
@@ -172,16 +195,16 @@ export function ItemDetailsRowFromJSONTyped(json: any, ignoreDiscriminator: bool
         'stateId': json['stateId'],
         'title': json['title'],
         'updatedAt': json['updatedAt'],
-        'watchers': json['watchers'],
+        'watchers': ((json['watchers'] as Array<any>).map(PersonFromJSON)),
         'watching': json['watching'],
     };
 }
 
-export function ItemDetailsRowToJSON(json: any): ItemDetailsRow {
-    return ItemDetailsRowToJSONTyped(json, false);
+export function ItemInfoToJSON(json: any): ItemInfo {
+    return ItemInfoToJSONTyped(json, false);
 }
 
-export function ItemDetailsRowToJSONTyped(value?: ItemDetailsRow | null, ignoreDiscriminator: boolean = false): any {
+export function ItemInfoToJSONTyped(value?: ItemInfo | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -189,13 +212,14 @@ export function ItemDetailsRowToJSONTyped(value?: ItemDetailsRow | null, ignoreD
     return {
         
         'archivedAt': value['archivedAt'],
-        'assigneeIds': value['assigneeIds'],
+        'assignees': ((value['assignees'] as Array<any>).map(PersonToJSON)),
         'createdAt': value['createdAt'],
-        'createdBy': value['createdBy'],
-        'createdById': value['createdById'],
-        'description': value['description'],
+        'createdBy': PersonToJSON(value['createdBy']),
+        'description': DescriptionToJSON(value['description']),
         'dueDate': value['dueDate'],
         'id': value['id'],
+        'key': value['key'],
+        'labels': value['labels'],
         'number': value['number'],
         'priority': value['priority'],
         'snoozedUntil': value['snoozedUntil'],
@@ -203,7 +227,7 @@ export function ItemDetailsRowToJSONTyped(value?: ItemDetailsRow | null, ignoreD
         'stateId': value['stateId'],
         'title': value['title'],
         'updatedAt': value['updatedAt'],
-        'watchers': value['watchers'],
+        'watchers': ((value['watchers'] as Array<any>).map(PersonToJSON)),
         'watching': value['watching'],
     };
 }

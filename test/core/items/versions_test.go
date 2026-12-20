@@ -57,15 +57,17 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	standalone := func() bool {
 		t.Helper()
 		var d struct {
-			Attachments []struct {
-				ID         string `json:"id"`
-				Standalone bool   `json:"standalone"`
+			Attachments struct {
+				Files []struct {
+					ID     string `json:"id"`
+					Inline bool   `json:"inline"`
+				} `json:"files"`
 			} `json:"attachments"`
 		}
 		people.Viewer.Get(t, item).Want(200).JSON(&d)
-		for _, a := range d.Attachments {
+		for _, a := range d.Attachments.Files {
 			if a.ID == file {
-				return a.Standalone
+				return !a.Inline
 			}
 		}
 		t.Fatalf("file %s is not listed", file)
@@ -101,7 +103,11 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	}
 	// The item says whether its description has more versions; the comments read say which of them have.
 	var revised struct {
-		Revised bool `json:"revised"`
+		Item struct {
+			Description struct {
+				Versions int `json:"versions"`
+			} `json:"description"`
+		} `json:"item"`
 	}
 	people.Viewer.Get(t, item).Want(200).JSON(&revised)
 	var more []int64
@@ -110,8 +116,8 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 			more = append(more, one.ID)
 		}
 	}
-	if id, _ := strconv.ParseInt(comment, 10, 64); !revised.Revised || !slices.Equal(more, []int64{id}) {
-		t.Fatalf("revised: description %v, comments %v, want the comment %s", revised.Revised, more, comment)
+	if id, _ := strconv.ParseInt(comment, 10, 64); revised.Item.Description.Versions < 2 || !slices.Equal(more, []int64{id}) {
+		t.Fatalf("revised: description %v, comments %v, want the comment %s", revised.Item.Description.Versions, more, comment)
 	}
 	people.Member.Post(t, item+"/comments/"+comment+"/remove", nil).Want(204)
 	if got, want := versions(comment), "1:Hello:Max Member | 2:Hello again:Max Member"; got != want {

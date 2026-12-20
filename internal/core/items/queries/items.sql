@@ -4,7 +4,12 @@ SELECT w.id,w.snoozed_until,w.number,w.title,w.description,w.priority,w.state_id
  (SELECT c.name FROM people c WHERE c.id=w.created_by)::text AS created_by,w.created_by AS created_by_id,
  ARRAY(SELECT a.person_id FROM item_assignees a WHERE a.item_id=w.id ORDER BY a.person_id)::uuid[] AS assignee_ids,
  EXISTS(SELECT 1 FROM item_followers(w.id) f WHERE f.person_id=sqlc.arg(actor)::uuid AND f.watching)::boolean AS watching,
- ARRAY(SELECT x.name FROM item_followers(w.id) f JOIN people x ON x.id=f.person_id AND x.active AND NOT x.machine WHERE f.watching ORDER BY x.name)::text[] AS watchers
+ ARRAY(SELECT x.name FROM item_followers(w.id) f JOIN people x ON x.id=f.person_id AND x.active AND NOT x.machine WHERE f.watching ORDER BY x.name)::text[] AS watchers,
+ ARRAY(SELECT x.id FROM item_followers(w.id) f JOIN people x ON x.id=f.person_id AND x.active AND NOT x.machine WHERE f.watching ORDER BY x.name)::uuid[] AS watcher_ids,
+ ARRAY(SELECT x.name FROM item_assignees a JOIN people x ON x.id=a.person_id WHERE a.item_id=w.id ORDER BY a.person_id)::text[] AS assignee_names,
+ greatest((SELECT count(*) FROM item_text_versions v WHERE v.item_id=w.id AND v.comment_id IS NULL),1)::int AS description_versions,
+ project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,project_can(p.id,sqlc.arg(actor)::uuid,'comments.write')::boolean AS can_comment,
+ project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')::boolean AS can_manage
 FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: ItemHistory :many
@@ -474,7 +479,7 @@ WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(it
 RETURNING a.id;
 
 -- name: ListItemLinks :many
-SELECT a.id,a.title,a.url,u.name AS added_by,a.created_at FROM work_item_links a JOIN people u ON u.id=a.added_by
+SELECT a.id,a.title,a.url,u.name AS added_by,a.created_at,a.added_by AS added_by_id FROM work_item_links a JOIN people u ON u.id=a.added_by
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY lower(coalesce(a.title,a.url)),a.id;

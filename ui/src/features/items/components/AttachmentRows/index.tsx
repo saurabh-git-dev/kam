@@ -1,4 +1,3 @@
-import type { ItemDetailsAnswer } from "@kam/api"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { Download, FileArchive, FileText, Link2, Trash2 } from "@kam/ui/icons"
 import type { ReactNode } from "react"
@@ -9,9 +8,10 @@ import {
     type Attachment,
 } from "../../../../shared/files/Attachments/kinds"
 import { DownloadTool, Tool } from "../../../../shared/files/Attachments/Tool"
+import type { DetailLink } from "../../hooks/itemAnswer"
 import { FileAbout, LinkAbout } from "./About"
 
-export type ItemLink = ItemDetailsAnswer["links"][number]
+export type ItemLink = DetailLink
 
 const archive = /\.(zip|tar|gz|tgz|bz2|xz|7z|rar)$/i
 const documents = /\.(docx?|odt|rtf|xlsx?|ods|pptx?|odp)$/i

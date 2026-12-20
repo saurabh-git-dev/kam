@@ -48,10 +48,3 @@ WHERE v.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND v.comm
  AND (sqlc.narg(since)::timestamptz IS NULL OR v.edited_at>=sqlc.narg(since)::timestamptz)
  AND (sqlc.arg(before)::bigint=0 OR v.edited_at<(SELECT b.at FROM item_activity b WHERE b.id=sqlc.arg(before)::bigint AND b.item_id=w.id))
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
-
--- name: RevisedTexts :many
--- The texts of an item that have more than one version, which their menus offer to show: 0 for the description,
--- else the comment.
-SELECT coalesce(v.comment_id,0)::bigint AS comment_id FROM item_text_versions v JOIN work_items w ON w.id=v.item_id JOIN projects p ON p.id=w.project_id
-WHERE v.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
-GROUP BY v.comment_id HAVING count(*)>1;

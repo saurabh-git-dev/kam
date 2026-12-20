@@ -48,6 +48,7 @@ type itemHistory struct {
 }
 
 type named struct {
+	ID   string `json:"id"`
 	Name string `json:"name"`
 }
 
@@ -106,29 +107,33 @@ func history(t *testing.T, c *harness.Client, item string) itemHistory {
 }
 
 type relation struct {
-	Kind    string `json:"kind"`
-	OtherID string `json:"otherId"`
+	Kind string `json:"kind"`
+	Item struct {
+		ID string `json:"id"`
+	} `json:"item"`
 }
 
 type details struct {
 	Item struct {
-		ID          string   `json:"id"`
-		Title       string   `json:"title"`
-		Priority    string   `json:"priority"`
-		StateID     string   `json:"stateId"`
-		StartDate   string   `json:"startDate"`
-		DueDate     string   `json:"dueDate"`
-		ArchivedAt  *string  `json:"archivedAt"`
-		AssigneeIDs []string `json:"assigneeIds"`
+		ID         string   `json:"id"`
+		Title      string   `json:"title"`
+		Priority   string   `json:"priority"`
+		StateID    string   `json:"stateId"`
+		StartDate  string   `json:"startDate"`
+		DueDate    string   `json:"dueDate"`
+		ArchivedAt *string  `json:"archivedAt"`
+		Assignees  []named  `json:"assignees"`
+		Labels     []string `json:"labels"`
 	} `json:"item"`
-	Assigned  []string   `json:"assigned"`
-	Relations []relation `json:"relations"`
-	Links     []struct {
-		URL       string  `json:"url"`
-		Title     *string `json:"title"`
-		AddedBy   string  `json:"addedBy"`
-		CreatedAt *string `json:"createdAt"`
-	} `json:"links"`
+	Relations   []relation `json:"relations"`
+	Attachments struct {
+		Links []struct {
+			URL     string  `json:"url"`
+			Name    *string `json:"name"`
+			AddedBy named   `json:"addedBy"`
+			AddedAt *string `json:"addedAt"`
+		} `json:"links"`
+	} `json:"attachments"`
 	History []entry `json:"history"`
 }
 
@@ -229,8 +234,8 @@ func TestItems(t *testing.T) {
 		people.Member.Post(t, item+"/assignees", map[string]any{"personId": member, "selected": true}).Want(204)
 		people.Member.Post(t, item+"/labels", map[string]any{"labelId": b.Labels[0].ID, "selected": true}).Want(204)
 		d := read(t, people.Member, id)
-		if !slices.Contains(d.Item.AssigneeIDs, member) || !slices.Contains(d.Assigned, b.Labels[0].ID) {
-			t.Errorf("assignees %v, labels %v", d.Item.AssigneeIDs, d.Assigned)
+		if !slices.ContainsFunc(d.Item.Assignees, func(one named) bool { return one.ID == member }) || !slices.Contains(d.Item.Labels, b.Labels[0].ID) {
+			t.Errorf("assignees %v, labels %v", d.Item.Assignees, d.Item.Labels)
 		}
 	})
 
@@ -276,13 +281,14 @@ func TestItems(t *testing.T) {
 		people.Member.Post(t, item+"/links", map[string]any{"url": "https://example.test/notes"}).Want(200)
 		d := read(t, people.Member, id)
 		if !slices.ContainsFunc(d.Relations, func(r relation) bool {
-			return r.OtherID == other && r.Kind == "blocks"
+			return r.Item.ID == other && r.Kind == "blocks"
 		}) {
 			t.Errorf("relations %+v", d.Relations)
 		}
-		if len(d.Links) != 2 || d.Links[0].URL != "https://example.test/notes" || d.Links[0].Title != nil ||
-			d.Links[1].Title == nil || *d.Links[1].Title != "Spec" || d.Links[0].AddedBy != "Max Member" || d.Links[0].CreatedAt == nil {
-			t.Errorf("links %+v", d.Links)
+		links := d.Attachments.Links
+		if len(links) != 2 || links[0].URL != "https://example.test/notes" || links[0].Name != nil ||
+			links[1].Name == nil || *links[1].Name != "Spec" || links[0].AddedBy.Name != "Max Member" || links[0].AddedAt == nil {
+			t.Errorf("links %+v", links)
 		}
 	})
 
