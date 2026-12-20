@@ -40,7 +40,13 @@ export function DeletedComment({
 }
 
 /** What the comment said, who deleted it and when, and bringing it back or deleting it for good. */
-function DeletedDialog({ comment, close }: { comment: DeletedCommentsRow; close: () => void }) {
+export function DeletedDialog({
+    comment,
+    close,
+}: {
+    comment: DeletedCommentsRow
+    close: () => void
+}) {
     const { url, canManage } = usePanel()
     const refresh = [itemKeys.detail(url)]
     const restore = useAction(restoreCommentOptions(url), refresh, close)

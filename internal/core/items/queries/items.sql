@@ -22,7 +22,8 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted cycle')
   ELSE a.old_value END)::text AS old_value,
- (CASE WHEN a.field='comment' THEN coalesce(c.body,'') WHEN coalesce(a.new_value,'')='' THEN ''
+ (CASE WHEN a.field='comment' THEN coalesce(c.body,'') WHEN a.field='comment deleted' THEN a.comment_id::text
+  WHEN coalesce(a.new_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted module')

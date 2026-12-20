@@ -3,6 +3,7 @@ import type { RefObject } from "react"
 import { feedLook, foldLook, repliesLook } from "./styles"
 import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { DevelopmentActivity } from "../../DevelopmentLinks"
+import { CommentEvent, commentFields } from "./CommentEvent"
 import { Comments, Privately } from "./Comments"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
@@ -59,6 +60,8 @@ export function Activity({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
     const entries = timeline.slice(0, drawn).map((h) =>
         "linked" in h ? (
             <DevelopmentActivity key={"github-" + h.id} event={h} />
+        ) : commentFields.has(h.field) ? (
+            <CommentEvent key={h.id} entry={h} />
         ) : (
             <HistoryEntry
                 key={h.id}

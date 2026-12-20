@@ -68,6 +68,11 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	people.Member.Post(t, item+"/comments/"+comment, map[string]any{"body": "Hello again"}).Want(204)
 	people.Admin.Post(t, item+"/comments", map[string]any{"body": "A reply", "replyTo": d.History[len(d.History)-1].ID}).Want(201)
 	people.Viewer.Post(t, item+"/comments/"+comment, map[string]any{"body": "Not mine"}).Want(404)
+	// The history names an edit with its comment: the first version is the comment itself.
+	people.Viewer.Get(t, item).Want(200).JSON(&d)
+	if edits := countEntries(d.History, "comment edited", comment); edits != 1 {
+		t.Fatalf("%d edits of the comment in the history, want 1", edits)
+	}
 	people.Member.Post(t, item+"/comments/"+comment+"/remove", nil).Want(204)
 	if got, want := versions(comment), "1:Hello:Max Member | 2:Hello again:Max Member"; got != want {
 		t.Fatalf("comment versions: %q, want %q", got, want)
@@ -86,7 +91,7 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 			if h.Field == "comment" && strconv.FormatInt(h.ID, 10) == comment {
 				comments++
 			}
-			if h.Field == "comment deleted" {
+			if h.Field == "comment deleted" && h.NewValue == comment {
 				deletedRows++
 			}
 		}
@@ -135,4 +140,13 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	if replies != 1 {
 		t.Fatalf("%d comments left, want the reply", replies)
 	}
+}
+
+func countEntries(history []entry, field, value string) (n int) {
+	for _, h := range history {
+		if h.Field == field && h.NewValue == value {
+			n++
+		}
+	}
+	return n
 }

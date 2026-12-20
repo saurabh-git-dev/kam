@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react"
+import { act, fireEvent, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { threadsOf } from "../../hooks/useItemPanelHistory"
@@ -133,7 +133,7 @@ describe("The Comments tab", () => {
 })
 
 describe("The Activity tab", () => {
-    it("lists changes and comments newest first, and says which comments are replies", () => {
+    it("shows each comment as one line, newest first, whose word opens it", async () => {
         renderPanel(
             <ol>
                 <Activity />
@@ -144,9 +144,12 @@ describe("The Activity tab", () => {
                 detail: detailOf({ history: [comment(1), comment(2, { replyTo: 1 })] }),
             },
         )
-        expect(list()).toEqual(["comment-2", "comment-1"])
-        expect(document.getElementById("comment-2")!.textContent).toContain("replied")
-        expect(document.getElementById("comment-2")!.textContent).toContain("Answers Ada")
+        const lines = screen.getAllByRole("listitem").map((one) => one.textContent)
+        expect(lines[0]).toContain("replied to a comment")
+        expect(lines[1]).toContain("commented on the item")
+        expect(lines.join(" ")).not.toContain("Answers Ada")
+        fireEvent.click(screen.getByRole("button", { name: "commented" }))
+        expect(await screen.findByText(/^Comment by /)).toBeTruthy()
     })
 })
 

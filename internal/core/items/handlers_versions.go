@@ -2,6 +2,7 @@ package items
 
 import (
 	"net/http"
+	"sort"
 	"strconv"
 
 	"kam/internal/core/base"
@@ -77,4 +78,18 @@ type TextVersionsQuery struct {
 // TextVersionsAnswer is the versions of a text, newest first.
 type TextVersionsAnswer struct {
 	Versions []queries.TextVersionsRow `json:"versions"`
+}
+
+// withCommentEdits puts the edits of comments in the history, in time order, as "comment edited" entries that name the
+// comment. Their IDs are below zero, apart from the history's own.
+func withCommentEdits(history []queries.ItemHistoryRow, edits []queries.CommentEditsRow) []queries.ItemHistoryRow {
+	if len(edits) == 0 {
+		return history
+	}
+	for _, e := range edits {
+		history = append(history, queries.ItemHistoryRow{ID: -e.ID, Field: "comment edited", At: e.EditedAt, Name: e.Name, ActorID: e.EditedBy,
+			Mine: e.Mine, NewValue: strconv.FormatInt(e.CommentID, 10)})
+	}
+	sort.SliceStable(history, func(i, j int) bool { return history[i].At.Time.Before(history[j].At.Time) })
+	return history
 }

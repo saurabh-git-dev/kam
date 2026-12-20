@@ -48,6 +48,12 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
+	edits, err := s.Queries.CommentEdits(c.Request.Context(), queries.CommentEditsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	history = withCommentEdits(history, edits)
 	deleted, err := s.Queries.DeletedComments(c.Request.Context(), queries.DeletedCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
 	if err != nil {
 		base.ItemError(c, err)
