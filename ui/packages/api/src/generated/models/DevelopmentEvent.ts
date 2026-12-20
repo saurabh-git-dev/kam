@@ -102,6 +102,12 @@ export interface DevelopmentEvent {
      * @type {string}
      * @memberof DevelopmentEvent
      */
+    title: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof DevelopmentEvent
+     */
     url: string;
 }
 
@@ -133,6 +139,7 @@ export function instanceOfDevelopmentEvent(value: object): value is DevelopmentE
     if (!('person' in value) || value['person'] === undefined) return false;
     if (!('repository' in value) || value['repository'] === undefined) return false;
     if (!('repositoryId' in value) || value['repositoryId'] === undefined) return false;
+    if (!('title' in value) || value['title'] === undefined) return false;
     if (!('url' in value) || value['url'] === undefined) return false;
     return true;
 }
@@ -160,6 +167,7 @@ export function DevelopmentEventFromJSONTyped(json: any, ignoreDiscriminator: bo
         'ref': json['ref'] == null ? undefined : json['ref'],
         'repository': json['repository'],
         'repositoryId': json['repositoryId'],
+        'title': json['title'],
         'url': json['url'],
     };
 }
@@ -188,6 +196,7 @@ export function DevelopmentEventToJSONTyped(value?: DevelopmentEvent | null, ign
         'ref': value['ref'],
         'repository': value['repository'],
         'repositoryId': value['repositoryId'],
+        'title': value['title'],
         'url': value['url'],
     };
 }

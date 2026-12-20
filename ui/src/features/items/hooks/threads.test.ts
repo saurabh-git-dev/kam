@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Entry } from "../components/ItemPanel/context"
-import { isEntry, threadsOf } from "./useItemPanelHistory"
+import { historyOf, isEntry, threadsOf } from "./useItemPanelHistory"
 
 const said = (id: number, replyTo: number | null = null) =>
     ({ id, field: "comment", replyTo }) as Entry
@@ -22,5 +22,25 @@ describe("Threads with deleted comments", () => {
             [2, undefined, "gone", [4]],
         ])
         expect(threads[0].replies.map(isEntry)).toEqual([false, true])
+    })
+})
+
+describe("Links to code in the Activity tab", () => {
+    it("shows the event of a link the person may open, and only the kind of one they may not", () => {
+        const code = (id: number) =>
+            ({
+                id,
+                field: "code",
+                newValue: "linked",
+                oldValue: "pull_request",
+                at: "2026-12-1" + id,
+            }) as Entry
+        const detail = { history: [code(1), code(2)], pilot: [], deletedComments: [] } as never
+        const known = [{ id: 1, at: "2026-12-11", completed: false, linked: true }]
+        const { timeline } = historyOf(detail, "Activity", known)
+        expect(timeline.map((one) => ("linked" in one ? "event " : "row ") + one.id)).toEqual([
+            "row 2",
+            "event 1",
+        ])
     })
 })

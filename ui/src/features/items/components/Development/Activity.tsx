@@ -68,6 +68,7 @@ export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
                     <span>{event.completed ? mergedWord(event.number < 0) : said}</span>
                     <DevelopmentEventRef event={event} />
+                    {event.title && <span className="min-w-0 truncate">{event.title}</span>}
                     {event.automatic && !event.completed && (
                         <span className="text-xs text-muted">via mention</span>
                     )}

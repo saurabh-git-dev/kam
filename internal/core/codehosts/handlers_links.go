@@ -239,7 +239,7 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 				continue
 			}
 			activity = append(activity, DevelopmentEvent{ListItemGitHubActivityRow: queries.ListItemGitHubActivityRow{ID: row.ID, At: row.At, Linked: row.Linked, Automatic: row.Automatic, Completed: row.Completed,
-				RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind, Name: row.Name, Person: row.Person}, Kind: row.Kind, Repository: path, URL: view.Host.SubjectURL(path, row.Kind, row.Number), Host: view.ID.String()})
+				RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind, Title: row.Title, Name: row.Name, Person: row.Person}, Kind: row.Kind, Repository: path, URL: view.Host.SubjectURL(path, row.Kind, row.Number), Host: view.ID.String()})
 		}
 		for i, row := range refs {
 			if row.HostID != view.ID {
@@ -254,7 +254,7 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 			links = append(links, DevelopmentLink{Host: view.ID.String(), RepositoryID: row.RepositoryID, Repository: path, Kind: row.Kind, Ref: row.Ref, Title: row.Title, State: "open", URL: address})
 			// They have no history of their own, so the ID is only for the page.
 			activity = append(activity, DevelopmentEvent{ListItemGitHubActivityRow: queries.ListItemGitHubActivityRow{ID: int64(-1 - i), At: row.At, Linked: true, Automatic: true,
-				RepositoryID: row.RepositoryID, Kind: row.Kind, Name: view.Name}, Kind: row.Kind, Repository: path, URL: address, Host: view.ID.String(), Ref: row.Ref})
+				RepositoryID: row.RepositoryID, Kind: row.Kind, Title: row.Title, Name: view.Name}, Kind: row.Kind, Repository: path, URL: address, Host: view.ID.String(), Ref: row.Ref})
 		}
 	}
 	ready := map[string]codehost.Reviewed{}

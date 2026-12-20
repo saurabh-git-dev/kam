@@ -33,6 +33,22 @@ const day = (value: string) => {
     return Number.isNaN(date.getTime()) ? value : dayOnly(date)
 }
 
+const codeKinds: Record<string, string> = {
+    pull_request: "pull request",
+    issue: "issue",
+    branch: "branch",
+    commit: "commit",
+}
+
+/** A link to code that this person may not open: what happened, and its kind only. */
+function codeChange(change: string, kind: string) {
+    const what = codeKinds[kind] ?? "code"
+    if (change === "completed") return "Completed by a merged " + what
+    return (
+        (change === "unlinked" ? "Unlinked " : "Linked ") + (what === "issue" ? "an " : "a ") + what
+    )
+}
+
 // One line for what changed. The server already turned stored IDs into names.
 export function ActivityChange({
     field,
@@ -55,6 +71,7 @@ export function ActivityChange({
     if (field === "description")
         return <p>{newValue ? "Updated the description" : "Removed the description"}</p>
     if (field === "comment deleted") return <p>Deleted a comment</p>
+    if (field === "code") return <p>{codeChange(newValue, oldValue)}</p>
     if (field === "triage snooze" || field === "snooze")
         return (
             <p>

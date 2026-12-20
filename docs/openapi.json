@@ -3586,6 +3586,9 @@
           "repositoryId": {
             "type": "integer"
           },
+          "title": {
+            "type": "string"
+          },
           "url": {
             "type": "string"
           }
@@ -3602,6 +3605,7 @@
           "person",
           "repository",
           "repositoryId",
+          "title",
           "url"
         ],
         "type": "object"

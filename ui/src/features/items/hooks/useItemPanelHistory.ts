@@ -47,7 +47,9 @@ export function historyOf<E extends Event>(
     current: ItemTab,
     known: E[],
 ) {
-    const all = detail?.history ?? []
+    // A link to code that the Development panel lets this person open shows as its event, with its title.
+    const opened = new Set(known.map((one) => one.id))
+    const all = (detail?.history ?? []).filter((h) => h.field !== "code" || !opened.has(h.id))
     const comments = all.filter((h) => h.field === "comment")
     const history = current === "Activity" ? all.toReversed() : comments
     const events = current === "Activity" ? known : []

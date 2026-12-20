@@ -8,14 +8,15 @@ SELECT w.id,w.snoozed_until,w.number,w.title,w.description,w.priority,w.state_id
 FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: ItemHistory :many
--- Some fields are stored as IDs. Readers get the names. Links to code are left to the Development panel, which checks
--- each repository with the reader's account.
+-- Some fields are stored as IDs. Readers get the names. A link to code says only its kind here: its title and address
+-- come from the Development panel, which checks each repository with the reader's account.
 SELECT a.id,c.reply_to,c.answers,a.field,a.at,
  -- A comment brought back keeps the way it was first written.
  (CASE WHEN a.via='restore' THEN coalesce(c.via,'') ELSE a.via END)::text AS via,c.edited_at,u.name,a.actor AS actor_id,
  -- A bot that acted for someone, such as the bot of a code host completing an item when a pull request is merged.
  coalesce((SELECT x.name FROM people x WHERE x.id=a.on_behalf_of),'')::text AS on_behalf_of,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.old_value,'') ELSE '' END)::text AS old_person,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.new_value,'') ELSE '' END)::text AS new_person,(a.actor=sqlc.arg(actor)::uuid)::boolean AS mine,
- (CASE WHEN coalesce(a.old_value,'')='' THEN ''
+ (CASE WHEN a.field='code' THEN coalesce((SELECT o.kind FROM code_host_objects o WHERE o.id=a.code_object_id),'')
+  WHEN coalesce(a.old_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.old_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.old_value AND t.project_id=ANY(f.projects)),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.old_value),'Unknown person')
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted module')
@@ -30,7 +31,7 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activity a ON a.item_id=w.id JOIN people u ON u.id=a.actor
  LEFT JOIN item_comments c ON c.id=a.comment_id
  -- A moved item's history names the statuses, cycles and modules of the projects it was in (ATL-268).
- CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND a.field<>'code' AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.at,a.id;
+ CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.at,a.id;
 
 -- name: AddItem :one
 WITH target AS (

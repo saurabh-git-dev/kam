@@ -96,7 +96,7 @@ ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 -- name: ItemCodeActivity :many
 -- The history of links, which the items area writes. What the host did by itself is done by its bot.
 SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
- (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,h.id AS host_id,
+ (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,g.title,h.id AS host_id,
  (CASE WHEN a.via='mention' OR a.new_value='completed' THEN h.name ELSE u.name END)::text AS name,u.id::text AS person
 FROM item_activity a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
 JOIN code_hosts h ON h.id::text=g.host AND NOT h.app
@@ -346,7 +346,7 @@ RETURNING l.item_id,l.object_id,(NOT was.dismissed)::boolean AS changed;
 -- name: ListItemGitHubActivity :many
 -- The history of links, which the items area writes. What a host did by itself is done by its bot.
 SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
- (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,u.name,u.id::text AS person
+ (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,g.title,u.name,u.id::text AS person
 FROM item_activity a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 WHERE a.field='code' AND g.host=sqlc.arg(host)::text AND p.key=sqlc.arg(key)::text
