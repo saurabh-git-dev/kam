@@ -20,7 +20,8 @@ SELECT e.activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,a.fie
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=initial.old_value AND x.project_id=p.id),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=initial.old_value AND x.project_id=p.id),'Deleted cycle')
   WHEN a.field IN ('assignee','also assigned') AND initial.old_value=e.recipient::text THEN 'you' ELSE left(plain_mentions(initial.old_value),240) END)::text AS old_value,
- (CASE WHEN coalesce(a.new_value,'')='' THEN ''
+ (CASE WHEN a.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),'')),240)
+  WHEN coalesce(a.new_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.new_value AND t.project_id=p.id),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.new_value AND t.project_id=p.id),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') AND a.new_value<>e.recipient::text THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.new_value AND x.project_id=p.id),'Deleted module')

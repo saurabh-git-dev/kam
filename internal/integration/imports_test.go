@@ -145,7 +145,7 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	// Oldest first, whatever order the source lists them in.
 	check("Parent,Child,Old", `SELECT string_agg(w.title,',' ORDER BY w.number) `+items)
 	check("true", `SELECT (w.description NOT LIKE '%supersecretvalue99%')::text `+items+` WHERE w.title='Child'`)
-	check("**outsider** wrote in GitHub:\n\nFirst!|2025-02-01|import", `SELECT a.new_value||'|'||a.at::date::text||'|'||a.via FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='IMP' AND a.field='comment'`)
+	check("**outsider** wrote in GitHub:\n\nFirst!|2025-02-01|import", `SELECT (SELECT c.body FROM item_comments c WHERE c.id=a.comment_id)||'|'||a.at::date::text||'|'||a.via FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='IMP' AND a.field='comment'`)
 	// Imported history tells nobody.
 	check("0", `SELECT count(*)::text FROM inbox_entries e JOIN item_activity a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='IMP'`)
 	check("0", `SELECT count(*)::text FROM item_imports WHERE row_to_json(item_imports)::text LIKE '%test-token-123%'`)
@@ -160,7 +160,7 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	if res := owner.send("POST", commentPath, map[string]any{"body": "Mine now"}); res.Code != 404 {
 		t.Fatal("an imported comment was edited", res.Code, res.Body)
 	}
-	check("**outsider** wrote in GitHub:\n\nFirst!", `SELECT a.new_value `+comment)
+	check("**outsider** wrote in GitHub:\n\nFirst!", `SELECT (SELECT c.body FROM item_comments c WHERE c.id=a.comment_id) `+comment)
 
 	// A second run updates what changed and makes nothing twice.
 	title.Store("Parent, renamed")

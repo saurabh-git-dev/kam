@@ -61,7 +61,7 @@ func TestInboxPipeline(t *testing.T) {
 	expect := func(why, want string) {
 		t.Helper()
 		var got string
-		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(a.field||':'||coalesce(f.old_value,'')||'>'||a.new_value,' ' ORDER BY a.id),'')
+		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(a.field||':'||coalesce(f.old_value,'')||'>'||coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),' ' ORDER BY a.id),'')
  FROM inbox_entries e JOIN item_activity a ON a.id=e.activity_id JOIN item_activity f ON f.id=coalesce(e.first_activity_id,a.id)
  WHERE e.recipient=$1 AND e.read_at IS NULL`, worker).Scan(&got); err != nil {
 			t.Fatal(err)

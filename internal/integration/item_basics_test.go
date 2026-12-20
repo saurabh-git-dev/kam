@@ -448,7 +448,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 		post(422, "member", comment, object{"body": " "})
 		post(201, "member", comment, object{"body": "", "files": []string{upload.AttachmentID.String()}})
 		post(404, "member", comment, object{"body": "Again", "files": []string{upload.AttachmentID.String()}})
-		commentID := query("SELECT id::text FROM item_activity WHERE new_value='Attached 1 file.'")
+		commentID := query("SELECT id::text FROM item_comments WHERE body='Attached 1 file.'")
 		if rows = list("viewer"); len(rows) != 2 || fmt.Sprint(rows[0].CommentID) != commentID || rows[1].CommentID != 0 {
 			t.Fatal("wrong comment on the files", rows)
 		}
@@ -938,7 +938,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 	}
 
 	// Comments.
-	id := query("SELECT id::text FROM item_activity WHERE new_value='First comment'")
+	id := query("SELECT id::text FROM item_comments WHERE body='First comment'")
 	change := "/items/" + a + "/comments/" + id
 	post(404, "member", change, object{"body": "Not mine"})
 	post(422, "owner", change, object{"body": " "})
@@ -950,7 +950,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 	}
 	post(404, "member", change+"/remove", nil)
 	comment(201, "member", "From a member")
-	theirs := query("SELECT id::text FROM item_activity WHERE new_value='From a member'")
+	theirs := query("SELECT id::text FROM item_comments WHERE body='From a member'")
 	post(204, "owner", "/items/"+a+"/comments/"+theirs+"/remove", nil) // Project admins can remove anyone's.
 	post(204, "owner", change+"/remove", nil)
 	post(404, "owner", change+"/remove", nil)

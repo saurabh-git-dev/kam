@@ -545,7 +545,7 @@ func TestInstance(t *testing.T) {
 		if got := text("SELECT string_agg(w.title,',') FROM wiki_drafts d JOIN wiki_pages w ON w.id=d.page_id WHERE d.page_id IN ($1,$2)", earlier.ID, current.ID); got != "Earlier" {
 			t.Fatal("drafts left:", got)
 		}
-		if got := text("SELECT name||' '||coalesce(username,'none')||' '||(SELECT new_value FROM item_activity WHERE item_id=$2 AND new_value LIKE 'Ask %') FROM people WHERE id=$1", id, item); got != "Former user none Ask [@Former user](person:"+id+") and [@casey](person:"+casey+")" {
+		if got := text("SELECT name||' '||coalesce(username,'none')||' '||(SELECT body FROM item_comments WHERE item_id=$2 AND body LIKE 'Ask %') FROM people WHERE id=$1", id, item); got != "Former user none Ask [@Former user](person:"+id+") and [@casey](person:"+casey+")" {
 			t.Fatal(got)
 		}
 	})

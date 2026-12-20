@@ -34,7 +34,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 			time.Sleep(50 * time.Millisecond)
 		}
 		return one("SELECT status||' '||message FROM ai_replies ORDER BY question_id DESC LIMIT 1"),
-			one("SELECT coalesce((SELECT a.new_value FROM item_activity a WHERE a.id=r.answer_id AND a.actor=pilot()),'') FROM ai_replies r ORDER BY question_id DESC LIMIT 1")
+			one("SELECT coalesce((SELECT c.body FROM item_comments c WHERE c.id=r.answer_id AND c.author=pilot()),'') FROM ai_replies r ORDER BY question_id DESC LIMIT 1")
 	}
 	ask := func(as, text string) (string, string) {
 		t.Helper()

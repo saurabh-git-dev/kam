@@ -1,21 +1,22 @@
 -- name: AddComment :one
 -- The caller has checked who may comment. A comment and its row in the log share one id. An answer to a reply joins
--- the same thread, so there is only one level. The log row carries the text too, for the triggers that find mentions
--- and tell people. The author's drafts that the text shows are kept.
+-- the same thread, so there is only one level. The text is the comment's alone; its log row carries the people it
+-- mentions, whom its triggers tell. The author's drafts that the text shows are kept.
 WITH asked AS (
- SELECT w.id AS item_id,nextval(pg_get_serial_sequence('item_activity','id')) AS id,coalesce(parent.reply_to,parent.id) AS reply_to,parent.id AS answers
+ SELECT w.id AS item_id,nextval(pg_get_serial_sequence('item_activity','id')) AS id,coalesce(parent.reply_to,parent.id) AS reply_to,parent.id AS answers,
+  text_mentions(w.id,sqlc.arg(author)::uuid,sqlc.arg(body)::text,'','{}') AS mentions
  FROM work_items w LEFT JOIN item_comments parent ON parent.id=sqlc.narg(reply_to)::bigint AND parent.item_id=w.id AND parent.deleted_at IS NULL
  WHERE w.id=sqlc.arg(item_id)::uuid AND (sqlc.narg(reply_to)::bigint IS NULL OR parent.id IS NOT NULL)
 ), logged AS (
- INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at) OVERRIDING SYSTEM VALUE
- SELECT id,item_id,sqlc.arg(author)::uuid,'comment',sqlc.arg(body)::text,id,sqlc.narg(on_behalf_of)::uuid,coalesce(sqlc.narg(at)::timestamptz,now())
- FROM asked RETURNING id,item_id,actor,new_value,via,mentions,on_behalf_of,at
+ INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,mentions) OVERRIDING SYSTEM VALUE
+ SELECT id,item_id,sqlc.arg(author)::uuid,'comment','',id,sqlc.narg(on_behalf_of)::uuid,coalesce(sqlc.narg(at)::timestamptz,now()),mentions
+ FROM asked RETURNING id,item_id,actor,via,mentions,on_behalf_of,at
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM asked
  WHERE f.item_id=asked.item_id AND f.draft AND f.uploaded_by=sqlc.arg(author)::uuid AND f.id=ANY(text_files(sqlc.arg(body)::text))
 )
 INSERT INTO item_comments(id,item_id,author,body,reply_to,answers,via,mentions,on_behalf_of,created_at)
-SELECT l.id,l.item_id,l.actor,l.new_value,a.reply_to,a.answers,l.via,l.mentions,l.on_behalf_of,l.at FROM logged l JOIN asked a ON a.id=l.id
+SELECT l.id,l.item_id,l.actor,sqlc.arg(body)::text,a.reply_to,a.answers,l.via,l.mentions,l.on_behalf_of,l.at FROM logged l JOIN asked a ON a.id=l.id
 RETURNING id;
 
 -- name: MayComment :one
@@ -38,15 +39,18 @@ SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id 
    OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')))::boolean;
 
 -- name: EditComment :execrows
--- The caller has checked who may edit. The log row's text follows, so its triggers see the mentions it adds. The
--- author's drafts that the text shows are kept.
-WITH logged AS (
- UPDATE item_activity a SET new_value=sqlc.arg(body)::text WHERE a.comment_id=sqlc.arg(id)::bigint AND a.field='comment' RETURNING a.mentions
+-- The caller has checked who may edit. The people the text newly mentions go on its log row, whose trigger tells them.
+-- The author's drafts that the text shows are kept.
+WITH found AS (
+ SELECT c.id,text_mentions(c.item_id,c.author,sqlc.arg(body)::text,c.body,c.mentions) AS mentions FROM item_comments c
+ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL
+), logged AS (
+ UPDATE item_activity a SET mentions=f.mentions FROM found f WHERE a.comment_id=f.id AND a.field='comment' AND a.mentions IS DISTINCT FROM f.mentions
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM item_comments c
  WHERE c.id=sqlc.arg(id)::bigint AND f.item_id=c.item_id AND f.draft AND f.uploaded_by=c.author AND f.id=ANY(text_files(sqlc.arg(body)::text))
 )
-UPDATE item_comments c SET body=sqlc.arg(body)::text,mentions=coalesce((SELECT mentions FROM logged),c.mentions),
+UPDATE item_comments c SET body=sqlc.arg(body)::text,mentions=coalesce((SELECT mentions FROM found),c.mentions),
  edited_at=CASE WHEN c.body=sqlc.arg(body)::text AND NOT sqlc.arg(files_changed)::boolean THEN c.edited_at ELSE now() END
 WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL;
 
@@ -74,14 +78,14 @@ WITH was AS (
    OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
 ), restored AS (
  UPDATE item_comments c SET deleted_at=NULL,deleted_by=NULL FROM was WHERE c.id=was.id
- RETURNING c.id,c.item_id,c.author,c.body,c.on_behalf_of,c.created_at
+ RETURNING c.id,c.item_id,c.author,c.mentions,c.on_behalf_of,c.created_at
 ), files AS (
  UPDATE item_attachments f SET deleted_at=NULL,deleted_by=NULL FROM was WHERE f.comment_id=was.id AND f.deleted_at=was.deleted_at
 ), gone AS (
  DELETE FROM item_activity a USING restored r WHERE a.comment_id=r.id AND a.field='comment deleted'
 ), logged AS (
- INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,via) OVERRIDING SYSTEM VALUE
- SELECT id,item_id,author,'comment',body,id,on_behalf_of,created_at,'restore' FROM restored
+ INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,via,mentions) OVERRIDING SYSTEM VALUE
+ SELECT id,item_id,author,'comment','',id,on_behalf_of,created_at,'restore',mentions FROM restored
 )
 SELECT id FROM restored;
 

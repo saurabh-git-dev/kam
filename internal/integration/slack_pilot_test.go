@@ -346,7 +346,7 @@ func TestSlackPilotMessages(t *testing.T) {
 
 	// Comments keep the sender's words and name people.
 	comment := say("UOWNER", "TST-2 the fix works, thanks <@UVIEWER> &amp; <@UGUEST>", "Added your comment to TST-2", "Undo")
-	if text := query("SELECT new_value FROM item_activity WHERE field='comment'"); text != "the fix works, thanks @Jordan & @Alex Guest" {
+	if text := query("SELECT body FROM item_comments"); text != "the fix works, thanks @Jordan & @Alex Guest" {
 		t.Fatalf("unexpected comment %q", text)
 	}
 	click("UOWNER", comment, "Undo", "Removed your comment")

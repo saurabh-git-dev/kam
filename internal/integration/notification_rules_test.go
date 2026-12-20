@@ -149,7 +149,7 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "comment", "Other project")
 	set("web", "{comment,state}", "0|||state")
 	change(mine, "comment", "Not this event")
-	if got := text("SELECT coalesce(string_agg(a.new_value,',' ORDER BY a.id),'') FROM notification_deliveries n JOIN item_activity a ON a.id=n.activity_id WHERE n.person_id=$1", worker); got != "Urgent,Assigned" {
+	if got := text("SELECT coalesce(string_agg(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),',' ORDER BY a.id),'') FROM notification_deliveries n JOIN item_activity a ON a.id=n.activity_id WHERE n.person_id=$1", worker); got != "Urgent,Assigned" {
 		t.Fatal("filters:", got)
 	}
 	// What only other places wanted never shows in the inbox.

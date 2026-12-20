@@ -334,7 +334,7 @@ func TestSlackNotifications(t *testing.T) {
 	exec("DELETE FROM item_comments WHERE body='Mistake'")
 	queued(0)
 	change(items[0], owner, "comment", "Draft")
-	exec("WITH c AS (UPDATE item_comments SET body='All channels' WHERE body='Draft') UPDATE item_activity SET new_value='All channels' WHERE new_value='Draft'")
+	exec("UPDATE item_comments SET body='All channels' WHERE body='Draft'")
 	change(items[1], owner, "comment", "Second item")
 	queued(2)
 	var valid bool
@@ -376,7 +376,7 @@ func TestSlackNotifications(t *testing.T) {
 	contains(preferences("POST", "/web?format=structured", "{}", 200), `"field":"comment"`)
 	change(items[0], owner, "comment", "Muted on Slack")
 	queued(0)
-	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN item_activity a ON e.activity_id=a.id WHERE e.recipient=$1 AND a.new_value='Muted on Slack')", worker).Scan(&found); err != nil || !found {
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN item_activity a ON e.activity_id=a.id WHERE e.recipient=$1 AND coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value)='Muted on Slack')", worker).Scan(&found); err != nil || !found {
 		t.Fatal("mute removed inbox notification")
 	}
 	change(items[0], worker, "comment", "Owner still receives this")

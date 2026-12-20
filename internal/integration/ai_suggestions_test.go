@@ -126,7 +126,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	want(decide(chat, "undo", s.ID), "already undone")
 	want(item("priority||coalesce(due_date::text,'')||coalesce(module_id::text,'')||assignee_names(w.id)||description"), "noneFirst line")
 	want(item("(SELECT name FROM project_states s WHERE s.id=w.state_id)"), before)
-	if x.number("SELECT count(*) FROM item_activity WHERE field='comment' AND new_value='Ready to test'") != 0 || x.number("SELECT count(*) FROM item_labels l JOIN work_items w ON w.id=l.item_id WHERE w.project_id=$1 AND w.number=1", x.projects["TST"]) != 0 {
+	if x.number("SELECT count(*) FROM item_comments WHERE body='Ready to test' AND deleted_at IS NULL") != 0 || x.number("SELECT count(*) FROM item_labels l JOIN work_items w ON w.id=l.item_id WHERE w.project_id=$1 AND w.number=1", x.projects["TST"]) != 0 {
 		t.Fatal("undo left something behind")
 	}
 
@@ -160,7 +160,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	want(choose("0,2,99"), fine)
 	want(item("title||' '||priority"), "My title low")
 	x.call("member", "POST", path, `{"title":"Late"}`, 409)
-	if x.number("SELECT count(*) FROM item_activity WHERE field='comment' AND new_value='My words'") != 1 {
+	if x.number("SELECT count(*) FROM item_comments WHERE body='My words'") != 1 {
 		t.Fatal("the edited comment was not saved")
 	}
 

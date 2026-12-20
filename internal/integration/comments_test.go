@@ -12,9 +12,9 @@ SELECT id,item_id,author,'comment',body,id,at FROM n RETURNING id::text`
 }
 
 // addComment is addComments for one comment of $1 by $2 that says $3, now.
-const addComment = `WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activity','id')) AS id),
- c AS (INSERT INTO item_comments(id,item_id,author,body) SELECT id,$1,$2,$3 FROM n)
-INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id) OVERRIDING SYSTEM VALUE SELECT id,$1,$2,'comment',$3,id FROM n RETURNING id`
+const addComment = `WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activity','id')) AS id,text_mentions($1,$2,$3,'','{}') AS mentions),
+ c AS (INSERT INTO item_comments(id,item_id,author,body,mentions) SELECT id,$1,$2,$3,mentions FROM n)
+INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,mentions) OVERRIDING SYSTEM VALUE SELECT id,$1,$2,'comment','',id,mentions FROM n RETURNING id`
 
 func optional(rows, column string) string {
 	if strings.Contains(rows, column) {

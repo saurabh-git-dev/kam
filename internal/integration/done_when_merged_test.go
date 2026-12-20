@@ -151,7 +151,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	turn(204, "colleague", said, `{"on":true}`)
 	pull(110, saidKey, "merged")
 	want(said, "completed", "merged with a comment")
-	if got := text("SELECT string_agg(p.name||': '||a.new_value,',') FROM item_activity a JOIN people p ON p.id=a.actor WHERE a.item_id=$1 AND a.field='comment'", said); got != "GitHub: Done: PR merged." {
+	if got := text("SELECT string_agg(p.name||': '||a.body,',') FROM item_comments a JOIN people p ON p.id=a.author WHERE a.item_id=$1", said); got != "GitHub: Done: PR merged." {
 		t.Fatalf("comment %s", got)
 	}
 	send("owner", "POST", "/integrations/host-bots/github", `{}`)
