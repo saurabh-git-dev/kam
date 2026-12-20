@@ -124,12 +124,12 @@ WITH prior AS (
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM changed c
  WHERE f.item_id=c.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid AND f.id=ANY(text_files(c.description))
-), taken AS (
- -- The person's unbound drafts that the text shows become the item's files, with their ids.
- DELETE FROM file_drafts d USING changed c WHERE d.uploaded_by=sqlc.arg(actor)::uuid AND d.id=ANY(text_files(c.description)) RETURNING d.*
-), attached AS (
- INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,created_at,media_type,sha256,modified_ms)
- SELECT t.id,c.id,t.file_name,t.size_bytes,t.uploaded_by,t.created_at,t.media_type,t.sha256,t.modified_ms FROM taken t CROSS JOIN changed c
+), linked AS (
+ -- The files the text shows that the person may use are linked here: the same ids, nothing copied.
+ INSERT INTO item_attachments(item_id,id,uploaded_by)
+ SELECT c.id,t.id,sqlc.arg(actor)::uuid FROM changed c CROSS JOIN unnest(text_files(c.description)) t(id)
+ WHERE file_usable(sqlc.arg(actor)::uuid,t.id)
+ ON CONFLICT DO NOTHING
 ) SELECT id FROM changed;
 
 -- name: SaveDescription :one
@@ -150,12 +150,12 @@ WITH prior AS (
  UPDATE item_attachments f SET draft=false FROM changed
  WHERE f.item_id=changed.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid
   AND (f.id=ANY(sqlc.arg(files)::uuid[]) OR f.id=ANY(text_files(sqlc.arg(description)::text)))
-), taken AS (
- -- The person's unbound drafts that the text shows become the item's files, with their ids.
- DELETE FROM file_drafts d USING changed c WHERE d.uploaded_by=sqlc.arg(actor)::uuid AND d.id=ANY(text_files(sqlc.arg(description)::text)) RETURNING d.*
-), attached AS (
- INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,created_at,media_type,sha256,modified_ms)
- SELECT t.id,c.id,t.file_name,t.size_bytes,t.uploaded_by,t.created_at,t.media_type,t.sha256,t.modified_ms FROM taken t CROSS JOIN changed c
+), linked AS (
+ -- The files the text shows that the person may use are linked here: the same ids, nothing copied.
+ INSERT INTO item_attachments(item_id,id,uploaded_by)
+ SELECT c.id,t.id,sqlc.arg(actor)::uuid FROM changed c CROSS JOIN unnest(text_files(sqlc.arg(description)::text)) t(id)
+ WHERE file_usable(sqlc.arg(actor)::uuid,t.id)
+ ON CONFLICT DO NOTHING
 )
 SELECT (prior.description IN (sqlc.arg(was)::text,sqlc.arg(description)::text))::boolean AS saved,prior.description AS current FROM prior;
 
@@ -456,22 +456,29 @@ SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sq
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
 
 -- name: AddAttachment :one
-INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,media_type,sha256,modified_ms,draft)
-SELECT sqlc.arg(attachment_id)::uuid,w.id,sqlc.arg(file_name)::text,sqlc.arg(size_bytes)::bigint,sqlc.arg(actor)::uuid,sqlc.arg(media_type)::text,sqlc.arg(digest)::text,nullif(sqlc.arg(modified)::bigint,0),sqlc.arg(draft)::boolean
- FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') RETURNING id;
+-- The stored file, and its link to the item.
+WITH target AS (
+ SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+), stored AS (
+ INSERT INTO files(id,file_name,size_bytes,uploaded_by,media_type,sha256,modified_ms)
+ SELECT sqlc.arg(attachment_id)::uuid,sqlc.arg(file_name)::text,sqlc.arg(size_bytes)::bigint,sqlc.arg(actor)::uuid,sqlc.arg(media_type)::text,sqlc.arg(digest)::text,nullif(sqlc.arg(modified)::bigint,0)
+ FROM target RETURNING id
+)
+INSERT INTO item_attachments(id,item_id,uploaded_by,draft)
+SELECT s.id,t.id,sqlc.arg(actor)::uuid,sqlc.arg(draft)::boolean FROM stored s CROSS JOIN target t RETURNING id;
 
 -- name: ListAttachments :many
-SELECT a.id,a.file_name,a.size_bytes,a.created_at,u.name AS uploader,a.uploaded_by,a.media_type,a.sha256,
- coalesce(a.modified_ms,0)::bigint AS modified_ms,coalesce(a.comment_id,0)::bigint AS comment_id,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=a.id)::boolean AS missing,
+SELECT a.id,f.file_name,f.size_bytes,a.created_at,u.name AS uploader,a.uploaded_by,f.media_type,f.sha256,
+ coalesce(f.modified_ms,0)::bigint AS modified_ms,coalesce(a.comment_id,0)::bigint AS comment_id,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=a.id)::boolean AS missing,
  standalone_file(a.id,a.item_id,a.comment_id)::boolean AS standalone
-FROM item_attachments a JOIN people u ON u.id=a.uploaded_by JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+FROM item_attachments a JOIN files f ON f.id=a.id JOIN people u ON u.id=a.uploaded_by JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.deleted_at IS NULL AND NOT a.draft AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.created_at,a.id;
 
 -- name: DownloadAttachment :one
 -- Drafts are the uploader's own.
-SELECT a.id,a.file_name,a.size_bytes FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+SELECT a.id,f.file_name,f.size_bytes FROM item_attachments a JOIN files f ON f.id=a.id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.deleted_at IS NULL AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uuid) AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 

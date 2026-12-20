@@ -401,8 +401,10 @@ INSERT INTO inbox_entries(recipient,activity_id) VALUES(sqlc.arg(person_id)::uui
 UPDATE ai_replies SET status='failed',message=sqlc.arg(message)::text WHERE question_id=sqlc.arg(question_id)::bigint AND status='running';
 
 -- name: AIFile :one
-SELECT a.file_name,a.size_bytes,a.media_type,p.key AS project_key,w.number FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+-- A file can be linked to several items; any one the person can read will do.
+SELECT f.file_name,f.size_bytes,f.media_type,p.key AS project_key,w.number FROM item_attachments a JOIN files f ON f.id=a.id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY w.number LIMIT 1;
 
 -- name: ProjectRepositories :many
 -- The connected repositories of these projects, where this person can read the project. The caller must still check each

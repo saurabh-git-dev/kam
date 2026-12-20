@@ -1313,7 +1313,8 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Fatal(got)
 	}
 
-	// A wiki page may name that file, but that does not open it to others. Its own files are for the whole workspace.
+	// A wiki page saved by someone who may use an item's file links it, so the page's readers open it too (ATL-299).
+	// Its own files are for the whole workspace.
 	wikiFile := upload(201, "member", "/wiki-files/attachments?name=plan.png")
 	if shown("outsider", wikiFile) {
 		t.Fatal("a wiki draft is visible")
@@ -1322,7 +1323,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if err := json.Unmarshal([]byte(call(201, "member", http.MethodPost, "/wiki", object{"title": "Pictures", "body": show(wikiFile) + show(inText)})), &page); err != nil {
 		t.Fatal(err)
 	}
-	if !shown("outsider", wikiFile) || shown("outsider", inText) {
+	if !shown("outsider", wikiFile) || !shown("outsider", inText) {
 		t.Fatal("wrong access from a wiki page")
 	}
 	attached := upload(201, "member", "/wiki-files/attachments?name=b.txt&page="+page.ID)
@@ -1452,7 +1453,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if _, err := db.Exec(ctx, "DELETE FROM discarded_files WHERE id<>$1", attached); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(ctx, "UPDATE item_attachments SET created_at=now()-interval '8 days' WHERE id IN ($1,$2)", inText, unsaved); err != nil {
+	if _, err := db.Exec(ctx, "WITH f AS (UPDATE files SET created_at=now()-interval '8 days' WHERE id IN ($1,$2,$3)) UPDATE item_attachments SET created_at=now()-interval '8 days' WHERE id IN ($1,$2)", inText, unsaved, attached); err != nil {
 		t.Fatal(err)
 	}
 	if found, err := files.NewService(&s).DiscardDrafts(ctx); err != nil || !found {

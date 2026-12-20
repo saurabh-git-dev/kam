@@ -20,9 +20,10 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 	s.exec(`INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT a.project_id,a.id,b.id,'blocks' FROM work_items a JOIN projects pa ON pa.id=a.project_id AND pa.key='OLD',work_items b JOIN projects pb ON pb.id=b.project_id AND pb.key='NEW'`)
 	s.exec(`SELECT note_blocked(w.id,$1) FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='NEW'`, s.member)
 	s.exec(addComments(`SELECT w.id AS item_id,$1::uuid AS author,'With a file' AS body,now() AS at FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='OLD'`), s.member)
+	s.exec(`INSERT INTO files(id,file_name,size_bytes,uploaded_by) VALUES ('00000000-0000-4000-8000-00000000a171','a.txt',1,$1),('00000000-0000-4000-8000-00000000a172','b.txt',1,$1)`, s.member)
 	s.exec(`WITH c AS (SELECT id,item_id FROM item_comments WHERE body='With a file')
- INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,comment_id) SELECT '00000000-0000-4000-8000-00000000a171'::uuid,item_id,'a.txt',1,$1::uuid,id FROM c
- UNION ALL SELECT '00000000-0000-4000-8000-00000000a172',item_id,'b.txt',1,$1,NULL FROM c`, s.member)
+ INSERT INTO item_attachments(id,item_id,uploaded_by,comment_id) SELECT '00000000-0000-4000-8000-00000000a171'::uuid,item_id,$1::uuid,id FROM c
+ UNION ALL SELECT '00000000-0000-4000-8000-00000000a172',item_id,$1,NULL FROM c`, s.member)
 	var item string
 	if err := s.db.QueryRow(ctx, "SELECT w.id::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='OLD'").Scan(&item); err != nil {
 		t.Fatal(err)
@@ -109,7 +110,8 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 	if s.number("SELECT count(*) FROM projects WHERE key='OLD'")+s.number("SELECT count(*) FROM work_items WHERE id=$1", item) != 0 {
 		t.Fatal("the project is still there")
 	}
-	if s.number("SELECT count(*) FROM discarded_files WHERE id::text LIKE '00000000-0000-4000-8000-00000000a17%'") != 2 {
+	// Its files are linked nowhere now, so the sweep of unlinked files deletes them.
+	if s.number("SELECT count(*) FROM files WHERE id::text LIKE '00000000-0000-4000-8000-00000000a17%' AND NOT file_linked(id)") != 2 {
 		t.Fatal("its files are kept")
 	}
 	if s.number("SELECT count(*) FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='NEW' AND w.blocked") != 0 {
@@ -119,5 +121,5 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 		t.Fatal("the history does not tell")
 	}
 	s.exec("DELETE FROM projects WHERE key='NEW'")
-	s.exec("DELETE FROM discarded_files WHERE id::text LIKE '00000000-0000-4000-8000-00000000a17%'")
+	s.exec("DELETE FROM files WHERE id::text LIKE '00000000-0000-4000-8000-00000000a17%'")
 }

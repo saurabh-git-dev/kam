@@ -103,12 +103,8 @@ func (s Handlers) EditItem(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	if input.Description != nil {
-		text, ok := s.takeFiles(c, scope.ItemID, scope.Actor, *input.Description)
-		if !ok {
-			return
-		}
-		input.Description = &text
+	if input.Description != nil && !s.sayUnusableFiles(c, scope.ItemID, scope.Actor, *input.Description) {
+		return
 	}
 	_, err := EditItem(c.Request.Context(), s.DB, queries.EditItemParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Title: input.Title, Description: input.Description, Email: strings.ToLower(strings.TrimSpace(input.Assignee)), Priority: input.Priority, StartDate: input.StartDate, DueDate: input.DueDate})
 	if err != nil {
@@ -138,12 +134,9 @@ func (s Handlers) SaveDescription(c *gin.Context) {
 	if !base.BindUpTo(c, &input, 2*65536) {
 		return
 	}
-	// The text it started from names the files as they were, so only the new text is changed.
-	description, ok := s.takeFiles(c, scope.ItemID, scope.Actor, input.Description)
-	if !ok {
+	if !s.sayUnusableFiles(c, scope.ItemID, scope.Actor, input.Description) {
 		return
 	}
-	input.Description = description
 	row, err := s.Queries.SaveDescription(c.Request.Context(), queries.SaveDescriptionParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Description: input.Description, Was: input.Was, Files: input.Files})
 	if err != nil {
 		itemEditError(c, err)
@@ -183,7 +176,7 @@ func (s Handlers) Comment(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	if input.Body, ok = s.takeFiles(c, scope.ItemID, scope.Actor, input.Body); !ok {
+	if !s.sayUnusableFiles(c, scope.ItemID, scope.Actor, input.Body) {
 		return
 	}
 	ctx := c.Request.Context()

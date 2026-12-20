@@ -157,7 +157,8 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	}
 	item := one("SELECT w.id::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1")
 	file, picture := uuid.New(), uuid.New()
-	s.exec("INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,media_type,sha256) VALUES($1,$3,'export.log',40,$4,'text/plain','x'),($2,$3,'plan.png',40,$4,'image/png','x')", file, picture, item, s.owner)
+	s.exec("INSERT INTO files(id,file_name,size_bytes,uploaded_by,media_type,sha256) VALUES($1,'export.log',40,$3,'text/plain','x'),($2,'plan.png',40,$3,'image/png','x')", file, picture, s.owner)
+	s.exec("INSERT INTO item_attachments(id,item_id,uploaded_by) VALUES($1,$3,$4),($2,$3,$4)", file, picture, item, s.owner)
 	store(picture, "\x89PNG\r\n\x1a\n"+strings.Repeat("p", 32))
 	store(file, "Export failed at 12:04.\npassword=hunter2hunter2\nDB_PASSWORD=correcthorse\n{\"apiKey\": \"battery staple\"}\n"+strings.Repeat("more ", 2500)+"\nLAST LINE")
 	s.exec("INSERT INTO code_hosts(id,kind,name,address,login,encrypted_token,encrypted_secret,app) VALUES (gen_random_uuid(),'github','GitHub','https://github.com','','\\x','\\x',true) ON CONFLICT DO NOTHING")

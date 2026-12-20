@@ -78,9 +78,6 @@ WHERE p.key=sqlc.arg(key)::text AND p.archived_at IS NOT NULL
 SELECT DISTINCT r.target_id FROM item_relations r
 WHERE r.kind='blocks' AND r.project_id=sqlc.arg(project_id)::uuid AND r.target_project_id<>sqlc.arg(project_id)::uuid ORDER BY r.target_id;
 
--- name: DiscardProjectFiles :exec
-INSERT INTO discarded_files(id) SELECT a.id FROM item_attachments a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=sqlc.arg(project_id)::uuid ON CONFLICT DO NOTHING;
-
 -- name: DeleteProject :exec
 DELETE FROM projects WHERE id=sqlc.arg(project_id)::uuid;
 
@@ -121,8 +118,8 @@ SELECT jsonb_build_object(
      WHERE r.source_id=w.id OR r.target_id=w.id),'[]'),
    'links',coalesce((SELECT jsonb_agg(jsonb_build_object('title',k.title,'url',k.url) ORDER BY k.title) FROM item_links k WHERE k.item_id=w.id),'[]'),
    'attachments',coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.file_name,'size',f.size_bytes,'mediaType',f.media_type,'sha256',f.sha256,
-     'uploadedBy',(SELECT name FROM name_of WHERE id=f.uploaded_by),'uploadedById',f.uploaded_by,'uploadedAt',f.created_at,'comment',f.comment_id) ORDER BY f.created_at,f.id)
-     FROM item_attachments f WHERE f.item_id=w.id AND f.deleted_at IS NULL AND NOT f.draft),'[]'),
+     'uploadedBy',(SELECT name FROM name_of WHERE id=a.uploaded_by),'uploadedById',a.uploaded_by,'uploadedAt',a.created_at,'comment',a.comment_id) ORDER BY a.created_at,f.id)
+     FROM item_attachments a JOIN files f ON f.id=a.id WHERE a.item_id=w.id AND a.deleted_at IS NULL AND NOT a.draft),'[]'),
    'activity',coalesce((SELECT jsonb_agg(jsonb_build_object('id',h.id,'at',h.at,'by',u.name,'byId',u.id,'field',h.field,
      -- The IDs of the people whose assignment changed.
      'oldId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.old_value END,'newId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.new_value END,'via',h.via,'replyTo',c.reply_to,'editedAt',c.edited_at,

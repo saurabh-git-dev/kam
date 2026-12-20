@@ -96,7 +96,7 @@ func (s Handlers) SaveWikiPage(c *gin.Context) {
 	}
 	var at files.Place
 	_ = at.Page.Scan(c.Param("page"))
-	if input.Body, ok = s.TakeFiles(c, p.ID, at, input.Body); !ok {
+	if !s.SayUnusableFiles(c, p.ID, at, input.Body) {
 		return
 	}
 	var id uuid.UUID

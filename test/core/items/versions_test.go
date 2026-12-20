@@ -44,8 +44,8 @@ FROM item_text_versions v JOIN people u ON u.id=v.edited_by WHERE v.item_id=$1::
 
 	// A file the save names is kept with it, though the text does not show it.
 	var file string
-	if err := env.DB.QueryRow(context.Background(), `INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,draft)
-SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='Ada Admin' RETURNING id::text`, made.ID).Scan(&file); err != nil {
+	if err := env.DB.QueryRow(context.Background(), `WITH f AS (INSERT INTO files(id,file_name,size_bytes,uploaded_by) SELECT gen_random_uuid(),'plan.pdf',1,id FROM people WHERE name='Ada Admin' RETURNING id,uploaded_by)
+INSERT INTO item_attachments(id,item_id,uploaded_by,draft) SELECT id,$1::uuid,uploaded_by,true FROM f RETURNING id::text`, made.ID).Scan(&file); err != nil {
 		t.Fatal(err)
 	}
 	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second, with a file", "was": "Second", "files": []string{file}}).Want(204)

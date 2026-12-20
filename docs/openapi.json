@@ -12643,7 +12643,6 @@
             "enum": [
               "attach",
               "keep",
-              "copy",
               "unavailable"
             ],
             "type": "string"

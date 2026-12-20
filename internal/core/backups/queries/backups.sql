@@ -67,12 +67,12 @@ SELECT (SELECT count(*) FROM people WHERE kind='person' AND deleted_at IS NULL):
  (SELECT count(*) FROM projects)::bigint AS projects,
  (SELECT count(*) FROM work_items)::bigint AS items,
  (SELECT count(*) FROM wiki_pages)::bigint AS wiki_pages,
- ((SELECT count(*) FROM item_attachments)+(SELECT count(*) FROM wiki_files))::bigint AS files,
+ (SELECT count(*) FROM files)::bigint AS files,
  (SELECT name FROM instance_settings)::text AS instance_name;
 
 -- name: BackupFileSample :many
 -- A few stored files, to see whether the file storage of the server that restores has them.
-SELECT id::text FROM (SELECT id FROM item_attachments UNION ALL SELECT id FROM wiki_files) f ORDER BY random() LIMIT 20;
+SELECT id::text FROM files ORDER BY random() LIMIT 20;
 
 -- name: BackupSignIn :one
 -- The ways people sign in that may not work on another server.

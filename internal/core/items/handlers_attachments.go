@@ -13,9 +13,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// takeFiles readies the text of this item for saving: see files.Take.
-func (s Handlers) takeFiles(c *gin.Context, item, actor uuid.UUID, text string) (string, bool) {
-	return s.TakeFiles(c, actor, files.Place{Item: pgtype.UUID{Bytes: item, Valid: true}}, text)
+// sayUnusableFiles names the files of a text this item's save will not link: see base.SayUnusableFiles.
+func (s Handlers) sayUnusableFiles(c *gin.Context, item, actor uuid.UUID, text string) bool {
+	return s.SayUnusableFiles(c, actor, files.Place{Item: pgtype.UUID{Bytes: item, Valid: true}}, text)
 }
 
 func (s Handlers) UploadAttachment(c *gin.Context) {

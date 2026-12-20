@@ -120,7 +120,7 @@ type UploadWikiFileQuery struct {
 }
 
 // UploadFileDraft keeps a file pasted into any text as the uploader's draft, linked to nothing. Saving a text that
-// shows it takes it to that item, comment or page; one no text takes within a day is deleted.
+// shows it links it to that item or page; one that nothing links within a day is deleted.
 func (s Handlers) UploadFileDraft(c *gin.Context) {
 	person := base.Me(c)
 	name := strings.TrimSpace(c.Query("name"))
@@ -171,11 +171,11 @@ type CheckTextFilesAnswer struct {
 	Files []TextFileUse `json:"files"`
 }
 
-// TextFileUse is what saving does with one file: attach (the writer's own draft), keep (the place's already), copy
-// (one the writer can open elsewhere, copied under a new id) or unavailable (saved as written, and shown to nobody).
+// TextFileUse is what saving does with one file: attach (the writer's own draft, or a file of a place they can open,
+// linked here with its id), keep (linked here already) or unavailable (saved as written, and shown to nobody).
 type TextFileUse struct {
 	ID  uuid.UUID `json:"id"`
-	Use string    `json:"use" enum:"attach,keep,copy,unavailable"`
+	Use string    `json:"use" enum:"attach,keep,unavailable"`
 }
 
 // UploadFileDraftQuery is the query that UploadFileDraft reads.

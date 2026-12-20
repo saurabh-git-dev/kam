@@ -577,7 +577,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		}
 	}
 	saved := func() string {
-		return query("SELECT coalesce(string_agg(a.file_name||':'||(a.comment_id IS NOT NULL)||':'||u.name,',' ORDER BY a.created_at),'') FROM item_attachments a JOIN people u ON u.id=a.uploaded_by WHERE a.deleted_at IS NULL")
+		return query("SELECT coalesce(string_agg(f.file_name||':'||(a.comment_id IS NOT NULL)||':'||u.name,',' ORDER BY a.created_at),'') FROM item_attachments a JOIN files f ON f.id=a.id JOIN people u ON u.id=a.uploaded_by WHERE a.deleted_at IS NULL")
 	}
 	queued := func() string { return query("SELECT count(*)::text FROM slack_files") }
 	say("UOWNER", "TST-1 here is the screenshot", "Added your comment to TST-1", "Attaching 1 file.")

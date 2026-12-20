@@ -52,7 +52,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"files":[{"id":"`+added.ID+`","name":"shot.png","mediaType":"image/png"`)
 
 	// A new work item takes copies of the ticked files: the picture from the chat, but not the unticked log.
-	log := one("SELECT a.id::text FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND a.file_name='export.log'")
+	log := one("SELECT a.id::text FROM item_attachments a JOIN files f ON f.id=a.id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND f.file_name='export.log'")
 	script(scripted("tool_use", block{"tool", "suggest_new_items", `{"project":"TST","items":[{"title":"Broken screen","files":["` + added.ID + `","` + log + `"]}]}`}),
 		scripted("end_turn", block{"text", "Here it is.", ""}))
 	s.call("owner", "POST", chat+"/messages", `{"text":"Make a bug with the screenshot"}`, 200)
@@ -75,7 +75,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	}
 	raw, _ := json.Marshal(map[string]any{"action": "apply", "ids": []uuid.UUID{made.ID}, "take": map[uuid.UUID][]int{made.ID: take}})
 	s.check(s.call("owner", "POST", chat+"/suggestions", string(raw), 200), true, `{"problems":{}}`)
-	copied := one("SELECT string_agg(a.id::text||' '||a.file_name||' '||p.key,',') FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE w.title='Broken screen' AND a.deleted_at IS NULL")
+	copied := one("SELECT string_agg(a.id::text||' '||f.file_name||' '||p.key,',') FROM item_attachments a JOIN files f ON f.id=a.id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE w.title='Broken screen' AND a.deleted_at IS NULL")
 	id, rest, _ := strings.Cut(copied, " ")
 	if rest != "shot.png TST" || id == added.ID || id == log {
 		t.Fatalf("want one copy of the picture under a new ID on the new item, got %q", copied)
@@ -102,7 +102,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	if slices.Contains([]string{"0"}, one("SELECT count(*)::text FROM ai_chat_files")) {
 		t.Fatal("the chat's file is gone")
 	}
-	// Deleting the chat queues its files for deletion from storage.
+	// Deleting the chat leaves its files linked nowhere, for the sweep of unlinked files to delete.
 	s.call("owner", "POST", chat+"/remove", "", 204)
-	s.check(one("SELECT count(*)::text FROM discarded_files WHERE id=$1::uuid", added.ID), true, "1")
+	s.check(one("SELECT count(*)::text FROM files WHERE id=$1::uuid AND NOT file_linked(id)", added.ID), true, "1")
 }

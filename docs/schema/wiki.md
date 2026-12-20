@@ -7,6 +7,7 @@ Made from the migrations of `internal/core/migrations/*_wiki_*.sql`. Written by
 
 ```mermaid
 erDiagram
+    files }o--|| wiki_files : "id"
     people }o--|| wiki_draft_people : "person"
     people }o--|| wiki_draft_steps : "author"
     people }o--|| wiki_files : "uploaded_by"
@@ -73,22 +74,16 @@ erDiagram
 |---|---|---|---|
 | id | uuid |  |  |
 | page_id | uuid | yes |  |
-| file_name | text |  |  |
-| size_bytes | bigint |  |  |
 | uploaded_by | uuid |  |  |
 | created_at | timestamp with time zone |  | now() |
-| media_type | text |  |  |
-| sha256 | text |  |  |
-| modified_ms | bigint | yes |  |
 | version_of | uuid |  |  |
 | version | integer |  | 1 |
 
-- CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200)))
-- CHECK ((size_bytes >= 0))
 - CHECK ((version > 0))
+- FOREIGN KEY (id) REFERENCES files(id)
 - FOREIGN KEY (page_id) REFERENCES wiki_pages(id)
 - FOREIGN KEY (uploaded_by) REFERENCES people(id)
-- PRIMARY KEY (id)
+- UNIQUE NULLS NOT DISTINCT (id, page_id)
 - CREATE INDEX wiki_files_draft ON wiki_files (created_at) WHERE (page_id IS NULL)
 - CREATE INDEX wiki_files_page ON wiki_files (page_id)
 - CREATE INDEX wiki_files_versions ON wiki_files (version_of)

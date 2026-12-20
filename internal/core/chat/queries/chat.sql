@@ -354,11 +354,17 @@ ORDER BY h.at,h.id;
 -- name: AttachChatFile :one
 -- A file fetched from a chat service. Access is checked now, not when the file was asked for. Without it nothing is
 -- returned.
-INSERT INTO item_attachments(id,item_id,comment_id,file_name,size_bytes,uploaded_by,media_type,sha256)
-SELECT sqlc.arg(attachment_id)::uuid,w.id,sqlc.narg(comment_id)::bigint,sqlc.arg(file_name)::text,sqlc.arg(size_bytes)::bigint,m.person_id,sqlc.arg(media_type)::text,sqlc.arg(digest)::text
-FROM work_items w JOIN projects p ON p.id=w.project_id
-JOIN members m ON m.person_id=sqlc.arg(actor)::uuid
-WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,m.person_id,'items.write') RETURNING id;
+WITH target AS (
+ SELECT w.id,m.person_id FROM work_items w JOIN projects p ON p.id=w.project_id
+ JOIN members m ON m.person_id=sqlc.arg(actor)::uuid
+ WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,m.person_id,'items.write')
+), stored AS (
+ INSERT INTO files(id,file_name,size_bytes,uploaded_by,media_type,sha256)
+ SELECT sqlc.arg(attachment_id)::uuid,sqlc.arg(file_name)::text,sqlc.arg(size_bytes)::bigint,person_id,sqlc.arg(media_type)::text,sqlc.arg(digest)::text FROM target
+ RETURNING id
+)
+INSERT INTO item_attachments(id,item_id,comment_id,uploaded_by)
+SELECT s.id,t.id,sqlc.narg(comment_id)::bigint,t.person_id FROM stored s, target t RETURNING id;
 
 -- name: WorkItemKey :one
 SELECT p.key,w.number FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid;

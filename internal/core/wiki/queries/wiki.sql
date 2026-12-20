@@ -98,27 +98,33 @@ SELECT m.person_id FROM members m WHERE m.person_id=sqlc.arg(actor)::uuid AND ca
  AND (sqlc.narg(page_id)::uuid IS NULL OR EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=sqlc.narg(page_id)::uuid AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id)));
 
 -- name: AddWikiFile :one
--- replaces is the file this one is a new version of. Only files that this person could change count.
-INSERT INTO wiki_files(id,page_id,file_name,size_bytes,uploaded_by,media_type,sha256,modified_ms,version_of)
-SELECT sqlc.arg(id)::uuid,sqlc.narg(page_id)::uuid,sqlc.arg(file_name)::text,sqlc.arg(size_bytes)::bigint,m.person_id,sqlc.arg(media_type)::text,sqlc.arg(digest)::text,nullif(sqlc.arg(modified)::bigint,0),
+-- replaces is the file this one is a new version of. Only files that this person could change count. The stored
+-- file, and its link to the page, or to no page yet.
+WITH writer AS (
+ SELECT m.person_id FROM members m WHERE m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.write')
+  AND (sqlc.narg(page_id)::uuid IS NULL OR EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=sqlc.narg(page_id)::uuid AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id)))
+), stored AS (
+ INSERT INTO files(id,file_name,size_bytes,uploaded_by,media_type,sha256,modified_ms)
+ SELECT sqlc.arg(id)::uuid,sqlc.arg(file_name)::text,sqlc.arg(size_bytes)::bigint,person_id,sqlc.arg(media_type)::text,sqlc.arg(digest)::text,nullif(sqlc.arg(modified)::bigint,0)
+ FROM writer RETURNING id,uploaded_by
+)
+INSERT INTO wiki_files(id,page_id,uploaded_by,version_of)
+SELECT s.id,sqlc.narg(page_id)::uuid,s.uploaded_by,
  (SELECT o.version_of FROM wiki_files o LEFT JOIN wiki_pages w ON w.id=o.page_id WHERE o.id=sqlc.narg(replaces)::uuid
-  AND CASE WHEN o.page_id IS NULL THEN o.uploaded_by=m.person_id ELSE w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id) AND o.page_id=coalesce(sqlc.narg(page_id)::uuid,o.page_id) END)
-FROM members m WHERE m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.write')
- AND (sqlc.narg(page_id)::uuid IS NULL OR EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=sqlc.narg(page_id)::uuid AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id)))
-RETURNING id;
+  AND CASE WHEN o.page_id IS NULL THEN o.uploaded_by=s.uploaded_by ELSE w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=s.uploaded_by) AND o.page_id=coalesce(sqlc.narg(page_id)::uuid,o.page_id) END
+  LIMIT 1)
+FROM stored s RETURNING id;
 
 -- name: ListWikiFiles :many
-SELECT f.id,f.file_name,f.size_bytes,f.created_at,u.name AS uploader,f.media_type,f.sha256,coalesce(f.modified_ms,0)::bigint AS modified_ms,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=f.id)::boolean AS missing,f.version_of,f.version
-FROM wiki_files f JOIN members m ON m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.read') JOIN people u ON u.id=f.uploaded_by
+SELECT f.id,n.file_name,n.size_bytes,f.created_at,u.name AS uploader,n.media_type,n.sha256,coalesce(n.modified_ms,0)::bigint AS modified_ms,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=f.id)::boolean AS missing,f.version_of,f.version
+FROM wiki_files f JOIN files n ON n.id=f.id JOIN members m ON m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.read') JOIN people u ON u.id=f.uploaded_by
 WHERE f.page_id=sqlc.arg(page_id)::uuid
  AND EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=f.page_id AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid)) ORDER BY f.created_at,f.id;
 
 -- name: RemoveWikiFile :execrows
-WITH gone AS (
- DELETE FROM wiki_files f USING members m
- WHERE f.id=sqlc.arg(id)::uuid AND EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=f.page_id AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid)) AND m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.write') RETURNING f.id
-)
-INSERT INTO discarded_files(id) SELECT id FROM gone ON CONFLICT DO NOTHING;
+-- Takes the file off the pages; where else it is linked keeps it. The bytes go once nothing links to it.
+DELETE FROM wiki_files f USING members m
+WHERE f.id=sqlc.arg(id)::uuid AND EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=f.page_id AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid)) AND m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.write');
 
 -- name: WikiPeople :many
 -- Who can be named in comments. Only people who can write see the list.
@@ -207,16 +213,7 @@ SELECT EXISTS(SELECT 1 FROM wiki_drafts d JOIN wiki_draft_steps s ON s.draft=d.i
  WHERE d.page_id=sqlc.arg(page_id)::uuid)::boolean;
 
 -- name: TextFiles :many
--- Files named in text, wherever the text is. Each needs access to the place the file belongs to. Drafts are the uploader's own.
-SELECT f.id,f.file_name,f.size_bytes,f.created_at,u.name AS uploader,f.media_type,f.sha256,f.modified_ms::bigint AS modified_ms,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=f.id)::boolean AS missing
-FROM (
- SELECT a.id,a.file_name,a.size_bytes,a.created_at,a.uploaded_by,a.media_type,a.sha256,coalesce(a.modified_ms,0) AS modified_ms
- FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
- WHERE a.id=ANY(sqlc.arg(ids)::uuid[]) AND a.deleted_at IS NULL AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uuid) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
- UNION ALL
- SELECT d.id,d.file_name,d.size_bytes,d.created_at,d.uploaded_by,d.media_type,d.sha256,coalesce(d.modified_ms,0)
- FROM file_drafts d WHERE d.id=ANY(sqlc.arg(ids)::uuid[]) AND d.uploaded_by=sqlc.arg(actor)::uuid UNION ALL
- SELECT x.id,x.file_name,x.size_bytes,x.created_at,x.uploaded_by,x.media_type,x.sha256,coalesce(x.modified_ms,0)
- FROM wiki_files x JOIN members m ON m.person_id=sqlc.arg(actor)::uuid
- WHERE x.id=ANY(sqlc.arg(ids)::uuid[]) AND (x.page_id IS NULL AND x.uploaded_by=sqlc.arg(actor)::uuid OR can(sqlc.arg(actor)::uuid,'wiki.read') AND EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=x.page_id AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid)))
-) f JOIN people u ON u.id=f.uploaded_by;
+-- Files named in text, wherever the text is: the person's own draft, or a file linked to a place they can open.
+SELECT f.id,f.file_name,f.size_bytes,f.created_at,u.name AS uploader,f.media_type,f.sha256,coalesce(f.modified_ms,0)::bigint AS modified_ms,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=f.id)::boolean AS missing
+FROM files f JOIN people u ON u.id=f.uploaded_by
+WHERE f.id=ANY(sqlc.arg(ids)::uuid[]) AND file_usable(sqlc.arg(actor)::uuid,f.id);

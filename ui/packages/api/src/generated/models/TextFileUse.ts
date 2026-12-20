@@ -40,7 +40,6 @@ export interface TextFileUse {
 export const TextFileUseUseEnum = {
     attach: 'attach',
     keep: 'keep',
-    copy: 'copy',
     unavailable: 'unavailable'
 } as const;
 export type TextFileUseUseEnum = typeof TextFileUseUseEnum[keyof typeof TextFileUseUseEnum];

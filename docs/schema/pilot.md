@@ -13,6 +13,7 @@ erDiagram
     ai_chats }o--|| ai_replies : "chat_id"
     ai_chats }o--|| ai_suggestions : "chat_id"
     ai_messages }o--|| ai_ratings : "message_id"
+    files }o--|| ai_chat_files : "id"
     item_comments }o--|| ai_replies : "answer_id"
     item_comments }o--|| ai_replies : "question_id"
     people }o--|| ai_chats : "person_id"
@@ -47,15 +48,13 @@ erDiagram
 |---|---|---|---|
 | id | uuid |  |  |
 | chat_id | uuid |  |  |
-| file_name | text |  |  |
-| size_bytes | bigint |  |  |
-| media_type | text |  | ''::text |
-| sha256 | text |  | ''::text |
 | created_at | timestamp with time zone |  | now() |
 
 - FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
-- PRIMARY KEY (id)
+- FOREIGN KEY (id) REFERENCES files(id)
+- PRIMARY KEY (chat_id, id)
 - CREATE INDEX ai_chat_files_chat ON ai_chat_files (chat_id)
+- CREATE INDEX ai_chat_files_file ON ai_chat_files (id)
 
 ## ai_chat_projects
 

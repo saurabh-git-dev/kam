@@ -17,7 +17,7 @@ describe("files that won't show", () => {
 
     it("saves at once when every file can be added", async () => {
         expect(await saveWithFiles("no files", { item: "x" })).toBe(true)
-        check.mockResolvedValueOnce({ files: [{ id: a, use: "copy" }] })
+        check.mockResolvedValueOnce({ files: [{ id: a, use: "attach" }] })
         expect(await saveWithFiles(`![a](file:${a})`, { item: "x" })).toBe(true)
         expect(asked).not.toHaveBeenCalled()
     })
@@ -41,5 +41,23 @@ describe("files that won't show", () => {
         })
         asked.mockImplementationOnce((_question, go) => go())
         expect(await saveWithFiles(text, { item: "x" })).toBe(true)
+    })
+
+    it("says one file in the singular", async () => {
+        check.mockResolvedValue({
+            files: [
+                { id: a, use: "unavailable" },
+                { id: b, use: "keep" },
+            ],
+        })
+        asked.mockImplementationOnce((_question, go) => go())
+        expect(await saveWithFiles(`![shot.png](file:${a}) ![b](file:${b})`, { page: "p" })).toBe(
+            true,
+        )
+        const question = asked.mock.calls.at(-1)![0]
+        expect(question.title).toBe("One file won’t show here")
+        expect(question.list).toEqual(["shot.png"])
+        expect(question.about).toContain("An image in this text can’t be added here.")
+        expect(check).toHaveBeenLastCalledWith(expect.any(String), { page: "p" })
     })
 })

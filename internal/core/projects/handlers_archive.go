@@ -53,10 +53,8 @@ func (s Handlers) Delete(c *gin.Context) {
 		if err != nil {
 			return "", err
 		}
-		// The rows of the files go with the project, so the files themselves are put on the list to delete first.
-		if err := q.DiscardProjectFiles(ctx, project.ID); err != nil {
-			return "", err
-		}
+		// The links of its files go with the project; a file linked nowhere else goes with its bytes a day after its
+		// upload, by the files job.
 		if err := q.DeleteProject(ctx, project.ID); err != nil {
 			return "", err
 		}

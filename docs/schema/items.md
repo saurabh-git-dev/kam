@@ -9,7 +9,8 @@ Made from the migrations of `internal/core/migrations/*_items_*.sql`. Written by
 erDiagram
     code_host_objects }o--|| item_activities : "code_object_id"
     cycles }o--|| work_items : "project_id, cycle_id"
-    item_attachments }o--|| item_text_version_files : "file_id"
+    files }o--|| item_attachments : "id"
+    files }o--|| item_text_version_files : "file_id"
     item_comments }o--|| comment_reactions : "comment_id"
     item_comments }o--|| item_activities : "comment_id"
     item_comments }o--|| item_attachments : "comment_id"
@@ -18,7 +19,7 @@ erDiagram
     labels }o--|| item_labels : "project_id, label_id"
     modules }o--|| work_items : "project_id, module_id"
     people }o--|| comment_reactions : "person_id"
-    people }o--|| file_drafts : "uploaded_by"
+    people }o--|| files : "uploaded_by"
     people }o--|| item_activities : "actor"
     people }o--|| item_activities : "on_behalf_of"
     people }o--|| item_assignees : "person_id"
@@ -84,24 +85,24 @@ erDiagram
 
 - PRIMARY KEY (id)
 
-## file_drafts
+## files
 
 | Column | Type | Null | Default |
 |---|---|---|---|
 | id | uuid |  |  |
-| uploaded_by | uuid |  |  |
 | file_name | text |  |  |
 | size_bytes | bigint |  |  |
 | media_type | text |  | ''::text |
 | sha256 | text |  | ''::text |
 | modified_ms | bigint | yes |  |
+| uploaded_by | uuid |  |  |
 | created_at | timestamp with time zone |  | now() |
 
 - CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200)))
 - CHECK ((size_bytes >= 0))
 - FOREIGN KEY (uploaded_by) REFERENCES people(id)
 - PRIMARY KEY (id)
-- CREATE INDEX file_drafts_created ON file_drafts (created_at)
+- CREATE INDEX files_created ON files (created_at)
 
 ## item_activities
 
@@ -152,27 +153,22 @@ erDiagram
 |---|---|---|---|
 | id | uuid |  |  |
 | item_id | uuid |  |  |
-| file_name | text |  |  |
-| size_bytes | bigint |  |  |
 | uploaded_by | uuid |  |  |
 | created_at | timestamp with time zone |  | now() |
-| media_type | text |  | ''::text |
-| sha256 | text |  | ''::text |
-| modified_ms | bigint | yes |  |
 | comment_id | bigint | yes |  |
 | draft | boolean |  | false |
 | deleted_at | timestamp with time zone | yes |  |
 | deleted_by | uuid | yes |  |
 
-- CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200)))
-- CHECK ((size_bytes >= 0))
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE SET NULL
 - FOREIGN KEY (deleted_by) REFERENCES people(id) ON DELETE SET NULL
+- FOREIGN KEY (id) REFERENCES files(id)
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (uploaded_by) REFERENCES people(id)
-- PRIMARY KEY (id)
+- PRIMARY KEY (item_id, id)
 - CREATE INDEX item_attachments_comment ON item_attachments (comment_id) WHERE (comment_id IS NOT NULL)
 - CREATE INDEX item_attachments_draft ON item_attachments (created_at) WHERE draft
+- CREATE INDEX item_attachments_file ON item_attachments (id)
 - CREATE INDEX item_attachments_item ON item_attachments (item_id)
 
 ## item_comments
@@ -344,7 +340,7 @@ erDiagram
 | file_id | uuid |  |  |
 | placement | text |  |  |
 
-- FOREIGN KEY (file_id) REFERENCES item_attachments(id)
+- FOREIGN KEY (file_id) REFERENCES files(id)
 - FOREIGN KEY (version_id) REFERENCES item_text_versions(id) ON DELETE CASCADE
 - PRIMARY KEY (version_id, file_id)
 - CREATE INDEX item_text_version_files_file ON item_text_version_files (file_id)

@@ -27,7 +27,7 @@ export async function saveWithFiles(text: string, at: { item?: string; page?: st
                         : `${gone.length} images in this text can’t be added here. They`) +
                     " may have been copied from an item you can’t open, or deleted. After saving, " +
                     (one ? "it shows" : "they show") +
-                    " as File unavailable. Other images are copied here as usual.",
+                    " as File unavailable. Other images are added here as usual.",
                 list: gone.map((id) => fileNameIn(text, id)),
                 cancel: "Go back and edit",
                 action: "Save anyway",
