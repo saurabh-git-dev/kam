@@ -190,5 +190,5 @@ func sourceOf(area string) string {
 			return "`internal/integrations/" + area + "/migrations`"
 		}
 	}
-	return "`internal/core/migrations`, area " + area
+	return "`internal/core/migrations/*_" + area + "_*.sql`"
 }

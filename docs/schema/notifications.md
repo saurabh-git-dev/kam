@@ -2,7 +2,7 @@
 
 What tells people about changes: the inbox, deliveries, rules and quiet hours.
 
-Made from the migrations of `internal/core/migrations`, area notifications. Written by
+Made from the migrations of `internal/core/migrations/*_notifications_*.sql`. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid

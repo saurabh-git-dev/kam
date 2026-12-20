@@ -10,8 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// A database the migrations before the fold made moves onto today's: item_activity takes its new name, the functions
-// are written again and the history lists today's migrations. One that differs from what today's make is left as it is.
+// A database the migrations before the fold made, or the first fold into one file a owner, moves onto today's grouped
+// migrations: item_activity takes its new name, the functions are written again and the history lists today's
+// migrations. One that differs from what today's make is left as it is.
 func TestRebase(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_REBASE_DATABASE_URL")
 	if dsn == "" {
@@ -54,13 +55,32 @@ DELETE FROM schema_history; INSERT INTO schema_history (owner, number, name, che
 	if moved, err := migration.Rebase(ctx, db); err != nil || !moved {
 		t.Fatal("did not move:", moved, err)
 	}
-	applied, err := migration.Applied(ctx, db)
-	if err != nil || strings.Join(applied, " ") != "core/0001 github/0001 slack/0001" {
-		t.Fatal("history:", applied, err)
+	grouped, err := migration.Applied(ctx, db)
+	if err != nil || len(grouped) != 24 || grouped[0] != "core/0001" || grouped[23] != "slack/0002" {
+		t.Fatal("history:", grouped, err)
 	}
 	var body string
 	if err := db.QueryRow(ctx, "SELECT prosrc FROM pg_proc WHERE proname='touch_item'").Scan(&body); err != nil || strings.Contains(body, "FROM item_activity;") {
 		t.Fatal("touch_item was not written again:", body, err)
+	}
+	if err := migration.Run(ctx, db, false); err != nil {
+		t.Fatal(err)
+	}
+
+	// As after the first fold, one file a owner (b34919cf): the names of today, another history.
+	if _, err := db.Exec(ctx, `DELETE FROM schema_history; INSERT INTO schema_history (owner, number, name, checksum, down) VALUES
+ ('core', 1, '0001_core_tables.sql', 'single', 'SELECT 1'), ('github', 1, '0001_github_tables.sql', 'single', 'SELECT 1'),
+ ('slack', 1, '0001_slack_tables.sql', 'single', 'SELECT 1')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migration.Run(ctx, db, false); err == nil {
+		t.Fatal("migration up took the single-file history")
+	}
+	if moved, err := migration.Rebase(ctx, db); err != nil || !moved {
+		t.Fatal("the single-file history did not move:", moved, err)
+	}
+	if again, err := migration.Applied(ctx, db); err != nil || strings.Join(again, " ") != strings.Join(grouped, " ") {
+		t.Fatal("history:", again, err)
 	}
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)

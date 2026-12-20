@@ -2,7 +2,7 @@
 
 Apps that act for people over OAuth, and their grants.
 
-Made from the migrations of `internal/core/migrations`, area apps. Written by
+Made from the migrations of `internal/core/migrations/*_apps_*.sql`. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid

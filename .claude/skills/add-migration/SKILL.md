@@ -10,14 +10,15 @@ Every change to the database is a migration, and every migration has an owner:
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
   (accounts, apps, projects, items, wiki, notifications, pilot, codehosts, webhooks, imports, backups, health), so
   `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
-  `0001_core_tables.sql` is the whole schema as it was at the fold (ATL-294); it says each table's area on the line
-  before it (`-- area: items`).
+  0001–0012 make each area's tables and 0013–0020 its functions and triggers, in their form at the fold (ATL-294). A
+  table that sits in another area's file, because a foreign key needs a table made there, says its own area on the
+  line before it (`-- area: projects`). A new table later is a new migration, as usual.
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
   Every name it makes (table, index, view, function, trigger, constraint, type) starts with `<kind>_`, such as
   `slack_`, and it writes only its own tables and those in `rules.Shared` (rows that core reads from every
   integration, such as `notification_accounts` and `code_host_sites`). Its queries in `queries/` use only its tables.
   Each of its migrations says, before `-- migrate: up`, which migration of core it runs after, by its full name:
-  `-- needs: core/0001_core_tables`. Write the newest of core's when you write it.
+  `-- needs: core/0020_webhooks_functions`. Write the newest of core's when you write it.
 
 `go generate ./internal/database/migrations` checks them and copies them into the gitignored
 `internal/database/migrations` folder with a manifest. They run in one order: each of core's, then the integrations'
@@ -77,9 +78,11 @@ the order the migrations ran on that database, newest first.
 11. Before a real database: make a backup, try the migration on a restored copy, compare its
     `pg_dump --schema-only` with a fresh install's, and compare the rows.
 
-**Folding the history again** (as ATL-294 did): write core/0001 and each integration's 0001 from a fresh database the
-old files built, check that the two databases dump the same, and move existing databases with a one-time command such
-as `kam migration rebase`, which refuses unless the database is what the new files make.
+**Folding the history again** (as ATL-294 did): keep the groups (each area's tables, then its functions; each
+integration's tables, then its triggers) and write each object in its final form, without later ALTERs, from a fresh
+database the old files built. Check that the two databases dump the same, and move existing databases with
+`kam migration rebase`, which writes the new rows into `schema_history` and refuses unless the database is what the new
+files make.
 
 **An integration taken out of the build:** at start-up kam turns off its triggers on core's tables and drops its
 foreign keys into them, keeping both in `schema_detached`, and leaves an admin notice. When it is in the build again they

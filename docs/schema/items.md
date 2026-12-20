@@ -2,7 +2,7 @@
 
 Work items, their activity, people, values and links.
 
-Made from the migrations of `internal/core/migrations`, area items. Written by
+Made from the migrations of `internal/core/migrations/*_items_*.sql`. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid

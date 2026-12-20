@@ -2,7 +2,7 @@
 
 Projects, their states, labels, fields, cycles and modules, and who saw which changes.
 
-Made from the migrations of `internal/core/migrations`, area projects. Written by
+Made from the migrations of `internal/core/migrations/*_projects_*.sql`. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
 
 ```mermaid
