@@ -18,6 +18,13 @@ tasks:
     cmds:
       - pnpm --dir ui build
       - go run ./cmd/kam serve
+  map:
+    desc: A map of the code, routes, SQL and schema on localhost:7878 (gotracing; .gotracing.yaml). Flags after --, e.g. -addr 0.0.0.0:7878
+    env:
+      KAM_DEV_DATABASE_PASSWORD:
+        sh: echo "${KAM_DEV_DATABASE_PASSWORD:-$(docker exec kam-dev-db-1 printenv POSTGRES_PASSWORD 2>/dev/null)}"
+    cmds:
+      - if command -v gotracing >/dev/null; then gotracing serve {{.CLI_ARGS}} .; else go -C ../gotracing run ./cmd/gotracing serve {{.CLI_ARGS}} "{{.ROOT_DIR}}"; fi
   e2e:
     desc: The end-to-end suites in test/, with a disposable Postgres (scripts/e2e.sh)
     cmds:

@@ -1,0 +1,18 @@
+# gotracing: a map of kam's code, routes, SQL and schema that you can search and trace. Run `task map`.
+routes:
+  - kind: markdown
+    file: docs/routes.md
+database:
+  url: postgres://postgres:${KAM_DEV_DATABASE_PASSWORD}@127.0.0.1:55432/postgres?sslmode=disable
+frontend:
+  dirs: [ui/src, ui/packages/api/src]
+ignore: [.claude, .progress]
+rules:
+  # core/app/queries holds the queries every area shares.
+  - name: an area reads only its own queries
+    from: "internal/core/{area}/**"
+    deny: ["internal/core/*/queries"]
+    allow: ["internal/core/{area}/queries", "internal/core/app/queries"]
+  - name: integrations never import the database
+    from: "internal/integrations/**"
+    deny: ["internal/database/**", "internal/core/*/queries"]
