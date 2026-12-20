@@ -10,16 +10,24 @@ Every change to the database is a migration, and every migration has an owner:
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
   (accounts, apps, projects, items, wiki, notifications, pilot, codehosts, webhooks, imports, backups, health), so
   `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
+  `0001_core_tables.sql` is the whole schema as it was at the fold (ATL-294); it says each table's area on the line
+  before it (`-- area: items`).
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
   Every name it makes (table, index, view, function, trigger, constraint, type) starts with `<kind>_`, such as
   `slack_`, and it writes only its own tables and those in `rules.Shared` (rows that core reads from every
   integration, such as `notification_accounts` and `code_host_sites`). Its queries in `queries/` use only its tables.
+  Each of its migrations says, before `-- migrate: up`, which migration of core it runs after, by its full name:
+  `-- needs: core/0001_core_tables`. Write the newest of core's when you write it.
 
 `go generate ./internal/database/migrations` checks them and copies them into the gitignored
-`internal/database/migrations` folder with a manifest: core first, then each integration in the order of
-`internal/integrations/all`. kam runs only that folder, records each migration in `schema_history` with its way down,
-and refuses a file that changed after it ran. At start-up it checks again that an integration made only names with its
-prefix.
+`internal/database/migrations` folder with a manifest. They run in one order: each of core's, then the integrations'
+that need it, by integration and number. So a fresh install builds an integration's tables before a later change of
+core, as an upgraded one did. `go generate` fails when `-- needs` is missing, names a file core does not have or has
+under another number, or goes back before what the integration's earlier migration needs. kam runs only that folder,
+records each migration in `schema_history` with its way down, and refuses a file that changed after it ran (the
+checksum leaves out the `-- needs` line). Before an integration's migration it checks that the one of core it needs ran,
+under that name. At start-up it checks again that an integration made only names with its prefix. Taking back goes by
+the order the migrations ran on that database, newest first.
 
 **Steps:**
 
@@ -42,15 +50,36 @@ prefix.
 4. Anything that comes from outside keeps the visibility of its source. Add a column for it if there is none.
 5. Kinds and statuses stay text, with no enum or `CHECK` on their values: the app checks them. A new provider needs no
    migration of core's.
-6. **Core never uses `CASCADE` on a table an integration points at**, and never drops or renames such a column without
-   a migration of that integration first: an integration taken out of the build keeps its tables, apart from core's,
-   and must find core's as it left them when it comes back.
-7. Run `go generate ./...`: it combines the migrations, then sqlc writes each area's `internal/core/<area>/queries/*.gen.go`
+6. **What integrations may do to core:** only foreign keys from their own tables into core's, and triggers on core's
+   tables, each named with their prefix. They never change a table of core's, and never write core's rows in a
+   migration (their triggers keep the rows of `rules.Shared`).
+7. **Core and what an integration uses:**
+   - **Renaming is fine.** The migration that renames writes again every function that names the old name, and rewrites
+     the stored text that names it: `schema_history.down` and `schema_detached`, other owners' rows included, since
+     nobody else can.
+   - **Dropping or reshaping** goes through a migration of that integration that adapts first, with `-- needs`, and
+     core's migration after it. Core never uses `CASCADE` on a table an integration points at: an integration taken
+     out of the build keeps its tables, apart from core's, and must find core's as it left them when it comes back.
+   - Everything pending runs in one transaction.
+8. **An integration taken out and dropped** (`kam migration drop`) and added again later starts a fresh chain, needing
+   today's core.
+9. Run `go generate ./...`: it combines the migrations, then sqlc writes each area's `internal/core/<area>/queries/*.gen.go`
    and each integration's `queries/*.gen.go` from the queries beside them. The generated files are gitignored. sqlc is
    pinned in `go.mod` (`go tool sqlc`) and needs cgo; on Windows with MinGW the step adds `CGO_LDFLAGS=-lssp`.
-8. Run `bash scripts/test-db.sh`. `TestMigrations` runs every migration up, all of them down, and up again; write
-   `docs/schema` again with `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
-9. Before a real database: make a backup, try the migration on a restored copy, and compare the rows.
+10. Run `bash scripts/test-db.sh`. What it checks:
+    - `TestMigrations`: a fresh install runs every migration up in their one order, all of them down to an empty
+      database, and up again to the same schema and first rows. Write `docs/schema` again with
+      `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
+    - `TestOrder`, `TestOrderOfToday` and `TestNeeds` (`internal/database/migration`): each integration's chain runs right after the
+      migration of core it needs, and a wrong `-- needs` fails.
+    - `TestRebase`: a database made by earlier migrations and one made fresh must be the same; `kam migration rebase`
+      refuses to move one that is not.
+11. Before a real database: make a backup, try the migration on a restored copy, compare its
+    `pg_dump --schema-only` with a fresh install's, and compare the rows.
+
+**Folding the history again** (as ATL-294 did): write core/0001 and each integration's 0001 from a fresh database the
+old files built, check that the two databases dump the same, and move existing databases with a one-time command such
+as `kam migration rebase`, which refuses unless the database is what the new files make.
 
 **An integration taken out of the build:** at start-up kam turns off its triggers on core's tables and drops its
 foreign keys into them, keeping both in `schema_detached`, and leaves an admin notice. When it is in the build again they

@@ -2,6 +2,7 @@ package migration
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -19,5 +20,36 @@ func TestOrder(t *testing.T) {
 	want := []string{"core/0001", "github/0001", "slack/0001", "core/0002", "core/0003", "slack/0002"}
 	if !slices.Equal(got, want) {
 		t.Errorf("order %v, want %v", got, want)
+	}
+}
+
+// In today's migrations, each integration's chain comes right after the migration of core it needs, or after another
+// integration's that needs the same one, and in its own order.
+func TestOrderOfToday(t *testing.T) {
+	all, err := Owners()
+	if err != nil {
+		t.Fatal(err)
+	}
+	order := Order(all)
+	count := 0
+	for _, o := range all {
+		count += len(o.Files)
+	}
+	if len(order) != count {
+		t.Fatalf("the order has %d migrations, the owners %d", len(order), count)
+	}
+	core, last := "", map[string]int{}
+	for _, f := range order {
+		if f.Owner == "core" {
+			core = "core/" + strings.TrimSuffix(f.Name, ".sql")
+			continue
+		}
+		if f.Needs != core {
+			t.Errorf("%s runs after %s, but needs %s", f.ID(), core, f.Needs)
+		}
+		if f.Number != last[f.Owner]+1 {
+			t.Errorf("%s runs out of its own order", f.ID())
+		}
+		last[f.Owner] = f.Number
 	}
 }
