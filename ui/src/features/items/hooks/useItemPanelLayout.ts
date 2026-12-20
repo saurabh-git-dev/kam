@@ -1,12 +1,21 @@
 import { useEffect, useState, type KeyboardEvent, type RefObject } from "react"
 import type { ItemTab } from "../components/ItemPanel/context"
 
+// Whether the person chose the split view or the sidebar. This browser keeps it for every item.
+const key = "kam.itemLayout"
+
+function chosen(): boolean | null {
+    const saved = localStorage.getItem(key)
+    return saved === "split" ? true : saved === "sidebar" ? false : null
+}
+
 /**
- * How the panel is laid out. A wide window splits it into the overview and the tabs, which the person can change.
+ * How the panel is laid out. A wide window splits it into the overview and the tabs, which the person can change;
+ * their choice stays for the next item and after a reload.
  */
 export function useItemPanelLayout() {
     const [width, setWidth] = useState(innerWidth)
-    const [expanded, setExpanded] = useState<boolean | null>(null)
+    const [expanded, setExpanded] = useState(chosen)
     const split = width >= 1024 && (expanded ?? width >= 1200)
     const [tab, setTab] = useState<ItemTab>("Overview")
     const current: ItemTab = split && tab === "Overview" ? "Comments" : tab
@@ -21,6 +30,7 @@ export function useItemPanelLayout() {
         toggleSplit: () => {
             if (split) setTab(current)
             setExpanded(!split)
+            localStorage.setItem(key, split ? "sidebar" : "split")
         },
         current,
         setTab,
