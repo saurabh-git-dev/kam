@@ -210,3 +210,22 @@ type (
 func MoveChoices(ctx context.Context, db queries.DBTX, arg MoveChoicesParams) ([]MoveChoicesRow, error) {
 	return queries.New(db).MoveChoices(ctx, arg)
 }
+
+// CodeChange is what happened to the links of items to one thing of a code host: linked, unlinked or completed. Via is
+// mention when the text of the host made or took away the link.
+type CodeChange struct {
+	Actor    uuid.UUID
+	ObjectID int64
+	Via      string
+	Items    []uuid.UUID
+	Changes  []string
+}
+
+// NoteCodeChanges writes the history of links to code, which codehosts keeps.
+func NoteCodeChanges(ctx context.Context, db queries.DBTX, change CodeChange) error {
+	if len(change.Items) == 0 {
+		return nil
+	}
+	return queries.New(db).NoteCodeChanges(ctx, queries.NoteCodeChangesParams{Actor: change.Actor, Via: change.Via,
+		ObjectID: change.ObjectID, ItemIds: change.Items, Changes: change.Changes})
+}

@@ -79,6 +79,7 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 		t.Fatalf("repositories: %s", got)
 	}
 	add := `{"host":"` + made.ID + `","repositoryId":80}`
+	linkAll := `{"host":"` + made.ID + `","repositoryId":80,"linkPullRequests":true,"linkIssues":true,"linkBranches":true,"linkCommits":true}`
 
 	const project = `"project":{"id":80,"path_with_namespace":"group/sub/app"}`
 	thing := func(kind string, iid int, title, state, updated, more string) string {
@@ -108,6 +109,7 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	}
 	set(func() { fake.Blocked = false })
 	call(204, "owner", "POST", repositories, add)
+	call(204, "owner", "POST", repositories+"/linking", linkAll)
 	secret, _ = fake.Hook["token"].(string)
 	if fake.Hook["url"] != "https://kam.example.test/api/webhooks/code/"+made.ID+"/80" || len(secret) < 32 || fake.Hook["signing_token"] != nil || fake.Hook["confidential_issues_events"] != false {
 		t.Fatalf("webhook: %v", fake.Hook)
@@ -164,7 +166,7 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	}
 	// A merged merge request completes the item that waits for it.
 	call(204, "owner", "POST", item+"/done-when-merged", `{"on":true}`)
-	if _, err := db.Exec(ctx, "UPDATE code_host_items SET state='merged' WHERE kind='pull_request' AND host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')"); err != nil {
+	if _, err := db.Exec(ctx, "UPDATE code_host_objects SET state='merged' WHERE kind='pull_request' AND host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')"); err != nil {
 		t.Fatal(err)
 	}
 	send(202, thing("merge_request", 7, "Request TST-3", "merged", "2026-12-01T11:00:00.000Z", `,"source_branch":"x"`))
@@ -193,7 +195,7 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	if strings.Contains(board("colleague"), "issues/6") {
 		t.Fatal("a confidential issue on the board")
 	}
-	if n := count("SELECT count(*) FROM code_host_items WHERE title LIKE '%leak%'"); n != 0 {
+	if n := count("SELECT count(*) FROM code_host_objects WHERE title LIKE '%leak%'"); n != 0 {
 		t.Fatal("kept the title of a confidential issue")
 	}
 
@@ -228,7 +230,7 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	for _, secret = range []string{"", "wrong"} {
 		send(401, thing("issue", 9, "Forged TST-3", "opened", "2026-12-01T10:00:00Z", ""))
 	}
-	if n := count("SELECT count(*) FROM code_host_items WHERE number=9 AND host=$1", made.ID); n != 0 {
+	if n := count("SELECT count(*) FROM code_host_objects WHERE number=9 AND host=$1", made.ID); n != 0 {
 		t.Fatal("saved a message that is not from the project")
 	}
 
@@ -236,6 +238,7 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	call(200, "owner", "POST", repositories+"/remove", add)
 	set(func() { fake.Version = "19.2.0" })
 	call(204, "owner", "POST", repositories, add)
+	call(204, "owner", "POST", repositories+"/linking", linkAll)
 	sealed, _ := fake.Hook["signing_token"].(string)
 	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(sealed, "whsec_"))
 	if err != nil || len(key) != 32 || fake.Hook["token"] != nil || strings.Contains(fmt.Sprint(fake.Hook), good) {
@@ -256,18 +259,18 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	headers := sign(again)
 	headers["Idempotency-Key"] = "3f0a7c4e-1111-4222-8333-444455556666"
 	post(202, again, headers)
-	if _, err := db.Exec(t.Context(), "UPDATE code_host_items SET title='Changed since' WHERE host=$1 AND number=7", made.ID); err != nil {
+	if _, err := db.Exec(t.Context(), "UPDATE code_host_objects SET title='Changed since' WHERE host=$1 AND number=7", made.ID); err != nil {
 		t.Fatal(err)
 	}
 	post(200, again, headers)
-	if n := count("SELECT count(*) FROM code_host_items WHERE host=$1 AND number=7 AND title='Changed since'", made.ID); n != 1 {
+	if n := count("SELECT count(*) FROM code_host_objects WHERE host=$1 AND number=7 AND title='Changed since'", made.ID); n != 1 {
 		t.Fatal("a repeated delivery was read again")
 	}
 
 	// Removing the host takes everything of it along.
-	github := count("SELECT count(*) FROM item_code_links WHERE host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")
+	github := count("SELECT count(*) FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id WHERE o.host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")
 	call(200, "owner", "POST", host+"/remove", `{}`)
-	if count("SELECT count(*) FROM code_hosts WHERE NOT app") != 0 || count("SELECT count(*) FROM code_host_items WHERE host<>(SELECT id::text FROM code_hosts WHERE app AND kind='github')") != 0 || count("SELECT count(*) FROM item_code_links") != github {
+	if count("SELECT count(*) FROM code_hosts WHERE NOT app") != 0 || count("SELECT count(*) FROM code_host_objects WHERE host<>(SELECT id::text FROM code_hosts WHERE app AND kind='github')") != 0 || count("SELECT count(*) FROM item_code_links") != github {
 		t.Fatal("something of GitLab stayed, or something else went")
 	}
 	if fake.Unhooked != 2 {

@@ -79,7 +79,7 @@ func TestGitHubDevelopment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// TST lists repository 30, so mentions in it link TST's items.
+	// TST lists repository 30, so mentions in it may link TST's items.
 	exec("INSERT INTO project_repositories(project_id,host,repository_id,installation_id) VALUES ($1,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),30,12)", project.ID)
 	for name, role := range map[string]string{"colleague": "member", "unlinked": "member", "viewer": "viewer"} {
 		exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,$3)", project.ID, people[name], role)
@@ -186,6 +186,25 @@ func TestGitHubDevelopment(t *testing.T) {
 		}
 	}
 
+	// Mentions link nothing until a project manager turns that on for the repository (ATL-285).
+	deliver(202, uuid.New(), "pull_request", pull("opened", "Add panel TST-1", "tst-2-panel", "2026-12-01T09:00:00Z", ""))
+	want(view("owner", 0))
+	linking := func(name string) int {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/projects/TST/repositories/linking",
+			strings.NewReader(`{"host":"github","repositoryId":30,"linkPullRequests":true,"linkIssues":true}`))
+		req.AddCookie(&http.Cookie{Name: "kam_access", Value: name})
+		req.Header.Set("Origin", s.Origin)
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		return res.Code
+	}
+	if code := linking("colleague"); code != http.StatusNotFound {
+		t.Fatalf("a member switched linking: HTTP %d", code)
+	}
+	if code := linking("owner"); code != http.StatusNoContent {
+		t.Fatalf("the owner could not switch linking: HTTP %d", code)
+	}
+
 	first := uuid.New()
 	deliver(202, first, "pull_request", pull("opened", "Add panel TST-1", "tst-2-panel", "2026-12-01T10:00:00Z", ""))
 	deliver(204, first, "pull_request", pull("opened", "Changed TST-3", "tst-2-panel", "2026-12-01T11:00:00Z", ""))
@@ -204,8 +223,16 @@ func TestGitHubDevelopment(t *testing.T) {
 		t.Fatalf("the GitHub host is at %q: %v", address, err)
 	}
 	var kept int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM code_host_items WHERE host=$1 AND repository_id=30 AND number=7", hostID).Scan(&kept); err != nil || kept != 1 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM code_host_objects WHERE host=$1 AND repository_id=30 AND number=7", hostID).Scan(&kept); err != nil || kept != 1 {
 		t.Fatalf("the pull request is not kept under the GitHub host: %d %v", kept, err)
+	}
+	// The code-host job forgets what no item links to and no history names.
+	exec("INSERT INTO code_host_objects(host,repository_id,kind,ref,title) VALUES ($1,30,'branch','unused','unused')", hostID)
+	if _, err := codehosts.SweepCodeObjects(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM code_host_objects WHERE host=$1 AND repository_id=30 AND (number=7 OR ref='unused')", hostID).Scan(&kept); err != nil || kept != 1 {
+		t.Fatalf("after the sweep %d are left: %v", kept, err)
 	}
 	// A pasted github.com link still previews, with the person's own account, and not for someone GitHub refuses.
 	preview := func(name, typed string) codehosts.CodePreviewAnswer {

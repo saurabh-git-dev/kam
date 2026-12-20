@@ -4,6 +4,7 @@ import {
     CodehostsApi,
     type AddCodeHostInput,
     type ProjectRepositoryInput,
+    type RepositoryLinkingInput,
     type SaveGitHubIntegrationInput,
     type StartGitHubRegistrationInput,
 } from "@kam/api"
@@ -194,4 +195,11 @@ export const removeProjectRepositoryOptions = (key: string) =>
     mutationOptions({
         mutationFn: (body: ProjectRepositoryInput) =>
             codehostsApi.removeProjectRepository({ key, body }),
+    })
+
+/** Which mentions in a repository link the project's items by themselves. */
+export const setRepositoryLinkingOptions = (key: string) =>
+    mutationOptions({
+        mutationFn: (body: RepositoryLinkingInput) =>
+            codehostsApi.setRepositoryLinking({ key, body }),
     })

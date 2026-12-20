@@ -88,6 +88,8 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	// The project adds what its admin's own account can open. The webhook is added with the account of the host.
 	accounts, repositories := "/integrations/code-host-accounts/"+made.ID, "/projects/TST/repositories"
 	add := `{"host":"` + made.ID + `","repositoryId":70}`
+	// Every kind of mention links items here (ATL-285).
+	linkAll := `{"host":"` + made.ID + `","repositoryId":70,"linkPullRequests":true,"linkIssues":true,"linkBranches":true,"linkCommits":true}`
 	call(409, "owner", "POST", repositories, add)
 	call(204, "owner", "POST", accounts, `{"token":"reader-token"}`)
 	if got := string(call(200, "owner", "GET", repositories+"/choices?host="+made.ID, "")); got != `{"items":[{"id":70,"name":"team/app","addable":true}],"next":""}` {
@@ -122,6 +124,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	call(404, "owner", "POST", "/projects/NOPE/repositories", add)
 	call(404, "owner", "POST", repositories, `{"host":"`+made.ID+`","repositoryId":71}`)
 	call(204, "owner", "POST", repositories, add)
+	call(204, "owner", "POST", repositories+"/linking", linkAll)
 	if got := string(call(200, "owner", "GET", repositories, "")); !strings.Contains(got, `"repositoryId":70,"name":"team/app","hidden":false,"state":"connected"`) {
 		t.Fatalf("list: %s", got)
 	}
@@ -232,7 +235,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	hook = "/api/webhooks/code/" + made.ID + "/71"
 	send(401, "pull_request", other)
 	hook = "/api/webhooks/code/" + made.ID + "/70"
-	if n := count("SELECT count(*) FROM code_host_items WHERE repository_id=71"); n != 0 {
+	if n := count("SELECT count(*) FROM code_host_objects WHERE repository_id=71"); n != 0 {
 		t.Fatalf("%d items of another repository", n)
 	}
 	exec("DELETE FROM code_host_repositories WHERE host_id=$1 AND repository_id=71", host70)
@@ -247,7 +250,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	}
 	title := func() (found string) {
 		t.Helper()
-		if err := db.QueryRow(ctx, "SELECT title FROM code_host_items WHERE host=$1 AND repository_id=70 AND number=11", host70).Scan(&found); err != nil {
+		if err := db.QueryRow(ctx, "SELECT title FROM code_host_objects WHERE host=$1 AND repository_id=70 AND number=11", host70).Scan(&found); err != nil {
 			t.Fatal(err)
 		}
 		return found
@@ -271,7 +274,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	if got := title(); got != "Delivered again" {
 		t.Fatalf("title %q", got)
 	}
-	exec("DELETE FROM code_host_items WHERE host=$1 AND repository_id=70 AND number=11", host70)
+	exec("DELETE FROM code_host_objects WHERE host=$1 AND repository_id=70 AND number=11", host70)
 
 	// Webhooks from before share the secret of their host and send to its address. They keep working until kam has
 	// moved them to a webhook of their own, and then the old address refuses them.
@@ -313,7 +316,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 		t.Fatalf("title %q", got)
 	}
 	set(func() { fake.Unhooked = unhooked })
-	exec("DELETE FROM code_host_items WHERE host=$1 AND repository_id=70 AND number=11", host70)
+	exec("DELETE FROM code_host_objects WHERE host=$1 AND repository_id=70 AND number=11", host70)
 	good := secret
 	secret = "wrong"
 	send(401, "pull_request", pull("Forged TST-3", "x", "open", "2026-12-03T11:00:00Z"))
@@ -323,7 +326,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	want("owner", 2)
 
 	// The same number on GitHub is another thing, so a link of one host never removes one of the other.
-	if n := count("SELECT count(*) FROM code_host_items WHERE repository_id=30 AND number=7 AND host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')"); n != 1 {
+	if n := count("SELECT count(*) FROM code_host_objects WHERE repository_id=30 AND number=7 AND host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')"); n != 1 {
 		t.Fatalf("%d GitHub items", n)
 	}
 
@@ -363,6 +366,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	exec("INSERT INTO projects(key,name) VALUES('OTH','Other')")
 	exec("INSERT INTO project_members(project_id,person_id,role) SELECT id,$1,'member' FROM projects WHERE key='OTH'", people["owner"])
 	call(204, "owner", "POST", "/projects/OTH/repositories", add)
+	call(204, "owner", "POST", "/projects/OTH/repositories/linking", linkAll)
 	if got := string(call(200, "owner", "POST", repositories+"/remove", add)); !strings.Contains(got, `"hookLeft":false`) || fake.Unhooked != 0 {
 		t.Fatalf("the webhook of a repository that OTH lists went: %s", got)
 	}
@@ -370,6 +374,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	send(202, "issues", fmt.Sprintf(issue, "opened"))
 	want("owner", 2)
 	call(204, "owner", "POST", repositories, add)
+	call(204, "owner", "POST", repositories+"/linking", linkAll)
 	send(202, "issues", fmt.Sprintf(issue, "opened"))
 	want("owner", 2, "issue open Bug TST-3")
 	send(202, "issues", fmt.Sprintf(issue, "deleted"))
@@ -423,7 +428,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 			t.Fatalf("read more than allowed: %s", one)
 		}
 	}
-	github := count("SELECT count(*) FROM item_code_links WHERE host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")
+	github := count("SELECT count(*) FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id WHERE o.host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")
 
 	// Removed and connected again. The links to GitHub stay.
 	call(200, "owner", "POST", host+"/remove", `{}`)
@@ -434,12 +439,13 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	host = hosts + "/" + made.ID
 	call(204, "owner", "POST", "/integrations/code-host-accounts/"+made.ID, `{"token":"reader-token"}`)
 	call(204, "owner", "POST", repositories, `{"host":"`+made.ID+`","repositoryId":70}`)
+	call(204, "owner", "POST", repositories+"/linking", `{"host":"`+made.ID+`","repositoryId":70,"linkIssues":true}`)
 	config, _ = fake.Hook["config"].(map[string]any)
 	secret, hook = fmt.Sprint(config["secret"]), "/api/webhooks/code/"+made.ID+"/70"
 	send(202, "issues", fmt.Sprintf(issue, "opened"))
 	call(200, "owner", "POST", host+"/remove", `{}`)
 	send(404, "issues", fmt.Sprintf(issue, "opened"))
-	if n := count("SELECT count(*) FROM code_host_items WHERE host<>(SELECT id::text FROM code_hosts WHERE app AND kind='github')"); n != 0 || fake.Unhooked != 2 {
+	if n := count("SELECT count(*) FROM code_host_objects WHERE host<>(SELECT id::text FROM code_hosts WHERE app AND kind='github')"); n != 0 || fake.Unhooked != 2 {
 		t.Fatalf("%d items left, %d webhooks removed", n, fake.Unhooked)
 	}
 	if n := count("SELECT count(*) FROM item_code_links"); n != github {

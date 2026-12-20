@@ -46,8 +46,8 @@ func TestQueriesUseOwnTables(t *testing.T) {
 				if match[2] != "" || own[name] {
 					continue
 				}
-				// code_host_items holds the issues and pull requests of every host, and is core's.
-				if !strings.HasPrefix(name, "github_") || name == "code_host_items" {
+				// code_host_objects holds the issues and pull requests of every host, and is core's.
+				if !strings.HasPrefix(name, "github_") || name == "code_host_objects" {
 					t.Errorf("%s: %q uses the table %s", file, strings.SplitN(query, "\n", 2)[0], name)
 				}
 			}

@@ -121,6 +121,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/projects/:key/repositories` | `internal/core/codehosts/handlers_project_repositories.go` `ProjectRepositories` |  | 200 codehosts.ProjectRepositoriesAnswer |
 | GET `/api/v1/projects/:key/repositories/choices` | `internal/core/codehosts/handlers_project_repositories.go` `ProjectRepositoryChoices` | codehosts.RepositoryChoicesQuery | 200 base.Page[core/codehosts.RepositoryChoice] |
 | POST `/api/v1/projects/:key/repositories` | `internal/core/codehosts/handlers_project_repositories.go` `AddProjectRepository` | codehosts.ProjectRepositoryInput | 204 |
+| POST `/api/v1/projects/:key/repositories/linking` | `internal/core/codehosts/handlers_project_repositories.go` `SetRepositoryLinking` | codehosts.RepositoryLinkingInput | 204 |
 | POST `/api/v1/projects/:key/repositories/remove` | `internal/core/codehosts/handlers_project_repositories.go` `RemoveProjectRepository` | codehosts.ProjectRepositoryInput | 200 codehosts.RemoveCodeHostRepositoryAnswer |
 | GET `/api/v1/projects/:key/development` | `internal/core/codehosts/handlers_development.go` `BoardDevelopment` |  | 200 codehosts.BoardDevelopmentAnswer |
 | GET `/api/v1/projects/:key/items/:item/development` | `internal/core/codehosts/handlers_development.go` `ItemDevelopment` |  | 200 codehosts.ItemDevelopmentAnswer |

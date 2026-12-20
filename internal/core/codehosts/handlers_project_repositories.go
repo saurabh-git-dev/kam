@@ -53,7 +53,8 @@ func (s Handlers) ProjectRepositories(c *gin.Context) {
 	}
 	for _, row := range rows {
 		one := ProjectRepository{Host: row.Host, HostName: row.HostName, HostKind: row.HostKind, RepositoryID: row.RepositoryID,
-			State: row.State, Hidden: true}
+			State: row.State, Hidden: true, LinkPullRequests: row.LinkPullRequests, LinkIssues: row.LinkIssues,
+			LinkBranches: row.LinkBranches, LinkCommits: row.LinkCommits}
 		if i := slices.IndexFunc(open[row.Host], func(r RepositoryChoice) bool { return r.ID == row.RepositoryID }); i >= 0 {
 			one.Name, one.Hidden = open[row.Host][i].Name, false
 		}
@@ -157,6 +158,31 @@ func (s Handlers) RemoveProjectRepository(c *gin.Context) {
 	c.JSON(200, RemoveCodeHostRepositoryAnswer{HookLeft: left})
 }
 
+// SetRepositoryLinking switches which mentions in a repository link the project's items by themselves.
+func (s Handlers) SetRepositoryLinking(c *gin.Context) {
+	var input RepositoryLinkingInput
+	if !base.Bind(c, &input) {
+		return
+	}
+	ctx := c.Request.Context()
+	host, err := s.Service.HostKey(ctx, input.Host)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	count, err := s.Queries.SetRepositoryLinking(ctx, queries.SetRepositoryLinkingParams{Key: c.Param("key"), Actor: base.Me(c).ID,
+		Host: host, RepositoryID: input.RepositoryID, LinkPullRequests: input.LinkPullRequests, LinkIssues: input.LinkIssues,
+		LinkBranches: input.LinkBranches, LinkCommits: input.LinkCommits})
+	if err == nil && count == 0 {
+		err = pgx.ErrNoRows
+	}
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	c.Status(204)
+}
+
 func repositoryError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrNoAccount):
@@ -185,6 +211,17 @@ type ProjectRepositoryInput struct {
 	RepositoryID int64  `json:"repositoryId,omitempty" check:"min=1"`
 }
 
+// RepositoryLinkingInput switches which mentions link items by themselves: a title, branch or message that names an
+// item's key. A switch that is left out stays as it is.
+type RepositoryLinkingInput struct {
+	Host             string `json:"host,omitempty" check:"required,max=64"`
+	RepositoryID     int64  `json:"repositoryId,omitempty" check:"min=1"`
+	LinkPullRequests *bool  `json:"linkPullRequests,omitempty"`
+	LinkIssues       *bool  `json:"linkIssues,omitempty"`
+	LinkBranches     *bool  `json:"linkBranches,omitempty"`
+	LinkCommits      *bool  `json:"linkCommits,omitempty"`
+}
+
 // ProjectRepositoriesAnswer is a project's repositories and the hosts more can be added from.
 type ProjectRepositoriesAnswer struct {
 	Repositories []ProjectRepository `json:"repositories"`
@@ -203,6 +240,11 @@ type ProjectRepository struct {
 	Hidden        bool       `json:"hidden"`
 	State         string     `json:"state" enum:"connected,earlier_installation,not_installed,unreachable"`
 	UnreachableAt *time.Time `json:"unreachableAt,omitempty"`
+	// Which mentions link the project's items by themselves. Linking by hand always works.
+	LinkPullRequests bool `json:"linkPullRequests"`
+	LinkIssues       bool `json:"linkIssues"`
+	LinkBranches     bool `json:"linkBranches"`
+	LinkCommits      bool `json:"linkCommits"`
 }
 
 // RepositoryHost is a host that the workspace has connected. Linked is whether the person has linked their own account.

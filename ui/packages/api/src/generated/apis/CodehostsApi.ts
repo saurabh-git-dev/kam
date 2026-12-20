@@ -144,6 +144,11 @@ import {
     RenameCodeHostInputToJSON,
 } from '../models/RenameCodeHostInput';
 import {
+    type RepositoryLinkingInput,
+    RepositoryLinkingInputFromJSON,
+    RepositoryLinkingInputToJSON,
+} from '../models/RepositoryLinkingInput';
+import {
     type SaveGitHubIntegrationInput,
     SaveGitHubIntegrationInputFromJSON,
     SaveGitHubIntegrationInputToJSON,
@@ -277,6 +282,11 @@ export interface SaveGitHubIntegrationRequest {
 export interface SetHostBotRequest {
     host: string;
     body: SetHostBotInput;
+}
+
+export interface SetRepositoryLinkingRequest {
+    key: string;
+    body: RepositoryLinkingInput;
 }
 
 export interface StartGitHubAccountRequest {
@@ -1865,6 +1875,66 @@ export class CodehostsApi extends runtime.BaseAPI {
      */
     async setHostBot(requestParameters: SetHostBotRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.setHostBotRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for setRepositoryLinking without sending the request
+     */
+    async setRepositoryLinkingRequestOpts(requestParameters: SetRepositoryLinkingRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling setRepositoryLinking().'
+            );
+        }
+
+        if (requestParameters['body'] == null) {
+            throw new runtime.RequiredError(
+                'body',
+                'Required parameter "body" was null or undefined when calling setRepositoryLinking().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/repositories/linking`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: RepositoryLinkingInputToJSON(requestParameters['body']),
+        };
+    }
+
+    /**
+     */
+    async setRepositoryLinkingRaw(requestParameters: SetRepositoryLinkingRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.setRepositoryLinkingRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async setRepositoryLinking(requestParameters: SetRepositoryLinkingRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.setRepositoryLinkingRaw(requestParameters, initOverrides);
     }
 
     /**

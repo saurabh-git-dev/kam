@@ -3,6 +3,7 @@ package codehosts
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/codehosts/queries"
@@ -25,11 +26,40 @@ func saveSubject(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentionsP
 	if saved, err := save(); err != nil || saved == 0 {
 		return nil, err
 	}
-	projects, err := q.LinkGitHubMentions(ctx, one)
+	rows, err := q.LinkGitHubMentions(ctx, one)
+	if err != nil {
+		return nil, err
+	}
+	projects, err := noteMentionLinks(ctx, tx, one.Host, rows)
 	if err != nil || kind != codehost.PullRequest || state != "merged" || before == "merged" {
 		return projects, err
 	}
 	return projects, completeMerged(ctx, tx, one)
+}
+
+// noteMentionLinks writes the history of the links that the text of the host made or took away, done by the host's
+// bot, and returns the projects whose items changed.
+func noteMentionLinks(ctx context.Context, tx pgx.Tx, host string, rows []queries.LinkGitHubMentionsRow) ([]string, error) {
+	var projects []string
+	change := items.CodeChange{Via: "mention"}
+	for _, row := range rows {
+		if !slices.Contains(projects, row.Key) {
+			projects = append(projects, row.Key)
+		}
+		if row.Change != "" {
+			change.ObjectID = row.ObjectID
+			change.Items, change.Changes = append(change.Items, row.ItemID), append(change.Changes, row.Change)
+		}
+	}
+	if len(change.Items) == 0 {
+		return projects, nil
+	}
+	bot, err := queries.New(tx).HostBot(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+	change.Actor = bot
+	return projects, items.NoteCodeChanges(ctx, tx, change)
 }
 
 func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentionsParams) error {
@@ -47,6 +77,10 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 	}
 	// The bot of the host does it. The person who switched the rule on only lends their rights.
 	bot, err := q.HostBot(ctx, one.Host)
+	if err != nil {
+		return err
+	}
+	object, err := q.CodeSubjectID(ctx, queries.CodeSubjectIDParams{Host: one.Host, RepositoryID: one.RepositoryID, Number: one.Number})
 	if err != nil {
 		return err
 	}
@@ -72,7 +106,7 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 				continue
 			}
 			moved = true
-			if err := q.NoteCompletedByMerge(ctx, queries.NoteCompletedByMergeParams{ItemID: item.ID, Host: one.Host, RepositoryID: one.RepositoryID, Number: one.Number}); err != nil {
+			if err := items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: bot, ObjectID: object, Items: []uuid.UUID{item.ID}, Changes: []string{"completed"}}); err != nil {
 				return err
 			}
 			// The comment names no repository, because not everyone who reads the item may open it.
@@ -99,4 +133,21 @@ func mergedWord(number int64) string {
 		return "MR merged"
 	}
 	return "PR merged"
+}
+
+// linkByHand links an issue or a pull request to an item, and writes the history when that changed it.
+func linkByHand(ctx context.Context, tx pgx.Tx, arg queries.SaveItemGitHubLinkParams) error {
+	row, err := queries.New(tx).SaveItemGitHubLink(ctx, arg)
+	if err != nil || !row.Changed {
+		return err
+	}
+	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"linked"}})
+}
+
+func unlinkByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissItemGitHubLinkParams) error {
+	row, err := queries.New(tx).DismissItemGitHubLink(ctx, arg)
+	if err != nil || !row.Changed {
+		return err
+	}
+	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"unlinked"}})
 }

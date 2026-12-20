@@ -7,6 +7,7 @@ Made from the migrations of `internal/core/migrations/*_items_*.sql`. Written by
 
 ```mermaid
 erDiagram
+    code_host_objects }o--|| item_activity : "code_object_id"
     cycles }o--|| work_items : "project_id, cycle_id"
     item_attachments }o--|| item_text_version_files : "file_id"
     item_comments }o--|| comment_reactions : "comment_id"
@@ -96,15 +97,18 @@ erDiagram
 | mentions | uuid[] |  | '{}'::uuid[] |
 | on_behalf_of | uuid | yes |  |
 | comment_id | bigint | yes |  |
+| code_object_id | bigint | yes |  |
 
 - CHECK (((field <> 'comment'::text) OR (comment_id IS NOT NULL)))
-- CHECK (((via = ANY (ARRAY[''::text, 'slack'::text, 'pilot'::text, 'merge'::text, 'import'::text])) OR (via ~~ 'app:_%'::text)))
+- CHECK (((via = ANY (ARRAY[''::text, 'slack'::text, 'pilot'::text, 'merge'::text, 'import'::text, 'mention'::text])) OR (via ~~ 'app:_%'::text)))
 - FOREIGN KEY (actor) REFERENCES people(id)
+- FOREIGN KEY (code_object_id) REFERENCES code_host_objects(id) ON DELETE SET NULL
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (on_behalf_of) REFERENCES people(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
 - CREATE INDEX item_activity_at ON item_activity (at)
+- CREATE INDEX item_activity_code_object ON item_activity (code_object_id) WHERE (code_object_id IS NOT NULL)
 - CREATE INDEX item_activity_comment ON item_activity (comment_id) WHERE (comment_id IS NOT NULL)
 - CREATE INDEX item_activity_comments ON item_activity (item_id) WHERE (field = 'comment'::text)
 - CREATE INDEX item_activity_latest ON item_activity (item_id, at DESC, id DESC)

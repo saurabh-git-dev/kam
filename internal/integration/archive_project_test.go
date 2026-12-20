@@ -68,8 +68,8 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 	if err := s.db.QueryRow(ctx, "SELECT id::text FROM code_hosts WHERE app AND kind='github'").Scan(&gitHub); err != nil {
 		t.Fatal(err)
 	}
-	s.exec("INSERT INTO code_host_items(host,repository_id,number,kind,title,state,source_updated_at) SELECT (SELECT id::text FROM code_hosts WHERE app AND kind='github'),171,n,'pull_request','Change','open',now() FROM generate_series(1,2) n")
-	s.exec("INSERT INTO item_code_links(item_id,host,repository_id,number,source) VALUES($1,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),171,1,'mention')", item)
+	s.exec("INSERT INTO code_host_objects(host,repository_id,ref,kind,title,state,source_updated_at) SELECT (SELECT id::text FROM code_hosts WHERE app AND kind='github'),171,n::text,'pull_request','Change','open',now() FROM generate_series(1,2) n")
+	s.exec("INSERT INTO item_code_links(item_id,object_id,source) SELECT $1,id,'mention' FROM code_host_objects WHERE host=(SELECT id::text FROM code_hosts WHERE app AND kind='github') AND repository_id=171 AND number=1", item)
 	s.exec("INSERT INTO project_repositories(project_id,host,repository_id,installation_id) SELECT id,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),171,12 FROM projects WHERE key='OLD'")
 	for _, refs := range [][]string{{"OLD-1"}, {}} {
 		if _, err := newTestQueries(s.server.DB).LinkGitHubMentions(ctx, codehostsq.LinkGitHubMentionsParams{Host: gitHub, RepositoryID: 171, Number: int64(1 + len(refs)), Numbers: []int64{1}, Refs: refs}); err != nil {

@@ -12,6 +12,7 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fullText } from "../../../../shared/lib/dates"
 import { Listed, Section } from "../../../settings/SettingsParts"
 import { AddRepository } from "./AddRepository"
+import { RepositoryLinking } from "./RepositoryLinking"
 import { emptyBox, listBox } from "./styles"
 import { productName } from "../../../../shared/lib/product"
 
@@ -116,6 +117,12 @@ export function Repositories({ projectKey }: { projectKey: string }) {
                                             >
                                                 Remove
                                             </Button>
+                                            {repo.state === "connected" && (
+                                                <RepositoryLinking
+                                                    projectKey={projectKey}
+                                                    repo={repo}
+                                                />
+                                            )}
                                         </li>
                                     )
                                 })}

@@ -67,12 +67,12 @@ func SaveCodeEvent(ctx context.Context, tx pgx.Tx, row queries.CodeHost, event c
 		if len(refs) == 0 {
 			return nil
 		}
-		return q.AddCodeRef(ctx, queries.AddCodeRefParams{HostID: row.ID, RepositoryID: source.RepositoryID,
+		return q.AddCodeRef(ctx, queries.AddCodeRefParams{Host: row.ID.String(), RepositoryID: source.RepositoryID,
 			Kind: kind, Ref: ref, Title: storedTitle(title), Refs: refs, Numbers: numbers})
 	}
 	if branch := event.Branch; branch != "" && len(branch) <= 255 {
 		if event.Gone {
-			return nil, q.RemoveCodeBranch(ctx, queries.RemoveCodeBranchParams{HostID: row.ID, RepositoryID: source.RepositoryID, Ref: branch})
+			return nil, q.RemoveCodeBranch(ctx, queries.RemoveCodeBranchParams{Host: row.ID.String(), RepositoryID: source.RepositoryID, Ref: branch})
 		}
 		// A name is kept as it is, because the link needs it. One with a secret in it is left out.
 		if storedTitle(branch) == branch {

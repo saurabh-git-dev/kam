@@ -45,6 +45,30 @@ export interface ProjectRepository {
     hostName: string;
     /**
      * 
+     * @type {boolean}
+     * @memberof ProjectRepository
+     */
+    linkBranches: boolean;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof ProjectRepository
+     */
+    linkCommits: boolean;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof ProjectRepository
+     */
+    linkIssues: boolean;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof ProjectRepository
+     */
+    linkPullRequests: boolean;
+    /**
+     * 
      * @type {string}
      * @memberof ProjectRepository
      */
@@ -90,6 +114,10 @@ export function instanceOfProjectRepository(value: object): value is ProjectRepo
     if (!('host' in value) || value['host'] === undefined) return false;
     if (!('hostKind' in value) || value['hostKind'] === undefined) return false;
     if (!('hostName' in value) || value['hostName'] === undefined) return false;
+    if (!('linkBranches' in value) || value['linkBranches'] === undefined) return false;
+    if (!('linkCommits' in value) || value['linkCommits'] === undefined) return false;
+    if (!('linkIssues' in value) || value['linkIssues'] === undefined) return false;
+    if (!('linkPullRequests' in value) || value['linkPullRequests'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('repositoryId' in value) || value['repositoryId'] === undefined) return false;
     if (!('state' in value) || value['state'] === undefined) return false;
@@ -110,6 +138,10 @@ export function ProjectRepositoryFromJSONTyped(json: any, ignoreDiscriminator: b
         'host': json['host'],
         'hostKind': json['hostKind'],
         'hostName': json['hostName'],
+        'linkBranches': json['linkBranches'],
+        'linkCommits': json['linkCommits'],
+        'linkIssues': json['linkIssues'],
+        'linkPullRequests': json['linkPullRequests'],
         'name': json['name'],
         'repositoryId': json['repositoryId'],
         'state': json['state'],
@@ -132,6 +164,10 @@ export function ProjectRepositoryToJSONTyped(value?: ProjectRepository | null, i
         'host': value['host'],
         'hostKind': value['hostKind'],
         'hostName': value['hostName'],
+        'linkBranches': value['linkBranches'],
+        'linkCommits': value['linkCommits'],
+        'linkIssues': value['linkIssues'],
+        'linkPullRequests': value['linkPullRequests'],
         'name': value['name'],
         'repositoryId': value['repositoryId'],
         'state': value['state'],

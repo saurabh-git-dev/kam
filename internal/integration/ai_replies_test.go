@@ -160,8 +160,8 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	store(file, "Export failed at 12:04.\npassword=hunter2hunter2\nDB_PASSWORD=correcthorse\n{\"apiKey\": \"battery staple\"}\n"+strings.Repeat("more ", 2500)+"\nLAST LINE")
 	s.exec("INSERT INTO code_hosts(id,kind,name,address,login,encrypted_token,encrypted_secret,app) VALUES (gen_random_uuid(),'github','GitHub','https://github.com','','\\x','\\x',true) ON CONFLICT DO NOTHING")
 	for number, repo := range map[int]int{7: 71, 8: 72, 9: 73} {
-		s.exec("INSERT INTO code_host_items(host,repository_id,number,kind,title,state,source_updated_at) VALUES((SELECT id::text FROM code_hosts WHERE app AND kind='github'),$1,$2,'pull_request',$3,'open',now())", repo, number, fmt.Sprintf("Title of %d", number))
-		s.exec("INSERT INTO item_code_links(item_id,host,repository_id,number,source) VALUES($1,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),$2,$3,'manual')", item, repo, number)
+		s.exec("INSERT INTO code_host_objects(host,repository_id,ref,kind,title,state,source_updated_at) VALUES((SELECT id::text FROM code_hosts WHERE app AND kind='github'),$1,$2::bigint::text,'pull_request',$3,'open',now())", repo, number, fmt.Sprintf("Title of %d", number))
+		s.exec("INSERT INTO item_code_links(item_id,object_id,source) SELECT $1,id,'manual' FROM code_host_objects WHERE host=(SELECT id::text FROM code_hosts WHERE app AND kind='github') AND repository_id=$2 AND number=$3", item, repo, number)
 	}
 	open, private := "https://github.com/example/open/pull/7", "https://github.com/example/private/pull/8"
 	chat := func() string {

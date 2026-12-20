@@ -34,6 +34,11 @@ func ForgetCodeHostDeliveries(ctx context.Context, db queries.DBTX) error {
 	return queries.New(db).ForgetCodeHostDeliveries(ctx)
 }
 
+// SweepCodeObjects forgets what no item links to any more and no history names.
+func SweepCodeObjects(ctx context.Context, db queries.DBTX) (int64, error) {
+	return queries.New(db).SweepCodeObjects(ctx)
+}
+
 // The caller must still check each repository with the account of the person who looks. Hosts reached through an
 // app are read apart.
 func ItemCodeLinks(ctx context.Context, db queries.DBTX, arg ItemCodeLinksParams) ([]ItemCodeLinksRow, error) {

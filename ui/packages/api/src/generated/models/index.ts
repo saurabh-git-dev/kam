@@ -307,6 +307,7 @@ export * from './RenameKamInput';
 export * from './RepositoriesAnswer';
 export * from './RepositoryChoice';
 export * from './RepositoryHost';
+export * from './RepositoryLinkingInput';
 export * from './Request';
 export * from './ResearchProject';
 export * from './ResearchRepository';

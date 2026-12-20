@@ -8438,6 +8438,18 @@
           "hostName": {
             "type": "string"
           },
+          "linkBranches": {
+            "type": "boolean"
+          },
+          "linkCommits": {
+            "type": "boolean"
+          },
+          "linkIssues": {
+            "type": "boolean"
+          },
+          "linkPullRequests": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -8466,6 +8478,10 @@
           "host",
           "hostKind",
           "hostName",
+          "linkBranches",
+          "linkCommits",
+          "linkIssues",
+          "linkPullRequests",
           "name",
           "repositoryId",
           "state"
@@ -9278,6 +9294,48 @@
           "kind",
           "linked",
           "name"
+        ],
+        "type": "object"
+      },
+      "RepositoryLinkingInput": {
+        "additionalProperties": false,
+        "properties": {
+          "host": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "linkBranches": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "linkCommits": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "linkIssues": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "linkPullRequests": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "repositoryId": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host"
         ],
         "type": "object"
       },
@@ -27773,6 +27831,58 @@
         "tags": [
           "codehosts"
         ]
+      }
+    },
+    "/api/v1/projects/{key}/repositories/linking": {
+      "post": {
+        "operationId": "setRepositoryLinking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryLinkingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "codehosts"
+        ],
+        "x-codegen-request-body-name": "body"
       }
     },
     "/api/v1/projects/{key}/repositories/remove": {

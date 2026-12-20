@@ -40,6 +40,7 @@ func (s Handlers) ProjectRoutes(g *spec.Group) {
 	g.GET("/projects/:key/repositories", s.ProjectRepositories).Returns(200, ProjectRepositoriesAnswer{}).Problems(404)
 	g.GET("/projects/:key/repositories/choices", s.ProjectRepositoryChoices).Query(RepositoryChoicesQuery{}).Returns(200, base.Page[RepositoryChoice]{}).Problems(400, 404, 409, 502)
 	g.POST("/projects/:key/repositories", s.AddProjectRepository).Reads(ProjectRepositoryInput{}).Returns(204, nil).Problems(400, 404, 409, 422, 502)
+	g.POST("/projects/:key/repositories/linking", s.SetRepositoryLinking).Reads(RepositoryLinkingInput{}).Returns(204, nil).Problems(400, 404, 422)
 	g.POST("/projects/:key/repositories/remove", s.RemoveProjectRepository).Reads(ProjectRepositoryInput{}).Returns(200, RemoveCodeHostRepositoryAnswer{}).Problems(400, 404, 422)
 	g.GET("/projects/:key/development", s.BoardDevelopment).Returns(200, BoardDevelopmentAnswer{})
 	g.GET("/projects/:key/items/:item/development", s.ItemDevelopment).Returns(200, ItemDevelopmentAnswer{})

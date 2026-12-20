@@ -129,7 +129,7 @@ LEFT JOIN modules m ON m.project_id=p.id AND m.id=w.module_id
 LEFT JOIN cycles cycle ON cycle.project_id=p.id AND cycle.id=w.cycle_id
 -- A reminder is not work on the item, so it never counts as its latest activity.
 LEFT JOIN LATERAL (
- SELECT a.actor,a.field,a.comment_id,a.at FROM item_activity a WHERE a.item_id=w.id AND a.field<>'reminder' ORDER BY a.at DESC,a.id DESC LIMIT 1
+ SELECT a.actor,a.field,a.comment_id,a.at FROM item_activity a WHERE a.item_id=w.id AND a.field NOT IN ('reminder','code') ORDER BY a.at DESC,a.id DESC LIMIT 1
 ) latest ON true
 LEFT JOIN people author ON author.id=latest.actor
 WHERE actor.id=sqlc.arg(actor)::uuid AND actor.active
@@ -206,7 +206,7 @@ LEFT JOIN modules m ON m.project_id=p.id AND m.id=w.module_id
 LEFT JOIN cycles c ON c.project_id=p.id AND c.id=w.cycle_id
 -- A reminder is not work on the item, so it never counts as its latest activity.
 LEFT JOIN LATERAL (
- SELECT h.at FROM item_activity h WHERE h.item_id=w.id AND h.field<>'reminder' ORDER BY h.at DESC,h.id DESC LIMIT 1
+ SELECT h.at FROM item_activity h WHERE h.item_id=w.id AND h.field NOT IN ('reminder','code') ORDER BY h.at DESC,h.id DESC LIMIT 1
 ) latest ON true
 CROSS JOIN LATERAL (SELECT lower(btrim(coalesce(m.name,''))) AS module,lower(btrim(coalesce(c.name,''))) AS cycle) names
 WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')

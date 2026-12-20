@@ -76,59 +76,77 @@ DELETE FROM code_host_accounts WHERE host_id=$1 AND person_id=$2;
 -- The caller must still check each repository with the account of the person who looks. Hosts reached through an
 -- app are read apart.
 -- name: ItemCodeLinks :many
-SELECT h.id AS host_id,g.repository_id,g.number,g.kind,g.title,g.state
-FROM item_code_links l JOIN code_host_items g USING(host,repository_id,number) JOIN code_hosts h ON h.id::text=g.host AND NOT h.app
+SELECT h.id AS host_id,g.repository_id,g.number::bigint AS number,g.kind,g.title,g.state
+FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id AND g.number IS NOT NULL
+JOIN code_hosts h ON h.id::text=g.host AND NOT h.app
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 
 -- name: BoardCodeLinks :many
-SELECT l.item_id,h.id AS host_id,g.repository_id,g.number,g.kind,g.title,g.state
-FROM item_code_links l JOIN code_host_items g USING(host,repository_id,number) JOIN code_hosts h ON h.id::text=g.host AND NOT h.app
+SELECT l.item_id,h.id AS host_id,g.repository_id,g.number::bigint AS number,g.kind,g.title,g.state
+FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id AND g.number IS NOT NULL
+JOIN code_hosts h ON h.id::text=g.host AND NOT h.app
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text
  AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 
 -- name: ItemCodeActivity :many
-SELECT a.id,a.at,a.linked,a.automatic,a.completed,a.repository_id,a.number,g.kind,h.id AS host_id,
- CASE WHEN a.automatic THEN h.name ELSE coalesce(u.name,'Unknown person') END::text AS name,
- coalesce(CASE WHEN a.automatic THEN b.person_id ELSE u.id END::text,'')::text AS person
-FROM item_code_activity a JOIN code_host_items g USING(host,repository_id,number) JOIN code_hosts h ON h.id::text=g.host AND NOT h.app
-JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-LEFT JOIN people u ON u.id=a.actor
-LEFT JOIN code_host_bots b ON b.host=a.host AND b.retired_at IS NULL
-WHERE p.key=sqlc.arg(key)::text
+-- The history of links, which the items area writes. What the host did by itself is done by its bot.
+SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
+ (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,h.id AS host_id,
+ (CASE WHEN a.via='mention' OR a.new_value='completed' THEN h.name ELSE u.name END)::text AS name,u.id::text AS person
+FROM item_activity a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
+JOIN code_hosts h ON h.id::text=g.host AND NOT h.app
+JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+WHERE a.field='code' AND p.key=sqlc.arg(key)::text
  AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY a.at DESC,a.id DESC;
 
 -- name: ItemCodeRefs :many
-SELECT r.host_id,r.repository_id,r.kind,r.ref,r.title,r.at FROM item_code_refs r
-JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
+SELECT h.id AS host_id,r.repository_id,r.kind,r.ref,r.title,l.at
+FROM item_code_links l JOIN code_host_objects r ON r.id=l.object_id AND r.number IS NULL JOIN code_hosts h ON h.id::text=r.host
+JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND NOT r.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
-ORDER BY r.at DESC,r.kind,r.ref LIMIT 100;
+ AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY l.at DESC,r.kind,r.ref LIMIT 100;
 
 -- name: AddCodeRef :exec
-INSERT INTO item_code_refs(item_id,host_id,repository_id,kind,ref,title)
-SELECT w.id,sqlc.arg(host_id)::uuid,sqlc.arg(repository_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(ref)::text,sqlc.arg(title)::text
+-- Links a branch or a commit to the items it names, in the projects whose repository links that kind by itself.
+WITH object AS (
+ INSERT INTO code_host_objects(host,repository_id,kind,ref,title)
+ VALUES (sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(ref)::text,sqlc.arg(title)::text)
+ ON CONFLICT(host,repository_id,kind,ref) DO UPDATE SET title=excluded.title RETURNING id
+)
+INSERT INTO item_code_links(item_id,object_id,source)
+SELECT w.id,(SELECT id FROM object),'mention'
 FROM projects p JOIN work_items w ON w.project_id=p.id
 WHERE w.number=ANY(sqlc.arg(numbers)::bigint[])
  AND p.key||'-'||w.number::text=ANY(sqlc.arg(refs)::text[])
- AND EXISTS(SELECT 1 FROM project_repositories r WHERE r.project_id=p.id AND r.host_id=sqlc.arg(host_id)::uuid
-  AND r.repository_id=sqlc.arg(repository_id)::bigint) AND p.archived_at IS NULL
+ AND EXISTS(SELECT 1 FROM project_repositories r WHERE r.project_id=p.id AND r.host=sqlc.arg(host)::text
+  AND r.repository_id=sqlc.arg(repository_id)::bigint
+  AND CASE sqlc.arg(kind)::text WHEN 'branch' THEN r.link_branches WHEN 'commit' THEN r.link_commits ELSE false END)
+ AND p.archived_at IS NULL
 ON CONFLICT DO NOTHING;
 
 -- name: RemoveCodeBranch :exec
-DELETE FROM item_code_refs WHERE host_id=$1 AND repository_id=$2 AND kind='branch' AND ref=$3;
+DELETE FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND kind='branch' AND ref=$3;
 
 -- name: DismissCodeRef :one
-UPDATE item_code_refs r SET dismissed=true FROM work_items w JOIN projects p ON p.id=w.project_id
+UPDATE item_code_links l SET dismissed=true,changed_by=sqlc.arg(actor)::uuid
+FROM work_items w JOIN projects p ON p.id=w.project_id,code_host_objects r
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND r.item_id=w.id AND r.host_id=sqlc.arg(host_id)::uuid
- AND r.repository_id=sqlc.arg(repository_id)::bigint AND r.kind=sqlc.arg(kind)::text AND r.ref=sqlc.arg(ref)::text
-RETURNING r.item_id;
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND l.item_id=w.id AND r.id=l.object_id
+ AND r.host=sqlc.arg(host_id)::uuid::text AND r.repository_id=sqlc.arg(repository_id)::bigint AND r.kind=sqlc.arg(kind)::text
+ AND r.ref=sqlc.arg(ref)::text AND r.number IS NULL
+RETURNING l.item_id;
+
+-- name: SweepCodeObjects :execrows
+-- What no item links to any more and no history names is forgotten. The host tells about it again when it changes.
+DELETE FROM code_host_objects o WHERE NOT EXISTS(SELECT 1 FROM item_code_links l WHERE l.object_id=o.id)
+ AND NOT EXISTS(SELECT 1 FROM item_activity a WHERE a.code_object_id=o.id);
 
 -- Keeps a host from being removed while something is saved for it.
 -- name: AppHost :one
@@ -164,7 +182,7 @@ SELECT r.host,r.repository_id,r.name,r.added_at,
   WHEN a.installation_id IS NULL THEN 'not_installed'
   WHEN a.installation_id<>r.installation_id THEN 'earlier_installation'
   ELSE 'connected' END)::text AS state,
- r.unreachable_at
+ r.unreachable_at,r.link_pull_requests,r.link_issues,r.link_branches,r.link_commits
 FROM projects p JOIN project_repositories r ON r.project_id=p.id
 LEFT JOIN code_hosts h ON h.id::text=r.host
 LEFT JOIN code_host_sites a ON h.app AND a.kind=h.kind
@@ -184,6 +202,15 @@ SELECT p.id,sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(name):
 FROM projects p WHERE p.id=sqlc.arg(project_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage')
 ON CONFLICT(project_id,host,repository_id) DO UPDATE SET name=excluded.name,installation_id=excluded.installation_id,
  unreachable_at=NULL;
+
+-- name: SetRepositoryLinking :execrows
+-- Which mentions in a repository link items of the project by themselves. A switch that is not given stays.
+UPDATE project_repositories r SET link_pull_requests=coalesce(sqlc.narg(link_pull_requests)::boolean,r.link_pull_requests),
+ link_issues=coalesce(sqlc.narg(link_issues)::boolean,r.link_issues),
+ link_branches=coalesce(sqlc.narg(link_branches)::boolean,r.link_branches),
+ link_commits=coalesce(sqlc.narg(link_commits)::boolean,r.link_commits)
+FROM projects p WHERE p.id=r.project_id AND p.key=sqlc.arg(key)::text AND r.host=sqlc.arg(host)::text
+ AND r.repository_id=sqlc.arg(repository_id)::bigint AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage');
 
 -- name: RemoveProjectRepository :one
 -- Takes a repository off a project, and says how many other projects still list it.
@@ -230,47 +257,53 @@ WITH reach AS (
 SELECT count(*) FILTER (WHERE unreachable_at IS NULL)::bigint AS moved,count(*) FILTER (WHERE unreachable_at IS NOT NULL)::bigint AS noted
 FROM changed;
 -- name: SaveGitHubItem :execrows
-INSERT INTO code_host_items(host,repository_id,number,kind,title,state,source_updated_at)
-VALUES ($1,$2,$3,$4,$5,$6,sqlc.arg(source_updated_at)::timestamptz)
-ON CONFLICT(host,repository_id,number) DO UPDATE SET kind=excluded.kind,title=excluded.title,
+-- Keeps an issue or a pull request as the host says it is now. Older news never replaces newer.
+INSERT INTO code_host_objects(host,repository_id,kind,ref,title,state,source_updated_at)
+VALUES (sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(number)::bigint::text,
+ sqlc.arg(title)::text,sqlc.arg(state)::text,sqlc.arg(source_updated_at)::timestamptz)
+ON CONFLICT(host,repository_id,number) WHERE number IS NOT NULL DO UPDATE SET kind=excluded.kind,title=excluded.title,
  state=excluded.state,source_updated_at=excluded.source_updated_at
-WHERE code_host_items.source_updated_at<=excluded.source_updated_at;
+WHERE code_host_objects.source_updated_at IS NULL OR code_host_objects.source_updated_at<=excluded.source_updated_at;
 
 -- name: DeleteGitHubItem :exec
-DELETE FROM code_host_items WHERE host=$1 AND repository_id=$2 AND number=$3;
+DELETE FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND number=sqlc.arg(number)::bigint;
 
--- Replaces links found in the text of a host. Manual links and dismissals stay. Only items of the projects that list the
--- repository are found.
+-- Replaces the links that the text of an issue or a pull request makes. Manual links and dismissals stay, and so do
+-- the links in projects whose repository does not link this kind by itself. Gives each item that is or was linked,
+-- with linked or unlinked when that changed now.
 -- name: LinkGitHubMentions :many
-WITH mentioned AS (
+WITH object AS (
+ SELECT o.id,o.kind FROM code_host_objects o
+ WHERE o.host=sqlc.arg(host)::text AND o.repository_id=sqlc.arg(repository_id)::bigint AND o.number=sqlc.arg(number)::bigint
+), linking AS (
+ SELECT r.project_id FROM project_repositories r,object o
+ WHERE r.host=sqlc.arg(host)::text AND r.repository_id=sqlc.arg(repository_id)::bigint AND r.unreachable_at IS NULL
+  AND CASE o.kind WHEN 'pull_request' THEN r.link_pull_requests WHEN 'issue' THEN r.link_issues ELSE false END
+), mentioned AS (
  SELECT w.id FROM projects p JOIN work_items w ON w.project_id=p.id
  WHERE w.number=ANY(sqlc.arg(numbers)::bigint[])
    AND p.key||'-'||w.number::text=ANY(sqlc.arg(refs)::text[])
-   AND EXISTS(SELECT 1 FROM project_repositories r WHERE r.project_id=p.id AND r.host=sqlc.arg(host)::text
-    AND r.repository_id=sqlc.arg(repository_id)::bigint AND r.unreachable_at IS NULL) AND p.archived_at IS NULL
+   AND p.id IN (SELECT project_id FROM linking) AND p.archived_at IS NULL
 ), linked AS (
- SELECT l.item_id FROM item_code_links l
- WHERE l.host=sqlc.arg(host)::text AND l.repository_id=sqlc.arg(repository_id)::bigint AND l.number=sqlc.arg(number)::bigint
+ SELECT l.item_id FROM item_code_links l WHERE l.object_id=(SELECT id FROM object)
 ), removed AS (
- DELETE FROM item_code_links l
- WHERE l.host=sqlc.arg(host)::text AND l.repository_id=sqlc.arg(repository_id)::bigint AND l.number=sqlc.arg(number)::bigint
-   AND l.source='mention' AND NOT l.dismissed AND l.item_id NOT IN (SELECT id FROM mentioned)
-   AND NOT EXISTS(SELECT 1 FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=l.item_id AND p.archived_at IS NOT NULL)
- RETURNING l.item_id,l.host,l.repository_id,l.number
-), unlinked AS (
- INSERT INTO item_code_activity(item_id,host,repository_id,number,automatic,linked)
- SELECT item_id,host,repository_id,number,true,false FROM removed
+ DELETE FROM item_code_links l USING work_items w JOIN projects p ON p.id=w.project_id
+ WHERE l.object_id=(SELECT id FROM object) AND w.id=l.item_id AND l.source='mention' AND NOT l.dismissed
+   AND l.item_id NOT IN (SELECT id FROM mentioned) AND p.id IN (SELECT project_id FROM linking) AND p.archived_at IS NULL
+ RETURNING l.item_id
 ), added AS (
- INSERT INTO item_code_links(item_id,host,repository_id,number,source)
- SELECT id,sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(number)::bigint,'mention' FROM mentioned
- ON CONFLICT DO NOTHING
+ INSERT INTO item_code_links(item_id,object_id,source)
+ SELECT id,(SELECT id FROM object),'mention' FROM mentioned
+ ON CONFLICT DO NOTHING RETURNING item_id
 )
-SELECT DISTINCT p.key FROM projects p JOIN work_items w ON w.project_id=p.id
+SELECT p.key,w.id AS item_id,(SELECT id FROM object)::bigint AS object_id,
+ (CASE WHEN w.id IN (SELECT item_id FROM added) THEN 'linked' WHEN w.id IN (SELECT item_id FROM removed) THEN 'unlinked' ELSE '' END)::text AS change
+FROM projects p JOIN work_items w ON w.project_id=p.id
 WHERE w.id IN (SELECT id FROM mentioned UNION SELECT item_id FROM linked);
 
 -- name: ListItemGitHubLinks :many
-SELECT g.repository_id,g.number,g.kind,g.title,g.state
-FROM item_code_links l JOIN code_host_items g USING(host,repository_id,number)
+SELECT g.repository_id,g.number::bigint AS number,g.kind,g.title,g.state
+FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id AND g.number IS NOT NULL
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND NOT l.dismissed
  AND g.host=sqlc.arg(host)::text
@@ -283,40 +316,48 @@ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
 
 -- name: SaveItemGitHubLink :one
-INSERT INTO item_code_links(item_id,host,repository_id,number,source,changed_by)
-SELECT w.id,sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(number)::bigint,'manual',sqlc.arg(actor)::uuid
-FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
-ON CONFLICT(item_id,host,repository_id,number) DO UPDATE SET source='manual',dismissed=false,changed_by=excluded.changed_by
-RETURNING item_id;
+-- Links an issue or a pull request by hand. changed is false when it was linked already.
+WITH target AS (
+ SELECT w.id AS item_id,o.id AS object_id FROM work_items w JOIN projects p ON p.id=w.project_id,code_host_objects o
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+  AND o.host=sqlc.arg(host)::text AND o.repository_id=sqlc.arg(repository_id)::bigint AND o.number=sqlc.arg(number)::bigint
+), was AS (
+ SELECT l.dismissed FROM item_code_links l JOIN target t USING(item_id,object_id)
+)
+INSERT INTO item_code_links(item_id,object_id,source,changed_by)
+SELECT item_id,object_id,'manual',sqlc.arg(actor)::uuid FROM target
+ON CONFLICT(item_id,object_id) DO UPDATE SET source='manual',dismissed=false,changed_by=excluded.changed_by
+RETURNING item_id,object_id,coalesce((SELECT dismissed FROM was),true)::boolean AS changed;
 
 -- name: DismissItemGitHubLink :one
-UPDATE item_code_links l SET dismissed=true,changed_by=sqlc.arg(actor)::uuid FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
- AND l.item_id=w.id AND l.host=sqlc.arg(host)::text AND l.repository_id=sqlc.arg(repository_id)::bigint AND l.number=sqlc.arg(number)::bigint
-RETURNING l.item_id;
+-- changed is false when it was dismissed already.
+WITH was AS (
+ SELECT l.item_id,l.object_id,l.dismissed FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
+ JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+  AND o.host=sqlc.arg(host)::text AND o.repository_id=sqlc.arg(repository_id)::bigint AND o.number=sqlc.arg(number)::bigint
+)
+UPDATE item_code_links l SET dismissed=true,changed_by=sqlc.arg(actor)::uuid FROM was
+WHERE l.item_id=was.item_id AND l.object_id=was.object_id
+RETURNING l.item_id,l.object_id,(NOT was.dismissed)::boolean AS changed;
 
 -- name: ListItemGitHubActivity :many
--- What a host did by itself is done by its bot. person is empty for someone who is gone.
-SELECT a.id,a.at,a.linked,a.automatic,a.completed,a.repository_id,a.number,g.kind,
- CASE WHEN a.automatic THEN coalesce(bu.name,s.name,'') ELSE coalesce(u.name,'Unknown person') END::text AS name,
- coalesce(CASE WHEN a.automatic THEN b.person_id ELSE u.id END::text,'')::text AS person
-FROM item_code_activity a JOIN code_host_items g USING(host,repository_id,number)
-JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-LEFT JOIN people u ON u.id=a.actor
-LEFT JOIN code_host_bots b ON b.host=a.host AND b.retired_at IS NULL LEFT JOIN people bu ON bu.id=b.person_id
-LEFT JOIN code_hosts s ON s.id::text=a.host
-WHERE a.host=sqlc.arg(host)::text AND p.key=sqlc.arg(key)::text
+-- The history of links, which the items area writes. What a host did by itself is done by its bot.
+SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
+ (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,u.name,u.id::text AS person
+FROM item_activity a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
+JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+WHERE a.field='code' AND g.host=sqlc.arg(host)::text AND p.key=sqlc.arg(key)::text
  AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY a.at DESC,a.id DESC;
 
 -- name: BoardGitHubLinks :many
-SELECT l.item_id,g.repository_id,g.number,g.kind,g.title,g.state
-FROM item_code_links l JOIN code_host_items g USING(host,repository_id,number)
+SELECT l.item_id,g.repository_id,g.number::bigint AS number,g.kind,g.title,g.state
+FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id AND g.number IS NOT NULL
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
-WHERE l.host=sqlc.arg(host)::text AND p.key=sqlc.arg(key)::text
+WHERE g.host=sqlc.arg(host)::text AND p.key=sqlc.arg(key)::text
  AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 -- name: ItemMergeRule :one
@@ -339,13 +380,16 @@ WHERE w.id=r.item_id AND p.id=w.project_id AND p.key=sqlc.arg(key)::text AND w.i
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
 
 -- name: CodeSubjectState :one
-SELECT state FROM code_host_items WHERE host=$1 AND repository_id=$2 AND number=$3 FOR UPDATE;
+SELECT state FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND number=sqlc.arg(number)::bigint FOR UPDATE;
+
+-- name: CodeSubjectID :one
+SELECT id FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND number=sqlc.arg(number)::bigint;
 
 -- name: HoldMergeRules :many
 -- Two pull requests of one item that are merged at the same moment must not both see the other one open. So the rules
 -- are locked first, and ItemsToComplete looks after that.
-SELECT r.item_id FROM item_merge_rules r JOIN item_code_links l ON l.item_id=r.item_id
-WHERE l.host=$1 AND l.repository_id=$2 AND l.number=$3 AND NOT l.dismissed
+SELECT r.item_id FROM item_merge_rules r JOIN item_code_links l ON l.item_id=r.item_id JOIN code_host_objects o ON o.id=l.object_id
+WHERE o.host=$1 AND o.repository_id=$2 AND o.number=sqlc.arg(number)::bigint AND NOT l.dismissed
 ORDER BY r.item_id FOR UPDATE OF r;
 
 -- name: ItemsToComplete :many
@@ -355,15 +399,12 @@ JOIN work_items w ON w.id=r.item_id AND w.archived_at IS NULL JOIN projects p ON
 JOIN project_states s ON s.id=w.state_id AND s.state_group NOT IN ('completed','cancelled')
 CROSS JOIN LATERAL (SELECT x.id FROM project_states x WHERE x.project_id=p.id AND x.state_group='completed' ORDER BY x.position,x.id LIMIT 1) done
 WHERE w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND project_can(p.id,r.set_by,'items.write')
- AND NOT EXISTS(SELECT 1 FROM item_code_links l JOIN code_host_items g USING(host,repository_id,number)
+ AND NOT EXISTS(SELECT 1 FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id
   WHERE l.item_id=w.id AND NOT l.dismissed AND g.kind='pull_request' AND g.state IN ('open','draft'))
 ORDER BY p.key,w.number;
 
 -- name: MarkMergeSource :exec
 SELECT set_config('app.via','merge',true);
-
--- name: NoteCompletedByMerge :exec
-INSERT INTO item_code_activity(item_id,host,repository_id,number,automatic,linked,completed) VALUES ($1,$2,$3,$4,true,true,true);
 
 -- name: NoteMergeHeld :exec
 SELECT note_merge_held(sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,sqlc.arg(bot)::uuid);

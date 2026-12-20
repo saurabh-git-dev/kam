@@ -40,7 +40,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 		t.Fatalf("project: %d %s", res.Code, res.Body)
 	}
 	project := text("SELECT id FROM projects WHERE key='MRG'")
-	exec("INSERT INTO project_repositories(project_id,host,repository_id,installation_id) VALUES ($1,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),30,12)", project)
+	exec("INSERT INTO project_repositories(project_id,host,repository_id,installation_id,link_pull_requests) VALUES ($1,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),30,12,true)", project)
 	for name, role := range map[string]string{"colleague": "member", "viewer": "viewer"} {
 		exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,$3)", project, people[name], role)
 	}
