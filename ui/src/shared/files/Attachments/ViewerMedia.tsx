@@ -71,15 +71,19 @@ export function ViewerMedia({
             {shown === "fallback" && (
                 <div className="grid justify-items-center gap-2.5 text-white [&_svg]:size-3.75">
                     <Icon />
-                    <b>{gone ? lost : "Preview unavailable"}</b>
+                    <b>{gone ? lost : "This file can’t be shown here"}</b>
                     {gone ? (
                         <span>
                             The storage no longer has this file. Attach it again if you still have
                             it.
                         </span>
                     ) : (
-                        <a href={src} download={file.fileName}>
-                            Download file
+                        <a
+                            href={src}
+                            download={file.fileName}
+                            className="rounded-md bg-white px-3 py-1.5 font-medium text-black hover:bg-white/90"
+                        >
+                            Download
                         </a>
                     )}
                 </div>

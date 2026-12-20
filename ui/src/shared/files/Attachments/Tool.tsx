@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { Tooltip, TooltipContent, TooltipTrigger, cn } from "@kam/ui"
 
 // A small square button with only an icon, as in the file list and the preview.
-const look = cn(
+export const toolLook = cn(
     "inline-flex size-6.75 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-(--link) aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-pressed:bg-muted aria-pressed:text-(--link) [&_svg]:size-3.75",
 )
 
@@ -27,7 +27,7 @@ export function Tool({
         <Tooltip>
             <TooltipTrigger
                 render={<button type="button" aria-label={name} />}
-                className={look}
+                className={toolLook}
                 // A disabled button can't be reached, so its tooltip would never show: it only ignores presses.
                 aria-disabled={disabled || undefined}
                 aria-pressed={active}
@@ -56,7 +56,7 @@ export function DownloadTool({
         <Tooltip>
             <TooltipTrigger
                 render={<a href={href} download={fileName} aria-label={name} />}
-                className={look}
+                className={toolLook}
             >
                 {children}
             </TooltipTrigger>

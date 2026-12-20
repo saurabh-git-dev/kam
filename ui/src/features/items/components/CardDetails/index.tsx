@@ -1,4 +1,4 @@
-import { CalendarDays, Link2, MessageSquare, Paperclip } from "@kam/ui/icons"
+import { CalendarDays, MessageSquare, Paperclip } from "@kam/ui/icons"
 import type { ReactNode } from "react"
 import { dayText, isOverdue } from "../../../../shared/lib/dates"
 import {
@@ -69,6 +69,11 @@ export function CardDetails({
     const done = children.filter(
         (c) => referenceState(c, states)?.stateGroup === "completed",
     ).length
+    // Files and links are one count, with one popup of both.
+    const resources =
+        shows("attachments") || shows("links")
+            ? (item.attachmentCount ?? 0) + (item.linkCount ?? 0)
+            : 0
     const rows = { states, projectKey, openItem }
     const plans = { items, states, projectKey }
     return (
@@ -132,24 +137,14 @@ export function CardDetails({
                         {item.commentCount}
                     </button>
                 )}
-                {shows("attachments") && !!item.attachmentCount && (
+                {resources > 0 && (
                     <DetailChip
                         look="plain"
-                        label={"Attachments · " + item.attachmentCount}
+                        label={"Attachments · " + resources}
                         icon={<Paperclip size={13} />}
-                        value={item.attachmentCount}
+                        value={resources}
                     >
-                        <Resources url={url} files />
-                    </DetailChip>
-                )}
-                {shows("links") && !!item.linkCount && (
-                    <DetailChip
-                        look="plain"
-                        label={"Links · " + item.linkCount}
-                        icon={<Link2 size={13} />}
-                        value={item.linkCount}
-                    >
-                        <Resources url={url} files={false} />
+                        <Resources url={url} />
                     </DetailChip>
                 )}
                 {shows("development") && links.length > 0 && <DevelopmentChip links={links} />}

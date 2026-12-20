@@ -32,6 +32,7 @@ erDiagram
     people }o--|| item_watchers : "person_id"
     people }o--|| saved_view_choices : "person_id"
     people }o--|| saved_views : "owner_id"
+    people }o--|| work_item_links : "added_by"
     people }o--|| work_items : "created_by"
     project_fields }o--|| item_field_values : "project_id, field_id"
     project_states }o--|| work_items : "project_id, state_id"
@@ -377,9 +378,12 @@ erDiagram
 | item_id | uuid |  |  |
 | title | text | yes |  |
 | url | text |  |  |
+| added_by | uuid | yes |  |
+| created_at | timestamp with time zone | yes | now() |
 
 - CHECK (((length(title) >= 1) AND (length(title) <= 200)))
 - CHECK (((octet_length(url) >= 1) AND (octet_length(url) <= 2048)))
+- FOREIGN KEY (added_by) REFERENCES people(id) ON DELETE SET NULL
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - UNIQUE (item_id, url)

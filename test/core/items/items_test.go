@@ -59,8 +59,10 @@ type details struct {
 	Assigned  []string   `json:"assigned"`
 	Relations []relation `json:"relations"`
 	Links     []struct {
-		URL   string  `json:"url"`
-		Title *string `json:"title"`
+		URL       string  `json:"url"`
+		Title     *string `json:"title"`
+		AddedBy   string  `json:"addedBy"`
+		CreatedAt *string `json:"createdAt"`
 	} `json:"links"`
 	History []entry `json:"history"`
 }
@@ -200,7 +202,7 @@ func TestItems(t *testing.T) {
 			t.Errorf("relations %+v", d.Relations)
 		}
 		if len(d.Links) != 2 || d.Links[0].URL != "https://example.test/notes" || d.Links[0].Title != nil ||
-			d.Links[1].Title == nil || *d.Links[1].Title != "Spec" {
+			d.Links[1].Title == nil || *d.Links[1].Title != "Spec" || d.Links[0].AddedBy != "Max Member" || d.Links[0].CreatedAt == nil {
 			t.Errorf("links %+v", d.Links)
 		}
 	})

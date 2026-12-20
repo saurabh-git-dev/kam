@@ -16,8 +16,20 @@ describe("The attachments below the description", () => {
                     file("inline-1", "shot.png"),
                 ],
                 links: [
-                    { id: "l1", url: "https://example.com/a", title: null },
-                    { id: "l2", url: "https://x.test", title: "Spec" },
+                    {
+                        id: "l1",
+                        url: "https://example.com/a",
+                        title: null,
+                        addedBy: "",
+                        createdAt: null,
+                    },
+                    {
+                        id: "l2",
+                        url: "https://x.test",
+                        title: "Spec",
+                        addedBy: "",
+                        createdAt: null,
+                    },
                 ],
             }),
         })

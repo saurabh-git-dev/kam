@@ -5702,6 +5702,16 @@
       "ListItemLinksRow": {
         "additionalProperties": false,
         "properties": {
+          "addedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -5717,6 +5727,8 @@
           }
         },
         "required": [
+          "addedBy",
+          "createdAt",
           "id",
           "title",
           "url"

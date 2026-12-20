@@ -24,6 +24,18 @@ export interface ListItemLinksRow {
      * @type {string}
      * @memberof ListItemLinksRow
      */
+    addedBy: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ListItemLinksRow
+     */
+    createdAt: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ListItemLinksRow
+     */
     id: string;
     /**
      * 
@@ -43,6 +55,8 @@ export interface ListItemLinksRow {
  * Check if a given object implements the ListItemLinksRow interface.
  */
 export function instanceOfListItemLinksRow(value: object): value is ListItemLinksRow {
+    if (!('addedBy' in value) || value['addedBy'] === undefined) return false;
+    if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('title' in value) || value['title'] === undefined) return false;
     if (!('url' in value) || value['url'] === undefined) return false;
@@ -59,6 +73,8 @@ export function ListItemLinksRowFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
         
+        'addedBy': json['addedBy'],
+        'createdAt': json['createdAt'],
         'id': json['id'],
         'title': json['title'],
         'url': json['url'],
@@ -76,6 +92,8 @@ export function ListItemLinksRowToJSONTyped(value?: ListItemLinksRow | null, ign
 
     return {
         
+        'addedBy': value['addedBy'],
+        'createdAt': value['createdAt'],
         'id': value['id'],
         'title': value['title'],
         'url': value['url'],

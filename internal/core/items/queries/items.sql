@@ -438,13 +438,15 @@ WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(it
 RETURNING a.id;
 
 -- name: ListItemLinks :many
-SELECT a.id,a.title,a.url FROM work_item_links a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+-- Who added a link and when are empty for links added before kam kept them.
+SELECT a.id,a.title,a.url,coalesce(u.name,'')::text AS added_by,a.created_at FROM work_item_links a LEFT JOIN people u ON u.id=a.added_by
+JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY lower(coalesce(a.title,a.url)),a.id;
 
 -- name: SaveItemLink :one
-INSERT INTO work_item_links(item_id,title,url)
-SELECT w.id,nullif(sqlc.arg(title)::text,''),sqlc.arg(url)::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+INSERT INTO work_item_links(item_id,title,url,added_by)
+SELECT w.id,nullif(sqlc.arg(title)::text,''),sqlc.arg(url)::text,sqlc.arg(actor)::uuid FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 ON CONFLICT(item_id,url) DO UPDATE SET title=excluded.title RETURNING id;
 

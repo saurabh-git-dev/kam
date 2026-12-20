@@ -1,51 +1,38 @@
 import { useQuery } from "@tanstack/react-query"
-import { Download, ExternalLink, Link2, Paperclip } from "@kam/ui/icons"
+import { useState } from "react"
 import { itemDetailsOptions } from "../../../../shared/api/hooks/items"
-import { popupRow } from "./DetailChip"
+import { FileRow, LinkRow } from "../AttachmentRows"
+import { FileView } from "../AttachmentRows/FileView"
 
-const kilobytes = Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
-
-/** The attachments or the links of an item, read when its chip opens. */
-export function Resources({ url, files }: { url: string; files: boolean }) {
+/** An item's files and links, read when its chip opens: open, about and download, without removing. */
+export function Resources({ url }: { url: string }) {
     const { data, isError } = useQuery(itemDetailsOptions(url))
+    const [viewing, setViewing] = useState("")
     if (isError) return <p role="alert">Unable to load details.</p>
     if (!data) return <p>Loading…</p>
-    if (files)
-        return (
-            <>
-                <strong>Attachments</strong>
-                {data.attachments.map((f) => (
-                    <a
-                        key={f.id}
-                        className={popupRow}
-                        href={url + "/attachments/" + f.id}
-                        download={f.fileName}
-                    >
-                        <Paperclip size={14} />
-                        <span>
-                            {f.fileName}
-                            <small>
-                                {kilobytes.format(f.sizeBytes / 1024)} KB · {f.uploader}
-                            </small>
-                        </span>
-                        <Download size={14} className="ml-auto" />
-                    </a>
-                ))}
-            </>
-        )
+    const base = url + "/attachments/"
     return (
         <>
-            <strong>Links</strong>
-            {data.links.map((l) => (
-                <a key={l.id} className={popupRow} href={l.url} target="_blank" rel="noreferrer">
-                    <Link2 size={14} />
-                    <span>
-                        {l.title || l.url}
-                        {l.title && <small>{l.url}</small>}
-                    </span>
-                    <ExternalLink size={14} className="ml-auto" />
-                </a>
-            ))}
+            <strong>Attachments</strong>
+            <ul>
+                {data.attachments.map((file) => (
+                    <FileRow
+                        key={file.id}
+                        file={file}
+                        src={base + file.id}
+                        view={() => setViewing(file.id)}
+                    />
+                ))}
+                {data.links.map((link) => (
+                    <LinkRow key={link.id} link={link} />
+                ))}
+            </ul>
+            <FileView
+                files={data.attachments}
+                base={base}
+                viewing={viewing}
+                setViewing={setViewing}
+            />
         </>
     )
 }
