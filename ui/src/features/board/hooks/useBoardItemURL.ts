@@ -1,5 +1,6 @@
 import { useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
+import type { ItemTabName } from "../../items/hooks/itemTabs"
 import type { Board } from "./useBoardData"
 
 /** Finds the item the address names, by id or by key such as ATL-12, among the loaded ones. */
@@ -43,7 +44,7 @@ export function useBoardItemURL({
         const [project] = movedTo.split("-")
         router.history.replace("/projects/" + encodeURIComponent(project) + "?item=" + movedTo)
     }, [movedTo, selected, reference, pinned, router])
-    function setSelected(value: string | null) {
+    function setSelected(value: string | null, tab: ItemTabName = "overview") {
         const current = new URL(location.href)
         const remote = data?.references?.find((row) => row.id === value)
         if (remote)
@@ -56,9 +57,13 @@ export function useBoardItemURL({
                     remote.number,
             )
         const target = data?.items.find((row) => row.id === value)
-        if (value)
+        if (value) {
             current.searchParams.set("item", target ? projectKey + "-" + target.number : value)
-        else current.searchParams.delete("item")
+            current.searchParams.set("tab", tab)
+        } else {
+            current.searchParams.delete("item")
+            current.searchParams.delete("tab")
+        }
         // A link to a comment belongs to the item it was opened with.
         router.history.replace(current.pathname + current.search)
     }

@@ -1,4 +1,5 @@
 import { CalendarDays, MessageSquare, Paperclip } from "@kam/ui/icons"
+import type { ItemTabName } from "../../hooks/itemTabs"
 import type { ReactNode } from "react"
 import { dayText, isOverdue } from "../../../../shared/lib/dates"
 import {
@@ -57,7 +58,7 @@ export function CardDetails({
     links: DevelopmentLink[]
     shows: (property: Property) => boolean
     url: string
-    openItem: (id: string) => void
+    openItem: (id: string, tab?: ItemTabName) => void
     cycle?: Cycle
     module?: { id: string; name: string }
     labels: ReactNode
@@ -131,7 +132,7 @@ export function CardDetails({
                         className={chipLooks.plain}
                         title={"Comments · " + item.commentCount}
                         aria-label={"Comments · " + item.commentCount}
-                        onClick={() => openItem(item.id)}
+                        onClick={() => openItem(item.id, "comments")}
                     >
                         <MessageSquare size={13} />
                         {item.commentCount}

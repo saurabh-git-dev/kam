@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type RefObject } from "react"
 import type { ItemTab } from "../components/ItemPanel/context"
+import { tabInAddress, tabName } from "./itemTabs"
 
 // Whether the person chose the split view or the sidebar. This browser keeps it for every item.
 const key = "kam.itemLayout"
@@ -17,8 +18,16 @@ export function useItemPanelLayout() {
     const [width, setWidth] = useState(innerWidth)
     const [expanded, setExpanded] = useState(chosen)
     const split = width >= 1024 && (expanded ?? width >= 1200)
-    const [tab, setTab] = useState<ItemTab>("Overview")
+    const [tab, setShown] = useState<ItemTab>(tabInAddress)
     const current: ItemTab = split && tab === "Overview" ? "Comments" : tab
+    // The address names the tab, so a link opens it; switching tabs adds no step to go back through.
+    const setTab = (next: ItemTab) => {
+        setShown(next)
+        const address = new URL(location.href)
+        if (!address.searchParams.has("item")) return
+        address.searchParams.set("tab", tabName(next))
+        history.replaceState(history.state, "", address.pathname + address.search + address.hash)
+    }
     useEffect(() => {
         const resize = () => setWidth(innerWidth)
         window.addEventListener("resize", resize)

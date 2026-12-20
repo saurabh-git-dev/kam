@@ -9,6 +9,7 @@ import { CommentDialog } from "../../CommentDialog"
 import { DevelopmentLinks } from "../../DevelopmentLinks"
 import { draftKey, useItemPanelComments } from "../../hooks/useItemPanelComments"
 import { useItemPanelHistory } from "../../hooks/useItemPanelHistory"
+import { tabName } from "../../hooks/itemTabs"
 import { useItemPanelLayout, useItemPanelShortcuts } from "../../hooks/useItemPanelLayout"
 import { useItemPanelReads } from "../../hooks/useItemPanelReads"
 import { useRelationEditor } from "../../hooks/useItemPanelRelations"
@@ -52,6 +53,7 @@ export function ItemPanel(props: ItemPanelProps) {
     const itemLink = new URL(location.pathname, location.origin)
     const linkItem = items.find((row) => row.id === id)
     itemLink.searchParams.set("item", linkItem ? projectKey + "-" + linkItem.number : id)
+    itemLink.searchParams.set("tab", tabName(current))
     const at = { key: projectKey, item: id }
     const detail = useQuery(itemDetailsOptions(url))
     const history = useItemPanelHistory(url, current)
