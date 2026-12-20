@@ -23,9 +23,12 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                 <Network size={15} className="text-muted" />
                 Related items
             </div>
-            <ul>
+            <ul className="grid gap-1.5">
                 {restrictedBlocks.map((r) => (
-                    <li key={r.direction + r.displayKey} className="flex items-center gap-2 py-1">
+                    <li
+                        key={r.direction + r.displayKey}
+                        className="flex flex-wrap items-center gap-2 rounded-md border border-line px-2 py-1.5"
+                    >
                         <span className={kindBox}>
                             <RelationIcon label={r.direction} />
                             {r.direction}
@@ -42,9 +45,9 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                             key={relation.id}
                             id={"relation-" + relation.id}
                             tabIndex={-1}
-                            className="flex flex-wrap items-center gap-1"
+                            className="flex flex-wrap items-center gap-1 rounded-md border border-line px-2 py-1.5"
                         >
-                            <span className="flex shrink-0 items-center gap-2">
+                            <span className="flex min-w-0 flex-1 items-center gap-2">
                                 <span className={kindBox}>
                                     <RelationIcon label={label} />
                                     {label}
@@ -55,16 +58,18 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                                     </small>
                                 )}
                             </span>
-                            {target ? (
-                                <LinkedItem row={target} label={label} />
-                            ) : (
-                                <button
-                                    className={option}
-                                    onClick={() => openItem(relation.otherId)}
-                                >
-                                    {relation.otherKey}-{relation.number} {relation.title}
-                                </button>
-                            )}
+                            <div className="order-last min-w-0 basis-full">
+                                {target ? (
+                                    <LinkedItem row={target} label={label} />
+                                ) : (
+                                    <button
+                                        className={option}
+                                        onClick={() => openItem(relation.otherId)}
+                                    >
+                                        {relation.otherKey}-{relation.number} {relation.title}
+                                    </button>
+                                )}
+                            </div>
                             {canEdit && relation.canEditOther && !relation.directed && (
                                 <Button
                                     variant="ghost"
@@ -79,7 +84,6 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                                     <Pencil size={14} />
                                 </Button>
                             )}
-
                             {canEdit && relation.canEditOther && !relation.locked && (
                                 <Button
                                     variant="ghost"
