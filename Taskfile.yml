@@ -24,7 +24,8 @@ tasks:
       KAM_DEV_DATABASE_PASSWORD:
         sh: echo "${KAM_DEV_DATABASE_PASSWORD:-$(docker exec kam-dev-db-1 printenv POSTGRES_PASSWORD 2>/dev/null)}"
     cmds:
-      - if command -v gotracing >/dev/null; then gotracing serve {{.CLI_ARGS}} .; else go -C ../gotracing run ./cmd/gotracing serve {{.CLI_ARGS}} "{{.ROOT_DIR}}"; fi
+      # One fixed binary path, so the firewall asks once: go run would make a new program each time.
+      - if command -v gotracing >/dev/null; then gotracing serve {{.CLI_ARGS}} .; else go -C ../gotracing build -o bin/gotracing{{exeExt}} ./cmd/gotracing && ../gotracing/bin/gotracing{{exeExt}} serve {{.CLI_ARGS}} .; fi
   e2e:
     desc: The end-to-end suites in test/, with a disposable Postgres (scripts/e2e.sh)
     cmds:
