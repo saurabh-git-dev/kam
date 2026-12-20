@@ -1,9 +1,24 @@
 import { act, renderHook } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { showLinked } from "../../../shared/components/linked"
 import { useItemPanelScroll } from "./useItemPanelScroll"
 
 let hash = ""
+// The list's size changes, as when its comments are laid out after they are first drawn.
+let resized = () => {}
+beforeEach(() => {
+    vi.stubGlobal(
+        "ResizeObserver",
+        class {
+            constructor(changed: () => void) {
+                resized = changed
+            }
+            observe() {}
+            disconnect() {}
+        },
+    )
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => (run(), 0))
+})
 vi.mock("../../../shared/components/linked", () => ({ useHash: () => hash, showLinked: vi.fn() }))
 
 /** The Comments tab over pages of comment ids, newest page first, read one at a time as the hook asks. */
@@ -12,10 +27,10 @@ function tab(link: string, pages: number[][]) {
     const feed = { current: document.createElement("div") }
     const scrollTo = vi.fn()
     feed.current.scrollTo = scrollTo
-    // A linked comment is drawn when its page is read.
-    const drawn = new Set<number>()
-    vi.spyOn(document, "getElementById").mockImplementation((id) =>
-        [...drawn].some((one) => "comment-" + one === id) ? document.createElement("li") : null,
+    // A comment is drawn when its page is read.
+    const drawn = new Map<number, HTMLElement>()
+    vi.spyOn(document, "getElementById").mockImplementation(
+        (id) => [...drawn].find(([one]) => "comment-" + one === id)?.[1] ?? null,
     )
     const state = { read: 1, pending: true, added: 0 }
     const loadMore = vi.fn((): undefined => {
@@ -23,7 +38,12 @@ function tab(link: string, pages: number[][]) {
     })
     const props = () => {
         const comments = state.pending ? [] : pages.slice(0, state.read).flat()
-        comments.forEach((one) => drawn.add(one))
+        for (const one of comments) {
+            if (drawn.has(one)) continue
+            const line = document.createElement("li")
+            line.scrollIntoView = vi.fn()
+            drawn.set(one, line)
+        }
         return {
             feed,
             current: "Comments" as const,
@@ -47,7 +67,15 @@ function tab(link: string, pages: number[][]) {
         Object.assign(state, change)
         act(() => hook.rerender(props()))
     }
-    return { loadMore, scrollTo, render, readAll: () => pages.forEach(() => render()) }
+    return {
+        loadMore,
+        scrollTo,
+        render,
+        readAll: () => pages.forEach(() => render()),
+        area: feed.current,
+        drawn,
+        hook,
+    }
 }
 
 const pages = [
@@ -98,5 +126,22 @@ describe("The Comments tab", () => {
         t.render({ pending: false })
         t.render({ added: 1 })
         expect(t.scrollTo).toHaveBeenCalledTimes(2)
+    })
+
+    it("opened by a plain link, keeps the newest in view while the comments settle, until the reader scrolls", () => {
+        const t = tab("", pages)
+        t.render({ pending: false })
+        act(() => resized())
+        expect(t.scrollTo).toHaveBeenCalledTimes(2)
+        t.area.dispatchEvent(new Event("wheel"))
+        act(() => resized())
+        expect(t.scrollTo).toHaveBeenCalledTimes(2)
+    })
+
+    it("shows a reply just posted in its thread", () => {
+        const t = tab("", [[120, 121, 125]])
+        t.render({ pending: false })
+        t.hook.result.current.revealNewest()
+        expect(t.drawn.get(125)!.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
     })
 })

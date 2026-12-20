@@ -6,7 +6,8 @@ import type { ItemPanelHistory } from "./useItemPanelHistory"
 /**
  * Where the comments are scrolled to. A link to a comment opens the Comments tab and shows it; otherwise new comments
  * by others are shown once, from the first; otherwise the newest comment at the bottom. A linked comment on an older
- * page is looked for page by page; one that is not there by the last page is let be.
+ * page is looked for page by page; one that is not there by the last page is let be. At the newest, the list stays
+ * there while its comments settle in, until the reader scrolls, clicks or types in it.
  */
 export function useItemPanelScroll({
     feed,
@@ -54,6 +55,11 @@ export function useItemPanelScroll({
     // coming in above leave the place as it is.
     const shown = useRef({ at: "", added: 0 })
     const loaded = ready && !reading.pending
+    const pinned = useRef(false)
+    const ids = useRef(comments)
+    useLayoutEffect(() => {
+        ids.current = comments
+    })
     useLayoutEffect(() => {
         const area = feed.current
         if (current !== "Comments" || !area || !loaded) return
@@ -65,12 +71,15 @@ export function useItemPanelScroll({
         const fresh = firstUnread ? document.getElementById("comment-" + firstUnread) : null
         if (target) {
             followed.current = linked
+            pinned.current = false
             showLinked(target, area)
         } else if (fresh) {
+            pinned.current = false
             if (scrolledTo.current !== firstUnread) fresh.scrollIntoView({ block: "center" })
             scrolledTo.current = firstUnread
         } else if (own || (first && !linked) || (linkGone && followed.current !== linked)) {
             if (linkGone) followed.current = linked ?? ""
+            pinned.current = true
             area.scrollTo({ top: area.scrollHeight })
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,5 +87,28 @@ export function useItemPanelScroll({
     useLayoutEffect(() => {
         if (current !== "Comments") shown.current.at = ""
     }, [current])
-    return { linked, linkGone }
+    useEffect(() => {
+        const area = feed.current
+        if (current !== "Comments" || !area || typeof ResizeObserver === "undefined") return
+        const keep = new ResizeObserver(() => {
+            if (pinned.current) area.scrollTo({ top: area.scrollHeight })
+        })
+        keep.observe(area)
+        for (const part of area.children) keep.observe(part)
+        const unpin = () => (pinned.current = false)
+        const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const
+        for (const name of events) area.addEventListener(name, unpin, { passive: true })
+        return () => {
+            keep.disconnect()
+            for (const name of events) area.removeEventListener(name, unpin)
+        }
+    }, [current, loaded, feed])
+    /** Shows the newest comment where it is, such as a reply just posted inside its thread. */
+    const revealNewest = () =>
+        requestAnimationFrame(() =>
+            document
+                .getElementById("comment-" + Math.max(0, ...ids.current))
+                ?.scrollIntoView({ block: "nearest" }),
+        )
+    return { linked, linkGone, revealNewest }
 }

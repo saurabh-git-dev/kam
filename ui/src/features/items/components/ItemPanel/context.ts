@@ -113,6 +113,8 @@ export type ItemPanelValue = ItemPanelProps & {
     readComments: (hovered?: number) => void
     /** The comment the address points to, as "comment-<id>". */
     linked?: string
+    /** Shows the newest comment in its place, once a reply is posted and read back. */
+    revealNewest: () => void
 }
 
 export const ItemPanelContext = createContext<ItemPanelValue | null>(null)

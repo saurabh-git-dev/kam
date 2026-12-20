@@ -113,7 +113,7 @@ function Conversation({ thread: { id: thread, first, gone, replies } }: { thread
 }
 
 function ReplyForm({ thread }: { thread: number }) {
-    const { url, detail, drafts, people, refresh, commenting } = usePanel()
+    const { url, detail, drafts, people, refresh, commenting, revealNewest } = usePanel()
     const comment = useMutation(commentOptions(url))
     const { replying } = commenting
     return (
@@ -135,9 +135,11 @@ function ReplyForm({ thread }: { thread: number }) {
                         { cause: problem },
                     )
                 })
+                // The form closes once the reply is read back, which then shows in its thread.
+                await refresh()
                 commenting.setReplying(null)
                 commenting.openThread(thread)
-                await refresh()
+                revealNewest()
             }}
             cancel={() => commenting.setReplying(null)}
         />

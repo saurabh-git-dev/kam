@@ -196,6 +196,7 @@ export const panelDefaults = (): Value => ({
     },
     unreadComments: [],
     readComments: vi.fn(),
+    revealNewest: vi.fn(),
 })
 
 function Panel({ value, children }: { value: Value; children: ReactNode }) {

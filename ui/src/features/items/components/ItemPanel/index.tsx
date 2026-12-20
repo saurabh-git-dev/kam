@@ -69,7 +69,7 @@ export function ItemPanel(props: ItemPanelProps) {
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
     const focusProperty = useItemPanelShortcuts({ dialog, canEdit, split, setTab })
     const relationEditor = useRelationEditor(shown?.relations ?? [], setTab)
-    const { linked } = useItemPanelScroll({
+    const { linked, revealNewest } = useItemPanelScroll({
         feed,
         current,
         setTab,
@@ -99,6 +99,7 @@ export function ItemPanel(props: ItemPanelProps) {
         unreadComments: reads.unreadComments,
         readComments: reads.readComments,
         linked,
+        revealNewest,
     }
     return (
         <ItemPanelContext value={panel}>
