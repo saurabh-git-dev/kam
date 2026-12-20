@@ -24,6 +24,7 @@ import { ItemLoading } from "./Loading"
 import { Notices, ReadOnlyNote } from "./Notices"
 import { Overview } from "./Overview"
 import { Relations } from "./Relations"
+import { SplitHandle, useSplit } from "./SplitHandle"
 import { ItemTabPanel, TabList, tabId } from "./Tabs"
 
 export type { ItemPanelProps } from "./context"
@@ -36,6 +37,7 @@ export function ItemPanel(props: ItemPanelProps) {
     const { unread = [], markRead, onViewed } = props
     const layout = useItemPanelLayout()
     const { split, current, setTab, compact } = layout
+    const columns = useSplit()
     const feed = useRef<HTMLDivElement>(null)
     const dialog = useRef<HTMLDivElement>(null)
     const client = useQueryClient()
@@ -120,7 +122,11 @@ export function ItemPanel(props: ItemPanelProps) {
                         <>
                             <Notices notices={reads.notices} dismiss={() => reads.setNotices([])} />
                             <ReadOnlyNote readOnly={readOnlyRole} />
-                            <div className={body(split)}>
+                            <div
+                                className={body(split)}
+                                style={split ? columns.columns : undefined}
+                            >
+                                {split && <SplitHandle share={columns.share} save={columns.save} />}
                                 <div
                                     className={overview(split)}
                                     role={split ? "region" : "tabpanel"}

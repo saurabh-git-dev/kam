@@ -9,7 +9,7 @@ export const sheet = (split: boolean) =>
 
 /** The tabs above, a panel in the middle and the composer below; in the split view the overview at the left. */
 export const body = (split: boolean) =>
-    "grid min-h-0 flex-1 border-t border-line " +
+    "relative grid min-h-0 flex-1 border-t border-line " +
     (split
         ? "grid-cols-[1.1fr_1fr] grid-rows-[minmax(0,1fr)]"
         : "grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]")
