@@ -10,8 +10,11 @@ SELECT ((SELECT count(*) FROM items)+(SELECT count(*) FROM pages))::bigint;
 -- name: DiscardUnlinked :execrows
 -- A file nothing links to or keeps, a day old, goes with its bytes: a draft no save took, or one whose last place let
 -- it go.
-WITH gone AS (
- DELETE FROM files f WHERE f.created_at<now()-interval '24 hours' AND NOT file_linked(f.id) RETURNING f.id
+-- A file a save is linking right now is locked by it, so it is skipped, not waited for, and seen again next time.
+WITH due AS (
+ SELECT f.id FROM files f WHERE f.created_at<now()-interval '24 hours' AND NOT file_linked(f.id) FOR UPDATE SKIP LOCKED
+), gone AS (
+ DELETE FROM files f USING due WHERE f.id=due.id RETURNING f.id
 )
 INSERT INTO discarded_files(id) SELECT id FROM gone ON CONFLICT DO NOTHING;
 
@@ -36,6 +39,8 @@ UPDATE discarded_files d SET due_at=now()+interval '10 minutes'
 WHERE d.id=(SELECT x.id FROM discarded_files x WHERE x.due_at<=now() ORDER BY x.due_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING d.id;
 
 -- name: FinishDiscardedFile :exec
+-- The bytes are gone, so they are no longer missing either.
+WITH missing AS (DELETE FROM missing_files WHERE id=sqlc.arg(id)::uuid)
 DELETE FROM discarded_files WHERE id=sqlc.arg(id)::uuid;
 
 -- name: NoteMissingFile :exec

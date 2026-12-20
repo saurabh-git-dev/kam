@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"kam/internal/core/app"
 	"kam/internal/core/files"
@@ -295,6 +296,7 @@ func testTextFiles(t *testing.T, w textFilesWorld) {
 			t.Fatal("a file nothing links to stayed")
 		}
 	})
+	t.Run("the cleanup job", func(t *testing.T) { testCleanupJob(t, w) })
 }
 
 // secretFile is a file of an item of SEC, which only the outsider can open.
@@ -338,4 +340,187 @@ func (w textFilesWorld) code(t *testing.T, name, path string) int {
 	res := httptest.NewRecorder()
 	w.handler.ServeHTTP(res, req)
 	return res.Code
+}
+
+// testCleanupJob runs the file cleanup job of internal/app on its own, with files made older instead of waiting: drafts
+// nothing saved go after a day, files whose last link went lose their bytes on the next run, and nothing else is touched.
+func testCleanupJob(t *testing.T, w textFilesWorld) {
+	ctx := context.Background()
+	type object = map[string]any
+	service := files.NewService(w.app)
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := w.db.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// run is one turn of the job: the sweep, then every discarded file due.
+	run := func() {
+		t.Helper()
+		if _, err := service.DiscardDrafts(ctx); err != nil {
+			t.Fatal(err)
+		}
+		for {
+			more, err := service.ClearDiscardedFile(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !more {
+				return
+			}
+		}
+	}
+	draft := func(content string) string {
+		t.Helper()
+		var file struct{ ID string }
+		if err := json.Unmarshal([]byte(w.call(201, "member", http.MethodPost, "/files?name=job.png", content)), &file); err != nil {
+			t.Fatal(err)
+		}
+		return file.ID
+	}
+	age := func(id, hours string) {
+		exec("UPDATE files SET created_at=now()-($2||' hours')::interval WHERE id=$1", id, hours)
+	}
+	row := func(id string) bool { return w.query("SELECT count(*)::text FROM files WHERE id=$1", id) == "1" }
+	bytes := func(id string) bool { _, ok := w.stored.all()[id]; return ok }
+	kept := func(id string) bool { return row(id) && bytes(id) }
+	gone := func(id string) bool {
+		return !row(id) && !bytes(id) && w.query("SELECT count(*)::text FROM discarded_files WHERE id=$1", id) == "0"
+	}
+	image := func(id string) string { return "![job.png](file:" + id + ")" }
+	save := func(item, text string) {
+		t.Helper()
+		was := w.query("SELECT description FROM work_items WHERE id=$1", item)
+		w.send(t, 204, "member", "/projects/TST/items/"+item+"/description", object{"description": text, "was": was})
+	}
+	run() // Whatever the scenarios before left.
+
+	t.Run("1 an unsaved draft: kept for a day, then its row and bytes go", func(t *testing.T) {
+		young, old := draft("young"), draft("old")
+		age(young, "23")
+		age(old, "25")
+		run()
+		if !kept(young) || !gone(old) {
+			t.Fatal("young kept:", kept(young), "old gone:", gone(old))
+		}
+	})
+	t.Run("2 a draft saved before the job runs, or while it runs", func(t *testing.T) {
+		item := w.add("Saved just in time")
+		before, during := draft("before"), draft("during")
+		age(before, "25")
+		age(during, "25")
+		save(item, image(before))
+		// A save that is linking a file while the job runs: the job neither waits for it nor takes the file.
+		tx, err := w.db.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		if _, err := tx.Exec(ctx, "INSERT INTO item_attachments(id,item_id,uploaded_by) SELECT $1::uuid,$2::uuid,uploaded_by FROM files WHERE id=$1::uuid", during, item); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { _, err := service.DiscardDrafts(ctx); done <- err }()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal("the job failed beside a save:", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("the job waited for a save")
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal("the save failed beside the job:", err)
+		}
+		run()
+		if !kept(before) || !kept(during) {
+			t.Fatal("a saved draft was taken:", kept(before), kept(during))
+		}
+	})
+	t.Run("3 a file that lost its last link loses its bytes, not one linked elsewhere", func(t *testing.T) {
+		shared, alone, onPage := draft("shared"), draft("alone"), draft("page")
+		for _, id := range []string{shared, alone, onPage} {
+			age(id, "48")
+		}
+		first, second := w.add("Deleted later"), w.add("Deleted alone")
+		save(first, image(shared))
+		save(second, image(alone))
+		var page struct{ ID string }
+		if err := json.Unmarshal([]byte(w.call(201, "member", http.MethodPost, "/wiki", object{"title": "Job page", "body": image(shared) + image(onPage)})), &page); err != nil {
+			t.Fatal(err)
+		}
+		exec("DELETE FROM work_items WHERE id IN ($1,$2)", first, second)
+		run()
+		if !kept(shared) || !gone(alone) || !kept(onPage) {
+			t.Fatal("after the items went: shared kept", kept(shared), "alone gone", gone(alone))
+		}
+		// Taken off the page, its last place: the next run deletes it.
+		w.call(204, "member", http.MethodPost, "/wiki-files/attachments/"+onPage+"/remove", nil)
+		w.call(204, "member", http.MethodPost, "/wiki-files/attachments/"+shared+"/remove", nil)
+		run()
+		if !gone(onPage) || !gone(shared) {
+			t.Fatal("the page's files stayed")
+		}
+	})
+	t.Run("4 removed, then restored: the bytes stay", func(t *testing.T) {
+		item, id := w.add("Removed and restored"), draft("restored")
+		age(id, "48")
+		save(item, image(id))
+		w.call(204, "member", http.MethodPost, "/projects/TST/items/"+item+"/attachments/"+id+"/remove", nil)
+		run()
+		if !kept(id) {
+			t.Fatal("a removed file lost its bytes before it could be restored")
+		}
+		w.call(204, "member", http.MethodPost, "/projects/TST/items/"+item+"/attachments/"+id+"/restore", nil)
+		run()
+		if !kept(id) || w.code(t, "viewer", "/files/"+id) != 200 {
+			t.Fatal("the restored file is gone")
+		}
+	})
+	t.Run("5 an object already missing, and storage that is down", func(t *testing.T) {
+		missing, later := draft("missing"), draft("later")
+		age(missing, "48")
+		age(later, "48")
+		w.stored.Lock()
+		delete(w.stored.files, missing)
+		w.stored.Unlock()
+		if w.code(t, "member", "/files/"+missing) != 410 || w.query("SELECT count(*)::text FROM missing_files WHERE id=$1", missing) != "1" {
+			t.Fatal("a missing object is not noted")
+		}
+		run()
+		if !gone(missing) || !gone(later) || w.query("SELECT count(*)::text FROM missing_files WHERE id=$1", missing) != "0" {
+			t.Fatal("a missing object stopped the job, or stays listed as missing")
+		}
+		// Storage down: the file waits ten minutes and is tried again; the run does not loop on it.
+		down := draft("down")
+		age(down, "48")
+		w.stored.failDeletes(true)
+		if _, err := service.DiscardDrafts(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.ClearDiscardedFile(ctx); err == nil {
+			t.Fatal("a failed delete was not reported")
+		}
+		if more, err := service.ClearDiscardedFile(ctx); more || err != nil {
+			t.Fatal("tried again at once:", more, err)
+		}
+		w.stored.failDeletes(false)
+		exec("UPDATE discarded_files SET due_at=now() WHERE id=$1", down)
+		run()
+		if !gone(down) {
+			t.Fatal("not deleted once storage was back")
+		}
+	})
+	t.Run("6 a second run deletes nothing more", func(t *testing.T) {
+		item, linked, young := w.add("Twice"), draft("twice"), draft("young twice")
+		age(linked, "48")
+		save(item, image(linked))
+		run()
+		count := func(table string) string { return w.query("SELECT count(*)::text FROM " + table) }
+		files, objects, discarded := count("files"), len(w.stored.all()), count("discarded_files")
+		run()
+		if count("files") != files || len(w.stored.all()) != objects || count("discarded_files") != discarded || !kept(linked) || !kept(young) {
+			t.Fatal("the second run deleted more")
+		}
+	})
 }
