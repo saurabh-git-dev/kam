@@ -1,15 +1,12 @@
 package items
 
 import (
-	"cmp"
-	"slices"
 	"strconv"
 
 	"kam/internal/core/base"
 	"kam/internal/core/items/queries"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // How many threads a page of comments has, and how many entries a page of the log.
@@ -121,21 +118,10 @@ func (s Handlers) ItemActivities(c *gin.Context) {
 		return
 	}
 	answer := ItemActivitiesAnswer{}
-	since := pgtype.Timestamptz{}
 	if len(entries) > activityPage {
 		entries = entries[:activityPage]
 		answer.Next = &entries[activityPage-1].ID
-		since = entries[activityPage-1].At
 	}
-	edits, err := s.Queries.CommentEdits(ctx, queries.CommentEditsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor, Since: since, Before: before})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	rows := withCommentEdits(entries, edits)
-	slices.SortStableFunc(rows, func(a, b queries.ItemHistoryRow) int {
-		return cmp.Or(b.At.Time.Compare(a.At.Time), cmp.Compare(b.ID, a.ID))
-	})
 	ids, err := s.Queries.LiveComments(ctx, queries.LiveCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
 	if err != nil {
 		base.ItemError(c, err)
@@ -145,8 +131,8 @@ func (s Handlers) ItemActivities(c *gin.Context) {
 	for _, id := range ids {
 		live[id] = true
 	}
-	answer.Activities = make([]Activity, len(rows))
-	for i, row := range rows {
+	answer.Activities = make([]Activity, len(entries))
+	for i, row := range entries {
 		answer.Activities[i] = activityOf(row, live)
 	}
 	c.JSON(200, answer)

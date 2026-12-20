@@ -55,14 +55,14 @@ UPDATE item_comments c SET body=sqlc.arg(body)::text,mentions=coalesce((SELECT m
 WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL;
 
 -- name: DeleteComment :execrows
--- The caller has checked who may delete. The comment stays, marked deleted, and so do its files; its log row goes, and
--- what waits on it. A row in the history says who deleted it.
+-- The caller has checked who may delete. The comment stays, marked deleted, and so do its files and its edits; its log
+-- row goes, and what waits on it. A row in the history says who deleted it.
 WITH marked AS (
  UPDATE item_comments SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid WHERE id=sqlc.arg(id)::bigint AND deleted_at IS NULL RETURNING id,item_id
 ), files AS (
  UPDATE item_attachments f SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid FROM marked WHERE f.comment_id=marked.id AND f.deleted_at IS NULL
 ), gone AS (
- DELETE FROM item_activity a USING marked WHERE a.comment_id=marked.id
+ DELETE FROM item_activity a USING marked WHERE a.comment_id=marked.id AND a.field='comment'
 ), logged AS (
  INSERT INTO item_activity(item_id,actor,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment deleted','',id FROM marked
 )

@@ -1,7 +1,6 @@
 package items
 
 import (
-	"strconv"
 	"time"
 
 	"kam/internal/core/items/queries"
@@ -83,8 +82,8 @@ func activityOf(row queries.ItemHistoryRow, live map[int64]bool) Activity {
 		}
 	case "comment", "comment deleted", "comment edited":
 		id := row.ID
-		if row.Field != "comment" {
-			id, _ = strconv.ParseInt(row.NewValue, 10, 64)
+		if row.CommentID != nil {
+			id = *row.CommentID
 		}
 		entry.Comment = &CommentRef{ID: id, ReplyTo: row.ReplyTo, Deleted: !live[id]}
 	case "description":

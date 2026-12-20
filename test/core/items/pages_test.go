@@ -47,6 +47,12 @@ func TestHistoryPages(t *testing.T) {
 		t.Fatalf("the log, newest first, naming comments without their text: %+v", log.Entries)
 	}
 	newest := log.Entries[0].ID
+	var comments []int64
+	for _, one := range log.Entries {
+		if one.Kind == "comment" {
+			comments = append(comments, one.Comment.ID)
+		}
+	}
 	people.Viewer.Get(t, item+"/activities?before="+strconv.FormatInt(newest, 10)).Want(200).JSON(&log)
 	if len(log.Entries) != 52 || log.Entries[0].ID == newest {
 		t.Fatalf("before an entry: %d entries", len(log.Entries))
@@ -64,5 +70,36 @@ func TestHistoryPages(t *testing.T) {
 	people.Viewer.Get(t, item).Want(200).JSON(&counts)
 	if counts.Counts.Comments != 52 || counts.Counts.Activity != 53 || counts.History != nil {
 		t.Fatalf("the item counts what its tabs read, and has no history: %+v", counts)
+	}
+
+	// Each edit of a comment is a row of the log, so pages go across edits like any other row.
+	for _, id := range comments {
+		people.Member.Post(t, item+"/comments/"+strconv.FormatInt(id, 10), map[string]any{"body": "Edited"}).Want(204)
+	}
+	seen := map[int64]bool{}
+	edits := 0
+	for before, pages := int64(0), 0; pages < 5; pages++ {
+		path := item + "/activities"
+		if before != 0 {
+			path += "?before=" + strconv.FormatInt(before, 10)
+		}
+		log.Next = nil
+		people.Viewer.Get(t, path).Want(200).JSON(&log)
+		for _, one := range log.Entries {
+			if one.ID <= 0 || seen[one.ID] {
+				t.Fatalf("each row once, with its own id: %+v", one)
+			}
+			seen[one.ID] = true
+			if one.Kind == "comment edited" {
+				edits++
+			}
+		}
+		if log.Next == nil {
+			break
+		}
+		before = *log.Next
+	}
+	if edits != 52 || len(seen) != 53+52 {
+		t.Fatalf("one row for each edit, read across pages: %d edits, %d rows", edits, len(seen))
 	}
 }

@@ -1,6 +1,7 @@
 -- name: SaveTextVersion :exec
 -- The description, or a comment, as saved now becomes its next version, with the files it shows: those in its text,
--- and a comment's own files. A description saved unchanged adds none. The caller has saved it.
+-- and a comment's own files. A description saved unchanged adds none. A later version of a comment is an edit, which
+-- the item's log names. The caller has saved it.
 WITH saved AS (
  SELECT w.id AS item_id,c.id AS comment_id,coalesce(c.body,w.description) AS body FROM work_items w
  LEFT JOIN item_comments c ON c.id=sqlc.narg(comment_id)::bigint AND c.item_id=w.id
@@ -13,6 +14,10 @@ WITH saved AS (
  SELECT s.item_id,s.comment_id,coalesce((SELECT version FROM latest),0)+1,s.body,sqlc.arg(edited_by)::uuid FROM saved s
  WHERE NOT (s.comment_id IS NULL AND s.body IS NOT DISTINCT FROM coalesce((SELECT body FROM latest),''))
  RETURNING id
+), logged AS (
+ INSERT INTO item_activity(item_id,actor,field,new_value,comment_id)
+ SELECT s.item_id,sqlc.arg(edited_by)::uuid,'comment edited','',s.comment_id FROM saved s
+ WHERE s.comment_id IS NOT NULL AND EXISTS(SELECT 1 FROM latest) AND EXISTS(SELECT 1 FROM added)
 ), shown AS (
  SELECT v.id AS version_id,a.id AS file_id,(CASE WHEN a.id=ANY(text_files(s.body)) THEN 'inline' ELSE 'attached' END)::text AS placement
  FROM added v CROSS JOIN saved s
@@ -38,13 +43,3 @@ LEFT JOIN people u ON u.id=v.edited_by
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND v.comment_id IS NOT DISTINCT FROM sqlc.narg(comment_id)::bigint
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY v.version DESC LIMIT 200;
-
--- name: CommentEdits :many
--- Each later version of a comment is an edit, which the Activities tab shows. The first is the comment itself. Those of
--- a page of the log are from `since` on, and before the row `before` when it is given.
-SELECT v.id,v.comment_id::bigint AS comment_id,v.edited_at,v.edited_by,u.name,(v.edited_by=sqlc.arg(actor)::uuid)::boolean AS mine
-FROM item_text_versions v JOIN work_items w ON w.id=v.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=v.edited_by
-WHERE v.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND v.comment_id IS NOT NULL AND v.version>1
- AND (sqlc.narg(since)::timestamptz IS NULL OR v.edited_at>=sqlc.narg(since)::timestamptz)
- AND (sqlc.arg(before)::bigint=0 OR v.edited_at<(SELECT b.at FROM item_activity b WHERE b.id=sqlc.arg(before)::bigint AND b.item_id=w.id))
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
