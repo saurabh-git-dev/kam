@@ -10,7 +10,7 @@ import {
     wikiPageOptions,
 } from "../../../shared/api/hooks/wiki"
 import { useAction } from "../../../shared/api/useAction"
-import { uploadFile } from "../../../shared/editor/FileForm"
+import { uploadFile } from "../../../shared/editor/uploadFile"
 import type { Attachment } from "../../../shared/files/Attachments"
 
 export type Entry = WikiIndexRow

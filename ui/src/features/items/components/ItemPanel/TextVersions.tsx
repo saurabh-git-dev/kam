@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { textVersionsOptions } from "../../../../shared/api/hooks/items"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { withoutFilesText } from "../../../../shared/editor/FileForm"
+import { withoutFilesText } from "../../../../shared/editor/filesText"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { agoText, fullText } from "../../../../shared/lib/dates"
 

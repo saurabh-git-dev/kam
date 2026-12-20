@@ -172,9 +172,10 @@ export function Composer({ added, hidden }: { added: () => void; hidden: boolean
                         cause: problem,
                     })
                 })
+                // The form clears once the comment is read back, and the list then shows it at the bottom.
+                await refresh()
                 setTab("Comments")
                 added()
-                void refresh()
             }}
         />
     )

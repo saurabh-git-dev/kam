@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { itemKeys } from "../../../shared/api/hooks/items"
-import { uploadFile } from "../../../shared/editor/FileForm"
+import { uploadFile } from "../../../shared/editor/uploadFile"
 import { Refused } from "../../../shared/lib/request"
 import type { Write } from "../components/ItemPanel/context"
 

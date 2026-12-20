@@ -1,4 +1,4 @@
-import { Button } from "@kam/ui"
+import { Button, Spinner } from "@kam/ui"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Paperclip, X } from "@kam/ui/icons"
@@ -7,24 +7,7 @@ import { keepDraft, readDraft } from "../lib/drafts"
 import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./TextEditor"
 import { PickedFile } from "./PickedFile"
-
-/** A draft is only listed once text that shows it is saved. */
-export async function uploadFile(base: string, file: File, options: Record<string, string> = {}) {
-    if (file.size > 200_000_000) throw new Error(file.name + " is larger than 200 MB.")
-    const query = new URLSearchParams({
-        ...options,
-        name: file.name,
-        modified: String(file.lastModified),
-    })
-    const response = await fetch(base + "/attachments?" + query, { method: "POST", body: file })
-    if (!response.ok)
-        throw new Error(
-            response.status === 413
-                ? file.name + " is larger than 200 MB."
-                : "Could not upload " + file.name + ". Check its name and your project access.",
-        )
-    return ((await response.json()) as { id: string }).id
-}
+import { uploadFile } from "./uploadFile"
 
 const maxFiles = 20
 const draftMinutes = 5
@@ -111,7 +94,8 @@ export function FileForm({
                     uploaded.current.set(file, await uploadFile(itemURL, file, { draft: "true" }))
                 setSent(index + 1)
             }
-            // Saving closes this form, so the copy goes first and comes back when saving fails.
+            // Saving closes this form once what it changed is read again; the text stays still until then. The copy
+            // goes first and comes back when saving fails.
             keep()
             try {
                 await save(
@@ -174,25 +158,29 @@ export function FileForm({
                 add(event.dataTransfer.files)
             }}
         >
-            <TextEditor
-                label={label}
-                name="body"
-                defaultValue={back ?? defaultValue}
-                onChange={(next) => {
-                    setText(next)
-                    if (draft && !post.isPending)
-                        keep(next.trim() && next !== defaultValue ? next : undefined)
-                }}
-                rows={rows}
-                required={required && !files.length && !kept.length}
-                autoFocus={autoFocus}
-                people={people}
-                upload={
-                    canAttach ? (file) => uploadFile(itemURL, file, { draft: "true" }) : undefined
-                }
-                files={available}
-                markdown={markdown}
-            />
+            <div inert={post.isPending} className="inert:opacity-60">
+                <TextEditor
+                    label={label}
+                    name="body"
+                    defaultValue={back ?? defaultValue}
+                    onChange={(next) => {
+                        setText(next)
+                        if (draft && !post.isPending)
+                            keep(next.trim() && next !== defaultValue ? next : undefined)
+                    }}
+                    rows={rows}
+                    required={required && !files.length && !kept.length}
+                    autoFocus={autoFocus}
+                    people={people}
+                    upload={
+                        canAttach
+                            ? (file) => uploadFile(itemURL, file, { draft: "true" })
+                            : undefined
+                    }
+                    files={available}
+                    markdown={markdown}
+                />
+            </div>
             {kept.length + files.length > 0 && (
                 <ul
                     className="mt-2 flex flex-wrap gap-1.5 [&_img]:size-6 [&_img]:rounded-[3px] [&_img]:object-cover [&_li]:flex [&_li]:max-w-55 [&_li]:items-center [&_li]:gap-1.5 [&_li]:rounded-md [&_li]:border [&_li]:border-line [&_li]:px-1.5 [&_li]:py-0.75 [&_li]:text-xs [&_span]:truncate"
@@ -285,7 +273,9 @@ export function FileForm({
                             (required && !files.length && !kept.length && !text.trim())
                         }
                         size="sm"
+                        aria-busy={post.isPending}
                     >
+                        {post.isPending && <Spinner className="size-3.5" />}
                         {submit}
                     </Button>
                 </span>
@@ -293,6 +283,3 @@ export function FileForm({
         </form>
     )
 }
-
-/** Text that kam wrote for a comment with only files. It is written again when the files change. */
-export const withoutFilesText = (body: string) => (/^Attached \d+ files?\.$/.test(body) ? "" : body)

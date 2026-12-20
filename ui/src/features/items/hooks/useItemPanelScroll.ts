@@ -50,9 +50,17 @@ export function useItemPanelScroll({
     }, [linked])
     const firstUnread = unreadComments.length ? Math.min(...unreadComments) : 0
     const scrolledTo = useRef(0)
+    // The newest comment is shown once the first page is there, and again after the person adds one; older pages
+    // coming in above leave the place as it is.
+    const shown = useRef({ at: "", added: 0 })
+    const loaded = ready && !reading.pending
     useLayoutEffect(() => {
         const area = feed.current
-        if (current !== "Comments" || !area) return
+        if (current !== "Comments" || !area || !loaded) return
+        const view = current + (split ? " split" : "")
+        const first = shown.current.at !== view
+        const own = shown.current.added !== added
+        shown.current = { at: view, added }
         const target = linked && followed.current !== linked && document.getElementById(linked)
         const fresh = firstUnread ? document.getElementById("comment-" + firstUnread) : null
         if (target) {
@@ -61,9 +69,14 @@ export function useItemPanelScroll({
         } else if (fresh) {
             if (scrolledTo.current !== firstUnread) fresh.scrollIntoView({ block: "center" })
             scrolledTo.current = firstUnread
-        } else if (!linked || followed.current === linked || linkGone)
+        } else if (own || (first && !linked) || (linkGone && followed.current !== linked)) {
+            if (linkGone) followed.current = linked ?? ""
             area.scrollTo({ top: area.scrollHeight })
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [current, added, ready, split, linked, linkGone, firstUnread, comments.length])
+    }, [current, added, loaded, split, linked, linkGone, firstUnread, comments.length])
+    useLayoutEffect(() => {
+        if (current !== "Comments") shown.current.at = ""
+    }, [current])
     return { linked, linkGone }
 }
