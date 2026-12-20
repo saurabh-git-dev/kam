@@ -43,7 +43,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: kam serve | routes | jobs | migration up|revert|drop INTEGRATION | account add EMAIL NAME ROLE [OIDC_SUBJECT] | account root EMAIL | restore FILE [--turn-off providers,passkeys,two-step] [--yes]")
+	usage := errors.New("usage: kam serve | routes | jobs | migration up|revert|rebase|drop INTEGRATION | account add EMAIL NAME ROLE [OIDC_SUBJECT] | account root EMAIL | restore FILE [--turn-off providers,passkeys,two-step] [--yes]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -82,6 +82,14 @@ func run(ctx context.Context, args []string) error {
 			return migration.Run(ctx, db, false)
 		case "revert":
 			return migration.Run(ctx, db, true)
+		case "rebase":
+			moved, err := migration.Rebase(ctx, db)
+			if err == nil && !moved {
+				fmt.Println("The database is on today's migrations already.")
+			} else if err == nil {
+				fmt.Println("The database is on today's migrations now.")
+			}
+			return err
 		}
 	case "account":
 		if len(args) == 3 && args[1] == "root" {

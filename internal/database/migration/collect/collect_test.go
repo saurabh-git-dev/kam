@@ -84,8 +84,8 @@ func TestRules(t *testing.T) {
 		{"slack", "CREATE TABLE slack_x (id int, CONSTRAINT slack_x_ok CHECK (id > 0));", true},
 		{"slack", "CREATE TABLE chat_x (id int);", false},
 		{"slack", "ALTER TABLE work_items ADD COLUMN x int;", false},
-		{"slack", "CREATE OR REPLACE TRIGGER slack_t AFTER UPDATE ON item_activity FOR EACH ROW EXECUTE FUNCTION slack_f();", true},
-		{"slack", "CREATE OR REPLACE TRIGGER t AFTER UPDATE ON item_activity FOR EACH ROW EXECUTE FUNCTION slack_f();", false},
+		{"slack", "CREATE OR REPLACE TRIGGER slack_t AFTER UPDATE ON item_activities FOR EACH ROW EXECUTE FUNCTION slack_f();", true},
+		{"slack", "CREATE OR REPLACE TRIGGER t AFTER UPDATE ON item_activities FOR EACH ROW EXECUTE FUNCTION slack_f();", false},
 		{"slack", "INSERT INTO people (id) VALUES (1);", false},
 		{"slack", "CREATE FUNCTION slack_f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELETE FROM people; END $$;", true},
 		{"mycustom", "CREATE INDEX mycustom_i ON mycustom_t (x);", true},
@@ -115,7 +115,7 @@ func TestNeeds(t *testing.T) {
 		return "-- description: d\n" + needs + "-- migrate: up\nSELECT 1;\n-- migrate: down\nSELECT 1;\n"
 	}
 	for _, c := range []struct {
-		why, needs string
+		why, needs  string
 		after, want int
 	}{
 		{"named as it is", "-- needs: core/0002_items_names\n", 0, 2},
