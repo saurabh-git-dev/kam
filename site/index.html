@@ -16,11 +16,25 @@
         <header class="hero">
             <div class="hero-inner">
                 <p class="alpha"><b>Alpha</b> Early preview: things change often</p>
-                <img class="logo" src="media/logo.svg" width="88" height="88" alt="kam logo" />
+                <img class="logo" src="media/logo.svg" width="64" height="64" alt="kam logo" />
                 <h1>kam</h1>
                 <p class="say">/kaːm/ · <em>"kaam"</em>, "work"</p>
                 <p class="tagline">One place for your team's work and knowledge.</p>
-                <p class="sub">Self-hosted. Slack stays where you talk; kam keeps the record.</p>
+                <p class="sub">It's completely yours.</p>
+                <ul class="perks">
+                    <li>Self-hosted</li>
+                    <li>No user limits</li>
+                    <li>Open source</li>
+                </ul>
+                <ul class="works" aria-label="Works with">
+                    <li>GitHub</li>
+                    <li>Google</li>
+                    <li>OIDC</li>
+                    <li>GitLab</li>
+                    <li>Gitea</li>
+                    <li>Forgejo</li>
+                    <li>Slack</li>
+                </ul>
                 <div class="actions">
                     <a class="button primary" href="./demo/">Check out the demo</a>
                     <a class="button" href="{{REPO_URL}}">
@@ -246,6 +260,8 @@ docker compose --env-file .env -f deploy/compose.yaml up --build -d</code></pre>
             <a href="{{REPO_URL}}">Source</a>
             <span class="dot">·</span>
             <a href="{{REPO_URL}}/blob/main/docs/guide.md">Guide</a>
+            <span class="dot">·</span>
+            <span>Made by <a href="https://github.com/saurabh-git-dev">@saurabh-git-dev</a></span>
         </footer>
 
     </body>
