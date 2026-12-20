@@ -1,6 +1,7 @@
 package items
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 
@@ -22,6 +23,23 @@ type PageQuery struct {
 	Before int64 `json:"before,omitempty"`
 }
 
+// pageScope is the item of a paged read and what the page is before. An item the caller may not read is not found.
+func (s Handlers) pageScope(c *gin.Context) (base.ItemScope, int64, bool) {
+	scope, ok := base.DetailScope(c)
+	if !ok {
+		return scope, 0, false
+	}
+	before, ok := pageBefore(c)
+	if !ok {
+		return scope, 0, false
+	}
+	if _, err := s.Queries.ItemCounts(c.Request.Context(), queries.ItemCountsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor}); err != nil {
+		base.ItemError(c, err)
+		return scope, 0, false
+	}
+	return scope, before, true
+}
+
 func pageBefore(c *gin.Context) (int64, bool) {
 	raw := c.Query("before")
 	if raw == "" {
@@ -38,9 +56,8 @@ func pageBefore(c *gin.Context) (int64, bool) {
 // ItemComments reads a page of an item's threads, newest first, each with all its comments in the order they were
 // written, their reactions, Pilot's answers and the lines of the deleted ones.
 func (s Handlers) ItemComments(c *gin.Context) {
-	scope, ok := base.DetailScope(c)
-	before, fine := pageBefore(c)
-	if !ok || !fine {
+	scope, before, ok := s.pageScope(c)
+	if !ok {
 		return
 	}
 	ctx := c.Request.Context()
@@ -104,9 +121,8 @@ func (s Handlers) ItemComments(c *gin.Context) {
 // ItemActivity reads a page of an item's log, newest first. A comment or the description is only named there: the
 // tab opens it by its own address.
 func (s Handlers) ItemActivity(c *gin.Context) {
-	scope, ok := base.DetailScope(c)
-	before, fine := pageBefore(c)
-	if !ok || !fine {
+	scope, before, ok := s.pageScope(c)
+	if !ok {
 		return
 	}
 	ctx := c.Request.Context()
@@ -128,7 +144,9 @@ func (s Handlers) ItemActivity(c *gin.Context) {
 		return
 	}
 	answer.Entries = withCommentEdits(entries, edits)
-	slices.Reverse(answer.Entries)
+	slices.SortStableFunc(answer.Entries, func(a, b queries.ItemHistoryRow) int {
+		return cmp.Or(b.At.Time.Compare(a.At.Time), cmp.Compare(b.ID, a.ID))
+	})
 	if answer.DeletedComments, err = s.Queries.DeletedComments(ctx, queries.DeletedCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor}); err != nil {
 		base.ItemError(c, err)
 		return
