@@ -3,6 +3,8 @@
 package rules
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"kam/internal/platform/product"
 	"regexp"
@@ -37,6 +39,37 @@ func Numbered(names []string) error {
 		}
 	}
 	return nil
+}
+
+var (
+	needsLine = regexp.MustCompile(`(?m)^-- needs: (.*)$`)
+	withNeeds = regexp.MustCompile(`(?m)^-- needs: .*\n`)
+)
+
+// Needs reads which migration of core an integration's migration runs after, from its line -- needs:
+// core/NNNN_<words>, before -- migrate: up. It answers the core file's name, such as 0001_core_tables.sql. The full name
+// is written, so that a number that came to mean another file fails instead of pointing at it.
+func Needs(name, text string) (string, error) {
+	head, _, _ := strings.Cut(strings.ReplaceAll(text, "\r\n", "\n"), "\n-- migrate: up\n")
+	all := needsLine.FindAllStringSubmatch(head, -1)
+	if len(all) != 1 {
+		return "", fmt.Errorf("%s: says once, before -- migrate: up, which migration of core it runs after: -- needs: core/NNNN_<words>", name)
+	}
+	owner, file, ok := strings.Cut(strings.TrimSpace(all[0][1]), "/")
+	if !ok || owner != Core {
+		return "", fmt.Errorf("%s: -- needs: names a migration of core, as core/NNNN_<words>", name)
+	}
+	if _, err := Number(file + ".sql"); err != nil {
+		return "", fmt.Errorf("%s: -- needs: core/%s is not the name of a migration", name, file)
+	}
+	return file + ".sql", nil
+}
+
+// Checksum is what a migration is known by once it ran: its text, CRLF made LF, without its line -- needs:, which
+// may be written after the fact.
+func Checksum(text string) string {
+	sum := sha256.Sum256([]byte(withNeeds.ReplaceAllString(strings.ReplaceAll(text, "\r\n", "\n"), "")))
+	return hex.EncodeToString(sum[:])
 }
 
 // Split gives the way up and the way down of a migration, with CRLF made LF.

@@ -1,4 +1,5 @@
 -- description: The tables of GitHub: its app, installation, accounts and deliveries
+-- needs: core/0036_notifications_reaction_notes
 -- migrate: up
 -- GitHub: the app kam registers, its installation, accounts and deliveries.
 

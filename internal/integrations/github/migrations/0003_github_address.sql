@@ -1,4 +1,5 @@
 -- description: GitHub's address, github.com or a GitHub Enterprise server, kept with its App and given to core's site
+-- needs: core/0036_notifications_reaction_notes
 -- migrate: up
 ALTER TABLE github_app_registration_states ADD COLUMN address text NOT NULL DEFAULT 'https://github.com';
 ALTER TABLE github_registered_apps ADD COLUMN address text NOT NULL DEFAULT 'https://github.com';

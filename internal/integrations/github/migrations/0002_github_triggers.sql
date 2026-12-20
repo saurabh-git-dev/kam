@@ -1,4 +1,5 @@
 -- description: GitHub's triggers: the site and logins core reads, and forgetting a deleted person
+-- needs: core/0036_notifications_reaction_notes
 -- migrate: up
 CREATE OR REPLACE FUNCTION github_keep_site() RETURNS trigger
     LANGUAGE plpgsql

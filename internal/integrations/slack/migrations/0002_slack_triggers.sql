@@ -1,4 +1,5 @@
 -- description: Slack's triggers: thread posts for item changes, deliveries of an unlinked account, live changes of tracked threads
+-- needs: core/0036_notifications_reaction_notes
 -- migrate: up
 CREATE OR REPLACE FUNCTION slack_drop_deliveries() RETURNS trigger
     LANGUAGE plpgsql

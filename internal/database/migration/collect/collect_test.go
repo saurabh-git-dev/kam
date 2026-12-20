@@ -106,3 +106,38 @@ func TestRules(t *testing.T) {
 		t.Error("a gap in the numbers passed")
 	}
 }
+
+// An integration's migration names the migration of core it runs after, by its number and name as they are now, and
+// not one before what its earlier migrations need.
+func TestNeeds(t *testing.T) {
+	core := []File{{Name: "0001_core_tables.sql"}, {Name: "0002_items_names.sql"}}
+	file := func(needs string) string {
+		return "-- description: d\n" + needs + "-- migrate: up\nSELECT 1;\n-- migrate: down\nSELECT 1;\n"
+	}
+	for _, c := range []struct {
+		why, needs string
+		after, want int
+	}{
+		{"named as it is", "-- needs: core/0002_items_names\n", 0, 2},
+		{"after the same one", "-- needs: core/0001_core_tables\n", 1, 1},
+		{"missing", "", 0, 0},
+		{"another owner", "-- needs: slack/0001_slack_tables\n", 0, 0},
+		{"a number core does not have", "-- needs: core/0003_items_more\n", 0, 0},
+		{"a number that is another file now", "-- needs: core/0002_items_other\n", 0, 0},
+		{"before an earlier migration's", "-- needs: core/0001_core_tables\n", 2, 0},
+	} {
+		got, err := needs("slack", "0002_slack_x.sql", file(c.needs), core, c.after)
+		if got != c.want || (err == nil) != (c.want > 0) {
+			t.Errorf("%s: %d, %v; want %d", c.why, got, err, c.want)
+		}
+	}
+}
+
+// The line -- needs: is not part of the checksum, so it can be written into a migration that ran.
+func TestChecksumLeavesOutNeeds(t *testing.T) {
+	text := "-- description: d\n-- migrate: up\nSELECT 1;\n-- migrate: down\nSELECT 1;\n"
+	with := strings.Replace(text, "-- migrate: up", "-- needs: core/0001_core_tables\r\n-- migrate: up", 1)
+	if rules.Checksum(text) != rules.Checksum(with) {
+		t.Error("the checksum changed with -- needs:")
+	}
+}

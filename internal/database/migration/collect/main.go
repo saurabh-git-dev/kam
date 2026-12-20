@@ -5,8 +5,6 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,6 +21,8 @@ import (
 type File struct {
 	Name     string `json:"name"`
 	Checksum string `json:"checksum"`
+	// Needs is the migration of core an integration's runs after, as core/NNNN_<words>.
+	Needs string `json:"needs,omitempty"`
 }
 
 // Owner is core or one provider, with its migrations in order.
@@ -75,14 +75,14 @@ func collect(root string) error {
 		return err
 	}
 	var manifest []Owner
-	core, err := copyOwner(rules.Core, filepath.Join(root, "internal", "core", "migrations"), out, schema, owners)
+	core, err := copyOwner(rules.Core, filepath.Join(root, "internal", "core", "migrations"), out, schema, owners, nil)
 	if err != nil {
 		return err
 	}
 	manifest = append(manifest, core)
 	for _, owner := range owners {
 		dir := filepath.Join(root, "internal", "integrations", owner)
-		o, err := copyOwner(owner, filepath.Join(dir, "migrations"), out, schema, owners)
+		o, err := copyOwner(owner, filepath.Join(dir, "migrations"), out, schema, owners, core.Files)
 		if err != nil {
 			return err
 		}
@@ -147,8 +147,9 @@ func goFiles(dir string) bool {
 	return len(list) > 0
 }
 
-// copyOwner checks the migrations of one owner and copies them, and their ways up for sqlc.
-func copyOwner(owner, from, out, schema string, providers []string) (Owner, error) {
+// copyOwner checks the migrations of one owner and copies them, and their ways up for sqlc. core are core's
+// migrations, which an integration's name with -- needs.
+func copyOwner(owner, from, out, schema string, providers []string, core []File) (Owner, error) {
 	o := Owner{Owner: owner, Files: []File{}}
 	if owner != rules.Core {
 		o.Prefix = rules.Prefix(owner)
@@ -166,6 +167,7 @@ func copyOwner(owner, from, out, schema string, providers []string) (Owner, erro
 		return o, fmt.Errorf("%s: %w", owner, err)
 	}
 	folder := owner
+	after := 0
 	for _, name := range names {
 		body, err := os.ReadFile(filepath.Join(from, name))
 		if err != nil {
@@ -184,8 +186,14 @@ func copyOwner(owner, from, out, schema string, providers []string) (Owner, erro
 		if err != nil {
 			return o, err
 		}
-		sum := sha256.Sum256([]byte(text))
-		o.Files = append(o.Files, File{Name: name, Checksum: hex.EncodeToString(sum[:])})
+		file := File{Name: name, Checksum: rules.Checksum(text)}
+		if owner != rules.Core {
+			if after, err = needs(owner, name, text, core, after); err != nil {
+				return o, err
+			}
+			file.Needs = rules.Core + "/" + strings.TrimSuffix(core[after-1].Name, ".sql")
+		}
+		o.Files = append(o.Files, file)
 		if err := write(filepath.Join(out, folder, name), text); err != nil {
 			return o, err
 		}
@@ -194,6 +202,26 @@ func copyOwner(owner, from, out, schema string, providers []string) (Owner, erro
 		}
 	}
 	return o, nil
+}
+
+// needs checks the line -- needs: of an integration's migration: it names a migration of core by its number and name
+// as they are, and not one before what the integration's previous migration needs (after), so that they run in their
+// own order. It answers the number of the migration it needs.
+func needs(owner, name, text string, core []File, after int) (int, error) {
+	want, err := rules.Needs(owner+"/"+name, text)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := rules.Number(want)
+	switch {
+	case n > len(core):
+		return 0, fmt.Errorf("%s/%s needs core/%s, which core does not have", owner, name, strings.TrimSuffix(want, ".sql"))
+	case core[n-1].Name != want:
+		return 0, fmt.Errorf("%s/%s needs core/%s, but core's %04d is %s: write its name as it is now", owner, name, strings.TrimSuffix(want, ".sql"), n, core[n-1].Name)
+	case n < after:
+		return 0, fmt.Errorf("%s/%s needs core/%s, before what %s's earlier migrations need", owner, name, strings.TrimSuffix(want, ".sql"), owner)
+	}
+	return n, nil
 }
 
 func write(path, text string) error {

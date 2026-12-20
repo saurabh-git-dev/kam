@@ -1,4 +1,5 @@
 -- description: The tables of Slack: the connection, accounts, tracked threads, files and messages
+-- needs: core/0036_notifications_reaction_notes
 -- migrate: up
 -- Slack: the app, linked accounts, tracked threads and what kam posts.
 

@@ -2,14 +2,14 @@
 //
 // The migrations are written next to what they belong to: core's in internal/core/migrations, a provider's in the
 // migrations folder of its own. go generate ./internal/database/migrations combines them, after checking them
-// (package rules), and kam embeds the result. Core's run first, by number, then each provider's. What ran is in
-// schema_history, with its way down, so a migration can be taken back even after its file is gone.
+// (package rules), and kam embeds the result. They run in one order: each of core's, by number, then the providers'
+// that need it (-- needs: core/NNNN_<words>), by provider and number. What ran is in schema_history, with its way down,
+// so a migration can be taken back even after its file is gone.
 package migration
 
 import (
+	"cmp"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,10 +26,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// File is one migration of one owner.
+// File is one migration of one owner. A provider's needs a migration of core, as core/NNNN_<words>.
 type File struct {
-	Owner, Name, Up, Down, Checksum string
-	Number                          int
+	Owner, Name, Up, Down, Checksum, Needs string
+	Number                                 int
 }
 
 // ID names a migration as schema_history and backups list it: core/0012, slack/0001.
@@ -50,7 +50,7 @@ func owners() ([]Owner, error) {
 	var manifest []struct {
 		Owner  string
 		Prefix string
-		Files  []struct{ Name, Checksum string }
+		Files  []struct{ Name, Checksum, Needs string }
 	}
 	if err := json.Unmarshal(text, &manifest); err != nil {
 		return nil, err
@@ -63,8 +63,7 @@ func owners() ([]Owner, error) {
 			if err != nil {
 				return nil, err
 			}
-			sum := sha256.Sum256(body)
-			if hex.EncodeToString(sum[:]) != f.Checksum {
+			if rules.Checksum(string(body)) != f.Checksum {
 				return nil, fmt.Errorf("%s/%s changed after it was combined: run go generate ./internal/database/migrations", m.Owner, f.Name)
 			}
 			up, down, err := rules.Split(f.Name, string(body))
@@ -75,7 +74,10 @@ func owners() ([]Owner, error) {
 			if err != nil {
 				return nil, err
 			}
-			o.Files = append(o.Files, File{Owner: m.Owner, Name: f.Name, Up: up, Down: down, Checksum: f.Checksum, Number: n})
+			if m.Owner != rules.Core && f.Needs == "" {
+				return nil, fmt.Errorf("%s/%s does not say which migration of core it needs: run go generate ./internal/database/migrations", m.Owner, f.Name)
+			}
+			o.Files = append(o.Files, File{Owner: m.Owner, Name: f.Name, Up: up, Down: down, Checksum: f.Checksum, Needs: f.Needs, Number: n})
 		}
 		out = append(out, o)
 	}
@@ -90,9 +92,9 @@ func Owners() ([]Owner, error) { return owners() }
 
 // applied is a row of schema_history.
 type applied struct {
-	owner, checksum, down string
-	number                int
-	seq                   int64
+	owner, name, checksum, down string
+	number                      int
+	seq                         int64
 }
 
 // prepare locks the migrations against another kam and makes the table that records them.
@@ -117,13 +119,13 @@ SET LOCAL check_function_bodies = off`)
 func history(ctx context.Context, q interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }) ([]applied, error) {
-	rows, err := q.Query(ctx, "SELECT owner, number, checksum, down, seq FROM schema_history ORDER BY seq")
+	rows, err := q.Query(ctx, "SELECT owner, number, name, checksum, down, seq FROM schema_history ORDER BY seq")
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (applied, error) {
 		var a applied
-		return a, r.Scan(&a.owner, &a.number, &a.checksum, &a.down, &a.seq)
+		return a, r.Scan(&a.owner, &a.number, &a.name, &a.checksum, &a.down, &a.seq)
 	})
 }
 
@@ -200,17 +202,42 @@ func compare(all []Owner, done []applied) (gone []string, err error) {
 	return gone, nil
 }
 
-// apply runs every migration not yet applied, core's first, and records each. only, when set, limits it to those
-// migrations, in its order.
+// Order lists every migration in the order they run: each of core's, then the providers' that need it, by provider
+// and number.
+func Order(all []Owner) []File {
+	after := map[string][]File{}
+	var core []File
+	for _, o := range all {
+		if o.Name == rules.Core {
+			core = o.Files
+			continue
+		}
+		for _, f := range o.Files {
+			after[f.Needs] = append(after[f.Needs], f)
+		}
+	}
+	var out []File
+	for _, f := range core {
+		out = append(out, f)
+		then := after[rules.Core+"/"+strings.TrimSuffix(f.Name, ".sql")]
+		slices.SortStableFunc(then, func(a, b File) int {
+			return cmp.Or(strings.Compare(a.Owner, b.Owner), a.Number-b.Number)
+		})
+		out = append(out, then...)
+	}
+	return out
+}
+
+// apply runs every migration not yet applied, in their order, and records each. A provider's runs only once the
+// migration of core it needs ran, under the name it needs. only, when set, limits it to those migrations, in its order.
 func apply(ctx context.Context, tx pgx.Tx, all []Owner, done []applied, only []string) error {
 	have := map[string]bool{}
+	ran := map[string]bool{}
 	for _, a := range done {
 		have[fmt.Sprintf("%s/%04d", a.owner, a.number)] = true
+		ran[a.owner+"/"+strings.TrimSuffix(a.name, ".sql")] = true
 	}
-	var files []File
-	for _, o := range all {
-		files = append(files, o.Files...)
-	}
+	files := Order(all)
 	if only != nil {
 		byID := map[string]File{}
 		for _, f := range files {
@@ -224,6 +251,9 @@ func apply(ctx context.Context, tx pgx.Tx, all []Owner, done []applied, only []s
 	for _, f := range files {
 		if have[f.ID()] {
 			continue
+		}
+		if f.Owner != rules.Core && !ran[f.Needs] {
+			return fmt.Errorf("%s/%s needs %s, which this database has not run", f.Owner, f.Name, f.Needs)
 		}
 		var before map[string]bool
 		if f.Owner != rules.Core {
@@ -251,6 +281,7 @@ func apply(ctx context.Context, tx pgx.Tx, all []Owner, done []applied, only []s
 			return err
 		}
 		have[f.ID()] = true
+		ran[f.Owner+"/"+strings.TrimSuffix(f.Name, ".sql")] = true
 	}
 	return nil
 }

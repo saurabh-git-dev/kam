@@ -1,4 +1,5 @@
 -- description: Slack's copies of comments point at item_comments
+-- needs: core/0041_items_comments
 -- migrate: up
 ALTER TABLE slack_comment_messages DROP CONSTRAINT slack_comment_messages_comment_id_fkey,
  ADD CONSTRAINT slack_comment_messages_comment_id_fkey FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE;
