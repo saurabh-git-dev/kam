@@ -42,7 +42,7 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                             key={relation.id}
                             id={"relation-" + relation.id}
                             tabIndex={-1}
-                            className="flex items-center gap-1"
+                            className="flex flex-wrap items-center gap-1"
                         >
                             <span className={"shrink-0 " + kindBox}>
                                 <RelationIcon label={label} />
@@ -72,7 +72,11 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                                     <Pencil size={14} />
                                 </Button>
                             )}
-                            {relation.locked && <small>Reopen the duplicate to unlink</small>}
+                            {relation.locked && (
+                                <small className="order-last basis-full pl-1 text-xs text-muted">
+                                    Reopen the duplicate to unlink
+                                </small>
+                            )}
                             {canEdit && relation.canEditOther && !relation.locked && (
                                 <Button
                                     variant="ghost"
