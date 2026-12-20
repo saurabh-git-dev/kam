@@ -138,13 +138,13 @@ export function Description(props: Props) {
         <section className="@container mt-3 border-t border-line pt-3">
             <div ref={mark} aria-hidden />
             {/* The header stays at the top of the pane while the description scrolls under it. */}
-            <h3
+            <div
                 className={
-                    "sticky -top-3.5 z-10 mb-1.5 flex items-center justify-between border-b bg-background py-1 text-[15px] font-semibold " +
+                    "sticky -top-3.5 z-10 mb-1.5 flex items-center justify-between border-b bg-background py-1 " +
                     (stuck ? "border-line" : "border-transparent")
                 }
             >
-                Description
+                <h3 className="text-[15px] font-semibold">Description</h3>
                 <span className="flex items-center gap-2">
                     {mode === "write" && <span ref={setTop} className="flex items-center gap-1" />}
                     {attach && (
@@ -161,7 +161,7 @@ export function Description(props: Props) {
                         />
                     )}
                 </span>
-            </h3>
+            </div>
             {shown[mode]}
             {versions && (
                 <DescriptionVersions
