@@ -7,13 +7,13 @@ import { PlanningPreview, PreviewLink } from "../../PlanningPreview"
 import { usePanel } from "./context"
 import { cn } from "@kam/ui"
 
-// In the compact view the cycle and the module are boxes like the other properties.
+// The cycle and the module are boxes like the other properties.
 const box = cn(
     "min-h-6.5 gap-0.5 rounded-[7px] border border-line bg-panel pr-0.5 pl-1.5 text-[13px] font-medium hover:bg-soft **:data-[look=pick]:min-h-6 **:data-[look=pick]:border-0 **:data-[look=pick]:py-0! [&_.preview-link.compact]:py-px!",
 )
 
 /** The cycle and the module of the item, each with a preview and a picker. */
-export function Planning({ compact }: { compact: boolean }) {
+export function Planning() {
     const { items, id, cycles, modules, states, projectKey, canEdit, busy, write, at } = usePanel()
     const planning = items.find((one) => one.id === id)
     if (!planning) return null
@@ -28,11 +28,8 @@ export function Planning({ compact }: { compact: boolean }) {
                     {kind === "cycle" ? <RefreshCw /> : <Box />}
                     {title}
                 </span>
-                <div
-                    className={"flex min-w-0 items-center " + (compact ? box : "gap-1")}
-                    title={title}
-                >
-                    {compact && (kind === "cycle" ? <RefreshCw size={14} /> : <Box size={14} />)}
+                <div className={"flex min-w-0 items-center " + box} title={title}>
+                    {kind === "cycle" ? <RefreshCw size={14} /> : <Box size={14} />}
                     {selected && (
                         <PreviewLink
                             compact
@@ -78,9 +75,7 @@ export function Planning({ compact }: { compact: boolean }) {
                                 })
                             }
                         >
-                            {!selected && (
-                                <span className="text-muted">{compact ? title : "Unassigned"}</span>
-                            )}
+                            {!selected && <span className="text-muted">{title}</span>}
                         </ItemPicker>
                     )}
                 </div>

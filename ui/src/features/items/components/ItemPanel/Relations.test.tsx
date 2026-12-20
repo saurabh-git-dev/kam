@@ -59,8 +59,8 @@ describe("Relation labels", () => {
 })
 
 describe("The relations in the overview", () => {
-    it("shows chips in the compact view, named for screen readers, and rows when opened", async () => {
-        renderPanel(<RelationSummary compact />, linked)
+    it("shows chips, named for screen readers, and rows when opened", async () => {
+        renderPanel(<RelationSummary />, linked)
         expect(screen.getByRole("link", { name: /Parent Sign-in/ })).toBeTruthy()
         expect(screen.getByRole("link", { name: /Blocked by Deploy/ })).toBeTruthy()
         const toggle = screen.getByRole("button", { name: "Relations" })
@@ -73,10 +73,12 @@ describe("The relations in the overview", () => {
     it("opens the relation in the Relations tab to change it", async () => {
         const defaults = panelDefaults()
         const manage = vi.fn()
-        renderPanel(<RelationSummary compact={false} />, {
+        renderPanel(<RelationSummary />, {
             ...(linked as object),
             relationEditor: { ...defaults.relationEditor, manage },
         })
+        await userEvent.click(screen.getByRole("button", { name: "Relations" }))
+        expect(manage).not.toHaveBeenCalled()
         await userEvent.click(screen.getByRole("button", { name: "Manage Blocked by ATL-3" }))
         expect(manage).toHaveBeenCalledWith("relation-kind", "r1")
         await userEvent.click(screen.getByRole("button", { name: "Manage Parent ATL-2" }))
@@ -84,7 +86,7 @@ describe("The relations in the overview", () => {
     })
 
     it("is left out when there is nothing to show or to add", () => {
-        const { container } = renderPanel(<RelationSummary compact />, { canEdit: false })
+        const { container } = renderPanel(<RelationSummary />, { canEdit: false })
         expect(container.innerHTML).toBe("")
     })
 })

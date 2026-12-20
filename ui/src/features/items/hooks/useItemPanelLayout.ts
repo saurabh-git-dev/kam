@@ -2,8 +2,7 @@ import { useEffect, useState, type KeyboardEvent, type RefObject } from "react"
 import type { ItemTab } from "../components/ItemPanel/context"
 
 /**
- * How the panel is laid out. A wide window splits it into the overview and the tabs, which the person can change;
- * the properties are compact unless the person chose otherwise.
+ * How the panel is laid out. A wide window splits it into the overview and the tabs, which the person can change.
  */
 export function useItemPanelLayout() {
     const [width, setWidth] = useState(innerWidth)
@@ -16,9 +15,6 @@ export function useItemPanelLayout() {
         window.addEventListener("resize", resize)
         return () => window.removeEventListener("resize", resize)
     }, [])
-    const [compact, setCompact] = useState(
-        () => localStorage.getItem("kam.properties") !== "expanded",
-    )
     return {
         split,
         canSplit: width >= 1024,
@@ -28,8 +24,6 @@ export function useItemPanelLayout() {
         },
         current,
         setTab,
-        compact,
-        setCompact,
     }
 }
 

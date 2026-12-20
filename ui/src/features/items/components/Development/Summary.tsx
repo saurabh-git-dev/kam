@@ -23,16 +23,8 @@ function linkTitle(link: DevelopmentLink) {
     return [...parts, ...progressWords(link.progress)].join(" · ")
 }
 
-/** The development links of an item in its overview: chips when compact, else one row each. */
-export function DevelopmentSummary({
-    itemURL,
-    open,
-    compact,
-}: {
-    itemURL: string
-    open: () => void
-    compact: boolean
-}) {
+/** The development links of an item in its overview: chips, and one row each when opened. */
+export function DevelopmentSummary({ itemURL, open }: { itemURL: string; open: () => void }) {
     const { data } = useDevelopment(itemURL)
     const [expanded, setExpanded] = useState(false)
     const links = data?.status === "ready" ? data.links : []
@@ -50,20 +42,19 @@ export function DevelopmentSummary({
         })),
     )
     if (!links.length && !hidden.length) return null
-    const full = expanded || !compact
     return (
         <div className="@container mt-1.5">
             <div className="flex min-h-6.75 items-start gap-1.25 text-xs text-muted [&_svg]:size-3.5 [&_svg]:flex-none">
                 <button
                     className="flex w-29.25 flex-none items-center gap-1.25 rounded-sm py-1 hover:bg-soft max-[620px]:w-24.75 max-[620px]:text-[11px]"
-                    onClick={() => (compact ? setExpanded(!expanded) : open())}
-                    aria-expanded={full}
+                    onClick={() => setExpanded(!expanded)}
+                    aria-expanded={expanded}
                 >
                     <Code size={14} />
                     Development
-                    {compact && (expanded ? <ChevronDown /> : <ChevronRight />)}
+                    {expanded ? <ChevronDown /> : <ChevronRight />}
                 </button>
-                {!full && (
+                {!expanded && (
                     <div className="flex min-w-0 flex-wrap items-center gap-1.25 pt-0.5">
                         {hidden.map((one, i) => {
                             const Icon = kindIcons[one.kind]
@@ -108,7 +99,7 @@ export function DevelopmentSummary({
                     <ArrowUpRight />
                 </Button>
             </div>
-            {full &&
+            {expanded &&
                 hidden.map((one, i) => {
                     const Icon = kindIcons[one.kind]
                     return (
@@ -126,7 +117,7 @@ export function DevelopmentSummary({
                         </div>
                     )
                 })}
-            {full &&
+            {expanded &&
                 links.map((link) => (
                     <a
                         className={`group ${row}`}

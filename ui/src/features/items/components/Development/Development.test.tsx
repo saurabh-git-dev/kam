@@ -81,12 +81,20 @@ describe("The development links of an item", () => {
 })
 
 describe("The development summary", () => {
-    it("shows chips when compact and opens the tab from its button", async () => {
+    it("shows chips, rows when opened, and opens the tab from its button", async () => {
         answer()
         const open = vi.fn()
-        show(<DevelopmentSummary itemURL={url} open={open} compact />)
+        show(<DevelopmentSummary itemURL={url} open={open} />)
         const chip = await screen.findByRole("link", { name: /web#12/ })
         expect(chip.getAttribute("title")).toContain("Merged")
+        const toggle = screen.getByRole("button", { name: "Development" })
+        expect(toggle.getAttribute("aria-expanded")).toBe("false")
+        await userEvent.click(toggle)
+        expect(toggle.getAttribute("aria-expanded")).toBe("true")
+        expect(screen.getByRole("link", { name: /web#12/ }).getAttribute("title")).not.toContain(
+            "Merged",
+        )
+        expect(open).not.toHaveBeenCalled()
         await userEvent.click(screen.getByRole("button", { name: "Manage development links" }))
         expect(open).toHaveBeenCalled()
     })

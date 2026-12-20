@@ -7,13 +7,13 @@ import type { Layout } from "./HeaderActions"
 import { detailOf, renderPanel } from "./testing"
 
 vi.mock("../../../pilot/Summaries", () => ({ ItemSummary: () => null }))
+const copy = vi.hoisted(() => vi.fn())
+vi.mock("../../../../shared/lib/copy", () => ({ copy }))
 
 const layout = (change: Partial<Layout> = {}): Layout => ({
     split: false,
     canSplit: true,
     toggleSplit: vi.fn(),
-    compact: true,
-    setCompact: vi.fn(),
     ...change,
 })
 
@@ -66,6 +66,29 @@ describe("The header of an open item", () => {
         expect(screen.queryByRole("button", { name: "Rename item" })).toBeNull()
         expect(screen.queryByRole("button", { name: "Archive" })).toBeNull()
         expect(screen.getByRole("button", { name: "Copy item link" })).toBeTruthy()
+    })
+
+    it("leads with the link to copy, says it was copied, and offers it to copy by hand when it fails", async () => {
+        Object.assign(HTMLElement.prototype, { showPopover: vi.fn(), hidePopover: vi.fn() })
+        renderPanel(<Header layout={layout()} />, {
+            items: [{ id: "i1", number: 7, title: "Fix the sign-in page" }] as never,
+        })
+        const buttons = screen.getAllByRole("button")
+        expect(buttons[0].getAttribute("aria-label")).toBe("Copy item link")
+        expect(buttons[1].getAttribute("aria-label")).toBe("Copy ATL-7")
+        copy.mockResolvedValueOnce(undefined)
+        await userEvent.click(buttons[0])
+        expect(copy).toHaveBeenCalledWith(expect.stringContaining("ATL-7"))
+        expect(await screen.findByText("Link copied")).toBeTruthy()
+        expect(screen.queryByRole("textbox", { name: "Item link" })).toBeNull()
+        copy.mockRejectedValueOnce(new Error("blocked"))
+        await userEvent.click(buttons[0])
+        expect(await screen.findByRole("textbox", { name: "Item link" })).toBeTruthy()
+    })
+
+    it("has no display options", () => {
+        renderPanel(<Header layout={layout()} />)
+        expect(screen.queryByRole("button", { name: "Display" })).toBeNull()
     })
 
     it("offers the split view only when the window is wide enough", async () => {

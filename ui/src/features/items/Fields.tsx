@@ -99,8 +99,8 @@ export type Rows = {
     save: (field: string, value: string[]) => void
 }
 
-/** The rows on a work item. When the item is shown small, the filled ones become chips with the rest behind them. */
-export function FieldRows({ compact, ...all }: Rows & { compact: boolean }) {
+/** The fields on a work item: the filled ones in one button, every field behind it. */
+export function FieldRows(all: Rows) {
     const shown = all.fields.filter((field) => !field.archived)
     if (!shown.length) return null
     const rows = shown.map((field) => (
@@ -116,7 +116,6 @@ export function FieldRows({ compact, ...all }: Rows & { compact: boolean }) {
             />
         </Fragment>
     ))
-    if (!compact) return rows
     const filled = shown.filter((field) => all.values[field.id]?.length)
     if (!filled.length && !all.canEdit) return null
     return (

@@ -1,6 +1,8 @@
 import { Button, cn } from "@kam/ui"
-import { Layers, Pencil, X } from "@kam/ui/icons"
+import { Check, Link2, Pencil, X } from "@kam/ui/icons"
 import { useState } from "react"
+import { Copied, useCopied } from "../../../../shared/components/Loading"
+import { copy } from "../../../../shared/lib/copy"
 import { useItemPanelEdit } from "../../hooks/useItemPanelEdit"
 import { KeyButton } from "../../WorkUI"
 import { usePanel } from "./context"
@@ -18,18 +20,37 @@ const heading = cn(
     "min-w-0 truncate text-[17px] font-[650] tracking-[-0.035em] text-foreground max-[620px]:max-h-[25dvh] max-[620px]:flex-1 max-[620px]:overflow-auto max-[620px]:py-1.5 max-[620px]:leading-[1.4] max-[620px]:wrap-anywhere max-[620px]:whitespace-normal",
 )
 
-/** The item's key and title, which can be renamed, and the buttons for the whole item. */
+/** The item's link to copy, its key and title, which can be renamed, and the buttons for the whole item. */
 export function Header({ layout }: { layout: Layout }) {
     const { detail, items, id, projectKey, canEdit, busy, close, itemLink } = usePanel()
     const { update } = useItemPanelEdit()
     const [renaming, setRenaming] = useState(false)
     const [manual, setManual] = useState(false)
+    const [copied, setCopied] = useCopied()
     const item = detail?.item
     const linkItem = items.find((row) => row.id === id)
+    async function copyLink() {
+        try {
+            await copy(itemLink)
+            setManual(false)
+            setCopied()
+        } catch {
+            setManual(true)
+        }
+    }
     return (
         <>
             <header className={bar}>
-                <Layers className="text-accent max-[620px]:hidden" size={15} />
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Copy item link"
+                    title="Copy item link"
+                    onClick={copyLink}
+                >
+                    {copied ? <Check size={15} aria-hidden /> : <Link2 size={15} aria-hidden />}
+                    <Copied show={copied} text="Link copied" />
+                </Button>
                 {linkItem ? (
                     <KeyButton itemKey={projectKey + "-" + linkItem.number} />
                 ) : (
@@ -95,9 +116,7 @@ export function Header({ layout }: { layout: Layout }) {
                         )}
                     </div>
                 )}
-                {!renaming && (
-                    <HeaderActions layout={layout} copyFailed={(failed) => setManual(failed)} />
-                )}
+                {!renaming && <HeaderActions layout={layout} />}
                 <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={close}>
                     <X size={18} />
                 </Button>

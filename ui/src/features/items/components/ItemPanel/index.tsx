@@ -36,7 +36,7 @@ export function ItemPanel(props: ItemPanelProps) {
     const { workspace, path, id, projectKey, canEdit, close, onSave, people, items } = props
     const { unread = [], markRead, onViewed } = props
     const layout = useItemPanelLayout()
-    const { split, current, setTab, compact } = layout
+    const { split, current, setTab } = layout
     const columns = useSplit()
     const feed = useRef<HTMLDivElement>(null)
     const dialog = useRef<HTMLDivElement>(null)
@@ -134,7 +134,7 @@ export function ItemPanel(props: ItemPanelProps) {
                                     id={"panel-" + tabId("Overview")}
                                     hidden={!split && current !== "Overview"}
                                 >
-                                    <Overview compact={compact} />
+                                    <Overview />
                                 </div>
                                 <div className={rail(split)}>
                                     <TabList split={split} />

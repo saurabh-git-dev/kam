@@ -1,5 +1,5 @@
 import { Popover, PopoverContent, PopoverTrigger, cn } from "@kam/ui"
-import { propertyGrid, propertyParts } from "./styles"
+import { propertyParts } from "./styles"
 import { CalendarDays, CircleDot, Plus, Tag, UserRound } from "@kam/ui/icons"
 import { PriorityIcon } from "@kam/ui/workflow"
 import { itemsApi } from "../../../../shared/api/hooks/items"
@@ -17,13 +17,13 @@ import { Planning } from "./Planning"
 const dateBoxes = cn(
     "[&_.compact-dates]:flex [&_.compact-dates]:min-h-6.5 [&_.compact-dates]:max-w-full [&_.compact-dates]:items-center [&_.compact-dates]:gap-1.25 [&_.compact-dates]:rounded-[7px] [&_.compact-dates]:border [&_.compact-dates]:border-line [&_.compact-dates]:bg-panel [&_.compact-dates]:px-1.75 [&_.compact-dates]:py-0.5 [&_.compact-dates]:text-[13px] [&_.compact-dates]:font-medium [&_.compact-dates:hover]:bg-soft [&_.compact-dates[aria-expanded=true]]:bg-soft",
 )
-// The compact view puts the properties in a row, without their names.
+// The properties stand in a row, without their names.
 const row = cn(
     "flex flex-wrap items-center gap-x-2.5 gap-y-1.25 text-xs **:data-look:px-1! **:data-look:py-0.5! [&_:is([data-look],.compact-dates)]:min-h-6.5 [&_:is([data-look],.compact-dates)]:max-w-full [&_[data-look=multi][name=label]]:order-1 [&>div]:max-w-full [&>span]:hidden",
 )
 
 /** Status, priority, assignees, dates, labels, cycle, module and the project's own fields. */
-export function Properties({ compact }: { compact: boolean }) {
+export function Properties() {
     const { detail, people, labels, states, canEdit, busy, write, at } = usePanel()
     const { bulk } = useItemPanelEdit()
     const item = detail?.item
@@ -35,11 +35,7 @@ export function Properties({ compact }: { compact: boolean }) {
     return (
         <div
             className={
-                (compact ? "" : propertyGrid + " ") +
-                propertyParts +
-                " [&>span]:min-h-6.75 [&>span]:self-start " +
-                dateBoxes +
-                (compact ? " " + row : "")
+                propertyParts + " [&>span]:min-h-6.75 [&>span]:self-start " + dateBoxes + " " + row
             }
         >
             <span>
@@ -113,38 +109,32 @@ export function Properties({ compact }: { compact: boolean }) {
                 >
                     {assignedNames.length ? (
                         <Faces people={assigned} />
-                    ) : compact ? (
+                    ) : (
                         <>
                             <UserRound size={14} />
                             Assignees
                         </>
-                    ) : (
-                        "Unassigned"
                     )}
                     {canEdit && <Plus size={15} />}
                 </ItemPicker>
             </div>
-            {compact ? (
-                <Popover>
-                    <PopoverTrigger
-                        className="compact-dates"
-                        aria-label="Edit dates"
-                        disabled={!canEdit}
-                    >
-                        <CalendarDays size={14} />
-                        {item.startDate ? dayText(item.startDate) : "Start"} →{" "}
-                        {item.dueDate ? dayText(item.dueDate) : "Due"}
-                    </PopoverTrigger>
-                    <PopoverContent
-                        className="z-70 grid grid-cols-[auto_1fr] items-center"
-                        align="start"
-                    >
-                        <Dates />
-                    </PopoverContent>
-                </Popover>
-            ) : (
-                <Dates />
-            )}
+            <Popover>
+                <PopoverTrigger
+                    className="compact-dates"
+                    aria-label="Edit dates"
+                    disabled={!canEdit}
+                >
+                    <CalendarDays size={14} />
+                    {item.startDate ? dayText(item.startDate) : "Start"} →{" "}
+                    {item.dueDate ? dayText(item.dueDate) : "Due"}
+                </PopoverTrigger>
+                <PopoverContent
+                    className="z-70 grid grid-cols-[auto_1fr] items-center"
+                    align="start"
+                >
+                    <Dates />
+                </PopoverContent>
+            </Popover>
             <span>
                 <Tag />
                 Labels
@@ -176,8 +166,8 @@ export function Properties({ compact }: { compact: boolean }) {
                 {!chosen.length && (canEdit ? "Add labels" : "None")}
                 {canEdit && <Plus size={15} />}
             </ItemPicker>
-            <Planning compact={compact} />
-            <PanelFields compact={compact} />
+            <Planning />
+            <PanelFields />
         </div>
     )
 }
@@ -229,14 +219,13 @@ function Dates() {
     )
 }
 
-function PanelFields({ compact }: { compact: boolean }) {
+function PanelFields() {
     const { fields, fieldValues, people, busy, canEdit, write, at } = usePanel()
     return (
         <FieldRows
             fields={fields}
             values={fieldValues}
             people={people}
-            compact={compact}
             busy={busy}
             canEdit={canEdit}
             save={(field, value) =>

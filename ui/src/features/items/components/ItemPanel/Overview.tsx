@@ -14,7 +14,7 @@ import { Properties } from "./Properties"
 import { RelationSummary } from "./RelationSummary"
 
 /** The Overview: properties, relations, development, the description, files, and who made and watches it. */
-export function Overview({ compact }: { compact: boolean }) {
+export function Overview() {
     const { detail, url, id, canEdit, people, states, refresh, setTab, projectKey } = usePanel()
     const client = useQueryClient()
     const [moving, setMoving] = useState(false)
@@ -24,13 +24,9 @@ export function Overview({ compact }: { compact: boolean }) {
     const stateGroup = states.find((state) => state.id === item.stateId)?.stateGroup
     return (
         <div className="[--face-ring:0_0_0_2px_var(--background)] [--face:23px]">
-            <Properties compact={compact} />
-            <RelationSummary compact={compact} />
-            <DevelopmentSummary
-                itemURL={url}
-                compact={compact}
-                open={() => setTab("Development and Slack")}
-            />
+            <Properties />
+            <RelationSummary />
+            <DevelopmentSummary itemURL={url} open={() => setTab("Development and Slack")} />
             <Description
                 key={id}
                 itemURL={url}

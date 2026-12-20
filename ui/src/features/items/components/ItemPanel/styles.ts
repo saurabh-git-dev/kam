@@ -2,10 +2,12 @@
 
 import { cn } from "@kam/ui"
 
-/** The sheet at the right. The split view is wider. */
+/** The sheet at the right, wider on a large screen. The split view is wider still. */
 export const sheet = (split: boolean) =>
     "gap-0 overflow-hidden bg-background text-[13px] shadow-[-8px_0_32px_#0002] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none " +
-    (split ? "data-[side=right]:w-[min(96vw,1040px)]" : "data-[side=right]:w-[min(100vw,560px)]")
+    (split
+        ? "data-[side=right]:w-[min(96vw,1040px)]"
+        : "data-[side=right]:w-[min(100vw,560px)] min-[1280px]:data-[side=right]:w-170 min-[1600px]:data-[side=right]:w-190")
 
 /** The tabs above, a panel in the middle and the composer below; in the split view the overview at the left. */
 export const body = (split: boolean) =>
