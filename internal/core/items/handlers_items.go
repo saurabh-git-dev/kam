@@ -218,6 +218,9 @@ func (s Handlers) editComment(c *gin.Context, scope queries.ItemDetailsParams, i
 		err = ChangeCommentFiles(ctx, q, id, input.Files, input.RemoveFiles)
 	}
 	if err == nil {
+		err = q.SaveTextVersion(ctx, queries.SaveTextVersionParams{ItemID: scope.ItemID, CommentID: &id, EditedBy: scope.Actor})
+	}
+	if err == nil {
 		err = tx.Commit(ctx)
 	}
 	if err != nil {

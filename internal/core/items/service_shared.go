@@ -82,18 +82,34 @@ func CommentItem(ctx context.Context, db queries.DBTX, arg CommentItemParams) (i
 	if !may {
 		return 0, pgx.ErrNoRows
 	}
-	return q.AddComment(ctx, queries.AddCommentParams{ItemID: arg.ItemID, Author: arg.Actor, Body: arg.Body, ReplyTo: arg.ReplyTo})
+	return AddComment(ctx, db, queries.AddCommentParams{ItemID: arg.ItemID, Author: arg.Actor, Body: arg.Body, ReplyTo: arg.ReplyTo})
 }
 
-// AddComment is the one way a comment is written, by a person, Pilot, a bot or an import. The caller has checked who
-// may.
+// AddComment is the one way a comment is written, by a person, Pilot, a bot or an import, as its first version. The
+// caller has checked who may.
 func AddComment(ctx context.Context, db queries.DBTX, arg AddCommentParams) (int64, error) {
-	return queries.New(db).AddComment(ctx, arg)
+	q := queries.New(db)
+	id, err := q.AddComment(ctx, arg)
+	if err == nil {
+		err = q.SaveTextVersion(ctx, queries.SaveTextVersionParams{ItemID: arg.ItemID, CommentID: &id, EditedBy: arg.Author})
+	}
+	return id, err
 }
 
-// EditComment changes the text of a comment that is not deleted. The caller has checked who may.
-func EditComment(ctx context.Context, db queries.DBTX, arg EditCommentParams) (int64, error) {
-	return queries.New(db).EditComment(ctx, arg)
+// EditComment changes the text of a comment of the item that is not deleted, as its next version. The caller has
+// checked who may.
+func EditComment(ctx context.Context, db queries.DBTX, item uuid.UUID, arg EditCommentParams, by uuid.UUID) error {
+	q := queries.New(db)
+	edited, err := q.EditComment(ctx, arg)
+	if err == nil && edited > 0 {
+		err = q.SaveTextVersion(ctx, queries.SaveTextVersionParams{ItemID: item, CommentID: &arg.ID, EditedBy: by})
+	}
+	return err
+}
+
+// SaveTextVersion makes the description, or a comment, as saved now its next version.
+func SaveTextVersion(ctx context.Context, db queries.DBTX, item uuid.UUID, comment *int64, by uuid.UUID) error {
+	return queries.New(db).SaveTextVersion(ctx, queries.SaveTextVersionParams{ItemID: item, CommentID: comment, EditedBy: by})
 }
 
 // DeleteComment marks a comment deleted by the actor. The caller has checked who may.
@@ -101,8 +117,14 @@ func DeleteComment(ctx context.Context, db queries.DBTX, id int64, actor uuid.UU
 	return queries.New(db).DeleteComment(ctx, queries.DeleteCommentParams{ID: id, Actor: actor})
 }
 
+// EditItem changes an item's fields; a new description is its next version.
 func EditItem(ctx context.Context, db queries.DBTX, arg EditItemParams) (uuid.UUID, error) {
-	return queries.New(db).EditItem(ctx, arg)
+	q := queries.New(db)
+	id, err := q.EditItem(ctx, arg)
+	if err == nil && arg.Description != nil {
+		err = q.SaveTextVersion(ctx, queries.SaveTextVersionParams{ItemID: arg.ItemID, EditedBy: arg.Actor})
+	}
+	return id, err
 }
 
 func ItemDetails(ctx context.Context, db queries.DBTX, arg ItemDetailsParams) (ItemDetailsRow, error) {
@@ -128,7 +150,12 @@ func ListAttachments(ctx context.Context, db queries.DBTX, arg ListAttachmentsPa
 
 // LinkCommentFiles puts files the comment's author just attached to its item under the comment.
 func LinkCommentFiles(ctx context.Context, db queries.DBTX, arg LinkCommentFilesParams) (int64, error) {
-	return queries.New(db).LinkCommentFiles(ctx, arg)
+	q := queries.New(db)
+	linked, err := q.LinkCommentFiles(ctx, arg)
+	if err == nil && linked > 0 {
+		err = q.AddVersionFiles(ctx, arg.CommentID)
+	}
+	return linked, err
 }
 
 // RemoveAttachment marks a file of a work item deleted, keeping its stored bytes so it can be restored.

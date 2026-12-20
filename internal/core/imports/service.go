@@ -514,6 +514,9 @@ func (r *run) one(ctx context.Context, tx pgx.Tx, q *queries.Queries, item Item,
 			}
 		}()
 	}
+	if err := items.SaveTextVersion(ctx, tx, id, nil, r.actor); err != nil {
+		return err
+	}
 	var labelIDs []uuid.UUID
 	newLabels := map[string]uuid.UUID{}
 	for _, name := range item.Labels {
@@ -595,7 +598,7 @@ func (r *run) comments(ctx context.Context, tx pgx.Tx, q *queries.Queries, item 
 		}
 		if old, ok := before[c.ID]; ok {
 			if old.Body != body {
-				if _, err := items.EditComment(ctx, tx, items.EditCommentParams{ID: old.CommentID, Body: body}); err != nil {
+				if err := items.EditComment(ctx, tx, item, items.EditCommentParams{ID: old.CommentID, Body: body}, r.actor); err != nil {
 					return err
 				}
 			}

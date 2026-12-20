@@ -8,9 +8,12 @@ Made from the migrations of `internal/core/migrations/*_items_*.sql`. Written by
 ```mermaid
 erDiagram
     cycles }o--|| work_items : "project_id, cycle_id"
+    item_attachments }o--|| item_text_version_files : "file_id"
     item_comments }o--|| comment_reactions : "comment_id"
     item_comments }o--|| item_activity : "comment_id"
     item_comments }o--|| item_attachments : "comment_id"
+    item_comments }o--|| item_text_versions : "comment_id"
+    item_text_versions }o--|| item_text_version_files : "version_id"
     labels }o--|| item_labels : "project_id, label_id"
     modules }o--|| work_items : "project_id, module_id"
     people }o--|| comment_reactions : "person_id"
@@ -24,6 +27,7 @@ erDiagram
     people }o--|| item_comments : "on_behalf_of"
     people }o--|| item_merge_rules : "set_by"
     people }o--|| item_reminders : "person_id"
+    people }o--|| item_text_versions : "edited_by"
     people }o--|| item_watchers : "person_id"
     people }o--|| saved_view_choices : "person_id"
     people }o--|| saved_views : "owner_id"
@@ -47,6 +51,7 @@ erDiagram
     work_items }o--|| item_labels : "project_id, item_id"
     work_items }o--|| item_merge_rules : "item_id"
     work_items }o--|| item_reminders : "item_id"
+    work_items }o--|| item_text_versions : "item_id"
     work_items }o--|| item_watchers : "item_id"
     work_items }o--|| work_item_links : "item_id"
     work_items }o--|| work_item_relations : "project_id, source_id"
@@ -262,6 +267,39 @@ erDiagram
 - FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - UNIQUE (project_id, name)
+
+## item_text_version_files
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| version_id | bigint |  |  |
+| file_id | uuid |  |  |
+| placement | text |  |  |
+
+- FOREIGN KEY (file_id) REFERENCES item_attachments(id)
+- FOREIGN KEY (version_id) REFERENCES item_text_versions(id) ON DELETE CASCADE
+- PRIMARY KEY (version_id, file_id)
+- CREATE INDEX item_text_version_files_file ON item_text_version_files (file_id)
+
+## item_text_versions
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| item_id | uuid |  |  |
+| comment_id | bigint | yes |  |
+| version | integer |  |  |
+| body | text |  |  |
+| edited_by | uuid |  |  |
+| edited_at | timestamp with time zone |  | now() |
+
+- CHECK ((version >= 1))
+- FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
+- FOREIGN KEY (edited_by) REFERENCES people(id)
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX item_text_versions_comment ON item_text_versions (comment_id) WHERE (comment_id IS NOT NULL)
+- CREATE UNIQUE INDEX item_text_versions_text ON item_text_versions (item_id, comment_id, version) NULLS NOT DISTINCT
 
 ## item_watchers
 

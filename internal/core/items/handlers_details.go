@@ -121,7 +121,7 @@ func (s Handlers) EditItem(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	_, err := s.Queries.EditItem(c.Request.Context(), queries.EditItemParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Title: input.Title, Description: input.Description, Email: strings.ToLower(strings.TrimSpace(input.Assignee)), Priority: input.Priority, StartDate: input.StartDate, DueDate: input.DueDate})
+	_, err := EditItem(c.Request.Context(), s.DB, queries.EditItemParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Title: input.Title, Description: input.Description, Email: strings.ToLower(strings.TrimSpace(input.Assignee)), Priority: input.Priority, StartDate: input.StartDate, DueDate: input.DueDate})
 	if err != nil {
 		itemEditError(c, err)
 		return
@@ -158,6 +158,10 @@ func (s Handlers) SaveDescription(c *gin.Context) {
 		base.Problem(c, base.Conflict, "", base.Extra{"current": row.Current})
 		return
 	}
+	if err := SaveTextVersion(c.Request.Context(), s.DB, scope.ItemID, nil, scope.Actor); err != nil {
+		base.ItemError(c, err)
+		return
+	}
 	c.Status(204)
 }
 
@@ -191,11 +195,10 @@ func (s Handlers) Comment(c *gin.Context) {
 		return
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
-	q := s.Queries.WithTx(tx)
 	id, err := CommentItem(ctx, tx, CommentItemParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Body: input.Body, ReplyTo: input.ReplyTo})
 	if err == nil && len(input.Files) > 0 {
 		var linked int64
-		linked, err = q.LinkCommentFiles(ctx, queries.LinkCommentFilesParams{CommentID: id, Files: input.Files})
+		linked, err = LinkCommentFiles(ctx, tx, queries.LinkCommentFilesParams{CommentID: id, Files: input.Files})
 		if err == nil && int(linked) != len(input.Files) {
 			err = pgx.ErrNoRows
 		}

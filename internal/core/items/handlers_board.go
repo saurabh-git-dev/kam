@@ -43,6 +43,9 @@ func (s Handlers) AddItem(c *gin.Context) {
 	item, err := tq.AddItem(ctx, queries.AddItemParams{Parent: parent, Key: c.Param("key"), Actor: person.ID, Title: input.Title, StateID: input.StateID})
 	if err == nil && input.TemplateID != uuid.Nil {
 		_, err = tq.ApplyTemplate(ctx, queries.ApplyTemplateParams{ID: input.TemplateID, Key: c.Param("key"), Actor: person.ID, ItemID: item.ID})
+		if err == nil {
+			err = tq.SaveTextVersion(ctx, queries.SaveTextVersionParams{ItemID: item.ID, EditedBy: person.ID})
+		}
 	}
 	project := c.Param("key")
 	label := func(ids []uuid.UUID, selected bool) {

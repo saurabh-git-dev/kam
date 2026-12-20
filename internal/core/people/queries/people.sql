@@ -84,9 +84,10 @@ UPDATE instance_history SET detail=replace(detail,sqlc.arg(email)::text,'deleted
 UPDATE people SET name='Former user',username=NULL WHERE id=sqlc.arg(id)::uuid AND deleted_at IS NOT NULL;
 
 -- name: AnonymizeItemMentions :exec
--- A mention keeps the name it was written with.
+-- A mention keeps the name it was written with. Earlier versions too.
 WITH d AS (UPDATE work_items SET description=regexp_replace(description,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g') WHERE strpos(description,'](person:'||sqlc.arg(id)::uuid::text||')')>0),
- c AS (UPDATE item_comments SET body=regexp_replace(body,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g') WHERE strpos(body,'](person:'||sqlc.arg(id)::uuid::text||')')>0)
+ c AS (UPDATE item_comments SET body=regexp_replace(body,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g') WHERE strpos(body,'](person:'||sqlc.arg(id)::uuid::text||')')>0),
+ v AS (UPDATE item_text_versions SET body=regexp_replace(body,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g') WHERE strpos(body,'](person:'||sqlc.arg(id)::uuid::text||')')>0)
 UPDATE item_activity SET old_value=regexp_replace(old_value,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g'),new_value=regexp_replace(new_value,'\[@[^]\n]+\](\(person:'||sqlc.arg(id)::uuid::text||'\))','[@Former user]\1','g')
 WHERE strpos(old_value,'](person:'||sqlc.arg(id)::uuid::text||')')>0 OR strpos(new_value,'](person:'||sqlc.arg(id)::uuid::text||')')>0;
 
