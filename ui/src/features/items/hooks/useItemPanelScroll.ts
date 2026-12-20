@@ -1,16 +1,19 @@
-import { useLayoutEffect, useRef, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 import { showLinked, useHash } from "../../../shared/components/linked"
-import type { Entry, ItemTab } from "../components/ItemPanel/context"
+import type { ItemTab } from "../components/ItemPanel/context"
+import type { ItemPanelHistory } from "./useItemPanelHistory"
 
 /**
  * Where the comments are scrolled to. A link to a comment opens the Comments tab and shows it; otherwise new comments
- * by others are shown once, from the first; otherwise the newest comment at the bottom.
+ * by others are shown once, from the first; otherwise the newest comment at the bottom. A linked comment on an older
+ * page is looked for page by page; one that is not there by the last page is let be.
  */
 export function useItemPanelScroll({
     feed,
     current,
     setTab,
     comments,
+    reading,
     ready,
     split,
     added,
@@ -20,7 +23,9 @@ export function useItemPanelScroll({
     feed: RefObject<HTMLDivElement | null>
     current: ItemTab
     setTab: (tab: ItemTab) => void
-    comments: Entry[]
+    /** The comments read, deleted ones too. */
+    comments: number[]
+    reading: ItemPanelHistory["reading"]
     ready: boolean
     split: boolean
     /** Comments this person added since the panel opened. */
@@ -29,7 +34,15 @@ export function useItemPanelScroll({
 }) {
     const linked = /^comment-\d+$/.exec(useHash())?.[0]
     const followed = useRef("")
-    const linkGone = !!linked && ready && !comments.some((one) => "comment-" + one.id === linked)
+    const found = !!linked && comments.some((one) => "comment-" + one === linked)
+    const looking = !!linked && ready && !found && current === "Comments" && !reading.pending
+    // Not on the pages read: the next older page may have it, until there is none.
+    const linkGone = looking && !reading.more
+    const { more, loadingMore } = reading
+    useEffect(() => {
+        if (looking && more && !loadingMore) reading.loadMore()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [looking, more, loadingMore, comments.length])
     useLayoutEffect(() => {
         if (linked) setTab("Comments")
         else followed.current = ""
@@ -51,6 +64,6 @@ export function useItemPanelScroll({
         } else if (!linked || followed.current === linked || linkGone)
             area.scrollTo({ top: area.scrollHeight })
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [current, added, ready, split, linked, linkGone, firstUnread])
+    }, [current, added, ready, split, linked, linkGone, firstUnread, comments.length])
     return { linked, linkGone }
 }

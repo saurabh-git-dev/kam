@@ -12,7 +12,7 @@ import type { Cycle } from "../../PlanningPreview"
 
 export type { Detail }
 
-/** A row of the Comments or the Activity tab: a comment, or a change of the item. */
+/** A row of the Comments or the Activities tab: a comment, or a change of the item. */
 export type Entry = {
     id: number
     replyTo: number | null
@@ -45,7 +45,7 @@ export type Write = {
     conflict?: string
 }
 
-export type ItemTab = "Overview" | "Comments" | "Activity" | "Relations" | "Development and Slack"
+export type ItemTab = "Overview" | "Comments" | "Activities" | "Relations" | "Development and Slack"
 
 export type Person = {
     id: string

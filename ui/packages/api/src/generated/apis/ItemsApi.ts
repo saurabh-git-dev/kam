@@ -59,10 +59,10 @@ import {
     EditItemInputToJSON,
 } from '../models/EditItemInput';
 import {
-    type ItemActivityAnswer,
-    ItemActivityAnswerFromJSON,
-    ItemActivityAnswerToJSON,
-} from '../models/ItemActivityAnswer';
+    type ItemActivitiesAnswer,
+    ItemActivitiesAnswerFromJSON,
+    ItemActivitiesAnswerToJSON,
+} from '../models/ItemActivitiesAnswer';
 import {
     type ItemAnswer,
     ItemAnswerFromJSON,
@@ -273,7 +273,7 @@ export interface EditItemRequest {
     body: EditItemInput;
 }
 
-export interface ItemActivityRequest {
+export interface ItemActivitiesRequest {
     key: string;
     item: string;
     before?: number;
@@ -960,7 +960,7 @@ export class ItemsApi extends runtime.BaseAPI {
             }
         }
 
-        let urlPath = `/api/v1/projects/{key}/items/{item}/activity/{entry}`;
+        let urlPath = `/api/v1/projects/{key}/items/{item}/activities/{entry}`;
         urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
         urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
         urlPath = urlPath.replace('{entry}', encodeURIComponent(String(requestParameters['entry'])));
@@ -1204,20 +1204,20 @@ export class ItemsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for itemActivity without sending the request
+     * Creates request options for itemActivities without sending the request
      */
-    async itemActivityRequestOpts(requestParameters: ItemActivityRequest): Promise<runtime.RequestOpts> {
+    async itemActivitiesRequestOpts(requestParameters: ItemActivitiesRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['key'] == null) {
             throw new runtime.RequiredError(
                 'key',
-                'Required parameter "key" was null or undefined when calling itemActivity().'
+                'Required parameter "key" was null or undefined when calling itemActivities().'
             );
         }
 
         if (requestParameters['item'] == null) {
             throw new runtime.RequiredError(
                 'item',
-                'Required parameter "item" was null or undefined when calling itemActivity().'
+                'Required parameter "item" was null or undefined when calling itemActivities().'
             );
         }
 
@@ -1238,7 +1238,7 @@ export class ItemsApi extends runtime.BaseAPI {
             }
         }
 
-        let urlPath = `/api/v1/projects/{key}/items/{item}/activity`;
+        let urlPath = `/api/v1/projects/{key}/items/{item}/activities`;
         urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
         urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
 
@@ -1252,17 +1252,17 @@ export class ItemsApi extends runtime.BaseAPI {
 
     /**
      */
-    async itemActivityRaw(requestParameters: ItemActivityRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ItemActivityAnswer>> {
-        const requestOptions = await this.itemActivityRequestOpts(requestParameters);
+    async itemActivitiesRaw(requestParameters: ItemActivitiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ItemActivitiesAnswer>> {
+        const requestOptions = await this.itemActivitiesRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => ItemActivityAnswerFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => ItemActivitiesAnswerFromJSON(jsonValue));
     }
 
     /**
      */
-    async itemActivity(requestParameters: ItemActivityRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ItemActivityAnswer> {
-        const response = await this.itemActivityRaw(requestParameters, initOverrides);
+    async itemActivities(requestParameters: ItemActivitiesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ItemActivitiesAnswer> {
+        const response = await this.itemActivitiesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

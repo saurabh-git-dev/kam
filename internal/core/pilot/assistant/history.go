@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// How many threads list_comments reads at a time, and how many entries list_activity.
+// How many threads list_comments reads at a time, and how many entries list_activities.
 const (
 	commentThreads = 20
 	activityTools  = 50
@@ -23,8 +23,8 @@ var before = map[string]any{"type": "integer", "description": "Read what came be
 var listComments = Tool{Name: "list_comments", Description: "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages.",
 	Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "before": before}, Required: []string{"key"}, run: readComments}
 
-var listActivity = Tool{Name: "list_activity", Description: "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages.",
-	Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "before": before}, Required: []string{"key"}, run: readActivity}
+var listActivities = Tool{Name: "list_activities", Description: "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages.",
+	Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "before": before}, Required: []string{"key"}, run: readActivities}
 
 type pageInput struct {
 	Key    string
@@ -73,7 +73,7 @@ func readComments(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	return out.String(), nil
 }
 
-func readActivity(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
+func readActivities(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
 	var input pageInput
 	if err := decode(raw, &input); err != nil {
 		return "", err
@@ -82,7 +82,7 @@ func readActivity(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	if err != nil {
 		return "", err
 	}
-	rows, next, err := items.ActivityPage(ctx, t.DB, project, item, who.Person, input.Before, activityTools)
+	rows, next, err := items.ActivitiesPage(ctx, t.DB, project, item, who.Person, input.Before, activityTools)
 	if err != nil {
 		return "", err
 	}

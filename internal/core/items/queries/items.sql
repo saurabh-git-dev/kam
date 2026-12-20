@@ -64,12 +64,12 @@ ORDER BY c.id DESC LIMIT sqlc.arg(page)::int;
 -- name: ItemCounts :one
 -- What the tabs of an item count: its comments that are there, and its log.
 SELECT (SELECT count(*) FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL)::bigint AS comments,
- (SELECT count(*) FROM item_activity a WHERE a.item_id=w.id)::bigint AS activity
+ (SELECT count(*) FROM item_activity a WHERE a.item_id=w.id)::bigint AS activities
 FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: DescriptionChange :one
--- One change of the description, which the Activity tab names, with its text before and after.
+-- One change of the description, which the Activities tab names, with its text before and after.
 SELECT coalesce(a.old_value,'')::text AS old_value,a.new_value FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.id=sqlc.arg(id)::bigint AND a.field='description' AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');

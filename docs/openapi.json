@@ -434,7 +434,7 @@
         ],
         "type": "object"
       },
-      "ActivityEntry": {
+      "Activity": {
         "additionalProperties": false,
         "properties": {
           "actor": {
@@ -5329,12 +5329,12 @@
         ],
         "type": "object"
       },
-      "ItemActivityAnswer": {
+      "ItemActivitiesAnswer": {
         "additionalProperties": false,
         "properties": {
-          "entries": {
+          "activities": {
             "items": {
-              "$ref": "#/components/schemas/ActivityEntry"
+              "$ref": "#/components/schemas/Activity"
             },
             "type": "array"
           },
@@ -5346,7 +5346,7 @@
           }
         },
         "required": [
-          "entries",
+          "activities",
           "next"
         ],
         "type": "object"
@@ -5758,7 +5758,7 @@
       "ItemTabCounts": {
         "additionalProperties": false,
         "properties": {
-          "activity": {
+          "activities": {
             "type": "integer"
           },
           "attachments": {
@@ -5772,7 +5772,7 @@
           }
         },
         "required": [
-          "activity",
+          "activities",
           "attachments",
           "comments",
           "relations"
@@ -25198,9 +25198,9 @@
         "x-codegen-request-body-name": "body"
       }
     },
-    "/api/v1/projects/{key}/items/{item}/activity": {
+    "/api/v1/projects/{key}/items/{item}/activities": {
       "get": {
-        "operationId": "itemActivity",
+        "operationId": "itemActivities",
         "parameters": [
           {
             "in": "path",
@@ -25232,7 +25232,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemActivityAnswer"
+                  "$ref": "#/components/schemas/ItemActivitiesAnswer"
                 }
               }
             },
@@ -25256,7 +25256,7 @@
         ]
       }
     },
-    "/api/v1/projects/{key}/items/{item}/activity/{entry}": {
+    "/api/v1/projects/{key}/items/{item}/activities/{entry}": {
       "get": {
         "operationId": "descriptionChange",
         "parameters": [

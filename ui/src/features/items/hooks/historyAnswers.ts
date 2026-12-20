@@ -1,12 +1,12 @@
-// The item's Comments and Activity answers, as the rows the panel draws. Each answer's object carries its own data;
+// The item's Comments and Activities answers, as the rows the panel draws. Each answer's object carries its own data;
 // the panel's rows are one shape for comments and changes.
-import type { ActivityEntry, Comment } from "@kam/api"
+import type { Activity, Comment } from "@kam/api"
 import type { Reply } from "../../pilot/PilotReply"
 import { fileRow } from "./itemAnswer"
 import type { Entry } from "../components/ItemPanel/context"
 
-/** A line of the log as a row of the Activity tab. */
-export function activityRow(entry: ActivityEntry): Entry {
+/** A line of the log as a row of the Activities tab. */
+export function activityRow(entry: Activity): Entry {
     const added = entry.people?.added[0]
     const removed = entry.people?.removed[0]
     const comment = entry.comment

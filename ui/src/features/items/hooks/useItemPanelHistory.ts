@@ -1,6 +1,6 @@
-import type { ItemActivityAnswer, ItemCommentsAnswer } from "@kam/api"
+import type { ItemActivitiesAnswer, ItemCommentsAnswer } from "@kam/api"
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { itemActivityOptions, itemCommentsOptions } from "../../../shared/api/hooks/items"
+import { itemActivitiesOptions, itemCommentsOptions } from "../../../shared/api/hooks/items"
 import { privateAnswer } from "../../pilot/PilotReply"
 import { activityRow, commentParts, type DeletedLine } from "./historyAnswers"
 import type { Entry, ItemTab } from "../components/ItemPanel/context"
@@ -35,14 +35,14 @@ export function threadsOf(comments: Entry[], deleted: DeletedLine[] = []) {
 }
 
 /** The pages of comments and of the log that are read, each joined into one. */
-export type Loaded = { comments?: ItemCommentsAnswer; activity?: ItemActivityAnswer }
+export type Loaded = { comments?: ItemCommentsAnswer; activities?: ItemActivitiesAnswer }
 
 function joined<T extends object>(pages: T[] | undefined, join: (all: T, page: T) => T) {
     return pages?.length ? pages.slice(1).reduce(join, pages[0]) : undefined
 }
 
 /**
- * What the Comments and Activity tabs show: comments in threads, and the timeline with code host events. Each tab
+ * What the Comments and Activities tabs show: comments in threads, and the timeline with code host events. Each tab
  * reads its own address when it is opened, a page at a time.
  */
 export function useItemPanelHistory(url: string, current: ItemTab) {
@@ -56,21 +56,21 @@ export function useItemPanelHistory(url: string, current: ItemTab) {
         enabled: current === "Comments",
     })
     const activity = useInfiniteQuery({
-        ...itemActivityOptions(url),
-        enabled: current === "Activity",
+        ...itemActivitiesOptions(url),
+        enabled: current === "Activities",
     })
     const loaded: Loaded = {
         comments: joined(comments.data?.pages, (all, page) => ({
             comments: [...page.comments, ...all.comments],
             next: page.next,
         })),
-        activity: joined(activity.data?.pages, (all, page) => ({
+        activities: joined(activity.data?.pages, (all, page) => ({
             ...all,
-            entries: [...all.entries, ...page.entries],
+            activities: [...all.activities, ...page.activities],
             next: page.next,
         })),
     }
-    const read = current === "Activity" ? activity : comments
+    const read = current === "Activities" ? activity : comments
     return {
         ...historyOf(loaded, current, known),
         /** The tab's reading: whether it waits, failed, or has older pages to read. */
@@ -90,14 +90,14 @@ export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, kno
     const opened = new Set(known.map((one) => one.id))
     const said = commentParts(loaded.comments?.comments ?? [])
     const comments = said.rows
-    const log = (loaded.activity?.entries ?? [])
+    const log = (loaded.activities?.activities ?? [])
         .map(activityRow)
         .filter((h) => h.field !== "code" || !opened.has(h.id))
-    const history = current === "Activity" ? log : comments
+    const history = current === "Activities" ? log : comments
     // While older pages are not read, older events wait with them.
-    const oldest = loaded.activity?.next ? log.at(-1)?.at : undefined
+    const oldest = loaded.activities?.next ? log.at(-1)?.at : undefined
     const events =
-        current === "Activity"
+        current === "Activities"
             ? known.filter((one) => !oldest || Date.parse(one.at) >= Date.parse(oldest))
             : []
     // One merge is one entry: the status change shows the pull request, which has no entry of its own then.
@@ -125,6 +125,8 @@ export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, kno
         reactions: said.reactions,
         /** The comments read that have more than one version. */
         revised: said.revised,
+        /** Every comment read, deleted ones too. */
+        commentIds: [...said.rows, ...said.deleted].map((one) => one.id),
         /** The files of the comments read. */
         files: said.files,
         /** Pilot's answers, by the comment that is the answer. */

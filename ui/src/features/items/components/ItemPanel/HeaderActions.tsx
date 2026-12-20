@@ -55,7 +55,7 @@ export function HeaderActions({ layout }: { layout: Layout }) {
                         workspace={work.workspace}
                         projectKey={projectKey}
                         id={id}
-                        version={item.updatedAt + "/" + detail.counts.activity}
+                        version={item.updatedAt + "/" + detail.counts.activities}
                         work={{
                             projectKey,
                             items: work.items,

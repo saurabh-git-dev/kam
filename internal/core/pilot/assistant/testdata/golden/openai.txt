@@ -329,7 +329,7 @@ Content-Type: application/json
     {
       "function": {
         "description": "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages.",
-        "name": "list_activity",
+        "name": "list_activities",
         "parameters": {
           "properties": {
             "before": {
@@ -1098,7 +1098,7 @@ Content-Type: application/json
     {
       "function": {
         "description": "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages.",
-        "name": "list_activity",
+        "name": "list_activities",
         "parameters": {
           "properties": {
             "before": {

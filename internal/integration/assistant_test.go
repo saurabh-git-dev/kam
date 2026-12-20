@@ -279,11 +279,11 @@ func TestAssistant(t *testing.T) {
 	tool(who, "list_items", `{"project":"SEC"}`, true)
 	// The comments and the history come in pages, newest first, from the key; an item the chat may not read gives none.
 	has(tool(who, "list_comments", `{"key":"TST-1"}`, false), "Checkout fails for saved cards", "by Jordan")
-	has(tool(who, "list_activity", `{"key":"tst-1"}`, false), "Jordan wrote comment ")
-	hasNot(tool(who, "list_activity", `{"key":"TST-1"}`, false), "Checkout fails")
+	has(tool(who, "list_activities", `{"key":"tst-1"}`, false), "Jordan wrote comment ")
+	hasNot(tool(who, "list_activities", `{"key":"TST-1"}`, false), "Checkout fails")
 	has(tool(who, "list_comments", `{"key":"TST-1","before":1}`, false), "No comments.")
 	tool(who, "list_comments", `{"key":"SEC-1"}`, true)
-	tool(assistant.Caller{Person: member, Projects: []string{"TST"}, Shared: true, Hidden: []string{"TST"}}, "list_activity", `{"key":"TST-1"}`, true)
+	tool(assistant.Caller{Person: member, Projects: []string{"TST"}, Shared: true, Hidden: []string{"TST"}}, "list_activities", `{"key":"TST-1"}`, true)
 	tool(who, "project_overview", `{"project":"SEC"}`, true)
 	has(tool(who, "list_cycles", `{"project":"tst"}`, false), "TST has no cycles")
 	exec(`INSERT INTO cycles(project_id,name,starts_on,ends_on) SELECT p.id,c.name,current_date+c.a,current_date+c.b FROM projects p,

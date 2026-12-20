@@ -7,7 +7,7 @@ import { usePanel, type ItemTab } from "./context"
 const tabIcons: Record<ItemTab, typeof FileText> = {
     Overview: FileText,
     Comments: MessageSquare,
-    Activity: History,
+    Activities: History,
     Relations: Network,
     "Development and Slack": Code,
 }

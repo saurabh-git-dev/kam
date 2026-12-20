@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-q
 import { render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { vi } from "vitest"
-import type { ActivityEntry, Comment } from "@kam/api"
+import type { Activity, Comment } from "@kam/api"
 import type { DeletedLine } from "../../hooks/historyAnswers"
 import type { Reply } from "../../../pilot/PilotReply"
 import { historyOf, type ItemPanelHistory } from "../../hooks/useItemPanelHistory"
@@ -124,7 +124,7 @@ export function detailOf(change: Fixture = {}, item: Partial<Detail["item"]> = {
         deletedComments: [],
         reactions: [],
         revised: false,
-        counts: { comments: 0, activity: 0, relations: 0, attachments: 0 },
+        counts: { comments: 0, activities: 0, relations: 0, attachments: 0 },
         can: { edit: true, comment: true, manage: false },
         attachments: [],
         attachmentsEnabled: true,
@@ -217,8 +217,8 @@ export function renderPanel(ui: ReactNode, change: Partial<Value> = {}) {
     )
 }
 
-/** A row of a test's history as the Activity answer has it. */
-function activityEntryOf(row: Entry): ActivityEntry {
+/** A row of a test's history as the Activities answer has it. */
+function activityOf(row: Entry): Activity {
     const comment = row.field.startsWith("comment")
     return {
         id: row.id,
@@ -246,7 +246,7 @@ function historyFor(fixture: Fixture = {}, current: Value["current"]) {
     const read = historyOf(
         {
             comments: { comments: commentsOf(fixture, revised), next: null },
-            activity: { entries: all.toReversed().map(activityEntryOf), next: null },
+            activities: { activities: all.toReversed().map(activityOf), next: null },
         },
         current,
         [],

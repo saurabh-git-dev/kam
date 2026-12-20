@@ -39,9 +39,10 @@ export function Byline({ entry: h }: { entry: Entry }) {
                 </span>
             )}
             {h.via.startsWith("app:") && <span className="text-muted"> with {h.via.slice(4)}</span>}
-            {h.replyTo && current === "Activity" && (
+            {h.replyTo && current === "Activities" && (
                 <span className="text-muted"> replied</span>
-            )} ·{" "}
+            )}{" "}
+            ·{" "}
             <time dateTime={h.at} title={fullText(h.at)}>
                 {agoText(h.at)}
             </time>

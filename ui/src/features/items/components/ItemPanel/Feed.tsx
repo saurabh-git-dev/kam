@@ -11,14 +11,8 @@ import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
 import { tabId } from "./Tabs"
 
-/** The Comments or the Activity tab: a list that scrolls, read as the person scrolls it. */
-export function Feed({
-    feed,
-    linkGone,
-}: {
-    feed: RefObject<HTMLDivElement | null>
-    linkGone: boolean
-}) {
+/** The Comments or the Activities tab: a list that scrolls, read as the person scrolls it. */
+export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
     const { current, history, readComments } = usePanel()
     return (
         <div
@@ -31,7 +25,7 @@ export function Feed({
             aria-labelledby={tabId(current)}
         >
             <p className="mb-4 text-xs text-muted">
-                {current === "Activity"
+                {current === "Activities"
                     ? "Timeline · Newest first"
                     : history.reading.pending
                       ? "Loading comments…"
@@ -40,21 +34,16 @@ export function Feed({
                         : "No comments yet"}
             </p>
             <ErrorText error={history.reading.error} />
-            {linkGone && current === "Comments" && (
-                <p role="status" className="mb-4 text-sm">
-                    The comment this link points to was deleted.
-                </p>
-            )}
             <ol>
                 {current === "Comments" && <Comments feed={feed} />}
-                {current === "Activity" && <Activity feed={feed} />}
+                {current === "Activities" && <Activities feed={feed} />}
             </ol>
         </div>
     )
 }
 
 /** Every change and comment, newest first, with the code host's events between them; older ones as they come near. */
-export function Activity({ feed }: { feed?: RefObject<HTMLDivElement | null> }) {
+export function Activities({ feed }: { feed?: RefObject<HTMLDivElement | null> }) {
     const { history } = usePanel()
     const { timeline } = history
     const { drawn, end, drawAll } = useDrawnCount(timeline.length, {

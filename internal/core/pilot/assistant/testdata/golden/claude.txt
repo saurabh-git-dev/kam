@@ -378,7 +378,7 @@ Content-Type: application/json
         ],
         "type": "object"
       },
-      "name": "list_activity",
+      "name": "list_activities",
       "description": "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages."
     },
     {
@@ -1184,7 +1184,7 @@ Content-Type: application/json
         ],
         "type": "object"
       },
-      "name": "list_activity",
+      "name": "list_activities",
       "description": "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages."
     },
     {

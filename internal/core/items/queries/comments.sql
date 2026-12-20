@@ -101,7 +101,7 @@ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=c.item_id 
  AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
 
 -- name: LiveComments :many
--- The comments of an item that are there, which the Activity tab can open.
+-- The comments of an item that are there, which the Activities tab can open.
 SELECT c.id FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
 WHERE c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')

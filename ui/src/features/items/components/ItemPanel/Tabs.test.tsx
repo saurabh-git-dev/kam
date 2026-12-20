@@ -30,14 +30,14 @@ describe("The tabs of an open item", () => {
             detail: detailOf({
                 history: [comment],
                 links: [],
-                counts: { comments: 1, activity: 1, relations: 0, attachments: 0 },
+                counts: { comments: 1, activities: 1, relations: 0, attachments: 0 },
             }),
         })
         const tabs = screen.getAllByRole("tab")
         expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual([
             "Overview",
             "Comments",
-            "Activity",
+            "Activities",
             "Relations",
             "Development and Slack",
         ])
@@ -60,7 +60,7 @@ describe("The tabs of an open item", () => {
         expect(comments.tabIndex).toBe(0)
         comments.focus()
         await userEvent.keyboard("{ArrowRight}")
-        expect(setTab).toHaveBeenLastCalledWith("Activity")
+        expect(setTab).toHaveBeenLastCalledWith("Activities")
         await userEvent.keyboard("{End}")
         expect(setTab).toHaveBeenLastCalledWith("Development and Slack")
         screen.getByRole("tab", { name: "Overview" }).focus()
@@ -88,7 +88,7 @@ describe("Notes at the top of an open item", () => {
         const latest = screen.getByRole("button", { name: /and 1 more$/ })
         await userEvent.click(latest)
         expect(dismiss).toHaveBeenCalled()
-        expect(setTab).toHaveBeenCalledWith("Activity")
+        expect(setTab).toHaveBeenCalledWith("Activities")
     })
 
     it("says once that a role only reads", () => {

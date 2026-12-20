@@ -15,9 +15,9 @@ type Person struct {
 	Name string    `json:"name"`
 }
 
-// ActivityEntry is one line of an item's log: who did what, and when. From and To are the old and new value of a plain
+// Activity is one line of an item's log: who did what, and when. From and To are the old and new value of a plain
 // change, as names. The other fields are there only for the kinds that need them.
-type ActivityEntry struct {
+type Activity struct {
 	ID         int64     `json:"id"`
 	At         time.Time `json:"at"`
 	Actor      Person    `json:"actor"`
@@ -30,7 +30,7 @@ type ActivityEntry struct {
 	People *PeopleChange `json:"people,omitempty"`
 	// Comment is the comment that was written, edited or deleted: the Comments tab has its text.
 	Comment *CommentRef `json:"comment,omitempty"`
-	// Description is a change of the description, whose text …/activity/:entry reads.
+	// Description is a change of the description, whose text …/activities/:entry reads.
 	Description *DescriptionRef `json:"description,omitempty"`
 	// Code is a link to code. Its title and address come from the Development panel, which checks the repository.
 	Code *CodeRef `json:"code,omitempty"`
@@ -66,9 +66,9 @@ func optional(value string) *string {
 	return &value
 }
 
-// activityEntry is a row of the log as the Activity tab reads it. live has the comments that are there.
-func activityEntry(row queries.ItemHistoryRow, live map[int64]bool) ActivityEntry {
-	entry := ActivityEntry{ID: row.ID, At: row.At.Time, Actor: Person{row.ActorID, row.Name}, Via: row.Via, Kind: row.Field}
+// activityOf is a row of the log as the Activities tab reads it. live has the comments that are there.
+func activityOf(row queries.ItemHistoryRow, live map[int64]bool) Activity {
+	entry := Activity{ID: row.ID, At: row.At.Time, Actor: Person{row.ActorID, row.Name}, Via: row.Via, Kind: row.Field}
 	if row.OnBehalfOfID.Valid {
 		entry.OnBehalfOf = &Person{row.OnBehalfOfID.Bytes, row.OnBehalfOf}
 	}

@@ -69,11 +69,12 @@ export function ItemPanel(props: ItemPanelProps) {
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
     const focusProperty = useItemPanelShortcuts({ dialog, canEdit, split, setTab })
     const relationEditor = useRelationEditor(shown?.relations ?? [], setTab)
-    const { linked, linkGone } = useItemPanelScroll({
+    const { linked } = useItemPanelScroll({
         feed,
         current,
         setTab,
-        comments: history.comments,
+        comments: history.commentIds,
+        reading: history.reading,
         ready: !!item,
         split,
         added: commentsAdded,
@@ -158,8 +159,8 @@ export function ItemPanel(props: ItemPanelProps) {
                                         />
                                         <SlackThreads itemURL={url} canEdit={canEdit} />
                                     </ItemTabPanel>
-                                    {(current === "Comments" || current === "Activity") && (
-                                        <Feed key={current} feed={feed} linkGone={linkGone} />
+                                    {(current === "Comments" || current === "Activities") && (
+                                        <Feed key={current} feed={feed} />
                                     )}
                                     {props.canComment && (
                                         <Composer

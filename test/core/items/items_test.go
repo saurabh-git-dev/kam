@@ -40,11 +40,11 @@ type entry struct {
 	Mine     bool   `json:"mine"`
 }
 
-// itemHistory is what an item's Comments and Activity tabs read from their own addresses: the comments with their
+// itemHistory is what an item's Comments and Activities tabs read from their own addresses: the comments with their
 // text, then the log, where a comment is only named.
 type itemHistory struct {
 	Comments []comment  `json:"comments"`
-	Entries  []logEntry `json:"entries"`
+	Entries  []logEntry `json:"activities"`
 }
 
 type named struct {
@@ -85,7 +85,7 @@ func (h itemHistory) deleted() (gone []comment) {
 	return gone
 }
 
-// logEntry is a line of the Activity answer: its kind, the new value of a plain change, and the comment it names.
+// logEntry is a line of the Activities answer: its kind, the new value of a plain change, and the comment it names.
 type logEntry struct {
 	ID      int64   `json:"id"`
 	Kind    string  `json:"kind"`
@@ -101,7 +101,7 @@ func history(t *testing.T, c *harness.Client, item string) itemHistory {
 	t.Helper()
 	var comments, activity itemHistory
 	c.Get(t, item+"/comments").Want(200).JSON(&comments)
-	c.Get(t, item+"/activity").Want(200).JSON(&activity)
+	c.Get(t, item+"/activities").Want(200).JSON(&activity)
 	comments.Entries = activity.Entries
 	return comments
 }

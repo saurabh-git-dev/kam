@@ -24,7 +24,7 @@ export interface ItemTabCounts {
      * @type {number}
      * @memberof ItemTabCounts
      */
-    activity: number;
+    activities: number;
     /**
      * 
      * @type {number}
@@ -49,7 +49,7 @@ export interface ItemTabCounts {
  * Check if a given object implements the ItemTabCounts interface.
  */
 export function instanceOfItemTabCounts(value: object): value is ItemTabCounts {
-    if (!('activity' in value) || value['activity'] === undefined) return false;
+    if (!('activities' in value) || value['activities'] === undefined) return false;
     if (!('attachments' in value) || value['attachments'] === undefined) return false;
     if (!('comments' in value) || value['comments'] === undefined) return false;
     if (!('relations' in value) || value['relations'] === undefined) return false;
@@ -66,7 +66,7 @@ export function ItemTabCountsFromJSONTyped(json: any, ignoreDiscriminator: boole
     }
     return {
         
-        'activity': json['activity'],
+        'activities': json['activities'],
         'attachments': json['attachments'],
         'comments': json['comments'],
         'relations': json['relations'],
@@ -84,7 +84,7 @@ export function ItemTabCountsToJSONTyped(value?: ItemTabCounts | null, ignoreDis
 
     return {
         
-        'activity': value['activity'],
+        'activities': value['activities'],
         'attachments': value['attachments'],
         'comments': value['comments'],
         'relations': value['relations'],

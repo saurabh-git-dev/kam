@@ -5,7 +5,7 @@ import { itemsApi } from "../../../../shared/api/hooks/items"
 import { threadsOf } from "../../hooks/useItemPanelHistory"
 import { Comments } from "./Comments"
 import type { Entry } from "./context"
-import { Activity } from "./Feed"
+import { Activities } from "./Feed"
 import { detailOf, panelDefaults, renderPanel } from "./testing"
 
 let at = Date.parse("2026-12-10T09:00:00Z")
@@ -133,7 +133,7 @@ describe("The Comments tab", () => {
     })
 })
 
-describe("The Activity tab", () => {
+describe("The Activities tab", () => {
     it("shows each comment as one line, newest first, whose word opens it", async () => {
         const read = vi.spyOn(itemsApi, "textVersions").mockResolvedValue({
             versions: [
@@ -148,11 +148,11 @@ describe("The Activity tab", () => {
         })
         renderPanel(
             <ol>
-                <Activity />
+                <Activities />
             </ol>,
             {
                 canComment: false,
-                current: "Activity",
+                current: "Activities",
                 detail: detailOf({ history: [comment(1), comment(2, { replyTo: 1 })] }),
             },
         )

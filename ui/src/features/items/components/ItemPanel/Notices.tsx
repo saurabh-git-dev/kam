@@ -22,7 +22,7 @@ export function Notices({ notices, dismiss }: { notices: LiveChange[]; dismiss: 
                         location.hash =
                             "comment-" +
                             (unreadComments.length ? Math.min(...unreadComments) : latest.id)
-                    else setTab("Activity")
+                    else setTab("Activities")
                 }}
             >
                 {describeChange(latest)}

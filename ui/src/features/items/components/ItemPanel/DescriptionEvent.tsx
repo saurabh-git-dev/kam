@@ -42,7 +42,7 @@ const lineLooks = {
 }
 const marks = { same: " ", added: "+", removed: "−" }
 
-/** A change of the description in the Activity tab: one line, whose word "description" opens what changed. */
+/** A change of the description in the Activities tab: one line, whose word "description" opens what changed. */
 export function DescriptionEvent({ entry: h }: { entry: Entry }) {
     const { url } = usePanel()
     const [open, setOpen] = useState(false)

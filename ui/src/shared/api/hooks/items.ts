@@ -113,11 +113,11 @@ export const itemCommentsOptions = (url: string) =>
     })
 
 /** The item's log, a page at a time from the newest. */
-export const itemActivityOptions = (url: string) =>
+export const itemActivitiesOptions = (url: string) =>
     infiniteQueryOptions({
-        queryKey: [...itemKeys.detail(url), "activity"] as const,
+        queryKey: [...itemKeys.detail(url), "activities"] as const,
         queryFn: ({ signal, pageParam }) =>
-            itemsApi.itemActivity({ ...itemAt(url), before: pageParam || undefined }, { signal }),
+            itemsApi.itemActivities({ ...itemAt(url), before: pageParam || undefined }, { signal }),
         initialPageParam: 0,
         getNextPageParam: (last) => last.next || undefined,
     })
@@ -125,7 +125,7 @@ export const itemActivityOptions = (url: string) =>
 /** One change of the description that the log names, with its text before and after. */
 export const descriptionChangeOptions = (url: string, entry: number) =>
     queryOptions({
-        queryKey: [...itemKeys.detail(url), "activity", "description", entry] as const,
+        queryKey: [...itemKeys.detail(url), "activities", "description", entry] as const,
         queryFn: ({ signal }) =>
             itemsApi.descriptionChange({ ...itemAt(url), entry: String(entry) }, { signal }),
     })

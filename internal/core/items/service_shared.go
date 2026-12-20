@@ -152,9 +152,9 @@ func CommentPage(ctx context.Context, db queries.DBTX, key string, item, actor u
 	return rows, next, err
 }
 
-// ActivityPage reads up to `size` entries of an item's log before the entry `before` (0 for the newest), newest first.
+// ActivitiesPage reads up to `size` entries of an item's log before the entry `before` (0 for the newest), newest first.
 // A comment or the description is only named there. next is what the following page is before, or 0 at the start.
-func ActivityPage(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, before int64, size int) (rows []ItemHistoryRow, next int64, err error) {
+func ActivitiesPage(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, before int64, size int) (rows []ItemHistoryRow, next int64, err error) {
 	rows, err = queries.New(db).ItemHistory(ctx, queries.ItemHistoryParams{Key: key, ItemID: item, Actor: actor, Part: "activity", Before: before, Page: int32(size + 1)})
 	if len(rows) > size {
 		rows = rows[:size]

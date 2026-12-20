@@ -93,7 +93,7 @@ type RelatedItem struct {
 // ItemTabCounts is what the item's tabs count.
 type ItemTabCounts struct {
 	Comments    int64 `json:"comments"`
-	Activity    int64 `json:"activity"`
+	Activities  int64 `json:"activities"`
 	Relations   int   `json:"relations"`
 	Attachments int   `json:"attachments"`
 }
@@ -148,6 +148,6 @@ func itemAnswer(key string, item queries.ItemDetailsRow, labels []uuid.UUID, fil
 			shown++
 		}
 	}
-	answer.Counts = ItemTabCounts{Comments: counts.Comments, Activity: counts.Activity, Relations: len(answer.Relations), Attachments: shown}
+	answer.Counts = ItemTabCounts{Comments: counts.Comments, Activities: counts.Activities, Relations: len(answer.Relations), Attachments: shown}
 	return answer
 }

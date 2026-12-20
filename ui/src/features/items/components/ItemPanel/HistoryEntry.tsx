@@ -39,7 +39,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                             <Answers
                                 one={h}
                                 all={history.comments}
-                                always={current === "Activity"}
+                                always={current === "Activities"}
                             />
                         )}
                     </div>

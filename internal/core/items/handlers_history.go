@@ -14,7 +14,7 @@ import (
 
 // How many threads a page of comments has, and how many entries a page of the log.
 const (
-	threadsPage  = 30
+	threadsPage  = 50
 	activityPage = 100
 )
 
@@ -107,9 +107,9 @@ func (s Handlers) ItemComments(c *gin.Context) {
 	c.JSON(200, answer)
 }
 
-// ItemActivity reads a page of an item's log, newest first. A comment or the description is only named there: the
+// ItemActivities reads a page of an item's log, newest first. A comment or the description is only named there: the
 // tab opens it by its own address.
-func (s Handlers) ItemActivity(c *gin.Context) {
+func (s Handlers) ItemActivities(c *gin.Context) {
 	scope, before, ok := s.pageScope(c)
 	if !ok {
 		return
@@ -120,7 +120,7 @@ func (s Handlers) ItemActivity(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	answer := ItemActivityAnswer{}
+	answer := ItemActivitiesAnswer{}
 	since := pgtype.Timestamptz{}
 	if len(entries) > activityPage {
 		entries = entries[:activityPage]
@@ -145,14 +145,14 @@ func (s Handlers) ItemActivity(c *gin.Context) {
 	for _, id := range ids {
 		live[id] = true
 	}
-	answer.Entries = make([]ActivityEntry, len(rows))
+	answer.Activities = make([]Activity, len(rows))
 	for i, row := range rows {
-		answer.Entries[i] = activityEntry(row, live)
+		answer.Activities[i] = activityOf(row, live)
 	}
 	c.JSON(200, answer)
 }
 
-// DescriptionChange reads one change of the description that the Activity tab names, with its text before and after.
+// DescriptionChange reads one change of the description that the Activities tab names, with its text before and after.
 func (s Handlers) DescriptionChange(c *gin.Context) {
 	scope, ok := base.DetailScope(c)
 	if !ok {
@@ -171,8 +171,8 @@ func (s Handlers) DescriptionChange(c *gin.Context) {
 	c.JSON(200, change)
 }
 
-// ItemActivityAnswer is a page of the log, newest first. Next, when there is older, is what the next page is before.
-type ItemActivityAnswer struct {
-	Entries []ActivityEntry `json:"entries"`
-	Next    *int64          `json:"next"`
+// ItemActivitiesAnswer is a page of the log, newest first. Next, when there is older, is what the next page is before.
+type ItemActivitiesAnswer struct {
+	Activities []Activity `json:"activities"`
+	Next       *int64     `json:"next"`
 }

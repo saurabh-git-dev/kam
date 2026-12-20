@@ -16,7 +16,7 @@ export const commentFields = new Set(["comment", "comment edited", "comment dele
 
 export const linkLook = "underline underline-offset-2 hover:text-(--link)"
 
-/** A comment in the Activity tab: one line, whose word "comment" opens it. */
+/** A comment in the Activities tab: one line, whose word "comment" opens it. */
 export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
     const [open, setOpen] = useState(false)
     const id = h.commentId ?? h.id
@@ -40,7 +40,7 @@ export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactN
     )
 }
 
-/** One line of the Activity tab: who, what they did, and when. */
+/** One line of the Activities tab: who, what they did, and when. */
 export function EventLine({
     entry: h,
     said,

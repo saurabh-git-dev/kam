@@ -52,87 +52,87 @@ import {
 /**
  * 
  * @export
- * @interface ActivityEntry
+ * @interface Activity
  */
-export interface ActivityEntry {
+export interface Activity {
     /**
      * 
      * @type {Person}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     actor: Person;
     /**
      * 
      * @type {string}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     at: string;
     /**
      * 
      * @type {CodeRef}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     code?: CodeRef | null;
     /**
      * 
      * @type {CommentRef}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     comment?: CommentRef | null;
     /**
      * 
      * @type {DescriptionRef}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     description?: DescriptionRef | null;
     /**
      * 
      * @type {string}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     from: string | null;
     /**
      * 
      * @type {number}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     id: number;
     /**
      * 
      * @type {string}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     kind: string;
     /**
      * 
      * @type {Person}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     onBehalfOf: Person | null;
     /**
      * 
      * @type {PeopleChange}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     people?: PeopleChange | null;
     /**
      * 
      * @type {string}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     to: string | null;
     /**
      * 
      * @type {string}
-     * @memberof ActivityEntry
+     * @memberof Activity
      */
     via: string;
 }
 
 /**
- * Check if a given object implements the ActivityEntry interface.
+ * Check if a given object implements the Activity interface.
  */
-export function instanceOfActivityEntry(value: object): value is ActivityEntry {
+export function instanceOfActivity(value: object): value is Activity {
     if (!('actor' in value) || value['actor'] === undefined) return false;
     if (!('at' in value) || value['at'] === undefined) return false;
     if (!('from' in value) || value['from'] === undefined) return false;
@@ -144,11 +144,11 @@ export function instanceOfActivityEntry(value: object): value is ActivityEntry {
     return true;
 }
 
-export function ActivityEntryFromJSON(json: any): ActivityEntry {
-    return ActivityEntryFromJSONTyped(json, false);
+export function ActivityFromJSON(json: any): Activity {
+    return ActivityFromJSONTyped(json, false);
 }
 
-export function ActivityEntryFromJSONTyped(json: any, ignoreDiscriminator: boolean): ActivityEntry {
+export function ActivityFromJSONTyped(json: any, ignoreDiscriminator: boolean): Activity {
     if (json == null) {
         return json;
     }
@@ -169,11 +169,11 @@ export function ActivityEntryFromJSONTyped(json: any, ignoreDiscriminator: boole
     };
 }
 
-export function ActivityEntryToJSON(json: any): ActivityEntry {
-    return ActivityEntryToJSONTyped(json, false);
+export function ActivityToJSON(json: any): Activity {
+    return ActivityToJSONTyped(json, false);
 }
 
-export function ActivityEntryToJSONTyped(value?: ActivityEntry | null, ignoreDiscriminator: boolean = false): any {
+export function ActivityToJSONTyped(value?: Activity | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
