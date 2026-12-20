@@ -79,6 +79,8 @@ export function Description(props: Props) {
     const [at, setAt] = useState<Spot>()
     const [versions, setVersions] = useState(false)
     const { mark, stuck } = useStuck()
+    // Where the editor puts its buttons at the top too, so a long description saves without scrolling.
+    const [top, setTop] = useState<HTMLElement | null>(null)
     const start = canEdit
         ? (spot?: Spot) => {
               setAt(spot)
@@ -120,6 +122,7 @@ export function Description(props: Props) {
                 draft={draft}
                 draftKey={draftKey}
                 versions={() => setVersions(true)}
+                top={top}
                 done={() => {
                     setDraft(undefined)
                     setMode("read")
@@ -130,7 +133,7 @@ export function Description(props: Props) {
         read: <Reading text={text} start={start} />,
     }
     return (
-        <section className="mt-3 border-t border-line pt-3">
+        <section className="@container mt-3 border-t border-line pt-3">
             <div ref={mark} aria-hidden />
             {/* The header stays at the top of the pane while the description scrolls under it. */}
             <h3
@@ -141,6 +144,7 @@ export function Description(props: Props) {
             >
                 Description
                 <span className="flex items-center gap-2">
+                    {mode === "write" && <span ref={setTop} className="flex items-center gap-1" />}
                     {attach && (
                         <Tool name="Add a file or link" tip="Attach" onClick={attach}>
                             <Paperclip />

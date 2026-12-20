@@ -1,4 +1,7 @@
 import { Button } from "@kam/ui"
+import { Check, History, X } from "@kam/ui/icons"
+import { createPortal } from "react-dom"
+import { Tool } from "../../../../shared/files/Attachments/Tool"
 import type { Attachment } from "../../../../shared/files/Attachments"
 import type { Spot } from "../../../../shared/editor/EditorTools"
 import { uploadFile } from "../../../../shared/editor/FileForm"
@@ -20,6 +23,7 @@ export function Writing({
     draftKey,
     done,
     versions,
+    top,
 }: {
     itemURL: string
     text: string
@@ -33,9 +37,11 @@ export function Writing({
     done: () => void
     /** Opens the saved versions. */
     versions: () => void
+    /** The header row, where the buttons show too. */
+    top: HTMLElement | null
 }) {
     const writing = useWriting({ itemURL, text, draft, draftKey, saved, done })
-    const { version, theirs, problem, changed, saving } = writing
+    const { version, theirs, problem, changed } = writing
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape and Ctrl+Enter from the editor inside
         <div
@@ -90,16 +96,9 @@ export function Writing({
                     {problem}
                 </p>
             )}
+            {top && createPortal(<Actions writing={writing} versions={versions} small />, top)}
             <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Button size="sm" disabled={!changed || saving} onClick={() => void writing.save()}>
-                    {saving ? "Saving…" : "Save"}
-                </Button>
-                <Button size="sm" variant="outline" disabled={saving} onClick={writing.discard}>
-                    {changed ? "Discard draft" : "Cancel"}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={versions}>
-                    See revisions
-                </Button>
+                <Actions writing={writing} versions={versions} />
                 {changed && (
                     <small className="text-muted" role="status">
                         Draft kept in this browser
@@ -107,5 +106,62 @@ export function Writing({
                 )}
             </div>
         </div>
+    )
+}
+
+/** Save, Cancel or Discard draft, and See revisions. `small` ones become icons when the pane is narrow. */
+function Actions({
+    writing,
+    versions,
+    small = false,
+}: {
+    writing: ReturnType<typeof useWriting>
+    versions: () => void
+    small?: boolean
+}) {
+    const { changed, saving } = writing
+    const save = saving ? "Saving…" : "Save"
+    const leave = changed ? "Discard draft" : "Cancel"
+    const words = small ? "@max-[479px]:hidden" : ""
+    return (
+        <>
+            <Button
+                size="sm"
+                className={words}
+                disabled={!changed || saving}
+                onClick={() => void writing.save()}
+            >
+                {save}
+            </Button>
+            <Button
+                size="sm"
+                variant="outline"
+                className={words}
+                disabled={saving}
+                onClick={writing.discard}
+            >
+                {leave}
+            </Button>
+            <Button size="sm" variant="ghost" className={words} onClick={versions}>
+                See revisions
+            </Button>
+            {small && (
+                <span className="hidden items-center @max-[479px]:flex">
+                    <Tool
+                        name={save}
+                        disabled={!changed || saving}
+                        onClick={() => void writing.save()}
+                    >
+                        <Check />
+                    </Tool>
+                    <Tool name={leave} disabled={saving} onClick={writing.discard}>
+                        <X />
+                    </Tool>
+                    <Tool name="See revisions" onClick={versions}>
+                        <History />
+                    </Tool>
+                </span>
+            )}
+        </>
     )
 }
