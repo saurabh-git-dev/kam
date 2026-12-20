@@ -10,9 +10,7 @@ Every change to the database is a migration, and every migration has an owner:
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
   (accounts, apps, projects, items, wiki, notifications, pilot, codehosts, webhooks, imports, backups, health), so
   `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
-  0001–0012 make each area's tables and 0013–0020 its functions and triggers, in their form at the fold (ATL-294). A
-  table that sits in another area's file, because a foreign key needs a table made there, says its own area on the
-  line before it (`-- area: projects`). A new table later is a new migration, as usual.
+  A table in a file of another area says its own on the line before it (`-- area: projects`).
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
   Every name it makes (table, index, view, function, trigger, constraint, type) starts with `<kind>_`, such as
   `slack_`, and it writes only its own tables and those in `rules.Shared` (rows that core reads from every
@@ -77,12 +75,6 @@ the order the migrations ran on that database, newest first.
       refuses to move one that is not.
 11. Before a real database: make a backup, try the migration on a restored copy, compare its
     `pg_dump --schema-only` with a fresh install's, and compare the rows.
-
-**Folding the history again** (as ATL-294 did): keep the groups (each area's tables, then its functions; each
-integration's tables, then its triggers) and write each object in its final form, without later ALTERs, from a fresh
-database the old files built. Check that the two databases dump the same, and move existing databases with
-`kam migration rebase`, which writes the new rows into `schema_history` and refuses unless the database is what the new
-files make.
 
 **An integration taken out of the build:** at start-up kam turns off its triggers on core's tables and drops its
 foreign keys into them, keeping both in `schema_detached`, and leaves an admin notice. When it is in the build again they
