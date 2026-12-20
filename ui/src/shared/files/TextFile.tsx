@@ -70,7 +70,7 @@ export function TextFile({
                 title={file === null ? "This file was deleted, or you can’t open it." : undefined}
             >
                 <FileIcon size={16} /> <b className={title}>{name || "File"}</b>
-                {file === null && <small className={note}>Not available</small>}
+                {file === null && <small className={note}>File unavailable</small>}
             </span>
         )
     const src = "/api/v1/files/" + id

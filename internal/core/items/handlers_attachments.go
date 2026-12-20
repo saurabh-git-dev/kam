@@ -10,7 +10,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+// takeFiles readies the text of this item for saving: see files.Take.
+func (s Handlers) takeFiles(c *gin.Context, item, actor uuid.UUID, text string) (string, bool) {
+	return s.TakeFiles(c, actor, files.Place{Item: pgtype.UUID{Bytes: item, Valid: true}}, text)
+}
 
 func (s Handlers) UploadAttachment(c *gin.Context) {
 	scope, ok := base.DetailScope(c)

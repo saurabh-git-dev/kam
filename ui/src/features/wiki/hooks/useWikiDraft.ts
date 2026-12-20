@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { wikiApi } from "../../../shared/api/hooks/wiki"
 import { keepDraft } from "../../../shared/lib/drafts"
 import { statusOf } from "../statusOf"
+import { saveWithFiles } from "../../../shared/editor/unavailableFiles"
 import type { Draft, WikiPage } from "../types"
 
 /** A page written alone: its title and text kept in this browser, and publishing it. */
@@ -38,6 +39,7 @@ export function useWikiDraft({
                 parentId: start.parentId,
                 private: start.private,
             }
+            if (!(await saveWithFiles(body, { page: start.id || undefined }))) return null
             let status = 200
             try {
                 return start.id
@@ -66,9 +68,10 @@ export function useWikiDraft({
                 setConflict(status === 409)
             }
         },
-        onSuccess: async ({ id }) => {
+        onSuccess: async (saved) => {
+            if (!saved) return
             keepDraft(draftKey)
-            await done(id)
+            await done(saved.id)
         },
     })
     return {

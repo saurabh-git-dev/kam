@@ -124,6 +124,12 @@ WITH prior AS (
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM changed c
  WHERE f.item_id=c.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid AND f.id=ANY(text_files(c.description))
+), taken AS (
+ -- The person's unbound drafts that the text shows become the item's files, with their ids.
+ DELETE FROM file_drafts d USING changed c WHERE d.uploaded_by=sqlc.arg(actor)::uuid AND d.id=ANY(text_files(c.description)) RETURNING d.*
+), attached AS (
+ INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,created_at,media_type,sha256,modified_ms)
+ SELECT t.id,c.id,t.file_name,t.size_bytes,t.uploaded_by,t.created_at,t.media_type,t.sha256,t.modified_ms FROM taken t CROSS JOIN changed c
 ) SELECT id FROM changed;
 
 -- name: SaveDescription :one
@@ -144,6 +150,12 @@ WITH prior AS (
  UPDATE item_attachments f SET draft=false FROM changed
  WHERE f.item_id=changed.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid
   AND (f.id=ANY(sqlc.arg(files)::uuid[]) OR f.id=ANY(text_files(sqlc.arg(description)::text)))
+), taken AS (
+ -- The person's unbound drafts that the text shows become the item's files, with their ids.
+ DELETE FROM file_drafts d USING changed c WHERE d.uploaded_by=sqlc.arg(actor)::uuid AND d.id=ANY(text_files(sqlc.arg(description)::text)) RETURNING d.*
+), attached AS (
+ INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,created_at,media_type,sha256,modified_ms)
+ SELECT t.id,c.id,t.file_name,t.size_bytes,t.uploaded_by,t.created_at,t.media_type,t.sha256,t.modified_ms FROM taken t CROSS JOIN changed c
 )
 SELECT (prior.description IN (sqlc.arg(was)::text,sqlc.arg(description)::text))::boolean AS saved,prior.description AS current FROM prior;
 

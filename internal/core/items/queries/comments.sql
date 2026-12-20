@@ -14,6 +14,12 @@ WITH asked AS (
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM asked
  WHERE f.item_id=asked.item_id AND f.draft AND f.uploaded_by=sqlc.arg(author)::uuid AND f.id=ANY(text_files(sqlc.arg(body)::text))
+), taken AS (
+ -- The person's unbound drafts that the text shows become the item's files, with their ids.
+ DELETE FROM file_drafts d USING asked a WHERE d.uploaded_by=sqlc.arg(author)::uuid AND d.id=ANY(text_files(sqlc.arg(body)::text)) RETURNING d.*
+), attached AS (
+ INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,created_at,media_type,sha256,modified_ms)
+ SELECT t.id,a.item_id,t.file_name,t.size_bytes,t.uploaded_by,t.created_at,t.media_type,t.sha256,t.modified_ms FROM taken t CROSS JOIN asked a
 )
 INSERT INTO item_comments(id,item_id,author,body,reply_to,answers,via,mentions,on_behalf_of,created_at)
 SELECT l.id,l.item_id,l.actor,sqlc.arg(body)::text,a.reply_to,a.answers,l.via,l.mentions,l.on_behalf_of,l.at FROM logged l JOIN asked a ON a.id=l.id
@@ -49,6 +55,12 @@ WITH found AS (
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM item_comments c
  WHERE c.id=sqlc.arg(id)::bigint AND f.item_id=c.item_id AND f.draft AND f.uploaded_by=c.author AND f.id=ANY(text_files(sqlc.arg(body)::text))
+), taken AS (
+ -- The person's unbound drafts that the text shows become the item's files, with their ids.
+ DELETE FROM file_drafts d USING item_comments c WHERE d.uploaded_by=c.author AND d.id=ANY(text_files(sqlc.arg(body)::text)) AND c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL RETURNING d.*
+), attached AS (
+ INSERT INTO item_attachments(id,item_id,file_name,size_bytes,uploaded_by,created_at,media_type,sha256,modified_ms)
+ SELECT t.id,c.item_id,t.file_name,t.size_bytes,t.uploaded_by,t.created_at,t.media_type,t.sha256,t.modified_ms FROM taken t JOIN item_comments c ON c.id=sqlc.arg(id)::bigint
 )
 UPDATE item_comments c SET body=sqlc.arg(body)::text,mentions=coalesce((SELECT mentions FROM found),c.mentions),
  edited_at=CASE WHEN c.body=sqlc.arg(body)::text AND NOT sqlc.arg(files_changed)::boolean THEN c.edited_at ELSE now() END

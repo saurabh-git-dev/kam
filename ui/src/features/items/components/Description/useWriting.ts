@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
 import { keepDraft } from "../../../../shared/lib/drafts"
+import { saveWithFiles } from "../../../../shared/editor/unavailableFiles"
 import { Conflict, saveDescription } from "./save"
 
 export type Draft = { text: string; was: string }
@@ -35,7 +36,10 @@ export function useWriting({
         const next = now.text
         setSaving(true)
         try {
-            if (next !== now.was) await saveDescription(itemURL, next, now.was)
+            if (next !== now.was) {
+                if (!(await saveWithFiles(next, { item: itemURL.split("/").at(-1) }))) return
+                await saveDescription(itemURL, next, now.was)
+            }
             keepDraft(draftKey)
             saved(next)
             done()

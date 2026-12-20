@@ -30,8 +30,12 @@ export function ConfirmDialog() {
     }, [])
     if (!open) return null
     const { question, go, inside } = open
+    const back = () => {
+        setOpen(undefined)
+        question.stay?.()
+    }
     return (
-        <AlertDialog open container={inside} onOpenChange={(stays) => !stays && setOpen(undefined)}>
+        <AlertDialog open container={inside} onOpenChange={(stays) => !stays && back()}>
             <AlertDialogContent className="z-120 sm:max-w-md" overlayClassName="z-110">
                 <AlertDialogHeader>
                     <AlertDialogTitle>{question.title}</AlertDialogTitle>
@@ -39,9 +43,18 @@ export function ConfirmDialog() {
                         {question.about ?? "Choose " + question.action + " to go on, or Cancel."}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
+                {question.list && (
+                    <ul className="list-disc ps-5 text-sm">
+                        {question.list.map((name, i) => (
+                            <li key={i} className="break-all">
+                                {name}
+                            </li>
+                        ))}
+                    </ul>
+                )}
                 <footer className="flex flex-wrap justify-end gap-2">
-                    <Button autoFocus variant="outline" onClick={() => setOpen(undefined)}>
-                        Cancel
+                    <Button autoFocus variant="outline" onClick={back}>
+                        {question.cancel ?? "Cancel"}
                     </Button>
                     {question.other && (
                         <Button

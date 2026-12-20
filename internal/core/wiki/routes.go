@@ -23,6 +23,8 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/wiki/:page/files", s.ListWikiFiles).Returns(200, base.Page[queries.ListWikiFilesRow]{}).Problems(400)
 	scoped.POST("/wiki-files/attachments", s.UploadWikiFile).ReadsRaw("application/octet-stream").Query(UploadWikiFileQuery{}).Returns(201, base.Uploaded{}).Problems(400, 403, 404, 413, 503)
 	scoped.POST("/wiki-files/attachments/:file/remove", s.RemoveWikiFile).Returns(204, nil).Problems(400, 404)
+	scoped.POST("/files", s.UploadFileDraft).ReadsRaw("application/octet-stream").Query(UploadFileDraftQuery{}).Returns(201, base.Uploaded{}).Problems(400, 413, 503)
+	scoped.POST("/files/check", s.CheckTextFiles).Reads(CheckTextFilesInput{}).Returns(200, CheckTextFilesAnswer{}).Problems(400)
 	scoped.GET("/files", s.TextFiles).Query(base.IDsQuery{}).Returns(200, base.Page[queries.TextFilesRow]{})
 	scoped.GET("/files/:file", s.TextFile).Query(base.FileQuery{}).Raw(200, "application/octet-stream").Raw(206, "application/octet-stream").Problems(400, 404, 502, 503)
 }

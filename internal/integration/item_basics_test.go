@@ -1444,6 +1444,10 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		}
 	}
 
+	t.Run("files shown in text go where the text is saved", func(t *testing.T) {
+		testTextFiles(t, textFilesWorld{db: db, app: &s, handler: handler, stored: stored, call: call, add: add, query: query})
+	})
+
 	// Uploads nobody saved are cleared after a week.
 	if _, err := db.Exec(ctx, "DELETE FROM discarded_files WHERE id<>$1", attached); err != nil {
 		t.Fatal(err)

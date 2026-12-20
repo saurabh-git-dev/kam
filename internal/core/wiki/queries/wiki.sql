@@ -214,6 +214,8 @@ FROM (
  FROM item_attachments a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE a.id=ANY(sqlc.arg(ids)::uuid[]) AND a.deleted_at IS NULL AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uuid) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  UNION ALL
+ SELECT d.id,d.file_name,d.size_bytes,d.created_at,d.uploaded_by,d.media_type,d.sha256,coalesce(d.modified_ms,0)
+ FROM file_drafts d WHERE d.id=ANY(sqlc.arg(ids)::uuid[]) AND d.uploaded_by=sqlc.arg(actor)::uuid UNION ALL
  SELECT x.id,x.file_name,x.size_bytes,x.created_at,x.uploaded_by,x.media_type,x.sha256,coalesce(x.modified_ms,0)
  FROM wiki_files x JOIN members m ON m.person_id=sqlc.arg(actor)::uuid
  WHERE x.id=ANY(sqlc.arg(ids)::uuid[]) AND (x.page_id IS NULL AND x.uploaded_by=sqlc.arg(actor)::uuid OR can(sqlc.arg(actor)::uuid,'wiki.read') AND EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=x.page_id AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid)))

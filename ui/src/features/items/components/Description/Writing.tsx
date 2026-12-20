@@ -4,7 +4,7 @@ import { createPortal } from "react-dom"
 import { Tool } from "../../../../shared/files/Attachments/Tool"
 import type { Attachment } from "../../../../shared/files/Attachments"
 import type { Spot } from "../../../../shared/editor/EditorTools"
-import { uploadFile } from "../../../../shared/editor/uploadFile"
+import { uploadDraft } from "../../../../shared/editor/uploadFile"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import type { Mentionable } from "../../../../shared/editor/Mentions"
 import { TextEditor } from "../../../../shared/editor/TextEditor"
@@ -82,9 +82,7 @@ export function Writing({
                 autoFocus={!draft}
                 at={version.key ? undefined : at}
                 people={people}
-                upload={
-                    canAttach ? (file) => uploadFile(itemURL, file, { draft: "true" }) : undefined
-                }
+                upload={canAttach ? uploadDraft : undefined}
                 files={files}
                 onChange={writing.change}
             />

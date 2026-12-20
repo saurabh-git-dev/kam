@@ -185,6 +185,9 @@ func (s Handlers) editComment(c *gin.Context, scope queries.ItemDetailsParams, i
 	if base.Refuse(c, problems...) {
 		return
 	}
+	if input.Body, ok = s.takeFiles(c, scope.ItemID, scope.Actor, input.Body); !ok {
+		return
+	}
 	ctx := c.Request.Context()
 	tx, err := s.DB.Begin(ctx)
 	if err != nil {

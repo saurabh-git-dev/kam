@@ -3,6 +3,7 @@ package wiki
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"kam/internal/core/base"
 	"kam/internal/core/files"
@@ -116,4 +117,68 @@ type UploadWikiFileQuery struct {
 	Page string `json:"page,omitempty" format:"uuid"`
 	// Replaces is a file of the page that this one takes the place of.
 	Replaces string `json:"replaces,omitempty" format:"uuid"`
+}
+
+// UploadFileDraft keeps a file pasted into any text as the uploader's draft, linked to nothing. Saving a text that
+// shows it takes it to that item, comment or page; one no text takes within a day is deleted.
+func (s Handlers) UploadFileDraft(c *gin.Context) {
+	person := base.Me(c)
+	name := strings.TrimSpace(c.Query("name"))
+	if !files.ValidFileName(name) {
+		base.Problem(c, base.BadRequest, "")
+		return
+	}
+	s.StoreUpload(c, func(id uuid.UUID) string { return "/api/v1/files/" + id.String() }, func(ctx context.Context, id uuid.UUID, file files.ReceivedFile, modified int64) error {
+		return files.AddDraft(ctx, s.DB, person.ID, id, name, file, modified)
+	})
+}
+
+// CheckTextFiles says what saving a text would do with each file it shows, at an item or a wiki page, and changes
+// nothing. The web app asks before saving, so the writer can decide about files that would not show.
+func (s Handlers) CheckTextFiles(c *gin.Context) {
+	var input CheckTextFilesInput
+	if !base.BindUpTo(c, &input, 4<<20) {
+		return
+	}
+	var at files.Place
+	if input.Item != nil {
+		at.Item = pgtype.UUID{Bytes: *input.Item, Valid: true}
+	}
+	if input.Page != nil {
+		at.Page = pgtype.UUID{Bytes: *input.Page, Valid: true}
+	}
+	uses, err := files.Uses(c.Request.Context(), s.DB, base.Me(c).ID, at, input.Body)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	answer := CheckTextFilesAnswer{Files: make([]TextFileUse, len(uses))}
+	for i, use := range uses {
+		answer.Files[i] = TextFileUse{ID: use.ID, Use: use.Use}
+	}
+	c.JSON(http.StatusOK, answer)
+}
+
+// CheckTextFilesInput is the text to check, and where it would be saved: an item, a wiki page, or neither for a new
+// page.
+type CheckTextFilesInput struct {
+	Body string     `json:"body" check:"max=500000"`
+	Item *uuid.UUID `json:"item,omitempty"`
+	Page *uuid.UUID `json:"page,omitempty"`
+}
+
+type CheckTextFilesAnswer struct {
+	Files []TextFileUse `json:"files"`
+}
+
+// TextFileUse is what saving does with one file: attach (the writer's own draft), keep (the place's already), copy
+// (one the writer can open elsewhere, copied under a new id) or unavailable (saved as written, and shown to nobody).
+type TextFileUse struct {
+	ID  uuid.UUID `json:"id"`
+	Use string    `json:"use" enum:"attach,keep,copy,unavailable"`
+}
+
+// UploadFileDraftQuery is the query that UploadFileDraft reads.
+type UploadFileDraftQuery struct {
+	Name string `json:"name" doc:"The file's name."`
 }

@@ -457,5 +457,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/wiki/:page/files` | `internal/core/wiki/handlers_text_files.go` `ListWikiFiles` |  | 200 base.Page[core/wiki/queries.ListWikiFilesRow] |
 | POST `/api/v1/wiki-files/attachments` | `internal/core/wiki/handlers_text_files.go` `UploadWikiFile` | wiki.UploadWikiFileQuery, application/octet-stream | 201 base.Uploaded |
 | POST `/api/v1/wiki-files/attachments/:file/remove` | `internal/core/wiki/handlers_text_files.go` `RemoveWikiFile` |  | 204 |
+| POST `/api/v1/files` | `internal/core/wiki/handlers_text_files.go` `UploadFileDraft` | wiki.UploadFileDraftQuery, application/octet-stream | 201 base.Uploaded |
+| POST `/api/v1/files/check` | `internal/core/wiki/handlers_text_files.go` `CheckTextFiles` | wiki.CheckTextFilesInput | 200 wiki.CheckTextFilesAnswer |
 | GET `/api/v1/files` | `internal/core/wiki/handlers_text_files.go` `TextFiles` | base.IDsQuery | 200 base.Page[core/wiki/queries.TextFilesRow] |
 | GET `/api/v1/files/:file` | `internal/core/wiki/handlers_text_files.go` `TextFile` | base.FileQuery | 200 application/octet-stream, 206 application/octet-stream |

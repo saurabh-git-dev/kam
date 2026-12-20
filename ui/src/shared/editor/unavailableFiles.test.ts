@@ -1,0 +1,45 @@
+import { describe, expect, it, vi } from "vitest"
+
+const check = vi.fn()
+const asked = vi.fn()
+vi.mock("../api/hooks/wiki", () => ({ checkTextFiles: (...args: unknown[]) => check(...args) }))
+vi.mock("../lib/confirm", () => ({ confirm: (...args: unknown[]) => asked(...args) }))
+
+const { fileNameIn, saveWithFiles } = await import("./unavailableFiles")
+const a = "11111111-1111-4111-8111-111111111111"
+const b = "22222222-2222-4222-8222-222222222222"
+
+describe("files that won't show", () => {
+    it("names a file by its alt text, or as an image", () => {
+        expect(fileNameIn(`![screenshot.png](file:${a}) ![](file:${b})`, a)).toBe("screenshot.png")
+        expect(fileNameIn(`![](file:${b})`, b)).toBe("an image")
+    })
+
+    it("saves at once when every file can be added", async () => {
+        expect(await saveWithFiles("no files", { item: "x" })).toBe(true)
+        check.mockResolvedValueOnce({ files: [{ id: a, use: "copy" }] })
+        expect(await saveWithFiles(`![a](file:${a})`, { item: "x" })).toBe(true)
+        expect(asked).not.toHaveBeenCalled()
+    })
+
+    it("asks first, going back by default", async () => {
+        check.mockResolvedValue({
+            files: [
+                { id: a, use: "unavailable" },
+                { id: b, use: "unavailable" },
+            ],
+        })
+        const text = `![one.png](file:${a}) ![](file:${b})`
+        asked.mockImplementationOnce((question) => question.stay())
+        expect(await saveWithFiles(text, { item: "x" })).toBe(false)
+        const question = asked.mock.calls[0][0]
+        expect(question).toMatchObject({
+            title: "Some files won’t show here",
+            cancel: "Go back and edit",
+            action: "Save anyway",
+            list: ["one.png", "an image"],
+        })
+        asked.mockImplementationOnce((_question, go) => go())
+        expect(await saveWithFiles(text, { item: "x" })).toBe(true)
+    })
+})

@@ -40,7 +40,7 @@ describe("a file in text", () => {
     it("says when the file is gone", async () => {
         vi.spyOn(wikiApi, "textFiles").mockResolvedValue({ items: [] } as never)
         show("gone", "old.png")
-        expect(await screen.findByText("Not available")).toBeTruthy()
+        expect(await screen.findByText("File unavailable")).toBeTruthy()
     })
 
     it("opens a picture in the preview", async () => {

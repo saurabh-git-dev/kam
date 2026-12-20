@@ -5,6 +5,7 @@ import { markdown } from "../../../shared/editor/Markdown"
 import type { LiveDraft } from "../../../shared/editor/together/liveDraft"
 import { schema } from "../components/Together/fill"
 import { statusOf } from "../statusOf"
+import { saveWithFiles } from "../../../shared/editor/unavailableFiles"
 import { productName } from "../../../shared/lib/product"
 
 type Merged = { title: string; body: string; revision: number }
@@ -47,9 +48,11 @@ export function useTogether({
                 throw new Error(
                     `Could not reach ${productName}. Your text is still here. Check your connection and try again.`,
                 )
+            const text = merged?.body ?? textNow()
+            if (!(await saveWithFiles(text, { page: wikiPageAt(url) }))) return false
             const body = {
                 title: merged?.title ?? title,
-                body: merged?.body ?? textNow(),
+                body: text,
                 revision: merged?.revision ?? live.state.revision,
                 draft: live.draft,
                 step: live.last,
@@ -64,8 +67,10 @@ export function useTogether({
             if (status !== 200)
                 throw new Error("Could not publish. Your draft is still here. Check your access.")
             await live.sync()
+            return true
         },
-        onSuccess: async () => {
+        onSuccess: async (went) => {
+            if (!went) return
             setMerging(false)
             await published()
             if (!live.state.people.length) close()

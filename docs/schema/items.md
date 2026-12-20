@@ -18,6 +18,7 @@ erDiagram
     labels }o--|| item_labels : "project_id, label_id"
     modules }o--|| work_items : "project_id, module_id"
     people }o--|| comment_reactions : "person_id"
+    people }o--|| file_drafts : "uploaded_by"
     people }o--|| item_activities : "actor"
     people }o--|| item_activities : "on_behalf_of"
     people }o--|| item_assignees : "person_id"
@@ -82,6 +83,25 @@ erDiagram
 | due_at | timestamp with time zone |  | now() |
 
 - PRIMARY KEY (id)
+
+## file_drafts
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  |  |
+| uploaded_by | uuid |  |  |
+| file_name | text |  |  |
+| size_bytes | bigint |  |  |
+| media_type | text |  | ''::text |
+| sha256 | text |  | ''::text |
+| modified_ms | bigint | yes |  |
+| created_at | timestamp with time zone |  | now() |
+
+- CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200)))
+- CHECK ((size_bytes >= 0))
+- FOREIGN KEY (uploaded_by) REFERENCES people(id)
+- PRIMARY KEY (id)
+- CREATE INDEX file_drafts_created ON file_drafts (created_at)
 
 ## item_activities
 

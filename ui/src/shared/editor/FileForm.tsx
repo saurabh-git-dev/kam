@@ -7,7 +7,8 @@ import { keepDraft, readDraft } from "../lib/drafts"
 import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./TextEditor"
 import { PickedFile } from "./PickedFile"
-import { uploadFile } from "./uploadFile"
+import { uploadDraft, uploadFile } from "./uploadFile"
+import { saveWithFiles } from "./unavailableFiles"
 
 const maxFiles = 20
 const draftMinutes = 5
@@ -88,6 +89,7 @@ export function FileForm({
     const kept = existing.filter((file) => !removed.includes(file.id))
     const post = useMutation({
         mutationFn: async (body: string) => {
+            if (!(await saveWithFiles(body, { item: itemURL.split("/").at(-1) }))) return
             setSent(0)
             for (const [index, file] of files.entries()) {
                 if (!uploaded.current.has(file))
@@ -172,11 +174,7 @@ export function FileForm({
                     required={required && !files.length && !kept.length}
                     autoFocus={autoFocus}
                     people={people}
-                    upload={
-                        canAttach
-                            ? (file) => uploadFile(itemURL, file, { draft: "true" })
-                            : undefined
-                    }
+                    upload={canAttach ? uploadDraft : undefined}
                     files={available}
                     markdown={markdown}
                 />

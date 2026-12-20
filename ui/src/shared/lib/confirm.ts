@@ -9,6 +9,12 @@ export type Question = {
     danger?: boolean
     /** A second way to go on, shown before the main one. */
     other?: { action: string; go: () => unknown }
+    /** The text of the button that goes back, "Cancel" if not given. */
+    cancel?: string
+    /** Runs when the person goes back, or closes the question. */
+    stay?: () => unknown
+    /** Names the question is about, listed under it. */
+    list?: string[]
 }
 
 type Show = (question: Question, go: () => unknown) => void

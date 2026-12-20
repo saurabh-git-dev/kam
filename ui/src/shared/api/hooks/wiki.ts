@@ -64,3 +64,7 @@ export const moveWikiPageOptions = () =>
         mutationFn: ({ page, body }: { page: string; body: MoveWikiPageInput }) =>
             wikiApi.moveWikiPage({ page, body }),
     })
+
+/** What saving a text at an item or a wiki page would do with each file it shows. It changes nothing (ATL-296). */
+export const checkTextFiles = (body: string, at: { item?: string; page?: string }) =>
+    wikiApi.checkTextFiles({ body: { body, ...at } })

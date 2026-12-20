@@ -14,6 +14,16 @@
 
 import * as runtime from '../runtime';
 import {
+    type CheckTextFilesAnswer,
+    CheckTextFilesAnswerFromJSON,
+    CheckTextFilesAnswerToJSON,
+} from '../models/CheckTextFilesAnswer';
+import {
+    type CheckTextFilesInput,
+    CheckTextFilesInputFromJSON,
+    CheckTextFilesInputToJSON,
+} from '../models/CheckTextFilesInput';
+import {
     type DiscardWikiDraftInput,
     DiscardWikiDraftInputFromJSON,
     DiscardWikiDraftInputToJSON,
@@ -84,6 +94,10 @@ import {
     WikiVersionRowToJSON,
 } from '../models/WikiVersionRow';
 
+export interface CheckTextFilesRequest {
+    body: CheckTextFilesInput;
+}
+
 export interface CreateWikiPageRequest {
     body: SaveWikiPageInput;
 }
@@ -133,6 +147,11 @@ export interface UpdateWikiPageRequest {
     body: SaveWikiPageInput;
 }
 
+export interface UploadFileDraftRequest {
+    name: string;
+    body: any | null;
+}
+
 export interface UploadWikiFileRequest {
     name: string;
     body: any | null;
@@ -162,6 +181,59 @@ export interface WikiVersionsRequest {
  * 
  */
 export class WikiApi extends runtime.BaseAPI {
+
+    /**
+     * Creates request options for checkTextFiles without sending the request
+     */
+    async checkTextFilesRequestOpts(requestParameters: CheckTextFilesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['body'] == null) {
+            throw new runtime.RequiredError(
+                'body',
+                'Required parameter "body" was null or undefined when calling checkTextFiles().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/files/check`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: CheckTextFilesInputToJSON(requestParameters['body']),
+        };
+    }
+
+    /**
+     */
+    async checkTextFilesRaw(requestParameters: CheckTextFilesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CheckTextFilesAnswer>> {
+        const requestOptions = await this.checkTextFilesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => CheckTextFilesAnswerFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async checkTextFiles(requestParameters: CheckTextFilesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CheckTextFilesAnswer> {
+        const response = await this.checkTextFilesRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
 
     /**
      * Creates request options for createWikiPage without sending the request
@@ -764,6 +836,70 @@ export class WikiApi extends runtime.BaseAPI {
      */
     async updateWikiPage(requestParameters: UpdateWikiPageRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SaveWikiPageAnswer> {
         const response = await this.updateWikiPageRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for uploadFileDraft without sending the request
+     */
+    async uploadFileDraftRequestOpts(requestParameters: UploadFileDraftRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['name'] == null) {
+            throw new runtime.RequiredError(
+                'name',
+                'Required parameter "name" was null or undefined when calling uploadFileDraft().'
+            );
+        }
+
+        if (requestParameters['body'] == null) {
+            throw new runtime.RequiredError(
+                'body',
+                'Required parameter "body" was null or undefined when calling uploadFileDraft().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['name'] != null) {
+            queryParameters['name'] = requestParameters['name'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/octet-stream';
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/files`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['body'] as any,
+        };
+    }
+
+    /**
+     */
+    async uploadFileDraftRaw(requestParameters: UploadFileDraftRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Uploaded>> {
+        const requestOptions = await this.uploadFileDraftRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => UploadedFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async uploadFileDraft(requestParameters: UploadFileDraftRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Uploaded> {
+        const response = await this.uploadFileDraftRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

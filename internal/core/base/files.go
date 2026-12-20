@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"kam/internal/core/files"
@@ -192,4 +193,22 @@ type Uploaded struct {
 type FileQuery struct {
 	// Thumbnail "video" asks for the bytes of a video one range at a time, for its first frame.
 	Thumbnail string `json:"thumbnail,omitempty" enum:"video"`
+}
+
+// TakeFiles readies a text for saving at a place, as files.Take does. The files that stay unavailable are named in
+// the Unavailable-Files header of the answer, so a client without a dialog can tell the person; the save goes on.
+func (s Controller) TakeFiles(c *gin.Context, actor uuid.UUID, at files.Place, body string) (string, bool) {
+	body, unavailable, err := files.Take(c.Request.Context(), s.DB, s.Attachments, actor, at, body)
+	if err != nil {
+		ItemError(c, err)
+		return "", false
+	}
+	if len(unavailable) > 0 {
+		ids := make([]string, len(unavailable))
+		for i, id := range unavailable {
+			ids[i] = id.String()
+		}
+		c.Header("Unavailable-Files", strings.Join(ids, ","))
+	}
+	return body, true
 }
