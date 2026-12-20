@@ -91,7 +91,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(s.call("owner", "GET", details, "", 200), true, `"questionId":`+private+`,"answerId":null`, `"privateAnswer":"OPS-1 is in progress."`)
 	others = s.call("member", "GET", details, "", 200)
 	s.check(others, false, "OPS-1 is in progress.", `"questionId":`+private+`,`)
-	if n := s.number("SELECT count(*) FROM item_activity WHERE answers=$1::bigint", private); n != 0 {
+	if n := s.number("SELECT count(*) FROM item_comments WHERE answers=$1::bigint", private); n != 0 {
 		t.Fatal("a private answer became a comment", n)
 	}
 	// With the switch off, an answer that did not read the project is still a comment for everyone.

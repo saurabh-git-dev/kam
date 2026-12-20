@@ -611,7 +611,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 		if root != first || heard("member@example.test", second) {
 			t.Fatal("an answer to a reply stays in the thread, and nobody hears about their own", root)
 		}
-		if query("SELECT answers::text FROM item_activity WHERE id=$1::text::bigint", second) != id {
+		if query("SELECT answers::text FROM item_comments WHERE id=$1::text::bigint", second) != id {
 			t.Fatal("a reply knows which one it answers")
 		}
 		say(404, "owner", "Nowhere", "999999")

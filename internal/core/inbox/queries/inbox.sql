@@ -26,7 +26,7 @@ SELECT e.activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,a.fie
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.new_value AND x.project_id=p.id),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.new_value AND x.project_id=p.id),'Deleted cycle')
   WHEN a.field IN ('assignee','also assigned') AND a.new_value=e.recipient::text THEN 'you' ELSE left(plain_mentions(a.new_value),240) END)::text AS new_value,
- (e.recipient=ANY(a.mentions))::boolean AS mentioned,(a.reply_to IS NOT NULL)::boolean AS reply,
+ (e.recipient=ANY(a.mentions))::boolean AS mentioned,EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.reply_to IS NOT NULL)::boolean AS reply,
  coalesce(before_state.color,'')::text AS old_color,coalesce(after_state.color,'')::text AS new_color,
  coalesce(before_state.icon,'')::text AS old_icon,coalesce(after_state.icon,'')::text AS new_icon,coalesce(e.reaction,'')::text AS reaction
 FROM picked e JOIN item_activity a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor

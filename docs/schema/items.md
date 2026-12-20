@@ -87,16 +87,11 @@ erDiagram
 | new_value | text |  |  |
 | at | timestamp with time zone |  | now() |
 | via | text |  | COALESCE(current_setting('app.via'::text, true), ''::text) |
-| edited_at | timestamp with time zone | yes |  |
 | mentions | uuid[] |  | '{}'::uuid[] |
-| reply_to | bigint | yes |  |
-| answers | bigint | yes |  |
 | on_behalf_of | uuid | yes |  |
 | comment_id | bigint | yes |  |
 
-- CHECK (((answers IS NULL) OR (reply_to IS NOT NULL)))
 - CHECK (((field <> 'comment'::text) OR (comment_id IS NOT NULL)))
-- CHECK (((reply_to IS NULL) OR (field = 'comment'::text)))
 - CHECK (((via = ANY (ARRAY[''::text, 'slack'::text, 'pilot'::text, 'merge'::text, 'import'::text])) OR (via ~~ 'app:_%'::text)))
 - FOREIGN KEY (actor) REFERENCES people(id)
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
@@ -107,7 +102,6 @@ erDiagram
 - CREATE INDEX item_activity_comment ON item_activity (comment_id) WHERE (comment_id IS NOT NULL)
 - CREATE INDEX item_activity_comments ON item_activity (item_id) WHERE (field = 'comment'::text)
 - CREATE INDEX item_activity_latest ON item_activity (item_id, at DESC, id DESC)
-- CREATE INDEX item_activity_replies ON item_activity (reply_to) WHERE (reply_to IS NOT NULL)
 
 ## item_assignees
 

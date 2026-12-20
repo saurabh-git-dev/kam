@@ -7,8 +7,8 @@ WITH asked AS (
  FROM work_items w LEFT JOIN item_comments parent ON parent.id=sqlc.narg(reply_to)::bigint AND parent.item_id=w.id AND parent.deleted_at IS NULL
  WHERE w.id=sqlc.arg(item_id)::uuid AND (sqlc.narg(reply_to)::bigint IS NULL OR parent.id IS NOT NULL)
 ), logged AS (
- INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,reply_to,answers,on_behalf_of,at) OVERRIDING SYSTEM VALUE
- SELECT id,item_id,sqlc.arg(author)::uuid,'comment',sqlc.arg(body)::text,id,reply_to,answers,sqlc.narg(on_behalf_of)::uuid,coalesce(sqlc.narg(at)::timestamptz,now())
+ INSERT INTO item_activity(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at) OVERRIDING SYSTEM VALUE
+ SELECT id,item_id,sqlc.arg(author)::uuid,'comment',sqlc.arg(body)::text,id,sqlc.narg(on_behalf_of)::uuid,coalesce(sqlc.narg(at)::timestamptz,now())
  FROM asked RETURNING id,item_id,actor,new_value,via,mentions,on_behalf_of,at
 )
 INSERT INTO item_comments(id,item_id,author,body,reply_to,answers,via,mentions,on_behalf_of,created_at)
