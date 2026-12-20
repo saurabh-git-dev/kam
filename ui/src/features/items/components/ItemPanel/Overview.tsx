@@ -33,7 +33,7 @@ export function Overview() {
                 text={item.description}
                 canEdit={canEdit}
                 canAttach={detail.attachmentsEnabled}
-                revised={detail.revised.includes(0)}
+                revised={detail.revised}
                 people={people}
                 files={detail.attachments}
                 saved={(description) =>

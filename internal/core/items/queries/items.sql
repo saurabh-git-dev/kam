@@ -9,7 +9,10 @@ FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key=sqlc.arg(key)
 
 -- name: ItemHistory :many
 -- Some fields are stored as IDs. Readers get the names. A link to code says only its kind here: its title and address
--- come from the Development panel, which checks each repository with the reader's account.
+-- come from the Development panel, which checks each repository with the reader's account. `part` picks what is read:
+-- '' everything, oldest first; 'comments' the comments of the threads `roots`; 'activity' a page of the log, newest
+-- first from before the row `before`, where a comment or the description is only named, and text_change says how the
+-- description changed.
 SELECT a.id,c.reply_to,c.answers,a.field,a.at,
  -- A comment brought back keeps the way it was first written.
  (CASE WHEN a.via='restore' THEN coalesce(c.via,'') ELSE a.via END)::text AS via,c.edited_at,u.name,a.actor AS actor_id,
@@ -21,8 +24,12 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
   WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.old_value),'Unknown person')
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted cycle')
+  WHEN a.field='description' AND sqlc.arg(part)::text='activity' THEN ''
   ELSE a.old_value END)::text AS old_value,
- (CASE WHEN a.field='comment' THEN coalesce(c.body,'') WHEN a.field='comment deleted' THEN a.comment_id::text
+ (CASE WHEN a.field='description' THEN CASE WHEN coalesce(a.old_value,'')='' THEN 'added' WHEN a.new_value='' THEN 'removed' ELSE 'edited' END
+  ELSE '' END)::text AS text_change,
+ (CASE WHEN a.field IN ('comment','description') AND sqlc.arg(part)::text='activity' THEN ''
+  WHEN a.field='comment' THEN coalesce(c.body,'') WHEN a.field='comment deleted' THEN a.comment_id::text
   WHEN coalesce(a.new_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
@@ -32,7 +39,33 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activity a ON a.item_id=w.id JOIN people u ON u.id=a.actor
  LEFT JOIN item_comments c ON c.id=a.comment_id
  -- A moved item's history names the statuses, cycles and modules of the projects it was in (ATL-268).
- CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.at,a.id;
+ CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND CASE sqlc.arg(part)::text
+  WHEN 'comments' THEN a.field='comment' AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
+  WHEN 'activity' THEN sqlc.arg(before)::bigint=0 OR (a.at,a.id)<(SELECT b.at,b.id FROM item_activity b WHERE b.id=sqlc.arg(before)::bigint AND b.item_id=w.id)
+  ELSE true END
+ORDER BY CASE WHEN sqlc.arg(part)::text='activity' THEN a.at END DESC,CASE WHEN sqlc.arg(part)::text='activity' THEN a.id END DESC,a.at,a.id
+LIMIT CASE WHEN sqlc.arg(part)::text='activity' THEN sqlc.arg(page)::int END;
+
+-- name: CommentThreads :many
+-- A page of an item's threads, newest first: the ids of their first comments before `before`, deleted ones too.
+SELECT c.id FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+WHERE c.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND c.reply_to IS NULL
+ AND (sqlc.arg(before)::bigint=0 OR c.id<sqlc.arg(before)::bigint) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY c.id DESC LIMIT sqlc.arg(page)::int;
+
+-- name: ItemCounts :one
+-- What the tabs of an item count: its comments that are there, and its log.
+SELECT (SELECT count(*) FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL)::bigint AS comments,
+ (SELECT count(*) FROM item_activity a WHERE a.item_id=w.id)::bigint AS activity
+FROM work_items w JOIN projects p ON p.id=w.project_id
+WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+
+-- name: DescriptionChange :one
+-- One change of the description, which the Activity tab names, with its text before and after.
+SELECT coalesce(a.old_value,'')::text AS old_value,a.new_value FROM item_activity a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+WHERE a.id=sqlc.arg(id)::bigint AND a.field='description' AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: AddItem :one
 WITH target AS (

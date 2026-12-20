@@ -3,10 +3,24 @@ import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-q
 import { render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { vi } from "vitest"
+import type { ItemCommentsAnswer } from "@kam/api"
 import { historyOf, type ItemPanelHistory } from "../../hooks/useItemPanelHistory"
-import { ItemPanelContext, type Detail, type ItemPanelValue, type Write } from "./context"
+import {
+    ItemPanelContext,
+    type Detail,
+    type Entry,
+    type ItemPanelValue,
+    type Write,
+} from "./context"
 
-export function detailOf(change: Partial<Detail> = {}, item: Partial<Detail["item"]> = {}) {
+/** What a test gives of an item: its details, and the history its tabs read from their own addresses. */
+type Fixture = Partial<Omit<Detail, "revised">> &
+    Partial<Omit<ItemCommentsAnswer, "comments" | "revised">> & {
+        history?: Entry[]
+        revised?: boolean | number[]
+    }
+
+export function detailOf(change: Fixture = {}, item: Partial<Detail["item"]> = {}) {
     return {
         item: {
             id: "i1",
@@ -28,7 +42,9 @@ export function detailOf(change: Partial<Detail> = {}, item: Partial<Detail["ite
         },
         history: [],
         deletedComments: [],
-        revised: [],
+        reactions: [],
+        revised: false,
+        counts: { comments: 0, activity: 0 },
         attachments: [],
         attachmentsEnabled: true,
         links: [],
@@ -105,8 +121,7 @@ function Panel({ value, children }: { value: Value; children: ReactNode }) {
             await (value.run ?? ((each: Write) => each.run().then(() => {})))(one)
         },
     })
-    const history =
-        value.history ?? (historyOf(value.detail, value.current, []) as unknown as ItemPanelHistory)
+    const history = value.history ?? historyFor(value.detail as Fixture | undefined, value.current)
     return <ItemPanelContext value={{ ...value, write, history }}>{children}</ItemPanelContext>
 }
 
@@ -119,4 +134,37 @@ export function renderPanel(ui: ReactNode, change: Partial<Value> = {}) {
             <Panel value={value}>{ui}</Panel>
         </QueryClientProvider>,
     )
+}
+
+/** The tabs' history of a test's item, as if every page were read. */
+function historyFor(fixture: Fixture = {}, current: Value["current"]) {
+    const all = fixture.history ?? []
+    const revised = Array.isArray(fixture.revised) ? fixture.revised : []
+    const comments = all.filter((one) => one.field === "comment")
+    const read = historyOf(
+        {
+            comments: {
+                comments,
+                deletedComments: fixture.deletedComments ?? [],
+                reactions: fixture.reactions ?? [],
+                pilot: fixture.pilot ?? [],
+                revised,
+            },
+            activity: {
+                entries: all.toReversed(),
+                deletedComments: fixture.deletedComments ?? [],
+                liveComments: comments.map((one) => one.id),
+            },
+        },
+        current,
+        [],
+    )
+    const reading = {
+        pending: false,
+        error: null,
+        more: false,
+        loadingMore: false,
+        loadMore: () => {},
+    }
+    return { ...read, reading } as ItemPanelHistory
 }

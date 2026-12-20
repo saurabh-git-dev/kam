@@ -40,6 +40,33 @@ type entry struct {
 	Mine     bool   `json:"mine"`
 }
 
+// itemHistory is what an item's Comments and Activity tabs read from their own addresses: the comments with their
+// text, then the log, where a comment is only named.
+type itemHistory struct {
+	Comments []entry `json:"comments"`
+	Entries  []entry `json:"entries"`
+	Deleted  []struct {
+		ID     int64  `json:"id"`
+		Author string `json:"author"`
+	} `json:"deletedComments"`
+	Reactions []struct {
+		CommentID int64  `json:"commentId"`
+		Emoji     string `json:"emoji"`
+		Mine      bool   `json:"mine"`
+	} `json:"reactions"`
+	Revised []int64 `json:"revised"`
+}
+
+// history reads the first page of an item's comments and of its log, as c.
+func history(t *testing.T, c *harness.Client, item string) itemHistory {
+	t.Helper()
+	var comments, activity itemHistory
+	c.Get(t, item+"/comments").Want(200).JSON(&comments)
+	c.Get(t, item+"/activity").Want(200).JSON(&activity)
+	comments.Entries = activity.Entries
+	return comments
+}
+
 type relation struct {
 	Kind    string `json:"kind"`
 	OtherID string `json:"otherId"`
@@ -89,6 +116,8 @@ func TestItems(t *testing.T) {
 		t.Helper()
 		var d details
 		c.Get(t, project+"/items/"+id).Want(200).JSON(&d)
+		read := history(t, c, project+"/items/"+id)
+		d.History = append(read.Comments, read.Entries...)
 		return d
 	}
 	edit := map[string]any{"title": "Kestrel migration plan", "priority": "high", "startDate": "2026-12-01", "dueDate": "2026-12-20"}

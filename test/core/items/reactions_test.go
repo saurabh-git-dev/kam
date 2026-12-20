@@ -27,12 +27,12 @@ func TestCommentReactions(t *testing.T) {
 		Mine      bool   `json:"mine"`
 	}
 	var d struct {
-		History   []entry    `json:"history"`
+		History   []entry    `json:"comments"`
 		Reactions []reaction `json:"reactions"`
 	}
 	read := func(c *harness.Client) {
 		t.Helper()
-		c.Get(t, item).Want(200).JSON(&d)
+		c.Get(t, item+"/comments").Want(200).JSON(&d)
 	}
 	read(people.Member)
 	var comment int64

@@ -1,4 +1,7 @@
+import { useQuery } from "@tanstack/react-query"
 import { useState, type ReactNode } from "react"
+import { textVersionsOptions } from "../../../../shared/api/hooks/items"
+import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Faces, Name } from "../../../../shared/components/People"
 import { withoutFilesText } from "../../../../shared/editor/FileForm"
 import { Markdown } from "../../../../shared/editor/Markdown"
@@ -16,11 +19,11 @@ export const linkLook = "underline underline-offset-2 hover:text-(--link)"
 
 /** A comment in the Activity tab: one line, whose word "comment" opens it. */
 export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
-    const { detail, history } = usePanel()
+    const { history } = usePanel()
     const [open, setOpen] = useState(false)
     const id = h.field === "comment" ? h.id : Number(h.newValue)
-    const live = history.comments.find((one) => one.id === id)
-    const gone = detail?.deletedComments.find((one) => one.id === id)
+    const live = history.live.has(id)
+    const gone = history.deleted.find((one) => one.id === id)
     const word = (text: string) =>
         live || gone ? (
             <button type="button" className={linkLook} onClick={() => setOpen(true)}>
@@ -36,7 +39,7 @@ export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactN
     return (
         <EventLine entry={h} said={said}>
             {below}
-            {open && live && <CommentDialog entry={live} close={() => setOpen(false)} />}
+            {open && live && <CommentDialog id={id} close={() => setOpen(false)} />}
             {open && !live && gone && <DeletedDialog comment={gone} close={() => setOpen(false)} />}
         </EventLine>
     )
@@ -69,28 +72,34 @@ export function EventLine({
     )
 }
 
-/** A comment by itself: its text and files, who wrote it when, and its versions if it was edited. */
-function CommentDialog({ entry: h, close }: { entry: Entry; close: () => void }) {
+/** A comment by itself, read when it is opened: its text and files, who wrote it when, and its versions if it was edited. */
+function CommentDialog({ id, close }: { id: number; close: () => void }) {
     const { url, detail } = usePanel()
+    const versions = useQuery(textVersionsOptions(url, id))
+    const first = versions.data?.at(-1)
     return (
         <VersionsDialog
-            title={"Comment by " + h.name}
+            title={first ? "Comment by " + first.editor : "Comment"}
             about={
-                <time dateTime={h.at} title={fullText(h.at)}>
-                    {agoText(h.at)}
-                </time>
+                first && (
+                    <time dateTime={first.editedAt} title={fullText(first.editedAt)}>
+                        {agoText(first.editedAt)}
+                    </time>
+                )
             }
             close={close}
         >
-            <Markdown text={withoutFilesText(h.newValue)} />
+            <ErrorText error={versions.error} />
+            {!versions.data && !versions.error && <p className="text-sm text-muted">Loading…</p>}
+            {versions.data?.[0] && <Markdown text={withoutFilesText(versions.data[0].body)} />}
             <CommentFiles
-                files={(detail?.attachments ?? []).filter((f) => f.commentId === h.id)}
+                files={(detail?.attachments ?? []).filter((f) => f.commentId === id)}
                 base={url + "/attachments/"}
             />
-            {h.editedAt && (
+            {(versions.data?.length ?? 0) > 1 && (
                 <>
                     <h3 className="text-sm font-semibold">Versions</h3>
-                    <VersionList url={url} comment={h.id} />
+                    <VersionList url={url} comment={id} />
                 </>
             )}
         </VersionsDialog>

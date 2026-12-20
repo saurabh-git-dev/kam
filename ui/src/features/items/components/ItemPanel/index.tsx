@@ -66,7 +66,7 @@ export function ItemPanel(props: ItemPanelProps) {
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
     const focusProperty = useItemPanelShortcuts({ dialog, canEdit, split, setTab })
     const relationEditor = useRelationEditor(detail.data?.relations ?? [], setTab)
-    const history = useItemPanelHistory(detail.data, url, current)
+    const history = useItemPanelHistory(url, current)
     const { linked, linkGone } = useItemPanelScroll({
         feed,
         current,

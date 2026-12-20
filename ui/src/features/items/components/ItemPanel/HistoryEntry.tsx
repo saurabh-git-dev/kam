@@ -73,9 +73,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                 {h.field === "comment" && !editing && <Reactions entry={h} />}
                 {h.field === "comment" && (
                     <>
-                        <PilotWaiting
-                            reply={detail?.pilot.find((one) => one.questionId === h.id)}
-                        />
+                        <PilotWaiting reply={history.replyTo(h.id)} />
                         <PilotPrivate reply={history.answers.get(h.id)} workspace={workspace} />
                     </>
                 )}

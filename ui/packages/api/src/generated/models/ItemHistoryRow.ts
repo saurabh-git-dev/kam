@@ -108,6 +108,12 @@ export interface ItemHistoryRow {
      * @type {string}
      * @memberof ItemHistoryRow
      */
+    textChange: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemHistoryRow
+     */
     via: string;
 }
 
@@ -129,6 +135,7 @@ export function instanceOfItemHistoryRow(value: object): value is ItemHistoryRow
     if (!('oldValue' in value) || value['oldValue'] === undefined) return false;
     if (!('onBehalfOf' in value) || value['onBehalfOf'] === undefined) return false;
     if (!('replyTo' in value) || value['replyTo'] === undefined) return false;
+    if (!('textChange' in value) || value['textChange'] === undefined) return false;
     if (!('via' in value) || value['via'] === undefined) return false;
     return true;
 }
@@ -157,6 +164,7 @@ export function ItemHistoryRowFromJSONTyped(json: any, ignoreDiscriminator: bool
         'oldValue': json['oldValue'],
         'onBehalfOf': json['onBehalfOf'],
         'replyTo': json['replyTo'],
+        'textChange': json['textChange'],
         'via': json['via'],
     };
 }
@@ -186,6 +194,7 @@ export function ItemHistoryRowToJSONTyped(value?: ItemHistoryRow | null, ignoreD
         'oldValue': value['oldValue'],
         'onBehalfOf': value['onBehalfOf'],
         'replyTo': value['replyTo'],
+        'textChange': value['textChange'],
         'via': value['via'],
     };
 }

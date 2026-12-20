@@ -6,6 +6,7 @@ import { DevelopmentActivity } from "../../DevelopmentLinks"
 import { CommentEvent, commentFields } from "./CommentEvent"
 import { Comments, Privately } from "./Comments"
 import { DescriptionEvent } from "./DescriptionEvent"
+import { ErrorText } from "../../../../shared/components/ErrorText"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
 import { tabId } from "./Tabs"
@@ -32,10 +33,13 @@ export function Feed({
             <p className="mb-4 text-xs text-muted">
                 {current === "Activity"
                     ? "Timeline · Newest first"
-                    : history.comments.length
-                      ? "Item comments"
-                      : "No comments yet"}
+                    : history.reading.pending
+                      ? "Loading comments…"
+                      : history.threads.length
+                        ? "Item comments"
+                        : "No comments yet"}
             </p>
+            <ErrorText error={history.reading.error} />
             {linkGone && current === "Comments" && (
                 <p role="status" className="mb-4 text-sm">
                     The comment this link points to was deleted.
@@ -81,13 +85,18 @@ export function Activity({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
             />
         ),
     )
+    const { more, loadingMore, loadMore } = history.reading
     return [
         ...entries,
-        drawn < timeline.length && (
-            <li key="earlier" ref={end}>
-                <button className={foldLook} onClick={drawAll}>
+        (drawn < timeline.length || more) && (
+            <li key="earlier" ref={drawn < timeline.length ? end : undefined}>
+                <button
+                    className={foldLook}
+                    disabled={loadingMore}
+                    onClick={drawn < timeline.length ? drawAll : loadMore}
+                >
                     <ChevronRight size={14} />
-                    Show earlier activity
+                    {loadingMore ? "Loading earlier activity…" : "Show earlier activity"}
                 </button>
             </li>
         ),

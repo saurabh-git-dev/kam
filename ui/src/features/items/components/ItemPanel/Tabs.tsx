@@ -18,13 +18,13 @@ export function tabId(name: ItemTab) {
 
 /** The tabs, with how many comments and relations there are. Arrows, Home and End move between them. */
 export function TabList({ split }: { split: boolean }) {
-    const { current, setTab, detail, restrictedRefs, history } = usePanel()
+    const { current, setTab, detail, restrictedRefs } = usePanel()
     const { parent, children } = useItemPanelLinks()
     const tabs = (Object.keys(tabIcons) as ItemTab[]).filter(
         (name) => !split || name !== "Overview",
     )
     const counts: Partial<Record<ItemTab, number>> = {
-        Comments: history.comments.length,
+        Comments: detail?.counts.comments,
         Relations:
             (parent ? 1 : 0) +
             restrictedRefs.length +

@@ -116,7 +116,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	if got := text("SELECT string_agg(p.name||' '||p.kind||' '||a.via||' for '||coalesce(o.name,'-'),',') FROM item_activity a JOIN people p ON p.id=a.actor LEFT JOIN people o ON o.id=a.on_behalf_of WHERE a.item_id=$1 AND a.field='state'", one); got != "GitHub bot merge for owner" {
 		t.Fatalf("history %s", got)
 	}
-	if got := send("colleague", "GET", "/projects/MRG/items/"+one, "").Body.String(); !strings.Contains(got, `"onBehalfOf":"owner"`) {
+	if got := send("colleague", "GET", "/projects/MRG/items/"+one+"/activity", "").Body.String(); !strings.Contains(got, `"onBehalfOf":"owner"`) {
 		t.Fatalf("history shown %s", got)
 	}
 	bot := text("SELECT person_id FROM code_host_bots WHERE host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")

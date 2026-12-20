@@ -2,6 +2,7 @@ package items
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"kam/internal/core/app"
@@ -19,11 +20,6 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 		return
 	}
 	item, err := s.Queries.ItemDetails(c.Request.Context(), queries.ItemDetailsParams(scope))
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	history, err := s.Queries.ItemHistory(c.Request.Context(), queries.ItemHistoryParams(scope))
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -48,28 +44,12 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	edits, err := s.Queries.CommentEdits(c.Request.Context(), queries.CommentEditsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	history = withCommentEdits(history, edits)
 	revised, err := s.Queries.RevisedTexts(c.Request.Context(), queries.RevisedTextsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	deleted, err := s.Queries.DeletedComments(c.Request.Context(), queries.DeletedCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	replies, err := s.Queries.PilotReplies(c.Request.Context(), queries.PilotRepliesParams(scope))
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	reactions, err := CommentReactions(c.Request.Context(), s.DB, scope.Actor, scope.Key, scope.ItemID, 0)
+	counts, err := s.Queries.ItemCounts(c.Request.Context(), queries.ItemCountsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -78,11 +58,8 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 	for i, one := range relations {
 		shownRelations[i] = Relation(one)
 	}
-	shownReplies := make([]PilotReply, len(replies))
-	for i, one := range replies {
-		shownReplies[i] = PilotReply(one)
-	}
-	c.JSON(200, ItemDetailsAnswer{Pilot: shownReplies, Links: links, AttachmentsEnabled: s.Attachments != nil, Attachments: attachments, Relations: shownRelations, Assigned: assigned, Item: item, History: history, Reactions: reactions, DeletedComments: deleted, Revised: revised})
+	c.JSON(200, ItemDetailsAnswer{Links: links, AttachmentsEnabled: s.Attachments != nil, Attachments: attachments, Relations: shownRelations, Assigned: assigned, Item: item,
+		Revised: slices.Contains(revised, 0), Counts: counts})
 }
 
 func (s Handlers) BulkEditProperties(c *gin.Context) {
@@ -288,20 +265,16 @@ type CommentInput struct {
 
 // ItemDetailsAnswer is what ItemDetails answers.
 type ItemDetailsAnswer struct {
-	Pilot              []PilotReply                 `json:"pilot"`
 	Links              []queries.ListItemLinksRow   `json:"links"`
 	AttachmentsEnabled bool                         `json:"attachmentsEnabled"`
 	Attachments        []queries.ListAttachmentsRow `json:"attachments"`
 	Relations          []Relation                   `json:"relations"`
 	Assigned           []uuid.UUID                  `json:"assigned"`
 	Item               queries.ItemDetailsRow       `json:"item"`
-	History            []queries.ItemHistoryRow     `json:"history"`
-	// Revised names the texts with more than one version: 0 for the description, else a comment.
-	Revised []int64 `json:"revised"`
-	// Reactions to its comments, oldest first.
-	Reactions []queries.CommentReactionsRow `json:"reactions"`
-	// Deleted comments, which stand in their place as one line until they are deleted for good.
-	DeletedComments []queries.DeletedCommentsRow `json:"deletedComments"`
+	// Revised says whether the description has more than one version, which its menu offers to show.
+	Revised bool `json:"revised"`
+	// Counts is what the Comments and Activity tabs count; each tab reads its own address.
+	Counts queries.ItemCountsRow `json:"counts"`
 }
 
 // Relation is a link to another item. The database keeps its kind as text.

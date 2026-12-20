@@ -39,12 +39,17 @@ export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
         atLeast: from < 0 ? 0 : threads.length - from,
         fromEnd: true,
     })
+    const { more, loadingMore, loadMore } = history.reading
     return [
-        drawn < threads.length && (
-            <li key="earlier" ref={end}>
-                <button className={foldLook} onClick={drawAll}>
+        (drawn < threads.length || more) && (
+            <li key="earlier" ref={drawn < threads.length ? end : undefined}>
+                <button
+                    className={foldLook}
+                    disabled={loadingMore}
+                    onClick={drawn < threads.length ? drawAll : loadMore}
+                >
                     <ChevronRight size={14} />
-                    Show earlier comments
+                    {loadingMore ? "Loading earlier comments…" : "Show earlier comments"}
                 </button>
             </li>
         ),

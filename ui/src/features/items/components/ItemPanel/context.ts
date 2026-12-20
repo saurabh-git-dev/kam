@@ -1,4 +1,4 @@
-import type { ItemDetailsAnswer } from "@kam/api"
+import type { ItemDetailsAnswer, ItemHistoryRow } from "@kam/api"
 import type { UseMutationResult } from "@tanstack/react-query"
 import { createContext, useContext } from "react"
 import type { LiveChange } from "../../../board/liveChanges"
@@ -11,7 +11,7 @@ import type { Field } from "../../Fields"
 import type { Cycle } from "../../PlanningPreview"
 
 export type Detail = ItemDetailsAnswer
-export type Entry = Detail["history"][number]
+export type Entry = ItemHistoryRow
 
 /** A change of the item panel: the call, and what it touches. */
 export type Write = {

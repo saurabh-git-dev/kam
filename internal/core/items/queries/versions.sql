@@ -40,10 +40,13 @@ WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND v.comment_i
 ORDER BY v.version DESC LIMIT 200;
 
 -- name: CommentEdits :many
--- Each later version of a comment is an edit, which the item's history shows. The first is the comment itself.
+-- Each later version of a comment is an edit, which the Activity tab shows. The first is the comment itself. Those of
+-- a page of the log are from `since` on, and before the row `before` when it is given.
 SELECT v.id,v.comment_id::bigint AS comment_id,v.edited_at,v.edited_by,u.name,(v.edited_by=sqlc.arg(actor)::uuid)::boolean AS mine
 FROM item_text_versions v JOIN work_items w ON w.id=v.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=v.edited_by
 WHERE v.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND v.comment_id IS NOT NULL AND v.version>1
+ AND (sqlc.narg(since)::timestamptz IS NULL OR v.edited_at>=sqlc.narg(since)::timestamptz)
+ AND (sqlc.arg(before)::bigint=0 OR v.edited_at<(SELECT b.at FROM item_activity b WHERE b.id=sqlc.arg(before)::bigint AND b.item_id=w.id))
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: RevisedTexts :many

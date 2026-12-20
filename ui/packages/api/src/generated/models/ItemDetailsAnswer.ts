@@ -13,13 +13,6 @@
  */
 
 import { mapValues } from '../runtime';
-import type { DeletedCommentsRow } from './DeletedCommentsRow';
-import {
-    DeletedCommentsRowFromJSON,
-    DeletedCommentsRowFromJSONTyped,
-    DeletedCommentsRowToJSON,
-    DeletedCommentsRowToJSONTyped,
-} from './DeletedCommentsRow';
 import type { ListAttachmentsRow } from './ListAttachmentsRow';
 import {
     ListAttachmentsRowFromJSON,
@@ -41,20 +34,6 @@ import {
     ItemDetailsRowToJSON,
     ItemDetailsRowToJSONTyped,
 } from './ItemDetailsRow';
-import type { ItemHistoryRow } from './ItemHistoryRow';
-import {
-    ItemHistoryRowFromJSON,
-    ItemHistoryRowFromJSONTyped,
-    ItemHistoryRowToJSON,
-    ItemHistoryRowToJSONTyped,
-} from './ItemHistoryRow';
-import type { CommentReactionsRow } from './CommentReactionsRow';
-import {
-    CommentReactionsRowFromJSON,
-    CommentReactionsRowFromJSONTyped,
-    CommentReactionsRowToJSON,
-    CommentReactionsRowToJSONTyped,
-} from './CommentReactionsRow';
 import type { ListItemLinksRow } from './ListItemLinksRow';
 import {
     ListItemLinksRowFromJSON,
@@ -62,13 +41,13 @@ import {
     ListItemLinksRowToJSON,
     ListItemLinksRowToJSONTyped,
 } from './ListItemLinksRow';
-import type { PilotReply } from './PilotReply';
+import type { ItemCountsRow } from './ItemCountsRow';
 import {
-    PilotReplyFromJSON,
-    PilotReplyFromJSONTyped,
-    PilotReplyToJSON,
-    PilotReplyToJSONTyped,
-} from './PilotReply';
+    ItemCountsRowFromJSON,
+    ItemCountsRowFromJSONTyped,
+    ItemCountsRowToJSON,
+    ItemCountsRowToJSONTyped,
+} from './ItemCountsRow';
 
 /**
  * 
@@ -96,16 +75,10 @@ export interface ItemDetailsAnswer {
     attachmentsEnabled: boolean;
     /**
      * 
-     * @type {Array<DeletedCommentsRow>}
+     * @type {ItemCountsRow}
      * @memberof ItemDetailsAnswer
      */
-    deletedComments: Array<DeletedCommentsRow>;
-    /**
-     * 
-     * @type {Array<ItemHistoryRow>}
-     * @memberof ItemDetailsAnswer
-     */
-    history: Array<ItemHistoryRow>;
+    counts: ItemCountsRow;
     /**
      * 
      * @type {ItemDetailsRow}
@@ -120,28 +93,16 @@ export interface ItemDetailsAnswer {
     links: Array<ListItemLinksRow>;
     /**
      * 
-     * @type {Array<PilotReply>}
-     * @memberof ItemDetailsAnswer
-     */
-    pilot: Array<PilotReply>;
-    /**
-     * 
-     * @type {Array<CommentReactionsRow>}
-     * @memberof ItemDetailsAnswer
-     */
-    reactions: Array<CommentReactionsRow>;
-    /**
-     * 
      * @type {Array<Relation>}
      * @memberof ItemDetailsAnswer
      */
     relations: Array<Relation>;
     /**
      * 
-     * @type {Array<number>}
+     * @type {boolean}
      * @memberof ItemDetailsAnswer
      */
-    revised: Array<number>;
+    revised: boolean;
 }
 
 /**
@@ -151,12 +112,9 @@ export function instanceOfItemDetailsAnswer(value: object): value is ItemDetails
     if (!('assigned' in value) || value['assigned'] === undefined) return false;
     if (!('attachments' in value) || value['attachments'] === undefined) return false;
     if (!('attachmentsEnabled' in value) || value['attachmentsEnabled'] === undefined) return false;
-    if (!('deletedComments' in value) || value['deletedComments'] === undefined) return false;
-    if (!('history' in value) || value['history'] === undefined) return false;
+    if (!('counts' in value) || value['counts'] === undefined) return false;
     if (!('item' in value) || value['item'] === undefined) return false;
     if (!('links' in value) || value['links'] === undefined) return false;
-    if (!('pilot' in value) || value['pilot'] === undefined) return false;
-    if (!('reactions' in value) || value['reactions'] === undefined) return false;
     if (!('relations' in value) || value['relations'] === undefined) return false;
     if (!('revised' in value) || value['revised'] === undefined) return false;
     return true;
@@ -175,12 +133,9 @@ export function ItemDetailsAnswerFromJSONTyped(json: any, ignoreDiscriminator: b
         'assigned': json['assigned'],
         'attachments': ((json['attachments'] as Array<any>).map(ListAttachmentsRowFromJSON)),
         'attachmentsEnabled': json['attachmentsEnabled'],
-        'deletedComments': ((json['deletedComments'] as Array<any>).map(DeletedCommentsRowFromJSON)),
-        'history': ((json['history'] as Array<any>).map(ItemHistoryRowFromJSON)),
+        'counts': ItemCountsRowFromJSON(json['counts']),
         'item': ItemDetailsRowFromJSON(json['item']),
         'links': ((json['links'] as Array<any>).map(ListItemLinksRowFromJSON)),
-        'pilot': ((json['pilot'] as Array<any>).map(PilotReplyFromJSON)),
-        'reactions': ((json['reactions'] as Array<any>).map(CommentReactionsRowFromJSON)),
         'relations': ((json['relations'] as Array<any>).map(RelationFromJSON)),
         'revised': json['revised'],
     };
@@ -200,12 +155,9 @@ export function ItemDetailsAnswerToJSONTyped(value?: ItemDetailsAnswer | null, i
         'assigned': value['assigned'],
         'attachments': ((value['attachments'] as Array<any>).map(ListAttachmentsRowToJSON)),
         'attachmentsEnabled': value['attachmentsEnabled'],
-        'deletedComments': ((value['deletedComments'] as Array<any>).map(DeletedCommentsRowToJSON)),
-        'history': ((value['history'] as Array<any>).map(ItemHistoryRowToJSON)),
+        'counts': ItemCountsRowToJSON(value['counts']),
         'item': ItemDetailsRowToJSON(value['item']),
         'links': ((value['links'] as Array<any>).map(ListItemLinksRowToJSON)),
-        'pilot': ((value['pilot'] as Array<any>).map(PilotReplyToJSON)),
-        'reactions': ((value['reactions'] as Array<any>).map(CommentReactionsRowToJSON)),
         'relations': ((value['relations'] as Array<any>).map(RelationToJSON)),
         'revised': value['revised'],
     };

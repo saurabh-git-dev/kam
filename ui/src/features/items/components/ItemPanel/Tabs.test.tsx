@@ -27,7 +27,11 @@ const change = (id: number) => ({ id, field: "state", actor: "Ada", value: "Done
 describe("The tabs of an open item", () => {
     it("counts comments always", () => {
         renderPanel(<TabList split={false} />, {
-            detail: detailOf({ history: [comment], links: [] }),
+            detail: detailOf({
+                history: [comment],
+                links: [],
+                counts: { comments: 1, activity: 1 },
+            }),
         })
         const tabs = screen.getAllByRole("tab")
         expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual([

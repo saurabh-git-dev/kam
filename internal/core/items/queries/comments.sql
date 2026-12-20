@@ -101,12 +101,21 @@ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=c.item_id 
  AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
 
 -- name: DeletedComments :many
--- The deleted comments of an item, for the line that stands in each one's place.
+-- The deleted comments of an item, for the line that stands in each one's place: all of them, or those of the threads
+-- `roots`.
 SELECT c.id,c.reply_to,c.created_at,c.deleted_at,coalesce(a.name,'Unknown person')::text AS author,
  coalesce(d.name,'')::text AS deleted_by,(c.author=sqlc.arg(actor)::uuid)::boolean AS mine
 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN people a ON a.id=c.author LEFT JOIN people d ON d.id=c.deleted_by
 WHERE c.deleted_at IS NOT NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND (sqlc.narg(roots)::bigint[] IS NULL OR coalesce(c.reply_to,c.id)=ANY(sqlc.narg(roots)::bigint[]))
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY c.id;
+
+-- name: LiveComments :many
+-- The comments of an item that are there, which the Activity tab can open.
+SELECT c.id FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+WHERE c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY c.id;
 

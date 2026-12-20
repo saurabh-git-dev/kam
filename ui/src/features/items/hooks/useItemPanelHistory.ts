@@ -1,6 +1,8 @@
-import type { DeletedCommentsRow } from "@kam/api"
+import type { DeletedCommentsRow, ItemActivityAnswer, ItemCommentsAnswer } from "@kam/api"
+import { useInfiniteQuery } from "@tanstack/react-query"
+import { itemActivityOptions, itemCommentsOptions } from "../../../shared/api/hooks/items"
 import { privateAnswer } from "../../pilot/PilotReply"
-import type { Detail, Entry, ItemTab } from "../components/ItemPanel/context"
+import type { Entry, ItemTab } from "../components/ItemPanel/context"
 import { useDevelopment } from "../DevelopmentLinks"
 import { foldMerges, mergeComments } from "../mergedEntries"
 
@@ -31,28 +33,75 @@ export function threadsOf(comments: Entry[], deleted: DeletedCommentsRow[] = [])
     return threads
 }
 
-/** What the Comments and Activity tabs show: comments in threads, and the timeline with code host events. */
-export function useItemPanelHistory(detail: Detail | undefined, url: string, current: ItemTab) {
+/** The pages of comments and of the log that are read, each joined into one. */
+export type Loaded = { comments?: ItemCommentsAnswer; activity?: ItemActivityAnswer }
+
+function joined<T extends object>(pages: T[] | undefined, join: (all: T, page: T) => T) {
+    return pages?.length ? pages.slice(1).reduce(join, pages[0]) : undefined
+}
+
+/**
+ * What the Comments and Activity tabs show: comments in threads, and the timeline with code host events. Each tab
+ * reads its own address when it is opened, a page at a time.
+ */
+export function useItemPanelHistory(url: string, current: ItemTab) {
     const development = useDevelopment(url)
     const known =
         !development.isError && development.data?.status === "ready"
             ? (development.data.activity ?? [])
             : []
-    return historyOf(detail, current, known)
+    const comments = useInfiniteQuery({
+        ...itemCommentsOptions(url),
+        enabled: current === "Comments",
+    })
+    const activity = useInfiniteQuery({
+        ...itemActivityOptions(url),
+        enabled: current === "Activity",
+    })
+    const loaded: Loaded = {
+        comments: joined(comments.data?.pages, (all, page) => ({
+            ...page,
+            comments: [...page.comments, ...all.comments],
+            deletedComments: [...page.deletedComments, ...all.deletedComments],
+            reactions: [...all.reactions, ...page.reactions],
+            pilot: [...all.pilot, ...page.pilot],
+            revised: [...all.revised, ...page.revised],
+        })),
+        activity: joined(activity.data?.pages, (all, page) => ({
+            ...all,
+            entries: [...all.entries, ...page.entries],
+            next: page.next,
+        })),
+    }
+    const read = current === "Activity" ? activity : comments
+    return {
+        ...historyOf(loaded, current, known),
+        /** The tab's reading: whether it waits, failed, or has older pages to read. */
+        reading: {
+            pending: read.isPending && read.fetchStatus !== "idle",
+            error: read.error,
+            more: read.hasNextPage,
+            loadingMore: read.isFetchingNextPage,
+            loadMore: () => void read.fetchNextPage(),
+        },
+    }
 }
 
 /** The history of an item as the tab shows it, with the code host events the person may see (`known`). */
-export function historyOf<E extends Event>(
-    detail: Detail | undefined,
-    current: ItemTab,
-    known: E[],
-) {
+export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, known: E[]) {
     // A link to code that the Development panel lets this person open shows as its event, with its title.
     const opened = new Set(known.map((one) => one.id))
-    const all = (detail?.history ?? []).filter((h) => h.field !== "code" || !opened.has(h.id))
-    const comments = all.filter((h) => h.field === "comment")
-    const history = current === "Activity" ? all.toReversed() : comments
-    const events = current === "Activity" ? known : []
+    const comments = loaded.comments?.comments ?? []
+    const log = (loaded.activity?.entries ?? []).filter(
+        (h) => h.field !== "code" || !opened.has(h.id),
+    )
+    const history = current === "Activity" ? log : comments
+    // While older pages are not read, older events wait with them.
+    const oldest = loaded.activity?.next ? log.at(-1)?.at : undefined
+    const events =
+        current === "Activity"
+            ? known.filter((one) => !oldest || Date.parse(one.at) >= Date.parse(oldest))
+            : []
     // One merge is one entry: the status change shows the pull request, which has no entry of its own then.
     const merges = foldMerges(history, events)
     const timeline: (Entry | E)[] = events.length
@@ -60,7 +109,8 @@ export function historyOf<E extends Event>(
               (a, b) => Date.parse(b.at) - Date.parse(a.at),
           )
         : history
-    const threads = threadsOf(comments, detail?.deletedComments)
+    const pilot = loaded.comments?.pilot ?? []
+    const threads = threadsOf(comments, loaded.comments?.deletedComments)
     return {
         comments,
         threads,
@@ -72,12 +122,20 @@ export function historyOf<E extends Event>(
         timeline,
         merges,
         // The bot's merge comment shows its pull request in every view, from the viewer's own development entries.
-        mergeRefs: mergeComments(all, known),
+        mergeRefs: mergeComments(comments, known),
+        reactions: loaded.comments?.reactions ?? [],
+        /** The comments read that have more than one version. */
+        revised: loaded.comments?.revised ?? [],
+        /** What the log names of comments: those still there, and the deleted ones. */
+        live: new Set(loaded.activity?.liveComments ?? []),
+        deleted: loaded.activity?.deletedComments ?? [],
         /** Pilot's answers, by the comment that is the answer. */
-        answers: new Map(detail?.pilot.map((one) => [one.answerId, one])),
+        answers: new Map(pilot.map((one) => [one.answerId, one])),
         /** Pilot's answer to a comment that only the person who asked sees. It shows as a reply, but it is no comment. */
         mineOnly: (question: number) =>
-            privateAnswer(detail?.pilot.find((one) => one.questionId === question)),
+            privateAnswer(pilot.find((one) => one.questionId === question)),
+        /** Pilot's reply to a question. */
+        replyTo: (question: number) => pilot.find((one) => one.questionId === question),
     }
 }
 export type ItemPanelHistory = ReturnType<typeof useItemPanelHistory>

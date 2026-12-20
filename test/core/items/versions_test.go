@@ -82,49 +82,43 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second", "was": shown}).Want(204)
 
 	people.Member.Post(t, item+"/comments", map[string]any{"body": "Hello"}).Want(201)
-	var d struct {
-		History []entry `json:"history"`
-	}
-	people.Member.Get(t, item).Want(200).JSON(&d)
+	d := history(t, people.Member, item)
 	var comment string
-	for _, h := range d.History {
+	for _, h := range d.Comments {
 		if h.Field == "comment" {
 			comment = strconv.FormatInt(h.ID, 10)
 		}
 	}
 	people.Member.Post(t, item+"/comments/"+comment, map[string]any{"body": "Hello again"}).Want(204)
-	people.Admin.Post(t, item+"/comments", map[string]any{"body": "A reply", "replyTo": d.History[len(d.History)-1].ID}).Want(201)
+	people.Admin.Post(t, item+"/comments", map[string]any{"body": "A reply", "replyTo": d.Comments[len(d.Comments)-1].ID}).Want(201)
 	people.Viewer.Post(t, item+"/comments/"+comment, map[string]any{"body": "Not mine"}).Want(404)
 	// The history names an edit with its comment: the first version is the comment itself.
-	people.Viewer.Get(t, item).Want(200).JSON(&d)
-	if edits := countEntries(d.History, "comment edited", comment); edits != 1 {
+	d = history(t, people.Viewer, item)
+	if edits := countEntries(d.Entries, "comment edited", comment); edits != 1 {
 		t.Fatalf("%d edits of the comment in the history, want 1", edits)
 	}
+	// The item says whether its description has more versions; the comments read say which of them have.
 	var revised struct {
-		Revised []int64 `json:"revised"`
+		Revised bool `json:"revised"`
 	}
 	people.Viewer.Get(t, item).Want(200).JSON(&revised)
-	if id, _ := strconv.ParseInt(comment, 10, 64); !slices.Contains(revised.Revised, 0) || !slices.Contains(revised.Revised, id) || len(revised.Revised) != 2 {
-		t.Fatalf("revised texts %v, want the description and comment %s", revised.Revised, comment)
+	if id, _ := strconv.ParseInt(comment, 10, 64); !revised.Revised || !slices.Equal(d.Revised, []int64{id}) {
+		t.Fatalf("revised: description %v, comments %v, want the comment %s", revised.Revised, d.Revised, comment)
 	}
 	people.Member.Post(t, item+"/comments/"+comment+"/remove", nil).Want(204)
 	if got, want := versions(comment), "1:Hello:Max Member | 2:Hello again:Max Member"; got != want {
 		t.Fatalf("comment versions: %q, want %q", got, want)
 	}
-	var after struct {
-		History []entry `json:"history"`
-		Deleted []struct {
-			ID     int64  `json:"id"`
-			Author string `json:"author"`
-		} `json:"deletedComments"`
-	}
+	var after itemHistory
 	read := func() (comments int, deletedRows int) {
 		t.Helper()
-		people.Viewer.Get(t, item).Want(200).JSON(&after)
-		for _, h := range after.History {
-			if h.Field == "comment" && strconv.FormatInt(h.ID, 10) == comment {
+		after = history(t, people.Viewer, item)
+		for _, h := range after.Comments {
+			if strconv.FormatInt(h.ID, 10) == comment {
 				comments++
 			}
+		}
+		for _, h := range after.Entries {
 			if h.Field == "comment deleted" && h.NewValue == comment {
 				deletedRows++
 			}
@@ -166,7 +160,7 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 		t.Fatalf("after deleting for good: %d shown, %d rows, deleted %+v", shown, rows, after.Deleted)
 	}
 	replies := 0
-	for _, h := range after.History {
+	for _, h := range after.Comments {
 		if h.Field == "comment" {
 			replies++
 		}

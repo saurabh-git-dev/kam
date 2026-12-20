@@ -76,7 +76,7 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
             run: () => copyNow(history.answers.has(h.id) ? pilotMarkdown(text) : text),
         },
         { label: "Copy link", icon: Link2, run: () => copyNow(itemLink + "#comment-" + h.id) },
-        ...(detail?.revised.includes(h.id)
+        ...(history.revised.includes(h.id)
             ? [{ label: "Versions", icon: History, run: () => setVersions(true) }]
             : []),
         ...(canComment ? share.entries.map((e) => ({ ...e, icon: Share2 })) : []),

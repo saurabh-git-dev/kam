@@ -945,7 +945,7 @@ INSERT INTO work_item_relations(project_id,source_id,target_id,kind)
 	post(422, "owner", change, object{"body": strings.Repeat("é", items.ItemTextLimit+1)})
 	post(204, "owner", change, object{"body": "**Edited** comment"})
 	post(404, "owner", "/items/"+b+"/comments/"+id, object{"body": "Wrong item"})
-	if body := call(200, "viewer", http.MethodGet, "/projects/TST/items/"+a, nil); !strings.Contains(body, "**Edited** comment") || strings.Contains(body, "First comment") || !strings.Contains(body, `"editedAt":"`) {
+	if body := call(200, "viewer", http.MethodGet, "/projects/TST/items/"+a+"/comments", nil); !strings.Contains(body, "**Edited** comment") || strings.Contains(body, "First comment") || !strings.Contains(body, `"editedAt":"`) {
 		t.Fatalf("edit is missing: %s", body)
 	}
 	post(404, "member", change+"/remove", nil)

@@ -36,9 +36,9 @@ const code = (id: number) =>
 
 describe("Links to code in the Activity tab", () => {
     it("shows the event of a link the person may open, and only the kind of one they may not", () => {
-        const detail = { history: [code(1), code(2)], pilot: [], deletedComments: [] } as never
+        const activity = { entries: [code(2), code(1)], deletedComments: [], liveComments: [] }
         const known = [{ id: 1, at: "2026-12-11", completed: false, linked: true }]
-        const { timeline } = historyOf(detail, "Activity", known)
+        const { timeline } = historyOf({ activity }, "Activity", known)
         expect(timeline.map((one) => ("linked" in one ? "event " : "row ") + one.id)).toEqual([
             "row 2",
             "event 1",

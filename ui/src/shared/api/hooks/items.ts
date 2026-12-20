@@ -7,7 +7,7 @@ import {
     type PreviewLinkInput,
     type ReactInput,
 } from "@kam/api"
-import { mutationOptions, queryOptions } from "@tanstack/react-query"
+import { infiniteQueryOptions, mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
 
 export const itemsApi = /* @__PURE__ */ new ItemsApi(configuration)
@@ -102,6 +102,34 @@ export const moveToProjectOptions = (url: string) =>
     })
 
 /** Puts the person's emoji on a comment of the item at this address, or takes it off. */
+/** The item's threads, a page at a time from the newest. Under the item's key, so what changes it reads them again. */
+export const itemCommentsOptions = (url: string) =>
+    infiniteQueryOptions({
+        queryKey: [...itemKeys.detail(url), "comments"] as const,
+        queryFn: ({ signal, pageParam }) =>
+            itemsApi.itemComments({ ...itemAt(url), before: pageParam || undefined }, { signal }),
+        initialPageParam: 0,
+        getNextPageParam: (last) => last.next || undefined,
+    })
+
+/** The item's log, a page at a time from the newest. */
+export const itemActivityOptions = (url: string) =>
+    infiniteQueryOptions({
+        queryKey: [...itemKeys.detail(url), "activity"] as const,
+        queryFn: ({ signal, pageParam }) =>
+            itemsApi.itemActivity({ ...itemAt(url), before: pageParam || undefined }, { signal }),
+        initialPageParam: 0,
+        getNextPageParam: (last) => last.next || undefined,
+    })
+
+/** One change of the description that the log names, with its text before and after. */
+export const descriptionChangeOptions = (url: string, entry: number) =>
+    queryOptions({
+        queryKey: [...itemKeys.detail(url), "activity", "description", entry] as const,
+        queryFn: ({ signal }) =>
+            itemsApi.descriptionChange({ ...itemAt(url), entry: String(entry) }, { signal }),
+    })
+
 export const reactOptions = (url: string) =>
     mutationOptions({
         mutationFn: ({ comment, body }: { comment: number; body: ReactInput }) =>

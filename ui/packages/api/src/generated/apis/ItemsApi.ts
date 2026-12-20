@@ -44,6 +44,11 @@ import {
     CommentInputToJSON,
 } from '../models/CommentInput';
 import {
+    type DescriptionChangeRow,
+    DescriptionChangeRowFromJSON,
+    DescriptionChangeRowToJSON,
+} from '../models/DescriptionChangeRow';
+import {
     type EditCommentInput,
     EditCommentInputFromJSON,
     EditCommentInputToJSON,
@@ -53,6 +58,16 @@ import {
     EditItemInputFromJSON,
     EditItemInputToJSON,
 } from '../models/EditItemInput';
+import {
+    type ItemActivityAnswer,
+    ItemActivityAnswerFromJSON,
+    ItemActivityAnswerToJSON,
+} from '../models/ItemActivityAnswer';
+import {
+    type ItemCommentsAnswer,
+    ItemCommentsAnswerFromJSON,
+    ItemCommentsAnswerToJSON,
+} from '../models/ItemCommentsAnswer';
 import {
     type ItemDetailsAnswer,
     ItemDetailsAnswerFromJSON,
@@ -232,6 +247,12 @@ export interface CommentRequest {
     body: CommentInput;
 }
 
+export interface DescriptionChangeRequest {
+    key: string;
+    item: string;
+    entry: string;
+}
+
 export interface DownloadAttachmentRequest {
     key: string;
     item: string;
@@ -250,6 +271,18 @@ export interface EditItemRequest {
     key: string;
     item: string;
     body: EditItemInput;
+}
+
+export interface ItemActivityRequest {
+    key: string;
+    item: string;
+    before?: number;
+}
+
+export interface ItemCommentsRequest {
+    key: string;
+    item: string;
+    before?: number;
 }
 
 export interface ItemDetailsRequest {
@@ -890,6 +923,73 @@ export class ItemsApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for descriptionChange without sending the request
+     */
+    async descriptionChangeRequestOpts(requestParameters: DescriptionChangeRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling descriptionChange().'
+            );
+        }
+
+        if (requestParameters['item'] == null) {
+            throw new runtime.RequiredError(
+                'item',
+                'Required parameter "item" was null or undefined when calling descriptionChange().'
+            );
+        }
+
+        if (requestParameters['entry'] == null) {
+            throw new runtime.RequiredError(
+                'entry',
+                'Required parameter "entry" was null or undefined when calling descriptionChange().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/items/{item}/activity/{entry}`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+        urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
+        urlPath = urlPath.replace('{entry}', encodeURIComponent(String(requestParameters['entry'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async descriptionChangeRaw(requestParameters: DescriptionChangeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DescriptionChangeRow>> {
+        const requestOptions = await this.descriptionChangeRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => DescriptionChangeRowFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async descriptionChange(requestParameters: DescriptionChangeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DescriptionChangeRow> {
+        const response = await this.descriptionChangeRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for downloadAttachment without sending the request
      */
     async downloadAttachmentRequestOpts(requestParameters: DownloadAttachmentRequest): Promise<runtime.RequestOpts> {
@@ -1101,6 +1201,132 @@ export class ItemsApi extends runtime.BaseAPI {
      */
     async editItem(requestParameters: EditItemRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.editItemRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for itemActivity without sending the request
+     */
+    async itemActivityRequestOpts(requestParameters: ItemActivityRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling itemActivity().'
+            );
+        }
+
+        if (requestParameters['item'] == null) {
+            throw new runtime.RequiredError(
+                'item',
+                'Required parameter "item" was null or undefined when calling itemActivity().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['before'] != null) {
+            queryParameters['before'] = requestParameters['before'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/items/{item}/activity`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+        urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async itemActivityRaw(requestParameters: ItemActivityRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ItemActivityAnswer>> {
+        const requestOptions = await this.itemActivityRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ItemActivityAnswerFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async itemActivity(requestParameters: ItemActivityRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ItemActivityAnswer> {
+        const response = await this.itemActivityRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for itemComments without sending the request
+     */
+    async itemCommentsRequestOpts(requestParameters: ItemCommentsRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling itemComments().'
+            );
+        }
+
+        if (requestParameters['item'] == null) {
+            throw new runtime.RequiredError(
+                'item',
+                'Required parameter "item" was null or undefined when calling itemComments().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['before'] != null) {
+            queryParameters['before'] = requestParameters['before'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/items/{item}/comments`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+        urlPath = urlPath.replace('{item}', encodeURIComponent(String(requestParameters['item'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async itemCommentsRaw(requestParameters: ItemCommentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ItemCommentsAnswer>> {
+        const requestOptions = await this.itemCommentsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ItemCommentsAnswerFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async itemComments(requestParameters: ItemCommentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ItemCommentsAnswer> {
+        const response = await this.itemCommentsRaw(requestParameters, initOverrides);
+        return await response.value();
     }
 
     /**

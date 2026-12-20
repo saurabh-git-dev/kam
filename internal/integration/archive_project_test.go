@@ -46,7 +46,7 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 	// Reading works. Nothing else does, for nobody.
 	s.check(s.call("member", "GET", "/my-work", "", 200), false, "Old work")
 	s.check(s.call("member", "GET", project+"/board", "", 200), true, `"canEdit":false`, `"canManage":false`, `"canComment":false`, `"canManageMembers":false`, "First")
-	s.check(s.call("member", "GET", project+"/items/"+item, "", 200), true, "With a file")
+	s.check(s.call("member", "GET", project+"/items/"+item+"/comments", "", 200), true, "With a file")
 	s.call("member", "POST", project+"/items/"+item+"/viewed", "{}", 204)
 	for _, path := range []string{"/items", "/states", "/labels", "/cycles", "/modules", "/views", "/templates", "/fields", "/members", "/archive", "/blocked-rule", "/bulk-move", "/bulk-properties",
 		"/items/" + item, "/items/" + item + "/comments", "/items/" + item + "/description", "/items/" + item + "/links", "/items/" + item + "/children", "/items/" + item + "/place"} {

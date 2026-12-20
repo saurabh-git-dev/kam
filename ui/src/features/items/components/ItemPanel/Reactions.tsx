@@ -8,8 +8,8 @@ import { ReactionPicker } from "./ReactionPicker"
 /** The reactions under a comment, as chips with their count, and after them the smiley that adds one, always shown.
  * A click on a chip puts the reader's own on or takes it off. */
 export function Reactions({ entry: h }: { entry: Entry }) {
-    const { url, detail } = usePanel()
-    const { groups, toggle, pending, error } = useReactions(url, detail?.reactions ?? [], h.id)
+    const { url, history } = usePanel()
+    const { groups, toggle, pending, error } = useReactions(url, history.reactions, h.id)
     return (
         <div
             className="mt-1.5 flex flex-wrap items-center gap-1"

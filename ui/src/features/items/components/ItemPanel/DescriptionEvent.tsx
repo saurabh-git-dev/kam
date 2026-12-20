@@ -1,4 +1,7 @@
+import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { descriptionChangeOptions } from "../../../../shared/api/hooks/items"
+import { ErrorText } from "../../../../shared/components/ErrorText"
 import { usePanel, type Entry } from "./context"
 import { EventLine, linkLook } from "./CommentEvent"
 import { VersionList, VersionsDialog } from "./TextVersions"
@@ -49,29 +52,37 @@ export function DescriptionEvent({ entry: h }: { entry: Entry }) {
         </button>
     )
     let said = <>edited the {word}</>
-    if (!h.oldValue) said = <>added a {word}</>
-    else if (!h.newValue) said = <>removed the {word}</>
+    if (h.textChange === "added") said = <>added a {word}</>
+    else if (h.textChange === "removed") said = <>removed the {word}</>
     return (
         <EventLine entry={h} said={said}>
             {open && (
                 <VersionsDialog title="Change to the description" close={() => setOpen(false)}>
-                    <pre className="max-h-80 overflow-auto rounded-lg border border-line p-2 font-sans text-[13px] whitespace-pre-wrap">
-                        {lineChanges(h.oldValue, h.newValue).map((line, n) => (
-                            <div key={n} className={"px-1 " + lineLooks[line.change]}>
-                                <span aria-hidden className="mr-2 select-none">
-                                    {marks[line.change]}
-                                </span>
-                                {line.change !== "same" && (
-                                    <span className="sr-only">{line.change} </span>
-                                )}
-                                {line.text}
-                            </div>
-                        ))}
-                    </pre>
+                    <Change url={url} entry={h.id} />
                     <h3 className="text-sm font-semibold">All versions</h3>
                     <VersionList url={url} />
                 </VersionsDialog>
             )}
         </EventLine>
+    )
+}
+
+/** What one change did to the description, line by line, read when it is opened. */
+function Change({ url, entry }: { url: string; entry: number }) {
+    const change = useQuery(descriptionChangeOptions(url, entry))
+    if (change.error) return <ErrorText error={change.error} />
+    if (!change.data) return <p className="text-sm text-muted">Loading…</p>
+    return (
+        <pre className="max-h-80 overflow-auto rounded-lg border border-line p-2 font-sans text-[13px] whitespace-pre-wrap">
+            {lineChanges(change.data.oldValue, change.data.newValue).map((line, n) => (
+                <div key={n} className={"px-1 " + lineLooks[line.change]}>
+                    <span aria-hidden className="mr-2 select-none">
+                        {marks[line.change]}
+                    </span>
+                    {line.change !== "same" && <span className="sr-only">{line.change} </span>}
+                    {line.text}
+                </div>
+            ))}
+        </pre>
     )
 }

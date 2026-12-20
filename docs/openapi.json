@@ -3537,6 +3537,22 @@
         ],
         "type": "object"
       },
+      "DescriptionChangeRow": {
+        "additionalProperties": false,
+        "properties": {
+          "newValue": {
+            "type": "string"
+          },
+          "oldValue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "newValue",
+          "oldValue"
+        ],
+        "type": "object"
+      },
       "DevelopmentEvent": {
         "additionalProperties": false,
         "properties": {
@@ -4953,6 +4969,100 @@
         ],
         "type": "object"
       },
+      "ItemActivityAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "deletedComments": {
+            "items": {
+              "$ref": "#/components/schemas/DeletedCommentsRow"
+            },
+            "type": "array"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ItemHistoryRow"
+            },
+            "type": "array"
+          },
+          "liveComments": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "next": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deletedComments",
+          "entries",
+          "liveComments"
+        ],
+        "type": "object"
+      },
+      "ItemCommentsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/ItemHistoryRow"
+            },
+            "type": "array"
+          },
+          "deletedComments": {
+            "items": {
+              "$ref": "#/components/schemas/DeletedCommentsRow"
+            },
+            "type": "array"
+          },
+          "next": {
+            "type": "integer"
+          },
+          "pilot": {
+            "items": {
+              "$ref": "#/components/schemas/PilotReply"
+            },
+            "type": "array"
+          },
+          "reactions": {
+            "items": {
+              "$ref": "#/components/schemas/CommentReactionsRow"
+            },
+            "type": "array"
+          },
+          "revised": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "comments",
+          "deletedComments",
+          "pilot",
+          "reactions",
+          "revised"
+        ],
+        "type": "object"
+      },
+      "ItemCountsRow": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "type": "integer"
+          },
+          "comments": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activity",
+          "comments"
+        ],
+        "type": "object"
+      },
       "ItemDetailsAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -4972,17 +5082,8 @@
           "attachmentsEnabled": {
             "type": "boolean"
           },
-          "deletedComments": {
-            "items": {
-              "$ref": "#/components/schemas/DeletedCommentsRow"
-            },
-            "type": "array"
-          },
-          "history": {
-            "items": {
-              "$ref": "#/components/schemas/ItemHistoryRow"
-            },
-            "type": "array"
+          "counts": {
+            "$ref": "#/components/schemas/ItemCountsRow"
           },
           "item": {
             "$ref": "#/components/schemas/ItemDetailsRow"
@@ -4993,18 +5094,6 @@
             },
             "type": "array"
           },
-          "pilot": {
-            "items": {
-              "$ref": "#/components/schemas/PilotReply"
-            },
-            "type": "array"
-          },
-          "reactions": {
-            "items": {
-              "$ref": "#/components/schemas/CommentReactionsRow"
-            },
-            "type": "array"
-          },
           "relations": {
             "items": {
               "$ref": "#/components/schemas/Relation"
@@ -5012,22 +5101,16 @@
             "type": "array"
           },
           "revised": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array"
+            "type": "boolean"
           }
         },
         "required": [
           "assigned",
           "attachments",
           "attachmentsEnabled",
-          "deletedComments",
-          "history",
+          "counts",
           "item",
           "links",
-          "pilot",
-          "reactions",
           "relations",
           "revised"
         ],
@@ -5250,6 +5333,9 @@
               "null"
             ]
           },
+          "textChange": {
+            "type": "string"
+          },
           "via": {
             "type": "string"
           }
@@ -5269,6 +5355,7 @@
           "oldValue",
           "onBehalfOf",
           "replyTo",
+          "textChange",
           "via"
         ],
         "type": "object"
@@ -24805,6 +24892,122 @@
         "x-codegen-request-body-name": "body"
       }
     },
+    "/api/v1/projects/{key}/items/{item}/activity": {
+      "get": {
+        "operationId": "itemActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemActivityAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "items"
+        ]
+      }
+    },
+    "/api/v1/projects/{key}/items/{item}/activity/{entry}": {
+      "get": {
+        "operationId": "descriptionChange",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entry",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescriptionChangeRow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "items"
+        ]
+      }
+    },
     "/api/v1/projects/{key}/items/{item}/assignees": {
       "post": {
         "operationId": "setItemAssignee",
@@ -25207,6 +25410,62 @@
       }
     },
     "/api/v1/projects/{key}/items/{item}/comments": {
+      "get": {
+        "operationId": "itemComments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemCommentsAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "items"
+        ]
+      },
       "post": {
         "operationId": "comment",
         "parameters": [

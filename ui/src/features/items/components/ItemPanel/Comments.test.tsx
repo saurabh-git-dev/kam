@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { itemsApi } from "../../../../shared/api/hooks/items"
 import { threadsOf } from "../../hooks/useItemPanelHistory"
 import { Comments } from "./Comments"
 import type { Entry } from "./context"
@@ -134,6 +135,17 @@ describe("The Comments tab", () => {
 
 describe("The Activity tab", () => {
     it("shows each comment as one line, newest first, whose word opens it", async () => {
+        const read = vi.spyOn(itemsApi, "textVersions").mockResolvedValue({
+            versions: [
+                {
+                    version: 1,
+                    body: "Said once",
+                    editedAt: "2026-12-01T10:00:00Z",
+                    editedBy: "p1",
+                    editor: "Ada",
+                },
+            ],
+        })
         renderPanel(
             <ol>
                 <Activity />
@@ -149,7 +161,12 @@ describe("The Activity tab", () => {
         expect(lines[1]).toContain("commented on the item")
         expect(lines.join(" ")).not.toContain("Answers Ada")
         fireEvent.click(screen.getByRole("button", { name: "commented" }))
-        expect(await screen.findByText(/^Comment by /)).toBeTruthy()
+        expect(await screen.findByText("Comment by Ada")).toBeTruthy()
+        expect(screen.getByText("Said once")).toBeTruthy()
+        expect(read).toHaveBeenCalledWith(
+            expect.objectContaining({ comment: 1 }),
+            expect.anything(),
+        )
     })
 })
 
