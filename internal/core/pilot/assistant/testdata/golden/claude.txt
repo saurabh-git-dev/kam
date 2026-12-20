@@ -344,6 +344,46 @@ Content-Type: application/json
     {
       "input_schema": {
         "properties": {
+          "before": {
+            "description": "Read what came before this ID, from the last line of the previous call. Leave out for the newest",
+            "type": "integer"
+          },
+          "key": {
+            "description": "Work item key, such as ATL-42",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "name": "list_comments",
+      "description": "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "before": {
+            "description": "Read what came before this ID, from the last line of the previous call. Leave out for the newest",
+            "type": "integer"
+          },
+          "key": {
+            "description": "Work item key, such as ATL-42",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "name": "list_activity",
+      "description": "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages."
+    },
+    {
+      "input_schema": {
+        "properties": {
           "find": {
             "description": "Part of a repository name, such as an owner or a word, to find repositories by name. Only with repository left out",
             "type": "string"
@@ -1106,6 +1146,46 @@ Content-Type: application/json
       },
       "name": "get_wiki_page",
       "description": "Read a wiki page. Long pages come in parts."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "before": {
+            "description": "Read what came before this ID, from the last line of the previous call. Leave out for the newest",
+            "type": "integer"
+          },
+          "key": {
+            "description": "Work item key, such as ATL-42",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "name": "list_comments",
+      "description": "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "before": {
+            "description": "Read what came before this ID, from the last line of the previous call. Leave out for the newest",
+            "type": "integer"
+          },
+          "key": {
+            "description": "Work item key, such as ATL-42",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "name": "list_activity",
+      "description": "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages."
     },
     {
       "input_schema": {

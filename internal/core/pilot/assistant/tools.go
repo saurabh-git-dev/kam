@@ -154,10 +154,10 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, sourceTools, suggestTools(), []Tool{moveTool})
+var List = slices.Concat(lookups, []Tool{listComments, listActivity}, sourceTools, suggestTools(), []Tool{moveTool})
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
-var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listReactions})
+var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listComments, listActivity, listReactions})
 
 // LookupRight is what the person has to allow the app for a lookup.
 func LookupRight(tool Tool) string {
@@ -392,7 +392,7 @@ func (t Tools) item(ctx context.Context, who Caller, project string, find querie
 		}
 		out.WriteString("\n" + title + ", oldest first:\n")
 		if hidden := len(entries) - limit; hidden > 0 {
-			fmt.Fprintf(&out, "[%d earlier entries not shown]\n", hidden)
+			fmt.Fprintf(&out, "[%d earlier entries not shown: %s reads them]\n", hidden, map[string]string{"Comments": "list_comments", "Changes": "list_activity"}[title])
 			entries = entries[hidden:]
 		}
 		out.WriteString(strings.Join(entries, "\n") + "\n")

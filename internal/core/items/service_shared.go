@@ -136,6 +136,33 @@ func ItemHistory(ctx context.Context, db queries.DBTX, arg ItemHistoryParams) ([
 	return queries.New(db).ItemHistory(ctx, arg)
 }
 
+// CommentPage reads up to `threads` of an item's threads before the one `before` (0 for the newest), each with all
+// its comments, oldest first. next is what the following page is before, or 0 at the first thread.
+func CommentPage(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, before int64, threads int) (rows []ItemHistoryRow, next int64, err error) {
+	q := queries.New(db)
+	roots, err := q.CommentThreads(ctx, queries.CommentThreadsParams{ItemID: item, Key: key, Actor: actor, Before: before, Page: int32(threads + 1)})
+	if err != nil || len(roots) == 0 {
+		return nil, 0, err
+	}
+	if len(roots) > threads {
+		roots = roots[:threads]
+		next = roots[threads-1]
+	}
+	rows, err = q.ItemHistory(ctx, queries.ItemHistoryParams{Key: key, ItemID: item, Actor: actor, Part: "comments", Roots: roots})
+	return rows, next, err
+}
+
+// ActivityPage reads up to `size` entries of an item's log before the entry `before` (0 for the newest), newest first.
+// A comment or the description is only named there. next is what the following page is before, or 0 at the start.
+func ActivityPage(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, before int64, size int) (rows []ItemHistoryRow, next int64, err error) {
+	rows, err = queries.New(db).ItemHistory(ctx, queries.ItemHistoryParams{Key: key, ItemID: item, Actor: actor, Part: "activity", Before: before, Page: int32(size + 1)})
+	if len(rows) > size {
+		rows = rows[:size]
+		next = rows[size-1].ID
+	}
+	return rows, next, err
+}
+
 // Either the items with the given IDs or keys, or the best matches for what someone typed after a #. A search finds only
 // items the caller can open. Of an item they can't open, they get only its key and status, without its title (ATL-216):
 // asked for by its ID, which only a saved reference gives away, or by its key once a comment or description they can read
