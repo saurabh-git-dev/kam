@@ -13,13 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
-import type { ItemInfo } from './ItemInfo';
+import type { Description } from './Description';
 import {
-    ItemInfoFromJSON,
-    ItemInfoFromJSONTyped,
-    ItemInfoToJSON,
-    ItemInfoToJSONTyped,
-} from './ItemInfo';
+    DescriptionFromJSON,
+    DescriptionFromJSONTyped,
+    DescriptionToJSON,
+    DescriptionToJSONTyped,
+} from './Description';
 import type { RelationInfo } from './RelationInfo';
 import {
     RelationInfoFromJSON,
@@ -48,6 +48,13 @@ import {
     AttachmentsToJSON,
     AttachmentsToJSONTyped,
 } from './Attachments';
+import type { Person } from './Person';
+import {
+    PersonFromJSON,
+    PersonFromJSONTyped,
+    PersonToJSON,
+    PersonToJSONTyped,
+} from './Person';
 
 /**
  * 
@@ -55,6 +62,18 @@ import {
  * @interface ItemAnswer
  */
 export interface ItemAnswer {
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    archivedAt: string | null;
+    /**
+     * 
+     * @type {Array<Person>}
+     * @memberof ItemAnswer
+     */
+    assignees: Array<Person>;
     /**
      * 
      * @type {Attachments}
@@ -75,27 +94,134 @@ export interface ItemAnswer {
     counts: ItemTabCounts;
     /**
      * 
-     * @type {ItemInfo}
+     * @type {string}
      * @memberof ItemAnswer
      */
-    item: ItemInfo;
+    createdAt: string;
+    /**
+     * 
+     * @type {Person}
+     * @memberof ItemAnswer
+     */
+    createdBy: Person;
+    /**
+     * 
+     * @type {Description}
+     * @memberof ItemAnswer
+     */
+    description: Description;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    dueDate: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    id: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    key: string;
+    /**
+     * 
+     * @type {Array<string>}
+     * @memberof ItemAnswer
+     */
+    labels: Array<string>;
+    /**
+     * 
+     * @type {number}
+     * @memberof ItemAnswer
+     */
+    number: number;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    priority: string;
     /**
      * 
      * @type {Array<RelationInfo>}
      * @memberof ItemAnswer
      */
     relations: Array<RelationInfo>;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    snoozedUntil: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    startDate: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    stateId: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    title: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ItemAnswer
+     */
+    updatedAt: string;
+    /**
+     * 
+     * @type {Array<Person>}
+     * @memberof ItemAnswer
+     */
+    watchers: Array<Person>;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof ItemAnswer
+     */
+    watching: boolean;
 }
 
 /**
  * Check if a given object implements the ItemAnswer interface.
  */
 export function instanceOfItemAnswer(value: object): value is ItemAnswer {
+    if (!('archivedAt' in value) || value['archivedAt'] === undefined) return false;
+    if (!('assignees' in value) || value['assignees'] === undefined) return false;
     if (!('attachments' in value) || value['attachments'] === undefined) return false;
     if (!('can' in value) || value['can'] === undefined) return false;
     if (!('counts' in value) || value['counts'] === undefined) return false;
-    if (!('item' in value) || value['item'] === undefined) return false;
+    if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
+    if (!('createdBy' in value) || value['createdBy'] === undefined) return false;
+    if (!('description' in value) || value['description'] === undefined) return false;
+    if (!('dueDate' in value) || value['dueDate'] === undefined) return false;
+    if (!('id' in value) || value['id'] === undefined) return false;
+    if (!('key' in value) || value['key'] === undefined) return false;
+    if (!('labels' in value) || value['labels'] === undefined) return false;
+    if (!('number' in value) || value['number'] === undefined) return false;
+    if (!('priority' in value) || value['priority'] === undefined) return false;
     if (!('relations' in value) || value['relations'] === undefined) return false;
+    if (!('snoozedUntil' in value) || value['snoozedUntil'] === undefined) return false;
+    if (!('startDate' in value) || value['startDate'] === undefined) return false;
+    if (!('stateId' in value) || value['stateId'] === undefined) return false;
+    if (!('title' in value) || value['title'] === undefined) return false;
+    if (!('updatedAt' in value) || value['updatedAt'] === undefined) return false;
+    if (!('watchers' in value) || value['watchers'] === undefined) return false;
+    if (!('watching' in value) || value['watching'] === undefined) return false;
     return true;
 }
 
@@ -109,11 +235,28 @@ export function ItemAnswerFromJSONTyped(json: any, ignoreDiscriminator: boolean)
     }
     return {
         
+        'archivedAt': json['archivedAt'],
+        'assignees': ((json['assignees'] as Array<any>).map(PersonFromJSON)),
         'attachments': AttachmentsFromJSON(json['attachments']),
         'can': ItemRightsFromJSON(json['can']),
         'counts': ItemTabCountsFromJSON(json['counts']),
-        'item': ItemInfoFromJSON(json['item']),
+        'createdAt': json['createdAt'],
+        'createdBy': PersonFromJSON(json['createdBy']),
+        'description': DescriptionFromJSON(json['description']),
+        'dueDate': json['dueDate'],
+        'id': json['id'],
+        'key': json['key'],
+        'labels': json['labels'],
+        'number': json['number'],
+        'priority': json['priority'],
         'relations': ((json['relations'] as Array<any>).map(RelationInfoFromJSON)),
+        'snoozedUntil': json['snoozedUntil'],
+        'startDate': json['startDate'],
+        'stateId': json['stateId'],
+        'title': json['title'],
+        'updatedAt': json['updatedAt'],
+        'watchers': ((json['watchers'] as Array<any>).map(PersonFromJSON)),
+        'watching': json['watching'],
     };
 }
 
@@ -128,11 +271,28 @@ export function ItemAnswerToJSONTyped(value?: ItemAnswer | null, ignoreDiscrimin
 
     return {
         
+        'archivedAt': value['archivedAt'],
+        'assignees': ((value['assignees'] as Array<any>).map(PersonToJSON)),
         'attachments': AttachmentsToJSON(value['attachments']),
         'can': ItemRightsToJSON(value['can']),
         'counts': ItemTabCountsToJSON(value['counts']),
-        'item': ItemInfoToJSON(value['item']),
+        'createdAt': value['createdAt'],
+        'createdBy': PersonToJSON(value['createdBy']),
+        'description': DescriptionToJSON(value['description']),
+        'dueDate': value['dueDate'],
+        'id': value['id'],
+        'key': value['key'],
+        'labels': value['labels'],
+        'number': value['number'],
+        'priority': value['priority'],
         'relations': ((value['relations'] as Array<any>).map(RelationInfoToJSON)),
+        'snoozedUntil': value['snoozedUntil'],
+        'startDate': value['startDate'],
+        'stateId': value['stateId'],
+        'title': value['title'],
+        'updatedAt': value['updatedAt'],
+        'watchers': ((value['watchers'] as Array<any>).map(PersonToJSON)),
+        'watching': value['watching'],
     };
 }
 

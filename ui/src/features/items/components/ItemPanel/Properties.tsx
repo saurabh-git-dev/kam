@@ -26,7 +26,7 @@ const row = cn(
 export function Properties() {
     const { detail, people, labels, states, canEdit, busy, write, at } = usePanel()
     const { bulk } = useItemPanelEdit()
-    const item = detail?.item
+    const item = detail
     if (!item) return null
     const assigned = people.filter((p) => item.assigneeIds.includes(p.id))
     const assignedNames = assigned.map((p) => p.name || p.email)
@@ -176,7 +176,7 @@ export function Properties() {
 function Dates() {
     const { detail, busy } = usePanel()
     const { update, bulk } = useItemPanelEdit()
-    const item = detail?.item
+    const item = detail
     if (!item) return null
     return (
         <>

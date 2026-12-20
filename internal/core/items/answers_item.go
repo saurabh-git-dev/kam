@@ -9,9 +9,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// ItemAnswer is an item as its page shows it, without its comments and its activity, which are read apart.
+// ItemAnswer is an item as its page shows it, with its own fields at the top, and without its comments and its
+// activities, which are read apart.
 type ItemAnswer struct {
-	Item        ItemInfo       `json:"item"`
+	ItemInfo
 	Attachments Attachments    `json:"attachments"`
 	Relations   []RelationInfo `json:"relations"`
 	Counts      ItemTabCounts  `json:"counts"`
@@ -126,7 +127,7 @@ func itemAnswer(key string, item queries.ItemDetailsRow, labels []uuid.UUID, fil
 	for i, id := range item.WatcherIds {
 		info.Watchers = append(info.Watchers, Person{id, item.Watchers[i]})
 	}
-	answer := ItemAnswer{Item: info, Attachments: Attachments{Enabled: enabled, Files: []ItemFile{}, Links: []Link{}},
+	answer := ItemAnswer{ItemInfo: info, Attachments: Attachments{Enabled: enabled, Files: []ItemFile{}, Links: []Link{}},
 		Relations: []RelationInfo{}, Can: ItemRights{Edit: item.CanEdit, Comment: item.CanComment, Manage: item.CanManage}}
 	for _, f := range files {
 		if f.CommentID == 0 {

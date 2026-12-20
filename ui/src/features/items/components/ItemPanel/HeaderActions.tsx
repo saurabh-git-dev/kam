@@ -22,7 +22,7 @@ const snooze = cn(
 /** Snooze, summary, watch, archive and the layout. */
 export function HeaderActions({ layout }: { layout: Layout }) {
     const { detail, at, id, projectKey, canEdit, write, states, ...work } = usePanel()
-    const item = detail?.item
+    const item = detail
     const stateGroup = states.find((state) => state.id === item?.stateId)?.stateGroup
     const archive = (archived: boolean) =>
         write.mutate({

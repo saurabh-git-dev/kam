@@ -6,7 +6,8 @@ import { agoText, dayOnly, fullText } from "../../../../shared/lib/dates"
 import { Description } from "../../Description"
 import { DevelopmentSummary } from "../../DevelopmentLinks"
 import { DueDate } from "../../DueDate"
-import { usePanel, type Detail } from "./context"
+import type { ItemAnswer } from "@kam/api"
+import { usePanel } from "./context"
 import { AddAttachment } from "./AddAttachment"
 import { ItemFiles } from "./ItemFiles"
 import { MoveDialog } from "./MoveDialog"
@@ -19,7 +20,7 @@ export function Overview() {
     const client = useQueryClient()
     const [moving, setMoving] = useState(false)
     const [adding, setAdding] = useState(false)
-    const item = detail?.item
+    const item = detail
     if (!item) return null
     const stateGroup = states.find((state) => state.id === item.stateId)?.stateGroup
     return (
@@ -37,9 +38,13 @@ export function Overview() {
                 people={people}
                 files={detail.attachments}
                 saved={(description) =>
-                    client.setQueryData<Detail>(
+                    client.setQueryData<ItemAnswer>(
                         itemKeys.detail(url),
-                        (old) => old && { ...old, item: { ...old.item, description } },
+                        (old) =>
+                            old && {
+                                ...old,
+                                description: { ...old.description, text: description },
+                            },
                     )
                 }
                 refresh={refresh}

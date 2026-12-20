@@ -53,7 +53,7 @@ export function SubItems({ search }: { search: RelationSearch }) {
                                                   ...at,
                                                   body: {
                                                       title: action.title,
-                                                      stateId: detail?.item.stateId ?? "",
+                                                      stateId: detail?.stateId ?? "",
                                                   },
                                               }),
                                           wide: true,

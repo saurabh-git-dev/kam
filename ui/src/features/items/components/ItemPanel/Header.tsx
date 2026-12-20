@@ -27,7 +27,7 @@ export function Header({ layout }: { layout: Layout }) {
     const [renaming, setRenaming] = useState(false)
     const [manual, setManual] = useState(false)
     const [copied, setCopied] = useCopied()
-    const item = detail?.item
+    const item = detail
     const linkItem = items.find((row) => row.id === id)
     async function copyLink() {
         try {

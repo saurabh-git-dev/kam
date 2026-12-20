@@ -102,26 +102,23 @@ function commentsOf(fixture: Fixture, revised: number[]): Comment[] {
     return [...live, ...deleted].toSorted((a, b) => a.id - b.id)
 }
 
-export function detailOf(change: Fixture = {}, item: Partial<Detail["item"]> = {}) {
+export function detailOf(change: Fixture = {}, item: Partial<Detail> = {}) {
     return {
-        item: {
-            id: "i1",
-            number: 7,
-            title: "Fix the sign-in page",
-            description: "",
-            stateId: "todo",
-            priority: "none",
-            startDate: "",
-            dueDate: "",
-            assigneeIds: [],
-            watchers: [],
-            watching: false,
-            createdAt: "2026-12-01T10:00:00Z",
-            createdBy: "Ada",
-            createdById: "p1",
-            updatedAt: "2026-12-02T10:00:00Z",
-            ...item,
-        },
+        id: "i1",
+        number: 7,
+        title: "Fix the sign-in page",
+        description: "",
+        stateId: "todo",
+        priority: "none",
+        startDate: "",
+        dueDate: "",
+        assigneeIds: [],
+        watchers: [],
+        watching: false,
+        createdAt: "2026-12-01T10:00:00Z",
+        createdBy: "Ada",
+        createdById: "p1",
+        updatedAt: "2026-12-02T10:00:00Z",
         history: [],
         deletedComments: [],
         reactions: [],
@@ -134,6 +131,7 @@ export function detailOf(change: Fixture = {}, item: Partial<Detail["item"]> = {
         relations: [],
         assigned: [],
         pilot: [],
+        ...item,
         ...change,
     } as unknown as Detail
 }

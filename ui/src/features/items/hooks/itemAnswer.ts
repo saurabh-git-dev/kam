@@ -33,30 +33,28 @@ export function fileRow(file: ModelFile, commentId: number, inline = false): Det
     }
 }
 
-/** The item at an address, as the panel reads it. */
+/** The item at an address, as the panel reads it: its own fields, and what goes with it. */
 export function detailOf(answer: ItemAnswer, commentFiles: DetailFile[] = []) {
-    const { item } = answer
+    const item = answer
     return {
-        item: {
-            id: item.id,
-            key: item.key,
-            number: item.number,
-            title: item.title,
-            description: item.description.text,
-            priority: item.priority,
-            stateId: item.stateId,
-            startDate: item.startDate ?? "",
-            dueDate: item.dueDate ?? "",
-            snoozedUntil: item.snoozedUntil,
-            createdAt: item.createdAt,
-            updatedAt: item.updatedAt,
-            archivedAt: item.archivedAt,
-            createdBy: item.createdBy.name,
-            createdById: item.createdBy.id,
-            assigneeIds: item.assignees.map((one) => one.id),
-            watching: item.watching,
-            watchers: item.watchers.map((one) => one.name),
-        },
+        id: item.id,
+        key: item.key,
+        number: item.number,
+        title: item.title,
+        description: item.description.text,
+        priority: item.priority,
+        stateId: item.stateId,
+        startDate: item.startDate ?? "",
+        dueDate: item.dueDate ?? "",
+        snoozedUntil: item.snoozedUntil,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        archivedAt: item.archivedAt,
+        createdBy: item.createdBy.name,
+        createdById: item.createdBy.id,
+        assigneeIds: item.assignees.map((one) => one.id),
+        watching: item.watching,
+        watchers: item.watchers.map((one) => one.name),
         assigned: item.labels,
         /** Whether the description has more than one version, which its menu offers to show. */
         revised: item.description.versions > 1,

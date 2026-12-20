@@ -5358,6 +5358,19 @@
       "ItemAnswer": {
         "additionalProperties": false,
         "properties": {
+          "archivedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assignees": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array"
+          },
           "attachments": {
             "$ref": "#/components/schemas/Attachments"
           },
@@ -5367,22 +5380,105 @@
           "counts": {
             "$ref": "#/components/schemas/ItemTabCounts"
           },
-          "item": {
-            "$ref": "#/components/schemas/ItemInfo"
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Description"
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "priority": {
+            "type": "string"
           },
           "relations": {
             "items": {
               "$ref": "#/components/schemas/RelationInfo"
             },
             "type": "array"
+          },
+          "snoozedUntil": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stateId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "watchers": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "type": "array"
+          },
+          "watching": {
+            "type": "boolean"
           }
         },
         "required": [
+          "archivedAt",
+          "assignees",
           "attachments",
           "can",
           "counts",
-          "item",
-          "relations"
+          "createdAt",
+          "createdBy",
+          "description",
+          "dueDate",
+          "id",
+          "key",
+          "labels",
+          "number",
+          "priority",
+          "relations",
+          "snoozedUntil",
+          "startDate",
+          "stateId",
+          "title",
+          "updatedAt",
+          "watchers",
+          "watching"
         ],
         "type": "object"
       },
@@ -5518,114 +5614,6 @@
           "sha256",
           "size",
           "type"
-        ],
-        "type": "object"
-      },
-      "ItemInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "archivedAt": {
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "assignees": {
-            "items": {
-              "$ref": "#/components/schemas/Person"
-            },
-            "type": "array"
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "createdBy": {
-            "$ref": "#/components/schemas/Person"
-          },
-          "description": {
-            "$ref": "#/components/schemas/Description"
-          },
-          "dueDate": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "key": {
-            "type": "string"
-          },
-          "labels": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "number": {
-            "type": "integer"
-          },
-          "priority": {
-            "type": "string"
-          },
-          "snoozedUntil": {
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "startDate": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "stateId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "watchers": {
-            "items": {
-              "$ref": "#/components/schemas/Person"
-            },
-            "type": "array"
-          },
-          "watching": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "archivedAt",
-          "assignees",
-          "createdAt",
-          "createdBy",
-          "description",
-          "dueDate",
-          "id",
-          "key",
-          "labels",
-          "number",
-          "priority",
-          "snoozedUntil",
-          "startDate",
-          "stateId",
-          "title",
-          "updatedAt",
-          "watchers",
-          "watching"
         ],
         "type": "object"
       },

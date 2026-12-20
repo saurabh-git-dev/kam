@@ -153,7 +153,6 @@ export * from './ItemAnswer';
 export * from './ItemCommentsAnswer';
 export * from './ItemDevelopmentAnswer';
 export * from './ItemFile';
-export * from './ItemInfo';
 export * from './ItemMergeRuleRow';
 export * from './ItemNote';
 export * from './ItemReferencesRow';

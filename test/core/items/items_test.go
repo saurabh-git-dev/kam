@@ -113,18 +113,21 @@ type relation struct {
 	} `json:"item"`
 }
 
+// Item is the item's own fields, which the item answer has at its top.
+type Item struct {
+	ID         string   `json:"id"`
+	Title      string   `json:"title"`
+	Priority   string   `json:"priority"`
+	StateID    string   `json:"stateId"`
+	StartDate  string   `json:"startDate"`
+	DueDate    string   `json:"dueDate"`
+	ArchivedAt *string  `json:"archivedAt"`
+	Assignees  []named  `json:"assignees"`
+	Labels     []string `json:"labels"`
+}
+
 type details struct {
-	Item struct {
-		ID         string   `json:"id"`
-		Title      string   `json:"title"`
-		Priority   string   `json:"priority"`
-		StateID    string   `json:"stateId"`
-		StartDate  string   `json:"startDate"`
-		DueDate    string   `json:"dueDate"`
-		ArchivedAt *string  `json:"archivedAt"`
-		Assignees  []named  `json:"assignees"`
-		Labels     []string `json:"labels"`
-	} `json:"item"`
+	Item
 	Relations   []relation `json:"relations"`
 	Attachments struct {
 		Links []struct {

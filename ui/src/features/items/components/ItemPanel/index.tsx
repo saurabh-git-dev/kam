@@ -56,7 +56,7 @@ export function ItemPanel(props: ItemPanelProps) {
     const detail = useQuery(itemDetailsOptions(url))
     const history = useItemPanelHistory(url, current)
     const shown = detail.data && detailOf(detail.data, history.files)
-    const item = shown?.item
+    const item = shown
     const reads = useItemPanelReads({
         opened: detail.isSuccess,
         at,
