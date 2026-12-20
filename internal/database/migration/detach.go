@@ -140,6 +140,11 @@ func Drop(ctx context.Context, db *pgxpool.Pool, owner string, backup io.Writer)
 	if err != nil {
 		return err
 	}
+	return drop(ctx, db, owner, backup, all)
+}
+
+// drop is Drop with the migrations of this kam given.
+func drop(ctx context.Context, db *pgxpool.Pool, owner string, backup io.Writer, all []Owner) error {
 	if owner == rules.Core || slices.ContainsFunc(all, func(o Owner) bool { return o.Name == owner }) {
 		return fmt.Errorf("%s is part of this "+product.Name+": only an integration taken out of the build can be dropped", owner)
 	}

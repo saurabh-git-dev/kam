@@ -22,6 +22,11 @@ func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	return rebase(ctx, db, all)
+}
+
+// rebase is Rebase with the migrations of this kam given.
+func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
 	files := Order(all)
 	tx, err := db.Begin(ctx)
 	if err != nil {

@@ -135,6 +135,11 @@ func Run(ctx context.Context, db *pgxpool.Pool, revert bool) error {
 	if err != nil {
 		return err
 	}
+	return run(ctx, db, revert, all)
+}
+
+// run is Run with the migrations of this kam given.
+func run(ctx context.Context, db *pgxpool.Pool, revert bool, all []Owner) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return err
