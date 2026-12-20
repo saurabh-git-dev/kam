@@ -5539,6 +5539,9 @@
           "sizeBytes": {
             "type": "integer"
           },
+          "standalone": {
+            "type": "boolean"
+          },
           "uploader": {
             "type": "string"
           }
@@ -5553,6 +5556,7 @@
           "modifiedMs",
           "sha256",
           "sizeBytes",
+          "standalone",
           "uploader"
         ],
         "type": "object"

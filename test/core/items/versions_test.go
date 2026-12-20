@@ -52,7 +52,33 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	if err := env.DB.QueryRow(context.Background(), `SELECT draft FROM item_attachments WHERE id=$1::uuid`, file).Scan(&draft); err != nil || draft {
 		t.Fatalf("the named file is still a draft (%v)", err)
 	}
-	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second", "was": "Second, with a file"}).Want(204)
+	// It is in the item's attachment list until a text shows it.
+	standalone := func() bool {
+		t.Helper()
+		var d struct {
+			Attachments []struct {
+				ID         string `json:"id"`
+				Standalone bool   `json:"standalone"`
+			} `json:"attachments"`
+		}
+		people.Viewer.Get(t, item).Want(200).JSON(&d)
+		for _, a := range d.Attachments {
+			if a.ID == file {
+				return a.Standalone
+			}
+		}
+		t.Fatalf("file %s is not listed", file)
+		return false
+	}
+	if !standalone() {
+		t.Fatal("a file added by itself is not standalone")
+	}
+	shown := "Second ![plan](file:" + file + ")"
+	people.Admin.Post(t, item+"/description", map[string]any{"description": shown, "was": "Second, with a file"}).Want(204)
+	if standalone() {
+		t.Fatal("a file the description shows is standalone")
+	}
+	people.Admin.Post(t, item+"/description", map[string]any{"description": "Second", "was": shown}).Want(204)
 
 	people.Member.Post(t, item+"/comments", map[string]any{"body": "Hello"}).Want(201)
 	var d struct {
@@ -113,7 +139,7 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 		t.Fatalf("versions %+v", listed.Versions)
 	}
 	people.Viewer.Get(t, item+"/versions").Want(200).JSON(&listed)
-	if len(listed.Versions) != 5 || listed.Versions[0].Body != "Second" {
+	if len(listed.Versions) != 6 || listed.Versions[0].Body != "Second" {
 		t.Fatalf("description versions %+v", listed.Versions)
 	}
 

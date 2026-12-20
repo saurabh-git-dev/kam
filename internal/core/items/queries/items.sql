@@ -412,7 +412,8 @@ SELECT sqlc.arg(attachment_id)::uuid,w.id,sqlc.arg(file_name)::text,sqlc.arg(siz
 
 -- name: ListAttachments :many
 SELECT a.id,a.file_name,a.size_bytes,a.created_at,u.name AS uploader,a.media_type,a.sha256,
- coalesce(a.modified_ms,0)::bigint AS modified_ms,coalesce(a.comment_id,0)::bigint AS comment_id,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=a.id)::boolean AS missing
+ coalesce(a.modified_ms,0)::bigint AS modified_ms,coalesce(a.comment_id,0)::bigint AS comment_id,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=a.id)::boolean AS missing,
+ standalone_file(a.id,a.item_id,a.comment_id)::boolean AS standalone
 FROM item_attachments a JOIN people u ON u.id=a.uploaded_by JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.deleted_at IS NULL AND NOT a.draft AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY a.created_at,a.id;

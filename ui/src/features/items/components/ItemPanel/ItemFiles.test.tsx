@@ -4,7 +4,14 @@ import { ItemFiles } from "./ItemFiles"
 import { detailOf, renderPanel } from "./testing"
 
 const file = (id: string, fileName: string, commentId = 0) =>
-    ({ id, fileName, commentId, mediaType: "application/zip", sizeBytes: 1 }) as never
+    ({
+        id,
+        fileName,
+        commentId,
+        standalone: commentId === 0,
+        mediaType: "application/zip",
+        sizeBytes: 1,
+    }) as never
 
 describe("The attachments below the description", () => {
     it("lists the item's own files and its links, not a comment's files or images in the text", () => {

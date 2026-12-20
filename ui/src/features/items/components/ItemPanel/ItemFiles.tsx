@@ -13,8 +13,9 @@ export function ItemFiles({ description, add }: { description: string; add?: () 
     const { detail, url, at, canEdit, busy, write } = usePanel()
     const [viewing, setViewing] = useState("")
     if (!detail) return null
+    // The description's text in the editor can be newer than what kam last read.
     const files = detail.attachments.filter(
-        (file) => file.commentId === 0 && !description.includes(file.id),
+        (file) => file.standalone && !description.includes(file.id),
     )
     const links = detail.links
     if (!files.length && !links.length) return null
