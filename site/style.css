@@ -115,7 +115,9 @@ h1 {
     font-size: clamp(1.75rem, 5vw, 2.6rem);
     font-weight: 750;
     letter-spacing: -0.03em;
-    line-height: 1.1;
+    line-height: 1.15;
+    /* Gradient text is painted only inside the box: room below keeps the "g" whole. */
+    padding-bottom: 0.12em;
     background: linear-gradient(120deg, var(--foreground) 30%, var(--brand-soft));
     -webkit-background-clip: text;
     background-clip: text;
