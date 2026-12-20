@@ -28,6 +28,7 @@ export function detailOf(change: Partial<Detail> = {}, item: Partial<Detail["ite
         },
         history: [],
         deletedComments: [],
+        revised: [],
         attachments: [],
         attachmentsEnabled: true,
         links: [],

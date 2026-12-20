@@ -4,6 +4,7 @@ package items
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -98,6 +99,13 @@ SELECT gen_random_uuid(),$1::uuid,'plan.pdf',1,id,true FROM people WHERE name='A
 	people.Viewer.Get(t, item).Want(200).JSON(&d)
 	if edits := countEntries(d.History, "comment edited", comment); edits != 1 {
 		t.Fatalf("%d edits of the comment in the history, want 1", edits)
+	}
+	var revised struct {
+		Revised []int64 `json:"revised"`
+	}
+	people.Viewer.Get(t, item).Want(200).JSON(&revised)
+	if id, _ := strconv.ParseInt(comment, 10, 64); !slices.Contains(revised.Revised, 0) || !slices.Contains(revised.Revised, id) || len(revised.Revised) != 2 {
+		t.Fatalf("revised texts %v, want the description and comment %s", revised.Revised, comment)
 	}
 	people.Member.Post(t, item+"/comments/"+comment+"/remove", nil).Want(204)
 	if got, want := versions(comment), "1:Hello:Max Member | 2:Hello again:Max Member"; got != want {

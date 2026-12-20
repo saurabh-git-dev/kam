@@ -37,6 +37,7 @@ export function Overview({ compact }: { compact: boolean }) {
                 text={item.description}
                 canEdit={canEdit}
                 canAttach={detail.attachmentsEnabled}
+                revised={detail.revised.includes(0)}
                 people={people}
                 files={detail.attachments}
                 saved={(description) =>

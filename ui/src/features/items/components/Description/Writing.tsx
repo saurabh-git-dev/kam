@@ -1,5 +1,5 @@
 import { Button } from "@kam/ui"
-import { Check, History, X } from "@kam/ui/icons"
+import { Check, X } from "@kam/ui/icons"
 import { createPortal } from "react-dom"
 import { Tool } from "../../../../shared/files/Attachments/Tool"
 import type { Attachment } from "../../../../shared/files/Attachments"
@@ -22,7 +22,6 @@ export function Writing({
     draft,
     draftKey,
     done,
-    versions,
     top,
 }: {
     itemURL: string
@@ -35,8 +34,6 @@ export function Writing({
     draft?: Draft
     draftKey: string
     done: () => void
-    /** Opens the saved versions. */
-    versions: () => void
     /** The header row, where the buttons show too. */
     top: HTMLElement | null
 }) {
@@ -96,9 +93,9 @@ export function Writing({
                     {problem}
                 </p>
             )}
-            {top && createPortal(<Actions writing={writing} versions={versions} small />, top)}
+            {top && createPortal(<Actions writing={writing} small />, top)}
             <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Actions writing={writing} versions={versions} />
+                <Actions writing={writing} />
                 {changed && (
                     <small className="text-muted" role="status">
                         Draft kept in this browser
@@ -109,14 +106,12 @@ export function Writing({
     )
 }
 
-/** Save, Cancel or Discard draft, and See revisions. `small` ones become icons when the pane is narrow. */
+/** Save, and Cancel or Discard draft. `small` ones become icons when the pane is narrow. */
 function Actions({
     writing,
-    versions,
     small = false,
 }: {
     writing: ReturnType<typeof useWriting>
-    versions: () => void
     small?: boolean
 }) {
     const { changed, saving } = writing
@@ -142,9 +137,6 @@ function Actions({
             >
                 {leave}
             </Button>
-            <Button size="sm" variant="ghost" className={words} onClick={versions}>
-                See revisions
-            </Button>
             {small && (
                 <span className="hidden items-center @max-[479px]:flex">
                     <Tool
@@ -156,9 +148,6 @@ function Actions({
                     </Tool>
                     <Tool name={leave} disabled={saving} onClick={writing.discard}>
                         <X />
-                    </Tool>
-                    <Tool name="See revisions" onClick={versions}>
-                        <History />
                     </Tool>
                 </span>
             )}

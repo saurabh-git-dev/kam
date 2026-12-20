@@ -54,6 +54,11 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 		return
 	}
 	history = withCommentEdits(history, edits)
+	revised, err := s.Queries.RevisedTexts(c.Request.Context(), queries.RevisedTextsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
 	deleted, err := s.Queries.DeletedComments(c.Request.Context(), queries.DeletedCommentsParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor})
 	if err != nil {
 		base.ItemError(c, err)
@@ -77,7 +82,7 @@ func (s Handlers) ItemDetails(c *gin.Context) {
 	for i, one := range replies {
 		shownReplies[i] = PilotReply(one)
 	}
-	c.JSON(200, ItemDetailsAnswer{Pilot: shownReplies, Links: links, AttachmentsEnabled: s.Attachments != nil, Attachments: attachments, Relations: shownRelations, Assigned: assigned, Item: item, History: history, Reactions: reactions, DeletedComments: deleted})
+	c.JSON(200, ItemDetailsAnswer{Pilot: shownReplies, Links: links, AttachmentsEnabled: s.Attachments != nil, Attachments: attachments, Relations: shownRelations, Assigned: assigned, Item: item, History: history, Reactions: reactions, DeletedComments: deleted, Revised: revised})
 }
 
 func (s Handlers) BulkEditProperties(c *gin.Context) {
@@ -291,6 +296,8 @@ type ItemDetailsAnswer struct {
 	Assigned           []uuid.UUID                  `json:"assigned"`
 	Item               queries.ItemDetailsRow       `json:"item"`
 	History            []queries.ItemHistoryRow     `json:"history"`
+	// Revised names the texts with more than one version: 0 for the description, else a comment.
+	Revised []int64 `json:"revised"`
 	// Reactions to its comments, oldest first.
 	Reactions []queries.CommentReactionsRow `json:"reactions"`
 	// Deleted comments, which stand in their place as one line until they are deleted for good.

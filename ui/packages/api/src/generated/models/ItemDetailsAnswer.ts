@@ -136,6 +136,12 @@ export interface ItemDetailsAnswer {
      * @memberof ItemDetailsAnswer
      */
     relations: Array<Relation>;
+    /**
+     * 
+     * @type {Array<number>}
+     * @memberof ItemDetailsAnswer
+     */
+    revised: Array<number>;
 }
 
 /**
@@ -152,6 +158,7 @@ export function instanceOfItemDetailsAnswer(value: object): value is ItemDetails
     if (!('pilot' in value) || value['pilot'] === undefined) return false;
     if (!('reactions' in value) || value['reactions'] === undefined) return false;
     if (!('relations' in value) || value['relations'] === undefined) return false;
+    if (!('revised' in value) || value['revised'] === undefined) return false;
     return true;
 }
 
@@ -175,6 +182,7 @@ export function ItemDetailsAnswerFromJSONTyped(json: any, ignoreDiscriminator: b
         'pilot': ((json['pilot'] as Array<any>).map(PilotReplyFromJSON)),
         'reactions': ((json['reactions'] as Array<any>).map(CommentReactionsRowFromJSON)),
         'relations': ((json['relations'] as Array<any>).map(RelationFromJSON)),
+        'revised': json['revised'],
     };
 }
 
@@ -199,6 +207,7 @@ export function ItemDetailsAnswerToJSONTyped(value?: ItemDetailsAnswer | null, i
         'pilot': ((value['pilot'] as Array<any>).map(PilotReplyToJSON)),
         'reactions': ((value['reactions'] as Array<any>).map(CommentReactionsRowToJSON)),
         'relations': ((value['relations'] as Array<any>).map(RelationToJSON)),
+        'revised': value['revised'],
     };
 }
 

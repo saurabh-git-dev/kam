@@ -5010,6 +5010,12 @@
               "$ref": "#/components/schemas/Relation"
             },
             "type": "array"
+          },
+          "revised": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -5022,7 +5028,8 @@
           "links",
           "pilot",
           "reactions",
-          "relations"
+          "relations",
+          "revised"
         ],
         "type": "object"
       },

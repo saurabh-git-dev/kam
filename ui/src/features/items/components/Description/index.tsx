@@ -21,6 +21,8 @@ type Props = {
     text: string
     canEdit: boolean
     canAttach: boolean
+    /** It has more than one version, which its menu offers to show. */
+    revised?: boolean
     people: Mentionable[]
     files?: Attachment[]
     /** Called with text that kam has accepted. */
@@ -63,7 +65,8 @@ function useStuck() {
 
 /** The description, written in place and saved with Save. */
 export function Description(props: Props) {
-    const { itemURL, text, canEdit, canAttach, people, files, saved, refresh, attach } = props
+    const { itemURL, text, canEdit, canAttach, revised, people, files, saved, refresh, attach } =
+        props
     const me = useQueryClient().getQueryData<{ email: string }>(authKeys.me())?.email ?? ""
     const draftKey = me + ":" + itemURL
     const [draft, setDraft] = useState(() => {
@@ -121,7 +124,6 @@ export function Description(props: Props) {
                 at={at}
                 draft={draft}
                 draftKey={draftKey}
-                versions={() => setVersions(true)}
                 top={top}
                 done={() => {
                     setDraft(undefined)
@@ -157,9 +159,11 @@ export function Description(props: Props) {
                             edit={start && mode === "read" ? () => start() : undefined}
                             editMarkdown={canEdit ? () => setMode("markdown") : undefined}
                         >
-                            <DropdownMenuItem onClick={() => setVersions(true)}>
-                                Versions
-                            </DropdownMenuItem>
+                            {revised && (
+                                <DropdownMenuItem onClick={() => setVersions(true)}>
+                                    Versions
+                                </DropdownMenuItem>
+                            )}
                         </TextMenu>
                     )}
                 </span>
