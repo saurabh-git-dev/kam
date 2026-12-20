@@ -105,6 +105,12 @@ export interface Comment {
     files: Array<any>;
     /**
      * 
+     * @type {boolean}
+     * @memberof Comment
+     */
+    fromPilot: boolean;
+    /**
+     * 
      * @type {number}
      * @memberof Comment
      */
@@ -159,6 +165,7 @@ export function instanceOfComment(value: object): value is Comment {
     if (!('deleted' in value) || value['deleted'] === undefined) return false;
     if (!('editedAt' in value) || value['editedAt'] === undefined) return false;
     if (!('files' in value) || value['files'] === undefined) return false;
+    if (!('fromPilot' in value) || value['fromPilot'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('onBehalfOf' in value) || value['onBehalfOf'] === undefined) return false;
     if (!('pilot' in value) || value['pilot'] === undefined) return false;
@@ -187,6 +194,7 @@ export function CommentFromJSONTyped(json: any, ignoreDiscriminator: boolean): C
         'deleted': DeletionFromJSON(json['deleted']),
         'editedAt': json['editedAt'],
         'files': json['files'],
+        'fromPilot': json['fromPilot'],
         'id': json['id'],
         'onBehalfOf': PersonFromJSON(json['onBehalfOf']),
         'pilot': PilotStateFromJSON(json['pilot']),
@@ -216,6 +224,7 @@ export function CommentToJSONTyped(value?: Comment | null, ignoreDiscriminator: 
         'deleted': DeletionToJSON(value['deleted']),
         'editedAt': value['editedAt'],
         'files': value['files'],
+        'fromPilot': value['fromPilot'],
         'id': value['id'],
         'onBehalfOf': PersonToJSON(value['onBehalfOf']),
         'pilot': PilotStateToJSON(value['pilot']),

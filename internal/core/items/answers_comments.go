@@ -32,8 +32,10 @@ type Comment struct {
 	Author  Person  `json:"author"`
 	Body    *string `json:"body"`
 	ReplyTo *int64  `json:"replyTo"`
-	// Answers is the comment that this one, Pilot's answer, answers.
-	Answers    *int64     `json:"answers"`
+	// Answers is the comment of the thread that this reply answers.
+	Answers *int64 `json:"answers"`
+	// FromPilot says Pilot wrote it, as an answer to the comment it answers.
+	FromPilot  bool       `json:"fromPilot"`
 	Via        string     `json:"via"`
 	OnBehalfOf *Person    `json:"onBehalfOf"`
 	CreatedAt  time.Time  `json:"createdAt"`
@@ -90,7 +92,7 @@ func timeOf(value interface{ Time() time.Time }) {}
 
 // commentOf builds a comment from its row and what the page read beside it.
 func commentOf(row queries.ThreadCommentsRow, reactions []queries.CommentReactionsRow, files []queries.ListAttachmentsRow, pilot *queries.PilotRepliesRow) Comment {
-	one := Comment{ID: row.ID, Author: Person{row.AuthorID, row.Author}, ReplyTo: row.ReplyTo, Answers: row.Answers, Via: row.Via, CreatedAt: row.CreatedAt.Time,
+	one := Comment{ID: row.ID, Author: Person{row.AuthorID, row.Author}, ReplyTo: row.ReplyTo, Answers: row.Answers, FromPilot: row.FromPilot, Via: row.Via, CreatedAt: row.CreatedAt.Time,
 		Versions: int(row.Versions), Reactions: []CommentReaction{}, Files: []File{}}
 	if row.OnBehalfOfID.Valid {
 		one.OnBehalfOf = &Person{row.OnBehalfOfID.Bytes, row.OnBehalfOf}

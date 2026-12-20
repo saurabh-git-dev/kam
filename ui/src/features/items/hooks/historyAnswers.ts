@@ -90,7 +90,7 @@ export function commentParts(comments: Comment[]) {
     const byId = new Map(comments.map((one) => [one.id, one]))
     // An earlier answer to a question that Pilot answered again is still Pilot's, asked by who wrote the question.
     const earlier: Reply[] = comments.flatMap((one) => {
-        const question = one.answers ? byId.get(one.answers) : undefined
+        const question = one.fromPilot && one.answers ? byId.get(one.answers) : undefined
         if (!question || question.pilot?.answerId === one.id) return []
         const asked = question.pilot?.askedBy ?? question.author
         return [

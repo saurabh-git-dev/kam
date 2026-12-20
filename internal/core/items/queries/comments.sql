@@ -125,7 +125,7 @@ SELECT count(*) FROM item_attachments WHERE comment_id=sqlc.arg(comment_id)::big
 -- name: ThreadComments :many
 -- The comments of the threads `roots`, deleted ones too, oldest first, with what the caller may do to each. A deleted
 -- comment's text stays out of the answer.
-SELECT c.id,c.reply_to,c.answers,c.author AS author_id,au.name AS author,c.body,
+SELECT c.id,c.reply_to,c.answers,c.author AS author_id,au.name AS author,(c.author=pilot())::boolean AS from_pilot,c.body,
  c.via,c.on_behalf_of AS on_behalf_of_id,coalesce(ob.name,'')::text AS on_behalf_of,c.created_at,c.edited_at,
  c.deleted_at,c.deleted_by AS deleted_by_id,coalesce(db.name,'')::text AS deleted_by,
  greatest((SELECT count(*) FROM item_text_versions v WHERE v.comment_id=c.id),1)::int AS versions,
