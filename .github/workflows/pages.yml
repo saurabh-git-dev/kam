@@ -29,8 +29,8 @@ jobs:
               run: |
                   mkdir -p _site/media
                   cp -r site/. _site/
-                  # The logo and the teaser are kept once, where the README uses them.
-                  cp ui/public/logo.svg docs/media/kam-teaser.mp4 docs/media/kam-teaser.jpg _site/media/
+                  # The logo is kept once, where the README uses it. The video is hosted on Cloudinary.
+                  cp ui/public/logo.svg _site/media/
                   sed -i "s#{{REPO_URL}}#${REPO_URL}#g" _site/*.html
 
             # The live demo: kam's server compiled to wasm, running over PGlite in the visitor's

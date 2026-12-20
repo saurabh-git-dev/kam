@@ -38,19 +38,15 @@
 
         <main>
             <section class="video">
-                <video
-                    id="teaser"
-                    src="media/kam-teaser.mp4"
-                    poster="media/kam-teaser.jpg"
-                    muted
-                    loop
-                    playsinline
-                    controls
-                    preload="none"
+                <iframe
+                    src="https://player.cloudinary.com/embed/?cloud_name=ddxvynsfk-&amp;public_id=kam-promo-1080p-optimized_oy8hrd"
+                    title="kam: a tour of the board, search, Pilot and your own logo"
                     width="1280"
                     height="720"
-                    aria-label="kam in 15 seconds: board, search, your logo"
-                ></video>
+                    loading="lazy"
+                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                    allowfullscreen
+                ></iframe>
             </section>
 
             <section class="why" aria-labelledby="why-title">
@@ -248,18 +244,5 @@ docker compose --env-file .env -f deploy/compose.yaml up --build -d</code></pre>
             <a href="{{REPO_URL}}/blob/main/docs/guide.md">Guide</a>
         </footer>
 
-        <script>
-            // The teaser is 9 MB: load and play it only once it scrolls into view.
-            const teaser = document.getElementById("teaser")
-            const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-            if (!still && "IntersectionObserver" in window) {
-                new IntersectionObserver((entries, observer) => {
-                    if (entries.some((e) => e.isIntersecting)) {
-                        observer.disconnect()
-                        teaser.play().catch(() => {})
-                    }
-                }).observe(teaser)
-            }
-        </script>
     </body>
 </html>

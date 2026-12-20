@@ -10,8 +10,8 @@
 Self-hosted. Slack stays where you talk; kam keeps the record.</p>
 
 <p align="center">
-  <a href="docs/media/kam-teaser.mp4"><img src="docs/media/kam-teaser.jpg" width="720" alt="kam in 15 seconds: board, search, your logo. Click to watch."></a><br>
-  <sub>▶ <a href="docs/media/kam-teaser.mp4">Watch kam in 15 seconds</a></sub>
+  <a href="https://saurabh-git-dev.github.io/kam/"><img src="docs/media/kam-teaser.jpg" width="720" alt="kam: board, search, your logo. Click to open the website."></a><br>
+  <sub>🌐 <a href="https://saurabh-git-dev.github.io/kam/">Website, video and live demo</a></sub>
 </p>
 
 ## 💡 What is kam?
