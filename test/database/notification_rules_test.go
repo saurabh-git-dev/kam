@@ -77,7 +77,6 @@ func TestNotificationRules(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// The places of the worker that will tell them of something, with the minutes of their bundle.
 	waiting := func() string {
 		t.Helper()
 		return text(`SELECT coalesce(string_agg(n.provider||':'||a.field||'@'||n.every_minutes,' ' ORDER BY n.provider,a.id),'')
@@ -114,7 +113,6 @@ func TestNotificationRules(t *testing.T) {
 	}
 	clear()
 
-	// A mention is split by whether the person watches the item.
 	change(other, "comment", "Hey", worker)
 	if got := text("SELECT notification_event(a,$1) FROM item_activities a ORDER BY id DESC LIMIT 1", worker); got != "mention unwatched" {
 		t.Fatal(got)
@@ -136,7 +134,6 @@ func TestNotificationRules(t *testing.T) {
 		t.Fatal("no place wanted it, so nothing waits:", got)
 	}
 
-	// Filters: priority, whose work, projects and events of a rule.
 	set("web", "{comment,state}", "0|urgent")
 	change(mine, "comment", "Plain")
 	exec("UPDATE work_items SET priority='urgent' WHERE id=$1", mine)
@@ -196,7 +193,6 @@ func TestNotificationRules(t *testing.T) {
 	if err != nil || len(inbox) != 3 {
 		t.Fatal("the inbox bundle arrived", len(inbox), err)
 	}
-	// A daily email goes out at 08:00 in the person's time zone.
 	exec("UPDATE people SET time_zone='Asia/Kolkata' WHERE id=$1", worker)
 	if got := text("SELECT to_char(next_bundle($1,1440) AT TIME ZONE 'Asia/Kolkata','HH24:MI')", worker); got != "08:00" {
 		t.Fatal("daily:", got)

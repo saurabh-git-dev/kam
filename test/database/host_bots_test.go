@@ -105,7 +105,6 @@ func testHostBots(t *testing.T, db *pgxpool.Pool, handler http.Handler, people m
 	exec("DELETE FROM code_hosts WHERE id=$1", host)
 	retired(second)
 
-	// GitHub: its bot goes with the App and a new one comes with the next.
 	app := text("SELECT id FROM code_hosts WHERE app AND kind='github'")
 	before := text("SELECT host_bot($1)", app)
 	site := text("SELECT installation_id FROM code_host_sites WHERE kind='github'")

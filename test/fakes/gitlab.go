@@ -51,7 +51,6 @@ func (f *FakeGitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		say(200, `{"version":"`+f.Version+`","revision":"abc"}`)
 	case path == "/user":
 		say(200, `{"id":3,"username":"`+strings.TrimSuffix(token, "-token")+`"}`)
-	// The admin is a Maintainer and the reader a Reporter.
 	case path == "/projects" && r.URL.Query().Get("membership") == "true" && (token == "admin-token" ||
 		token == "reader-token" && r.URL.Query().Get("min_access_level") == "20"):
 		say(200, "["+project+"]")

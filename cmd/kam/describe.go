@@ -12,7 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// printRoutes lists every address with its area and handler, in the order they are registered.
 func printRoutes(out io.Writer) {
 	gin.SetMode(gin.ReleaseMode)
 	table := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
@@ -23,7 +22,6 @@ func printRoutes(out io.Writer) {
 	table.Flush()
 }
 
-// printJobs lists the background work, when each first runs after the start and how often after that.
 func printJobs(out io.Writer) {
 	table := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 	fmt.Fprintln(table, "JOB\tFIRST\tEVERY")

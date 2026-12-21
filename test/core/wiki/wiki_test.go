@@ -34,7 +34,6 @@ type index struct {
 	CanManage bool `json:"canManage"`
 }
 
-// create makes a page and gives its id.
 func create(t *testing.T, c *harness.Client, body map[string]any) string {
 	t.Helper()
 	var made struct {

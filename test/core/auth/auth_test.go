@@ -18,14 +18,12 @@ import (
 
 const newPassword = "a-new-e2e-password-not-secret"
 
-// login posts a password from a fresh browser and gives the client with its answer.
 func login(t *testing.T, env *harness.Env, name, email, password string) (*harness.Client, *harness.Response) {
 	t.Helper()
 	c := env.NewClient(name)
 	return c, c.Post(t, "/api/auth/login", map[string]string{"login": email, "password": password})
 }
 
-// invite has the admin add someone, and that person choose harness.Password through the link they were given.
 func invite(t *testing.T, env *harness.Env, admin *harness.Client, name, email string) {
 	t.Helper()
 	var link struct {
@@ -39,7 +37,6 @@ func invite(t *testing.T, env *harness.Env, admin *harness.Client, name, email s
 	env.NewClient(name).Post(t, "/api/auth/password", map[string]string{"token": token, "password": harness.Password}).Want(204)
 }
 
-// accessCookie is the session cookie that an answer sets.
 func accessCookie(t *testing.T, answer *harness.Response) *http.Cookie {
 	t.Helper()
 	for _, one := range (&http.Response{Header: answer.Header}).Cookies() {
@@ -139,7 +136,6 @@ func TestAuth(t *testing.T) {
 		// The browser forgets the cookie; the token in it must stop working as well.
 		header := http.Header{"Cookie": {cookie.Name + "=" + cookie.Value}}
 		env.NewClient("cookie thief").Send(t, "POST", "/api/two-step/prefer", "application/json", []byte(`{"kind":"app"}`), header).Want(401)
-		// Others' sessions stay.
 		people.Outsider.Get(t, "/api/me").Want(200)
 	})
 

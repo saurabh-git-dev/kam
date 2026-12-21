@@ -23,7 +23,6 @@ import (
 	"time"
 )
 
-// Call is one call that the receiver took, with what was wrong with it.
 type Call struct {
 	ID       string
 	At       time.Time
@@ -32,14 +31,12 @@ type Call struct {
 	Problems []string
 }
 
-// Event is the body of a Standard Webhooks call.
 type Event struct {
 	Type      string          `json:"type"`
 	Timestamp time.Time       `json:"timestamp"`
 	Data      json.RawMessage `json:"data"`
 }
 
-// Receiver is a web server on this machine that kam can call.
 type Receiver struct {
 	URL    string
 	secret []byte
@@ -50,7 +47,6 @@ type Receiver struct {
 	read   int
 }
 
-// NewReceiver starts a receiver. Its secret is set once kam shows it, with Secret.
 func NewReceiver(t *testing.T) *Receiver {
 	r := &Receiver{got: make(chan struct{}, 100)}
 	server := httptest.NewServer(http.HandlerFunc(r.serve))
@@ -79,7 +75,6 @@ func (r *Receiver) AnswerNext(statuses ...int) {
 	r.mu.Unlock()
 }
 
-// Wait gives the next call, or fails the test after the timeout.
 func (r *Receiver) Wait(t *testing.T, timeout time.Duration) Call {
 	t.Helper()
 	select {
@@ -93,7 +88,6 @@ func (r *Receiver) Wait(t *testing.T, timeout time.Duration) Call {
 	return r.calls[r.read-1]
 }
 
-// Calls are all calls so far.
 func (r *Receiver) Calls() []Call {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -125,7 +119,6 @@ var messageID = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
 // Tolerance is how far the timestamp may be from now; the spec suggests five minutes against replays.
 const Tolerance = 5 * time.Minute
 
-// Verify checks one call as a receiver must, and gives what is wrong with it.
 func Verify(secret []byte, method string, header http.Header, body []byte, now time.Time) []string {
 	var problems []string
 	if method != http.MethodPost {

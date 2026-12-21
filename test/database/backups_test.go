@@ -28,7 +28,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// bucketServer is S3 with one bucket in memory, which can also list its files.
 type bucketServer struct {
 	sync.Mutex
 	files map[string][]byte
@@ -191,7 +190,6 @@ func TestBackups(t *testing.T) {
 	}
 	before := text(`SELECT string_agg(name,',' ORDER BY name) FROM people`)
 
-	// Files: copied into files/ beside the database backups.
 	files.files["11111111-1111-1111-1111-111111111111"] = []byte("one")
 	files.files["22222222-2222-2222-2222-222222222222"] = []byte("two")
 	if detail, err := service.SyncFiles(ctx); err != nil || !strings.Contains(detail, "2 new") {

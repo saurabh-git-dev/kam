@@ -12,7 +12,6 @@ import (
 // wrong; remove it with the fix, which comes in its own commit, never with a restructuring one.
 var known = []struct{ where, what, why string }{}
 
-// knownFinding is the reason a problem is known, or "".
 func knownFinding(problem string) string {
 	for _, one := range known {
 		where := strings.Contains(problem, one.where)

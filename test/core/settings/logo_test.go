@@ -13,7 +13,6 @@ import (
 	"kam/test/harness"
 )
 
-// picture is a PNG of a red square, w by h pixels.
 func picture(t *testing.T, w, h int) []byte {
 	t.Helper()
 	logo := image.NewNRGBA(image.Rect(0, 0, w, h))
@@ -27,7 +26,6 @@ func picture(t *testing.T, w, h int) []byte {
 	return out.Bytes()
 }
 
-// red says whether the middle of a PNG icon is the logo's red.
 func red(t *testing.T, data []byte) bool {
 	t.Helper()
 	icon, err := png.Decode(bytes.NewReader(data))

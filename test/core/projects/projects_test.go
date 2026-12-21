@@ -85,7 +85,6 @@ func TestProjects(t *testing.T) {
 
 	t.Run("a member creates a project and is its admin, and nobody outside it sees it", func(t *testing.T) {
 		people.Member.Post(t, "/api/v1/projects", map[string]string{"key": "mine", "name": "Max's project"}).Want(201)
-		// Keys are upper case.
 		if got := roles(t, people.Member, "MINE"); got["member@example.test"] != "admin" {
 			t.Errorf("the creator's role is %v", got)
 		}

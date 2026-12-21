@@ -230,7 +230,6 @@ type scaleData struct {
 	items                []uuid.UUID
 }
 
-// seedScale makes project SCALE: 20,000 items, half with three comments, every change in the member's inbox.
 func seedScale(ctx context.Context, t *testing.T, db *pgxpool.Pool, q testQueries) scaleData {
 	t.Helper()
 	s := scaleData{key: "SCALE", owner: uuid.New(), member: uuid.New(), guest: uuid.New()}
@@ -341,7 +340,6 @@ func noFullScan(ctx context.Context, t *testing.T, db *pgxpool.Pool, sql string)
 	}
 }
 
-// once runs fn a single time, for changes that cannot be made twice, and fails when it took longer than limit.
 func once(t *testing.T, what string, limit time.Duration, fn func()) {
 	t.Helper()
 	start := time.Now()
@@ -353,7 +351,6 @@ func once(t *testing.T, what string, limit time.Duration, fn func()) {
 	}
 }
 
-// quick runs fn three times and fails when even the fastest run took longer than limit.
 func quick(t *testing.T, what string, limit time.Duration, fn func()) {
 	t.Helper()
 	best := time.Duration(1 << 62)

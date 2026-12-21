@@ -158,7 +158,6 @@ func TestInboxPipeline(t *testing.T) {
 	}
 	clear()
 
-	// Read entries stay as they are.
 	change("state", "todo", "done")
 	pass("121 seconds")
 	fill()

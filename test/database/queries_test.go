@@ -47,7 +47,6 @@ type settingsQueries = settingsq.Queries
 type webhooksQueries = webhooksq.Queries
 type wikiQueries = wikiq.Queries
 
-// testQueries reaches every query of core, for tests that set up and check data directly.
 type testQueries struct {
 	*accessQueries
 	*accountsQueries

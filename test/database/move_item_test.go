@@ -16,8 +16,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// TestMoveItemToProject moves work between projects: new numbers, the old key, what maps by name, rights,
-// sub-items and relations.
 func TestMoveItemToProject(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_MOVE_DATABASE_URL")
 	if dsn == "" {
@@ -144,7 +142,6 @@ INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$2::uuid,true FR
 		{"SELECT p.key||'-'||w.number||' '||s.name FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states s ON s.id=w.state_id WHERE w.title='Child'", "MVB-3 In progress"},
 		{"SELECT p.key||'-'||w.number FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.title='Blocker'", "MVA-3"},
 		{"SELECT last_number::text FROM project_counters c JOIN projects p ON p.id=c.project_id WHERE p.key='MVB'", "4"},
-		// The old keys lead to the moved items, and the history says so.
 		{"SELECT w.title FROM work_items w WHERE w.id=item_by_key('MVA',1)", "Parent"},
 		{"SELECT w.title FROM work_items w WHERE w.id=item_by_key('MVA',4)", "Second child"},
 		{"SELECT old_value||' '||new_value FROM item_activities WHERE field='moved' AND item_id=$1", "MVA-1 MVB-2"},
@@ -152,7 +149,6 @@ INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$2::uuid,true FR
 		{"SELECT string_agg(f.name||'='||CASE f.kind WHEN 'choice' THEN (SELECT o.name FROM project_field_options o WHERE o.id::text=v.value[1]) ELSE v.value[1] END,',' ORDER BY f.name) FROM item_field_values v JOIN project_fields f ON f.id=v.field_id AND f.project_id=v.project_id WHERE v.item_id=$1", "Area=x,size=3"},
 		{"SELECT string_agg(u.name,',') FROM item_assignees a JOIN people u ON u.id=a.person_id WHERE a.item_id=$1", "Mover"},
 		{"SELECT count(*)::text FROM item_watchers WHERE item_id=$1", "0"},
-		// Relations stay, with the projects they point at.
 		{"SELECT string_agg(s.title||'>'||r.kind||'>'||t.title,',' ORDER BY s.title) FROM item_relations r JOIN work_items s ON s.id=r.source_id AND s.project_id=r.project_id JOIN work_items t ON t.id=r.target_id AND t.project_id=r.target_project_id WHERE r.target_id=$1", "Blocker>blocks>Parent,Child>parent>Parent,Second child>parent>Parent"},
 	} {
 		args := []any{}

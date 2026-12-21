@@ -36,7 +36,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// testProvider is an OpenID Connect provider that says whatever the test wants.
 type testProvider struct {
 	*httptest.Server
 	key      *rsa.PrivateKey
@@ -52,7 +51,6 @@ type testProvider struct {
 	refreshed, asked int
 }
 
-// sign makes a token of the provider with these claims, and the ones that every token has.
 func (p *testProvider) sign(t *testing.T, more map[string]any) string {
 	t.Helper()
 	claims := map[string]any{"iss": cmp.Or(p.issuer, p.URL), "aud": "kam", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Minute).Unix()}
@@ -288,7 +286,6 @@ func TestInstance(t *testing.T) {
 		if field(t, owner.call(200, "GET", "/api/auth/options", nil), "setup") != "false" {
 			t.Fatal("setup should be over")
 		}
-		// Neither the used code nor an empty one makes a second Root.
 		for _, again := range []string{code, ""} {
 			open().call(409, "POST", "/api/auth/setup", object{"code": again, "name": "Second", "email": "second@example.test", "password": password})
 		}
@@ -399,7 +396,6 @@ func TestInstance(t *testing.T) {
 		for _, wrong := range []object{{"kind": "instance", "name": "All", "permissions": []string{"*"}}, {"kind": "project", "name": "Wide", "permissions": []string{"people.manage"}}, {"kind": "project", "name": "Empty"}, {"kind": "instance", "name": " "}} {
 			owner.call(422, "POST", instance+"/roles", wrong)
 		}
-		// Every wrong field comes back in one answer, the tags' and the handler's own alike.
 		if body := owner.call(422, "POST", instance+"/roles", object{"kind": "project", "name": " "}); !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/permissions"`) {
 			t.Fatalf("a role with two wrong fields does not name both: %s", body)
 		}
@@ -486,7 +482,6 @@ func TestInstance(t *testing.T) {
 		item := text("SELECT w.id::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='ROLE'")
 		exec("INSERT INTO item_assignees(item_id,person_id) VALUES($1,$2)", item, id)
 		owner.call(201, "POST", projects+"/ROLE/items/"+item+"/comments", object{"body": "Ask [@leaving](person:" + id + ") and [@casey](person:" + casey + ")"})
-		// A wiki page named them in an earlier text, another names them now and has a shared draft open.
 		mention := "Ask [@leaving](person:" + id + ")"
 		var earlier, current struct{ ID string }
 		if err := json.Unmarshal([]byte(owner.call(201, "POST", "/api/v1/wiki", object{"title": "Earlier", "body": mention})), &earlier); err != nil {
@@ -606,7 +601,6 @@ func TestInstance(t *testing.T) {
 		b.call(403, "POST", "/api/auth/step/code", object{"code": used})
 		b.call(204, "POST", "/api/auth/step/code", object{"code": strings.ToUpper(fmt.Sprint(recovery[0]))})
 		login().call(403, "POST", "/api/auth/step/code", object{"code": recovery[0]})
-		// An old step ends, and so do endless guesses, from any address.
 		b = login()
 		exec("UPDATE sign_in_steps SET expires_at=now()")
 		b.call(401, "POST", "/api/auth/step/code", object{"code": code("casey")})
@@ -634,7 +628,6 @@ func TestInstance(t *testing.T) {
 		person.call(204, "POST", "/api/two-step/remove", object{"kind": "app"})
 		signedIn("casey")
 
-		// When it is required, a password alone leads to setting it up.
 		rules["twoStepRequired"] = true
 		owner.call(204, "POST", instance+"/rules", rules)
 		b = open()
@@ -871,7 +864,6 @@ func TestInstance(t *testing.T) {
 		t.Helper()
 		providerID = field(t, owner.call(200, "POST", instance+"/providers/"+providerID, settings), "id")
 	}
-	// signIn goes through the whole way and says where it ended.
 	signIn := func(subject, email string, roles ...string) (*browser, string) {
 		t.Helper()
 		b := open()
@@ -1034,7 +1026,6 @@ func TestInstance(t *testing.T) {
 		settings["createPeople"] = false
 		save()
 		expect("/login?error=account", "3", "new@example.test", "staff")
-		// A wrong state or nonce ends nowhere.
 		b = open()
 		to, _ = url.Parse(b.send("GET", "/api/auth/oidc/start/"+providerID, nil).Header().Get("Location"))
 		if got := b.send("GET", "/api/auth/oidc/callback?code=x&state=wrong", nil).Header().Get("Location"); got != "/login?error=sso" {
@@ -1055,7 +1046,6 @@ func TestInstance(t *testing.T) {
 		if role("sam@example.test") != "viewer" {
 			t.Fatal("no default role")
 		}
-		// Creating accounts needs a role for them.
 		settings["roles"] = []object{}
 		owner.call(422, "POST", instance+"/providers/"+providerID, settings)
 		settings["createPeople"] = false
@@ -1105,7 +1095,6 @@ func TestInstance(t *testing.T) {
 		logout(200, object{"sid": "one", "events": event})
 		first.call(401, "GET", "/api/me", nil)
 		second.call(200, "GET", "/api/me", nil)
-		// By the person, every session of theirs from this provider ends.
 		lee := expect("/", "22", "lee.other@example.test")
 		logout(200, object{"sub": "21", "events": event})
 		second.call(401, "GET", "/api/me", nil)
@@ -1171,7 +1160,6 @@ func TestInstance(t *testing.T) {
 				}
 			}
 		}
-		// Used: the provider's session is renewed, and its new refresh token kept.
 		refreshed, asked := provider.refreshed, provider.asked
 		renew(200, true)
 		renew(200, true)
@@ -1329,7 +1317,6 @@ func TestInstance(t *testing.T) {
 		lee.call(401, "GET", "/api/me", nil)
 		open().call(404, "GET", calendar.Path, nil)
 		open().call(404, "POST", "/api/auth/password-link", object{"token": reset})
-		// An admin can do it for someone else, and the role stays.
 		expect("/", "10", "kim@example.test")
 		kim := text("SELECT id::text FROM people WHERE email='kim@example.test'")
 		owner.call(204, "POST", instance+"/people/"+kim+"/providers/"+providerID+"/remove", nil)
@@ -1373,7 +1360,6 @@ func TestInstance(t *testing.T) {
 		if got := harper.call(200, "GET", "/api/sign-in-providers", nil); !strings.Contains(got, `"account":"harper.h"`) {
 			t.Fatal(got)
 		}
-		// With Sync name, the name from the provider replaces the one in kam at the next sign-in.
 		expect("/", "20", "elsewhere@example.test")
 		if got := text("SELECT name FROM people WHERE email='harper@example.test'"); got != "Person 20" {
 			t.Fatal(got)
@@ -1445,7 +1431,6 @@ func TestInstance(t *testing.T) {
 		}
 		pat.call(409, "POST", "/api/password-link", nil)
 		owner.call(409, "POST", instance+"/people/"+patID+"/password-link", nil)
-		// Made local, they choose a password and sign in with it.
 		owner.call(204, "POST", instance+"/people/"+patID+"/password-allowed", object{"allowed": true})
 		// Chosen while signed in, this session stays and the others end.
 		other := expect("/", "30", email)
@@ -1473,7 +1458,6 @@ func TestInstance(t *testing.T) {
 		rules := object{"passwordLogin": false}
 		// Root has only a password so far, and would be locked out.
 		owner.call(409, "POST", instance+"/rules", rules)
-		// Root links the provider by signing in with the password and second step.
 		b := expect("/link-account", "root", "root@example.test")
 		if next := field(t, b.call(200, "POST", "/api/auth/login", object{"login": "root@example.test", "password": password}), "next"); next != "code" {
 			t.Fatal(next)
@@ -1505,7 +1489,6 @@ func TestInstance(t *testing.T) {
 		// The person at another address still gets in, and others at the first address too.
 		(&browser{t: t, handler: handler, address: "203.0.113.10"}).call(204, "POST", "/api/auth/login", object{"login": "casey", "password": password})
 		attacker.call(401, "POST", "/api/auth/login", object{"login": "unknown", "password": password})
-		// Trying many accounts from one address ends too.
 		exec("UPDATE sign_in_attempts SET count=1000 WHERE count=(SELECT max(count) FROM sign_in_attempts)")
 		attacker.call(429, "POST", "/api/auth/login", object{"login": "someone", "password": password})
 		exec("UPDATE sign_in_attempts SET until=now()-interval '1 second'")

@@ -19,7 +19,6 @@ type named struct {
 	Name string `json:"name"`
 }
 
-// card is an item as the board shows it.
 type card struct {
 	ID       string  `json:"id"`
 	StateID  string  `json:"stateId"`
@@ -216,7 +215,6 @@ func TestBoard(t *testing.T) {
 	t.Run("a member places an item before another in its state", func(t *testing.T) {
 		a, b := add(t, "Order A"), add(t, "Order B")
 		people.Member.Post(t, project+"/items/"+b+"/place", map[string]any{"beforeId": a}).Want(204)
-		// The board lists items in their order.
 		ia, ib := column(t, people.Viewer, todo, a), column(t, people.Viewer, todo, b)
 		if ia < 0 || ib < 0 || ib > ia {
 			t.Errorf("B (at %d) is not before A (at %d)", ib, ia)

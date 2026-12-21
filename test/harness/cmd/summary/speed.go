@@ -16,7 +16,6 @@ import (
 	"kam/test/harness"
 )
 
-// route is what all suites' requests to one route cost.
 type route struct {
 	Requests      int     `json:"requests"`
 	QueriesMedian int64   `json:"queriesMedian"`

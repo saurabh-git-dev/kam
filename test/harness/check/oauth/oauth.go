@@ -21,7 +21,6 @@ import (
 	"kam/test/harness/check"
 )
 
-// Paths of kam's authorization server.
 const (
 	TokenPath     = "/api/oauth/token"
 	RevokePath    = "/api/oauth/revoke"
@@ -116,7 +115,6 @@ func (c Checker) endpoint(path string, e check.Exchange) []string {
 	return problems
 }
 
-// tokenError checks an error body of RFC 6749 §5.2.
 func tokenError(body map[string]any) []string {
 	var problems []string
 	code, ok := body["error"].(string)

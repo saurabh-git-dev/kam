@@ -31,7 +31,6 @@ func signedOut(t *testing.T, c *harness.Client) {
 	c.Get(t, "/api/oauth/continue?to=%2Fapi%2Fme").Want(401)
 }
 
-// other is the session that is not the one asking.
 func other(t *testing.T, sessions []session) session {
 	t.Helper()
 	for _, one := range sessions {

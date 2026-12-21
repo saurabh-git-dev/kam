@@ -59,7 +59,6 @@ func newestFirst(w http.ResponseWriter, issues []map[string]any) {
 	json.NewEncoder(w).Encode(issues)
 }
 
-// importRun waits until the latest import of IMP is in the wanted phase, and returns it.
 func importRun(t *testing.T, who *browser, phase string) map[string]any {
 	t.Helper()
 	deadline := time.Now().Add(30 * time.Second)
@@ -97,7 +96,6 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	person.call(404, "GET", "/api/v1/projects/IMP/imports", nil)
 	(&browser{t: t, handler: owner.handler}).call(401, "POST", "/api/v1/projects/IMP/imports", start)
 
-	// A wrong token ends the run with GitHub's refusal, said plainly.
 	wrong := map[string]any{"source": "github", "token": "nope", "repository": "acme/web", "api": server.URL}
 	owner.call(202, "POST", "/api/v1/projects/IMP/imports", wrong)
 	if run := importRun(t, owner, "failed"); !strings.Contains(run["error"].(string), "GitHub") {
@@ -107,7 +105,6 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	owner.call(202, "POST", "/api/v1/projects/IMP/imports", start)
 	run := importRun(t, owner, "mapping")
 	id := run["id"].(string)
-	// One at a time.
 	owner.call(409, "POST", "/api/v1/projects/IMP/imports", start)
 	if run["found"].(float64) != 3 || len(run["peopleMissing"].([]any)) != 1 {
 		t.Fatal(run)
@@ -120,7 +117,6 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 		c := choice.(map[string]any)
 		mapping[c["name"].(string)] = c["state"].(string)
 	}
-	// A status of another project is refused.
 	other := text(`SELECT s.id::text FROM project_states s JOIN projects p ON p.id=s.project_id WHERE p.key<>'IMP' LIMIT 1`)
 	owner.call(409, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"mapping": map[string]string{"Open": other}})
 	person.call(409, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"mapping": mapping})
@@ -142,7 +138,6 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	check("Launch|Imported label", `SELECT m.name||'|'||l.name `+items+` JOIN modules m ON m.id=w.module_id JOIN item_labels il ON il.item_id=w.id JOIN labels l ON l.id=il.label_id`)
 	check("#1 in GitHub|https://github.example.test/acme/web/issues/1", `SELECT k.title||'|'||k.url `+items+` JOIN item_links k ON k.item_id=w.id AND w.title='Parent'`)
 	check("2025-01-02", `SELECT w.created_at::date::text `+items+` WHERE w.title='Parent'`)
-	// Oldest first, whatever order the source lists them in.
 	check("Parent,Child,Old", `SELECT string_agg(w.title,',' ORDER BY w.number) `+items)
 	check("true", `SELECT (w.description NOT LIKE '%supersecretvalue99%')::text `+items+` WHERE w.title='Child'`)
 	check("**outsider** wrote in GitHub:\n\nFirst!|2025-02-01|import", `SELECT (SELECT c.body FROM item_comments c WHERE c.id=a.comment_id)||'|'||a.at::date::text||'|'||a.via FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='IMP' AND a.field='comment'`)
@@ -174,7 +169,6 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	check("3", `SELECT count(*)::text `+items)
 	check("1", `SELECT count(*)::text FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='IMP' AND a.field='comment'`)
 	check("Parent, renamed", `SELECT w.title `+items+` WHERE w.number=1`)
-	// Whoever manages the project may remove it.
 	owner.call(204, "POST", commentPath+"/remove", nil)
 	check("0", `SELECT count(*)::text `+comment)
 

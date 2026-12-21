@@ -276,7 +276,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			sees(who, others, true)
 		}
 		move(403, "outsider", others, object{"private": true})
-		// An admin can take a page away from everyone, and it is then theirs.
 		setRole("admin")
 		move(204, "owner", others, object{"private": true})
 		closed("outsider", others)
@@ -545,7 +544,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		if got := call(200, "owner", "GET", at+"/versions/1", nil); !strings.Contains(got, `"Mine"`) {
 			t.Fatal(got)
 		}
-		// Writing together.
 		draft := at + "/draft"
 		call(204, "owner", "POST", draft, object{"client": 1})
 		call(409, "owner", "POST", draft, object{"client": 1, "revision": 2, "seed": []byte("old")})
@@ -714,7 +712,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		}
 	})
 
-	// The own fields of a project.
 	field := func(body object) string {
 		t.Helper()
 		var made struct{ ID string }
@@ -726,7 +723,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	post(404, "member", "/fields", object{"name": "Mine", "kind": "text"})
 	post(422, "owner", "/fields", object{"name": "Mine", "kind": "color"})
 	post(422, "owner", "/fields", object{"name": "Size", "kind": "choice", "options": []object{}})
-	// A body that breaks a rule names the field.
 	if body := post(422, "owner", "/fields", object{"name": "Size", "kind": "choice", "options": []object{{"name": "Small"}, {"name": "small"}}}); !strings.Contains(body, `"pointer":"#/options/1/name"`) {
 		t.Fatalf("the second choice is not named: %s", body)
 	}
@@ -756,7 +752,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if query("SELECT count(*)::text FROM item_activities WHERE item_id=$1", a) != entries {
 		t.Fatal("the same value again is no change")
 	}
-	// A choice that is gone stays where it was used. Unused ones disappear, and its name brings it back.
 	post(200, "owner", "/fields/"+size, object{"name": "T-shirt size", "options": []object{{"name": "Medium"}}})
 	if query("SELECT count(*)::text FROM project_field_options WHERE field_id=$1 AND name='Small'", size) != "0" || query("SELECT archived::text FROM project_field_options WHERE id=$1", large) != "true" {
 		t.Fatal("wrong choices were kept")
@@ -796,7 +791,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Fatal("an archived field lost its values")
 	}
 
-	// Dates.
 	edit := func(want int, name string, extra object) {
 		t.Helper()
 		body := object{"title": "Alpha", "description": "Plain words", "priority": "none", "assignee": "owner@example.test"}
@@ -820,7 +814,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Fatalf("got dates %s", got)
 	}
 
-	// Manual order.
 	order := func() string {
 		t.Helper()
 		var board struct{ Items []struct{ Title string } }
@@ -885,7 +878,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		query("WITH x AS (DELETE FROM work_items WHERE title=$1 RETURNING 1) SELECT count(*)::text FROM x", title)
 	}
 
-	// Assignees and watchers.
 	inbox := func(name string) string {
 		return query("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1", people[name])
 	}
@@ -937,7 +929,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Fatal("watchers should be notified")
 	}
 
-	// Comments.
 	id := query("SELECT id::text FROM item_comments WHERE body='First comment'")
 	change := "/items/" + a + "/comments/" + id
 	post(404, "member", change, object{"body": "Not mine"})
@@ -957,7 +948,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	created := query("SELECT id::text FROM item_activities WHERE item_id=$1 AND field='created'", a)
 	post(404, "owner", "/items/"+a+"/comments/"+created+"/remove", nil)
 
-	// Mentions.
 	at := func(name string) string { return "[@" + name + "](person:" + people[name].String() + ")" }
 	unread := func(name string) string {
 		return query(`SELECT coalesce(string_agg(notification_kind(h.field,h.new_value,h.mentions,e.recipient),' ' ORDER BY h.id),'')
@@ -1001,7 +991,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Fatal("mentioned someone without access")
 	}
 
-	// Archive.
 	post(404, "viewer", "/archive", object{"itemIds": []string{d}, "archived": true})
 	post(404, "owner", "/archive", object{"itemIds": []string{d, uuid.NewString()}, "archived": true})
 	post(204, "owner", "/archive", object{"itemIds": []string{d, a}, "archived": true})
@@ -1062,9 +1051,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Errorf("search excerpt keeps its Markdown: %q", excerpt)
 	}
 
-	// Templates.
 	var label struct{ ID string }
-	// Every wrong field comes back in one answer, the tags' and the handler's own alike.
 	if body := post(422, "owner", "/labels", object{"name": "   ", "color": "blue"}); !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/color"`) {
 		t.Fatalf("a label with two wrong fields does not name both: %s", body)
 	}
@@ -1115,11 +1102,9 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	post(404, "member", "/templates/"+made+"/remove", nil)
 	post(204, "owner", "/templates/"+made+"/remove", nil)
 
-	// Workflow defaults, rename-safe behavior, and snoozing independent of labels.
 	if got := query("SELECT string_agg(name,',' ORDER BY position) FROM project_states WHERE project_id=$1", project.ID); got != "Backlog,Todo,In Progress,Review,Completed,Cancelled" {
 		t.Fatal(got)
 	}
-	// A new project has Parked in place of a Review label, and a default view that puts Review with In Progress.
 	if got := query("SELECT string_agg(name,',' ORDER BY position) FROM labels WHERE project_id=$1 AND default_key IN ('parked','review')", project.ID); got != "Parked" {
 		t.Fatal(got)
 	}
@@ -1179,7 +1164,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	post(204, "member", path+"/move", object{"stateId": state("backlog")})
 	post(204, "member", path+"/relations/"+rel+"/remove", nil)
 
-	// Deleting a cycle or module keeps its work.
 	for _, kind := range []string{"cycle", "module"} {
 		call(201, "member", http.MethodPost, "/projects/TST/"+kind+"s", object{"name": "Gone", "startDate": "2026-01-01", "endDate": "2026-01-02"})
 		id := query("SELECT id::text FROM " + kind + "s WHERE name='Gone'")
@@ -1260,7 +1244,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	}
 	call(204, "member", http.MethodPost, "/projects/TST/items/"+a, object{"title": "Kept", "priority": "low", "description": strings.Repeat("é", 10000)})
 	about(204, "member", strings.Repeat("é", 10000), "Ours")
-	// Changing something else leaves the description alone.
 	call(204, "member", http.MethodPost, "/projects/TST/items/"+a, object{"title": "Kept", "priority": "low"})
 	if got := query("SELECT description FROM work_items WHERE id='" + a + "'"); got != "Ours" {
 		t.Fatalf("description %q", got)
@@ -1469,7 +1452,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Fatalf("wrong files cleared: %v", files)
 	}
 
-	// Saved views remember how the list is arranged.
 	view := object{"name": "Mine", "layout": "list", "display": object{"group": "assignee", "sort": "due", "hidden": []string{"labels"}}}
 	post(200, "viewer", "/views", view)
 	if body := call(200, "viewer", http.MethodGet, "/projects/TST/board", nil); !strings.Contains(body, `\"group\": \"assignee\"`) {
@@ -1537,7 +1519,6 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		hears("opening", board, 1)
 		hears("opening", private, 1)
 
-		// A write on the first copy, which is announced by the database and by the request.
 		there := core.Handler(first)
 		req := httptest.NewRequest("POST", "/api/v1/projects/TST/items/"+a+"/comments", strings.NewReader(`{"body":"From the other copy"}`))
 		req.AddCookie(&http.Cookie{Name: "kam_access", Value: "member"})

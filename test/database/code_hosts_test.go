@@ -68,7 +68,6 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	exec("UPDATE members SET role='admin' WHERE person_id=$1", people["owner"])
 	call(400, "owner", "POST", hosts, `{"address":"`+address+`","token":"bad-token"}`)
 	call(422, "owner", "POST", hosts, `{"address":"`+machine.URL+`?x=1","token":"admin-token"}`)
-	// Every wrong field comes back in one answer.
 	if got := string(call(422, "owner", "POST", hosts, `{"address":"nowhere","name":"`+strings.Repeat("x", 41)+`","family":"github"}`)); !strings.Contains(got, `"pointer":"#/address"`) ||
 		!strings.Contains(got, `"pointer":"#/name"`) || !strings.Contains(got, `"pointer":"#/token"`) || !strings.Contains(got, `"pointer":"#/family"`) {
 		t.Errorf("not every wrong field: %s", got)
@@ -85,10 +84,8 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	if got := string(call(200, "owner", "GET", hosts, "")); !strings.Contains(got, `"kind":"forgejo"`) || !strings.Contains(got, `"login":"admin"`) {
 		t.Fatalf("host: %s", got)
 	}
-	// The project adds what its admin's own account can open. The webhook is added with the account of the host.
 	accounts, repositories := "/integrations/code-host-accounts/"+made.ID, "/projects/TST/repositories"
 	add := `{"host":"` + made.ID + `","repositoryId":70}`
-	// Every kind of mention links items here.
 	linkAll := `{"host":"` + made.ID + `","repositoryId":70,"linkPullRequests":true,"linkIssues":true,"linkBranches":true,"linkCommits":true}`
 	call(409, "owner", "POST", repositories, add)
 	call(204, "owner", "POST", accounts, `{"token":"reader-token"}`)
@@ -332,7 +329,6 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 		t.Fatalf("%d GitHub items", n)
 	}
 
-	// Branches and commits.
 	hash := strings.Repeat("ab", 20)
 	push := func(ref, after string) string {
 		return `{"ref":"` + ref + `","after":"` + after + `","repository":{"id":70,"full_name":"team/app"},"commits":[{"id":"` + hash + `","message":"Fix panel\n\nFor TST-3"},{"id":"nothash","message":"TST-3"}]}`
@@ -354,7 +350,6 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	send(202, "delete", `{"ref":"feature/tst-3_panel","ref_type":"branch","repository":{"id":70}}`)
 	want("owner", 2)
 
-	// By hand.
 	call(404, "viewer", "POST", item, `{"url":"`+address+`/team/app/pulls/8"}`)
 	call(422, "owner", "POST", item, `{"url":"`+machine.URL+`/team/app/pulls/8"}`)
 	call(422, "colleague", "POST", item, `{"url":"`+address+`/team/app/pulls/8"}`)

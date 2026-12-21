@@ -112,7 +112,6 @@ func TestSlackAppManagement(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
-	// Connecting Slack and people's own accounts call Slack through the provider.
 	handler := core.Handler(app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"})
 	send := func(session, method, path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, "/api/v1/integrations/slack"+path, strings.NewReader(body))
@@ -218,7 +217,6 @@ func TestSlackAppManagement(t *testing.T) {
 	}
 	want(send("admin", "GET", "/account/callback?code=good&state="+state, ""), 303, "slackSignIn=failed")
 
-	// A fresh workspace: the app's credentials and a configuration token in one form, then the install saves the rest.
 	event := func(secret, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("POST", "/api/webhooks/slack/events", strings.NewReader(body))
 		timestamp := strconv.FormatInt(time.Now().Unix(), 10)
@@ -281,7 +279,6 @@ func TestSlackAppManagement(t *testing.T) {
 	want(send("member", "POST", "/app/credentials", credentials), 403, "")
 	want(send("admin", "POST", "/app/credentials", `{"clientId":"abc","clientSecret":"client-secret-fixture","signingSecret":"hand-signing-secret"}`), 422, "Client ID")
 	want(send("admin", "POST", "/app/credentials", `{"clientId":"1.2","clientSecret":"client-secret-fixture","signingSecret":"short"}`), 422, "Signing Secret")
-	// Every wrong field comes back in one answer.
 	wrong := send("admin", "POST", "/app/credentials", `{"clientId":"abc","signingSecret":"short"}`)
 	want(wrong, 422, `"pointer":"#/clientId"`)
 	if got := wrong.Body.String(); !strings.Contains(got, `"pointer":"#/clientSecret"`) || !strings.Contains(got, `"pointer":"#/signingSecret"`) {

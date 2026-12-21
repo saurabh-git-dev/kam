@@ -139,7 +139,6 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.check(got, true, "example/tools", "https://github.com/example/tools/blob/"+commit+"/pay/total.go", "func Total(items", "Pilot can't read example/ops", "Pilot can't read example/nothing")
 	s.check(s.call("owner", "GET", wide, "", 200), true, `"repository":"example/tools"`, `"repository":"example/shop"`)
 
-	// Research belongs to an item and tells the model what to do.
 	s.call("owner", "POST", "/ai/chats", `{"research":"cause"}`, 422)
 	s.call("owner", "POST", "/ai/chats", `{"research":"other","item":"TST-1"}`, 422)
 	chat := newChat("owner", `{"research":"cause","item":"TST-1"}`)

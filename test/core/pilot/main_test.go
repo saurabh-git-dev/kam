@@ -33,7 +33,6 @@ func (w *wall) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	http.Error(rw, "no outside network in the end-to-end tests", http.StatusForbidden)
 }
 
-// Since gives the hosts asked for since mark, and the new mark.
 func (w *wall) Since(mark int) ([]string, int) {
 	w.Lock()
 	defer w.Unlock()

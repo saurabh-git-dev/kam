@@ -17,25 +17,21 @@ import (
 	"kam/test/harness/check"
 )
 
-// Exchange is one request and its answer, as the checkers see them.
 type Exchange = check.Exchange
 
-// Checker looks at every answer a suite gets and says what in it breaks its standard.
 type Checker = check.Checker
 
 // Client is one person, or one program, talking to kam over HTTP. A person keeps their session in the cookie jar,
 // as a browser does; a program sends its token.
 type Client struct {
-	Name   string
-	env    *Env
-	http   *http.Client
-	token  string
-	origin bool
-	// AppSecret is the key of their authenticator app, once they set one up.
+	Name      string
+	env       *Env
+	http      *http.Client
+	token     string
+	origin    bool
 	AppSecret []byte
 }
 
-// NewClient is someone with no session yet.
 func (e *Env) NewClient(name string) *Client {
 	jar, _ := cookiejar.New(nil)
 	return &Client{
@@ -54,7 +50,6 @@ func (c *Client) WithToken(token string) *Client {
 	return &copied
 }
 
-// Response is an answer. Its methods fail the test with the body, so a failure says what kam answered.
 type Response struct {
 	t      *testing.T
 	env    *Env
@@ -154,7 +149,6 @@ func (c *Client) report(t *testing.T, problem string) {
 	t.Error(problem)
 }
 
-// Want fails the test unless the status is one of these.
 func (r *Response) Want(status ...int) *Response {
 	r.t.Helper()
 	for _, one := range status {
@@ -166,7 +160,6 @@ func (r *Response) Want(status ...int) *Response {
 	return r
 }
 
-// JSON reads the body into v.
 func (r *Response) JSON(v any) *Response {
 	r.t.Helper()
 	if err := json.Unmarshal(r.Body, v); err != nil {
@@ -175,7 +168,6 @@ func (r *Response) JSON(v any) *Response {
 	return r
 }
 
-// Map is the body as a JSON object.
 func (r *Response) Map() map[string]any {
 	r.t.Helper()
 	var m map[string]any

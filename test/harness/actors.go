@@ -16,10 +16,8 @@ import (
 // Password is every seeded person's password. It exists only in test databases.
 const Password = "e2e-password-not-secret"
 
-// Project is the project that the member and the viewer belong to.
 const Project = "ETE"
 
-// Actors are the kinds of people a suite tests with, each signed in with their own session.
 type Actors struct {
 	Owner    *Client // Root: everything
 	Admin    *Client // Admin of this kam
@@ -28,7 +26,6 @@ type Actors struct {
 	Outsider *Client // Member of this kam, in no project
 }
 
-// Seed makes the people and the project, and signs each person in over HTTP.
 func (e *Env) Seed(t *testing.T) Actors {
 	t.Helper()
 	e.person(t, "owner@example.test", "Olive Owner", "admin")
@@ -52,7 +49,6 @@ func (e *Env) Seed(t *testing.T) Actors {
 	return a
 }
 
-// person adds someone with a password, as kam account add does.
 func (e *Env) person(t *testing.T, email, name, role string) {
 	t.Helper()
 	hash, err := auth.HashPassword(Password)
@@ -64,7 +60,6 @@ func (e *Env) person(t *testing.T, email, name, role string) {
 	}
 }
 
-// SignIn signs a person in with their password and gives their client.
 func (e *Env) SignIn(t *testing.T, name, email string) *Client {
 	t.Helper()
 	c := e.NewClient(name)
@@ -94,7 +89,6 @@ func (e *Env) SignIn(t *testing.T, name, email string) *Client {
 	return c
 }
 
-// AppCode is the authenticator app's code for now, for someone who set one up.
 func (c *Client) AppCode() string {
 	return auth.Code(c.AppSecret, time.Now().Unix()/30)
 }

@@ -50,7 +50,6 @@ func testGitHubReinstall(t *testing.T, s app.App, people map[string]uuid.UUID, s
 	})
 	exec("UPDATE github_registered_apps SET encrypted_credentials=$1",
 		s.IntegrationCipher.Seal(nil, nil, credentials, github.AppScope(app.SealScope)))
-	// TST lists 30 already.
 	add := func(repo int64, installation int64) {
 		t.Helper()
 		exec("INSERT INTO project_repositories(project_id,host,repository_id,installation_id) SELECT id,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),$1,$2 FROM projects WHERE key='TST'", repo, installation)

@@ -11,7 +11,6 @@ import (
 	"kam/test/fakes"
 )
 
-// testAIProviders lets one provider fail and checks that the next one goes on with the same chat.
 func testAIProviders(t *testing.T, s suggestionTest) {
 	type sent struct{ host, path, body string }
 	var requests []sent
@@ -58,7 +57,6 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 		}
 		return out + "data: [DONE]\n\n"
 	}
-	// The last error in the words of the provider, for the settings page.
 	last := func(kind string, want ...string) {
 		t.Helper()
 		var doing, message string
@@ -101,7 +99,6 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 			t.Fatalf("want %v, got %v", want, got)
 		}
 	}
-	// used is the last answer's provider, its tokens and the cost the provider reported.
 	used := func() string {
 		t.Helper()
 		var provider string

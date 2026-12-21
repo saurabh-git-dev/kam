@@ -286,7 +286,6 @@ func TestSlackCollaboration(t *testing.T) {
 	}
 	statusAction := strings.ReplaceAll(`{"type":"block_actions","team":{"id":"T123"},"user":{"id":"U123"},"channel":{"id":"C123"},"container":{"type":"message","is_ephemeral":true},"response_url":"https://hooks.slack.com/actions/T123/123/status-fixture","actions":[{"action_id":"pilot_status:TST-1","action_ts":"1234567890.000001","selected_option":{"value":"DONE_ID"}}]}`, "DONE_ID", completedID.String())
 	check(request("interactions", form(strings.ReplaceAll(statusAction, "U123", "U456")), true), 403, "")
-	// Something blocks the item: the status stays, and the card offers to go on.
 	exec("INSERT INTO work_items(project_id,number,title,state_id,created_by) SELECT project_id,900,'Open work',state_id,created_by FROM work_items WHERE id=$1", parentID)
 	exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT b.project_id,b.id,$1::uuid,'blocks' FROM work_items b WHERE b.number=900", parentID)
 	check(request("interactions", form(strings.ReplaceAll(statusAction, "1234567890.000001", "1234567889.000001")), true), 200, "")
@@ -426,7 +425,6 @@ func TestSlackCollaboration(t *testing.T) {
 	if directReplies != 1 {
 		t.Fatalf("expected only the direct connect reply, got %d", directReplies)
 	}
-	// Sign-in with Slack is the provider's, in its own store.
 	own := slackstore.New(db)
 	if _, err := own.SaveSlackSignInConfig(ctx, slackstore.SaveSlackSignInConfigParams{ClientID: "1.2", EncryptedClientSecret: []byte("fixture")}); err != nil {
 		t.Fatal(err)

@@ -22,7 +22,6 @@ import (
 
 const redirect = "http://127.0.0.1:9/callback"
 
-// connect makes an own app for the person, approves it for the MCP resource and gives its access token.
 func connect(t *testing.T, env *harness.Env, person *harness.Client, rights []string) string {
 	t.Helper()
 	var made struct {

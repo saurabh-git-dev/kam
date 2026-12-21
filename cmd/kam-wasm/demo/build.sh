@@ -32,7 +32,6 @@ go build -trimpath -tags $tags -o "$seeder" ./cmd/kam-wasm
 stamp=$(find internal/database/migrations -type f | sort | xargs cat | sha256sum | cut -c1-16)
 printf '{"stamp":"%s"}\n' "$stamp" >"$runtime/version.json"
 
-# PGlite, from the demo's own package.
 pglite="$demo/node_modules/@electric-sql/pglite/dist"
 cp "$pglite"/*.js "$pglite"/pglite.wasm "$pglite"/pglite.data "$pglite"/initdb.wasm "$runtime/pglite/"
 cp "$demo/web/worker.js" "$demo/web/boot.js" "$runtime/"

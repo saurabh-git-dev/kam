@@ -13,11 +13,9 @@ import (
 	"kam/internal/platform/objectstore"
 )
 
-// testStorage is an in-memory file store.
 type testStorage struct {
 	sync.Mutex
-	files map[string]string
-	// failing makes deletes fail, as when the storage is down.
+	files   map[string]string
 	failing bool
 }
 

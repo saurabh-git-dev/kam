@@ -32,7 +32,6 @@ type board struct {
 	} `json:"people"`
 }
 
-// entry is one line of an item's history: a change or a comment.
 type entry struct {
 	ID       int64  `json:"id"`
 	Field    string `json:"field"`
@@ -40,8 +39,6 @@ type entry struct {
 	Mine     bool   `json:"mine"`
 }
 
-// itemHistory is what an item's Comments and Activities tabs read from their own addresses: the comments with their
-// text, then the log, where a comment is only named.
 type itemHistory struct {
 	Comments []comment  `json:"comments"`
 	Entries  []logEntry `json:"activities"`
@@ -52,7 +49,6 @@ type named struct {
 	Name string `json:"name"`
 }
 
-// comment is one comment of the Comments answer, which carries all that belongs to it.
 type comment struct {
 	ID       int64   `json:"id"`
 	Author   named   `json:"author"`
@@ -75,7 +71,6 @@ type comment struct {
 	} `json:"can"`
 }
 
-// deleted is the comments read that are deleted.
 func (h itemHistory) deleted() (gone []comment) {
 	for _, one := range h.Comments {
 		if one.Deleted != nil {
@@ -85,7 +80,6 @@ func (h itemHistory) deleted() (gone []comment) {
 	return gone
 }
 
-// logEntry is a line of the Activities answer: its kind, the new value of a plain change, and the comment it names.
 type logEntry struct {
 	ID      int64   `json:"id"`
 	Kind    string  `json:"kind"`
@@ -96,7 +90,6 @@ type logEntry struct {
 	} `json:"comment"`
 }
 
-// history reads the first page of an item's comments and of its log, as c.
 func history(t *testing.T, c *harness.Client, item string) itemHistory {
 	t.Helper()
 	var comments, activity itemHistory
@@ -113,7 +106,6 @@ type relation struct {
 	} `json:"item"`
 }
 
-// Item is the item's own fields, which the item answer has at its top.
 type Item struct {
 	ID         string   `json:"id"`
 	Title      string   `json:"title"`

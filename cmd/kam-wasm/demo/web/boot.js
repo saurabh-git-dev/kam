@@ -95,7 +95,6 @@
         note.firstChild.textContent = `kam demo could not start: ${why}. `
         note.style.background = "#b91c1c"
     }
-    // The sign-in form comes filled with the demo's own account, each time it shows.
     const demo = { login: "admin@demo.test", password: "demo-password" }
     new MutationObserver(() => {
         for (const form of document.querySelectorAll(

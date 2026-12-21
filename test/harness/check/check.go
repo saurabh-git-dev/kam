@@ -6,7 +6,6 @@ package check
 
 import "net/http"
 
-// Exchange is one request and its answer.
 type Exchange struct {
 	Method, Path  string
 	RequestHeader http.Header
@@ -17,7 +16,6 @@ type Exchange struct {
 	Body          []byte
 }
 
-// Checker looks at an answer and says what in it breaks its standard.
 type Checker interface {
 	Check(Exchange) []string
 }

@@ -37,7 +37,6 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	// Allowed, but there is no such item.
 	api(400, "POST", work+"/X/items/x/comments", token)
 
-	// The person changes it later, within what the app may ask for.
 	var list []struct {
 		ID      string
 		Rights  []string
@@ -99,7 +98,6 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	api(200, "GET", wiki, token)
 	exec("DELETE FROM roles WHERE id='narrow'")
 
-	// The switch of the workspace stops all of them.
 	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "ownApps": false})
 	api(403, "GET", wiki, token)
 	person.call(409, "POST", "/api/own-apps", map[string]any{"name": "More", "redirects": []string{"https://app.example.test/"}, "rights": []string{oauth.ReadWiki}})

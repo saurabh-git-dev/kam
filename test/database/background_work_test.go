@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// testBackgroundWork checks that only Root reads how background work went, and that readiness follows it.
 func testBackgroundWork(t *testing.T, owner, person *browser, exec func(string, ...any)) {
 	const path = "/api/settings/background-work"
 	anyone := &browser{t: t, handler: owner.handler}
@@ -36,7 +35,6 @@ func testBackgroundWork(t *testing.T, owner, person *browser, exec func(string, 
 	anyone.call(503, "GET", "/api/ready", nil)
 }
 
-// testBackupRights checks that only Root sees and changes backups, restores, and the sign-in a restore turned off.
 func testBackupRights(t *testing.T, owner, person *browser) {
 	anyone := &browser{t: t, handler: owner.handler}
 	if got := owner.call(200, "GET", "/api/settings/backups", nil); !strings.Contains(got, `"keepDays":14`) || !strings.Contains(got, `"databaseEveryHours":12`) {
@@ -60,7 +58,6 @@ func testBackupRights(t *testing.T, owner, person *browser) {
 	}
 }
 
-// testTimeZone checks that people choose only a time zone that exists, or none.
 func testTimeZone(t *testing.T, person *browser) {
 	if got := person.call(200, "POST", "/api/time-zone", map[string]any{"timeZone": "Asia/Kolkata"}); !strings.Contains(got, "Asia/Kolkata") {
 		t.Fatal(got)

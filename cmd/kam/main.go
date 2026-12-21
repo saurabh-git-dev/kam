@@ -47,7 +47,6 @@ func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return usage
 	}
-	// What this kam answers and runs, without a database.
 	if len(args) == 1 && args[0] == "routes" {
 		printRoutes(os.Stdout)
 		return nil

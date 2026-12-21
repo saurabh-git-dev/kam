@@ -24,7 +24,6 @@ type Mail struct {
 	arrived  chan struct{}
 }
 
-// Message is one email that kam sent.
 type Message struct {
 	From    string
 	To      []string
@@ -137,7 +136,6 @@ func (m *Mail) To(t *testing.T, to string) Message {
 
 var sixDigits = regexp.MustCompile(`\b\d{6}\b`)
 
-// Code is the six-digit code in a message, for sign-in steps that send one.
 func (one Message) Code(t *testing.T) string {
 	t.Helper()
 	code := sixDigits.FindString(one.Body)

@@ -13,13 +13,11 @@ import (
 //go:embed manifest.yaml
 var manifest string
 
-// CreateAppURL opens Slack's page for a new app, filled in with the app's name and Pilot's addresses.
 func CreateAppURL(name, callback, command, interactions, events string) string {
 	config := pilotManifestYAML(name, callback, command, interactions, events)
 	return "https://api.slack.com/apps?" + url.Values{"new_app": {"1"}, "manifest_yaml": {config}}.Encode()
 }
 
-// BotScopes lists the bot permissions Pilot asks for when it is installed.
 func BotScopes() ([]string, error) {
 	var config struct {
 		OAuth struct {
@@ -30,7 +28,6 @@ func BotScopes() ([]string, error) {
 	return config.OAuth.Scopes.Bot, err
 }
 
-// AppName is the name of the Slack app, which people see in Slack: the product's, or one an admin chose.
 var AppName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,34}$`)
 
 func pilotManifestYAML(name, callback, command, interactions, events string) string {

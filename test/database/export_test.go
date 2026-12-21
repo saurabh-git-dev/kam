@@ -64,7 +64,6 @@ func testExport(t *testing.T, owner, person *browser, robin uuid.UUID, exec func
 		!strings.Contains(all, `"item": "hidden"`) || strings.Contains(all, "Secret plan") || strings.Contains(all, "SEC-1") {
 		t.Fatal(all)
 	}
-	// People have their ID next to the name.
 	if !strings.Contains(all, `"byId": "`+robin.String()+`"`) || !strings.Contains(all, `"id": "`+robin.String()+`"`) || !strings.Contains(all, `"createdById": "`) {
 		t.Fatal("no IDs of people:", all)
 	}

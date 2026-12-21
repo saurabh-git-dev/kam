@@ -96,12 +96,10 @@ INSERT INTO item_attachments(id,item_id,uploaded_by,draft) SELECT id,$1::uuid,up
 	people.Member.Post(t, item+"/comments/"+comment, map[string]any{"body": "Hello again"}).Want(204)
 	people.Admin.Post(t, item+"/comments", map[string]any{"body": "A reply", "replyTo": d.Comments[len(d.Comments)-1].ID}).Want(201)
 	people.Viewer.Post(t, item+"/comments/"+comment, map[string]any{"body": "Not mine"}).Want(404)
-	// The history names an edit with its comment: the first version is the comment itself.
 	d = history(t, people.Viewer, item)
 	if edits := countEntries(d.Entries, "comment edited", comment); edits != 1 {
 		t.Fatalf("%d edits of the comment in the history, want 1", edits)
 	}
-	// The item says whether its description has more versions; the comments read say which of them have.
 	var revised struct {
 		Description struct {
 			Versions int `json:"versions"`

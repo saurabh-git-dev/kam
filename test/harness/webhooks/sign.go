@@ -31,7 +31,6 @@ func Gitea(secret []byte, event string, body []byte) http.Header {
 	return http.Header{"Content-Type": {"application/json"}, "X-Gitea-Event": {event}, "X-Gitea-Signature": {hexMAC(secret, body)}}
 }
 
-// Forgejo signs as Gitea, under its own names.
 func Forgejo(secret []byte, event string, body []byte) http.Header {
 	return http.Header{"Content-Type": {"application/json"}, "X-Forgejo-Event": {event}, "X-Forgejo-Signature": {hexMAC(secret, body)}}
 }

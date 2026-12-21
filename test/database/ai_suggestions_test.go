@@ -116,12 +116,10 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 		t.Fatalf("want 8 history entries, got %d", n)
 	}
 
-	// The next question tells the model what happened.
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","priority":"high"}]}`))
 	x.check(x.sent(-2), true, "Changes to TST-1: applied by the person")
 	x.check(x.sent(-1), true, "Nothing would change", `"is_error":true`)
 
-	// Undo puts everything back, including the comment.
 	want(decide(chat, "undo", s.ID), fine)
 	want(decide(chat, "undo", s.ID), "already undone")
 	want(item("priority||coalesce(due_date::text,'')||coalesce(module_id::text,'')||assignee_names(w.id)||description"), "noneFirst line")
@@ -145,7 +143,6 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	want(decide(chat, "undo", s.ID), "title of TST-1 changed in the meantime")
 	want(item("title||' '||priority"), "Someone else low")
 
-	// The person can change the text and leave fields out first.
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","title":"Draft title","priority":"high","comment":"Draft"}]}`))
 	s = latest(chat)
 	path := chat + "/suggestions/" + s.ID.String()
@@ -241,7 +238,6 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 		t.Fatal("a refused request left suggestions behind")
 	}
 
-	// Old suggestions expire, and dismissed ones stay dismissed.
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","priority":"urgent"}]}`))
 	s = latest(chat)
 	x.exec("UPDATE ai_suggestions SET created_at=created_at-interval '25 hours' WHERE id=$1", s.ID)

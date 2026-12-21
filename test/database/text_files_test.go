@@ -53,7 +53,6 @@ func testTextFiles(t *testing.T, w textFilesWorld) {
 		return file.ID
 	}
 	image := func(id string) string { return "![shot.png](file:" + id + ")" }
-	// reads: through the item's address, the API's, and the address texts use.
 	reads := func(name, item, id string) bool {
 		t.Helper()
 		return w.code(t, name, "/projects/TST/items/"+item+"/attachments/"+id) == 200 && w.code(t, name, "/files/"+id) == 200
@@ -216,7 +215,6 @@ func testTextFiles(t *testing.T, w textFilesWorld) {
 		if links(forPage) != "item:"+first+" page:"+page.ID {
 			t.Fatal("a page's file shown in an item is not linked:", links(forPage))
 		}
-		// Taking it off the page keeps the item's link, and the bytes.
 		w.call(204, "member", http.MethodPost, "/wiki-files/attachments/"+forPage+"/remove", nil)
 		age(forPage, "48")
 		sweep()
@@ -289,7 +287,6 @@ func testTextFiles(t *testing.T, w textFilesWorld) {
 		if discarded(kept) || !discarded(dropped) {
 			t.Fatal("a linked file went, or a dropped draft stayed")
 		}
-		// The item gone, with its link and the versions of its text that kept the file, the bytes go.
 		exec("DELETE FROM work_items WHERE id=$1", item)
 		sweep()
 		if !discarded(kept) {
@@ -299,7 +296,6 @@ func testTextFiles(t *testing.T, w textFilesWorld) {
 	t.Run("the cleanup job", func(t *testing.T) { testCleanupJob(t, w) })
 }
 
-// secretFile is a file of an item of SEC, which only the outsider can open.
 func (w textFilesWorld) secretFile(t *testing.T) string {
 	t.Helper()
 	id := w.query(`WITH item AS (
@@ -354,7 +350,6 @@ func testCleanupJob(t *testing.T, w textFilesWorld) {
 			t.Fatal(err)
 		}
 	}
-	// run is one turn of the job: the sweep, then every discarded file due.
 	run := func() {
 		t.Helper()
 		if _, err := service.DiscardDrafts(ctx); err != nil {
@@ -454,7 +449,6 @@ func testCleanupJob(t *testing.T, w textFilesWorld) {
 		if !kept(shared) || !gone(alone) || !kept(onPage) {
 			t.Fatal("after the items went: shared kept", kept(shared), "alone gone", gone(alone))
 		}
-		// Taken off the page, its last place: the next run deletes it.
 		w.call(204, "member", http.MethodPost, "/wiki-files/attachments/"+onPage+"/remove", nil)
 		w.call(204, "member", http.MethodPost, "/wiki-files/attachments/"+shared+"/remove", nil)
 		run()

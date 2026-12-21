@@ -2,7 +2,6 @@ package database
 
 import "testing"
 
-// testRenameProject renames a project as its admin, and finds that a member, someone outside and an archived project can't.
 func testRenameProject(t *testing.T, s suggestionTest) {
 	const project = "/projects/REN"
 	s.call("member", "POST", "/projects", `{"key":"REN","name":"Typo projcet"}`, 201)
@@ -21,7 +20,6 @@ func testRenameProject(t *testing.T, s suggestionTest) {
 	s.call("member", "POST", project, `{"name":"Taken over"}`, 404)
 	s.exec("INSERT INTO project_members(project_id,person_id,role) SELECT id,$1,'admin' FROM projects WHERE key='REN'", s.member)
 
-	// An archived project keeps its name.
 	s.call("member", "POST", project+"/archived", `{"archived":true}`, 204)
 	s.check(s.call("member", "POST", project, `{"name":"Taken over"}`, 409), true, "archived")
 	if s.number("SELECT count(*) FROM projects WHERE key='REN' AND name='Renamed'") != 1 {

@@ -23,10 +23,8 @@ const (
 	slack        = integrations + "/slack"
 )
 
-// secret is a webhook secret of the right length. It exists only here.
 var secret = strings.Repeat("e2e-webhook-secret-", 3)
 
-// gitea is a Gitea that knows one account and has no repositories, enough for kam to connect it.
 func gitea(t *testing.T) string {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -47,7 +45,6 @@ func gitea(t *testing.T) string {
 	return server.URL
 }
 
-// closed is a local address where nothing listens.
 func closed(t *testing.T) string {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")

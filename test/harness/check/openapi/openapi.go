@@ -22,7 +22,6 @@ import (
 	"kam/test/harness/check"
 )
 
-// Checker checks answers against one document.
 type Checker struct {
 	doc        map[string]any
 	operations []operation
@@ -36,13 +35,11 @@ type operation struct {
 	spec     map[string]any
 }
 
-// Load reads docs/openapi.json from the repository.
 func Load() (*Checker, error) {
 	_, here, _, _ := runtime.Caller(0)
 	return LoadFile(filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "docs", "openapi.json"))
 }
 
-// LoadFile reads a document from a file.
 func LoadFile(name string) (*Checker, error) {
 	text, err := os.ReadFile(name)
 	if err != nil {
@@ -51,7 +48,6 @@ func LoadFile(name string) (*Checker, error) {
 	return New(text)
 }
 
-// New reads a document.
 func New(text []byte) (*Checker, error) {
 	var doc map[string]any
 	if err := json.Unmarshal(text, &doc); err != nil {
@@ -179,7 +175,6 @@ func (c *Checker) resolve(node any) map[string]any {
 	}
 }
 
-// pointer follows a reference inside the document, such as #/components/schemas/Problem.
 func (c *Checker) pointer(ref string) map[string]any {
 	var node any = c.doc
 	for _, part := range strings.Split(strings.TrimPrefix(ref, "#/"), "/") {

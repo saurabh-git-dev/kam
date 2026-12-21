@@ -29,7 +29,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// startTestSession signs someone in with a cookie value that the test knows.
 func startTestSession(ctx context.Context, q testQueries, token string, person uuid.UUID) error {
 	grant, err := q.StartGrant(ctx, accountsq.StartGrantParams{AppID: oauth.WebApp, PersonID: person})
 	if err != nil {
@@ -85,7 +84,6 @@ func TestOAuth(t *testing.T) {
 	exec("INSERT INTO members(person_id,role) VALUES($1,'root')", root)
 	exec("UPDATE instance_settings SET mcp=false")
 
-	// signIn gives a browser both cookies, like a sign-in does.
 	signInAs := func(id uuid.UUID) *browser {
 		t.Helper()
 		grant, err := newTestQueries(s.DB).StartGrant(ctx, accountsq.StartGrantParams{AppID: oauth.WebApp, PersonID: id})
@@ -233,7 +231,6 @@ func TestOAuth(t *testing.T) {
 		return values.Encode()
 	}
 	person := signIn()
-	// approve returns the values that go back to the app.
 	approve := func(query string, write bool, rights ...string) url.Values {
 		t.Helper()
 		if len(rights) == 0 {
@@ -261,7 +258,6 @@ func TestOAuth(t *testing.T) {
 		}
 		person.call(422, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{back}})
 		person.call(422, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{back}, "rights": []string{"people.manage"}})
-		// Every wrong field comes back in one answer.
 		if body := person.call(422, "POST", "/api/own-apps", object{"name": " ", "redirects": []string{"ftp://x"}}); !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/redirects"`) || !strings.Contains(body, `"pointer":"#/rights"`) {
 			t.Fatalf("an app with wrong fields does not name each: %s", body)
 		}
@@ -282,7 +278,6 @@ func TestOAuth(t *testing.T) {
 			}
 			person.call(400, "POST", "/api/oauth/approve", object{"query": bad, "allow": true})
 		}
-		// These are told to the app.
 		for want, bad := range map[string]string{"unsupported_response_type": query("response_type", "token"), "invalid_request": query("code_challenge_method", "plain"), "invalid_scope": query("scope", "everything"),
 			"invalid_target": query("resource", "https://other.example"), "interaction_required": query("prompt", "none")} {
 			if got := approve(bad, true); got.Get("error") != want || got.Get("code") != "" || got.Get("state") != "st" || got.Get("kept") != "1" {
@@ -372,7 +367,6 @@ func TestOAuth(t *testing.T) {
 		if res := form(oauth.OAuthPath+"/token", nil, nil, "grant_type", "refresh_token", "client_id", other, "refresh_token", next.Refresh); res.Code != 401 {
 			t.Fatal("an app with a secret got in without it", res.Code)
 		}
-		// Another app can neither use nor end it.
 		second := field(t, person.call(201, "POST", "/api/own-apps", object{"name": "Second", "redirects": []string{back}, "rights": allRights}), "id")
 		ask(400, "grant_type", "refresh_token", "client_id", second, "refresh_token", next.Refresh)
 		form(oauth.OAuthPath+"/revoke", nil, nil, "client_id", second, "token", next.Refresh)
@@ -483,7 +477,6 @@ func TestOAuth(t *testing.T) {
 		if res := send("POST", projects, key, `{"key":"MAC","name":"Made by a machine"}`); res.Code != 201 {
 			t.Fatal(res.Code, res.Body)
 		}
-		// Its role is hidden, its own, and counts in every project.
 		if text("SELECT role_kind||' '||role FROM members WHERE person_id=$1", machine) != "machine "+machine {
 			t.Fatal("a machine account should have its own machine role")
 		}

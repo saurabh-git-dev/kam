@@ -118,7 +118,6 @@ func testGoogleAndGitHub(t *testing.T, owner *browser, open func() *browser, goo
 	owner.call(200, "POST", providers+"/"+id, settings)
 	want(text("SELECT kind||' '||issuer FROM sign_in_providers WHERE id=$1", id), "google https://accounts.google.com")
 
-	// GitHub knows organizations and teams.
 	settings = object{"kind": "github", "name": "GitHub", "clientId": "hub", "secret": "wrong", "enabled": true, "createPeople": true, "roles": []object{{"value": "", "role": "viewer"}}}
 	owner.call(204, "POST", providers+"/"+field(t, owner.call(201, "POST", providers, settings), "id")+"/remove", nil)
 	settings["roles"] = []object{{"value": "acme", "role": "member"}}

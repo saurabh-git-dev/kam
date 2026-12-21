@@ -28,7 +28,6 @@ func verifier() (string, string) {
 	return v, base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
-// approve runs the browser part of the code flow as a person, and gives the query the app gets back.
 func approve(t *testing.T, env *harness.Env, person *harness.Client, app string, query url.Values, rights []string) url.Values {
 	t.Helper()
 	person.Get(t, "/api/oauth/request?"+query.Encode()).Want(200)

@@ -12,7 +12,6 @@ import (
 
 const askPilotText = "[@Pilot](person:00000000-0000-4000-8000-000000000001) "
 
-// testPilotReplies asks as someone who can open more than the others on the item.
 func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), sent func() []string) {
 	one := func(sql string, args ...any) (text string) {
 		t.Helper()
@@ -146,7 +145,6 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	}
 }
 
-// testPilotSources reads a file and linked GitHub work, privately and for an answer that others read.
 func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, text string), script func(...string), sent func() []string) {
 	one := func(sql string, args ...any) (text string) {
 		t.Helper()
@@ -191,7 +189,6 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	readPR := func(address string) block {
 		return block{"tool", "read_linked", `{"item":"TST-1","address":"` + address + `"}`}
 	}
-	// Off at first.
 	got := look(item1, readLog, readPR(open))
 	s.check(got, false, "github.com", "Export failed", "Title of")
 	// Files can still be attached as copies, so they are listed without being read.

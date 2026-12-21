@@ -24,7 +24,6 @@ const (
 	project   = "/api/v1/projects/" + harness.Project
 )
 
-// fakeKey looks like a key and works nowhere.
 const fakeKey = "sk-ant-e2e-not-a-real-key-0000"
 
 func kinds(t *testing.T, c *harness.Client) []string {

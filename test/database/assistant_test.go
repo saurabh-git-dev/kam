@@ -149,7 +149,6 @@ func TestAssistant(t *testing.T) {
 			}
 		}
 	}
-	// tokens is what counts against the limits.
 	tokens := func() (total int64) {
 		t.Helper()
 		if err := db.QueryRow(ctx, "SELECT coalesce(sum(input_tokens+output_tokens+reserved_tokens),0) FROM ai_usage").Scan(&total); err != nil {
@@ -348,7 +347,6 @@ func TestAssistant(t *testing.T) {
 	hasNot(tool(admin, "get_item", `{"key":"TST-1"}`, false), "Confidential")
 	has(tool(admin, "search_items", `{"query":"confidential"}`, false), "No matching")
 
-	// Project admins decide whether AI may read their project.
 	call("member", "POST", "/projects/TST/ai", `{"mode":"off"}`, 404)
 	call("owner", "POST", "/projects/TST/ai", `{"mode":"sometimes"}`, 422)
 	call("owner", "POST", "/projects/TST/ai", `{"mode":"off"}`, 204)

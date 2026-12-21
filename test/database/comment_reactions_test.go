@@ -17,8 +17,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Reactions: one per person and emoji, for whoever may read the item, with a note to the comment's author that they
-// can turn off.
 func TestCommentReactions(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_REACTIONS_DATABASE_URL")
 	if dsn == "" {
@@ -149,7 +147,6 @@ func TestCommentReactions(t *testing.T) {
 	want(react(viewer, "🚀", true, "slack"))(true, 1)
 	want(react(reader, "🚀", false, ""))(true, 0)
 
-	// Reactions go with their comment.
 	exec("DELETE FROM item_comments WHERE id=$1", comment)
 	if n := count("SELECT count(*) FROM comment_reactions"); n != 0 {
 		t.Fatalf("%d reactions outlived their comment", n)

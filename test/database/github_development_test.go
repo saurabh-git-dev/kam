@@ -118,7 +118,6 @@ func TestGitHubDevelopment(t *testing.T) {
 			return respond(200, `{"check_runs":[{"status":"in_progress"},{"status":"completed","conclusion":"success"}]}`)
 		case "/repositories/30/pulls/8":
 			return respond(200, `{"id":8,"number":8,"title":"Manual pull request","state":"open","draft":true,"updated_at":"2026-12-01T00:00:00Z"}`)
-		// What a pasted link shows, read by its address.
 		case "/repos/example/app/pulls/8":
 			return respond(200, `{"title":"Manual pull request","state":"open","draft":true,"user":{"login":"lee"}}`)
 		}
@@ -314,7 +313,6 @@ func TestGitHubDevelopment(t *testing.T) {
 	if events := view("colleague", 0).Activity; len(events) != 0 {
 		t.Fatalf("hidden repository activity: %+v", events)
 	}
-	// A removed link stays removed when another event mentions the item.
 	remove := items[1].String() + "/development/remove"
 	post(404, "viewer", remove, `{"repositoryId":30,"number":7}`)
 	post(204, "owner", remove, `{"repositoryId":30,"number":7}`)

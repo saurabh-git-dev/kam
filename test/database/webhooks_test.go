@@ -82,7 +82,6 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	s.check(s.call("owner", "GET", "/webhooks", "", 200), true, `"projects":["HKA"]`, `"mine":true`, "/hook")
 	s.check(s.call("owner", "GET", "/webhooks", "", 200), false, made.Secret)
 
-	// The signature covers the ID, the time and the body.
 	change(item, "created", "", "Fix the export")
 	first := send()
 	if len(first) != 1 {

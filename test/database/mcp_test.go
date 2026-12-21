@@ -19,7 +19,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// testMCP connects an agent that may only read, as Robin, and checks what it reaches.
 func testMCP(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, origin string, web *browser, robin uuid.UUID, exec func(string, ...any), text func(string, ...any) string) {
 	ctx := t.Context()
 	other := uuid.MustParse(text("INSERT INTO people(email,name) VALUES('sam-mcp@example.test','Sam') RETURNING id::text"))

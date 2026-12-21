@@ -7,8 +7,6 @@ import (
 	"kam/test/harness"
 )
 
-// The Comments and Activities tabs read their own addresses a page at a time, newest first, and the item no longer
-// carries either.
 func TestHistoryPages(t *testing.T) {
 	env := harness.Start(t)
 	people := env.Seed(t)

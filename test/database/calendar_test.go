@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// testCalendar checks that a calendar link shows one person's dates with their present rights, and can be ended.
 func testCalendar(t *testing.T, owner, person *browser, robin uuid.UUID, exec func(string, ...any)) {
 	const link = "/api/calendar-link"
 	// An admin reads every project. A member reads only those they are in.
@@ -56,7 +55,6 @@ func testCalendar(t *testing.T, owner, person *browser, robin uuid.UUID, exec fu
 		t.Fatal(got)
 	}
 
-	// The link shows what the person may see now.
 	exec(`DELETE FROM project_members WHERE person_id=$1 AND project_id=(SELECT id FROM projects WHERE key='CAL')`, robin)
 	if got := stranger.call(200, "GET", first, nil); strings.Contains(got, "VEVENT") {
 		t.Fatal(got)
@@ -66,7 +64,6 @@ func testCalendar(t *testing.T, owner, person *browser, robin uuid.UUID, exec fu
 	exec(`UPDATE people SET active=true WHERE id=$1`, robin)
 	stranger.call(200, "GET", first, nil)
 
-	// A new link ends the old one, and Root can switch them off for everyone.
 	second := make()
 	stranger.call(404, "GET", first, nil)
 	stranger.call(200, "GET", second, nil)

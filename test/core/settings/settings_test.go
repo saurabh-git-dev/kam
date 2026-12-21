@@ -56,7 +56,6 @@ func find(t *testing.T, c *harness.Client, email string) person {
 	return person{}
 }
 
-// mustJSON is v as JSON, to look for a pointer in a problem's errors.
 func mustJSON(v any) []byte {
 	raw, _ := json.Marshal(v)
 	return raw

@@ -27,7 +27,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Env is one running kam.
 type Env struct {
 	URL  string
 	Mail *Mail
@@ -56,13 +55,10 @@ func standardCheckers(t *testing.T, origin string) []Checker {
 	return []Checker{document, problem.Checker{}, shape.Checker{}, oauth.Checker{Origin: origin}, mcp.Checker{}}
 }
 
-// Options change how kam starts. Empty is the default.
 type Options struct {
-	// Configure changes the settings before kam starts.
 	Configure func(*config.Config)
 }
 
-// Start runs kam until the test ends.
 func Start(t *testing.T, options ...Options) *Env {
 	t.Helper()
 	gin.SetMode(gin.ReleaseMode)

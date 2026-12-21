@@ -20,7 +20,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// A project with 20,000 items opens with its open and recent work only, in a sensible time.
 func TestBoardLoading(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_BOARD_DATABASE_URL")
 	if dsn == "" {
@@ -150,7 +149,6 @@ ANALYZE work_items; ANALYZE item_assignees; ANALYZE item_activities; ANALYZE ite
 		t.Fatalf("expected the finished parent as context: %+v", first.Related)
 	}
 
-	// Older work a page at a time, newest first.
 	more := load("/board?older=" + done + ":50")
 	if count(more.Items, done) != 650 || more.Older[done] != 16850 {
 		t.Fatalf("one page of older work: %d done, %d left", count(more.Items, done), more.Older[done])
@@ -160,7 +158,6 @@ ANALYZE work_items; ANALYZE item_assignees; ANALYZE item_activities; ANALYZE ite
 	}
 	call(400, "owner", "/board?older=nonsense")
 
-	// Filters and the search run on the server and find older work too.
 	found := load("/board?search=item+19000")
 	if len(found.Items) != 0 || found.Older[done] != 1 {
 		t.Fatalf("search should count the old match: %+v", found)
@@ -195,7 +192,6 @@ ANALYZE work_items; ANALYZE item_assignees; ANALYZE item_activities; ANALYZE ite
 	}
 	call(400, "owner", "/board?from="+to+"&to="+from)
 
-	// An item opened by its key comes along, whatever its age, archived too.
 	if got := load("/board?item=big-19950"); !slices.ContainsFunc(got.Items, func(row item) bool { return row.Number == 19950 }) {
 		t.Fatal("an archived item opened by key is missing")
 	}
@@ -203,7 +199,6 @@ ANALYZE work_items; ANALYZE item_assignees; ANALYZE item_activities; ANALYZE ite
 		t.Fatal("a key of another project must not match")
 	}
 
-	// Moving work closes and reopens it.
 	var id string
 	if err := db.QueryRow(ctx, "SELECT id::text FROM work_items WHERE project_id=$1 AND number=10", project.ID).Scan(&id); err != nil {
 		t.Fatal(err)

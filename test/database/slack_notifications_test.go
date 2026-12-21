@@ -123,7 +123,6 @@ func TestSlackNotifications(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
-	// Connecting Slack, people's own accounts and sending notifications call Slack through the provider.
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	run := func(want int) []string {
 		t.Helper()
@@ -270,14 +269,12 @@ func TestSlackNotifications(t *testing.T) {
 	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":false`, `"provider":"web","customized":true`, `"mention unwatched"`)
 	place("slack", `{}`, 204)
 	place("unknown", `{"rules":[{"events":["comment"]}]}`, 400)
-	// A wrong value is answered 422 with a pointer to it.
 	contains(preferences("PUT", "/places/slack", `{"rules":[{"events":["invalid"]}]}`, 422), `"pointer":"#/rules/0/events"`)
 	contains(preferences("PUT", "/places/slack", `{"rules":[{"events":["comment"]},{}]}`, 422), `"pointer":"#/rules/1/events"`)
 	contains(preferences("PUT", "/places/slack", `{"rules":[{"everyMinutes":7,"events":["comment"]}]}`, 422), `"pointer":"#/rules/0/everyMinutes"`)
 	place("email", `{"rules":[{"everyMinutes":5,"events":["comment"]}]}`, 422)
 	contains(preferences("PUT", "/places/email", `{"rules":[{"everyMinutes":1440,"events":["comment"]},{"everyMinutes":0,"events":["comment"]}]}`, 422), `"pointer":"#/rules/1/everyMinutes"`)
 	place("email", `{"rules":[{"everyMinutes":1440,"events":["comment"]},{"everyMinutes":15,"priorities":["urgent"],"events":["comment"]}]}`, 204)
-	// Two rules keep their own events: saved and read back apart.
 	place("slack", `{"rules":[{"events":["state"]},{"everyMinutes":60,"events":["comment","assignment"]}]}`, 204)
 	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":true,"rules":[{"events":["state"],`, `{"events":["comment","assignment"],`, `"everyMinutes":60}]`)
 	preferences("POST", "/places/slack/reset", "{}", 204)
@@ -297,7 +294,6 @@ func TestSlackNotifications(t *testing.T) {
 	contains(run(1)[0], "assigned this to you")
 	place("web", `{"rules":[{"events":["state","assignment","comment"]}]}`, 204)
 	place("email", `{"rules":[{"everyMinutes":60,"events":["comment"]}]}`, 204)
-	// Simulate a quick assign/unassign and a round trip through two statuses.
 	delta := func(field, old, next string) {
 		exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", items[0], owner, field, old, next)
 	}
@@ -393,7 +389,6 @@ func TestSlackNotifications(t *testing.T) {
 	if strings.Contains(preferences("GET", "", "", 200), `"customized":true`) {
 		t.Fatal("reset failed")
 	}
-	// Switching it off drops what is waiting and stops new messages.
 	account := func(path, body string, status int) {
 		t.Helper()
 		req := httptest.NewRequest("POST", "/api/v1/integrations/slack/account/notifications"+path, strings.NewReader(body))
@@ -420,7 +415,6 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	change(items[0], owner, "comment", "Dropped")
 	queued(1)
-	// A test message goes to the caller and leaves waiting notifications alone.
 	test(204, 1)
 	contains(messages[0], `"channel":"D456"`, "Test notification", "/settings/notifications")
 	queued(1)

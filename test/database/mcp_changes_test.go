@@ -71,7 +71,6 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 		}
 		return got
 	}
-	// Robin has one connection that the test changes.
 	allow := func(rights ...string) {
 		t.Helper()
 		exec("UPDATE oauth_grants SET rights=$1 WHERE app_id='mcp-changes' AND person_id=$2", rights, robin)
@@ -130,7 +129,6 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 		t.Fatal(got)
 	}
 
-	// Allowed changes are saved, as the person, with the name of the app.
 	use(writer, "create_items", create, "Saved.", "CHG-2", origin+"/projects/CHG?item=CHG-2", `"isError":false`)
 	if got := text("SELECT w.title||' '||w.priority||' '||(w.created_by=$1)::text||' '||(SELECT count(*) FROM item_assignees a WHERE a.item_id=w.id AND a.person_id=$1)::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='CHG' AND w.number=2", robin); got != "By an agent high true 1" {
 		t.Fatal(got)
@@ -168,7 +166,6 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 	if got := send(403, "POST", oauth.MCPPath, writer, list).Body.String(); !strings.Contains(got, "switched off") {
 		t.Fatal(got)
 	}
-	// Other rules of the server leave it as it is.
 	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true})
 	send(403, "POST", oauth.MCPPath, writer, list)
 	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "mcp": true})

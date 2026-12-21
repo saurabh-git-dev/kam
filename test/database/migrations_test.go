@@ -98,7 +98,6 @@ func describe(t *testing.T, db *pgxpool.Pool) []string {
 	return all
 }
 
-// schemaDocs checks that docs/schema describes the tables as they are, and writes it again when asked to.
 func schemaDocs(t *testing.T, db *pgxpool.Pool) {
 	t.Helper()
 	pages, err := migration.Docs(t.Context(), db)
@@ -131,7 +130,6 @@ func schemaDocs(t *testing.T, db *pgxpool.Pool) {
 	}
 }
 
-// same compares two descriptions of a database.
 func same(t *testing.T, want, got []string) {
 	t.Helper()
 	for _, line := range want {
@@ -146,7 +144,6 @@ func same(t *testing.T, want, got []string) {
 	}
 }
 
-// describeSchema lists what makes the database, as Postgres keeps it.
 func describeSchema(ctx context.Context, db *pgxpool.Pool) ([]string, error) {
 	rows, err := db.Query(ctx, `WITH t AS (SELECT c.oid, c.relname FROM pg_class c WHERE c.relnamespace='public'::regnamespace AND c.relkind IN ('r','v','p'))
 SELECT replace(line, chr(13), '') FROM (
@@ -201,7 +198,6 @@ func describeRows(ctx context.Context, db *pgxpool.Pool) ([]string, error) {
 	return all, nil
 }
 
-// describeApplied lists the migrations the database counts as run, with their checksums.
 func describeApplied(ctx context.Context, db *pgxpool.Pool) ([]string, error) {
 	rows, err := db.Query(ctx, `SELECT 'migration '||owner||' '||number||' '||name||' '||checksum FROM schema_history ORDER BY 1`)
 	if err != nil {

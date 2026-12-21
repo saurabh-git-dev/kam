@@ -131,7 +131,6 @@ func TestSlackThreadPosts(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
-	// Thread posts go to Slack through the provider.
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	handler := core.Handler(s)
 	send := func(session, method, path, body string, status int, fragment string) {
@@ -243,7 +242,6 @@ func TestSlackThreadPosts(t *testing.T) {
 	}
 	fail = ""
 
-	// Unlinking needs edit access, and drops what was waiting.
 	change("state", state("started"))
 	send("viewer", "POST", one+"/remove", `{}`, 404, "")
 	send("owner", "POST", one+"/remove", `{}`, 204, "")

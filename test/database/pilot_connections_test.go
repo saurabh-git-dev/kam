@@ -16,7 +16,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// testService is another tool that speaks MCP. It wants the given value in the Authorization header, if there is one.
 func testService(t *testing.T, wanted func() string, about *atomic.Value, calls *atomic.Int64) *httptest.Server {
 	t.Helper()
 	make := func(*http.Request) *mcp.Server {
@@ -93,7 +92,6 @@ func testService(t *testing.T, wanted func() string, about *atomic.Value, calls 
 	return server
 }
 
-// testPilotConnections adds another service with each kind of sign-in and lets Pilot use it.
 func testPilotConnections(t *testing.T, s suggestionTest, script func(...string), sent func() []string) {
 	var about atomic.Value
 	var want atomic.Value
@@ -118,7 +116,6 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 		}
 		return "/ai/chats/" + made.ID
 	}
-	// ask lets the model use one tool. It returns the first request and the one with the result.
 	ask := func(who, tool string) (first, second, shown string) {
 		t.Helper()
 		before := len(sent())
@@ -139,7 +136,6 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 		`{"name":"A","url":"https://a.example/mcp","signIn":"personal","headers":[{"name":"authorization","value":"x"}]}`, `{"name":"A","url":"https://a.example/mcp","signIn":"own_key"}`} {
 		s.call("owner", "POST", admin, bad, 422)
 	}
-	// Every wrong field comes back in one answer, the handler's own and the service's alike.
 	if body := s.call("owner", "POST", admin, `{"name":" ","url":"ftp://a.example","signIn":"none","clientSecret":"x"}`, 422); !strings.Contains(body, `"pointer":"#/name"`) ||
 		!strings.Contains(body, `"pointer":"#/url"`) || !strings.Contains(body, `"pointer":"#/clientId"`) {
 		t.Errorf("not every wrong field: %s", body)
@@ -262,7 +258,6 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	s.call("owner", "POST", read+"/messages", `{"text":"And now?"}`, 200)
 	s.check(strings.Join(sent()[before:], "\n"), false, offered)
 	change(docs, `{"name":"Docs","enabled":true,"allProjects":true,"forEveryone":true}`)
-	// The saved key stays when none is typed.
 	want.Store("Bearer wrong now")
 	_, second, _ = ask("member", search)
 	s.check(second, true, "did not accept the sign-in")
@@ -322,7 +317,6 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	start := `{"name":"Docs","url":"` + service.URL + `/mcp",`
 	basic := add(start + `"signIn":"key","way":"basic","values":["robot@example.test","t:oken"]}`)
 	works(basic, "Basic cm9ib3RAZXhhbXBsZS50ZXN0OnQ6b2tlbg==")
-	// Saved headers can be replaced.
 	change(basic, `{"name":"Docs","enabled":true,"allProjects":true,"way":"headers","names":["X_API_KEY","X-App-Key"],"values":["one","two"]}`)
 	works(basic, "two one two ")
 	s.check(s.call("owner", "GET", admin, "", 200), true, `"headers":["X_API_KEY","X-App-Key"]`)
@@ -335,7 +329,6 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	s.check(s.call("owner", "POST", app+"/load", "{}", 409), true, "did not accept the client ID")
 	change(app+"/remove", `{}`)
 
-	// Everyone brings their own key.
 	each := add(start + `"signIn":"own_key","way":"headers","names":["X_API_KEY","X-App-Key"]}`)
 	id = strings.TrimPrefix(each, admin+"/")
 	s.call("owner", "POST", "/ai/connections/"+id+"/sign-in", `{"values":["only one"]}`, 422)

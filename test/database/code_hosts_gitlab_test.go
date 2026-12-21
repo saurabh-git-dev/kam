@@ -70,7 +70,6 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	if got := call(200, "owner", "GET", hosts, ""); !strings.Contains(got, `"kind":"gitlab"`) || !strings.Contains(got, `"login":"admin"`) {
 		t.Fatalf("host: %s", got)
 	}
-	// The project adds what its admin's own account can open.
 	accounts := "/integrations/code-host-accounts/" + made.ID
 	repositories := "/projects/TST/repositories"
 	call(409, "owner", "GET", repositories+"/choices?host="+made.ID, "")
@@ -164,7 +163,6 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	if got := call(200, "viewer", "GET", item, ""); strings.Contains(got, "seven") || strings.Contains(got, "group/sub") {
 		t.Fatalf("viewer sees %s", got)
 	}
-	// A merged merge request completes the item that waits for it, done by the host's bot that the project added.
 	if _, err := db.Exec(ctx, "INSERT INTO project_members(project_id,person_id,role) SELECT p.id,host_bot($1),'bot' FROM projects p WHERE p.key='TST'", made.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +268,6 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 		t.Fatal("a repeated delivery was read again")
 	}
 
-	// Removing the host takes everything of it along.
 	github := count("SELECT count(*) FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id WHERE o.host=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")
 	call(200, "owner", "POST", host+"/remove", `{}`)
 	if count("SELECT count(*) FROM code_hosts WHERE NOT app") != 0 || count("SELECT count(*) FROM code_host_objects WHERE host<>(SELECT id::text FROM code_hosts WHERE app AND kind='github')") != 0 || count("SELECT count(*) FROM item_code_links") != github {

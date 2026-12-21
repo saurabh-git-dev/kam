@@ -26,7 +26,6 @@ import (
 
 var kindShape = regexp.MustCompile(`^[a-z][a-z0-9]{1,30}$`)
 
-// Run checks a provider. It registers it when nothing has yet.
 func Run(t *testing.T, p provider.Provider) {
 	t.Helper()
 	kind, about := p.Kind(), p.About()
@@ -68,8 +67,6 @@ func Run(t *testing.T, p provider.Provider) {
 	plugged(t, p)
 }
 
-// plugged checks what a provider adds to one kam: each address declares what it answers, and each job has a name and
-// runs again.
 func plugged(t *testing.T, p provider.Provider) {
 	t.Helper()
 	plug := &provider.Plug{Kind: p.Kind()}
@@ -97,7 +94,6 @@ func plugged(t *testing.T, p provider.Provider) {
 	}
 }
 
-// routes keeps what a provider declares.
 type routes struct {
 	prefix string
 	routes *[]*route
@@ -297,7 +293,6 @@ func app(t *testing.T, kind string) {
 	}
 }
 
-// chatService checks a chat service: it says which service it is, once.
 func chatService(t *testing.T, kind string) {
 	t.Helper()
 	family, _ := chat.Lookup(kind)

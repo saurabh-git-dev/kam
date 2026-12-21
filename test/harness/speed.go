@@ -32,7 +32,6 @@ type Cost struct {
 
 type requestKey struct{}
 
-// measured is one request on its way through kam.
 type measured struct {
 	queries atomic.Int64
 	inDB    atomic.Int64
@@ -127,7 +126,6 @@ func (s *speed) cost(id string) (Cost, bool) {
 	}
 }
 
-// report logs every cost in one line for the summary.
 func (s *speed) report(t *testing.T) {
 	s.mu.Lock()
 	costs := make([]Cost, 0, len(s.order))

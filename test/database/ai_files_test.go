@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// testPilotFiles adds a picture to a question, lets Pilot look at it and attach it to new work as a copy.
 func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script func(...string), sent func() []string) {
 	one := func(sql string, args ...any) (text string) {
 		t.Helper()

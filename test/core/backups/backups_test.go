@@ -25,7 +25,6 @@ const (
 	project    = "/api/v1/projects/" + harness.Project
 )
 
-// bucket is S3 with one bucket in memory: put, get, delete and list-type=2, as kam uses them.
 type bucket struct {
 	sync.Mutex
 	files map[string][]byte

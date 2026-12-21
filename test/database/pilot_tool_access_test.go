@@ -13,7 +13,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// toolService is another service with one tool that only reads. called runs on each call, before it answers.
 func toolService(t *testing.T, called func()) *httptest.Server {
 	t.Helper()
 	make := func(*http.Request) *mcp.Server {
@@ -56,8 +55,6 @@ func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), 
 	s.call("owner", "POST", docs, `{"name":"Kept docs","enabled":true,"allProjects":true,"roles":["admin","member"],"people":[]}`, 204)
 	const offered, search = `"name":"x_kept_docs_search_docs"`, "x_kept_docs_search_docs"
 
-	// answer runs one answer in which the model calls the tool the given number of times. It gives every request
-	// that was sent to the model.
 	answer := func(who string, times int) []string {
 		t.Helper()
 		var made struct{ ID string }

@@ -163,7 +163,6 @@ func TestSlackPilotMessages(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response))}, nil
 	})}
-	// Files are fetched through the provider.
 	bucket, stored := newTestStorage(t)
 	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	var modelCalls int
@@ -221,7 +220,6 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	clicks := 0
 	var cardState map[string]any // What the person chose in a card's menus, which Slack sends with the click.
-	// click presses the button with this label and returns what Slack was asked to show.
 	click := func(user string, reply call, label string, fragments ...string) call {
 		t.Helper()
 		for _, block := range reply.body["blocks"].([]any) {
@@ -267,7 +265,6 @@ func TestSlackPilotMessages(t *testing.T) {
 	history := func() string { return query("SELECT count(*)::text FROM item_activities") }
 
 	query("WITH x AS (INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,created_by,true FROM work_items RETURNING 1) SELECT count(*)::text FROM x")
-	// A clear instruction is saved, confirmed privately, and can be undone.
 	done := say("UOWNER", "mark TST-1 as done", "Status: Todo → Completed", "Undo")
 	if done.path != "/api/chat.postEphemeral" || done.body["user"] != "UOWNER" || status(1) != "Completed" {
 		t.Fatalf("change was not saved privately: %s %s", status(1), done.raw)
@@ -329,7 +326,6 @@ func TestSlackPilotMessages(t *testing.T) {
 
 	// Remarks and ambiguous instructions only offer a change.
 	before := history()
-	// A number alone, or a key with a doubled dash, names the item.
 	say("UOWNER", "1", "TST-1")
 	say("UOWNER", "TST--1", "TST-1")
 	offer := say("UOWNER", "TST-1 is done", "Change TST-1 to Completed?", "Apply", "Add as comment")
@@ -344,7 +340,6 @@ func TestSlackPilotMessages(t *testing.T) {
 	click("UOWNER", offer, "Apply", "Status: In Progress → Completed")
 	click("UOWNER", choose, "Cancelled", "Status: Completed → Cancelled")
 
-	// Comments keep the sender's words and name people.
 	comment := say("UOWNER", "TST-2 the fix works, thanks <@UVIEWER> &amp; <@UGUEST>", "Added your comment to TST-2", "Undo")
 	if text := query("SELECT body FROM item_comments"); text != "the fix works, thanks @Jordan & @Alex Guest" {
 		t.Fatalf("unexpected comment %q", text)
@@ -430,7 +425,6 @@ func TestSlackPilotMessages(t *testing.T) {
 		t.Fatalf("unexpected item %s", got)
 	}
 
-	// The wording decides the type, priority and starting status, and the draft shows them.
 	thread = "1700000000.000077"
 	urgent := say("UOWNER", "There is one issue with Golf touchscreen in newer versions we need to fix that urgently",
 		"Create this bug?", "*Issue with Golf touchscreen in newer versions*", "⚪ Todo  ·  🔥 Urgent", "full message goes in the description")
@@ -600,7 +594,6 @@ func TestSlackPilotMessages(t *testing.T) {
 	if saved() != "a-b.png:true:Casey Roe" || len(stored.all()) != 1 || len(calls) != 0 {
 		t.Fatalf("file not saved: %s %v %v", saved(), stored.all(), calls)
 	}
-	// Undo takes the files back too.
 	click("UOWNER", withFile, "Undo", "Removed your comment")
 	if saved() != "" {
 		t.Fatal("the file outlived its comment")
@@ -632,7 +625,6 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	exec("UPDATE project_members SET role='admin' WHERE person_id=(SELECT person_id FROM slack_account_links WHERE slack_user_id='UOWNER')")
 
-	// New work takes the files of the message, or of the whole discussion.
 	sent, thread = "1700000800.000001", ""
 	draft = say("UOWNER", "create a bug: the header overlaps", "1 file will be attached")
 	if form := click("UOWNER", draft, "Edit first"); !strings.Contains(form.raw, "Attach 1 file from Slack") || !strings.Contains(form.raw, "F0001") {

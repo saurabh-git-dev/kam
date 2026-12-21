@@ -49,7 +49,6 @@ func testViewLayouts(t *testing.T, s suggestionTest) {
 	// A status is in one column of a view only.
 	twice := `{"name":"Twice","layout":"board","display":{"columns":[{"id":"a","name":"A","states":["` + todo + `"]},{"id":"b","name":"B","states":["` + todo + `"]}]}}`
 	s.call("member", "POST", "/projects/VWL/views", twice, 422)
-	// A status taken out of every column is in none of them.
 	removed := `{"name":"Removed","layout":"board","display":{"columns":[{"id":"a","name":"A","states":["` + todo + `"]}],"removed":["` + todo + `"]}}`
 	s.call("member", "POST", "/projects/VWL/views", removed, 422)
 
@@ -58,7 +57,6 @@ func testViewLayouts(t *testing.T, s suggestionTest) {
 	s.call("member", "POST", "/projects/VWL/views", `{"name":"Board!","layout":"board"}`, 200)
 	s.check(s.call("member", "GET", "/projects/VWL/board", "", 200), true, `"slug":"board-2"`)
 
-	// Anyone in the project shares a view with it; others see it but don't change it, and choose it as theirs.
 	shared := s.call("member", "POST", "/projects/VWL/views", `{"name":"Review queue","icon":"review","layout":"board","visibility":"project"}`, 200)
 	id := strings.Split(strings.Split(shared, `"id":"`)[1], `"`)[0]
 	read("owner")

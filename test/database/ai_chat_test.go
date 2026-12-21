@@ -27,7 +27,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// block is one content block of a scripted reply.
 type block struct{ kind, a, b string }
 
 func scripted(stop string, blocks ...block) string {
@@ -297,7 +296,6 @@ func TestPilotChat(t *testing.T) {
 	call("member", "POST", chat, `{"projects":[],"title":"  My   chat "}`, 204)
 	call("member", "POST", chat, `{"projects":["SEC"]}`, 404)
 	call("member", "POST", chat, `{"title":" "}`, 422)
-	// Every wrong field comes back in one answer, the tags' and the handler's own alike.
 	if body := call("member", "POST", point+"/messages", `{"sources":[{"kind":"project"}],"repositories":[""]}`, 422); !strings.Contains(body, `"pointer":"#/text"`) ||
 		!strings.Contains(body, `"pointer":"#/sources/0/kind"`) || !strings.Contains(body, `"pointer":"#/repositories"`) {
 		t.Fatalf("not every wrong field: %s", body)
@@ -435,7 +433,6 @@ func TestPilotChat(t *testing.T) {
 	}
 	settings(100_000_000)
 
-	// Stopping cancels the model call, keeps the text so far, and frees the person for the next question.
 	live := httptest.NewUnstartedServer(server)
 	live.Config.ReadTimeout, live.Config.WriteTimeout = 200*time.Millisecond, 200*time.Millisecond
 	live.Start()
@@ -644,7 +641,6 @@ func TestPilotChat(t *testing.T) {
 		if n := number("SELECT count(*) FROM instance_history WHERE action='Changed the instructions for Pilot' AND detail LIKE 'Chats: Call customers partners.%Summaries: Be short.'"); n != 1 {
 			t.Fatal("the history does not show the change")
 		}
-		// The other settings stay, and saving those leaves the instructions alone.
 		settings(100_000_000)
 		check(call("owner", "GET", path, "", 200), true, `"chats":"Call customers partners."`)
 
@@ -715,7 +711,6 @@ func TestPilotChat(t *testing.T) {
 		}
 	})
 
-	// Chats can be deleted, and unused ones go away by themselves.
 	call("member", "POST", chat+"/remove", "{}", 204)
 	call("member", "GET", chat, "", 404)
 	exec("UPDATE ai_chats SET used_at=now()-interval '91 days' WHERE title='My chat'")

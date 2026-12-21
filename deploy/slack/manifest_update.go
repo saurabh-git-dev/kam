@@ -17,7 +17,6 @@ import (
 var ErrPublicEndpoints = errors.New("Pilot needs public HTTPS command, interaction, and event URLs")
 var ErrManifestRouting = errors.New("This app already uses Socket Mode or sends interactions or events to another service")
 
-// NewManifest builds the JSON manifest for a new Pilot app.
 func NewManifest(name, callback, command, interactions, events string) (json.RawMessage, error) {
 	if !httpsEndpoint(callback) || !httpsEndpoint(command) || !httpsEndpoint(interactions) || !httpsEndpoint(events) {
 		return nil, ErrPublicEndpoints
