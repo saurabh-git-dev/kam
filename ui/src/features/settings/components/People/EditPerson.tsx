@@ -68,7 +68,7 @@ export function EditPerson({
             )}
             {edit.link && <LinkToGive link={edit.link} who={person.name} />}
 
-            <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
+            <Tabs className="min-w-0" value={tab} onValueChange={(value) => setTab(String(value))}>
                 <TabsList
                     variant="line"
                     aria-label={"Parts of " + person.name}
