@@ -20,13 +20,10 @@ var ErrAppIdentity = errors.New("could not identify the installed Slack app")
 
 type pilotManifestURLs struct{ Callback, Command, Interactions, Events string }
 
-// PilotURLs are where Slack reaches this kam: sign-in and an install come back to the provider, and core answers the
-// rest.
 func (h Hub) PilotURLs() pilotManifestURLs {
 	return pilotManifestURLs{h.SignInRedirect(), h.commandURL(), h.interactionURL(), h.eventsURL()}
 }
 
-// Public reports whether Slack can reach every address Pilot needs.
 func (urls pilotManifestURLs) Public() bool {
 	for _, address := range []string{urls.Callback, urls.Command, urls.Interactions, urls.Events} {
 		if !strings.HasPrefix(address, "https://") {
@@ -36,14 +33,12 @@ func (urls pilotManifestURLs) Public() bool {
 	return true
 }
 
-// ManifestUpdateResult says what updating the installed app changed.
 type ManifestUpdateResult struct {
 	AppID              string `json:"appId"`
 	Updated            bool   `json:"updated"`
 	PermissionsUpdated bool   `json:"permissionsUpdated"`
 }
 
-// UpdateInstalledManifest brings the installed app's manifest up to date; with a name, it renames the app too.
 func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken, botID, configToken, name string, urls pilotManifestURLs) (ManifestUpdateResult, error) {
 	var result ManifestUpdateResult
 	var info struct {

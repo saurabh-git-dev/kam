@@ -14,7 +14,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ListCommand answers /pilot list with a text, and the list when there is one.
 func (h Hub) ListCommand(ctx context.Context, account slackAccount, input string) (string, []support.H) {
 	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
 	if err != nil {

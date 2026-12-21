@@ -36,8 +36,6 @@ func saveSubject(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentionsP
 	return projects, completeMerged(ctx, tx, one)
 }
 
-// noteMentionLinks writes the history of the links that the text of the host made or took away, done by the host's
-// bot, and returns the projects whose items changed.
 func noteMentionLinks(ctx context.Context, tx pgx.Tx, host string, rows []queries.LinkGitHubMentionsRow) ([]string, error) {
 	var projects []string
 	change := items.CodeChange{Via: "mention"}
@@ -67,7 +65,6 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 	if err != nil || len(ids) == 0 {
 		return err
 	}
-	// The bot of the host does it, with its own role in each project.
 	bot, err := q.HostBot(ctx, one.Host)
 	if err != nil {
 		return err
@@ -128,7 +125,6 @@ func mergedWord(number int64) string {
 	return "PR merged"
 }
 
-// linkByHand links an issue or a pull request to an item, and writes the history when that changed it.
 func linkByHand(ctx context.Context, tx pgx.Tx, arg queries.SaveItemGitHubLinkParams) error {
 	row, err := queries.New(tx).SaveItemGitHubLink(ctx, arg)
 	if err != nil || !row.Changed {

@@ -1,5 +1,4 @@
 -- name: GetSlackCommandSettings :one
--- What proves that a request came from Slack, and the token to answer with.
 SELECT team_id,encrypted_signing_secret,encrypted_token FROM slack_workspace_connections WHERE encrypted_signing_secret IS NOT NULL;
 
 -- name: ClaimSlackItemAction :execrows

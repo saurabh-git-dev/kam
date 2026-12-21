@@ -88,7 +88,6 @@ func BareNumber(text string) (number string, at []int) {
 	return number, at
 }
 
-// NameNumber writes the key in place of the number BareNumber found.
 func NameNumber(text string, at []int, key string) string {
 	return text[:at[0]] + key + text[at[1]:]
 }

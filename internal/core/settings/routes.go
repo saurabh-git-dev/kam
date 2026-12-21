@@ -8,7 +8,6 @@ import (
 	"kam/internal/core/spec"
 )
 
-// Routes are the settings of this kam, below /api/settings.
 func (s Handlers) Routes(api *spec.Group) {
 	api.GET("/integration-errors", s.IntegrationErrors).Returns(200, base.Page[queries.IntegrationError]{})
 	api.POST("/integration-errors/clear", s.ClearIntegrationError).Reads(ClearIntegrationErrorInput{}).Returns(204, nil).Problems(400, 403, 409)

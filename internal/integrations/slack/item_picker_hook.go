@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// suggestSlackItems fills the item picker of the comment, link and update forms.
 func (h handlers) suggestSlackItems(c *gin.Context, ctx context.Context, account slackAccount, payload InteractionPayload) {
 	if payload.BlockID != "item" || payload.ActionID != "item" || (payload.View.CallbackID != "pilot_comment" && payload.View.CallbackID != "pilot_link" && payload.View.CallbackID != "pilot_choose_update") {
 		h.web.Problem(c, http.StatusBadRequest, "")

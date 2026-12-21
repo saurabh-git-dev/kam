@@ -156,7 +156,6 @@ func (s Handlers) SetNotificationPlace(c *gin.Context) {
 	c.Status(204)
 }
 
-// ResetNotificationPlace brings one place back to the defaults.
 func (s Handlers) ResetNotificationPlace(c *gin.Context) {
 	provider := c.Param("provider")
 	if !slices.Contains(Places, provider) {
@@ -216,7 +215,6 @@ func (s Handlers) WebNotifications(c *gin.Context) {
 	base.List(c, alerts, "")
 }
 
-// LiveChanges is how someone wants changes shown on an open board, and whether a chime plays.
 func (s Handlers) LiveChanges(c *gin.Context) {
 	actor := base.Me(c)
 	row, err := s.Queries.LiveChangeSettings(c.Request.Context(), actor.ID)
@@ -263,7 +261,6 @@ type PlaceSettings struct {
 	DefaultRules base.Raw[[]Rule] `json:"defaultRules"`
 }
 
-// SnoozeNotificationsInput is what SnoozeNotifications reads.
 type SnoozeNotificationsInput struct {
 	// The pauses of Snoozes; a test keeps them the same.
 	Until string `json:"until" check:"required" enum:"hour,tomorrow,monday,off"`
@@ -276,19 +273,16 @@ type WebAlert struct {
 	ID    int64  `json:"id"`
 }
 
-// WebNotificationsQuery is the query that WebNotifications reads.
 type WebNotificationsQuery struct {
 	Format string `json:"format,omitempty"`
 }
 
-// SetLiveChangesInput is what SetLiveChanges reads.
 type SetLiveChangesInput struct {
 	ShowOnBoard  *bool `json:"showOnBoard" check:"required"`
 	Sound        *bool `json:"sound" check:"required"`
 	SoundMinutes int32 `json:"soundMinutes" check:"min=1,max=15"`
 }
 
-// NotificationPreferencesAnswer is what tells the person, where and when.
 type NotificationPreferencesAnswer struct {
 	EmailAvailable bool                  `json:"emailAvailable"`
 	Places         []PlaceSettings       `json:"places"`

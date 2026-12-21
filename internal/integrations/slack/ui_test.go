@@ -4,7 +4,6 @@ import (
 	"testing"
 )
 
-// Each status and label shows its icon's emoji from the icon table; an unknown icon shows none.
 func TestSlackItemFields(t *testing.T) {
 	for want, item := range map[string]slackItemSummary{
 		"": {},

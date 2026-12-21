@@ -20,8 +20,6 @@ import (
 	"kam/internal/platform/outside"
 )
 
-// Family is one of Gitea and Forgejo, which kept the same API, as a code host: kind is codehost.Gitea or
-// codehost.Forgejo. Both find which of the two an address is.
 func Family(kind codehost.Kind) codehost.Family {
 	return codehost.Family{
 		Kinds: []codehost.Kind{kind},
@@ -67,7 +65,6 @@ func Family(kind codehost.Kind) codehost.Family {
 
 var giteaFilePath = regexp.MustCompile(`^/([A-Za-z0-9._-]{1,100})/([A-Za-z0-9._-]{1,100})/src/commit/([0-9a-f]{7,64})/(.+)$`)
 
-// gitea talks to Gitea and to Forgejo, which kept the same API.
 type gitea struct{ service outside.Service }
 
 func openGitea(address, token string) (gitea, error) {

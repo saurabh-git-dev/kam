@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// React puts the person's emoji on a comment or takes it off. Whoever may read the item may react.
 func (s Handlers) React(c *gin.Context) {
 	scope, ok := base.DetailScope(c)
 	if !ok {
@@ -44,7 +43,6 @@ func (s Handlers) React(c *gin.Context) {
 	c.Status(204)
 }
 
-// ReactInput is what React reads.
 type ReactInput struct {
 	// One emoji, or :name: for one that a chat service named.
 	Emoji string `json:"emoji" check:"required,max=64"`

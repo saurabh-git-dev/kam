@@ -17,7 +17,6 @@ import (
 //go:embed all:dist
 var assets embed.FS
 
-// The built web app; tests put their own files here.
 var files = func() fs.FS {
 	root, err := fs.Sub(assets, "dist")
 	if err != nil {

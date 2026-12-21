@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Schema is a JSON Schema (2020-12), as a map so that it is written as it is.
 type Schema = map[string]any
 
 // Schemas turns Go types into JSON Schemas, and names each struct once in components.
@@ -68,7 +67,6 @@ var (
 	}
 )
 
-// Of is the schema of a Go type: a $ref for a named struct, or the schema itself.
 func (s *Schemas) Of(t reflect.Type) Schema {
 	if t == nil {
 		return Schema{}
@@ -226,7 +224,6 @@ func (s *Schemas) field(owner reflect.Type, field reflect.StructField, propertie
 	}
 }
 
-// limited adds the limits of a check tag, which Bind holds every body to, to the schema of its field.
 func limited(schema Schema, t reflect.Type, limits base.Limits) Schema {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -317,7 +314,6 @@ func withNull(schema Schema, null bool) Schema {
 	return schema
 }
 
-// notNull is a schema without null.
 func notNull(schema Schema) Schema {
 	if types, ok := schema["type"].([]any); ok {
 		out := copySchema(schema)
@@ -352,7 +348,6 @@ func notNull(schema Schema) Schema {
 	return schema
 }
 
-// nullable lets a schema also be null.
 func nullable(schema Schema) Schema {
 	if isNullable(schema) || len(schema) == 0 {
 		return schema

@@ -34,7 +34,6 @@ func needsTwoStep(settings shared.InstanceSettingsRow, role string) bool {
 	return settings.TwoStepRequired
 }
 
-// Steps is what one person has, next to what this kam allows.
 type Steps struct {
 	queries.SecondStepsRow
 	// allowed are switched on in the settings and work on this server.
@@ -102,7 +101,6 @@ func (st Steps) Next() string {
 	return ""
 }
 
-// HiddenAddress shows enough of an address to recognize it.
 func HiddenAddress(address string) string {
 	name, host, _ := strings.Cut(address, "@")
 	first := []rune(name)

@@ -9,7 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// BackgroundWork is how each kind of background work went the last time, for Root.
 func (s Handlers) BackgroundWork(c *gin.Context) {
 	rows, err := s.Queries.BackgroundWork(c.Request.Context())
 	if err != nil {
@@ -19,7 +18,6 @@ func (s Handlers) BackgroundWork(c *gin.Context) {
 	base.List(c, rows, "")
 }
 
-// ClearWorkError forgets the last error of a kind of background work. Its next failure shows again.
 func (s Handlers) ClearWorkError(c *gin.Context) {
 	var input ClearWorkErrorInput
 	if !base.Bind(c, &input) {
@@ -59,7 +57,6 @@ func (s Handlers) Ready(c *gin.Context) {
 	c.Status(204)
 }
 
-// ClearWorkErrorInput is what ClearWorkError reads.
 type ClearWorkErrorInput struct {
 	Name string `json:"name,omitempty" check:"max=4000"`
 }

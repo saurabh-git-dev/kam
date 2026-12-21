@@ -17,13 +17,11 @@ import (
 // Reactions to comments. A reaction is not activity: it wakes no watcher. Only the comment's author hears of it, in
 // the inbox, unless they turned that off.
 
-// QuickReactions are the emoji offered first, in this order.
 var QuickReactions = []string{"👍", "👎", "😄", "🎉", "😕", "❤️", "🚀", "👀"}
 
 // namedEmoji is an emoji that a chat service named and kam has no character for, such as :partyparrot:.
 var namedEmoji = regexp.MustCompile(`^:[a-z0-9_+'-]{1,60}:$`)
 
-// ValidEmoji says whether a text is one emoji: its characters, or :name: for one that a chat service named.
 func ValidEmoji(emoji string) bool {
 	if namedEmoji.MatchString(emoji) {
 		return true
@@ -45,7 +43,6 @@ func ValidEmoji(emoji string) bool {
 	return pictured
 }
 
-// Reaction is a person's emoji on a comment, added or taken off.
 type Reaction struct {
 	Actor uuid.UUID
 	// Key and Item, when set, must be the comment's project and item, as in the web app's addresses.
@@ -98,7 +95,6 @@ func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 	return Reacted{Changed: changed > 0, MadeHere: made}, err
 }
 
-// CommentReactions are the reactions to the comments of an item, or to one when comment is set.
 func CommentReactions(ctx context.Context, db queries.DBTX, actor uuid.UUID, key string, item uuid.UUID, comment int64) ([]queries.CommentReactionsRow, error) {
 	arg := queries.CommentReactionsParams{Actor: actor, Key: key, ItemID: item}
 	if comment != 0 {
@@ -107,7 +103,6 @@ func CommentReactions(ctx context.Context, db queries.DBTX, actor uuid.UUID, key
 	return queries.New(db).CommentReactions(ctx, arg)
 }
 
-// ReactionSync passes a reaction made in kam on to the chat services where the comment was posted.
 type ReactionSync interface {
 	CommentReacted(ctx context.Context, reaction chat.Reaction)
 }

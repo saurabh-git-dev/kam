@@ -19,9 +19,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The page where a person approves an app, and the list of what they approved.
-
-// Authorization is what an app asks a person for.
 type Authorization struct {
 	App       queries.OAuthAppRow
 	Redirect  string
@@ -38,7 +35,6 @@ type Shown string
 
 func (e Shown) Error() string { return string(e) }
 
-// SentBack goes back to the app, in the form of the standard.
 type SentBack struct{ Code, About string }
 
 func (e SentBack) Error() string { return e.Code }
@@ -133,7 +129,6 @@ func (s Service) appToApprove(ctx context.Context, id string) (queries.OAuthAppR
 	return app, err
 }
 
-// readApp reads what an app says about itself at the address that is its client ID.
 func (s Service) readApp(ctx context.Context, id string) (string, []string, error) {
 	address, err := url.Parse(id)
 	if err != nil || len(id) > 500 || address.User != nil || strings.Contains(id, "#") || address.Path == "" || address.Path == "/" || address.JoinPath().String() != id {
@@ -203,7 +198,6 @@ func sameRedirect(known, asked string) bool {
 	return a.Hostname() == b.Hostname() && a.EscapedPath() == b.EscapedPath() && a.RawQuery == b.RawQuery
 }
 
-// AnswerTo is the address that sends the person back to the app.
 func (s Service) AnswerTo(a Authorization, values url.Values) string {
 	u, _ := url.Parse(a.Redirect)
 	query := u.Query()

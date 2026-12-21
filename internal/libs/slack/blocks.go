@@ -7,8 +7,6 @@ import (
 	"kam/internal/platform/support"
 )
 
-// Pieces of Block Kit, the blocks Slack's messages, cards and dialogs are made of.
-
 func Plain(text string) support.H { return support.H{"type": "plain_text", "text": text} }
 
 func CardText(text string) support.H { return support.H{"type": "text", "text": text} }

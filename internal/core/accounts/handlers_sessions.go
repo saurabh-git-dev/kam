@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// MySessions are the browsers where the person is signed in.
 func (s Handlers) MySessions(c *gin.Context) {
 	me := base.Me(c)
 	sessions, err := PersonSessions(c.Request.Context(), s.DB, me.ID, me.GrantID)
@@ -40,7 +39,6 @@ func (s Handlers) EndMySession(c *gin.Context) {
 	}
 }
 
-// EndMyOtherSessions signs the person out of every browser but the one that asks.
 func (s Handlers) EndMyOtherSessions(c *gin.Context) {
 	me := base.Me(c)
 	if _, err := s.Queries.EndOtherWebSessions(c.Request.Context(), queries.EndOtherWebSessionsParams{PersonID: me.ID, Keep: me.GrantID}); err != nil {

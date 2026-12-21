@@ -22,9 +22,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The settings pages. What someone can open there depends on the permissions in their role.
-
-// RenameKam changes the name that people see at the top.
 func (s Handlers) RenameKam(c *gin.Context) {
 	var input RenameKamInput
 	problems, ok := base.Read(c, &input, 4096)
@@ -186,7 +183,6 @@ func (s Handlers) SaveProvider(c *gin.Context) {
 	}
 }
 
-// TestProvider reads the provider's public description, without signing anyone in.
 func (s Handlers) TestProvider(c *gin.Context) {
 	id, ok := base.SettingsID(c, "provider")
 	if !ok {
@@ -318,12 +314,10 @@ func (s Handlers) ShowHistory(c *gin.Context) {
 	base.List(c, rows, next)
 }
 
-// RenameKamInput is what RenameKam reads.
 type RenameKamInput struct {
 	Name string `json:"name,omitempty" check:"required,max=120"`
 }
 
-// SaveProviderInput is what SaveProvider reads.
 type SaveProviderInput struct {
 	Kind      string `json:"kind,omitempty" check:"max=65536" doc:"oidc (when empty), google or github. A change keeps the kind."`
 	OnlyFrom  string `json:"onlyFrom,omitempty" check:"max=65536" doc:"Up to 50 domains (Google) or organizations (GitHub), separated by spaces."`
@@ -375,24 +369,20 @@ type SignInProvider struct {
 	SyncRoles bool `json:"syncRoles"`
 }
 
-// ListProvidersAnswer is the sign-in providers, and the address each kind of provider sends people back to.
 type ListProvidersAnswer struct {
 	Providers    []SignInProvider  `json:"providers"`
 	RedirectURLs map[string]string `json:"redirectUrls"`
 }
 
-// ProviderRole gives a role to people whose provider sends this value.
 type ProviderRole struct {
 	Value string `json:"value" check:"max=65536"`
 	Role  string `json:"role" check:"max=65536"`
 }
 
-// SaveProviderAnswer is what SaveProvider answers.
 type SaveProviderAnswer struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// SaveRulesInput is what SaveRules reads.
 type SaveRulesInput struct {
 	PasswordLogin   bool `json:"passwordLogin,omitempty"`
 	TwoStepRequired bool `json:"twoStepRequired,omitempty"`
@@ -406,7 +396,6 @@ type SaveRulesInput struct {
 	CalendarLinks *bool `json:"calendarLinks,omitempty"`
 }
 
-// ShowRulesAnswer is how people may sign in, and whether passkeys and email work here.
 type ShowRulesAnswer struct {
 	CalendarLinks   bool `json:"calendarLinks"`
 	EmailWorks      bool `json:"emailWorks"`

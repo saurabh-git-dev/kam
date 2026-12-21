@@ -14,11 +14,9 @@ import (
 // run more than one kam in it. What a provider adds to one kam, such as its addresses, its jobs or the place of a
 // code host, gets the Plug of that kam, with everything below.
 type Plug struct {
-	// Kind is the provider's own kind.
 	Kind string
 	// DB is the database of this kam, for the provider's own store: queries on its own tables, generated beside it.
-	DB DB
-	// Secrets seals and opens what the provider keeps secret.
+	DB      DB
 	Secrets Secrets
 	// SealScope is in the scope of every secret that kam seals. It never changes, or sealed secrets stop opening.
 	SealScope string
@@ -53,7 +51,6 @@ func CoreOf[C any](p *Plug) C {
 	return core
 }
 
-// DB is the database: what generated queries use, and transactions.
 type DB interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
@@ -75,7 +72,6 @@ type Job struct {
 	Round        func(ctx context.Context)
 }
 
-// Scheduled is a provider with background work of its own.
 type Scheduled interface {
 	Jobs(p *Plug) []Job
 }

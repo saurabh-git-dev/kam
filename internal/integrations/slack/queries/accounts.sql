@@ -50,7 +50,6 @@ WHERE link.team_id=sqlc.arg(team_id)::text AND link.slack_user_id=sqlc.arg(slack
 FOR SHARE OF link,c;
 
 -- name: ForgetSlackPerson :exec
--- Everything of a person whose account is deleted: their Slack account and what they had started.
 WITH links AS (DELETE FROM slack_account_links WHERE person_id=sqlc.arg(person_id)::uuid),
  challenges AS (DELETE FROM slack_account_challenges WHERE person_id=sqlc.arg(person_id)::uuid),
  sign_in AS (DELETE FROM slack_sign_in_states WHERE person_id=sqlc.arg(person_id)::uuid)

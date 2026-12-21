@@ -36,7 +36,6 @@ func (s Handlers) PlanItem(c *gin.Context) {
 	c.Status(204)
 }
 
-// PlanItemInput is what PlanItem reads.
 type PlanItemInput struct {
 	ModuleID *uuid.UUID `json:"moduleId,omitempty"`
 	CycleID  *uuid.UUID `json:"cycleId,omitempty"`

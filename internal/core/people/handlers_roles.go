@@ -129,7 +129,6 @@ func (s Handlers) MarkedAccounts(c *gin.Context) {
 	base.List(c, rows, "")
 }
 
-// SaveRoleInput is what SaveRole reads.
 type SaveRoleInput struct {
 	Kind        string   `json:"kind,omitempty" check:"required" enum:"instance,project"`
 	ID          string   `json:"id,omitempty" check:"max=4000" doc:"Only when changing one."`
@@ -138,13 +137,11 @@ type SaveRoleInput struct {
 	Permissions []string `json:"permissions,omitempty" check:"max=1000"`
 }
 
-// RemoveRoleInput is what RemoveRole reads.
 type RemoveRoleInput struct {
 	Kind string `json:"kind,omitempty" check:"max=4000"`
 	ID   string `json:"id,omitempty" check:"max=4000"`
 }
 
-// SaveRoleAnswer is what SaveRole answers.
 type SaveRoleAnswer struct {
 	ID string `json:"id"`
 }

@@ -9,10 +9,8 @@ import (
 	kit "kam/internal/libs/slack"
 )
 
-// workSlack is the kind of background work that sending to Slack counts as in Settings → Background work.
 const workSlack = "slack"
 
-// Jobs sends queued Slack messages: notifications in people's direct messages, and changes to tracked threads.
 func (Provider) Jobs(p *provider.Plug) []provider.Job {
 	return []provider.Job{{Name: "slack notifications", Every: 5 * time.Second, Round: func(ctx context.Context) {
 		Bind(p).sendRound(ctx)

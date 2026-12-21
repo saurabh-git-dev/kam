@@ -17,7 +17,6 @@ WHERE p.id=sqlc.arg(project_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid
 RETURNING id;
 
 -- name: ImportRuns :many
--- The latest runs of a project, newest first. A run whose process stopped answering shows as stopped.
 SELECT i.id,i.source,i.label,
  CASE WHEN i.phase IN ('fetching','mapping','importing') AND i.alive_at<now()-interval '2 minutes' THEN 'stopped' ELSE i.phase END::text AS phase,
  i.found,i.done,i.created,i.updated,i.statuses,i.mapping,i.people_missing,i.skipped,i.columns,
@@ -29,13 +28,11 @@ WHERE p.key=sqlc.arg(key)::text AND project_allows(p.id,sqlc.arg(actor)::uuid,'p
 ORDER BY i.started_at DESC LIMIT 5;
 
 -- name: ImportAlive :one
--- The running process says it still works and how far it is, and reads whether to stop or go on.
 UPDATE item_imports SET alive_at=now(),found=sqlc.arg(found)::int,done=sqlc.arg(done)::int,created=sqlc.arg(created)::int,updated=sqlc.arg(updated)::int
 WHERE id=sqlc.arg(id)::uuid
 RETURNING phase,stop_asked,mapping;
 
 -- name: ImportFound :exec
--- Fetching is done: the admin now confirms the statuses.
 UPDATE item_imports SET phase='mapping',alive_at=now(),label=sqlc.arg(label)::text,found=sqlc.arg(found)::int,statuses=sqlc.arg(statuses)::jsonb,
  people_missing=sqlc.arg(people_missing)::text[],skipped=sqlc.arg(skipped)::jsonb,columns=sqlc.narg(columns)::jsonb
 WHERE id=sqlc.arg(id)::uuid AND phase='fetching';
@@ -46,7 +43,6 @@ UPDATE item_imports SET phase=sqlc.arg(phase)::text,error=sqlc.arg(error)::text,
 WHERE id=sqlc.arg(id)::uuid;
 
 -- name: ConfirmImport :execrows
--- The mapping holds only statuses of this project.
 UPDATE item_imports i SET mapping=sqlc.arg(mapping)::jsonb,phase='importing'
 FROM projects p
 WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase='mapping' AND i.alive_at>=now()-interval '2 minutes' AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
@@ -165,7 +161,6 @@ WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor):
 ON CONFLICT DO NOTHING;
 
 -- name: AddImportedLink :exec
--- The item keeps where it came from.
 INSERT INTO item_links(item_id,title,url,added_by)
 SELECT w.id,sqlc.arg(title)::text,sqlc.arg(url)::text,sqlc.arg(actor)::uuid FROM work_items w
 WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage')

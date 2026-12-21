@@ -18,7 +18,6 @@ var statuses = []Status{
 // Each example names the expected result as "action", "action!" when Pilot may save it without asking, and then the
 // values that matter. "thread" examples are sent in a thread linked to ATL-1.
 var examples = []struct{ message, want string }{
-	// Looking something up.
 	{"ATL-42", "show"}, {"atl-42", "show"}, {"show me ATL-42", "show"}, {"open ATL-42", "show"}, {"status of ATL-42", "show"},
 	{"what's the status of ATL-42?", "show"}, {"is ATL-42 done?", "show"}, {"is ATL-42 done", "show"}, {"who is working on ATL-42?", "show"},
 	{"can we close ATL-42?", "show"}, {"should we mark ATL-42 as done?", "show"}, {"ATL-42?", "show"}, {"ATL-42 done?", "show"},
@@ -27,7 +26,6 @@ var examples = []struct{ message, want string }{
 	{"search export button", "find text=export button"}, {"find login issues", "find text=login issues"}, {"list urgent bugs", "find text=urgent bugs"},
 	{"what do we have on rate limits?", "find"}, {"who owns billing?", "find"}, {"is anyone working on search?", "find"},
 
-	// Status commands.
 	{"mark ATL-42 as done", "change! status=done"}, {"Mark ATL-42 as Done.", "change! status=done"}, {"mark ATL-42 done", "change! status=done"},
 	{"please mark ATL-42 as done", "change! status=done"}, {"can you mark ATL-42 as done?", "change! status=done"}, {"hey, could you please mark ATL-42 as done thanks", "change! status=done"},
 	{"mark task ATL-42 as completed", "change! status=done"}, {"mark as done ATL-42", "change! status=done"}, {"set ATL-42 to done", "change! status=done"},
@@ -39,10 +37,8 @@ var examples = []struct{ message, want string }{
 	{"reopen ATL-42", "change! status=todo"}, {"mark ATL-42 as wontfix", "change! status=cancelled"}, {"mark ATL-42 as open", "change! status=progress"},
 	{"ATL-42 mark as done", "change! status=done"}, {"would you mark ATL-42 as done", "change! status=done"}, {"mark ATL-42 as done and assign it to me", "change! status=done assignee=me"},
 	{"set ATL-42 as in progress and assign to @U123", "change! status=progress slack=U123"},
-	// More than one status fits.
 	{"close ATL-42", "change options=done,cancelled"}, {"start ATL-42", "change options=progress,review"}, {"mark ATL-42 as closed", "change options=done,cancelled"},
 
-	// Other fields.
 	{"set ATL-42 to urgent", "change! priority=urgent"}, {"make ATL-42 high priority", "change! priority=high"}, {"set priority of ATL-42 to low", "change! priority=low"},
 	{"set ATL-42 priority to medium", "change! priority=medium"}, {"change the priority of ATL-42 to high", "change! priority=high"}, {"mark ATL-42 as critical", "change! priority=urgent"},
 	{"set ATL-42 priority to none", "change! priority=none"}, {"make ATL-42 a bug", "change! type=bug"}, {"change ATL-42 type to story", "change! type=story"},
@@ -53,7 +49,7 @@ var examples = []struct{ message, want string }{
 	{"assign ATL-42 to sam", "change! assignee=p-sam"}, {"unassign ATL-42", "change! assignee=none"}, {"remove the assignee from ATL-42", "change! assignee=none"},
 	{"assign ATL-42 to alex", "unsure"}, {"assign ATL-42 to someone", "unsure"}, {"assign ATL-42", "unsure"},
 
-	// Due dates. Today is Saturday 12 December 2026.
+	// Today is Saturday 12 December 2026.
 	{"ATL-42 due friday", "change! due=2026-12-18"}, {"set ATL-42 due tomorrow", "change! due=2026-12-13"}, {"set the due date of ATL-42 to 20 Dec", "change! due=2026-12-20"},
 	{"set ATL-42 deadline to next monday", "change! due=2026-12-14"}, {"change ATL-42 due date to Dec 5th", "change! due=2027-12-05"}, {"ATL-42 due date: 2027-01-31", "change! due=2027-01-31"},
 	{"remove the due date from ATL-42", "change! due=none"}, {"ATL-42 is due friday", "change due=2026-12-18"}, {"mark ATL-42 as urgent and due in 2 weeks", "change! priority=urgent due=2026-12-26"},
@@ -81,7 +77,6 @@ var examples = []struct{ message, want string }{
 	{"@U123 please mark ATL-42 as done", "unsure"}, {"@U123 can you review ATL-42", "unsure"}, {"assign ATL-42 to @U123 and @U456", "unsure"}, {"ATL-42 update the docs", "unsure"},
 	{"add tests to ATL-42", "unsure"}, {"add ATL-42 to the sprint", "unsure"}, {"write a comment on ATL-42", "unsure"},
 
-	// Comments.
 	{"we closed ATL-42 yesterday", "comment! text=we closed ATL-42 yesterday"}, {"nobody is working on ATL-42", "comment!"}, {"need more info on ATL-42", "comment!"},
 	{"ATL-42 the login fix works on staging", "comment! text=the login fix works on staging"}, {"ATL-42: deployed to staging this morning", "comment! text=deployed to staging this morning"},
 	{"ATL-42 - the export now takes 4 seconds", "comment! text=the export now takes 4 seconds"}, {"the fix for ATL-42 is live in production", "comment! text=the fix for ATL-42 is live in production"},
@@ -104,7 +99,6 @@ var examples = []struct{ message, want string }{
 	{"we are closing ATL-42 this week", "comment! text=we are closing ATL-42 this week"}, {"we shipped ATL-42 the other day", "comment! text=we shipped ATL-42 the other day"}, {"we tested ATL-42 the login works", "comment! text=we tested ATL-42 the login works"},
 	{"after ATL-42 the import broke", "comment! text=after ATL-42 the import broke"}, {"we are testing ATL-42 this morning", "comment! text=we are testing ATL-42 this morning"}, {"ATL-42 logs attached `mark as done`", "comment! text=logs attached `mark as done`"},
 
-	// Creating work.
 	{"create a task to rotate the API keys", "create type=task text=Rotate the API keys"}, {"create task rotate the API keys", "create type=task text=Rotate the API keys"},
 	{"please create a bug for the broken export", "create type=bug text=The broken export"}, {"create a bug: export crashes on Safari", "create type=bug text=Export crashes on Safari"},
 	{"can you create a ticket for login timeouts?", "create type=bug text=Login timeouts"}, {"new task: write release notes", "create type=task text=Write release notes"},
@@ -115,7 +109,6 @@ var examples = []struct{ message, want string }{
 	{"create a bug from this thread", "create type=bug text="}, {"create a task to support UTF-8", "create type=task text=Support UTF-8"}, {"create a task to follow up on ATL-42", "create type=task text=Follow up on ATL-42"},
 	{"open a ticket about slow search", "create type=task text=Slow search"}, {"create a task in XYZ to test", "create type=task project="},
 
-	// A message that names the project, and the status, labels and assignee by name. The words are matched in the project later.
 	{"create an ATL todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @U123",
 		"create! project=ATL word=todo group=unstarted labels=Need_Information who=@U123 type=task text=Slack emojis(status, labels etc are bigger than the texts)"},
 	{"create an ATL task to fix the login page", "create! project=ATL text=Fix the login page"}, {"create an atl task to fix the login page", "create! project=ATL text=Fix the login page"},
@@ -141,7 +134,6 @@ var examples = []struct{ message, want string }{
 
 	{"report a bug: checkout fails", "create type=bug text=Checkout fails"}, {"there's a bug in checkout", "report type=bug"},
 
-	// New work is sorted by how the message sounds.
 	{"There is one issue with Golf touchscreen in newer versions we need to fix that urgently", "report type=bug priority=urgent group=unstarted text=Issue with Golf touchscreen in newer versions"},
 	{"There is one issue with Golf touchscreen in newer versions we need to fix that", "report type=bug priority= group=unstarted text=Issue with Golf touchscreen in newer versions"},
 	{"portal is down for everyone", "report type=bug priority=urgent group=unstarted"}, {"create a bug: checkout fails, this is urgent", "create type=bug priority=urgent group=unstarted text=Checkout fails"},
@@ -160,7 +152,6 @@ var examples = []struct{ message, want string }{
 	{"create an ATL todo item: idea for later, dark mode", "create! project=ATL word=todo group=unstarted"},
 	{"ATL-42 is todo", "change status=todo"}, {"mark ATL-42 as a bug, urgent and todo", "change! type=bug priority=urgent status=todo"},
 
-	// Work from the messages in a thread.
 	{"create a task from this discussion", "create from=thread type=task text="}, {"create a task from this thread please", "create from=thread text="}, {"can you create a bug from our conversation?", "create from=thread type=bug text="},
 	{"create a task based on all the messages above", "create from=thread text="}, {"create a task by summarizing this discussion", "create from=thread text="}, {"turn this thread into a task", "create from=thread text="},
 	{"turn this into a bug", "create from=thread type=bug text="}, {"make this a high priority task", "create from=thread priority=high text="}, {"create a task for this", "create from=thread text="},
@@ -170,16 +161,13 @@ var examples = []struct{ message, want string }{
 	{"create a task for this thread pool leak", "create from= text=This thread pool leak"}, {"create a task about thread safety", "create from= text=Thread safety"}, {"create a task", "create from= text="},
 	{"thread|create a task from this discussion", "create from=thread text="}, {"thread|turn this thread into a bug", "create from=thread type=bug"}, {"thread|turn this into a bug", "change! type=bug"},
 
-	// A long message gets a short title.
 	{"A few updates:\nWe have made several changes in Golf and Shuffle.\n1. Golf upgraded to Unity 6\n" + strings.Repeat("These packages you can't update as they are shared by every game. ", 5), "report type=task text=Made several changes in Golf and Shuffle"},
 	{"The tablet screen is slow on every lane. " + strings.Repeat("It takes a while to load the page after a game. ", 6), "report text=The tablet screen is slow on every lane"},
 
-	// Linking threads.
 	{"link this to ATL-42", "link"}, {"link this thread to ATL-42", "link"}, {"attach this to ATL-42", "link"}, {"link ATL-42", "link"}, {"add this thread to ATL-42", "link"},
 	{"connect this conversation with ATL-42", "link"}, {"track this under ATL-42", "link"}, {"don't link this to ATL-42", "unsure"},
 	{"unlink this from ATL-42", "unlink!"}, {"unlink ATL-42", "unlink!"}, {"detach this thread from ATL-42", "unlink!"}, {"don't unlink ATL-42", "unsure"}, {"unlink this", "unsure"},
 
-	// Nothing named.
 	{"the export button crashes on Safari", "report type=bug text=The export button crashes on Safari"}, {"login page is not working for new users", "report type=bug"},
 	{"customers want a dark theme", "report type=task"}, {"invoices are missing the tax line", "report type=bug"}, {"mark it as done", "unsure"}, {"mark ATL-999 as done", "unsure"},
 	{"ATL-999 the fix works on staging", "unsure"}, {"close the login task", "unsure"}, {"assign this to @U123", "unsure"}, {"Safari crash", "unsure"},
@@ -188,7 +176,6 @@ var examples = []struct{ message, want string }{
 	// Two items never guess which one is meant.
 	{"mark ATL-42 and ATL-43 as done", "unsure"}, {"ATL-42 is blocked by ATL-43 until Friday", "comment"}, {"ATL-42 ATL-43", "unsure"},
 
-	// Credentials are never stored.
 	{"ATL-42 the password is hunter22", "secret"}, {"create a task to rotate ghp_abcdefghijklmnopqrstuvwxyz0123", "secret"}, {"ATL-42 token=abc123def", "secret"},
 	{"create a task to rotate the API key", "create text=Rotate the API key"}, {"ATL-42 users can reset the password again", "comment!"},
 
@@ -204,7 +191,6 @@ var examples = []struct{ message, want string }{
 	{"thread|search login errors", "find text=login errors"},
 }
 
-// underscore lets a value with spaces sit among the expected values.
 func underscore(value string) string { return strings.ReplaceAll(value, " ", "_") }
 
 func TestParse(t *testing.T) {
@@ -214,7 +200,6 @@ func TestParse(t *testing.T) {
 	checkExamples(t, examples)
 }
 
-// checkExamples parses each message as Slack does: other spellings of a key are tidied first.
 func checkExamples(t *testing.T, list []struct{ message, want string }) {
 	t.Helper()
 	for _, example := range list {

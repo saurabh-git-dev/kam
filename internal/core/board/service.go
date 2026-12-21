@@ -11,19 +11,16 @@ import (
 	"github.com/google/uuid"
 )
 
-// Service is the board's rules, for its handlers and for whoever else shows a board.
 type Service struct {
 	*app.App
 	Queries *queries.Queries
-	// Bots are the kinds of bots, for the @ picker. The bots area gives them.
-	Bots interface{ Kinds() []bot.Bot }
+	Bots    interface{ Kinds() []bot.Bot }
 }
 
 func NewService(a *app.App) Service {
 	return Service{App: a, Queries: queries.New(a.DB)}
 }
 
-// boardPeople are those the pickers of a project offer, with the bots that can be mentioned there.
 func (s Service) boardPeople(ctx context.Context, key string, actor uuid.UUID) ([]queries.BoardPeopleRow, error) {
 	in := queries.BoardPeopleParams{Key: key, Actor: actor, Mentionable: []string{}, Delegated: []string{}}
 	kinds := map[string]bot.Bot{}

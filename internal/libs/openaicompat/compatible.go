@@ -22,9 +22,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Adapter is one service of this format.
 type Adapter struct {
-	// Address is where its API is, such as https://api.openai.com/v1.
 	Address string
 	// KeyCheck is a path asked first when the model list alone does not show whether the key works.
 	KeyCheck string
@@ -37,10 +35,8 @@ type Adapter struct {
 	Cost func(usage json.RawMessage) *inference.Cost
 }
 
-// Fixed is empty: an admin chooses the model.
 func (Adapter) Fixed() string { return "" }
 
-// Check confirms that the key works and has the chosen model. It uses no tokens.
 func (a Adapter) Check(ctx context.Context, s inference.Settings) error {
 	models, err := a.Models(ctx, s)
 	if err != nil {
@@ -55,11 +51,10 @@ func (a Adapter) Check(ctx context.Context, s inference.Settings) error {
 }
 
 type chatMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
-	// CallID says which request a result answers.
-	CallID string     `json:"tool_call_id,omitempty"`
-	Calls  []chatCall `json:"tool_calls,omitempty"`
+	Role    string     `json:"role"`
+	Content string     `json:"content"`
+	CallID  string     `json:"tool_call_id,omitempty"`
+	Calls   []chatCall `json:"tool_calls,omitempty"`
 }
 
 type chatCall struct {
@@ -107,7 +102,6 @@ func (a Adapter) send(ctx context.Context, s inference.Settings, method, path st
 	return nil, failure
 }
 
-// Models lists the models that Pilot can use.
 func (a Adapter) Models(ctx context.Context, s inference.Settings) ([]inference.ModelInfo, error) {
 	if a.KeyCheck != "" {
 		res, err := a.send(ctx, s, "GET", a.KeyCheck, nil)
@@ -389,7 +383,6 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 	return reply, nil
 }
 
-// Complete asks one question for an answer in JSON.
 func (a Adapter) Complete(ctx context.Context, s inference.Settings, request inference.Request) (inference.Answer, error) {
 	// Some of these models think first, and that counts towards the limit too.
 	body := a.body(s, []chatMessage{{Role: "system", Content: request.System}, {Role: "user", Content: request.Prompt}}, request.MaxTokens)

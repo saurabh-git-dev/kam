@@ -10,7 +10,6 @@ import (
 	"kam/internal/platform/product"
 )
 
-// ItemNote is an item summary in labelled parts, so the web app decides how it looks. Empty parts are left out.
 type ItemNote struct {
 	Now      string   `json:"now"`
 	Decided  []string `json:"decided"`

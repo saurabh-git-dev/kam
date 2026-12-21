@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// Access is where a bot's rights come from.
 type Access string
 
 const (
@@ -21,7 +20,6 @@ const (
 	Own Access = "own"
 )
 
-// Bot is one kind of bot.
 type Bot struct {
 	// Key is its kind, kept with each of its rows in the database.
 	Key         string
@@ -41,9 +39,7 @@ type Bot struct {
 	Offered func(ctx context.Context, project string, asker uuid.UUID) bool
 }
 
-// Mention is a comment that mentions a bot.
 type Mention struct {
-	// Bot is the person the bot is.
 	Bot     uuid.UUID
 	Asker   Asker
 	Project string
@@ -66,7 +62,6 @@ type Asker struct {
 // bots service when it starts.
 var Bots = extension.Point[Bot]{Name: "bot"}
 
-// Registered are the bots that integrations provide, in the order they registered.
 func Registered() []Bot {
 	var all []Bot
 	for _, one := range Bots.All() {
@@ -75,7 +70,6 @@ func Registered() []Bot {
 	return all
 }
 
-// Keys are the keys of the bots that keep says yes to.
 func Keys(all []Bot, keep func(Bot) bool) []string {
 	keys := []string{}
 	for _, one := range all {

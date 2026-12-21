@@ -16,7 +16,6 @@ import (
 	"kam/internal/platform/product"
 )
 
-// afterPassword opens a session, or asks for what is still missing. The page then shows the next step.
 func (s Handlers) afterPassword(c *gin.Context, who uuid.UUID) {
 	ctx := c.Request.Context()
 	st, err := s.Service.StepsOf(ctx, who)
@@ -79,7 +78,6 @@ func (s Handlers) finishStep(c *gin.Context, who uuid.UUID) bool {
 	return s.createSession(c, who)
 }
 
-// addedStep ends a sign-in in which someone set up a second step.
 func (s Handlers) addedStep(c *gin.Context, who uuid.UUID) {
 	if codes, ok := s.newRecovery(c, who); ok && s.finishStep(c, who) {
 		c.JSON(200, RecoveryCodes{Recovery: codes})
@@ -141,7 +139,6 @@ func (s Handlers) StepAddPasskey(c *gin.Context) {
 	})
 }
 
-// withSteps runs work on the second steps of the person who is signed in.
 func (s Handlers) withSteps(c *gin.Context, work func(*gin.Context, uuid.UUID, Steps)) {
 	st, err := s.Service.StepsOf(c.Request.Context(), base.Me(c).ID)
 	if err != nil {
@@ -280,12 +277,10 @@ func (s Handlers) TwoStepMail(c *gin.Context) {
 	})
 }
 
-// mailsToConfirm tells whether someone without a second step can confirm that it is them with a code by email.
 func (s Handlers) mailsToConfirm(st Steps) bool {
 	return len(st.Usable()) == 0 && s.Email != nil && st.Address != ""
 }
 
-// addedOwnStep answers with new recovery codes after the first second step.
 func (s Handlers) addedOwnStep(c *gin.Context, who uuid.UUID, before Steps) {
 	if len(before.Usable()) > 0 && before.RecoveryLeft > 0 {
 		c.JSON(200, RecoveryCodes{Recovery: []string{}})
@@ -435,7 +430,6 @@ func (s Handlers) startApp(c *gin.Context, who uuid.UUID, st Steps) {
 	c.JSON(200, AppSetup{Address: address, Key: key})
 }
 
-// confirmNew switches on an app or email after its first right code.
 func (s Handlers) confirmNew(c *gin.Context, who uuid.UUID, st Steps) bool {
 	var input CodeInput
 	if !base.Bind(c, &input) {
@@ -499,24 +493,20 @@ func (s Handlers) checkCode(c *gin.Context, who uuid.UUID, st Steps, input CodeI
 	return s.answerCode(c, used, err, keys)
 }
 
-// TwoStepProveInput is what TwoStepProve reads.
 type TwoStepProveInput struct {
 	CodeInput
 	Password string `json:"password,omitempty" check:"max=4000"`
 }
 
-// TwoStepPreferInput is what TwoStepPrefer reads.
 type TwoStepPreferInput struct {
 	Kind string `json:"kind,omitempty" check:"required" enum:"app,passkey,email"`
 }
 
-// RemoveStepInput is what removeStep reads.
 type RemoveStepInput struct {
 	Kind string    `json:"kind,omitempty" check:"required" enum:"app,passkey,email"`
 	ID   uuid.UUID `json:"id,omitempty" doc:"The passkey, when removing one."`
 }
 
-// NextStep is what signing in needs after the password: a second step, or one to set up, with the ways there are.
 type NextStep struct {
 	Address string   `json:"address"`
 	Methods []string `json:"methods" enum:"app,passkey,email"`
@@ -528,7 +518,6 @@ type RecoveryCodes struct {
 	Recovery []string `json:"recovery"`
 }
 
-// Passkey is one of someone's passkeys.
 type Passkey struct {
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 	ID        uuid.UUID          `json:"id"`
@@ -536,7 +525,6 @@ type Passkey struct {
 	UsedAt    pgtype.Timestamptz `json:"usedAt"`
 }
 
-// TwoStepAnswer is someone's second steps: which they may use, which they set up, and whether this session proved one.
 type TwoStepAnswer struct {
 	Address   string   `json:"address"`
 	Allowed   []string `json:"allowed" enum:"app,passkey,email"`
@@ -555,7 +543,6 @@ type TwoStepAnswer struct {
 	Usable       []string    `json:"usable" enum:"app,passkey,email"`
 }
 
-// AppSetup is the key for an authenticator app, as text and as the address its QR code holds.
 type AppSetup struct {
 	Address string `json:"address"`
 	Key     string `json:"key"`

@@ -23,7 +23,6 @@ var areas = map[string]string{
 	codehost.Families.Name: path.Base(reflect.TypeFor[codehosts.Handlers]().PkgPath()),
 }
 
-// area is the area of a provider's routes: its point's controllers, or else its own kind.
 func area(p provider.Provider) string {
 	if one, ok := areas[p.About().Point]; ok {
 		return one
@@ -31,7 +30,6 @@ func area(p provider.Provider) string {
 	return p.Kind()
 }
 
-// providerHooks adds the webhooks of the providers of a point, below /api/webhooks. They are signed.
 func (s controllers) providerHooks(root *spec.Group, point string) {
 	hooks := root.Group("/api/webhooks")
 	for _, p := range addressed(point) {
@@ -75,12 +73,10 @@ func addressed(point string) []addressedProvider {
 	return found
 }
 
-// plug is what this kam hands a provider: the Plug of its point's service, with the core that the point asks for.
 func (s controllers) plug(p provider.Provider) *provider.Plug {
 	return s.plugs[p.About().Point](p.Kind())
 }
 
-// group is provider.Routes on a group of the API.
 type group struct {
 	g      *spec.Group
 	area   string
@@ -107,7 +103,6 @@ func (g group) declare(r *spec.Route) provider.Route {
 	return route{r}
 }
 
-// route is provider.Route on a route of the API.
 type route struct{ r *spec.Route }
 
 func (r route) Says(summary string) provider.Route         { r.r.Says(summary); return r }
@@ -126,7 +121,6 @@ func (r route) Redirects(status int) provider.Route     { r.r.Redirects(status);
 func (r route) Problems(statuses ...int) provider.Route { r.r.Problems(statuses...); return r }
 func (r route) Named(name string) provider.Route        { r.r.Named(name); return r }
 
-// helpers are provider.Web: the helpers of every controller.
 type helpers struct{}
 
 func (helpers) Me(c *gin.Context) provider.Person { return provider.Person{ID: base.Me(c).ID} }

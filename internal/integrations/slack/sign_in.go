@@ -162,25 +162,21 @@ func (s handlers) FinishSignIn(c *gin.Context) {
 	}
 }
 
-// ConfigureSignInInput is what ConfigureSignIn reads.
 type ConfigureSignInInput struct {
 	ClientID     string `json:"clientId,omitempty" check:"required,max=1000" doc:"Two numbers joined by a dot."`
 	ClientSecret string `json:"clientSecret,omitempty" check:"required,max=1000" doc:"Up to 512 characters without spaces."`
 }
 
-// FinishSignInQuery is what Slack sends back after sign-in or an install: a code and the state kam gave it, or an
-// error such as access_denied.
 type FinishSignInQuery struct {
 	Code  string `json:"code,omitempty"`
 	Error string `json:"error,omitempty"`
 	State string `json:"state,omitempty"`
 }
 
-// StartSignInInput is what StartSignIn reads. The body is optional; connectToken comes from a /pilot connect link.
+// The body is optional; connectToken comes from a /pilot connect link.
 type StartSignInInput struct {
 	ConnectToken string `json:"connectToken,omitempty" check:"max=2048"`
-	// From is where linking started: the person's accounts, or the Slack page.
-	From string `json:"from,omitempty" enum:"accounts,integration"`
+	From         string `json:"from,omitempty" enum:"accounts,integration"`
 }
 
 var errSlackConnectGrant = errors.New("invalid or expired Slack connect link")

@@ -6,7 +6,6 @@ SELECT c.*,connection_can(c.id,sqlc.arg(actor)::uuid) AS allowed,
  coalesce((SELECT a.sealed_token FROM pilot_connection_accounts a WHERE a.connection_id=c.id AND a.person_id=sqlc.arg(actor)::uuid),'')::bytea AS sealed_token,
  -- The roles each tool is kept to. A tool that is not named here is for everyone who may use the service.
  coalesce((SELECT jsonb_object_agg(r.tool,r.roles) FROM (SELECT a.tool,jsonb_agg(a.role ORDER BY a.role) AS roles FROM pilot_connection_tool_access a WHERE a.connection_id=c.id GROUP BY a.tool) r),'{}')::jsonb AS tool_roles,
- -- The tools that Pilot may use for this person now.
  ARRAY(SELECT t->>'name' FROM jsonb_array_elements(c.tools) t WHERE connection_tool_can(c.id,t->>'name',sqlc.arg(actor)::uuid))::text[] AS usable_tools
 FROM pilot_connections c ORDER BY c.created_at,c.id;
 
@@ -28,7 +27,6 @@ UNION ALL SELECT c.id,NULL,m.person_id FROM pilot_connections c CROSS JOIN membe
  WHERE c.id=sqlc.arg(connection_id)::uuid AND m.person_id=ANY(sqlc.arg(people)::uuid[]);
 
 -- name: PilotConnectionChoices :many
--- Roles and people that can be given access. Root has it anyway.
 SELECT 'role'::text AS kind,r.id::text AS id,r.name::text AS name FROM roles r WHERE r.kind='instance' AND r.id<>'root'
 UNION ALL SELECT 'person',p.id::text,coalesce(nullif(p.name,''),p.email) FROM members m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL AND p.active ORDER BY 1 DESC,3,2;
 
@@ -85,6 +83,5 @@ SELECT sealed_token FROM pilot_connection_accounts WHERE connection_id=sqlc.arg(
 DELETE FROM pilot_connection_tool_access WHERE connection_id=sqlc.arg(connection_id)::uuid AND tool=sqlc.arg(tool)::text;
 
 -- name: AddPilotConnectionToolAccess :execrows
--- Only roles that exist. Root can use every tool anyway.
 INSERT INTO pilot_connection_tool_access(connection_id,tool,role)
 SELECT sqlc.arg(connection_id)::uuid,sqlc.arg(tool)::text,r.id FROM roles r WHERE r.kind='instance' AND r.id<>'root' AND r.id=ANY(sqlc.arg(roles)::text[]);

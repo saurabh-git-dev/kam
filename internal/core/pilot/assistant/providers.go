@@ -8,7 +8,6 @@ import (
 	"slices"
 )
 
-// Provider is one company that can answer, with the key this kam set for it.
 type Provider struct {
 	// Kind is the provider's kind in inference.Models, such as claude, openai or openrouter.
 	Kind, Key string
@@ -20,7 +19,6 @@ func (p Provider) settings(client *http.Client) inference.Settings {
 	return inference.Settings{HTTP: client, Key: p.Key, Model: p.Model}
 }
 
-// model is the provider's implementation. An unknown kind answers nothing.
 func (p Provider) model() inference.Model {
 	if model, ok := inference.Lookup(p.Kind); ok {
 		return model
@@ -28,7 +26,6 @@ func (p Provider) model() inference.Model {
 	return unknown{}
 }
 
-// unknown stands for a kind that no provider registered, such as one taken out of kam.
 type unknown struct{}
 
 var errUnknown = errors.New("no provider of this kind")
@@ -47,12 +44,10 @@ func (unknown) Fixed() string { return "" }
 
 // Providers are asked in order. The next one is asked only when one cannot answer at all, and never because of what it said.
 type Providers struct {
-	HTTP *http.Client
-	List []Provider
-	// Instructions are what this kam adds to the rules for chats.
+	HTTP         *http.Client
+	List         []Provider
 	Instructions string
-	// Deep lets a model that can think do so longer, for research.
-	Deep bool
+	Deep         bool
 	// Report hears how each one did. The error is nil when it answered. The failure is empty when another one would not help.
 	Report func(kind, failure string, err error)
 }
@@ -80,7 +75,6 @@ func (p Providers) try(ctx context.Context, ask func(Provider) (begun bool, err 
 	return err
 }
 
-// ReserveChat is the most tokens that the next call may use, to hold back before it.
 func (p Providers) ReserveChat(history []Message, web Web, offers []Offer) int64 {
 	size := len(instructed(chatRules, p.Instructions)) + 17000 + offerSize(offers) // The own tools are about that long.
 	for _, message := range history {
@@ -143,7 +137,6 @@ func (p Providers) Check(ctx context.Context) error {
 	return nil
 }
 
-// Models lists what can be chosen for a provider.
 func (p Providers) Models(ctx context.Context, one Provider) ([]ModelInfo, error) {
 	return one.model().Models(ctx, one.settings(p.HTTP))
 }

@@ -14,7 +14,6 @@ import (
 	"kam/internal/platform/product"
 )
 
-// ProviderName is what people call an AI provider, or empty for a kind that is none.
 func ProviderName(kind string) string {
 	if _, ok := inference.Lookup(kind); !ok {
 		return ""

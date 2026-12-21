@@ -70,8 +70,6 @@ func (s Handlers) DeleteTemplate(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// SaveTemplateInput is what SaveTemplate reads.
-// CreateTemplateAnswer is what adding a template answers: the board lists it.
 type CreateTemplateAnswer struct {
 	ID uuid.UUID `json:"id"`
 }

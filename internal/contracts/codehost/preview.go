@@ -9,7 +9,6 @@ import (
 	"strings"
 )
 
-// Lines is the kind of a link to lines of a file.
 const Lines = "lines"
 
 // Link is what a web address at a host points to, read from the address alone: lines of a file at a commit, an issue
@@ -24,17 +23,14 @@ type Link struct {
 	First, Last  int
 }
 
-// Summary is what a card shows of an issue or a pull request.
 type Summary struct {
 	Kind          string // Issue or PullRequest: an issue address can lead to a pull request
 	Title, Author string
 	State         string // open, draft, closed or merged
 }
 
-// ErrNotText means that a file is not text, so it has no lines to show.
 var ErrNotText = errors.New("the file is not text")
 
-// MaxFile is the most of a file that is read to show some of its lines.
 const MaxFile = 1 << 20
 
 var (
@@ -99,7 +95,6 @@ func readLines(f Family, rest, fragment string) (Link, bool) {
 	return Link{Path: path, Kind: Lines, Commit: commit, File: file, First: first, Last: last}, true
 }
 
-// AsText checks that a file is AsText, and cuts it after the last whole line that fits.
 func AsText(raw []byte, cut bool) (string, error) {
 	if bytes.IndexByte(raw, 0) >= 0 {
 		return "", ErrNotText

@@ -1,6 +1,5 @@
 // Package items is the work items of a project: their details, comments, attachments, links, relations and moves, and
-// search across them. Its routes are in routes.go, their handlers in handlers_*.go, its rules in service*.go and its
-// SQL in items.sql.
+// search across them.
 package items
 
 import (
@@ -14,7 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// Handlers answer the routes of work items.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

@@ -54,7 +54,6 @@ func TestSendSlackLinkCodeOnlyToWorkspaceMember(t *testing.T) {
 	}
 }
 
-// transport answers every request itself.
 type transport func(*http.Request) (*http.Response, error)
 
 func (f transport) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }

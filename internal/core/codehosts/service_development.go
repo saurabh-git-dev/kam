@@ -17,7 +17,6 @@ const maxMentions = 50
 
 var itemReference = regexp.MustCompile(`(?i)\b([a-z]{2,6})-([1-9][0-9]{0,8})\b`)
 
-// subjectMentions returns the work item keys in the title, body and branch name of an issue or a pull request.
 func subjectMentions(subject codehost.Subject) (refs []string, numbers []int64) {
 	return itemMentions(subject.Title + "\n" + subject.Body + "\n" + strings.ReplaceAll(subject.Branch, "_", " "))
 }
@@ -40,7 +39,6 @@ func itemMentions(text string) (refs []string, numbers []int64) {
 	return refs, numbers
 }
 
-// SaveAppSubject keeps an issue or a pull request of a host reached through an app as the host says it is now.
 func SaveAppSubject(ctx context.Context, tq *queries.Queries, host string, repositoryID int64, subject codehost.Subject) (int64, error) {
 	return tq.SaveGitHubItem(ctx, queries.SaveGitHubItemParams{
 		Host: host, RepositoryID: repositoryID, Number: subject.Number, Kind: subject.Kind,
@@ -49,8 +47,6 @@ func SaveAppSubject(ctx context.Context, tq *queries.Queries, host string, repos
 	})
 }
 
-// recordAppSubject mirrors an issue or a pull request that a host reached through an app sent, and returns the
-// projects whose items changed.
 func recordAppSubject(ctx context.Context, tx pgx.Tx, host string, repositoryID int64, subject codehost.Subject, removed bool) ([]string, error) {
 	if repositoryID <= 0 || subject.Number <= 0 {
 		return nil, nil
@@ -91,7 +87,6 @@ type DevelopmentLink struct {
 
 // HiddenLink is a link that this person cannot open. Only that it exists, and its kind, are shown.
 type HiddenLink struct {
-	// Host is empty for the host reached through an app, which the answer shows first.
 	Host string `json:"host,omitempty"`
 	Kind string `json:"kind" enum:"issue,pull_request,branch,commit"`
 	// Why is unlinked, reconnect, denied or unverified: no account, an account to connect again, an account that may
@@ -99,8 +94,6 @@ type HiddenLink struct {
 	Why string `json:"why" enum:"unlinked,reconnect,denied,unverified"`
 }
 
-// DevelopmentEvent is a link made or taken away, or a pull request that completed the item. Kind repeats the row's,
-// with the values it can have.
 type DevelopmentEvent struct {
 	queries.ListItemGitHubActivityRow
 	Kind       string `json:"kind" enum:"issue,pull_request,branch,commit"`

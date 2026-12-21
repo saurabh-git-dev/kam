@@ -40,7 +40,6 @@ func (s Handlers) CodeHostRepositoryWebhook(c *gin.Context) {
 // CodeHostWebhook takes messages signed with the secret of the host, only for repositories whose webhook was not moved.
 func (s Handlers) CodeHostWebhook(c *gin.Context) { s.codeHostWebhook(c, 0) }
 
-// errWrongHook means that a message came with a secret that is not the one of its repository.
 var errWrongHook = errors.New("the message is about a repository that this webhook is not for")
 
 // codeHostWebhook reads a message of the webhook of one repository, or with repo 0 one of the webhooks that share the
@@ -184,7 +183,6 @@ func (s Handlers) viewCodeHosts(c *gin.Context, wanted map[uuid.UUID][]CodeThing
 	return views, nil
 }
 
-// answerDevelopment adds the other hosts to what GitHub gave.
 func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParams, result *ItemDevelopmentAnswer) {
 	ctx := c.Request.Context()
 	rows, err := s.Queries.ItemCodeLinks(ctx, queries.ItemCodeLinksParams{Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor})
@@ -271,7 +269,6 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 	c.JSON(http.StatusOK, result)
 }
 
-// why says why a link is hidden from someone whose account has the given status at its host.
 func why(status string, unverified bool) string {
 	switch {
 	case status != "ready":
@@ -282,7 +279,6 @@ func why(status string, unverified bool) string {
 	return "denied"
 }
 
-// answerBoardDevelopment adds the other hosts to the cards. Branches and commits are left to the item itself.
 func (s Handlers) answerBoardDevelopment(c *gin.Context, result BoardDevelopmentAnswer) {
 	rows, err := s.Queries.BoardCodeLinks(c.Request.Context(), queries.BoardCodeLinksParams{Key: c.Param("key"), Actor: base.Me(c).ID})
 	if err != nil {
@@ -315,7 +311,6 @@ func (s Handlers) answerBoardDevelopment(c *gin.Context, result BoardDevelopment
 	c.JSON(http.StatusOK, result)
 }
 
-// linkCodeHostSubject links what someone pasted, read with their own account.
 func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsParams, typed string) {
 	ctx := c.Request.Context()
 	hosts, err := s.Queries.CodeHosts(ctx)

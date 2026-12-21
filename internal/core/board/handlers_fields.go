@@ -84,7 +84,6 @@ func (s Handlers) SaveField(c *gin.Context) {
 	}
 }
 
-// SaveFieldInput is what SaveField reads.
 type SaveFieldInput struct {
 	Name string `json:"name,omitempty" check:"required,max=40"`
 	// Kind is needed for a new field only; an existing one keeps its own.
@@ -95,7 +94,6 @@ type SaveFieldInput struct {
 	Archived bool          `json:"archived,omitempty"`
 }
 
-// SaveFieldAnswer is what SaveField answers.
 type SaveFieldAnswer struct {
 	ID uuid.UUID `json:"id"`
 }

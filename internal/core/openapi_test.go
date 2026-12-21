@@ -61,7 +61,6 @@ func TestOpenAPI(t *testing.T) {
 	}
 }
 
-// TestEveryRouteDeclared fails on a route that does not say what it answers.
 func TestEveryRouteDeclared(t *testing.T) {
 	gin.SetMode(gin.ReleaseMode)
 	var missing []string

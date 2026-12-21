@@ -18,25 +18,18 @@ import (
 // the list adds only what their own account at the host can open, so nobody adds code they could not see themselves.
 
 var (
-	// ErrNoAccount means that the person has not linked their own account at the host.
-	ErrNoAccount = errors.New("no account of this person at the host")
-	// ErrNotInstalled means that the app of the site is not installed.
+	ErrNoAccount    = errors.New("no account of this person at the host")
 	ErrNotInstalled = codehost.ErrNotInstalled
-	// ErrNotVisible means that the person's own account can't open the repository.
-	ErrNotVisible = errors.New("the repository is not open to this account")
-	// ErrNoWebhook means that the account of the host may not add a webhook to the repository.
-	ErrNoWebhook = errors.New("the host account may not add a webhook")
+	ErrNotVisible   = errors.New("the repository is not open to this account")
+	ErrNoWebhook    = errors.New("the host account may not add a webhook")
 )
 
-// RepositoryChoice is a repository that a person can see at a host. Addable says whether it can be added to a project.
 type RepositoryChoice struct {
 	ID      int64  `json:"id"`
 	Name    string `json:"name"`
 	Addable bool   `json:"addable"`
 }
 
-// PersonRepositories lists the repositories that the person's own account can open at a host, by the key of its place,
-// and which of them a project can add.
 func (s Service) PersonRepositories(ctx context.Context, person app.Person, host string) ([]RepositoryChoice, error) {
 	place, err := s.Place(ctx, host)
 	if err != nil {
@@ -92,8 +85,6 @@ func (s Service) connectedPersonRepositories(ctx context.Context, person app.Per
 	return found, nil
 }
 
-// AddProjectRepository adds a repository to a project. For another host it adds the webhook first, with the account of
-// the host, if no project has the repository yet.
 func (s Service) AddProjectRepository(ctx context.Context, key string, person app.Person, host string, id int64) error {
 	project, err := s.Queries.RepositoryProject(ctx, queries.RepositoryProjectParams{Key: key, Actor: person.ID})
 	if err != nil {
@@ -182,7 +173,6 @@ func (s Service) RemoveProjectRepository(ctx context.Context, key string, person
 	return place.dropped(ctx, id)
 }
 
-// ForgetCodeHostRepository takes the webhook of a repository of another host away, and the repository off every project.
 func (s Service) ForgetCodeHostRepository(ctx context.Context, hostID uuid.UUID, id int64) (hookLeft bool, err error) {
 	row, err := s.Queries.CodeHost(ctx, hostID)
 	if err != nil {
@@ -200,7 +190,6 @@ func (s Service) ForgetCodeHostRepository(ctx context.Context, hostID uuid.UUID,
 	return !gone, s.Queries.RemoveCodeHostRepository(ctx, queries.RemoveCodeHostRepositoryParams(which))
 }
 
-// personHost opens a connected host with the person's own account.
 func (s Service) personHost(ctx context.Context, person app.Person, row queries.CodeHost) (codehost.Host, error) {
 	id := row.ID
 	accounts, err := s.Queries.CodeHostAccounts(ctx, person.ID)

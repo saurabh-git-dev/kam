@@ -34,17 +34,14 @@ type Rule struct {
 	Projects     []uuid.UUID `json:"projects" check:"max=100"`
 }
 
-// Place is how one place tells a person: its rules, each with its own events.
 type Place struct {
 	Rules []Rule `json:"rules" check:"max=10"`
 }
 
-// Wrong is one wrong field of a body, as a JSON Pointer, and what to change.
 type Wrong struct {
 	Pointer, Detail string
 }
 
-// Invalid is every wrong field of a body.
 type Invalid []Wrong
 
 func (e Invalid) Error() string {
@@ -55,7 +52,6 @@ func (e Invalid) Error() string {
 	return strings.Join(parts, "; ")
 }
 
-// err is nil when nothing is wrong.
 func (e Invalid) err() error {
 	if len(e) == 0 {
 		return nil
@@ -140,7 +136,6 @@ type Quiet struct {
 
 var clock = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
-// Snoozes are the one-off pauses someone can pick.
 var Snoozes = []string{"hour", "tomorrow", "monday", "off"}
 
 func (q *Quiet) Validate() error {

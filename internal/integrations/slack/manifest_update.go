@@ -126,12 +126,10 @@ func (s handlers) appUpdatable(ctx context.Context) (bool, error) {
 	return err == nil && status.CommandsConfigured, err
 }
 
-// SetAppNameInput is what SetAppName reads.
 type SetAppNameInput struct {
 	Name string `json:"name,omitempty" check:"required,max=200" doc:"Up to 35 letters, digits, spaces, dots, dashes or underscores."`
 }
 
-// AppNameAnswer says what happened to the app in Slack after its name was saved.
 type AppNameAnswer struct {
 	Slack              string `json:"slack" check:"required" enum:"updated,unchanged,later" doc:"later: the name is used when the app is made or next updated."`
 	PermissionsUpdated bool   `json:"permissionsUpdated"`

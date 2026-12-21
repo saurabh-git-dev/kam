@@ -34,8 +34,6 @@ func (s Handlers) signInAgainWays(ctx context.Context, who uuid.UUID, st Steps) 
 	return ways, err
 }
 
-// SignInAgain sends the person to sign in again at a provider linked to their account, to confirm that it is them. The
-// browser goes to the address it answers with, and comes back to the security settings.
 func (s Handlers) SignInAgain(c *gin.Context) {
 	id, ok := base.SettingsID(c, "provider")
 	if !ok {

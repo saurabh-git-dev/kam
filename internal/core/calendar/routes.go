@@ -2,7 +2,6 @@ package calendar
 
 import "kam/internal/core/spec"
 
-// Routes are the calendar link of the person who is signed in.
 func (s Handlers) Routes(private *spec.Group) {
 	// The web app's client has these under auth, as before they had a folder of their own.
 	private = private.In("auth")

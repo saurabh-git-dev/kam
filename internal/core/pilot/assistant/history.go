@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// How many threads list_comments reads at a time, and how many entries list_activities.
 const (
 	commentThreads = 20
 	activityTools  = 50
@@ -31,7 +30,6 @@ type pageInput struct {
 	Before int64
 }
 
-// historyItem finds the item of a key that this chat may read in full, as get_item does.
 func historyItem(ctx context.Context, t Tools, who Caller, key string) (string, uuid.UUID, error) {
 	project, item, err := commentItem(ctx, t, who, key)
 	if err == nil && slices.Contains(who.Hidden, project) {

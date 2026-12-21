@@ -36,7 +36,6 @@ type Email struct {
 	SES            struct{ Region, Endpoint, AccessKey, SecretKey, SessionToken string }
 }
 
-// Storage is where attachments are kept.
 type Storage struct {
 	Endpoint, Bucket, AccessKey, SecretKey, SessionToken, Addressing, Region string
 }
@@ -48,7 +47,6 @@ type SignIn struct {
 	KeycloakClient, KeycloakAdmin, KeycloakMember string
 }
 
-// GitHub has only the relay for development.
 type GitHub struct{ RelayURL string }
 
 type Slack struct {
@@ -113,7 +111,6 @@ func FromEnv() Config {
 // more, with a warning, so a server's environment keeps working while it is renamed.
 const oldPrefix = "ATLAS_"
 
-// env reads a setting named KAM_<name>, or its old name.
 func env(name string) string {
 	if value, ok := os.LookupEnv(name); ok {
 		return value
@@ -133,7 +130,6 @@ func or(value, otherwise string) string {
 	return value
 }
 
-// CheckServer checks the addresses that the server needs, and fills in the default origin.
 func (c *Config) CheckServer() error {
 	c.Origin = or(c.Origin, "http://localhost:8080")
 	u, err := url.Parse(c.Origin)

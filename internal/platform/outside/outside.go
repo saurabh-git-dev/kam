@@ -35,25 +35,21 @@ const (
 )
 
 var (
-	// ErrSignIn means that the service did not accept the key or the sign-in.
 	ErrSignIn = errors.New("the service did not accept the sign-in")
 	errTarget = errors.New("this address may not be reached")
 )
 
-// Service is one connection, ready to use.
 type Service struct {
 	URL string
 	// Headers are sent with each request to the service itself, and nowhere else.
 	Headers []Header
 }
 
-// Header is one line that signs a request in.
 type Header struct {
 	Name  string `json:"name" check:"max=200"`
 	Value string `json:"value" check:"max=4000"`
 }
 
-// The ways to write a key into headers.
 const (
 	Bearer = "bearer"
 	Basic  = "basic"
@@ -65,7 +61,6 @@ var headerName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,60}$`)
 // These decide where a request goes or how it is read, so they cannot carry a key.
 var otherHeaders = []string{"host", "content-length", "content-type", "transfer-encoding", "connection", "accept", "cookie", "mcp-session-id", "mcp-protocol-version"}
 
-// HeaderNames checks the headers that an admin named.
 func HeaderNames(names []string) error {
 	if len(names) > 10 {
 		return Problem("Use up to 10 headers.")
@@ -84,7 +79,6 @@ func HeaderNames(names []string) error {
 	return nil
 }
 
-// Headers writes what someone typed in the way that the service reads it.
 func Headers(way string, names, typed []string) ([]Header, error) {
 	want := map[string]int{Bearer: 1, Basic: 2, Plain: len(names)}[way]
 	if want == 0 || len(typed) != want {
@@ -119,23 +113,20 @@ func Headers(way string, names, typed []string) ([]Header, error) {
 	return all, nil
 }
 
-// Tool is what a service offers.
 type Tool struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
 	About string `json:"about"`
 	// Effect is what the service says: reads, changes, or unknown.
-	Effect string          `json:"effect"`
-	Schema json.RawMessage `json:"schema,omitempty"`
-	// Problem says why the tool cannot be used.
-	Problem string `json:"problem,omitempty"`
-	On      bool   `json:"on"`
+	Effect  string          `json:"effect"`
+	Schema  json.RawMessage `json:"schema,omitempty"`
+	Problem string          `json:"problem,omitempty"`
+	On      bool            `json:"on"`
 }
 
 // Allowable reports whether an admin may turn it on. Pilot only reads at other services.
 func (t Tool) Allowable() bool { return t.Problem == "" && t.Effect != "changes" }
 
-// Same reports whether a tool is still what an admin allowed.
 func (t Tool) Same(other Tool) bool {
 	return t.Name == other.Name && t.Title == other.Title && t.About == other.About && t.Effect == other.Effect && bytes.Equal(compact(t.Schema), compact(other.Schema))
 }
@@ -150,7 +141,6 @@ func compact(raw json.RawMessage) []byte {
 	return out
 }
 
-// Address checks what an admin typed.
 func Address(typed string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(typed))
 	if err != nil || len(typed) > 500 || u.Scheme != "https" && u.Scheme != "http" || u.Hostname() == "" || u.User != nil || u.Fragment != "" {
@@ -253,7 +243,6 @@ func (s Service) client(ctx context.Context) (*http.Client, *route) {
 	return &http.Client{Transport: r, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, r
 }
 
-// Session is an open connection to a service. It is used for one answer.
 type Session struct {
 	session *mcp.ClientSession
 	route   *route
@@ -279,7 +268,6 @@ func (r *route) explain(err error) error {
 
 func (s *Session) Close() { _ = s.session.Close() }
 
-// Tools asks what the service offers.
 func (s *Session) Tools(ctx context.Context) ([]Tool, error) {
 	tools := []Tool{}
 	for one, err := range s.session.Tools(ctx, nil) {
@@ -351,7 +339,6 @@ func schema(from any) (json.RawMessage, error) {
 	return raw, nil
 }
 
-// tidy makes one line of words that someone else wrote.
 func tidy(text string, limit int) string {
 	text = strings.Join(strings.Fields(strings.ToValidUTF8(text, "")), " ")
 	if runes := []rune(text); len(runes) > limit {

@@ -6,9 +6,8 @@ import (
 	"strings"
 )
 
-// Routes are a project's board: its states, labels, fields, views, templates, cycles and modules.
 func (s Handlers) Routes(g *spec.Group) {
-	// The web app's client has these under projects, as before they had a folder of their own.
+	// The web app's client has these under projects.
 	g = g.In("projects")
 	g.Named(Field{}, "ProjectsField")
 	g.GET("/icons", s.Icons).Returns(200, IconsAnswer{})
@@ -42,7 +41,6 @@ func (s Handlers) Routes(g *spec.Group) {
 	g.POST("/projects/:key/modules/:module/items", s.SetModuleItems).Reads(SetModuleItemsInput{}).Returns(204, nil).Problems(400, 404)
 }
 
-// workflowName is states or labels as an operation names it: States, Labels.
 func workflowName(kind string) string {
 	return strings.ToUpper(kind[:1]) + kind[1:]
 }

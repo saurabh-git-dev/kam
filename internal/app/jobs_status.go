@@ -30,7 +30,6 @@ const (
 	failedEvery = 10 * time.Second
 )
 
-// status remembers what this process last wrote for each kind of work.
 type status struct {
 	mu   sync.Mutex
 	runs map[string]*run
@@ -44,7 +43,6 @@ type run struct {
 
 func newStatus() *status { return &status{runs: map[string]*run{}} }
 
-// failure is one thing that went wrong during a round of work, with what kam was doing.
 type failure struct {
 	doing string
 	err   error
@@ -58,7 +56,7 @@ func failed(doing string, err error) *failure {
 	return &failure{doing, err}
 }
 
-// note writes how a round of work went, for admins and for the readiness check. A nil failure means it went well.
+// A nil failure means it went well.
 func (s Jobs) note(ctx context.Context, name string, f *failure) {
 	if ctx.Err() != nil {
 		return

@@ -7,7 +7,6 @@ import (
 	"kam/internal/core/spec"
 )
 
-// Routes are a project itself, under both addresses of a project.
 func (s Handlers) Routes(g *spec.Group) {
 	g.GET("/projects/:key/events", s.ProjectStream).Raw(200, "text/event-stream").Problems(404)
 	g.GET("/projects", s.ListProjects).Returns(200, base.Page[queries.ListProjectsRow]{})

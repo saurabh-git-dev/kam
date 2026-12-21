@@ -15,12 +15,10 @@ import (
 	"kam/internal/integrations/all"
 )
 
-// gitHub is the kind the GitHub provider registers.
 const gitHub = "github"
 
 func init() { all.MustRegister() }
 
-// Each kind of host gives the same things in its own way.
 func TestCode(t *testing.T) {
 	raw := codehost.Packed(t, "shop/pay.go", "package pay")
 	const commit = "0123456789abcdef0123456789abcdef01234567"
@@ -86,7 +84,6 @@ func TestCode(t *testing.T) {
 	}
 }
 
-// Each host has its own addresses for lines of a file, an issue and a pull request.
 func TestReadLink(t *testing.T) {
 	for _, test := range []struct {
 		kind, address, typed string
@@ -124,7 +121,6 @@ func TestReadLink(t *testing.T) {
 	}
 }
 
-// Every host reads a file at a commit and a pull request's card, with the person's own token.
 func TestPreviewReads(t *testing.T) {
 	file := "package pay\n\nfunc Pay() {}\n"
 	for kind, answers := range map[string]map[string]string{
@@ -321,7 +317,6 @@ new file mode 100644
 +Hello
 `
 
-// Each kind of host gives an issue or a pull request in the same shape.
 func TestDiscussion(t *testing.T) {
 	for kind, test := range map[string]struct {
 		answers map[string]string

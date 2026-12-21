@@ -19,7 +19,6 @@ func (s Handlers) SetBlockedRule(c *gin.Context) {
 	c.Status(204)
 }
 
-// SetBlockedRuleInput is what SetBlockedRule reads.
 type SetBlockedRuleInput struct {
 	Rule string `json:"rule,omitempty" check:"required" enum:"inform,warn,strict"`
 }

@@ -11,7 +11,6 @@ import (
 	"kam/internal/platform/imaging"
 )
 
-// LogoLimit is the largest logo file Root may upload.
 const LogoLimit = 2 << 20
 
 // The logo's longer side, in pixels: at least the size of the smaller icons, and at most what is worth decoding.
@@ -25,8 +24,7 @@ var errLogo = errors.New("the logo is not a PNG or JPEG picture of the right siz
 // icon is one address the web app serves its icon at, which the workspace's logo takes over. The product's own file of
 // that name is in ui/public.
 type icon struct {
-	name string
-	// operation names its route in the API's document.
+	name      string
 	operation string
 	// An ICO file holds every size; a PNG has one.
 	sizes []int
@@ -59,7 +57,6 @@ type madeIcon struct {
 	image             []byte
 }
 
-// makeIcons reads the uploaded logo and makes the picture of every icon address from it.
 func makeIcons(data []byte) ([]madeIcon, error) {
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || max(config.Width, config.Height) < logoSmallest || max(config.Width, config.Height) > logoLargest {

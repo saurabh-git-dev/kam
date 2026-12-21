@@ -1,8 +1,5 @@
 package board
 
-// What other parts of kam may read and change in board. Each runs on db: the database, or the transaction
-// of the caller's change.
-
 import (
 	"context"
 

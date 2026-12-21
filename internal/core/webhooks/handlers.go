@@ -5,7 +5,6 @@ import (
 	"kam/internal/core/webhooks/queries"
 )
 
-// Handlers answer the routes of outgoing webhooks.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

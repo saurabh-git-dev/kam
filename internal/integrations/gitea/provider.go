@@ -7,7 +7,6 @@ import (
 	api "kam/internal/libs/gitea"
 )
 
-// Provider is Gitea on the code-host extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }

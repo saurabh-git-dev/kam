@@ -1,5 +1,4 @@
-// Package backups copies the database and the stored files to S3 on a schedule, and brings a backup back. Its routes
-// are in routes.go, their handlers in handlers_backups.go, its rules in service*.go and its SQL in backups.sql.
+// Package backups copies the database and the stored files to S3 on a schedule, and brings a backup back.
 package backups
 
 import (
@@ -35,7 +34,6 @@ const (
 	Files    = "files"
 )
 
-// The two kinds of backup, as notices and Background work name them.
 const (
 	WorkName      = "backups"
 	noticeOf      = "backup-"
@@ -54,7 +52,6 @@ type StorageInput struct {
 	SecretKey  string `json:"secretKey" check:"max=4000"`
 }
 
-// StorageView is the storage without its secret.
 type StorageView struct {
 	Endpoint   string `json:"endpoint"`
 	Bucket     string `json:"bucket"`
@@ -130,7 +127,6 @@ func (s Service) storages(ctx context.Context) (map[string]queries.BackupStorage
 	return found, nil
 }
 
-// Settings returns the settings without any secret.
 func (s Service) Settings(ctx context.Context) (Settings, error) {
 	row, err := s.Queries.BackupSettings(ctx)
 	if err != nil {
@@ -187,7 +183,6 @@ func input(r queries.BackupStorage) StorageInput {
 	return StorageInput{Endpoint: r.Endpoint, Bucket: r.Bucket, Region: r.Region, Prefix: r.Prefix, Addressing: r.Addressing, AccessKey: r.AccessKey}
 }
 
-// Store returns where backups of a kind go: the client and the folder in its bucket.
 func (s Service) Store(ctx context.Context, kind string) (*objectstore.S3, string, error) {
 	settings, err := s.Queries.BackupSettings(ctx)
 	if err != nil {
@@ -212,7 +207,6 @@ func (s Service) Store(ctx context.Context, kind string) (*objectstore.S3, strin
 	return s.open(ctx, kind, input(r))
 }
 
-// Save checks and keeps the settings. Secrets are sealed with the key of this server.
 func (s Service) Save(ctx context.Context, q *queries.Queries, in SettingsInput) error {
 	if in.KeepBy != "days" && in.KeepBy != "count" {
 		return support.Kept("Keep backups by days or by count.")
@@ -291,7 +285,6 @@ func (s Service) Save(ctx context.Context, q *queries.Queries, in SettingsInput)
 		FilesSameStorage: in.FilesSameStorage, SealedPassphrase: sealedPassphrase})
 }
 
-// Test writes, reads, lists and removes a small file in the storage, and says which step failed.
 func (s Service) Test(ctx context.Context, purpose string, in StorageInput) error {
 	bucket, prefix, err := s.open(ctx, purpose, in)
 	if err != nil {
@@ -300,7 +293,6 @@ func (s Service) Test(ctx context.Context, purpose string, in StorageInput) erro
 	return TestStore(ctx, bucket, prefix)
 }
 
-// TestStore checks that kam may write, read, list and remove files in the storage.
 func TestStore(ctx context.Context, bucket *objectstore.S3, prefix string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -328,7 +320,6 @@ func TestStore(ctx context.Context, bucket *objectstore.S3, prefix string) error
 	return nil
 }
 
-// Backup is one database backup in the storage.
 type Backup struct {
 	Key  string    `json:"key"`
 	Name string    `json:"name"`
@@ -340,7 +331,6 @@ const backupSuffix = "." + product.Name + "-backup"
 
 var backupName = regexp.MustCompile(`^` + product.Name + `-(\d{8}-\d{6})` + regexp.QuoteMeta(backupSuffix) + `$`)
 
-// ListIn lists the database backups in a storage, newest first.
 func ListIn(ctx context.Context, bucket *objectstore.S3, prefix string) ([]Backup, error) {
 	objects, err := bucket.List(ctx, prefix+product.Name+"-")
 	if err != nil {
@@ -363,7 +353,6 @@ func ListIn(ctx context.Context, bucket *objectstore.S3, prefix string) ([]Backu
 	return found, nil
 }
 
-// List lists the database backups in the saved storage, newest first.
 func (s Service) List(ctx context.Context) ([]Backup, error) {
 	bucket, prefix, err := s.Store(ctx, Database)
 	if err != nil {
@@ -372,7 +361,6 @@ func (s Service) List(ctx context.Context) ([]Backup, error) {
 	return ListIn(ctx, bucket, prefix)
 }
 
-// Passphrase is the saved passphrase of backups.
 func (s Service) Passphrase(ctx context.Context) (string, error) {
 	row, err := s.Queries.BackupSettings(ctx)
 	if err != nil {
@@ -390,7 +378,6 @@ func (s Service) Passphrase(ctx context.Context) (string, error) {
 
 type keyHolder interface{ Key() []byte }
 
-// BackUp writes a database backup to the storage and removes those that are no longer kept.
 func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	bucket, prefix, err := s.Store(ctx, Database)
 	if err != nil {
@@ -625,12 +612,10 @@ func (s Service) Failed(ctx context.Context, kind string, err error) {
 	}
 }
 
-// Recovered removes the notice once the backup works again.
 func (s Service) Recovered(ctx context.Context, kind string) {
 	_ = s.Queries.SettleAdminNotice(ctx, noticeOf+kind)
 }
 
-// Resume turns on again what a restore turned off: one provider, or every provider, passkey or two-step setup.
 func (s Service) Resume(ctx context.Context, q *queries.Queries, kind string, id *int64) error {
 	kinds := []string{kind}
 	if kind == "two_step" {

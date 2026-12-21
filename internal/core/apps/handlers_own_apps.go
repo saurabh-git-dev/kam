@@ -154,7 +154,6 @@ func (s Handlers) RemoveOwnApp(c *gin.Context) {
 	}
 }
 
-// SaveOwnAppInput is what SaveOwnApp reads.
 type SaveOwnAppInput struct {
 	ID        string   `json:"id,omitempty" check:"max=4000" doc:"Only when changing one."`
 	Name      string   `json:"name,omitempty" check:"required,max=120"`
@@ -163,18 +162,15 @@ type SaveOwnAppInput struct {
 	Secret    bool     `json:"secret,omitempty"`
 }
 
-// NewOwnSecretInput is what NewOwnSecret reads.
 type NewOwnSecretInput struct {
 	ID  string `json:"id,omitempty" check:"max=4000"`
 	Now bool   `json:"now,omitempty"`
 }
 
-// RemoveOwnAppInput is what RemoveOwnApp reads.
 type RemoveOwnAppInput struct {
 	ID string `json:"id,omitempty" check:"max=4000"`
 }
 
-// OwnApp is an OAuth app someone made for themselves.
 type OwnApp struct {
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 	ID        string             `json:"id"`
@@ -185,7 +181,6 @@ type OwnApp struct {
 	UsedAt    pgtype.Timestamptz `json:"usedAt"`
 }
 
-// OwnAppsAnswer is someone's own apps, and why they may not make more or connect AI tools, when they may not.
 type OwnAppsAnswer struct {
 	Apps []OwnApp `json:"apps"`
 	// Can are what the person may put on an app of their own: what they have of the allow-list.
@@ -194,7 +189,6 @@ type OwnAppsAnswer struct {
 	Problem    string   `json:"problem"`
 }
 
-// AppSecret is an app's new secret, shown once.
 type AppSecret struct {
 	ID     string `json:"id"`
 	Secret string `json:"secret"`

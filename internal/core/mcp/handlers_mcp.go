@@ -53,7 +53,6 @@ type (
 		Method  string          `json:"method" check:"max=1048576" doc:"Needed with an ID. Only the size of the body limits it: 64 KiB, or 1 MiB for an app that may change work."`
 		Params  json.RawMessage `json:"params,omitempty"`
 	}
-	// RPCAnswer answers a request that worked.
 	RPCAnswer struct {
 		ID      json.RawMessage `json:"id"`
 		JSONRPC string          `json:"jsonrpc" enum:"2.0"`
@@ -65,7 +64,6 @@ type (
 		ID      json.RawMessage `json:"id" doc:"The request's ID, or null when it could not be read."`
 		JSONRPC string          `json:"jsonrpc" enum:"2.0"`
 	}
-	// RPCError is what went wrong, with a JSON-RPC error code.
 	RPCError struct {
 		Code    int    `json:"code"`
 		Message string `json:"message"`
@@ -78,7 +76,6 @@ func RefuseMCP(c *gin.Context) {
 	base.Problem(c, base.MethodNotAllowed, "")
 }
 
-// AnswerMCP answers one JSON-RPC request of an agent.
 func (s Handlers) AnswerMCP(c *gin.Context) {
 	fail := func(status int, id json.RawMessage, code int, message string) {
 		if id == nil {

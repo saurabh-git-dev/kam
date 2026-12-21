@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Plug is what this kam hands a chat provider of this kind. The core that it asks for is this service.
 func (s Service) Plug(kind string) *provider.Plug {
 	var db provider.DB = s.DB
 	if s.ProviderDB != nil {
@@ -28,7 +27,6 @@ func (s Service) Plug(kind string) *provider.Plug {
 	}
 }
 
-// Connected says whether a chat service is connected to this kam: its provider says so.
 func (s Service) Connected(ctx context.Context) (bool, error) {
 	for _, family := range chat.Families.All() {
 		if connected := family.Impl.Connected; connected != nil {
@@ -53,7 +51,6 @@ func (s Service) ForgetPerson(ctx context.Context, tx pgx.Tx, person uuid.UUID) 
 	return nil
 }
 
-// secrets seals with the key of this kam.
 type secrets struct{ aead cipher.AEAD }
 
 func (k secrets) Seal(plain, scope []byte) []byte { return k.aead.Seal(nil, nil, plain, scope) }
@@ -62,7 +59,6 @@ func (k secrets) Open(sealed, scope []byte) ([]byte, error) {
 	return k.aead.Open(nil, nil, sealed, scope)
 }
 
-// chatCore is chat.Core: what the provider of a chat service of this kind asks of kam.
 type chatCore struct {
 	s    Service
 	kind string

@@ -25,12 +25,10 @@ func PreviewLink(previews *linkpreview.Client) gin.HandlerFunc {
 	}
 }
 
-// PreviewLinkInput is what PreviewLink reads.
 type PreviewLinkInput struct {
 	URL string `json:"url,omitempty" check:"max=4096"`
 }
 
-// PreviewLinkAnswer is what PreviewLink answers: the page, when kam could open it.
 type PreviewLinkAnswer struct {
 	Opened bool              `json:"opened"`
 	Page   *linkpreview.Page `json:"page,omitempty"`

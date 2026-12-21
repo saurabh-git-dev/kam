@@ -13,12 +13,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// MoveToProject moves a work item to another project.
 type MoveToProject struct {
-	Key    string
-	ItemID uuid.UUID
-	Actor  uuid.UUID
-	// Target is the key of the project it goes to.
+	Key         string
+	ItemID      uuid.UUID
+	Actor       uuid.UUID
 	Target      string
 	StateID     uuid.UUID
 	LabelIDs    []uuid.UUID
@@ -31,12 +29,10 @@ type MoveToProject struct {
 	LeaveSubItems bool
 }
 
-// Moved says where the item is now.
 type Moved struct {
-	ID      uuid.UUID
-	Project string
-	Number  int64
-	// SubItems are the new keys of the sub-items that moved with it.
+	ID       uuid.UUID
+	Project  string
+	Number   int64
 	SubItems []string
 	// Unwatched are the people who stopped following, because they can't see the target.
 	Unwatched []string
@@ -112,7 +108,6 @@ func nonNil(ids []uuid.UUID) []uuid.UUID {
 	return ids
 }
 
-// MoveToProject moves the item in a transaction of its own.
 func (s Service) MoveToProject(ctx context.Context, m MoveToProject) (moved Moved, err error) {
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		moved, err = MoveItemToProject(ctx, tx, m)

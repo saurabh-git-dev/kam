@@ -41,14 +41,12 @@ func KeepsSignIn(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
-// SignInPath is where signing in with a kind of provider starts and comes back, such as /api/auth/github/callback.
 func SignInPath(kind string) string { return "/api/auth/" + kind }
 
 // BackChannelPath is where a provider of OpenID Connect tells that someone signed out there. Admins gave it to their
 // providers, so it stays at the address of the family oidc.
 var BackChannelPath = SignInPath("oidc") + "/logout/:provider"
 
-// BackChannelURL is that address for one provider, to enter at the provider.
 func (s Service) BackChannelURL(provider uuid.UUID) string {
 	return s.Origin + SignInPath("oidc") + "/logout/" + provider.String()
 }
@@ -83,12 +81,10 @@ func (s Service) EnabledProvider(ctx context.Context, id uuid.UUID) (queries.Sig
 	return row, method, err
 }
 
-// A refusal is a reason that the sign-in page can explain.
 type Refusal string
 
 func (r Refusal) Error() string { return "sign-in refused: " + string(r) }
 
-// ProviderSession is what a web session keeps of the provider's session, so that signing out can follow it.
 type ProviderSession struct {
 	Provider uuid.UUID
 	// Session is the sid, SealedIDToken the ID token and SealedRefreshToken the refresh token, sealed. Any may be missing.
@@ -102,7 +98,6 @@ func RefreshTokenScope(provider uuid.UUID) []byte {
 	return []byte("refresh token of " + provider.String())
 }
 
-// SignInWithProvider finds the account, and says what to keep of the provider's own session.
 func (s Service) SignInWithProvider(ctx context.Context, id uuid.UUID, code string, flow auth.Flow) (uuid.UUID, ProviderSession, error) {
 	from := ProviderSession{Provider: id}
 	provider, method, err := s.EnabledProvider(ctx, id)
@@ -195,7 +190,6 @@ func (s Service) LinkPending(ctx context.Context, token string, person uuid.UUID
 	return linked, err
 }
 
-// ErrProviderEnded means that a web session followed the provider's session, which is over.
 var ErrProviderEnded = errors.New("the session at the provider ended")
 
 // FollowProvider keeps a web session in step with the provider's session, when it came from a provider that follows it. Someone
@@ -269,16 +263,13 @@ func (s Service) FollowProvider(ctx context.Context, grant uuid.UUID, used bool)
 	return ErrProviderEnded
 }
 
-// ErrNoSignOut means that the provider does not end sessions from its side.
 var ErrNoSignOut = errors.New("the provider does not sign people out here")
 
-// openID says whether a provider is of a family that an admin sets up for OpenID Connect.
 func openID(kind string) bool {
 	family, _ := auth.Lookup(kind)
 	return family.OpenID
 }
 
-// EndProviderSessions ends the sessions that a provider says ended there.
 func (s Service) EndProviderSessions(ctx context.Context, id uuid.UUID, token string) (int64, error) {
 	row, method, err := s.EnabledProvider(ctx, id)
 	if err != nil {

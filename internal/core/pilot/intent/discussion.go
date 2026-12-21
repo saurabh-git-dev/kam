@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 )
 
-// Message is one Slack message, already cleaned, with people named.
 type Message struct {
 	Author string
 	Text   string
@@ -17,7 +16,6 @@ type Message struct {
 	At     time.Time
 }
 
-// Quote is a sentence somebody wrote, kept in their own words.
 type Quote struct{ Author, Text string }
 
 // Discussion is a thread sorted by rules. It picks out and orders what people wrote, and never rewrites it.
@@ -37,8 +35,7 @@ const (
 )
 
 var (
-	filler = rule(`(?:(?:thanks?|thank you|thx|ty|ok|okay|k|cool|nice|great|awesome|perfect|lol|haha+|got it|sounds good|will do|cheers|bump|ping|\+1|any updates?|hi|hello|hey|good (?:morning|afternoon|evening))(?: (?:so much|a lot|all|team|everyone|folks|guys|there|on this|again))*[\s,.!?]*|:[a-z0-9_+'-]+:\s*|[\s\x{2190}-\x{2BFF}\x{FE0F}\x{1F000}-\x{1FAFF}]+)+`)
-	// Greetings say nothing in a title.
+	filler   = rule(`(?:(?:thanks?|thank you|thx|ty|ok|okay|k|cool|nice|great|awesome|perfect|lol|haha+|got it|sounds good|will do|cheers|bump|ping|\+1|any updates?|hi|hello|hey|good (?:morning|afternoon|evening))(?: (?:so much|a lot|all|team|everyone|folks|guys|there|on this|again))*[\s,.!?]*|:[a-z0-9_+'-]+:\s*|[\s\x{2190}-\x{2BFF}\x{FE0F}\x{1F000}-\x{1FAFF}]+)+`)
 	greeting = regexp.MustCompile(`(?i)^(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))(?: (?:all|team|everyone|folks|guys|there))?|@(?:here|channel|everyone))[\s,.!:;–—-]+`)
 	sentence = regexp.MustCompile(`[^.!?\n]+(?:[.!?]+[^\s.!?][^.!?\n]*)*[.!?]*`)
 
@@ -131,7 +128,6 @@ func Discuss(request Intent, messages []Message, limit int) Discussion {
 	return result
 }
 
-// subjectOf finds the message that says what the thread is about: normally the first one with a few words in it.
 func subjectOf(messages []Message) int {
 	fallback := -1
 	for i, message := range messages {
@@ -149,7 +145,6 @@ func subjectOf(messages []Message) int {
 	return fallback
 }
 
-// sort picks the priority, the starting status and the points worth reading first.
 func (d *Discussion) sort(command string, messages []Message, subject int) {
 	rank := map[string]int{"low": 1, "medium": 2, "high": 3, "urgent": 4}
 	intent, asked := &d.Intent, ""
@@ -247,7 +242,6 @@ func (d *Discussion) describe(messages []Message, limit int) string {
 	return strings.TrimSpace(body)
 }
 
-// shorten cuts between words.
 func shorten(text string, limit int) string {
 	runes := []rune(text)
 	if len(runes) <= limit {
@@ -260,7 +254,6 @@ func shorten(text string, limit int) string {
 	return strings.TrimRight(cut, " \n,;:") + "…"
 }
 
-// talkStop is where the words after "from this discussion" start.
 func talkStop(title string, match []int) int {
 	nouns := talkNoun.FindAllStringIndex(title[:match[1]], -1)
 	return nouns[len(nouns)-1][1]

@@ -38,7 +38,6 @@ type viewDisplay struct {
 	Columns []ViewColumn `json:"columns,omitempty" check:"max=50"`
 }
 
-// ViewColumn is one column of a view: any statuses under a name, an icon and a colour, each status in one column.
 type ViewColumn struct {
 	ID     string      `json:"id" check:"required,max=64"`
 	Name   string      `json:"name" check:"required,max=120"`
@@ -52,8 +51,6 @@ type ViewColumn struct {
 	DefaultState *uuid.UUID `json:"defaultState,omitempty" doc:"One of the column's statuses."`
 }
 
-// problems are what the tags of a display cannot say: each field filter is "set", "none" or an id, each label or
-// person "none" or an id, and each status and column is in a view once.
 func (v viewDisplay) problems() []base.FieldError {
 	var wrong []base.FieldError
 	for field, is := range v.FieldFilters {
@@ -102,7 +99,6 @@ func (v viewDisplay) problems() []base.FieldError {
 // ViewLayouts are the ways to show a project's items. The table of saved views allows the same ones.
 var ViewLayouts = []string{"board", "list", "table", "calendar", "timeline"}
 
-// readView reads a view to save, with what its tags cannot check.
 func readView(c *gin.Context) (ViewInput, string, bool) {
 	var v ViewInput
 	problems, ok := base.Read(c, &v, 16384)
@@ -181,7 +177,6 @@ func (s Handlers) DeleteView(c *gin.Context) {
 	c.Status(204)
 }
 
-// ChooseView sets the view that opens first for the reader, or with no id goes back to the project's default.
 func (s Handlers) ChooseView(c *gin.Context) {
 	var v ChooseViewInput
 	if problems, ok := base.Read(c, &v, 1024); !ok || base.Refuse(c, problems...) {
@@ -257,7 +252,6 @@ func (s Handlers) EditWorkflow(label, remove bool) gin.HandlerFunc {
 	}
 }
 
-// ViewInput is what CreateView and UpdateView read.
 type ViewInput struct {
 	Name       string      `json:"name,omitempty" check:"required,max=120"`
 	Icon       string      `json:"icon,omitempty" enum:"@icon"`
@@ -270,12 +264,10 @@ type ViewInput struct {
 	Display    viewDisplay `json:"display,omitzero"`
 }
 
-// ChooseViewInput is what ChooseView reads.
 type ChooseViewInput struct {
 	ID *uuid.UUID `json:"id,omitempty" doc:"The view to open first; left out, the project's default view."`
 }
 
-// EditWorkflowInput is what EditWorkflow reads.
 type EditWorkflowInput struct {
 	Name     string   `json:"name,omitempty" check:"required,max=120"`
 	Color    string   `json:"color,omitempty" check:"max=7"`
@@ -284,7 +276,6 @@ type EditWorkflowInput struct {
 	Aliases  []string `json:"aliases,omitempty" check:"max=20"`
 }
 
-// SaveViewAnswer is what CreateView answers.
 type SaveViewAnswer struct {
 	ID uuid.UUID `json:"id"`
 }

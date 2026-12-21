@@ -13,12 +13,10 @@ import (
 	"strings"
 )
 
-// Core is the owner of the migrations in internal/core/migrations.
 const Core = "core"
 
 var fileName = regexp.MustCompile(`^(\d{4})_([a-z0-9]+(?:_[a-z0-9]+)*)\.sql$`)
 
-// Number reads the number of a migration file, such as 12 from 0012_items_tables.sql.
 func Number(name string) (int, error) {
 	m := fileName.FindStringSubmatch(name)
 	if m == nil {
@@ -27,7 +25,6 @@ func Number(name string) (int, error) {
 	return strconv.Atoi(m[1])
 }
 
-// Numbered checks that the files of one owner, in order, are numbered 0001, 0002, … without a gap.
 func Numbered(names []string) error {
 	for i, name := range names {
 		n, err := Number(name)
@@ -72,7 +69,6 @@ func Checksum(text string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Split gives the way up and the way down of a migration, with CRLF made LF.
 func Split(name, text string) (up, down string, err error) {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	if !strings.HasPrefix(text, "-- description: ") {

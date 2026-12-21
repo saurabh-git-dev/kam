@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// ShowBackups is the backup settings without secrets, and how the last runs went.
 func (s Handlers) ShowBackups(c *gin.Context) {
 	ctx := c.Request.Context()
 	settings, err := s.Service.Settings(ctx)
@@ -58,7 +57,6 @@ func (s Handlers) SaveBackups(c *gin.Context) {
 	}
 }
 
-// TestBackupStorage writes, reads, lists and removes a small file with the storage as typed.
 func (s Handlers) TestBackupStorage(c *gin.Context) {
 	var input TestBackupStorageInput
 	if !base.Bind(c, &input) {
@@ -89,7 +87,6 @@ func (s Handlers) BackUpNow(c *gin.Context) {
 	}
 }
 
-// ListBackups lists the database backups in the storage, newest first.
 func (s Handlers) ListBackups(c *gin.Context) {
 	list, err := s.Service.List(c.Request.Context())
 	if err != nil {
@@ -99,7 +96,6 @@ func (s Handlers) ListBackups(c *gin.Context) {
 	base.List(c, list, "")
 }
 
-// backupFailure answers with what went wrong with the storage or the backup, in words Root can act on.
 func backupFailure(c *gin.Context, err error) {
 	var kept support.Kept
 	switch {
@@ -112,7 +108,7 @@ func backupFailure(c *gin.Context, err error) {
 	}
 }
 
-// RestoreInput names a backup and how to open it. Restore also needs the workspace's name typed as Confirm.
+// Restore also needs the workspace's name typed as Confirm.
 type RestoreInput struct {
 	Key        string  `json:"key,omitempty" check:"max=4000"`
 	Passphrase string  `json:"passphrase,omitempty" check:"max=4000"`
@@ -153,7 +149,6 @@ func (s Handlers) CheckRestore(c *gin.Context) {
 	c.JSON(200, CheckRestoreAnswer{Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, Warnings: s.Service.Check(ctx, manifest), Instance: cmp.Or(name, product.Name)})
 }
 
-// restorePassphrase is the one typed, or the saved one.
 func (s Handlers) restorePassphrase(c *gin.Context, typed string) (string, bool) {
 	if typed != "" {
 		return typed, true
@@ -223,25 +218,21 @@ func (s Handlers) RestoreStatus(c *gin.Context) {
 	c.JSON(200, Status())
 }
 
-// TestBackupStorageInput is what TestBackupStorage reads.
 type TestBackupStorageInput struct {
 	Purpose string       `json:"purpose,omitempty" check:"required" enum:"database,files"`
 	Storage StorageInput `json:"storage,omitzero"`
 }
 
-// BackUpNowInput is what BackUpNow reads.
 type BackUpNowInput struct {
 	Kind string `json:"kind,omitempty" check:"required" enum:"database,files"`
 }
 
-// ShowBackupsAnswer is the backup settings, the recent runs and how a restore is going.
 type ShowBackupsAnswer struct {
 	Restore  Progress    `json:"restore"`
 	Runs     []BackupRun `json:"runs"`
 	Settings Settings    `json:"settings"`
 }
 
-// CheckRestoreAnswer is what a backup holds and what may not work after restoring it.
 type CheckRestoreAnswer struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Origin    string    `json:"origin"`
@@ -251,7 +242,6 @@ type CheckRestoreAnswer struct {
 	Instance string `json:"instance"`
 }
 
-// BackupRun is the last run of one kind of backup. The database keeps the kind as text.
 type BackupRun struct {
 	Kind        string             `json:"kind" enum:"database,files"`
 	StartedAt   pgtype.Timestamptz `json:"startedAt"`
@@ -262,7 +252,6 @@ type BackupRun struct {
 	RequestedAt pgtype.Timestamptz `json:"requestedAt"`
 }
 
-// PausedSignIn lists the sign-in methods that a restore turned off.
 func (s Handlers) PausedSignIn(c *gin.Context) {
 	rows, err := s.Queries.PausedSignIn(c.Request.Context())
 	if err != nil {
@@ -286,7 +275,6 @@ func (s Handlers) ResumeSignIn(c *gin.Context) {
 	}
 }
 
-// ResumeSignInInput is what ResumeSignIn reads.
 type ResumeSignInInput struct {
 	Kind string `json:"kind,omitempty" check:"required" enum:"provider,passkey,two_step"`
 	ID   *int64 `json:"id,omitempty"`

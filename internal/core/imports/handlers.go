@@ -17,7 +17,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Handlers answer the routes of a project's imports.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries
@@ -28,10 +27,8 @@ func NewHandlers(b base.Controller, service Service) Handlers {
 	return Handlers{Controller: b, Queries: queries.New(b.DB), Service: service}
 }
 
-// mostCSV is how large a CSV file may be.
 const mostCSV = 20 << 20
 
-// ListImports shows the latest imports into a project and its statuses, for the status mapping.
 func (s Handlers) ListImports(c *gin.Context) {
 	ctx := c.Request.Context()
 	me := base.Me(c).ID
@@ -67,7 +64,6 @@ func (s Handlers) ListImports(c *gin.Context) {
 	c.JSON(200, ListImportsAnswer{Runs: shown, States: states, CanImport: err == nil})
 }
 
-// importRun is a run with its JSON columns sent as JSON.
 type importRun struct {
 	queries.ImportRunsRow
 	Statuses json.RawMessage `json:"statuses"`
@@ -125,7 +121,6 @@ func (s Handlers) StartImport(c *gin.Context) {
 	}
 }
 
-// ConfirmImport takes the status mapping the admin chose, and the import goes on with it.
 func (s Handlers) ConfirmImport(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -151,7 +146,6 @@ func (s Handlers) ConfirmImport(c *gin.Context) {
 	c.Status(204)
 }
 
-// StopImport asks the running import to stop. What it brought over stays.
 func (s Handlers) StopImport(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -171,20 +165,17 @@ func (s Handlers) StopImport(c *gin.Context) {
 	c.Status(204)
 }
 
-// ConfirmImportInput is what ConfirmImport reads.
 type ConfirmImportInput struct {
 	// Mapping gives the state for each status. 1600 is more than the 64 KB body holds.
 	Mapping map[string]uuid.UUID `json:"mapping" check:"max=1600"`
 }
 
-// ListImportsAnswer is what ListImports answers.
 type ListImportsAnswer struct {
 	Runs      []importRun               `json:"runs"`
 	States    []queries.ImportStatesRow `json:"states"`
 	CanImport bool                      `json:"canImport"`
 }
 
-// StartImportAnswer is what StartImport answers.
 type StartImportAnswer struct {
 	ID uuid.UUID `json:"id"`
 }

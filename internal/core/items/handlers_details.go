@@ -219,7 +219,6 @@ func (s Handlers) ViewItem(c *gin.Context) {
 	c.Status(204)
 }
 
-// BulkEditPropertiesInput is what BulkEditProperties reads.
 type BulkEditPropertiesInput struct {
 	ItemIDs  []uuid.UUID `json:"itemIds,omitempty" check:"required,max=1680"`
 	Priority string      `json:"priority,omitempty" enum:"none,low,medium,high,urgent"`
@@ -229,7 +228,6 @@ type BulkEditPropertiesInput struct {
 	DueDate *string `json:"dueDate,omitempty" format:"date"`
 }
 
-// EditItemInput is what EditItem reads.
 type EditItemInput struct {
 	Title    string `json:"title,omitempty" check:"required,max=250"`
 	Priority string `json:"priority,omitempty" check:"required" enum:"none,low,medium,high,urgent"`
@@ -242,7 +240,6 @@ type EditItemInput struct {
 	DueDate   *string `json:"dueDate,omitempty" format:"date"`
 }
 
-// SaveDescriptionInput is what SaveDescription reads.
 type SaveDescriptionInput struct {
 	Description string `json:"description,omitempty" check:"max=10000"`
 	// Was is the description this one replaces, as the editor last read it.
@@ -251,7 +248,6 @@ type SaveDescriptionInput struct {
 	Files []uuid.UUID `json:"files,omitempty" check:"max=50"`
 }
 
-// CommentInput is what Comment reads.
 type CommentInput struct {
 	// Body may be empty when files come with it.
 	Body    string      `json:"body,omitempty" check:"max=10000"`

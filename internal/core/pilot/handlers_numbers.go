@@ -106,14 +106,12 @@ type AIRequestsBy struct {
 	Priced       int64   `json:"priced"`
 }
 
-// PilotCount is how often something happened with Pilot, such as an outcome in Slack.
 type PilotCount struct {
 	Topic string `json:"topic" enum:"slack,request,suggestion"`
 	Name  string `json:"name"`
 	Count int64  `json:"count"`
 }
 
-// NumbersAnswer is how Pilot was used in the days asked for, without names of people.
 type NumbersAnswer struct {
 	Daily   []queries.AIRequestsByDayRow `json:"daily"`
 	By      []AIRequestsBy               `json:"by"`
@@ -123,7 +121,6 @@ type NumbersAnswer struct {
 	Notes   []queries.RatingNotesRow     `json:"notes"`
 }
 
-// DaysQuery is how many days back the numbers go, 1 to 366. Without it, 30.
 type DaysQuery struct {
 	Days int `json:"days,omitempty"`
 }

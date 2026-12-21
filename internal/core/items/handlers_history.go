@@ -9,7 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// How many threads a page of comments has, and how many entries a page of the log.
 const (
 	threadsPage  = 50
 	activityPage = 100
@@ -50,8 +49,6 @@ func pageBefore(c *gin.Context) (int64, bool) {
 	return id, true
 }
 
-// ItemComments reads a page of an item's threads, newest first, each with all its comments in the order they were
-// written, their reactions, Pilot's answers and the lines of the deleted ones.
 func (s Handlers) ItemComments(c *gin.Context) {
 	scope, before, ok := s.pageScope(c)
 	if !ok {
@@ -104,8 +101,6 @@ func (s Handlers) ItemComments(c *gin.Context) {
 	c.JSON(200, answer)
 }
 
-// ItemActivities reads a page of an item's log, newest first. A comment or the description is only named there: the
-// tab opens it by its own address.
 func (s Handlers) ItemActivities(c *gin.Context) {
 	scope, before, ok := s.pageScope(c)
 	if !ok {
@@ -138,7 +133,6 @@ func (s Handlers) ItemActivities(c *gin.Context) {
 	c.JSON(200, answer)
 }
 
-// DescriptionChange reads one change of the description that the Activities tab names, with its text before and after.
 func (s Handlers) DescriptionChange(c *gin.Context) {
 	scope, ok := base.DetailScope(c)
 	if !ok {
@@ -157,7 +151,6 @@ func (s Handlers) DescriptionChange(c *gin.Context) {
 	c.JSON(200, change)
 }
 
-// ItemActivitiesAnswer is a page of the log, newest first. Next, when there is older, is what the next page is before.
 type ItemActivitiesAnswer struct {
 	Activities []Activity `json:"activities"`
 	Next       *int64     `json:"next"`

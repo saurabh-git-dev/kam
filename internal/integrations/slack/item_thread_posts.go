@@ -150,12 +150,10 @@ func (h handlers) ShareComment(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// SetThreadUpdatesInput is what SetThreadUpdates reads.
 type SetThreadUpdatesInput struct {
 	Updates *bool `json:"updates,omitempty" check:"required"`
 }
 
-// ShareCommentInput is what ShareComment reads.
 type ShareCommentInput struct {
 	CommentID int64 `json:"commentId,omitempty" check:"min=1"`
 }

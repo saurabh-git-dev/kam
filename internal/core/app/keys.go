@@ -21,7 +21,6 @@ var ErrInvalidKey = errors.New("invalid key")
 // the copies at once through the database's notices, so this only matters when those are lost.
 const keyLife = time.Minute
 
-// KeyCache keeps the keys that were checked a moment ago, by key id.
 type KeyCache struct {
 	mu   sync.Mutex
 	keys map[string]checkedKey
@@ -39,14 +38,12 @@ func NewKeyCache() *KeyCache {
 	return &KeyCache{keys: map[string]checkedKey{}}
 }
 
-// Forget clears every copy, after a key, an account or a role changed.
 func (k *KeyCache) Forget() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	clear(k.keys)
 }
 
-// KeyPerson is the machine account whose API key this is.
 func (s *App) KeyPerson(ctx context.Context, key string) (Person, error) {
 	id, hash, ok := keys.Parse(key)
 	if !ok {

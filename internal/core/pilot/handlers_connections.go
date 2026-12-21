@@ -102,8 +102,6 @@ func (s Handlers) OwnConnections(c *gin.Context) {
 	base.List(c, list, "")
 }
 
-// readConnection reads a new service or new settings for one, and gives what is wrong with its fields without
-// answering, so that the rules of the service itself join them.
 func readConnection(c *gin.Context) (in ConnectionInput, problems []base.FieldError, ok bool) {
 	if problems, ok = base.Read(c, &in, 128<<10); !ok {
 		return in, nil, false
@@ -127,7 +125,6 @@ func readConnection(c *gin.Context) (in ConnectionInput, problems []base.FieldEr
 	return in, problems, true
 }
 
-// connectionProblem points to the field that the service's own rules found wrong.
 func connectionProblem(err error) base.FieldError {
 	if wrong, ok := errors.AsType[WrongField](err); ok {
 		return base.FieldError{Pointer: "#/" + wrong.Field, Detail: err.Error()}
@@ -215,7 +212,6 @@ func (s Handlers) findConnection(c *gin.Context) (queries.PilotConnection, bool)
 	return row, err == nil
 }
 
-// outsideLimit gives a request to another service more time than usual, but not forever.
 func outsideLimit(c *gin.Context) (context.Context, context.CancelFunc) {
 	writer := http.NewResponseController(c.Writer)
 	_ = writer.SetReadDeadline(time.Now().Add(time.Minute))
@@ -314,11 +310,9 @@ func (s Handlers) RemoveConnection(c *gin.Context) {
 	}
 }
 
-// startedSignIn is kept while the person is at the other service.
 type startedSignIn struct {
 	Pending outside.Pending
-	// Back is the page where it started.
-	Back string
+	Back    string
 }
 
 const (
@@ -447,7 +441,6 @@ func (s Handlers) LeaveConnection(c *gin.Context) {
 	c.Status(204)
 }
 
-// AllowConnectionToolInput turns one tool of a service on or off.
 type AllowConnectionToolInput struct {
 	Name string `json:"name" check:"max=4000"`
 	On   bool   `json:"on,omitempty"`
@@ -459,23 +452,19 @@ type StartConnectionInput struct {
 	Values   []string `json:"values,omitempty" check:"max=10" doc:"Each up to 4000 bytes."`
 }
 
-// FinishConnectionQuery is what a service sends back after its sign-in.
 type FinishConnectionQuery struct {
 	Code  string `json:"code,omitempty"`
 	Iss   string `json:"iss,omitempty"`
 	State string `json:"state,omitempty"`
 }
 
-// ConnectionsAnswer is every service Pilot can use, with the roles and people who can be given access.
 type ConnectionsAnswer struct {
-	// Callback is the address to give the service for its sign-in.
 	Callback    string             `json:"callback"`
 	Connections []Connection       `json:"connections"`
 	People      []ConnectionChoice `json:"people"`
 	Roles       []ConnectionChoice `json:"roles"`
 }
 
-// ConnectionChoice is a role or person who can be given access to a service.
 type ConnectionChoice struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -514,7 +503,6 @@ type ConnectionTool struct {
 	Roles   []string `json:"roles"`
 }
 
-// OwnConnection is a service the person can sign in to for Pilot.
 type OwnConnection struct {
 	ID       uuid.UUID `json:"id"`
 	Name     string    `json:"name"`
@@ -525,12 +513,10 @@ type OwnConnection struct {
 	Allowed  bool      `json:"allowed"`
 }
 
-// AddConnectionAnswer names the service that was added.
 type AddConnectionAnswer struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// StartConnectionAnswer has the address to sign in at, unless the sign-in needed none.
 type StartConnectionAnswer struct {
 	Address string `json:"address,omitempty"`
 }

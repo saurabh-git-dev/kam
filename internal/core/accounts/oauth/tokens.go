@@ -33,7 +33,6 @@ const (
 	WebApp       = "web"
 )
 
-// db is the database or the transaction of the change.
 func NewTokens(ctx context.Context, db queries.DBTX, grant uuid.UUID) (access, refresh string, err error) {
 	q := queries.New(db)
 	access, refresh = support.Token(), support.Token()
@@ -158,7 +157,6 @@ func NewSecret(ctx context.Context, db queries.DBTX, app string, now bool) (stri
 
 var notInSlug = regexp.MustCompile(`[^a-z0-9]+`)
 
-// NewAppID keeps the name readable, for logs and for adding a machine to a project.
 func NewAppID(name string) string {
 	slug := strings.Trim(notInSlug.ReplaceAllString(strings.ToLower(name), "-"), "-")
 	if slug == "" {

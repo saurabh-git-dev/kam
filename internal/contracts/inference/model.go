@@ -11,7 +11,6 @@ import (
 	"kam/internal/contracts/extension"
 )
 
-// Model is one provider of AI models.
 type Model interface {
 	// Chat asks for the next reply of a conversation and passes its text on as it arrives. A reply that ended early
 	// still returns its text and its usage.
@@ -20,16 +19,13 @@ type Model interface {
 	Complete(ctx context.Context, s Settings, request Request) (Answer, error)
 	// Check confirms that a key works and can use the model. It uses no tokens.
 	Check(ctx context.Context, s Settings) error
-	// Models lists what an admin can choose from.
 	Models(ctx context.Context, s Settings) ([]ModelInfo, error)
 	// Fixed is the one model a provider answers with, or empty when an admin chooses it.
 	Fixed() string
 }
 
-// Models is the extension point of AI models, in the order of integrations/all.
 var Models = extension.Point[Model]{Name: "inference"}
 
-// Lookup finds the provider of a kind.
 func Lookup(kind string) (Model, bool) {
 	for _, one := range Models.All() {
 		if one.Kind == kind {
@@ -39,16 +35,13 @@ func Lookup(kind string) (Model, bool) {
 	return nil, false
 }
 
-// Settings are what an admin set for one provider.
 type Settings struct {
-	// HTTP is the client for the calls. Tests give one that answers itself.
 	HTTP *http.Client
 	Key  string
 	// Model is set by an admin, for providers that let them choose.
 	Model string
 }
 
-// Turn is one call of a conversation, as Pilot built it.
 type Turn struct {
 	Rules   string
 	History []Message
@@ -67,7 +60,6 @@ type Turn struct {
 	Looked func(step Step, running bool)
 }
 
-// Tool is one of Pilot's own tools.
 type Tool struct {
 	Name, Description string
 	Properties        any

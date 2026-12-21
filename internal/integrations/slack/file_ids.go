@@ -12,13 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The files of a message that people save as work, and how they are queued.
-
 // Slack files are attached only when someone saves the message they belong to. Slack waits three seconds for an
 // answer, so the click stores the file IDs and the Slack provider fetches the files afterwards.
 const slackFileLimit = 10 // Files from one message or discussion.
-
-// DescriptionLimit is the longest description, and the longest quote in one.
 
 var slackFileID = regexp.MustCompile(`^F[A-Z0-9]{3,31}$`)
 
@@ -86,7 +82,6 @@ func FilesNote(files []string) string {
 	return " Attaching " + support.Plural(len(files), "file") + "."
 }
 
-// slackFilesChoice lets the sender leave the files out of a form.
 func slackFilesChoice(files []string) support.H {
 	option := Option("on", "Attach "+support.Plural(len(files), "file")+" from Slack")
 	return support.H{"type": "input", "block_id": "files", "optional": true, "label": kit.Plain("Files"),

@@ -23,7 +23,7 @@ import (
 
 // Other services that Pilot may use in an answer. Admins add them, allow each tool and may keep a tool to some roles.
 // Pilot is offered only the tools that the person may use, each call is checked again just before it runs, and every
-// call, allowed or refused, is recorded in pilot_tool_calls. The settings are in connections.go.
+// call, allowed or refused, is recorded in pilot_tool_calls.
 
 const (
 	// Every offered tool is sent with every question, so there is a limit.
@@ -74,7 +74,6 @@ func (s Service) OutsideFor(ctx context.Context, who assistant.Caller, comment b
 		for _, tool := range tools {
 			about := tool.Title + ". " + tool.About
 			more := len(about) + len(tool.Schema)
-			// Kept to roles that this person does not have.
 			if !slices.Contains(row.UsableTools, tool.Name) || !usable(tool) || len(p.Offers) >= maxOffers || size+more > maxOfferBytes {
 				continue
 			}
@@ -91,7 +90,6 @@ func usable(tool outside.Tool) bool { return tool.On && tool.Allowable() }
 
 var notInName = regexp.MustCompile(`[^a-zA-Z0-9]+`)
 
-// offerName makes a name that Claude accepts and that is not taken yet.
 func offerName(service, tool string, taken func(string) bool) string {
 	part := func(text string, limit int) string {
 		text = strings.Trim(notInName.ReplaceAllString(text, "_"), "_")
@@ -107,7 +105,6 @@ func offerName(service, tool string, taken func(string) bool) string {
 
 func (p *pilotOutside) Context() string { return assistant.OffersContext(p.Offers, p.missing) }
 
-// use reports what the tool said, whether that is a failure, and whether it is a tool of another service at all.
 func (p *pilotOutside) use(ctx context.Context, call assistant.Call) (text string, failed, known bool) {
 	one, ok := p.tools[call.Name]
 	if !ok {
@@ -144,7 +141,6 @@ func (p *pilotOutside) use(ctx context.Context, call assistant.Call) (text strin
 			session, err = service.Open(ctx)
 		}
 		if err != nil {
-			// Not tried again in this answer.
 			p.failed[id] = p.whyNot(ctx, c, err)
 			return p.failed[id], true, true
 		}
@@ -157,7 +153,6 @@ func (p *pilotOutside) use(ctx context.Context, call assistant.Call) (text strin
 	return text, failed, true
 }
 
-// What came of a call to a tool of another service. Allowed and failed calls were both allowed.
 const (
 	CallAllowed = "allowed"
 	CallRefused = "refused"
@@ -211,7 +206,6 @@ func AccountScope(id, person uuid.UUID) []byte {
 // renewing keeps two answers from using up the same refresh token.
 var renewing sync.Map
 
-// PerPerson tells whether everyone signs in with something of their own.
 func PerPerson(signIn string) bool { return signIn == "personal" || signIn == "own_key" }
 
 func ConnectionOf(c queries.PilotConnectionsRow) queries.PilotConnection {
@@ -219,7 +213,6 @@ func ConnectionOf(c queries.PilotConnectionsRow) queries.PilotConnection {
 		Scopes: c.Scopes, AuthorizeUrl: c.AuthorizeUrl, TokenUrl: c.TokenUrl}
 }
 
-// ConnectionHeaders are the ones that go with every request, whoever asks.
 func (s Service) ConnectionHeaders(c queries.PilotConnection) ([]outside.Header, error) {
 	var headers []outside.Header
 	if len(c.SealedHeaders) > 0 {
@@ -242,7 +235,6 @@ func (s Service) ConnectionHeaders(c queries.PilotConnection) ([]outside.Header,
 	return headers, nil
 }
 
-// ConnectionWay is what is saved about the sign-in of a service.
 func (s Service) ConnectionWay(c queries.PilotConnection) (outside.Way, error) {
 	way := outside.Way{Scopes: strings.Fields(c.Scopes), AuthURL: c.AuthorizeUrl, TokenURL: c.TokenUrl}
 	if len(c.SealedApp) > 0 {
@@ -259,7 +251,6 @@ func (s Service) ConnectionWay(c queries.PilotConnection) (outside.Way, error) {
 	return way, err
 }
 
-// appTokens keeps the last token that kam got as itself at each service.
 var appTokens sync.Map
 
 type appToken struct {
@@ -268,7 +259,6 @@ type appToken struct {
 	token oauth2.Token
 }
 
-// outsideService adds the headers and the sign-in, of one person or of everyone, to a connection.
 func (s Service) outsideService(ctx context.Context, c queries.PilotConnection, person uuid.UUID) (outside.Service, error) {
 	service := outside.Service{URL: c.Url}
 	way, err := s.ConnectionWay(c)

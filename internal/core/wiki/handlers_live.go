@@ -71,7 +71,6 @@ func wikiChannel(page uuid.UUID) app.ProjectChannel {
 	return app.ProjectChannel{Key: "wiki:" + page.String()}
 }
 
-// DraftPerson is someone with the draft open, and where they are in it.
 type DraftPerson struct {
 	Client int64     `json:"client"`
 	ID     uuid.UUID `json:"id"`
@@ -79,13 +78,11 @@ type DraftPerson struct {
 	Place  string    `json:"place"`
 }
 
-// DraftStep is one change to a shared draft, as the editor sends it.
 type DraftStep struct {
 	ID   int64  `json:"id"`
 	Data []byte `json:"data"`
 }
 
-// DraftState is what an editor of a shared draft needs to catch up.
 type DraftState struct {
 	Draft uuid.UUID `json:"draft"`
 	// Revision is the published text that the draft started from, PageRevision the one that is published now.
@@ -254,7 +251,6 @@ func (s Handlers) SyncWikiDraft(c *gin.Context) {
 	c.JSON(200, out)
 }
 
-// DiscardWikiDraft throws a shared draft away for everyone who writes in it.
 func (s Handlers) DiscardWikiDraft(c *gin.Context) {
 	page, err := uuid.Parse(c.Param("page"))
 	if err != nil {
@@ -336,7 +332,6 @@ func (s Handlers) WikiStream(c *gin.Context) {
 	}
 }
 
-// SyncWikiDraftInput is what SyncWikiDraft reads.
 type SyncWikiDraftInput struct {
 	// Draft is the draft that the steps belong to. Without it the current one is opened, or started from Seed.
 	Draft    uuid.NullUUID `json:"draft,omitzero"`
@@ -352,7 +347,6 @@ type SyncWikiDraftInput struct {
 	Leave   bool   `json:"leave,omitempty"`
 }
 
-// DiscardWikiDraftInput is what DiscardWikiDraft reads.
 type DiscardWikiDraftInput struct {
 	Draft uuid.UUID `json:"draft,omitzero"`
 }

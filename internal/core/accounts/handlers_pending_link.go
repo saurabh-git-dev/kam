@@ -34,7 +34,6 @@ func (s Handlers) linkPending(c *gin.Context, person uuid.UUID) {
 	}
 }
 
-// afterSignIn is where a provider's sign-in lands: the account's ways to sign in when it linked a provider on the way.
 func afterSignIn(c *gin.Context) string {
 	if provider := c.GetString("linked"); provider != "" {
 		return "/settings/security?link=joined&provider=" + provider
@@ -84,7 +83,6 @@ func (s Handlers) PendingLink(c *gin.Context) {
 	c.JSON(200, answer)
 }
 
-// CancelPendingLink is the Back of that page: the pending link goes, and nothing is signed in or linked.
 func (s Handlers) CancelPendingLink(c *gin.Context) {
 	if token, err := c.Cookie(pendingCookie); err == nil && token != "" {
 		if _, err := s.Queries.TakePendingLink(c.Request.Context(), support.Digest(token)); err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -96,8 +94,6 @@ func (s Handlers) CancelPendingLink(c *gin.Context) {
 	c.Status(204)
 }
 
-// PendingLinkAnswer is the account that a provider's verified address belongs to, the provider waiting to be linked, and
-// the ways that account can sign in.
 type PendingLinkAnswer struct {
 	Kind       string      `json:"kind" enum:"@signin"`
 	Name       string      `json:"name"`
@@ -107,7 +103,6 @@ type PendingLinkAnswer struct {
 	Providers  []SignInWay `json:"providers"`
 }
 
-// SignInWay is a sign-in provider that an account is linked to.
 type SignInWay struct {
 	ID   uuid.UUID `json:"id"`
 	Kind string    `json:"kind" enum:"@signin"`

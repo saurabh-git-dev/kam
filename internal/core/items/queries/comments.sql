@@ -26,13 +26,11 @@ SELECT l.id,l.item_id,l.actor,sqlc.arg(body)::text,a.reply_to,a.answers,l.via,l.
 RETURNING id;
 
 -- name: MayComment :one
--- Whether a person may comment on the item, or reply to a comment of it.
 SELECT EXISTS(SELECT 1 FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write')
   AND (sqlc.narg(reply_to)::bigint IS NULL OR EXISTS(SELECT 1 FROM item_comments c WHERE c.id=sqlc.narg(reply_to)::bigint AND c.item_id=w.id AND c.deleted_at IS NULL)))::boolean;
 
 -- name: OwnComment :one
--- A comment the person wrote, on an item where they may still comment.
 SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND c.author=sqlc.arg(actor)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
   AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))::boolean;
@@ -56,7 +54,6 @@ WITH found AS (
  UPDATE item_attachments f SET draft=false FROM item_comments c
  WHERE c.id=sqlc.arg(id)::bigint AND f.item_id=c.item_id AND f.draft AND f.uploaded_by=c.author AND f.id=ANY(text_files(sqlc.arg(body)::text))
 ), linked AS (
- -- The files the text shows that the person may use are linked here: the same ids, nothing copied.
  INSERT INTO item_attachments(item_id,id,uploaded_by)
  SELECT c.item_id,t.id,c.author FROM item_comments c CROSS JOIN unnest(text_files(sqlc.arg(body)::text)) t(id)
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND file_usable(c.author,t.id)
@@ -113,7 +110,6 @@ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=c.item_id 
  AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
 
 -- name: LiveComments :many
--- The comments of an item that are there, which the Activities tab can open.
 SELECT c.id FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
 WHERE c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')

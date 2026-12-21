@@ -1,4 +1,3 @@
-// Package items has the rules for work items.
 package items
 
 import (
@@ -40,7 +39,6 @@ func ValidDay(day *string) bool {
 	return err == nil && parsed.Year() >= 2000 && parsed.Year() < 2200
 }
 
-// WrongDates reports that an item would be due before it starts.
 func WrongDates(err error) bool {
 	var dbErr *pgconn.PgError
 	return errors.As(err, &dbErr) && dbErr.ConstraintName == "work_item_dates"

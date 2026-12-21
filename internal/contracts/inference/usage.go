@@ -1,6 +1,5 @@
 package inference
 
-// Usage is what a call used, as the provider's API reported it.
 type Usage struct {
 	// Input counts every token of the prompt, the cached ones too. CacheRead and CacheWrite are the parts of it that
 	// were read from or written to the provider's cache.

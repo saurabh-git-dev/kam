@@ -7,7 +7,6 @@ import (
 	"kam/internal/integrations/all"
 )
 
-// The schedule keeps the intervals the loops had before it.
 func TestSchedule(t *testing.T) {
 	want := map[string][2]time.Duration{
 		"inbox and email":      {5 * time.Second, 5 * time.Second},
@@ -31,7 +30,6 @@ func TestSchedule(t *testing.T) {
 	}
 }
 
-// The providers' jobs keep theirs too: Slack's senders moved into its provider.
 func TestPlugged(t *testing.T) {
 	if err := all.Register(); err != nil {
 		t.Fatal(err)

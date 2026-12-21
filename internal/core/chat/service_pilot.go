@@ -21,9 +21,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// What Pilot in a chat service asks of core: Pilot AI, which answers only what the person asked, and Pilot's numbers.
-// The rules that read a message are in rules.go.
-
 func (c chatCore) Asker(ctx context.Context, id uuid.UUID) (chat.Asker, error) {
 	person, err := c.s.Queries.ChatAsker(ctx, id)
 	return chat.Asker{ID: person.ID, Email: person.Email, Name: person.Name, Role: person.Role, Permissions: person.Permissions,
@@ -104,7 +101,6 @@ func (c chatCore) ask(ctx context.Context, asker chat.Asker, text string, delive
 	}, nil
 }
 
-// today is now in the person's own time zone, the day their overdue work is counted on.
 func (c chatCore) today(ctx context.Context, person uuid.UUID) time.Time {
 	zone, _ := accounts.MyTimeZone(ctx, c.s.DB, person)
 	return assistant.InZone(time.Now(), zone)

@@ -2,7 +2,6 @@
 -- stays in item_former_keys, so that links to it still lead to it.
 
 -- name: MoveTargets :many
--- The projects the person may move work to.
 SELECT p.key,p.name FROM projects p
 WHERE p.key<>sqlc.arg(key)::text AND p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 ORDER BY lower(p.name),p.key;
@@ -61,7 +60,6 @@ WHERE NOT (r.kind='parent' AND r.target_id=i.id)
 ORDER BY 1,5,3;
 
 -- name: MovingItems :many
--- The item and, unless they stay, its sub-items in the same project, at any depth.
 WITH RECURSIVE tree(id) AS (
  SELECT sqlc.arg(item_id)::uuid
  UNION
@@ -72,7 +70,6 @@ WITH RECURSIVE tree(id) AS (
 SELECT id FROM tree;
 
 -- name: UnlinkChildren :exec
--- Sub-items that stay lose their parent.
 DELETE FROM item_relations r USING work_items c
 WHERE r.target_id=sqlc.arg(item_id)::uuid AND r.kind='parent' AND c.id=r.source_id AND c.project_id=sqlc.arg(from_project)::uuid;
 
@@ -151,7 +148,6 @@ WHERE u.id=ANY(sqlc.arg(assignee_ids)::uuid[]) AND u.active AND project_can(sqlc
 ON CONFLICT DO NOTHING;
 
 -- name: DropWatchers :many
--- People who can't see the target stop following the moved items.
 WITH gone AS (
  DELETE FROM item_watchers o
  WHERE o.item_id=ANY(sqlc.arg(item_ids)::uuid[]) AND NOT project_can(sqlc.arg(to_project)::uuid,o.person_id,'project.read')
@@ -160,6 +156,5 @@ WITH gone AS (
 SELECT DISTINCT u.name FROM gone g JOIN people u ON u.id=g.person_id ORDER BY u.name;
 
 -- name: MovedItemKey :one
--- Where a key such as ATL-12 leads now, when the person can read it there.
 SELECT p.key,w.number,w.id FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=item_by_key(sqlc.arg(key)::text,sqlc.arg(number)::bigint) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');

@@ -24,23 +24,18 @@ type Place interface {
 	Name() string
 	Kind() string
 	KindName() string
-	// ReadLink reads a web address of this host.
 	ReadLink(typed string) (codehost.Link, bool)
-	// Linked says whether the person has linked an account of their own here.
 	Linked(ctx context.Context, person app.Person) (bool, error)
 	// Repositories lists what the person's own account can open here. With addable, it also says which a project can
 	// add, which can take more calls to the host. ErrNoAccount when the person has no account that works.
 	Repositories(ctx context.Context, person app.Person, addable bool) ([]RepositoryChoice, error)
 	// Reader reads code as the person, or is nil when they have no account that works here.
 	Reader(ctx context.Context, person app.Person) (codehost.Code, error)
-	// add saves a repository that the person can open to a project, with what the host needs first.
 	add(ctx context.Context, params queries.AddProjectRepositoryParams, choice RepositoryChoice) error
 	// dropped tidies up after the last project let go of a repository. hookLeft says that the host kept its webhook.
 	dropped(ctx context.Context, id int64) (hookLeft bool, err error)
 }
 
-// Places are the hosts of the workspace: those reached through an app while it is installed, then every connected
-// host.
 func (s Service) Places(ctx context.Context) ([]Place, error) {
 	var found []Place
 	apps, err := s.Queries.AppHosts(ctx)
@@ -66,8 +61,8 @@ func (s Service) Places(ctx context.Context) ([]Place, error) {
 	return found, nil
 }
 
-// HostKey is the key of a host: its ID. A host reached through an app can also be named by its kind, as the API named
-// GitHub before it had a row of its own.
+// HostKey is the key of a host: its ID. A host reached through an app can also be named by its kind, as older
+// clients of the API name GitHub.
 func (s Service) HostKey(ctx context.Context, key string) (string, error) {
 	if _, err := uuid.Parse(key); err == nil || key == "" {
 		return key, nil
@@ -145,7 +140,6 @@ func (p appPlace) Linked(ctx context.Context, person app.Person) (bool, error) {
 	return p.host.Reach.Linked(ctx, person.ID)
 }
 
-// Repositories lists the repositories of the app's active installation that the person's own account can open.
 func (p appPlace) Repositories(ctx context.Context, person app.Person, _ bool) ([]RepositoryChoice, error) {
 	ctx, cancel := CodeHostContext(ctx)
 	defer cancel()
@@ -187,10 +181,8 @@ func (p appPlace) add(ctx context.Context, params queries.AddProjectRepositoryPa
 	return err
 }
 
-// The app's installation is not the project's to change.
 func (appPlace) dropped(context.Context, int64) (bool, error) { return false, nil }
 
-// connectedPlace is a host that an admin connected with an account of the host; people link their own accounts.
 type connectedPlace struct {
 	s   Service
 	row queries.CodeHost

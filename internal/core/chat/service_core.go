@@ -15,8 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// What a chat provider's background senders ask of core: the notifications to send, the changes to post to
-// threads, and storing the files it fetches. Rights are checked here, in SQL, as before the senders moved.
+// What a chat provider's background senders ask of core. Rights are checked here, in SQL, not by the provider.
 
 var _ chat.Core = chatCore{}
 

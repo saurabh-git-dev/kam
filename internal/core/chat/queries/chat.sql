@@ -41,7 +41,6 @@ WHERE p.key=sqlc.arg(project_key)::text AND u.id=sqlc.arg(assignee)::uuid
 
 -- name: SlackWritableItem :one
 SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
--- An old key leads to the item after it moved to another project.
 WHERE w.id=item_by_key(sqlc.arg(project_key)::text,sqlc.arg(item_number)::bigint)
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 FOR UPDATE OF w;
@@ -103,14 +102,12 @@ LIMIT sqlc.arg(max_items)::int;
 SELECT set_config('app.via','slack',true);
 
 -- name: SlackItemsByNumber :many
--- The items with this number in the projects the actor can read, the most recently changed first.
 SELECT p.key AS project_key,w.number,w.id,w.title,s.name AS state,s.icon AS state_icon
 FROM projects p JOIN work_items w ON w.project_id=p.id JOIN project_states s ON s.project_id=p.id AND s.id=w.state_id
 WHERE w.number=sqlc.arg(item_number)::bigint AND w.archived_at IS NULL
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY w.updated_at DESC,p.key LIMIT 6;
 -- name: SearchChatWorkItems :many
--- The cards of up to five items that a person, while active, finds by key or title in a chat service.
 SELECT w.id,p.key AS project_key,w.number,w.title,w.description,st.name AS state,st.state_group,st.icon AS state_icon,w.priority,ARRAY(SELECT l.icon||':'||l.name FROM labels l JOIN item_labels il ON il.label_id=l.id
  WHERE il.item_id=w.id ORDER BY l.position,l.name)::text[] AS labels,
  project_can(p.id,actor.id,'items.write')::boolean AS can_edit,
@@ -139,18 +136,15 @@ WHERE actor.id=sqlc.arg(actor)::uuid AND actor.active
 ORDER BY (upper(p.key || '-' || w.number::text)=upper(sqlc.arg(search)::text)) DESC,p.key,w.number DESC
 LIMIT 5;
 -- name: ChatItemWritable :one
--- Whether a person may edit an item, for what a chat provider keeps of it, such as a linked thread or a file to fetch.
 SELECT project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean
 FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid;
 
 -- name: ChatReadableItems :many
--- Those of the items that a person may read, such as the items linked to a thread of a chat service.
 SELECT w.id,p.key AS project_key,w.number FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY w.number;
 
 -- name: ChatActivePeople :many
--- The names of those of the people who are active, such as the people a chat provider knows the accounts of.
 SELECT u.id,u.name FROM people u WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active;
 
 -- name: ChatSender :one
@@ -162,12 +156,9 @@ WHERE actor.id=sqlc.arg(person_id)::uuid AND actor.active
 FOR SHARE OF actor,wm;
 
 -- name: ChatPeopleNames :many
--- The names of people, whether or not they are active, such as who linked a thread.
 SELECT u.id,u.name FROM people u WHERE u.id=ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: ChatItemAccess :one
--- What a person may do with an item of a project, for what a chat provider shows and changes of it, such as the
--- threads tracked for it. Nothing comes back when the item is not of the project.
 SELECT project_can(p.id,sqlc.arg(actor)::uuid,'project.read')::boolean AS can_read,
  project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,
  EXISTS(SELECT 1 FROM people u WHERE u.id=sqlc.arg(actor)::uuid AND u.active)::boolean AS active
@@ -175,13 +166,10 @@ FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid;
 
 -- name: ChatItemActivities :many
--- The activity of an item of a project, its comments among it, while a person may read it: for what a chat provider
--- keeps of the comments, such as the messages they were posted as.
 SELECT h.id FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: ChatItemComment :one
--- Whether an activity is a comment of an item.
 SELECT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=sqlc.arg(activity_id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.deleted_at IS NULL)::boolean;
 -- name: SlackListFilterNames :many
 WITH readable_projects AS (
@@ -236,7 +224,6 @@ FROM batch b,item_activities a WHERE n.provider=sqlc.arg(provider)::text AND n.p
 RETURNING n.person_id,n.activity_id,n.attempts;
 
 -- name: FinishChatNotifications :exec
--- The deliveries that a chat service sent, or that are not to be sent any more.
 DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid
  AND activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
 
@@ -246,7 +233,6 @@ UPDATE notification_deliveries SET attempts=greatest(attempts-1,0),due_at=now()+
 WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid AND activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
 
 -- name: DropChatNotifications :exec
--- Everything waiting for a person at a chat service, whose messages they turned off.
 DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid;
 
 -- name: SlackNotificationDetails :many
@@ -374,12 +360,9 @@ INSERT INTO pilot_counts(topic,name) SELECT unnest(sqlc.arg(topics)::text[]),unn
 ON CONFLICT(day,topic,name) DO UPDATE SET count=pilot_counts.count+1;
 
 -- name: KeepUnclearMessage :exec
--- Only where an admin turned this on.
 INSERT INTO pilot_unclear_questions(body) SELECT left(sqlc.arg(body)::text,1000) FROM ai_settings a WHERE a.keep_unclear;
 
 -- name: ChatAsker :one
--- A person while they are active, whom Pilot AI answers as when they ask in a chat service. The provider knows whose
--- account there it is.
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
 FROM people p JOIN members m ON m.person_id=p.id
 WHERE p.id=sqlc.arg(person_id)::uuid AND p.active;

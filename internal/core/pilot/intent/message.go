@@ -73,7 +73,6 @@ func Keys(text string) []string {
 	return keys
 }
 
-// People lists the Slack members mentioned in a cleaned message.
 func People(text string) []string {
 	var people []string
 	for _, match := range personMark.FindAllStringSubmatch(text, -1) {
@@ -84,7 +83,6 @@ func People(text string) []string {
 	return people
 }
 
-// NamePeople replaces @U123 with the person's name.
 func NamePeople(text string, names map[string]string) string {
 	return personMark.ReplaceAllStringFunc(text, func(mark string) string {
 		if name := names[mark[1:]]; name != "" {

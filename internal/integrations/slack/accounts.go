@@ -138,17 +138,14 @@ func (s handlers) UnlinkAccount(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// StartAccountLinkInput is what StartAccountLink reads.
 type StartAccountLinkInput struct {
 	MemberID string `json:"memberId,omitempty" check:"required,max=200" doc:"A Slack member ID, such as U012AB3CD."`
 }
 
-// ConfirmAccountLinkInput is what ConfirmAccountLink reads.
 type ConfirmAccountLinkInput struct {
 	Code string `json:"code,omitempty" check:"required,max=200" doc:"The 16 hexadecimal characters Pilot sent in Slack."`
 }
 
-// AccountStatusAnswer is the caller's own Slack link. Only available is set when the workspace has no Slack connection.
 type AccountStatusAnswer struct {
 	Available     bool    `json:"available"`
 	CodePending   bool    `json:"codePending,omitempty"`

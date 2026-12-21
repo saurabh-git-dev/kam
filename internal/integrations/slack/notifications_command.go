@@ -9,7 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// slackNotificationsCommand answers /pilot notifications on and off.
 func (h handlers) slackNotificationsCommand(c *gin.Context, ctx context.Context, account slackAccount, setting string) {
 	setting = strings.ToLower(strings.TrimSpace(setting))
 	if setting != "on" && setting != "off" {

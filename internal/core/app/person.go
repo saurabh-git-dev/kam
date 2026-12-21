@@ -2,7 +2,6 @@ package app
 
 import "github.com/google/uuid"
 
-// Person is who is signed in, and how: through which grant, with which app and what it may do.
 type Person struct {
 	ID          uuid.UUID `json:"id"`
 	Email       string    `json:"email"`

@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// TestGiteaDelivery checks that a message keeps the ID that Gitea and Forgejo give it, so that it is read once.
 func TestGiteaDelivery(t *testing.T) {
 	body := []byte(`{"action":"opened","repository":{"id":70,"full_name":"team/app"},"issue":{"number":9,"title":"Bug","state":"open","updated_at":"2026-12-05T10:00:00Z"}}`)
 	mac := hmac.New(sha256.New, []byte("secret"))

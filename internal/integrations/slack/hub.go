@@ -14,20 +14,17 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The addresses of Slack's own: where sign-in and an install come back to, and the page of its settings.
 const (
 	callbackPath = "/api/v1/integrations/slack/account/callback"
 	settingsPage = "/settings/integrations/slack"
 )
 
-// Hub is Slack as one kam connects it, with what the Plug of that kam hands it.
 type Hub struct {
 	plug  *provider.Plug
 	store *queries.Queries
 	core  chat.Core
 }
 
-// Bind gives Slack as the kam of the Plug connects it.
 func Bind(p *provider.Plug) Hub {
 	return Hub{plug: p, store: queries.New(p.DB), core: provider.CoreOf[chat.Core](p)}
 }
@@ -42,7 +39,6 @@ func (h Hub) actor(ctx context.Context, tx pgx.Tx, team, member string) (uuid.UU
 	return sender.ID, err
 }
 
-// sender is actor with whether the person's role includes Pilot.
 func (h Hub) sender(ctx context.Context, tx pgx.Tx, team, member string) (chat.Sender, error) {
 	q := h.store
 	if tx != nil {
@@ -78,7 +74,6 @@ func (h Hub) searchItems(ctx context.Context, team, member, search string) ([]ch
 	return h.core.SearchItems(ctx, person, search)
 }
 
-// handlers answer Slack's addresses, with the helpers of every controller.
 type handlers struct {
 	Hub
 	web provider.Web
@@ -87,19 +82,14 @@ type handlers struct {
 // The scopes of what Slack keeps secret. Each has the seal scope of kam in it, and must stay these bytes, or what is
 // sealed stops opening. Core seals and opens the bot token, the signing secret and connect links with the same scopes.
 
-// TokenScope is the context of the workspace's bot token.
 func TokenScope(seal string) []byte { return []byte("slack-bot:" + seal) }
 
-// SigningScope is the context of the signing secret of the app, with which Slack signs what it sends.
 func SigningScope(seal string) []byte { return []byte("slack-signing:" + seal) }
 
-// SignInScope is the context of the client secret of the app, for sign-in and installing.
 func SignInScope(seal string) []byte { return []byte("slack-sign-in:" + seal) }
 
-// ConnectScope is the context of a connect link that Pilot gives someone in Slack.
 func ConnectScope(seal string) []byte { return []byte("slack-connect:" + seal) }
 
-// AppAccessScope and AppRefreshScope are the contexts of the token pair of Slack's app settings.
 func AppAccessScope(seal string) []byte { return []byte("slack-app-access:" + seal) }
 
 func AppRefreshScope(seal string) []byte { return []byte("slack-app-refresh:" + seal) }
@@ -112,12 +102,10 @@ func (h Hub) open(sealed []byte, scope func(string) []byte) ([]byte, error) {
 	return h.plug.Secrets.Open(sealed, scope(h.plug.SealScope))
 }
 
-// SignInRedirect is where Slack sends the browser back after sign-in or an install.
 func (h Hub) SignInRedirect() string {
 	return h.core.Addresses().CallbackOrigin + callbackPath
 }
 
-// itemError answers 404 for what is not there, and 500 for the rest.
 func (h handlers) itemError(c *gin.Context, err error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		h.web.Problem(c, http.StatusNotFound, "")
@@ -126,7 +114,6 @@ func (h handlers) itemError(c *gin.Context, err error) {
 	h.web.Problem(c, http.StatusInternalServerError, "")
 }
 
-// bind reads a JSON body of at most 4096 bytes and holds it to the limits its fields declare.
 func (h handlers) bind(c *gin.Context, v any) bool {
 	problems, ok := h.web.Read(c, v, 4096)
 	return ok && !h.web.Refuse(c, problems...)

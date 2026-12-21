@@ -69,7 +69,6 @@ func (s Handlers) RemoveCalendarLink(c *gin.Context) {
 	c.Status(204)
 }
 
-// Calendar answers a calendar program with what the person of this link may see now.
 func (s Handlers) Calendar(c *gin.Context) {
 	ctx := c.Request.Context()
 	fail := func(err error) {
@@ -113,19 +112,16 @@ func (s Handlers) Calendar(c *gin.Context) {
 	c.Data(200, "text/calendar; charset=utf-8", []byte(Write(product.Name, time.Now(), events)))
 }
 
-// CalendarLinkDates says when someone's calendar link was made and last read.
 type CalendarLinkDates struct {
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 	UsedAt    pgtype.Timestamptz `json:"usedAt"`
 }
 
-// CalendarLinkAnswer says whether calendar links are on here, and about someone's link when they have one.
 type CalendarLinkAnswer struct {
 	Link *CalendarLinkDates `json:"link"`
 	On   bool               `json:"on"`
 }
 
-// NewCalendarLinkAnswer is what NewCalendarLink answers.
 type NewCalendarLinkAnswer struct {
 	URL string `json:"url"`
 }

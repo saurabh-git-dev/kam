@@ -27,12 +27,10 @@ func List[T any](c *gin.Context, items []T, next string) {
 	c.JSON(200, Page[T]{Items: items, Next: next})
 }
 
-// Paging is the query of a list that pages.
 type Paging struct {
 	Cursor string `json:"cursor,omitempty" doc:"The next of the page before, to read on."`
 }
 
-// CursorParam is the query parameter that asks for the next page.
 const CursorParam = "cursor"
 
 // Cursor packs the sort keys of the last item shown into an opaque cursor.
@@ -56,7 +54,6 @@ func ReadCursor(c *gin.Context, keys int) (parts []string, ok bool) {
 	return parts, true
 }
 
-// NumberCursor reads a cursor that is one number, such as the id of the last row shown.
 func NumberCursor(c *gin.Context) (*int64, bool) {
 	parts, ok := ReadCursor(c, 1)
 	if !ok || parts == nil {
@@ -70,7 +67,6 @@ func NumberCursor(c *gin.Context) (*int64, bool) {
 	return &n, true
 }
 
-// NextNumber is the cursor after the row with this number, when the page was full.
 func NextNumber(full bool, n int64) string {
 	if !full {
 		return ""
@@ -78,7 +74,6 @@ func NextNumber(full bool, n int64) string {
 	return Cursor(strconv.FormatInt(n, 10))
 }
 
-// TimeCursor reads a cursor of a time and an id, for lists newest first.
 func TimeCursor(c *gin.Context) (pgtype.Timestamptz, pgtype.UUID, bool) {
 	var at pgtype.Timestamptz
 	var id pgtype.UUID
@@ -94,7 +89,6 @@ func TimeCursor(c *gin.Context) (pgtype.Timestamptz, pgtype.UUID, bool) {
 	return pgtype.Timestamptz{Time: t, Valid: true}, id, true
 }
 
-// NextTime is the cursor after the row with this time and id, when the page was full.
 func NextTime(full bool, at pgtype.Timestamptz, id uuid.UUID) string {
 	if !full {
 		return ""

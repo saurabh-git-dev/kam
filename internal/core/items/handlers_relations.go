@@ -10,8 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// RelationItems answers the relation editor: up to a page of open items in other projects the caller can link,
-// best matches first for what was typed in ?search.
 func (s Handlers) RelationItems(c *gin.Context) {
 	person := base.Me(c)
 	rows, err := s.Queries.ExternalRelationItems(c.Request.Context(), queries.ExternalRelationItemsParams{Key: c.Param("key"), Actor: person.ID, Candidates: true, Search: c.Query("search")})
@@ -103,18 +101,15 @@ func (s Handlers) RemoveRelation(c *gin.Context) {
 	c.Status(204)
 }
 
-// RelationItemsQuery is the query that RelationItems reads.
 type RelationItemsQuery struct {
 	Search string `json:"search,omitempty"`
 }
 
-// SaveRelationInput is what SaveRelation reads.
 type SaveRelationInput struct {
 	OtherID uuid.UUID `json:"otherId" check:"required"`
 	Kind    string    `json:"kind" check:"required" enum:"blocks,blocked_by,implements,implemented_by,related,duplicate"`
 }
 
-// SaveRelationAnswer is what SaveRelation answers.
 type SaveRelationAnswer struct {
 	ID uuid.UUID `json:"id"`
 }

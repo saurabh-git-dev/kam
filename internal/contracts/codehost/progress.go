@@ -5,14 +5,12 @@ import (
 	"errors"
 )
 
-// What reviewers said about a pull request, all together.
 const (
 	Approved         = "approved"
 	ChangesRequested = "changes_requested"
 	ReviewPending    = "pending"
 )
 
-// How the checks of the newest commit of a pull request went, all together.
 const (
 	ChecksRunning = "running"
 	ChecksPassed  = "passed"
@@ -31,7 +29,6 @@ type Reviewed interface {
 	Progress(ctx context.Context, from Repository, number int64) (Progress, error)
 }
 
-// Verdict is what one reviewer said last.
 type Verdict struct {
 	Who   string
 	State string // approved, changes_requested, or empty when the review does not count anymore
@@ -81,7 +78,6 @@ func Optional(err error) error {
 	return err
 }
 
-// StatusOf reads the combined commit status of GitHub, Gitea and Forgejo.
 func StatusOf(state string) string {
 	switch state {
 	case "success", "warning":

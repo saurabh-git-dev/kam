@@ -7,7 +7,6 @@ import (
 	"kam/internal/libs/gitea"
 )
 
-// Provider is Forgejo on the code-host extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }

@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// authorizationError answers with a problem to show, or with the way back to the app.
 func (s Handlers) authorizationError(c *gin.Context, a oauth.Authorization, err error) {
 	var page oauth.Shown
 	var app oauth.SentBack
@@ -87,7 +86,6 @@ func (s Handlers) ApproveApp(c *gin.Context) {
 	c.JSON(200, RedirectAnswer{Redirect: s.OAuth.AnswerTo(a, url.Values{"code": {code}})})
 }
 
-// choices are what a person can allow an app that they connected, of what they have anywhere.
 func choices(onlyMCP bool, kind string, appRights, has []string) []string {
 	can := access.OAuthGrantable
 	if onlyMCP {
@@ -179,24 +177,20 @@ func (s Handlers) DisconnectApp(c *gin.Context) {
 	c.Status(204)
 }
 
-// ApproveAppInput is what ApproveApp reads.
 type ApproveAppInput struct {
 	Query  string   `json:"query,omitempty" check:"max=16000" doc:"The query of the address that asked for approval."`
 	Allow  bool     `json:"allow,omitempty"`
 	Rights []string `json:"rights,omitempty" check:"max=6" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use" doc:"At least one when allowing, each once, of what the app can ask for."`
 }
 
-// ChangeConnectedAppInput is what ChangeConnectedApp reads.
 type ChangeConnectedAppInput struct {
 	Rights []string `json:"rights,omitempty" check:"required,max=6" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use" doc:"Each once, of what the app can do."`
 }
 
-// RedirectAnswer is where the browser goes next: back to the app, with its code or an error.
 type RedirectAnswer struct {
 	Redirect string `json:"redirect"`
 }
 
-// ShowAuthorizationAnswer is what an app asks for, to show before someone approves it.
 type ShowAuthorizationAnswer struct {
 	Agent bool `json:"agent"`
 	// Can are what the app asks for that the person has and an app may be given.
@@ -208,7 +202,6 @@ type ShowAuthorizationAnswer struct {
 	To    string   `json:"to"`
 }
 
-// ConnectedApp is an app someone allowed to use kam for them, and what it may still do.
 type ConnectedApp struct {
 	Can       []string           `json:"can"`
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`

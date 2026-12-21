@@ -9,7 +9,6 @@ import (
 
 const kind = "openai"
 
-// Provider is OpenAI on the inference extension point.
 type Provider struct{ openaicompat.Adapter }
 
 func New() Provider {

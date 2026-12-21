@@ -31,7 +31,6 @@ var manifestCode = regexp.MustCompile("^[A-Za-z0-9_-]{1,256}$")
 
 var errAccountNotFound = errors.New("GitHub account not found")
 
-// RegistrationClient asks GitHub as the App, and is replaced in tests.
 var RegistrationClient = &http.Client{
 	Timeout:       10 * time.Second,
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -382,7 +381,6 @@ func (h handlers) processInstallation(c *gin.Context, body []byte) {
 	c.Status(http.StatusNoContent)
 }
 
-// StartGitHubRegistrationInput names the GitHub account or organization that will own a new App, and the App.
 type StartGitHubRegistrationInput struct {
 	Account      string `json:"account,omitempty" check:"max=200" doc:"A GitHub login; organization is read when this is left out."`
 	Organization string `json:"organization,omitempty" check:"max=200"`
@@ -392,8 +390,6 @@ type StartGitHubRegistrationInput struct {
 	Replace      bool   `json:"replace,omitempty"`
 }
 
-// GitHubRegistrationAnswer is the form the browser posts to GitHub: the address, and the App manifest in GitHub's own
-// format.
 type GitHubRegistrationAnswer struct {
 	Action   string `json:"action" format:"uri"`
 	Manifest gin.H  `json:"manifest"`

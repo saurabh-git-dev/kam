@@ -99,7 +99,6 @@ func typeName(t reflect.Type) string {
 	return strings.ReplaceAll(t.String(), "kam/internal/", "")
 }
 
-// handlerFiles finds the file of a handler, such as core/board.Handlers.CreateLabel, by reading its folder.
 type handlerFiles map[string]map[string]string
 
 func (h handlerFiles) of(handler string) string {

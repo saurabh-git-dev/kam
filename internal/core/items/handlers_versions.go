@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// TextVersions lists the versions of the description, or of one comment, deleted or not.
 func (s Handlers) TextVersions(c *gin.Context) {
 	scope, ok := base.DetailScope(c)
 	if !ok {
@@ -74,7 +73,6 @@ type TextVersionsQuery struct {
 	Comment int64 `json:"comment,omitempty"`
 }
 
-// TextVersionsAnswer is the versions of a text, newest first.
 type TextVersionsAnswer struct {
 	Versions []queries.TextVersionsRow `json:"versions"`
 }

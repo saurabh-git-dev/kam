@@ -6,7 +6,6 @@ import (
 	"kam/internal/core/wiki/queries"
 )
 
-// Routes are the wiki and its files.
 func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/wiki", s.WikiIndex).Returns(200, WikiIndexAnswer{})
 	scoped.GET("/wiki/:page", s.WikiPage).Returns(200, WikiPageAnswer{}).Problems(404)

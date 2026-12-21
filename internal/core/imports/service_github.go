@@ -17,7 +17,6 @@ import (
 	"kam/internal/platform/product"
 )
 
-// github reads the issues of one GitHub repository through GitHub's REST API.
 type github struct {
 	api   string
 	token string
@@ -121,7 +120,6 @@ func (g *github) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 		found(read)
 	}
 
-	// Parents come from the sub-issues of each issue that has some.
 parentLoop:
 	for _, n := range parents {
 		next := fmt.Sprintf("%s/repos/%s/issues/%d/sub_issues?per_page=100", g.api, g.repo, n)
@@ -182,7 +180,6 @@ parentLoop:
 	return batch, nil
 }
 
-// githubItem turns one GitHub issue into an Item, without its parent and comments.
 func githubItem(is githubIssue) Item {
 	item := Item{
 		Key:         "#" + strconv.Itoa(is.Number),
@@ -205,7 +202,6 @@ func githubItem(is githubIssue) Item {
 	return item
 }
 
-// githubStatus names the state of an issue and the kam state group it is most like.
 func githubStatus(state, reason string) Status {
 	if state != "closed" {
 		return Status{Name: "Open", Kind: "unstarted"}
@@ -219,7 +215,6 @@ func githubStatus(state, reason string) Status {
 	return Status{Name: "Closed", Kind: "completed"}
 }
 
-// sameRepo reports whether an issue's repository_url is the repository being read.
 func (g *github) sameRepo(repositoryURL string) bool {
 	if repositoryURL == "" {
 		return true

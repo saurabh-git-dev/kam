@@ -209,7 +209,6 @@ FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
 ON CONFLICT(person_id) DO UPDATE SET show_on_board=excluded.show_on_board,sound=excluded.sound,sound_minutes=excluded.sound_minutes;
 
 -- name: ReactionNotes :one
--- Whether the person hears in the inbox of reactions to their comments.
 SELECT coalesce((SELECT x.enabled FROM notification_preferences x WHERE x.person_id=sqlc.arg(person_id)::uuid AND x.provider='inbox' AND x.kind='reaction'),
  (SELECT t.inbox_default FROM notification_types t WHERE t.kind='reaction'),false)::boolean AS enabled;
 

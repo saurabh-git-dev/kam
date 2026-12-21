@@ -55,7 +55,6 @@ func (s Handlers) SetItemField(c *gin.Context) {
 	c.Status(204)
 }
 
-// SetItemFieldInput is what SetItemField reads.
 type SetItemFieldInput struct {
 	// The field's checks hold Value to at most 100 different entries; the list may hold as many as the body can.
 	Value []string `json:"value,omitempty" check:"max=21845"`

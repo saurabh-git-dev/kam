@@ -1,5 +1,4 @@
-// Package calendar is a person's calendar feed of their work items and cycles. Its routes are in routes.go, their
-// handlers in handlers_calendar.go and the feed's format in service.go.
+// Package calendar is a person's calendar feed of their work items and cycles.
 package calendar
 
 import (
@@ -7,7 +6,6 @@ import (
 	"kam/internal/core/calendar/queries"
 )
 
-// Handlers answer the calendar's routes.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

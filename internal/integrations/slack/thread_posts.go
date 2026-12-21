@@ -20,7 +20,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// SendThreadPosts posts everything due for one thread, and reports whether there was anything to do.
 func (h Hub) SendThreadPosts(ctx context.Context) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -147,7 +146,6 @@ func (h Hub) slackThreadMessage(changes []chat.ThreadChange, table bool) (string
 	return slackEscape(label + ": " + strings.Join(text, "; ")), append([]support.H{title}, blocks...)
 }
 
-// slackThreadLine puts names in bold and statuses in colored chips, and gives the same line as plain text.
 func slackThreadLine(change, first chat.ThreadChange) ([]support.H, string) {
 	actor := support.Cut(strings.TrimSpace(change.ActorName), 100)
 	if actor == "" {

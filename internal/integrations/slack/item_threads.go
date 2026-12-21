@@ -16,14 +16,12 @@ import (
 // What the web app shows of an item's Slack threads: the threads tracked for it, and the Slack messages of its
 // comments. Each is read as the person who asks, who must be able to read the item and have a Slack account.
 
-// itemScope is the item of a request below /api/v1/projects/:key/items/:item, and who asks.
 type itemScope struct {
 	Key   string
 	Item  uuid.UUID
 	Actor uuid.UUID
 }
 
-// itemScope reads the item of the address. It answers the request when the item is not an ID.
 func (h handlers) itemScope(c *gin.Context) (itemScope, bool) {
 	id, err := uuid.Parse(c.Param("item"))
 	if err != nil {
@@ -143,20 +141,17 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 	c.JSON(http.StatusOK, Page[ItemThread]{Items: links})
 }
 
-// Page is how a list is answered, as every list of kam is: its items, and the cursor of the next page, or "".
 type Page[T any] struct {
 	Items []T    `json:"items"`
 	Next  string `json:"next"`
 }
 
-// CommentMessage is a Slack message of a comment: the one it came from, or a shared copy.
 type CommentMessage struct {
 	Channel   string `json:"channel"`
 	CommentID int64  `json:"commentId"`
 	URL       string `json:"url" format:"uri"`
 }
 
-// ItemThread is a Slack thread tracked on a work item. Shared lists the comments posted to it.
 type ItemThread struct {
 	Channel  string    `json:"channel"`
 	ID       uuid.UUID `json:"id"`

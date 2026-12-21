@@ -129,7 +129,6 @@ func fetchSlackPerson(ctx context.Context, client *http.Client, token, user stri
 	}
 }
 
-// Channels remembers which channels one person can see while a request is answered.
 type Channels struct {
 	Ctx           context.Context
 	Token, Member string

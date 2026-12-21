@@ -157,7 +157,6 @@ func (s Handlers) Board(c *gin.Context) {
 	answer.CanComment, answer.CanManageMembers = states[0].CanComment, states[0].CanManageMembers
 	answer.CanManageRepositories = states[0].CanManageRepositories
 	if load.IncludeNumber > 0 && !slices.ContainsFunc(items, func(row queries.BoardItemsRow) bool { return row.Number == load.IncludeNumber }) {
-		// The item asked for by its key moved to another project.
 		if key, err := s.Queries.MovedItemKey(c.Request.Context(), queries.MovedItemKeyParams{Key: scope.Key, Number: load.IncludeNumber, Actor: scope.Actor}); err == nil {
 			answer.MovedTo = key
 		}
@@ -230,7 +229,6 @@ func (s Handlers) StateItems(c *gin.Context) {
 	c.JSON(200, StateItemsAnswer{ItemIDs: ids})
 }
 
-// BoardQuery is what the board asks for: its filters, older closed work, a date range and one item it shows.
 type BoardQuery struct {
 	Search   string `json:"search,omitempty" doc:"Words in the title, or a key such as ATL-12."`
 	State    string `json:"state,omitempty"`
@@ -250,17 +248,14 @@ type BoardQuery struct {
 	From  string `json:"from,omitempty" format:"date"`
 	To    string `json:"to,omitempty" format:"date"`
 	// Item is one item the board shows whatever the filters: KEY-number or its ID.
-	Item string `json:"item,omitempty"`
-	// Usage "1" also sends how many items use each status and label.
+	Item  string `json:"item,omitempty"`
 	Usage string `json:"usage,omitempty" enum:"1"`
 }
 
-// StateItemsAnswer is what StateItems answers.
 type StateItemsAnswer struct {
 	ItemIDs []uuid.UUID `json:"itemIds"`
 }
 
-// BoardAnswer is everything a project board shows. Keys are in the order of the map this was before.
 type BoardAnswer struct {
 	BlockedRule           string                  `json:"blockedRule" enum:"inform,warn,strict"`
 	CanComment            bool                    `json:"canComment"`
@@ -284,20 +279,17 @@ type BoardAnswer struct {
 	RestrictedRelations []RestrictedRef            `json:"restrictedRelations"`
 	States              []queries.BoardStatesRow   `json:"states"`
 	Templates           []queries.ListTemplatesRow `json:"templates"`
-	// Usage is sent when the query asks for it with usage=1.
-	Usage *BoardUsage `json:"usage,omitempty"`
-	Views []View      `json:"views"`
+	Usage               *BoardUsage                `json:"usage,omitempty"`
+	Views               []View                     `json:"views"`
 	// MovedTo is the key, such as PCK-31, of the item the address asked for when it moved to another project.
 	MovedTo string `json:"movedTo,omitempty"`
 }
 
-// BoardUsage is how many items use each status and label.
 type BoardUsage struct {
 	States map[uuid.UUID]int32 `json:"states"`
 	Labels map[uuid.UUID]int32 `json:"labels"`
 }
 
-// Field is a custom field of a project, with its options. The database keeps its kind as text.
 type Field struct {
 	ID       uuid.UUID                        `json:"id"`
 	Name     string                           `json:"name"`
@@ -319,7 +311,6 @@ type RestrictedRef struct {
 	Direction  string    `json:"direction" enum:"Parent,Sub-item,Blocks,Blocked by"`
 }
 
-// View is a saved board view. The database keeps its layout as text.
 type View struct {
 	ID             uuid.UUID `json:"id"`
 	Slug           string    `json:"slug" doc:"Names the view in a link, unique in the project; it follows the name."`

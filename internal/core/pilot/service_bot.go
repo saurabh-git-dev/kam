@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Bot is Pilot as a bot: it acts for whoever mentions it, with their rights, and answers in the comments.
 func (s Service) Bot() bot.Bot {
 	return bot.Bot{Key: "pilot", Name: "Pilot", Mentionable: true, Access: bot.Delegated, OnMention: s.onMention, Offered: s.offered,
 		Description: "Answers when someone mentions it in a comment, with the rights of whoever asked."}

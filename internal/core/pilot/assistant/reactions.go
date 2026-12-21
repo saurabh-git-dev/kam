@@ -25,7 +25,6 @@ var reactToComment = Change{Right: "comments.write", Tool: Tool{Name: "react_to_
 		"emoji": text("One emoji, such as 👍"), "remove": flag("Remove the person's own reaction with this emoji instead")},
 	Required: []string{"key", "comment", "emoji"}, run: reactTo}}
 
-// commentItem finds the item of a key that the agent may read.
 func commentItem(ctx context.Context, t Tools, who Caller, key string) (string, uuid.UUID, error) {
 	project, digits, ok := strings.Cut(strings.ToUpper(strings.TrimSpace(key)), "-")
 	var number int64

@@ -28,14 +28,11 @@ import (
 // zero one. Text never holds a null character, which Postgres cannot store. Rules that join two fields, or that need
 // the database, stay in the handler, which answers with Fields too.
 
-// Limits are the rules of a check tag on a field of a body, such as check:"required,max=250". Bind holds every
-// body to them and the OpenAPI document gives them.
 type Limits struct {
 	Required bool
 	Min, Max *float64
 }
 
-// ReadLimits reads a check tag.
 func ReadLimits(tag string) Limits {
 	var limits Limits
 	for rule := range strings.SplitSeq(tag, ",") {
@@ -61,7 +58,6 @@ func ReadLimits(tag string) Limits {
 	return limits
 }
 
-// CheckBody gives what is wrong with each field of a bound body, by its tags.
 func CheckBody(body any) []FieldError {
 	var problems []FieldError
 	checkValue(reflect.ValueOf(body), "#", &problems)

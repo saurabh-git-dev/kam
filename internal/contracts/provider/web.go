@@ -12,7 +12,6 @@ type Addressed interface {
 	// Hooks adds the addresses that the vendor itself calls, below /api/webhooks. Every request is proven by its
 	// signature, in the handler.
 	Hooks(p *Plug, hooks Routes, web Web)
-	// Routes adds the addresses for people.
 	Routes(p *Plug, at Addresses)
 	// ItemRoutes adds the addresses about one work item, below /api/v1/projects/:key/items/:item, for anyone signed
 	// in. They have the middleware of every project route: a write shows on open boards, and an archived project takes
@@ -20,7 +19,6 @@ type Addressed interface {
 	ItemRoutes(p *Plug, item Routes, web Web)
 }
 
-// Addresses are the groups that a provider adds its routes for people to.
 type Addresses struct {
 	// Settings is /api/v1/integrations/<kind>, for who may manage integrations.
 	Settings Routes
@@ -51,9 +49,7 @@ type Route interface {
 	Named(name string) Route
 }
 
-// Web is how a provider's handlers read a request and answer, as every controller of kam does.
 type Web interface {
-	// Me is the person who is signed in, on a route for people.
 	Me(c *gin.Context) Person
 	// Problem answers with the problem of a status and stops the request. An empty detail says the kind's own.
 	Problem(c *gin.Context, status int, detail string)
@@ -70,7 +66,6 @@ type Web interface {
 	LinkReturn(state, page string) string
 }
 
-// Person is who is signed in.
 type Person struct {
 	ID uuid.UUID
 }
@@ -80,12 +75,10 @@ type FieldError struct {
 	Pointer, Detail string
 }
 
-// LinkInput says where linking a personal account started.
 type LinkInput struct {
 	From string `json:"from,omitempty" enum:"accounts,integration"`
 }
 
-// AuthorizeAnswer is the page of another service where the caller approves a sign-in, a link or an install.
 type AuthorizeAnswer struct {
 	AuthorizeURL string `json:"authorizeURL" format:"uri"`
 }

@@ -30,7 +30,6 @@ var csvColumns = map[string][]string{
 	"created":     {"created", "createdat", "createddate", "createdon"},
 }
 
-// CSVColumns says which columns of a file were understood and which were left out, for the page.
 type CSVColumns struct {
 	Used   map[string]string `json:"used"` // kam field → the file's column name
 	Unused []string          `json:"unused"`
@@ -195,7 +194,6 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 	return batch, nil
 }
 
-// displayKey is the key as people know it.
 func displayKey(key string) string { return strings.TrimPrefix(key, "title:") }
 
 func splitList(v string) []string {
@@ -227,7 +225,6 @@ func csvDay(v string) (string, bool) {
 	return t.Format("2006-01-02"), true
 }
 
-// csvKind guesses the state group of a status from its name.
 func csvKind(status string) string {
 	s := strings.ToLower(status)
 	has := func(words ...string) bool {
@@ -254,7 +251,6 @@ func csvKind(status string) string {
 	}
 }
 
-// csvPriority turns a priority word into an kam priority.
 func csvPriority(word string) string {
 	switch strings.ToLower(strings.TrimSpace(word)) {
 	case "urgent", "highest", "critical", "blocker", "p0", "1":

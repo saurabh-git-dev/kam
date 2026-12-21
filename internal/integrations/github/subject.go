@@ -19,7 +19,6 @@ import (
 
 var subjectURLPath = regexp.MustCompile(`^/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/(pull|issues)/([1-9][0-9]{0,8})(?:/.*)?$`)
 
-// subject is an issue or a pull request as GitHub sends and answers it.
 type subject struct {
 	ID          int64
 	Number      int64
@@ -45,12 +44,10 @@ func (s subject) status() string {
 	return "open"
 }
 
-// subject is the issue or pull request as kam keeps one of any host.
 func (s subject) subject(kind string) codehost.Subject {
 	return codehost.Subject{Kind: kind, Number: s.Number, Title: s.Title, Body: s.Body, State: s.status(), Branch: s.Head.Ref, UpdatedAt: s.UpdatedAt}
 }
 
-// record keeps an issue or pull request event and returns the projects whose items changed.
 func (h Hub) record(ctx context.Context, tx pgx.Tx, repositoryID int64, event, action string, item subject) ([]string, error) {
 	kind := codehost.Issue
 	if event == "pull_request" {
@@ -88,7 +85,6 @@ func (p place) parseSubjectURL(value string) (repo, kind string, number int64, o
 	return match[1] + "/" + match[2], kind, number, err == nil
 }
 
-// fetchSubject reads an issue or pull request as the person linking it.
 func fetchSubject(ctx context.Context, at place, token, repo, kind string, number int64) (int64, string, subject, int, error) {
 	var source GitHubRepositoryName
 	var found subject

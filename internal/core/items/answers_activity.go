@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// Person is someone an answer names.
 type Person struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
@@ -17,19 +16,16 @@ type Person struct {
 // Activity is one line of an item's log: who did what, and when. From and To are the old and new value of a plain
 // change, as names. The other fields are there only for the kinds that need them.
 type Activity struct {
-	ID         int64     `json:"id"`
-	At         time.Time `json:"at"`
-	Actor      Person    `json:"actor"`
-	Via        string    `json:"via"`
-	OnBehalfOf *Person   `json:"onBehalfOf"`
-	Kind       string    `json:"kind"`
-	From       *string   `json:"from"`
-	To         *string   `json:"to"`
-	// People are who an assignee change added and removed.
-	People *PeopleChange `json:"people,omitempty"`
-	// Comment is the comment that was written, edited or deleted: the Comments tab has its text.
-	Comment *CommentRef `json:"comment,omitempty"`
-	// Description is a change of the description, whose text …/activities/:entry reads.
+	ID          int64           `json:"id"`
+	At          time.Time       `json:"at"`
+	Actor       Person          `json:"actor"`
+	Via         string          `json:"via"`
+	OnBehalfOf  *Person         `json:"onBehalfOf"`
+	Kind        string          `json:"kind"`
+	From        *string         `json:"from"`
+	To          *string         `json:"to"`
+	People      *PeopleChange   `json:"people,omitempty"`
+	Comment     *CommentRef     `json:"comment,omitempty"`
 	Description *DescriptionRef `json:"description,omitempty"`
 	// Code is a link to code. Its title and address come from the Development panel, which checks the repository.
 	Code *CodeRef `json:"code,omitempty"`
@@ -65,7 +61,6 @@ func optional(value string) *string {
 	return &value
 }
 
-// activityOf is a row of the log as the Activities tab reads it. live has the comments that are there.
 func activityOf(row queries.ItemHistoryRow, live map[int64]bool) Activity {
 	entry := Activity{ID: row.ID, At: row.At.Time, Actor: Person{row.ActorID, row.Name}, Via: row.Via, Kind: row.Field}
 	if row.OnBehalfOfID.Valid {

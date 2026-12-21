@@ -152,31 +152,26 @@ func linkError(c *gin.Context, err error) {
 	base.Problem(c, base.Internal, "")
 }
 
-// ForgotPasswordInput is what ForgotPassword reads.
 type ForgotPasswordInput struct {
 	Login string `json:"login,omitempty" check:"max=4000"`
 }
 
-// ShowPasswordLinkInput is what ShowPasswordLink reads.
 type ShowPasswordLinkInput struct {
 	Token string `json:"token,omitempty" check:"max=4000"`
 }
 
-// UsePasswordLinkInput is what UsePasswordLink reads.
 type UsePasswordLinkInput struct {
 	Token    string `json:"token,omitempty" check:"max=4000"`
 	Password string `json:"password,omitempty" check:"required,max=1024" doc:"12 to 1024 bytes."`
 	Code     string `json:"code,omitempty" check:"max=4000" doc:"From the app, or a recovery code, when the link needs one."`
 }
 
-// ShowPasswordLinkAnswer is whose link it is, and whether choosing a password needs a code as well.
 type ShowPasswordLinkAnswer struct {
 	App  bool   `json:"app"`
 	Code bool   `json:"code"`
 	Name string `json:"name"`
 }
 
-// UsePasswordLinkAnswer is what UsePasswordLink answers.
 type UsePasswordLinkAnswer struct {
 	SignedIn bool `json:"signedIn"`
 }

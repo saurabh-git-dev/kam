@@ -11,7 +11,6 @@ func (s controllers) slackWebhooks(router *spec.Group) {
 	s.providerHooks(router, chat.Families.Name)
 }
 
-// slackRoutes are Slack's connection: its provider adds the settings and a person's own account.
 func (s controllers) slackRoutes(scoped *spec.Group) {
 	s.providerRoutes(scoped, chat.Families.Name)
 }

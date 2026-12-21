@@ -20,10 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// itemKeyPattern is the key of a work item, such as ATL-42, that a button carries.
 var itemKeyPattern = regexp.MustCompile(`(?i)^[A-Z]{2,6}-[0-9]{1,19}$`)
 
-// Interaction answers a button, menu or form in Slack.
 func (h handlers) Interaction(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2300*time.Millisecond)
 	defer cancel()

@@ -18,7 +18,6 @@ const (
 	jiraTestToken = "secret-token-123"
 )
 
-// fakeJira answers like Jira Cloud from the files in testdata/jira and remembers what it was asked.
 type fakeJira struct {
 	t        *testing.T
 	fields   string // file served for /rest/api/3/field
@@ -272,7 +271,6 @@ func TestJiraErrors(t *testing.T) {
 	}
 }
 
-// statusAfterFields lets the field list through and answers every other call with status.
 type statusAfterFields struct {
 	status int
 	next   http.RoundTripper

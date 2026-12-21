@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// RefusedSuggestion is a reason for the person why nothing was saved.
 type RefusedSuggestion string
 
 func (r RefusedSuggestion) Error() string { return string(r) }
@@ -54,7 +53,6 @@ func (s Service) ChatSuggestions(ctx context.Context, chat uuid.UUID) ([]ShownSu
 	return shown, nil
 }
 
-// EarlierSuggestions tells the model what became of its suggestions, the latest ones only.
 func (s Service) EarlierSuggestions(ctx context.Context, chat uuid.UUID) ([]string, error) {
 	suggestions, err := s.ChatSuggestions(ctx, chat)
 	if err != nil {
@@ -80,10 +78,8 @@ func (s Service) EarlierSuggestions(ctx context.Context, chat uuid.UUID) ([]stri
 	return lines, nil
 }
 
-// Deciding is one decision in one transaction, with the access of the person who clicked.
 type Deciding struct {
-	Q *queries.Queries
-	// Tx is the transaction that Q is in, for the items that a decision changes.
+	Q      *queries.Queries
 	Tx     pgx.Tx
 	Actor  uuid.UUID
 	key    string
@@ -91,13 +87,11 @@ type Deciding struct {
 	Chosen bool
 	// undoing puts back a status that the item had before, also when something blocks it by now.
 	undoing bool
-	// Files copies the files that a suggestion attaches. Without it, none can be.
-	Files Copier
+	Files   Copier
 	// copies are the files copied so far, to delete when the transaction fails.
 	copies []uuid.UUID
 }
 
-// Failed deletes what a decision copied, after its transaction did not commit.
 func (d *Deciding) Failed(ctx context.Context) {
 	if len(d.copies) > 0 && d.Files != nil {
 		d.Files.Forget(ctx, d.copies)
@@ -105,7 +99,6 @@ func (d *Deciding) Failed(ctx context.Context) {
 	d.copies = nil
 }
 
-// NotSaved is the reason why something could not be saved, or nothing when it is a fault of kam.
 func NotSaved(err error) string {
 	var refused RefusedSuggestion
 	var broken *pgconn.PgError
@@ -195,7 +188,6 @@ func (d *Deciding) Decide(ctx context.Context, chat, id uuid.UUID, action string
 	}
 	ticked := []assistant.Field{}
 	for i, field := range fields {
-		// A move takes its target and status.
 		required := row.IsNew && (field.Name == "title" || field.Name == "state") || slices.ContainsFunc(fields, isMove) && (field.Name == assistant.MoveField || field.Name == "state")
 		if required || d.Chosen && slices.Contains(d.Take, i) || !d.Chosen && !field.Optional {
 			ticked = append(ticked, field)
@@ -400,7 +392,6 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 	return append(saved, attached...), err
 }
 
-// undo takes back what was applied, unless someone has changed it since.
 func (d *Deciding) undo(ctx context.Context, row queries.LockSuggestionRow, fields []assistant.Field) error {
 	if slices.ContainsFunc(fields, isMove) {
 		return RefusedSuggestion("A move is not undone here. Move the work back from its panel.")

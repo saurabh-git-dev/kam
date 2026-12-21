@@ -73,7 +73,6 @@ func (s Handlers) MyWork(c *gin.Context) {
 	base.List(c, rows, "")
 }
 
-// SetInboxSeenInput is what SetInboxSeen reads.
 type SetInboxSeenInput struct {
 	IDs  []int64 `json:"ids" check:"required,max=100"`
 	Seen *bool   `json:"seen" check:"required"`

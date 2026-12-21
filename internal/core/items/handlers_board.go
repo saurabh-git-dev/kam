@@ -178,7 +178,6 @@ func (s Handlers) SetItemParent(c *gin.Context) {
 	c.Status(204)
 }
 
-// AddItemInput is what AddItem reads.
 type AddItemInput struct {
 	// The second list takes away labels that come with the template.
 	LabelIDs        []uuid.UUID `json:"labelIds,omitempty" check:"max=50"`
@@ -194,20 +193,17 @@ type AddItemInput struct {
 	Watch bool `json:"watch,omitempty"`
 }
 
-// MoveItemInput is what MoveItem reads.
 type MoveItemInput struct {
 	StateID uuid.UUID `json:"stateId,omitempty" check:"required"`
 	Anyway  bool      `json:"anyway,omitempty"`
 }
 
-// BulkMoveInput is what BulkMove reads.
 type BulkMoveInput struct {
 	ItemIDs []uuid.UUID `json:"itemIds,omitempty" check:"required,max=1680"`
 	StateID uuid.UUID   `json:"stateId,omitempty" check:"required"`
 	Anyway  bool        `json:"anyway,omitempty"`
 }
 
-// SetItemParentInput is what SetItemParent reads.
 type SetItemParentInput struct {
 	// Empty text takes the item out from under its parent.
 	ParentID *string `json:"parentId,omitempty" format:"uuid"`

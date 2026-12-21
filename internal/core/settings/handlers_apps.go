@@ -31,7 +31,6 @@ func (s Handlers) ListMachines(c *gin.Context) {
 	base.List(c, rows, "")
 }
 
-// SaveMachine adds or changes a machine account. A new one comes with its key, shown once.
 func (s Handlers) SaveMachine(c *gin.Context) {
 	var input SaveMachineInput
 	problems, ok := base.Read(c, &input, 4096)
@@ -173,7 +172,6 @@ func (s Handlers) RemoveMachineKey(c *gin.Context) {
 	}
 }
 
-// RemoveMachine deletes the account the way kam deletes any account, and its role and key with it.
 func (s Handlers) RemoveMachine(c *gin.Context) {
 	var input MachineInput
 	if !base.Bind(c, &input) {
@@ -195,7 +193,6 @@ func (s Handlers) RemoveMachine(c *gin.Context) {
 	}
 }
 
-// SaveMachineInput is what SaveMachine reads.
 type SaveMachineInput struct {
 	ID          uuid.UUID `json:"id,omitzero" doc:"Only when changing one."`
 	Name        string    `json:"name,omitempty" check:"required,max=120"`
@@ -203,18 +200,15 @@ type SaveMachineInput struct {
 	ExpiresOn   string    `json:"expiresOn,omitempty" format:"date" doc:"The last day the key works. Empty: it never expires."`
 }
 
-// NewMachineKeyInput is what NewMachineKey reads.
 type NewMachineKeyInput struct {
 	ID        uuid.UUID `json:"id"`
 	ExpiresOn string    `json:"expiresOn,omitempty" format:"date"`
 }
 
-// MachineInput names a machine account.
 type MachineInput struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// MachineKey is a machine account's new key, shown once.
 type MachineKey struct {
 	ID  uuid.UUID `json:"id"`
 	Key string    `json:"key"`

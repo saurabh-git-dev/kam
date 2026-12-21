@@ -14,7 +14,6 @@ import (
 
 const testGitHubToken = "ghp_test0123456789abcdefABCDEF"
 
-// fakeGitHub answers GitHub REST requests from testdata/github. answer can replace the answer to any request.
 type fakeGitHub struct {
 	t      *testing.T
 	srv    *httptest.Server
@@ -161,7 +160,6 @@ func TestGitHubOnlyOpenNoComments(t *testing.T) {
 			t.Fatalf("%s has comments", it.Key)
 		}
 	}
-	// The recorded answer has closed issues too; they are still left out.
 	if strings.Join(keys, ",") != "#1,#5" {
 		t.Fatalf("keys = %v", keys)
 	}
@@ -245,7 +243,6 @@ func TestGitHubNextLinkStaysOnServer(t *testing.T) {
 	}
 }
 
-// A public repository is read without a token, and its refusals say so.
 func TestGitHubWithoutToken(t *testing.T) {
 	var auth []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

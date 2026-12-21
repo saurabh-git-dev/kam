@@ -13,9 +13,7 @@ import (
 // lists are the values that an enum tag names with @, such as enum:"github,@codehost". They come from the registries,
 // so a new kind of host needs no change to the tags.
 var lists = map[string]func() []string{
-	// Every kind of host that connects with a token.
 	"codehost": codehost.Kinds,
-	// Every provider of AI models.
 	"inference": func() []string {
 		var kinds []string
 		for _, one := range inference.Models.All() {
@@ -23,9 +21,7 @@ var lists = map[string]func() []string{
 		}
 		return kinds
 	},
-	// Every icon of statuses, labels, views and their columns.
-	"icon": icon.Names,
-	// Every family of sign-in providers.
+	"icon":   icon.Names,
 	"signin": auth.Kinds,
 	// The families of those hosts, which is what the pages of Integrations show.
 	"codehost-family": func() []string {

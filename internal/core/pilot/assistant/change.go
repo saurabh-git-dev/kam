@@ -13,9 +13,7 @@ import (
 // which of them. Pilot has the tools in suggest.go instead, where the person decides about each change.
 type Change struct {
 	Tool
-	// Right is what the person has to allow the app.
-	Right string
-	// Overwrites means that something that was there before can get lost.
+	Right      string
 	Overwrites bool
 }
 
@@ -41,12 +39,10 @@ var Changes = func() []Change {
 	}
 }()
 
-// Change saves what an agent asked for. The second result reports whether it failed.
 func (t Tools) Change(ctx context.Context, who Caller, change Change, input json.RawMessage) (string, bool) {
 	return outcome(change.run(ctx, t, who, input))
 }
 
-// save stores all of it or nothing, and tells the agent what there is now.
 func (c Caller) save(ctx context.Context, made []Suggestion, same []string) (string, error) {
 	keys, problem, err := c.Save(ctx, made)
 	if err != nil {
@@ -84,7 +80,6 @@ func changeItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 		return "", err
 	}
 	for _, one := range made {
-		// A comment needs a right of its own.
 		if slices.ContainsFunc(one.Fields, func(f Field) bool { return f.Name == "comment" }) {
 			return "", inputError("This tool cannot comment. Use comment_on_item, if you have it.")
 		}

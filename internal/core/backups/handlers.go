@@ -5,7 +5,6 @@ import (
 	"kam/internal/core/base"
 )
 
-// Handlers answer the routes of backups and restores.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

@@ -7,7 +7,6 @@ CROSS JOIN members m
 WHERE m.person_id=$1 AND can(m.person_id,'wiki.read') AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id) ORDER BY lower(w.title),w.id;
 
 -- name: DeletedWikiPages :many
--- For the people who can restore them.
 SELECT w.id,w.title,w.deleted_at,p.name AS deleted_by,(w.private_to IS NOT NULL)::boolean AS private FROM wiki_pages w
 JOIN members m ON can(m.person_id,'wiki.write') JOIN people p ON p.id=w.deleted_by
 WHERE m.person_id=sqlc.arg(actor)::uuid AND w.deleted_at IS NOT NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid) ORDER BY w.deleted_at DESC,w.id;

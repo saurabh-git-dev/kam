@@ -60,7 +60,6 @@ func (c *Client) picture(ctx context.Context, page *url.URL, address string) (st
 	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(out.Bytes()), nil
 }
 
-// shrink averages a few points for each new pixel and puts transparent parts on white.
 func shrink(from image.Image) image.Image {
 	bounds := from.Bounds()
 	scale := min(1, float64(shownWidth)/float64(bounds.Dx()), float64(shownHeight)/float64(bounds.Dy()))

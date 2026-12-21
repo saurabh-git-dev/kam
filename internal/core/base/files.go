@@ -75,7 +75,6 @@ func (s Controller) StoreUpload(c *gin.Context, location func(id uuid.UUID) stri
 	Created(c, location(id), Uploaded{ID: id})
 }
 
-// StoredFile is a file in storage, as ServeFile sends it.
 type StoredFile struct {
 	ID        uuid.UUID `json:"id"`
 	FileName  string    `json:"fileName"`
@@ -164,7 +163,6 @@ func AttachmentError(c *gin.Context, err error) {
 	Problem(c, Upstream, "")
 }
 
-// IDsQuery declares the query that QueryIDs reads.
 type IDsQuery struct {
 	ID []string `json:"id,omitempty" format:"uuid" check:"max=50"`
 }
@@ -184,12 +182,10 @@ func QueryIDs(c *gin.Context) ([]uuid.UUID, bool) {
 	return ids, true
 }
 
-// Uploaded is the file that an upload made.
 type Uploaded struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// FileQuery is what ServeFile reads from the query.
 type FileQuery struct {
 	// Thumbnail "video" asks for the bytes of a video one range at a time, for its first frame.
 	Thumbnail string `json:"thumbnail,omitempty" enum:"video"`

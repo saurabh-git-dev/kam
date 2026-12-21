@@ -165,7 +165,6 @@ func (s Handlers) ItemDevelopment(c *gin.Context) {
 	s.answerDevelopment(c, items.ItemDetailsParams(scope), result)
 }
 
-// CompleteWhenMerged switches on or off that a merged pull request completes the item. It is off at first.
 func (s Handlers) CompleteWhenMerged(c *gin.Context) {
 	scope, ok := base.DetailScope(c)
 	if !ok {
@@ -322,12 +321,10 @@ func (s Handlers) UnlinkItemDevelopment(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// CompleteWhenMergedInput switches on or off that a merged pull request completes the item.
 type CompleteWhenMergedInput struct {
 	On *bool `json:"on,omitempty" check:"required"`
 }
 
-// LinkItemDevelopmentInput is the address of an issue, pull request, branch or commit at any connected host.
 type LinkItemDevelopmentInput struct {
 	URL string `json:"url,omitempty" check:"required,max=4000"`
 }

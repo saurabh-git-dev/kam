@@ -13,13 +13,10 @@ import (
 	"kam/internal/platform/product"
 )
 
-// KeyProblem is shown when no provider accepts its key.
 const KeyProblem = "The AI provider rejected the API key of this workspace. Someone who manages AI needs to check it."
 
-// BalanceProblem is shown when the AI provider takes no more requests until someone pays or raises the limit there.
 const BalanceProblem = "The AI provider has no balance left, or its spending limit is reached. Someone who manages AI needs to check it there."
 
-// Refusal is a reason the person can act on. Other failures stay generic.
 type Refusal struct {
 	Status  int
 	Message string
@@ -38,7 +35,6 @@ func (s Service) Web(ctx context.Context) (assistant.Web, error) {
 	return web, err
 }
 
-// AllowProjects adds the projects where AI is on, with what may be read there.
 func AllowProjects(who *assistant.Caller, projects []queries.AIProjectsRow) {
 	for _, p := range projects {
 		if p.Mode == "off" {

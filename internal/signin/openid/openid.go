@@ -20,30 +20,22 @@ import (
 )
 
 type method struct {
-	oauth    oauth2.Config
-	provider *oidc.Provider
-	path     []string
-	hooks    Hooks
-	// endSession is where people sign out at the provider, if it says so in its description.
-	endSession string
-	// introspection is where the provider tells whether a token is still good.
+	oauth         oauth2.Config
+	provider      *oidc.Provider
+	path          []string
+	hooks         Hooks
+	endSession    string
 	introspection string
 }
 
-// Hooks are what a family changes in OpenID Connect.
 type Hooks struct {
-	// Begin adds to the address people are sent to.
-	Begin []oauth2.AuthCodeOption
-	// auth.Identity checks and completes who someone is, with the claims of their ID token.
-	Identity func(who auth.Identity, claim func(string) string) (auth.Identity, error)
-	// SignInAgain lets the provider sign people in again when they are signed in there already.
+	Begin       []oauth2.AuthCodeOption
+	Identity    func(who auth.Identity, claim func(string) string) (auth.Identity, error)
 	SignInAgain bool
 }
 
-// again is a method of a provider that can sign people in again.
 type again struct{ method }
 
-// Open reads the provider's public description and prepares sign-in with it.
 func Open(ctx context.Context, config auth.Config, hooks Hooks) (auth.Method, error) {
 	path, err := auth.RolesPath(config.RolesPath)
 	if err != nil {
@@ -77,7 +69,6 @@ func (m method) Begin(state, nonce, verifier string) string {
 	return m.oauth.AuthCodeURL(state, options...)
 }
 
-// BeginAgain asks the provider to sign the person in again now, and to say when they did.
 func (m again) BeginAgain(state, nonce, verifier string) string {
 	return m.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("nonce", nonce),
 		oauth2.SetAuthURLParam("prompt", "login"), oauth2.SetAuthURLParam("max_age", "0"))
@@ -103,7 +94,6 @@ func (m method) Finish(ctx context.Context, code, nonce, verifier string) (auth.
 	return m.identity(ctx, token, raw, id)
 }
 
-// identity reads who someone is from a checked ID token, and asks for more where the token leaves it out.
 func (m method) identity(ctx context.Context, token *oauth2.Token, raw string, id *oidc.IDToken) (auth.Identity, error) {
 	var claims map[string]any
 	if err := id.Claims(&claims); err != nil {
@@ -224,7 +214,6 @@ func (m method) Active(ctx context.Context, refreshToken string) (bool, error) {
 	return answer.Active, nil
 }
 
-// backChannelLogout is the event of a logout token, as in OpenID Connect Back-Channel Logout.
 const backChannelLogout = "http://schemas.openid.net/event/backchannel-logout"
 
 func (m method) LogoutToken(ctx context.Context, raw string) (string, string, error) {

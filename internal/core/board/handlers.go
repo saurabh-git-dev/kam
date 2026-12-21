@@ -1,5 +1,4 @@
-// Package board is a project's board: its states, labels, fields, views, templates, cycles and modules. Its routes
-// are in routes.go, their handlers in handlers_*.go, its rules in service*.go and its SQL in board.sql.
+// Package board is a project's board: its states, labels, fields, views, templates, cycles and modules.
 package board
 
 import (
@@ -7,7 +6,6 @@ import (
 	"kam/internal/core/board/queries"
 )
 
-// Handlers answer the board's routes.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

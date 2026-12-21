@@ -4,7 +4,6 @@ UPDATE slack_account_links link SET notify=sqlc.arg(enabled)::boolean
 WHERE link.person_id=sqlc.arg(person_id)::uuid;
 
 -- name: SlackRecipient :one
--- The person's Slack account, when they have one in the connected workspace and want its messages.
 SELECT link.slack_user_id FROM slack_account_links link
 JOIN slack_workspace_connections conn ON conn.team_id=link.team_id
 WHERE link.person_id=sqlc.arg(person_id)::uuid AND link.notify;

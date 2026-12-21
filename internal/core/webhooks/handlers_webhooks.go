@@ -28,7 +28,6 @@ func (s Handlers) ListWebhooks(c *gin.Context) {
 	base.List(c, list, "")
 }
 
-// GetWebhook is one webhook, as the list shows it. A new webhook's 201 points here.
 func (s Handlers) GetWebhook(c *gin.Context) {
 	rows, err := s.Queries.Webhooks(c.Request.Context(), base.Me(c).ID)
 	if err != nil {

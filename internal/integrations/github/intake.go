@@ -251,7 +251,6 @@ func (h handlers) GitHubIntegration(c *gin.Context) {
 // raw is JSON passed on as the database keeps it, in the shape of T. The API description shows T.
 type raw[T any] []byte
 
-// MarshalJSON writes the JSON as it is: null when there is none.
 func (r raw[T]) MarshalJSON() ([]byte, error) {
 	if len(r) == 0 {
 		return []byte("null"), nil
@@ -259,23 +258,18 @@ func (r raw[T]) MarshalJSON() ([]byte, error) {
 	return r, nil
 }
 
-// Shape names T for the API description.
 func (raw[T]) Shape() (shape T) { return }
 
-// Page is how a list is answered, as every list of kam is: its items, and the cursor of the next page, or "".
 type Page[T any] struct {
 	Items []T    `json:"items"`
 	Next  string `json:"next"`
 }
 
-// SaveGitHubIntegrationInput is the installation of the workspace's GitHub App and its webhook secret.
 type SaveGitHubIntegrationInput struct {
 	InstallationID int64  `json:"installationId,omitempty" check:"min=1"`
 	WebhookSecret  string `json:"webhookSecret,omitempty" check:"required,max=512" doc:"32 to 512 bytes."`
 }
 
-// GitHubIntegrationAnswer is the workspace's GitHub App. The installation, its deliveries and repositories are set once
-// it is configured.
 type GitHubIntegrationAnswer struct {
 	// Address is where the registered App's GitHub is, or github.com before one is registered.
 	Address               string                             `json:"address" format:"uri"`
@@ -289,7 +283,6 @@ type GitHubIntegrationAnswer struct {
 	WebhookStatus         *queries.GetGitHubWebhookStatusRow `json:"webhookStatus,omitempty"`
 }
 
-// RegisteredGitHubApp is the App that kam registered on GitHub, with the permissions the owner approved.
 type RegisteredGitHubApp struct {
 	InstallURL          string                 `json:"installURL" format:"uri"`
 	Installed           bool                   `json:"installed"`

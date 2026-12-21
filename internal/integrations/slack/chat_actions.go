@@ -174,7 +174,6 @@ func (chat PilotChat) lock(ctx context.Context, selection string) (string, uuid.
 	return key, id, err
 }
 
-// save writes the fields in a change and returns what this transaction recorded in the item's history.
 func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change pilotChange) ([]point.OwnChange, error) {
 	actor := chat.actor
 	if change.Status != "" {
@@ -346,7 +345,6 @@ func (chat PilotChat) applyComment(ctx context.Context, choice PilotChoice) (pil
 	return chat.savedReply(ctx, selection, "Added your comment to "+selection, "“"+text+"”", []int64{comment})
 }
 
-// savedReply confirms what was stored, with an undo when there is something to take back.
 func (chat PilotChat) savedReply(ctx context.Context, selection, text, detail string, activity []int64, extra ...support.H) (pilotReply, error) {
 	item, err := chat.item(ctx, selection)
 	if err != nil {
@@ -610,7 +608,6 @@ func (chat PilotChat) unlink(ctx context.Context, selection string, choice Pilot
 		PilotButton("link", "Link again", PilotChoice{Item: selection, Channel: choice.Channel, Thread: choice.Thread}))
 }
 
-// click runs one button.
 func (chat PilotChat) click(ctx context.Context, action string, choice PilotChoice) (pilotReply, error) {
 	switch {
 	case action == "apply" && choice.Change != nil:
@@ -663,7 +660,6 @@ func (h Hub) SavePilotClick(ctx context.Context, account slackAccount, timestamp
 	return reply, false, tx.Commit(ctx)
 }
 
-// OpenPilotForm carries the sender's words into the existing create and comment forms.
 func (h Hub) OpenPilotForm(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action string, choice PilotChoice) error {
 	if action == "comment" {
 		return h.OpenItemModalWith(ctx, settings, account, trigger, "comment", choice.Item, ThreadSource{}, FormStart{map[string]string{"comment": support.Cut(choice.Text, 2000)}, choice.Files, choice.origin()})

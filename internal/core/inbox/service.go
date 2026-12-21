@@ -7,13 +7,10 @@ import (
 	"kam/internal/core/inbox/queries"
 )
 
-// Entry is one notification in someone's inbox, as other areas read it.
 type Entry = queries.ListInboxRow
 
-// ListParams says whose inbox to read and which entries.
 type ListParams = queries.ListInboxParams
 
-// Service is what other areas read from the inbox.
 type Service struct {
 	app     *app.App
 	queries *queries.Queries
@@ -32,8 +29,6 @@ func (s Service) List(ctx context.Context, db queries.DBTX, params ListParams) (
 	return q.ListInbox(ctx, params)
 }
 
-// Fill puts the changes people should hear about into their inboxes, for the background schedule, and tells their open
-// screens.
 func (s Service) Fill(ctx context.Context) error {
 	people, err := s.queries.WaitingRecipients(ctx)
 	if err != nil || len(people) == 0 {

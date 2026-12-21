@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// MaxChatFile is the size of one file that a person adds to a question.
 const MaxChatFile = 25 << 20
 
 // AddChatFile keeps a file for a question in the person's own chat. Only they can open it, and it goes with the chat.
@@ -56,7 +55,6 @@ func (s Handlers) ChatFile(c *gin.Context) {
 	s.ServeFile(c, base.StoredFile(file))
 }
 
-// AddChatFileQuery is the query that AddChatFile reads.
 type AddChatFileQuery struct {
 	Name string `json:"name" doc:"The file's name."`
 }

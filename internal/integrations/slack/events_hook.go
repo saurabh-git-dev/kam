@@ -32,7 +32,6 @@ func (h handlers) slackSetupChallenge(c *gin.Context, ctx context.Context) bool 
 	return true
 }
 
-// Events answers what Slack sends of its events: mentions of Pilot, direct messages to it, and reactions.
 func (h handlers) Events(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2300*time.Millisecond)
 	defer cancel()

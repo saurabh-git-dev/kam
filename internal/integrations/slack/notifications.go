@@ -97,7 +97,6 @@ func (s handlers) TestNotification(c *gin.Context) {
 	}
 }
 
-// SetNotificationsInput is what SetNotifications reads.
 type SetNotificationsInput struct {
 	Enabled *bool `json:"enabled,omitempty" check:"required"`
 }

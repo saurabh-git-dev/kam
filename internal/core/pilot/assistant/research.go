@@ -2,7 +2,6 @@ package assistant
 
 import "strings"
 
-// The kinds of longer work. Each belongs to one work item.
 const (
 	Cause = "cause"
 	Plan  = "plan"
@@ -44,7 +43,6 @@ What someone has to decide first, with your suggestion. Leave this out when ther
 After that, prepare two cards: suggest_new_items with one item for each step, whose parent is the work item, and suggest_changes that adds the plan to the description with add_to_description. Give each new item a description with what to do and the linked files.
 `
 
-// Researching tells the model what longer work this is. Repositories are those that the person ticked.
 func Researching(kind, item string, repositories []string) string {
 	steps := map[string]string{Cause: causeSteps, Plan: planSteps}[kind]
 	if steps == "" {
@@ -60,7 +58,6 @@ func Researching(kind, item string, repositories []string) string {
 	return "The work item is " + item + ".\n" + researchStart + names + steps
 }
 
-// ResearchTitle is what the person reads as their own question.
 func ResearchTitle(kind, item string) string {
 	if kind == Plan {
 		return "Make a plan for " + item

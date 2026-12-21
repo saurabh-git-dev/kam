@@ -19,8 +19,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The settings pages. What someone can open there depends on the permissions in their role.
-
 func (s Handlers) ListPeople(c *gin.Context) {
 	rows, err := s.Queries.InstancePeople(c.Request.Context())
 	if err != nil {
@@ -143,7 +141,6 @@ func (s Handlers) SignOutPerson(c *gin.Context) {
 	}
 }
 
-// PersonSessions are the browsers where someone is signed in.
 func (s Handlers) PersonSessions(c *gin.Context) {
 	id, ok := base.SettingsID(c, "person")
 	if !ok {
@@ -157,7 +154,6 @@ func (s Handlers) PersonSessions(c *gin.Context) {
 	c.JSON(200, base.Page[accounts.Session]{Items: sessions})
 }
 
-// EndPersonSession signs someone out of one browser.
 func (s Handlers) EndPersonSession(c *gin.Context) {
 	session, ok := base.SettingsID(c, "session")
 	if !ok {
@@ -354,13 +350,11 @@ func (s Handlers) UnlinkPersonProvider(c *gin.Context) {
 	}
 }
 
-// ListedPerson is one person in the people list, with the providers they linked as JSON.
 type ListedPerson struct {
 	queries.InstancePeopleRow
 	Providers base.Raw[[]LinkedProvider] `json:"providers"`
 }
 
-// LinkedProvider is a sign-in provider someone linked, and whether it gives them their role.
 type LinkedProvider struct {
 	ID      uuid.UUID `json:"id"`
 	Name    string    `json:"name"`
@@ -369,27 +363,22 @@ type LinkedProvider struct {
 	Syncs   bool      `json:"syncs"`
 }
 
-// SetPersonRoleInput is what SetPersonRole reads.
 type SetPersonRoleInput struct {
 	Role string `json:"role,omitempty" check:"max=4000" doc:"Empty takes the role away."`
 }
 
-// DeactivatePersonInput is what DeactivatePerson reads.
 type DeactivatePersonInput struct {
 	HandTo *uuid.UUID `json:"handTo,omitempty"`
 }
 
-// AllowPasswordInput is what AllowPassword reads.
 type AllowPasswordInput struct {
 	Allowed bool `json:"allowed,omitempty"`
 }
 
-// PasswordLinkAnswer is a link with which someone chooses their password.
 type PasswordLinkAnswer struct {
 	Link string `json:"link"`
 }
 
-// DeactivatePersonAnswer is what DeactivatePerson answers.
 type DeactivatePersonAnswer struct {
 	Moved int32 `json:"moved"`
 }

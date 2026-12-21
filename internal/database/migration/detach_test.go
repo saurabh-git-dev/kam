@@ -11,8 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// An integration out of the build gives up its ties to core's tables and gets them back when it returns; dropped, it
-// leaves nothing behind.
 func TestDetach(t *testing.T) {
 	url := os.Getenv("KAM_TEST_DETACH_DATABASE_URL")
 	if url == "" {
@@ -80,7 +78,6 @@ WHERE con.contype='f' AND s.relname LIKE 'slack\_%' AND d.relname NOT LIKE 'slac
 		t.Fatal("the notice stays", n)
 	}
 
-	// An integration that is gone for good: its tables, a trigger on core's and a foreign key into core's.
 	if _, err := db.Exec(ctx, `CREATE TABLE gone_things (person_id uuid REFERENCES people(id), note text);
 CREATE FUNCTION gone_touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;
 CREATE TRIGGER gone_touch AFTER UPDATE ON people FOR EACH ROW EXECUTE FUNCTION gone_touch();

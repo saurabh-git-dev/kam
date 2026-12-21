@@ -6,7 +6,6 @@ import (
 	"kam/internal/contracts/provider"
 )
 
-// Provider is GitLab on the code-host extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }

@@ -56,15 +56,12 @@ func (s Handlers) RemoveItemLink(c *gin.Context) {
 	c.Status(204)
 }
 
-// SaveItemLinkInput is what SaveItemLink reads.
 type SaveItemLinkInput struct {
-	// Title is the name the link shows. Without one it shows its address.
 	Title string `json:"title,omitempty" check:"max=200"`
 	// An http or https address of at most 2048 bytes, with no user in it.
 	URL string `json:"url,omitempty" check:"required,max=2048"`
 }
 
-// SaveItemLinkAnswer is what SaveItemLink answers.
 type SaveItemLinkAnswer struct {
 	ID uuid.UUID `json:"id"`
 }

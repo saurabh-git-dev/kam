@@ -8,7 +8,6 @@ import (
 	"kam/internal/platform/email"
 )
 
-// SendEmail sends a message and remembers the last failure for the settings page.
 func (s *App) SendEmail(ctx context.Context, m email.Message) error {
 	err := s.Email.Send(ctx, m)
 	failure := ""

@@ -1,5 +1,4 @@
-// Package people is the people of this kam, their roles, and the accounts that people marked. Its routes are in
-// routes.go, their handlers in handlers_*.go and its SQL in people.sql.
+// Package people is the people of this kam, their roles, and the accounts that people marked.
 package people
 
 import (
@@ -9,7 +8,6 @@ import (
 	"kam/internal/core/people/queries"
 )
 
-// Handlers answer the routes of people and roles.
 type Handlers struct {
 	base.Controller
 	Queries  *queries.Queries

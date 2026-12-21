@@ -110,12 +110,9 @@ func (s Handlers) RemoveWikiFile(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// UploadWikiFileQuery is the query that UploadWikiFile reads.
 type UploadWikiFileQuery struct {
-	Name string `json:"name" doc:"The file's name."`
-	// Page is the page that shows the file; without it the file waits for the page to be saved.
-	Page string `json:"page,omitempty" format:"uuid"`
-	// Replaces is a file of the page that this one takes the place of.
+	Name     string `json:"name" doc:"The file's name."`
+	Page     string `json:"page,omitempty" format:"uuid"`
 	Replaces string `json:"replaces,omitempty" format:"uuid"`
 }
 
@@ -159,8 +156,6 @@ func (s Handlers) CheckTextFiles(c *gin.Context) {
 	c.JSON(http.StatusOK, answer)
 }
 
-// CheckTextFilesInput is the text to check, and where it would be saved: an item, a wiki page, or neither for a new
-// page.
 type CheckTextFilesInput struct {
 	Body string     `json:"body" check:"max=500000"`
 	Item *uuid.UUID `json:"item,omitempty"`
@@ -178,7 +173,6 @@ type TextFileUse struct {
 	Use string    `json:"use" enum:"attach,keep,unavailable"`
 }
 
-// UploadFileDraftQuery is the query that UploadFileDraft reads.
 type UploadFileDraftQuery struct {
 	Name string `json:"name" doc:"The file's name."`
 }

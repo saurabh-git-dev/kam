@@ -267,7 +267,6 @@ func text(s *string) string {
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// day shortens a time from the JSON to its day and minute.
 func day(at string) string {
 	if t, err := time.Parse(time.RFC3339Nano, at); err == nil {
 		return t.UTC().Format("2006-01-02 15:04")
@@ -275,7 +274,6 @@ func day(at string) string {
 	return at
 }
 
-// ExportQuery is the query that Export reads.
 type ExportQuery struct {
 	Files string `json:"files,omitempty"`
 }

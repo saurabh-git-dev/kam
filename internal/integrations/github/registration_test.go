@@ -37,7 +37,6 @@ func TestVerifyAppOwner(t *testing.T) {
 	}
 }
 
-// transport answers GitHub's requests in a test.
 type transport func(*http.Request) (*http.Response, error)
 
 func (f transport) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }

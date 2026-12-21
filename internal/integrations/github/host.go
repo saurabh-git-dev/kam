@@ -16,12 +16,10 @@ import (
 // GitHub.
 var errThroughApp = errors.New("GitHub is reached through its App")
 
-// open is GitHub at an address as one account, a user token or none.
 func open(_, address, token string) (codehost.Host, error) {
 	return host{github{UserTransport, token, placeOf(address)}}, nil
 }
 
-// find says whether GitHub answers at an address: its API tells its meta to anyone, with no token.
 func find(ctx context.Context, address, _ string) (string, error) {
 	web, ok := Address(address)
 	if !ok {
@@ -62,7 +60,6 @@ func (h host) Account(ctx context.Context) (codehost.Account, error) {
 	return codehost.Account{ID: found.ID, Login: found.Login}, nil
 }
 
-// repository is a repository as GitHub answers it, with what the account may do.
 type repository struct {
 	ID          int64
 	FullName    string `json:"full_name"`

@@ -20,7 +20,6 @@ func TestRedactSource(t *testing.T) {
 			t.Errorf("%q became %q", test[1], got)
 		}
 	}
-	// Code that only talks about passwords stays readable.
 	for _, text := range []string{"func Login(password string, token string) error {", "token := next(ctx)", "if user.password == nil {", "password: string;", "secret = await load(name)"} {
 		if got := redactSource("login.ts", text); got != text {
 			t.Errorf("%q became %q", text, got)

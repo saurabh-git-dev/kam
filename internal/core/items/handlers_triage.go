@@ -68,12 +68,10 @@ func (s Handlers) ResolveDuplicate(c *gin.Context) {
 	c.Status(204)
 }
 
-// SnoozeItemInput is what SnoozeItem reads.
 type SnoozeItemInput struct {
 	Until *time.Time `json:"until,omitempty"`
 }
 
-// ResolveDuplicateInput is what ResolveDuplicate reads.
 type ResolveDuplicateInput struct {
 	OriginalID uuid.UUID `json:"originalId,omitempty" check:"required"`
 	StateID    uuid.UUID `json:"stateId,omitempty" check:"required"`

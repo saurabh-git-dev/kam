@@ -31,14 +31,12 @@ func (s Handlers) ListAIProviders(c *gin.Context) {
 	base.List(c, list, "")
 }
 
-// ProviderInput is an AI provider's key and model, as an admin types them. Without a key the saved one stays.
 type ProviderInput struct {
 	Key     string `json:"key,omitempty" check:"max=400" doc:"20 to 300 characters without spaces, once outer spaces are left out."`
 	Model   string `json:"model,omitempty" check:"max=200"`
 	Enabled bool   `json:"enabled,omitempty"`
 }
 
-// provider reads what was typed. Without a new key it uses the saved one.
 func (s Handlers) provider(c *gin.Context) (in ProviderInput, one assistant.Provider, ok bool) {
 	one.Kind = c.Param("kind")
 	if ProviderName(one.Kind) == "" {
@@ -80,7 +78,6 @@ func (s Handlers) provider(c *gin.Context) (in ProviderInput, one assistant.Prov
 			in.Model = rows[i].Model
 		}
 	}
-	// A provider with one model has nothing to choose.
 	if assistant.FixedModel(one.Kind) != "" {
 		in.Model = ""
 	}
@@ -176,12 +173,10 @@ func (s Handlers) OrderAIProviders(c *gin.Context) {
 	}
 }
 
-// OrderAIProvidersInput is the providers by kind, the first tried first.
 type OrderAIProvidersInput struct {
 	Kinds []string `json:"kinds,omitempty" check:"max=100"`
 }
 
-// AIProvider is a provider whose key is saved. Failure says why its last request failed.
 type AIProvider struct {
 	Kind     string             `json:"kind" enum:"@inference"`
 	KeyHint  string             `json:"keyHint"`

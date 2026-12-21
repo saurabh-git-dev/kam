@@ -26,7 +26,6 @@ var (
 	inSome   = rule(`in (a|[0-9]{1,3}) (day|week|month)s?`)
 )
 
-// NeedsToday reports whether a message may name a due date, which depends on where the sender is.
 func NeedsToday(message string) bool { return datedText.MatchString(message) }
 
 // day reads a date such as "Friday", "next Monday", "20 Dec" or "in 2 weeks". Numbers like 3/4 are left out, because
@@ -118,7 +117,6 @@ func day(text string, today time.Time) (string, bool) {
 	return "", false
 }
 
-// cutDue takes "due Friday" or "by 20 Dec" off the end of a title. The draft shows the date instead.
 func cutDue(title string, today time.Time) (string, string) {
 	if strings.Contains(title, "\n") {
 		return title, ""

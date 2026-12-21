@@ -15,7 +15,6 @@ import (
 	"kam/internal/contracts/codehost"
 )
 
-// github reads code, issues and pull requests on one GitHub as one person, with their user token.
 type github struct {
 	way   http.RoundTripper
 	token string

@@ -23,7 +23,6 @@ import (
 // Code hosts other than GitHub. An admin connects one with a token. Each person links an own account, and what they see
 // of a repository depends on that account, as with GitHub.
 
-// codeHostError says what an admin or a person can do about it.
 func codeHostError(c *gin.Context, err error) {
 	var problem outside.Problem
 	switch {
@@ -123,7 +122,6 @@ func (s Handlers) AddCodeHost(c *gin.Context) {
 			EncryptedToken:  s.IntegrationCipher.Seal(nil, nil, []byte(token), CodeHostTokenScope(id)),
 			EncryptedSecret: s.IntegrationCipher.Seal(nil, nil, []byte(support.Token()), CodeHostSecretScope(id))})
 		if err == nil {
-			// The host's own bot, which does what the host does by itself.
 			err = q.EnsureHostBots(ctx)
 		}
 		return name, err
@@ -154,7 +152,6 @@ func (s Handlers) RenewCodeHostToken(c *gin.Context) {
 	}
 }
 
-// codeHostName tidies a name, and says what is wrong with it. Without one, the host goes by its address.
 func codeHostName(name, address string) (string, []base.FieldError) {
 	name = strings.Join(strings.Fields(name), " ")
 	if name == "" {
@@ -325,8 +322,6 @@ func (s Handlers) UnlinkCodeHostAccount(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// AddCodeHostInput connects a GitLab, Gitea or Forgejo server. Family is the page the admin is on: gitlab, or gitea for
-// Gitea and Forgejo.
 type AddCodeHostInput struct {
 	Name    string `json:"name,omitempty" check:"max=200" doc:"Up to 40 characters once spaces are tidied; left out, the host goes by its address."`
 	Address string `json:"address,omitempty" check:"required,max=500"`
@@ -334,23 +329,18 @@ type AddCodeHostInput struct {
 	Family  string `json:"family,omitempty" enum:"@codehost-family"`
 }
 
-// RenameCodeHostInput is the new name of a host.
 type RenameCodeHostInput struct {
 	Name string `json:"name,omitempty" check:"max=200" doc:"Up to 40 characters once spaces are tidied; left out, the host goes by its address."`
 }
 
-// TokenInput is a token for a host: the workspace's own, or a person's.
 type TokenInput struct {
 	Token string `json:"token,omitempty" check:"required,max=4000"`
 }
 
-// RemoveCodeHostRepositoryInput names the repository to stop following.
 type RemoveCodeHostRepositoryInput struct {
 	RepositoryID int64 `json:"repositoryId,omitempty"`
 }
 
-// CodeHostSettings is a connected host with the repositories it follows. lastRejectedAt is the last webhook call it
-// turned away.
 type CodeHostSettings struct {
 	Address        string              `json:"address"`
 	ID             uuid.UUID           `json:"id"`
@@ -361,7 +351,6 @@ type CodeHostSettings struct {
 	Repositories   []WatchedRepository `json:"repositories"`
 }
 
-// WatchedRepository is a repository that a host sends events of, and the project they go to.
 type WatchedRepository struct {
 	ID          int64              `json:"id"`
 	LastEvent   *string            `json:"lastEvent"`
@@ -371,7 +360,6 @@ type WatchedRepository struct {
 	Projects int64 `json:"projects"`
 }
 
-// AddCodeHostAnswer is the new host.
 type AddCodeHostAnswer struct {
 	ID uuid.UUID `json:"id"`
 }
@@ -381,12 +369,10 @@ type RemoveCodeHostAnswer struct {
 	HooksLeft int `json:"hooksLeft"`
 }
 
-// RemoveCodeHostRepositoryAnswer says whether the repository's webhook is still at the host, for the admin to remove.
 type RemoveCodeHostRepositoryAnswer struct {
 	HookLeft bool `json:"hookLeft"`
 }
 
-// CodeHostLogin is a connected host and the caller's own account there, if linked.
 type CodeHostLogin struct {
 	Address string    `json:"address"`
 	ID      uuid.UUID `json:"id"`

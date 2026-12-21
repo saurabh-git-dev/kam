@@ -8,7 +8,6 @@ WITH allowed AS MATERIALIZED (
  WHERE e.recipient=sqlc.arg(actor)::uuid
   AND (NOT sqlc.arg(web_only)::boolean AND e.shown_at<=now() OR sqlc.arg(web_only)::boolean AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL)
   AND EXISTS(SELECT 1 FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE a.id=e.activity_id AND w.project_id IN (SELECT id FROM allowed))
-  -- The next page starts before the last entry of the one before.
   AND (sqlc.narg(before)::bigint IS NULL OR e.activity_id<sqlc.narg(before)::bigint)
  ORDER BY e.activity_id DESC LIMIT 100
 )
@@ -38,11 +37,9 @@ LEFT JOIN project_states after_state ON a.field='state' AND after_state.project_
 ORDER BY coalesce(e.reacted_at,a.at) DESC,e.activity_id DESC;
 
 -- name: WaitingRecipients :many
--- Whose changes have waited long enough for FillInbox.
 SELECT DISTINCT q.recipient FROM inbox_queue q WHERE q.ready_at<=now();
 
 -- name: FillInbox :one
--- Moves changes that have waited long enough into the inbox.
 SELECT fill_inbox(NULL)::int;
 
 -- name: ReadInbox :execrows

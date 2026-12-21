@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// connected says whether a Slack workspace is connected, for the settings of notifications.
 func connected(p *provider.Plug) func(ctx context.Context) (bool, error) {
 	return func(ctx context.Context) (bool, error) { return queries.New(p.DB).SlackConnected(ctx) }
 }
@@ -151,13 +150,10 @@ func (s handlers) DisconnectWorkspace(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// ConnectWorkspaceInput is what ConnectWorkspace reads.
 type ConnectWorkspaceInput struct {
 	BotToken string `json:"botToken,omitempty" check:"required,max=4000" doc:"The Bot User OAuth Token, which starts with xoxb-."`
 }
 
-// WorkspaceStatusAnswer is the workspace's Slack connection. The team, its addresses and sign-in are set once it is
-// connected; appCreated only before.
 type WorkspaceStatusAnswer struct {
 	AppConnected       bool       `json:"appConnected"`
 	AppCreated         *bool      `json:"appCreated,omitempty"`

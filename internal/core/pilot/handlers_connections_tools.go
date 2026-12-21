@@ -16,8 +16,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Who can use each tool of another service, and what Pilot did with the tools.
-
 // toolRoles reads the roles each tool is kept to. A tool that is missing is for everyone who may use the service.
 func toolRoles(raw []byte) (map[string][]string, error) {
 	roles := map[string][]string{}
@@ -27,7 +25,6 @@ func toolRoles(raw []byte) (map[string][]string, error) {
 	return roles, json.Unmarshal(raw, &roles)
 }
 
-// KeepConnectionTool keeps one tool to some roles. No roles opens it to everyone who may use the service again.
 func (s Handlers) KeepConnectionTool(c *gin.Context) {
 	id, ok := base.SettingsID(c, "connection")
 	var in KeepConnectionToolInput
@@ -68,7 +65,6 @@ func (s Handlers) KeepConnectionTool(c *gin.Context) {
 	}
 }
 
-// ToolCalls lists what Pilot called at other services, newest first, for one service or for all.
 func (s Handlers) ToolCalls(c *gin.Context) {
 	var connection pgtype.UUID
 	if value := c.Query("connection"); value != "" && connection.Scan(value) != nil {
@@ -96,13 +92,11 @@ func (s Handlers) ToolCalls(c *gin.Context) {
 	base.List(c, list, next)
 }
 
-// KeepConnectionToolInput keeps one tool of a service to some roles. No roles is everyone who may use the service.
 type KeepConnectionToolInput struct {
 	Name  string   `json:"name" check:"max=4000"`
 	Roles []string `json:"roles" check:"max=100"`
 }
 
-// ToolCallsQuery picks the calls of one service.
 type ToolCallsQuery struct {
 	base.Paging
 	Connection string `json:"connection,omitempty" format:"uuid"`

@@ -13,18 +13,15 @@ var (
 	ErrKey      = errors.New("the API key was rejected")
 	ErrDeclined = errors.New("the model declined to answer")
 	ErrCutOff   = errors.New("the answer was cut off")
-	// ErrModel means that the provider does not have the chosen model.
-	ErrModel = errors.New("the provider does not have this model")
+	ErrModel    = errors.New("the provider does not have this model")
 )
 
 // APIError is an answer of a provider that says no. Its text goes neither to people nor to the log.
 type APIError struct {
-	Status int
-	Text   string
-	// RequestID is how the provider's console finds the request, when it gives one.
+	Status    int
+	Text      string
 	RequestID string
-	// Err is the error of the provider's own client, when there is one.
-	Err error
+	Err       error
 }
 
 func (e *APIError) Error() string {
@@ -64,7 +61,6 @@ func Failure(err error) string {
 	return ""
 }
 
-// Refused reports whether a provider said no to the request itself.
 func Refused(err error) bool {
 	var refusal *APIError
 	return errors.As(err, &refusal)
@@ -100,7 +96,6 @@ func Reason(err error) string {
 	var refusal *APIError
 	switch {
 	case errors.As(err, &refusal) && refusal.Err != nil:
-		// The provider's console shows more about a request when you look up its ID.
 		return strings.TrimSpace(fmt.Sprintf("status %d %s %s", refusal.Status, Failure(err), refusal.RequestID))
 	case errors.As(err, &refusal):
 		return refusal.Error()

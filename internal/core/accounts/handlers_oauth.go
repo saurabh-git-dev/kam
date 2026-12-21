@@ -33,7 +33,6 @@ func (s Handlers) webCookies(c *gin.Context, access, refresh string, age int) {
 	s.cookie(c, product.Name+"_session", "", "/", -1)
 }
 
-// createSession signs a person in to the web app.
 func (s Handlers) createSession(c *gin.Context, id uuid.UUID) bool {
 	return s.createSessionFrom(c, id, ProviderSession{})
 }
@@ -104,7 +103,6 @@ func (s Handlers) renewWeb(c *gin.Context) bool {
 	return err == nil
 }
 
-// ContinueSession renews the cookies and goes back to what the browser asked for.
 func (s Handlers) ContinueSession(c *gin.Context) {
 	to := c.Query("to")
 	if target, err := url.Parse(to); err != nil || !strings.HasPrefix(to, "/api/") || target.Host != "" || strings.Contains(to, "\\") {
@@ -116,8 +114,6 @@ func (s Handlers) ContinueSession(c *gin.Context) {
 	}
 }
 
-// Logout ends the web session. Someone who asks to sign out at the provider as well, where that is possible, gets the address
-// to go to.
 func (s Handlers) Logout(c *gin.Context) {
 	var input LogoutInput
 	// Anyone can call this, so the body is small or ignored.
@@ -156,7 +152,6 @@ func (s Handlers) BackChannelLogout(c *gin.Context) {
 	c.Status(200)
 }
 
-// DescribeSignIn tells other apps how to get tokens.
 func (s Handlers) DescribeSignIn(c *gin.Context) {
 	settings, err := s.Shared().InstanceSettings(c.Request.Context())
 	if err != nil {
@@ -167,7 +162,6 @@ func (s Handlers) DescribeSignIn(c *gin.Context) {
 	c.JSON(200, DescribeSignInAnswer{Issuer: s.Origin, AuthorizationEndpoint: base + "/authorize", TokenEndpoint: base + "/token", RevocationEndpoint: base + "/revoke", ScopesSupported: []string{"read", "write"}, ResponseTypesSupported: []string{"code"}, ResponseModesSupported: []string{"query"}, GrantTypesSupported: []string{"authorization_code", "refresh_token"}, CodeChallengeMethodsSupported: []string{"S256"}, TokenEndpointAuthMethodsSupported: methods, RevocationEndpointAuthMethodsSupported: methods, AuthorizationResponseIssParameterSupported: true, ClientIDMetadataDocumentSupported: settings.Mcp})
 }
 
-// DescribeResource tells other apps who gives tokens for a part of kam.
 func (s Handlers) DescribeResource(path string, scopes ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.JSON(200, DescribeResourceAnswer{Resource: s.Origin + path, ResourceName: product.Name, AuthorizationServers: []string{s.Origin}, ScopesSupported: scopes, BearerMethodsSupported: []string{"header"}})
@@ -178,7 +172,6 @@ func OpenAuthorization(c *gin.Context) {
 	c.Redirect(http.StatusFound, "/authorize?"+c.Request.URL.RawQuery)
 }
 
-// oauthError is an answer in the form that OAuth clients expect.
 func oauthError(c *gin.Context, status int, code, about string) {
 	if status == 401 && c.GetHeader("Authorization") != "" {
 		c.Header("WWW-Authenticate", `Basic realm="`+product.Name+`"`)
@@ -186,7 +179,6 @@ func oauthError(c *gin.Context, status int, code, about string) {
 	c.JSON(status, OAuthError{Error: code, ErrorDescription: oauth.Described(about)})
 }
 
-// oauthForm reads the body, and the app that sent it.
 func (s Handlers) oauthForm(c *gin.Context) (url.Values, queries.OAuthAppRow, bool) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 16<<10)
 	var app queries.OAuthAppRow
@@ -298,17 +290,14 @@ func (s Handlers) OAuthRevoke(c *gin.Context) {
 	c.Status(200)
 }
 
-// ContinueSessionQuery is the query that ContinueSession reads.
 type ContinueSessionQuery struct {
 	To string `json:"to,omitempty"`
 }
 
-// LogoutInput is what Logout reads.
 type LogoutInput struct {
 	Provider bool `json:"provider,omitempty"`
 }
 
-// LogoutAnswer is where to go to sign out at the provider as well.
 type LogoutAnswer struct {
 	To string `json:"to"`
 }

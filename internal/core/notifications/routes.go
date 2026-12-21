@@ -8,7 +8,6 @@ import (
 	"kam/internal/core/spec"
 )
 
-// Routes are the notification settings of the person who is signed in, and how this kam delivers them.
 func (s Handlers) Routes(scoped *spec.Group) {
 	// The web app's client has these under inbox, as before they had a folder of their own.
 	scoped = scoped.In("inbox")

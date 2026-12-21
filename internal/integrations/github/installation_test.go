@@ -61,7 +61,6 @@ func TestInstallationRepositoryNames(t *testing.T) {
 	}
 }
 
-// signedBy reports whether a token is an RS256 JWS signed with the key.
 func signedBy(token string, key *rsa.PrivateKey) bool {
 	signed, err := jose.ParseSigned(token, []jose.SignatureAlgorithm{jose.RS256})
 	if err != nil {

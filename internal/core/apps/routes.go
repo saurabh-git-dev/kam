@@ -7,7 +7,6 @@ import (
 	"kam/internal/core/spec"
 )
 
-// Routes are the apps that a person made or connected, and their approval.
 func (s Handlers) Routes(private *spec.Group) {
 	// The web app's client has these under auth, as before they had a folder of their own.
 	private = private.In("auth")

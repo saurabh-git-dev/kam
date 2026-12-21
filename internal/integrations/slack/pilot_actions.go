@@ -11,7 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// pilotAction handles the buttons on Pilot's replies.
 func (h handlers) pilotAction(c *gin.Context, ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, payload InteractionPayload) {
 	clicked := payload.Actions[0]
 	action, _, _ := strings.Cut(strings.TrimPrefix(clicked.ID, PilotActionPrefix), ":")

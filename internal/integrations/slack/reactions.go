@@ -57,7 +57,6 @@ func reacted(p *provider.Plug) func(ctx context.Context, reaction chat.Reaction)
 	}
 }
 
-// slackReaction is a reaction_added or reaction_removed event, of a member on a message.
 type slackReaction struct {
 	Team, Member, Name, Channel, Message string
 	Added                                bool

@@ -34,7 +34,6 @@ func (s handlers) ConfigureCommands(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// ConfigureCommandsInput is what ConfigureCommands reads.
 type ConfigureCommandsInput struct {
 	SigningSecret string `json:"signingSecret,omitempty" check:"required,max=1000" doc:"16 to 512 characters without spaces."`
 }

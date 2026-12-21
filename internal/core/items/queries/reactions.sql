@@ -1,5 +1,4 @@
 -- name: CommentReactions :many
--- The reactions to the comments of an item the caller may read, or to one of them, oldest first.
 SELECT r.comment_id,r.emoji,r.person_id,u.name,(r.person_id=sqlc.arg(actor)::uuid)::boolean AS mine
 FROM comment_reactions r JOIN item_comments a ON a.id=r.comment_id AND a.deleted_at IS NULL JOIN work_items w ON w.id=a.item_id
 JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=r.person_id

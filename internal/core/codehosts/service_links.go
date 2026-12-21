@@ -21,10 +21,8 @@ const maxCommitsOfPush = 100
 
 var commitHash = regexp.MustCompile(`^[0-9a-f]{40,64}$`)
 
-// eventName is the name of an event that is safe to keep.
 var eventName = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 
-// storedTitle is one line of a host, safe to keep.
 func storedTitle(text string) string {
 	title := []rune(support.ScrubSecrets(strings.ReplaceAll(strings.ToValidUTF8(text, ""), "\x00", "")))
 	if len(title) > 300 {
@@ -114,7 +112,6 @@ func SaveCodeSubject(ctx context.Context, q *queries.Queries, row queries.CodeHo
 		Title: title, State: one.State, SourceUpdatedAt: pgtype.Timestamptz{Time: sourceTime(one.UpdatedAt, time.Now()), Valid: true}})
 }
 
-// CodeHostView is what one person can see of one host right now.
 type CodeHostView struct {
 	ID         uuid.UUID     `json:"id"`
 	Kind       string        `json:"kind" enum:"@codehost"`
@@ -207,7 +204,6 @@ func readable(ctx context.Context, host codehost.Host, names map[int64]string, w
 	return read, all
 }
 
-// Path gives the repository of something that this person may see.
 func (view *CodeHostView) Path(thing CodeThing) string {
 	if _, ok := view.read[thing]; !ok {
 		return ""

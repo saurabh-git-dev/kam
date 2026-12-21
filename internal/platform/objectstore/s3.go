@@ -80,7 +80,6 @@ func open(c config.Storage, say words) (*S3, error) {
 // Where names the storage for people: its host and bucket, never its keys.
 func (s *S3) Where() string { return s.endpoint.Host + "/" + s.bucket }
 
-// ErrMissing means that the storage answered and does not have the file.
 var ErrMissing = errors.New("S3 does not have this file")
 
 const emptyPayloadHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -101,7 +100,6 @@ func (s *S3) Delete(ctx context.Context, key string) (*http.Response, error) {
 	return s.request(ctx, http.MethodDelete, key, nil, http.NoBody, 0, emptyPayloadHash, "")
 }
 
-// Object is one file that List found.
 type Object struct {
 	Key          string    `xml:"Key"`
 	Size         int64     `xml:"Size"`
@@ -109,7 +107,6 @@ type Object struct {
 	LastModified time.Time `xml:"LastModified"`
 }
 
-// List returns every file whose key starts with prefix, a thousand at a time from the storage.
 func (s *S3) List(ctx context.Context, prefix string) ([]Object, error) {
 	var all []Object
 	token := ""
@@ -178,7 +175,6 @@ func (s *S3) request(ctx context.Context, method, key string, query url.Values, 
 	return resp, nil
 }
 
-// refused says in plain words why the storage said no, from the code in its answer.
 func refused(method string, status int, said []byte) error {
 	var answer struct {
 		Code    string `xml:"Code"`

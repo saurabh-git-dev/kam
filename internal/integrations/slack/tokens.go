@@ -20,7 +20,6 @@ import (
 
 var ErrAppNotConnected = errors.New("no Slack app configuration token is saved")
 
-// PostForm calls the Slack token endpoints, which take form fields instead of a bearer token.
 func PostForm(ctx context.Context, client *http.Client, method, clientID, secret string, form url.Values, output any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://slack.com/api/"+method, strings.NewReader(form.Encode()))
 	if err != nil {
@@ -140,7 +139,6 @@ func (s Hub) InstallApp(ctx context.Context) (slackInstallApp, error) {
 	return slackInstallApp{ConfigID: pending.ConfigID, ClientID: pending.ClientID, EncryptedClientSecret: pending.EncryptedClientSecret, Pending: &pending}, err
 }
 
-// SaveNewApp turns a pending app into the workspace's connection, with its commands and sign-in ready to use.
 func (s Hub) SaveNewApp(ctx context.Context, app queries.GetPendingSlackAppRow, identity kit.BotIdentity, token string) error {
 	tx, err := s.plug.DB.Begin(ctx)
 	if err != nil {

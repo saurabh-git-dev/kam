@@ -11,19 +11,16 @@ import (
 // What Pilot in a chat service asks of core. The provider talks with the person and shows Pilot's replies; core keeps
 // the rules that read a message (internal/core/pilot/intent) and Pilot AI, and only ever answers what the person asked.
 
-// Pilot is the part of Core that understands and answers.
 type Pilot interface {
 	Rules
 
 	// Asker is a person, whose account in the service the provider knows, to ask Pilot AI as. It is pgx.ErrNoRows
 	// for anyone who is not active in kam.
 	Asker(ctx context.Context, person uuid.UUID) (Asker, error)
-	// AIReady says whether Pilot AI is on in this kam, with a model to answer.
 	AIReady(ctx context.Context, tx pgx.Tx) (bool, error)
 	// Ask starts an answer by Pilot AI, which is also a private chat of the person in kam. It is a Refusal when AI is
 	// off. The returned func writes the answer, which can take long, and hands it to deliver.
 	Ask(ctx context.Context, person Asker, question string, deliver func(context.Context, Answer)) (func(context.Context), error)
-	// CountPilot counts how Pilot understood a message, by topic and name, for Pilot's numbers.
 	CountPilot(ctx context.Context, tx pgx.Tx, topics, names []string) error
 	// KeepUnclear keeps a message that the rules could not read, where an admin allowed it.
 	KeepUnclear(ctx context.Context, tx pgx.Tx, text string) error
@@ -32,33 +29,25 @@ type Pilot interface {
 // Rules are Pilot's rules for reading a message, which need nothing but the text and what the sender can use. Each
 // is the function of the same name in internal/core/pilot/intent; Read is pilot.Parse.
 type Rules interface {
-	// Clean is a message without the mention of the bot and the service's marks, ready to read.
 	Clean(text, bot string) string
-	// Keys are what looks like the keys of work items, such as ATL-42.
 	Keys(text string) []string
 	// TidyKeys writes keys of the projects the way they are written, such as atl 42 as ATL-42.
 	TidyKeys(text string, projects []string) string
 	// BareNumber finds a number that stands for a work item, such as 234 or #234, and where it is.
 	BareNumber(text string) (number string, at []int)
-	// NameNumber puts the key of an item where BareNumber found its number.
 	NameNumber(text string, at []int, key string) string
 	// NeedsToday says whether the message has a date that needs today to be read.
 	NeedsToday(text string) bool
-	// Read is what a message asks for.
 	Read(text string, known Known) Intent
 	// People are the members of the service that a message mentions.
 	People(text string) []string
-	// NamePeople writes the mentions of members with their names.
 	NamePeople(text string, names map[string]string) string
-	// MatchNamed finds what new work names, in the choices of one project.
 	MatchNamed(named Named, choices Choices) Matched
-	// NameWork is a title and details for new work from a message.
 	NameWork(text string) (title, details string)
 	// Discuss sorts the messages of a thread into what new work says, in at most limit characters of description.
 	Discuss(request Intent, messages []Message, limit int) Discussion
 }
 
-// Sender is the person who sent a message to Pilot, and whether their role includes Pilot.
 type Sender struct {
 	ID     uuid.UUID
 	MayAsk bool
@@ -69,8 +58,7 @@ type Asker struct {
 	ID                uuid.UUID
 	Email, Name, Role string
 	Permissions       []string
-	// MayAsk says whether the person's role includes Pilot AI.
-	MayAsk bool
+	MayAsk            bool
 }
 
 // Answer is what Pilot AI answered, in Markdown, in the person's chat in kam. When Failed, Text says why there is
@@ -81,12 +69,10 @@ type Answer struct {
 	Failed bool
 }
 
-// Refusal is why Pilot AI does not answer, said to the person.
 type Refusal struct{ Message string }
 
 func (r Refusal) Error() string { return r.Message }
 
-// Action is what a message asks Pilot to do.
 type Action string
 
 const (
@@ -104,13 +90,11 @@ const (
 	ActionReport  Action = "report"
 )
 
-// Status is a status that a message can name, by its name, its group or one of its aliases.
 type Status struct {
 	ID, Name, Group string
 	Aliases         []string
 }
 
-// Person is a person that a message can name.
 type Person struct{ ID, Name string }
 
 // Known is what the sender can use: every value comes from what core read with their access.
@@ -155,7 +139,6 @@ type Intent struct {
 	Rule  string
 }
 
-// Named is what a create message asks for by name.
 type Named struct {
 	Status   string   // The words used, such as "todo" or "in review".
 	Labels   []string // As written, such as "Need Information".
@@ -168,10 +151,8 @@ func (n Named) Empty() bool {
 	return n.Status == "" && len(n.Labels) == 0 && n.Assignee == "" && n.Project == "" && len(n.Unclear) == 0
 }
 
-// NamedLabel is a label that a message can name.
 type NamedLabel struct{ ID, Name string }
 
-// Choices are one project's values, read with the sender's access.
 type Choices struct {
 	Project  string
 	Statuses []Status
@@ -214,7 +195,6 @@ type Message struct {
 	At     time.Time
 }
 
-// Quote is a sentence somebody wrote, kept in their own words.
 type Quote struct{ Author, Text string }
 
 // Discussion is a thread sorted by the rules: what people wrote, picked out and ordered, never rewritten.

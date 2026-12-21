@@ -24,7 +24,6 @@ const (
 
 var idEncoding = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
 
-// New makes a key. It returns the key id, the whole key to show once, and the hash of the secret to store.
 func New() (id, key string, hash []byte) {
 	raw := make([]byte, idBytes+secretBytes)
 	_, _ = rand.Read(raw)
@@ -33,7 +32,6 @@ func New() (id, key string, hash []byte) {
 	return id, Prefix + id + "_" + secret, support.Digest(secret)
 }
 
-// Parse splits a key into its id and the hash of its secret. ok is false for anything that is not a key.
 func Parse(key string) (id string, hash []byte, ok bool) {
 	rest, found := strings.CutPrefix(key, Prefix)
 	if !found {

@@ -203,7 +203,6 @@ func TestGoldenCompatible(t *testing.T) {
 	}
 }
 
-// One that cannot answer at all hands the question to the next, and the report says so.
 func TestGoldenFallback(t *testing.T) {
 	g := &goldenTransport{t: t, answers: []string{
 		`529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`,

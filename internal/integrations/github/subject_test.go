@@ -61,7 +61,6 @@ func TestAddress(t *testing.T) {
 	}
 }
 
-// What GitHub sends becomes the subject that kam keeps for any host: the branch of a pull request, and its state.
 func TestSubject(t *testing.T) {
 	at, merged := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC), time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC)
 	sent := subject{ID: 5, Number: 7, Title: "ATL-1: fix", Body: "Closes ATL-2", State: "closed", Draft: true, UpdatedAt: at, Head: struct{ Ref string }{"feature_atl-42"}}

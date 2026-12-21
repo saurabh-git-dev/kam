@@ -22,14 +22,12 @@ var (
 	answered   = map[string]bool{}
 )
 
-// Mismatches gives each answer that did not fit its declaration, once, sorted.
 func Mismatches() []string {
 	mismatchMu.Lock()
 	defer mismatchMu.Unlock()
 	return sortedKeys(mismatches)
 }
 
-// Answered gives the declared routes that answered at least once, as "METHOD path".
 func Answered() map[string]bool {
 	mismatchMu.Lock()
 	defer mismatchMu.Unlock()
@@ -62,7 +60,6 @@ func (r *recorder) WriteString(data string) (int, error) {
 	return r.ResponseWriter.WriteString(data)
 }
 
-// Check is the middleware that compares answers with declarations while Checking is on.
 func (reg *Registry) Check() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !Checking {
@@ -160,7 +157,6 @@ func validateBody(body []byte, schema, components Schema) []string {
 	return Validate(value, schema, components)
 }
 
-// Serve answers the document.
 func (reg *Registry) Serve(c *gin.Context) {
 	c.Header("Cache-Control", "no-cache")
 	c.JSON(http.StatusOK, reg.Built())

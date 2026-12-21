@@ -132,7 +132,6 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 	return messages, nil
 }
 
-// discussionProblem explains a refusal by Slack that trying again will not fix.
 func discussionProblem(err error) string {
 	var refused kit.APIError
 	if !errors.As(err, &refused) {
@@ -176,7 +175,6 @@ func (chat PilotChat) startDiscussion(ctx context.Context, intent point.Intent) 
 	return thread, discussion, "", nil
 }
 
-// discussionRoom is what the sender's own words leave free in the description.
 func discussionRoom(note string) int {
 	return max(kit.DescriptionLimit-utf8.RuneCountInString(note)-2, 500)
 }

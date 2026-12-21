@@ -254,7 +254,6 @@ func (s Handlers) SearchItems(c *gin.Context) {
 	c.JSON(http.StatusOK, SearchItemsAnswer{Pages: pages, Items: rows[:min(len(rows), 50)], More: more})
 }
 
-// ItemReferences serves the # list in text, and the titles of work items that text already refers to.
 func (s Handlers) ItemReferences(c *gin.Context) {
 	search := strings.TrimSpace(c.Query("q"))
 	if utf8.RuneCountInString(search) > 100 || !utf8.ValidString(search) || strings.ContainsRune(search, 0) {
@@ -279,31 +278,26 @@ func (s Handlers) ItemReferences(c *gin.Context) {
 	base.List(c, rows, "")
 }
 
-// PlaceItemInput is what PlaceItem reads.
 type PlaceItemInput struct {
 	StateID  uuid.UUID  `json:"stateId,omitempty"`
 	BeforeID *uuid.UUID `json:"beforeId,omitempty"`
 	Anyway   bool       `json:"anyway,omitempty"`
 }
 
-// ArchiveItemsInput is what ArchiveItems reads.
 type ArchiveItemsInput struct {
 	ItemIDs  []uuid.UUID `json:"itemIds,omitempty" check:"required,max=1680"`
 	Archived *bool       `json:"archived,omitempty" check:"required"`
 }
 
-// SetItemAssigneeInput is what SetItemAssignee reads.
 type SetItemAssigneeInput struct {
 	PersonID uuid.UUID `json:"personId,omitempty" check:"required"`
 	Selected *bool     `json:"selected,omitempty" check:"required"`
 }
 
-// WatchItemInput is what WatchItem reads.
 type WatchItemInput struct {
 	Watching *bool `json:"watching,omitempty" check:"required"`
 }
 
-// EditCommentInput is what editComment reads.
 type EditCommentInput struct {
 	// Body may be empty when the comment keeps files.
 	Body        string      `json:"body,omitempty" check:"max=10000"`
@@ -311,19 +305,16 @@ type EditCommentInput struct {
 	RemoveFiles []uuid.UUID `json:"removeFiles,omitempty" check:"max=20"`
 }
 
-// SearchItemsQuery is the query that SearchItems reads.
 type SearchItemsQuery struct {
 	Q string `json:"q,omitempty"`
 }
 
-// ItemReferencesQuery is the query that ItemReferences reads.
 type ItemReferencesQuery struct {
 	ID  []string `json:"id,omitempty" format:"uuid" check:"max=50"`
 	Key []string `json:"key,omitempty"`
 	Q   string   `json:"q,omitempty"`
 }
 
-// SearchItemsAnswer is what SearchItems answers.
 type SearchItemsAnswer struct {
 	Pages []wiki.SearchWikiRow         `json:"pages"`
 	Items []queries.SearchWorkItemsRow `json:"items"`

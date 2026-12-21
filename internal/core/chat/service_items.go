@@ -15,11 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// What a chat provider's cards, forms and Pilot ask of core about people and work items. Each is the query it ran
-// before it moved, so the rights of the person are checked in SQL as before. A tx is the
-// provider's.
+// What a chat provider's cards, forms and Pilot ask of core about people and work items. The rights of the person are
+// checked in SQL. A tx is the provider's.
 
-// db is the transaction, or the database when there is none, for what other areas keep.
 func (c chatCore) db(tx pgx.Tx) queries.DBTX {
 	if tx == nil {
 		return c.s.DB
@@ -168,7 +166,6 @@ func (c chatCore) Details(ctx context.Context, person uuid.UUID, key string, ite
 		return details, err
 	}
 	for _, link := range links {
-		// A link without a name shows its address.
 		title := link.Url
 		if link.Title != nil {
 			title = *link.Title

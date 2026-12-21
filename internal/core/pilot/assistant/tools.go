@@ -35,36 +35,28 @@ const (
 
 // Caller is the signed-in person a tool runs for. It comes from the session and is never part of a tool's input.
 type Caller struct {
-	Person uuid.UUID
-	// Projects the person can read and where AI is allowed, by key.
+	Person   uuid.UUID
 	Projects []string
-	// Seen is told about each project whose content a tool returned. It may be nil.
-	Seen func(project string)
-	// Suggests are the projects where this person and this chat may suggest changes.
+	Seen     func(project string)
 	Suggests []string
 	// Shared means that others read the answer. Hidden are then the projects that this person can read and some readers of the
 	// answer cannot. Their work is named by its key only. Private wiki pages count as hidden, and all pages with WikiHidden.
-	Shared     bool
-	Hidden     []string
-	WikiHidden bool
-	// Files and Code are the projects where text files and linked issues and pull requests may be read.
+	Shared      bool
+	Hidden      []string
+	WikiHidden  bool
 	Files, Code []string
-	// Source are the projects where the code of their repositories may be read.
-	Source []string
+	Source      []string
 	// Wider lets the code tools also read the other repositories that the workspace's hosts reach and the person's own
 	// accounts can open. Only for the person's private chat: others never read that answer.
-	Wider bool
-	// Address is the workspace in the web app. Results then have links that work outside kam.
+	Wider   bool
 	Address string
 	// Show receives an image or a PDF that the model sees with the result of the tool that read it. Without it, files
 	// are read as text only.
-	Show func(Media)
-	// Suggest receives prepared changes. Without it, none can be suggested.
+	Show    func(Media)
 	Suggest func([]Suggestion)
 	// Save stores changes at once, all or nothing, and returns the keys of the work. A problem is a reason for the agent why
 	// nothing was saved. Pilot never has this.
-	Save func(context.Context, []Suggestion) (keys []string, problem string, err error)
-	// React puts the person's reaction on a comment or takes it off. Pilot never has this.
+	Save  func(context.Context, []Suggestion) (keys []string, problem string, err error)
 	React func(context.Context, items.Reaction) error
 }
 
@@ -72,7 +64,6 @@ func (c Caller) allows(key string) bool { return slices.Contains(c.Projects, key
 
 func (c Caller) hides(private bool) bool { return c.Shared && (private || c.WikiHidden) }
 
-// onlyNamed explains why something is not read for an answer that others see.
 func onlyNamed(what string) inputError {
 	return inputError("Not everyone who reads your answer can open " + what + ", so it is not read here. Refer to it by its key or link only.")
 }
@@ -82,7 +73,6 @@ func (c Caller) saw(key string) {
 	}
 }
 
-// Tool is one action the model can ask for. Run gets the model's input, already checked for unknown fields.
 type Tool struct {
 	Name        string
 	Description string
@@ -93,8 +83,7 @@ type Tool struct {
 
 type Tools struct {
 	Queries *queries.Queries
-	// DB is the database that Queries reads, for what other areas of core keep.
-	DB queries.DBTX
+	DB      queries.DBTX
 	// Sources may be nil. Files and linked work are then left out.
 	Sources Sources
 }
@@ -159,7 +148,6 @@ var List = slices.Concat(lookups, []Tool{listComments, listActivities}, sourceTo
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listComments, listActivities, listReactions})
 
-// LookupRight is what the person has to allow the app for a lookup.
 func LookupRight(tool Tool) string {
 	if tool.Name == "search_wiki" || tool.Name == "get_wiki_page" {
 		return "wiki.read"
@@ -188,7 +176,6 @@ func listProjects(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	return out.String(), nil
 }
 
-// Run answers one tool request. The second result reports whether it failed.
 func (t Tools) Run(ctx context.Context, who Caller, name string, input json.RawMessage) (string, bool) {
 	all := slices.Concat(Lookups, List)
 	i := slices.IndexFunc(all, func(tool Tool) bool { return tool.Name == name })
@@ -224,7 +211,6 @@ var mention = regexp.MustCompile(`\[([@#][^\]\n]+)\]\((?:person|item):[0-9a-f-]{
 
 var fileInText = regexp.MustCompile(`!\[([^\]\n]*)\]\(file:[0-9a-f-]{36}\)`)
 
-// clean removes likely credentials and shortens long text, and says so.
 func clean(value string, limit int) string {
 	value = fileInText.ReplaceAllString(value, "[File: $1]")
 	value = intent.LeaveOutSecrets(strings.TrimSpace(mention.ReplaceAllString(value, "$1")))
@@ -485,7 +471,6 @@ func projectOverview(ctx context.Context, t Tools, who Caller, raw json.RawMessa
 	return t.Project(ctx, who, strings.ToUpper(strings.TrimSpace(input.Project)))
 }
 
-// Project describes a project's progress. The counts come from SQL, so the model never has to count.
 func (t Tools) Project(ctx context.Context, who Caller, key string) (string, error) {
 	if !who.allows(key) {
 		return "", ErrNotFound
@@ -578,7 +563,6 @@ func (t Tools) today(ctx context.Context, who Caller) (time.Time, error) {
 	return InZone(time.Now(), zone), nil
 }
 
-// readableProject checks a project key from the model. The database checks access again.
 func readableProject(who Caller, project string) (string, error) {
 	key := strings.ToUpper(strings.TrimSpace(project))
 	if slices.Contains(who.Hidden, key) {

@@ -57,7 +57,6 @@ func (s Handlers) ClearIntegrationError(c *gin.Context) {
 	c.Status(204)
 }
 
-// ClearIntegrationErrorInput is what ClearIntegrationError reads.
 type ClearIntegrationErrorInput struct {
 	Integration string `json:"integration,omitempty" check:"max=4000"`
 }

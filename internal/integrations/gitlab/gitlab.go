@@ -20,7 +20,6 @@ import (
 	"kam/internal/platform/outside"
 )
 
-// Family is gitlab.com and GitLab on an own server.
 var Family = codehost.Family{
 	Kinds: []codehost.Kind{{ID: codehost.GitLab, Name: "GitLab"}},
 	Open: func(_, address, token string) (codehost.Host, error) {
@@ -50,7 +49,6 @@ var Family = codehost.Family{
 
 var gitlabFilePath = regexp.MustCompile(`^/((?:[A-Za-z0-9._-]+/)+[A-Za-z0-9._-]+)/-/blob/([0-9a-f]{7,64})/(.+)$`)
 
-// gitlab talks to gitlab.com and to GitLab on an own server.
 type gitlab struct{ service outside.Service }
 
 func (g gitlab) do(ctx context.Context, method, path string, input, output any) (int, error) {
@@ -102,7 +100,6 @@ func (g gitlab) Repositories(ctx context.Context) ([]codehost.Repository, error)
 	return all, nil
 }
 
-// projects lists where the account has at least this level.
 func (g gitlab) projects(ctx context.Context, level int) ([]codehost.Repository, error) {
 	all, seen := []codehost.Repository{}, map[int64]bool{}
 	for page := 1; page <= 20; page++ {

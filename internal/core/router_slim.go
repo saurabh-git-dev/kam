@@ -32,7 +32,6 @@ func Handler(a app.App) http.Handler {
 	return router
 }
 
-// Describe is every route with what it reads and answers, for the OpenAPI document.
 func Describe() *spec.Registry {
 	_, registry := build(app.App{})
 	return registry
@@ -80,7 +79,6 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 	s.workspaceRoutes(scoped)
 	// Last, because what they add to the group counts for everything after them.
 	s.projectRoutes(scoped)
-	// This document itself.
 	scoped.GET("/openapi.json", registry.Serve).Raw(200, "application/json")
 
 	router.NoRoute(func(c *gin.Context) {
@@ -95,7 +93,6 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 	return router, registry
 }
 
-// workspaceRoutes are everything in a workspace except what a project's board shows.
 func (s controllers) workspaceRoutes(scoped *spec.Group) {
 	s.Notifications.Routes(scoped)
 	s.Inbox.Routes(scoped)

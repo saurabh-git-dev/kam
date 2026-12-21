@@ -58,7 +58,6 @@ SELECT x.id,x.name,x.email FROM people x WHERE x.active AND NOT x.machine AND x.
 ORDER BY lower(x.name),x.id;
 
 -- name: SetAIProject :execrows
--- What is left out stays as it was.
 INSERT INTO ai_project_settings(project_id,mode,read_files,read_code,read_source,in_comments)
 SELECT p.id,coalesce(sqlc.narg(mode)::text,'propose'),coalesce(sqlc.narg(read_files)::boolean,false),coalesce(sqlc.narg(read_code)::boolean,false),coalesce(sqlc.narg(read_source)::boolean,false),
  coalesce(sqlc.narg(in_comments)::boolean,true) FROM projects p
@@ -118,7 +117,6 @@ SELECT w.id,p.key AS project_key,w.number,w.title,w.description,w.priority,st.na
  coalesce(m.name,'')::text AS module,coalesce(c.name,'')::text AS cycle,w.created_at,(w.archived_at IS NOT NULL)::boolean AS archived
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
 LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id
--- By number, an old key leads to the item after it moved to another project.
 WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_by_key(sqlc.arg(key)::text,sqlc.narg(number)::bigint))
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
@@ -162,7 +160,6 @@ ORDER BY w.due_date NULLS LAST,array_position(ARRAY['urgent','high','medium','lo
 LIMIT sqlc.arg(max_rows)::int;
 
 -- name: AIModules :many
--- Counts per module come from SQL, so the model never has to count.
 SELECT m.name,count(w.id) FILTER (WHERE st.state_group NOT IN ('completed','cancelled'))::bigint AS open,
  count(w.id) FILTER (WHERE st.state_group='completed')::bigint AS completed
 FROM modules m JOIN projects p ON p.id=m.project_id
@@ -219,7 +216,6 @@ SELECT c.id,c.title,c.used_at FROM ai_chats c JOIN members m ON m.person_id=c.pe
 WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>''
  AND (sqlc.arg(search)::text='' OR strpos(lower(c.title),lower(sqlc.arg(search)::text))>0)
  AND (sqlc.narg(page_id)::uuid IS NULL OR c.page_id=sqlc.narg(page_id)::uuid)
- -- The next page starts after the last chat of the one before.
  AND (sqlc.narg(used_before)::timestamptz IS NULL OR c.used_at<sqlc.narg(used_before)::timestamptz
   OR c.used_at=sqlc.narg(used_before)::timestamptz AND c.id>sqlc.narg(after_id)::uuid)
 ORDER BY c.used_at DESC,c.id LIMIT 200;
@@ -280,7 +276,6 @@ UPDATE ai_chats SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND working_o
 UPDATE ai_chats SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: TouchAIChat :exec
--- The first question becomes the title until the person renames the chat.
 UPDATE ai_chats SET used_at=now(),title=CASE WHEN title='' THEN sqlc.arg(title)::text ELSE title END WHERE id=sqlc.arg(id)::uuid;
 
 -- name: DropUnfinishedAnswer :exec
@@ -295,7 +290,6 @@ WHERE p.key=ANY(sqlc.arg(keys)::text[]) ON CONFLICT DO NOTHING;
 DELETE FROM ai_chats WHERE id IN (SELECT id FROM ai_chats WHERE used_at<now()-interval '90 days' LIMIT 100);
 
 -- name: ItemToChange :one
--- The values a suggestion changes, for someone who may change them, in a project that lets Pilot suggest changes.
 SELECT w.id,w.number,p.key AS project_key,p.id AS project_id,w.title,w.description,w.priority,w.state_id,st.name AS state,
  coalesce(w.start_date::text,'')::text AS start_date,coalesce(w.due_date::text,'')::text AS due_date,
  w.module_id,coalesce(m.name,'')::text AS module,w.cycle_id,coalesce(c.name,'')::text AS cycle,(w.archived_at IS NOT NULL)::boolean AS archived,
@@ -303,13 +297,11 @@ SELECT w.id,w.number,p.key AS project_key,p.id AS project_id,w.title,w.descripti
  ARRAY(SELECT l.label_id FROM item_labels l WHERE l.item_id=w.id ORDER BY l.label_id)::uuid[] AS labels
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
 LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id LEFT JOIN ai_project_settings a ON a.project_id=p.id
--- By number, an old key leads to the item after it moved to another project.
 WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_by_key(sqlc.arg(key)::text,sqlc.narg(number)::bigint))
  AND coalesce(a.mode,'propose')='propose' AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 FOR UPDATE OF w;
 
 -- name: ChangeChoices :many
--- What a name in a suggestion can stand for.
 WITH target AS (
  SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
@@ -346,7 +338,6 @@ WHERE s.id=sqlc.arg(id)::uuid AND s.chat_id=sqlc.arg(chat_id)::uuid FOR UPDATE O
 UPDATE ai_suggestions SET status=sqlc.arg(status)::text,fields=sqlc.arg(fields)::jsonb,item_id=sqlc.narg(item_id)::uuid,activity=sqlc.arg(activity)::bigint[] WHERE id=sqlc.arg(id)::uuid;
 
 -- name: ActivityJustAdded :many
--- What this person's current transaction added to an item's history.
 SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND at=now() ORDER BY id;
 
 -- name: OthersWorkedOn :one
@@ -356,7 +347,6 @@ SELECT EXISTS(SELECT 1 FROM item_activities WHERE item_id=sqlc.arg(item_id)::uui
 SELECT set_config('app.via','pilot',true);
 
 -- name: MarkAppSource :exec
--- History then names the app that a person connected.
 SELECT set_config('app.via','app:'||sqlc.arg(app)::text,true);
 
 -- name: StartPilotReply :execrows
@@ -378,7 +368,6 @@ SELECT (NOT EXISTS(SELECT 1 FROM projects p JOIN people u ON u.active AND u.kind
  WHERE p.key=sqlc.arg(key)::text AND NOT can(u.id,'wiki.read')))::boolean AS open;
 
 -- name: ReadyPilotReply :one
--- A reply still running, held until its answer is posted, while the person who asked may read the item.
 SELECT r.item_id,pilot()::uuid AS pilot FROM ai_replies r JOIN work_items w ON w.id=r.item_id
 WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.status='running' AND project_can(w.project_id,r.person_id,'project.read')
  AND NOT EXISTS(SELECT 1 FROM projects p WHERE p.id=w.project_id AND p.archived_at IS NOT NULL) FOR UPDATE OF r;
@@ -394,7 +383,6 @@ WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.status='running' AND w.i
  AND EXISTS(SELECT 1 FROM item_comments asked WHERE asked.id=r.question_id AND asked.deleted_at IS NULL);
 
 -- name: TellAboutReply :exec
--- The person who asked hears of the answer, also without watching the item.
 INSERT INTO inbox_entries(recipient,activity_id) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(activity_id)::bigint) ON CONFLICT DO NOTHING;
 
 -- name: FailPilotReply :exec
@@ -424,7 +412,6 @@ SELECT DISTINCT r.host::uuid AS host_id,r.repository_id FROM project_repositorie
 WHERE NOT (coalesce(a.mode,'propose')<>'off' AND coalesce(a.read_source,false));
 
 -- name: MayDeleteOwnComment :one
--- A comment of the person, while they may edit the item.
 SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
   AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write'))::boolean;
@@ -440,5 +427,4 @@ DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)
   OR EXISTS(SELECT 1 FROM item_activities h WHERE h.id=n.activity_id AND h.field='assignee'));
 
 -- name: PilotOffered :one
--- Pilot is offered in a project's @ picker to people who may use it, where AI is on.
 SELECT (can(sqlc.arg(actor)::uuid,'ai.use') AND ai_on(p.id))::boolean FROM projects p WHERE p.key=sqlc.arg(key)::text;

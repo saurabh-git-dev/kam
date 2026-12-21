@@ -62,7 +62,6 @@ DELETE FROM missing_backup_files WHERE key=ANY(sqlc.arg(keys)::text[]);
 SELECT key FROM missing_backup_files WHERE gone_at<now()-make_interval(days=>sqlc.arg(days)::int) ORDER BY key LIMIT 1000;
 
 -- name: BackupSummary :one
--- What a backup holds, for the check before a restore.
 SELECT (SELECT count(*) FROM people WHERE kind='person' AND deleted_at IS NULL)::bigint AS people,
  (SELECT count(*) FROM projects)::bigint AS projects,
  (SELECT count(*) FROM work_items)::bigint AS items,
@@ -75,7 +74,6 @@ SELECT (SELECT count(*) FROM people WHERE kind='person' AND deleted_at IS NULL):
 SELECT id::text FROM files ORDER BY random() LIMIT 20;
 
 -- name: BackupSignIn :one
--- The ways people sign in that may not work on another server.
 SELECT s.two_step_required,s.root_two_step,s.step_email,
  (SELECT count(*) FROM passkeys)::bigint AS passkeys,
  (SELECT count(*) FROM two_steps WHERE confirmed OR email)::bigint AS two_steps,
@@ -122,7 +120,6 @@ FROM sign_in_pauses s LEFT JOIN people p ON p.id=s.person_id LEFT JOIN sign_in_p
 ORDER BY s.kind,p.name,o.name,s.id;
 
 -- name: TakePausedSignIn :many
--- Everything of one kind, or one provider, to turn on again.
 DELETE FROM sign_in_pauses WHERE kind=sqlc.arg(kind)::text AND (sqlc.narg(id)::bigint IS NULL OR id=sqlc.narg(id)::bigint)
 RETURNING kind,provider_id,data;
 

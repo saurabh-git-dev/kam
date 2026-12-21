@@ -7,14 +7,12 @@ import (
 	"kam/internal/platform/linkpreview"
 )
 
-// SearchRoutes find work items anywhere in the workspace.
 func (s Handlers) SearchRoutes(scoped *spec.Group) {
 	scoped.GET("/search", s.SearchItems).Query(SearchItemsQuery{}).Returns(200, SearchItemsAnswer{}).Problems(400)
 	scoped.GET("/item-references", s.ItemReferences).Query(ItemReferencesQuery{}).Returns(200, base.Page[queries.ItemReferencesRow]{}).Problems(400)
 	scoped.POST("/link-preview", PreviewLink(linkpreview.New())).In("items").Reads(PreviewLinkInput{}).Returns(200, PreviewLinkAnswer{})
 }
 
-// Routes are the work items of a project.
 func (s Handlers) Routes(g *spec.Group) {
 	g.GET("/projects/:key/relation-items", s.RelationItems).Query(RelationItemsQuery{}).Returns(200, base.Page[queries.ExternalRelationItemsRow]{})
 	g.GET("/projects/:key/items/:item", s.ItemDetails).Returns(200, ItemAnswer{})

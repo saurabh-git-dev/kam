@@ -8,7 +8,6 @@ import (
 	"kam/internal/core/pilot"
 )
 
-// chatCleanup deletes chats that nobody used for 90 days, and sign-ins that ended.
 func (s Jobs) chatCleanup(ctx context.Context) {
 	var problem *failure
 	for ctx.Err() == nil {

@@ -16,10 +16,8 @@ import (
 	"kam/internal/contracts/provider"
 )
 
-// Kind is GitHub's kind. kam reaches it through its App, not through an admin's account.
 const Kind = "github"
 
-// Provider is GitHub on the code-host extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }
@@ -35,13 +33,11 @@ func (Provider) Register(*provider.Plug) error {
 	return nil
 }
 
-// Hooks adds the webhook that the App sends its events to.
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
 	h := handlers{Bind(p), web}
 	hooks.POST(strings.TrimPrefix(WebhookPath, hooksPath), h.GitHubWebhook).Says("An event, sent by GitHub").ReadsRaw("application/json").Returns(202, nil).Returns(204, nil).Problems(400, 401, 413, 500)
 }
 
-// Routes adds a person's own GitHub account, and the App in the settings.
 func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
 	h := handlers{Bind(p), at.Web}
 	own := at.Personal
@@ -71,7 +67,6 @@ func (Provider) Jobs(p *provider.Plug) []provider.Job {
 	}}}
 }
 
-// Family is GitHub, at github.com or a GitHub Enterprise server. kam reaches it through the App, which is its way in.
 var Family = codehost.Family{
 	Kinds:    []codehost.Kind{{ID: Kind, Name: "GitHub"}},
 	Open:     open,

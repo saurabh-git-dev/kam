@@ -1,6 +1,5 @@
 // Package bots is the bots of kam: which there are, which an admin has on, and who hears a mention. What each bot is
-// comes from its description in code (contracts/bot); this area never asks which bot it is. Its routes are in
-// routes.go, their handlers in handlers.go, its rules in service.go and its SQL in bots.sql.
+// comes from its description in code (contracts/bot); this area never asks which bot it is.
 package bots
 
 import (
@@ -18,8 +17,7 @@ import (
 type Service struct {
 	*app.App
 	Queries *queries.Queries
-	// kinds are core's own bots, then those of integrations.
-	kinds []bot.Bot
+	kinds   []bot.Bot
 }
 
 // NewService takes core's own bots, such as Pilot; those of integrations come from their extension point.
@@ -27,10 +25,8 @@ func NewService(a *app.App, own ...bot.Bot) Service {
 	return Service{App: a, Queries: queries.New(a.DB), kinds: append(own, bot.Registered()...)}
 }
 
-// Kinds are the kinds of bots in the build.
 func (s Service) Kinds() []bot.Bot { return s.kinds }
 
-// Described is the description of a kind of bot, if one is in the build.
 func (s Service) Described(key string) (bot.Bot, bool) {
 	for _, one := range s.kinds {
 		if one.Key == key {

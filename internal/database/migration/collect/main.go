@@ -17,7 +17,6 @@ import (
 	"kam/internal/database/migration/rules"
 )
 
-// File is one migration as the manifest lists it.
 type File struct {
 	Name     string `json:"name"`
 	Checksum string `json:"checksum"`
@@ -25,7 +24,6 @@ type File struct {
 	Needs string `json:"needs,omitempty"`
 }
 
-// Owner is core or one provider, with its migrations in order.
 type Owner struct {
 	Owner   string `json:"owner"`
 	Prefix  string `json:"prefix,omitempty"`
@@ -43,7 +41,6 @@ func main() {
 	}
 }
 
-// repository finds the folder with go.mod, from where go generate runs.
 func repository() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -147,8 +144,6 @@ func goFiles(dir string) bool {
 	return len(list) > 0
 }
 
-// copyOwner checks the migrations of one owner and copies them, and their ways up for sqlc. core are core's
-// migrations, which an integration's name with -- needs.
 func copyOwner(owner, from, out, schema string, providers []string, core []File) (Owner, error) {
 	o := Owner{Owner: owner, Files: []File{}}
 	if owner != rules.Core {
@@ -231,7 +226,6 @@ func write(path, text string) error {
 	return os.WriteFile(path, []byte(text), 0o644)
 }
 
-// clear empties a folder but for the files named.
 func clear(dir string, keep ...string) error {
 	list, err := os.ReadDir(dir)
 	if err != nil {

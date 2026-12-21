@@ -26,13 +26,11 @@ type Problem string
 
 func (p Problem) Error() string { return string(p) }
 
-// App is what kam is called at the sign-in of a service.
 type App struct {
 	// Issuer is empty for an app that an admin typed in.
 	Issuer, ID, Secret string
 }
 
-// Way is what an admin said about the sign-in. All of it can be empty.
 type Way struct {
 	App App
 	// Scopes replace what the service asks for.
@@ -45,7 +43,6 @@ type Way struct {
 	Headers []Header
 }
 
-// Pending is a sign-in that has started.
 type Pending struct {
 	App                               App
 	Verifier, TokenURL, AuthURL       string
@@ -54,14 +51,12 @@ type Pending struct {
 	Names bool
 }
 
-// Account is a finished sign-in.
 type Account struct {
 	App             App
 	TokenURL, Style string
 	Token           oauth2.Token
 }
 
-// Begin finds out how to sign in and returns the address to send the person to.
 func Begin(ctx context.Context, address string, way Way, redirect, state string) (string, Pending, error) {
 	p := Pending{App: way.App, Redirect: redirect, Resource: address, Verifier: oauth2.GenerateVerifier()}
 	client, _ := Service{URL: address, Headers: way.Headers}.client(ctx)
@@ -149,7 +144,6 @@ type ClientDocument struct {
 	TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method"`
 }
 
-// Document is what kam says about itself to services that read it from a public address.
 func Document(address, redirect string) ClientDocument {
 	return ClientDocument{ClientID: address, ClientName: product.Name, GrantTypes: []string{"authorization_code", "refresh_token"}, RedirectURIs: []string{redirect},
 		ResponseTypes: []string{"code"}, TokenEndpointAuthMethod: "none"}
@@ -190,7 +184,6 @@ func AppToken(ctx context.Context, address string, way Way) (oauth2.Token, error
 	return *token, nil
 }
 
-// describe asks the service without a sign-in, and reads where its refusal points to.
 func describe(ctx context.Context, client *http.Client, address string) (*oauthex.ProtectedResourceMetadata, []string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
 	if err != nil {

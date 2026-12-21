@@ -52,7 +52,6 @@ func TestProblem(t *testing.T) {
 		t.Fatalf("a problem without a detail: %v", body)
 	}
 
-	// A 500 says nothing about its cause, and the proxy's request id is kept.
 	w, body = answer(func(c *gin.Context) { Problem(c, Internal, "pq: relation secret_table does not exist") }, "proxy-id-12345")
 	if w.Code != 500 || body["detail"] != Internal.Detail || strings.Contains(w.Body.String(), "secret_table") || body["requestId"] != "proxy-id-12345" {
 		t.Fatalf("500 leaked or lost its id: %s", w.Body.String())

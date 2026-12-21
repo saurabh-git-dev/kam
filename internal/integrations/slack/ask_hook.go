@@ -16,7 +16,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// slackAsk answers /pilot ask.
 func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccount, responseURL, text string) {
 	text = strings.TrimSpace(Entities.Replace(text))
 	back := CardResponseURL(responseURL, actor.TeamID)

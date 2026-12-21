@@ -25,7 +25,6 @@ func (s Handlers) SetLabel(c *gin.Context) {
 	c.Status(204)
 }
 
-// SetLabelInput is what SetLabel reads.
 type SetLabelInput struct {
 	LabelID  uuid.UUID `json:"labelId,omitempty" check:"required"`
 	Selected *bool     `json:"selected,omitempty" check:"required"`

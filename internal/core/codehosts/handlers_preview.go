@@ -16,7 +16,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// PreviewCodeInput is the address of a link in a description, a comment or a wiki page.
 type PreviewCodeInput struct {
 	URL string `json:"url,omitempty" check:"max=4096"`
 }
@@ -45,7 +44,6 @@ type CodeLines struct {
 	More   int    `json:"more"`
 }
 
-// CodeSubject is an issue or a pull request, as its card shows it.
 type CodeSubject struct {
 	Number int64  `json:"number"`
 	Title  string `json:"title"`
@@ -98,7 +96,6 @@ func (s Handlers) PreviewCode(c *gin.Context) {
 	c.JSON(http.StatusOK, answer)
 }
 
-// previewCode finds the host of the link and the caller's own account there.
 func (s Handlers) previewCode(c *gin.Context, person app.Person, typed string) CodePreviewAnswer {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()

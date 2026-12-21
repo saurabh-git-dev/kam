@@ -39,7 +39,6 @@ type Sources interface {
 	SourceHistory(ctx context.Context, who Caller, from Repository, file string) ([]codehost.Past, error)
 }
 
-// ErrNoAccount means that the person has no linked account on the host, or that the link has ended.
 var ErrNoAccount = errors.New("no linked account")
 
 // ErrCannotRead means that a repository does not exist, or the person's account cannot open it. Hosts do not say which.
@@ -75,7 +74,6 @@ const (
 	maxPatch = 4000
 )
 
-// Files that are made by a machine say little and are long.
 var madeFiles = []string{"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "go.sum", "cargo.lock", "composer.lock", "poetry.lock", "uv.lock"}
 
 var textKinds = []string{".txt", ".md", ".markdown", ".log", ".csv", ".tsv", ".json", ".yaml", ".yml", ".toml", ".ini", ".conf", ".xml", ".html", ".css", ".sql", ".sh", ".ps1", ".go", ".py", ".js", ".ts", ".tsx", ".jsx",
@@ -93,7 +91,6 @@ func readable(name, kind string, size int64) bool {
 	return !holdsKeys(name) && size > 0 && size <= maxFile && (strings.HasPrefix(kind, "text/") || slices.ContainsFunc(textKinds, func(end string) bool { return strings.HasSuffix(name, end) }) || kind == "application/json" || kind == "application/xml")
 }
 
-// sources lists the files and the linked issues and pull requests of an item, as far as the project allows it.
 func (t Tools) sources(ctx context.Context, who Caller, project string, item uuid.UUID) (string, error) {
 	var out strings.Builder
 	// Every file can be attached as a copy. Only where the project allows it can it be read.
@@ -162,8 +159,7 @@ const leftOut = "[left out: likely a password or key]"
 var (
 	privateKey = regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY.*?(?:-----END[^\n]*|\z)`)
 	// keyLine is a line of a key whose beginning is not in the text, as in a part of a diff.
-	keyLine = regexp.MustCompile(`(?m)^[+\- ]?[A-Za-z0-9+/=]{60,}$`)
-	// addressLogin finds addresses such as postgres://name:password@host.
+	keyLine      = regexp.MustCompile(`(?m)^[+\- ]?[A-Za-z0-9+/=]{60,}$`)
 	addressLogin = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.-]*://)[^\s/:@]*:[^\s/@]+@`)
 	// secretValue finds settings such as DB_PASSWORD=value and "apiKey": "value". A call such as token := next() stays.
 	secretValue = regexp.MustCompile(`(?im)((?:password|passwd|passphrase|secret|token|api[ _-]?key|access[ _-]?key|private[ _-]?key|credential)\w*["']?[ \t]*(?::=|=>|[:=])[ \t]*)(?:"[^"\n]{4,}"|'[^'\n]{4,}'|[^\s"'(\[{]{4,}([\s,;]|$))`)

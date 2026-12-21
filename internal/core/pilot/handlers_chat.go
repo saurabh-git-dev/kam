@@ -31,7 +31,6 @@ func (s Handlers) ListChats(c *gin.Context) {
 		base.Problem(c, base.BadRequest, "")
 		return
 	}
-	// Only the chats that wrote for one wiki page.
 	var page pgtype.UUID
 	if value := c.Query("page"); value != "" && page.Scan(value) != nil {
 		base.Problem(c, base.BadRequest, "")
@@ -129,7 +128,6 @@ func (s Handlers) NewChat(c *gin.Context) {
 	base.Created(c, "/api/v1/ai/chats/"+id.String(), NewChatAnswer{ID: id})
 }
 
-// chatPage is the wiki page a chat writes for, while its owner can open it.
 func chatPage(chat queries.AIChatRow) *ChatPage {
 	if !chat.PageID.Valid {
 		return nil
@@ -137,7 +135,6 @@ func chatPage(chat queries.AIChatRow) *ChatPage {
 	return &ChatPage{ID: uuid.UUID(chat.PageID.Bytes), Title: chat.PageTitle}
 }
 
-// ownChat finds a chat of the signed-in person. For anyone else it does not exist.
 func (s Handlers) ownChat(c *gin.Context) (queries.AIChatRow, error) {
 	person := base.Me(c)
 	id, err := uuid.Parse(c.Param("chat"))
@@ -294,7 +291,6 @@ func (s Handlers) AskChat(c *gin.Context) {
 	place := assistant.FromItem(chat.Item)
 	if input.Writing != nil {
 		place = page
-		// What it writes goes into the page, so there is nothing to suggest.
 		chat.ReadOnly = true
 	}
 	if chat.Working {
@@ -517,7 +513,6 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 }
 
-// StopResearch ends longer work. The answer keeps what was written so far.
 func (s Handlers) StopResearch(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("chat"))
 	if err != nil {
@@ -536,7 +531,6 @@ func (s Handlers) StopResearch(c *gin.Context) {
 	c.Status(204)
 }
 
-// Repositories lists the code that research can use, for the person who asks. Without a project, it looks in all of them.
 func (s Handlers) Repositories(c *gin.Context) {
 	who, projects, err := s.aiProjects(c)
 	if err != nil {
@@ -566,87 +560,68 @@ func (s Handlers) Repositories(c *gin.Context) {
 	c.JSON(200, RepositoriesAnswer{Projects: places, Missing: missing, Repositories: found})
 }
 
-// ListChatsQuery is the query that ListChats reads.
 type ListChatsQuery struct {
 	base.Paging
-	// Page keeps the chats that wrote for this wiki page.
 	Page string `json:"page,omitempty" format:"uuid"`
-	// Q finds chats by their title.
-	Q string `json:"q,omitempty"`
+	Q    string `json:"q,omitempty"`
 }
 
-// NewChatInput is what NewChat reads.
 type NewChatInput struct {
-	Projects []string `json:"projects,omitempty" check:"max=1000" doc:"Project keys; none means every project."`
-	Item     string   `json:"item,omitempty" check:"max=4000" doc:"The key of a work item."`
-	ReadOnly bool     `json:"readOnly,omitempty"`
-	// Page is the wiki page it writes for.
-	Page *uuid.UUID `json:"page,omitempty"`
-	// Research is cause or plan, for longer work on the item.
-	Research string `json:"research,omitempty" enum:"cause,plan" doc:"Needs an item."`
+	Projects []string   `json:"projects,omitempty" check:"max=1000" doc:"Project keys; none means every project."`
+	Item     string     `json:"item,omitempty" check:"max=4000" doc:"The key of a work item."`
+	ReadOnly bool       `json:"readOnly,omitempty"`
+	Page     *uuid.UUID `json:"page,omitempty"`
+	Research string     `json:"research,omitempty" enum:"cause,plan" doc:"Needs an item."`
 }
 
-// ChangeChatInput is what ChangeChat reads.
 type ChangeChatInput struct {
 	Title    *string   `json:"title,omitempty" check:"max=4000" doc:"Up to 120 characters once spaces are tidied."`
 	Projects *[]string `json:"projects,omitempty" check:"max=1000"`
 	ReadOnly *bool     `json:"readOnly,omitempty"`
 }
 
-// AskChatInput is what AskChat reads.
 type AskChatInput struct {
 	Text  string `json:"text,omitempty" check:"max=10000" doc:"Needed unless retry, and left out with it."`
 	Retry bool   `json:"retry,omitempty"`
 	// Files were added to the chat for this question. Not with retry.
-	Files []uuid.UUID `json:"files,omitempty" check:"max=10"`
-	// Sources are what the text points to.
-	Sources []assistant.Source `json:"sources,omitempty" check:"max=20"`
-	// Repositories are those to look in first, for research.
-	Repositories []string `json:"repositories,omitempty" check:"max=20" doc:"Each of 1 to 300 bytes."`
+	Files        []uuid.UUID        `json:"files,omitempty" check:"max=10"`
+	Sources      []assistant.Source `json:"sources,omitempty" check:"max=20"`
+	Repositories []string           `json:"repositories,omitempty" check:"max=20" doc:"Each of 1 to 300 bytes."`
 	// Writing asks for text for a wiki page. Without Look, Pilot only works with the text it gets.
 	Writing *AskChatWriting `json:"writing,omitempty"`
 }
 
-// AskChatWriting asks for text for a place in a wiki page.
 type AskChatWriting struct {
 	assistant.Passage
-	// Look lets Pilot look things up.
 	Look bool `json:"look,omitempty"`
 }
 
-// ResearchProject is a project whose code Pilot may read for research.
 type ResearchProject struct {
 	Key       string `json:"key"`
 	Allowed   bool   `json:"allowed"`
 	CanManage bool   `json:"canManage"`
 }
 
-// ResearchRepository is a repository Pilot can read for research. Problem says why it cannot be read now.
 type ResearchRepository struct {
 	Name     string   `json:"name"`
 	Projects []string `json:"projects"`
 	Problem  string   `json:"problem"`
 }
 
-// RepositoriesQuery is the query that Repositories reads.
 type RepositoriesQuery struct {
 	Project []string `json:"project,omitempty"`
 }
 
-// NewChatAnswer is what NewChat answers.
 type NewChatAnswer struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// RepositoriesAnswer is what Pilot can read for research in the projects asked for.
 type RepositoriesAnswer struct {
-	Projects []ResearchProject `json:"projects"`
-	// Missing says that some repositories could not be listed.
+	Projects     []ResearchProject    `json:"projects"`
 	Missing      bool                 `json:"missing"`
 	Repositories []ResearchRepository `json:"repositories"`
 }
 
-// ChatPage is the wiki page a chat writes for.
 type ChatPage struct {
 	ID    uuid.UUID `json:"id"`
 	Title string    `json:"title"`
@@ -654,12 +629,11 @@ type ChatPage struct {
 
 // ShowChatAnswer is a chat with its messages. A locked chat shows none.
 type ShowChatAnswer struct {
-	ID     uuid.UUID `json:"id"`
-	Title  string    `json:"title"`
-	Item   string    `json:"item"`
-	Page   *ChatPage `json:"page"`
-	Locked bool      `json:"locked"`
-	// Everything is set when the chat reads every project the person may.
+	ID         uuid.UUID         `json:"id"`
+	Title      string            `json:"title"`
+	Item       string            `json:"item"`
+	Page       *ChatPage         `json:"page"`
+	Locked     bool              `json:"locked"`
 	Everything bool              `json:"everything"`
 	ReadOnly   bool              `json:"readOnly"`
 	Projects   []string          `json:"projects"`

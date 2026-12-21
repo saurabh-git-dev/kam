@@ -35,12 +35,10 @@ type slackFileProblem struct {
 
 func (p slackFileProblem) Error() string { return p.message }
 
-// fetchFile is the file work of the chat point: it fetches one file for the kam of the Plug.
 func fetchFile(p *provider.Plug) func(context.Context) (bool, error) {
 	return Bind(p).FetchFile
 }
 
-// FetchFile fetches one waiting file and attaches it, and says whether there was one.
 func (h Hub) FetchFile(ctx context.Context) (bool, error) {
 	job, err := h.store.LeaseSlackFile(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {

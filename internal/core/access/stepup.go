@@ -19,12 +19,10 @@ type StepUp struct{ queries *queries.Queries }
 
 func NewStepUp(a *app.App) StepUp { return StepUp{queries: queries.New(a.DB)} }
 
-// Recent says whether the session signed in, or proved that it is the person, within the window.
 func (s StepUp) Recent(ctx context.Context, grant uuid.UUID) (bool, error) {
 	return s.queries.GrantRecent(ctx, queries.GrantRecentParams{ID: grant, Seconds: StepUpWindow.Seconds()})
 }
 
-// Prove records that the session just showed that it is the person.
 func (s StepUp) Prove(ctx context.Context, grant uuid.UUID) error {
 	return s.queries.ProveGrant(ctx, grant)
 }

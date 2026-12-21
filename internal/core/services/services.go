@@ -20,7 +20,6 @@ import (
 	"kam/internal/core/webhooks"
 )
 
-// Core is the app and every service built on it.
 type Core struct {
 	*app.App
 	Accounts      accounts.Service
@@ -40,7 +39,6 @@ type Core struct {
 	Webhooks      webhooks.Service
 }
 
-// New builds the services. A service that needs another gets the one built here.
 func New(a *app.App) *Core {
 	c := &Core{
 		App:           a,

@@ -20,13 +20,11 @@ The people who run this ` + product.Name + ` added the instructions below, for e
 </instructions>`
 }
 
-// Rule is one set of fixed rules, for people who want to know what Pilot is told.
 type Rule struct {
 	Name string `json:"name" enum:"chat,item,project"`
 	Text string `json:"text"`
 }
 
-// Rules are sent with every question and cannot be changed in kam.
 func Rules() []Rule {
 	return []Rule{{"chat", chatRules}, {"item", itemRules}, {"project", projectRules}}
 }

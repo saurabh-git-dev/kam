@@ -6,7 +6,6 @@ import (
 	"kam/internal/core/spec"
 )
 
-// Routes are the addresses that kam calls when something changes.
 func (s Handlers) Routes(scoped *spec.Group) {
 	webhooks := scoped.Group("/webhooks", middleware.Need("integrations.manage")).Problems(403)
 	webhooks.GET("", s.ListWebhooks).Returns(200, base.Page[Webhook]{})

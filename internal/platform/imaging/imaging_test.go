@@ -28,12 +28,10 @@ func TestSquareFitsAndCentres(t *testing.T) {
 			t.Errorf("the middle of a %v picture is %v", source.Bounds(), got)
 		}
 	}
-	// A wide picture leaves the top and bottom transparent, its height being half the square.
 	wide := Square(filled(1000, 500, red), 64, 1, color.Transparent)
 	if _, _, _, a := wide.At(32, 2).RGBA(); a != 0 {
 		t.Errorf("above a wide picture is not transparent")
 	}
-	// A share below one leaves a border of the background.
 	framed := Square(filled(100, 100, red), 100, 0.5, color.White)
 	if got := color.NRGBAModel.Convert(framed.At(5, 5)); got != (color.NRGBA{0xff, 0xff, 0xff, 0xff}) {
 		t.Errorf("the border is %v", got)

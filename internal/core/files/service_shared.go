@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// What saving a text does with a file it shows.
 const (
 	Attach      = "attach"      // the person may use it: their own draft, or a file of a place they can open; it is linked here
 	Keep        = "keep"        // it is linked here already

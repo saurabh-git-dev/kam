@@ -1,5 +1,4 @@
-// Package wiki is the wiki: its pages, their versions and drafts, and the files on them. Its routes are in routes.go,
-// their handlers in handlers_*.go and its SQL in wiki.sql.
+// Package wiki is the wiki: its pages, their versions and drafts, and the files on them.
 package wiki
 
 import (
@@ -7,7 +6,6 @@ import (
 	"kam/internal/core/wiki/queries"
 )
 
-// Handlers answer the wiki's routes.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

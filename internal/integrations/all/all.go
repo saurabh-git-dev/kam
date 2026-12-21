@@ -42,7 +42,6 @@ func Register() error {
 	return err
 }
 
-// MustRegister is Register for where a failure is a mistake in the code, such as building the routes.
 func MustRegister() {
 	if err := Register(); err != nil {
 		panic(err)

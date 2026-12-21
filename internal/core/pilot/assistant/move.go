@@ -32,7 +32,6 @@ var moveProperties = map[string]any{
 var moveTool = Tool{Name: "suggest_move", Description: "Prepare moving a work item to another project, where it gets a new key; the old key still leads to it. The person sees a card and decides whether to move it. Nothing is saved by this.",
 	Properties: moveProperties, Required: []string{"key", "project"}, run: suggestMove}
 
-// MoveChange moves at once, for a connected agent.
 var MoveChange = Change{Right: "items.write", Overwrites: true, Tool: Tool{Name: "move_item",
 	Description: "Move a work item to another project, where it gets a new key; the old key still leads to it. It is saved at once, in the name of the connected person, who needs the right to change work in both projects. Its sub-items move along, comments, history and files stay with it.",
 	Properties:  moveProperties, Required: []string{"key", "project"}, run: moveNow}}
@@ -55,7 +54,6 @@ func moveNow(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (str
 	return who.save(ctx, []Suggestion{made}, nil)
 }
 
-// move checks what the model asked for and fills in what it left out the way the dialog does.
 func (t Tools) move(ctx context.Context, who Caller, raw json.RawMessage) (Suggestion, error) {
 	var input struct {
 		Key, Project, Status, Cycle, Module string
@@ -86,7 +84,6 @@ func (t Tools) move(ctx context.Context, who Caller, raw json.RawMessage) (Sugge
 	}
 	key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 	fields := []Field{{Name: MoveField, Old: key, OldText: key, New: target}}
-	// pick finds the named ones of a kind, or those the move picks when none are named.
 	pick := func(kind, what string, named []string, given bool) ([]items.MoveChoicesRow, error) {
 		var out []items.MoveChoicesRow
 		for _, row := range rows {
@@ -135,7 +132,6 @@ func (t Tools) move(ctx context.Context, who Caller, raw json.RawMessage) (Sugge
 	return Suggestion{Project: item.ProjectKey, Item: pgtype.UUID{Bytes: item.ID, Valid: true}, Fields: fields}, nil
 }
 
-// MoveOf reads a move from the fields of a suggestion. ok is false when the suggestion is no move.
 func MoveOf(fields []Field) (move items.MoveToProject, ok bool, err error) {
 	id := func(value string) (uuid.UUID, error) { return uuid.Parse(value) }
 	for _, field := range fields {

@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// Without a name the app keeps the one it has in Slack; with one it is renamed.
 func TestUpdateInstalledSlackManifestUsesInstalledApp(t *testing.T) {
 	const botToken = "xoxb-test"
 	const configToken = "xoxe.xoxp-test"

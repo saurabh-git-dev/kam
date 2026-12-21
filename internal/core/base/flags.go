@@ -22,10 +22,8 @@ const (
 
 const flagsKey = "routeFlags"
 
-// SetFlags puts the flags of the route that answers this request on its context.
 func SetFlags(c *gin.Context, flags Flag) { c.Set(flagsKey, flags) }
 
-// Flagged tells whether the route that answers this request has a flag.
 func Flagged(c *gin.Context, flag Flag) bool {
 	flags, _ := c.Get(flagsKey)
 	set, _ := flags.(Flag)

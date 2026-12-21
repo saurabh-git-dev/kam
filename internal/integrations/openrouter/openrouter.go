@@ -12,7 +12,6 @@ import (
 
 const kind = "openrouter"
 
-// Provider is OpenRouter on the inference extension point.
 type Provider struct{ openaicompat.Adapter }
 
 func New() Provider {

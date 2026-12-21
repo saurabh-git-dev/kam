@@ -95,7 +95,6 @@ func (s Service) signIn(m Manifest) []Warning {
 	return warnings
 }
 
-// TurnsOff is what a restore of this backup turns off for now, because it can't work on this server.
 func (s Service) TurnsOff(m Manifest) TurnOff {
 	var off TurnOff
 	for _, w := range s.signIn(m) {
@@ -181,7 +180,6 @@ var restoring struct {
 	Progress
 }
 
-// Status returns how the last restore went.
 func Status() Progress {
 	restoring.Lock()
 	defer restoring.Unlock()
@@ -194,10 +192,8 @@ func step(text string) {
 	restoring.Unlock()
 }
 
-// Source opens a backup to restore.
 type Source func(context.Context) (io.ReadCloser, error)
 
-// FromStore opens a backup in S3.
 func FromStore(store *objectstore.S3, key string) Source {
 	return func(ctx context.Context) (io.ReadCloser, error) {
 		resp, err := store.Get(ctx, key)
@@ -208,7 +204,6 @@ func FromStore(store *objectstore.S3, key string) Source {
 	}
 }
 
-// Read opens a backup and returns its manifest.
 func Read(ctx context.Context, open Source, passphrase string) (Manifest, error) {
 	in, err := open(ctx)
 	if err != nil {

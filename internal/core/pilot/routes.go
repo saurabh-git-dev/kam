@@ -8,7 +8,6 @@ import (
 	"kam/internal/core/spec"
 )
 
-// Routes are Pilot, its chats and the settings of AI.
 func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/ai", s.AIStatus).Returns(200, AIStatusAnswer{})
 	scoped.GET("/ai/people", middleware.Need("ai.use"), s.People).Returns(200, base.Page[queries.AIPeopleRow]{})
@@ -40,13 +39,11 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	ai.POST("/providers/:kind/models", s.AIProviderModels).Reads(ProviderInput{}).Returns(200, base.Page[assistant.ModelInfo]{}).Problems(400, 404, 422, 502)
 	ai.POST("/providers/:kind/check", s.CheckAIProvider).Reads(ProviderInput{}).Returns(204, nil).Problems(400, 404, 422, 502)
 	ai.POST("/providers/:kind/remove", s.RemoveAIProvider).Returns(204, nil)
-	// Every person, for their own sign-ins.
 	own := scoped.Group(ConnectionsPath, middleware.Need("ai.use"))
 	own.GET("", s.OwnConnections).Returns(200, base.Page[OwnConnection]{})
 	own.GET("/callback", s.FinishConnection).Query(FinishConnectionQuery{}).Redirects(303)
 	own.POST("/:connection/sign-in", s.StartConnection).Reads(StartConnectionInput{}).Returns(200, StartConnectionAnswer{}).Problems(400, 404, 409, 422, 502)
 	own.POST("/:connection/sign-out", s.LeaveConnection).Returns(204, nil)
-	// People who manage AI.
 	ai.GET("/connections", s.Connections).Returns(200, ConnectionsAnswer{})
 	ai.POST("/connections", s.AddConnection).Reads(ConnectionInput{}).Returns(201, AddConnectionAnswer{}).Problems(400)
 	ai.POST("/connections/:connection", s.ChangeConnection).Reads(ConnectionInput{}).Returns(204, nil).Problems(400, 404)
@@ -55,7 +52,6 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	ai.POST("/connections/:connection/tool-roles", s.KeepConnectionTool).Reads(KeepConnectionToolInput{}).Returns(204, nil).Problems(400, 404, 409)
 	ai.GET("/connection-calls", s.ToolCalls).Query(ToolCallsQuery{}).Returns(200, base.Page[ToolCall]{}).Problems(400)
 	ai.POST("/connections/:connection/remove", s.RemoveConnection).Returns(204, nil).Problems(404)
-	// Pilot on one project. These are apart from the board's routes, because they change nothing on it.
 	scoped.POST("/projects/:key/ai", s.SetAIProject).Reads(SetAIProjectInput{}).Returns(204, nil).Problems(400, 404)
 	scoped.POST("/projects/:key/summary", middleware.Need("ai.use"), s.ProjectSummary).Returns(200, ProjectSummaryAnswer{}).Problems(404, 409, 422, 429, 502)
 	scoped.GET("/projects/:key/items/:item/summary", s.ItemSummary).ReturnsOneOf(200, ItemSummaryAnswer{}, NoItemSummary{}).Problems(400, 404, 409)

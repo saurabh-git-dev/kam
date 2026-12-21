@@ -35,19 +35,17 @@ type repositoryKey struct {
 
 // knownCode remembers the code for one answer, so that everything in it is from the same commit.
 type knownCode struct {
-	listed  bool
-	missing bool
-	all     []assistant.Repository
-	keys    map[string]repositoryKey
-	readers map[uuid.UUID]codehost.Code
-	bases   map[repositoryKey]*assistant.Codebase
-	// others are the rest of what the workspace's hosts reach for this person, listed once.
+	listed       bool
+	missing      bool
+	all          []assistant.Repository
+	keys         map[string]repositoryKey
+	readers      map[uuid.UUID]codehost.Code
+	bases        map[repositoryKey]*assistant.Codebase
 	othersListed bool
 	others       []assistant.Repository
 	unlinked     []string
 }
 
-// reader signs in to a host as the person who asks. It is nil when they have no account there.
 func (p *Sources) reader(ctx context.Context, host uuid.UUID) (codehost.Code, error) {
 	if found, ok := p.code.readers[host]; ok {
 		return found, nil
@@ -150,7 +148,6 @@ func (p *Sources) OtherRepositories(ctx context.Context, who assistant.Caller) (
 	if err != nil {
 		return nil, nil, err
 	}
-	// Those already listed, and those of projects that keep Pilot out of their code.
 	known := map[repositoryKey]bool{}
 	for _, key := range p.code.keys {
 		known[key] = true

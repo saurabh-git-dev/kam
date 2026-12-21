@@ -12,13 +12,11 @@ import (
 	"time"
 )
 
-// Code is what a host tells about the files of a repository, to one account.
 type Code interface {
 	// Source finds a repository with the newest commit of its main branch.
 	Source(ctx context.Context, id int64) (Source, error)
 	// Archive is the whole repository at one commit, as a packed tar file with one folder around everything.
 	Archive(ctx context.Context, from Source) (io.ReadCloser, error)
-	// History gives the newest commits that changed a file or a folder.
 	History(ctx context.Context, from Source, file string) ([]Past, error)
 	// FileURL is the address of a file at the commit. Without a line, it is for the whole file.
 	FileURL(from Source, file string, line int) string
@@ -40,7 +38,6 @@ type Source struct {
 	Open                 bool
 }
 
-// Past is one earlier commit.
 type Past struct {
 	Hash, Message, Who string
 	At                 time.Time
@@ -48,20 +45,16 @@ type Past struct {
 
 const (
 	MaxArchive = 150 << 20
-	// PastShown is how many commits of a file are read for its history.
-	PastShown = 15
+	PastShown  = 15
 )
 
-// ErrEmpty means that the repository has no commit yet.
 var ErrEmpty = errors.New("the repository has no commit")
 
 // ErrPacked means that the code did not arrive whole, mostly because there is too much of it.
 var ErrPacked = errors.New("the repository could not be unpacked")
 
-// ErrTooMany means that one answer wants the code of too many repositories.
 var ErrTooMany = errors.New("too many repositories for one answer")
 
-// OpenCode gives what reads the files. GitHub needs the client that its own code uses.
 func OpenCode(kind, address, token string) (Code, error) {
 	host, err := Open(kind, address, token)
 	if err != nil {
@@ -70,7 +63,6 @@ func OpenCode(kind, address, token string) (Code, error) {
 	return host.(Code), nil
 }
 
-// Download fetches an archive of code from the API of a host.
 func Download(ctx context.Context, service outside.Service, path string) (io.ReadCloser, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, service.URL+path, nil)
 	if err != nil {
@@ -84,7 +76,6 @@ func Download(ctx context.Context, service outside.Service, path string) (io.Rea
 	return OpenArchive(res)
 }
 
-// OpenArchive gives the body of an answer with an archive, or the error that its status means.
 func OpenArchive(res *http.Response) (io.ReadCloser, error) {
 	switch {
 	case res.StatusCode == http.StatusOK:

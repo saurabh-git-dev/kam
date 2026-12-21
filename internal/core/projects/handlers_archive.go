@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Archive makes a project read-only for everyone, or brings it back.
 func (s Handlers) Archive(c *gin.Context) {
 	var input ArchiveInput
 	if !base.Bind(c, &input) {
@@ -33,7 +32,6 @@ func (s Handlers) Archive(c *gin.Context) {
 	}
 }
 
-// Delete removes an archived project with everything in it, for good.
 func (s Handlers) Delete(c *gin.Context) {
 	var input DeleteInput
 	if !base.Bind(c, &input) {
@@ -67,12 +65,10 @@ func (s Handlers) Delete(c *gin.Context) {
 	}
 }
 
-// ArchiveInput is what Archive reads.
 type ArchiveInput struct {
 	Archived *bool `json:"archived,omitempty" check:"required"`
 }
 
-// DeleteInput is what Delete reads.
 type DeleteInput struct {
 	Name string `json:"name,omitempty" check:"max=4000"`
 }

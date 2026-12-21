@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// A service that cannot register kam reads kam's description, but only when kam has a public address for it.
 func TestDocument(t *testing.T) {
 	reads := true
 	mux := http.NewServeMux()

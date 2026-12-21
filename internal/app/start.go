@@ -1,6 +1,5 @@
-// Package app starts kam: the shared core/app, its background work and its routes. kam serve and the e2e harness
-// both start it here, so the harness tests what runs in production. The background work is on the schedule in
-// jobs_schedule.go; the work itself is in the areas' services.
+// Package app starts kam: the shared core/app, its background work and its routes. kam serve and the e2e harness both
+// start it here, so the harness tests what runs in production.
 package app
 
 import (
@@ -21,8 +20,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Start builds the app, prepares the instance and starts the background work, which runs until ctx ends. The answer
-// serves every request.
 func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.Handler, error) {
 	if err := settings.CheckServer(); err != nil {
 		return nil, err

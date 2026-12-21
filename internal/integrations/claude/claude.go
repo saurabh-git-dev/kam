@@ -24,7 +24,6 @@ const Model = "claude-opus-5-5"
 
 const kind = "claude"
 
-// Provider is Claude on the inference extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }
@@ -40,7 +39,6 @@ func (p Provider) Register(*provider.Plug) error {
 	return nil
 }
 
-// Fixed is the one model: an admin has no choice.
 func (Provider) Fixed() string { return Model }
 
 func client(s inference.Settings) anthropic.Client {
@@ -51,19 +49,16 @@ func client(s inference.Settings) anthropic.Client {
 	return anthropic.NewClient(option.WithoutEnvironmentDefaults(), option.WithAPIKey(s.Key), option.WithHTTPClient(way), option.WithMaxRetries(1))
 }
 
-// Check confirms that a key works and can use the model. It uses no tokens.
 func (Provider) Check(ctx context.Context, s inference.Settings) error {
 	client := client(s)
 	_, err := client.Models.Get(ctx, Model, anthropic.ModelGetParams{})
 	return refusal(err)
 }
 
-// Models has nothing to choose: Claude answers with the one model.
 func (Provider) Models(context.Context, inference.Settings) ([]inference.ModelInfo, error) {
 	return nil, nil
 }
 
-// refusal turns an answer of the API that says no into the error that Pilot reads.
 func refusal(err error) error {
 	var apiErr *anthropic.Error
 	if !errors.As(err, &apiErr) {
@@ -75,7 +70,6 @@ func refusal(err error) error {
 	return &inference.APIError{Status: apiErr.StatusCode, Text: apiErr.RawJSON(), RequestID: apiErr.RequestID, Err: err}
 }
 
-// Complete asks one question. A declined or cut-off answer still returns its usage.
 func (Provider) Complete(ctx context.Context, s inference.Settings, request inference.Request) (inference.Answer, error) {
 	client := client(s)
 	message, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
@@ -167,8 +161,6 @@ func tools(turn inference.Turn) []anthropic.BetaToolUnionParam {
 	return tools
 }
 
-// Chat asks for the next reply and passes its text on as it arrives. With turn.Last, the model must answer without
-// more lookups. A reply that ended early still returns its text and its cost.
 func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.Turn) (inference.Reply, error) {
 	if s.HTTP == nil {
 		// The context sets the time limit. A client timeout would also cut off a long answer.
@@ -301,7 +293,6 @@ func afterText(content []anthropic.BetaContentBlockUnion, at int) bool {
 	return at > 0 && at <= len(content) && content[at-1].Type == "text"
 }
 
-// webProgress describes a finished block that asks for something on the web or brings it.
 func webProgress(message *anthropic.BetaMessage, index int) (step inference.Step, running, ok bool) {
 	if index < 0 || index >= len(message.Content) {
 		return step, false, false

@@ -64,8 +64,6 @@ func (s Handlers) AIStatus(c *gin.Context) {
 	c.JSON(200, AIStatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "ai.use"), Projects: shown, CodeHosts: hosts})
 }
 
-// codeHostKinds names the kinds of code hosts that are connected, such as GitHub and Forgejo, for the settings that
-// let Pilot read what is linked on them.
 func (s Handlers) codeHostKinds(c *gin.Context) ([]string, error) {
 	ctx := c.Request.Context()
 	kinds := []string{}
@@ -134,7 +132,6 @@ func (s Handlers) SaveAISettings(c *gin.Context) {
 		if err := q.ConfigureAI(ctx, params); err != nil {
 			return err
 		}
-		// The limits are set in tokens now, so the notice that asked for that is done.
 		return backups.SettleAdminNotice(ctx, tx, tokenLimitsNotice)
 	}); err != nil {
 		base.ItemError(c, err)
@@ -145,7 +142,6 @@ func (s Handlers) SaveAISettings(c *gin.Context) {
 
 var siteName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`)
 
-// webSites takes the names out of what someone typed, such as https://docs.example.org/start. It also says what is wrong.
 func webSites(typed []string) (names []string, wrong string) {
 	names = []string{}
 	for _, one := range typed {
@@ -192,7 +188,6 @@ func (s Handlers) SetAIProject(c *gin.Context) {
 	c.Status(204)
 }
 
-// aiProjects finds where this person can use AI. It refuses when AI is off for the workspace.
 func (s Handlers) aiProjects(c *gin.Context) (assistant.Caller, []queries.AIProjectsRow, error) {
 	person := base.Me(c)
 	who := assistant.Caller{Person: person.ID}
@@ -208,7 +203,6 @@ func (s Handlers) aiProjects(c *gin.Context) (assistant.Caller, []queries.AIProj
 	return who, projects, err
 }
 
-// aiCaller does the same for one project, and refuses when AI is off there.
 func (s Handlers) aiCaller(c *gin.Context) (assistant.Caller, pgtype.UUID, error) {
 	who, projects, err := s.aiProjects(c)
 	if err != nil {
@@ -341,7 +335,6 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 	c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: created, Changed: false})
 }
 
-// ProjectSummary is written fresh each time and not saved.
 func (s Handlers) ProjectSummary(c *gin.Context) {
 	who, project, err := s.aiCaller(c)
 	if err != nil {
@@ -371,7 +364,6 @@ func (s Handlers) ProjectSummary(c *gin.Context) {
 	c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: time.Now()})
 }
 
-// SaveAISettingsInput is what SaveAISettings reads.
 type SaveAISettingsInput struct {
 	Enabled bool `json:"enabled,omitempty"`
 	// The limits count input and output tokens, up to 100 billion, which also catches a mistyped number.
@@ -383,7 +375,6 @@ type SaveAISettingsInput struct {
 	KeepUnclear *bool    `json:"keepUnclear,omitempty"`
 }
 
-// SetAIProjectInput is what SetAIProject reads.
 type SetAIProjectInput struct {
 	Mode       *string `json:"mode,omitempty" enum:"off,read,propose"`
 	ReadFiles  *bool   `json:"readFiles,omitempty"`
@@ -392,12 +383,10 @@ type SetAIProjectInput struct {
 	InComments *bool   `json:"inComments,omitempty"`
 }
 
-// SummarizeItemInput is what RefreshItemSummary reads. Again writes a new summary though the item has not changed.
 type SummarizeItemInput struct {
 	Again bool `json:"again,omitempty"`
 }
 
-// AIProject is a project where the person may use Pilot, and what Pilot may do there.
 type AIProject struct {
 	ID         uuid.UUID `json:"id"`
 	Key        string    `json:"key"`
@@ -411,14 +400,12 @@ type AIProject struct {
 	InComments bool      `json:"inComments"`
 }
 
-// AIStatusAnswer says whether the person can use Pilot, and where.
 type AIStatusAnswer struct {
 	Enabled   bool        `json:"enabled"`
 	Projects  []AIProject `json:"projects"`
 	CodeHosts []string    `json:"codeHosts"`
 }
 
-// AISettingsAnswer is the AI settings of this kam and this month's use. The limits and the use are in tokens.
 type AISettingsAnswer struct {
 	Enabled           bool                         `json:"enabled"`
 	HasProvider       bool                         `json:"hasProvider"`
@@ -430,22 +417,19 @@ type AISettingsAnswer struct {
 	WebSites          []string                     `json:"webSites"`
 }
 
-// tokenLimitsNotice asks an admin to set the limits in tokens, after migration 0021 dropped those in dollars.
+// tokenLimitsNotice asks an admin to set the limits in tokens; older versions had them in dollars.
 const tokenLimitsNotice = "ai_token_limits"
 
-// NoItemSummary says that the item has no summary yet.
 type NoItemSummary struct {
 	Note *assistant.ItemNote `json:"note"`
 }
 
-// ItemSummaryAnswer is the summary of an item. Changed says that the item changed since it was written.
 type ItemSummaryAnswer struct {
 	Note      assistant.ItemNote `json:"note"`
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 	Changed   bool               `json:"changed"`
 }
 
-// ProjectSummaryAnswer is a summary of a project, written fresh and not saved.
 type ProjectSummaryAnswer struct {
 	Note      assistant.ProjectNote `json:"note"`
 	CreatedAt time.Time             `json:"createdAt"`

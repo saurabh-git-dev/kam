@@ -22,7 +22,6 @@ func (s Handlers) WikiIndex(c *gin.Context) {
 		base.Problem(c, base.Internal, "")
 		return
 	}
-	// Empty for people who cannot edit the wiki.
 	deleted, err := s.Queries.DeletedWikiPages(c.Request.Context(), p.ID)
 	if err != nil {
 		base.Problem(c, base.Internal, "")
@@ -190,8 +189,6 @@ func (s Handlers) RestoreWikiPage(c *gin.Context) {
 // errOthersPages stops a move that would take pages away from the people who made them.
 var errOthersPages = errors.New("others made some of these pages")
 
-// MoveWikiPage puts a page, and the pages under it, somewhere else in the list: under another page, or at the top of the
-// shared or the private pages.
 func (s Handlers) MoveWikiPage(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("page"))
 	if err != nil {
@@ -256,7 +253,6 @@ func (s Handlers) MoveWikiPage(c *gin.Context) {
 	c.Status(204)
 }
 
-// SaveWikiPageInput is what SaveWikiPage reads.
 type SaveWikiPageInput struct {
 	Title    string      `json:"title" check:"required,max=200"`
 	Body     string      `json:"body,omitempty" check:"max=500000"`
@@ -269,13 +265,11 @@ type SaveWikiPageInput struct {
 	Step  int64         `json:"step,omitempty"`
 }
 
-// MoveWikiPageInput is what MoveWikiPage reads.
 type MoveWikiPageInput struct {
 	ParentID pgtype.UUID `json:"parentId,omitzero"`
 	Private  bool        `json:"private,omitempty"`
 }
 
-// WikiIndexAnswer is what WikiIndex answers.
 type WikiIndexAnswer struct {
 	People       []queries.WikiPeopleRow       `json:"people"`
 	Pages        []queries.WikiIndexRow        `json:"pages"`
@@ -285,12 +279,10 @@ type WikiIndexAnswer struct {
 	FilesEnabled bool                          `json:"filesEnabled"`
 }
 
-// SaveWikiPageAnswer is what SaveWikiPage answers.
 type SaveWikiPageAnswer struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// WikiPageAnswer is a page, who wrote it, and whether a shared draft of it is open.
 type WikiPageAnswer struct {
 	queries.WikiPageRow
 	Writers []string `json:"writers" doc:"Others who have this page open for writing."`

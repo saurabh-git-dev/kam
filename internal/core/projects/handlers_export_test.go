@@ -6,7 +6,6 @@ import (
 	"unicode/utf8"
 )
 
-// A long change in a script with multi-byte letters is cut between letters, not inside one.
 func TestExportHistoryCutsWholeLetters(t *testing.T) {
 	old, now := strings.Repeat("नमस्ते ", 40), strings.Repeat("🙂", 150)
 	item := exportedItem{Key: "EXP-1", Title: "Long", State: "Todo", Priority: "none"}

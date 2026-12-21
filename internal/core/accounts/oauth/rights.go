@@ -26,7 +26,6 @@ const (
 )
 
 var (
-	// MCPRights are those that the MCP server has tools for.
 	MCPRights = []string{ReadProject, WriteItems, WriteComments, ReadWiki}
 	reads     = []string{ReadProject, ReadWiki}
 )
@@ -41,18 +40,14 @@ func only(rights []string, keep func(string) bool) []string {
 	return kept
 }
 
-// Both are the rights that are in the two lists.
 func Both(a, b []string) []string {
 	return only(a, func(one string) bool { return slices.Contains(b, one) })
 }
 
-// Reads leaves out everything that changes something.
 func Reads(rights []string) []string { return Both(rights, reads) }
 
-// Writes tells whether one of the rights changes something.
 func Writes(rights []string) bool { return len(Reads(rights)) < len(rights) }
 
-// ValidRights checks what a person chose against what they could choose from.
 func ValidRights(chosen, from []string) bool {
 	return len(chosen) > 0 && len(chosen) <= len(from) && len(Both(chosen, from)) == len(chosen) && len(Both(from, chosen)) == len(chosen)
 }
@@ -71,13 +66,10 @@ func Counts(rights, permissions []string) []string {
 	})
 }
 
-// MCPOff is why nobody can connect now.
 const MCPOff = "MCP is switched off in this " + product.Name + ". The people who run it can switch it on under External Apps in the settings."
 
-// StoppedApp is for an app that a person added.
 const StoppedApp = "This app does not work now. OAuth apps are switched off in this " + product.Name + ", or the role of its owner does not allow them."
 
-// MCPProblem tells why someone cannot use MCP now. It is empty when they can.
 func MCPProblem(on bool, permissions []string) string {
 	if !on {
 		return MCPOff
@@ -143,7 +135,6 @@ func projectRight(path string) string {
 	return "project.manage"
 }
 
-// Has are the permissions that someone has anywhere: kam-wide, or in at least one project.
 func (s Service) Has(ctx context.Context, person app.Person) ([]string, error) {
 	inProjects, err := s.Shared().ProjectPermissionsAnywhere(ctx, person.ID)
 	return append(slices.Clone(person.Permissions), inProjects...), err

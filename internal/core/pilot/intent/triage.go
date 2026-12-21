@@ -6,7 +6,6 @@ import (
 	"unicode/utf8"
 )
 
-// New work is sorted from the sender's words. These are starting values: the draft shows them before anything is saved.
 var (
 	calm = regexp.MustCompile(`(?i)\b(?:not|isn't|isnt|nothing|no longer|never)\s+(?:that |very |really |super |so |too )?(?:urgent|critical|important|a priority|a blocker)\b|\bno (?:rush|hurry)\b`)
 
@@ -20,9 +19,8 @@ var (
 	planned = regexp.MustCompile(`(?i)\b(?:today|tonight|tomorrow|soon|quickly|this (?:week|sprint|cycle|morning|afternoon)|(?:before|for) (?:the |our )?(?:next )?(?:release|launch|demo)|` +
 		`(?:need|needs|have|has|must|should)(?: to)?(?: be)? (?:fix(?:ed)?|solved?|resolved?|address(?:ed)?|handled?))\b`)
 	toBacklog = regexp.MustCompile(`(?i)\b(?:in|to|into|for|on) (?:the |our )?backlog\b`)
-	// Words that put new work aside for later. Without them it starts in Todo.
-	later  = regexp.MustCompile(`(?i)\b(?:later|some ?day|some ?time|ideas?|maybe|nice to have|would be nice|backlog|low[ -]priority|not now|not urgent|no rush|no hurry|eventually|whenever|in the future|one day|parking lot|wishlist|wish list)\b`)
-	toTodo = regexp.MustCompile(`(?i)\b(?:in|to|into|on|as) (?:the |our )?(?:to-?do)\b(?: list)?`)
+	later     = regexp.MustCompile(`(?i)\b(?:later|some ?day|some ?time|ideas?|maybe|nice to have|would be nice|backlog|low[ -]priority|not now|not urgent|no rush|no hurry|eventually|whenever|in the future|one day|parking lot|wishlist|wish list)\b`)
+	toTodo    = regexp.MustCompile(`(?i)\b(?:in|to|into|on|as) (?:the |our )?(?:to-?do)\b(?: list)?`)
 
 	broken = regexp.MustCompile(`(?i)\b(?:bugs?|issues?|problems?|defects?|glitch(?:es|y)?|laggy|unresponsive|broken|breaks?|breaking|crash(?:es|ed|ing)?|errors?|fail(?:s|ed|ing|ure)?|exception|regression|freez(?:es|ing)|stuck|timeouts?|times out|(?:doesn|isn|won|can|didn)['’]?t|not (?:working|loading|responding|opening|showing|saving)|stopped working|wrong|missing|down|500|404)\b`)
 	wished = regexp.MustCompile(`(?i)\b(?:features?|enhancements?)\b`)
@@ -96,8 +94,6 @@ func NameWork(text string) (title, details string) {
 	return splitTitle(short + "\n" + rest)
 }
 
-// shortTitle keeps the subject of a message. It reports whether words were left out, so the caller can keep them
-// in the description.
 func shortTitle(text string) (string, bool) {
 	short := strings.TrimSpace(hurry.ReplaceAllString(closing.ReplaceAllString(hurry.ReplaceAllString(text, ""), ""), ""))
 	trimmed := short != strings.TrimSpace(text)

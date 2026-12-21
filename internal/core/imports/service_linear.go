@@ -15,7 +15,6 @@ import (
 	"kam/internal/platform/product"
 )
 
-// linear reads the issues of one Linear team through Linear's GraphQL API.
 type linear struct {
 	api  string
 	key  string
@@ -23,7 +22,6 @@ type linear struct {
 	o    Options
 }
 
-// NewLinear reads the issues of the Linear team with the key teamKey, such as ENG. apiKey is a personal API key.
 func NewLinear(apiKey, teamKey string, o Options) Source {
 	return &linear{api: "https://api.linear.app/graphql", key: apiKey, team: strings.TrimSpace(teamKey), o: o}
 }
@@ -214,7 +212,6 @@ func (l *linear) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 	return batch, nil
 }
 
-// linearItem turns one Linear issue into an Item, without its comments.
 func linearItem(is linearIssue) Item {
 	item := Item{
 		Key:         is.Identifier,
@@ -258,7 +255,6 @@ func linearCommentOf(c linearComment) Comment {
 	return out
 }
 
-// linearPriority maps Linear's 0 to 4 onto an kam priority.
 func linearPriority(p int) string {
 	switch p {
 	case 1:
@@ -273,7 +269,6 @@ func linearPriority(p int) string {
 	return "none"
 }
 
-// linearKind maps the type of a Linear workflow state onto an kam state group.
 func linearKind(t string) string {
 	switch t {
 	case "backlog", "triage":
@@ -290,7 +285,6 @@ func linearKind(t string) string {
 	return ""
 }
 
-// linearDay keeps the YYYY-MM-DD part of a date or time, or "" when there is none.
 func linearDay(s string) string {
 	if len(s) >= 10 {
 		if _, err := time.Parse("2006-01-02", s[:10]); err == nil {
@@ -300,7 +294,6 @@ func linearDay(s string) string {
 	return ""
 }
 
-// query sends one GraphQL request and decodes its data into out.
 func (l *linear) query(ctx context.Context, q string, vars map[string]any, out any) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -373,7 +366,6 @@ func (l *linear) query(ctx context.Context, q string, vars map[string]any, out a
 	return nil
 }
 
-// linearClient is the HTTP client to call Linear with.
 func linearClient(o Options) *http.Client {
 	if o.HTTP != nil {
 		return o.HTTP

@@ -44,10 +44,8 @@ var (
 	Restricted = Kind{"restricted", 403, "restricted", "Restricted", "That is in a project you can't open.", "The request touches an item in a project the caller may not read. " + product.Name + " shows only its key and status."}
 )
 
-// Kinds lists every problem type, for their pages and the API description.
 var Kinds = []Kind{BadRequest, Invalid, Unauthorized, Forbidden, Restricted, NotFound, MethodNotAllowed, Conflict, Gone, TooLarge, Dependency, RateLimited, Internal, Upstream, Unavailable}
 
-// ProblemDocs is where the page of each problem type is served.
 const ProblemDocs = "/docs/problems/"
 
 // KindFor gives the kind of an error status, for the few answers whose status is worked out at run time.
@@ -112,12 +110,10 @@ func Problem(c *gin.Context, k Kind, detail string, extras ...Extra) {
 	c.Writer.Header().Set("Content-Type", "application/problem+json")
 }
 
-// Fields answers 422 with what is wrong with each field.
 func Fields(c *gin.Context, detail string, fields ...FieldError) {
 	Problem(c, Invalid, detail, Extra{"errors": fields})
 }
 
-// Status answers a problem for a status worked out at run time.
 func Status(c *gin.Context, status int, detail string, extras ...Extra) {
 	Problem(c, KindFor(status), detail, extras...)
 }
@@ -169,12 +165,10 @@ func RequestIDs(origin string) gin.HandlerFunc {
 	}
 }
 
-// RequestID is the id of this request, for log lines.
 func RequestID(c *gin.Context) string {
 	return c.GetString(requestIDKey)
 }
 
-// Recover answers a panic with a 500 problem and logs it with the request id.
 func Recover(c *gin.Context, err any) {
 	log.Printf("request %s: %s %s panicked: %v", RequestID(c), c.Request.Method, c.Request.URL.Path, err)
 	if !c.Writer.Written() {

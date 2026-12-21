@@ -9,14 +9,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// DefaultAddress is where GitHub is unless an admin names a GitHub Enterprise server.
 const DefaultAddress = "https://github.com"
 
 // place is one GitHub: github.com, or a GitHub Enterprise server with its pages at its address and its API below
 // /api/v3.
 type place struct{ web, api string }
 
-// dotCom is github.com.
 var dotCom = place{web: DefaultAddress, api: "https://api.github.com"}
 
 // placeOf is the GitHub at an address that Address gave. Anything else is github.com.
@@ -50,7 +48,6 @@ func Address(typed string) (string, bool) {
 	return "https://" + host + strings.TrimRight(u.EscapedPath(), "/"), true
 }
 
-// host is the host name of its pages.
 func (p place) host() string {
 	u, _ := url.Parse(p.web)
 	return u.Host

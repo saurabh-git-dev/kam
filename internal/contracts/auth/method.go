@@ -45,10 +45,8 @@ type Identity struct {
 	SignedInAt time.Time
 }
 
-// ErrSessionEnded means that the provider's session is over: it timed out, or someone ended it.
 var ErrSessionEnded = errors.New("the session at the provider ended")
 
-// Follow is what a provider of OpenID Connect offers for keeping a session in step with its own.
 type Follow interface {
 	// Refresh renews the provider's session with a refresh token, and gives the new refresh token, empty when the provider
 	// keeps the old one, and who the new ID token says the person is now, nil when the provider sent none.
@@ -57,7 +55,6 @@ type Follow interface {
 	Active(ctx context.Context, refreshToken string) (bool, error)
 }
 
-// SignOut is what a provider of OpenID Connect may offer for signing out.
 type SignOut interface {
 	// EndSession is where a browser goes to sign out at the provider and come back to back, or "" when it has no such address.
 	// With the ID token of the session the provider needs no question.
@@ -66,10 +63,8 @@ type SignOut interface {
 	LogoutToken(ctx context.Context, raw string) (subject, session string, err error)
 }
 
-// ErrNotFrom means that someone is not from one of the places that may sign in.
 var ErrNotFrom = errors.New("the account is not from an allowed domain or organization")
 
-// ErrClient means that the provider does not know the client ID or the secret.
 var ErrClient = errors.New("the client ID or the secret is not right")
 
 // Config describes one provider. RolesPath says where in the claims the roles are, and can be empty. OnlyFrom are the domains
@@ -80,15 +75,12 @@ type Config struct {
 	Issuer, ClientID, ClientSecret, RedirectURL, Scopes, RolesPath string
 }
 
-// Transport is replaced in tests. Nil uses the default one.
 var Transport http.RoundTripper
 
-// Client is how providers call out. Tests replace Transport.
 func Client() *http.Client {
 	return &http.Client{Timeout: 10 * time.Second, Transport: Transport}
 }
 
-// Open prepares sign-in with a provider of any family.
 func Open(ctx context.Context, config Config) (Method, error) {
 	family, ok := Lookup(config.Kind)
 	if !ok {
@@ -97,7 +89,6 @@ func Open(ctx context.Context, config Config) (Method, error) {
 	return family.Open(ctx, config)
 }
 
-// Again gives the method's way to sign the person in again, when it has one.
 func Again(m Method) (SignInAgain, bool) {
 	again, ok := m.(SignInAgain)
 	return again, ok
@@ -152,10 +143,8 @@ func RolesPath(raw string) ([]string, error) {
 	}
 }
 
-// CheckRolesPath says what is wrong with a path.
 func CheckRolesPath(raw string) error { _, err := RolesPath(raw); return err }
 
-// RolesAt reads the roles at a path of the claims.
 func RolesAt(claims map[string]any, path []string) []string {
 	if len(path) == 0 {
 		return nil
@@ -216,10 +205,8 @@ func (m *Methods) Get(ctx context.Context, key string, config Config) (Method, e
 	return method, nil
 }
 
-// Flow is what a sign-in needs between leaving and coming back.
-// Flow is kept in a cookie during a sign-in. Link is the person who adds the provider to their account, when they are signed in.
-// Flow is a sign-in on its way through a provider. Link is the person who adds the provider to their account, and Prove
-// the person who signs in again there to confirm that it is them.
+// Flow is kept in a cookie during a sign-in. Link is the person who adds the provider to their account, and Prove the
+// person who signs in again there to confirm that it is them.
 type Flow struct{ Provider, State, Nonce, Verifier, Link, Prove string }
 
 func (f Flow) Encode() string {

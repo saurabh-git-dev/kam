@@ -21,19 +21,16 @@ import (
 
 // Limits for what the model sees. The API takes images of up to 5 MB once encoded.
 const (
-	maxImage = 3_750_000
-	maxPDF   = 2 << 20
-	maxPages = 20
-	// MaxAttach is how many files one entry of a suggestion may attach, and MaxCopy the size of each.
+	maxImage  = 3_750_000
+	maxPDF    = 2 << 20
+	maxPages  = 20
 	MaxAttach = 10
 	MaxCopy   = 50 << 20
 )
 
 var imageKinds = []string{"image/png", "image/jpeg", "image/gif", "image/webp"}
 
-// Media is an image or a PDF that the model sees with the result of the tool that opened it.
 type Media struct {
-	// Kind is image or document.
 	Kind, MediaType, Name string
 	Data                  []byte
 	Pages                 int
@@ -76,7 +73,6 @@ func look(name, kind string, data []byte) (Media, error) {
 	return Media{Kind: "image", MediaType: kind, Name: name, Data: data}, nil
 }
 
-// aFile is a file that read_file may open, with where it is.
 type aFile struct {
 	name, kind, place, project string
 	size                       int64
@@ -108,7 +104,6 @@ func (t Tools) fileFor(ctx context.Context, who Caller, id uuid.UUID) (aFile, er
 	return aFile{own.FileName, own.MediaType, "Added by the person to the chat", "", own.SizeBytes}, err
 }
 
-// ChatFile is a file that the person added to a question.
 type ChatFile struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
@@ -120,7 +115,6 @@ const filesTag = "<files>\n"
 
 var chatFileLine = regexp.MustCompile(`(?m)^- ID ([0-9a-f-]{36}) · (.+) · (\S+) · (\d+) bytes$`)
 
-// WithFiles adds the files of a question to it, after the person's words.
 func WithFiles(question Message, files []ChatFile) Message {
 	if len(files) == 0 {
 		return question
@@ -140,7 +134,6 @@ func WithFiles(question Message, files []ChatFile) Message {
 	return Message{Role: question.Role, Content: pack(append(parts, part{Type: "text", Text: out.String()})...)}
 }
 
-// filesOf reads the files back out of a question, for its reader.
 func filesOf(text string) []ChatFile {
 	if !strings.HasPrefix(text, filesTag) {
 		return nil
@@ -169,7 +162,6 @@ type FileFrom struct {
 	Digest string `json:"-"`
 }
 
-// attachments checks the files that the model wants attached. Each becomes a field that the person can untick.
 func (t Tools) attachments(ctx context.Context, who Caller, given []string, optional bool) ([]Field, error) {
 	if len(given) > MaxAttach {
 		return nil, inputError(fmt.Sprintf("Attach at most %d files to one work item at a time.", MaxAttach))
@@ -209,7 +201,6 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 	return fields, nil
 }
 
-// mediaResult is a tool's result with what the model sees beside its text.
 func mediaResult(result Result) map[string]any {
 	content := []any{map[string]any{"type": "text", "text": result.Text}}
 	for _, one := range result.Media {

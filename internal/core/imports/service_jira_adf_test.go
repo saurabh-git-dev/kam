@@ -5,12 +5,10 @@ import (
 	"testing"
 )
 
-// adfDoc wraps block nodes in a document.
 func adfDoc(blocks string) json.RawMessage {
 	return json.RawMessage(`{"type":"doc","version":1,"content":[` + blocks + `]}`)
 }
 
-// adfPara wraps inline nodes in a paragraph.
 func adfPara(inline string) string {
 	return `{"type":"paragraph","content":[` + inline + `]}`
 }

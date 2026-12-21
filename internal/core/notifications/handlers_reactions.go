@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ReactionNotes says whether the inbox tells the person of reactions to their comments.
 func (s Handlers) ReactionNotes(c *gin.Context) {
 	enabled, err := s.Queries.ReactionNotes(c.Request.Context(), base.Me(c).ID)
 	if err != nil {
@@ -17,7 +16,6 @@ func (s Handlers) ReactionNotes(c *gin.Context) {
 	c.JSON(200, ReactionNotesAnswer{Enabled: enabled})
 }
 
-// SetReactionNotes turns the inbox notes of reactions to the person's comments on or off.
 func (s Handlers) SetReactionNotes(c *gin.Context) {
 	var input SetReactionNotesInput
 	if !base.Bind(c, &input) {
@@ -35,12 +33,10 @@ func (s Handlers) SetReactionNotes(c *gin.Context) {
 	c.Status(204)
 }
 
-// SetReactionNotesInput is what SetReactionNotes reads.
 type SetReactionNotesInput struct {
 	Enabled *bool `json:"enabled" check:"required"`
 }
 
-// ReactionNotesAnswer says whether the inbox tells of reactions to the person's comments.
 type ReactionNotesAnswer struct {
 	Enabled bool `json:"enabled"`
 }

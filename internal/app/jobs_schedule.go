@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// Entry is one piece of background work: what it is called, how long after the start it first runs, and how long it
-// waits after each round.
 type Entry struct {
 	Name  string
 	First time.Duration
@@ -15,7 +13,6 @@ type Entry struct {
 	Round func(s Jobs) func(context.Context)
 }
 
-// Schedule is all background work. `kam jobs` lists it.
 var Schedule = []Entry{
 	{Name: "inbox and email", First: 5 * time.Second, Every: 5 * time.Second, Round: func(s Jobs) func(context.Context) { return s.notificationRound }},
 	{Name: "notification cleanup", First: time.Minute, Every: time.Minute, Round: func(s Jobs) func(context.Context) { return s.notificationCleanup }},
@@ -29,7 +26,6 @@ var Schedule = []Entry{
 	{Name: "code-host hooks", First: 30 * time.Second, Every: time.Hour, Round: codeHostRound},
 }
 
-// run does one entry's rounds until the context ends.
 func (s Jobs) run(ctx context.Context, entry Entry) {
 	round := entry.Round(s)
 	if round == nil {

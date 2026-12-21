@@ -199,7 +199,6 @@ func (s Handlers) finishSignIn(c *gin.Context, kind string) {
 	}
 }
 
-// LinkMyProvider starts adding a provider to one's own account. The browser goes to the address it answers with.
 func (s Handlers) LinkMyProvider(c *gin.Context) {
 	id, ok := base.SettingsID(c, "provider")
 	if !ok || !s.RecentProof(c) {
@@ -243,7 +242,6 @@ func (s Handlers) finishLink(c *gin.Context, id uuid.UUID, flow auth.Flow) {
 	}
 }
 
-// MyProviders are the sign-in providers that the account of the person is linked to.
 func (s Handlers) MyProviders(c *gin.Context) {
 	ctx, me := c.Request.Context(), base.Me(c).ID
 	rows, err := s.Queries.MyProviders(ctx, me)
@@ -271,7 +269,6 @@ func (s Handlers) MyProviders(c *gin.Context) {
 		base.Problem(c, base.Internal, "")
 		return
 	}
-	// Whether they could choose a password, which an account from a provider does not have, and what they could link.
 	c.JSON(200, MyProvidersAnswer{Providers: rows, Available: available, Password: password, PasswordAllowed: allowed, PasswordLogin: settings.PasswordLogin})
 }
 
@@ -299,7 +296,6 @@ func (s Handlers) UnlinkMyProvider(c *gin.Context) {
 	}
 }
 
-// MyPasswordLink lets someone choose a new password, or a first one for an account that came through a provider.
 func (s Handlers) MyPasswordLink(c *gin.Context) {
 	if !s.RecentProof(c) {
 		return
@@ -327,7 +323,6 @@ func (s Handlers) MyPasswordLink(c *gin.Context) {
 	}
 }
 
-// hasRoot keeps a way in for Root.
 func hasRoot(ctx context.Context, tx pgx.Tx) error {
 	settings, err := shared.New(tx).InstanceSettings(ctx)
 	if err == nil && !settings.HasRoot {
@@ -336,13 +331,11 @@ func hasRoot(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
-// LoginInput is what Login reads.
 type LoginInput struct {
 	Login    string `json:"login,omitempty" check:"max=4000"`
 	Password string `json:"password,omitempty" check:"max=4000"`
 }
 
-// SignInOptionsAnswer is how people can sign in here, and whether kam still waits for its first account.
 type SignInOptionsAnswer struct {
 	Password  bool                          `json:"password"`
 	Providers []queries.EnabledProvidersRow `json:"providers"`
@@ -350,13 +343,10 @@ type SignInOptionsAnswer struct {
 	Setup     bool                          `json:"setup"`
 }
 
-// LinkMyProviderAnswer is the provider's page, where linking starts.
 type LinkMyProviderAnswer struct {
 	To string `json:"to"`
 }
 
-// MyProvidersAnswer is the providers someone linked, those they could link, and whether they have or could choose a
-// password.
 type MyProvidersAnswer struct {
 	Available       []queries.ProvidersForRow `json:"available"`
 	Password        bool                      `json:"password"`
@@ -365,7 +355,6 @@ type MyProvidersAnswer struct {
 	Providers       []queries.MyProvidersRow  `json:"providers"`
 }
 
-// MyPasswordLinkAnswer is a link to choose a new password with, valid for an hour.
 type MyPasswordLinkAnswer struct {
 	Link string `json:"link"`
 }

@@ -18,25 +18,20 @@ import (
 	"kam/internal/platform/product"
 )
 
-// Repository is one that a project uses and that the person who asks can open on its host.
 type Repository struct {
 	codehost.Source
 	// Name is how the model calls it. Projects are those that allow Pilot to read its code.
 	Name     string
 	Projects []string
-	// Broken says why its code cannot be read.
-	Broken string
-	// Other is a repository of the workspace's hosts that is not one of the chat's projects.
-	Other bool
+	Broken   string
+	Other    bool
 }
 
-// Codebase is all code of a repository at one commit, as long as an answer takes.
 type Codebase struct {
 	Repository
 	Files []codehost.File
 	More  bool
-	// URL is the address of a file, at a line.
-	URL func(file string, line int) string
+	URL   func(file string, line int) string
 	// safe are the files that were read, without likely passwords.
 	safe map[string][]string
 }
@@ -48,12 +43,10 @@ const (
 	maxFolder = 200
 )
 
-// Folders and files that people do not write themselves.
 var madeFolder = regexp.MustCompile(`(?i)(?:^|/)(?:node_modules|vendor|bower_components|\.git|\.venv|venv|__pycache__|dist|\.next|\.nuxt|target/(?:classes|debug|release))/`)
 
 var madeFile = regexp.MustCompile(`(?i)(?:\.min\.(?:js|css)|\.map|\.snap|\.svg)$`)
 
-// NotKept says for which files of a repository the text is never read, and why.
 func NotKept(name string) string {
 	switch {
 	case holdsKeys(name):
@@ -127,10 +120,8 @@ func (t Tools) repositories(ctx context.Context, who Caller) ([]Repository, stri
 	return all, note, nil
 }
 
-// wider says whether the code tools may read beyond the chat's projects.
 func (c Caller) wider() bool { return c.Wider && !c.Shared }
 
-// repositoryName makes a name out of what was typed: owner/repo, or the address of the repository.
 func repositoryName(typed string) string {
 	name := strings.TrimSpace(typed)
 	if address, err := url.Parse(name); err == nil && address.Host != "" {
@@ -149,7 +140,6 @@ func cannotRead(name string) inputError {
 	return inputError("Pilot can't read " + line(name) + ": it doesn't exist, or the person's linked accounts can't open it. The host answers the same in both cases, so say that you can't tell which.")
 }
 
-// codebase finds a repository by its name and loads its code.
 func (t Tools) codebase(ctx context.Context, who Caller, name string) (*Codebase, error) {
 	who = who.inChat()
 	all, note, err := t.repositories(ctx, who)
@@ -191,7 +181,6 @@ func (t Tools) codebase(ctx context.Context, who Caller, name string) (*Codebase
 	return base, nil
 }
 
-// maxOthers is how many other repositories list_code names at once.
 const maxOthers = 100
 
 // otherRepositories lists by name the repositories beyond the chat's projects that a private chat can read. Only the
@@ -270,12 +259,10 @@ func redactSource(name, text string) string {
 	return text
 }
 
-// Head names the repository and the commit, and how to point to a line.
 func (b *Codebase) head() string {
 	return fmt.Sprintf("Repository: %s\nBranch: %s\nCommit: %.12s\nLink a line like this: [file.go:12](%s)\n", line(b.Name), line(b.Branch), b.Commit, b.URL("path/to/file.go", 12))
 }
 
-// missing says when not everything is here.
 func (b *Codebase) missing() string {
 	if b.More {
 		return "[This repository is too large, so some files were not looked at]\n"

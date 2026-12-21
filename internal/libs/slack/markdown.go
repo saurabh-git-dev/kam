@@ -47,7 +47,6 @@ func cutPageHeader(text string) (header, body string) {
 	return "", text
 }
 
-// slackInline turns bold, italic, struck out, code and links into rich text elements.
 func slackInline(text string, style support.H) []support.H {
 	var out []support.H
 	var plain strings.Builder
@@ -191,7 +190,6 @@ func slackTask(text string) string {
 	return "☑ " + text[len(match[0]):]
 }
 
-// Markdown gives the elements of one rich text block.
 func Markdown(text string) []support.H {
 	var out, open []support.H // open is the section being written.
 	closeSection := func() {
@@ -326,7 +324,6 @@ func Quoted(text string, limit int) []support.H {
 	return out
 }
 
-// Preview is the start of a text in one line, without headings, formatting marks or a page header.
 func Preview(text string, limit int) string {
 	_, body := cutPageHeader(text)
 	var headings, words strings.Builder
@@ -356,7 +353,6 @@ func Preview(text string, limit int) string {
 	return support.Cut(preview, limit)
 }
 
-// Description formats a description for the details dialog and says what was left out.
 func Description(text string) []support.H {
 	const limit = 2700
 	header, body := cutPageHeader(text)

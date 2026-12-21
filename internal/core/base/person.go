@@ -12,7 +12,6 @@ var usernameFormat = regexp.MustCompile("^[a-z0-9][a-z0-9._-]{1,39}$")
 
 const usernameRule = "Use 2 to 40 letters, numbers, dots, dashes or underscores for the username."
 
-// PersonInput is a person as root adds or changes them.
 type PersonInput struct {
 	Name     string `json:"name" check:"required,max=120"`
 	Email    string `json:"email" check:"required,max=4000"`

@@ -21,7 +21,6 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// UserTransport is replaced in tests. Nil uses the default transport.
 var UserTransport http.RoundTripper
 
 type oauthConfig struct {
@@ -48,7 +47,6 @@ func (h Hub) oauth(ctx context.Context) (oauthConfig, error) {
 		}}, nil
 }
 
-// userContext carries the client that reads GitHub as a person, through UserTransport.
 func userContext(ctx context.Context) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	client := &http.Client{Transport: UserTransport, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -318,25 +316,21 @@ func (h handlers) UnlinkGitHubAccount(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// CallbackQuery is what GitHub sends the browser back with: a code and the state kam gave it.
 type CallbackQuery struct {
 	Code  string `json:"code,omitempty"`
 	State string `json:"state,omitempty"`
 }
 
-// GitHubUserRepositoriesQuery is the page of repositories to read, from 1.
 type GitHubUserRepositoriesQuery struct {
 	Page string `json:"page,omitempty"`
 }
 
-// GitHubUserRepositoriesAnswer is one page of the repositories that the caller's GitHub account reaches through the
-// App, as GitHub names them.
 type GitHubUserRepositoriesAnswer struct {
 	Repositories []GitHubRepositoryName `json:"repositories"`
 	Total        int                    `json:"total_count"`
 }
 
-// GitHubAccountStatusAnswer is the caller's GitHub link. available is false when the workspace has no GitHub App.
+// available is false when the workspace has no GitHub App.
 type GitHubAccountStatusAnswer struct {
 	Available bool   `json:"available"`
 	Linked    bool   `json:"linked"`

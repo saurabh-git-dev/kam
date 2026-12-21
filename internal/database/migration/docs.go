@@ -128,7 +128,6 @@ func Docs(ctx context.Context, q interface {
 	return out, nil
 }
 
-// cell keeps text in one cell of a Markdown table.
 func cell(s string) string { return strings.ReplaceAll(s, "|", `\|`) }
 
 var (
@@ -182,7 +181,6 @@ func areas() (map[string]string, map[string]string, error) {
 	return areaOf, titles, nil
 }
 
-// sourceOf names the migrations an area comes from: an integration's folder, or core's files of the area.
 func sourceOf(area string) string {
 	all, _ := owners()
 	for _, o := range all {

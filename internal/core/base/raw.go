@@ -4,7 +4,6 @@ package base
 // check holds the real bytes to it.
 type Raw[T any] []byte
 
-// MarshalJSON writes the JSON as it is: null when there is none.
 func (r Raw[T]) MarshalJSON() ([]byte, error) {
 	if len(r) == 0 {
 		return []byte("null"), nil
@@ -12,5 +11,4 @@ func (r Raw[T]) MarshalJSON() ([]byte, error) {
 	return r, nil
 }
 
-// Shape names T for the API description.
 func (Raw[T]) Shape() (shape T) { return }

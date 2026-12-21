@@ -10,7 +10,6 @@ import (
 	"kam/internal/signin/openid"
 )
 
-// Provider is OpenID Connect on the sign-in extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }
@@ -26,7 +25,6 @@ func (p Provider) Register(*provider.Plug) error {
 	return nil
 }
 
-// Family signs in with a provider at the issuer an admin gives, with the scopes they choose.
 var Family = auth.Family{
 	Word: "OpenID",
 	Open: func(ctx context.Context, config auth.Config) (auth.Method, error) {

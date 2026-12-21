@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// BlockedWork says why items were not completed: something that has to be done first is still open.
 type BlockedWork struct {
 	Rule  string        `json:"rule"`
 	Items []blockedItem `json:"items"`
@@ -53,10 +52,8 @@ func (e *BlockedWork) Error() string {
 
 // MoveItems changes the status of items. Every way to do that comes through here, so the rule of the project for
 // blocked work is the same everywhere. With anyway, a warning has been read and accepted. Strict projects refuse still.
-// MoveItemsParams says which items move to which state, by whom.
 type MoveItemsParams = queries.MoveItemsParams
 
-// db is the database or the transaction of the change.
 func MoveItems(ctx context.Context, db queries.DBTX, move queries.MoveItemsParams, anyway bool) (int32, error) {
 	q := queries.New(db)
 	rows, err := q.OpenBlockers(ctx, queries.OpenBlockersParams{StateID: move.StateID, ItemIds: move.ItemIds, Actor: move.Actor, Key: move.Key})
@@ -83,7 +80,6 @@ func MoveItems(ctx context.Context, db queries.DBTX, move queries.MoveItemsParam
 	return q.MoveItems(ctx, move)
 }
 
-// ChangeRelation runs a change of a link and then writes down for whom that ends or starts a block.
 func (s Service) ChangeRelation(ctx context.Context, actor uuid.UUID, relation uuid.UUID, ends []uuid.UUID, change func(*queries.Queries) error) error {
 	return s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)

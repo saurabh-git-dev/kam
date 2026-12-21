@@ -46,7 +46,6 @@ type Sequence struct {
 	Called bool   `json:"called"`
 }
 
-// Summary is what a backup holds. kam is the name of the kam it was made of.
 type Summary struct {
 	Instance  string `json:"instance"`
 	People    int64  `json:"people"`
@@ -99,7 +98,6 @@ type FileStore struct {
 
 const formatVersion = 1
 
-// The parts of a backup after the manifest.
 const (
 	partManifest = "manifest.json"
 	partKey      = "integration.key"
@@ -197,7 +195,6 @@ func columnList(columns []string) string {
 	return list.String()
 }
 
-// describe lists the tables and sequences, counts rows and reads what the check before a restore needs.
 func describe(ctx context.Context, tx pgx.Tx, m *Manifest) error {
 	rows, err := tx.Query(ctx, `SELECT c.relname::text,array_agg(a.attname::text ORDER BY a.attnum)
  FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped AND a.attgenerated=''
@@ -263,7 +260,6 @@ func describe(ctx context.Context, tx pgx.Tx, m *Manifest) error {
 	return nil
 }
 
-// reader reads the parts that Dump wrote.
 type reader struct {
 	r      *bufio.Reader
 	left   uint32
@@ -282,7 +278,6 @@ func newReader(r io.Reader) (*reader, error) {
 	return &reader{r: bufio.NewReaderSize(zipped, 256<<10)}, nil
 }
 
-// next starts the next part and returns its name.
 func (p *reader) next() (string, error) {
 	if p.inPart && !p.done {
 		// The previous part was not read to its end.
@@ -323,7 +318,6 @@ func (p *reader) Read(b []byte) (int, error) {
 	return n, err
 }
 
-// whole reads a small part completely.
 func (p *reader) whole(want string, limit int64) ([]byte, error) {
 	name, err := p.next()
 	if err != nil {
@@ -370,7 +364,6 @@ func readHead(in io.Reader, passphrase string) (*reader, Manifest, []byte, error
 	return parts, m, key, nil
 }
 
-// Inspect reads only the manifest of a backup.
 func Inspect(in io.Reader, passphrase string) (Manifest, error) {
 	_, m, _, err := readHead(in, passphrase)
 	return m, err

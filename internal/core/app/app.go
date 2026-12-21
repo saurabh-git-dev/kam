@@ -16,7 +16,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// App holds what every part of kam needs.
 type App struct {
 	PushTransport http.RoundTripper
 	ClaudeHTTP    *http.Client
@@ -39,9 +38,8 @@ type App struct {
 	// TrustedProxies are the addresses that may say where a request came from.
 	TrustedProxies []string
 	Methods        *auth.Methods
-	// Documents reads a file that an app publishes about itself.
-	Documents func(context.Context, string) ([]byte, error)
-	Origin    string
+	Documents      func(context.Context, string) ([]byte, error)
+	Origin         string
 }
 
 // Shared are the queries on what the whole instance shares: its settings and name, the history of changes, the

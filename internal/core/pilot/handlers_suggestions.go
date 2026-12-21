@@ -36,7 +36,6 @@ func (s Handlers) ListSuggestions(c *gin.Context) {
 	base.List(c, suggestions, "")
 }
 
-// openChat finds a chat whose suggestions may be used.
 func (s Handlers) openChat(c *gin.Context) (queries.AIChatRow, bool) {
 	chat, err := s.ownChat(c)
 	if err != nil {
@@ -164,7 +163,6 @@ func (s Handlers) EditSuggestion(c *gin.Context) {
 	c.Status(204)
 }
 
-// DecideSuggestionsInput is what DecideSuggestions reads.
 type DecideSuggestionsInput struct {
 	Action string      `json:"action" check:"required" enum:"apply,dismiss,undo"`
 	IDs    []uuid.UUID `json:"ids,omitempty" check:"required,max=20" doc:"Each once."`
@@ -172,14 +170,12 @@ type DecideSuggestionsInput struct {
 	Take map[uuid.UUID][]int `json:"take,omitempty" check:"max=1600"`
 }
 
-// EditSuggestionInput is what EditSuggestion reads.
 type EditSuggestionInput struct {
 	Title       *string `json:"title,omitempty" check:"max=10000" doc:"1 to 250 characters once spaces are tidied."`
 	Description *string `json:"description,omitempty" check:"max=10000"`
 	Comment     *string `json:"comment,omitempty" check:"max=10000" doc:"Not only spaces."`
 }
 
-// DecideSuggestionsAnswer says, by suggestion, why one could not be decided. The others were.
 type DecideSuggestionsAnswer struct {
 	Problems map[string]string `json:"problems"`
 }

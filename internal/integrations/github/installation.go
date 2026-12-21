@@ -20,13 +20,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// GitHubRepositoryName is a repository as GitHub names it.
 type GitHubRepositoryName struct {
 	ID       int64  `json:"id"`
 	FullName string `json:"full_name"`
 }
 
-// listInstallationRepositories lists what an installation of the App reaches, asked as the App.
 func listInstallationRepositories(ctx context.Context, at place, client *http.Client, credentials AppCredentials, installationID int64) ([]GitHubRepositoryName, error) {
 	block, _ := pem.Decode([]byte(credentials.PrivateKey))
 	if block == nil {

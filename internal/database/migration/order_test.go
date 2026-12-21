@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// Each of core's migrations runs, then the providers' that need it, by provider and number.
 func TestOrder(t *testing.T) {
 	all := []Owner{
 		{Name: "core", Files: []File{{Owner: "core", Name: "0001_core_tables.sql", Number: 1}, {Owner: "core", Name: "0002_items_names.sql", Number: 2}, {Owner: "core", Name: "0003_items_more.sql", Number: 3}}},

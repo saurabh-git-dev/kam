@@ -1,5 +1,4 @@
-// Package apps is the apps a person made or connected to kam, and their approval. Its routes are in routes.go and
-// their handlers in handlers_*.go; the rules of grants and tokens are in accounts/oauth.
+// Package apps is the apps a person made or connected to kam, and their approval.
 package apps
 
 import (
@@ -8,7 +7,6 @@ import (
 	"kam/internal/core/base"
 )
 
-// Handlers answer the routes of apps.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

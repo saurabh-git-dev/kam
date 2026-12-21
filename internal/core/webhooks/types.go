@@ -7,9 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// What the webhook addresses read and answer.
-
-// Webhook is one address that kam calls when work changes.
 type Webhook struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
@@ -27,7 +24,6 @@ type Webhook struct {
 	OwnerActive  bool               `json:"ownerActive"`
 }
 
-// WebhookChange is a new webhook, or new settings for one.
 type WebhookChange struct {
 	Name        string   `json:"name" check:"max=200" doc:"Up to 40 characters once spaces are tidied."`
 	URL         string   `json:"url,omitempty" format:"uri" check:"max=2048" doc:"Only when adding one; it cannot change."`
@@ -42,7 +38,6 @@ func (w WebhookChange) input() WebhookInput {
 	return WebhookInput{Name: w.Name, URL: w.URL, Events: w.Events, Projects: w.Projects, Texts: w.Texts, AllProjects: w.AllProjects, Enabled: w.Enabled}
 }
 
-// Delivery is one call to a webhook, newest first.
 type Delivery struct {
 	ID        uuid.UUID          `json:"id"`
 	Event     string             `json:"event" enum:"item.created,item.changed,comment.created,test"`
@@ -55,7 +50,6 @@ type Delivery struct {
 	Item      string             `json:"item" doc:"The key of the work item, such as ATL-42, or empty."`
 }
 
-// WebhookSecret is the secret that signs a webhook's calls. kam shows it once.
 type WebhookSecret struct {
 	ID     uuid.UUID `json:"id"`
 	Secret string    `json:"secret"`

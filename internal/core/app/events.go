@@ -18,9 +18,8 @@ func PersonChannel(person uuid.UUID) ProjectChannel {
 }
 
 type ProjectEvents struct {
-	mu      sync.Mutex
-	clients map[ProjectChannel]map[chan struct{}]struct{}
-	// listening is set while this copy of kam hears changes from the database.
+	mu        sync.Mutex
+	clients   map[ProjectChannel]map[chan struct{}]struct{}
 	listening bool
 }
 
@@ -152,7 +151,6 @@ func (s *App) hearChanges(ctx context.Context) error {
 	}
 }
 
-// Announce tells open boards in every copy of kam that a project changed.
 func (s *App) Announce(ctx context.Context, project ProjectChannel) {
 	listening := s.Events.Hears()
 	ctx, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)

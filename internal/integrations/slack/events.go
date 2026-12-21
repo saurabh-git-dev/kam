@@ -26,9 +26,8 @@ type EventEnvelope struct {
 		Thread      string      `json:"thread_ts"`
 		TS          string      `json:"ts"`
 		Files       []slackFile `json:"files"`
-		// Reaction is the name of the emoji of a reaction event, on Item.
-		Reaction string `json:"reaction"`
-		Item     struct {
+		Reaction    string      `json:"reaction"`
+		Item        struct {
 			Type    string `json:"type"`
 			Channel string `json:"channel"`
 			TS      string `json:"ts"`

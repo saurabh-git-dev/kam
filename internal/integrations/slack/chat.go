@@ -55,7 +55,6 @@ func (h Hub) NewPilotChat(tx pgx.Tx, account slackAccount) PilotChat {
 	return PilotChat{Hub: h, tx: tx, Account: account}
 }
 
-// q is the store in the chat's transaction, when it has one.
 func (chat PilotChat) q() *queries.Queries {
 	if chat.tx == nil {
 		return chat.store
@@ -214,7 +213,6 @@ func (chat PilotChat) nameNumber(ctx context.Context, message string) (string, [
 	return chat.core.NameNumber(message, at, fmt.Sprintf("%s-%d", items[0].ProjectKey, items[0].Number)), items[1:], nil
 }
 
-// alsoNumbered lists the other items that have the number the sender wrote, each with its Details button.
 func (chat PilotChat) alsoNumbered(reply pilotReply, others []point.Found) pilotReply {
 	if len(others) == 0 {
 		return reply
@@ -235,7 +233,6 @@ func (chat PilotChat) item(ctx context.Context, selection string) (point.Item, e
 	return chat.core.Item(ctx, chat.tx, chat.actor.ID, key, number)
 }
 
-// threadItems are the items linked to this thread that the sender may read.
 func (chat PilotChat) threadItems(ctx context.Context) ([]point.Found, error) {
 	ids, err := chat.q().SlackThreadItems(ctx, queries.SlackThreadItemsParams{TeamID: chat.Account.TeamID, ChannelID: chat.Source.Channel, ThreadTs: chat.Source.Thread})
 	if err != nil || len(ids) == 0 {
@@ -244,7 +241,6 @@ func (chat PilotChat) threadItems(ctx context.Context) ([]point.Found, error) {
 	return chat.core.ReadableItems(ctx, chat.tx, chat.actor.ID, ids)
 }
 
-// replaceItemLinks turns a pasted kam address into its work item key.
 func (chat PilotChat) replaceItemLinks(ctx context.Context, message string) (string, error) {
 	links := regexp.MustCompile(regexp.QuoteMeta(chat.plug.Origin) + `/projects/([A-Z]{2,6})\?item=([0-9a-fA-F-]{36})`)
 	for i, match := range links.FindAllStringSubmatch(message, -1) {
@@ -294,7 +290,6 @@ func (chat PilotChat) today(ctx context.Context) time.Time {
 	return time.Now().UTC().Add(time.Duration(profile.User.Offset) * time.Second)
 }
 
-// linkedPerson is a person of kam who linked their Slack account.
 type linkedPerson struct {
 	SlackUserID string
 	ID          uuid.UUID
@@ -551,7 +546,6 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent point.Intent, proj
 	if unknown != "" {
 		text = "I can't find a project " + unknown + " that you can add work to. " + text
 	}
-	// The icons of the labels every project starts with for these types.
 	labelIcon := map[string]string{"bug": "bug", "story": "star", "epic": "star", "improvement": "flag"}[intent.Type]
 	summary := slackItemSummary{Priority: choice.Priority, Due: choice.Due, Assignee: choice.assigneeName}
 	if labelIcon != "" {
@@ -700,7 +694,6 @@ func (chat PilotChat) fillNamed(ctx context.Context, choice *PilotChoice, named 
 	if matched.Assignee != nil {
 		choice.Assignee, choice.assigneeName = matched.Assignee.ID, matched.Assignee.Name
 	}
-	// Whatever didn't match one thing can be chosen on the card itself.
 	if unsure := matched.Close; unsure.Status && len(choices.Statuses) > 0 {
 		var first, rest []support.H
 		for _, status := range unsure.Statuses {
@@ -752,7 +745,6 @@ func (chat PilotChat) fillNamed(ctx context.Context, choice *PilotChoice, named 
 	return missing, nil
 }
 
-// choiceState is the status chosen by name, or the starting one.
 func (chat PilotChat) choiceState(ctx context.Context, choice PilotChoice) (point.State, error) {
 	if choice.Status != "" {
 		states, err := chat.core.BoardStates(ctx, chat.tx, chat.actor.ID, choice.Project)
@@ -795,8 +787,6 @@ func (chat PilotChat) similar(ctx context.Context, text string) ([]point.Found, 
 // recentWord asks for the most recently changed match, as in "is that recent restructure task done".
 var recentWord = regexp.MustCompile(`(?i)\b(?:most )?(?:recent|recently|latest|newest|last)\b`)
 
-// find answers a question about work with the best match's card, which shows its status and latest activity, and
-// lists the other matches after it.
 func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, error) {
 	question := search
 	recent := recentWord.MatchString(search)
@@ -902,7 +892,6 @@ func pilotText(text string) support.H {
 	return support.H{"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": slackEscape(text)}}
 }
 
-// compactRow is one line for a work item in a list: its linked key and title, its status, and Details beside them.
 func (chat PilotChat) compactRow(key string, id uuid.UUID, title, state string) support.H {
 	project, _ := chat.ParseWorkKey(key)
 	text := "<" + chat.slackWorkItemURL(project, id) + "|" + slackEscape(support.Cut(key+" · "+kit.Title(title), 110)) + ">"

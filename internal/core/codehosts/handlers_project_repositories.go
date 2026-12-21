@@ -19,7 +19,6 @@ import (
 // The repositories of a project, from every code host. Only someone who may manage them sees the list, and
 // a repository's name only when their own account at its host can open it, as with the links on items.
 
-// ProjectRepositories lists a project's repositories and the hosts that more can be added from.
 func (s Handlers) ProjectRepositories(c *gin.Context) {
 	key, person := c.Param("key"), base.Me(c)
 	ctx := c.Request.Context()
@@ -67,7 +66,6 @@ func (s Handlers) ProjectRepositories(c *gin.Context) {
 	c.JSON(200, answer)
 }
 
-// repositoryHosts are the hosts the workspace has connected, and whether this person can add from each.
 func (s Handlers) repositoryHosts(ctx context.Context, person app.Person) ([]RepositoryHost, error) {
 	hosts := []RepositoryHost{}
 	places, err := s.Service.Places(ctx)
@@ -84,8 +82,6 @@ func (s Handlers) repositoryHosts(ctx context.Context, person app.Person) ([]Rep
 	return hosts, nil
 }
 
-// ProjectRepositoryChoices lists what this person may add to the project from one host: what their own account there
-// can open, without what the project has already.
 func (s Handlers) ProjectRepositoryChoices(c *gin.Context) {
 	key, person := c.Param("key"), base.Me(c)
 	ctx := c.Request.Context()
@@ -128,7 +124,6 @@ func (s Handlers) ProjectRepositoryChoices(c *gin.Context) {
 	base.List(c, choices, "")
 }
 
-// AddProjectRepository adds a repository that the person can open to the project.
 func (s Handlers) AddProjectRepository(c *gin.Context) {
 	var input ProjectRepositoryInput
 	if !base.Bind(c, &input) {
@@ -144,7 +139,6 @@ func (s Handlers) AddProjectRepository(c *gin.Context) {
 	c.Status(204)
 }
 
-// RemoveProjectRepository takes a repository off the project.
 func (s Handlers) RemoveProjectRepository(c *gin.Context) {
 	var input ProjectRepositoryInput
 	if !base.Bind(c, &input) {
@@ -158,7 +152,6 @@ func (s Handlers) RemoveProjectRepository(c *gin.Context) {
 	c.JSON(200, RemoveCodeHostRepositoryAnswer{HookLeft: left})
 }
 
-// SetRepositoryLinking switches which mentions in a repository link the project's items by themselves.
 func (s Handlers) SetRepositoryLinking(c *gin.Context) {
 	var input RepositoryLinkingInput
 	if !base.Bind(c, &input) {
@@ -205,7 +198,6 @@ type RepositoryChoicesQuery struct {
 	Host string `json:"host"`
 }
 
-// ProjectRepositoryInput names a repository at a host: "github", or the ID of a connected host.
 type ProjectRepositoryInput struct {
 	Host         string `json:"host,omitempty" check:"required,max=64"`
 	RepositoryID int64  `json:"repositoryId,omitempty" check:"min=1"`
@@ -222,7 +214,6 @@ type RepositoryLinkingInput struct {
 	LinkCommits      *bool  `json:"linkCommits,omitempty"`
 }
 
-// ProjectRepositoriesAnswer is a project's repositories and the hosts more can be added from.
 type ProjectRepositoriesAnswer struct {
 	Repositories []ProjectRepository `json:"repositories"`
 	Hosts        []RepositoryHost    `json:"hosts"`
@@ -247,7 +238,6 @@ type ProjectRepository struct {
 	LinkCommits      bool `json:"linkCommits"`
 }
 
-// RepositoryHost is a host that the workspace has connected. Linked is whether the person has linked their own account.
 type RepositoryHost struct {
 	Key    string `json:"key"`
 	Name   string `json:"name"`

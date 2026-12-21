@@ -12,7 +12,6 @@ type Message struct {
 	Content json.RawMessage
 }
 
-// Call is a tool request from the model.
 type Call struct {
 	ID    string
 	Name  string
@@ -27,19 +26,17 @@ type Reply struct {
 	Final string
 	// Paused means that the model has more to do and only needs to be asked again.
 	Paused bool
-	// Read is how much text came from web pages.
-	Read  int
-	Calls []Call
-	Model string
-	Usage Usage
+	Read   int
+	Calls  []Call
+	Model  string
+	Usage  Usage
 }
 
 type Request struct {
 	System, Prompt string
 	Effort         string
 	MaxTokens      int64
-	// Schema is the JSON shape the answer must have.
-	Schema map[string]any
+	Schema         map[string]any
 }
 
 type Answer struct {
@@ -52,7 +49,6 @@ type ModelInfo struct {
 	Name string `json:"name"`
 }
 
-// Part is one content block of a message.
 type Part struct {
 	Type      string          `json:"type"`
 	Text      string          `json:"text,omitempty"`
@@ -64,7 +60,6 @@ type Part struct {
 	IsError   bool            `json:"is_error,omitempty"`
 }
 
-// Pack makes the content of a message.
 func Pack(parts ...Part) json.RawMessage {
 	raw, err := json.Marshal(parts)
 	if err != nil {
@@ -73,7 +68,6 @@ func Pack(parts ...Part) json.RawMessage {
 	return raw
 }
 
-// Step tells the person what Pilot looked up. Item and Page are the sources to link to.
 type Step struct {
 	ID     string `json:"id"`
 	Text   string `json:"text"`
@@ -83,8 +77,7 @@ type Step struct {
 	URL    string `json:"url,omitempty"`
 	Failed bool   `json:"failed,omitempty"`
 	// Suggests marks a step whose result is a card with suggestions.
-	Suggests bool `json:"suggests,omitempty"`
-	// Repository is the code repository that the step read, so the chat can show every one.
+	Suggests   bool   `json:"suggests,omitempty"`
 	Repository string `json:"repository,omitempty"`
 }
 
@@ -99,7 +92,6 @@ const (
 	WebResultTokens = 5_000
 )
 
-// WebBlock is a block of a message that asks for something on the web or brings it.
 type WebBlock struct {
 	Type, ID, Name string
 	Input          struct{ URL, Query string }
@@ -107,13 +99,11 @@ type WebBlock struct {
 	Content        json.RawMessage
 }
 
-// WebResult is what came back for one block that asked.
 type WebResult struct {
 	Type    string
 	Content struct{ Title string }
 }
 
-// Step is what the person sees of a block that asked, with its result when there is one.
 func (b WebBlock) Step(result *WebResult) Step {
 	if b.Name == WebSearch {
 		query := []rune(b.Input.Query)
@@ -137,12 +127,11 @@ func (b WebBlock) Step(result *WebResult) Step {
 	return step
 }
 
-// OnWeb tells whether a block asks for something on the web.
 func (b WebBlock) OnWeb() bool {
 	return b.Type == "server_tool_use" && (b.Name == WebFetch || b.Name == WebSearch)
 }
 
-// AnswersWeb tells whether a block brings what was asked for. Search results are a list, and only an error has a type.
+// Search results are a list, and only an error has a type.
 func AnswersWeb(kind string) bool {
 	return kind == "web_fetch_tool_result" || kind == "web_search_tool_result"
 }

@@ -45,7 +45,6 @@ func TestGitHubArchive(t *testing.T) {
 
 const someCommit = "0123456789abcdef0123456789abcdef01234567"
 
-// On GitHub an issue address can lead to a pull request, and the file comes raw.
 func TestGitHubPreviewReads(t *testing.T) {
 	code := reader(answers(func(r *http.Request) *http.Response {
 		body, status := "", 404

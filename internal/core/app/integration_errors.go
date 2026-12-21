@@ -33,7 +33,6 @@ func ErrorText(err error) string {
 	return text
 }
 
-// NoteError keeps the last error of an integration for its settings page. Doing says what kam tried, such as "Sending a message".
 func (s *App) NoteError(ctx context.Context, integration, doing string, err error) {
 	if err == nil || errors.Is(err, context.Canceled) {
 		return

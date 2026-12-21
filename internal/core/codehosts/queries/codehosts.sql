@@ -1,5 +1,4 @@
 -- name: CodeHosts :many
--- The hosts an admin connected with an account. Those reached through an app are AppHosts.
 SELECT id,kind,name,address,login,encrypted_token,encrypted_secret,last_rejected_at,app
 FROM code_hosts WHERE NOT app ORDER BY lower(name),id;
 
@@ -8,7 +7,6 @@ SELECT id,kind,name,address,login,encrypted_token,encrypted_secret,last_rejected
 FROM code_hosts WHERE id=$1 AND NOT app;
 
 -- name: AppHosts :many
--- The hosts reached through an app that their integration keeps, such as GitHub through its App.
 SELECT id,kind,name,address,login,encrypted_token,encrypted_secret,last_rejected_at,app
 FROM code_hosts WHERE app ORDER BY lower(name),id;
 
@@ -29,7 +27,6 @@ DELETE FROM code_hosts WHERE id=$1 AND NOT app RETURNING name;
 UPDATE code_hosts SET last_rejected_at=now() WHERE id=$1 AND (last_rejected_at IS NULL OR last_rejected_at<now()-interval '10 seconds');
 
 -- name: CodeHostRepositories :many
--- The repositories that have a webhook, and how many projects list each.
 SELECT r.host_id,r.repository_id,r.hook_id,r.name,r.last_event,r.last_event_at,
  (SELECT count(*) FROM project_repositories pr WHERE pr.host_id=r.host_id AND pr.repository_id=r.repository_id)::bigint AS projects
 FROM code_host_repositories r JOIN code_hosts h ON h.id=r.host_id ORDER BY lower(r.name),r.repository_id;
@@ -37,7 +34,6 @@ FROM code_host_repositories r JOIN code_hosts h ON h.id=r.host_id ORDER BY lower
 -- name: CodeHostRepository :one
 SELECT repository_id,name,hook_id,own_secret FROM code_host_repositories WHERE host_id=$1 AND repository_id=$2;
 
--- Webhooks that still share the secret of their host.
 -- name: SharedSecretCodeHostRepositories :many
 SELECT host_id,repository_id,hook_id FROM code_host_repositories WHERE NOT own_secret ORDER BY host_id,repository_id LIMIT 200;
 
@@ -94,7 +90,6 @@ WHERE p.key=sqlc.arg(key)::text
 ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 
 -- name: ItemCodeActivity :many
--- The history of links, which the items area writes. What the host did by itself is done by its bot.
 SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
  (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,g.title,h.id AS host_id,
  (CASE WHEN a.via='mention' OR a.new_value='completed' THEN h.name ELSE u.name END)::text AS name,u.id::text AS person
@@ -114,7 +109,6 @@ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
 ORDER BY l.at DESC,r.kind,r.ref LIMIT 100;
 
 -- name: AddCodeRef :exec
--- Links a branch or a commit to the items it names, in the projects whose repository links that kind by itself.
 WITH object AS (
  INSERT INTO code_host_objects(host,repository_id,kind,ref,title)
  VALUES (sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(ref)::text,sqlc.arg(title)::text)
@@ -150,7 +144,6 @@ DELETE FROM code_host_objects o WHERE NOT EXISTS(SELECT 1 FROM item_code_links l
 
 -- Keeps a host from being removed while something is saved for it.
 -- name: AppHost :one
--- The host of this kind that is reached through an app.
 SELECT id FROM code_hosts WHERE app AND kind=$1;
 
 -- name: HoldCodeHost :one
@@ -182,7 +175,6 @@ WHERE p.key=sqlc.arg(key)::text
 ORDER BY coalesce(h.app,false) DESC,lower(coalesce(h.name,'')),lower(r.name),r.repository_id;
 
 -- name: RepositoryProject :one
--- The project whose repositories this person may change.
 SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage');
 
@@ -195,7 +187,6 @@ ON CONFLICT(project_id,host,repository_id) DO UPDATE SET name=excluded.name,inst
  unreachable_at=NULL;
 
 -- name: SetRepositoryLinking :execrows
--- Which mentions in a repository link items of the project by themselves. A switch that is not given stays.
 UPDATE project_repositories r SET link_pull_requests=coalesce(sqlc.narg(link_pull_requests)::boolean,r.link_pull_requests),
  link_issues=coalesce(sqlc.narg(link_issues)::boolean,r.link_issues),
  link_branches=coalesce(sqlc.narg(link_branches)::boolean,r.link_branches),
@@ -204,7 +195,6 @@ FROM projects p WHERE p.id=r.project_id AND p.key=sqlc.arg(key)::text AND r.host
  AND r.repository_id=sqlc.arg(repository_id)::bigint AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage');
 
 -- name: RemoveProjectRepository :one
--- Takes a repository off a project, and says how many other projects still list it.
 WITH removed AS (
  DELETE FROM project_repositories r USING projects p
  WHERE p.id=r.project_id AND p.id=sqlc.arg(project_id)::uuid AND r.host=sqlc.arg(host)::text
@@ -216,7 +206,6 @@ SELECT (SELECT count(*) FROM removed)::bigint AS removed,
   AND r.project_id<>sqlc.arg(project_id)::uuid)::bigint AS elsewhere;
 
 -- name: CodeHostRepositoryInProjects :one
--- How many projects list a repository of another host.
 SELECT count(*) FROM project_repositories WHERE host_id=$1 AND repository_id=$2;
 
 -- name: RepositoriesToFollow :one
@@ -307,7 +296,6 @@ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
 
 -- name: SaveItemGitHubLink :one
--- Links an issue or a pull request by hand. changed is false when it was linked already.
 WITH target AS (
  SELECT w.id AS item_id,o.id AS object_id FROM work_items w JOIN projects p ON p.id=w.project_id,code_host_objects o
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
@@ -322,7 +310,6 @@ ON CONFLICT(item_id,object_id) DO UPDATE SET source='manual',dismissed=false,cha
 RETURNING item_id,object_id,coalesce((SELECT dismissed FROM was),true)::boolean AS changed;
 
 -- name: DismissItemGitHubLink :one
--- changed is false when it was dismissed already.
 WITH was AS (
  SELECT l.item_id,l.object_id,l.dismissed FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
  JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
@@ -335,7 +322,6 @@ WHERE l.item_id=was.item_id AND l.object_id=was.object_id
 RETURNING l.item_id,l.object_id,(NOT was.dismissed)::boolean AS changed;
 
 -- name: ListItemGitHubActivity :many
--- The history of links, which the items area writes. What a host did by itself is done by its bot.
 SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
  (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,g.title,u.name,u.id::text AS person
 FROM item_activities a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
@@ -390,7 +376,6 @@ WHERE o.host=$1 AND o.repository_id=$2 AND o.number=sqlc.arg(number)::bigint AND
 ORDER BY r.item_id FOR UPDATE OF r;
 
 -- name: ItemsToComplete :many
--- The bot of the host completes them, with its own role in the project.
 SELECT w.id,p.key,r.set_by,done.id AS state_id,project_can(p.id,sqlc.arg(bot)::uuid,'comments.write')::boolean AS comments
 FROM item_merge_rules r JOIN work_items w ON w.id=r.item_id AND w.archived_at IS NULL JOIN projects p ON p.id=w.project_id
 JOIN project_states s ON s.id=w.state_id AND s.state_group NOT IN ('completed','cancelled')
@@ -407,7 +392,5 @@ SELECT set_config('app.via','merge',true);
 SELECT note_merge_held(sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,sqlc.arg(bot)::uuid);
 
 -- name: HostBot :one
--- The bot of a host, made the first time. It does what the host does by itself, such as completing an item.
 SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;
-
 

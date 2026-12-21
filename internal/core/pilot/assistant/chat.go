@@ -15,7 +15,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// Limits for one answer.
 const (
 	MaxLookups = 15
 	// About 60,000 tokens.
@@ -67,7 +66,6 @@ Changes
 
 Each question starts with a <context> block from ` + product.Name + ` with the date, what this chat may use, and what happened to earlier suggestions. The person does not see it.`
 
-// tools are Pilot's own tools, as a model gets them.
 var tools = func() []inference.Tool {
 	tools := make([]inference.Tool, 0, len(List))
 	for _, tool := range List {
@@ -76,7 +74,6 @@ var tools = func() []inference.Tool {
 	return tools
 }()
 
-// FromItem says which work item a chat was opened from.
 func FromItem(item string) string {
 	if item == "" {
 		return ""
@@ -106,7 +103,6 @@ func PrivateIfRead(names []string, name string) string {
 		" and not posted for the others on the item.\n"
 }
 
-// Source is something a question names, which the person picked from a list.
 type Source struct {
 	Kind string `json:"kind" check:"required" enum:"item,page,person"`
 	// ID is the key of a work item, or the id of a page or a person.
@@ -148,14 +144,12 @@ func PointedTo(sources []Source) (string, bool) {
 	return "The person picked these for the question. Read the work items and pages before you answer:\n" + out.String(), true
 }
 
-// Passage is the place in a wiki page that Pilot writes for.
 type Passage struct {
 	Title    string `json:"title" check:"max=65536"`
 	Before   string `json:"before,omitempty" check:"max=65536"`
 	Selected string `json:"selected,omitempty" check:"max=65536"`
 	After    string `json:"after,omitempty" check:"max=65536"`
-	// Again means that the person wants the last answer changed.
-	Again bool `json:"again,omitempty"`
+	Again    bool   `json:"again,omitempty"`
 }
 
 var itemKey = regexp.MustCompile(`^[A-Z][A-Z0-9]{0,19}-[0-9]{1,9}$`)
@@ -203,7 +197,6 @@ func InPage(p Passage) (string, error) {
 	return out.String(), nil
 }
 
-// InSlack says where the answer is read.
 func InSlack() string {
 	return "The person asked this in Slack, where only they see the answer. Keep it short enough for a chat message. When they want something changed, say that they can do it in this chat in " + product.Name + ", which is linked below your answer.\n"
 }
@@ -221,7 +214,6 @@ func InZone(now time.Time, zone string) time.Time {
 	return now.In(where)
 }
 
-// Question is what a person asked, after the context kam adds. today is in the person's time zone.
 func Question(text string, today time.Time, name string, projects, suggests []string, place string, earlier []string) Message {
 	var context strings.Builder
 	fmt.Fprintf(&context, "<context>\nToday is %s (%s).\nAsked by: %s\n", today.Format("Monday 2006-01-02"), today.Location(), line(name))
@@ -245,7 +237,6 @@ func Question(text string, today time.Time, name string, projects, suggests []st
 	return Message{Role: "user", Content: pack(part{Type: "text", Text: context.String()}, part{Type: "text", Text: text})}
 }
 
-// PartialAnswer keeps the text of an answer that ended early.
 func PartialAnswer(text string) Message {
 	if text == "" {
 		return Message{Role: "assistant", Content: json.RawMessage("[]")}
@@ -253,7 +244,6 @@ func PartialAnswer(text string) Message {
 	return Message{Role: "assistant", Content: pack(part{Type: "text", Text: text})}
 }
 
-// Result is the answer to one tool request.
 type Result struct {
 	Call   Call
 	Text   string
@@ -285,7 +275,6 @@ func Results(results []Result) (send, keep Message) {
 	return Message{Role: "user", Content: raw}, Message{Role: "user", Content: pack(kept...)}
 }
 
-// Clip keeps one result from taking the whole reading limit.
 func Clip(text string) string {
 	if len(text) <= maxResult {
 		return text
@@ -423,30 +412,23 @@ func Describe(call Call, result *Result) Step {
 	return step
 }
 
-// Entry is one message as the web app shows it.
 type Entry struct {
-	Role  string  `json:"role" enum:"user,assistant"`
-	Parts []Piece `json:"parts"`
-	// Files are those the person added to a question.
-	Files []ChatFile `json:"files,omitempty"`
-	// Last is the place of its last message in the conversation.
-	Last int `json:"-"`
-	// ID names an answer that is saved, so its reader can rate it.
-	ID     int64   `json:"id,omitempty"`
-	Rating *Rating `json:"rating,omitempty"`
-	// Ending says why an answer ended early.
-	Ending string    `json:"ending,omitempty" enum:"stopped,limit,declined,cut_off,failed"`
-	At     time.Time `json:"at"`
+	Role   string     `json:"role" enum:"user,assistant"`
+	Parts  []Piece    `json:"parts"`
+	Files  []ChatFile `json:"files,omitempty"`
+	Last   int        `json:"-"`
+	ID     int64      `json:"id,omitempty"`
+	Rating *Rating    `json:"rating,omitempty"`
+	Ending string     `json:"ending,omitempty" enum:"stopped,limit,declined,cut_off,failed"`
+	At     time.Time  `json:"at"`
 }
 
-// Rating is what the person who asked thinks of an answer.
 type Rating struct {
 	Good   bool   `json:"good"`
 	Reason string `json:"reason"`
 	Note   string `json:"note"`
 }
 
-// Piece is either text or a lookup.
 type Piece struct {
 	Text string `json:"text,omitempty"`
 	Step *Step  `json:"step,omitempty"`

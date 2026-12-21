@@ -10,25 +10,20 @@ import (
 )
 
 var (
-	// ErrNotInstalled means that the app through which kam reaches a host is not installed.
 	ErrNotInstalled = errors.New("the app of the host is not installed")
-	// ErrUnlinked means that the person has linked no account of their own.
-	ErrUnlinked = errors.New("no account of this person is linked")
+	ErrUnlinked     = errors.New("no account of this person is linked")
 )
 
 // Reach is a host as one kam reaches it through an app: people read with their own accounts what the app's
 // installation reaches.
 type Reach interface {
-	// Installation is the active installation of the app, or ErrNotInstalled.
 	Installation(ctx context.Context) (int64, error)
-	// Linked says whether the person has linked an account of their own.
 	Linked(ctx context.Context, person uuid.UUID) (bool, error)
 	// As opens the host with the person's own account: ErrUnlinked when they linked none, another error when it no
 	// longer works.
 	As(ctx context.Context, person uuid.UUID) (Personal, error)
 }
 
-// Personal is a host reached through an app as one person sees it with their own account.
 type Personal interface {
 	Reader
 	// Installed lists the repositories of the installation that the account can open. ErrSignIn when the host no
@@ -49,7 +44,6 @@ type Core interface {
 	// Record keeps an issue or a pull request that the host sent, or forgets one that is removed, and links the items
 	// that it mentions. It returns the keys of the projects whose items changed.
 	Record(ctx context.Context, tx pgx.Tx, kind string, repositoryID int64, subject Subject, removed bool) ([]string, error)
-	// EnsureBots gives each host with its integration on its built-in bot.
 	EnsureBots(ctx context.Context) error
 	// ToFollow says whether repositories of projects at the host are under another installation than this one, noted as
 	// unreachable, or without a name yet.

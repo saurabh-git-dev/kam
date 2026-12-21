@@ -18,19 +18,16 @@ type MoveOptionsQuery struct {
 	To string `form:"to" json:"to,omitempty"`
 }
 
-// MoveChoice is something of the target project the dialog offers.
 type MoveChoice struct {
 	ID     uuid.UUID `json:"id"`
 	Name   string    `json:"name"`
 	Picked bool      `json:"picked"`
-	// Color and Icon are a status's or a label's look.
-	Color string `json:"color,omitempty"`
-	Icon  string `json:"icon,omitempty"`
+	Color  string    `json:"color,omitempty"`
+	Icon   string    `json:"icon,omitempty"`
 	// Detail is a status's group, or a person's email.
 	Detail string `json:"detail,omitempty"`
 }
 
-// MoveOptionsAnswer is what the move dialog shows: where the item may go and, for one project, what it would take there.
 type MoveOptionsAnswer struct {
 	Projects []queries.MoveTargetsRow `json:"projects"`
 	States   []MoveChoice             `json:"states"`
@@ -88,7 +85,6 @@ func (s Handlers) MoveOptions(c *gin.Context) {
 	c.JSON(200, answer)
 }
 
-// MoveToProjectInput is what MoveToProject reads.
 type MoveToProjectInput struct {
 	Project       string      `json:"project" check:"required,max=20"`
 	StateID       uuid.UUID   `json:"stateId" check:"required"`
@@ -100,7 +96,6 @@ type MoveToProjectInput struct {
 	LeaveSubItems bool        `json:"leaveSubItems,omitempty"`
 }
 
-// MoveToProjectAnswer is the item's new key.
 type MoveToProjectAnswer struct {
 	Key       string   `json:"key"`
 	Project   string   `json:"project"`

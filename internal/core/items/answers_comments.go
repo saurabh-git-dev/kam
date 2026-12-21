@@ -6,7 +6,6 @@ import (
 	"kam/internal/core/items/queries"
 )
 
-// File is a file of the item, of its description or of a comment.
 type File struct {
 	ID      string    `json:"id"`
 	Name    string    `json:"name"`
@@ -17,8 +16,7 @@ type File struct {
 	AddedAt time.Time `json:"addedAt"`
 	// ModifiedMs is when the file was last changed on the uploader's computer, in milliseconds, or 0.
 	ModifiedMs int64 `json:"modifiedMs"`
-	// Missing says the file is not in the store any more.
-	Missing bool `json:"missing"`
+	Missing    bool  `json:"missing"`
 }
 
 func fileOf(row queries.ListAttachmentsRow) File {
@@ -33,8 +31,7 @@ type Comment struct {
 	Body    *string `json:"body"`
 	ReplyTo *int64  `json:"replyTo"`
 	// Answers is the comment of the thread that this reply answers.
-	Answers *int64 `json:"answers"`
-	// FromPilot says Pilot wrote it, as an answer to the comment it answers.
+	Answers    *int64     `json:"answers"`
 	FromPilot  bool       `json:"fromPilot"`
 	Via        string     `json:"via"`
 	OnBehalfOf *Person    `json:"onBehalfOf"`
@@ -54,7 +51,6 @@ type Deletion struct {
 	By *Person   `json:"by"`
 }
 
-// CommentReaction is one emoji on a comment, with who put it there in the order they did.
 type CommentReaction struct {
 	Emoji  string   `json:"emoji"`
 	Count  int      `json:"count"`
@@ -90,7 +86,6 @@ type ItemCommentsAnswer struct {
 
 func timeOf(value interface{ Time() time.Time }) {}
 
-// commentOf builds a comment from its row and what the page read beside it.
 func commentOf(row queries.ThreadCommentsRow, reactions []queries.CommentReactionsRow, files []queries.ListAttachmentsRow, pilot *queries.PilotRepliesRow) Comment {
 	one := Comment{ID: row.ID, Author: Person{row.AuthorID, row.Author}, ReplyTo: row.ReplyTo, Answers: row.Answers, FromPilot: row.FromPilot, Via: row.Via, CreatedAt: row.CreatedAt.Time,
 		Versions: int(row.Versions), Reactions: []CommentReaction{}, Files: []File{}}

@@ -21,7 +21,6 @@ import (
 
 const InteractionPath = "/api/webhooks/slack/interactions"
 
-// What a person is told when a form cannot open.
 var (
 	ErrLinkedActor       = errors.New("Link your Slack account in " + product.Name + " to use this action.")
 	ErrNoWritableProject = errors.New("You don't have permission to create work in any available " + product.Name + " project.")
@@ -98,13 +97,11 @@ type FormState struct {
 	} `json:"values"`
 }
 
-// slackAccount is a member of the connected Slack team.
 type slackAccount struct {
 	TeamID      string
 	SlackUserID string
 }
 
-// slackUpdatesChoice asks whether the thread should follow the work item.
 func slackUpdatesChoice() support.H {
 	return support.H{"type": "input", "block_id": "updates", "optional": true, "label": kit.Plain("Thread updates"),
 		"hint":    kit.Plain("Everyone in the channel can see the title, status and assignee."),
@@ -127,7 +124,6 @@ func (h Hub) interactionURL() string {
 	return h.core.Addresses().InteractionOrigin + InteractionPath
 }
 
-// commandURL is where Slack sends /pilot.
 func (h Hub) commandURL() string {
 	return h.core.Addresses().CommandOrigin + CommandPath
 }
@@ -161,14 +157,12 @@ func (h Hub) OpenItemModal(ctx context.Context, settings queries.GetSlackCommand
 	return h.OpenItemModalWith(ctx, settings, account, trigger, action, initial, source, FormStart{})
 }
 
-// FormStart is what a form opens with: its fields, and the message behind it.
 type FormStart struct {
 	values map[string]string
 	Files  []string
 	origin slackOrigin
 }
 
-// OpenItemModalWith also fills in fields of the create and comment forms.
 func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource, start FormStart) error {
 	if trigger == "" || len(trigger) > 255 {
 		return errors.New("invalid Slack trigger")
@@ -264,7 +258,6 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	}, nil)
 }
 
-// ShortcutError shows in a form why it could not open.
 func (h Hub) ShortcutError(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger string, actionErr error) {
 	message := "Pilot could not open this form. Check that Pilot can access this Slack channel and try again."
 	if unread, ok := errors.AsType[DiscussionError](actionErr); ok {

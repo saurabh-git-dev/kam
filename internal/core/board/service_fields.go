@@ -30,7 +30,6 @@ type boardField struct {
 	Options []queries.ProjectFieldOptionsRow `json:"options"`
 }
 
-// BoardFields gives the fields of a project and the value of every item, by item and field.
 func (s Service) BoardFields(ctx context.Context, scope queries.ProjectFieldsParams) ([]boardField, map[uuid.UUID]map[uuid.UUID][]string, error) {
 	rows, err := s.Queries.ProjectFields(ctx, scope)
 	if err != nil || len(rows) == 0 {

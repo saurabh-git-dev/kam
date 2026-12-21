@@ -12,11 +12,9 @@ func (s Handlers) WebhookRoutes(router *spec.Group) {
 	router.POST(CodeHostRepositoryWebhookPath, s.CodeHostRepositoryWebhook).Says("An event of one repository, sent by GitLab, Gitea or Forgejo").ReadsRaw("application/json").Returns(200, nil).Returns(202, nil).Returns(204, nil).Problems(400, 401, 404, 413, 500).Is(base.Signed)
 }
 
-// Routes are the code hosts of this kam and people's accounts there. The providers add their own settings first.
 func (s Handlers) Routes(scoped *spec.Group) {
 	// Anyone signed in: a link in a text shows what the caller's own account at its host may see.
 	scoped.POST("/code-preview", s.PreviewCode).Says("What a link to code, an issue or a pull request shows").Reads(PreviewCodeInput{}).Returns(200, CodePreviewAnswer{}).Problems(400, 422)
-	// The other hosts.
 	people := scoped.Group("/integrations/code-host-accounts")
 	people.GET("", s.ListCodeHostAccounts).Returns(200, base.Page[CodeHostLogin]{})
 	people.POST("/:host", s.LinkCodeHostAccount).Reads(TokenInput{}).Returns(204, nil).Problems(400, 404, 409, 422, 502)
@@ -30,9 +28,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	g.POST("/:host/repositories/remove", s.RemoveCodeHostRepository).Reads(RemoveCodeHostRepositoryInput{}).Returns(200, RemoveCodeHostRepositoryAnswer{}).Problems(400, 404, 422)
 }
 
-// ProjectRoutes are a project's repositories and the development linked to its items.
 func (s Handlers) ProjectRoutes(g *spec.Group) {
-	// The repositories of a project, from every code host.
 	g.GET("/projects/:key/repositories", s.ProjectRepositories).Returns(200, ProjectRepositoriesAnswer{}).Problems(404)
 	g.GET("/projects/:key/repositories/choices", s.ProjectRepositoryChoices).Query(RepositoryChoicesQuery{}).Returns(200, base.Page[RepositoryChoice]{}).Problems(400, 404, 409, 502)
 	g.POST("/projects/:key/repositories", s.AddProjectRepository).Reads(ProjectRepositoryInput{}).Returns(204, nil).Problems(400, 404, 409, 422, 502)

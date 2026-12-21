@@ -11,7 +11,6 @@ import (
 	"sync/atomic"
 )
 
-// LoadIntegrationCipher creates the local encryption key on first startup.
 func LoadIntegrationCipher(dir string) (*Keyring, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
@@ -79,10 +78,8 @@ func (k *Keyring) use(key []byte) error {
 	return nil
 }
 
-// Key is the key itself, for a backup.
 func (k *Keyring) Key() []byte { return bytes.Clone(k.current.Load().key) }
 
-// Replace writes the key to the data folder and uses it from now on.
 func (k *Keyring) Replace(key []byte) error {
 	if bytes.Equal(key, k.current.Load().key) {
 		return nil

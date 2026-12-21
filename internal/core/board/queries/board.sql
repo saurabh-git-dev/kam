@@ -72,7 +72,6 @@ WITH allowed AS MATERIALIZED (
 ), shown AS (
  SELECT c.id,false AS context FROM chosen c
  UNION ALL
- -- Only this project's items. Those of other projects come with the references.
  SELECT r.id,true FROM related r JOIN work_items w ON w.id=r.id JOIN project p ON p.id=w.project_id
  WHERE NOT EXISTS(SELECT 1 FROM chosen c WHERE c.id=r.id)
 ), attachments AS (
@@ -117,7 +116,6 @@ LEFT JOIN blockers ON blockers.item_id=w.id
 ORDER BY w.rank,w.number;
 
 -- name: BoardOlderCounts :many
--- How many items closed before the last 14 days match the filters, by status. The board shows "Show older" with it.
 SELECT w.state_id,count(*)::int AS older FROM projects p JOIN work_items w ON w.project_id=p.id
 WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND w.archived_at IS NULL AND w.closed_at<now()-interval '14 days'
@@ -135,7 +133,6 @@ WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'proj
 GROUP BY w.state_id;
 
 -- name: BoardUsage :many
--- How many items, archived ones too, have each status and each label. Workflow settings show it before a removal.
 SELECT 'state'::text AS kind,w.state_id AS id,count(*)::int AS used FROM projects p JOIN work_items w ON w.project_id=p.id
 WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 GROUP BY w.state_id
@@ -233,14 +230,12 @@ FROM projects p WHERE p.id=v.project_id AND p.key=sqlc.arg(key)::text AND p.arch
 RETURNING v.id;
 
 -- name: DeleteView :one
--- The project's default view stays.
 DELETE FROM saved_views v USING projects p WHERE p.id=v.project_id AND p.key=sqlc.arg(key)::text AND p.archived_at IS NULL
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND v.id=sqlc.arg(id)::uuid AND NOT v.project_default
  AND (v.owner_id=sqlc.arg(actor)::uuid OR (v.visibility='project' AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')))
 RETURNING v.id;
 
 -- name: ChooseView :one
--- The view that opens first for the reader; with no id, the project's default does again.
 WITH p AS (SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')),
 cleared AS (DELETE FROM saved_view_choices c USING p WHERE c.project_id=p.id AND c.person_id=sqlc.arg(actor)::uuid AND sqlc.narg(id)::uuid IS NULL),
 chosen AS (
@@ -370,7 +365,6 @@ WITH prior AS (
 SELECT count(*)::int FROM changed;
 
 -- name: DeleteCycle :one
--- Its work items stay and only lose the cycle.
 WITH target AS (
  SELECT x.id,x.project_id FROM cycles x JOIN projects p ON p.id=x.project_id
  WHERE x.id=sqlc.arg(cycle_id)::uuid AND p.key=sqlc.arg(key)::text
@@ -384,7 +378,6 @@ WITH target AS (
 DELETE FROM cycles x USING target t WHERE x.id=t.id AND (SELECT count(*) FROM released)>=0 RETURNING x.id;
 
 -- name: DeleteModule :one
--- Its work items stay and only lose the module.
 WITH target AS (
  SELECT x.id,x.project_id FROM modules x JOIN projects p ON p.id=x.project_id
  WHERE x.id=sqlc.arg(module_id)::uuid AND p.key=sqlc.arg(key)::text
@@ -506,6 +499,5 @@ JOIN project_states st ON st.id=other.state_id
 ORDER BY e.local_id,remote.key,other.number,e.kind;
 
 -- name: MovedItemKey :one
--- Where a key such as ATL-12 leads after the item moved to another project, when the person can read it there.
 SELECT (p.key||'-'||w.number::text)::text FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=item_by_key(sqlc.arg(key)::text,sqlc.arg(number)::bigint) AND p.key<>sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');

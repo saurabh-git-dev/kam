@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// The events the settings list are the ones notifications knows.
 func TestEventTags(t *testing.T) {
 	want := strings.Join(Events, ",")
 	for _, one := range []struct {
@@ -19,7 +18,6 @@ func TestEventTags(t *testing.T) {
 	}
 }
 
-// The pauses a body may ask for are the ones notifications knows.
 func TestSnoozeTag(t *testing.T) {
 	field, _ := reflect.TypeFor[SnoozeNotificationsInput]().FieldByName("Until")
 	if got, want := field.Tag.Get("enum"), strings.Join(Snoozes, ","); got != want {

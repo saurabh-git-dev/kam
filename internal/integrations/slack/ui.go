@@ -16,8 +16,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// The blocks in this file are shared by Pilot's cards and dialogs so they look the same everywhere.
-
 type slackItemSummary struct {
 	Key, Title, State, StateGroup, StateIcon, Priority, Module, Cycle, Assignee, Due string
 	Labels                                                                           []string // Each is the label's icon, a colon and the name.
@@ -29,7 +27,6 @@ func slackContextSummary(key string, number int64, item chat.Item) slackItemSumm
 		Priority: item.Priority, Labels: item.Labels, Module: item.Module, Cycle: item.Cycle, Assignee: item.Assignee, Due: item.DueDate, Archived: item.Archived}
 }
 
-// blocks shows the key and title, then the fields that are set, then the assignee.
 func (item slackItemSummary) blocks() []support.H {
 	blocks := []support.H{kit.Heading(item.Key, item.Title)}
 	if fields := item.fields(); fields != "" {
@@ -105,7 +102,6 @@ var slackPriorityLabels = map[string]string{"low": "Low priority", "medium": "Me
 
 var slackTypeLabels = map[string]string{"task": "Task", "bug": "Bug", "story": "Feature", "epic": "Feature", "improvement": "Improvement"}
 
-// slackStateChip is a status as a coloured tag, with its icon's emoji in front.
 func slackStateChip(state, group, iconName string) []support.H {
 	if state == "" {
 		return nil
@@ -118,7 +114,6 @@ func (h Hub) slackOpenLink(key string, id [16]byte) support.H {
 	return support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": text, "verbatim": true}}}
 }
 
-// slackActivityBlocks shows who did what and when, with a comment quoted below it.
 func slackActivityBlocks(heading, actor, activity string, at pgtype.Timestamptz, comment string, table *bool) []support.H {
 	var elements []support.H
 	if heading != "" {
@@ -144,7 +139,6 @@ func slackDate(at time.Time) string {
 	return fmt.Sprintf("<!date^%d^{date_short_pretty} at {time}|%s>", at.Unix(), at.UTC().Format("2 Jan 2006, 15:04 UTC"))
 }
 
-// Day shows a stored day such as 2026-12-31 the way people write it.
 func Day(day string) string {
 	date, err := time.Parse(time.DateOnly, day)
 	switch {
@@ -163,7 +157,6 @@ func slackDateInput(placeholder string) support.H {
 		"element": support.H{"type": "datepicker", "action_id": "due", "placeholder": kit.Plain(placeholder)}}
 }
 
-// SavedView confirms a saved form with the item as it is now.
 func (h Hub) SavedView(ctx context.Context, actor uuid.UUID, key string, number int64, id [16]byte, title, message string) support.H {
 	blocks := []support.H{{"type": "section", "text": kit.Plain(message)}}
 	item, err := h.core.Item(ctx, nil, actor, key, number)

@@ -36,7 +36,6 @@ type Status struct {
 
 type Person struct{ ID, Name string }
 
-// Context is what the sender can use: every value comes from queries that already applied their access.
 type Context struct {
 	Items      []string // Work items named in the message that exist.
 	Unknown    bool     // The message names something like a work item that was not found.
@@ -64,24 +63,21 @@ func (c Changes) empty() bool {
 
 // Intent is the result. Certain means it is safe to save now, with an undo, instead of asking first.
 type Intent struct {
-	Action  Action
-	Certain bool
-	Items   []string
-	Changes Changes
-	Text    string // The comment, title or search words.
-	Details string // More text for a new item.
-	Type    string
-	// FromThread asks to fill new work from the messages in the thread.
+	Action     Action
+	Certain    bool
+	Items      []string
+	Changes    Changes
+	Text       string // The comment, title or search words.
+	Details    string // More text for a new item.
+	Type       string
 	FromThread bool
 	Command    string // The whole instruction, which may also say how urgent it is.
 	Group      string // The kind of status new work should start in.
 	Project    string
-	// Named holds the status, labels and assignee new work asks for by name. MatchNamed checks them in the project.
-	Named Named
-	Rule  string
+	Named      Named
+	Rule       string
 }
 
-// Named is what a create message asks for by name. MatchNamed checks it against one project's own values.
 type Named struct {
 	Status   string   // The words used, such as "todo" or "in review".
 	Labels   []string // As written, such as "Need Information".
@@ -96,7 +92,6 @@ func (n Named) Empty() bool {
 
 type Label struct{ ID, Name string }
 
-// Choices are one project's values, read with the sender's access.
 type Choices struct {
 	Project  string
 	Statuses []Status
@@ -116,8 +111,7 @@ type Matched struct {
 	Assignee *Person
 	Missing  []string
 	Guesses  []string
-	// Close says which named fields didn't match one thing, with the candidates that tied, so the card can offer them.
-	Close Close
+	Close    Close
 }
 
 type Close struct {
@@ -215,7 +209,6 @@ func (choices Choices) person(who string) (Person, bool, string) {
 			}
 			return Person{}, false, linked.Name + ", who can't be assigned in " + choices.Project
 		}
-		// Someone without a Slack link is found by the name Slack shows for them.
 		name := choices.SlackNames[member]
 		if name == "" {
 			return Person{}, false, who + ", who hasn't connected Slack to " + product.Name + " yet"
@@ -241,7 +234,6 @@ func (choices Choices) person(who string) (Person, bool, string) {
 	return Person{}, false, "“" + who + "”, which fits " + strings.Join(names, " and ")
 }
 
-// personNames are a full name and its first name, which count the same.
 func personNames(person Person) []string {
 	name := strings.TrimSpace(person.Name)
 	given, _, _ := strings.Cut(name, " ")
@@ -292,7 +284,6 @@ func near(name, wanted string, score int, person bool) bool {
 		}
 		return true
 	}
-	// Short names allow one wrong letter, longer ones two.
 	limit := 1
 	if len(wanted) > 8 {
 		limit = 2
@@ -315,7 +306,6 @@ func stem(name string) string {
 	return strings.Join(words, " ")
 }
 
-// distance counts the letters to add, remove or change to turn one word into the other.
 func distance(a, b string) int {
 	x, y := []rune(a), []rune(b)
 	row := make([]int, len(y)+1)
@@ -569,7 +559,6 @@ func (p parser) withoutItem(asked bool) Intent {
 	return intent
 }
 
-// long tells a write-up from a remark.
 func (p parser) long() bool { return len(strings.Fields(p.low)) > 40 }
 
 func (p parser) create() (Intent, bool) {
@@ -684,7 +673,6 @@ func createPattern(keys []string) *regexp.Regexp {
 		`(work item|task|to-?do|card|item|ticket|issue|bug(?: report)?|feature(?: request)?|improvement|user story|story|epic)\b(.*)`)
 }
 
-// project is the sender's own spelling-independent match for a key they can write to.
 func (p parser) project(key string) string {
 	for _, known := range p.Projects {
 		if strings.EqualFold(known, key) {
@@ -727,7 +715,6 @@ var (
 	shortValue       = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} &/'_.-]{0,40}$`)
 	personValue      = regexp.MustCompile(`(?i)^(?:@[UW][A-Z0-9]{3,31}|@?[\p{L}][\p{L}'.-]*(?: [\p{L}][\p{L}'.-]*)?)$`)
 	instructionWords = regexp.MustCompile(`(?i)\b(?:(?:re|un)?assign(?:ed)?|labell?ed|label|tag|assignee)\b`)
-	// What reads like an instruction about labels, people or status, understood or not.
 	looksInstruction = regexp.MustCompile(`(?i)^(?:(?:re|un)?assign(?:ed)?\b|(?:give|hand) (?:it|this) to\b|label(?:led|ed)?\b|tag(?:ged)?\b|(?:add|apply|put|attach|set|use|with)\b.*\b(?:labels?|tags?|status|state|assignee|owner)\b|(?:set|move|put|mark) (?:it|this)\b|(?:status|state|assignee|owner)\b)`)
 	trailingProject  = regexp.MustCompile(`(?i)\s+(?:in|on|under|for|to)(?: the)?(?: project)? ([a-z]{2,6})(?: project)?[\s.!,;]*$`)
 	listBreak        = regexp.MustCompile(`\s*,\s*|\s+and\s+`)
@@ -785,7 +772,6 @@ func (p parser) instructions(title string, intent *Intent) (string, bool) {
 	return line, stripped
 }
 
-// instruction reads one clause. It changes nothing unless it understands all of it.
 func tidyClause(clause string) string {
 	return strings.TrimSpace(strings.TrimRight(connectors.ReplaceAllString(strings.TrimSpace(clause), ""), " .!,;"))
 }
@@ -957,7 +943,6 @@ var selfUpdates = []struct {
 	{rule(refText + ` is mine(?: now)?`), "me"},
 }
 
-// values reads "done", "done and urgent" or "priority to high". Every part must match exactly one value.
 func (p parser) values(text string) (Changes, bool, bool) {
 	var changes Changes
 	if p.value(&changes, text) {
@@ -1139,7 +1124,6 @@ func (p parser) mentionsChange(low string) bool {
 	return false
 }
 
-// comment returns the text of "comment on ATL-42: …", keeping the sender's own wording.
 func (p parser) comment() string {
 	masked := p.mark(p.said)
 	match := commentRule.FindStringSubmatch(masked)
@@ -1169,7 +1153,6 @@ func (p parser) statement() string {
 	return p.unmark(body)
 }
 
-// mark and unmark swap the single known item for § without touching the rest of the sender's text.
 func (p parser) mark(text string) string {
 	if len(p.Items) != 1 {
 		return text
@@ -1189,7 +1172,6 @@ func (p parser) unmark(text string) string {
 	return strings.TrimSpace(text)
 }
 
-// describe fills in the title, description, priority and starting status of new work. An explicit priority wins.
 func (intent *Intent) describe(title, message string) {
 	priority, group := triage(message)
 	if intent.Changes.Priority == "" {

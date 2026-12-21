@@ -30,7 +30,6 @@ func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 // the newer ones after.
 var fold = map[string]int{"core": 20, "github": 2, "slack": 2}
 
-// rebase is Rebase with the migrations of this kam given.
 func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
 	files := slices.DeleteFunc(Order(all), func(f File) bool { return f.Number > fold[f.Owner] })
 	tx, err := db.Begin(ctx)
@@ -86,7 +85,6 @@ func current(files []File, done []applied) bool {
 // functions finds each function a migration makes, as pg_dump writes them: its body between $$ or $_$.
 var functions = regexp.MustCompile(`(?ms)^CREATE FUNCTION .*?(?:AS \$\$.*?\$\$|AS \$_\$.*?\$_\$);$`)
 
-// sameAsFresh builds today's migrations in a schema apart and compares what makes it with the database.
 func sameAsFresh(ctx context.Context, tx pgx.Tx, files []File) error {
 	if _, err := tx.Exec(ctx, "CREATE SCHEMA migration_rebase; SET LOCAL search_path = migration_rebase"); err != nil {
 		return err

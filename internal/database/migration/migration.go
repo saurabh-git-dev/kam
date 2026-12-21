@@ -26,7 +26,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// File is one migration of one owner. A provider's needs a migration of core, as core/NNNN_<words>.
+// A provider's needs a migration of core, as core/NNNN_<words>.
 type File struct {
 	Owner, Name, Up, Down, Checksum, Needs string
 	Number                                 int
@@ -35,13 +35,11 @@ type File struct {
 // ID names a migration as schema_history and backups list it: core/0012, slack/0001.
 func (f File) ID() string { return fmt.Sprintf("%s/%04d", f.Owner, f.Number) }
 
-// Owner is core or one provider, with its migrations in order.
 type Owner struct {
 	Name, Prefix string
 	Files        []File
 }
 
-// owners reads the combined migrations: core first, then the providers.
 func owners() ([]Owner, error) {
 	text, err := fs.ReadFile(migrations.Files, "manifest.json")
 	if err != nil {
@@ -87,10 +85,8 @@ func owners() ([]Owner, error) {
 	return out, nil
 }
 
-// Owners lists core and the providers of this kam with their migrations, in the order they run.
 func Owners() ([]Owner, error) { return owners() }
 
-// applied is a row of schema_history.
 type applied struct {
 	owner, name, checksum, down string
 	number                      int
@@ -129,7 +125,6 @@ func history(ctx context.Context, q interface {
 	})
 }
 
-// Run brings the database up to date, or takes back the last migration.
 func Run(ctx context.Context, db *pgxpool.Pool, revert bool) error {
 	all, err := owners()
 	if err != nil {
@@ -138,7 +133,6 @@ func Run(ctx context.Context, db *pgxpool.Pool, revert bool) error {
 	return run(ctx, db, revert, all)
 }
 
-// run is Run with the migrations of this kam given.
 func run(ctx context.Context, db *pgxpool.Pool, revert bool, all []Owner) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {

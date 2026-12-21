@@ -15,14 +15,12 @@ func (s Service) Client(ctx context.Context) *http.Client {
 	return client
 }
 
-// Large is a Client for one long answer, such as a file.
 func (s Service) Large(ctx context.Context, most int64) *http.Client {
 	client, way := s.client(ctx)
 	way.most = most
 	return client
 }
 
-// BaseAddress checks an address that paths are added to.
 func BaseAddress(typed string) (string, error) {
 	address, err := Address(typed)
 	if err != nil {
@@ -36,5 +34,4 @@ func BaseAddress(typed string) (string, error) {
 	return strings.TrimRight(u.String(), "/"), nil
 }
 
-// Forbidden reports whether a request failed because kam may not send to that address.
 func Forbidden(err error) bool { return errors.Is(err, errTarget) }

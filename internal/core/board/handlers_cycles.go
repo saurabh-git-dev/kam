@@ -107,21 +107,18 @@ func bulkIDProblems(at string, ids []uuid.UUID) []base.FieldError {
 	return wrong
 }
 
-// SaveCycleInput is what SaveCycle reads.
 type SaveCycleInput struct {
 	Name      string `json:"name,omitempty" check:"required,max=120"`
 	StartDate string `json:"startDate,omitempty" check:"required" format:"date"`
 	EndDate   string `json:"endDate,omitempty" check:"required" format:"date"`
 }
 
-// MoveCycleItemsInput is what MoveCycleItems reads.
 type MoveCycleItemsInput struct {
 	ItemIDs       []uuid.UUID `json:"itemIds,omitempty" check:"required,max=1700"`
 	SourceID      *uuid.UUID  `json:"sourceId,omitempty"`
 	DestinationID *uuid.UUID  `json:"destinationId,omitempty"`
 }
 
-// SaveCycleAnswer is what SaveCycle answers.
 type SaveCycleAnswer struct {
 	ID uuid.UUID `json:"id"`
 }

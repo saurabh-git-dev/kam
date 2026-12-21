@@ -15,25 +15,20 @@ import (
 	"kam/internal/platform/product"
 )
 
-// Registry holds every route in the order it was registered.
 type Registry struct {
 	Routes []*Route
-	// Codes are the problem codes, for the Problem schema.
-	Codes ProblemCodes
-	once  sync.Once
-	built Schema
+	Codes  ProblemCodes
+	once   sync.Once
+	built  Schema
 	// refusing are middleware, by the start of their function's name, and the problem each can answer.
 	refusing map[string]int
-	// index finds a route by its method and path, for Mark.
-	index map[string]*Route
+	index    map[string]*Route
 	// fields say more about fields of types that can't be tagged, such as sqlc's rows. Values stay as the
 	// database keeps them: a controller that answers fewer values maps the row to its own type with an enum tag.
 	fields map[reflect.Type]map[string]FieldRule
-	// named are component names given with Named.
-	named map[reflect.Type]string
+	named  map[reflect.Type]string
 }
 
-// FieldRule says more about a field than its Go type can.
 type FieldRule struct {
 	// Present: never null, though the Go type could be.
 	Present bool
@@ -57,7 +52,6 @@ func (reg *Registry) Named(value any, name string) {
 	reg.named[reflect.TypeOf(value)] = name
 }
 
-// Named is Registry.Named, for an area that declares its routes on a group.
 func (g *Group) Named(value any, name string) { g.registry.Named(value, name) }
 
 // Present says that these fields of a struct are never null, though their Go type could be: a NOT NULL timestamptz
@@ -93,7 +87,6 @@ func (reg *Registry) Built() Schema {
 	return reg.built
 }
 
-// Route is one address and what it reads and answers.
 type Route struct {
 	Method, Path string
 	// Tag is the area the route belongs to, from its handler's package.
@@ -109,19 +102,16 @@ type Route struct {
 	Problem  []int
 	Declared bool
 	// Name is the operation's name, when the handler's own does not tell this route from another of the same handler.
-	Name   string
-	public bool
-	flags  base.Flag
-	// schemas are the answer schemas by status, as Document wrote them.
+	Name    string
+	public  bool
+	flags   base.Flag
 	schemas map[int]Schema
 }
 
-// Answer is what a route answers with one status.
 type Answer struct {
 	Type reflect.Type
 	// Raw is the content type of an answer that is not JSON, such as a file or a page.
-	Raw string
-	// Redirect is set for an answer that only says where to go.
+	Raw      string
 	Redirect bool
 	// Others are the other forms the answer can take, such as when a query asks for another format.
 	Others []reflect.Type
@@ -129,7 +119,6 @@ type Answer struct {
 	Stream bool
 }
 
-// Group registers routes on a gin group and declares them at the same time.
 type Group struct {
 	gin      *gin.RouterGroup
 	registry *Registry
@@ -139,12 +128,10 @@ type Group struct {
 	tag string
 }
 
-// New wraps the root of a router.
 func New(engine *gin.Engine, registry *Registry) *Group {
 	return &Group{gin: &engine.RouterGroup, registry: registry, public: true}
 }
 
-// Group is a group below this one, with its own middleware.
 func (g *Group) Group(path string, handlers ...gin.HandlerFunc) *Group {
 	return &Group{gin: g.gin.Group(path, handlers...), registry: g.registry, problems: g.problems, public: g.public, tag: g.tag}
 }
@@ -164,13 +151,11 @@ func (g *Group) Private() *Group {
 	return g
 }
 
-// Problems adds statuses that every route of the group can answer, such as 403 from a right it needs.
 func (g *Group) Problems(statuses ...int) *Group {
 	g.problems = append(append([]int{}, g.problems...), statuses...)
 	return g
 }
 
-// Use adds middleware to the group.
 func (g *Group) Use(handlers ...gin.HandlerFunc) { g.gin.Use(handlers...) }
 
 func (g *Group) GET(path string, handlers ...gin.HandlerFunc) *Route {
@@ -231,7 +216,6 @@ func (r *Route) Returns(status int, value any) *Route {
 	return r
 }
 
-// ReturnsOneOf declares an answer that takes one of several forms.
 func (r *Route) ReturnsOneOf(status int, values ...any) *Route {
 	r.Declared = true
 	answer := Answer{Type: reflect.TypeOf(values[0])}
@@ -242,7 +226,6 @@ func (r *Route) ReturnsOneOf(status int, values ...any) *Route {
 	return r
 }
 
-// Raw declares an answer that is not JSON, such as a file, a page or an event stream.
 func (r *Route) Raw(status int, contentType string) *Route {
 	r.Declared = true
 	r.Answers[status] = Answer{Raw: contentType}
@@ -261,20 +244,17 @@ func (r *Route) Streams(status int, contentType string, events ...any) *Route {
 	return r
 }
 
-// Redirects declares that the route answers by sending the browser on.
 func (r *Route) Redirects(status int) *Route {
 	r.Declared = true
 	r.Answers[status] = Answer{Redirect: true}
 	return r
 }
 
-// Reads declares the JSON body the route reads.
 func (r *Route) Reads(value any) *Route {
 	r.BodyType = reflect.TypeOf(value)
 	return r
 }
 
-// ReadsRaw declares a body that is not JSON: the bytes of a file, say.
 func (r *Route) ReadsRaw(contentType string) *Route {
 	r.BodyRaw = contentType
 	return r
@@ -293,7 +273,6 @@ func (r *Route) Refuses(statuses ...int) *Route {
 	return r.Problems(statuses...)
 }
 
-// Problems declares the problem statuses the route can answer, besides those of its group.
 func (r *Route) Problems(statuses ...int) *Route {
 	r.Problem = append(r.Problem, statuses...)
 	return r
@@ -306,13 +285,11 @@ func (r *Route) Named(name string) *Route {
 	return r
 }
 
-// In puts the route in an area, for a handler whose name does not tell.
 func (r *Route) In(area string) *Route {
 	r.Tag = area
 	return r
 }
 
-// Says gives the route a short summary.
 func (r *Route) Says(summary string) *Route {
 	r.Summary = summary
 	return r
@@ -330,7 +307,6 @@ func (reg *Registry) Retag(area func(function string) string) {
 	}
 }
 
-// Find gives the route a request was matched to.
 func (reg *Registry) Find(method, path string) *Route {
 	for _, route := range reg.Routes {
 		if route.Method == method && route.Path == path {

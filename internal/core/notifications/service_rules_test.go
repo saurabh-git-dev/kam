@@ -26,7 +26,6 @@ func TestPlaceValidate(t *testing.T) {
 	ok("web", Place{Rules: nil})
 	ok("email", Place{Rules: []Rule{{EveryMinutes: 1440, Events: st}}})
 	ok("email", Place{Rules: []Rule{}})
-	// Each rule has its own events.
 	ok("email", Place{Rules: []Rule{{EveryMinutes: 15, Events: []string{"comment"}, Priorities: []string{"urgent"}}, {EveryMinutes: 1440, Events: st}}})
 	bad("email", Place{Rules: []Rule{{EveryMinutes: 0, Events: st}}})
 	bad("email", Place{Rules: []Rule{{EveryMinutes: 5, Events: st}}})
@@ -53,7 +52,6 @@ func TestQuietValidate(t *testing.T) {
 	}
 }
 
-// The enum tags of Place and Rule, which bodies are checked against, list the same values as the code.
 func TestEnumTagsMatch(t *testing.T) {
 	tag := func(v any, field string) string {
 		f, _ := reflect.TypeOf(v).FieldByName(field)

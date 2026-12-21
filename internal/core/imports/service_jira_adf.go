@@ -42,13 +42,11 @@ func adfToMarkdown(raw json.RawMessage) string {
 	return strings.TrimSpace(adfBlock(doc))
 }
 
-// adfInlineTypes are the nodes that sit inside a paragraph rather than stand on their own.
 var adfInlineTypes = map[string]bool{
 	"text": true, "hardBreak": true, "mention": true, "emoji": true, "inlineCard": true, "status": true,
 	"date": true, "mediaInline": true, "placeholder": true, "inlineExtension": true,
 }
 
-// adfBlocks renders a list of nodes as blocks separated by blank lines. Runs of inline nodes become one paragraph.
 func adfBlocks(nodes []adfNode) string {
 	var out []string
 	var run []adfNode
@@ -74,7 +72,6 @@ func adfBlocks(nodes []adfNode) string {
 	return strings.Join(out, "\n\n")
 }
 
-// adfBlock renders one block node.
 func adfBlock(n adfNode) string {
 	switch n.Type {
 	case "doc":
@@ -170,7 +167,6 @@ func adfList(n adfNode) string {
 	return strings.Join(lines, "\n")
 }
 
-// adfQuote puts "> " before every line.
 func adfQuote(s string) string {
 	lines := strings.Split(s, "\n")
 	for i, l := range lines {
@@ -232,7 +228,6 @@ func adfTable(n adfNode) string {
 	return strings.Join(out, "\n")
 }
 
-// adfCell renders a table cell on one line, with its pipes escaped.
 func adfCell(n adfNode) string {
 	s := adfBlocks(n.Content)
 	s = strings.ReplaceAll(s, "\\\n", " ")
@@ -240,7 +235,6 @@ func adfCell(n adfNode) string {
 	return strings.ReplaceAll(s, "|", `\|`)
 }
 
-// adfInline renders the inline nodes of a paragraph or heading.
 func adfInline(nodes []adfNode) string {
 	var b strings.Builder
 	atLineStart := func() bool {
@@ -364,7 +358,6 @@ func adfCode(text string) string {
 	return fence + text + fence
 }
 
-// adfLink renders a bare address as a link.
 func adfLink(href string) string {
 	if href == "" {
 		return ""
@@ -372,7 +365,6 @@ func adfLink(href string) string {
 	return "[" + adfEscape(href, false) + "](" + adfHref(href) + ")"
 }
 
-// adfHref writes a link target, in angle brackets when it has spaces or parentheses.
 func adfHref(href string) string {
 	if strings.ContainsAny(href, " ()<>") {
 		return "<" + strings.NewReplacer("<", "%3C", ">", "%3E").Replace(href) + ">"
@@ -420,7 +412,6 @@ func adfEscape(s string, lineStart bool) string {
 	return out
 }
 
-// adfEscapeLineStart escapes what starts a heading, quote, list or rule at the start of a line.
 func adfEscapeLineStart(s string) string {
 	trimmed := strings.TrimLeft(s, " ")
 	lead := s[:len(s)-len(trimmed)]
@@ -437,7 +428,6 @@ func adfEscapeLineStart(s string) string {
 	return s
 }
 
-// adfSameMarks reports whether two text nodes carry the same marks.
 func adfSameMarks(a, b []adfMark) bool {
 	key := func(ms []adfMark) map[string]string {
 		out := map[string]string{}
@@ -476,7 +466,6 @@ func adfDate(attrs map[string]any) string {
 	return time.UnixMilli(ms).UTC().Format("2006-01-02")
 }
 
-// adfText is all the text under a node, as it is.
 func adfText(n adfNode) string {
 	var b strings.Builder
 	adfWalk(n, func(c adfNode) {
@@ -490,7 +479,6 @@ func adfText(n adfNode) string {
 	return b.String()
 }
 
-// adfWalk calls fn for n and every node under it.
 func adfWalk(n adfNode, fn func(adfNode)) {
 	fn(n)
 	for _, c := range n.Content {

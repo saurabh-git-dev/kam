@@ -41,7 +41,6 @@ FROM used CROSS JOIN LATERAL (VALUES ('feature',used.feature),('provider',used.p
 GROUP BY by.kind,by.name ORDER BY by.kind,sum(used.input_tokens+used.output_tokens) DESC,by.name;
 
 -- name: AIRequestsByPerson :many
--- For people who manage AI, like the usage of this month in the settings.
 SELECT u.id,u.name,count(*)::bigint AS requests,(count(*) FILTER (WHERE a.status='failed'))::bigint AS failed,
  sum(a.input_tokens)::bigint AS input_tokens,sum(a.output_tokens)::bigint AS output_tokens,
  coalesce(sum(a.total_cost),0)::double precision AS cost,count(a.total_cost)::bigint AS priced

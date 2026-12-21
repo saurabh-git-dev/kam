@@ -2,7 +2,6 @@
 -- lists, edit it for the rest.
 
 -- name: SlackItemThreads :many
--- The threads tracked for an item, in the workspace where the person has a Slack account.
 SELECT t.id,t.channel_id,t.thread_ts,t.linked_at,t.linked_by,link.slack_user_id,c.encrypted_token,(t.updates_by IS NOT NULL)::boolean AS updates,
  ARRAY(SELECT x.activity_id FROM slack_thread_posts x WHERE x.thread_id=t.id AND x.shared_by IS NOT NULL)::bigint[] AS shared
 FROM slack_item_threads t
@@ -22,7 +21,6 @@ WHERE m.comment_id=ANY(sqlc.arg(activity_ids)::bigint[])
 ORDER BY m.comment_id DESC,m.message_ts LIMIT 200;
 
 -- name: WritableSlackThread :one
--- A thread tracked for an item, in the workspace where the person has a Slack account.
 SELECT t.id,t.channel_id,link.slack_user_id,c.encrypted_token
 FROM slack_item_threads t
 JOIN slack_workspace_connections c ON c.team_id=t.team_id

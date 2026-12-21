@@ -121,7 +121,6 @@ SELECT jsonb_build_object(
      'uploadedBy',(SELECT name FROM name_of WHERE id=a.uploaded_by),'uploadedById',a.uploaded_by,'uploadedAt',a.created_at,'comment',a.comment_id) ORDER BY a.created_at,f.id)
      FROM item_attachments a JOIN files f ON f.id=a.id WHERE a.item_id=w.id AND a.deleted_at IS NULL AND NOT a.draft),'[]'),
    'activity',coalesce((SELECT jsonb_agg(jsonb_build_object('id',h.id,'at',h.at,'by',u.name,'byId',u.id,'field',h.field,
-     -- The IDs of the people whose assignment changed.
      'oldId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.old_value END,'newId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.new_value END,'via',h.via,'replyTo',c.reply_to,'editedAt',c.edited_at,
      'old',CASE h.field WHEN 'state' THEN (SELECT name FROM project_states WHERE id::text=h.old_value)
        WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.old_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.old_value)

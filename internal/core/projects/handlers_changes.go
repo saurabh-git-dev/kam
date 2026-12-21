@@ -10,7 +10,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ProjectChanges lists the caller's unread inbox entries about a project, for the highlights of an open board.
 func (s Handlers) ProjectChanges(c *gin.Context) {
 	p := base.Me(c)
 	rows, err := s.Queries.UnreadProjectChanges(c.Request.Context(), queries.UnreadProjectChangesParams{
@@ -48,7 +47,6 @@ func (s Handlers) RecentChanges(c *gin.Context) {
 	c.JSON(200, answer)
 }
 
-// UnreadCounts tells, for each project with any, how many unread inbox entries the caller has about it.
 func (s Handlers) UnreadCounts(c *gin.Context) {
 	rows, err := s.Queries.UnreadProjectCounts(c.Request.Context(), base.Me(c).ID)
 	if err != nil {
@@ -77,30 +75,25 @@ func (s Handlers) SeeChanges(c *gin.Context) {
 	c.Status(204)
 }
 
-// SeeChangesInput is what SeeChanges reads.
 type SeeChangesInput struct {
 	IDs   []int64 `json:"ids" check:"required,max=500"`
 	Place string  `json:"place" check:"required" enum:"item,read"`
 }
 
-// ProjectChangesAnswer is what ProjectChanges answers.
 type ProjectChangesAnswer struct {
 	Changes []queries.UnreadProjectChangesRow `json:"changes"`
 }
 
-// RecentChangesQuery is what RecentChanges is asked with.
 type RecentChangesQuery struct {
 	// After is the newest change the board already knows.
 	After string `json:"after,omitempty"`
 }
 
-// RecentChangesAnswer is what RecentChanges answers.
 type RecentChangesAnswer struct {
 	Newest  int64                             `json:"newest"`
 	Changes []queries.RecentProjectChangesRow `json:"changes"`
 }
 
-// UnreadCountsAnswer is what UnreadCounts answers.
 type UnreadCountsAnswer struct {
 	Projects []queries.UnreadProjectCountsRow `json:"projects"`
 }

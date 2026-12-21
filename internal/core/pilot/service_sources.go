@@ -19,11 +19,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Sources reads files and linked work for one answer, with the access of the person who asked.
 type Sources struct {
-	Service Service
-	Person  app.Person
-	// repositories remembers what was looked up, because each lookup asks for the same ones again.
+	Service      Service
+	Person       app.Person
 	repositories map[repositoryKey]lookedUp
 	code         knownCode
 }
@@ -51,7 +49,6 @@ func (p *Sources) File(ctx context.Context, id uuid.UUID, limit int64) ([]byte, 
 	return io.ReadAll(io.LimitReader(res.Body, limit))
 }
 
-// linkedRow is a linked issue or pull request on any host.
 type linkedRow struct {
 	host               uuid.UUID
 	repository, number int64

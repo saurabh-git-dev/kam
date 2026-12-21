@@ -55,21 +55,18 @@ ORDER BY CASE WHEN sqlc.arg(part)::text='activity' THEN a.at END DESC,CASE WHEN 
 LIMIT CASE WHEN sqlc.arg(part)::text='activity' THEN sqlc.arg(page)::int END;
 
 -- name: CommentThreads :many
--- A page of an item's threads, newest first: the ids of their first comments before `before`, deleted ones too.
 SELECT c.id FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
 WHERE c.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND c.reply_to IS NULL
  AND (sqlc.arg(before)::bigint=0 OR c.id<sqlc.arg(before)::bigint) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY c.id DESC LIMIT sqlc.arg(page)::int;
 
 -- name: ItemCounts :one
--- What the tabs of an item count: its comments that are there, and its log.
 SELECT (SELECT count(*) FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL)::bigint AS comments,
  (SELECT count(*) FROM item_activities a WHERE a.item_id=w.id)::bigint AS activities
 FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
 -- name: DescriptionChange :one
--- One change of the description, which the Activities tab names, with its text before and after.
 SELECT coalesce(a.old_value,'')::text AS old_value,a.new_value FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.id=sqlc.arg(id)::bigint AND a.field='description' AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
@@ -120,12 +117,10 @@ WITH prior AS (
  CROSS JOIN LATERAL (VALUES ('title',b.title,c.title),('description',b.description,c.description),('priority',b.priority,c.priority),
   ('start date',coalesce(b.start_date::text,''),coalesce(c.start_date::text,'')),('due date',coalesce(b.due_date::text,''),coalesce(c.due_date::text,''))) v(field,old_value,new_value)
  WHERE v.old_value IS DISTINCT FROM v.new_value
- -- The person's drafts that the text shows are kept.
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM changed c
  WHERE f.item_id=c.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid AND f.id=ANY(text_files(c.description))
 ), linked AS (
- -- The files the text shows that the person may use are linked here: the same ids, nothing copied.
  INSERT INTO item_attachments(item_id,id,uploaded_by)
  SELECT c.id,t.id,sqlc.arg(actor)::uuid FROM changed c CROSS JOIN unnest(text_files(c.description)) t(id)
  WHERE file_usable(sqlc.arg(actor)::uuid,t.id)
@@ -146,12 +141,10 @@ WITH prior AS (
  INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
  SELECT prior.id,sqlc.arg(actor)::uuid,'description',prior.description,sqlc.arg(description)::text FROM prior JOIN changed USING(id)
 ), kept AS (
- -- The person's drafts that the save names, or that the text shows, are kept.
  UPDATE item_attachments f SET draft=false FROM changed
  WHERE f.item_id=changed.id AND f.draft AND f.uploaded_by=sqlc.arg(actor)::uuid
   AND (f.id=ANY(sqlc.arg(files)::uuid[]) OR f.id=ANY(text_files(sqlc.arg(description)::text)))
 ), linked AS (
- -- The files the text shows that the person may use are linked here: the same ids, nothing copied.
  INSERT INTO item_attachments(item_id,id,uploaded_by)
  SELECT c.id,t.id,sqlc.arg(actor)::uuid FROM changed c CROSS JOIN unnest(text_files(sqlc.arg(description)::text)) t(id)
  WHERE file_usable(sqlc.arg(actor)::uuid,t.id)
@@ -220,7 +213,6 @@ WITH changes AS (
 UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=changes.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
 
 -- name: PlaceItem :one
--- Puts an item right before another one, or last.
 WITH target AS (
  SELECT w.id,w.project_id FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
@@ -258,7 +250,6 @@ WITH target AS (
  UPDATE work_items w SET state_id=t.new_state,completed_at=CASE WHEN t.state_group='completed' THEN coalesce(w.completed_at,now()) END,
  snoozed_until=CASE WHEN t.state_group NOT IN ('completed','cancelled') THEN w.snoozed_until END FROM target t WHERE w.id=t.id AND (SELECT count(*) FROM target)=cardinality(sqlc.arg(item_ids)::uuid[]) RETURNING w.id
 ), activity AS (
- -- A bot that moves them for someone names that person beside it in the history.
  INSERT INTO item_activities(item_id,actor,field,old_value,new_value,on_behalf_of)
  SELECT t.id,sqlc.arg(actor)::uuid,'state',t.old_state::text,t.new_state::text,sqlc.narg(on_behalf_of)::uuid
  FROM target t JOIN moved USING(id) WHERE t.old_state<>t.new_state
@@ -457,7 +448,6 @@ SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sq
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
 
 -- name: AddAttachment :one
--- The stored file, and its link to the item.
 WITH target AS (
  SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
   AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
@@ -641,7 +631,6 @@ WITH asked AS (
  UNION
  (SELECT w.id FROM asked,visible v JOIN work_items w ON w.project_id=v.id WHERE lower(v.key || '-' || w.number::text)=asked.plain)
  UNION
- -- A key the item had before it moved to another project.
  (SELECT f.item_id FROM asked,item_former_keys f JOIN projects fp ON fp.id=f.project_id
   WHERE lower(fp.key || '-' || f.number::text)=asked.plain AND f.item_id IN (SELECT id FROM readable))
  UNION

@@ -14,7 +14,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// CommandPath is where Slack sends /pilot.
 const CommandPath = "/api/webhooks/slack/commands"
 
 func slackEphemeral(c *gin.Context, message string) {
@@ -29,10 +28,8 @@ func slackEphemeralBlocks(c *gin.Context, text string, blocks []support.H) {
 	c.JSON(http.StatusOK, response)
 }
 
-// commandLimit is the largest slash command or event Slack sends.
 const commandLimit = 96 << 10
 
-// Command answers /pilot.
 func (h handlers) Command(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2300*time.Millisecond)
 	defer cancel()

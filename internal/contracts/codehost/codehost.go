@@ -20,14 +20,12 @@ import (
 	"kam/internal/platform/product"
 )
 
-// The kinds of hosts.
 const (
 	Gitea   = "gitea"
 	Forgejo = "forgejo"
 	GitLab  = "gitlab"
 )
 
-// What a subject can be.
 const (
 	Issue       = "issue"
 	PullRequest = "pull_request"
@@ -36,25 +34,20 @@ const (
 )
 
 var (
-	// ErrSignIn means that the host did not accept the token.
 	ErrSignIn = errors.New("the host did not accept the token")
 	// ErrHidden means that it is not there, or that this account may not see it. A host does not tell which.
-	ErrHidden = errors.New("not there, or not for this account")
-	// ErrSignature means that a message is not from the host.
+	ErrHidden    = errors.New("not there, or not for this account")
 	ErrSignature = errors.New("the signature is not right")
-	// ErrUnknown means that no supported host answered at the address.
-	ErrUnknown = errors.New("no supported host is at this address")
+	ErrUnknown   = errors.New("no supported host is at this address")
 	// ErrAddress means that the host may not send messages to the address of kam.
 	ErrAddress = errors.New("the host does not accept the address of the webhook")
 )
 
-// Account is who a token belongs to.
 type Account struct {
 	ID    int64
 	Login string
 }
 
-// Repository is one repository, as one account sees it.
 type Repository struct {
 	ID   int64
 	Path string // owner/name
@@ -76,10 +69,9 @@ type Subject struct {
 	Confidential bool
 }
 
-// Change is one commit of a push.
 type Change struct{ Hash, Message string }
 
-// Event is what a webhook message says. Only the parts that kam uses are filled in.
+// Only the parts that kam uses are filled in.
 type Event struct {
 	Name string
 	// Delivery is the ID the host gives each message, the same when it sends one again. Empty when it gives none.
@@ -95,7 +87,6 @@ type Event struct {
 // deliveryID is a delivery ID that is safe to keep. Anything else is left out.
 var deliveryID = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,100}$`)
 
-// Delivery is the ID a host gave a message, when it is safe to keep, or empty.
 func Delivery(id string) string {
 	if deliveryID.MatchString(id) {
 		return id
@@ -103,7 +94,6 @@ func Delivery(id string) string {
 	return ""
 }
 
-// Host is one place that keeps code, as seen by one account.
 type Host interface {
 	Account(context.Context) (Account, error)
 	// Repositories lists what the account owns or works on, and not everything that is public.
@@ -115,22 +105,18 @@ type Host interface {
 	// ReadsCode reports whether the account may see branches and commits.
 	ReadsCode(ctx context.Context, from Repository) (bool, error)
 	Subject(ctx context.Context, path, kind string, number int64) (Repository, Subject, error)
-	// Reviewed tells what reviewers said about a pull request and how its checks went.
 	Reviewed
 
-	// Watch adds a webhook and returns its ID.
 	Watch(ctx context.Context, path, address, secret string) (int64, error)
 	Unwatch(ctx context.Context, path string, hook int64) error
 	// Event reads a message after it checked the signature. It needs no account.
 	Event(header http.Header, body []byte, secret string) (Event, error)
 
-	// ParseURL reads the web address of an issue or a pull request of this host.
 	ParseURL(typed string) (path, kind string, number int64, ok bool)
 	SubjectURL(path, kind string, number int64) string
 	RefURL(path, kind, ref string) string
 }
 
-// Open gives the adapter of a host. The token may be empty for what needs no account.
 func Open(kind, address, token string) (Host, error) {
 	if f, ok := Lookup(kind); ok && f.Open != nil {
 		return f.Open(kind, address, token)
@@ -138,7 +124,6 @@ func Open(kind, address, token string) (Host, error) {
 	return nil, ErrUnknown
 }
 
-// Find asks an address what kind of host it is, asking the families in the order they were registered.
 func Find(ctx context.Context, address, token string) (string, error) {
 	for _, f := range Connected() {
 		if kind, err := f.Find(ctx, address, token); err != nil || kind != "" {
@@ -148,13 +133,11 @@ func Find(ctx context.Context, address, token string) (string, error) {
 	return "", ErrUnknown
 }
 
-// Said is what a host answers to someone without a token.
 type Said struct {
 	Status           int
 	Message, Version string
 }
 
-// Probe asks an address without a token, to learn which host answers there.
 func Probe(ctx context.Context, service outside.Service, path string) (Said, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, service.URL+path, nil)
 	if err != nil {
@@ -216,7 +199,6 @@ func Ask(ctx context.Context, service outside.Service, method, path string, inpu
 	return res.StatusCode, json.NewDecoder(res.Body).Decode(output)
 }
 
-// Below gives the path of a web address after the start page of a host.
 func Below(start, typed string) (string, bool) {
 	own, err := url.Parse(start)
 	u, wrong := url.Parse(strings.TrimSpace(typed))
@@ -226,7 +208,6 @@ func Below(start, typed string) (string, bool) {
 	return strings.CutPrefix(u.Path, own.Path)
 }
 
-// Escaped makes a name safe for a web address. Its slashes stay.
 func Escaped(name string) string {
 	parts := strings.Split(name, "/")
 	for i, one := range parts {

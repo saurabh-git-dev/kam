@@ -20,7 +20,6 @@ import (
 	"kam/internal/platform/product"
 )
 
-// Provider is GitHub on the sign-in extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }

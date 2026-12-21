@@ -8,7 +8,6 @@ import (
 	"kam/internal/core/spec"
 )
 
-// Routes are about the person who is signed in.
 func (s Handlers) Routes(private *spec.Group) {
 	// The web app's client has these under auth, as before they had a folder of their own.
 	private = private.In("auth")
@@ -75,7 +74,6 @@ func (s Handlers) PublicRoutes(router *spec.Group) {
 	router.POST(oauth.OAuthPath+"/revoke", s.OAuthRevoke).ReadsRaw("application/x-www-form-urlencoded").Returns(200, nil).Returns(400, OAuthError{}).Returns(401, OAuthError{}).Is(base.AnyOrigin)
 }
 
-// signInName names the sign-in operations of a kind of provider: OpenIDSignIn, GoogleSignIn, GitHubSignIn.
 func signInName(kind string) string {
 	family, _ := signin.Lookup(kind)
 	return family.Word + "SignIn"

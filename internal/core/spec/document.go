@@ -11,12 +11,10 @@ import (
 	"kam/internal/platform/product"
 )
 
-// Problem kinds that the document lists as codes, given by the caller.
 type ProblemCodes []string
 
 var pathParam = regexp.MustCompile(`[:*]([A-Za-z0-9_]+)`)
 
-// Document is the OpenAPI 3.1 description of every declared route.
 func (reg *Registry) Document(codes ProblemCodes) Schema {
 	schemas := NewSchemas()
 	schemas.rules = reg.fields
@@ -143,7 +141,6 @@ func answerSchema(schemas *Schemas, status int, answer Answer) Schema {
 	return out
 }
 
-// answerBody is the schema of an answer, or anyOf its forms.
 func answerBody(schemas *Schemas, answer Answer) Schema {
 	if len(answer.Others) == 0 {
 		return schemas.Of(answer.Type)

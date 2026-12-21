@@ -40,7 +40,6 @@ func (s Service) PasskeyParty() (*webauthn.WebAuthn, error) {
 	return webauthn.New(&webauthn.Config{RPID: address.Hostname(), RPDisplayName: product.Name, RPOrigins: []string{s.Origin}})
 }
 
-// keyOwner is a person as the passkey library wants to see them.
 type keyOwner struct {
 	id   uuid.UUID
 	st   Steps

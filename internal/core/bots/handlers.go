@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Handlers answer the routes of bots.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries
@@ -22,15 +21,13 @@ func NewHandlers(b base.Controller, service Service) Handlers {
 	return Handlers{Controller: b, Queries: queries.New(b.DB), Service: service}
 }
 
-// Bot is one bot, with what its description in code says of it.
 type Bot struct {
 	ID          uuid.UUID `json:"id"`
 	PersonID    uuid.UUID `json:"personId"`
 	Kind        string    `json:"kind"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
-	// Mentionable bots are offered in the @ picker and hear of each mention.
-	Mentionable bool `json:"mentionable"`
+	Mentionable bool      `json:"mentionable"`
 	// Access is where its rights come from: delegated bots act for whoever asks them, own bots have a role in each
 	// project that adds them.
 	Access  string `json:"access" enum:"delegated,own"`

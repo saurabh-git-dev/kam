@@ -6,7 +6,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// AdminNotices are the notices for Root, such as a failed backup.
 func (s Handlers) AdminNotices(c *gin.Context) {
 	rows, err := s.Queries.AdminNotices(c.Request.Context())
 	if err != nil {
@@ -28,7 +27,6 @@ func (s Handlers) DismissAdminNotice(c *gin.Context) {
 	c.Status(204)
 }
 
-// DismissAdminNoticeInput is what DismissAdminNotice reads.
 type DismissAdminNoticeInput struct {
 	ID int64 `json:"id,omitempty"`
 }

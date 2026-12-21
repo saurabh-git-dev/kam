@@ -10,7 +10,6 @@ import (
 	"kam/test/fakes"
 )
 
-// TestCodeHostRights checks what a person sees of a repository that they can open. It needs no database.
 func TestCodeHostRights(t *testing.T) {
 	forgejo, gitlab := &fakes.FakeForgejo{}, &fakes.FakeGitLab{Version: "18.4.1"}
 	one, two := httptest.NewServer(forgejo), httptest.NewServer(gitlab)

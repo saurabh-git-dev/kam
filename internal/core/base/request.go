@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// ItemScope is the work item an address names, and who asks for it.
 type ItemScope struct {
 	Actor  uuid.UUID `json:"actor"`
 	Key    string    `json:"key"`
@@ -41,7 +40,6 @@ const (
 // from the other service, and a changed one is no longer found, so it can only choose between these two pages.
 const fromIntegration = "~i"
 
-// LinkState adds to a new state where linking started.
 func LinkState(state, from string) string {
 	if from == "integration" {
 		return state + fromIntegration
@@ -49,7 +47,6 @@ func LinkState(state, from string) string {
 	return state
 }
 
-// LinkReturn is the page that linking comes back to: the integration's page, or the person's accounts.
 func LinkReturn(state, integration string) string {
 	if strings.HasSuffix(state, fromIntegration) {
 		return integration
@@ -57,7 +54,6 @@ func LinkReturn(state, integration string) string {
 	return AccountsPath
 }
 
-// LinkInput says where linking a personal account started. Providers read it too.
 type LinkInput = provider.LinkInput
 
 func SettingsID(c *gin.Context, name string) (uuid.UUID, bool) {
@@ -138,8 +134,6 @@ func Checked(c *gin.Context, v any) bool {
 	return !Refuse(c, CheckBody(v)...)
 }
 
-// bindProblem says what was wrong with a body: a field of the wrong type (422 with its JSON Pointer), a body that is
-// too large, or one that could not be read at all.
 func bindProblem(c *gin.Context, err error) {
 	var wrongType *json.UnmarshalTypeError
 	var tooLarge *http.MaxBytesError
@@ -171,6 +165,4 @@ func jsonKind(t reflect.Type) string {
 	return "a different kind of value"
 }
 
-// AuthorizeAnswer is the page of another service where the caller approves a sign-in, a link or an install. Providers
-// answer it too.
 type AuthorizeAnswer = provider.AuthorizeAnswer

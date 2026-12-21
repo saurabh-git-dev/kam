@@ -7,7 +7,6 @@ import (
 	shared "kam/internal/core/app/queries"
 )
 
-// Root has its own rule; the rule for everyone covers the other roles only.
 func TestNeedsTwoStep(t *testing.T) {
 	for _, c := range []struct {
 		everyone, root bool

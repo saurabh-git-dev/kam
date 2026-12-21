@@ -111,7 +111,6 @@ FROM oauth_apps a WHERE a.id=sqlc.arg(id)::text AND (a.ends_at IS NULL OR a.ends
 INSERT INTO oauth_grants(app_id,person_id,rights,only_mcp,device) VALUES(sqlc.arg(app_id)::text,sqlc.arg(person_id)::uuid,coalesce(sqlc.narg(rights)::text[],'{}'),sqlc.arg(only_mcp)::boolean,sqlc.narg(device)::text) RETURNING id;
 
 -- name: StartProviderGrant :one
--- A web session from signing in with a provider, which the provider can end.
 INSERT INTO oauth_grants(app_id,person_id,provider_id,provider_session,sealed_id_token,sealed_refresh_token,provider_checked_at,device)
 VALUES(sqlc.arg(app_id)::text,sqlc.arg(person_id)::uuid,sqlc.arg(provider_id)::uuid,nullif(sqlc.arg(provider_session)::text,''),sqlc.narg(sealed_id_token)::bytea,sqlc.narg(sealed_refresh_token)::bytea,now(),sqlc.narg(device)::text) RETURNING id;
 
@@ -132,7 +131,6 @@ RETURNING g.provider_id::uuid AS provider_id,g.person_id,g.sealed_refresh_token;
 UPDATE oauth_grants SET sealed_refresh_token=coalesce(sqlc.narg(sealed_refresh_token)::bytea,sealed_refresh_token),sealed_id_token=coalesce(sqlc.narg(sealed_id_token)::bytea,sealed_id_token) WHERE id=sqlc.arg(id)::uuid;
 
 -- name: GrantSignOut :one
--- The provider that a web session came from, if kam can sign out there as well.
 SELECT p.id,p.name FROM oauth_grants g JOIN sign_in_providers p ON p.id=g.provider_id WHERE g.id=sqlc.arg(id)::uuid AND p.enabled AND p.sign_out_there AND p.kind='oidc';
 
 -- name: EndProviderSessions :execrows
@@ -264,7 +262,6 @@ WITH c AS (DELETE FROM oauth_codes WHERE person_id=sqlc.arg(id)::uuid)
 DELETE FROM oauth_grants WHERE person_id=sqlc.arg(id)::uuid AND id<>sqlc.arg(keep)::uuid;
 
 -- name: WebSessions :many
--- The browsers where someone is signed in, the last used first.
 SELECT g.id,coalesce(g.device,'')::text AS device,coalesce(o.name,'')::text AS provider,g.created_at,(g.idle_until-interval '4 days')::timestamptz AS used_at
 FROM oauth_grants g LEFT JOIN sign_in_providers o ON o.id=g.provider_id
 WHERE g.person_id=sqlc.arg(person_id)::uuid AND g.app_id='web' AND g.idle_until>now() AND g.expires_at>now() ORDER BY used_at DESC,g.id;
@@ -283,11 +280,9 @@ WITH c AS (DELETE FROM oauth_codes WHERE person_id=sqlc.arg(id)::uuid),
 DELETE FROM oauth_grants WHERE person_id=sqlc.arg(id)::uuid;
 
 -- name: MyProviders :many
--- The providers that someone's own account is linked to.
 SELECT o.id,o.name,o.kind,o.enabled,must_link(o.id,i.person_id) AS required,i.account FROM oidc_identities i JOIN sign_in_providers o ON o.issuer=i.issuer WHERE i.person_id=sqlc.arg(person_id)::uuid ORDER BY lower(o.name);
 
 -- name: ProvidersFor :many
--- The providers someone could link, and whether their role has to.
 SELECT o.id,o.name,o.kind,must_link(o.id,sqlc.arg(person_id)::uuid) AS required FROM sign_in_providers o WHERE o.enabled ORDER BY lower(o.name),o.id;
 
 -- name: UnlinkProvider :one

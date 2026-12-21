@@ -15,7 +15,6 @@ import (
 
 const testLinearKey = "lin_api_test_0123456789abcdef"
 
-// fakeLinear answers Linear GraphQL requests from testdata/linear. answer can replace the answer to any request.
 type fakeLinear struct {
 	t      *testing.T
 	mu     sync.Mutex

@@ -18,7 +18,6 @@ import (
 
 // On a new server, before the first account, someone with the setup code may restore a backup from S3 instead.
 
-// SetupRestoreInput is the setup code, where the backups are, and, once one is chosen, which backup and how to open it.
 type SetupRestoreInput struct {
 	Code       string               `json:"code,omitempty" check:"max=4000"`
 	Storage    backups.StorageInput `json:"storage"`
@@ -27,7 +26,6 @@ type SetupRestoreInput struct {
 	TurnOff    backups.TurnOff      `json:"turnOff"`
 }
 
-// setupStore checks the setup code, that nobody is Root yet, and opens the storage as typed.
 func (s Handlers) setupStore(c *gin.Context, step string) (SetupRestoreInput, *objectstore.S3, string, bool) {
 	var input SetupRestoreInput
 	if !base.Bind(c, &input) {
@@ -86,7 +84,6 @@ func storageFailure(c *gin.Context, err error) {
 	}
 }
 
-// SetupBackups lists the database backups in the storage as typed.
 func (s Handlers) SetupBackups(c *gin.Context) {
 	_, bucket, prefix, ok := s.setupStore(c, "list")
 	if !ok {
@@ -118,7 +115,6 @@ func (s Handlers) setupManifest(c *gin.Context, step string) (SetupRestoreInput,
 	return input, source, manifest, true
 }
 
-// SetupCheck says what may not work after restoring the backup here.
 func (s Handlers) SetupCheck(c *gin.Context) {
 	_, _, manifest, ok := s.setupManifest(c, "check")
 	if !ok {
@@ -147,7 +143,6 @@ func (s Handlers) SetupRestore(c *gin.Context) {
 	c.Status(202)
 }
 
-// SetupCheckAnswer is what a backup holds and what may not work on this server after restoring it.
 type SetupCheckAnswer struct {
 	CreatedAt time.Time         `json:"createdAt"`
 	Origin    string            `json:"origin"`

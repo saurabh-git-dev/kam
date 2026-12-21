@@ -21,7 +21,6 @@ import (
 )
 
 const (
-	// NotificationAttempts is how often a notification or a thread post is tried.
 	NotificationAttempts = 5
 
 	slackNotificationChanges = 5
@@ -31,7 +30,6 @@ const (
 	slackMessageMemory = 50
 )
 
-// SendNotifications delivers a single work item batch, and reports whether there was anything to do.
 func (h Hub) SendNotifications(ctx context.Context) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -126,7 +124,6 @@ func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, id
 	return err
 }
 
-// sendItemMessage posts the message of an item to a member's direct messages, or edits the one it posted before.
 func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *queries.SlackItemMessageRow,
 	changes []chat.Change) (channel, ts string, err error) {
 	send := func(table bool) error {

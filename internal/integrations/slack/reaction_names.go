@@ -49,7 +49,6 @@ func emojiFromSlack(name string) string {
 	return ":" + name + ":"
 }
 
-// slackName is Slack's name of an emoji that kam keeps, when it has one.
 func slackName(emoji string) (string, bool) {
 	if name, ok := strings.CutPrefix(emoji, ":"); ok {
 		name, ok = strings.CutSuffix(name, ":")

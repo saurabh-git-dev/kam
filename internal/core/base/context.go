@@ -14,7 +14,6 @@ func Me(c *gin.Context) app.Person {
 	return c.MustGet(personKey).(app.Person)
 }
 
-// SetPerson says who is signed in, for Me.
 func SetPerson(c *gin.Context, person app.Person) {
 	c.Set(personKey, person)
 }

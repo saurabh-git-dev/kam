@@ -67,7 +67,6 @@ func bilinear(picture image.Image, bounds image.Rectangle, x, y float64) (r, g, 
 	return r, g, b, a
 }
 
-// over lays a premultiplied colour over the pixel at x, y.
 func over(out *image.RGBA, x, y int, r, g, b, a float64) {
 	if !(image.Point{x, y}.In(out.Rect)) {
 		return
@@ -79,14 +78,12 @@ func over(out *image.RGBA, x, y int, r, g, b, a float64) {
 	}
 }
 
-// PNG writes the picture as PNG.
 func PNG(picture image.Image) ([]byte, error) {
 	var out bytes.Buffer
 	err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&out, picture)
 	return out.Bytes(), err
 }
 
-// ICO writes square pictures, each at most 256 pixels, as one ICO file that holds them as PNG.
 func ICO(pictures ...image.Image) ([]byte, error) {
 	images := make([][]byte, len(pictures))
 	for i, picture := range pictures {

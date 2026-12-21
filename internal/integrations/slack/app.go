@@ -259,12 +259,10 @@ func slackSecret(value string) bool {
 	return len(value) >= 16 && len(value) <= 512 && !strings.ContainsAny(value, " \t\r\n")
 }
 
-// ConnectAppInput is what ConnectApp reads.
 type ConnectAppInput struct {
 	RefreshToken string `json:"refreshToken,omitempty" check:"required,max=4000" doc:"A refresh token of Slack's app settings, which starts with xoxe-."`
 }
 
-// SaveAppCredentialsInput is what SaveAppCredentials reads.
 type SaveAppCredentialsInput struct {
 	ClientID      string `json:"clientId,omitempty" check:"required,max=1000" doc:"Two numbers joined by a dot."`
 	ClientSecret  string `json:"clientSecret,omitempty" check:"required,max=1000" doc:"16 to 512 characters without spaces."`

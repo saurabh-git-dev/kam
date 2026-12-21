@@ -15,7 +15,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Instructions are what the people who run this kam tell Pilot, and the fixed rules they add to.
 func (s Handlers) Instructions(c *gin.Context) {
 	settings, err := s.Queries.AISettings(c.Request.Context())
 	if err != nil {
@@ -111,20 +110,17 @@ func (s Handlers) RateAnswer(c *gin.Context) {
 	c.Status(204)
 }
 
-// SaveInstructionsInput is what SaveInstructions reads.
 type SaveInstructionsInput struct {
 	Chats     string `json:"chats,omitempty" check:"max=8000" doc:"Up to 4000 characters once line ends and outer spaces are tidied."`
 	Summaries string `json:"summaries,omitempty" check:"max=8000" doc:"Up to 4000 characters once line ends and outer spaces are tidied."`
 }
 
-// RateAnswerInput is what RateAnswer reads.
 type RateAnswerInput struct {
 	Good   *bool  `json:"good,omitempty"`
 	Reason string `json:"reason,omitempty" enum:"wrong,missing,long,other"`
 	Note   string `json:"note,omitempty" check:"max=4000" doc:"Up to 500 characters once outer spaces are tidied."`
 }
 
-// InstructionsAnswer is what Instructions answers.
 type InstructionsAnswer struct {
 	Chats     string           `json:"chats"`
 	Summaries string           `json:"summaries"`

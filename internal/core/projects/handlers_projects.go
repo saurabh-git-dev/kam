@@ -119,30 +119,25 @@ func (s Handlers) Rename(c *gin.Context) {
 	c.Status(204)
 }
 
-// CreateProjectInput is what CreateProject reads.
 type CreateProjectInput struct {
 	Key  string `json:"key,omitempty" check:"required,max=6"`
 	Name string `json:"name,omitempty" check:"required,max=120"`
 }
 
-// SetMemberInput is what SetMember reads.
 type SetMemberInput struct {
 	Email string `json:"email,omitempty" check:"max=4000"`
 	Role  string `json:"role,omitempty" check:"max=4000"`
 }
 
-// RemoveMemberInput is what RemoveMember reads.
 type RemoveMemberInput struct {
 	Email string `json:"email,omitempty" check:"max=4000"`
 }
 
-// RenameInput is what Rename reads.
 type RenameInput struct {
 	Name        string `json:"name,omitempty" check:"required,max=120"`
 	Description string `json:"description,omitempty" check:"max=500"`
 }
 
-// MembersAnswer is what Members answers.
 type MembersAnswer struct {
 	Members []queries.ProjectMembersRow `json:"members"`
 	Others  []queries.PeopleToAddRow    `json:"others"`
@@ -150,7 +145,6 @@ type MembersAnswer struct {
 	Bots []DelegatedBot `json:"bots"`
 }
 
-// DelegatedBot is a bot that acts for whoever asks it, with that person's rights.
 type DelegatedBot struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -166,7 +160,6 @@ func (s Handlers) ListProjects(c *gin.Context) {
 	base.List(c, projects, "")
 }
 
-// GetProject is one project the caller may read, as the list shows it. A new project's 201 points here.
 func (s Handlers) GetProject(c *gin.Context) {
 	projects, err := s.Queries.ListProjects(c.Request.Context(), base.Me(c).ID)
 	if err != nil {

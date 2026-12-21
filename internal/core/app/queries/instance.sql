@@ -66,7 +66,6 @@ WHERE t.token_hash=sqlc.arg(token_hash)::bytea AND NOT t.refresh AND t.expires_a
  AND p.active AND (a.ends_at IS NULL OR a.ends_at>now()) AND (a.kind='web')=sqlc.arg(web)::boolean;
 
 -- name: KeyPerson :one
--- The machine account of an API key while it is active, with what its own role allows.
 SELECT k.secret_hash,k.expires_at,k.last_used_at,p.id,p.email,p.name,m.role,
  coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
 FROM account_keys k JOIN people p ON p.id=k.person_id AND p.active AND p.kind='machine' JOIN members m ON m.person_id=p.id
@@ -76,6 +75,5 @@ WHERE k.id=sqlc.arg(id)::text;
 UPDATE account_keys SET last_used_at=now() WHERE id=sqlc.arg(id)::text;
 
 -- name: ProjectPermissionsAnywhere :many
--- The permissions that someone has in at least one project, for what they may give an app.
 SELECT DISTINCT r.permission FROM project_members pm JOIN projects p ON p.id=pm.project_id AND p.archived_at IS NULL
 JOIN role_permissions r ON r.kind='project' AND r.role=pm.role WHERE pm.person_id=$1 ORDER BY r.permission;

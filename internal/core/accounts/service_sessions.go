@@ -21,15 +21,12 @@ type Session struct {
 	UsedAt    pgtype.Timestamptz `json:"usedAt"`
 }
 
-// PersonSessions are the browsers where someone is signed in, the last used first; current marks the one that asks, if
-// it is among them, and comes first.
 func PersonSessions(ctx context.Context, db queries.DBTX, person, current uuid.UUID) ([]Session, error) {
 	rows, err := queries.New(db).WebSessions(ctx, person)
 	sessions := make([]Session, 0, len(rows))
 	for _, row := range rows {
 		one := Session{CreatedAt: row.CreatedAt, Current: row.ID == current, Device: row.Device, ID: row.ID, Provider: row.Provider, UsedAt: row.UsedAt}
 		if one.Current {
-			// The browser that asks comes first, so people find it at once.
 			sessions = append([]Session{one}, sessions...)
 		} else {
 			sessions = append(sessions, one)
@@ -63,7 +60,6 @@ func Device(agent string) string {
 	return system
 }
 
-// firstIn is the name of the first mark that the text has.
 func firstIn(text string, marks [][2]string) string {
 	for _, mark := range marks {
 		if strings.Contains(text, mark[0]) {

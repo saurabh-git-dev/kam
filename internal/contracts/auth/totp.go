@@ -25,7 +25,6 @@ func CodeSecret() []byte {
 	return secret
 }
 
-// CodeAddress is what the QR code holds. Key is the same secret for typing it in.
 func CodeAddress(secret []byte, account string) (address, key string) {
 	key = noPadding.EncodeToString(secret)
 	return "otpauth://totp/" + url.PathEscape(product.Name+":"+account) + "?secret=" + key + "&issuer=" + product.Name, key

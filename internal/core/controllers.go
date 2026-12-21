@@ -47,9 +47,7 @@ type controllers struct {
 	Backups       backups.Handlers
 	Webhooks      webhooks.Handlers
 	Wiki          wiki.Handlers
-	// plugs are what this kam hands a provider, by its point: the Plug of the point's service, with the core that the
-	// point asks for.
-	plugs map[string]func(kind string) *provider.Plug
+	plugs         map[string]func(kind string) *provider.Plug
 }
 
 func newControllers(c *services.Core) controllers {

@@ -98,7 +98,6 @@ var reserved = func() (out []netip.Prefix) {
 }()
 var globalV6 = netip.MustParsePrefix("2000::/3")
 
-// Public reports whether an address belongs to the public internet and to the web.
 func Public(target netip.AddrPort) bool { return public(target) }
 
 func public(target netip.AddrPort) bool {
@@ -204,7 +203,6 @@ func (c *Client) fetch(ctx context.Context, address string) (Page, error) {
 	return page, nil
 }
 
-// parse also returns the address of the picture the page offers.
 func parse(body io.Reader) (Page, string) {
 	found := map[string]string{}
 	set := func(name, value string, limit int) {

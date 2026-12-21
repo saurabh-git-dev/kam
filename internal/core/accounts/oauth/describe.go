@@ -2,7 +2,6 @@ package oauth
 
 import "strings"
 
-// typographic are the characters kam's texts use that have a plain ASCII spelling.
 var typographic = strings.NewReplacer("’", "'", "‘", "'", "“", `"`, "”", `"`, "–", "-", "—", "-", "…", "...", "\u00a0", " ")
 
 // Described is a text as an OAuth error_description may hold it: RFC 6749 §5.2 allows the printable ASCII characters

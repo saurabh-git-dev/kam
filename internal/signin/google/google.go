@@ -15,7 +15,6 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// Provider is Google on the sign-in extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }
@@ -33,7 +32,6 @@ func (p Provider) Register(*provider.Plug) error {
 
 var domainName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$`)
 
-// Family signs in with Google. The domains of Google Workspace are where people are.
 var Family = auth.Family{
 	Word: "Google",
 	Open: func(ctx context.Context, config auth.Config) (auth.Method, error) {
@@ -53,7 +51,6 @@ var Family = auth.Family{
 	},
 }
 
-// Issuer is the same for everyone.
 const Issuer = "https://accounts.google.com"
 
 // begin asks Google to show only the accounts of the one allowed domain. What counts is the check when they come back.

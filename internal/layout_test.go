@@ -17,7 +17,6 @@ import (
 	"kam/internal/platform/product"
 )
 
-// TestLayout fails when code lands in the wrong place. Each message says where it belongs instead.
 func TestLayout(t *testing.T) {
 	read := 0
 	err := walkGo(func(name, file string) error {
@@ -47,7 +46,6 @@ func TestLayout(t *testing.T) {
 	}
 }
 
-// walkGo calls fn for each Go file of internal, with its path below internal, such as core/board/routes.go.
 func walkGo(fn func(name, file string) error) error {
 	return filepath.WalkDir(".", func(file string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || !strings.HasSuffix(file, ".go") {
@@ -219,7 +217,6 @@ func providerOf(dir string) (owner, point string, shared, ok bool) {
 	return "", "", false, false
 }
 
-// points are the extension points an integration may implement, as many as it serves.
 var points = []string{"contracts/auth", "contracts/chat", "contracts/codehost", "contracts/inference"}
 
 // providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,

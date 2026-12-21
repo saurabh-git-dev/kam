@@ -9,8 +9,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// ItemAnswer is an item as its page shows it, with its own fields at the top, and without its comments and its
-// activities, which are read apart.
 type ItemAnswer struct {
 	ItemInfo
 	Attachments Attachments    `json:"attachments"`
@@ -20,26 +18,24 @@ type ItemAnswer struct {
 }
 
 type ItemInfo struct {
-	ID       uuid.UUID `json:"id"`
-	Key      string    `json:"key"`
-	Number   int64     `json:"number"`
-	Title    string    `json:"title"`
-	StateID  uuid.UUID `json:"stateId"`
-	Priority string    `json:"priority"`
-	// StartDate and DueDate are days, such as 2026-05-01.
-	StartDate    *string    `json:"startDate"`
-	DueDate      *string    `json:"dueDate"`
-	SnoozedUntil *time.Time `json:"snoozedUntil"`
-	CreatedAt    time.Time  `json:"createdAt"`
-	CreatedBy    Person     `json:"createdBy"`
-	UpdatedAt    time.Time  `json:"updatedAt"`
-	ArchivedAt   *time.Time `json:"archivedAt"`
-	Assignees    []Person   `json:"assignees"`
-	Watchers     []Person   `json:"watchers"`
-	// Watching says whether the reader hears of the item's changes.
-	Watching    bool        `json:"watching"`
-	Labels      []uuid.UUID `json:"labels"`
-	Description Description `json:"description"`
+	ID           uuid.UUID   `json:"id"`
+	Key          string      `json:"key"`
+	Number       int64       `json:"number"`
+	Title        string      `json:"title"`
+	StateID      uuid.UUID   `json:"stateId"`
+	Priority     string      `json:"priority"`
+	StartDate    *string     `json:"startDate"`
+	DueDate      *string     `json:"dueDate"`
+	SnoozedUntil *time.Time  `json:"snoozedUntil"`
+	CreatedAt    time.Time   `json:"createdAt"`
+	CreatedBy    Person      `json:"createdBy"`
+	UpdatedAt    time.Time   `json:"updatedAt"`
+	ArchivedAt   *time.Time  `json:"archivedAt"`
+	Assignees    []Person    `json:"assignees"`
+	Watchers     []Person    `json:"watchers"`
+	Watching     bool        `json:"watching"`
+	Labels       []uuid.UUID `json:"labels"`
+	Description  Description `json:"description"`
 }
 
 type Description struct {
@@ -50,7 +46,6 @@ type Description struct {
 
 // Attachments are the item's own files and its links. A comment's files come with the comment.
 type Attachments struct {
-	// Enabled says whether this server keeps files.
 	Enabled bool       `json:"enabled"`
 	Files   []ItemFile `json:"files"`
 	Links   []Link     `json:"links"`
@@ -80,8 +75,7 @@ type RelationInfo struct {
 	Directed bool        `json:"directed"`
 	Locked   bool        `json:"locked"`
 	Item     RelatedItem `json:"item"`
-	// CanEdit says whether the reader may change the other item.
-	CanEdit bool `json:"canEdit"`
+	CanEdit  bool        `json:"canEdit"`
 }
 
 type RelatedItem struct {
@@ -91,7 +85,6 @@ type RelatedItem struct {
 	Title  string    `json:"title"`
 }
 
-// ItemTabCounts is what the item's tabs count.
 type ItemTabCounts struct {
 	Comments    int64 `json:"comments"`
 	Activities  int64 `json:"activities"`

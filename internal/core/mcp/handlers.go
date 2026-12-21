@@ -1,5 +1,5 @@
-// Package mcp is the MCP server that coding agents call: its route is in routes.go and its handler in
-// handlers_mcp.go. What it answers comes from Pilot's service, with the caller's rights.
+// Package mcp is the MCP server that coding agents call. What it answers comes from Pilot's service, with the caller's
+// rights.
 package mcp
 
 import (
@@ -8,7 +8,6 @@ import (
 	"kam/internal/core/pilot"
 )
 
-// Handlers answer MCP.
 type Handlers struct {
 	base.Controller
 	Pilot pilot.Service

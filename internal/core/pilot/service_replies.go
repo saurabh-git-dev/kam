@@ -31,7 +31,6 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 		return
 	}
 	ctx = context.WithoutCancel(ctx)
-	// The question is kept without the mark-up of its mentions.
 	text = strings.TrimSpace(pilotLinks.ReplaceAllString(text, "$1"))
 	reply := commentReply{s: s, person: person, scope: scope, comment: comment, text: text}
 	started := false
@@ -83,7 +82,6 @@ func (r commentReply) write(ctx context.Context) {
 	} else if err == nil {
 		err = r.s.Tx(save, func(tx pgx.Tx) error {
 			q := r.s.Queries.WithTx(tx)
-			// Nothing comes back when the question was deleted, or when the person lost access meanwhile.
 			ready, err := q.ReadyPilotReply(save, r.comment)
 			if err != nil {
 				return err
@@ -111,7 +109,6 @@ func (r commentReply) write(ctx context.Context) {
 	}
 }
 
-// WhyNoAnswer is what the person who asked reads.
 func WhyNoAnswer(err error, feature string) string {
 	var refusal Refusal
 	switch {
@@ -187,7 +184,6 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 	if err := a.Once(ctx, "comment"); err != nil {
 		return "", false, err
 	}
-	// Every tool notes with the chat which projects it read.
 	if chat, err = q.AIChat(ctx, queries.AIChatParams{ID: r.chat, Actor: r.person.ID}); err != nil {
 		return "", false, err
 	}
@@ -195,7 +191,6 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 	return postable(a.Final), private, nil
 }
 
-// Once answers the single question of a new chat, while nobody watches.
 func (a *Answer) Once(ctx context.Context, feature string) (err error) {
 	q := a.Service.Queries
 	if a.Providers, err = a.Service.Providers(ctx); err != nil {

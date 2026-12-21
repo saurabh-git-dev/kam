@@ -27,7 +27,6 @@ func RepositorySecret(hostSecret []byte, repositoryID int64) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// HookAddress is where the webhook of one repository sends. The receiver takes only messages about that repository.
 func HookAddress(origin string, host uuid.UUID, repositoryID int64) string {
 	return fmt.Sprintf("%s/api/webhooks/code/%s/%d", origin, host, repositoryID)
 }
@@ -49,7 +48,6 @@ func (s Service) OpenCodeHost(row queries.CodeHost) (codehost.Host, error) {
 	return codehost.Open(row.Kind, row.Address, string(token))
 }
 
-// CodeHostAccount checks that a token works and that it may read repositories.
 func CodeHostAccount(ctx context.Context, kind, address, token string) (codehost.Account, error) {
 	host, err := codehost.Open(kind, address, token)
 	if err != nil {

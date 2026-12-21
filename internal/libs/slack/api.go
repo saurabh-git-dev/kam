@@ -15,16 +15,12 @@ import (
 	"kam/internal/platform/support"
 )
 
-// The calls to Slack's Web API.
-
-// Client calls Slack, and is replaced in tests.
 var Client = &http.Client{
 	Timeout:       10 * time.Second,
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
 var (
-	// MemberID is the ID of a person in a Slack workspace.
 	MemberID = regexp.MustCompile(`^[UW][A-Z0-9]{3,31}$`)
 	DMID     = regexp.MustCompile(`^D[A-Z0-9]{3,31}$`)
 )
@@ -43,12 +39,10 @@ type APIResult struct {
 	} `json:"response_metadata"`
 }
 
-// APIError carries Slack's machine-readable error code for response handling.
 type APIError string
 
 func (err APIError) Error() string { return string(err) }
 
-// Call calls a method of Slack's Web API with a bearer token.
 func Call(ctx context.Context, client *http.Client, token, method, path string, payload, output any) error {
 	var body io.Reader
 	if payload != nil {
@@ -137,13 +131,11 @@ func CheckBot(ctx context.Context, client *http.Client, token string) (BotIdenti
 	return identity, nil
 }
 
-// SendDM sends a direct message.
 func SendDM(ctx context.Context, client *http.Client, token, member string, message support.H) error {
 	_, _, err := PostDM(ctx, client, token, member, message)
 	return err
 }
 
-// PostDM sends a direct message and says where it is: the channel and the message's ts.
 func PostDM(ctx context.Context, client *http.Client, token, member string, message support.H) (string, string, error) {
 	var dm struct{ Channel struct{ ID string } }
 	if err := Call(ctx, client, token, http.MethodPost, "conversations.open", support.H{"users": member}, &dm); err != nil {
@@ -160,13 +152,11 @@ func PostDM(ctx context.Context, client *http.Client, token, member string, mess
 	return dm.Channel.ID, posted.TS, err
 }
 
-// RateLimited is true when Slack asked to slow down.
 func RateLimited(err error) bool {
 	var refused APIError
 	return errors.As(err, &refused) && refused == "ratelimited"
 }
 
-// RecipientGone says that Slack will never deliver to this person.
 func RecipientGone(err error) bool {
 	var apiErr APIError
 	if !errors.As(err, &apiErr) {

@@ -229,12 +229,10 @@ func (s Handlers) addPasskey(c *gin.Context, who uuid.UUID, st Steps) bool {
 	return true
 }
 
-// UsePasskeyInput is what usePasskey reads.
 type UsePasskeyInput struct {
 	Credential json.RawMessage `json:"credential,omitempty"`
 }
 
-// AddPasskeyInput is what addPasskey reads.
 type AddPasskeyInput struct {
 	Name       string          `json:"name,omitempty" check:"max=65536" doc:"Up to 60 characters; Passkey otherwise."`
 	Credential json.RawMessage `json:"credential,omitempty"`

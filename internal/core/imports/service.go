@@ -27,13 +27,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Service starts imports and writes what they bring.
 type Service struct {
 	app     *app.App
 	queries *queries.Queries
 	// Beat is how often a running import says it is alive and reads whether to stop. Tests make it short.
 	Beat time.Duration
-	// Wait is how long an import waits for the admin to confirm the statuses.
 	Wait time.Duration
 }
 
@@ -44,15 +42,13 @@ func NewService(a *app.App) Service {
 var (
 	// ErrNotAllowed means the project does not exist, is archived, or the person may not manage it.
 	ErrNotAllowed = errors.New("not allowed")
-	// ErrRunning means another import into the project has not finished.
-	ErrRunning = errors.New("an import is running")
+	ErrRunning    = errors.New("an import is running")
 )
 
 // ImportedAuthor writes the comments whose author is not in kam. Nobody signs in as it, so nobody edits them as
-// their own. It is made by migration 0046.
+// their own.
 var ImportedAuthor = uuid.MustParse("00000000-0000-4000-8000-000000000002")
 
-// Trackers names the sources for people.
 var Trackers = map[string]string{"linear": "Linear", "jira": "Jira", "github": "GitHub", "csv": "CSV"}
 
 // Begin records a run and starts it in the background. The source holds the token; it stays in this process only.
@@ -90,7 +86,6 @@ func (s Service) Begin(ctx context.Context, key string, actor uuid.UUID, src Sou
 	return id, nil
 }
 
-// run is one import while it works.
 type run struct {
 	Service
 	id, project, actor uuid.UUID
@@ -99,10 +94,9 @@ type run struct {
 	created, updated   atomic.Int32
 	mu                 sync.Mutex
 	skipped            []Skip
-	// undated counts the items of each cycle that could not be made because it has no dates.
-	undated map[string]int
-	stop    context.CancelFunc
-	mapping chan map[string]uuid.UUID
+	undated            map[string]int
+	stop               context.CancelFunc
+	mapping            chan map[string]uuid.UUID
 }
 
 func (r *run) skip(key, reason string) {
@@ -113,8 +107,6 @@ func (r *run) skip(key, reason string) {
 	}
 }
 
-// StatusChoice is a status of the source, how many items have it, and the project status it goes to unless the admin
-// picks another.
 type StatusChoice struct {
 	Name  string `json:"name"`
 	Kind  string `json:"kind"`
@@ -160,7 +152,6 @@ type Problem string
 
 func (p Problem) Error() string { return string(p) }
 
-// heartbeat keeps the run alive, passes on a stop, and hands over the mapping once the admin confirmed it.
 func (r *run) heartbeat(ctx context.Context, end chan struct{}) {
 	tick := time.NewTicker(r.Beat)
 	defer tick.Stop()
@@ -320,7 +311,6 @@ func (p Person) label() string {
 	}
 }
 
-// matcher finds a person of the project by email, or by GitHub login when the source is GitHub.
 func matcher(people []queries.ImportPeopleRow) func(Person) (uuid.UUID, bool) {
 	byEmail, byLogin := map[string]uuid.UUID{}, map[string]uuid.UUID{}
 	for _, p := range people {
@@ -425,7 +415,6 @@ func day(v string) pgtype.Date {
 	return pgtype.Date{Time: t, Valid: true}
 }
 
-// one writes one item: made the first time, brought up to date on a later run.
 func (r *run) one(ctx context.Context, tx pgx.Tx, q *queries.Queries, item Item, site, tracker string, state uuid.UUID, known, labels, modules map[string]uuid.UUID,
 	cycles map[string]pgtype.UUID, match func(Person) (uuid.UUID, bool)) (failed error) {
 	if err := q.MarkImportSource(ctx); err != nil {
@@ -658,7 +647,6 @@ func cleanTitle(title string) string {
 	return title
 }
 
-// limitName keeps a label, module or cycle name within what kam allows.
 func limitName(name string) string {
 	name = strings.Join(strings.Fields(name), " ")
 	if utf8.RuneCountInString(name) > 120 {

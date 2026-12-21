@@ -104,18 +104,15 @@ func (s Handlers) DeletePlan(kind string) gin.HandlerFunc {
 	}
 }
 
-// SaveModuleInput is what SaveModule reads.
 type SaveModuleInput struct {
 	Name string `json:"name,omitempty" check:"required,max=120"`
 }
 
-// SetModuleItemsInput is what SetModuleItems reads.
 type SetModuleItemsInput struct {
 	ItemIDs []uuid.UUID `json:"itemIds,omitempty" check:"required,max=1700"`
 	Linked  *bool       `json:"linked,omitempty" check:"required"`
 }
 
-// SaveModuleAnswer is what SaveModule answers.
 type SaveModuleAnswer struct {
 	ID uuid.UUID `json:"id"`
 }

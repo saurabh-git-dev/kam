@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// AccountPrompt asks someone whose Slack account is not linked to connect it, in tx when there is one.
 func (h Hub) AccountPrompt(ctx context.Context, tx pgx.Tx, account slackAccount, requested bool) (string, []support.H, error) {
 	_, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
 	if errors.Is(err, pgx.ErrNoRows) {

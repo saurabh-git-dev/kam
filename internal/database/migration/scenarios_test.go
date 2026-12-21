@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// mig is a migration of the scenarios, its checksum taken as from a file.
 func mig(owner string, number int, name, needs, up, down string) File {
 	text := "-- description: d\n-- migrate: up\n" + up + "\n-- migrate: down\n" + down + "\n"
 	f := File{Owner: owner, Name: name, Number: number, Up: up, Down: down, Checksum: rules.Checksum(text)}
@@ -39,7 +38,6 @@ CREATE TABLE things (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, note te
 CREATE FUNCTION alpha_copy() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO alpha_notes(thing_id, body) VALUES (NEW.id, NEW.note); RETURN NULL; END $$;
 CREATE TRIGGER alpha_copy AFTER INSERT ON things FOR EACH ROW EXECUTE FUNCTION alpha_copy();`,
 		`DROP TRIGGER alpha_copy ON things; DROP TABLE alpha_notes; DROP FUNCTION alpha_copy();`)
-	// alpha adapts to the rename, after it.
 	alpha2 = mig("alpha", 2, "0002_alpha_entries.sql", "0002_core_entries", `ALTER TABLE alpha_notes RENAME COLUMN thing_id TO entry_id;
 CREATE OR REPLACE FUNCTION alpha_copy() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO alpha_notes(entry_id, body) VALUES (NEW.id, NEW.note); RETURN NULL; END $$;`,
 		`ALTER TABLE alpha_notes RENAME COLUMN entry_id TO thing_id;
@@ -47,7 +45,6 @@ CREATE OR REPLACE FUNCTION alpha_copy() RETURNS trigger LANGUAGE plpgsql AS $$ B
 	beta1 = mig("beta", 1, "0001_beta_tables.sql", "0001_core_tables", `CREATE TABLE beta_marks (thing_id bigint REFERENCES things(id) ON DELETE CASCADE);`, `DROP TABLE beta_marks;`)
 )
 
-// renameTable is core's migration that renames a table, with its sequence and key, and the stored text that names it.
 func renameTable(from, to string) string {
 	return `ALTER TABLE ` + from + ` RENAME TO ` + to + `;
 ALTER SEQUENCE ` + from + `_id_seq RENAME TO ` + to + `_id_seq;
@@ -76,9 +73,6 @@ func set(files ...File) []Owner {
 	return all
 }
 
-// The ways a database meets its migrations, one after the other: fresh, upgraded, taken back part way, with a failing
-// migration, with an integration out of the build while core renames what it uses, dropped and added again, and
-// refused when a file or a name is not what ran.
 func TestScenarios(t *testing.T) {
 	url := os.Getenv("KAM_TEST_SCENARIOS_DATABASE_URL")
 	if url == "" {

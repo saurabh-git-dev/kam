@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// sayUnusableFiles names the files of a text this item's save will not link: see base.SayUnusableFiles.
 func (s Handlers) sayUnusableFiles(c *gin.Context, item, actor uuid.UUID, text string) bool {
 	return s.SayUnusableFiles(c, actor, files.Place{Item: pgtype.UUID{Bytes: item, Valid: true}}, text)
 }
@@ -84,7 +83,6 @@ func (s Handlers) RemoveAttachment(c *gin.Context) {
 	c.Status(204)
 }
 
-// RestoreAttachment brings back a file that was marked deleted. Its stored bytes were kept.
 func (s Handlers) RestoreAttachment(c *gin.Context) {
 	scope, ok := attachmentScope(c)
 	if !ok {
@@ -97,7 +95,6 @@ func (s Handlers) RestoreAttachment(c *gin.Context) {
 	c.Status(204)
 }
 
-// UploadAttachmentQuery is the query that UploadAttachment reads.
 type UploadAttachmentQuery struct {
 	// Draft is "true" for a file of a comment or description that is not saved yet, and left out for a file added
 	// straight to the item. A draft that no save keeps is deleted after a week.

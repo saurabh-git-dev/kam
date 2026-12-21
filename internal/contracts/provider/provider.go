@@ -12,21 +12,16 @@ import (
 	"sync"
 )
 
-// Provider is one vendor on one extension point.
 type Provider interface {
 	// Kind is the provider's name in the data, such as gitlab. Its secrets, errors and webhooks are kept under it.
 	Kind() string
-	// About is what people and Pilot need to know about it.
 	About() About
 	// Register gives the extension point what the provider implements. It runs once, at start.
 	Register(p *Plug) error
 }
 
-// About describes a provider.
 type About struct {
-	// Name is what people call it, such as GitLab.
-	Name string
-	// Point is the extension point it implements, such as codehost or inference.
+	Name  string
 	Point string
 }
 
@@ -51,7 +46,6 @@ func Lookup(point, kind string) (Provider, bool) {
 	return nil, false
 }
 
-// Registered are the providers that registered, in order.
 func Registered() []Provider {
 	mu.RLock()
 	defer mu.RUnlock()

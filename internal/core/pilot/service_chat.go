@@ -17,13 +17,10 @@ import (
 
 // The lines of an answer as it is written (application/x-ndjson): ChatQuiet, ChatText, ChatStep and last ChatEnd.
 type (
-	// ChatQuiet keeps a quiet connection open while the model thinks.
 	ChatQuiet struct{}
-	// ChatText is the next piece of the answer's text.
-	ChatText struct {
+	ChatText  struct {
 		Text string `json:"text"`
 	}
-	// ChatStep is a lookup, while it runs and again when it is done.
 	ChatStep struct {
 		Step    assistant.Step `json:"step"`
 		Running bool           `json:"running,omitempty"`
@@ -39,7 +36,6 @@ type (
 // One answer, with all its lookups. AISpend counts a longer one as abandoned.
 const AnswerTimeout = 5 * time.Minute
 
-// Research is the longer work of finding a cause or making a plan. It has its own limits.
 const (
 	Research        = "research"
 	ResearchTimeout = 20 * time.Minute
@@ -52,10 +48,8 @@ const (
 	moreRounds = 3
 )
 
-// ErrStopped means that the person pressed Stop.
 var ErrStopped = errors.New("stopped by the person")
 
-// MaxChat is the size of a whole conversation, in bytes.
 func MaxChat(research string) int {
 	if research != "" {
 		return researchChat
@@ -63,27 +57,22 @@ func MaxChat(research string) int {
 	return assistant.MaxChat
 }
 
-// Answer holds what one running answer needs.
 type Answer struct {
 	Service   Service
 	Who       assistant.Caller
 	Chat      uuid.UUID
 	Providers assistant.Providers
 	Usage     int64
-	// Used is what the finished calls used.
-	Used    assistant.Usage
-	Model   string
-	History []assistant.Message
-	Web     assistant.Web
-	Sources assistant.Sources
-	Outside *pilotOutside
-	// NoLookups makes it answer at once, with what it was given.
+	Used      assistant.Usage
+	Model     string
+	History   []assistant.Message
+	Web       assistant.Web
+	Sources   assistant.Sources
+	Outside   *pilotOutside
 	NoLookups bool
-	// Research is the kind of longer work this chat is for, or empty.
-	Research string
-	Emit     func(any)
-	// final is the text of the last message, without what was said between lookups.
-	Final string
+	Research  string
+	Emit      func(any)
+	Final     string
 }
 
 // Run goes back and forth with the model until it has answered. Each finished round is saved as it happens.
@@ -190,7 +179,6 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 	}
 }
 
-// prepared holds the suggestions from one tool request.
 type prepared struct {
 	call        string
 	suggestions []assistant.Suggestion
@@ -254,7 +242,6 @@ func ChatTitle(question string) string {
 	return string(title)
 }
 
-// growAI holds the tokens of the finished calls and the next one of an answer that is already running.
 func (s Service) growAI(ctx context.Context, usage, tokens int64) error {
 	return s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)

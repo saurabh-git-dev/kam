@@ -8,7 +8,6 @@ import (
 	"kam/internal/core/spec"
 )
 
-// Routes are the people of this kam and their roles, below /api/settings.
 func (s Handlers) Routes(api *spec.Group) {
 	// The web app's client has these under settings, as before they had a folder of their own.
 	api = api.In("settings")
@@ -34,7 +33,6 @@ func (s Handlers) Routes(api *spec.Group) {
 	roles.POST("/remove", s.RemoveRole).Reads(RemoveRoleInput{}).Returns(204, nil).Problems(400, 409)
 }
 
-// MarkedRoutes are the accounts that people marked, as anyone sees them.
 func (s Handlers) MarkedRoutes(scoped *spec.Group) {
 	scoped.In("settings").GET("/marked-accounts", s.MarkedAccounts).Returns(200, base.Page[queries.MarkedAccountsRow]{})
 }

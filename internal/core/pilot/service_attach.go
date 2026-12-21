@@ -20,7 +20,6 @@ import (
 // Copier copies stored files, so that work gets a file of its own. Deleting it there never touches the original.
 type Copier interface {
 	Copy(ctx context.Context, from uuid.UUID, size int64, digest string) (uuid.UUID, error)
-	// Forget deletes copies whose transaction did not commit.
 	Forget(ctx context.Context, ids []uuid.UUID)
 }
 

@@ -22,7 +22,6 @@ import (
 	"kam/internal/platform/product"
 )
 
-// MaxSuggestions is how many work items one request may create or change.
 const MaxSuggestions = 20
 
 const maxTitle = 250
@@ -41,23 +40,18 @@ type Field struct {
 	File *FileFrom `json:"file,omitempty"`
 }
 
-// Several reports whether a work item can have more than one of these.
 func (f Field) Several() bool { return f.Name == "assignee" || f.Name == "label" }
 
-// Reverse is the change that takes this one back.
 func (f Field) Reverse() Field {
 	return Field{Name: f.Name, Old: f.New, New: f.Old, OldText: f.NewText, NewText: f.OldText, Optional: f.Optional, File: f.File}
 }
 
-// Suggestion is a change Pilot prepared. It only becomes real when the person applies it.
 type Suggestion struct {
 	Project string
-	// Item is empty for new work.
-	Item   pgtype.UUID
-	Fields []Field
+	Item    pgtype.UUID
+	Fields  []Field
 }
 
-// Values are the current values of the fields that hold one value.
 func Values(item queries.ItemToChangeRow) map[string]string {
 	id := func(id pgtype.UUID) string {
 		if !id.Valid {
@@ -83,7 +77,6 @@ var optionalFields = []string{"comment", "title", "add_to_description", "descrip
 
 const filesHelp = "IDs of files to attach, from get_item or from the files the person added to this chat. Each is attached as a copy. Only when the person asks for files"
 
-// optional reports whether the model named this field as one to leave unticked.
 func (f Field) optional(given []string) bool {
 	names := []string{strings.ReplaceAll(f.Name, " ", "_")}
 	switch {
@@ -147,7 +140,6 @@ func suggestTools() []Tool {
 	}
 }
 
-// maySuggest checks the project's setting, the person's role and the chat's own setting.
 func (c Caller) maySuggest(key string) error {
 	switch {
 	case !c.allows(key):
@@ -160,7 +152,6 @@ func (c Caller) maySuggest(key string) error {
 	return nil
 }
 
-// names finds what the model's names stand for in one project.
 type names struct {
 	project string
 	person  uuid.UUID
@@ -172,7 +163,6 @@ func (t Tools) names(ctx context.Context, who Caller, key string) (names, error)
 	return names{key, who.Person, rows}, err
 }
 
-// Mention turns @Name into a mention for every project member in rows, outside code.
 func Mention(rows []queries.ChangeChoicesRow, value string) string {
 	if !strings.Contains(value, "@") {
 		return value
@@ -214,7 +204,6 @@ func Mention(rows []queries.ChangeChoicesRow, value string) string {
 
 func inWord(r rune) bool { return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsDigit(r)) }
 
-// choices tells the model which names it can use for work in a project.
 func (n names) choices() string {
 	var out strings.Builder
 	for _, group := range [][2]string{{"state", "Statuses"}, {"label", "Labels"}, {"assignee", "Members"}} {
@@ -299,7 +288,6 @@ type details struct {
 	DueDate                         *string `json:"due_date"`
 }
 
-// fields compares the given values with the current ones and keeps what differs.
 func (d details) fields(n names, now map[string]string, text map[string]string) ([]Field, error) {
 	var fields []Field
 	for _, f := range []struct {
@@ -351,7 +339,6 @@ func (d details) fields(n names, now map[string]string, text map[string]string) 
 	return fields, nil
 }
 
-// members turns names into additions to, or removals from, what the work item has now.
 func (n names) members(field string, given []string, has []uuid.UUID, remove bool) ([]Field, error) {
 	var fields []Field
 	for _, name := range given {
@@ -371,7 +358,6 @@ func (n names) members(field string, given []string, has []uuid.UUID, remove boo
 	return fields, nil
 }
 
-// about says which of several entries a problem is in, so the model can correct that one.
 func about(err error, entry string, count int) error {
 	var bad inputError
 	if count > 1 && errors.As(err, &bad) {
@@ -397,7 +383,6 @@ func suggestNewItems(ctx context.Context, t Tools, who Caller, raw json.RawMessa
 	return fmt.Sprintf("The person now sees a card with %d new work item(s) to create, change or dismiss. Nothing is saved yet.", len(made)), nil
 }
 
-// newItems checks what the model wants to create. It returns the project too.
 func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, []Suggestion, error) {
 	var input struct {
 		Project string
@@ -498,7 +483,6 @@ func (t Tools) toChange(ctx context.Context, who Caller, name string) (queries.I
 	return item, err
 }
 
-// changes checks what the model wants to change. It also returns the projects, and the work that is like this already.
 func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (projects []string, made []Suggestion, same []string, err error) {
 	var input struct {
 		Changes []struct {

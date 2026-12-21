@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// UploadLogo makes the workspace's icons from a PNG or JPEG, in place of the product's own.
 func (s Handlers) UploadLogo(c *gin.Context) {
 	data, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, LogoLimit))
 	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
@@ -50,7 +49,6 @@ func (s Handlers) UploadLogo(c *gin.Context) {
 	}
 }
 
-// RemoveLogo brings the product's own icons back.
 func (s Handlers) RemoveLogo(c *gin.Context) {
 	if s.SettingsChange(c, "Removed the logo of this "+product.Name, func(ctx context.Context, tx pgx.Tx) (string, error) {
 		_, err := s.Queries.WithTx(tx).RemoveWorkspaceLogo(ctx)

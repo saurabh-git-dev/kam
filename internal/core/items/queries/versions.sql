@@ -36,7 +36,6 @@ WHERE a.comment_id=sqlc.arg(comment_id)::bigint AND a.deleted_at IS NULL AND NOT
 ON CONFLICT (version_id,file_id) DO NOTHING;
 
 -- name: TextVersions :many
--- The versions of the description, or of a comment, deleted or not, newest first.
 SELECT v.version,v.body,v.edited_at,v.edited_by,coalesce(u.name,'Unknown person')::text AS editor
 FROM item_text_versions v JOIN work_items w ON w.id=v.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN people u ON u.id=v.edited_by

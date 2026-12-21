@@ -6,7 +6,6 @@ import (
 	"kam/internal/core/notifications/queries"
 )
 
-// Handlers answer the routes of notification settings and delivery.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

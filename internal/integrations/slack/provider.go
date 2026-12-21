@@ -13,10 +13,8 @@ import (
 	"kam/internal/contracts/provider"
 )
 
-// Kind is Slack's kind on the chat point. It names its errors, its addresses and its secrets.
 const Kind = "slack"
 
-// Provider is Slack on the chat extension point.
 type Provider struct{}
 
 func New() Provider { return Provider{} }
@@ -32,10 +30,8 @@ func (Provider) Register(*provider.Plug) error {
 	return nil
 }
 
-// Family is Slack. Its files are fetched in core's file work, which reports on them together with core's own.
 var Family = chat.Family{Kind: chat.Kind{ID: Kind, Name: "Slack"}, FetchFile: fetchFile, Connected: connected, Forget: forget, Reacted: reacted}
 
-// Hooks adds where Slack sends /pilot, buttons, menus and forms, and its events.
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
 	h := handlers{Bind(p), web}
 	hooks.POST(strings.TrimPrefix(CommandPath, hooksPath), h.Command).Says("A slash command, sent by Slack").ReadsRaw("application/x-www-form-urlencoded").Raw(200, "application/json").Problems(400, 401, 403, 500)
@@ -43,7 +39,6 @@ func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web)
 	hooks.POST(strings.TrimPrefix(EventsPath, hooksPath), h.Events).Says("An event, sent by Slack").ReadsRaw("application/json").Raw(200, "application/json").Problems(400, 401, 403, 500, 503)
 }
 
-// ItemRoutes adds what the web app shows of an item's Slack threads, and how it changes them.
 func (Provider) ItemRoutes(p *provider.Plug, item provider.Routes, web provider.Web) {
 	h := handlers{Bind(p), web}
 	item.GET("/slack-threads", h.ListItemThreads).Returns(200, Page[ItemThread]{})
@@ -53,13 +48,10 @@ func (Provider) ItemRoutes(p *provider.Plug, item provider.Routes, web provider.
 	item.POST("/slack-threads/:thread/remove", h.UnlinkThread).Returns(204, nil).Problems(400, 404)
 }
 
-// hooksPath is where the webhooks of providers are.
 const hooksPath = "/api/webhooks"
 
-// Routes adds a person's own Slack account, and the workspace's connection in the settings.
 func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
 	h := handlers{Bind(p), at.Web}
-	// Every person, for their own account.
 	own := at.Personal
 	own.GET("", h.AccountStatus).Returns(200, AccountStatusAnswer{})
 	own.POST("/challenge", h.StartAccountLink).Reads(StartAccountLinkInput{}).Returns(204, nil).Problems(400, 422, 424, 429, 500, 502)
@@ -69,7 +61,6 @@ func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
 	own.POST("/notifications", h.SetNotifications).Reads(SetNotificationsInput{}).Returns(204, nil).Problems(400, 409)
 	own.POST("/notifications/test", h.TestNotification).Returns(204, nil).Problems(409, 410, 424, 500, 502)
 	own.POST("/unlink", h.UnlinkAccount).Returns(204, nil)
-	// People who manage integrations.
 	integration := at.Settings
 	integration.GET("", h.WorkspaceStatus).Returns(200, WorkspaceStatusAnswer{})
 	integration.POST("", h.ConnectWorkspace).Reads(ConnectWorkspaceInput{}).Returns(204, nil).Problems(400, 422, 502)

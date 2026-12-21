@@ -20,7 +20,6 @@ func TestSourceTime(t *testing.T) {
 	}
 }
 
-// TestRepositorySecret checks that each repository of a host has its own webhook secret.
 func TestRepositorySecret(t *testing.T) {
 	host := []byte("host secret")
 	one, two := RepositorySecret(host, 70), RepositorySecret(host, 71)

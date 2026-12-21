@@ -47,12 +47,10 @@ func (s Handlers) TestEmail(c *gin.Context) {
 	c.Status(204)
 }
 
-// TestEmailInput is what TestEmail reads.
 type TestEmailInput struct {
 	To string `json:"to,omitempty" check:"max=4000"`
 }
 
-// ShowEmailAnswer says whether email is on and, when it is, how it is sent and its last failure.
 type ShowEmailAnswer struct {
 	About    *email.About        `json:"about,omitempty"`
 	FailedAt *pgtype.Timestamptz `json:"failedAt,omitempty"`

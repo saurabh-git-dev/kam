@@ -22,12 +22,10 @@ type Request struct {
 	API        string `json:"api" check:"max=4000"`
 	OnlyOpen   bool   `json:"onlyOpen"`
 	NoComments bool   `json:"noComments"`
-	// FileName and File are the CSV file.
-	FileName string `json:"-"`
-	File     []byte `json:"-"`
+	FileName   string `json:"-"`
+	File       []byte `json:"-"`
 }
 
-// Inputs is what the admin typed apart from secrets. The next import starts with it filled in.
 type Inputs struct {
 	Site       string `json:"site,omitempty"`
 	Team       string `json:"team,omitempty"`
@@ -42,7 +40,6 @@ func (r Request) Remembered() Inputs {
 	return Inputs{Site: trim(r.Site), Team: trim(r.Team), Project: trim(r.Project), Repository: trim(r.Repository), API: trim(r.API)}
 }
 
-// most is how long one answer of a tracker may be.
 const most = 64 << 20
 
 // client keeps the rules for addresses an admin typed, sends to that address only and follows no redirect.
@@ -50,7 +47,6 @@ func client(address string) *http.Client {
 	return outside.Service{URL: address}.Large(context.Background(), most)
 }
 
-// Open makes the source the request names, or says what is missing.
 func Open(r Request) (Source, error) {
 	o := Options{OnlyOpen: r.OnlyOpen, NoComments: r.NoComments}
 	need := func(values ...string) bool {

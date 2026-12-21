@@ -1,6 +1,5 @@
-// Package notifications is how people are told: their preferences, quiet hours, devices and delivery settings, and
-// the delivery of alerts by web push and email. Its routes are in routes.go, their handlers in handlers_*.go, its
-// rules in service*.go and its SQL in notifications.sql.
+// Package notifications is how people are told: their preferences, quiet hours, devices and delivery settings, and the
+// delivery of alerts by web push and email.
 package notifications
 
 import (

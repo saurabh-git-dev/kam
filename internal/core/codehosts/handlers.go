@@ -5,7 +5,6 @@ import (
 	"kam/internal/core/codehosts/queries"
 )
 
-// Handlers answer the routes of code hosts.
 type Handlers struct {
 	base.Controller
 	Queries *queries.Queries

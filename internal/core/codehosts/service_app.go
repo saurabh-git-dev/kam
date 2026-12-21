@@ -17,18 +17,14 @@ import (
 // it: its integration keeps the app, people's own accounts there and its webhook. What it links to items is kept here,
 // with every other host's, under the host's ID.
 
-// AppHost is a host reached through an app, with its way in.
 type AppHost struct {
 	Row   queries.CodeHost
 	Reach codehost.Reach
-	// Pages reads and writes the host's web addresses; it has no account.
 	Pages codehost.Host
 }
 
-// Key is the host's key among the hosts of items and repositories.
 func (h AppHost) Key() string { return h.Row.ID.String() }
 
-// AppHost is the first host reached through an app whose integration is in the build. ok is false when there is none.
 func (s Service) AppHost(ctx context.Context) (host AppHost, ok bool, err error) {
 	rows, err := s.Queries.AppHosts(ctx)
 	if err != nil {
@@ -42,7 +38,6 @@ func (s Service) AppHost(ctx context.Context) (host AppHost, ok bool, err error)
 	return AppHost{}, false, nil
 }
 
-// appHost gives the way in to a host reached through an app, while its integration is in the build.
 func (s Service) appHost(row queries.CodeHost) (AppHost, bool) {
 	family, ok := codehost.Lookup(row.Kind)
 	if !ok || family.Reach == nil {
@@ -55,7 +50,6 @@ func (s Service) appHost(row queries.CodeHost) (AppHost, bool) {
 	return AppHost{Row: row, Reach: family.Reach(s.Plug(row.Kind)), Pages: pages}, true
 }
 
-// Plug is what this kam hands a provider of this kind. The core that a code host's provider asks for is this service.
 func (s Service) Plug(kind string) *provider.Plug {
 	var db provider.DB = s.DB
 	if s.ProviderDB != nil {
@@ -69,7 +63,6 @@ func (s Service) Plug(kind string) *provider.Plug {
 	}
 }
 
-// secrets seals with the key of this kam.
 type secrets struct{ aead cipher.AEAD }
 
 func (k secrets) Seal(plain, scope []byte) []byte { return k.aead.Seal(nil, nil, plain, scope) }
@@ -78,11 +71,8 @@ func (k secrets) Open(sealed, scope []byte) ([]byte, error) {
 	return k.aead.Open(nil, nil, sealed, scope)
 }
 
-// appCore is codehost.Core: what the provider of a host reached through an app asks of kam, about the host of its
-// kind.
 type appCore struct{ s Service }
 
-// key is the key of the host of this kind that is reached through an app.
 func (c appCore) key(ctx context.Context, tx pgx.Tx, kind string) (string, error) {
 	id, err := c.s.Queries.WithTx(tx).AppHost(ctx, kind)
 	return id.String(), err

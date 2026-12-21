@@ -77,7 +77,6 @@ func (s Handlers) SetupRoot(c *gin.Context) {
 	s.afterPassword(c, id)
 }
 
-// SetupRootInput is what SetupRoot reads.
 type SetupRootInput struct {
 	Code     string `json:"code,omitempty" check:"max=4000" doc:"The setup code from the server log."`
 	Name     string `json:"name,omitempty" check:"required,max=120"`

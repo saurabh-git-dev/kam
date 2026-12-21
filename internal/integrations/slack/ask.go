@@ -27,7 +27,6 @@ func (h Hub) Question(ctx context.Context, person chat.Asker, back *url.URL, tex
 	return h.QuestionTo(ctx, person, func(ctx context.Context, message support.H) error { return ReplaceCard(ctx, kit.Client, back, message) }, text)
 }
 
-// QuestionTo is Question with its own way to send the answer, such as into the thread where Pilot was mentioned.
 func (h Hub) QuestionTo(ctx context.Context, person chat.Asker, send func(context.Context, support.H) error, text string) (func(context.Context), error) {
 	return h.core.Ask(ctx, person, text, func(ctx context.Context, answer chat.Answer) {
 		link := h.plug.Origin + "/pilot?chat=" + answer.Chat.String()

@@ -69,8 +69,6 @@ func boardAddress(c *gin.Context) string {
 	return "/api/v1/projects/" + c.Param("key") + "/board"
 }
 
-// workflowProblems are what the tags of a state or label cannot say: a name that is more than spaces, and a color
-// such as #64748b. An empty color is left out.
 func workflowProblems(name, color string) []base.FieldError {
 	var wrong []base.FieldError
 	if strings.TrimSpace(name) == "" {
@@ -82,7 +80,6 @@ func workflowProblems(name, color string) []base.FieldError {
 	return wrong
 }
 
-// aliasProblems names each alias that is too long or holds a comma or quotes, once its spaces are tidied.
 func aliasProblems(aliases []string) []base.FieldError {
 	var wrong []base.FieldError
 	for i, raw := range aliases {
@@ -94,7 +91,6 @@ func aliasProblems(aliases []string) []base.FieldError {
 	return wrong
 }
 
-// normalizeStateAliases tidies aliases that aliasProblems accepted: lower case, single spaces, each once.
 func normalizeStateAliases(aliases []string) []string {
 	if aliases == nil {
 		return nil
@@ -119,14 +115,12 @@ func (s Handlers) RestoreLabels(c *gin.Context) {
 	c.JSON(200, RestoreLabelsAnswer{Restored: count})
 }
 
-// CreateLabelInput is what CreateLabel reads.
 type CreateLabelInput struct {
 	Name  string `json:"name,omitempty" check:"required,max=120"`
 	Color string `json:"color,omitempty" check:"required,max=7"`
 	Icon  string `json:"icon,omitempty" enum:"@icon"`
 }
 
-// CreateStateInput is what CreateState reads.
 type CreateStateInput struct {
 	Name    string   `json:"name,omitempty" check:"required,max=120"`
 	Group   string   `json:"group,omitempty" check:"required" enum:"backlog,unstarted,started,completed,cancelled"`
@@ -135,22 +129,18 @@ type CreateStateInput struct {
 	Aliases []string `json:"aliases,omitempty" check:"max=20"`
 }
 
-// CreateLabelAnswer is what CreateLabel answers.
 type CreateLabelAnswer struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// CreateStateAnswer is what CreateState answers.
 type CreateStateAnswer struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// RestoreLabelsAnswer is what RestoreLabels answers.
 type RestoreLabelsAnswer struct {
 	Restored int32 `json:"restored"`
 }
 
-// Icons answers every icon statuses, labels and views can use, with its emoji, group and search words, for pickers.
 func (s Handlers) Icons(c *gin.Context) {
 	all := make([]IconInfo, len(icon.All))
 	for i, one := range icon.All {
@@ -160,7 +150,6 @@ func (s Handlers) Icons(c *gin.Context) {
 	c.JSON(200, IconsAnswer{Icons: all})
 }
 
-// IconInfo is one icon of the table.
 type IconInfo struct {
 	Name  string `json:"name" enum:"@icon"`
 	Emoji string `json:"emoji" doc:"What Slack shows in its place."`
@@ -168,7 +157,6 @@ type IconInfo struct {
 	Words string `json:"words" doc:"Everyday words the picker finds it by."`
 }
 
-// IconsAnswer is what Icons answers.
 type IconsAnswer struct {
 	Icons []IconInfo `json:"icons"`
 }

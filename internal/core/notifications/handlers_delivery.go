@@ -186,21 +186,18 @@ func (s Handlers) TestPush(c *gin.Context) {
 	}
 }
 
-// SetDeliveryInput is what SetDelivery reads.
 type SetDeliveryInput struct {
 	Provider string `json:"provider" check:"required" enum:"web"`
 	Contact  string `json:"contact,omitempty" check:"max=300"`
 	Enabled  *bool  `json:"enabled" check:"required"`
 }
 
-// PushDeviceInput is what PushDevice reads.
 type PushDeviceInput struct {
 	Subscription *PushSubscription `json:"subscription,omitempty"`
 	PublicKey    string            `json:"publicKey,omitempty" check:"max=200"`
 	Disconnect   bool              `json:"disconnect,omitempty"`
 }
 
-// GetDeliveryAnswer is how the person is told outside kam.
 type GetDeliveryAnswer struct {
 	Settings queries.DeliveryStatusRow `json:"settings"`
 }

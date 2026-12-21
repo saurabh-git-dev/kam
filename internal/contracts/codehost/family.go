@@ -27,19 +27,15 @@ type Family struct {
 	Reach func(p *provider.Plug) Reach
 }
 
-// Reader reads code, issues and pull requests, with their progress, as one account.
 type Reader interface {
 	Code
 	Reviewed
 }
 
-// Kind is one kind of host, with what people call it.
 type Kind struct{ ID, Name string }
 
-// Name is the family's own name: its first kind.
 func (f Family) Name() string { return f.Kinds[0].ID }
 
-// Names are what people call the family's kinds, joined by the word, such as "Gitea or Forgejo".
 func (f Family) Names(word string) string {
 	names := make([]string, len(f.Kinds))
 	for i, k := range f.Kinds {
@@ -52,7 +48,6 @@ func (f Family) Names(word string) string {
 // in the order of integrations/all, which is the order Find asks them in.
 var Families = extension.Point[Family]{Name: "codehost"}
 
-// families are the registered families, in order.
 func families() []Family {
 	var all []Family
 	for _, one := range Families.All() {
@@ -73,7 +68,6 @@ func Connected() []Family {
 	return all
 }
 
-// Kinds are the kinds that an admin connects, in order.
 func Kinds() []string {
 	var all []string
 	for _, f := range Connected() {
@@ -84,7 +78,6 @@ func Kinds() []string {
 	return all
 }
 
-// Lookup finds the family of a kind.
 func Lookup(kind string) (Family, bool) {
 	for _, f := range families() {
 		for _, k := range f.Kinds {
@@ -96,7 +89,6 @@ func Lookup(kind string) (Family, bool) {
 	return Family{}, false
 }
 
-// Name is what people call a kind, or "" for one that no family has.
 func Name(kind string) string {
 	for _, f := range families() {
 		for _, k := range f.Kinds {

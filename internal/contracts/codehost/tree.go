@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 )
 
-// Limits for one repository in memory. It is only there while one answer is written.
 const (
 	maxKept     = 48 << 20
 	maxSource   = 512 << 10
@@ -20,7 +19,7 @@ const (
 	maxUnpacked = 2 << 30
 )
 
-// File is one file of a repository. Left says why its text is not here.
+// Left says why its text is not here.
 type File struct {
 	Path, Text, Left string
 	Size             int64

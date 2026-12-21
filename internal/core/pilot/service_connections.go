@@ -11,18 +11,14 @@ import (
 	"github.com/google/uuid"
 )
 
-// The settings for other services that Pilot may use, and signing in to them.
-
 const ConnectionsPath = "/ai/connections"
 
 func (s Service) ConnectionCallback() string {
 	return s.Origin + "/api/v1" + ConnectionsPath + "/callback"
 }
 
-// ConnectionDocument is where kam describes itself to services that read it there.
 const ConnectionDocument = "/api/pilot/client.json"
 
-// OwnForm is what each person fills in for a service with personal keys.
 type OwnForm struct {
 	Way     string   `json:"way" enum:",bearer,basic,headers"`
 	Headers []string `json:"headers"`
@@ -36,16 +32,13 @@ func ReadOwnForm(raw []byte) (form OwnForm) {
 	return form
 }
 
-// ConnectionInput is another service that Pilot can use, as an admin adds or changes it.
 type ConnectionInput struct {
-	Name   string `json:"name" check:"max=200" doc:"Up to 40 characters once spaces are tidied."`
-	URL    string `json:"url" check:"max=500" doc:"Only when adding one."`
-	SignIn string `json:"signIn,omitempty" enum:"none,key,own_key,personal,app"`
-	// Way, Names and Values are the key: bearer, basic or headers.
-	Way    string   `json:"way,omitempty" enum:"bearer,basic,headers"`
-	Names  []string `json:"names,omitempty" check:"max=10"`
-	Values []string `json:"values,omitempty" check:"max=10"`
-	// Headers go along with another kind of sign-in.
+	Name         string           `json:"name" check:"max=200" doc:"Up to 40 characters once spaces are tidied."`
+	URL          string           `json:"url" check:"max=500" doc:"Only when adding one."`
+	SignIn       string           `json:"signIn,omitempty" enum:"none,key,own_key,personal,app"`
+	Way          string           `json:"way,omitempty" enum:"bearer,basic,headers"`
+	Names        []string         `json:"names,omitempty" check:"max=10"`
+	Values       []string         `json:"values,omitempty" check:"max=10"`
 	Headers      []outside.Header `json:"headers,omitempty" check:"max=10"`
 	ClientID     string           `json:"clientId,omitempty" check:"max=1000" doc:"Up to 500 bytes once outer spaces are left out."`
 	ClientSecret string           `json:"clientSecret,omitempty" check:"max=2000" doc:"Up to 1000 bytes once outer spaces are left out."`
@@ -60,8 +53,6 @@ type ConnectionInput struct {
 	People       []uuid.UUID      `json:"people,omitempty" check:"max=1000"`
 }
 
-// WrongField is what is wrong with one field of a ConnectionInput, by its JSON name, so that it can be answered with
-// a pointer to that field.
 type WrongField struct {
 	Field string
 	Err   error
@@ -77,7 +68,6 @@ func wrongField(field string, err error) error {
 	return WrongField{Field: field, Err: err}
 }
 
-// SealHeaders turns what an admin typed into what is saved. Nothing typed gives nothing.
 func (s Service) SealHeaders(in ConnectionInput, signIn string, id uuid.UUID) ([]byte, error) {
 	var headers []outside.Header
 	var err error
@@ -110,7 +100,6 @@ func (s Service) SealApp(in ConnectionInput, id uuid.UUID) []byte {
 	return s.IntegrationCipher.Seal(nil, nil, outside.Pack(outside.App{ID: in.ClientID, Secret: in.ClientSecret}), ConnectionScope("app", id))
 }
 
-// NewConnection checks what an admin typed and makes the row to save.
 func (s Service) NewConnection(in ConnectionInput) (row queries.AddPilotConnectionParams, err error) {
 	row = queries.AddPilotConnectionParams{ID: uuid.New(), Name: in.Name, SignIn: in.SignIn, OwnForm: []byte("{}")}
 	if row.Url, err = outside.Address(in.URL); err != nil {

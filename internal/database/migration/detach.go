@@ -29,7 +29,6 @@ const detachedTable = `CREATE TABLE IF NOT EXISTS schema_detached (
  definition text NOT NULL,
  PRIMARY KEY (owner, kind, name, on_table))`
 
-// noticeKind is the kind of the admin notice that an integration is out of the build.
 func noticeKind(owner string) string {
 	kind := "integration_removed:" + owner
 	return kind[:min(len(kind), 40)]
@@ -98,7 +97,6 @@ ON CONFLICT DO NOTHING`, owner, k[0], k[1], k[2]); err != nil {
 	return err
 }
 
-// attach puts back what detach turned off, when the integration is in the build again.
 func attach(ctx context.Context, tx pgx.Tx, owner string) error {
 	rows, err := tx.Query(ctx, "SELECT kind, name, on_table, definition FROM schema_detached WHERE owner=$1", owner)
 	if err != nil {
@@ -143,7 +141,6 @@ func Drop(ctx context.Context, db *pgxpool.Pool, owner string, backup io.Writer)
 	return drop(ctx, db, owner, backup, all)
 }
 
-// drop is Drop with the migrations of this kam given.
 func drop(ctx context.Context, db *pgxpool.Pool, owner string, backup io.Writer, all []Owner) error {
 	if owner == rules.Core || slices.ContainsFunc(all, func(o Owner) bool { return o.Name == owner }) {
 		return fmt.Errorf("%s is part of this "+product.Name+": only an integration taken out of the build can be dropped", owner)
@@ -239,8 +236,6 @@ END $$`); err != nil {
 	return tx.Commit(ctx)
 }
 
-// quote is an identifier as SQL writes it.
 func quote(name string) string { return pgx.Identifier{name}.Sanitize() }
 
-// literal is a text as SQL writes it.
 func literal(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }

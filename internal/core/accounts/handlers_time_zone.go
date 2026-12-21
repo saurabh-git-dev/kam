@@ -63,7 +63,6 @@ func knownZone(name string, known []string) string {
 	return ""
 }
 
-// TimeZones lists the zones that people can choose from.
 func (s Handlers) TimeZones(c *gin.Context) {
 	names, err := s.Queries.TimeZoneNames(c.Request.Context())
 	if err != nil {
@@ -104,12 +103,10 @@ func (s Handlers) SetTimeZone(c *gin.Context) {
 	c.JSON(200, SetTimeZoneAnswer{TimeZone: saved})
 }
 
-// SetTimeZoneInput is what SetTimeZone reads.
 type SetTimeZoneInput struct {
 	TimeZone string `json:"timeZone,omitempty" check:"max=4000" doc:"An IANA name such as Europe/Berlin, or empty for the server's."`
 }
 
-// SetTimeZoneAnswer is the time zone as saved.
 type SetTimeZoneAnswer struct {
 	TimeZone string `json:"timeZone"`
 }
