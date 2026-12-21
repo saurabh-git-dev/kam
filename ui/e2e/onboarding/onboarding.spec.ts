@@ -1,20 +1,7 @@
-import { createHmac } from "node:crypto"
 import { expect, test } from "@playwright/test"
 import { kam } from "../../playwright.config"
 
 test.use({ baseURL: kam.freshUrl, timezoneId: "Europe/Lisbon" })
-
-// The code an authenticator app shows for a key.
-function appCode(key: string) {
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-    const bits = [...key].map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0")).join("")
-    const secret = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)))
-    const time = Buffer.alloc(8)
-    time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)))
-    const hash = createHmac("sha1", secret).update(time).digest()
-    const code = (hash.readUInt32BE(hash[19]! & 15) & 0x7fffffff) % 1_000_000
-    return String(code).padStart(6, "0")
-}
 
 test("the first person sets up a new kam, from the first page to the list of what is left", async ({
     page,
@@ -24,7 +11,7 @@ test("the first person sets up a new kam, from the first page to the list of wha
     const heading = (name: string | RegExp) => page.getByRole("heading", { name })
     const press = (name: string) => page.getByRole("button", { name, exact: true }).click()
     const step = (number: number) =>
-        expect(page.getByText(`Step ${number} of 7`, { exact: true })).toBeVisible()
+        expect(page.getByText(`Step ${number} of 6`, { exact: true })).toBeVisible()
 
     await page.goto("/")
     await expect(heading(/^Welcome/)).toBeVisible()
@@ -43,19 +30,8 @@ test("the first person sets up a new kam, from the first page to the list of wha
     await page.getByLabel("Password", { exact: true }).fill(kam.password)
     await press("Create account")
 
-    await step(3)
-    await press("Can’t scan it?")
-    const key = await page.locator("code").innerText()
-    await page.getByLabel("Code from your app").fill(appCode(key.replaceAll(/\s/g, "")))
-    await expect(async () => {
-        const confirm = page.getByRole("button", { name: "Confirm", exact: true })
-        if (await confirm.isVisible()) await confirm.click({ timeout: 1000 })
-        await expect(heading("Save your recovery codes")).toBeVisible({ timeout: 2000 })
-    }).toPass()
-    await press("I saved them")
-
     await expect(heading("Your team")).toBeVisible()
-    await step(4)
+    await step(3)
     await expect(page.getByLabel("Your time zone")).toHaveValue("Europe/Lisbon")
     // Leaving and coming back goes on at the same step.
     await page.goto("/")
@@ -63,18 +39,18 @@ test("the first person sets up a new kam, from the first page to the list of wha
     await page.getByLabel("Name").fill("Juniper Works")
     await press("Continue")
 
-    await step(5)
+    await step(4)
     await expect(page.getByLabel("Send a test message to")).toHaveValue("mara@example.test")
     await press("Send")
     await expect(page.getByText("Sent. Check that inbox.")).toBeVisible()
     await press("Continue")
 
-    await step(6)
+    await step(5)
     await page.reload()
-    await step(6)
+    await step(5)
     await press("Skip this step")
 
-    await step(7)
+    await step(6)
     await page.getByRole("textbox", { name: "Name" }).fill("Tomas Okafor")
     await page.getByRole("textbox", { name: "Email" }).fill("tomas@example.test")
     await press("Add person")

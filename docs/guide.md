@@ -438,9 +438,8 @@ Everything is under **Settings**, and everyone sees only the pages that their ro
 
 1. Start kam and open it within 30 minutes. A new kam needs no code: whoever makes the first account becomes Root. After
    that time setup is locked until kam starts again.
-2. Enter your name, email address and a password, and add an authenticator app, which Root needs at first. Then name your
-   team, test email, make a project and invite people. Each of these can wait: a list on the start page, which only Root
-   sees, keeps what is left.
+2. Enter your name, email address and a password. Then name your team, test email, make a project and invite people. Each of
+   these can wait: a list on the start page, which only Root sees, keeps what is left.
 3. Give a second person the role Root under **People**, so that nobody is locked out.
 
 A kam that has accounts, but nobody who can sign in as Root, stays closed. It writes a setup code to its log at every
@@ -577,8 +576,8 @@ chooses which of them exist, under **Sign-in methods**:
   second step, a link to reset the password by email also asks for a recovery code or a code from the app, because the mailbox alone
   would otherwise be enough.
 
-Ten recovery codes help when everything else is lost. Under **General**, Root can require a second step for everyone with a password. Root
-needs one too, unless you switch that off there. When a second step is switched off here, people who have only that one set up another
+Ten recovery codes help when everything else is lost. Under **General**, Root can require a second step for everyone with a
+password, and for Root itself. When a second step is switched off here, people who have only that one set up another
 at their next sign-in. People who sign in through a provider are not asked, because that is the provider's job.
 
 A change to the second steps asks for proof again: the password before the first one, and a second step after that.

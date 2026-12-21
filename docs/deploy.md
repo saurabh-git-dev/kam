@@ -150,11 +150,11 @@ make an account there becomes Root:
 
 1. Start new, or restore a backup from S3.
 2. Your name, email address and a password.
-3. An authenticator app, which Root needs.
-4. Your team's name, logo and time zone, a test email, the first project, and the first people. You can skip each of
-   these and do it later in **Settings**. The start page lists what is left until it is done or you dismiss the list.
+3. Your team's name, logo and time zone, a test email, the first project, and the first people. You can skip one of
+   these, or all of them, and do it later in **Settings**. The start page lists what is left until it is done or you dismiss the list.
 
-Afterwards, give the role Root to a second person under **Settings → People**, so nobody is locked out.
+Afterwards, give the role Root to a second person under **Settings → People**, so nobody is locked out. Root's password opens
+everything, so add a second step under **Settings → Sign-in and security**. **Settings → General** can require one.
 
 **Who can set it up.** For those 30 minutes, anyone who can reach the address could make that first account, so set kam up
 right after you start it, or let only yourself reach it until you have. After 30 minutes setup is locked. To open it

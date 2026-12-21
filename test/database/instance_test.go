@@ -270,7 +270,12 @@ func TestInstance(t *testing.T) {
 		if field(t, owner.call(200, "GET", "/api/auth/options", nil), "setup") != "true" {
 			t.Fatal("setup should be needed")
 		}
-		if next := field(t, owner.call(200, "POST", "/api/auth/setup", setup), "next"); next != "setup" {
+		// No second step is forced on a new kam. With the rule on, the next sign-in asks for one.
+		owner.call(204, "POST", "/api/auth/setup", setup)
+		owner.call(200, "GET", instance+"/people", nil)
+		exec("UPDATE instance_settings SET root_two_step=true")
+		owner = open()
+		if next := field(t, owner.call(200, "POST", "/api/auth/login", object{"login": "root@example.test", "password": password}), "next"); next != "setup" {
 			t.Fatal("Root needs two-step sign-in, got", next)
 		}
 		owner.call(401, "GET", instance+"/people", nil)

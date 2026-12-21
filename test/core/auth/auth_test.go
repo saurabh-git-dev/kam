@@ -5,6 +5,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"slices"
@@ -103,7 +104,16 @@ func TestAuth(t *testing.T) {
 		}
 	})
 
-	t.Run("Root needs the app code after the password, and a wrong code is refused", func(t *testing.T) {
+	t.Run("Root needs no second step until the rule for Root is on", func(t *testing.T) {
+		_, answer := login(t, env, "owner-without", "owner@example.test", harness.Password)
+		answer.Want(204)
+	})
+
+	t.Run("then Root needs the app code after the password, and a wrong code is refused", func(t *testing.T) {
+		if _, err := env.DB.Exec(context.Background(), "UPDATE instance_settings SET root_two_step=true"); err != nil {
+			t.Fatal(err)
+		}
+		owner := env.SignIn(t, "owner-app", "owner@example.test")
 		c, answer := login(t, env, "owner-again", "owner@example.test", harness.Password)
 		var next struct {
 			Next    string   `json:"next"`
@@ -111,13 +121,13 @@ func TestAuth(t *testing.T) {
 		}
 		answer.Want(200).JSON(&next)
 		if next.Next != "code" || !slices.Contains(next.Methods, "app") {
-			t.Fatalf("the next step is %+v; Root set up an app when seeded", next)
+			t.Fatalf("the next step is %+v; Root set up an app before", next)
 		}
 		// The password alone is no session.
 		c.Get(t, "/api/me").Want(401)
 		c.Post(t, "/api/auth/step/code", map[string]string{"kind": "app", "code": "000000"}).Want(403)
-		// The seed used this window's code, and each code works once, so the next window's is the one to use.
-		code := auth.Code(people.Owner.AppSecret, time.Now().Unix()/30+1)
+		// Setting it up used this window's code, and each code works once, so the next window's is the one to use.
+		code := auth.Code(owner.AppSecret, time.Now().Unix()/30+1)
 		c.Post(t, "/api/auth/step/code", map[string]string{"kind": "app", "code": code}).Want(204)
 		c.Get(t, "/api/me").Want(200)
 	})

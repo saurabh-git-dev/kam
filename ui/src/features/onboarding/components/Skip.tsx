@@ -6,14 +6,25 @@ export function Skip({ steps }: StepProps) {
     return (
         // Closer to the main action than the other parts of the page.
         <div className="-mt-2 grid gap-2">
+            {!steps.last && (
+                <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-full"
+                    disabled={steps.busy}
+                    onClick={steps.next}
+                >
+                    Skip this step
+                </Button>
+            )}
             <Button
-                variant="outline"
+                variant={steps.last ? "outline" : "ghost"}
                 size="lg"
                 className="w-full"
                 disabled={steps.busy}
-                onClick={steps.next}
+                onClick={steps.leave}
             >
-                Skip this step
+                Skip and go to dashboard
             </Button>
             <ErrorText error={steps.error} />
         </div>

@@ -103,7 +103,7 @@ erDiagram
 | two_step_required | boolean |  | false |
 | email_failure | text |  | ''::text |
 | email_failed_at | timestamp with time zone | yes |  |
-| root_two_step | boolean |  | true |
+| root_two_step | boolean |  | false |
 | step_app | boolean |  | true |
 | step_passkey | boolean |  | false |
 | step_email | boolean |  | false |

@@ -53,7 +53,7 @@ describe("Setting up", () => {
         show({ access: "open", fresh: true, openUntil: new Date(Date.now() + 9e5).toISOString() })
         expect(await screen.findByText(/^Setup is open until/)).toBeTruthy()
         await userEvent.click(button("Start new"))
-        expect(screen.getByText("Step 2 of 7")).toBeTruthy()
+        expect(screen.getByText("Step 2 of 6")).toBeTruthy()
         expect(screen.queryByLabelText(/Setup code/)).toBeNull()
         await userEvent.type(screen.getByLabelText("Name"), "Mara")
         await userEvent.type(screen.getByLabelText("Email"), "mara@example.com")
@@ -78,7 +78,7 @@ describe("Setting up", () => {
         show({ access: "code", fresh: false })
         await userEvent.click(await screen.findByRole("button", { name: "Create an account" }))
         expect(screen.getByLabelText(/Setup code/)).toBeTruthy()
-        expect(screen.getByText("Step 2 of 3")).toBeTruthy()
+        expect(screen.queryByText(/^Step/)).toBeNull()
         await userEvent.click(button("Back"))
         await userEvent.click(button("Restore from a backup"))
         expect(screen.getByLabelText(/Setup code/)).toBeTruthy()
@@ -90,13 +90,25 @@ describe("The steps after the account", () => {
         ["team", "Your team", "email"],
         ["email", "Email", "project"],
         ["project", "First project", "people"],
-        ["people", "Invite people", "card"],
     ])("goes on from %s without doing it", async (step, title, after) => {
         const next = showStep(step, [[showEmailOptions().queryKey, { on: false }]])
         expect(screen.getByRole("heading", { name: title })).toBeTruthy()
         await userEvent.click(button("Skip this step"))
         await waitFor(() => expect(next).toHaveBeenCalledWith({ body: { step: after } }))
     })
+
+    it.each(["team", "email", "project", "people"])(
+        "leaves for the start page from %s",
+        async (step) => {
+            const next = showStep(step, [[showEmailOptions().queryKey, { on: false }]])
+            await userEvent.click(button("Skip and go to dashboard"))
+            await waitFor(() => expect(next).toHaveBeenCalledWith({ body: { step: "card" } }))
+            // Nothing follows the last step, so one way to skip it is enough.
+            expect(!!screen.queryByRole("button", { name: "Skip this step" })).toBe(
+                step !== "people",
+            )
+        },
+    )
 
     it("saves the team's name first", async () => {
         const rename = vi.spyOn(settingsApi, "renameKam").mockResolvedValue(undefined)

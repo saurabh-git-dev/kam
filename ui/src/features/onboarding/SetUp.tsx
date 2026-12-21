@@ -23,7 +23,7 @@ import { Team } from "./components/Team"
 import { Welcome } from "./components/Welcome"
 import { useSetupStep } from "./hooks/useSetupStep"
 
-const numbers = { welcome: 1, account: 2, second: 3, team: 4, email: 5, project: 6, people: 7 }
+const numbers = { welcome: 1, account: 2, team: 3, email: 4, project: 5, people: 6 }
 
 type Page = "welcome" | "account" | "restore"
 
@@ -35,8 +35,8 @@ export function SetUp() {
         refetchInterval: (query) => (query.state.data?.access === "closed" ? false : 30_000),
     })
     const [page, setPage] = useState<Page>("welcome")
-    // A kam that is in use has no team to set up, so there it ends with the second step.
-    const [of, setOf] = useState(numbers.people)
+    // A kam that is in use has no team to set up, so there it ends with the account.
+    const [counted, setCounted] = useState(true)
     async function signedIn() {
         // The session first: once setup is closed, this page goes on with it.
         await client.resetQueries({ queryKey: authKeys.me() })
@@ -47,13 +47,16 @@ export function SetUp() {
         onSuccess: (next) => (next ? undefined : signedIn()),
         onError: () => client.invalidateQueries({ queryKey: authKeys.showSetup() }),
     })
-    const numbered = (step: keyof typeof numbers, children: ReactNode) => (
-        <PageStep value={{ step: numbers[step], of }}>{children}</PageStep>
-    )
+    const numbered = (step: keyof typeof numbers, children: ReactNode) =>
+        counted ? (
+            <PageStep value={{ step: numbers[step], of: numbers.people }}>{children}</PageStep>
+        ) : (
+            children
+        )
 
+    // Only where the settings ask for a second step, which a new kam does not.
     if (start.data)
-        return numbered(
-            "second",
+        return (
             <Suspense fallback={null}>
                 <SecondStep
                     next={start.data}
@@ -63,7 +66,7 @@ export function SetUp() {
                         start.reset()
                     }}
                 />
-            </Suspense>,
+            </Suspense>
         )
     // A restore brings accounts, so setup closes under it. It shows its own end.
     if (page === "restore")
@@ -98,7 +101,7 @@ export function SetUp() {
     if (access === "closed") return <TeamSteps />
     if (access === "locked") return <Locked fresh={fresh} onCheck={() => setup.refetch()} />
     const open = (next: Page) => {
-        setOf(fresh ? numbers.people : numbers.second)
+        setCounted(fresh)
         setPage(next)
     }
     if (page === "account")

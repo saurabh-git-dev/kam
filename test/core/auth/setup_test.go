@@ -116,7 +116,7 @@ func TestSetupOfNewKam(t *testing.T) {
 		made := 0
 		for i, one := range status {
 			switch one {
-			case 200:
+			case 204:
 				made++
 				names[0] = names[i]
 			case 409:
@@ -259,7 +259,7 @@ func TestSetupOfKamInUse(t *testing.T) {
 		}
 		anyone.Post(t, setupPath, with(code[1])).Want(429)
 		sql(t, env, "DELETE FROM sign_in_attempts")
-		anyone.Post(t, setupPath, with(code[1])).Want(200)
+		anyone.Post(t, setupPath, with(code[1])).Want(204)
 		root := env.SignIn(t, "eve", "eve@example.test")
 		if me := root.Get(t, "/api/me").Want(200).Map(); me["role"] != "root" || me["onboarding"] != "done" {
 			t.Errorf("the new Root is %v", me)
