@@ -50,7 +50,10 @@ for (let i = 0; ; i++) {
 }
 
 // A root account with two-step off, a project with a few items, a comment and a wiki page. No real names.
-await db.exec("UPDATE instance_settings SET root_two_step=false, two_step_required=false")
+// This API never opens the setup by itself, as the server does when it starts.
+await db.exec(
+    "UPDATE instance_settings SET root_two_step=false, two_step_required=false, setup_open_until=now()+interval '1 hour'",
+)
 await call("POST", "/api/auth/setup", DEMO)
 await db.exec("UPDATE instance_settings SET onboarding='done'")
 await call("POST", "/api/v1/projects", { key: "DEMO", name: "Demo project" })
