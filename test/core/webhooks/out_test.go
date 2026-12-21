@@ -86,7 +86,13 @@ func TestOutgoing(t *testing.T) {
 				DueAt    *time.Time
 			} `json:"items"`
 		}
-		people.Admin.Get(t, path+"/deliveries").Want(200).JSON(&deliveries)
+		// The receiver has the call a moment before kam has saved the answer.
+		for end := time.Now().Add(wait); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+			people.Admin.Get(t, path+"/deliveries").Want(200).JSON(&deliveries)
+			if len(deliveries.Items) > 0 && deliveries.Items[0].Status != 0 {
+				break
+			}
+		}
 		if len(deliveries.Items) == 0 || deliveries.Items[0].Status != 500 || deliveries.Items[0].DueAt == nil {
 			t.Fatalf("the failed delivery isn't due again: %+v", deliveries.Items)
 		}
