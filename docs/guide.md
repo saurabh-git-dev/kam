@@ -363,6 +363,12 @@ All of these have to allow something, and each counts at once, also for tools th
 | The person who connects | What this tool may do |
 | The project's **AI access** | Only **Read and suggest changes** lets tools change work there |
 
+A tool that may work on items can also attach a file from the person's computer to an item or a comment. Its `upload_file`
+makes an address and a `curl` command that sends the file there, so the file does not pass through the AI service. The address takes
+one file of the size that was said, once, within 10 minutes, and stops with the tool's access. The file is the person's own draft until
+it is on an item, and is deleted after 24 hours if it never is. Files can have up to 200 MB, and kam needs
+[file storage](#attachments) for them.
+
 Changes are saved at once. History names the person and the app, such as "Robin with Claude Code". Agents cannot delete anything, and
 access that was approved for MCP does not open the rest of the API.
 

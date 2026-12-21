@@ -59,8 +59,8 @@ func (s Service) Forget(ctx context.Context, ids []uuid.UUID) {
 	}
 }
 
-// attach copies files onto a work item, or onto the comment that was just added, and takes back copies on undo. Access
-// to each file is checked again for the person who applies.
+// attach puts files on a work item, or on the comment that was just added, and takes them back on undo. The person's own
+// draft is linked, any other file is copied. Access to each file is checked again for the person who applies.
 func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant.Field, comment int64) ([]assistant.Field, error) {
 	var saved []assistant.Field
 	var added []uuid.UUID
@@ -87,31 +87,27 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant
 		if err != nil {
 			return nil, err
 		}
-		file, err := d.Q.FileToCopy(ctx, queries.FileToCopyParams{ID: from, Actor: d.Actor})
+		file, err := d.Q.FileToAttach(ctx, queries.FileToAttachParams{ID: from, Actor: d.Actor})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, RefusedSuggestion(fmt.Sprintf("%s can no longer be opened, so nothing was saved.", field.NewText))
 		}
 		if err != nil {
 			return nil, err
 		}
-		if file.SizeBytes > assistant.MaxCopy {
-			return nil, RefusedSuggestion(fmt.Sprintf("%s is too large to attach here.", field.NewText))
+		attached := from
+		if file.Draft {
+			_, err = items.AttachDraft(ctx, d.Tx, items.AttachDraftParams{FileID: from, ItemID: item, Key: d.key, Actor: d.Actor})
+		} else {
+			attached, err = d.attachCopy(ctx, item, from, field.NewText, file)
 		}
-		copied, err := d.Files.Copy(ctx, from, file.SizeBytes, file.Sha256)
-		if err != nil {
-			return nil, err
-		}
-		d.copies = append(d.copies, copied)
-		_, err = items.AddAttachment(ctx, d.Tx, items.AddAttachmentParams{AttachmentID: copied, ItemID: item, Key: d.key, Actor: d.Actor,
-			FileName: file.FileName, SizeBytes: file.SizeBytes, MediaType: file.MediaType, Digest: file.Sha256})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, RefusedSuggestion("You can't add files to this work item.")
 		}
 		if err != nil {
 			return nil, err
 		}
-		added = append(added, copied)
-		field.Old, field.New = "", copied.String()
+		added = append(added, attached)
+		field.Old, field.New = "", attached.String()
 		field.File = &assistant.FileFrom{Project: d.key, Item: item.String(), MediaType: file.MediaType, Size: file.SizeBytes}
 		saved = append(saved, field)
 	}
@@ -121,4 +117,17 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant
 		}
 	}
 	return saved, nil
+}
+
+func (d *Deciding) attachCopy(ctx context.Context, item, from uuid.UUID, name string, file queries.FileToAttachRow) (uuid.UUID, error) {
+	if file.SizeBytes > assistant.MaxCopy {
+		return uuid.Nil, RefusedSuggestion(fmt.Sprintf("%s is too large to attach here.", name))
+	}
+	copied, err := d.Files.Copy(ctx, from, file.SizeBytes, file.Sha256)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	d.copies = append(d.copies, copied)
+	return items.AddAttachment(ctx, d.Tx, items.AddAttachmentParams{AttachmentID: copied, ItemID: item, Key: d.key, Actor: d.Actor,
+		FileName: file.FileName, SizeBytes: file.SizeBytes, MediaType: file.MediaType, Digest: file.Sha256})
 }

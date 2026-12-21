@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,7 +12,10 @@ import (
 
 	"kam/internal/core/app"
 	"kam/internal/core/files"
+	"kam/internal/core/items"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -291,6 +295,23 @@ func testTextFiles(t *testing.T, w textFilesWorld) {
 		sweep()
 		if !discarded(kept) {
 			t.Fatal("a file nothing links to stayed")
+		}
+	})
+	t.Run("an app puts its person's draft on an item, and nothing else", func(t *testing.T) {
+		item, own, theirs, linked := w.add("By an app"), draft("member", "own"), draft("owner", "theirs"), draft("member", "linked")
+		save("member", first, description(first)+image(linked))
+		attach := func(name, file string) error {
+			id := uuid.MustParse(w.query("SELECT id::text FROM people WHERE email=$1", name+"@example.test"))
+			_, err := items.AttachDraft(ctx, w.db, items.AttachDraftParams{FileID: uuid.MustParse(file), ItemID: uuid.MustParse(item), Key: "TST", Actor: id})
+			return err
+		}
+		for _, wrong := range [][2]string{{"member", theirs}, {"member", linked}, {"owner", own}, {"viewer", draft("viewer", "reads only")}} {
+			if err := attach(wrong[0], wrong[1]); !errors.Is(err, pgx.ErrNoRows) {
+				t.Fatal(wrong, err)
+			}
+		}
+		if err := attach("member", own); err != nil || links(own) != "item:"+item || !reads("viewer", item, own) {
+			t.Fatal(err, links(own))
 		}
 	})
 	t.Run("the cleanup job", func(t *testing.T) { testCleanupJob(t, w) })

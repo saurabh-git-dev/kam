@@ -48,3 +48,7 @@ INSERT INTO missing_files(id) VALUES(sqlc.arg(id)::uuid) ON CONFLICT DO NOTHING;
 
 -- name: FileIsBack :exec
 DELETE FROM missing_files WHERE id=sqlc.arg(id)::uuid;
+
+-- name: FileIDTaken :one
+-- Also while the bytes of a deleted file still wait to go.
+SELECT (EXISTS(SELECT 1 FROM files WHERE id=sqlc.arg(id)::uuid) OR EXISTS(SELECT 1 FROM discarded_files WHERE id=sqlc.arg(id)::uuid))::boolean;

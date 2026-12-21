@@ -63,7 +63,7 @@ func newControllers(c *services.Core) controllers {
 		Inbox:         inbox.NewHandlers(b),
 		Notifications: notifications.NewHandlers(b, c.Notifications, c.Chat),
 		Items:         items.NewHandlers(b, c.Files, c.Items, c.Bots),
-		MCP:           mcp.NewHandlers(b, c.Pilot, c.Items),
+		MCP:           mcp.NewHandlers(b, c.Pilot, c.Items, c.OAuth),
 		Middleware:    middleware.New(c.App),
 		Pilot:         pilot.NewHandlers(b, c.Pilot),
 		Projects:      projects.NewHandlers(b, c.Bots),

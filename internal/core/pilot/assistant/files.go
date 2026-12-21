@@ -170,12 +170,15 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 	for _, text := range given {
 		id, err := uuid.Parse(strings.TrimSpace(text))
 		if err != nil {
+			if who.Save != nil {
+				return nil, inputError("Use file IDs from get_item, or the ID that an upload answered with.")
+			}
 			return nil, inputError("Use file IDs from get_item or from the files the person added to this chat.")
 		}
 		if slices.ContainsFunc(fields, func(f Field) bool { return f.New == id.String() }) {
 			continue
 		}
-		file, err := t.Queries.FileToCopy(ctx, queries.FileToCopyParams{ID: id, Actor: who.Person})
+		file, err := t.Queries.FileToAttach(ctx, queries.FileToAttachParams{ID: id, Actor: who.Person})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -188,12 +191,17 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 			return nil, ErrNotFound
 		case file.ProjectKey != "":
 			from.Project, from.Item = file.ProjectKey, file.ItemID.String()
+		case file.Draft:
+			// Only agents learn the ID of a draft. A card of Pilot could not show it.
+			if who.Save == nil {
+				return nil, ErrNotFound
+			}
 		case who.Shared:
 			return nil, ErrNotFound
 		default:
 			from.Chat = uuid.UUID(file.ChatID.Bytes).String()
 		}
-		if file.SizeBytes > MaxCopy {
+		if !file.Draft && file.SizeBytes > MaxCopy {
 			return nil, inputError(fmt.Sprintf("%s is larger than %d MB, so it can't be attached here. Tell the person to attach it themselves.", line(file.FileName), MaxCopy>>20))
 		}
 		fields = append(fields, Field{Name: "file", New: id.String(), NewText: file.FileName, Optional: optional, File: from})

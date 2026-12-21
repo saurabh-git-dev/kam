@@ -8,7 +8,12 @@ import (
 
 	"kam/internal/core/access"
 	"kam/internal/core/app"
+	shared "kam/internal/core/app/queries"
 	"kam/internal/platform/product"
+	"kam/internal/platform/support"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // What an app may do is named with the permissions of roles: a part of access.OAuthGrantable that its person has. The owner
@@ -138,4 +143,22 @@ func projectRight(path string) string {
 func (s Service) Has(ctx context.Context, person app.Person) ([]string, error) {
 	inProjects, err := s.Shared().ProjectPermissionsAnywhere(ctx, person.ID)
 	return append(slices.Clone(person.Permissions), inProjects...), err
+}
+
+// PersonOf finds who an app acts for, when it may use this right over MCP now for what it asked for earlier, and else
+// gives pgx.ErrNoRows. The person, the app, their access and the rules of this kam all count as they are at this moment.
+func (s Service) PersonOf(ctx context.Context, grant uuid.UUID, right string) (uuid.UUID, error) {
+	person, err := s.Shared().SessionPerson(ctx, shared.SessionPersonParams{GrantID: support.Maybe(grant)})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	settings, err := s.Shared().InstanceSettings(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if person.Role == "" || person.Stopped || person.MustLink || MCPProblem(settings.Mcp, person.Permissions) != "" ||
+		!slices.Contains(Counts(person.Rights, person.Permissions), right) {
+		return uuid.Nil, pgx.ErrNoRows
+	}
+	return person.ID, nil
 }

@@ -99,17 +99,22 @@ func errorCode(t *testing.T, response *harness.Response) float64 {
 	return code
 }
 
-func TestMCP(t *testing.T) {
-	env := harness.Start(t)
-	people := env.Seed(t)
-
-	// MCP is off until root turns it on. The rules are saved whole, so read them first.
-	rules := people.Owner.Get(t, "/api/settings/rules").Want(200).Map()
+// allowMCP turns MCP on. The rules are saved whole, so it reads them first.
+func allowMCP(t *testing.T, owner *harness.Client) {
+	t.Helper()
+	rules := owner.Get(t, "/api/settings/rules").Want(200).Map()
 	save := map[string]any{"mcp": true}
 	for _, name := range []string{"passwordLogin", "twoStepRequired", "rootTwoStep", "stepApp", "stepPasskey", "stepEmail", "ownApps", "calendarLinks"} {
 		save[name] = rules[name]
 	}
-	people.Owner.Post(t, "/api/settings/rules", save).Want(204)
+	owner.Post(t, "/api/settings/rules", save).Want(204)
+}
+
+func TestMCP(t *testing.T) {
+	env := harness.Start(t)
+	people := env.Seed(t)
+
+	allowMCP(t, people.Owner)
 
 	// The outsider gets a role that may connect agents, so the same agent can be tried as someone in no project.
 	var member []string

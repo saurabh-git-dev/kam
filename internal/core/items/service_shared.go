@@ -17,6 +17,7 @@ type (
 	AddItemRow                   = queries.AddItemRow
 	ArchiveItemsParams           = queries.ArchiveItemsParams
 	BulkEditItemPropertiesParams = queries.BulkEditItemPropertiesParams
+	AttachDraftParams            = queries.AttachDraftParams
 	AddCommentParams             = queries.AddCommentParams
 	EditCommentParams            = queries.EditCommentParams
 	EditItemParams               = queries.EditItemParams
@@ -44,6 +45,10 @@ type (
 
 func AddAttachment(ctx context.Context, db queries.DBTX, arg AddAttachmentParams) (uuid.UUID, error) {
 	return queries.New(db).AddAttachment(ctx, arg)
+}
+
+func AttachDraft(ctx context.Context, db queries.DBTX, arg AttachDraftParams) (uuid.UUID, error) {
+	return queries.New(db).AttachDraft(ctx, arg)
 }
 
 func AddItem(ctx context.Context, db queries.DBTX, arg AddItemParams) (AddItemRow, error) {

@@ -5,6 +5,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -171,5 +173,23 @@ func TestErrorsAreProblems(t *testing.T) {
 			}
 			return nil
 		})
+	}
+}
+
+// A calendar feed or an upload has its secret in the address, which must not reach the log.
+func TestLogLeavesTokensOut(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var written strings.Builder
+	log.SetOutput(&written)
+	defer log.SetOutput(os.Stderr)
+	router := gin.New()
+	router.Use(gin.CustomRecoveryWithWriter(io.Discard, Recover))
+	router.GET("/fails/:token", func(c *gin.Context) { Problem(c, Internal, "broken") })
+	router.GET("/panics/:token", func(c *gin.Context) { panic("boom") })
+	for _, path := range []string{"/fails/", "/panics/"} {
+		router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", path+"s3cret", nil))
+	}
+	if got := written.String(); strings.Contains(got, "s3cret") || !strings.Contains(got, "/fails/:token: broken") || !strings.Contains(got, "/panics/:token panicked") {
+		t.Fatal(got)
 	}
 }

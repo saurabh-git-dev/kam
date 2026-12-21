@@ -3,6 +3,7 @@ package app
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hkdf"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -17,6 +18,7 @@ const ErrUnreadable = support.Kept(product.Name + " can't read this saved key or
 
 // SecretKey is the cipher of KAM_SECRET_KEY. It seals every secret that the database keeps.
 type SecretKey struct {
+	key         []byte
 	aead        cipher.AEAD
 	fingerprint string
 }
@@ -26,15 +28,28 @@ func NewSecretKey(encoded string) (*SecretKey, error) {
 	if err != nil {
 		return nil, err
 	}
+	aead, err := newCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	return &SecretKey{key: key, aead: aead, fingerprint: FingerprintOf(key)}, nil
+}
+
+func newCipher(key []byte) (cipher.AEAD, error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, err
 	}
-	aead, err := cipher.NewGCMWithRandomNonce(block)
+	return cipher.NewGCMWithRandomNonce(block)
+}
+
+// For gives the cipher of a key made from this one for one purpose, for what leaves this server, such as an address.
+func (k *SecretKey) For(purpose string) (cipher.AEAD, error) {
+	key, err := hkdf.Key(sha256.New, k.key, nil, purpose, len(k.key))
 	if err != nil {
 		return nil, err
 	}
-	return &SecretKey{aead: aead, fingerprint: FingerprintOf(key)}, nil
+	return newCipher(key)
 }
 
 // FingerprintOf tells keys apart without giving the key away. It is saved in the database and in backups, so its label

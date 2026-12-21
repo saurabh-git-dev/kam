@@ -60,7 +60,8 @@ SELECT r.name,r.fixed,coalesce((SELECT array_agg(p.permission) FROM role_permiss
 FROM roles r WHERE r.kind=sqlc.arg(kind)::text AND r.id=sqlc.arg(id)::text;
 
 -- name: SessionPerson :one
--- A token of the web app only counts in its cookie, and a token of any other app never does.
+-- A token of the web app only counts in its cookie, and a token of any other app never does. With grant_id it finds
+-- who that access is for without a token, for what an app asked for earlier.
 SELECT p.id,p.email,p.name,coalesce(m.role,'')::text AS role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions,g.id AS grant_id,(a.kind='web')::boolean AS web,g.only_mcp,a.name AS app,
  -- Less access for the app counts at once, for tokens that are out already as well.
  (CASE WHEN a.kind='address' THEN g.rights ELSE ARRAY(SELECT one FROM unnest(g.rights) one WHERE one=ANY(a.rights)) END)::text[] AS rights,
@@ -70,9 +71,10 @@ SELECT p.id,p.email,p.name,coalesce(m.role,'')::text AS role,coalesce((SELECT ar
  -- The providers that the role has to link come before anything else.
  EXISTS(SELECT 1 FROM sign_in_providers o WHERE must_link(o.id,p.id)
   AND NOT EXISTS(SELECT 1 FROM oidc_identities i WHERE i.issuer=o.issuer AND i.person_id=p.id))::boolean AS must_link
-FROM oauth_tokens t JOIN oauth_grants g ON g.id=t.grant_id JOIN oauth_apps a ON a.id=g.app_id JOIN people p ON p.id=g.person_id
+FROM oauth_grants g JOIN oauth_apps a ON a.id=g.app_id JOIN people p ON p.id=g.person_id
 LEFT JOIN members m ON m.person_id=p.id
-WHERE t.token_hash=sqlc.arg(token_hash)::bytea AND NOT t.refresh AND t.expires_at>now() AND g.idle_until>now() AND g.expires_at>now()
+WHERE g.id=coalesce(sqlc.narg(grant_id)::uuid,(SELECT t.grant_id FROM oauth_tokens t WHERE t.token_hash=sqlc.arg(token_hash)::bytea AND NOT t.refresh AND t.expires_at>now()))
+ AND g.idle_until>now() AND g.expires_at>now()
  AND p.active AND (a.ends_at IS NULL OR a.ends_at>now()) AND (a.kind='web')=sqlc.arg(web)::boolean;
 
 -- name: KeyPerson :one

@@ -20,11 +20,15 @@ WHERE c.id=sqlc.arg(chat_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid ORDER B
 SELECT n.file_name,n.size_bytes,n.media_type FROM ai_chat_files f JOIN files n ON n.id=f.id JOIN ai_chats c ON c.id=f.chat_id
 WHERE f.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid LIMIT 1;
 
--- name: FileToCopy :one
-SELECT n.file_name,n.size_bytes,n.media_type,n.sha256,p.key AS project_key,w.id AS item_id,NULL::uuid AS chat_id
+-- name: FileToAttach :one
+-- A file of an item or a chat is copied. The person's own draft, which nothing links to yet, is linked as it is.
+SELECT n.file_name,n.size_bytes,n.media_type,n.sha256,p.key AS project_key,w.id AS item_id,NULL::uuid AS chat_id,false AS draft
 FROM item_attachments a JOIN files n ON n.id=a.id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 UNION ALL
-SELECT n.file_name,n.size_bytes,n.media_type,n.sha256,''::text,'00000000-0000-0000-0000-000000000000'::uuid,c.id
+SELECT n.file_name,n.size_bytes,n.media_type,n.sha256,''::text,'00000000-0000-0000-0000-000000000000'::uuid,c.id,false
 FROM ai_chat_files f JOIN files n ON n.id=f.id JOIN ai_chats c ON c.id=f.chat_id WHERE f.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
+UNION ALL
+SELECT n.file_name,n.size_bytes,n.media_type,n.sha256,''::text,'00000000-0000-0000-0000-000000000000'::uuid,NULL::uuid,true
+FROM files n WHERE n.id=sqlc.arg(id)::uuid AND n.uploaded_by=sqlc.arg(actor)::uuid AND NOT file_linked(n.id)
 LIMIT 1;

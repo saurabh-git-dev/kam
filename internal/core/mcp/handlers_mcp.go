@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/base"
 	"kam/internal/core/pilot"
 	"kam/internal/core/pilot/assistant"
@@ -39,6 +40,9 @@ const mcpAbout = product.Name + ` is where this team keeps its projects, work it
 
 const mcpChanges = `
 - Some tools change work items. They save at once, in the name of the connected person, and everyone on the project sees it. Use them only for what the person asked for. They cannot delete anything.`
+
+const mcpUploads = `
+- To attach a file from the person's computer, call upload_file, send the file with the command it gives, and put the ID from the answer in files of another tool.`
 
 const mcpOnlyReads = `
 - These tools only read. The person can allow changes to work items under Linked Apps in their ` + product.Name + ` settings. Then start a new session.`
@@ -144,6 +148,9 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 		if len(allowed) > 0 {
 			about = mcpAbout + mcpChanges
 		}
+		if slices.Contains(rights, oauth.WriteItems) {
+			about += mcpUploads
+		}
 		answer(gin.H{"protocolVersion": params.ProtocolVersion, "capabilities": gin.H{"tools": gin.H{}}, "serverInfo": gin.H{"name": product.Name, "title": product.Name, "version": "1"}, "instructions": about})
 	case "ping":
 		answer(gin.H{})
@@ -191,6 +198,7 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 				return s.Pilot.SaveFor(ctx, who.Person, base.Me(c).App, made)
 			}
 			who.React = s.Items.React
+			who.Attaches, who.Upload = slices.Contains(rights, oauth.WriteItems), s.upload(c)
 			text, failed = tools.Change(c.Request.Context(), who, allowed[change], params.Arguments)
 		}
 		answer(gin.H{"content": []gin.H{{"type": "text", "text": text}}, "isError": failed})

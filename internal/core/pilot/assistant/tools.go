@@ -58,6 +58,10 @@ type Caller struct {
 	// nothing was saved. Pilot never has this.
 	Save  func(context.Context, []Suggestion) (keys []string, problem string, err error)
 	React func(context.Context, items.Reaction) error
+	// Attaches lets an agent add files to work. Upload makes the address that takes one file from the person's computer;
+	// nil means that this kam has no file storage.
+	Attaches bool
+	Upload   func(name string, size int64) (address string, err error)
 }
 
 func (c Caller) allows(key string) bool { return slices.Contains(c.Projects, key) }

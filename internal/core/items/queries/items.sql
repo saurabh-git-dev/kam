@@ -459,6 +459,14 @@ WITH target AS (
 INSERT INTO item_attachments(id,item_id,uploaded_by,draft)
 SELECT s.id,t.id,sqlc.arg(actor)::uuid,sqlc.arg(draft)::boolean FROM stored s CROSS JOIN target t RETURNING id;
 
+-- name: AttachDraft :one
+-- The uploader's own file that nothing links to yet becomes one of the item, with its id.
+INSERT INTO item_attachments(id,item_id,uploaded_by)
+SELECT f.id,w.id,f.uploaded_by FROM files f CROSS JOIN work_items w JOIN projects p ON p.id=w.project_id
+WHERE f.id=sqlc.arg(file_id)::uuid AND f.uploaded_by=sqlc.arg(actor)::uuid AND NOT file_linked(f.id)
+ AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+RETURNING id;
+
 -- name: ListAttachments :many
 SELECT a.id,f.file_name,f.size_bytes,a.created_at,u.name AS uploader,a.uploaded_by,f.media_type,f.sha256,
  coalesce(f.modified_ms,0)::bigint AS modified_ms,coalesce(a.comment_id,0)::bigint AS comment_id,EXISTS(SELECT 1 FROM missing_files x WHERE x.id=a.id)::boolean AS missing,

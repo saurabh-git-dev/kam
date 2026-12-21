@@ -14,7 +14,7 @@ const (
 	Personal
 	// BeforeLinking routes work for someone who has not linked a required sign-in provider yet.
 	BeforeLinking
-	// AnyOrigin routes are for programs outside a browser, which send no Origin: OAuth tokens and MCP.
+	// AnyOrigin routes are for programs outside a browser, which send no Origin: OAuth tokens, MCP and its uploads.
 	AnyOrigin
 	// Signed routes are called by another service, and its signature proves the request instead of the Origin.
 	Signed

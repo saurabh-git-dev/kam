@@ -26,34 +26,11 @@ import (
 // answer is 201 with the file's id, and its address from location at Location.
 func (s Controller) StoreUpload(c *gin.Context, location func(id uuid.UUID) string, save func(ctx context.Context, id uuid.UUID, file files.ReceivedFile, modified int64) error) {
 	ctx := c.Request.Context()
-	if c.Request.ContentLength > files.AttachmentLimit {
-		Problem(c, TooLarge, "")
-		return
-	}
-	if s.Attachments == nil {
-		Problem(c, Unavailable, "")
-		return
-	}
-	controller := http.NewResponseController(c.Writer)
-	deadline := time.Now().Add(files.AttachmentTime)
-	_ = controller.SetReadDeadline(deadline)
-	_ = controller.SetWriteDeadline(deadline)
-	file, err := files.ReceiveFile(http.MaxBytesReader(c.Writer, c.Request.Body, files.AttachmentLimit))
-	if err != nil {
-		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			Problem(c, TooLarge, "")
-		} else if _, ok := errors.AsType[*os.PathError](err); ok {
-			AttachmentError(c, err)
-		} else {
-			Problem(c, BadRequest, "")
-		}
+	file, modified, ok := s.ReceiveUpload(c)
+	if !ok {
 		return
 	}
 	defer file.Discard()
-	modified, err := strconv.ParseInt(c.Query("modified"), 10, 64)
-	if err != nil || modified < 0 || modified > 253402300799999 {
-		modified = 0
-	}
 	id, err := s.Files.PutFile(ctx, file)
 	if err != nil {
 		AttachmentError(c, err)
@@ -73,6 +50,41 @@ func (s Controller) StoreUpload(c *gin.Context, location func(id uuid.UUID) stri
 		return
 	}
 	Created(c, location(id), Uploaded{ID: id})
+}
+
+// ReceiveUpload reads the request's file, with when it was last changed. When it can't, it has answered. The caller
+// discards the file.
+func (s Controller) ReceiveUpload(c *gin.Context) (files.ReceivedFile, int64, bool) {
+	if c.Request.ContentLength > files.AttachmentLimit {
+		Problem(c, TooLarge, "")
+		return files.ReceivedFile{}, 0, false
+	}
+	if s.Attachments == nil {
+		Problem(c, Unavailable, "")
+		return files.ReceivedFile{}, 0, false
+	}
+	controller := http.NewResponseController(c.Writer)
+	deadline := time.Now().Add(files.AttachmentTime)
+	_ = controller.SetReadDeadline(deadline)
+	_ = controller.SetWriteDeadline(deadline)
+	file, err := files.ReceiveFile(http.MaxBytesReader(c.Writer, c.Request.Body, files.AttachmentLimit))
+	if err != nil {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+			Problem(c, TooLarge, "")
+		} else if wrong, ok := errors.AsType[files.WrongSize](err); ok {
+			Problem(c, BadRequest, wrong.Error())
+		} else if _, ok := errors.AsType[*os.PathError](err); ok {
+			AttachmentError(c, err)
+		} else {
+			Problem(c, BadRequest, "")
+		}
+		return files.ReceivedFile{}, 0, false
+	}
+	modified, err := strconv.ParseInt(c.Query("modified"), 10, 64)
+	if err != nil || modified < 0 || modified > 253402300799999 {
+		modified = 0
+	}
+	return file, modified, true
 }
 
 type StoredFile struct {

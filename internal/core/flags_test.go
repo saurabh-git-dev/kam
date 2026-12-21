@@ -8,6 +8,7 @@ import (
 	"kam/internal/core/accounts"
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/codehosts"
+	"kam/internal/core/mcp"
 	"kam/internal/integrations/github"
 	slackprovider "kam/internal/integrations/slack"
 )
@@ -17,7 +18,7 @@ func TestFlags(t *testing.T) {
 		base.OpenWhenArchived: {"/api/v1/projects/:key/archived", "/api/v1/projects/:key/delete", "/api/v1/projects/:key/items/:item/viewed", "/api/v1/projects/:key/items/:item/watch"},
 		base.Personal:         {"/api/v1/projects/:key/views", "/api/v1/projects/:key/views/:id", "/api/v1/projects/:key/views/:id/remove", "/api/v1/projects/:key/views/chosen", "/api/v1/projects/:key/items/:item/viewed"},
 		base.BeforeLinking:    {"/api/me", "/api/sign-in-providers", "/api/sign-in-providers/:provider/link"},
-		base.AnyOrigin:        {oauth.OAuthPath + "/token", oauth.OAuthPath + "/revoke", oauth.MCPPath},
+		base.AnyOrigin:        {oauth.OAuthPath + "/token", oauth.OAuthPath + "/revoke", oauth.MCPPath, mcp.UploadPath + ":token"},
 		base.Signed:           {github.WebhookPath, codehosts.CodeHostWebhookPath, codehosts.CodeHostRepositoryWebhookPath, slackprovider.CommandPath, slackprovider.InteractionPath, slackprovider.EventsPath, accounts.BackChannelPath},
 	}
 	all := Describe().Routes

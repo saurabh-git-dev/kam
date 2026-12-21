@@ -14,6 +14,7 @@ func (s controllers) publicRoutes(router *spec.Group) {
 	router.GET(pilot.ConnectionDocument, s.Pilot.DescribeKam).Returns(200, outside.ClientDocument{})
 	s.Accounts.PublicRoutes(router)
 	s.Calendar.PublicRoutes(router)
+	s.MCP.PublicRoutes(router)
 	s.Backups.PublicRoutes(router)
 	s.Settings.IconRoutes(router)
 }

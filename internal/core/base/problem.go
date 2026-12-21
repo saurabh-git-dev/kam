@@ -77,7 +77,7 @@ type Extra map[string]any
 func Problem(c *gin.Context, k Kind, detail string, extras ...Extra) {
 	if k.Status >= 500 && k.Status != 502 && k.Status != 503 {
 		if detail != "" {
-			log.Printf("request %s: %s %s: %s", RequestID(c), c.Request.Method, c.Request.URL.Path, detail)
+			log.Printf("request %s: %s %s: %s", RequestID(c), c.Request.Method, loggedPath(c), detail)
 		}
 		detail = ""
 	}
@@ -170,12 +170,20 @@ func RequestID(c *gin.Context) string {
 }
 
 func Recover(c *gin.Context, err any) {
-	log.Printf("request %s: %s %s panicked: %v", RequestID(c), c.Request.Method, c.Request.URL.Path, err)
+	log.Printf("request %s: %s %s panicked: %v", RequestID(c), c.Request.Method, loggedPath(c), err)
 	if !c.Writer.Written() {
 		Problem(c, Internal, "")
 		return
 	}
 	c.Abort()
+}
+
+// loggedPath is the address for the log. A token in it stays out.
+func loggedPath(c *gin.Context) string {
+	if c.Param("token") != "" {
+		return c.FullPath()
+	}
+	return c.Request.URL.Path
 }
 
 func newRequestID() string {

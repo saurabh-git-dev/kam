@@ -7,6 +7,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"kam/internal/platform/product"
 )
 
 // Change is a tool that saves something at once. Only agents that a person connected have these, and that person decides
@@ -20,21 +22,24 @@ type Change struct {
 // Changes have the same fields and checks as Pilot's suggestions, so both follow the same rules.
 var Changes = func() []Change {
 	suggest := suggestTools()
-	items, changes := suggest[0].Properties["items"], maps.Clone(suggest[1].Properties["changes"].(map[string]any))
+	files := texts("IDs of files to attach: one that upload_file led to, or one from get_item, which is attached as a copy. Only when the person asks for files")
+	items, changes := suggest[0].Properties["items"].(map[string]any), maps.Clone(suggest[1].Properties["changes"].(map[string]any))
 	entry := maps.Clone(changes["items"].(map[string]any))
 	fields := maps.Clone(entry["properties"].(map[string]any))
 	delete(fields, "comment")
 	delete(fields, "optional")
+	fields["files"], items["items"].(map[string]any)["properties"].(map[string]any)["files"] = files, files
 	entry["properties"], changes["items"] = fields, entry
 	return []Change{
 		{Right: "items.write", Name: "create_items", Description: "Create work items in a project. They are saved at once, in the name of the connected person. Search first, so that nothing is created twice.",
 			Properties: map[string]any{"project": suggest[0].Properties["project"], "items": items}, Required: []string{"project", "items"}, run: createItems},
-		{Right: "items.write", Overwrites: true, Name: "update_items", Description: "Change existing work items: title, description, status, priority, people, labels, module, cycle and dates. The changes are saved at once, in the name of the connected person. Read an item first, and give only the fields that should change. Nothing is saved when one of the changes is not possible.",
+		{Right: "items.write", Overwrites: true, Name: "update_items", Description: "Change existing work items: title, description, status, priority, people, labels, module, cycle, dates and files to add. The changes are saved at once, in the name of the connected person. Read an item first, and give only the fields that should change. Nothing is saved when one of the changes is not possible.",
 			Properties: map[string]any{"changes": changes}, Required: []string{"changes"}, run: changeItems},
 		{Right: "comments.write", Name: "comment_on_item", Description: "Add a comment to a work item. It is posted at once, in the name of the connected person, and people who follow the item are notified.",
-			Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "comment": text("The comment in Markdown. Write @Full Name to mention a project member, who is then notified")},
+			Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "comment": text("The comment in Markdown. Write @Full Name to mention a project member, who is then notified"), "files": files},
 			Required:   []string{"key", "comment"}, run: commentOnItem},
 		MoveChange,
+		uploadFile,
 		reactToComment,
 	}
 }()
@@ -88,14 +93,20 @@ func changeItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 }
 
 func commentOnItem(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
-	var input struct{ Key, Comment string }
+	var input struct {
+		Key, Comment string
+		Files        []string
+	}
 	if err := readSuggestions(raw, &input); err != nil {
 		return "", err
 	}
 	if strings.TrimSpace(input.Comment) == "" {
 		return "", inputError("Write a comment.")
 	}
-	one, err := json.Marshal(map[string]any{"changes": []any{map[string]string{"key": input.Key, "comment": input.Comment}}})
+	if len(input.Files) > 0 && !who.Attaches {
+		return "", inputError("This connection may comment, but not attach files. The person can also allow it to work on items under Linked Apps in their " + product.Name + " settings.")
+	}
+	one, err := json.Marshal(map[string]any{"changes": []any{map[string]any{"key": input.Key, "comment": input.Comment, "files": input.Files}}})
 	if err != nil {
 		return "", err
 	}

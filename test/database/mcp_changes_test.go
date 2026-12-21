@@ -104,7 +104,7 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 	web.call(403, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "mcp": false})
 
 	// Each permission allows one thing only, and works without signing in again.
-	for _, one := range [][2]string{{oauth.WriteItems, "create_items update_items move_item"}, {oauth.WriteComments, "comment_on_item react_to_comment"}} {
+	for _, one := range [][2]string{{oauth.WriteItems, "create_items update_items move_item upload_file"}, {oauth.WriteComments, "comment_on_item react_to_comment"}} {
 		allow(one[0])
 		if got := tools(writer); got != one[1] {
 			t.Fatal(one, got)

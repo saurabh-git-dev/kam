@@ -33,9 +33,19 @@ import {
     RPCRequestFromJSON,
     RPCRequestToJSON,
 } from '../models/RPCRequest';
+import {
+    type Uploaded,
+    UploadedFromJSON,
+    UploadedToJSON,
+} from '../models/Uploaded';
 
 export interface AnswerMCPRequest {
     body: RPCRequest;
+}
+
+export interface TakeUploadRequest {
+    token: string;
+    body: any | null;
 }
 
 /**
@@ -188,6 +198,61 @@ export class McpApi extends runtime.BaseAPI {
      */
     async refuseMCPDelete(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Problem> {
         const response = await this.refuseMCPDeleteRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for takeUpload without sending the request
+     */
+    async takeUploadRequestOpts(requestParameters: TakeUploadRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling takeUpload().'
+            );
+        }
+
+        if (requestParameters['body'] == null) {
+            throw new runtime.RequiredError(
+                'body',
+                'Required parameter "body" was null or undefined when calling takeUpload().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/octet-stream';
+
+
+        let urlPath = `/api/uploads/{token}`;
+        urlPath = urlPath.replace('{token}', encodeURIComponent(String(requestParameters['token'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['body'] as any,
+        };
+    }
+
+    /**
+     * Takes the one file that an agent asked this address for
+     */
+    async takeUploadRaw(requestParameters: TakeUploadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Uploaded>> {
+        const requestOptions = await this.takeUploadRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => UploadedFromJSON(jsonValue));
+    }
+
+    /**
+     * Takes the one file that an agent asked this address for
+     */
+    async takeUpload(requestParameters: TakeUploadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Uploaded> {
+        const response = await this.takeUploadRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

@@ -62,12 +62,16 @@ func ReceiveFile(body io.Reader) (ReceivedFile, error) {
 
 func (s Service) PutFile(ctx context.Context, file ReceivedFile) (uuid.UUID, error) {
 	id := uuid.New()
+	return id, s.putFile(ctx, id, file)
+}
+
+func (s Service) putFile(ctx context.Context, id uuid.UUID, file ReceivedFile) error {
 	resp, err := s.Attachments.Put(ctx, id.String(), io.NewSectionReader(file, 0, file.Size), file.Size, file.Digest)
 	if err != nil {
-		return uuid.Nil, err
+		return err
 	}
 	resp.Body.Close()
-	return id, nil
+	return nil
 }
 
 // The browser may seek to the end of an MP4 for metadata before decoding

@@ -212,6 +212,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 
 | Route | Handler | Reads | Answers |
 | --- | --- | --- | --- |
+| POST `/api/uploads/:token` | `internal/core/mcp/handlers_uploads.go` `TakeUpload` | application/octet-stream | 201 base.Uploaded |
 | POST `/mcp` | `internal/core/mcp/handlers_mcp.go` `AnswerMCP` | mcp.RPCRequest | 200 mcp.RPCAnswer, 202, 400 mcp.RPCFailure, 413 mcp.RPCFailure |
 | GET `/mcp` | `internal/core/mcp/handlers_mcp.go` `RefuseMCP` |  |  |
 | DELETE `/mcp` | `internal/core/mcp/handlers_mcp.go` `RefuseMCP` |  |  |
