@@ -44,6 +44,8 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
   through `useAction`; no swallowed errors ([add-component](.claude/skills/add-component/SKILL.md)).
 - **Format before committing:** `gofmt` for Go, `pnpm format` in `ui/` (oxfmt). Run
   [review-clutter](.claude/skills/review-clutter/SKILL.md) over the change.
+- **Commit messages are Conventional Commits,** such as `feat(people): email a password link`, because versions and release
+  notes are made from them ([commit](.claude/skills/commit/SKILL.md)).
 - **Schema changes are migrations.** Add a new one, core's in `internal/core/migrations` and an integration's in its own
   `migrations` with its prefix; never edit an applied one ([add-migration](.claude/skills/add-migration/SKILL.md)).
 - **Models:** `claude-opus-5-5` for Ask, the Planner and drafts. Don't change them without running the evals in the
