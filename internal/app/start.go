@@ -62,7 +62,8 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 	if err := accounts.NewService(&kam).PrepareInstance(ctx, settings.SignIn); err != nil {
 		return nil, err
 	}
-	startJobs(ctx, kam)
+	// The jobs get a copy of kam, and they tell open screens too, so the live updates come first.
 	kam.StartLiveUpdates(ctx)
+	startJobs(ctx, kam)
 	return core.Handler(kam), nil
 }
