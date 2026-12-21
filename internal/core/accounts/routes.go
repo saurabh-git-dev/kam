@@ -44,7 +44,7 @@ func (s Handlers) PublicRoutes(router *spec.Group) {
 	router.POST("/api/auth/password-link", s.ShowPasswordLink).Reads(ShowPasswordLinkInput{}).Returns(200, ShowPasswordLinkAnswer{}).Problems(400)
 	router.POST("/api/auth/password", s.UsePasswordLink).Reads(UsePasswordLinkInput{}).Returns(200, UsePasswordLinkAnswer{}).Returns(204, nil).Problems(400, 403, 404, 429)
 	router.POST("/api/auth/forgot", s.ForgotPassword).Reads(ForgotPasswordInput{}).Returns(204, nil).Problems(400, 404, 429)
-	router.GET("/api/auth/setup", s.ShowSetup).Says("How a kam without a Root is set up now, and until when").Returns(200, ShowSetupAnswer{})
+	router.GET("/api/auth/setup", s.ShowSetup).Says("How the server is set up while it has no Root, and until when").Returns(200, ShowSetupAnswer{})
 	router.POST("/api/auth/setup", s.SetupRoot).Reads(SetupRootInput{}).Returns(200, NextStep{}).Returns(204, nil).Problems(400, 429)
 	router.POST("/api/auth/setup/backups", s.SetupBackups).Reads(SetupRestoreInput{}).Returns(200, base.Page[backups.Backup]{}).Problems(400, 429, 502)
 	router.POST("/api/auth/setup/check", s.SetupCheck).Reads(SetupRestoreInput{}).Returns(200, SetupCheckAnswer{}).Problems(400, 429, 502)

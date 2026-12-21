@@ -15157,7 +15157,7 @@
           }
         },
         "security": [],
-        "summary": "How a kam without a Root is set up now, and until when",
+        "summary": "How the server is set up while it has no Root, and until when",
         "tags": [
           "auth"
         ]
@@ -17619,7 +17619,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
-        "summary": "The step that setting up a new kam is at, and what is left to set up",
+        "summary": "The step that the first setup is at, and what is left to set up",
         "tags": [
           "settings"
         ]

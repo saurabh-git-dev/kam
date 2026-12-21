@@ -2276,7 +2276,7 @@ export class AuthApi extends runtime.BaseAPI {
     }
 
     /**
-     * How a kam without a Root is set up now, and until when
+     * How the server is set up while it has no Root, and until when
      */
     async showSetupRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShowSetupAnswer>> {
         const requestOptions = await this.showSetupRequestOpts();
@@ -2286,7 +2286,7 @@ export class AuthApi extends runtime.BaseAPI {
     }
 
     /**
-     * How a kam without a Root is set up now, and until when
+     * How the server is set up while it has no Root, and until when
      */
     async showSetup(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShowSetupAnswer> {
         const response = await this.showSetupRaw(initOverrides);

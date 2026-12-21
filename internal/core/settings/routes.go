@@ -27,7 +27,7 @@ func (s Handlers) Routes(api *spec.Group) {
 	root.POST("/name", s.RenameKam).Reads(RenameKamInput{}).Returns(204, nil).Problems(400, 409)
 	root.POST("/logo", s.UploadLogo).ReadsRaw("image/png").Returns(204, nil).Problems(400, 409, 413)
 	root.POST("/logo/remove", s.RemoveLogo).Returns(204, nil).Problems(409)
-	root.GET("/onboarding", s.ShowOnboarding).Says("The step that setting up a new kam is at, and what is left to set up").Returns(200, ShowOnboardingAnswer{})
+	root.GET("/onboarding", s.ShowOnboarding).Says("The step that the first setup is at, and what is left to set up").Returns(200, ShowOnboardingAnswer{})
 	root.POST("/onboarding", s.SetOnboarding).Reads(SetOnboardingInput{}).Returns(204, nil).Problems(400, 409)
 	root.GET("/background-work", s.BackgroundWork).Returns(200, base.Page[queries.BackgroundWork]{})
 	root.POST("/background-work/clear", s.ClearWorkError).Reads(ClearWorkErrorInput{}).Returns(204, nil).Problems(400, 409)

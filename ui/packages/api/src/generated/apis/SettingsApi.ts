@@ -3048,7 +3048,7 @@ export class SettingsApi extends runtime.BaseAPI {
     }
 
     /**
-     * The step that setting up a new kam is at, and what is left to set up
+     * The step that the first setup is at, and what is left to set up
      */
     async showOnboardingRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShowOnboardingAnswer>> {
         const requestOptions = await this.showOnboardingRequestOpts();
@@ -3058,7 +3058,7 @@ export class SettingsApi extends runtime.BaseAPI {
     }
 
     /**
-     * The step that setting up a new kam is at, and what is left to set up
+     * The step that the first setup is at, and what is left to set up
      */
     async showOnboarding(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShowOnboardingAnswer> {
         const response = await this.showOnboardingRaw(initOverrides);
