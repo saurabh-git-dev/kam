@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// known are findings of the checkers that are reported on ATL-234 and not fixed yet. A suite logs them instead of
+// known are findings of the checkers that are reported and not fixed yet. A suite logs them instead of
 // failing, so the run stays useful while they wait. Each matches a problem by two parts of its text and says what is
 // wrong; remove it with the fix, which comes in its own commit, never with a restructuring one.
 var known = []struct{ where, what, why string }{}

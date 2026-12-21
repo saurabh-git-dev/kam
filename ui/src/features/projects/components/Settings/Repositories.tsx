@@ -16,7 +16,7 @@ import { RepositoryLinking } from "./RepositoryLinking"
 import { emptyBox, listBox } from "./styles"
 import { productName } from "../../../../shared/lib/product"
 
-// The repositories of one project, from every code host (ATL-229). They decide where its work items get links to
+// The repositories of one project, from every code host. They decide where its work items get links to
 // branches, pull requests and issues, which merges can complete them, and what Pilot reads for it.
 
 const states: Record<ProjectRepository["state"], string> = {

@@ -399,7 +399,7 @@ func TestInstance(t *testing.T) {
 		for _, wrong := range []object{{"kind": "instance", "name": "All", "permissions": []string{"*"}}, {"kind": "project", "name": "Wide", "permissions": []string{"people.manage"}}, {"kind": "project", "name": "Empty"}, {"kind": "instance", "name": " "}} {
 			owner.call(422, "POST", instance+"/roles", wrong)
 		}
-		// Every wrong field comes back in one answer, the tags' and the handler's own alike (ATL-225).
+		// Every wrong field comes back in one answer, the tags' and the handler's own alike.
 		if body := owner.call(422, "POST", instance+"/roles", object{"kind": "project", "name": " "}); !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/permissions"`) {
 			t.Fatalf("a role with two wrong fields does not name both: %s", body)
 		}

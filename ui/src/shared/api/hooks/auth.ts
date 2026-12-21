@@ -1,5 +1,5 @@
 // The signed-in person and their account: signing in, the second step, linked providers, apps and the calendar link,
-// on the generated client (ATL-225).
+// on the generated client.
 import {
     AuthApi,
     type AddPasskeyInput,
@@ -219,7 +219,7 @@ export const signInOptionsOptions = () =>
         queryFn: ({ signal }) => authApi.signInOptions({ signal }),
     })
 
-/** The account that a provider's sign-in found, waiting for that account to sign in (ATL-238). */
+/** The account that a provider's sign-in found, waiting for that account to sign in. */
 export const pendingLinkOptions = () =>
     queryOptions({
         queryKey: authKeys.pendingLink(),

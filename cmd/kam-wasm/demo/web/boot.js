@@ -1,4 +1,4 @@
-// Starts the demo (ATL-275) before the web app: a Worker runs kam's API over PGlite, and the page's fetch sends /api
+// Starts the demo before the web app: a Worker runs kam's API over PGlite, and the page's fetch sends /api
 // requests to it. build.sh replaces the app's own script tag with this one and names the app in data-app.
 // A service worker (sw.js) also forwards /api requests that do not go through fetch, such as images, where the
 // browser allows one; the demo works without it.

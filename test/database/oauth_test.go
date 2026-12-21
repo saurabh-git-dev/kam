@@ -261,7 +261,7 @@ func TestOAuth(t *testing.T) {
 		}
 		person.call(422, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{back}})
 		person.call(422, "POST", "/api/own-apps", object{"name": "Notes", "redirects": []string{back}, "rights": []string{"people.manage"}})
-		// Every wrong field comes back in one answer (ATL-225).
+		// Every wrong field comes back in one answer.
 		if body := person.call(422, "POST", "/api/own-apps", object{"name": " ", "redirects": []string{"ftp://x"}}); !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/redirects"`) || !strings.Contains(body, `"pointer":"#/rights"`) {
 			t.Fatalf("an app with wrong fields does not name each: %s", body)
 		}

@@ -180,7 +180,7 @@ func TestSlackCollaboration(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true}`))}, nil
 	})}
-	// The cards and forms are the Slack provider's since ATL-234 P9 B2; both answer through the same fake Slack.
+	// The cards and forms are the Slack provider's; both answer through the same fake Slack.
 	check(request("commands", "command=%2Fpilot&team_id=T123&user_id=U123&text=create&trigger_id=fixture", true), 200, "")
 	if modalCalls != 1 {
 		t.Fatalf("expected one Slack modal, got %d", modalCalls)

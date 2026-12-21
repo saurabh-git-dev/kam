@@ -1,6 +1,6 @@
 import { createBrowserHistory } from "@tanstack/react-router"
 
-// The web app's addresses start at Vite's base: "/" normally, "/demo/" in the browser demo (ATL-275). Pages push
+// The web app's addresses start at Vite's base: "/" normally, "/demo/" in the browser demo. Pages push
 // addresses such as "/projects/KEY"; under another base they get it in front, as the router's own links do.
 const base = import.meta.env.BASE_URL
 

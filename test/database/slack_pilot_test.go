@@ -329,7 +329,7 @@ func TestSlackPilotMessages(t *testing.T) {
 
 	// Remarks and ambiguous instructions only offer a change.
 	before := history()
-	// A number alone, or a key with a doubled dash, names the item (ATL-248).
+	// A number alone, or a key with a doubled dash, names the item.
 	say("UOWNER", "1", "TST-1")
 	say("UOWNER", "TST--1", "TST-1")
 	offer := say("UOWNER", "TST-1 is done", "Change TST-1 to Completed?", "Apply", "Add as comment")
@@ -673,7 +673,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if _, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TWO", Name: "Second", CreatorID: owner}); err != nil {
 		t.Fatal(err)
 	}
-	// A question shows the best match's card, then the others; "recent" puts the latest change first, and comments count (ATL-249).
+	// A question shows the best match's card, then the others; "recent" puts the latest change first, and comments count.
 	exec(`INSERT INTO work_items(project_id,number,title,state_id,created_by,updated_at)
  SELECT s.project_id,40,'Export button styles',s.id,$2,now()-interval '1 day' FROM project_states s WHERE s.project_id=$1 AND s.state_group='unstarted' LIMIT 1`, project.ID, owner)
 	exec("UPDATE work_items w SET updated_at=now()+interval '1 minute' FROM projects p WHERE p.id=w.project_id AND p.key='TST' AND w.number=2")
@@ -696,7 +696,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	exec("DELETE FROM item_comments a USING work_items w JOIN projects p ON p.id=w.project_id WHERE a.item_id=w.id AND p.key='TST' AND w.number=1 AND a.body='The crash comes from stale cookies'")
 	exec("DELETE FROM work_items w USING projects p WHERE p.id=w.project_id AND p.key='TST' AND w.number=40")
 
-	// A number two projects have names the most recently changed item, and lists the other after it (ATL-248).
+	// A number two projects have names the most recently changed item, and lists the other after it.
 	exec(`INSERT INTO work_items(project_id,number,title,state_id,created_by,updated_at)
  SELECT p.id,1,'Second login page',s.id,$1,now()+interval '1 minute' FROM projects p JOIN project_states s ON s.project_id=p.id AND s.state_group='unstarted' WHERE p.key='TWO' LIMIT 1`, owner)
 	if reply := say("UOWNER", "1", "TWO-1", "Other work items numbered 1:", "TST-1"); strings.Index(reply.raw, "TWO-1") > strings.Index(reply.raw, "Other work items") {
@@ -768,7 +768,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	click("UOWNER", card, "Create", "Created TST-", "Needs Information", "Assignee: Nora Diaz", `"replace_original":true`, `"Undo"`)
 	channel = "C123"
 
-	// ATL-243, as on dev: "@Nora" typed as plain text, and the only Nora has no Slack link.
+	// "@Nora" typed as plain text, and the only Nora has no Slack link.
 	devMessage := "create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @Nora"
 	before = query("SELECT count(*)::text FROM work_items")
 	say("UOWNER", devMessage, "“Nora”, which fits Nora Diaz and Nora Quinn", "Needs Information", "Edit first")
@@ -876,7 +876,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 
 	// With AI on, a mention the rules can't read goes to Pilot AI, and the answer follows in the same place; a short
-	// one, which is more often a typo, does not (ATL-250).
+	// one, which is more often a typo, does not.
 	if err := q.SaveAIProvider(ctx, pilotq.SaveAIProviderParams{Kind: "claude", SealedKey: cipher.Seal(nil, nil, []byte("sk-ant-fixture-key-for-tests-1234"), pilotservice.KeyScope("claude")),
 		KeyHint: "1234", Enabled: true}); err != nil {
 		t.Fatal(err)

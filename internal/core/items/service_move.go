@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// MoveToProject moves a work item to another project (ATL-268).
+// MoveToProject moves a work item to another project.
 type MoveToProject struct {
 	Key    string
 	ItemID uuid.UUID

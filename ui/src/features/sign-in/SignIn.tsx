@@ -21,7 +21,7 @@ export function SignIn({
     onProvider?: () => void
     onDone: () => void | Promise<unknown>
 }) {
-    // A provider's sign-in that found an existing account waits until that account signs in (ATL-238).
+    // A provider's sign-in that found an existing account waits until that account signs in.
     const pending = useQuery(pendingLinkOptions())
     const back = useMutation({
         ...cancelPendingLinkOptions(),

@@ -1,4 +1,4 @@
-// Package spec describes the API (ATL-225). Each route is declared where it is registered, with the Go types of
+// Package spec describes the API. Each route is declared where it is registered, with the Go types of
 // what it reads and answers, and the problems it can answer. From those declarations it makes the OpenAPI 3.1
 // document and the web app's TypeScript types, and it checks real answers against them in the tests.
 package spec

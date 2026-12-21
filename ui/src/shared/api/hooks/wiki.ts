@@ -1,4 +1,4 @@
-// The wiki, on the generated client (ATL-225).
+// The wiki, on the generated client.
 import { WikiApi, type MoveWikiPageInput } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
@@ -65,6 +65,6 @@ export const moveWikiPageOptions = () =>
             wikiApi.moveWikiPage({ page, body }),
     })
 
-/** What saving a text at an item or a wiki page would do with each file it shows. It changes nothing (ATL-296). */
+/** What saving a text at an item or a wiki page would do with each file it shows. It changes nothing. */
 export const checkTextFiles = (body: string, at: { item?: string; page?: string }) =>
     wikiApi.checkTextFiles({ body: { body, ...at } })

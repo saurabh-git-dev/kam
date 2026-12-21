@@ -63,8 +63,6 @@ CREATE TABLE account_keys (
     CONSTRAINT account_keys_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
 
--- A bot's name, whether it can be mentioned and where its rights come from are in code. Here is only which bots
--- there are, the connection of those that have one for each, and whether an admin has them on.
 CREATE TABLE bots (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     key text NOT NULL,

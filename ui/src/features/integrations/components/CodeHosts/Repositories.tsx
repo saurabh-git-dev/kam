@@ -18,7 +18,7 @@ const lastMessage = (repo: Repository) =>
         ? "Last message " + fullText(new Date(repo.lastEventAt))
         : "No message yet. Edit an issue there to test it."
 
-// The repositories of a host that have a webhook. Projects choose them in their own settings (ATL-229). One that no
+// The repositories of a host that have a webhook. Projects choose them in their own settings. One that no
 // project lists any more keeps its webhook until it is removed here.
 export function Repositories({ one }: { one: CodeHostSettings }) {
     const remove = useCodeHostChange(removeCodeHostRepositoryOptions())

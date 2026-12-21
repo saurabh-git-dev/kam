@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// listItems gives the items of a list answer, {"items": [...], "next": "..."} (ATL-225), for json.Unmarshal.
+// listItems gives the items of a list answer, {"items": [...], "next": "..."}, for json.Unmarshal.
 func listItems(body string) []byte {
 	var page struct {
 		Items json.RawMessage `json:"items"`
@@ -22,7 +22,7 @@ func listItems(body string) []byte {
 const emptyList = `{"items":[],"next":""}`
 
 // testListPages reads a list longer than one page by following next, and checks that a made-up cursor is refused
-// as a problem (ATL-225).
+// as a problem.
 func testListPages(t *testing.T, owner *browser, exec func(string, ...any)) {
 	exec(`INSERT INTO instance_history(actor,action) SELECT 'test','page entry '||n FROM generate_series(1,450) n`)
 	defer exec(`DELETE FROM instance_history WHERE action LIKE 'page entry %'`)

@@ -34,7 +34,7 @@ export function read(link: HTMLAnchorElement): Target | undefined {
     if (url.protocol !== "http:" && url.protocol !== "https:") return
     const text = link.textContent ?? ""
     // Pilot's links open no page for a preview; only an issue or a pull request at a code host shows, with the reader's
-    // own access there (ATL-227).
+    // own access there.
     if (link.matches("[data-unchecked]")) {
         if (url.origin === location.origin || !mayBeCodeSubject(url)) return
         return { kind: "web", url, workspace: currentWorkspace(), text, unchecked: true }

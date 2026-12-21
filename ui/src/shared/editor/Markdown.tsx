@@ -132,7 +132,7 @@ function keys(text: string) {
         )
 }
 // Text from Pilot can be steered by what it read, so its links show where they lead. Nothing loads by itself but the
-// lines of code its links point to, read with the reader's own access at the code host (ATL-227).
+// lines of code its links point to, read with the reader's own access at the code host.
 /**
  * The host and the repository of a link to a line of code, when its text names that same file. The whole address is long and
  * says no more than that. Any other text gets the whole address.

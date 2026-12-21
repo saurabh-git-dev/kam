@@ -7,7 +7,7 @@ import { Lock } from "@kam/ui/icons"
 import { AppLink } from "../components/AppLink"
 import { batchLoader, currentWorkspace } from "../lib/batch"
 
-// Someone who can't open the item gets only its key and status (ATL-216): no title, and no ID when they asked by key.
+// Someone who can't open the item gets only its key and status: no title, and no ID when they asked by key.
 export type ItemReference = ItemReferencesRow
 
 // Saved as [#ATL-1](item:id). Titles are not saved, because some readers may not be allowed to see them.

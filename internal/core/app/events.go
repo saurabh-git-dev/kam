@@ -131,7 +131,7 @@ func (s *App) hearChanges(ctx context.Context) error {
 			continue
 		}
 		if err == nil {
-			// A copy of kam from before ATL-234 still names the workspace first, as default/KEY.
+			// A copy of kam from when it had workspaces still names the workspace first, as default/KEY.
 			key := message.Payload
 			if _, after, ok := strings.Cut(key, "/"); ok {
 				key = after

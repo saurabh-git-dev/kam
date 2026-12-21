@@ -38,7 +38,7 @@ const login = createRoute({
     path: "/login",
     component: () => <Login />,
 })
-// A provider's sign-in that found an existing account comes here, to sign in to that account first (ATL-238).
+// A provider's sign-in that found an existing account comes here, to sign in to that account first.
 const linkAccount = createRoute({
     getParentRoute: () => root,
     path: "/link-account",
@@ -103,7 +103,7 @@ const settingsHome = createRoute({
 const settingsRoute = createRoute({
     getParentRoute: () => root,
     path: "/settings/$section",
-    // A return from GitHub or Slack to the list goes on to that integration's own page (ATL-237).
+    // A return from GitHub or Slack to the list goes on to that integration's own page.
     beforeLoad: () => {
         const page = returnPage(location.pathname, location.search, location.hash)
         if (page) throw redirect({ href: page, replace: true })
@@ -144,7 +144,7 @@ const pilotRoute = createRoute({
     component: () => <Workspace pilot />,
 })
 export const router = createRouter({
-    // "/" unless the web app is built for a sub-path, as the browser demo is (ATL-275).
+    // "/" unless the web app is built for a sub-path, as the browser demo is.
     basepath: import.meta.env.BASE_URL,
     history: appHistory(),
     routeTree: root.addChildren([

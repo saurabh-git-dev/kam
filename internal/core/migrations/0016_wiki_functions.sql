@@ -1,6 +1,5 @@
 -- description: The functions and triggers of wiki pages, drafts, files and versions
 -- migrate: up
--- A saved page links the files its text shows that its writer may use; their own page drafts move to it.
 CREATE FUNCTION keep_wiki_files() RETURNS trigger
     LANGUAGE plpgsql
     AS $$

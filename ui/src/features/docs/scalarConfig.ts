@@ -1,4 +1,4 @@
-// How the API reference is set up (ATL-225). Everything Scalar offers that is hosted by Scalar or sends data there is
+// How the API reference is set up. Everything Scalar offers that is hosted by Scalar or sends data there is
 // off: the developer tools and their "Deploy your API" offer, the agent, MCP, telemetry and the request proxy.
 // Requests from "Try it" go straight to this kam, with the session of the person signed in.
 export function scalarConfig(origin: string, dark: boolean) {

@@ -18,7 +18,7 @@ type ReachableRepository struct {
 }
 
 // ReachableRepositories lists every repository that the workspace's hosts reach and that the person's own accounts can
-// open (ATL-230): on GitHub, those of the App's active installation, read with their user token; on another connected
+// open: on GitHub, those of the App's active installation, read with their user token; on another connected
 // host, what their linked account owns or works on. Nothing outside the workspace's hosts is listed. Unlinked names the
 // hosts where the person has no account that works, so what is there is missing.
 func (s Service) ReachableRepositories(ctx context.Context, person app.Person) (found []ReachableRepository, unlinked []string, err error) {

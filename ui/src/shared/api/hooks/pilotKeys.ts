@@ -1,4 +1,4 @@
-// Pilot's query keys on their own, so a page that only reads them again does not load Pilot's client (ATL-234 P10).
+// Pilot's query keys on their own, so a page that only reads them again does not load Pilot's client.
 export const pilotKeys = {
     status: (workspace: string) => ["ai", workspace] as const,
     chats: (workspace: string) => ["pilot-chats", workspace] as const,

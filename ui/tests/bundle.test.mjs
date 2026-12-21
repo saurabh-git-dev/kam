@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url"
 
 const dist = fileURLToPath(new URL("../../internal/platform/web/dist/", import.meta.url))
 const manifestPath = dist + ".vite/manifest.json"
-// ATL-234: 1,256 kB before P1, 958 kB after it, 1,029 kB with Vite 8, 504 kB after P10 made the pages, the API
-// client and the components load as they are used.
+// 1,256 kB at first, 1,029 kB with Vite 8, 504 kB once the pages, the API
+// client and the components loaded as they are used.
 const limit = 600 * 1024
 
 test(

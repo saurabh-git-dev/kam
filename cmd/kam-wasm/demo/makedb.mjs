@@ -1,4 +1,4 @@
-// Makes the demo's ready database (ATL-275): kam's slim API, built natively, runs its migrations against PGlite in
+// Makes the demo's ready database: kam's slim API, built natively, runs its migrations against PGlite in
 // Node through pglite-socket, the demo is seeded through the API, and the data folder is saved for the browser to load.
 // Usage: node makedb.mjs <kam-binary> <out.tar.gz>
 import { spawn } from "node:child_process"

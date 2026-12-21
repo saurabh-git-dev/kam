@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// A project with 20,000 items opens with its open and recent work only, in a sensible time (ATL-223).
+// A project with 20,000 items opens with its open and recent work only, in a sensible time.
 func TestBoardLoading(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_BOARD_DATABASE_URL")
 	if dsn == "" {

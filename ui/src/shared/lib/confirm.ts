@@ -1,4 +1,4 @@
-// Asking before something happens, apart from the dialog that asks, which loads after the first screen (ATL-234 P10).
+// Asking before something happens, apart from the dialog that asks, which loads after the first screen.
 
 export type Question = {
     title: string

@@ -18,7 +18,7 @@ const picked = (choices: MoveChoice[]) =>
     choices.filter((choice) => choice.picked).map((choice) => choice.id)
 
 /**
- * The state of the move dialog (ATL-268): the target project, and what the item takes there. What the person has not
+ * The state of the move dialog: the target project, and what the item takes there. What the person has not
  * changed follows what kam picks for that project: the status of the same name or group, labels of the same name, and
  * the assignees who can see it.
  */

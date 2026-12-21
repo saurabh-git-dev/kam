@@ -1,5 +1,5 @@
 // Code hosts: GitLab, Gitea and Forgejo connected with a token, GitHub connected with an app, and each person's own
-// accounts there, on the generated client (ATL-225).
+// accounts there, on the generated client.
 import {
     CodehostsApi,
     type AddCodeHostInput,
@@ -124,7 +124,7 @@ export const gitHubAccountStatusOptions = (workspace: string) =>
     })
 
 /** Where to authorize on GitHub to link the person's account. */
-/** From is where linking started, which GitHub comes back to (ATL-237). */
+/** From is where linking started, which GitHub comes back to. */
 export const startGitHubAccountOptions = () =>
     mutationOptions({
         mutationFn: (from: "accounts" | "integration") =>
@@ -159,7 +159,7 @@ export const completeWhenMergedOptions = (at: { key: string; item: string }) =>
 
 /**
  * What a link to lines of code, an issue or a pull request shows to the signed-in person, read with their own account at
- * its host (ATL-227). It is asked for only when the link is shown or pointed at, and kept for a few minutes.
+ * its host. It is asked for only when the link is shown or pointed at, and kept for a few minutes.
  */
 export const previewCodeOptions = (workspace: string, url: string) =>
     queryOptions({
@@ -169,7 +169,7 @@ export const previewCodeOptions = (workspace: string, url: string) =>
         retry: false,
     })
 
-/** A project's repositories from every code host, and the hosts more can be added from (ATL-229). */
+/** A project's repositories from every code host, and the hosts more can be added from. */
 export const projectRepositoriesOptions = (key: string) =>
     queryOptions({
         queryKey: codeHostKeys.project(key),

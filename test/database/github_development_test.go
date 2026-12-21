@@ -186,7 +186,7 @@ func TestGitHubDevelopment(t *testing.T) {
 		}
 	}
 
-	// Mentions link nothing until a project manager turns that on for the repository (ATL-285).
+	// Mentions link nothing until a project manager turns that on for the repository.
 	deliver(202, uuid.New(), "pull_request", pull("opened", "Add panel TST-1", "tst-2-panel", "2026-12-01T09:00:00Z", ""))
 	want(view("owner", 0))
 	linking := func(name string) int {
@@ -217,7 +217,7 @@ func TestGitHubDevelopment(t *testing.T) {
 	}
 
 	// GitHub is a code host with a row of its own at github.com, reached through the App, and what it sent is kept under
-	// that row's ID (ATL-253). Its links keep the addresses they had.
+	// that row's ID. Its links keep the addresses they had.
 	var hostID, address string
 	if err := db.QueryRow(ctx, "SELECT id::text,address FROM code_hosts WHERE app AND kind='github'").Scan(&hostID, &address); err != nil || address != "https://github.com" {
 		t.Fatalf("the GitHub host is at %q: %v", address, err)

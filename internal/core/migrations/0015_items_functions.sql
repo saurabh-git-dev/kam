@@ -90,7 +90,6 @@ CREATE FUNCTION field_words(field uuid, kind text, value text[]) RETURNS text
   ELSE value[1] END
 $$;
 
--- Whether anything holds a file: a place, or a saved version of a text.
 CREATE FUNCTION file_linked(file uuid) RETURNS boolean
     LANGUAGE sql STABLE
     AS $$
@@ -227,7 +226,6 @@ CREATE FUNCTION note_merge_held(item uuid, who uuid, bot uuid) RETURNS void
 DECLARE change item_activities;
 BEGIN
  INSERT INTO item_activities(item_id,actor,field,new_value,on_behalf_of) VALUES(item,bot,'merge','blocked',who) RETURNING * INTO change;
- -- The person whose rule it is hears of it too.
  PERFORM collect(change,who,NULL,NULL);
 END $$;
 

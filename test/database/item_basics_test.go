@@ -355,7 +355,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			for _, direction := range want {
 				found := false
 				for _, ref := range board.RestrictedRelations {
-					// Its status shows, but nothing else (ATL-216).
+					// Its status shows, but nothing else.
 					if ref.ItemID.String() == a && ref.Direction == direction && ref.DisplayKey == "EXT-1" && ref.State == backlog && ref.Icon != "" {
 						found = true
 					}
@@ -726,7 +726,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	post(404, "member", "/fields", object{"name": "Mine", "kind": "text"})
 	post(422, "owner", "/fields", object{"name": "Mine", "kind": "color"})
 	post(422, "owner", "/fields", object{"name": "Size", "kind": "choice", "options": []object{}})
-	// A body that breaks a rule names the field (ATL-225).
+	// A body that breaks a rule names the field.
 	if body := post(422, "owner", "/fields", object{"name": "Size", "kind": "choice", "options": []object{{"name": "Small"}, {"name": "small"}}}); !strings.Contains(body, `"pointer":"#/options/1/name"`) {
 		t.Fatalf("the second choice is not named: %s", body)
 	}
@@ -1064,7 +1064,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 
 	// Templates.
 	var label struct{ ID string }
-	// Every wrong field comes back in one answer, the tags' and the handler's own alike (ATL-225).
+	// Every wrong field comes back in one answer, the tags' and the handler's own alike.
 	if body := post(422, "owner", "/labels", object{"name": "   ", "color": "blue"}); !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/color"`) {
 		t.Fatalf("a label with two wrong fields does not name both: %s", body)
 	}
@@ -1195,7 +1195,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	}
 
 	// References show only work the reader can open. Of other work, a saved reference gives only the key and status: never
-	// the title (ATL-216).
+	// the title.
 	hidden := query("INSERT INTO work_items(project_id,number,title,state_id,created_by) SELECT $1,77,'Hidden launch',id,$2 FROM project_states WHERE project_id=$1 LIMIT 1 RETURNING id::text", other.ID, people["outsider"])
 	hiddenState := query("SELECT st.name FROM work_items w JOIN project_states st ON st.id=w.state_id WHERE w.id=$1", hidden)
 	got := call(200, "member", http.MethodGet, "/item-references?id="+a+"&id="+hidden, nil)
@@ -1313,7 +1313,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Fatal(got)
 	}
 
-	// A wiki page saved by someone who may use an item's file links it, so the page's readers open it too (ATL-299).
+	// A wiki page saved by someone who may use an item's file links it, so the page's readers open it too.
 	// Its own files are for the whole workspace.
 	wikiFile := upload(201, "member", "/wiki-files/attachments?name=plan.png")
 	if shown("outsider", wikiFile) {

@@ -53,7 +53,7 @@ func TidyKeys(text string, projects []string) string {
 	return looseKey.ReplaceAllStringFunc(text, func(found string) string {
 		match := looseKey.FindStringSubmatch(found)
 		key := strings.ToUpper(match[2])
-		// "AATL-43": a doubled first letter is a slip of the finger (ATL-250).
+		// "AATL-43": a doubled first letter is a slip of the finger.
 		if !slices.Contains(projects, key) && len(key) > 2 && key[0] == key[1] && slices.Contains(projects, key[1:]) && match[3] == "-" {
 			key = key[1:]
 		}

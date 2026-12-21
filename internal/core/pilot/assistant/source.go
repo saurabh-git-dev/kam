@@ -26,7 +26,7 @@ type Repository struct {
 	Projects []string
 	// Broken says why its code cannot be read.
 	Broken string
-	// Other is a repository of the workspace's hosts that is not one of the chat's projects (ATL-230).
+	// Other is a repository of the workspace's hosts that is not one of the chat's projects.
 	Other bool
 }
 

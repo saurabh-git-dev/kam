@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the in-browser demo of kam (ATL-275) into cmd/kam-wasm/demo/out: the web app, kam's API compiled to wasm,
+# Builds the in-browser demo of kam into cmd/kam-wasm/demo/out: the web app, kam's API compiled to wasm,
 # PGlite and a ready database, all static, for the path given as the first argument (default /demo/).
 #   bash cmd/kam-wasm/demo/build.sh /kam/demo/    # for https://<user>.github.io/kam/demo/
 # Copy out/ to that path of the site, and out/404.html to the site's root, which sends deep links to the demo.

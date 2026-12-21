@@ -13,7 +13,7 @@ export type Suggestion = ShownSuggestion
 const names: Record<string, string> = { state: "Status", parent: "Part of", project: "Move" }
 const label = (name: string) => names[name] ?? name[0].toUpperCase() + name.slice(1)
 
-/** New work always takes its title and status, and a move to another project its target and status (ATL-268). */
+/** New work always takes its title and status, and a move to another project its target and status. */
 export const required = (suggestion: Suggestion, field: Field) =>
     (suggestion.new && field.name === "title") ||
     ((suggestion.new || suggestion.fields.some((one) => one.name === "project")) &&

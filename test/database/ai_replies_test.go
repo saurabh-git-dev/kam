@@ -76,7 +76,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	}
 
 	// Pilot reads a project that keeps its findings out of other projects' comments in full, with the asker's access, and an
-	// answer that read it is only for the person who asked (ATL-212).
+	// answer that read it is only for the person who asked.
 	s.call("owner", "POST", "/projects/OPS/ai", `{"inComments":false}`, 204)
 	s.check(s.call("owner", "GET", "/ai", "", 200), true, `"key":"OPS"`, `"inComments":false`)
 	script(scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}, block{"tool", "list_items", `{"project":"OPS"}`}),

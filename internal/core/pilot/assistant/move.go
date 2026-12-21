@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// MoveField is the field of a suggestion that moves the item to another project (ATL-268): Old is the item's key, New
+// MoveField is the field of a suggestion that moves the item to another project: Old is the item's key, New
 // the target project's key. The other fields of that suggestion are what it takes there.
 const MoveField = "project"
 

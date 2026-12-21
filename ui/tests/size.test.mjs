@@ -1,4 +1,4 @@
-// Files stay small: at most 300 lines. The files listed here were larger when ATL-234 started; each may only shrink,
+// Files stay small: at most 300 lines. The files listed here were larger when this limit came; each may only shrink,
 // and leaves the list once it is under the limit. Lower a number when a file gets smaller, never raise it.
 import test from "node:test"
 import assert from "node:assert/strict"

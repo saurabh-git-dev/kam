@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Secrets sealed before ATL-234 named the workspace "default" in their scope. The scopes must stay these bytes, or
+// Secrets sealed when kam had workspaces named the workspace "default" in their scope. The scopes must stay these bytes, or
 // the stored GitHub, Slack, AI and push secrets stop opening.
 func TestSealScopes(t *testing.T) {
 	person := uuid.MustParse("00000000-0000-0000-0000-00000000000a")

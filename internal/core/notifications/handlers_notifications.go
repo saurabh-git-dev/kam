@@ -269,7 +269,7 @@ type SnoozeNotificationsInput struct {
 	Until string `json:"until" check:"required" enum:"hour,tomorrow,monday,off"`
 }
 
-// WebAlert is an inbox entry with the field names of tabs opened before ATL-225.
+// WebAlert is an inbox entry with the field names of tabs opened before the names changed.
 type WebAlert struct {
 	inbox.Entry
 	Actor string `json:"actor"`

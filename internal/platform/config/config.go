@@ -109,7 +109,7 @@ func FromEnv() Config {
 	return c
 }
 
-// oldPrefix is what the settings were called before the product was renamed (ATL-234). They are read for one release
+// oldPrefix is what the settings were called before the product was renamed. They are read for one release
 // more, with a warning, so a server's environment keeps working while it is renamed.
 const oldPrefix = "ATLAS_"
 

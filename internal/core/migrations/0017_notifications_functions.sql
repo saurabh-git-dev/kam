@@ -37,7 +37,6 @@ BEGIN
  LOOP
   SELECT * INTO change FROM item_activities WHERE id=q.activity_id;
   first_id := q.first_activity_id; told := false;
-  -- An unread entry about the same thing grows instead of getting a second one next to it.
   FOR prev IN
    SELECT e.activity_id,e.alerted,f.id AS first_id FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id
    JOIN item_activities f ON f.id=coalesce(e.first_activity_id,e.activity_id)
@@ -67,7 +66,6 @@ BEGIN
  SELECT * INTO change FROM item_activities WHERE id=NEW.activity_id;
  minutes := rule_minutes(NEW.recipient,'inbox',change);
  NEW.shown_at := CASE WHEN minutes IS NULL THEN NULL WHEN minutes=0 THEN now() ELSE next_bundle(NEW.recipient,minutes) END;
- -- A change already shown on a screen in front of them was seen, so no place tells them again.
  IF NEW.read_at IS NULL AND EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=NEW.recipient AND s.activity_id=NEW.activity_id) THEN
   NEW.read_at := now();
  END IF;
@@ -199,14 +197,11 @@ BEGIN
  LOOP
   IF prev.alerted THEN told := told||prev.recipient; ELSE undone := undone||prev.recipient; END IF;
  END LOOP;
- -- Someone who does not watch still hears that they were assigned or mentioned.
  FOR person IN
   SELECT f.person_id FROM item_followers(NEW.item_id) f
-   -- Only good news is told. That something blocks the item is in its history.
    WHERE (NEW.field<>'blocked' OR NEW.new_value='unblocked') AND f.person_id<>NEW.actor AND f.person_id<>ALL(undone) AND (f.watching OR (NEW.field IN ('assignee','also assigned') AND NEW.new_value=f.person_id::text))
   UNION SELECT x FROM unnest(told) x WHERE x<>NEW.actor
   UNION SELECT unnest(NEW.mentions)
-  -- A reply is also for everyone who already wrote in that thread.
   UNION SELECT x.author FROM item_comments reply JOIN item_comments x ON x.item_id=reply.item_id AND (x.id=reply.reply_to OR x.reply_to=reply.reply_to)
    JOIN people who ON who.id=x.author AND who.active AND who.kind='person' AND NOT who.machine JOIN work_items w ON w.id=x.item_id
    WHERE NEW.field='comment' AND reply.id=NEW.comment_id AND x.deleted_at IS NULL

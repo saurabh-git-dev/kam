@@ -15,7 +15,7 @@ const none = {
     planned: false,
 }
 
-// ATL-223: the board loads open and recent work, and asks for the rest.
+// The board loads open and recent work, and asks for the rest.
 test("an unfiltered board asks for nothing more", () => {
     assert.equal(boardQuery(none), "")
 })

@@ -67,7 +67,7 @@ func (s Service) Places(ctx context.Context) ([]Place, error) {
 }
 
 // HostKey is the key of a host: its ID. A host reached through an app can also be named by its kind, as the API named
-// GitHub before it had a row of its own (ATL-253).
+// GitHub before it had a row of its own.
 func (s Service) HostKey(ctx context.Context, key string) (string, error) {
 	if _, err := uuid.Parse(key); err == nil || key == "" {
 		return key, nil

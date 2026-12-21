@@ -56,7 +56,7 @@ type Summary struct {
 	Files     int64  `json:"files"`
 }
 
-// UnmarshalJSON also reads backups made before ATL-234, which named the workspace where the name of the kam is now.
+// UnmarshalJSON also reads backups from when kam had workspaces, which named the workspace where the name of the kam is now.
 func (s *Summary) UnmarshalJSON(data []byte) error {
 	type plain Summary
 	var read struct {

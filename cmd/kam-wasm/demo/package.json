@@ -2,7 +2,7 @@
     "name": "kam-wasm-demo",
     "private": true,
     "type": "module",
-    "description": "Only for the in-browser demo (ATL-275): PGlite for the browser, and pglite-socket to make its database at build time.",
+    "description": "Only for the in-browser demo: PGlite for the browser, and pglite-socket to make its database at build time.",
     "dependencies": {
         "@electric-sql/pglite": "0.6.3",
         "@electric-sql/pglite-socket": "0.3.4"

@@ -17,7 +17,7 @@ import (
 )
 
 // testGitHubTokenRefresh checks that two requests at once with an expired GitHub token both get a token. GitHub takes
-// each refresh token once, so the second must not spend it again (ATL-208).
+// each refresh token once, so the second must not spend it again.
 func testGitHubTokenRefresh(t *testing.T, s app.App) {
 	ctx := t.Context()
 	exec := func(sql string, args ...any) {

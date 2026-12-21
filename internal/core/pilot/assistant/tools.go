@@ -52,7 +52,7 @@ type Caller struct {
 	// Source are the projects where the code of their repositories may be read.
 	Source []string
 	// Wider lets the code tools also read the other repositories that the workspace's hosts reach and the person's own
-	// accounts can open. Only for the person's private chat: others never read that answer (ATL-230).
+	// accounts can open. Only for the person's private chat: others never read that answer.
 	Wider bool
 	// Address is the workspace in the web app. Results then have links that work outside kam.
 	Address string

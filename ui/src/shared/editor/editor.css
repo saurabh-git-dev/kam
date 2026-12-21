@@ -127,7 +127,7 @@
     color: var(--muted-foreground);
     padding: 6px 12px;
 }
-/* Lines of code a link points to, below its paragraph (ATL-227). */
+/* Lines of code a link points to, below its paragraph. */
 .code-lines {
     margin: 0 0 0.75em;
 }

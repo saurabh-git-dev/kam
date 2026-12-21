@@ -1,7 +1,7 @@
 import type { ListInboxRow } from "@kam/api"
 import { dayText, fullText } from "../../shared/lib/dates"
 
-/** An inbox entry; tabs opened before ATL-225 also read actor. */
+/** An inbox entry; tabs opened before the names changed also read actor. */
 export type Notice = ListInboxRow & { actor?: string }
 export const itemKey = (n: Notice) => n.projectKey + "-" + n.number
 /** Where a notice leads: the item, and for a comment or a reaction to one the comment itself. */

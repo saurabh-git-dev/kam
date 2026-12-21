@@ -1,4 +1,4 @@
-/** What the board asks the server for. The server applies the filters, so they also find older closed work (ATL-223). */
+/** What the board asks the server for. The server applies the filters, so they also find older closed work. */
 export type BoardRequest = {
     search: string
     label: string

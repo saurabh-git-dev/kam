@@ -1,5 +1,5 @@
 // kam's own settings: people, roles, machine accounts, sign-in providers, backups and the rest, on the generated
-// client (ATL-225). Every list here keeps the key ["settings", path] that a change invalidates.
+// client. Every list here keeps the key ["settings", path] that a change invalidates.
 import {
     SettingsApi,
     type BackUpNowInput,

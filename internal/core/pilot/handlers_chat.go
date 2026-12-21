@@ -310,7 +310,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		aiError(c, err)
 		return
 	}
-	// Only the person reads a private chat, so it may read whatever repositories their own accounts open (ATL-230).
+	// Only the person reads a private chat, so it may read whatever repositories their own accounts open.
 	who.Wider = true
 	for _, key := range chat.ReadProjects {
 		if !slices.Contains(who.Projects, key) {

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Backups made before ATL-234 name the workspace where the name of the kam is now.
+// Backups from when kam had workspaces name the workspace where the name of the kam is now.
 func TestSummaryOfEarlierBackups(t *testing.T) {
 	for raw, want := range map[string]string{
 		`{"workspace":"Our team","people":3}`:                    "Our team",

@@ -12,7 +12,7 @@ import (
 	slackprovider "kam/internal/integrations/slack"
 )
 
-// The flags mark exactly the paths that the middleware listed before (ATL-234 P2).
+// The flags mark exactly the paths that the middleware listed before.
 func TestFlags(t *testing.T) {
 	want := map[base.Flag][]string{
 		base.OpenWhenArchived: {"/api/v1/projects/:key/archived", "/api/v1/projects/:key/delete", "/api/v1/projects/:key/items/:item/viewed", "/api/v1/projects/:key/items/:item/watch"},

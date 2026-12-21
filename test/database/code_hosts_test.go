@@ -88,7 +88,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	// The project adds what its admin's own account can open. The webhook is added with the account of the host.
 	accounts, repositories := "/integrations/code-host-accounts/"+made.ID, "/projects/TST/repositories"
 	add := `{"host":"` + made.ID + `","repositoryId":70}`
-	// Every kind of mention links items here (ATL-285).
+	// Every kind of mention links items here.
 	linkAll := `{"host":"` + made.ID + `","repositoryId":70,"linkPullRequests":true,"linkIssues":true,"linkBranches":true,"linkCommits":true}`
 	call(409, "owner", "POST", repositories, add)
 	call(204, "owner", "POST", accounts, `{"token":"reader-token"}`)
@@ -229,7 +229,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	want("owner", 2)
 	want("owner", 1, "pull_request merged Forgejo panel TST-2")
 
-	// The webhook of one repository cannot speak for another, also not for one that is connected (ATL-208).
+	// The webhook of one repository cannot speak for another, also not for one that is connected.
 	host70 := made.ID
 	exec("INSERT INTO code_host_repositories(host_id,repository_id,name,hook_id) VALUES ($1,71,'team/other',901)", host70)
 	other := strings.Replace(pull("Other TST-2", "x", "closed", "2026-12-02T11:00:00Z"), `"id":70,"full_name":"team/app"`, `"id":71,"full_name":"team/other"`, 1)

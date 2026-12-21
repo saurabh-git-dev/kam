@@ -16,7 +16,7 @@ import (
 )
 
 // What a chat provider's cards, forms and Pilot ask of core about people and work items. Each is the query it ran
-// before it moved (ATL-234 P9 B2 and B3), so the rights of the person are checked in SQL as before. A tx is the
+// before it moved, so the rights of the person are checked in SQL as before. A tx is the
 // provider's.
 
 // db is the transaction, or the database when there is none, for what other areas keep.

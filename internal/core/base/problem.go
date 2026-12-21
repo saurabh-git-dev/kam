@@ -40,7 +40,7 @@ var (
 	Internal         = Kind{"internal", 500, "internal", "Internal error", "Something went wrong in " + product.Name + ". Try again.", product.Name + " failed while answering. Nothing about the cause is sent; the requestId leads an admin to the line in the server log. Trying again usually works."}
 	Upstream         = Kind{"upstream-failed", 502, "upstream_failed", "Another service failed", "Another service did not answer as expected. Try again later.", product.Name + " asked another service (a code host, Slack, email or storage) and it failed. The detail says which. Try again later."}
 	Unavailable      = Kind{"unavailable", 503, "unavailable", "Not available right now", product.Name + " cannot do that right now. Try again in a moment.", "This part of " + product.Name + " is switched off, starting or busy. Wait as long as the Retry-After header says, then try again."}
-	// Restricted is a 403 about a linked item in a project the caller may not open (ATL-216).
+	// Restricted is a 403 about a linked item in a project the caller may not open.
 	Restricted = Kind{"restricted", 403, "restricted", "Restricted", "That is in a project you can't open.", "The request touches an item in a project the caller may not read. " + product.Name + " shows only its key and status."}
 )
 
@@ -96,7 +96,7 @@ func Problem(c *gin.Context, k Kind, detail string, extras ...Extra) {
 		"type": problemType(c, k), "title": k.Title, "status": k.Status,
 		"instance": c.Request.URL.Path, "code": k.Code, "requestId": RequestID(c),
 	})
-	// The answer before ATL-225, kept on every problem for one release so older clients (scripts, the Slack app,
+	// The answer from before problems, kept on every problem for one release so older clients (scripts, the Slack app,
 	// MCP) still read a sentence: the detail, or the kind's own.
 	body["error"] = k.Detail
 	if detail != "" {

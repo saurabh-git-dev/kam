@@ -348,7 +348,7 @@ func rule(pattern string) *regexp.Regexp { return regexp.MustCompile(`(?is)^(?:`
 var (
 	polite     = regexp.MustCompile(`(?i)^(?:hey|hi|hello|ok|okay|pilot|@pilot|please|pls|plz|kindly|thanks|(?:can|could|would|will) (?:you|u)|i want you to|i'd like you to|i need you to|go ahead and|let's|lets)\b[\s,:;!.-]*`)
 	politeTail = regexp.MustCompile(`(?i)[\s,]+(?:please|pls|plz|thanks|thank you|thx|ty|for me|now|asap|right away)$`)
-	// "👍" or ":+1:", which Slack sends for an emoji, says nothing to act on (ATL-250).
+	// "👍" or ":+1:", which Slack sends for an emoji, says nothing to act on.
 	onlyEmoji = regexp.MustCompile(`^(?:[^\p{L}\p{N}§]|:[a-z0-9_+'-]+:)+$`)
 	helpText  = rule(`help|commands|usage|what can you do|how do you work|how does this work`)
 	chatter   = rule(`(?:thanks?|thank you|thx|ty|cool|nice|great|good (?:job|work|bot|morning)|well done|awesome|perfect|yes|no|yep|nope|ok|okay|hi|hello|hey|lol|got it|never ?mind|sounds good|nice work|cheers)(?: (?:so much|a lot|all|everyone|pilot|again|bot|very much))*`)
@@ -392,7 +392,7 @@ var (
 	threadWords = regexp.MustCompile(`^(?:this|that|it)$|\b(?:thread|conversation|discussion|chat|messages)\b`)
 	summaryRule = rule(`(?:(?:give|get|send|show|tell)(?: me| us)? |(?:can|could) (?:i|we) (?:get|have|see) |i (?:want|need|'d like) |what'?s )?(?:an? |the )?(?:quick |short |brief )?` +
 		`(?:summary|summari[sz]e|recap|overview|status update|progress update|tl;?dr)(?: (?:of|on|for|about|regarding))? (?:the )?(.+)`)
-	// "Add to ATL-42 that the fix is in review" (ATL-250).
+	// "Add to ATL-42 that the fix is in review".
 	addTo    = regexp.MustCompile(`(?is)^(?:add|mention|note) (?:to|on) (?:the |this )?(?:` + noun + ` )?§(?: that| saying)?\s*[:,–—-]?\s*(.+)$`)
 	findRule = rule(`(?:search|find|look for|look up|lookup|list|show me|show|get)(?: me)?(?: for)?(?: (?:all|any|the))? (.+)`)
 )
@@ -487,7 +487,7 @@ func (p parser) parse(asked, polished bool) Intent {
 		return Intent{Action: Ignore, Rule: "chatter"}
 	}
 	// "Give me a summary of project restructuring": the card of an item shows its status and latest activity, and a
-	// topic finds the best match first (ATL-250).
+	// topic finds the best match first.
 	if match := summaryRule.FindStringSubmatch(low); match != nil && !threadWords.MatchString(match[1]) {
 		if strings.Contains(match[1], "§") {
 			return Intent{Action: Show, Rule: "summary"}
@@ -916,7 +916,7 @@ func (p parser) command(low string) (Changes, bool, bool) {
 // remark finds a message that says what the state already is, such as "ATL-42 is done". It is offered, not saved.
 func (p parser) remark(low string) (Changes, bool) {
 	// "I'm starting ATL-42", "I finished ATL-42", "I'll take ATL-42" and "we're not doing ATL-42 anymore" tell what
-	// changed. They are asked about, like any remark, so the sender can keep them as a comment instead (ATL-250).
+	// changed. They are asked about, like any remark, so the sender can keep them as a comment instead.
 	for _, self := range selfUpdates {
 		if self.pattern.MatchString(low) {
 			if self.value == "me" {

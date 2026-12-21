@@ -1,4 +1,4 @@
-// The developer docs show Scalar with everything hosted by Scalar off (ATL-225).
+// The developer docs show Scalar with everything hosted by Scalar off.
 import assert from "node:assert/strict"
 import test from "node:test"
 import { readFileSync } from "node:fs"

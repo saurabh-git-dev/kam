@@ -14,7 +14,7 @@ import (
 )
 
 // A first sign-in through a provider whose verified address belongs to an existing account waits, with a token in this
-// cookie, until that account signs in (ATL-238). The cookie goes only to the sign-in addresses under StepPath.
+// cookie, until that account signs in. The cookie goes only to the sign-in addresses under StepPath.
 const pendingCookie = product.Name + "_link"
 
 // linkPending links what a pending link kept, after someone signed in in this browser. It never stops the sign-in.

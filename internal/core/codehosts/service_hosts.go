@@ -69,7 +69,7 @@ func Unwatch(ctx context.Context, host codehost.Host, id, hook int64) bool {
 	return err == nil && host.Unwatch(ctx, repo.Path, hook) == nil
 }
 
-// MoveSharedHooks gives each webhook that still shares the secret of its host one of its own (ATL-208). The new webhook
+// MoveSharedHooks gives each webhook that still shares the secret of its host one of its own. The new webhook
 // is added before the old one is taken away, so no message is lost. A repository that cannot be moved now, for example
 // because the admin token may no longer add webhooks, keeps its old webhook and is tried again later.
 func (s Service) MoveSharedHooks(ctx context.Context) (moved int, err error) {

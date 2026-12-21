@@ -37,7 +37,7 @@ export function useBoardItemURL({
     useEffect(() => {
         if (reference && !waiting && !selected && pinned !== reference) setPinned(reference)
     }, [reference, waiting, selected, pinned, setPinned])
-    // A key the item had before it moved to another project leads to it there (ATL-268).
+    // A key the item had before it moved to another project leads to it there.
     const movedTo = data?.movedTo
     useEffect(() => {
         if (!movedTo || selected || reference?.toUpperCase() !== pinned.toUpperCase()) return

@@ -10,7 +10,7 @@ import (
 	"kam/internal/core/spec"
 )
 
-// TestMain checks every answer these tests get against what its route declares (ATL-225): a field that is not
+// TestMain checks every answer these tests get against what its route declares: a field that is not
 // described, one that is missing, a wrong type or format, or a status the route does not declare fails the run.
 func TestMain(m *testing.M) {
 	spec.Checking = true

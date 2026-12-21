@@ -12,7 +12,7 @@ description: How to add a component to the kam web app or cut a large screen int
 - Used by three or more features and it knows kam: `shared/components`.
 
 **Small parts.** One part does one thing and reads as a whole on one screen; 300 lines is the hard limit
-(`tests/size.test.mjs`). The screens split in ATL-234 P5 are the pattern to follow:
+(`tests/size.test.mjs`). The screens that were split already are the pattern to follow:
 
 - `features/items/components/ItemPanel/`: `index.tsx` is the shell (sheet, header, tabs); Header, Properties, Comments,
   Relations, Resources … are parts; `context.ts` holds what every part reads (the item's address, its details, rights,

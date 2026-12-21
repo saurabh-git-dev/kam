@@ -18,7 +18,7 @@ import (
 )
 
 // The golden files hold every request that each provider sends and what Pilot reads from the answers. Moving a
-// provider must not change a byte of them (ATL-234 P4). KAM_UPDATE_GOLDEN=1 writes them again.
+// provider must not change a byte of them. KAM_UPDATE_GOLDEN=1 writes them again.
 
 type goldenTransport struct {
 	t       *testing.T

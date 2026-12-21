@@ -1,4 +1,4 @@
-// What links to code hosts show in descriptions, comments and wiki pages (ATL-227): lines of a file inline, and a card
+// What links to code hosts show in descriptions, comments and wiki pages: lines of a file inline, and a card
 // for an issue or a pull request. kam reads them with the person's own account at the host, only when the link is
 // shown or pointed at, and calls no AI. When the person may not see them, the link stays a plain link.
 import { useEffect, useRef, useState } from "react"

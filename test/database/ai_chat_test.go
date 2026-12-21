@@ -297,7 +297,7 @@ func TestPilotChat(t *testing.T) {
 	call("member", "POST", chat, `{"projects":[],"title":"  My   chat "}`, 204)
 	call("member", "POST", chat, `{"projects":["SEC"]}`, 404)
 	call("member", "POST", chat, `{"title":" "}`, 422)
-	// Every wrong field comes back in one answer, the tags' and the handler's own alike (ATL-225).
+	// Every wrong field comes back in one answer, the tags' and the handler's own alike.
 	if body := call("member", "POST", point+"/messages", `{"sources":[{"kind":"project"}],"repositories":[""]}`, 422); !strings.Contains(body, `"pointer":"#/text"`) ||
 		!strings.Contains(body, `"pointer":"#/sources/0/kind"`) || !strings.Contains(body, `"pointer":"#/repositories"`) {
 		t.Fatalf("not every wrong field: %s", body)

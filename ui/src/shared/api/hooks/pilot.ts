@@ -1,4 +1,4 @@
-// Pilot: its chats, suggestions, summaries and status, on the generated client (ATL-225). Pilot's calls are slow.
+// Pilot: its chats, suggestions, summaries and status, on the generated client. Pilot's calls are slow.
 import {
     PilotApi,
     type ChangeChatInput,

@@ -12,7 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Page is how every list is answered (ATL-225): its items, and in next the cursor of the following page, or "" when
+// Page is how every list is answered: its items, and in next the cursor of the following page, or "" when
 // this is the last one. The following page is asked for with ?cursor=<next>.
 type Page[T any] struct {
 	Items []T    `json:"items"`

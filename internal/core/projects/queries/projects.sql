@@ -139,7 +139,7 @@ FROM p;
 
 -- name: UnreadProjectChanges :many
 -- The caller's unread inbox entries about this project, newest first: what an open board highlights. The same entries
--- as the inbox shows and UnreadProjectCounts counts, so the three always agree (ATL-301).
+-- as the inbox shows and UnreadProjectCounts counts, so the three always agree.
 SELECT a.id,w.id AS item_id,w.number,a.field,coalesce(e.reacted_at,a.at)::timestamptz AS at,coalesce(rb.name,u.name)::text AS actor_name,
  (sqlc.arg(actor)::uuid=ANY(a.mentions) AND e.reaction IS NULL)::boolean AS mentions_me,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')

@@ -1,4 +1,4 @@
--- Moving a work item to another project (ATL-268). It keeps its id, gets the next number there, and its old key
+-- Moving a work item to another project. It keeps its id, gets the next number there, and its old key
 -- stays in item_former_keys, so that links to it still lead to it.
 
 -- name: MoveTargets :many

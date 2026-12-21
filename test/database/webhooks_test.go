@@ -55,7 +55,7 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	}
 
 	s.call("member", "GET", "/webhooks", "", 403)
-	// Each wrong body is answered 422 with a pointer to its field (ATL-225).
+	// Each wrong body is answered 422 with a pointer to its field.
 	for pointer, wrong := range map[string]string{
 		"#/name":     `{"name":"","url":"https://a.example","events":["item.created"],"allProjects":true}`,
 		"#/url":      `{"name":"A","url":"a.example","events":["item.created"],"allProjects":true}`,

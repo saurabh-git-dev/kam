@@ -30,7 +30,7 @@ func DetailScope(c *gin.Context) (ItemScope, bool) {
 	return ItemScope{Key: c.Param("key"), ItemID: id, Actor: person.ID}, true
 }
 
-// The pages that another service sends people back to (ATL-237). Each integration comes back to its own page, and
+// The pages that another service sends people back to. Each integration comes back to its own page, and
 // linking a personal account to the page it started on.
 const (
 	SlackPath    = "/settings/integrations/slack"

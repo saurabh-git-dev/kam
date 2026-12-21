@@ -34,7 +34,7 @@ export const useLink = () =>
     useMutation({ ...linkMyProviderOptions(), onSuccess: ({ to }) => location.assign(to) })
 export const linkResult = () => linkResults[new URLSearchParams(location.search).get("link") ?? ""]
 
-// After signing in to link a provider's sign-in to this account (ATL-238): whether it is linked now.
+// After signing in to link a provider's sign-in to this account: whether it is linked now.
 export function joinedResult(providers: { id: string; name: string }[]) {
     const query = new URLSearchParams(location.search)
     if (query.get("link") !== "joined") return undefined

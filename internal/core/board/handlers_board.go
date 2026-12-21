@@ -157,7 +157,7 @@ func (s Handlers) Board(c *gin.Context) {
 	answer.CanComment, answer.CanManageMembers = states[0].CanComment, states[0].CanManageMembers
 	answer.CanManageRepositories = states[0].CanManageRepositories
 	if load.IncludeNumber > 0 && !slices.ContainsFunc(items, func(row queries.BoardItemsRow) bool { return row.Number == load.IncludeNumber }) {
-		// The item asked for by its key moved to another project (ATL-268).
+		// The item asked for by its key moved to another project.
 		if key, err := s.Queries.MovedItemKey(c.Request.Context(), queries.MovedItemKeyParams{Key: scope.Key, Number: load.IncludeNumber, Actor: scope.Actor}); err == nil {
 			answer.MovedTo = key
 		}
@@ -260,7 +260,7 @@ type StateItemsAnswer struct {
 	ItemIDs []uuid.UUID `json:"itemIds"`
 }
 
-// BoardAnswer is everything a project board shows. Keys are in the order of the map this was before (ATL-225).
+// BoardAnswer is everything a project board shows. Keys are in the order of the map this was before.
 type BoardAnswer struct {
 	BlockedRule           string                  `json:"blockedRule" enum:"inform,warn,strict"`
 	CanComment            bool                    `json:"canComment"`
@@ -309,7 +309,7 @@ type Field struct {
 	Options  []queries.ProjectFieldOptionsRow `json:"options"`
 }
 
-// RestrictedRef is a related item that the person can't open: only its key and status (ATL-216).
+// RestrictedRef is a related item that the person can't open: only its key and status.
 type RestrictedRef struct {
 	ItemID     uuid.UUID `json:"itemId"`
 	DisplayKey string    `json:"displayKey"`

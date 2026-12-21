@@ -1,4 +1,4 @@
-// Work items, on the generated client (ATL-225).
+// Work items, on the generated client.
 import {
     ItemsApi,
     type CommentInput,
@@ -99,7 +99,7 @@ export const editCommentOptions = (url: string) =>
             itemsApi.editComment({ ...itemAt(url), comment: String(comment), body }),
     })
 
-/** Where the item may move and, for one project, what it would take there (ATL-268). */
+/** Where the item may move and, for one project, what it would take there. */
 export const moveOptions = (url: string, to: string) =>
     queryOptions({
         queryKey: [...itemKeys.detail(url), "move", to] as const,

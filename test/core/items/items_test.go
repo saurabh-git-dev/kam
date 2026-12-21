@@ -368,7 +368,7 @@ func TestItems(t *testing.T) {
 	})
 
 	t.Run("references give the outsider no title, and nothing by key alone", func(t *testing.T) {
-		// ATL-216: a saved reference (by ID) shows only key and status, marked restricted; a key they never saw mentioned
+		// A saved reference (by ID) shows only key and status, marked restricted; a key they never saw mentioned
 		// gives nothing, so keys can't be tried one by one.
 		var byID, byKey, typed struct {
 			Items []struct {

@@ -84,7 +84,7 @@ type Step struct {
 	Failed bool   `json:"failed,omitempty"`
 	// Suggests marks a step whose result is a card with suggestions.
 	Suggests bool `json:"suggests,omitempty"`
-	// Repository is the code repository that the step read, so the chat can show every one (ATL-230).
+	// Repository is the code repository that the step read, so the chat can show every one.
 	Repository string `json:"repository,omitempty"`
 }
 

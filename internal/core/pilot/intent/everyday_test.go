@@ -2,7 +2,7 @@ package intent
 
 import "testing"
 
-// everyday holds messages written the way people write in Slack: short, polite, with typos and filler (ATL-250).
+// everyday holds messages written the way people write in Slack: short, polite, with typos and filler.
 // ATL-42 and ATL-43 exist; other keys don't. A remark such as "ATL-42 is done" is asked about rather than saved, so the
 // sender can keep it as a comment instead; that is "change" without "!".
 var everyday = []struct{ message, want string }{

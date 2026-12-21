@@ -46,7 +46,7 @@ func TestProblem(t *testing.T) {
 		}
 	}
 
-	// Without a detail, the old error member still says something, for clients from before ATL-225.
+	// Without a detail, the old error member still says something, for clients from before problems.
 	_, body = answer(func(c *gin.Context) { Fields(c, "", FieldError{Pointer: "#/url", Detail: "Give this."}) }, "")
 	if body["error"] != Invalid.Detail || body["detail"] != nil {
 		t.Fatalf("a problem without a detail: %v", body)
@@ -111,7 +111,7 @@ var ownFormat = map[string]bool{
 	"spec/document.go:problemSchema": true,
 }
 
-// TestErrorsAreProblems fails when a controller answers an error in any other way than with Problem (ATL-225).
+// TestErrorsAreProblems fails when a controller answers an error in any other way than with Problem.
 func TestErrorsAreProblems(t *testing.T) {
 	statusOf := func(e ast.Expr) int {
 		switch v := e.(type) {

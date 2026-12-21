@@ -107,7 +107,7 @@ func main() {
 		fmt.Printf("\n─── MORE QUERIES THAN THE BASELINE (by over 20%%): %s", one)
 	}
 	if len(worse) > 0 {
-		fmt.Println("\nSay why on ATL-234, or fix it. E2E_BASELINE=write saves a new baseline.")
+		fmt.Println("\nSay why in the change, or fix it. E2E_BASELINE=write saves a new baseline.")
 	}
 	fmt.Printf("\n%d suites, %d failed; %d tests passed, %d skipped, %d failed; %s\n", len(names), bad, passed, skipped,
 		len(failed)-bad, time.Since(started).Round(time.Second))

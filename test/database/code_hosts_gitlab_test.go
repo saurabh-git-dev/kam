@@ -227,7 +227,7 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 	want("owner", "commit 0 open Fix it", issue)
 
 	// Other projects and other senders.
-	// The webhook of one project cannot speak for another (ATL-208).
+	// The webhook of one project cannot speak for another.
 	send(401, strings.Replace(thing("issue", 9, "Other TST-3", "opened", "2026-12-01T10:00:00Z", ""), `"id":80`, `"id":81`, 1))
 	good := secret
 	for _, secret = range []string{"", "wrong"} {

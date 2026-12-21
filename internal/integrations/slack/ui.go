@@ -46,7 +46,7 @@ func slackTextSection(text string) support.H {
 }
 
 // slackFieldsLine is a context block: Slack draws emojis in a section larger than its text, and in a context block
-// the same size (ATL-240).
+// the same size.
 func slackFieldsLine(fields string) support.H {
 	return support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": fields, "verbatim": true}}}
 }

@@ -1,7 +1,7 @@
 import { Switch } from "@kam/ui"
 import { kamPermissions, projectPermissions } from "./components/Roles/permissions"
 
-// What an app may do is named with the permissions of roles, with the same words as the roles (ATL-297). The server
+// What an app may do is named with the permissions of roles, with the same words as the roles. The server
 // offers only those its person has, of the few that an app may ever be given.
 const rights = [...projectPermissions, ...kamPermissions]
 

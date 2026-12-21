@@ -304,7 +304,7 @@ func TestAssistant(t *testing.T) {
 	has(tool(who, "list_items", `{"cycle":"current"}`, false), "TST-1")
 	has(tool(who, "list_items", `{"cycle":"now"}`, false), "TST-1")
 	has(tool(who, "list_items", `{"cycle":"Next"}`, false), "None")
-	// The person's own day decides which cycle runs now, in list_cycles and in list_items alike (ATL-211). The zone is one
+	// The person's own day decides which cycle runs now, in list_cycles and in list_items alike. The zone is one
 	// whose date differs from the UTC date at this hour, so the UTC day would pick the other cycle.
 	zone := "Pacific/Kiritimati"
 	if time.Now().UTC().Hour() < 10 {

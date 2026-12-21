@@ -1,6 +1,6 @@
 -- name: ListInbox :many
 -- picked takes the newest 100 entries the caller may still see before anything else is looked up, so a long inbox
--- stays quick; allowed decides each project once (ATL-224).
+-- stays quick; allowed decides each project once.
 WITH allowed AS MATERIALIZED (
  SELECT p.id FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ), picked AS MATERIALIZED (

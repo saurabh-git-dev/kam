@@ -45,7 +45,7 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
   ELSE a.new_value END)::text AS new_value
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activities a ON a.item_id=w.id JOIN people u ON u.id=a.actor
  LEFT JOIN item_comments c ON c.id=a.comment_id
- -- A moved item's history names the statuses, cycles and modules of the projects it was in (ATL-268).
+ -- A moved item's history names the statuses, cycles and modules of the projects it was in.
  CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND CASE sqlc.arg(part)::text
   WHEN 'comments' THEN a.field='comment' AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
@@ -624,7 +624,7 @@ SELECT target_id FROM item_relations WHERE id=sqlc.arg(relation_id)::uuid;
 -- name: SearchWorkItems :many
 -- The text indexes pick the candidates first: the newest 300 items whose words or title match, and the items of the
 -- newest 300 matching comments, in projects the caller can read. Ranking and excerpts then look at those only, so a
--- common word stays quick in a large kam (ATL-224).
+-- common word stays quick in a large kam.
 WITH asked AS (
  SELECT websearch_to_tsquery('english'::regconfig,sqlc.arg(search)::text) AS words,lower(btrim(sqlc.arg(search)::text)) AS plain
 ), visible AS MATERIALIZED (
@@ -641,7 +641,7 @@ WITH asked AS (
  UNION
  (SELECT w.id FROM asked,visible v JOIN work_items w ON w.project_id=v.id WHERE lower(v.key || '-' || w.number::text)=asked.plain)
  UNION
- -- A key the item had before it moved to another project (ATL-268).
+ -- A key the item had before it moved to another project.
  (SELECT f.item_id FROM asked,item_former_keys f JOIN projects fp ON fp.id=f.project_id
   WHERE lower(fp.key || '-' || f.number::text)=asked.plain AND f.item_id IN (SELECT id FROM readable))
  UNION
@@ -675,7 +675,7 @@ LIMIT 51;
 
 -- name: ItemReferences :many
 -- Either the items with the given IDs or keys, or the best matches for what someone typed after a #. A search finds only
--- items the caller can open. Of an item they can't open, they get only its key and status, without its title (ATL-216):
+-- items the caller can open. Of an item they can't open, they get only its key and status, without its title:
 -- asked for by its ID, which only a saved reference gives away, or by its key once a comment or description they can read
 -- mentions it, so that keys can't be tried one by one. Then the ID is given only to someone who already had it.
 SELECT (CASE WHEN r.open OR cardinality(sqlc.arg(ids)::uuid[])>0 THEN w.id::text ELSE '' END)::text AS id,p.key AS project_key,w.number,

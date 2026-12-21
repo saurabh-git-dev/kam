@@ -54,7 +54,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 }
 
 // askPilotAI answers a mention the rules could not read, in the place Pilot's first reply went: the same thread,
-// seen only by the person who asked, or the direct message (ATL-250). Without AI for this person nothing more is sent.
+// seen only by the person who asked, or the direct message. Without AI for this person nothing more is sent.
 func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token, method string, first support.H, text string) {
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)
 	if err != nil || !person.MayAsk {

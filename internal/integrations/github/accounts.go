@@ -97,7 +97,7 @@ func (h Hub) UserToken(ctx context.Context, person uuid.UUID) (*oauth2.Token, er
 		return nil, err
 	}
 	// GitHub takes each refresh token once. The row lock makes a second request wait for the first and then use the
-	// token that it saved, instead of spending the old refresh token again (ATL-208).
+	// token that it saved, instead of spending the old refresh token again.
 	locked, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 	defer cancel()
 	// The transport of the request carries over.

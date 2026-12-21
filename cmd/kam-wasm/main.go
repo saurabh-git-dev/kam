@@ -1,6 +1,6 @@
 //go:build !js
 
-// Command kam-wasm is a size experiment for a browser demo (ATL-275): only the HTTP handler over the database, no
+// Command kam-wasm is a size experiment for a browser demo: only the HTTP handler over the database, no
 // background jobs, backups, restore or CLI. Build it with GOOS=js GOARCH=wasm.
 package main
 

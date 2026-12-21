@@ -1,4 +1,4 @@
-// The webhooks of the signed-in person and their deliveries, on the generated client (ATL-225).
+// The webhooks of the signed-in person and their deliveries, on the generated client.
 import { WebhooksApi, type WebhookChange } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"

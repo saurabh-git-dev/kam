@@ -293,7 +293,7 @@ func TestSlackAppManagement(t *testing.T) {
 	want(send("admin", "GET", "", ""), 200, `"commandsConfigured":true`)
 	want(event("hand-signing-secret", challenge), 200, `"challenge":"abc"`)
 
-	// Each service comes back to its own page, and linking an account to the page it started on (ATL-237).
+	// Each service comes back to its own page, and linking an account to the page it started on.
 	want(send("admin", "POST", "/account/authorize", `{"from":"elsewhere"}`), 422, "from")
 	back := func(path string) string {
 		t.Helper()

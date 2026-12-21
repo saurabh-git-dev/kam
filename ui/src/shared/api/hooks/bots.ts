@@ -1,4 +1,4 @@
-// The bots of kam (ATL-283): what their descriptions in code say, and whether an admin has each on.
+// The bots of kam: what their descriptions in code say, and whether an admin has each on.
 import { BotsApi, type SetBotInput } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"

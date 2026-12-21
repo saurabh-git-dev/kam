@@ -164,7 +164,7 @@ func ActivitiesPage(ctx context.Context, db queries.DBTX, key string, item, acto
 }
 
 // Either the items with the given IDs or keys, or the best matches for what someone typed after a #. A search finds only
-// items the caller can open. Of an item they can't open, they get only its key and status, without its title (ATL-216):
+// items the caller can open. Of an item they can't open, they get only its key and status, without its title:
 // asked for by its ID, which only a saved reference gives away, or by its key once a comment or description they can read
 // mentions it, so that keys can't be tried one by one. Then the ID is given only to someone who already had it.
 func ItemReferences(ctx context.Context, db queries.DBTX, arg ItemReferencesParams) ([]ItemReferencesRow, error) {
@@ -209,7 +209,7 @@ func PlanItem(ctx context.Context, db queries.DBTX, arg PlanItemParams) (uuid.UU
 
 // The text indexes pick the candidates first: the newest 300 items whose words or title match, and the items of the
 // newest 300 matching comments, in projects the caller can read. Ranking and excerpts then look at those only, so a
-// common word stays quick in a large kam (ATL-224).
+// common word stays quick in a large kam.
 func SearchWorkItems(ctx context.Context, db queries.DBTX, arg SearchWorkItemsParams) ([]SearchWorkItemsRow, error) {
 	return queries.New(db).SearchWorkItems(ctx, arg)
 }

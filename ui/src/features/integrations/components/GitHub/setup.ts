@@ -16,7 +16,7 @@ const setupErrors: Record<string, string> = {
 export const setupError = () =>
     setupErrors[new URLSearchParams(location.search).get("githubSetup") ?? ""]
 
-/** GitHub sends people here after they install the App or change its repositories (ATL-237). */
+/** GitHub sends people here after they install the App or change its repositories. */
 export function installNote(installed: boolean) {
     const action = new URLSearchParams(location.search).get("setup_action")
     if (action !== "install" && action !== "update") return undefined

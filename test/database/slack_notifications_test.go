@@ -270,7 +270,7 @@ func TestSlackNotifications(t *testing.T) {
 	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":false`, `"provider":"web","customized":true`, `"mention unwatched"`)
 	place("slack", `{}`, 204)
 	place("unknown", `{"rules":[{"events":["comment"]}]}`, 400)
-	// A wrong value is answered 422 with a pointer to it (ATL-225).
+	// A wrong value is answered 422 with a pointer to it.
 	contains(preferences("PUT", "/places/slack", `{"rules":[{"events":["invalid"]}]}`, 422), `"pointer":"#/rules/0/events"`)
 	contains(preferences("PUT", "/places/slack", `{"rules":[{"events":["comment"]},{}]}`, 422), `"pointer":"#/rules/1/events"`)
 	contains(preferences("PUT", "/places/slack", `{"rules":[{"everyMinutes":7,"events":["comment"]}]}`, 422), `"pointer":"#/rules/0/everyMinutes"`)

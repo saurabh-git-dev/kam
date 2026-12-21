@@ -41,7 +41,7 @@ WHERE p.key=sqlc.arg(project_key)::text AND u.id=sqlc.arg(assignee)::uuid
 
 -- name: SlackWritableItem :one
 SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
--- An old key leads to the item after it moved to another project (ATL-268).
+-- An old key leads to the item after it moved to another project.
 WHERE w.id=item_by_key(sqlc.arg(project_key)::text,sqlc.arg(item_number)::bigint)
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 FOR UPDATE OF w;
@@ -103,7 +103,7 @@ LIMIT sqlc.arg(max_items)::int;
 SELECT set_config('app.via','slack',true);
 
 -- name: SlackItemsByNumber :many
--- The items with this number in the projects the actor can read, the most recently changed first (ATL-248).
+-- The items with this number in the projects the actor can read, the most recently changed first.
 SELECT p.key AS project_key,w.number,w.id,w.title,s.name AS state,s.icon AS state_icon
 FROM projects p JOIN work_items w ON w.project_id=p.id JOIN project_states s ON s.project_id=p.id AND s.id=w.state_id
 WHERE w.number=sqlc.arg(item_number)::bigint AND w.archived_at IS NULL
@@ -277,7 +277,7 @@ WHERE person.id=sqlc.arg(person_id)::uuid AND person.active
  AND project_can(p.id,person.id,'project.read')
 ORDER BY h.at,h.id;
 -- name: SimilarWorkItems :many
--- Two shared words are needed, or all of them when the message has fewer. Comments count too (ATL-249). With recent,
+-- Two shared words are needed, or all of them when the message has fewer. Comments count too. With recent,
 -- the most recently changed item comes first among those that match the title as well.
 WITH words AS (
  SELECT tsvector_to_array(to_tsvector('english'::regconfig,sqlc.arg(search)::text)) AS list,

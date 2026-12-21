@@ -1,4 +1,4 @@
-// The inbox and each person's notification settings, on the generated client (ATL-225).
+// The inbox and each person's notification settings, on the generated client.
 import {
     InboxApi,
     type Place,

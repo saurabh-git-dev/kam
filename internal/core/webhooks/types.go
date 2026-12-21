@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// What the webhook addresses read and answer (ATL-225).
+// What the webhook addresses read and answer.
 
 // Webhook is one address that kam calls when work changes.
 type Webhook struct {

@@ -6,7 +6,7 @@ import { Refused } from "../shared/lib/request"
 import { client } from "./client"
 import { productName } from "../shared/lib/product"
 
-// Signing in and linking Slack load when they show, not with the first screen (ATL-234 P10).
+// Signing in and linking Slack load when they show, not with the first screen.
 const SignIn = lazy(() => import("../features/sign-in/SignIn").then((m) => ({ default: m.SignIn })))
 const SlackPersonalAccount = lazy(() =>
     import("../features/integrations/SlackPersonalAccount").then((m) => ({

@@ -1,4 +1,4 @@
-// The generated API client (@kam/api) says the same as docs/openapi.json (ATL-225). This is the check that needs no
+// The generated API client (@kam/api) says the same as docs/openapi.json. This is the check that needs no
 // Java; pnpm --filter @kam/api check compares every file.
 import assert from "node:assert/strict"
 import test from "node:test"

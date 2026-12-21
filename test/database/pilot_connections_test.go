@@ -139,7 +139,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 		`{"name":"A","url":"https://a.example/mcp","signIn":"personal","headers":[{"name":"authorization","value":"x"}]}`, `{"name":"A","url":"https://a.example/mcp","signIn":"own_key"}`} {
 		s.call("owner", "POST", admin, bad, 422)
 	}
-	// Every wrong field comes back in one answer, the handler's own and the service's alike (ATL-225).
+	// Every wrong field comes back in one answer, the handler's own and the service's alike.
 	if body := s.call("owner", "POST", admin, `{"name":" ","url":"ftp://a.example","signIn":"none","clientSecret":"x"}`, 422); !strings.Contains(body, `"pointer":"#/name"`) ||
 		!strings.Contains(body, `"pointer":"#/url"`) || !strings.Contains(body, `"pointer":"#/clientId"`) {
 		t.Errorf("not every wrong field: %s", body)
@@ -241,7 +241,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	change(docs, `{"name":"Docs","enabled":true,"allProjects":true,"forEveryone":true}`)
 	s.check(comment(), true, offered)
 	// Allowed for the item's project only: not offered while a reply may also read other projects, also ones that keep
-	// Pilot's findings out of other projects' comments (ATL-212). Allowed for all of them, it is.
+	// Pilot's findings out of other projects' comments. Allowed for all of them, it is.
 	change(docs, `{"name":"Docs","enabled":true,"allProjects":false,"projects":["TST"],"forEveryone":true}`)
 	s.check(comment(), false, offered)
 	s.call("owner", "POST", "/projects/OPS/ai", `{"inComments":false}`, 204)

@@ -41,7 +41,7 @@ export interface Problem {
      */
     detail?: string;
     /**
-     * The detail, or the general sentence of the problem when there is none, for clients from before ATL-225.
+     * The detail, or the general sentence of the problem when there is none, for older clients.
      * @type {string}
      * @memberof Problem
      * @deprecated

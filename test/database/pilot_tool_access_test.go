@@ -31,7 +31,7 @@ func toolService(t *testing.T, called func()) *httptest.Server {
 	return server
 }
 
-// testPilotToolRoles keeps a tool of another service to some roles (ATL-234 P12): Pilot is never offered a tool that
+// testPilotToolRoles keeps a tool of another service to some roles: Pilot is never offered a tool that
 // the person's role may not use, every call is checked again just before it runs, and every call is recorded.
 func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), sent func() []string) {
 	var calls atomic.Int64

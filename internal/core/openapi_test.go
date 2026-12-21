@@ -18,7 +18,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// The API description is made from the route declarations (ATL-225), and the web app's client (@kam/api) from it.
+// The API description is made from the route declarations, and the web app's client (@kam/api) from it.
 // TestOpenAPI fails when the description no longer matches the code; KAM_UPDATE_OPENAPI=1 writes it again.
 const (
 	openAPIFile = "../../docs/openapi.json"
@@ -81,7 +81,7 @@ var unchecked = map[string]bool{}
 
 // TestBodiesSayTheirLimits fails on a field of a body that base.Bind does not hold to a limit: text and lists need a
 // check tag with a max, an enum or a format, so a client learns from the document what it may send, and a wrong
-// value is answered with a field error (ATL-225).
+// value is answered with a field error.
 func TestBodiesSayTheirLimits(t *testing.T) {
 	gin.SetMode(gin.ReleaseMode)
 	var missing []string

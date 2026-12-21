@@ -20,8 +20,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// A project of 20,000 items with years of comments and a full inbox: changes, comments and lookups stay quick
-// (ATL-224). The limits are several times what the queries take, so a slow machine passes and a query that reads
+// A project of 20,000 items with years of comments and a full inbox: changes, comments and lookups stay quick.
+// The limits are several times what the queries take, so a slow machine passes and a query that reads
 // everything again fails.
 func TestScale(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_SCALE_DATABASE_URL")

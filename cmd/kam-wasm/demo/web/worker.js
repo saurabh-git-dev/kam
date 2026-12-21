@@ -1,4 +1,4 @@
-// The demo's server (ATL-275): PGlite and kam's Go API, compiled to wasm, in one module Worker. The page passes it
+// The demo's server: PGlite and kam's Go API, compiled to wasm, in one module Worker. The page passes it
 // each /api request with a MessagePort to answer on.
 import { PGlite } from "./pglite/index.js"
 import "./wasm_exec.js"

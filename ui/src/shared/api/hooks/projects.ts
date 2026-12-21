@@ -1,4 +1,4 @@
-// Projects, on the generated client (ATL-225).
+// Projects, on the generated client.
 import {
     ProjectsApi,
     type BoardRequest,

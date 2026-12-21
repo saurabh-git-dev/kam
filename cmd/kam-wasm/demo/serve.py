@@ -1,4 +1,4 @@
-"""Serves the built demo (ATL-275) at /demo/ the way GitHub Pages would: gzip when the browser accepts it, and the
+"""Serves the built demo at /demo/ the way GitHub Pages would: gzip when the browser accepts it, and the
 site's 404.html for an unknown path. Usage: python serve.py [port]"""
 import gzip
 import http.server

@@ -10,7 +10,7 @@ minimumReleaseAgeExclude:
   - '@storybook/react@11.0.5'
   - lucide-react@1.91.0
   - storybook@11.0.5
-# One copy of each library in the build (ATL-234 P1). Mermaid's katex and lowlight's highlight.js follow ours.
+# One copy of each library in the build. Mermaid's katex and lowlight's highlight.js follow ours.
 overrides:
   katex: 0.19.1
   highlight.js: 11.12.0

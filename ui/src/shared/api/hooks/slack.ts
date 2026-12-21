@@ -1,5 +1,4 @@
-// Slack: the workspace's connection, its Slack app, and each person's own Slack account, on the generated client
-// (ATL-225).
+// Slack: the workspace's connection, its Slack app, and each person's own Slack account, on the generated client.
 import {
     SlackApi,
     type ConfigureCommandsInput,

@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// CodeHostWebhookPath takes messages from the webhooks that were added before each repository had its own (ATL-208),
+// CodeHostWebhookPath takes messages from the webhooks that were added before each repository had its own,
 // until kam has moved them. CodeHostRepositoryWebhookPath takes messages from one repository.
 const (
 	CodeHostWebhookPath           = "/api/webhooks/code/:host"

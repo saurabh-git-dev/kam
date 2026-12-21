@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The repositories of a project, from every code host (ATL-229). Only someone who may manage them sees the list, and
+// The repositories of a project, from every code host. Only someone who may manage them sees the list, and
 // a repository's name only when their own account at its host can open it, as with the links on items.
 
 // ProjectRepositories lists a project's repositories and the hosts that more can be added from.

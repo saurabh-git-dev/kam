@@ -41,7 +41,7 @@ type knownCode struct {
 	keys    map[string]repositoryKey
 	readers map[uuid.UUID]codehost.Code
 	bases   map[repositoryKey]*assistant.Codebase
-	// others are the rest of what the workspace's hosts reach for this person, listed once (ATL-230).
+	// others are the rest of what the workspace's hosts reach for this person, listed once.
 	othersListed bool
 	others       []assistant.Repository
 	unlinked     []string

@@ -15,7 +15,7 @@ import (
 )
 
 // A body says its own limits on its fields, and Bind holds every body to them, answering 422 with a JSON Pointer to
-// each field that is wrong. The OpenAPI document gives the same limits (ATL-225):
+// each field that is wrong. The OpenAPI document gives the same limits:
 //
 //	Title  string    `json:"title" check:"required,max=250"`  // text: 1 to 250 characters
 //	IDs    []string  `json:"ids" check:"min=1,max=100"`       // a list: 1 to 100 entries

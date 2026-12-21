@@ -31,7 +31,7 @@ FROM members m WHERE m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki
 
 -- name: SearchWiki :many
 -- Shared pages are open to everyone who can read the wiki, private ones to one person. doc holds each page's words,
--- weighted title first (ATL-224).
+-- weighted title first.
 SELECT w.id,w.title,(w.private_to IS NOT NULL)::boolean AS private,count(*) OVER()::bigint AS total,
  -- The excerpt is cut from the text without its Markdown (table rows, links, marks), so it never ends inside a mark.
  ts_headline('english'::regconfig,regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(plain_mentions(w.body),

@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The repositories of a project come from the site and the other code hosts, in one list (ATL-229). Someone who may manage
+// The repositories of a project come from the site and the other code hosts, in one list. Someone who may manage
 // the list adds only what their own account at the host can open, so nobody adds code they could not see themselves.
 
 var (

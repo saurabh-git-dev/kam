@@ -1,6 +1,6 @@
 //go:build js
 
-// The browser build (ATL-275): the API runs in a Web Worker over PGlite. JS hands Postgres wire bytes through
+// The browser build: the API runs in a Web Worker over PGlite. JS hands Postgres wire bytes through
 // globalThis.kamPg and calls globalThis.kamServe for each API request; there is no network and no port.
 package main
 

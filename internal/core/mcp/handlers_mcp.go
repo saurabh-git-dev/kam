@@ -43,7 +43,7 @@ const mcpChanges = `
 const mcpOnlyReads = `
 - These tools only read. The person can allow changes to work items under Linked Apps in their ` + product.Name + ` settings. Then start a new session.`
 
-// The MCP endpoint speaks JSON-RPC 2.0, not the REST form of the rest of the API (ATL-225). These are its envelopes;
+// The MCP endpoint speaks JSON-RPC 2.0, not the REST form of the rest of the API. These are its envelopes;
 // what params and result hold depends on the MCP method and is not described here.
 type (
 	// RPCRequest is one JSON-RPC request, or a notification when it has no ID.

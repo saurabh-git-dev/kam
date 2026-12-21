@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// TestMoveItemToProject moves work between projects (ATL-268): new numbers, the old key, what maps by name, rights,
+// TestMoveItemToProject moves work between projects: new numbers, the old key, what maps by name, rights,
 // sub-items and relations.
 func TestMoveItemToProject(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_MOVE_DATABASE_URL")

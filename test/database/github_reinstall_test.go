@@ -29,7 +29,7 @@ import (
 // After the GitHub App is uninstalled and installed again, the repositories of projects follow to the new installation
 // where it can reach them. One it can't reach is noted as unreachable, never left readable, and comes back once it is
 // reachable. Those that could not follow at once, because GitHub could not be asked, follow on the next round of the
-// job. Then the project's own page lists, adds and removes them (ATL-229).
+// job. Then the project's own page lists, adds and removes them.
 func testGitHubReinstall(t *testing.T, s app.App, people map[string]uuid.UUID, secret string,
 	deliver func(int, uuid.UUID, string, string)) {
 	ctx := t.Context()

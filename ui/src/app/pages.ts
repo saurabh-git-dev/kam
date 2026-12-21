@@ -1,4 +1,4 @@
-// The pages and notices of the workspace, each loaded when it shows, so the first screen is only the frame (ATL-234 P10).
+// The pages and notices of the workspace, each loaded when it shows, so the first screen is only the frame.
 import { lazy } from "react"
 
 export const InboxFeed = lazy(() =>
@@ -23,7 +23,7 @@ export const Directory = lazy(() =>
     import("../features/integrations/Integrations").then((m) => ({ default: m.Directory })),
 )
 export const Wiki = lazy(() => import("../features/wiki/Wiki").then((m) => ({ default: m.Wiki })))
-// The first screen loads only the frame: every page and notice below comes when it shows (ATL-234 P10).
+// The first screen loads only the frame: every page and notice below comes when it shows.
 export const MyWork = lazy(() =>
     import("../features/items/MyWork").then((m) => ({ default: m.MyWork })),
 )

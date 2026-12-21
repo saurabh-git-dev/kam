@@ -118,7 +118,7 @@ SELECT w.id,p.key AS project_key,w.number,w.title,w.description,w.priority,st.na
  coalesce(m.name,'')::text AS module,coalesce(c.name,'')::text AS cycle,w.created_at,(w.archived_at IS NOT NULL)::boolean AS archived
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
 LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id
--- By number, an old key leads to the item after it moved to another project (ATL-268).
+-- By number, an old key leads to the item after it moved to another project.
 WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_by_key(sqlc.arg(key)::text,sqlc.narg(number)::bigint))
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
@@ -303,7 +303,7 @@ SELECT w.id,w.number,p.key AS project_key,p.id AS project_id,w.title,w.descripti
  ARRAY(SELECT l.label_id FROM item_labels l WHERE l.item_id=w.id ORDER BY l.label_id)::uuid[] AS labels
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
 LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id LEFT JOIN ai_project_settings a ON a.project_id=p.id
--- By number, an old key leads to the item after it moved to another project (ATL-268).
+-- By number, an old key leads to the item after it moved to another project.
 WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_by_key(sqlc.arg(key)::text,sqlc.narg(number)::bigint))
  AND coalesce(a.mode,'propose')='propose' AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 FOR UPDATE OF w;
@@ -329,7 +329,7 @@ FROM projects p WHERE p.key=sqlc.arg(key)::text;
 
 -- name: Suggestions :many
 -- Only called for a chat that its owner may open.
--- Work that moved to another project since is shown with its key there (ATL-268).
+-- Work that moved to another project since is shown with its key there.
 SELECT s.id,s.call_id,s.is_new,s.fields,coalesce(wp.key,p.key)::text AS project_key,coalesce(wp.name,p.name)::text AS project_name,coalesce(w.number,0)::bigint AS number,coalesce(w.title,'')::text AS title,
  (CASE WHEN s.status='open' AND s.created_at<now()-interval '24 hours' THEN 'expired' ELSE s.status END)::text AS status
 FROM ai_suggestions s JOIN projects p ON p.id=s.project_id LEFT JOIN work_items w ON w.id=s.item_id LEFT JOIN projects wp ON wp.id=w.project_id
@@ -418,7 +418,7 @@ ORDER BY h.app DESC,h.id,r.repository_id,p.key LIMIT 100;
 
 -- name: ClosedRepositories :many
 -- Repositories of projects where Pilot may not read code. A private chat that reads beyond its projects leaves them
--- out, so a project's choice holds everywhere (ATL-230).
+-- out, so a project's choice holds everywhere.
 SELECT DISTINCT r.host::uuid AS host_id,r.repository_id FROM project_repositories r JOIN projects p ON p.id=r.project_id
  LEFT JOIN ai_project_settings a ON a.project_id=p.id
 WHERE NOT (coalesce(a.mode,'propose')<>'off' AND coalesce(a.read_source,false));

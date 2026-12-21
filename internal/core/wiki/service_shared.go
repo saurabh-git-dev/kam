@@ -17,7 +17,7 @@ type (
 )
 
 // Shared pages are open to everyone who can read the wiki, private ones to one person. doc holds each page's words,
-// weighted title first (ATL-224).
+// weighted title first.
 func SearchWiki(ctx context.Context, db queries.DBTX, arg SearchWikiParams) ([]SearchWikiRow, error) {
 	return queries.New(db).SearchWiki(ctx, arg)
 }

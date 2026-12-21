@@ -35,7 +35,7 @@ export function TargetCard({ target }: { target: Target }) {
 
 function ItemCard({ target }: { target: Extract<Target, { kind: "item" }> }) {
     const board = useQuery({
-        // The board brings the item along even when it is older closed work (ATL-223).
+        // The board brings the item along even when it is older closed work.
         ...boardPreviewOptions(
             decodeURIComponent(target.workspace),
             decodeURIComponent(target.project),
@@ -126,7 +126,7 @@ function WebCard({ target }: { target: Extract<Target, { kind: "web" }> }) {
     )
 }
 
-// An issue or a pull request at a code host the person can read there shows as one (ATL-227). Anything else, or what
+// An issue or a pull request at a code host the person can read there shows as one. Anything else, or what
 // the person may not see, shows as any other page.
 function CodeCard({ target }: { target: Extract<Target, { kind: "web" }> }) {
     const subject = useCodeSubject(target.url)

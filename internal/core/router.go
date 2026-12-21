@@ -32,7 +32,7 @@ func Handler(a app.App) http.Handler {
 	return router
 }
 
-// Describe is every route with what it reads and answers, for the OpenAPI document (ATL-225).
+// Describe is every route with what it reads and answers, for the OpenAPI document.
 func Describe() *spec.Registry {
 	_, registry := build(app.App{})
 	return registry
@@ -57,7 +57,7 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 		_ = router.SetTrustedProxies(nil)
 	}
 	s := newControllers(services.New(&a))
-	// Every answer carries a request id, which is also in its problem and the server log (ATL-225).
+	// Every answer carries a request id, which is also in its problem and the server log.
 	registry := &spec.Registry{Codes: problemCodes()}
 	// A route that needs a right answers 403 to someone without it.
 	registry.Refusing(runtime.FuncForPC(reflect.ValueOf(middleware.Need).Pointer()).Name()+".", 403)

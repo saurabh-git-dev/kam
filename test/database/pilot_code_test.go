@@ -130,7 +130,7 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.check(look("member", newChat("member", `{}`), list, read), true, "no linked account on GitHub")
 
 	// A private chat for other projects still reads what the workspace's hosts reach and the person can open, by name or
-	// by address (ATL-230). Not a repository of a project that keeps Pilot out, and nothing the person can't open.
+	// by address. Not a repository of a project that keeps Pilot out, and nothing the person can't open.
 	wide := newChat("owner", `{"projects":["OPS"]}`)
 	got = look("owner", wide, block{"tool", "list_code", `{"find":"TOOLS"}`},
 		block{"tool", "read_code", `{"repository":"https://github.com/example/tools/blob/main/pay/total.go","file":"pay/total.go"}`},

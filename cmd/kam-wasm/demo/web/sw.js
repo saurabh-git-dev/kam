@@ -1,4 +1,4 @@
-// The demo's service worker (ATL-275): it answers the web app's /api requests through the page's Worker, which runs
+// The demo's service worker: it answers the web app's /api requests through the page's Worker, which runs
 // kam's API over PGlite. Live streams answer 204, which ends an EventSource; the demo has no live updates.
 self.addEventListener("install", () => self.skipWaiting())
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()))

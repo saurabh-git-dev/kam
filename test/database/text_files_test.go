@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// textFilesWorld is what the scenarios of ATL-296 and ATL-299 use from TestItemBasics: people who read the project
+// textFilesWorld is what the scenarios of files in texts use from TestItemBasics: people who read the project
 // TST (the viewer only reads), the outsider's project SEC, the owner's EXT, and the in-memory storage.
 type textFilesWorld struct {
 	db      *pgxpool.Pool
@@ -27,7 +27,7 @@ type textFilesWorld struct {
 	query   func(sql string, args ...any) string
 }
 
-// testTextFiles runs the scenarios of the ATL-296 table, numbered as there, on one files table (ATL-299): a file
+// testTextFiles runs the numbered scenarios of files in texts on one files table: a file
 // pasted into text is its writer's draft, linked to nothing; saving a text links the files it shows that the writer may
 // use, with their ids, and keeps the rest as written; the bytes go a day after nothing links to them.
 func testTextFiles(t *testing.T, w textFilesWorld) {

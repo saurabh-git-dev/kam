@@ -10,13 +10,13 @@ WHERE p.key=$1 AND project_can(p.id, sqlc.arg(actor)::uuid,'project.read')
 ORDER BY s.position,s.id;
 
 -- name: BoardItems :many
--- What the board loads (ATL-223): open work and work closed in the last 14 days, plus the pages of older closed work
+-- What the board loads: open work and work closed in the last 14 days, plus the pages of older closed work
 -- asked for in older ({"<status id>": how many}), all matching the filters. Archived work stays on the Archive page.
 -- With a date range (Calendar, Timeline) it loads the dated work in that range instead of the recent closed work.
 -- planned adds every item of a cycle or module, archived too, unread every item the caller has unread inbox entries
 -- about, and include_number or include_id one item.
 -- Rows with context=true are not on the board: they are parents, sub-items and open blockers of work that is,
--- so its cards stay right. allowed decides each project once, not once for each row (ATL-224).
+-- so its cards stay right. allowed decides each project once, not once for each row.
 WITH allowed AS MATERIALIZED (
  SELECT p.id,project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AS can_read,
   project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AS can_write
@@ -408,7 +408,7 @@ UPDATE projects p SET blocked_rule=sqlc.arg(rule)::text WHERE p.key=sqlc.arg(key
 -- Project members, anyone who still has work here after leaving, and the bots that can be mentioned here: those that act
 -- for whoever asks, to people who may comment, and those with their own role where they are members. bot_key is the
 -- kind of a bot, so the caller can ask its description too.
--- busy lists who has work here once, instead of a lookup for every person (ATL-224).
+-- busy lists who has work here once, instead of a lookup for every person.
 WITH busy AS MATERIALIZED (
  SELECT DISTINCT a.person_id FROM projects bp JOIN work_items w ON w.project_id=bp.id JOIN item_assignees a ON a.item_id=w.id
  WHERE bp.key=sqlc.arg(key)::text
@@ -457,7 +457,7 @@ RETURNING t.id;
 
 -- name: BoardRelationItems :many
 -- The items of other readable projects that this project's items are linked to, for the board. It starts from this
--- project's relations, and allowed decides each project once (ATL-224).
+-- project's relations, and allowed decides each project once.
 WITH allowed AS MATERIALIZED (
  SELECT p.id,project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AS can_read,
   project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AS can_write
@@ -484,8 +484,8 @@ ORDER BY p.key,w.number;
 
 -- name: RestrictedRelationKeys :many
 -- Only direct references on a readable item carry a display key and the other item's status. Never
--- return the other endpoint's UUID, title or project details here (ATL-216). It starts from this project's
--- relations, and allowed decides each project once (ATL-224).
+-- return the other endpoint's UUID, title or project details here. It starts from this project's
+-- relations, and allowed decides each project once.
 WITH allowed AS MATERIALIZED (
  SELECT p.id,p.key,project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AS can_read
  FROM projects p

@@ -23,7 +23,7 @@ func TestQuestionDayInZone(t *testing.T) {
 	}
 }
 
-// A summary is written for the day of the person who asked, not the UTC day (ATL-211).
+// A summary is written for the day of the person who asked, not the UTC day.
 func TestSummaryDayInZone(t *testing.T) {
 	now := time.Date(2026, 12, 14, 21, 30, 0, 0, time.UTC)
 	for _, request := range []Request{ItemSummary("x", "", InZone(now, "Asia/Kolkata")), ProjectSummary("x", "", InZone(now, "Asia/Kolkata"))} {

@@ -2,7 +2,7 @@
 export const uploadFile = (base: string, file: File, options: Record<string, string> = {}) =>
     send(base + "/attachments", file, options)
 
-/** A file pasted into text: the writer's own draft, linked to no item until a text that shows it is saved (ATL-296). */
+/** A file pasted into text: the writer's own draft, linked to no item until a text that shows it is saved. */
 export const uploadDraft = (file: File) => send("/api/v1/files", file)
 
 async function send(address: string, file: File, options: Record<string, string> = {}) {

@@ -1,4 +1,4 @@
-// GitHub and Slack send people back to the page of their integration (ATL-237). A GitHub App registered before that
+// GitHub and Slack send people back to the page of their integration. A GitHub App registered before that
 // still sends its installs to the list of integrations, with installation_id and setup_action, and old links carry a
 // status for one integration. Those go on to that integration's own page, keeping what was asked.
 

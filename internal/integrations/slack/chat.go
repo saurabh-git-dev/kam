@@ -46,7 +46,7 @@ type pilotReply struct {
 	Text   string
 	Blocks []support.H
 	Saved  bool
-	// Ask is a message the rules could not read, for Pilot AI to answer after this reply (ATL-250).
+	// Ask is a message the rules could not read, for Pilot AI to answer after this reply.
 	Ask string
 }
 
@@ -197,7 +197,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 }
 
 // nameNumber turns "234" or "#234" into the key of the most recently changed item with that number in the projects
-// the sender can read. It gives back the others, which the answer lists after the best match (ATL-248).
+// the sender can read. It gives back the others, which the answer lists after the best match.
 func (chat PilotChat) nameNumber(ctx context.Context, message string) (string, []point.Found, error) {
 	number, at := chat.core.BareNumber(message)
 	if number == "" || len(chat.core.Keys(message)) > 0 {
@@ -796,7 +796,7 @@ func (chat PilotChat) similar(ctx context.Context, text string) ([]point.Found, 
 var recentWord = regexp.MustCompile(`(?i)\b(?:most )?(?:recent|recently|latest|newest|last)\b`)
 
 // find answers a question about work with the best match's card, which shows its status and latest activity, and
-// lists the other matches after it (ATL-249).
+// lists the other matches after it.
 func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, error) {
 	question := search
 	recent := recentWord.MatchString(search)
@@ -845,7 +845,7 @@ func (chat PilotChat) chooseItem(intent point.Intent, items map[string]point.Ite
 }
 
 // unsureOrAsk hands a message the rules can't read to Pilot AI when AI is on in this kam. The person asked Pilot
-// by mentioning it, so this is an answer they asked for (ATL-250). Short messages and keys that weren't found stay
+// by mentioning it, so this is an answer they asked for. Short messages and keys that weren't found stay
 // with the plain reply: they are typos more often than questions.
 func (chat PilotChat) unsureOrAsk(ctx context.Context, message string, missing []string) (pilotReply, error) {
 	reply := chat.unsure(message, missing)
@@ -902,7 +902,7 @@ func pilotText(text string) support.H {
 	return support.H{"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": slackEscape(text)}}
 }
 
-// compactRow is one line for a work item in a list: its linked key and title, its status, and Details beside them (ATL-249).
+// compactRow is one line for a work item in a list: its linked key and title, its status, and Details beside them.
 func (chat PilotChat) compactRow(key string, id uuid.UUID, title, state string) support.H {
 	project, _ := chat.ParseWorkKey(key)
 	text := "<" + chat.slackWorkItemURL(project, id) + "|" + slackEscape(support.Cut(key+" · "+kit.Title(title), 110)) + ">"

@@ -127,7 +127,7 @@ var examples = []struct{ message, want string }{
 	{"create an ATL task: clean up the labels etc in the sidebar", "create! project=ATL labels= text=Clean up the labels etc in the sidebar"},
 	{"create an ATL task to label printers", "create! project=ATL labels= text=Label printers"},
 	{"create an ATL task to support login and assign to the team lead", "create project=ATL who= text=Support login"},
-	// ATL-243: "@Nora" typed as plain text is a name. An instruction that isn't understood is never left in the title or saved without asking.
+	// "@Nora" typed as plain text is a name. An instruction that isn't understood is never left in the title or saved without asking.
 	{"create an ATL todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @Nora",
 		"create! project=ATL word=todo labels=Need_Information who=Nora text=Slack emojis(status, labels etc are bigger than the texts)"},
 	{"create an ATL todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @Nora and @Sam", "create project=ATL labels= who= text=Slack emojis(status, labels etc are bigger than the texts)"},
