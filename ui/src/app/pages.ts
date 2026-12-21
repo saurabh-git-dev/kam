@@ -46,3 +46,4 @@ export const LinkRequired = lazy(() =>
 )
 // Scalar is large, so it loads only when someone opens the developer docs.
 export const ApiDocs = lazy(() => import("../features/docs/ApiDocs"))
+export const ThemeMenu = lazy(() => import("./ThemeMenu").then((m) => ({ default: m.ThemeMenu })))

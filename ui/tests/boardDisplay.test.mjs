@@ -47,7 +47,7 @@ test("assignee groups include every assigned person and only truly unassigned it
 
 test("filters by assignee, status, cycle and module survive a saved view and drop what is not text", () => {
     const display = readDisplay('{"assignee":"none","state":"todo","cycle":"c1","module":3}')
-    assert.equal(display.assignee, "none")
+    assert.deepEqual(display.assignees, ["none"])
     assert.equal(display.state, "todo")
     assert.equal(display.cycle, "c1")
     assert.equal(display.module, "")

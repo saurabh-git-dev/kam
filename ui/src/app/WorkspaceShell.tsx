@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router"
 import { AppLink } from "../shared/components/AppLink"
 import { AppMark } from "../shared/components/AppMark"
 import { PoweredBy } from "../shared/components/PoweredBy"
-import { useEffect, useState, type ReactNode } from "react"
+import { Suspense, useEffect, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { liveChangesOptions } from "../shared/api/hooks/inbox"
 import { projectChangeCountsOptions } from "../shared/api/hooks/projects"
@@ -23,8 +23,8 @@ import {
     X,
 } from "@kam/ui/icons"
 import { projectArea } from "../features/projects/projectArea"
+import { ThemeMenu } from "./pages"
 import { navLink, ProjectEntry, sectionURL, sections } from "./ProjectEntry"
-import { ThemeMenu } from "./ThemeMenu"
 const links = [
     ["My work", "my-work", ListChecks],
     ["Inbox", "inbox", Inbox],
@@ -171,7 +171,9 @@ export function WorkspaceShell({
                                 <Settings2 size={16} />
                                 Settings
                             </AppLink>
-                            <ThemeMenu />
+                            <Suspense fallback={<span className={navLink}>Theme</span>}>
+                                <ThemeMenu />
+                            </Suspense>
                             <div className="flex items-center gap-2 px-2 py-1">
                                 <AppLink
                                     className="flex min-w-0 items-center gap-2 hover:text-accent"
