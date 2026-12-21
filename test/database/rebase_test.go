@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// A database the migrations before the last fold made (ATL-309) moves onto today's: the history lists today's
-// migrations and nothing else changes. One that differs from what today's make is left as it is.
+// A database the migrations before the last fold made moves onto today's: the functions are written
+// again and the history lists today's migrations. One that differs from what today's make is left as it is.
 func TestRebase(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_REBASE_DATABASE_URL")
 	if dsn == "" {
@@ -53,6 +53,7 @@ func TestRebase(t *testing.T) {
 	// As before the fold: the same tables, with changed files and later ones in the history.
 	if _, err := db.Exec(ctx, `UPDATE schema_history SET checksum='old', down='SELECT 1';
 INSERT INTO schema_history (owner, number, name, checksum, down) VALUES ('core', 21, '0021_accounts_bots.sql', 'old', 'SELECT 1'), ('core', 22, '0022_codehosts_bots.sql', 'old', 'SELECT 1');
+CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM 'before the fold'; RETURN NULL; END $$;
 ALTER TABLE people ADD COLUMN not_today text`); err != nil {
 		t.Fatal(err)
 	}
@@ -74,6 +75,10 @@ ALTER TABLE people ADD COLUMN not_today text`); err != nil {
 	}
 	if again, err := migration.Applied(ctx, db); err != nil || strings.Join(again, " ") != strings.Join(folded, " ") {
 		t.Fatal("history:", again, err)
+	}
+	var body string
+	if err := db.QueryRow(ctx, "SELECT prosrc FROM pg_proc WHERE proname='touch_item'").Scan(&body); err != nil || strings.Contains(body, "before the fold") {
+		t.Fatal("touch_item was not written again:", body, err)
 	}
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)

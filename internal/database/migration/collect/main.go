@@ -106,7 +106,7 @@ func collect(root string) error {
 }
 
 // coreAreas lists the folders of core with queries: areas keeps them in <area>/queries, and shared lists those that
-// still keep them beside their code, for the one store in internal/core/store (ATL-234 moves them one by one).
+// still keep them beside their code, for the one store in internal/core/store.
 func coreAreas(dir string) (shared, areas []string, err error) {
 	list, err := os.ReadDir(dir)
 	if err != nil {

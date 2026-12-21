@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -11,11 +12,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Rebase moves a database that the migrations before the last fold (ATL-309) made onto the fold's migrations, all in
-// one transaction: only schema_history changes, to list the fold's migrations instead of the old ones. migration up
-// runs the newer ones after. Before that it builds a database from the fold's files apart, in a schema of its own, and
-// refuses when the two differ, as when the database had not run every migration before the fold. A database already on
-// today's migrations is left as it is.
+// Rebase moves a database that the migrations before the last fold made onto the fold's migrations, all in one
+// transaction: the functions are written again from the fold's files, and schema_history lists the fold's migrations
+// instead of the old ones. Tables and rows stay as they are. migration up runs the newer ones after. Before it changes
+// the history it builds a database from the fold's files apart, in a schema of its own, and refuses when the two
+// differ, as when the database had not run every migration before the fold. A database already on today's migrations
+// is left as it is.
 func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 	all, err := owners()
 	if err != nil {
@@ -46,6 +48,13 @@ func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
 	if current(files, done) {
 		return false, nil
 	}
+	for _, f := range files {
+		for _, def := range functions.FindAllString(f.Up, -1) {
+			if _, err := tx.Exec(ctx, "CREATE OR REPLACE"+strings.TrimPrefix(def, "CREATE")); err != nil {
+				return false, fmt.Errorf("write again a function of %s/%s: %w", f.Owner, f.Name, err)
+			}
+		}
+	}
 	if err := sameAsFresh(ctx, tx, files); err != nil {
 		return false, err
 	}
@@ -73,6 +82,9 @@ func current(files []File, done []applied) bool {
 	}
 	return true
 }
+
+// functions finds each function a migration makes, as pg_dump writes them: its body between $$ or $_$.
+var functions = regexp.MustCompile(`(?ms)^CREATE FUNCTION .*?(?:AS \$\$.*?\$\$|AS \$_\$.*?\$_\$);$`)
 
 // sameAsFresh builds today's migrations in a schema apart and compares what makes it with the database.
 func sameAsFresh(ctx context.Context, tx pgx.Tx, files []File) error {

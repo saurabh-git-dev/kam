@@ -166,7 +166,7 @@ CREATE FUNCTION notify_item() RETURNS trigger
     AS $$
 DECLARE prev record; person uuid; undone uuid[] := '{}'; told uuid[] := '{}'; waited jsonb := '{}';
 BEGIN
- -- A deleted module or cycle only leaves its items: that is in their history, and nobody is told of each item (ATL-224).
+ -- A deleted module or cycle only leaves its items: that is in their history, and nobody is told of each item.
  IF NEW.field IN ('module','cycle') AND NEW.new_value='' AND coalesce(NEW.old_value,'')<>''
   AND NOT EXISTS(SELECT 1 FROM modules m WHERE NEW.field='module' AND m.id::text=NEW.old_value)
   AND NOT EXISTS(SELECT 1 FROM cycles c WHERE NEW.field='cycle' AND c.id::text=NEW.old_value) THEN
