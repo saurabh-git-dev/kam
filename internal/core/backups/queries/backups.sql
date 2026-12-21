@@ -1,13 +1,11 @@
 -- name: BackupSettings :one
-SELECT database_on,database_every_hours,keep_by,keep_days,keep_count,files_on,files_every_hours,files_same_storage,
- sealed_passphrase,changed_at FROM backup_settings;
+SELECT database_on,database_every_hours,keep_by,keep_days,keep_count,files_on,files_every_hours,files_same_storage,changed_at FROM backup_settings;
 
 -- name: SaveBackupSettings :exec
--- A passphrase that is not given stays as it is.
 UPDATE backup_settings SET database_on=sqlc.arg(database_on),database_every_hours=sqlc.arg(database_every_hours),
  keep_by=sqlc.arg(keep_by),keep_days=sqlc.arg(keep_days),keep_count=sqlc.arg(keep_count),files_on=sqlc.arg(files_on),
  files_every_hours=sqlc.arg(files_every_hours),files_same_storage=sqlc.arg(files_same_storage),
- sealed_passphrase=coalesce(sqlc.narg(sealed_passphrase)::bytea,sealed_passphrase),changed_at=now();
+ changed_at=now();
 
 -- name: BackupStorages :many
 SELECT purpose,endpoint,bucket,region,prefix,addressing,access_key,sealed_secret FROM backup_storages ORDER BY purpose;

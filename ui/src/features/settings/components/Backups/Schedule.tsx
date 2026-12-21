@@ -49,7 +49,7 @@ function ScheduleRow(props: {
 }
 
 export function Schedule({ saved }: { saved: Settings }) {
-    const [form, setForm] = useState({ ...saved, passphrase: "" })
+    const [form, setForm] = useState(saved)
     const save = useChange(saveBackupsOptions())
     const set = (next: Partial<typeof form>) => {
         save.reset()
@@ -66,7 +66,7 @@ export function Schedule({ saved }: { saved: Settings }) {
             <Switches>
                 <ScheduleRow
                     name="Database"
-                    about="The whole database, compressed and encrypted."
+                    about="The whole database, compressed."
                     on={form.databaseOn}
                     onSwitch={(databaseOn) => set({ databaseOn })}
                     hours={form.databaseEveryHours}
@@ -121,20 +121,6 @@ export function Schedule({ saved }: { saved: Settings }) {
                     </label>
                 )}
             </div>
-            <label className="max-w-md">
-                New passphrase
-                <input
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={12}
-                    value={form.passphrase}
-                    placeholder="Leave empty to keep the one you have"
-                    onChange={(event) => set({ passphrase: event.target.value })}
-                />
-                <small className="block text-xs font-normal text-muted">
-                    Older backups still need the passphrase they were made with.
-                </small>
-            </label>
             <div className="flex w-full flex-wrap items-center gap-3">
                 <Button type="submit" disabled={save.isPending}>
                     {save.isPending ? "Saving…" : "Save"}

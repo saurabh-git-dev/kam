@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	shared "kam/internal/core/app/queries"
@@ -13,6 +14,7 @@ import (
 	"kam/internal/platform/product"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -115,10 +117,11 @@ func fill(ctx context.Context, tx pgx.Tx, parts *reader, m Manifest) error {
 			return err
 		}
 	}
-	known := map[string]bool{}
-	for _, t := range tables {
-		known[t] = true
+	known, err := columnsOf(ctx, tx)
+	if err != nil {
+		return err
 	}
+	seen := map[string]bool{}
 	for _, t := range m.Tables {
 		name, err := parts.next()
 		if err != nil {
@@ -127,13 +130,13 @@ func fill(ctx context.Context, tx pgx.Tx, parts *reader, m Manifest) error {
 		if name != partTable+t.Name {
 			return fmt.Errorf("the backup is damaged: %s is not where it should be", t.Name)
 		}
-		if !known[t.Name] {
-			return fmt.Errorf("the backup has a table %s that its version of "+product.Name+" does not make", t.Name)
+		if known[t.Name] == nil || seen[t.Name] {
+			return fmt.Errorf("the backup has a table %q that its version of "+product.Name+" does not make", t.Name)
 		}
-		sql := fmt.Sprintf("COPY %s (%s) FROM STDIN", pgx.Identifier{t.Name}.Sanitize(), columnList(t.Columns))
-		done, err := tx.Conn().PgConn().CopyFrom(ctx, parts, sql)
+		seen[t.Name] = true
+		done, err := fillTable(ctx, tx, parts, t, known[t.Name])
 		if err != nil {
-			return fmt.Errorf("restore %s: %w", t.Name, err)
+			return err
 		}
 		if done.RowsAffected() != t.Rows {
 			return fmt.Errorf("the backup is damaged: %s has %d rows instead of %d", t.Name, done.RowsAffected(), t.Rows)
@@ -155,10 +158,87 @@ func fill(ctx context.Context, tx pgx.Tx, parts *reader, m Manifest) error {
 			return fmt.Errorf("the restored rows do not fit together (%s): %w", k.name, err)
 		}
 	}
+	rows, err = tx.Query(ctx, "SELECT relname::text FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='S'")
+	if err != nil {
+		return err
+	}
+	sequences, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
 	for _, s := range m.Sequences {
+		if !slices.Contains(sequences, s.Name) {
+			return fmt.Errorf("the backup has a sequence %q that its version of "+product.Name+" does not make", s.Name)
+		}
 		if _, err := tx.Exec(ctx, "SELECT setval($1::regclass,$2,$3)", pgx.Identifier{s.Name}.Sanitize(), s.Last, s.Called); err != nil {
 			return fmt.Errorf("sequence %s: %w", s.Name, err)
 		}
 	}
 	return nil
+}
+
+// columnsOf gives the columns that each table takes. The names in a backup come from outside, so only these are used.
+func columnsOf(ctx context.Context, tx pgx.Tx) (map[string][]string, error) {
+	rows, err := tx.Query(ctx, tableColumns)
+	if err != nil {
+		return nil, err
+	}
+	tables, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Table, error) {
+		var t Table
+		return t, r.Scan(&t.Name, &t.Columns)
+	})
+	known := map[string][]string{}
+	for _, t := range tables {
+		known[t.Name] = t.Columns
+	}
+	return known, err
+}
+
+// removedColumns are columns of older backups that the migrations of today no longer make. What is in them is dropped.
+var removedColumns = map[string][]string{"backup_settings": {"sealed_passphrase"}}
+
+func fillTable(ctx context.Context, tx pgx.Tx, parts io.Reader, t Table, columns []string) (pgconn.CommandTag, error) {
+	var none pgconn.CommandTag
+	if len(t.Columns) == 0 {
+		return none, fmt.Errorf("the backup is damaged: %s has no columns", t.Name)
+	}
+	var kept, removed []string
+	for i, c := range t.Columns {
+		switch {
+		case slices.Contains(t.Columns[:i], c):
+			return none, fmt.Errorf("the backup is damaged: %s has the column %q twice", t.Name, c)
+		case slices.Contains(columns, c):
+			kept = append(kept, c)
+		case slices.Contains(removedColumns[t.Name], c):
+			removed = append(removed, c)
+		default:
+			return none, fmt.Errorf("the backup has a column %q in %s that its version of "+product.Name+" does not make", c, t.Name)
+		}
+	}
+	table := pgx.Identifier{t.Name}.Sanitize()
+	into := table
+	if len(removed) > 0 {
+		into = "pg_temp.restored_rows"
+		sql := "CREATE TEMP TABLE restored_rows ON COMMIT DROP AS SELECT " + columnList(kept)
+		for _, c := range removed {
+			sql += ",NULL::text AS " + pgx.Identifier{c}.Sanitize()
+		}
+		if _, err := tx.Exec(ctx, sql+" FROM "+table+" LIMIT 0"); err != nil {
+			return none, err
+		}
+	}
+	done, err := tx.Conn().PgConn().CopyFrom(ctx, parts, fmt.Sprintf("COPY %s (%s) FROM STDIN", into, columnList(t.Columns)))
+	if err != nil {
+		return none, fmt.Errorf("restore %s: %w", t.Name, err)
+	}
+	if len(removed) > 0 {
+		sql := fmt.Sprintf("INSERT INTO %s (%s) SELECT %s FROM %s", table, columnList(kept), columnList(kept), into)
+		if _, err := tx.Exec(ctx, sql); err != nil {
+			return none, fmt.Errorf("restore %s: %w", t.Name, err)
+		}
+		if _, err := tx.Exec(ctx, "DROP TABLE "+into); err != nil {
+			return none, err
+		}
+	}
+	return done, nil
 }

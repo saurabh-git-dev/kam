@@ -7,33 +7,30 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useChange } from "../../hooks/useSettings"
 import { Fields } from "../Kit/Dialog"
 import { SwitchRow } from "../Kit/Inputs"
+import { BackupNote } from "./BackupNote"
 import { saving } from "./runs"
 import { emptyStorage, Permissions, StorageFields, type Storage } from "./StorageFields"
 import { productName } from "../../../../shared/lib/product"
 
 export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void }) {
-    const [step, setStep] = useState<"where" | "passphrase">("where")
+    const [step, setStep] = useState<"where" | "what">("where")
     const [storage, setStorage] = useState<Storage>(emptyStorage)
-    const [passphrase, setPassphrase] = useState("")
-    const [again, setAgain] = useState("")
     const [files, setFiles] = useState(!!saved.fileStorage)
     const tried = useMutation({
         ...testBackupStorageOptions(),
-        onSuccess: () => setStep("passphrase"),
+        onSuccess: () => setStep("what"),
     })
     const save = useChange(saveBackupsOptions(), onClose)
     const submit = (event: FormEvent) => {
         event.preventDefault()
         if (step === "where")
             return tried.mutate({ purpose: "database", storage: storage as StorageInput })
-        if (passphrase !== again) return
         save.mutate(
             saving(saved, {
                 databaseOn: true,
                 filesOn: files,
                 filesSameStorage: true,
                 database: storage,
-                passphrase,
             }),
         )
     }
@@ -64,44 +61,7 @@ export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void
                         {productName} can write, read, list and remove files in{" "}
                         <strong>{storage.bucket}</strong>.
                     </p>
-                    <p className="text-sm text-muted">
-                        Backups are encrypted with a passphrase. You need it for every restore, also
-                        on a new server, so keep it somewhere safe. Keep <code>KAM_SECRET_KEY</code>{" "}
-                        of this server too: it is not in the backups.
-                    </p>
-                    <label>
-                        Passphrase
-                        <input
-                            type="password"
-                            autoComplete="new-password"
-                            minLength={12}
-                            required
-                            placeholder="At least 12 characters"
-                            value={passphrase}
-                            onChange={(event) => {
-                                save.reset()
-                                setPassphrase(event.target.value)
-                            }}
-                        />
-                    </label>
-                    <label>
-                        Passphrase again
-                        <input
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                            value={again}
-                            onChange={(event) => {
-                                save.reset()
-                                setAgain(event.target.value)
-                            }}
-                        />
-                    </label>
-                    {again && passphrase !== again && (
-                        <p role="alert" className="text-sm">
-                            The two passphrases differ.
-                        </p>
-                    )}
+                    <BackupNote />
                     <SwitchRow
                         name="Back up files too"
                         about={
@@ -121,7 +81,7 @@ export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void
             )}
             <ErrorText error={tried.error ?? save.error} className="wrap-break-word" />
             <footer>
-                {step === "passphrase" ? (
+                {step === "what" ? (
                     <Button type="button" variant="outline" onClick={() => setStep("where")}>
                         Back
                     </Button>
@@ -135,7 +95,7 @@ export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void
                         {tried.isPending ? "Testing…" : "Test and continue"}
                     </Button>
                 ) : (
-                    <Button type="submit" disabled={save.isPending || passphrase !== again}>
+                    <Button type="submit" disabled={save.isPending}>
                         {save.isPending ? "Turning on…" : "Turn on backups"}
                     </Button>
                 )}

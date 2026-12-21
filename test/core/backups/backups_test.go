@@ -6,6 +6,8 @@
 package backups
 
 import (
+	"bytes"
+	"compress/gzip"
 	"encoding/xml"
 	"io"
 	"maps"
@@ -17,14 +19,14 @@ import (
 	"testing"
 	"time"
 
+	"kam/internal/core/backups"
 	"kam/internal/platform/config"
 	"kam/test/harness"
 )
 
 const (
-	settings   = "/api/settings/backups"
-	passphrase = "e2e passphrase, not secret"
-	project    = "/api/v1/projects/" + harness.Project
+	settings = "/api/settings/backups"
+	project  = "/api/v1/projects/" + harness.Project
 )
 
 type bucket struct {
@@ -76,13 +78,28 @@ func newBucket(t *testing.T) *bucket {
 	return b
 }
 
+func (b *bucket) file(key string) []byte {
+	b.Lock()
+	defer b.Unlock()
+	return b.files[key]
+}
+
+// put writes a file, or removes it when there is no content.
+func (b *bucket) put(key string, content []byte) {
+	b.Lock()
+	defer b.Unlock()
+	if b.files[key] = content; content == nil {
+		delete(b.files, key)
+	}
+}
+
 func storage(endpoint string) map[string]any {
 	return map[string]any{"endpoint": endpoint, "bucket": "kam", "region": "us-east-1", "prefix": "e2e", "accessKey": "e2e-access", "secretKey": "e2e-secret-not-real"}
 }
 
-func backupSettings(endpoint, pass string) map[string]any {
+func backupSettings(endpoint string) map[string]any {
 	return map[string]any{"databaseOn": true, "databaseEveryHours": 24, "keepBy": "count", "keepDays": 30, "keepCount": 10,
-		"filesEveryHours": 24, "passphrase": pass, "database": storage(endpoint)}
+		"filesEveryHours": 24, "database": storage(endpoint)}
 }
 
 type listed struct {
@@ -106,7 +123,7 @@ func TestBackups(t *testing.T) {
 		for _, c := range []*harness.Client{people.Admin, people.Member, people.Viewer, people.Outsider} {
 			c.Get(t, settings).Want(403)
 			c.Get(t, settings+"/list").Want(403)
-			c.Post(t, settings, backupSettings(store.URL, passphrase)).Want(403)
+			c.Post(t, settings, backupSettings(store.URL)).Want(403)
 			c.Post(t, settings+"/test", map[string]any{"purpose": "database", "storage": storage(store.URL)}).Want(403)
 			c.Post(t, settings+"/run", map[string]any{"kind": "database"}).Want(403)
 			c.Post(t, settings+"/check", map[string]any{"key": "e2e/x"}).Want(403)
@@ -124,15 +141,13 @@ func TestBackups(t *testing.T) {
 	})
 
 	t.Run("settings that can't work are refused", func(t *testing.T) {
-		root.Post(t, settings, backupSettings(store.URL, "short")).Want(400, 422)
-		root.Post(t, settings, backupSettings(store.URL, "")).Want(409) // Database backups need a passphrase.
-		bad := backupSettings(store.URL, passphrase)
+		bad := backupSettings(store.URL)
 		bad["keepBy"] = "mood"
 		root.Post(t, settings, bad).Want(400, 422)
-		bad = backupSettings(store.URL, passphrase)
+		bad = backupSettings(store.URL)
 		bad["database"].(map[string]any)["prefix"] = "../elsewhere"
 		root.Post(t, settings, bad).Want(409)
-		bad = backupSettings("ftp://storage.example.test", passphrase)
+		bad = backupSettings("ftp://storage.example.test")
 		root.Post(t, settings, bad).Want(409)
 	})
 
@@ -147,27 +162,24 @@ func TestBackups(t *testing.T) {
 		root.Post(t, settings+"/test", map[string]any{"purpose": "database", "storage": storage(store.URL)}).Want(204)
 	})
 
-	t.Run("Root saves the settings, and they are shown without the passphrase or the secret key", func(t *testing.T) {
-		root.Post(t, settings, backupSettings(store.URL, passphrase)).Want(204)
+	t.Run("Root saves the settings, and they are shown without the secret key", func(t *testing.T) {
+		root.Post(t, settings, backupSettings(store.URL)).Want(204)
 		answer := root.Get(t, settings).Want(200)
 		var shown struct {
 			Settings struct {
-				DatabaseOn    bool `json:"databaseOn"`
-				HasPassphrase bool `json:"hasPassphrase"`
-				Database      *struct {
+				DatabaseOn bool `json:"databaseOn"`
+				Database   *struct {
 					Bucket    string `json:"bucket"`
 					HasSecret bool   `json:"hasSecret"`
 				} `json:"database"`
 			} `json:"settings"`
 		}
 		answer.JSON(&shown)
-		if s := shown.Settings; !s.DatabaseOn || !s.HasPassphrase || s.Database == nil || s.Database.Bucket != "kam" || !s.Database.HasSecret {
+		if s := shown.Settings; !s.DatabaseOn || s.Database == nil || s.Database.Bucket != "kam" || !s.Database.HasSecret {
 			t.Errorf("saved settings: %s", answer.Body)
 		}
-		for _, secret := range []string{passphrase, "e2e-secret-not-real"} {
-			if strings.Contains(string(answer.Body), secret) {
-				t.Errorf("the settings show %q", secret)
-			}
+		if strings.Contains(string(answer.Body), "e2e-secret-not-real") {
+			t.Error("the settings show the secret key")
 		}
 	})
 
@@ -190,11 +202,23 @@ func TestBackups(t *testing.T) {
 		if made == "" {
 			t.Fatalf("no backup within 50 seconds: %s", root.Get(t, settings).Body)
 		}
-		store.Lock()
-		raw := string(store.files[made])
-		store.Unlock()
-		if strings.Contains(raw, "olive owner") || strings.Contains(raw, "owner@example.test") {
-			t.Error("the backup is not encrypted: it holds the owner's email in plain text")
+		plain, err := backups.Open(bytes.NewReader(store.file(made)), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		zipped, err := gzip.NewReader(plain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := io.ReadAll(zipped)
+		if err != nil || !bytes.Contains(content, []byte("owner@example.test")) {
+			t.Fatal("the backup does not hold the accounts:", err)
+		}
+		// Whoever can read the file reads this, so what is sealed or hashed in the database has to be so here.
+		for _, secret := range []string{"e2e-secret-not-real", harness.Password, harness.SecretKey, string(root.AppSecret)} {
+			if secret != "" && bytes.Contains(content, []byte(secret)) {
+				t.Errorf("the backup holds %q in clear", secret)
+			}
 		}
 	})
 	if made == "" {
@@ -202,9 +226,23 @@ func TestBackups(t *testing.T) {
 	}
 
 	var kam string
-	t.Run("checking a backup needs a listed key and the right passphrase, and changes nothing", func(t *testing.T) {
+	t.Run("checking a backup needs a listed key, and changes nothing", func(t *testing.T) {
 		root.Post(t, settings+"/check", map[string]any{"key": "elsewhere/" + made}).Want(400, 422)
-		root.Post(t, settings+"/check", map[string]any{"key": made, "passphrase": "the wrong passphrase"}).Want(400)
+		// Files of older versions are encrypted, and only they ask for a passphrase.
+		older := "e2e/kam-20250101-000000.kam-backup"
+		store.put(older, []byte("KAMBK1 and a salt, then what a passphrase opens"))
+		var refused struct {
+			Errors []struct {
+				Pointer string `json:"pointer"`
+			} `json:"errors"`
+		}
+		root.Post(t, settings+"/check", map[string]any{"key": older}).Want(422).JSON(&refused)
+		if len(refused.Errors) != 1 || refused.Errors[0].Pointer != "#/passphrase" {
+			t.Errorf("an encrypted backup without a passphrase: %+v", refused)
+		}
+		store.put(older, []byte("KAMBK2 but damaged after that"))
+		root.Post(t, settings+"/check", map[string]any{"key": older}).Want(409)
+		store.put(older, nil)
 		var check struct {
 			Instance string `json:"instance"`
 			SameKey  bool   `json:"sameKey"`
@@ -297,7 +335,7 @@ func TestBackups(t *testing.T) {
 		if len(found.Items) == 0 {
 			t.Fatal("no backups in the storage")
 		}
-		choice := map[string]any{"key": made, "passphrase": passphrase}
+		choice := map[string]any{"key": made}
 		// Its key is not the one of the backup, so the person has to say that the saved secrets may be lost.
 		if check := setup("/check", choice).Want(200).Map(); check["sameKey"] != false {
 			t.Fatalf("the check says %v", check)

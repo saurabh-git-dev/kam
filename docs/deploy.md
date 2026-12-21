@@ -269,10 +269,16 @@ docker compose --env-file .env -f deploy/compose.yaml run --rm migrate
 
 ### Backups from Settings
 
-Root sets up backups under **Settings → Backups**. kam writes the whole database, encrypted with a passphrase you
-choose, to S3 every 12 hours by default. Files can be copied to the backup storage as
-well. The backup does not contain `KAM_SECRET_KEY`. Keep it apart from the backups: to read the saved keys and tokens after a
-restore, the new server needs the same key. kam says whether it fits before it restores. Keep the passphrase safe: without it, no backup can be restored.
+Root sets up backups under **Settings → Backups**. kam writes the whole database to S3 every 12 hours by
+default. Files can be copied to the backup storage as well.
+
+**The backup file is not encrypted.** Anyone who can read the storage can read items, comments and pages. Keep the bucket
+private and turn on its server-side encryption. Saved keys and tokens in the backup stay locked with `KAM_SECRET_KEY`.
+
+The backup does not contain `KAM_SECRET_KEY`. Keep it apart from the backups: to read the saved keys and tokens after a
+restore, the new server needs the same key. kam says whether it fits before it restores.
+
+Backups of older versions are encrypted with a passphrase. kam still restores them, and asks for that passphrase.
 
 ### Backups with pg_dump
 
@@ -300,8 +306,8 @@ docker compose --env-file .env -f deploy/compose.yaml up -d
 `up` runs the migrations again, so a dump from an older version is brought up to date. A dump from a newer version
 does not work with older code.
 
-For an encrypted backup from Settings that is too large for the browser, copy it to the server, stop kam and run
-`kam restore FILE`. It asks for the passphrase and changes nothing without `--yes`. With another `KAM_SECRET_KEY` than the
+For a backup from Settings that is too large for the browser, copy it to the server, stop kam and run
+`kam restore FILE`. It changes nothing without `--yes`. With another `KAM_SECRET_KEY` than the
 backup was made with it stops. `--without-saved-keys` goes on, and the saved keys and tokens are lost.
 
 ## Slack
@@ -423,6 +429,7 @@ Errors under **Settings → Background work** have addresses and secrets taken o
   provider secrets. Anyone with the database and the key can open them, so keep the key apart from backups.
 - **No credentials in the store.** When kam reads code, files or messages, it skips files such as `.env` and key files,
   and removes values that look like passwords or keys before it stores or sends anything.
+- **Backups are readable** for anyone who can read their storage: see [Backups from Settings](#backups-from-settings).
 - **HTTPS everywhere.** kam refuses an `KAM_ORIGIN` without HTTPS, except on `localhost`. Serve the web app
   and `/api` from one name.
 - **Keep port 8080 private.** `compose.yaml` binds it to `127.0.0.1`; only the reverse proxy should reach it. Set

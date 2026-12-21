@@ -6,13 +6,13 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import {
     KeyRule,
     mayRestore,
+    PassphraseField,
     RestoreCheck,
     RestoreProgress,
     when,
     type Backup,
     type Checked,
 } from "../../RestoreSteps"
-import { More } from "../Kit/Layout"
 import { productName } from "../../../../shared/lib/product"
 
 export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: () => void }) {
@@ -50,17 +50,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                     changes yet.
                 </p>
                 <KeyRule />
-                <More title="It was made with another passphrase">
-                    <label>
-                        Passphrase
-                        <input
-                            type="password"
-                            autoComplete="off"
-                            value={passphrase}
-                            onChange={(event) => setPassphrase(event.target.value)}
-                        />
-                    </label>
-                </More>
+                <PassphraseField error={check.error} value={passphrase} onChange={setPassphrase} />
                 <ErrorText error={check.error} />
                 <footer>
                     <Button type="button" variant="outline" onClick={onClose}>

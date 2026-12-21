@@ -33,12 +33,15 @@ describe("The kit of the settings pages", () => {
         renderSettings(
             <Steps
                 label="Set up"
-                steps={[{ title: "Create a bucket", done: true }, { title: "Choose a passphrase" }]}
+                steps={[
+                    { title: "Create a bucket", done: true },
+                    { title: "Choose what goes there" },
+                ]}
             />,
         )
         const steps = within(screen.getByRole("list", { name: "Set up" })).getAllByRole("listitem")
         expect(within(steps[0]).getByLabelText("Done")).toBeTruthy()
-        expect(steps[1].textContent).toContain("2Choose a passphrase")
+        expect(steps[1].textContent).toContain("2Choose what goes there")
     })
 
     it("keeps the advanced parts closed until someone opens them", async () => {

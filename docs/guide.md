@@ -496,20 +496,25 @@ Wrong passwords are limited for each account and address for 15 minutes. If kam 
 
 Root sets backups up under **Settings → Backups**. Each part is optional and runs in the background without blocking anyone:
 
-- **Database → S3**, every 12 hours by default. A backup is the whole database, compressed and encrypted with a passphrase
-  that Root chooses (at least 12 characters). Keep the passphrase somewhere safe: without it, no backup can be
-  restored. Backups are kept for a number of days (14 by default) or by count (the newest N); the newest always stays.
+- **Database → S3**, every 12 hours by default. A backup is the whole database, compressed. It is not encrypted, so
+  anyone who can read the storage can read items, comments and pages: keep the bucket private and turn on its server-side
+  encryption. Saved keys and tokens in it stay locked with `KAM_SECRET_KEY`. Backups are kept for a number of days (14 by default) or by count (the newest N); the newest always stays.
 - **Files → S3**, every 12 hours by default: new files in the file storage (`KAM_S3_*`) are copied to the backup storage,
   under `files/` when it shares the storage of database backups. Files that left the file storage stay in the backup as long
   as database backups are kept.
-- Any S3-compatible storage works (AWS, MinIO, Cloudflare R2, Backblaze, SeaweedFS). The secret keys and the passphrase are
-  stored sealed with `KAM_SECRET_KEY`. That key is not in the backup: keep it somewhere else. **Test** writes, reads, lists and removes a small file.
+- Any S3-compatible storage works (AWS, MinIO, Cloudflare R2, Backblaze, SeaweedFS). The secret keys are stored
+  sealed with `KAM_SECRET_KEY`. That key is not in the backup: keep it somewhere else. **Test** writes, reads, lists and
+  removes a small file.
 - When a backup fails, or none went well for a day past its schedule (for example because kam was off), Root gets a
   notice at the top of the inbox, an email once a day when email is set up, and the error under **Settings → Background work**.
 
 **The key.** After a restore, the saved keys and tokens can be read only with the `KAM_SECRET_KEY` of the kam that made the
 backup. The check says whether this server has it. If not, the restore stops, unless you choose to go on without them. Root then
 finds the list of what to enter again in the inbox. [deploy.md](deploy.md#if-the-key-is-lost) says what else that means.
+
+**Checks.** Before anything is replaced, kam reads the whole file and compares its checksums, so a damaged or cut file changes
+nothing. The checksums do not protect against someone who changes the file on purpose: whoever can write to the storage
+can change what a restore brings back. Backups of older versions are encrypted with a passphrase, and kam asks for it.
 
 **Restore.** On a new server, the setup page offers to restore instead of starting new, while setup is open. It asks for
 the S3 settings and lists the database backups there. On a running kam, Root chooses a backup under Settings → Backups;
@@ -522,9 +527,10 @@ keys or email are right. Slack, GitHub and webhook addresses, email that stops, 
 does not have are only named. The restore runs in one transaction, so when anything fails the data that was there stays.
 Files are not copied back: point `KAM_S3_*` at the storage that has them, such as the file backup.
 
-For a backup too large for the browser, copy the file to the server, stop kam, and run `kam restore FILE`. It reads
-the passphrase from its input, prints the check, and changes nothing without `--yes`. `--turn-off providers,passkeys,two-step`
-turns these off as well, on top of what the check turns off. `--without-saved-keys` goes on with another `KAM_SECRET_KEY`. Start kam again afterwards.
+For a backup too large for the browser, copy the file to the server, stop kam, and run `kam restore FILE`. It
+prints the check, and changes nothing without `--yes`. `--turn-off providers,passkeys,two-step`
+turns these off as well, on top of what the check turns off. `--without-saved-keys` goes on with another
+`KAM_SECRET_KEY`. For an encrypted backup of an older version it reads the passphrase from its input. Start kam again afterwards.
 
 **S3 permissions for backups.** The key given under Settings → Backups needs only these calls, inside the bucket and
 folder it is given: write a file (`PutObject`), read one (`GetObject`), list the folder (`ListObjectsV2`, which IAM calls

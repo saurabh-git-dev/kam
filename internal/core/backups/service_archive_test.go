@@ -4,15 +4,15 @@ import (
 	"bytes"
 	"errors"
 	"io"
-	"strings"
+	"slices"
 	"testing"
 	"time"
 )
 
-func seal(t *testing.T, plain []byte, passphrase string) []byte {
+func pack(t *testing.T, plain []byte) []byte {
 	t.Helper()
 	var out bytes.Buffer
-	w, err := Seal(&out, passphrase)
+	w, err := Pack(&out)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,10 +25,10 @@ func seal(t *testing.T, plain []byte, passphrase string) []byte {
 	return out.Bytes()
 }
 
-func TestSealOpens(t *testing.T) {
+func TestPackOpens(t *testing.T) {
 	for _, size := range []int{0, 1, chunkSize - 1, chunkSize, chunkSize + 1, 3*chunkSize + 17} {
 		plain := bytes.Repeat([]byte("kam "), size/4+1)[:size]
-		r, err := Open(bytes.NewReader(seal(t, plain, "a long passphrase")), "a long passphrase")
+		r, err := Open(bytes.NewReader(pack(t, plain)), "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -39,31 +39,49 @@ func TestSealOpens(t *testing.T) {
 	}
 }
 
-func TestSealRefusesChanges(t *testing.T) {
-	sealed := seal(t, bytes.Repeat([]byte("x"), 2*chunkSize+5), "a long passphrase")
-	read := func(b []byte, passphrase string) error {
-		r, err := Open(bytes.NewReader(b), passphrase)
-		if err != nil {
-			return err
-		}
-		_, err = io.ReadAll(r)
-		return err
-	}
-	if err := read(sealed, "another passphrase"); !errors.Is(err, ErrPassphrase) {
-		t.Fatal("a wrong passphrase:", err)
-	}
-	changed := bytes.Clone(sealed)
+func TestDamagedFilesAreRefused(t *testing.T) {
+	const chunk = 5 + chunkSize + 32
+	plain := slices.Concat(bytes.Repeat([]byte("a"), chunkSize), bytes.Repeat([]byte("b"), chunkSize), []byte("the end"))
+	file := pack(t, plain)
+	start, first, second, end := file[:len(magic)], file[len(magic):][:chunk], file[len(magic)+chunk:][:chunk], file[len(magic)+2*chunk:]
+	changed := bytes.Clone(file)
 	changed[len(changed)/2] ^= 1
-	if err := read(changed, "a long passphrase"); !errors.Is(err, ErrPassphrase) {
-		t.Fatal("a changed byte:", err)
+	marked := bytes.Clone(file[:len(magic)+chunk])
+	marked[len(magic)+4] = 1
+	huge := append([]byte(magic), 0xff, 0xff, 0xff, 0xff, 0)
+	for name, one := range map[string]struct {
+		file []byte
+		want error
+	}{
+		"a changed byte":                          {changed, errDamaged},
+		"chunks in another order":                 {slices.Concat(start, second, first, end), errDamaged},
+		"a chunk that is missing":                 {slices.Concat(start, first, end), errDamaged},
+		"a chunk that comes twice":                {slices.Concat(start, first, first, second, end), errDamaged},
+		"cut between two chunks":                  {file[:len(magic)+chunk], errCut},
+		"cut in the last chunk":                   {file[:len(file)-3], errCut},
+		"cut, with its last chunk marked as such": {marked, errDamaged},
+		"something after the end":                 {append(bytes.Clone(file), 'x'), errDamaged},
+		"a chunk of 4 GB":                         {huge, errDamaged},
+		"nothing":                                 {nil, notABackup},
+		"another file":                            {[]byte("a holiday photo"), notABackup},
+	} {
+		copied, err := whole(bytes.NewReader(one.file), "")
+		if !errors.Is(err, one.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+		if err == nil {
+			_ = discard(copied)
+		}
 	}
-	// Cut after the first chunk: every chunk left is whole, but the last one is missing.
-	first := len(magic) + saltSize + 4 + chunkSize + 16
-	if err := read(sealed[:first], "a long passphrase"); err == nil || !strings.Contains(err.Error(), "cut off") {
-		t.Fatal("a cut file:", err)
+	copied, err := whole(bytes.NewReader(file), "")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := read([]byte("not a backup at all"), "a long passphrase"); err == nil {
-		t.Fatal("not a backup")
+	if got, err := io.ReadAll(copied); err != nil || !bytes.Equal(got, file) {
+		t.Error("the copy that is restored is not the file that was checked:", err)
+	}
+	if err := discard(copied); err != nil {
+		t.Error(err)
 	}
 }
 

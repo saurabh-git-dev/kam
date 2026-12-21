@@ -42,7 +42,6 @@ CREATE TABLE backup_settings (
     files_on boolean DEFAULT false NOT NULL,
     files_every_hours integer DEFAULT 12 NOT NULL,
     files_same_storage boolean DEFAULT true NOT NULL,
-    sealed_passphrase bytea,
     changed_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT backup_settings_database_every_hours_check CHECK (((database_every_hours >= 1) AND (database_every_hours <= 168))),
     CONSTRAINT backup_settings_files_every_hours_check CHECK (((files_every_hours >= 1) AND (files_every_hours <= 168))),
@@ -52,7 +51,7 @@ CREATE TABLE backup_settings (
     CONSTRAINT backup_settings_one_check CHECK (one),
     CONSTRAINT backup_settings_pkey PRIMARY KEY (one)
 );
-INSERT INTO backup_settings (one, database_on, database_every_hours, keep_by, keep_days, keep_count, files_on, files_every_hours, files_same_storage, sealed_passphrase, changed_at) VALUES (true, false, 12, 'days', 14, 14, false, 12, true, NULL, now());
+INSERT INTO backup_settings (one, database_on, database_every_hours, keep_by, keep_days, keep_count, files_on, files_every_hours, files_same_storage, changed_at) VALUES (true, false, 12, 'days', 14, 14, false, 12, true, now());
 
 CREATE TABLE backup_storages (
     purpose text NOT NULL,

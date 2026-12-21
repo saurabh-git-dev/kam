@@ -265,8 +265,8 @@ func acceptSecretKey(ctx context.Context, db *pgxpool.Pool, settings config.Conf
 	return nil
 }
 
-// restore brings back a backup file on the server, for one too large to choose in the browser. The passphrase is
-// read from the first line of the input. Without --yes it only checks the backup. Stop kam first, and start it again
+// restore brings back a backup file on the server, for one too large to choose in the browser. An encrypted one
+// from an older version asks for its passphrase, on the first line of the input. Without --yes it only checks the backup. Stop kam first, and start it again
 // after.
 func restore(ctx context.Context, db *pgxpool.Pool, settings config.Config, path string, flags []string) error {
 	var choices backups.Choices
@@ -303,14 +303,19 @@ func restore(ctx context.Context, db *pgxpool.Pool, settings config.Config, path
 		return err
 	}
 	service := kam.Backups
-	fmt.Fprint(os.Stderr, "Passphrase of the backup: ")
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	if err != nil && line == "" {
-		return errors.New("type the passphrase of the backup, or give it on the first line of the input")
-	}
-	passphrase := strings.TrimRight(line, "\r\n")
 	open := func(context.Context) (io.ReadCloser, error) { return os.Open(path) }
+	passphrase := ""
 	manifest, err := backups.Read(ctx, open, passphrase)
+	if errors.Is(err, backups.ErrNeedsPassphrase) {
+		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprint(os.Stderr, "Passphrase of the backup: ")
+		line, readErr := bufio.NewReader(os.Stdin).ReadString('\n')
+		if readErr != nil && line == "" {
+			return errors.New("type the passphrase of the backup, or give it on the first line of the input")
+		}
+		passphrase = strings.TrimRight(line, "\r\n")
+		manifest, err = backups.Read(ctx, open, passphrase)
+	}
 	if err != nil {
 		return err
 	}

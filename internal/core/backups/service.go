@@ -42,10 +42,9 @@ const (
 )
 
 const (
-	WorkName      = "backups"
-	noticeOf      = "backup-"
-	settingsPage  = "/settings/backups"
-	minPassphrase = 12
+	WorkName     = "backups"
+	noticeOf     = "backup-"
+	settingsPage = "/settings/backups"
 )
 
 // StorageInput is S3 storage as typed in the settings. An empty secret key keeps the one that is saved.
@@ -78,14 +77,13 @@ type Settings struct {
 	FilesOn            bool         `json:"filesOn"`
 	FilesEveryHours    int32        `json:"filesEveryHours"`
 	FilesSameStorage   bool         `json:"filesSameStorage"`
-	HasPassphrase      bool         `json:"hasPassphrase"`
 	Database           *StorageView `json:"database"`
 	Files              *StorageView `json:"files"`
 	// FileStorage is where this server keeps its files, or empty when it keeps none.
 	FileStorage string `json:"fileStorage"`
 }
 
-// SettingsInput is Settings as saved. An empty passphrase keeps the one that is saved.
+// SettingsInput is Settings as saved.
 type SettingsInput struct {
 	DatabaseOn         bool          `json:"databaseOn"`
 	DatabaseEveryHours int32         `json:"databaseEveryHours" check:"min=1,max=168"`
@@ -95,14 +93,11 @@ type SettingsInput struct {
 	FilesOn            bool          `json:"filesOn"`
 	FilesEveryHours    int32         `json:"filesEveryHours" check:"min=1,max=168"`
 	FilesSameStorage   bool          `json:"filesSameStorage"`
-	Passphrase         string        `json:"passphrase" check:"max=4000" doc:"At least 12 characters; empty keeps the saved one."`
 	Database           *StorageInput `json:"database"`
 	Files              *StorageInput `json:"files"`
 }
 
 func storageScope(purpose string) []byte { return []byte("backup-storage:" + purpose) }
-
-var passphraseScope = []byte("backup-passphrase")
 
 var prefixPattern = regexp.MustCompile(`^[A-Za-z0-9._/-]*$`)
 
@@ -144,8 +139,7 @@ func (s Service) Settings(ctx context.Context) (Settings, error) {
 		return Settings{}, err
 	}
 	out := Settings{DatabaseOn: row.DatabaseOn, DatabaseEveryHours: row.DatabaseEveryHours, KeepBy: row.KeepBy, KeepDays: row.KeepDays,
-		KeepCount: row.KeepCount, FilesOn: row.FilesOn, FilesEveryHours: row.FilesEveryHours, FilesSameStorage: row.FilesSameStorage,
-		HasPassphrase: len(row.SealedPassphrase) > 0}
+		KeepCount: row.KeepCount, FilesOn: row.FilesOn, FilesEveryHours: row.FilesEveryHours, FilesSameStorage: row.FilesSameStorage}
 	if r, ok := saved[Database]; ok {
 		out.Database = view(r)
 	}
@@ -224,20 +218,6 @@ func (s Service) Save(ctx context.Context, q *queries.Queries, in SettingsInput)
 	if in.KeepDays < 1 || in.KeepDays > 3650 || in.KeepCount < 1 || in.KeepCount > 1000 {
 		return support.Kept("Keep backups for 1 to 3650 days, or keep 1 to 1000 of them.")
 	}
-	current, err := q.BackupSettings(ctx)
-	if err != nil {
-		return err
-	}
-	var sealedPassphrase []byte
-	if in.Passphrase != "" {
-		if len([]rune(in.Passphrase)) < minPassphrase {
-			return support.Kept(fmt.Sprintf("Use a passphrase of at least %d characters.", minPassphrase))
-		}
-		sealedPassphrase = s.IntegrationCipher.Seal(nil, nil, []byte(in.Passphrase), passphraseScope)
-	}
-	if in.DatabaseOn && in.Passphrase == "" && len(current.SealedPassphrase) == 0 {
-		return support.Kept("Choose a passphrase. Database backups are encrypted with it.")
-	}
 	keep := func(purpose string, typed *StorageInput) error {
 		if typed == nil || strings.TrimSpace(typed.Endpoint) == "" && strings.TrimSpace(typed.Bucket) == "" {
 			return q.RemoveBackupStorage(ctx, purpose)
@@ -289,7 +269,7 @@ func (s Service) Save(ctx context.Context, q *queries.Queries, in SettingsInput)
 	}
 	return q.SaveBackupSettings(ctx, queries.SaveBackupSettingsParams{DatabaseOn: in.DatabaseOn, DatabaseEveryHours: in.DatabaseEveryHours,
 		KeepBy: in.KeepBy, KeepDays: in.KeepDays, KeepCount: in.KeepCount, FilesOn: in.FilesOn, FilesEveryHours: in.FilesEveryHours,
-		FilesSameStorage: in.FilesSameStorage, SealedPassphrase: sealedPassphrase})
+		FilesSameStorage: in.FilesSameStorage})
 }
 
 func (s Service) Test(ctx context.Context, purpose string, in StorageInput) error {
@@ -368,31 +348,9 @@ func (s Service) List(ctx context.Context) ([]Backup, error) {
 	return ListIn(ctx, bucket, prefix)
 }
 
-func (s Service) Passphrase(ctx context.Context) (string, error) {
-	row, err := s.Queries.BackupSettings(ctx)
-	if err != nil {
-		return "", err
-	}
-	if len(row.SealedPassphrase) == 0 {
-		return "", support.Kept("Choose a passphrase for backups first.")
-	}
-	plain, err := s.IntegrationCipher.Open(nil, nil, row.SealedPassphrase, passphraseScope)
-	if err != nil {
-		return "", support.Kept("The saved backup passphrase can't be read with this server's KAM_SECRET_KEY. Type it again under Settings → Backups.")
-	}
-	return string(plain), nil
-}
-
-// Sealed are the saved secrets of backups: the keys of their storage, and the passphrase.
+// Sealed are the saved secrets of backups: the keys of their storage.
 func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
-	settings, err := s.Queries.BackupSettings(ctx)
-	if err != nil {
-		return nil, err
-	}
 	var sealed []provider.Sealed
-	if len(settings.SealedPassphrase) > 0 {
-		sealed = append(sealed, provider.Sealed{What: "The passphrase of backups", Value: settings.SealedPassphrase, Scope: passphraseScope})
-	}
 	rows, err := s.Queries.BackupStorages(ctx)
 	for _, row := range rows {
 		if len(row.SealedSecret) > 0 {
@@ -407,10 +365,6 @@ func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	if err != nil {
 		return Backup{}, err
 	}
-	passphrase, err := s.Passphrase(ctx)
-	if err != nil {
-		return Backup{}, err
-	}
 	file, err := os.CreateTemp("", product.Name+"-backup-*")
 	if err != nil {
 		return Backup{}, err
@@ -418,7 +372,7 @@ func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	defer os.Remove(file.Name())
 	defer file.Close()
 	hash := sha256.New()
-	sealed, err := Seal(io.MultiWriter(file, hash), passphrase)
+	packed, err := Pack(io.MultiWriter(file, hash))
 	if err != nil {
 		return Backup{}, err
 	}
@@ -427,10 +381,10 @@ func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	if s.Attachments != nil {
 		extra.Files.Storage = s.Attachments.Where()
 	}
-	if _, err := Dump(ctx, s.DB, extra, sealed); err != nil {
+	if _, err := Dump(ctx, s.DB, extra, packed); err != nil {
 		return Backup{}, err
 	}
-	if err := sealed.Close(); err != nil {
+	if err := packed.Close(); err != nil {
 		return Backup{}, err
 	}
 	size, err := file.Seek(0, io.SeekCurrent)

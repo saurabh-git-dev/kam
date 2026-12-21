@@ -52,7 +52,6 @@ Made from the migrations of `internal/core/migrations/*_backups_*.sql`. Written 
 | files_on | boolean |  | false |
 | files_every_hours | integer |  | 12 |
 | files_same_storage | boolean |  | true |
-| sealed_passphrase | bytea | yes |  |
 | changed_at | timestamp with time zone |  | now() |
 
 - CHECK (((database_every_hours >= 1) AND (database_every_hours <= 168)))

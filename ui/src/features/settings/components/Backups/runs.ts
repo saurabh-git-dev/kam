@@ -19,9 +19,8 @@ export const saving = (
     change: Partial<Omit<Settings, "database" | "files">> & {
         database?: Storage | null
         files?: Storage | null
-        passphrase?: string
     },
 ) => {
-    const next = { ...saved, passphrase: "", ...change }
+    const next = { ...saved, ...change }
     return { ...next, files: next.filesSameStorage ? null : next.files } as SettingsInput
 }

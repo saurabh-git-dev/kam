@@ -7,6 +7,7 @@ import { showBackupsOptions } from "../../../../shared/api/hooks/settings"
 import { Popup } from "../Kit/Dialog"
 import { Advanced, Section, Steps } from "../Kit/Layout"
 import { IconAction, List, Listed, Row, RowText } from "../Kit/Lists"
+import { BackupNote } from "./BackupNote"
 import { EditStorage } from "./EditStorage"
 import { Recent } from "./Recent"
 import { running } from "./runs"
@@ -44,11 +45,9 @@ export function Backups() {
             <Listed list={page}>
                 {({ settings, runs }) => (
                     <>
-                        <p className="text-sm text-muted">
-                            <code>KAM_SECRET_KEY</code> of this server is not in the backups. Keep
-                            it somewhere safe, apart from them: without it, a restore can't read the
-                            saved keys and tokens.
-                        </p>
+                        <div className="mb-8">
+                            <BackupNote />
+                        </div>
                         {settings.database ? (
                             <div className="grid gap-8">
                                 <Status runs={runs} settings={settings} />
@@ -73,7 +72,7 @@ export function Backups() {
                                         </Row>
                                     </List>
                                 </section>
-                                <Advanced title="Schedule and passphrase" className="">
+                                <Advanced title="Schedule" className="">
                                     <Schedule key={JSON.stringify(settings)} saved={settings} />
                                 </Advanced>
                             </div>
@@ -91,8 +90,8 @@ export function Backups() {
                                             about: `${productName} tests them before it goes on.`,
                                         },
                                         {
-                                            title: "Choose a passphrase and keep it safe",
-                                            about: "Every restore needs it, also on a new server.",
+                                            title: "Choose what goes there",
+                                            about: "The database, and the files people attach.",
                                         },
                                     ]}
                                 />

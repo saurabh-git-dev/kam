@@ -77,12 +77,6 @@ export interface Settings {
     filesSameStorage: boolean;
     /**
      * 
-     * @type {boolean}
-     * @memberof Settings
-     */
-    hasPassphrase: boolean;
-    /**
-     * 
      * @type {SettingsKeepByEnum}
      * @memberof Settings
      */
@@ -124,7 +118,6 @@ export function instanceOfSettings(value: object): value is Settings {
     if (!('filesEveryHours' in value) || value['filesEveryHours'] === undefined) return false;
     if (!('filesOn' in value) || value['filesOn'] === undefined) return false;
     if (!('filesSameStorage' in value) || value['filesSameStorage'] === undefined) return false;
-    if (!('hasPassphrase' in value) || value['hasPassphrase'] === undefined) return false;
     if (!('keepBy' in value) || value['keepBy'] === undefined) return false;
     if (!('keepCount' in value) || value['keepCount'] === undefined) return false;
     if (!('keepDays' in value) || value['keepDays'] === undefined) return false;
@@ -149,7 +142,6 @@ export function SettingsFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
         'filesEveryHours': json['filesEveryHours'],
         'filesOn': json['filesOn'],
         'filesSameStorage': json['filesSameStorage'],
-        'hasPassphrase': json['hasPassphrase'],
         'keepBy': json['keepBy'],
         'keepCount': json['keepCount'],
         'keepDays': json['keepDays'],
@@ -175,7 +167,6 @@ export function SettingsToJSONTyped(value?: Settings | null, ignoreDiscriminator
         'filesEveryHours': value['filesEveryHours'],
         'filesOn': value['filesOn'],
         'filesSameStorage': value['filesSameStorage'],
-        'hasPassphrase': value['hasPassphrase'],
         'keepBy': value['keepBy'],
         'keepCount': value['keepCount'],
         'keepDays': value['keepDays'],

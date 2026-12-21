@@ -275,7 +275,16 @@ func (s Service) SameKey(m Manifest) bool {
 // Restore replaces all data with the backup. Sign-in methods that can't work on this server are turned off for now, and
 // so is what the choices name.
 func (s Service) Restore(ctx context.Context, in io.Reader, passphrase string, choices Choices) error {
-	err := load(ctx, s.DB, in, passphrase, s.IntegrationCipher.Fingerprint(), func(m Manifest) (TurnOff, error) {
+	checked, err := whole(in, passphrase)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err := discard(checked); err != nil {
+			log.Printf("The copy of a restored backup could not be removed: %v", err)
+		}
+	}()
+	err = load(ctx, s.DB, checked, passphrase, s.IntegrationCipher.Fingerprint(), func(m Manifest) (TurnOff, error) {
 		if !s.SameKey(m) && !choices.OtherKey {
 			return TurnOff{}, ErrOtherKey
 		}

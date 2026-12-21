@@ -53,7 +53,7 @@ export interface SetupRestoreInput {
      */
     otherKey?: boolean;
     /**
-     * 
+     * Only for a backup of an older version, which was encrypted.
      * @type {string}
      * @memberof SetupRestoreInput
      */

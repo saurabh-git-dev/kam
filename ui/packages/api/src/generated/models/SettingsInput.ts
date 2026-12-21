@@ -87,12 +87,6 @@ export interface SettingsInput {
      * @memberof SettingsInput
      */
     keepDays: number;
-    /**
-     * At least 12 characters; empty keeps the saved one.
-     * @type {string}
-     * @memberof SettingsInput
-     */
-    passphrase: string;
 }
 
 
@@ -120,7 +114,6 @@ export function instanceOfSettingsInput(value: object): value is SettingsInput {
     if (!('keepBy' in value) || value['keepBy'] === undefined) return false;
     if (!('keepCount' in value) || value['keepCount'] === undefined) return false;
     if (!('keepDays' in value) || value['keepDays'] === undefined) return false;
-    if (!('passphrase' in value) || value['passphrase'] === undefined) return false;
     return true;
 }
 
@@ -144,7 +137,6 @@ export function SettingsInputFromJSONTyped(json: any, ignoreDiscriminator: boole
         'keepBy': json['keepBy'],
         'keepCount': json['keepCount'],
         'keepDays': json['keepDays'],
-        'passphrase': json['passphrase'],
     };
 }
 
@@ -169,7 +161,6 @@ export function SettingsInputToJSONTyped(value?: SettingsInput | null, ignoreDis
         'keepBy': value['keepBy'],
         'keepCount': value['keepCount'],
         'keepDays': value['keepDays'],
-        'passphrase': value['passphrase'],
     };
 }
 

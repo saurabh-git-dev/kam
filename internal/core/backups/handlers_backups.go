@@ -6,7 +6,6 @@ import (
 	"errors"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"kam/internal/core/app"
 	"kam/internal/core/base"
@@ -42,9 +41,6 @@ func (s Handlers) SaveBackups(c *gin.Context) {
 	problems, ok := base.Read(c, &input, 4096)
 	if !ok {
 		return
-	}
-	if input.Passphrase != "" && utf8.RuneCountInString(input.Passphrase) < 12 {
-		problems = append(problems, base.FieldError{Pointer: "#/passphrase", Detail: "Use a passphrase of at least 12 characters."})
 	}
 	if base.Refuse(c, problems...) {
 		return
@@ -90,19 +86,20 @@ func (s Handlers) BackUpNow(c *gin.Context) {
 func (s Handlers) ListBackups(c *gin.Context) {
 	list, err := s.Service.List(c.Request.Context())
 	if err != nil {
-		backupFailure(c, err)
+		BackupFailure(c, err)
 		return
 	}
 	base.List(c, list, "")
 }
 
-func backupFailure(c *gin.Context, err error) {
+// BackupFailure points at the passphrase when it is what is missing, so the web app can ask for it.
+func BackupFailure(c *gin.Context, err error) {
 	var kept support.Kept
 	switch {
+	case errors.Is(err, ErrPassphrase), errors.Is(err, ErrNeedsPassphrase):
+		base.Refuse(c, base.FieldError{Pointer: "#/passphrase", Detail: err.Error()})
 	case errors.As(err, &kept):
 		base.SettingsError(c, err)
-	case errors.Is(err, ErrPassphrase):
-		base.SettingsRefusal(c, "This passphrase does not open the backup, or the file is damaged.")
 	default:
 		base.Problem(c, base.Upstream, "The storage answered with an error: "+app.ErrorText(err))
 	}
@@ -111,7 +108,7 @@ func backupFailure(c *gin.Context, err error) {
 // Restore also needs the workspace's name typed as Confirm.
 type RestoreInput struct {
 	Key        string  `json:"key,omitempty" check:"max=4000"`
-	Passphrase string  `json:"passphrase,omitempty" check:"max=4000"`
+	Passphrase string  `json:"passphrase,omitempty" check:"max=4000" doc:"Only for a backup of an older version, which was encrypted."`
 	TurnOff    TurnOff `json:"turnOff,omitzero"`
 	OtherKey   bool    `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
 	Confirm    string  `json:"confirm,omitempty" check:"max=4000"`
@@ -133,13 +130,9 @@ func (s Handlers) CheckRestore(c *gin.Context) {
 		base.Refuse(c, base.FieldError{Pointer: "#/key", Detail: "Choose one of the listed backups."})
 		return
 	}
-	passphrase, ok := s.restorePassphrase(c, input.Passphrase)
-	if !ok {
-		return
-	}
-	manifest, err := Read(ctx, FromStore(bucket, input.Key), passphrase)
+	manifest, err := Read(ctx, FromStore(bucket, input.Key), input.Passphrase)
 	if err != nil {
-		backupFailure(c, err)
+		BackupFailure(c, err)
 		return
 	}
 	name, err := s.Shared().InstanceName(ctx)
@@ -148,18 +141,6 @@ func (s Handlers) CheckRestore(c *gin.Context) {
 		return
 	}
 	c.JSON(200, CheckRestoreAnswer{Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, SameKey: s.Service.SameKey(manifest), Warnings: s.Service.Check(ctx, manifest), Instance: cmp.Or(name, product.Name)})
-}
-
-func (s Handlers) restorePassphrase(c *gin.Context, typed string) (string, bool) {
-	if typed != "" {
-		return typed, true
-	}
-	passphrase, err := s.Service.Passphrase(c.Request.Context())
-	if err != nil {
-		base.SettingsError(c, err)
-		return "", false
-	}
-	return passphrase, true
 }
 
 // Restore backs up what is here now, then replaces all data with the backup, in the background.
@@ -187,14 +168,10 @@ func (s Handlers) Restore(c *gin.Context) {
 		base.Refuse(c, base.FieldError{Pointer: "#/key", Detail: "Choose one of the listed backups."})
 		return
 	}
-	passphrase, ok := s.restorePassphrase(c, input.Passphrase)
-	if !ok {
-		return
-	}
 	source := FromStore(bucket, input.Key)
-	manifest, err := Read(ctx, source, passphrase)
+	manifest, err := Read(ctx, source, input.Passphrase)
 	if err != nil {
-		backupFailure(c, err)
+		BackupFailure(c, err)
 		return
 	}
 	for _, w := range s.Service.Check(ctx, manifest) {
@@ -211,7 +188,7 @@ func (s Handlers) Restore(c *gin.Context) {
 	if !s.SettingsChange(c, "Restored a backup", func(context.Context, pgx.Tx) (string, error) { return input.Key, nil }) {
 		return
 	}
-	if err := s.Service.Start(source, passphrase, Choices{input.TurnOff, input.OtherKey}, true); err != nil {
+	if err := s.Service.Start(source, input.Passphrase, Choices{input.TurnOff, input.OtherKey}, true); err != nil {
 		base.SettingsError(c, err)
 		return
 	}

@@ -107,7 +107,7 @@ describe("Restoring at the setup", () => {
         await userEvent.type(screen.getByLabelText("Secret key"), "s")
         await userEvent.click(button("Find backups"))
         await userEvent.click(await screen.findByRole("radio"))
-        await userEvent.type(screen.getByLabelText(/Passphrase/), "a long passphrase")
+        expect(screen.queryByLabelText(/Passphrase/)).toBeNull()
         await userEvent.click(button("Check backup"))
         const go = await screen.findByRole<HTMLButtonElement>("button", {
             name: "Restore this backup",

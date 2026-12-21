@@ -64,7 +64,7 @@ You run kam on your own server. Your data stays with you.
 - Data brought in from Slack or a repository keeps the visibility it had there
 - Roles, two-step sign-in (app, passkey or email) and single sign-on with any OpenID Connect provider, Google or GitHub
 - kam is its own OAuth server for apps, machine accounts and bots
-- History of every settings change; encrypted backups to S3, and restore
+- History of every settings change; backups to S3, and restore
 - Webhooks, and a calendar feed of your work
 
 **🎨 Make it yours**

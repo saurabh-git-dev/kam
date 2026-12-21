@@ -11,6 +11,7 @@ import { quiet } from "../../sign-in/AuthPage"
 import { StorageFields, emptyStorage, type Storage } from "../../settings/Backups"
 import {
     KeyRule,
+    PassphraseField,
     RestoreCheck,
     RestoreProgress,
     mayRestore,
@@ -20,6 +21,8 @@ import {
 } from "../../settings/RestoreSteps"
 import { CodeField } from "./CodeField"
 
+const noChoice = { backup: null as Backup | null, passphrase: "", otherKey: false }
+
 const submit = (work: () => void) => (event: FormEvent) => {
     event.preventDefault()
     work()
@@ -28,9 +31,8 @@ const submit = (work: () => void) => (event: FormEvent) => {
 export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmpty: () => void }) {
     const [code, setCode] = useState("")
     const [storage, setStorage] = useState<Storage>(emptyStorage)
-    const [chosen, setChosen] = useState<Backup | null>(null)
-    const [passphrase, setPassphrase] = useState("")
-    const [otherKey, setOtherKey] = useState(false)
+    const [choice, setChoice] = useState(noChoice)
+    const { backup: chosen, passphrase, otherKey } = choice
     const [started, setStarted] = useState(false)
     // Nothing is turned off on a new server: turnOff stays out, as before.
     const body = () =>
@@ -54,7 +56,11 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
         const checked = check.data
         return (
             <form onSubmit={submit(() => restore.mutate(body()))}>
-                <RestoreCheck checked={checked} otherKey={otherKey} onOtherKey={setOtherKey} />
+                <RestoreCheck
+                    checked={checked}
+                    otherKey={otherKey}
+                    onOtherKey={(on) => setChoice({ ...choice, otherKey: on })}
+                />
                 {restore.error && <p role="alert">{restore.error.message}</p>}
                 <Button
                     type="submit"
@@ -66,7 +72,7 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
                 <button
                     type="button"
                     className={quiet}
-                    onClick={() => (check.reset(), setOtherKey(false))}
+                    onClick={() => (check.reset(), setChoice({ ...choice, otherKey: false }))}
                 >
                     Choose another backup
                 </button>
@@ -91,7 +97,10 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
                                     name="backup"
                                     required
                                     checked={chosen?.key === one.key}
-                                    onChange={() => setChosen(one)}
+                                    onChange={() => {
+                                        check.reset()
+                                        setChoice({ ...noChoice, backup: one })
+                                    }}
                                 />
                                 <span>
                                     {when(one.at)}{" "}
@@ -103,16 +112,11 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
                         ))}
                     </fieldset>
                 )}
-                <label>
-                    Passphrase of the backups
-                    <input
-                        type="password"
-                        autoComplete="off"
-                        required
-                        value={passphrase}
-                        onChange={(e) => setPassphrase(e.target.value)}
-                    />
-                </label>
+                <PassphraseField
+                    error={check.error}
+                    value={passphrase}
+                    onChange={(typed) => setChoice({ ...choice, passphrase: typed })}
+                />
                 <KeyRule />
                 {check.error && <p role="alert">{check.error.message}</p>}
                 <Button type="submit" size="lg" disabled={check.isPending || !chosen}>

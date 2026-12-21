@@ -17,6 +17,7 @@ import (
 	"kam/internal/core/backups/queries"
 	"kam/internal/database/migration"
 	"kam/internal/platform/product"
+	"kam/internal/platform/support"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -107,7 +108,7 @@ const (
 
 const (
 	partManifest = "manifest.json"
-	partKey      = "integration.key"
+	partKey      = "integration.key" // Only in formatWithKey.
 	partTable    = "table:"
 )
 
@@ -199,12 +200,15 @@ func columnList(columns []string) string {
 	return list.String()
 }
 
-func describe(ctx context.Context, tx pgx.Tx, m *Manifest) error {
-	rows, err := tx.Query(ctx, `SELECT c.relname::text,array_agg(a.attname::text ORDER BY a.attnum)
+// tableColumns lists the tables that a backup holds, with the columns that can be written.
+const tableColumns = `SELECT c.relname::text,array_agg(a.attname::text ORDER BY a.attnum)
  FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped AND a.attgenerated=''
  WHERE c.relnamespace='public'::regnamespace AND c.relkind IN ('r','p') AND NOT c.relispartition
   AND c.relname NOT IN ('schema_history','schema_detached')
- GROUP BY c.relname ORDER BY c.relname`)
+ GROUP BY c.relname ORDER BY c.relname`
+
+func describe(ctx context.Context, tx pgx.Tx, m *Manifest) error {
+	rows, err := tx.Query(ctx, tableColumns)
 	if err != nil {
 		return err
 	}
@@ -274,7 +278,7 @@ type reader struct {
 func newReader(r io.Reader) (*reader, error) {
 	zipped, err := gzip.NewReader(r)
 	if err != nil {
-		if errors.Is(err, ErrPassphrase) {
+		if _, kept := errors.AsType[support.Kept](err); kept {
 			return nil, err
 		}
 		return nil, fmt.Errorf("the backup can't be read: %w", err)

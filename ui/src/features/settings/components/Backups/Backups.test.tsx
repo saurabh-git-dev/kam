@@ -1,4 +1,4 @@
-import type { BackupRun, Settings, ShowBackupsAnswer } from "@kam/api"
+import type { BackupRun, Problem, Settings, ShowBackupsAnswer } from "@kam/api"
 import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -7,6 +7,7 @@ import {
     settingsApi,
     showBackupsOptions,
 } from "../../../../shared/api/hooks/settings"
+import { Refused } from "../../../../shared/lib/request"
 import { inPopup, renderSettings } from "../../testing"
 import { Backups } from "."
 import { RestoreDialog } from "./RestoreDialog"
@@ -28,7 +29,6 @@ const settingsOf = (change: Partial<Settings> = {}): Settings => ({
     filesEveryHours: 12,
     filesOn: false,
     filesSameStorage: true,
-    hasPassphrase: true,
     keepBy: "days",
     keepCount: 10,
     keepDays: 14,
@@ -51,6 +51,10 @@ const pageOf = (settings: Settings, runs: BackupRun[]) =>
 
 afterEach(() => vi.restoreAllMocks())
 
+const backup = { key: "a", name: "a", size: 1, at: "2026-12-01T10:00:00Z" }
+
+const press = (name: string) => userEvent.click(screen.getByRole("button", { name, hidden: true }))
+
 async function checkBackup(sameKey: boolean) {
     vi.spyOn(settingsApi, "checkRestore").mockResolvedValue({
         createdAt: "2026-12-01T10:00:00Z",
@@ -61,16 +65,9 @@ async function checkBackup(sameKey: boolean) {
         warnings: [],
     })
     const restore = vi.spyOn(settingsApi, "restore").mockResolvedValue(undefined)
-    renderSettings(
-        inPopup(
-            <RestoreDialog
-                backup={{ key: "a", name: "a", size: 1, at: "2026-12-01T10:00:00Z" }}
-                onClose={() => {}}
-            />,
-        ),
-    )
+    renderSettings(inPopup(<RestoreDialog backup={backup} onClose={() => {}} />))
     expect(screen.getByText(/must be the key of the/)).toBeTruthy()
-    await userEvent.click(screen.getByRole("button", { name: "Check backup", hidden: true }))
+    await press("Check backup")
     return restore
 }
 
@@ -82,9 +79,7 @@ describe("Restoring a backup", () => {
         fireEvent.change(screen.getByRole("textbox", { hidden: true }), {
             target: { value: "Acme" },
         })
-        await userEvent.click(
-            screen.getByRole("button", { name: "Replace all data", hidden: true }),
-        )
+        await press("Replace all data")
         await waitFor(() => expect(restore).toHaveBeenCalled())
         expect(restore.mock.calls[0]![0]).toMatchObject({ body: { otherKey: false } })
     })
@@ -106,6 +101,27 @@ describe("Restoring a backup", () => {
         await userEvent.click(go)
         await waitFor(() => expect(restore).toHaveBeenCalled())
         expect(restore.mock.calls[0]![0]).toMatchObject({ body: { otherKey: true } })
+    })
+})
+
+describe("A backup of an older version", () => {
+    it("asks for its passphrase once the server says that it is encrypted", async () => {
+        const check = vi.spyOn(settingsApi, "checkRestore").mockRejectedValue(
+            new Refused(422, "Type the passphrase it was made with.", {
+                errors: [{ pointer: "#/passphrase", detail: "Type it." }],
+            } as Problem),
+        )
+        renderSettings(inPopup(<RestoreDialog backup={backup} onClose={() => {}} />))
+        expect(screen.queryByLabelText(/Passphrase/)).toBeNull()
+        await press("Check backup")
+        fireEvent.change(await screen.findByLabelText(/Passphrase/), {
+            target: { value: "a long passphrase" },
+        })
+        await press("Check backup")
+        await waitFor(() => expect(check).toHaveBeenCalledTimes(2))
+        expect(check.mock.calls[1]![0]).toMatchObject({
+            body: { key: "a", passphrase: "a long passphrase" },
+        })
     })
 })
 
@@ -138,15 +154,14 @@ describe("Backups", () => {
             ],
         })
         const status = within(screen.getByRole("list", { name: "Backups now" }))
+        expect(screen.getByText(/Backup files are not encrypted/)).toBeTruthy()
         expect(status.getByText("Failing")).toBeTruthy()
         expect(screen.getByText(/is not in the backups/)).toBeTruthy()
         expect(status.getByText(/Access denied/)).toBeTruthy()
         expect(status.getByText(/This server keeps no files/)).toBeTruthy()
-        expect(
-            screen
-                .getByRole("button", { name: "Schedule and passphrase" })
-                .getAttribute("aria-expanded"),
-        ).toBe("false")
+        expect(screen.getByRole("button", { name: "Schedule" }).getAttribute("aria-expanded")).toBe(
+            "false",
+        )
         await userEvent.click(screen.getByRole("button", { name: "Back up now" }))
         await waitFor(() => expect(now).toHaveBeenCalledTimes(1))
         expect(now).toHaveBeenCalledWith({ body: { kind: "database" } })

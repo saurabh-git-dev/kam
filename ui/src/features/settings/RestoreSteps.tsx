@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Badge, Button } from "@kam/ui"
 import { Check, TriangleAlert } from "@kam/ui/icons"
 import { restoreStatusOptions } from "../../shared/api/hooks/settings"
+import { Refused } from "../../shared/lib/request"
 import { productName } from "../../shared/lib/product"
 
 export type { Backup }
@@ -16,6 +17,29 @@ export const size = (bytes: number) =>
     bytes < 1e6 ? Math.max(1, Math.round(bytes / 1e3)) + " KB" : (bytes / 1e6).toFixed(1) + " MB"
 
 export const when = fullText
+
+/** Only backups of older versions are encrypted, and the server says so when it reads one. */
+export function PassphraseField(props: {
+    error: Error | null
+    value: string
+    onChange: (typed: string) => void
+}) {
+    const asked = props.error instanceof Refused && !!props.error.fields.passphrase
+    if (!asked && !props.value) return null
+    return (
+        <label>
+            Passphrase of this backup
+            <input
+                type="password"
+                autoComplete="off"
+                required
+                autoFocus
+                value={props.value}
+                onChange={(event) => props.onChange(event.target.value)}
+            />
+        </label>
+    )
+}
 
 /** Shown before the backup is read too, while it is easiest to set the right key. */
 export function KeyRule() {
@@ -51,8 +75,8 @@ function KeyCheck({ checked, otherKey, onOtherKey }: { checked: Checked } & Othe
                         Without that key they are lost: Slack, code hosts, AI, sign-in providers and
                         webhooks need theirs entered again. Codes from authenticator apps stop
                         working too. People then need a recovery code, or someone resets their
-                        two-step sign-in. For Root, <code>kam account root EMAIL</code> on the
-                        server does that.
+                        two-step sign-in. For Root, <code>{productName} account root EMAIL</code> on
+                        the server does that.
                     </span>
                 </div>
             </div>

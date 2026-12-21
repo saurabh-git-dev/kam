@@ -10148,6 +10148,7 @@
             "type": "boolean"
           },
           "passphrase": {
+            "description": "Only for a backup of an older version, which was encrypted.",
             "maxLength": 4000,
             "type": "string"
           },
@@ -11651,9 +11652,6 @@
           "filesSameStorage": {
             "type": "boolean"
           },
-          "hasPassphrase": {
-            "type": "boolean"
-          },
           "keepBy": {
             "enum": [
               "days",
@@ -11677,7 +11675,6 @@
           "filesEveryHours",
           "filesOn",
           "filesSameStorage",
-          "hasPassphrase",
           "keepBy",
           "keepCount",
           "keepDays"
@@ -11743,11 +11740,6 @@
             "maximum": 3650,
             "minimum": 1,
             "type": "integer"
-          },
-          "passphrase": {
-            "description": "At least 12 characters; empty keeps the saved one.",
-            "maxLength": 4000,
-            "type": "string"
           }
         },
         "required": [
@@ -11760,8 +11752,7 @@
           "filesSameStorage",
           "keepBy",
           "keepCount",
-          "keepDays",
-          "passphrase"
+          "keepDays"
         ],
         "type": "object"
       },
@@ -11814,6 +11805,7 @@
             "type": "boolean"
           },
           "passphrase": {
+            "description": "Only for a backup of an older version, which was encrypted.",
             "maxLength": 4000,
             "type": "string"
           },

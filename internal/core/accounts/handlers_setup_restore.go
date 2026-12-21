@@ -1,16 +1,13 @@
 package accounts
 
 import (
-	"errors"
 	"strings"
 	"time"
 
-	"kam/internal/core/app"
 	"kam/internal/core/backups"
 	"kam/internal/core/base"
 	"kam/internal/platform/config"
 	"kam/internal/platform/objectstore"
-	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
@@ -22,7 +19,7 @@ type SetupRestoreInput struct {
 	Code       string               `json:"code,omitempty" check:"max=4000"`
 	Storage    backups.StorageInput `json:"storage"`
 	Key        string               `json:"key,omitempty" check:"max=4000"`
-	Passphrase string               `json:"passphrase,omitempty" check:"max=4000"`
+	Passphrase string               `json:"passphrase,omitempty" check:"max=4000" doc:"Only for a backup of an older version, which was encrypted."`
 	TurnOff    backups.TurnOff      `json:"turnOff"`
 	OtherKey   bool                 `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
 }
@@ -62,18 +59,6 @@ func (s Handlers) setupStore(c *gin.Context, step string) (SetupRestoreInput, *o
 	return input, bucket, prefix, true
 }
 
-func storageFailure(c *gin.Context, err error) {
-	var kept support.Kept
-	switch {
-	case errors.As(err, &kept):
-		base.SettingsError(c, err)
-	case errors.Is(err, backups.ErrPassphrase):
-		base.SettingsRefusal(c, "This passphrase does not open the backup, or the file is damaged.")
-	default:
-		base.Problem(c, base.Upstream, "The storage answered with an error: "+app.ErrorText(err))
-	}
-}
-
 func (s Handlers) SetupBackups(c *gin.Context) {
 	_, bucket, prefix, ok := s.setupStore(c, "list")
 	if !ok {
@@ -81,7 +66,7 @@ func (s Handlers) SetupBackups(c *gin.Context) {
 	}
 	list, err := backups.ListIn(c.Request.Context(), bucket, prefix)
 	if err != nil {
-		storageFailure(c, err)
+		backups.BackupFailure(c, err)
 		return
 	}
 	base.List(c, list, "")
@@ -99,7 +84,7 @@ func (s Handlers) setupManifest(c *gin.Context, step string) (SetupRestoreInput,
 	source := backups.FromStore(bucket, input.Key)
 	manifest, err := backups.Read(c.Request.Context(), source, input.Passphrase)
 	if err != nil {
-		storageFailure(c, err)
+		backups.BackupFailure(c, err)
 		return input, nil, manifest, false
 	}
 	return input, source, manifest, true
