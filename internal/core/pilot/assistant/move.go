@@ -133,6 +133,10 @@ func (t Tools) move(ctx context.Context, who Caller, raw json.RawMessage) (Sugge
 }
 
 func MoveOf(fields []Field) (move items.MoveToProject, ok bool, err error) {
+	// Other changes can have fields without a new value, such as a label to remove.
+	if !slices.ContainsFunc(fields, func(field Field) bool { return field.Name == MoveField }) {
+		return move, false, nil
+	}
 	id := func(value string) (uuid.UUID, error) { return uuid.Parse(value) }
 	for _, field := range fields {
 		var parsed uuid.UUID
