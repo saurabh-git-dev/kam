@@ -8,6 +8,7 @@ package backups
 import (
 	"encoding/xml"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -277,5 +278,32 @@ func TestBackups(t *testing.T) {
 
 	t.Run("the restore offered at setup is refused once kam has a Root", func(t *testing.T) {
 		anyone.Post(t, "/api/auth/setup/backups", map[string]any{"code": "not-the-code", "storage": storage(store.URL)}).Want(409, 429)
+	})
+
+	t.Run("a new kam restores the backup instead of starting empty, without a code", func(t *testing.T) {
+		fresh := harness.Start(t)
+		setup := func(step string, more map[string]any) *harness.Response {
+			body := map[string]any{"storage": storage(store.URL)}
+			maps.Copy(body, more)
+			return fresh.NewClient("anyone").Post(t, "/api/auth/setup"+step, body)
+		}
+		var found listed
+		setup("/backups", nil).Want(200).JSON(&found)
+		if len(found.Items) == 0 {
+			t.Fatal("no backups in the storage")
+		}
+		choice := map[string]any{"key": made, "passphrase": passphrase}
+		setup("/check", choice).Want(200)
+		setup("/restore", choice).Want(202)
+		deadline := time.Now().Add(60 * time.Second)
+		access := ""
+		for access != "closed" && time.Now().Before(deadline) {
+			time.Sleep(300 * time.Millisecond)
+			access, _ = fresh.NewClient("anyone").Get(t, "/api/auth/setup").Want(200).Map()["access"].(string)
+		}
+		if access != "closed" {
+			t.Fatalf("setup is %q after the restore", access)
+		}
+		fresh.SignIn(t, "member", "member@example.test").Get(t, project).Want(200)
 	})
 }

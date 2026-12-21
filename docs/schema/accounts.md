@@ -111,6 +111,8 @@ erDiagram
 | own_apps | boolean |  | true |
 | calendar_links | boolean |  | true |
 | name | text |  | ''::text |
+| setup_open_until | timestamp with time zone | yes |  |
+| onboarding | text |  | 'done'::text |
 
 - CHECK (one)
 - PRIMARY KEY (one)

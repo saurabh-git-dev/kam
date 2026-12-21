@@ -108,3 +108,12 @@ INSERT INTO workspace_logos(name,image,type) VALUES(sqlc.arg(name)::text,sqlc.ar
 
 -- name: RemoveWorkspaceLogo :execrows
 DELETE FROM workspace_logos;
+
+-- name: Onboarding :one
+SELECT onboarding AS step,(name<>'')::boolean AS named,
+ (SELECT count(*) FROM people WHERE kind='person' AND deleted_at IS NULL)::int AS people
+FROM instance_settings;
+
+-- name: SetOnboarding :execrows
+-- Once done, it never starts again.
+UPDATE instance_settings SET onboarding=sqlc.arg(step)::text WHERE onboarding<>'done';

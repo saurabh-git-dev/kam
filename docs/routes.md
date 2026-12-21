@@ -16,6 +16,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/auth/password-link` | `internal/core/accounts/handlers_password.go` `ShowPasswordLink` | accounts.ShowPasswordLinkInput | 200 accounts.ShowPasswordLinkAnswer |
 | POST `/api/auth/password` | `internal/core/accounts/handlers_password.go` `UsePasswordLink` | accounts.UsePasswordLinkInput | 200 accounts.UsePasswordLinkAnswer, 204 |
 | POST `/api/auth/forgot` | `internal/core/accounts/handlers_password.go` `ForgotPassword` | accounts.ForgotPasswordInput | 204 |
+| GET `/api/auth/setup` | `internal/core/accounts/handlers_setup.go` `ShowSetup` |  | 200 accounts.ShowSetupAnswer |
 | POST `/api/auth/setup` | `internal/core/accounts/handlers_setup.go` `SetupRoot` | accounts.SetupRootInput | 200 accounts.NextStep, 204 |
 | POST `/api/auth/setup/backups` | `internal/core/accounts/handlers_setup_restore.go` `SetupBackups` | accounts.SetupRestoreInput | 200 base.Page[core/backups.Backup] |
 | POST `/api/auth/setup/check` | `internal/core/accounts/handlers_setup_restore.go` `SetupCheck` | accounts.SetupRestoreInput | 200 accounts.SetupCheckAnswer |
@@ -364,6 +365,8 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/settings/name` | `internal/core/settings/handlers_providers.go` `RenameKam` | settings.RenameKamInput | 204 |
 | POST `/api/settings/logo` | `internal/core/settings/handlers_logo.go` `UploadLogo` | image/png | 204 |
 | POST `/api/settings/logo/remove` | `internal/core/settings/handlers_logo.go` `RemoveLogo` |  | 204 |
+| GET `/api/settings/onboarding` | `internal/core/settings/handlers_onboarding.go` `ShowOnboarding` |  | 200 settings.ShowOnboardingAnswer |
+| POST `/api/settings/onboarding` | `internal/core/settings/handlers_onboarding.go` `SetOnboarding` | settings.SetOnboardingInput | 204 |
 | GET `/api/settings/background-work` | `internal/core/settings/handlers_background_work.go` `BackgroundWork` |  | 200 base.Page[core/settings/queries.BackgroundWork] |
 | POST `/api/settings/background-work/clear` | `internal/core/settings/handlers_background_work.go` `ClearWorkError` | settings.ClearWorkErrorInput | 204 |
 | GET `/api/settings/notices` | `internal/core/settings/handlers_notices.go` `AdminNotices` |  | 200 base.Page[core/settings/queries.AdminNoticesRow] |

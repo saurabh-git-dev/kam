@@ -33,7 +33,6 @@ import (
 	"kam/internal/database/migration"
 	"kam/internal/platform/config"
 	"kam/internal/platform/email"
-	"kam/internal/platform/support"
 )
 
 type testProvider struct {
@@ -258,16 +257,14 @@ func TestInstance(t *testing.T) {
 		return made.Recovery
 	}
 	owner := open()
-	t.Run("the first Root needs the newest setup code", func(t *testing.T) {
-		old, code := "old code", "new code"
-		for _, one := range []string{old, code} {
-			if err := newTestQueries(s.DB).SetSetupCode(ctx, support.Digest(one)); err != nil {
-				t.Fatal(err)
-			}
-		}
-		setup := object{"code": old, "name": "Root", "email": "Root@example.test", "password": password}
+	t.Run("the first Root needs no code while a new kam is open", func(t *testing.T) {
+		setup := object{"name": "Root", "email": "Root@example.test", "password": password}
+		exec("UPDATE instance_settings SET setup_open_until=now()")
 		owner.call(409, "POST", "/api/auth/setup", setup)
-		setup["code"], setup["password"] = code, "short"
+		if err := accounts.NewService(&s).PrepareInstance(ctx, config.FromEnv().SignIn); err != nil {
+			t.Fatal(err)
+		}
+		setup["password"] = "short"
 		owner.call(422, "POST", "/api/auth/setup", setup)
 		setup["password"] = password
 		if field(t, owner.call(200, "GET", "/api/auth/options", nil), "setup") != "true" {
@@ -286,12 +283,12 @@ func TestInstance(t *testing.T) {
 		if field(t, owner.call(200, "GET", "/api/auth/options", nil), "setup") != "false" {
 			t.Fatal("setup should be over")
 		}
-		for _, again := range []string{code, ""} {
+		for _, again := range []string{"a code", ""} {
 			open().call(409, "POST", "/api/auth/setup", object{"code": again, "name": "Second", "email": "second@example.test", "password": password})
 		}
 		// Nor do they restore a backup over the data, once there is a Root.
 		for _, path := range []string{"/backups", "/check", "/restore"} {
-			open().call(409, "POST", "/api/auth/setup"+path, object{"code": code, "storage": object{"endpoint": "https://s3.example.test", "bucket": "kam", "accessKey": "k", "secretKey": "s"}})
+			open().call(409, "POST", "/api/auth/setup"+path, object{"storage": object{"endpoint": "https://s3.example.test", "bucket": "kam", "accessKey": "k", "secretKey": "s"}})
 		}
 	})
 

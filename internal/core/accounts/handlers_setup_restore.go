@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// On a new server, before the first account, someone with the setup code may restore a backup from S3 instead.
+// On a new server, before the first account, whoever may set it up may restore a backup from S3 instead.
 
 type SetupRestoreInput struct {
 	Code       string               `json:"code,omitempty" check:"max=4000"`
@@ -36,25 +36,14 @@ func (s Handlers) setupStore(c *gin.Context, step string) (SetupRestoreInput, *o
 	}
 	ctx := c.Request.Context()
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		q := s.Queries.WithTx(tx)
-		matches, err := q.SetupCodeMatches(ctx, support.Digest(strings.TrimSpace(input.Code)))
-		if err != nil {
-			return err
-		}
-		settings, err := s.Shared().WithTx(tx).InstanceSettings(ctx)
-		if err != nil {
-			return err
-		}
-		if !matches || settings.HasRoot {
-			return support.Kept("That setup code is not right. Use the newest one in the server log.")
-		}
-		return nil
+		_, err := s.Service.maySetUp(ctx, tx, input.Code)
+		return err
 	})
 	if err != nil {
 		base.SettingsError(c, err)
 		return input, nil, "", false
 	}
-	// The storage is checked only for someone with the setup code.
+	// The storage is checked only for someone who may set up this kam.
 	in := input.Storage
 	var problems []base.FieldError
 	prefix, err := backups.CleanPrefix(in.Prefix)

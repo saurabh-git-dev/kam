@@ -1,3 +1,6 @@
+-- name: AnyProject :one
+SELECT EXISTS(SELECT 1 FROM projects)::boolean;
+
 -- name: ListProjects :many
 SELECT p.id,p.key,p.name,p.description,p.archived_at,project_allows(p.id,sqlc.arg(actor)::uuid,'project.manage') AS can_archive FROM projects p
 WHERE project_can(p.id, sqlc.arg(actor)::uuid,'project.read')

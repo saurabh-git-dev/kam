@@ -26,6 +26,11 @@ func CodeHosts(ctx context.Context, db queries.DBTX) ([]CodeHost, error) {
 	return queries.New(db).CodeHosts(ctx)
 }
 
+// AnyCodeHost says whether this kam is connected to a code host at all.
+func AnyCodeHost(ctx context.Context, db queries.DBTX) (bool, error) {
+	return queries.New(db).AnyCodeHost(ctx)
+}
+
 func ForgetCodeHostDeliveries(ctx context.Context, db queries.DBTX) error {
 	return queries.New(db).ForgetCodeHostDeliveries(ctx)
 }

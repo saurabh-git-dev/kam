@@ -11523,6 +11523,20 @@
         ],
         "type": "object"
       },
+      "SetOnboardingInput": {
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "maxLength": 20,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "type": "object"
+      },
       "SetPersonRoleInput": {
         "additionalProperties": false,
         "properties": {
@@ -11802,7 +11816,7 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "description": "The setup code from the server log.",
+            "description": "The setup code from the server log, when GET /api/auth/setup says that it is needed.",
             "maxLength": 4000,
             "type": "string"
           },
@@ -12027,6 +12041,9 @@
           "name": {
             "type": "string"
           },
+          "onboarding": {
+            "type": "string"
+          },
           "permissions": {
             "items": {
               "type": "string"
@@ -12053,6 +12070,27 @@
           "role",
           "signOutAt",
           "timeZone"
+        ],
+        "type": "object"
+      },
+      "ShowOnboardingAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "description": "What is not set up yet: team, email, project, people, chat, codehost or pilot. Empty once the step is done.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "step": {
+            "description": "team, email, project, people, card or done.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "left",
+          "step"
         ],
         "type": "object"
       },
@@ -12135,6 +12173,32 @@
           "stepEmail",
           "stepPasskey",
           "twoStepRequired"
+        ],
+        "type": "object"
+      },
+      "ShowSetupAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "access": {
+            "description": "open, code, locked or closed. It is closed once someone can sign in as Root.",
+            "type": "string"
+          },
+          "fresh": {
+            "description": "Whether this kam never had an account.",
+            "type": "boolean"
+          },
+          "openUntil": {
+            "description": "Until when an open setup needs no code.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "access",
+          "fresh"
         ],
         "type": "object"
       },
@@ -15075,6 +15139,29 @@
       }
     },
     "/api/auth/setup": {
+      "get": {
+        "operationId": "showSetup",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowSetupAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [],
+        "summary": "How a kam without a Root is set up now, and until when",
+        "tags": [
+          "auth"
+        ]
+      },
       "post": {
         "operationId": "setupRoot",
         "requestBody": {
@@ -17477,6 +17564,73 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DismissAdminNoticeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-codegen-request-body-name": "body"
+      }
+    },
+    "/api/settings/onboarding": {
+      "get": {
+        "operationId": "showOnboarding",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowOnboardingAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "The step that setting up a new kam is at, and what is left to set up",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "operationId": "setOnboarding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetOnboardingInput"
               }
             }
           },

@@ -50,8 +50,9 @@ for (let i = 0; ; i++) {
 }
 
 // A root account with two-step off, a project with a few items, a comment and a wiki page. No real names.
-await db.exec("UPDATE instance_settings SET root_two_step=false, two_step_required=false, setup_code=sha256('kam-demo'::bytea)")
-await call("POST", "/api/auth/setup", { code: "kam-demo", ...DEMO })
+await db.exec("UPDATE instance_settings SET root_two_step=false, two_step_required=false")
+await call("POST", "/api/auth/setup", DEMO)
+await db.exec("UPDATE instance_settings SET onboarding='done'")
 await call("POST", "/api/v1/projects", { key: "DEMO", name: "Demo project" })
 const states = (
     await db.query(

@@ -67,7 +67,7 @@ func newControllers(c *services.Core) controllers {
 		Middleware:    middleware.New(c.App),
 		Pilot:         pilot.NewHandlers(b, c.Pilot),
 		Projects:      projects.NewHandlers(b, c.Bots),
-		Settings:      settings.NewHandlers(b, c.Accounts),
+		Settings:      settings.NewHandlers(b, c.Accounts, c.Chat),
 		People:        people.NewHandlers(b, c.Accounts, c.Chat),
 		Backups:       backups.NewHandlers(b, c.Backups),
 		Webhooks:      webhooks.NewHandlers(b, c.Webhooks),

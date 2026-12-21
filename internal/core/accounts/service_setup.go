@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"strings"
 
 	shared "kam/internal/core/app/queries"
@@ -13,13 +12,12 @@ import (
 	"kam/internal/core/accounts/queries"
 	"kam/internal/platform/config"
 	"kam/internal/platform/product"
-	"kam/internal/platform/support"
 
 	"github.com/jackc/pgx/v5"
 )
 
-// PrepareInstance copies sign-in settings from the environment once, and writes a setup code to the log while nobody can
-// sign in as Root. Every start makes a new code, so an old log is of no use.
+// PrepareInstance copies sign-in settings from the environment once, and at every start decides how a kam without a Root is
+// set up.
 func (s Service) PrepareInstance(ctx context.Context, from config.SignIn) error {
 	settings, err := s.Shared().InstanceSettings(ctx)
 	if err != nil {
@@ -33,12 +31,7 @@ func (s Service) PrepareInstance(ctx context.Context, from config.SignIn) error 
 	if settings.HasRoot {
 		return nil
 	}
-	code := support.Token()
-	if err := s.Queries.SetSetupCode(ctx, support.Digest(code)); err != nil {
-		return err
-	}
-	log.Printf("Nobody can sign in with the Root role yet. Give it to an account with the command \""+product.Name+" account root EMAIL\", or make a new account at %s/setup with this setup code: %s", s.Origin, code)
-	return nil
+	return s.offerSetup(ctx)
 }
 
 // importSignIn turns the variables that older versions read into a provider in the settings.

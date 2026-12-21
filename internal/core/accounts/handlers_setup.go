@@ -1,7 +1,7 @@
 package accounts
 
 import (
-	"strings"
+	"time"
 
 	shared "kam/internal/core/app/queries"
 
@@ -17,7 +17,21 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// SetupRoot makes the first account. It needs the code from the server log.
+// ShowSetup says how this kam is set up now. The page shows what the server decided.
+func (s Handlers) ShowSetup(c *gin.Context) {
+	is, err := s.Service.setupAccess(c.Request.Context(), s.DB)
+	if err != nil {
+		base.Problem(c, base.Internal, "")
+		return
+	}
+	answer := ShowSetupAnswer{Access: is.Access, Fresh: is.Fresh}
+	if is.Access == setupOpen {
+		answer.OpenUntil = &is.Until
+	}
+	c.JSON(200, answer)
+}
+
+// SetupRoot makes the first account, for whoever may set up this kam now.
 func (s Handlers) SetupRoot(c *gin.Context) {
 	var input SetupRootInput
 	problems, ok := base.Read(c, &input, 4096)
@@ -44,17 +58,9 @@ func (s Handlers) SetupRoot(c *gin.Context) {
 	var id uuid.UUID
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		// Locks the settings, so two people cannot both become the first Root.
-		matches, err := q.SetupCodeMatches(ctx, support.Digest(strings.TrimSpace(input.Code)))
+		is, err := s.Service.maySetUp(ctx, tx, input.Code)
 		if err != nil {
 			return err
-		}
-		settings, err := s.Shared().WithTx(tx).InstanceSettings(ctx)
-		if err != nil {
-			return err
-		}
-		if !matches || settings.HasRoot {
-			return support.Kept("That setup code is not right. Use the newest one in the server log.")
 		}
 		if id, err = q.CreatePerson(ctx, queries.CreatePersonParams{Name: who.Name, Email: who.Email}); err != nil {
 			return err
@@ -65,7 +71,7 @@ func (s Handlers) SetupRoot(c *gin.Context) {
 		if _, err := q.SetRole(ctx, queries.SetRoleParams{PersonID: id, Role: access.RootRole}); err != nil {
 			return err
 		}
-		if err := q.SetSetupCode(ctx, nil); err != nil {
+		if err := q.FinishSetup(ctx, is.Fresh); err != nil {
 			return err
 		}
 		return s.Shared().WithTx(tx).AddHistory(ctx, shared.AddHistoryParams{ActorID: support.Maybe(id), Action: "Set up " + product.Name})
@@ -77,8 +83,14 @@ func (s Handlers) SetupRoot(c *gin.Context) {
 	s.afterPassword(c, id)
 }
 
+type ShowSetupAnswer struct {
+	Access    string     `json:"access" doc:"open, code, locked or closed. It is closed once someone can sign in as Root."`
+	Fresh     bool       `json:"fresh" doc:"Whether this kam never had an account."`
+	OpenUntil *time.Time `json:"openUntil,omitempty" doc:"Until when an open setup needs no code."`
+}
+
 type SetupRootInput struct {
-	Code     string `json:"code,omitempty" check:"max=4000" doc:"The setup code from the server log."`
+	Code     string `json:"code,omitempty" check:"max=4000" doc:"The setup code from the server log, when GET /api/auth/setup says that it is needed."`
 	Name     string `json:"name,omitempty" check:"required,max=120"`
 	Email    string `json:"email,omitempty" check:"required,max=4000"`
 	Password string `json:"password,omitempty" check:"required,max=1024" doc:"12 to 1024 bytes."`

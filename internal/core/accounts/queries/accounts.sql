@@ -245,10 +245,22 @@ UPDATE people SET name=sqlc.arg(name)::text WHERE id=sqlc.arg(id)::uuid AND name
 UPDATE oidc_identities SET account=sqlc.arg(account)::text WHERE issuer=sqlc.arg(issuer)::text AND subject=sqlc.arg(subject)::text AND account<>sqlc.arg(account)::text;
 
 -- name: SetSetupCode :exec
-UPDATE instance_settings SET setup_code=sqlc.arg(code)::bytea;
+UPDATE instance_settings SET setup_code=sqlc.arg(code)::bytea,setup_open_until=NULL;
 
--- name: SetupCodeMatches :one
-SELECT coalesce(setup_code=sqlc.arg(code)::bytea,false)::boolean FROM instance_settings FOR UPDATE;
+-- name: OpenSetup :exec
+UPDATE instance_settings SET setup_code=NULL,setup_open_until=now()+make_interval(mins=>sqlc.arg(minutes)::int);
+
+-- name: SetupState :one
+-- Every account counts, deactivated and deleted ones too: a kam that lost its Root is not a new one.
+SELECT setup_code,setup_open_until,coalesce(setup_open_until>now(),false)::boolean AS open,
+ (NOT EXISTS(SELECT 1 FROM people WHERE kind NOT IN ('bot','system')))::boolean AS fresh
+FROM instance_settings;
+
+-- name: FinishSetup :exec
+UPDATE instance_settings SET setup_code=NULL,setup_open_until=NULL,onboarding=CASE WHEN sqlc.arg(fresh)::boolean THEN 'team' ELSE onboarding END;
+
+-- name: InstanceAbout :one
+SELECT name,onboarding FROM instance_settings;
 
 -- name: FinishImport :execrows
 UPDATE instance_settings SET imported=true,password_login=sqlc.arg(password_login)::boolean WHERE NOT imported;
