@@ -117,13 +117,15 @@ func NotSaved(err error) string {
 
 // SaveFor stores what an agent changes for a person, all of it or nothing. History names the app.
 func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made []assistant.Suggestion) (keys []string, problem string, err error) {
+	d := Deciding{Actor: person, Files: s}
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
+		d.Q, d.Tx = q, tx
 		if err := q.MarkAppSource(ctx, app); err != nil {
 			return err
 		}
 		for _, one := range made {
-			d := Deciding{Q: q, Tx: tx, Actor: person, key: one.Project}
+			d.key = one.Project
 			_, id, err := d.apply(ctx, queries.LockSuggestionRow{IsNew: !one.Item.Valid, ItemID: one.Item}, one.Fields)
 			if err != nil {
 				return err
@@ -139,6 +141,9 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 		}
 		return nil
 	})
+	if err != nil {
+		d.Failed(ctx)
+	}
 	if problem = NotSaved(err); problem != "" {
 		return nil, problem, nil
 	}
