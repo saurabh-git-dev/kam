@@ -80,12 +80,11 @@ export function Notices({
             }
         >
             {latest && (
+                // Only light, with no edge: a line would cross the words below it.
                 <span
                     aria-hidden
-                    className="absolute inset-x-0 bottom-0 h-24 animate-pulse overflow-hidden animation-duration-[3s] motion-reduce:animate-none"
-                >
-                    <span className="absolute top-8 left-1/2 aspect-square w-[180%] -translate-x-1/2 rounded-full border-t-2 border-primary/70 shadow-[inset_0_24px_36px_-12px_color-mix(in_srgb,var(--primary)_45%,transparent),0_-6px_28px_color-mix(in_srgb,var(--primary)_40%,transparent)]" />
-                </span>
+                    className="absolute inset-x-0 bottom-0 h-20 animate-pulse bg-[radial-gradient(ellipse_65%_100%_at_50%_100%,color-mix(in_srgb,var(--primary)_50%,transparent),color-mix(in_srgb,var(--primary)_18%,transparent)_45%,transparent)] animation-duration-[3s] motion-reduce:animate-none"
+                />
             )}
             {/* There before it has words, so that a screen reader reads them when they come. */}
             <div
@@ -95,7 +94,7 @@ export function Notices({
                 {latest && (
                     <button
                         type="button"
-                        className="pointer-events-auto max-w-full touch-none truncate rounded-full border border-primary/50 bg-popover px-4 py-1.5 text-xs font-medium text-(--link) shadow-md hover:bg-muted max-[721px]:py-2.5"
+                        className="pointer-events-auto max-w-full touch-none truncate rounded-full border border-line bg-popover px-4 py-1.5 text-xs font-medium text-(--link) shadow-md hover:bg-muted max-[721px]:py-2.5"
                         onPointerDown={(event) => {
                             from.current = event.clientY
                             swiped.current = false
