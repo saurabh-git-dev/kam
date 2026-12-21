@@ -3,7 +3,7 @@
 GitHub: the app kam registers, its installation, accounts and deliveries.
 
 Made from the migrations of `internal/integrations/github/migrations`. Written by
-`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
+`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.
 
 ```mermaid
 erDiagram

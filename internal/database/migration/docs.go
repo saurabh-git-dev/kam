@@ -78,7 +78,7 @@ func Docs(ctx context.Context, q interface {
 		if page == nil {
 			page = &strings.Builder{}
 			pages[area] = page
-			fmt.Fprintf(page, "# %s\n\n%s\n\nMade from the migrations of %s. Written by\n`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.\n",
+			fmt.Fprintf(page, "# %s\n\n%s\n\nMade from the migrations of %s. Written by\n`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.\n",
 				strings.ToUpper(area[:1])+area[1:], titles[area], sourceOf(area))
 			var links []string
 			for _, c := range constraints {

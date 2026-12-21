@@ -68,7 +68,7 @@ the order the migrations ran on that database, newest first.
 10. Run `bash scripts/test-db.sh`. What it checks:
     - `TestMigrations`: a fresh install runs every migration up in their one order, all of them down to an empty
       database, and up again to the same schema and first rows. Write `docs/schema` again with
-      `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
+      `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.
     - `TestOrder`, `TestOrderOfToday` and `TestNeeds` (`internal/database/migration`): each integration's chain runs right after the
       migration of core it needs, and a wrong `-- needs` fails.
     - `TestRebase`: a database made by earlier migrations and one made fresh must be the same; `kam migration rebase`

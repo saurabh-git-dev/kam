@@ -3,7 +3,7 @@
 Slack: the app, linked accounts, tracked threads and what kam posts.
 
 Made from the migrations of `internal/integrations/slack/migrations`. Written by
-`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
+`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.
 
 ```mermaid
 erDiagram

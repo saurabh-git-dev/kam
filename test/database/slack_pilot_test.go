@@ -1,0 +1,906 @@
+package database
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	itemsq "kam/internal/core/items/queries"
+	pilotq "kam/internal/core/pilot/queries"
+	projectsq "kam/internal/core/projects/queries"
+
+	pilotservice "kam/internal/core/pilot"
+
+	"kam/internal/core"
+	"kam/internal/core/app"
+	chatservice "kam/internal/core/chat"
+	fileservice "kam/internal/core/files"
+	"kam/internal/database/migration"
+	slackprovider "kam/internal/integrations/slack"
+	slackkit "kam/internal/libs/slack"
+	"kam/test/fakes"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func TestSlackPilotMessages(t *testing.T) {
+	dsn := os.Getenv("KAM_TEST_SLACK_PILOT_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set KAM_TEST_SLACK_PILOT_DATABASE_URL to an empty test database")
+	}
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	var initialized bool
+	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
+		t.Fatalf("need an empty test database: %v", err)
+	}
+	if err := migration.Run(ctx, db, false); err != nil {
+		t.Fatal(err)
+	}
+	cipher, err := app.LoadIntegrationCipher(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	query := func(sql string, args ...any) string {
+		t.Helper()
+		var value string
+		if err := db.QueryRow(ctx, sql, args...).Scan(&value); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		return value
+	}
+	q := newTestQueries(db)
+	owner, viewer, outsider := uuid.New(), uuid.New(), uuid.New()
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey Roe','member'),($2,'viewer@example.test','Jordan','member'),($3,'outsider@example.test','Robin','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, viewer, outsider)
+	secret := []byte("slack-signing-fixture")
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token,encrypted_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
+		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)), cipher.Seal(nil, nil, secret, slackprovider.SigningScope(app.SealScope)))
+	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UOWNER'),($2,'T123','UVIEWER'),($3,'T123','UOUTSIDER')", owner, viewer, outsider)
+	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'viewer')", project.ID, viewer)
+	exec(`INSERT INTO work_items(project_id,number,title,state_id,created_by)
+ SELECT s.project_id,n,title,s.id,$2 FROM project_states s CROSS JOIN (VALUES (1,'Login page'),(2,'Export button crashes on Safari'),(3,'Release notes')) v(n,title) WHERE s.project_id=$1 AND s.state_group='unstarted'`, project.ID, viewer)
+	exec("INSERT INTO project_counters VALUES ($1,3) ON CONFLICT DO NOTHING", project.ID)
+
+	type call struct {
+		path string
+		body map[string]any
+		raw  string
+	}
+	var calls []call
+	var callsLock sync.Mutex // Pilot AI answers from its own goroutine.
+	postFails, thread, sent, replies := false, "", "1700000000.000001", `{"ok":false,"error":"missing_scope"}`
+	oldClient := slackkit.Client
+	t.Cleanup(func() { slackkit.Client = oldClient })
+	var files []map[string]any
+	fileInfo, content := `{"ok":false,"error":"missing_scope"}`, "picture"
+	slackkit.Client = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+		response := `{"ok":true}`
+		if req.URL.Host == "files.slack.com" {
+			if !strings.HasPrefix(req.Header.Get("Authorization"), "Bearer ") {
+				t.Error("a file was requested without the bot token")
+			}
+			return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(content))}, nil
+		}
+		switch req.URL.Path {
+		case "/api/files.info":
+			response = fileInfo
+		case "/api/conversations.open":
+			response = `{"ok":true,"channel":{"id":"D999"}}`
+		case "/api/conversations.info":
+			channel := req.URL.Query().Get("channel")
+			response = fmt.Sprintf(`{"ok":true,"channel":{"id":%q,"is_channel":true,"is_private":%t}}`, channel, channel == "CPRIVATE")
+		case "/api/conversations.replies":
+			if query := req.URL.Query(); query.Get("ts") != thread || query.Get("latest") != "1700000000.000001" && query.Get("latest") != "1700009999.000001" {
+				t.Errorf("unexpected thread request %s", req.URL.RawQuery)
+			}
+			response = replies
+		case "/api/users.info":
+			response = `{"ok":true,"user":{"real_name":"Alex Guest","tz_offset":50400}}`
+		default:
+			payload, _ := io.ReadAll(req.Body)
+			var body map[string]any
+			if err := json.Unmarshal(payload, &body); err != nil {
+				t.Fatal(err)
+			}
+			raw := strings.NewReplacer(`<`, "<", `>`, ">", `&`, "&").Replace(string(payload))
+			callsLock.Lock()
+			calls = append(calls, call{req.URL.Path, body, raw})
+			callsLock.Unlock()
+			// Slack answers invalid_blocks to what a message can't hold, and the person sees nothing: a section with no
+			// text, and in a message (not a modal) an input block or a multiple-choice menu.
+			blocks, _ := body["blocks"].([]any)
+			message := req.URL.Path != "/api/views.open" && req.URL.Path != "/api/views.update" && req.URL.Path != "/api/views.push"
+			for _, block := range blocks {
+				block := block.(map[string]any)
+				if block["type"] == "section" {
+					if text, _ := block["text"].(map[string]any); text != nil && text["text"] == "" {
+						t.Errorf("%s sends an empty section, which Slack refuses: %s", req.URL.Path, raw)
+					}
+				}
+				if message && block["type"] == "input" {
+					t.Errorf("%s sends an input block in a message, which Slack refuses: %s", req.URL.Path, raw)
+				}
+				elements, _ := block["elements"].([]any)
+				if accessory, ok := block["accessory"]; ok {
+					elements = append(elements, accessory)
+				}
+				for _, element := range elements {
+					if kind, _ := element.(map[string]any)["type"].(string); message && strings.HasPrefix(kind, "multi_") {
+						t.Errorf("%s sends a %s in a message, which Slack refuses: %s", req.URL.Path, kind, raw)
+					}
+				}
+			}
+			if postFails {
+				response = `{"ok":false,"error":"internal_error"}`
+			}
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response))}, nil
+	})}
+	// Files are fetched through the provider.
+	bucket, stored := newTestStorage(t)
+	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	var modelCalls int
+	s.ClaudeHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+		body, kind := `{"id":"claude-opus-5-5","type":"model"}`, "application/json"
+		if req.Method == http.MethodPost {
+			callsLock.Lock()
+			modelCalls++
+			callsLock.Unlock()
+			body, kind = scripted("end_turn", block{"text", "Releases go out on Thursdays after review.", ""}), "text/event-stream"
+		}
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {kind}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+	})}
+	handler := core.Handler(s)
+	request := func(path, body string) int {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, "/api/webhooks/slack/"+path, strings.NewReader(body))
+		timestamp := strconv.FormatInt(time.Now().Unix(), 10)
+		mac := hmac.New(sha256.New, secret)
+		mac.Write([]byte("v0:" + timestamp + ":" + body))
+		req.Header.Set("X-Slack-Request-Timestamp", timestamp)
+		req.Header.Set("X-Slack-Signature", "v0="+hex.EncodeToString(mac.Sum(nil)))
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		return res.Code
+	}
+	events, channel := 0, "C123"
+	send := func(user, text string) int {
+		t.Helper()
+		events++
+		event := map[string]any{"type": "app_mention", "user": user, "channel": channel, "text": "<@UPILOT> " + text, "ts": sent, "files": files}
+		if thread != "" {
+			event["thread_ts"] = thread
+		}
+		if strings.HasPrefix(channel, "D") {
+			event["type"], event["channel_type"], event["text"] = "message", "im", text
+		}
+		body, _ := json.Marshal(map[string]any{"type": "event_callback", "team_id": "T123", "event_id": fmt.Sprintf("Ev%04d", events),
+			"authorizations": []map[string]any{{"user_id": "UPILOT", "is_bot": true}}, "event": event})
+		return request("events", string(body))
+	}
+	// say sends one message and returns Pilot's only reply.
+	say := func(user, text string, fragments ...string) call {
+		t.Helper()
+		calls = nil
+		if code := send(user, text); code != 200 || len(calls) != 1 {
+			t.Fatalf("%q: status %d, replies %v", text, code, calls)
+		}
+		for _, fragment := range fragments {
+			if !strings.Contains(calls[0].raw, fragment) {
+				t.Fatalf("%q: reply misses %q: %s", text, fragment, calls[0].raw)
+			}
+		}
+		return calls[0]
+	}
+	clicks := 0
+	var cardState map[string]any // What the person chose in a card's menus, which Slack sends with the click.
+	// click presses the button with this label and returns what Slack was asked to show.
+	click := func(user string, reply call, label string, fragments ...string) call {
+		t.Helper()
+		for _, block := range reply.body["blocks"].([]any) {
+			elements, _ := block.(map[string]any)["elements"].([]any)
+			for _, element := range elements {
+				button := element.(map[string]any)
+				text, _ := button["text"].(map[string]any)
+				if text["text"] != label {
+					continue
+				}
+				clicks++
+				payload, _ := json.Marshal(map[string]any{"type": "block_actions", "trigger_id": "trigger", "team": map[string]any{"id": "T123"}, "user": map[string]any{"id": user}, "channel": map[string]any{"id": channel},
+					"container": map[string]any{"type": "message", "is_ephemeral": true}, "response_url": "https://hooks.slack.com/actions/T123/123/fixture", "state": map[string]any{"values": cardState},
+					"actions": []map[string]any{{"action_id": button["action_id"], "value": button["value"], "action_ts": fmt.Sprintf("1700000001.%06d", clicks)}}})
+				calls = nil
+				form := url.Values{"payload": {string(payload)}}.Encode()
+				if code := request("interactions", form); code != 200 || len(calls) != 1 {
+					t.Fatalf("click %q: status %d, calls %v", label, code, calls)
+				}
+				for _, fragment := range fragments {
+					if !strings.Contains(calls[0].raw, fragment) {
+						t.Fatalf("click %q: misses %q: %s", label, fragment, calls[0].raw)
+					}
+				}
+				shown := calls[0]
+				// Slack repeats a click it got no answer for. That must not run twice.
+				if strings.HasPrefix(button["action_id"].(string), slackprovider.PilotActionPrefix) && shown.path != "/api/views.open" && !strings.Contains(shown.raw, "nothing was created") {
+					calls = nil
+					if code := request("interactions", form); code != 200 || len(calls) != 0 {
+						t.Fatalf("repeated click %q: status %d, calls %v", label, code, calls)
+					}
+				}
+				return shown
+			}
+		}
+		t.Fatalf("no button %q in %s", label, reply.raw)
+		return call{}
+	}
+	status := func(number int) string {
+		return query("SELECT s.name FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.number=$1", number)
+	}
+	comments := func() string { return query("SELECT count(*)::text FROM item_activities WHERE field='comment'") }
+	history := func() string { return query("SELECT count(*)::text FROM item_activities") }
+
+	query("WITH x AS (INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,created_by,true FROM work_items RETURNING 1) SELECT count(*)::text FROM x")
+	// A clear instruction is saved, confirmed privately, and can be undone.
+	done := say("UOWNER", "mark TST-1 as done", "Status: Todo → Completed", "Undo")
+	if done.path != "/api/chat.postEphemeral" || done.body["user"] != "UOWNER" || status(1) != "Completed" {
+		t.Fatalf("change was not saved privately: %s %s", status(1), done.raw)
+	}
+	waiting := func() string { return query("SELECT count(*)::text FROM chat_notifications") }
+	query("WITH x AS (UPDATE inbox_queue SET ready_at=now() RETURNING 1) SELECT count(*)::text FROM x")
+	query("SELECT fill_inbox(NULL)::text")
+	if waiting() != "1" {
+		t.Fatal("the creator, who watches it, should hear about the change")
+	}
+	undone := click("UOWNER", done, "Undo", "Status: Completed → Todo", `"replace_original":true`)
+	if status(1) != "Todo" || strings.Contains(undone.raw, `"Undo"`) {
+		t.Fatalf("undo failed: %s", undone.raw)
+	}
+	if waiting() != "0" {
+		t.Fatal("a quick undo must cancel both messages")
+	}
+	if query("SELECT count(*)::text FROM item_activities WHERE field='state'") != "2" {
+		t.Fatal("both changes belong in the history")
+	}
+
+	// Someone else's newer change is never overwritten.
+	done = say("UOWNER", "can you move TST-1 to in progress, high priority?", "Status: Todo → In Progress", "Priority: No priority → High priority")
+	exec("UPDATE work_items SET priority='low' WHERE number=1")
+	click("UOWNER", done, "Undo", "has changed since then")
+	if status(1) != "In Progress" || query("SELECT priority FROM work_items WHERE number=1") != "low" {
+		t.Fatal("undo overwrote a newer change")
+	}
+	say("UOWNER", "move TST-1 to in progress", "already up to date")
+
+	done = say("UOWNER", "make TST-1 a bug", "Label: None → Bug")
+	click("UVIEWER", done, "Undo", "unavailable")
+	click("UOWNER", done, "Undo", "Label: Bug → None")
+	done = say("UOWNER", "assign TST-1 to <@UVIEWER>", "Assignee: Unassigned → Jordan")
+	click("UOWNER", done, "Undo", "Assignee: Jordan → Unassigned")
+	say("UOWNER", "assign TST-1 to me", "Unassigned → Casey Roe")
+	// Due dates follow the sender's own clock, which is 14 hours ahead here.
+	tomorrow := time.Now().UTC().Add(38 * time.Hour)
+	due := func(number int) string {
+		return query("SELECT coalesce(due_date::text,'none') FROM work_items WHERE number=$1", number)
+	}
+	done = say("UOWNER", "TST-3 due tomorrow", "Due date: None → "+slackprovider.Day(tomorrow.Format(time.DateOnly)), "Undo")
+	if due(3) != tomorrow.Format(time.DateOnly) {
+		t.Fatalf("got due date %s", due(3))
+	}
+	click("UOWNER", done, "Undo", "→ None")
+	if due(3) != "none" {
+		t.Fatal("undo must clear the due date")
+	}
+	exec("UPDATE work_items SET start_date='2030-01-01' WHERE number=3")
+	say("UOWNER", "set TST-3 due 2029-12-01", "can't be before the start date")
+	exec("UPDATE work_items SET start_date=NULL WHERE number=3")
+	say("UOWNER", "assign TST-1 to <@UUNLINKED>", "hasn't connected Slack")
+	// A person outside the project is refused, and the status sent with them is not half saved.
+	say("UOWNER", "mark TST-1 as done and assign it to <@UOUTSIDER>", "no longer assignable", "Nothing was changed")
+	if status(1) != "In Progress" {
+		t.Fatal("a refused message was partly saved")
+	}
+
+	// Remarks and ambiguous instructions only offer a change.
+	before := history()
+	// A number alone, or a key with a doubled dash, names the item (ATL-248).
+	say("UOWNER", "1", "TST-1")
+	say("UOWNER", "TST--1", "TST-1")
+	offer := say("UOWNER", "TST-1 is done", "Change TST-1 to Completed?", "Apply", "Add as comment")
+	choose := say("UOWNER", "close TST-1", "Which status", "Cancelled")
+	say("UOWNER", "don't mark TST-1 as done", "not sure what to do")
+	say("UOWNER", "mark TST-1 and TST-2 as done", "more than one work item")
+	say("UOWNER", "mark TST-99 as done", "I can't find TST-99")
+	say("UOWNER", "is TST-1 done?", "pilot_details")
+	if history() != before {
+		t.Fatal("an unclear message changed something")
+	}
+	click("UOWNER", offer, "Apply", "Status: In Progress → Completed")
+	click("UOWNER", choose, "Cancelled", "Status: Completed → Cancelled")
+
+	// Comments keep the sender's words and name people.
+	comment := say("UOWNER", "TST-2 the fix works, thanks <@UVIEWER> &amp; <@UGUEST>", "Added your comment to TST-2", "Undo")
+	if text := query("SELECT body FROM item_comments"); text != "the fix works, thanks @Jordan & @Alex Guest" {
+		t.Fatalf("unexpected comment %q", text)
+	}
+	click("UOWNER", comment, "Undo", "Removed your comment")
+	click("UOWNER", comment, "Undo", "already undone")
+	if comments() != "0" {
+		t.Fatal("undo must remove the comment")
+	}
+	for range 2 {
+		say("UOWNER", "https://kam.example.test/projects/TST?item="+query("SELECT id::text FROM work_items WHERE number=3")+" the draft is ready", "Added your comment to TST-3")
+	}
+	say("UOWNER", "TST-2 the password is hunter22", "password or key")
+	if comments() != "2" {
+		t.Fatal("a credential was saved")
+	}
+
+	// A private channel is asked first, because the project can read comments.
+	channel = "CPRIVATE"
+	ask := say("UOWNER", "TST-2 the client agreed to the price", "private channel")
+	if comments() != "2" {
+		t.Fatal("a private message was saved without asking")
+	}
+	click("UOWNER", ask, "Add as comment", "Added your comment to TST-2")
+	say("UOWNER", "TST-2 "+strings.Repeat("long text ", 198)+"ends", "private channel")
+	if form := click("UOWNER", calls[0], "Add as comment"); form.path != "/api/views.open" || strings.Contains(form.raw, "long text") {
+		t.Fatalf("text that does not fit must open a form, not save part of it: %s", form.raw)
+	}
+	channel = "C123"
+
+	// People see and change only what kam allows them.
+	before = history()
+	say("UVIEWER", "mark TST-1 as done", "don't have permission to change it")
+	denied := say("UOUTSIDER", "mark TST-1 as done", "I can't find TST-1")
+	if strings.Contains(denied.raw, "Login page") {
+		t.Fatal("an outsider saw the title")
+	}
+	if found := say("UOUTSIDER", "search export button", "couldn't find"); strings.Contains(found.raw, "Safari") {
+		t.Fatal("an outsider found private work")
+	}
+	say("UNOBODY", "mark TST-1 as done", "Connect kam account")
+	click("UVIEWER", offer, "Apply", "unavailable")
+	if history() != before {
+		t.Fatal("someone without access changed a work item")
+	}
+
+	// Problems suggest similar work before creating more.
+	thread = "1700000000.000009"
+	report := say("UOWNER", "the export button keeps crashing in Safari", "Is this about one of these?", "TST-2", "Create bug")
+	if strings.Contains(report.raw, "TST-3") {
+		t.Fatalf("unrelated work was suggested: %s", report.raw)
+	}
+	if report.body["thread_ts"] != thread {
+		t.Fatal("the reply belongs in the thread")
+	}
+	linked := click("UOWNER", report, "Link thread", "Linked this thread to TST-2")
+	threads := func() string { return query("SELECT count(*)::text FROM slack_item_threads") }
+	again := click("UOWNER", linked, "Unlink", "Unlinked this thread from TST-2")
+	if threads() != "0" {
+		t.Fatal("the thread is still linked")
+	}
+	click("UOWNER", again, "Link again", "Linked this thread to TST-2")
+	say("UOWNER", "unlink this", "Unlinked this thread from TST-2")
+	say("UOWNER", "unlink TST-2", "isn't linked to TST-2")
+	click("UOWNER", again, "Link again", "Linked this thread to TST-2")
+	say("UOWNER", "mark this as done", "Updated TST-2", "Status: Todo → Completed")
+	say("UOWNER", "mark TST-99 as done", "This thread is linked to TST-2")
+	if form := click("UOWNER", report, "Create bug"); form.path != "/api/views.open" || !strings.Contains(form.raw, `"initial_value":"The export button keeps crashing in Safari"`) || !strings.Contains(form.raw, `"initial_options":[{"text":{"text":"Bug"`) {
+		t.Fatalf("the form should start with the message: %s", form.raw)
+	}
+
+	thread = ""
+	dated := say("UOWNER", "create a task to tidy the docs by tomorrow", "Tidy the docs", "Due "+slackprovider.Day(tomorrow.Format(time.DateOnly)))
+	if form := click("UOWNER", dated, "Edit first"); !strings.Contains(form.raw, `"initial_date":"`+tomorrow.Format(time.DateOnly)+`"`) {
+		t.Fatalf("the form lost the due date: %s", form.raw)
+	}
+	create := say("UOWNER", "create a high priority bug: search is slow\nSteps: open search", "Create this bug?", "Search is slow", "Edit first")
+	if query("SELECT count(*)::text FROM work_items") != "3" {
+		t.Fatal("nothing should be created before the click")
+	}
+	click("UOWNER", create, "Create", "Created TST-4")
+	if got := query(`SELECT w.title||'|'||w.description||'|'||w.priority||'|'||(SELECT b.default_key FROM item_labels x JOIN labels b ON b.id=x.label_id WHERE x.item_id=w.id AND b.default_key='bug')||'|'||t.thread_ts FROM work_items w JOIN slack_item_threads t ON t.item_id=w.id WHERE number=4`); got != "Search is slow|Steps: open search|high|bug|1700000000.000001" {
+		t.Fatalf("unexpected item %s", got)
+	}
+
+	// The wording decides the type, priority and starting status, and the draft shows them.
+	thread = "1700000000.000077"
+	urgent := say("UOWNER", "There is one issue with Golf touchscreen in newer versions we need to fix that urgently",
+		"Create this bug?", "*Issue with Golf touchscreen in newer versions*", "⚪ Todo  ·  🔥 Urgent", "full message goes in the description")
+	if form := click("UOWNER", urgent, "Edit first"); !strings.Contains(form.raw, `"initial_option":{"text":{"text":"Todo"`) || !strings.Contains(form.raw, `"initial_option":{"text":{"text":"Urgent"`) {
+		t.Fatalf("the form should keep the suggestions: %s", form.raw)
+	}
+	click("UOWNER", urgent, "Create", "Created TST-5")
+	if got := query(`SELECT w.title||'|'||w.description||'|'||w.priority||'|'||(SELECT b.default_key FROM item_labels x JOIN labels b ON b.id=x.label_id WHERE x.item_id=w.id AND b.default_key='bug')||'|'||s.name FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE number=5`); got != "Issue with Golf touchscreen in newer versions|There is one issue with Golf touchscreen in newer versions we need to fix that urgently|urgent|bug|Todo" {
+		t.Fatalf("unexpected item %s", got)
+	}
+	exec("DELETE FROM work_items WHERE number=5")
+	thread = ""
+
+	// A discussion becomes a draft. Its messages are read again on the click and only then stored.
+	thread, sent = "1700000100.000001", "1700009999.000001"
+	say("UOWNER", "create a task from this discussion", "not allowed to read threads", "Reinstall", "Create task")
+	discussion := func(fix string) string {
+		return `{"ok":true,"messages":[
+ {"ts":"1700000100.000001","user":"UOWNER","text":"Lane tablet is not responding on <https://example.test/lane|lane 4>, urgent"},
+ {"ts":"1700000200.000001","user":"UALEX","text":"Does it affect every lane?"},
+ {"ts":"1700000250.000001","user":"UPILOT","bot_id":"B123","text":"Status changed"},
+ {"ts":"1700000260.000001","user":"UALEX","text":"<@UPILOT> mark TST-1 as done"},
+ {"ts":"1700000300.000001","user":"UVIEWER","text":"` + fix + `"},
+ {"ts":"1700000400.000001","user":"UVIEWER","text":"the api key is abc12345678"},
+ {"ts":"1700010000.000001","user":"UOWNER","text":"written later"}]}`
+	}
+	replies = discussion("We decided to restart it with <@UOWNER>")
+	before = history()
+	draft := say("UOWNER", "create a task from this discussion", "Create this bug?", "*Lane tablet is not responding on https://example.test/lane*", "🔥 Urgent", "*Key points*", "*Jordan*  We decided to restart it with @Casey Roe", "4 messages go in the description")
+	if strings.Contains(draft.raw, "abc12345678") || strings.Contains(draft.raw, "private channel") || history() != before {
+		t.Fatalf("unexpected draft: %s", draft.raw)
+	}
+	if form := click("UOWNER", draft, "Edit first"); form.path != "/api/views.open" || !strings.Contains(form.raw, "Alex Guest, 14 Nov 22:16: Does it affect every lane?") {
+		t.Fatalf("the form misses the discussion: %s", form.raw)
+	}
+	replies = discussion("We decided to replace it")
+	click("UOWNER", draft, "Create", "Someone changed the discussion", "Review and create")
+	replies = discussion("We decided to restart it with <@UOWNER>")
+	click("UOWNER", draft, "Create", "Created TST-6")
+	text := query("SELECT description FROM work_items WHERE number=6")
+	for _, part := range []string{"Key points\n- Jordan: We decided to restart it with @Casey Roe", "Casey Roe, 14 Nov 22:15: Lane tablet", "Left out: this looked like"} {
+		if !strings.Contains(text, part) {
+			t.Fatalf("description misses %q: %s", part, text)
+		}
+	}
+	for _, part := range []string{"abc12345678", "written later", "Status changed", "mark TST-1"} {
+		if strings.Contains(text, part) {
+			t.Fatalf("description should not have %q: %s", part, text)
+		}
+	}
+	if query("SELECT thread_ts FROM slack_item_threads t JOIN work_items w ON w.id=t.item_id WHERE number=6") != thread {
+		t.Fatal("the thread should be linked")
+	}
+	exec("DELETE FROM work_items WHERE number=6")
+	channel = "CPRIVATE"
+	say("UOWNER", "turn this thread into a task", "This is a private channel", "Create this bug?")
+	channel, thread, sent = "C123", "", "1700000000.000001"
+	say("UOWNER", "create a task from this discussion", "no discussion here yet")
+
+	// A message too long for a button opens a form with a short title, and never saves part of it.
+	sent = "1700000500.000001"
+	lengthy := say("UOWNER", "The tablet flow moved to the web. "+strings.Repeat("You may need to look for things in new places. ", 60), "*The tablet flow moved to the web*")
+	if form := click("UOWNER", lengthy, "Create"); form.path != "/api/views.open" || !strings.Contains(form.raw, `"initial_value":"The tablet flow moved to the web"`) || !strings.Contains(form.raw, "new places") {
+		t.Fatalf("the form should have a title and a description: %s", form.raw)
+	}
+
+	sent = "1700000000.000001"
+
+	// Everything so far was saved from Slack, and changes made elsewhere are not marked.
+	if got := query("SELECT count(*)::text FROM item_activities WHERE via<>'slack'"); got != "0" {
+		t.Fatalf("%s changes miss their source", got)
+	}
+	exec("INSERT INTO item_activities(item_id,actor,field,new_value) SELECT id,$1,'title','x' FROM work_items WHERE number=1", owner)
+	if got := query("SELECT via FROM item_activities WHERE field='title'"); got != "" {
+		t.Fatalf("a web change is marked %q", got)
+	}
+
+	// The history shown in kam has names, not the stored IDs.
+	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT id,$1,'state',gen_random_uuid()::text,state_id::text FROM work_items WHERE number=1", owner)
+	rows, err := q.ItemHistory(ctx, itemsq.ItemHistoryParams{Key: "TST", ItemID: uuid.MustParse(query("SELECT id::text FROM work_items WHERE number=1")), Actor: owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := ""
+	for _, row := range rows {
+		if _, err := uuid.Parse(row.NewValue); err == nil {
+			t.Fatalf("the history shows an ID: %+v", row)
+		}
+		seen += row.Field + ":" + row.OldValue + ">" + row.NewValue + "\n"
+	}
+	for _, part := range []string{"state:Todo>Completed", "state:Deleted status>", "assignee:>Jordan"} {
+		if !strings.Contains(seen, part) {
+			t.Fatalf("history misses %q: %s", part, seen)
+		}
+	}
+
+	sent = "1700000600.000001"
+	other := say("UOWNER", "we reviewing #tst1 the last changes done in the ui", "Added your comment to TST-1", "“we reviewing the last changes done in the ui”")
+	click("UOWNER", other, "Undo", "Removed your comment")
+	sent = "1700000000.000001"
+
+	// Slack repeats an event it got no answer for. A saved comment is neither repeated nor lost.
+	postFails, calls = true, nil
+	if code := send("UOWNER", "TST-3 sent the notes for review"); code != 200 || comments() != "4" {
+		t.Fatalf("a saved comment must stay saved when Slack is down: %d %s", code, comments())
+	}
+	events--
+	if code := send("UOWNER", "TST-3 sent the notes for review"); code != 200 || comments() != "4" {
+		t.Fatalf("a repeated event saved twice: %d %s", code, comments())
+	}
+	if code := send("UOWNER", "create a task to retry"); code != 503 {
+		t.Fatalf("an unseen question should be retried, got %d", code)
+	}
+	postFails = false
+	events--
+	say("UOWNER", "create a task to retry", "Create this task?")
+
+	calls = nil
+	if code := send("UOWNER", "thanks!"); code != 200 || len(calls) != 0 {
+		t.Fatalf("thanks needs no reply: %d %v", code, calls)
+	}
+	channel = "D123"
+	direct := say("UOWNER", "mark TST-3 as done", "Status: Todo → Completed")
+	if direct.path != "/api/chat.postMessage" {
+		t.Fatalf("a direct message needs a lasting reply, got %s", direct.path)
+	}
+	say("UOWNER", "connect", "already connected")
+	say("UOWNER", "help", "Mention me in plain words")
+	say("UOWNER", "link this to TST-3", "Only threads in a channel")
+
+	// Files come along only with a message someone saves, and the comment remembers that message.
+	channel, thread, sent = "C123", "1700000700.000001", "1700000700.000009"
+	files = []map[string]any{{"id": "F0001", "mode": "hosted"}, {"id": "F0002", "mode": "external"}, {"id": "bad id"}}
+	work := func() {
+		t.Helper()
+		for {
+			found, err := slackprovider.Bind(chatservice.NewService(&s).Plug(slackprovider.Kind)).FetchFile(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !found {
+				return
+			}
+		}
+	}
+	saved := func() string {
+		return query("SELECT coalesce(string_agg(f.file_name||':'||(a.comment_id IS NOT NULL)||':'||u.name,',' ORDER BY a.created_at),'') FROM item_attachments a JOIN files f ON f.id=a.id JOIN people u ON u.id=a.uploaded_by WHERE a.deleted_at IS NULL")
+	}
+	queued := func() string { return query("SELECT count(*)::text FROM slack_files") }
+	say("UOWNER", "TST-1 here is the screenshot", "Added your comment to TST-1", "Attaching 1 file.")
+	if got := query("SELECT channel_id||message_ts||thread_ts FROM slack_comment_messages ORDER BY comment_id DESC LIMIT 1"); got != "C1231700000700.0000091700000700.000001" {
+		t.Fatalf("wrong message: %s", got)
+	}
+	if queued() != "1" {
+		t.Fatal("the file should wait for the worker")
+	}
+	calls = nil
+	work()
+	if len(calls) != 1 || !strings.Contains(calls[0].raw, "TST-1 was saved without 1 file. I'm not allowed to read files yet.") || queued() != "0" {
+		t.Fatalf("a missing permission must be reported once: %v", calls)
+	}
+	fileInfo = `{"ok":true,"file":{"name":"a/b.png","size":7,"url_private_download":"https://files.slack.com/files-pri/T123-F0001/download/b.png"}}`
+	sent = "1700000700.000010"
+	withFile := say("UOWNER", "TST-1 here is another screenshot", "Attaching 1 file.")
+	calls = nil
+	work()
+	if saved() != "a-b.png:true:Casey Roe" || len(stored.all()) != 1 || len(calls) != 0 {
+		t.Fatalf("file not saved: %s %v %v", saved(), stored.all(), calls)
+	}
+	// Undo takes the files back too.
+	click("UOWNER", withFile, "Undo", "Removed your comment")
+	if saved() != "" {
+		t.Fatal("the file outlived its comment")
+	}
+	// It is marked deleted with the comment, and stays stored so both can be restored.
+	if found, err := fileservice.NewService(&s).ClearDiscardedFile(ctx); err != nil || found || len(stored.all()) != 1 {
+		t.Fatalf("the stored file of a deleted comment was cleared: %t %v", found, err)
+	}
+	// A credential never reaches the store, and neither does the token leave Slack. The one stored file is the deleted
+	// comment's.
+	content = strings.Repeat("log line\n", 200000) + "password = hunter2hunter2"
+	sent = "1700000700.000011"
+	say("UOWNER", "TST-1 here is the log", "Attaching 1 file.")
+	calls = nil
+	work()
+	if saved() != "" || len(stored.all()) != 1 || len(calls) != 1 || !strings.Contains(calls[0].raw, "seems to contain a password or key") {
+		t.Fatalf("secret was stored: %v", calls)
+	}
+	if _, err := slackprovider.Bind(chatservice.NewService(&s).Plug(slackprovider.Kind)).DownloadFile(ctx, "token", "https://files.slack.com.example.test/x", ""); err == nil {
+		t.Fatal("downloaded from another site")
+	}
+	// Losing access before the file arrives drops it.
+	content, sent = "picture", "1700000700.000012"
+	say("UOWNER", "TST-1 here is the last one", "Attaching 1 file.")
+	exec("UPDATE project_members SET role='viewer' WHERE person_id=(SELECT person_id FROM slack_account_links WHERE slack_user_id='UOWNER')")
+	work()
+	if saved() != "" || len(stored.all()) != 1 || queued() != "0" {
+		t.Fatal("a file was saved without access")
+	}
+	exec("UPDATE project_members SET role='admin' WHERE person_id=(SELECT person_id FROM slack_account_links WHERE slack_user_id='UOWNER')")
+
+	// New work takes the files of the message, or of the whole discussion.
+	sent, thread = "1700000800.000001", ""
+	draft = say("UOWNER", "create a bug: the header overlaps", "1 file will be attached")
+	if form := click("UOWNER", draft, "Edit first"); !strings.Contains(form.raw, "Attach 1 file from Slack") || !strings.Contains(form.raw, "F0001") {
+		t.Fatalf("the form lost the file: %s", form.raw)
+	}
+	click("UOWNER", draft, "Create", "Attaching 1 file.")
+	work()
+	if saved() != "a-b.png:false:Casey Roe" {
+		t.Fatalf("file not saved on new work: %s", saved())
+	}
+	files, sent, thread = nil, "1700009999.000001", "1700000100.000001"
+	replies = `{"ok":true,"messages":[{"ts":"1700000100.000001","user":"UOWNER","text":"The lane tablet is broken","files":[{"id":"F0003","name":"lane.png"}]}]}`
+	draft = say("UOWNER", "create a task from this discussion", "1 file will be attached")
+	click("UOWNER", draft, "Create", "Attaching 1 file.")
+	if query("SELECT file_id FROM slack_files") != "F0003" {
+		t.Fatal("the discussion's file is missing")
+	}
+
+	// The counts stay. The words of unclear messages are only kept once an admin wants that, and never with a password.
+	files, thread = nil, ""
+	count := func(topic, name string) string {
+		return query("SELECT coalesce(sum(count),0)::text FROM pilot_counts WHERE topic=$1 AND name=$2", topic, name)
+	}
+	if count("slack", "understood") == "0" || count("slack", "undone") == "0" || count("request", "create") == "0" {
+		t.Fatal("messages were not counted", count("slack", "understood"), count("slack", "undone"), count("request", "create"))
+	}
+	unclear := count("slack", "unsure")
+	say("UOWNER", "don't mark TST-1 as done <@UVIEWER>", "not sure what to do")
+	if count("slack", "unsure") == unclear || query("SELECT count(*)::text FROM pilot_unclear_questions") != "0" {
+		t.Fatal("an unclear message was not counted, or it was kept")
+	}
+	exec("INSERT INTO ai_settings(keep_unclear) VALUES (true)")
+	say("UOWNER", "don't mark TST-1 as done <@UVIEWER>", "not sure what to do")
+	if got := query("SELECT string_agg(body,'|') FROM pilot_unclear_questions"); got != "don't mark TST-1 as done @…" {
+		t.Fatal(got)
+	}
+	// With two projects and none named, the card asks for a project first and has no status to show yet.
+	if _, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TWO", Name: "Second", CreatorID: owner}); err != nil {
+		t.Fatal(err)
+	}
+	// A question shows the best match's card, then the others; "recent" puts the latest change first, and comments count (ATL-249).
+	exec(`INSERT INTO work_items(project_id,number,title,state_id,created_by,updated_at)
+ SELECT s.project_id,40,'Export button styles',s.id,$2,now()-interval '1 day' FROM project_states s WHERE s.project_id=$1 AND s.state_group='unstarted' LIMIT 1`, project.ID, owner)
+	exec("UPDATE work_items w SET updated_at=now()+interval '1 minute' FROM projects p WHERE p.id=w.project_id AND p.key='TST' AND w.number=2")
+	order := func(reply call, keys ...string) {
+		t.Helper()
+		at := -1
+		for _, key := range keys {
+			next := strings.Index(reply.raw, key)
+			if next <= at {
+				t.Fatalf("%v are not in this order: %s", keys, reply.raw)
+			}
+			at = next
+		}
+	}
+	order(say("UOWNER", "is the recent export button task done?", "Also related:"), "TST-2", "Also related:", "TST-40")
+	order(say("UOWNER", "is the export button task done?", "Also related:"), "TST-40", "Also related:", "TST-2")
+	exec(addComments(`SELECT w.id AS item_id,$1::uuid AS author,'The crash comes from stale cookies' AS body,now() AS at
+ FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1`), owner)
+	say("UOWNER", "which task is about the stale cookies?", "TST-1 ")
+	exec("DELETE FROM item_comments a USING work_items w JOIN projects p ON p.id=w.project_id WHERE a.item_id=w.id AND p.key='TST' AND w.number=1 AND a.body='The crash comes from stale cookies'")
+	exec("DELETE FROM work_items w USING projects p WHERE p.id=w.project_id AND p.key='TST' AND w.number=40")
+
+	// A number two projects have names the most recently changed item, and lists the other after it (ATL-248).
+	exec(`INSERT INTO work_items(project_id,number,title,state_id,created_by,updated_at)
+ SELECT p.id,1,'Second login page',s.id,$1,now()+interval '1 minute' FROM projects p JOIN project_states s ON s.project_id=p.id AND s.state_group='unstarted' WHERE p.key='TWO' LIMIT 1`, owner)
+	if reply := say("UOWNER", "1", "TWO-1", "Other work items numbered 1:", "TST-1"); strings.Index(reply.raw, "TWO-1") > strings.Index(reply.raw, "Other work items") {
+		t.Fatal("the best match comes first:", reply.raw)
+	}
+	exec("DELETE FROM work_items w USING projects p WHERE p.id=w.project_id AND p.key='TWO'")
+	say("UOWNER", "create a item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label", "Create this task?", "Choose project", "Choose a project first, then choose the label “Need Information” in the form")
+
+	// A message that names the project, and a status, label and assignee that each match one thing, creates the item at once.
+	nora, quinn := uuid.New(), uuid.New()
+	exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'nora@example.test','Nora Diaz'),($2,'quinn@example.test','Nora Quinn')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x", nora, quinn)
+	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UNORA')", nora)
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member'),($1,$3,'member')", project.ID, nora, quinn)
+	newest := func() int {
+		number, _ := strconv.Atoi(query("SELECT coalesce(max(w.number),0)::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST'"))
+		return number
+	}
+	created := func(number int) string {
+		return query(`SELECT w.title||'|'||s.name||'|'||coalesce((SELECT string_agg(l.name,',' ORDER BY l.name) FROM item_labels x JOIN labels l ON l.id=x.label_id WHERE x.item_id=w.id),'')||'|'||assignee_names(w.id)||'|'||w.description
+ FROM work_items w JOIN project_states s ON s.id=w.state_id JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=$1`, number)
+	}
+	owners := "create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to <@UNORA>"
+	last := newest()
+	made := say("UOWNER", owners, fmt.Sprintf("Created TST-%d", last+1), "⚪ Todo", "Needs Information", "Assignee: Nora Diaz", `"Undo"`, `"Edit"`)
+	if got := created(last + 1); got != "Slack emojis(status, labels etc are bigger than the texts)|Todo|Needs Information|Nora Diaz|create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @Nora Diaz" {
+		t.Fatalf("unexpected item %s", got)
+	}
+	click("UVIEWER", made, "Undo", "I left TST-")
+	click("UOWNER", made, "Undo", fmt.Sprintf("TST-%d was deleted", last+1))
+	if newest() != last {
+		t.Fatal("undo must delete new work nobody touched")
+	}
+	// Once someone else has touched it, it stays.
+	made = say("UOWNER", "create an TST task to fix the login page, status in progress, assign it to me", fmt.Sprintf("Created TST-%d", last+2), "🚧 In Progress", "Assignee: Casey Roe")
+	exec(addComments("SELECT w.id AS item_id,$1::uuid AS author,'seen' AS body,now() AS at FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=$2"), nora, last+2)
+	click("UOWNER", made, "Undo", "I left TST-")
+	if newest() != last+2 || !strings.HasPrefix(created(last+2), "Fix the login page|In Progress||Casey Roe|") {
+		t.Fatalf("touched work was deleted or changed: %s", created(last+2))
+	}
+
+	// Anything unclear keeps the card, which says what didn't match, and Edit first starts with what did.
+	before = query("SELECT count(*)::text FROM work_items")
+	card := say("UOWNER", "create an TST todo item to fix search, add a Shiny label and assign to <@UNORA>", "I couldn't match the label “Shiny” in TST", "Create this task anyway", "Nora Diaz")
+	if form := click("UOWNER", card, "Edit first"); !strings.Contains(form.raw, `"initial_option":{"text":{"text":"Nora Diaz"`) || !strings.Contains(form.raw, `"initial_option":{"text":{"text":"Todo"`) {
+		t.Fatalf("the form should start with what matched: %s", form.raw)
+	}
+	say("UOWNER", "create an TST task to fix search and assign to nora", "“nora”, which fits Nora Diaz and Nora Quinn")
+	say("UOWNER", "create an TST task to fix search and assign to <@UOUTSIDER>", "Robin, who can't be assigned in TST")
+	say("UOWNER", "create an TST task to fix search and assign to <@UNOBODY>", "hasn't connected Slack to kam")
+	say("UOWNER", "create an TST task to fix search, status shipped", "the status “shipped” in TST")
+	say("UOWNER", "create a todo item to fix search, assign to me", "Choose a project first, then choose the status “todo”, the assignee me in the form", "Choose project")
+	say("UOWNER", "create an ZZZ task to fix search", "I can't find a project ZZZ that you can add work to")
+	say("UOWNER", "create an TST task to fix search?", "Create this task?")
+	// Nobody without the right to write creates anything, or learns about a project.
+	for _, user := range []string{"UVIEWER", "UOUTSIDER"} {
+		if reply := say(user, "create an TST task to fix search, assign to me", "don't have permission to create work"); strings.Contains(reply.raw, "Test work") {
+			t.Fatalf("the project was revealed: %s", reply.raw)
+		}
+	}
+	if query("SELECT count(*)::text FROM work_items") != before {
+		t.Fatal("an unclear message created work")
+	}
+	// In a private channel the words are only saved after a click, and the card is replaced by the new item.
+	channel = "CPRIVATE"
+	card = say("UOWNER", owners, "This is a private channel", "Everyone with access to TST will see it")
+	if query("SELECT count(*)::text FROM work_items") != before {
+		t.Fatal("a private message was saved without asking")
+	}
+	click("UOWNER", card, "Create", "Created TST-", "Needs Information", "Assignee: Nora Diaz", `"replace_original":true`, `"Undo"`)
+	channel = "C123"
+
+	// ATL-243, as on dev: "@Nora" typed as plain text, and the only Nora has no Slack link.
+	devMessage := "create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @Nora"
+	before = query("SELECT count(*)::text FROM work_items")
+	say("UOWNER", devMessage, "“Nora”, which fits Nora Diaz and Nora Quinn", "Needs Information", "Edit first")
+	say("UOWNER", "create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to <@USHAH>", "hasn't connected Slack to kam", "Needs Information")
+	say("UOWNER", "create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @Nora and @Sam", "I couldn't match “add a Need Information label. and assign to @Nora and @Sam”")
+	if query("SELECT count(*)::text FROM work_items") != before {
+		t.Fatal("a message with something that didn't match created work")
+	}
+	shah := uuid.New()
+	exec("WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'shah@example.test','Nora Shah')) INSERT INTO members(person_id,role) VALUES ($1,'member')", shah)
+	exec("DELETE FROM project_members WHERE person_id IN ($1,$2)", nora, quinn)
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member')", project.ID, shah)
+	last = newest()
+	say("UOWNER", devMessage, fmt.Sprintf("Created TST-%d", last+1), "⚪ Todo", "Needs Information", "Assignee: Nora Shah", `"Undo"`,
+		"I read “Need Information” as Needs Information and “Nora” as Nora Shah.")
+	if got := created(last + 1); !strings.HasPrefix(got, "Slack emojis(status, labels etc are bigger than the texts)|Todo|Needs Information|Nora Shah|create an TST todo item") {
+		t.Fatalf("unexpected item %s", got)
+	}
+	// Small differences are matched too, and said in the reply, so a wrong guess shows and Undo takes it back.
+	near := say("UOWNER", "create an TST task to fix the menu, add a Neds Informaton label and assign to Norah", fmt.Sprintf("Created TST-%d", last+2),
+		"I read “Neds Informaton” as Needs Information and “Norah” as Nora Shah.")
+	click("UOWNER", near, "Undo", "was deleted")
+	// Someone without a Slack link is found by the name Slack shows for them.
+	guest := uuid.New()
+	exec("WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'guest@example.test','Alex Guest')) INSERT INTO members(person_id,role) VALUES ($1,'member')", guest)
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member')", project.ID, guest)
+	say("UOWNER", "create an TST task to fix the footer and assign to <@UGUEST>", "Assignee: Alex Guest", "as Alex Guest")
+	// Two equally close, or nothing close, keeps the card.
+	before = query("SELECT count(*)::text FROM work_items")
+	say("UOWNER", "create an TST task to fix the header, add a Hold label", "I couldn't match the label “Hold” in TST")
+	say("UOWNER", "create an TST task to fix the header, add a Shipping label", "I couldn't match the label “Shipping” in TST")
+	exec("INSERT INTO labels(project_id,name,color,icon) VALUES ($1,'Reviews','#000000','tag'),($1,'Reviewed','#000000','tag')", project.ID)
+	say("UOWNER", "create an TST task to fix the header, add a Reviewing label", "“Reviewing”, which fits")
+	if query("SELECT count(*)::text FROM work_items") != before {
+		t.Fatal("an unclear name created work")
+	}
+
+	// What didn't match can be chosen on the card itself: the close candidates first, then the rest the sender may use.
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member'),($1,$3,'member')", project.ID, nora, quinn)
+	picking := say("UOWNER", "create an TST task to fix the header, status shipped, add a Reviewing label and assign to nora",
+		"the status “shipped” in TST", "“Reviewing”, which fits", "“nora”, which fits Nora Diaz and Nora Quinn and Nora Shah",
+		`"block_id":"pilot_pick_status"`, `"block_id":"pilot_pick_label_0"`, `"block_id":"pilot_pick_assignee"`, "Choose a label for “Reviewing”")
+	menu := func(kind string) []string {
+		for _, block := range picking.body["blocks"].([]any) {
+			if block.(map[string]any)["block_id"] != "pilot_pick_"+kind {
+				continue
+			}
+			var names []string
+			for _, option := range block.(map[string]any)["elements"].([]any)[0].(map[string]any)["options"].([]any) {
+				names = append(names, option.(map[string]any)["text"].(map[string]any)["text"].(string)+"="+option.(map[string]any)["value"].(string))
+			}
+			return names
+		}
+		return nil
+	}
+	people := menu("assignee")
+	if len(people) < 4 || !strings.HasPrefix(people[0], "Nora ") || !strings.HasPrefix(people[1], "Nora ") || !strings.HasPrefix(people[2], "Nora ") || strings.Contains(strings.Join(people, ","), "Robin") {
+		t.Fatalf("the close people come first, and only people who may be assigned: %v", people)
+	}
+	if labels := menu("label_0"); len(labels) != 11 || !strings.HasPrefix(labels[0], "Review") || len(menu("status")) != 6 {
+		t.Fatalf("unexpected menus: %v %v", labels, menu("status"))
+	}
+	// Choosing in a menu saves nothing and sends nothing.
+	calls = nil
+	pickPayload, _ := json.Marshal(map[string]any{"type": "block_actions", "team": map[string]any{"id": "T123"}, "user": map[string]any{"id": "UOWNER"}, "channel": map[string]any{"id": channel},
+		"container": map[string]any{"type": "message", "is_ephemeral": true}, "actions": []map[string]any{{"action_id": slackprovider.PilotPickAction + "assignee", "selected_option": map[string]any{"value": quinn.String()}, "action_ts": "1700000002.000001"}}})
+	if code := request("interactions", url.Values{"payload": {string(pickPayload)}}.Encode()); code != 200 || len(calls) != 0 || query("SELECT count(*)::text FROM work_items") != before {
+		t.Fatalf("a menu choice did something: %d %v", code, calls)
+	}
+	value := func(name string, options []string) string {
+		for _, option := range options {
+			if label, id, _ := strings.Cut(option, "="); label == name {
+				return id
+			}
+		}
+		t.Fatalf("no option %s in %v", name, options)
+		return ""
+	}
+	cardState = map[string]any{
+		"pilot_pick_status":   map[string]any{slackprovider.PilotPickAction + "status": map[string]any{"selected_option": map[string]any{"value": value("In Progress", menu("status"))}}},
+		"pilot_pick_label_0":  map[string]any{slackprovider.PilotPickAction + "label_0": map[string]any{"selected_option": map[string]any{"value": value("Reviews", menu("label_0"))}}},
+		"pilot_pick_assignee": map[string]any{slackprovider.PilotPickAction + "assignee": map[string]any{"selected_option": map[string]any{"value": quinn.String()}}},
+	}
+	last = newest()
+	click("UOWNER", picking, "Create", fmt.Sprintf("Created TST-%d", last+1), "Assignee: Nora Quinn", "Reviews")
+	if got := created(last + 1); !strings.HasPrefix(got, "Fix the header|In Progress|Reviews|Nora Quinn|") {
+		t.Fatalf("the picks were not used: %s", got)
+	}
+	// A pick is checked again: a label of another project is refused, and nothing is half made.
+	otherLabel := query("SELECT l.id::text FROM labels l JOIN projects p ON p.id=l.project_id WHERE p.key='TWO' LIMIT 1")
+	cardState["pilot_pick_label_0"] = map[string]any{slackprovider.PilotPickAction + "label_0": map[string]any{"selected_option": map[string]any{"value": otherLabel}}}
+	click("UOWNER", picking, "Create", "no longer available. Nothing was created")
+	if newest() != last+1 {
+		t.Fatal("a refused pick left work behind")
+	}
+	cardState = nil
+
+	// New work starts in Todo, the backlog only when the message puts it aside, and a named status always wins.
+	last = newest()
+	say("UOWNER", "create an TST task to fix the sign-in page", fmt.Sprintf("Created TST-%d", last+1), "⚪ Todo")
+	say("UOWNER", "create an TST task: idea for later: dark mode for the board", fmt.Sprintf("Created TST-%d", last+2), "🗂️ Backlog")
+	say("UOWNER", "create an TST task: idea for later: a calmer board, status in progress", fmt.Sprintf("Created TST-%d", last+3), "🚧 In Progress")
+	if status(last+1) != "Todo" || status(last+2) != "Backlog" || status(last+3) != "In Progress" {
+		t.Fatalf("wrong starting statuses: %s %s %s", status(last+1), status(last+2), status(last+3))
+	}
+
+	// With AI on, a mention the rules can't read goes to Pilot AI, and the answer follows in the same place; a short
+	// one, which is more often a typo, does not (ATL-250).
+	if err := q.SaveAIProvider(ctx, pilotq.SaveAIProviderParams{Kind: "claude", SealedKey: cipher.Seal(nil, nil, []byte("sk-ant-fixture-key-for-tests-1234"), pilotservice.KeyScope("claude")),
+		KeyHint: "1234", Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	exec("UPDATE ai_settings SET enabled=true")
+	say("UOWNER", "hmm maybe", "I'm not sure what you'd like to do")
+	say("UOWNER", "how do our releases usually go out these days", "Pilot AI is looking into it")
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		callsLock.Lock()
+		got := len(calls)
+		var raw string
+		if got > 0 {
+			raw = calls[got-1].raw
+		}
+		callsLock.Unlock()
+		if strings.Contains(raw, "Releases go out on Thursdays") {
+			if !strings.Contains(raw, `"user":"UOWNER"`) {
+				t.Fatalf("the answer is not only for the person who asked: %s", raw)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no answer from Pilot AI after %d model calls: %s", modelCalls, raw)
+		}
+	}
+
+}

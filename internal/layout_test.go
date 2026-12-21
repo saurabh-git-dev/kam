@@ -163,10 +163,6 @@ func TestMisplaced(t *testing.T) {
 func misplaced(name string, imports []string) (problems []string) {
 	const own = "kam/internal/"
 	dir := path.Dir(name)
-	// The tests of the whole may use everything.
-	if dir == "integration" {
-		return nil
-	}
 	if dir == "http" || dir == "services" {
 		problems = append(problems, "put this in the package of its area, such as "+dir+"/items")
 	}

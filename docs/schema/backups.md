@@ -3,7 +3,7 @@
 Backups, where they go, and notices to admins.
 
 Made from the migrations of `internal/core/migrations/*_backups_*.sql`. Written by
-`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
+`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.
 
 ## admin_notices
 

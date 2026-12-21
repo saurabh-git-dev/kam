@@ -1,0 +1,586 @@
+package database
+
+import (
+	"context"
+	"crypto/ecdh"
+	"crypto/rand"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	accountsq "kam/internal/core/accounts/queries"
+	notificationsq "kam/internal/core/notifications/queries"
+	projectsq "kam/internal/core/projects/queries"
+
+	"kam/internal/core"
+	"kam/internal/core/accounts/oauth"
+	"kam/internal/core/app"
+	chatservice "kam/internal/core/chat"
+	"kam/internal/core/notifications"
+	"kam/internal/database/migration"
+	slackprovider "kam/internal/integrations/slack"
+	slackkit "kam/internal/libs/slack"
+	"kam/internal/platform/email"
+	"kam/internal/platform/support"
+	"kam/test/fakes"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func TestSlackNotifications(t *testing.T) {
+	dsn := os.Getenv("KAM_TEST_SLACK_NOTIFICATIONS_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set KAM_TEST_SLACK_NOTIFICATIONS_DATABASE_URL to an empty test database")
+	}
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	var initialized bool
+	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
+		t.Fatalf("need an empty test database: %v", err)
+	}
+	if err := migration.Run(ctx, db, false); err != nil {
+		t.Fatal(err)
+	}
+	cipher, err := app.LoadIntegrationCipher(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	q := newTestQueries(db)
+	owner, worker := uuid.New(), uuid.New()
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'worker@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, worker)
+	if err := startTestSession(ctx, q, "worker", worker); err != nil {
+		t.Fatal(err)
+	}
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token) VALUES ('T123','Test','B123',$1)",
+		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)))
+	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U123'),($2,'T123','U456')", owner, worker)
+	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member')", project.ID, worker)
+	items := make([]uuid.UUID, 12)
+	for i := range items {
+		items[i] = uuid.New()
+		exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,$3,$4,id,$5 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1",
+			items[i], project.ID, i+1, fmt.Sprintf("Item <%d>", i+1), owner)
+		exec("INSERT INTO item_assignees VALUES ($1,$2)", items[i], worker)
+	}
+	change := func(item, actor uuid.UUID, field, value string) {
+		if field == "comment" {
+			exec(addComment, item, actor, value)
+			return
+		}
+		exec("INSERT INTO item_activities(item_id,actor,field,new_value) VALUES ($1,$2,$3,$4)", item, actor, field, value)
+	}
+	arrive := func() { exec("UPDATE inbox_queue SET ready_at=now()"); exec("SELECT fill_inbox(NULL)") }
+	due := func() { arrive(); exec("UPDATE chat_notifications SET due_at=now()") }
+
+	var messages, updates []string
+	fail, editFail := "", ""
+	track, limited, posts := false, false, 0
+	oldClient := slackkit.Client
+	t.Cleanup(func() { slackkit.Client = oldClient })
+	slackkit.Client = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+		payload, _ := io.ReadAll(req.Body)
+		body := `{"ok":true}`
+		if limited {
+			return &http.Response{StatusCode: 429, Body: http.NoBody}, nil
+		}
+		switch {
+		case fail != "":
+			body = `{"ok":false,"error":"` + fail + `"}`
+		case req.URL.Path == "/api/conversations.open":
+			channel := map[bool]string{true: "D123", false: "D456"}[strings.Contains(string(payload), "U123")]
+			body = `{"ok":true,"channel":{"id":"` + channel + `"}}`
+		case req.URL.Path == "/api/chat.postMessage":
+			messages = append(messages, string(payload))
+			if track {
+				posts++
+				body = fmt.Sprintf(`{"ok":true,"ts":"1700000000.%06d"}`, posts)
+			}
+		case req.URL.Path == "/api/chat.update" && editFail != "":
+			body = `{"ok":false,"error":"` + editFail + `"}`
+		case req.URL.Path == "/api/chat.update":
+			updates = append(updates, string(payload))
+		default:
+			t.Errorf("unexpected API call %s", req.URL.Path)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}
+	// Connecting Slack, people's own accounts and sending notifications call Slack through the provider.
+	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	run := func(want int) []string {
+		t.Helper()
+		messages = nil
+		for {
+			sent, err := slackprovider.Bind(chatservice.NewService(&s).Plug(slackprovider.Kind)).SendNotifications(ctx)
+			if err != nil && fail == "" {
+				t.Fatal(err)
+			}
+			if !sent {
+				break
+			}
+		}
+		if len(messages) != want {
+			t.Fatalf("want %d messages, got %d: %s", want, len(messages), messages)
+		}
+		return messages
+	}
+	queued := func(want int) {
+		t.Helper()
+		var count int
+		if err := db.QueryRow(ctx, "SELECT count(*) FROM chat_notifications").Scan(&count); err != nil || count != want {
+			t.Fatalf("want %d queued, got %d %v", want, count, err)
+		}
+	}
+	contains := func(message string, parts ...string) {
+		t.Helper()
+		for _, part := range parts {
+			if !strings.Contains(message, part) {
+				t.Fatalf("message missing %q: %s", part, message)
+			}
+		}
+	}
+
+	// Only changes worth interrupting for are queued, and never for the person who made them.
+	var done string
+	if err := db.QueryRow(ctx, "SELECT id::text FROM project_states WHERE project_id=$1 AND state_group='completed'", project.ID).Scan(&done); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,created_by,true FROM work_items"); err != nil {
+		t.Fatal(err)
+	}
+	// Web Push and email start as they were before places had rules: off. Email without rules sends nothing.
+	exec(`INSERT INTO notification_places(person_id,provider)
+ SELECT m.person_id,x.provider FROM members m CROSS JOIN (VALUES('web'),('email')) x(provider)`)
+	change(items[0], owner, "priority", "high")
+	change(items[0], owner, "assignee", owner.String())
+	queued(0)
+	change(items[0], owner, "assignee", worker.String())
+	change(items[0], owner, "state", done)
+	change(items[0], owner, "comment", "Please check this")
+	queued(2) // The status waits until the item is quiet.
+	arrive()
+	queued(3)
+	run(0) // Still inside the grouping delay.
+	due()
+	contains(run(1)[0], `"channel":"D456"`, "*Casey* assigned this to you", "*Casey* changed the status to ✅ Completed", "Please check this", "TST-1", "pilot_comment", "Open in kam")
+	queued(0)
+	run(0)
+
+	change(items[0], worker, "comment", "Finished")
+	due()
+	contains(run(1)[0], `"channel":"D123"`, "*Jordan* commented", "Finished")
+
+	// A separate interactive message for each item.
+	for _, item := range items {
+		change(item, owner, "comment", "Bulk")
+	}
+	due()
+	for _, message := range run(len(items)) {
+		contains(message, "Bulk", "pilot_comment", "Open in kam")
+	}
+	// Reading the inbox or losing access before delivery means no message.
+	change(items[0], owner, "comment", "Already seen")
+	exec("UPDATE inbox_entries SET read_at=now()")
+	due()
+	run(0)
+	queued(0)
+	change(items[0], owner, "comment", "Secret")
+	exec("DELETE FROM project_members WHERE person_id=$1", worker)
+	due()
+	run(0)
+	queued(0)
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member')", project.ID, worker)
+
+	// Temporary failures retry and then give up; a missing Slack user gives up at once.
+	change(items[0], owner, "comment", "Retry me")
+	fail = "internal_error"
+	due()
+	run(0)
+	queued(1)
+	run(0)
+	fail = ""
+	due()
+	contains(run(1)[0], "Retry me")
+	change(items[0], owner, "comment", "Give up")
+	fail = "internal_error"
+	for range slackprovider.NotificationAttempts {
+		queued(1)
+		due()
+		run(0)
+	}
+	queued(0)
+	change(items[0], owner, "comment", "Gone")
+	fail = "user_not_found"
+	due()
+	run(0)
+	queued(0)
+	fail = ""
+
+	var mails []string
+	s.Email = testMailer(func(m email.Message) error { mails = append(mails, m.To+" "+m.Text); return nil })
+	testCalls := 0
+	s.PushTransport = fakes.PushTransport(func(req *http.Request) (*http.Response, error) {
+		testCalls++
+		if req.URL.Path != "/test" || req.Header.Get("Content-Encoding") != "aes128gcm" {
+			t.Errorf("wrong test destination or encoding")
+		}
+		return &http.Response{StatusCode: 201, Body: http.NoBody}, nil
+	})
+	handler := core.Handler(s)
+	preferences := func(method, path, body string, want int) string {
+		t.Helper()
+		req := httptest.NewRequest(method, "/api/v1/notifications"+path, strings.NewReader(body))
+		req.Header.Set("Origin", s.Origin)
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(&http.Cookie{Name: "kam_access", Value: "worker"})
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		if res.Code != want {
+			t.Fatalf("settings status %d: %s", res.Code, res.Body)
+		}
+		return res.Body.String()
+	}
+	place := func(provider, body string, want int) {
+		t.Helper()
+		preferences("PUT", "/places/"+provider, body, want)
+	}
+	webDue := func() {
+		arrive()
+		exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='web'")
+		exec("UPDATE browser_notification_windows SET next_at=now()")
+	}
+	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":false`, `"provider":"web","customized":true`, `"mention unwatched"`)
+	place("slack", `{}`, 204)
+	place("unknown", `{"rules":[{"events":["comment"]}]}`, 400)
+	// A wrong value is answered 422 with a pointer to it (ATL-225).
+	contains(preferences("PUT", "/places/slack", `{"rules":[{"events":["invalid"]}]}`, 422), `"pointer":"#/rules/0/events"`)
+	contains(preferences("PUT", "/places/slack", `{"rules":[{"events":["comment"]},{}]}`, 422), `"pointer":"#/rules/1/events"`)
+	contains(preferences("PUT", "/places/slack", `{"rules":[{"everyMinutes":7,"events":["comment"]}]}`, 422), `"pointer":"#/rules/0/everyMinutes"`)
+	place("email", `{"rules":[{"everyMinutes":5,"events":["comment"]}]}`, 422)
+	contains(preferences("PUT", "/places/email", `{"rules":[{"everyMinutes":1440,"events":["comment"]},{"everyMinutes":0,"events":["comment"]}]}`, 422), `"pointer":"#/rules/1/everyMinutes"`)
+	place("email", `{"rules":[{"everyMinutes":1440,"events":["comment"]},{"everyMinutes":15,"priorities":["urgent"],"events":["comment"]}]}`, 204)
+	// Two rules keep their own events: saved and read back apart.
+	place("slack", `{"rules":[{"events":["state"]},{"everyMinutes":60,"events":["comment","assignment"]}]}`, 204)
+	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":true,"rules":[{"events":["state"],`, `{"events":["comment","assignment"],`, `"everyMinutes":60}]`)
+	preferences("POST", "/places/slack/reset", "{}", 204)
+	place("email", `{"rules":[]}`, 204)
+	preferences("POST", "/places/slack/reset", "{}", 204)
+	place("web", `{"rules":[{"events":["state"]}]}`, 204)
+	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT $1,$2,'state',id::text,$3 FROM project_states WHERE project_id=$4 AND state_group='unstarted'", items[0], owner, done, project.ID)
+	webDue()
+	contains(preferences("POST", "/web", "{}", 200), `"actor":"Casey"`, `"field":"Changed status Todo → Completed"`)
+	due()
+	run(1)
+	place("web", `{"rules":[{"events":["state","assignment"]}]}`, 204)
+	change(items[0], owner, "assignee", worker.String())
+	webDue()
+	contains(preferences("POST", "/web?format=structured", "{}", 200), `"field":"assignee"`, `"newValue":"you"`, `"actorName":"Casey"`, `"actor":"Casey"`)
+	due()
+	contains(run(1)[0], "assigned this to you")
+	place("web", `{"rules":[{"events":["state","assignment","comment"]}]}`, 204)
+	place("email", `{"rules":[{"everyMinutes":60,"events":["comment"]}]}`, 204)
+	// Simulate a quick assign/unassign and a round trip through two statuses.
+	delta := func(field, old, next string) {
+		exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", items[0], owner, field, old, next)
+	}
+	delta("assignee", "", worker.String())
+	delta("assignee", worker.String(), "")
+	delta("state", "todo", done)
+	delta("state", done, "todo")
+	arrive()
+	queued(0)
+	webDue()
+	if preferences("POST", "/web", "{}", 200) != emptyList {
+		t.Fatal("reverted alerts escaped")
+	}
+	delta("priority", "none", "low")
+	arrive()
+	webDue()
+	if preferences("POST", "/web", "{}", 200) != emptyList {
+		t.Fatal("no place counts priority yet")
+	}
+	place("web", `{"rules":[{"events":["state","assignment","comment","priority"]}]}`, 204)
+	delta("priority", "low", "medium")
+	delta("priority", "medium", "high")
+	webDue()
+	merged := preferences("POST", "/web?format=structured", "{}", 200)
+	contains(merged, `"oldValue":"low"`, `"newValue":"high"`)
+	if strings.Contains(merged, "medium") {
+		t.Fatal("intermediate priority escaped")
+	}
+	var history int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient=$1 AND a.field='priority' AND e.first_activity_id<>a.id", worker).Scan(&history); err != nil || history != 1 {
+		t.Fatal("two changes are one entry")
+	}
+	change(items[0], owner, "comment", "Mistake")
+	exec("DELETE FROM item_comments WHERE body='Mistake'")
+	queued(0)
+	change(items[0], owner, "comment", "Draft")
+	exec("UPDATE item_comments SET body='All channels' WHERE body='Draft'")
+	change(items[1], owner, "comment", "Second item")
+	queued(2)
+	var valid bool
+	if err := db.QueryRow(ctx, `SELECT bool_and(CASE WHEN provider='email' THEN due_at>now() AND due_at<=now()+interval '60 minutes'
+ AND date_part('minute',due_at AT TIME ZONE 'UTC')::int%15=0 ELSE due_at-batch_started BETWEEN
+ CASE provider WHEN 'web' THEN interval '10 seconds' ELSE interval '30 seconds' END AND interval '60 seconds' END)
+ FROM notification_deliveries`).Scan(&valid); err != nil || !valid {
+		t.Fatalf("unexpected provider delay: %v", err)
+	}
+	if preferences("POST", "/web", "{}", 200) != emptyList {
+		t.Fatal("early browser alert")
+	}
+	if ok, err := notifications.NewService(&s).SendEmailDelivery(ctx); err != nil || ok {
+		t.Fatal("early email")
+	}
+	var found bool
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN chat_notifications n ON n.person_id=e.recipient AND n.activity_id=e.activity_id)").Scan(&found); err != nil || !found {
+		t.Fatalf("missing inbox entry: %v", err)
+	}
+	webDue()
+	contains(preferences("POST", "/web?format=structured", "{}", 200), `"field":"comment"`, `"actorName":"Casey"`, `"newValue":"All channels"`)
+	if preferences("POST", "/web?format=structured", "{}", 200) != emptyList {
+		t.Fatal("web alert was delivered twice")
+	}
+	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
+	if ok, err := notifications.NewService(&s).SendEmailDelivery(ctx); err != nil || !ok || len(mails) != 1 || mails[0] != "worker@example.test 2 updates on 2 work items.\n\nOpen your kam inbox:\nhttps://kam.example.test/inbox" {
+		t.Fatalf("email: %v %v", mails, err)
+	}
+	due()
+	run(2)
+	change(items[0], owner, "comment", "Pending")
+	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='web'")
+	if preferences("POST", "/web", "{}", 200) != emptyList {
+		t.Fatal("browser cooldown ignored")
+	}
+	place("slack", `{"rules":[{"events":["mention watched","mention unwatched","assignment","reminder","unblocked","state"]}]}`, 204)
+	queued(0)
+	webDue()
+	contains(preferences("POST", "/web?format=structured", "{}", 200), `"field":"comment"`)
+	change(items[0], owner, "comment", "Muted on Slack")
+	queued(0)
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN item_activities a ON e.activity_id=a.id WHERE e.recipient=$1 AND coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value)='Muted on Slack')", worker).Scan(&found); err != nil || !found {
+		t.Fatal("mute removed inbox notification")
+	}
+	change(items[0], worker, "comment", "Owner still receives this")
+	due()
+	contains(run(1)[0], `"channel":"D123"`)
+	place("slack", `{"rules":[{"events":["mention watched","mention unwatched","assignment","reminder","unblocked","state","priority"]}]}`, 204)
+	change(items[0], owner, "priority", "low")
+	arrive()
+	queued(1)
+	for _, provider := range []string{"inbox", "slack", "email", "web"} {
+		preferences("POST", "/places/"+provider+"/reset", "{}", 204)
+	}
+	queued(0)
+	if strings.Contains(preferences("GET", "", "", 200), `"customized":true`) {
+		t.Fatal("reset failed")
+	}
+	// Switching it off drops what is waiting and stops new messages.
+	account := func(path, body string, status int) {
+		t.Helper()
+		req := httptest.NewRequest("POST", "/api/v1/integrations/slack/account/notifications"+path, strings.NewReader(body))
+		req.Header.Set("Origin", s.Origin)
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(&http.Cookie{Name: "kam_access", Value: "worker"})
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		if res.Code != status {
+			t.Fatalf("want %d, got %d %s", status, res.Code, res.Body)
+		}
+	}
+	set := func(body string, status int) {
+		t.Helper()
+		account("", body, status)
+	}
+	test := func(status, sent int) {
+		t.Helper()
+		messages = nil
+		account("/test", "{}", status)
+		if len(messages) != sent {
+			t.Fatalf("want %d test messages, got %s", sent, messages)
+		}
+	}
+	change(items[0], owner, "comment", "Dropped")
+	queued(1)
+	// A test message goes to the caller and leaves waiting notifications alone.
+	test(204, 1)
+	contains(messages[0], `"channel":"D456"`, "Test notification", "/settings/notifications")
+	queued(1)
+	for code, status := range map[string]int{"user_disabled": 410, "missing_scope": 424, "internal_error": 502} {
+		fail = code
+		test(status, 0)
+	}
+	fail = ""
+	set(`{}`, 422)
+	set(`{"enabled":false}`, 204)
+	queued(0)
+	test(409, 0)
+	change(items[0], owner, "comment", "Muted")
+	queued(0)
+	set(`{"enabled":true}`, 204)
+	change(items[0], owner, "comment", "Back")
+	queued(1)
+	exec("DELETE FROM slack_account_links WHERE person_id=$1", worker)
+	queued(0)
+	test(409, 0)
+
+	// One message per item: later changes edit it, and comments and mentions also reply in its thread.
+	track = true
+	change(items[3], worker, "comment", "First look")
+	due()
+	contains(run(1)[0], `"channel":"D123"`, "First look")
+	change(items[3], worker, "state", done)
+	due()
+	run(0)
+	if len(updates) != 1 {
+		t.Fatalf("want one edit, got %s", updates)
+	}
+	contains(updates[0], `"ts":"1700000000.000001"`, `"channel":"D123"`, "First look", "changed the status to ✅ Completed")
+	change(items[3], worker, "comment", "Second look")
+	due()
+	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, "Jordan commented: Second look")
+	contains(updates[1], "First look", "Second look", "changed the status to ✅ Completed")
+	// A week later the next change starts a new message, and so does one whose edit fails.
+	exec("UPDATE slack_item_messages SET posted_at=now()-interval '8 days'")
+	change(items[3], worker, "comment", "Next week")
+	due()
+	if m := run(1)[0]; strings.Contains(m, "thread_ts") || strings.Contains(m, "First look") || !strings.Contains(m, "Next week") {
+		t.Fatal("a new message after a week:", m)
+	}
+	editFail = "message_not_found"
+	change(items[3], worker, "comment", "Lost")
+	due()
+	contains(run(1)[0], "Lost")
+	editFail = ""
+	tracked := func() string {
+		t.Helper()
+		var ts string
+		if err := db.QueryRow(ctx, "SELECT ts||'/'||cardinality(activity_ids) FROM slack_item_messages WHERE person_id=$1 AND item_id=$2", owner, items[3]).Scan(&ts); err != nil {
+			t.Fatal(err)
+		}
+		return ts
+	}
+	if got := tracked(); got != "1700000000.000004/1" {
+		t.Fatal("the new message is tracked:", got)
+	}
+	// When Slack asks to slow down, the item waits a little and the attempt does not count.
+	limited = true
+	change(items[3], worker, "comment", "Slow")
+	due()
+	run(0)
+	var waits string
+	if err := db.QueryRow(ctx, "SELECT string_agg(attempts||':'||(due_at>now()),',') FROM chat_notifications WHERE person_id=$1", owner).Scan(&waits); err != nil || waits != "0:true" {
+		t.Fatal("rate limited:", waits, err)
+	}
+	limited = false
+	due()
+	contains(run(1)[0], `"thread_ts":"1700000000.000004"`, "Slow")
+	if got := tracked(); got != "1700000000.000004/2" {
+		t.Fatal("edited again:", got)
+	}
+	track = false
+
+	if err := startTestSession(ctx, q, "owner", owner); err != nil {
+		t.Fatal(err)
+	}
+	configure := func(token string, status int) {
+		req := httptest.NewRequest("POST", "/api/v1/integrations/delivery", strings.NewReader(`{"provider":"web","enabled":true,"contact":"admin@example.test"}`))
+		req.Header.Set("Origin", s.Origin)
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(&http.Cookie{Name: "kam_access", Value: token})
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		if res.Code != status {
+			t.Fatalf("push config %d", res.Code)
+		}
+	}
+	configure("worker", 403)
+	configure("owner", 204)
+	d, err := q.DeliveryStatus(ctx, uuid.Nil)
+	if err != nil || !d.Push || d.PublicKey == "" {
+		t.Fatal("missing push key", err)
+	}
+	peer, err := ecdh.P256().GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := fmt.Sprintf(`{"publicKey":"%s","subscription":{"endpoint":"https://fcm.googleapis.com/test","keys":{"p256dh":"%s","auth":"BTBZMqHH6r4Tts7J_aSIgg"}}}`, d.PublicKey, notifications.Push64.EncodeToString(peer.PublicKey().Bytes()))
+	preferences("POST", "/device/test", "{}", 409)
+	preferences("POST", "/device", body, 204)
+	if err := startTestSession(ctx, q, "other-browser", worker); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("POST", "/api/v1/notifications/device/test", nil)
+	req.Header.Set("Origin", s.Origin)
+	req.AddCookie(&http.Cookie{Name: "kam_access", Value: "other-browser"})
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if res.Code != 409 || testCalls != 0 {
+		t.Fatal("unregistered session could send a push")
+	}
+	preferences("POST", "/device/test", "{}", 204)
+	if testCalls != 1 {
+		t.Fatal("expected one test notification")
+	}
+	// By default Web Push tells of changes on items someone watches.
+	change(items[0], owner, "comment", "Push check")
+	webDue()
+	groups, err := q.DuePush(ctx)
+	if err != nil || len(groups) != 1 {
+		t.Fatalf("expected push group %v %v", groups, err)
+	}
+	if preferences("POST", "/web", "{}", 200) != emptyList {
+		t.Fatal("legacy client claimed push")
+	}
+	calls := 0
+	client := &http.Client{Transport: fakes.PushTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if calls == 1 {
+			return &http.Response{StatusCode: 503, Body: http.NoBody}, nil
+		}
+		return &http.Response{StatusCode: 410, Body: http.NoBody}, nil
+	})}
+	if err := notifications.NewService(&s).PushBatch(ctx, client, groups[0]); err != nil || calls != 1 {
+		t.Fatal("delivery failed", err)
+	}
+	webDue()
+	if err := notifications.NewService(&s).PushBatch(ctx, client, groups[0]); err != nil || calls != 2 {
+		t.Fatal("retry failed", err)
+	}
+	noDevices := func() {
+		devices, err := q.PushDevices(ctx, notificationsq.PushDevicesParams{PersonID: worker})
+		if err != nil || len(devices) != 0 {
+			t.Fatal("expected no devices", err)
+		}
+	}
+	noDevices()
+	preferences("POST", "/device", body, 204)
+	if err := q.EndGrantOfToken(ctx, accountsq.EndGrantOfTokenParams{TokenHash: support.Digest("worker"), AppID: oauth.WebApp}); err != nil {
+		t.Fatal(err)
+	}
+	noDevices()
+}
+
+type testMailer func(email.Message) error
+
+func (f testMailer) Send(_ context.Context, m email.Message) error { return f(m) }
+
+func (testMailer) About() email.About { return email.About{Provider: "Test"} }

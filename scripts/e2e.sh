@@ -19,5 +19,6 @@ for _ in $(seq 30); do docker exec "$name" psql -h 127.0.0.1 -U postgres -c 'sel
 export GIN_MODE=release
 export KAM_E2E_DATABASE_URL="postgres://postgres:x@127.0.0.1:$port/postgres"
 packages=("$@")
-[ ${#packages[@]} -eq 0 ] && packages=(./test/...)
+# test/database has the tests that scripts/test-db.sh runs.
+[ ${#packages[@]} -eq 0 ] && packages=($(go list -tags e2e ./test/... | grep -v '/test/database$'))
 go test -tags e2e -count=1 -p "${E2E_PARALLEL:-6}" -json "${packages[@]}" | go run -tags e2e ./test/harness/cmd/summary

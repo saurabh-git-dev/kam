@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Go tests, including the database ones, against a disposable Postgres. Run in Git Bash from the repo root.
-# Arguments go to go test, such as: -run TestItemBasics ./internal/integration
+# Arguments go to go test, such as: -run TestItemBasics ./test/database
 # Docker picks a free port, because Windows reserves ranges of them that change with every start.
 bash scripts/generate.sh || exit 1
 name=kam-test-pg-$$

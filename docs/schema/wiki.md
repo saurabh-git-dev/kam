@@ -3,7 +3,7 @@
 Wiki pages, their versions, drafts and files.
 
 Made from the migrations of `internal/core/migrations/*_wiki_*.sql`. Written by
-`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./internal/integration`.
+`KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.
 
 ```mermaid
 erDiagram

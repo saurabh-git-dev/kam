@@ -27,7 +27,7 @@ addresses are in its own folder under `internal/integrations`.
 | `internal/core/migrations` | Core's migrations (`NNNN_<area>_<what>.sql`, tables, functions and triggers) |
 | `internal/database` | The runner in `migration`; `go generate ./internal/database/migrations` combines core's migrations and each integration's into the gitignored `migrations` folder, with `sqlc.yaml`; `go generate ./...` also runs sqlc. `docs/schema` describes the tables |
 | `internal/core/app`, `internal/platform/support` | What everything shares, and small helpers |
-| `internal/integration`, `test/fakes`, `test/contracts` | Tests that need a database and cover several areas, the fakes of outside services, and the contract test every provider runs |
+| `test/database`, `test/fakes`, `test/contracts` | Tests that need a database and cover several areas, the fakes of outside services, and the contract test every provider runs |
 | `ui/` | The React web app, embedded into the binary at build. [ui/README.md](../ui/README.md) has its folders |
 | `scripts/test-db.sh` | Runs all Go tests with an empty Postgres in Docker |
 | `test/harness` | The end-to-end harness: kam on a free port with its own database and mail catcher, seeded people, and checkers that hold every answer to `docs/openapi.json`, RFC 9457, the OAuth RFCs, MCP and Standard Webhooks |

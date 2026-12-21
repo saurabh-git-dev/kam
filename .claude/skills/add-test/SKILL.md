@@ -9,7 +9,7 @@ Pick the smallest kind that proves the change:
 
 | Kind | Where | Runs with |
 |---|---|---|
-| A rule or query in Go | next to the code, `*_test.go` | `bash scripts/test-db.sh ./internal/...` |
+| A rule or query in Go | next to the code, `*_test.go` | `bash scripts/test-db.sh ./internal/... ./test/database` |
 | What an address answers, and to whom | `test/core/<area>/*_test.go` | `task e2e` (or `bash scripts/e2e.sh ./test/core/<area>/...`) |
 | A component of `@kam/ui` or a feature | next to it, `*.test.tsx` | `pnpm --dir ui test` |
 | A page as people use it | `ui/e2e/<area>/*.spec.ts` | `task e2e:ui` |
