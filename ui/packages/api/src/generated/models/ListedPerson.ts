@@ -35,6 +35,12 @@ export interface ListedPerson {
     active: boolean;
     /**
      * 
+     * @type {string}
+     * @memberof ListedPerson
+     */
+    createdAt: string | null;
+    /**
+     * 
      * @type {boolean}
      * @memberof ListedPerson
      */
@@ -124,6 +130,7 @@ export interface ListedPerson {
  */
 export function instanceOfListedPerson(value: object): value is ListedPerson {
     if (!('active' in value) || value['active'] === undefined) return false;
+    if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('deleted' in value) || value['deleted'] === undefined) return false;
     if (!('email' in value) || value['email'] === undefined) return false;
     if (!('fromProvider' in value) || value['fromProvider'] === undefined) return false;
@@ -152,6 +159,7 @@ export function ListedPersonFromJSONTyped(json: any, ignoreDiscriminator: boolea
     return {
         
         'active': json['active'],
+        'createdAt': json['createdAt'],
         'deleted': json['deleted'],
         'email': json['email'],
         'fromProvider': json['fromProvider'],
@@ -181,6 +189,7 @@ export function ListedPersonToJSONTyped(value?: ListedPerson | null, ignoreDiscr
     return {
         
         'active': value['active'],
+        'createdAt': value['createdAt'],
         'deleted': value['deleted'],
         'email': value['email'],
         'fromProvider': value['fromProvider'],

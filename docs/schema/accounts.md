@@ -206,6 +206,7 @@ erDiagram
 | kind | text |  | 'person'::text |
 | password_allowed | boolean |  | true |
 | time_zone | text |  | ''::text |
+| created_at | timestamp with time zone | yes | now() |
 
 - CHECK (((deleted_at IS NULL) OR (NOT active)))
 - CHECK ((email = lower(email)))

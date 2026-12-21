@@ -25,7 +25,9 @@ import { PersonSignIn } from "./PersonSignIn"
 function about(person: Person, strong: boolean) {
     if (strong) return "This account can do things that you can’t, so you can’t change it."
     if (!person.active) return "Deactivated. They can’t sign in, and their work stays."
-    return person.seenAt ? "Active " + dayOnly(person.seenAt) : "Hasn’t signed in yet"
+    const seen = person.seenAt ? "Active " + dayOnly(person.seenAt) : "Hasn’t signed in yet"
+    // Accounts from before kam kept the day have none.
+    return person.createdAt ? "Created " + dayOnly(person.createdAt) + " · " + seen : seen
 }
 
 /** A person in a dialog: details, role, ways to sign in, and deactivating or deleting them. */
@@ -149,16 +151,29 @@ export function EditPerson({
             )}
             {asking === "delete" && <AskDelete person={person} edit={edit} />}
             <footer>
-                {!strong && !asking && person.active && !edit.self && (
-                    <Button
-                        type="button"
-                        variant="destructive"
-                        className="mr-auto"
-                        disabled={edit.busy}
-                        onClick={() => edit.setAsking("deactivate")}
-                    >
-                        Deactivate…
-                    </Button>
+                {signIn && !asking && (
+                    <span className="mr-auto flex flex-wrap gap-2">
+                        {!edit.self && (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={edit.busy}
+                                onClick={() => edit.setAsking("deactivate")}
+                            >
+                                Deactivate…
+                            </Button>
+                        )}
+                        {(tab === "sign-in" || tab === "sessions") && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={edit.busy}
+                                onClick={edit.signOut}
+                            >
+                                Sign out everywhere
+                            </Button>
+                        )}
+                    </span>
                 )}
                 {!strong && !asking && !person.active && (
                     <span className="mr-auto flex gap-2">

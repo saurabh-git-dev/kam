@@ -114,6 +114,7 @@ SELECT p.id,p.name,(CASE WHEN p.deleted_at IS NULL THEN p.email ELSE '' END)::te
  -- The providers someone signs in with. One that syncs roles sets them again at the next sign-in.
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',o.id,'name',o.name,'kind',o.kind,'account',i.account,'syncs',o.sync_roles AND EXISTS(SELECT 1 FROM sign_in_roles r WHERE r.provider_id=o.id)) ORDER BY lower(o.name)) FROM oidc_identities i JOIN sign_in_providers o ON o.issuer=i.issuer WHERE i.person_id=p.id),'[]')::jsonb AS providers,(EXISTS(SELECT 1 FROM two_steps t WHERE t.person_id=p.id AND (t.confirmed OR t.email)) OR EXISTS(SELECT 1 FROM passkeys k WHERE k.person_id=p.id))::boolean AS two_step,
  (SELECT max(s.idle_until)-interval '4 days' FROM oauth_grants s WHERE s.person_id=p.id AND s.app_id='web')::timestamptz AS seen_at,
+ p.created_at,
  coalesce(m.role,'')::text AS role,(m.provider_id IS NOT NULL)::boolean AS from_provider,
  (SELECT count(*) FROM item_assignees a JOIN work_items w ON w.id=a.item_id AND w.archived_at IS NULL JOIN project_states s ON s.id=w.state_id AND s.state_group NOT IN ('completed','cancelled') WHERE a.person_id=p.id)::int AS open_items
 FROM people p LEFT JOIN members m ON m.person_id=p.id WHERE NOT p.machine ORDER BY lower(p.name),p.id;

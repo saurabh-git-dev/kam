@@ -6316,6 +6316,13 @@
           "active": {
             "type": "boolean"
           },
+          "createdAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deleted": {
             "type": "boolean"
           },
@@ -6369,6 +6376,7 @@
         },
         "required": [
           "active",
+          "createdAt",
           "deleted",
           "email",
           "fromProvider",

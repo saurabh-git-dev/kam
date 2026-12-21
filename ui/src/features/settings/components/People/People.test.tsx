@@ -16,6 +16,7 @@ const personOf = (change: Partial<ListedPerson> = {}) =>
         role: "member",
         active: true,
         deleted: false,
+        createdAt: "2026-11-20T10:00:00Z",
         seenAt: "2026-12-01T10:00:00Z",
         providers: [],
         hasPassword: true,
@@ -26,6 +27,11 @@ const personOf = (change: Partial<ListedPerson> = {}) =>
         openItems: 0,
         ...change,
     }) as ListedPerson
+
+const dialogOf = (createdAt: string | null) =>
+    renderSettings(
+        inPopup(<EditPerson person={personOf({ createdAt })} others={[]} onClose={vi.fn()} />),
+    )
 
 const button = (name: string) => screen.getByRole("button", { name, hidden: true })
 
@@ -53,13 +59,21 @@ describe("People", () => {
         expect(screen.getByText("1 person of 3")).toBeTruthy()
     })
 
-    it("signs someone out everywhere from the icon in their dialog", async () => {
+    it("signs someone out everywhere from the foot of their dialog", async () => {
         const signOut = vi.spyOn(settingsApi, "signOutPerson").mockResolvedValue(undefined as never)
         renderSettings(inPopup(<EditPerson person={personOf()} others={[]} onClose={vi.fn()} />))
         await userEvent.click(screen.getByRole("tab", { name: "Sign-in", hidden: true }))
         await userEvent.click(button("Sign out everywhere"))
         await waitFor(() => expect(signOut).toHaveBeenCalledWith({ person: "p2" }))
         expect(await screen.findByText("Signed out everywhere.")).toBeTruthy()
+    })
+
+    it("says when the account was made, if kam knows", () => {
+        const { unmount } = dialogOf("2026-11-20T10:00:00Z")
+        expect(screen.getByText(/^Created .*20.* · Active /)).toBeTruthy()
+        unmount()
+        dialogOf(null)
+        expect(screen.getByText(/^Active /)).toBeTruthy()
     })
 
     it("asks before deactivating, and hands open items over", async () => {

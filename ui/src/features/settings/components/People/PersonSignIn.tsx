@@ -1,5 +1,5 @@
 import { Button, Switch } from "@kam/ui"
-import { KeyRound, Link2Off, LogOut, Smartphone } from "@kam/ui/icons"
+import { KeyRound, Link2Off, Smartphone } from "@kam/ui/icons"
 import { signInMark } from "../../../../providers/registry"
 import type { Person, PersonEdit } from "../../hooks/useEditPerson"
 import { IconAction, List, Row, RowText } from "../Kit/Lists"
@@ -16,24 +16,15 @@ export function PersonSignIn({ person, edit }: { person: Person; edit: PersonEdi
         <Part
             title="Sign-in"
             action={
-                <span className="flex gap-1">
-                    {person.twoStep && (
-                        <IconAction
-                            label="Reset two-step"
-                            disabled={edit.busy}
-                            onClick={edit.resetTwoStep}
-                        >
-                            <Smartphone size={15} />
-                        </IconAction>
-                    )}
+                person.twoStep && (
                     <IconAction
-                        label="Sign out everywhere"
+                        label="Reset two-step"
                         disabled={edit.busy}
-                        onClick={edit.signOut}
+                        onClick={edit.resetTwoStep}
                     >
-                        <LogOut size={15} />
+                        <Smartphone size={15} />
                     </IconAction>
-                </span>
+                )
             }
         >
             <List label="Ways to sign in">
