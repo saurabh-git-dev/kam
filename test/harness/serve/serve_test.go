@@ -21,8 +21,11 @@ func TestServe(t *testing.T) {
 	}
 	env := harness.Start(t)
 	env.Seed(t)
+	// Nobody ever signed in here, for the first installation.
+	fresh := harness.Start(t)
 	data, _ := json.Marshal(map[string]any{
 		"url":      env.URL,
+		"freshUrl": fresh.URL,
 		"password": harness.Password,
 		"project":  harness.Project,
 		// Root signs in with a second step, so the browser tests use the others.
