@@ -60,22 +60,26 @@ export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
                             (view.ownColumns ? " hidden" : " cancelled hidden")}
                 </span>
             )}
-            {!loading && (
-                <ProjectSummary
-                    key={projectKey}
-                    workspace={workspace}
-                    work={{
-                        projectKey,
-                        items: data.items,
-                        states: data.states,
-                        labels: data.labels,
-                        people: data.people,
-                        openItem,
-                    }}
-                    blocked={view.isBlocked}
-                />
-            )}
-            <CommandMenu title="Project commands" commands={commands} />
+            {/* A phone has no room for them, and the side bar leads to Search and Pilot. Only the buttons go: Ctrl+K still
+                opens the commands in a narrow window. */}
+            <span className="contents max-md:[&>button]:hidden">
+                {!loading && (
+                    <ProjectSummary
+                        key={projectKey}
+                        workspace={workspace}
+                        work={{
+                            projectKey,
+                            items: data.items,
+                            states: data.states,
+                            labels: data.labels,
+                            people: data.people,
+                            openItem,
+                        }}
+                        blocked={view.isBlocked}
+                    />
+                )}
+                <CommandMenu title="Project commands" commands={commands} />
+            </span>
             {data.canEdit && (
                 <Button size="sm" aria-label="New item" onClick={() => openCreate()}>
                     <Plus />
