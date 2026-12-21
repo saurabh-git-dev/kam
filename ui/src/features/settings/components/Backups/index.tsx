@@ -44,6 +44,11 @@ export function Backups() {
             <Listed list={page}>
                 {({ settings, runs }) => (
                     <>
+                        <p className="text-sm text-muted">
+                            <code>KAM_SECRET_KEY</code> of this server is not in the backups. Keep
+                            it somewhere safe, apart from them: without it, a restore can't read the
+                            saved keys and tokens.
+                        </p>
                         {settings.database ? (
                             <div className="grid gap-8">
                                 <Status runs={runs} settings={settings} />

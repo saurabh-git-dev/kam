@@ -66,7 +66,8 @@ export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void
                     </p>
                     <p className="text-sm text-muted">
                         Backups are encrypted with a passphrase. You need it for every restore, also
-                        on a new server, so keep it somewhere safe.
+                        on a new server, so keep it somewhere safe. Keep <code>KAM_SECRET_KEY</code>{" "}
+                        of this server too: it is not in the backups.
                     </p>
                     <label>
                         Passphrase

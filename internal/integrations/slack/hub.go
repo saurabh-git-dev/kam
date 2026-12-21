@@ -8,6 +8,7 @@ import (
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
+	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -111,10 +112,34 @@ func (h handlers) itemError(c *gin.Context, err error) {
 		h.web.Problem(c, http.StatusNotFound, "")
 		return
 	}
+	if kept, ok := errors.AsType[support.Kept](err); ok {
+		h.web.Problem(c, http.StatusConflict, string(kept))
+		return
+	}
 	h.web.Problem(c, http.StatusInternalServerError, "")
 }
 
 func (h handlers) bind(c *gin.Context, v any) bool {
 	problems, ok := h.web.Read(c, v, 4096)
 	return ok && !h.web.Refuse(c, problems...)
+}
+
+// Sealed are the saved secrets of the Slack app.
+func (Provider) Sealed(ctx context.Context, p *provider.Plug) ([]provider.Sealed, error) {
+	about := map[string]struct {
+		what  string
+		scope func(string) []byte
+	}{
+		"bot":         {"The bot token of the Slack app", TokenScope},
+		"signing":     {"The signing secret of the Slack app", SigningScope},
+		"sign-in":     {"The client secret of the Slack app", SignInScope},
+		"app-refresh": {"The configuration token of the Slack app", AppRefreshScope},
+	}
+	rows, err := Bind(p).store.SealedSecrets(ctx)
+	sealed := make([]provider.Sealed, len(rows))
+	for i, row := range rows {
+		one := about[row.Scope]
+		sealed[i] = provider.Sealed{What: one.what, Value: row.Value, Scope: one.scope(p.SealScope)}
+	}
+	return sealed, err
 }

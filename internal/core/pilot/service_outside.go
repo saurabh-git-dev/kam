@@ -1,6 +1,7 @@
 package pilot
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"golang.org/x/oauth2"
+	"kam/internal/contracts/provider"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/outside"
@@ -193,6 +195,34 @@ func (p *pilotOutside) Close() {
 	for _, session := range p.open {
 		session.Close()
 	}
+}
+
+// Sealed are the saved secrets of Pilot: the keys of AI models, and of the services it may use.
+func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
+	models, err := s.Queries.AIProviders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var sealed []provider.Sealed
+	for _, row := range models {
+		sealed = append(sealed, provider.Sealed{What: "The API key of " + cmp.Or(ProviderName(row.Kind), row.Kind), Value: row.SealedKey, Scope: KeyScope(row.Kind)})
+	}
+	rows, err := s.Queries.SealedPilotConnections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		for kind, value := range map[string][]byte{"headers": row.SealedHeaders, "key": row.SealedKey, "app": row.SealedApp} {
+			if len(value) > 0 {
+				sealed = append(sealed, provider.Sealed{What: "What Pilot signs in to " + row.Name + " with", Value: value, Scope: ConnectionScope(kind, row.ID)})
+			}
+		}
+	}
+	accounts, err := s.Queries.SealedPilotAccounts(ctx)
+	for _, row := range accounts {
+		sealed = append(sealed, provider.Sealed{What: "People's own sign-ins to Pilot's services", Value: row.SealedToken, Scope: AccountScope(row.ConnectionID, row.PersonID)})
+	}
+	return sealed, err
 }
 
 func ConnectionScope(kind string, id uuid.UUID) []byte {

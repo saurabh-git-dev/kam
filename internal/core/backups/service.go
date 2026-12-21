@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"kam/internal/contracts/provider"
 	"kam/internal/core/app"
 	"kam/internal/core/backups/queries"
 	"kam/internal/platform/config"
@@ -25,6 +26,12 @@ import (
 type Service struct {
 	*app.App
 	Queries *queries.Queries
+	Secrets Secrets
+}
+
+// Secrets says how many of the saved secrets of every area open with the key of this server, and names the others.
+type Secrets interface {
+	CheckSealed(ctx context.Context) (opened int, unreadable []string, err error)
 }
 
 func NewService(a *app.App) Service { return Service{App: a, Queries: queries.New(a.DB)} }
@@ -166,7 +173,7 @@ func (s Service) open(ctx context.Context, purpose string, in StorageInput) (*ob
 		if r, ok := saved[purpose]; ok && len(r.SealedSecret) > 0 {
 			plain, err := s.IntegrationCipher.Open(nil, nil, r.SealedSecret, storageScope(purpose))
 			if err != nil {
-				return nil, "", errors.New("the saved secret key can't be opened with this server's key. Type it again")
+				return nil, "", support.Kept("The saved S3 secret key can't be read with this server's KAM_SECRET_KEY. Type it again under Settings → Backups.")
 			}
 			secret = string(plain)
 		}
@@ -371,12 +378,29 @@ func (s Service) Passphrase(ctx context.Context) (string, error) {
 	}
 	plain, err := s.IntegrationCipher.Open(nil, nil, row.SealedPassphrase, passphraseScope)
 	if err != nil {
-		return "", errors.New("the backup passphrase can't be opened with this server's key. Type it again under Settings → Backups")
+		return "", support.Kept("The saved backup passphrase can't be read with this server's KAM_SECRET_KEY. Type it again under Settings → Backups.")
 	}
 	return string(plain), nil
 }
 
-type keyHolder interface{ Key() []byte }
+// Sealed are the saved secrets of backups: the keys of their storage, and the passphrase.
+func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
+	settings, err := s.Queries.BackupSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var sealed []provider.Sealed
+	if len(settings.SealedPassphrase) > 0 {
+		sealed = append(sealed, provider.Sealed{What: "The passphrase of backups", Value: settings.SealedPassphrase, Scope: passphraseScope})
+	}
+	rows, err := s.Queries.BackupStorages(ctx)
+	for _, row := range rows {
+		if len(row.SealedSecret) > 0 {
+			sealed = append(sealed, provider.Sealed{What: "The S3 secret key for backups", Value: row.SealedSecret, Scope: storageScope(row.Purpose)})
+		}
+	}
+	return sealed, err
+}
 
 func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	bucket, prefix, err := s.Store(ctx, Database)
@@ -386,10 +410,6 @@ func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	passphrase, err := s.Passphrase(ctx)
 	if err != nil {
 		return Backup{}, err
-	}
-	keys, ok := s.IntegrationCipher.(keyHolder)
-	if !ok {
-		return Backup{}, errors.New("this server's key can't be read for a backup")
 	}
 	file, err := os.CreateTemp("", product.Name+"-backup-*")
 	if err != nil {
@@ -402,12 +422,12 @@ func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	if err != nil {
 		return Backup{}, err
 	}
-	extra := Manifest{Origin: s.Origin}
+	extra := Manifest{Origin: s.Origin, KeyFingerprint: s.IntegrationCipher.Fingerprint()}
 	extra.SignIn.EmailSetUp = s.Email != nil
 	if s.Attachments != nil {
 		extra.Files.Storage = s.Attachments.Where()
 	}
-	if _, err := Dump(ctx, s.DB, keys.Key(), extra, sealed); err != nil {
+	if _, err := Dump(ctx, s.DB, extra, sealed); err != nil {
 		return Backup{}, err
 	}
 	if err := sealed.Close(); err != nil {

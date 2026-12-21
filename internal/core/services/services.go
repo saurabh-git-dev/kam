@@ -62,5 +62,6 @@ func New(a *app.App) *Core {
 	c.Chat = chat.NewService(a)
 	c.Chat.Files, c.Chat.Pilot = c.Files, c.Pilot
 	c.Items.Sync = c.Chat
+	c.Backups.Secrets = c
 	return c
 }

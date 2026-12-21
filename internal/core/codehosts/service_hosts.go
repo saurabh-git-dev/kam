@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/provider"
 	"kam/internal/core/codehosts/queries"
 )
 
@@ -33,6 +34,24 @@ func HookAddress(origin string, host uuid.UUID, repositoryID int64) string {
 
 func CodeHostAccountScope(id, person uuid.UUID) []byte {
 	return []byte("code-host-account:" + id.String() + ":" + person.String())
+}
+
+// Sealed are the saved secrets of code hosts. A host reached through an app has none here: its integration keeps them.
+func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
+	hosts, err := s.Queries.CodeHosts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var sealed []provider.Sealed
+	for _, row := range hosts {
+		sealed = append(sealed, provider.Sealed{What: "The token of the code host " + row.Name, Value: row.EncryptedToken, Scope: CodeHostTokenScope(row.ID)},
+			provider.Sealed{What: "The webhook secret of the code host " + row.Name + " (remove the host and connect it again)", Value: row.EncryptedSecret, Scope: CodeHostSecretScope(row.ID)})
+	}
+	accounts, err := s.Queries.SealedCodeHostAccounts(ctx)
+	for _, row := range accounts {
+		sealed = append(sealed, provider.Sealed{What: "People's own tokens for code hosts", Value: row.EncryptedToken, Scope: CodeHostAccountScope(row.HostID, row.PersonID)})
+	}
+	return sealed, err
 }
 
 func CodeHostContext(ctx context.Context) (context.Context, context.CancelFunc) {

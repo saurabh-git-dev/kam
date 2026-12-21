@@ -20,6 +20,7 @@ CREATE TABLE instance_settings (
     name text DEFAULT ''::text NOT NULL,
     setup_open_until timestamp with time zone,
     onboarding text DEFAULT 'done'::text NOT NULL,
+    secret_key_fingerprint text DEFAULT ''::text NOT NULL,
     CONSTRAINT instance_settings_one_check CHECK (one),
     CONSTRAINT instance_settings_pkey PRIMARY KEY (one)
 );

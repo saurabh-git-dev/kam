@@ -9,6 +9,12 @@ WHERE p.id=sqlc.arg(person_id)::uuid;
 -- Two removals at once must not both leave the other step as the last one.
 SELECT id FROM people WHERE id=sqlc.arg(person_id)::uuid FOR UPDATE;
 
+-- name: SealedAppSteps :many
+SELECT person_id,sealed_secret FROM two_steps WHERE confirmed;
+
+-- name: SealedProviderSecrets :many
+SELECT id,name,sealed_secret FROM sign_in_providers WHERE length(sealed_secret)>0;
+
 -- name: StartTwoStep :execrows
 -- Changes nothing while an app is on. That has to be removed first.
 INSERT INTO two_steps(person_id,sealed_secret) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(sealed_secret)::bytea)

@@ -73,9 +73,12 @@ You run kam on your own server. Your data stays with you.
 
 ## 🚀 Get started
 
-Set `POSTGRES_PASSWORD` and `DATABASE_URL` in your shell (the database host is `db`, user and database `kam`), then:
+Set `POSTGRES_PASSWORD` and `DATABASE_URL` in your shell (the database host is `db`, user and database `kam`). Make a secret
+key, **keep it somewhere safe**, and use the same one at every start:
 
-```powershell
+```sh
+openssl rand -base64 32
+export KAM_SECRET_KEY=...
 docker compose -f deploy/compose.yaml up -d
 ```
 

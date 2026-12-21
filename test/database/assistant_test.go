@@ -42,10 +42,7 @@ func TestAssistant(t *testing.T) {
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)
 	}
-	cipher, err := app.LoadIntegrationCipher(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	cipher := newSecretKey(t, fakeSecretKey)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {
@@ -98,6 +95,7 @@ func TestAssistant(t *testing.T) {
 	reply = note("in progress")
 	var server http.Handler
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	defer allOpen(t, &s)
 	during := func() {}
 	s.ClaudeHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		if req.URL.Host != "api.anthropic.com" || req.Header.Get("Authorization") != "Bearer "+key {

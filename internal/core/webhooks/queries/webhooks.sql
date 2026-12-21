@@ -93,3 +93,6 @@ FROM done WHERE h.id=done.webhook_id AND done.event<>'test';
 
 -- name: ForgetWebhookDeliveries :exec
 DELETE FROM webhook_deliveries WHERE due_at IS NULL AND created_at<now()-interval '7 days';
+
+-- name: SealedWebhookSecrets :many
+SELECT id,name,sealed_secret FROM webhooks ORDER BY name;

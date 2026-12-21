@@ -2071,6 +2071,10 @@
           "origin": {
             "type": "string"
           },
+          "sameKey": {
+            "description": "Whether this server has the KAM_SECRET_KEY that the backup's keys and tokens were saved with.",
+            "type": "boolean"
+          },
           "summary": {
             "$ref": "#/components/schemas/Summary"
           },
@@ -2085,6 +2089,7 @@
           "createdAt",
           "instance",
           "origin",
+          "sameKey",
           "summary",
           "warnings"
         ],
@@ -10138,6 +10143,10 @@
             "maxLength": 4000,
             "type": "string"
           },
+          "otherKey": {
+            "description": "Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost.",
+            "type": "boolean"
+          },
           "passphrase": {
             "maxLength": 4000,
             "type": "string"
@@ -11766,6 +11775,10 @@
           "origin": {
             "type": "string"
           },
+          "sameKey": {
+            "description": "Whether this server has the KAM_SECRET_KEY that the backup's keys and tokens were saved with.",
+            "type": "boolean"
+          },
           "summary": {
             "$ref": "#/components/schemas/Summary"
           },
@@ -11779,6 +11792,7 @@
         "required": [
           "createdAt",
           "origin",
+          "sameKey",
           "summary",
           "warnings"
         ],
@@ -11794,6 +11808,10 @@
           "key": {
             "maxLength": 4000,
             "type": "string"
+          },
+          "otherKey": {
+            "description": "Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost.",
+            "type": "boolean"
           },
           "passphrase": {
             "maxLength": 4000,
@@ -19331,6 +19349,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
             "$ref": "#/components/responses/Problem"
           },
           "413": {

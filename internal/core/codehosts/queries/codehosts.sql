@@ -399,3 +399,5 @@ SELECT note_merge_held(sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,sqlc.arg(bo
 -- name: HostBot :one
 SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;
 
+-- name: SealedCodeHostAccounts :many
+SELECT host_id,person_id,encrypted_token FROM code_host_accounts;

@@ -47,6 +47,12 @@ export interface SetupRestoreInput {
      */
     key?: string;
     /**
+     * Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost.
+     * @type {boolean}
+     * @memberof SetupRestoreInput
+     */
+    otherKey?: boolean;
+    /**
      * 
      * @type {string}
      * @memberof SetupRestoreInput
@@ -87,6 +93,7 @@ export function SetupRestoreInputFromJSONTyped(json: any, ignoreDiscriminator: b
         
         'code': json['code'] == null ? undefined : json['code'],
         'key': json['key'] == null ? undefined : json['key'],
+        'otherKey': json['otherKey'] == null ? undefined : json['otherKey'],
         'passphrase': json['passphrase'] == null ? undefined : json['passphrase'],
         'storage': StorageInputFromJSON(json['storage']),
         'turnOff': TurnOffFromJSON(json['turnOff']),
@@ -106,6 +113,7 @@ export function SetupRestoreInputToJSONTyped(value?: SetupRestoreInput | null, i
         
         'code': value['code'],
         'key': value['key'],
+        'otherKey': value['otherKey'],
         'passphrase': value['passphrase'],
         'storage': StorageInputToJSON(value['storage']),
         'turnOff': TurnOffToJSON(value['turnOff']),

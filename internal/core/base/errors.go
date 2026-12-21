@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 
+	"kam/internal/core/app"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
@@ -15,6 +16,10 @@ import (
 func ItemError(c *gin.Context, err error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		Problem(c, NotFound, "")
+		return
+	}
+	if errors.Is(err, app.ErrUnreadable) {
+		Problem(c, Conflict, err.Error())
 		return
 	}
 	Problem(c, Internal, "")

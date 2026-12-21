@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"kam/internal/platform/product"
 	"log"
@@ -15,9 +16,10 @@ type Config struct {
 	// AccountPassword is for the command that adds an account.
 	AccountPassword string
 
-	Origin  string
-	Listen  string
-	DataDir string
+	Origin string
+	Listen string
+	// SecretKey is KAM_SECRET_KEY as it is written. ParseSecretKey reads it.
+	SecretKey string
 	// TrustedProxies are the addresses that may say where a request came from.
 	TrustedProxies []string
 	// JSONLogs writes the log as one JSON object a line, for a log collector.
@@ -62,7 +64,7 @@ func FromEnv() Config {
 		AccountPassword: env("KAM_ACCOUNT_PASSWORD"),
 		Origin:          strings.TrimRight(env("KAM_ORIGIN"), "/"),
 		Listen:          or(env("KAM_LISTEN"), "127.0.0.1:8080"),
-		DataDir:         or(env("KAM_DATA_DIR"), "."+product.Name+"-data"),
+		SecretKey:       env("KAM_SECRET_KEY"),
 		JSONLogs:        env("KAM_LOG_FORMAT") == "json",
 		TrustedProxies:  strings.FieldsFunc(env("KAM_TRUSTED_PROXIES"), func(r rune) bool { return r == ',' || r == ' ' }),
 		Storage: Storage{
@@ -130,7 +132,26 @@ func or(value, otherwise string) string {
 	return value
 }
 
+const makeSecretKey = "openssl rand -base64 32"
+
+// ParseSecretKey reads the key that seals the saved secrets: base64 of 32 bytes. Its errors never show the value.
+func ParseSecretKey(encoded string) ([]byte, error) {
+	encoded = strings.TrimSpace(encoded)
+	if encoded == "" {
+		return nil, errors.New("KAM_SECRET_KEY is required: it seals the keys and tokens that " + product.Name + " saves. For a new " + product.Name +
+			", make one with: " + makeSecretKey + ". A " + product.Name + " that already has data needs the key it had before, which older versions kept in the file integration.key: see docs/deploy.md")
+	}
+	key, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil || len(key) != 32 {
+		return nil, errors.New("KAM_SECRET_KEY must be base64 of exactly 32 bytes, as this command makes it: " + makeSecretKey)
+	}
+	return key, nil
+}
+
 func (c *Config) CheckServer() error {
+	if _, err := ParseSecretKey(c.SecretKey); err != nil {
+		return err
+	}
 	c.Origin = or(c.Origin, "http://localhost:8080")
 	u, err := url.Parse(c.Origin)
 	if err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {

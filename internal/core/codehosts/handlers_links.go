@@ -68,6 +68,7 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 	secret, err := s.IntegrationCipher.Open(nil, nil, row.EncryptedSecret, CodeHostSecretScope(row.ID))
 	host, wrong := codehost.Open(row.Kind, row.Address, "")
 	if err != nil || wrong != nil {
+		s.NoteError(ctx, "host:"+row.ID.String(), "Checking what the host sent", err)
 		base.Problem(c, base.Internal, "")
 		return
 	}

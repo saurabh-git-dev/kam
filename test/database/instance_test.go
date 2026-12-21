@@ -3,8 +3,6 @@ package database
 import (
 	"cmp"
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base32"
@@ -203,9 +201,9 @@ func TestInstance(t *testing.T) {
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)
 	}
-	blockCipher, _ := aes.NewCipher(make([]byte, 32))
-	sealed, _ := cipher.NewGCMWithRandomNonce(blockCipher)
+	sealed := newSecretKey(t, fakeSecretKey)
 	s := app.App{DB: db, Origin: "https://kam.example.test", IntegrationCipher: sealed}
+	defer allOpen(t, &s)
 	if err := accounts.NewService(&s).PrepareInstance(ctx, config.FromEnv().SignIn); err != nil {
 		t.Fatal(err)
 	}

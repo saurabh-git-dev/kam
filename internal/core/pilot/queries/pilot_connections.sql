@@ -85,3 +85,9 @@ DELETE FROM pilot_connection_tool_access WHERE connection_id=sqlc.arg(connection
 -- name: AddPilotConnectionToolAccess :execrows
 INSERT INTO pilot_connection_tool_access(connection_id,tool,role)
 SELECT sqlc.arg(connection_id)::uuid,sqlc.arg(tool)::text,r.id FROM roles r WHERE r.kind='instance' AND r.id<>'root' AND r.id=ANY(sqlc.arg(roles)::text[]);
+
+-- name: SealedPilotConnections :many
+SELECT id,name,sealed_key,sealed_app,sealed_headers FROM pilot_connections ORDER BY name;
+
+-- name: SealedPilotAccounts :many
+SELECT connection_id,person_id,sealed_token FROM pilot_connection_accounts;

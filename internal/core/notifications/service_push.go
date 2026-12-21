@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -12,10 +13,12 @@ import (
 	"strings"
 	"time"
 
+	"kam/internal/contracts/provider"
 	"kam/internal/core/app"
 	"kam/internal/core/inbox"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"kam/internal/core/notifications/queries"
 	"kam/internal/platform/product"
@@ -68,6 +71,31 @@ func PushKeyScope() []byte { return []byte("push-key:" + app.SealScope) }
 
 func PushDeviceScope(person uuid.UUID) []byte {
 	return []byte("push-device:" + app.SealScope + ":" + person.String())
+}
+
+// Sealed are the saved secrets of web push. Turning web push off and on makes a new key.
+func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
+	key, err := s.Queries.SealedPushKey(ctx)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && len(key) == 0 {
+		return nil, nil
+	}
+	return []provider.Sealed{{What: "The key of web push (turn web push off and on, then people enable it again in their browsers)", Value: key, Scope: PushKeyScope()}}, err
+}
+
+// dropUnreadablePushKey makes room for a new key when KAM_SECRET_KEY does not open the saved one. Browsers have to
+// subscribe again with it.
+func (s Service) dropUnreadablePushKey(ctx context.Context, q *queries.Queries) (bool, error) {
+	key, err := q.SealedPushKey(ctx)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && len(key) == 0 {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if _, err := s.IntegrationCipher.Open(nil, nil, key, PushKeyScope()); err == nil {
+		return false, nil
+	}
+	return true, q.DropPushKey(ctx)
 }
 
 func (s Service) PushClient() *http.Client {

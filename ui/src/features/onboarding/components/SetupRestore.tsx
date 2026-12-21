@@ -10,6 +10,7 @@ import {
 import { quiet } from "../../sign-in/AuthPage"
 import { StorageFields, emptyStorage, type Storage } from "../../settings/Backups"
 import {
+    KeyRule,
     RestoreCheck,
     RestoreProgress,
     mayRestore,
@@ -29,9 +30,11 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
     const [storage, setStorage] = useState<Storage>(emptyStorage)
     const [chosen, setChosen] = useState<Backup | null>(null)
     const [passphrase, setPassphrase] = useState("")
+    const [otherKey, setOtherKey] = useState(false)
     const [started, setStarted] = useState(false)
     // Nothing is turned off on a new server: turnOff stays out, as before.
-    const body = () => ({ code, storage, key: chosen?.key, passphrase }) as SetupRestoreInput
+    const body = () =>
+        ({ code, storage, key: chosen?.key, passphrase, otherKey }) as SetupRestoreInput
     const find = useMutation(setupBackupsOptions())
     const check = useMutation(setupCheckOptions())
     const restore = useMutation({ ...setupRestoreOptions(), onSuccess: () => setStarted(true) })
@@ -42,22 +45,29 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
     )
     if (started)
         return (
-            <RestoreProgress onRetry={() => (setStarted(false), restore.reset(), check.reset())} />
+            <RestoreProgress
+                enterAgain={otherKey}
+                onRetry={() => (setStarted(false), restore.reset(), check.reset())}
+            />
         )
     if (check.data) {
         const checked = check.data
         return (
             <form onSubmit={submit(() => restore.mutate(body()))}>
-                <RestoreCheck checked={checked} />
+                <RestoreCheck checked={checked} otherKey={otherKey} onOtherKey={setOtherKey} />
                 {restore.error && <p role="alert">{restore.error.message}</p>}
                 <Button
                     type="submit"
                     size="lg"
-                    disabled={!mayRestore(checked) || restore.isPending}
+                    disabled={!mayRestore(checked, otherKey) || restore.isPending}
                 >
                     {restore.isPending ? "Starting…" : "Restore this backup"}
                 </Button>
-                <button type="button" className={quiet} onClick={() => check.reset()}>
+                <button
+                    type="button"
+                    className={quiet}
+                    onClick={() => (check.reset(), setOtherKey(false))}
+                >
                     Choose another backup
                 </button>
             </form>
@@ -103,6 +113,7 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
                         onChange={(e) => setPassphrase(e.target.value)}
                     />
                 </label>
+                <KeyRule />
                 {check.error && <p role="alert">{check.error.message}</p>}
                 <Button type="submit" size="lg" disabled={check.isPending || !chosen}>
                     {check.isPending ? "Checking…" : "Check backup"}
@@ -116,6 +127,7 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
     return (
         <form onSubmit={submit(() => find.mutate(body()))}>
             {needsCode && <CodeField value={code} onChange={setCode} />}
+            <KeyRule />
             <StorageFields value={storage} onChange={setStorage} />
             {find.error && <p role="alert">{find.error.message}</p>}
             <Button type="submit" size="lg" disabled={find.isPending}>

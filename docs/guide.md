@@ -4,7 +4,8 @@ How to run kam and use each of its features. [deploy.md](deploy.md) is the guide
 
 ## Run kam
 
-Set `DATABASE_URL` and `POSTGRES_PASSWORD` in your shell. For the bundled Compose deployment, the database
+Set `DATABASE_URL`, `POSTGRES_PASSWORD` and `KAM_SECRET_KEY` in your shell. Make the key once and keep it:
+[deploy.md](deploy.md#the-secret-key) says how. For the bundled Compose deployment, the database
 host is `db`, the user and database are both `kam`, and the URL must contain the same password with any
 reserved characters percent-encoded.
 
@@ -16,7 +17,7 @@ docker compose -f deploy/compose.yaml run --rm -e KAM_ACCOUNT_PASSWORD kam accou
 Set `KAM_ACCOUNT_PASSWORD` in your shell before running the account command and clear it afterward.
 Open [kam locally](http://localhost:8080). A signed-in user sees the Projects page.
 
-For development against a separate Postgres instance, run `go generate ./...` first: it writes the Go code of the
+For development against a separate Postgres instance, set `DATABASE_URL` and a `KAM_SECRET_KEY` of your own, and run `go generate ./...` first: it writes the Go code of the
 queries (`*.gen.go`, not in git) with the sqlc pinned in `go.mod`, which needs cgo and a C compiler. Then run
 `pnpm --dir ui install --frozen-lockfile`, `pnpm --dir ui run build`, `go run ./cmd/kam migration up`, then
 `go run ./cmd/kam serve`. Run `task gen` (the same `go generate ./...`) after changing migrations or queries.
@@ -102,9 +103,6 @@ from the public webhook URL. A webhook-only connection needs the guided App setu
 To rotate the secret on an existing webhook-only connection, update it in GitHub and save the replacement in
 **Settings → Integrations → Legacy webhook maintenance**. To enable account linking, choose
 **Create GitHub App** in kam. The existing connection stays active until GitHub confirms the replacement installation.
-
-For Compose deployments, back up the `integration-keys` volume alongside Postgres. Native installs keep the key in
-`.kam-data` by default.
 
 #### Local webhook testing with an HTTPS tunnel
 
@@ -499,16 +497,19 @@ Wrong passwords are limited for each account and address for 15 minutes. If kam 
 Root sets backups up under **Settings → Backups**. Each part is optional and runs in the background without blocking anyone:
 
 - **Database → S3**, every 12 hours by default. A backup is the whole database, compressed and encrypted with a passphrase
-  that Root chooses (at least 12 characters). It also holds the key of this server (`KAM_DATA_DIR/integration.key`), so the
-  secrets in it open after a restore on another machine. Keep the passphrase somewhere safe: without it, no backup can be
+  that Root chooses (at least 12 characters). Keep the passphrase somewhere safe: without it, no backup can be
   restored. Backups are kept for a number of days (14 by default) or by count (the newest N); the newest always stays.
 - **Files → S3**, every 12 hours by default: new files in the file storage (`KAM_S3_*`) are copied to the backup storage,
   under `files/` when it shares the storage of database backups. Files that left the file storage stay in the backup as long
   as database backups are kept.
 - Any S3-compatible storage works (AWS, MinIO, Cloudflare R2, Backblaze, SeaweedFS). The secret keys and the passphrase are
-  stored sealed with the key of this server. **Test** writes, reads, lists and removes a small file.
+  stored sealed with `KAM_SECRET_KEY`. That key is not in the backup: keep it somewhere else. **Test** writes, reads, lists and removes a small file.
 - When a backup fails, or none went well for a day past its schedule (for example because kam was off), Root gets a
   notice at the top of the inbox, an email once a day when email is set up, and the error under **Settings → Background work**.
+
+**The key.** After a restore, the saved keys and tokens can be read only with the `KAM_SECRET_KEY` of the kam that made the
+backup. The check says whether this server has it. If not, the restore stops, unless you choose to go on without them. Root then
+finds the list of what to enter again in the inbox. [deploy.md](deploy.md#if-the-key-is-lost) says what else that means.
 
 **Restore.** On a new server, the setup page offers to restore instead of starting new, while setup is open. It asks for
 the S3 settings and lists the database backups there. On a running kam, Root chooses a backup under Settings → Backups;
@@ -523,7 +524,7 @@ Files are not copied back: point `KAM_S3_*` at the storage that has them, such a
 
 For a backup too large for the browser, copy the file to the server, stop kam, and run `kam restore FILE`. It reads
 the passphrase from its input, prints the check, and changes nothing without `--yes`. `--turn-off providers,passkeys,two-step`
-turns these off as well, on top of what the check turns off. Start kam again afterwards.
+turns these off as well, on top of what the check turns off. `--without-saved-keys` goes on with another `KAM_SECRET_KEY`. Start kam again afterwards.
 
 **S3 permissions for backups.** The key given under Settings → Backups needs only these calls, inside the bucket and
 folder it is given: write a file (`PutObject`), read one (`GetObject`), list the folder (`ListObjectsV2`, which IAM calls
@@ -583,7 +584,8 @@ at their next sign-in. People who sign in through a provider are not asked, beca
 A change to the second steps asks for proof again: the password before the first one, and a second step after that.
 
 Someone without any second step and recovery codes needs a person who manages people, who can **Reset two-step sign-in** on their account.
-For the only Root, run `kam account root EMAIL` on the server.
+For the only Root, run `kam account root EMAIL` on the server. The same helps when `KAM_SECRET_KEY` was lost, because codes from
+apps can't be checked then.
 
 #### Single sign-on
 

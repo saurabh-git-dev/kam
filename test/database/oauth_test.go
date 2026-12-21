@@ -2,8 +2,6 @@ package database
 
 import (
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -51,10 +49,10 @@ func TestOAuth(t *testing.T) {
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)
 	}
-	blockCipher, _ := aes.NewCipher(make([]byte, 32))
-	sealed, _ := cipher.NewGCMWithRandomNonce(blockCipher)
+	sealed := newSecretKey(t, fakeSecretKey)
 	const origin, instance = "https://kam.example.test", "/api/settings"
 	s := app.App{DB: db, Origin: origin, IntegrationCipher: sealed}
+	defer allOpen(t, &s)
 	published := map[string]string{}
 	s.Documents = func(_ context.Context, address string) ([]byte, error) {
 		if body, ok := published[address]; ok {

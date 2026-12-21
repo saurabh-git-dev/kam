@@ -1,0 +1,32 @@
+package config
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestSecretKey(t *testing.T) {
+	const fake = "b25seSBmb3IgdGVzdHMsIG5ldmVyIGEgcmVhbCBrZXk=" // "only for tests, never a real key"
+	// A final line break is what a file or a secret manager adds.
+	for _, good := range []string{fake, fake + "\n"} {
+		if key, err := ParseSecretKey(good); err != nil || string(key) != "only for tests, never a real key" {
+			t.Errorf("%q: %q, %v", good, key, err)
+		}
+	}
+	for name, bad := range map[string]string{
+		"missing":    "",
+		"blank":      "  ",
+		"no base64":  "a password that somebody typed!!",
+		"too short":  "c2hvcnQ=",
+		"too long":   "b25seSBmb3IgdGVzdHMsIG5ldmVyIGEgcmVhbCBrZXkh" + "bW9yZQ==",
+		"no padding": strings.TrimRight(fake, "="),
+	} {
+		settings := Config{Origin: "https://example.test", SecretKey: bad}
+		err := settings.CheckServer()
+		if err == nil || !strings.Contains(err.Error(), "KAM_SECRET_KEY") || !strings.Contains(err.Error(), "openssl rand -base64 32") {
+			t.Errorf("%s: %v", name, err)
+		} else if strings.TrimSpace(bad) != "" && strings.Contains(err.Error(), bad) {
+			t.Errorf("%s: the message shows the value", name)
+		}
+	}
+}

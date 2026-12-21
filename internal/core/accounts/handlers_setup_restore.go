@@ -24,6 +24,7 @@ type SetupRestoreInput struct {
 	Key        string               `json:"key,omitempty" check:"max=4000"`
 	Passphrase string               `json:"passphrase,omitempty" check:"max=4000"`
 	TurnOff    backups.TurnOff      `json:"turnOff"`
+	OtherKey   bool                 `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
 }
 
 func (s Handlers) setupStore(c *gin.Context, step string) (SetupRestoreInput, *objectstore.S3, string, bool) {
@@ -109,7 +110,7 @@ func (s Handlers) SetupCheck(c *gin.Context) {
 	if !ok {
 		return
 	}
-	c.JSON(200, SetupCheckAnswer{Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, Warnings: backups.NewService(s.App).Check(c.Request.Context(), manifest)})
+	c.JSON(200, SetupCheckAnswer{Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, SameKey: s.Backups.SameKey(manifest), Warnings: s.Backups.Check(c.Request.Context(), manifest)})
 }
 
 // SetupRestore restores the backup in the background. There is no data yet, so nothing is backed up first.
@@ -118,14 +119,17 @@ func (s Handlers) SetupRestore(c *gin.Context) {
 	if !ok {
 		return
 	}
-	service := backups.NewService(s.App)
-	for _, w := range service.Check(c.Request.Context(), manifest) {
+	for _, w := range s.Backups.Check(c.Request.Context(), manifest) {
 		if w.Blocks {
 			base.SettingsRefusal(c, w.Text)
 			return
 		}
 	}
-	if err := service.Start(source, input.Passphrase, input.TurnOff, false); err != nil {
+	if !input.OtherKey && !s.Backups.SameKey(manifest) {
+		base.SettingsRefusal(c, backups.ErrOtherKey.Error())
+		return
+	}
+	if err := s.Backups.Start(source, input.Passphrase, backups.Choices{TurnOff: input.TurnOff, OtherKey: input.OtherKey}, false); err != nil {
 		base.SettingsError(c, err)
 		return
 	}
@@ -135,6 +139,7 @@ func (s Handlers) SetupRestore(c *gin.Context) {
 type SetupCheckAnswer struct {
 	CreatedAt time.Time         `json:"createdAt"`
 	Origin    string            `json:"origin"`
+	SameKey   bool              `json:"sameKey" doc:"Whether this server has the KAM_SECRET_KEY that the backup's keys and tokens were saved with."`
 	Summary   backups.Summary   `json:"summary"`
 	Warnings  []backups.Warning `json:"warnings"`
 }

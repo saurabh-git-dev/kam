@@ -1,5 +1,5 @@
 import type { BackupRun, Settings, ShowBackupsAnswer } from "@kam/api"
-import { screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
@@ -7,8 +7,9 @@ import {
     settingsApi,
     showBackupsOptions,
 } from "../../../../shared/api/hooks/settings"
-import { renderSettings } from "../../testing"
+import { inPopup, renderSettings } from "../../testing"
 import { Backups } from "."
+import { RestoreDialog } from "./RestoreDialog"
 
 const settingsOf = (change: Partial<Settings> = {}): Settings => ({
     database: {
@@ -50,6 +51,64 @@ const pageOf = (settings: Settings, runs: BackupRun[]) =>
 
 afterEach(() => vi.restoreAllMocks())
 
+async function checkBackup(sameKey: boolean) {
+    vi.spyOn(settingsApi, "checkRestore").mockResolvedValue({
+        createdAt: "2026-12-01T10:00:00Z",
+        instance: "Acme",
+        origin: "https://old.example.com",
+        sameKey,
+        summary: { instance: "Acme", people: 2, projects: 1, items: 3, wikiPages: 0, files: 0 },
+        warnings: [],
+    })
+    const restore = vi.spyOn(settingsApi, "restore").mockResolvedValue(undefined)
+    renderSettings(
+        inPopup(
+            <RestoreDialog
+                backup={{ key: "a", name: "a", size: 1, at: "2026-12-01T10:00:00Z" }}
+                onClose={() => {}}
+            />,
+        ),
+    )
+    expect(screen.getByText(/must be the key of the/)).toBeTruthy()
+    await userEvent.click(screen.getByRole("button", { name: "Check backup", hidden: true }))
+    return restore
+}
+
+describe("Restoring a backup", () => {
+    it("says that the key fits", async () => {
+        const restore = await checkBackup(true)
+        expect(await screen.findByText(/has the same key as the backup/)).toBeTruthy()
+        expect(screen.queryByRole("checkbox", { hidden: true })).toBeNull()
+        fireEvent.change(screen.getByRole("textbox", { hidden: true }), {
+            target: { value: "Acme" },
+        })
+        await userEvent.click(
+            screen.getByRole("button", { name: "Replace all data", hidden: true }),
+        )
+        await waitFor(() => expect(restore).toHaveBeenCalled())
+        expect(restore.mock.calls[0]![0]).toMatchObject({ body: { otherKey: false } })
+    })
+
+    it("goes on with another key only when the person says so", async () => {
+        const restore = await checkBackup(false)
+        expect(await screen.findByText(/has another key than the backup/)).toBeTruthy()
+        expect(screen.queryByText(/Everything in it works/)).toBeNull()
+        const go = screen.getByRole<HTMLButtonElement>("button", {
+            name: "Replace all data",
+            hidden: true,
+        })
+        expect(screen.queryByRole("textbox", { hidden: true })).toBeNull()
+        expect(go.disabled).toBe(true)
+        await userEvent.click(screen.getByLabelText(/without the saved keys and tokens/))
+        fireEvent.change(screen.getByRole("textbox", { hidden: true }), {
+            target: { value: "Acme" },
+        })
+        await userEvent.click(go)
+        await waitFor(() => expect(restore).toHaveBeenCalled())
+        expect(restore.mock.calls[0]![0]).toMatchObject({ body: { otherKey: true } })
+    })
+})
+
 describe("Backups", () => {
     it("shows setting up as steps while there is no storage", () => {
         renderSettings(<Backups />, {
@@ -80,6 +139,7 @@ describe("Backups", () => {
         })
         const status = within(screen.getByRole("list", { name: "Backups now" }))
         expect(status.getByText("Failing")).toBeTruthy()
+        expect(screen.getByText(/is not in the backups/)).toBeTruthy()
         expect(status.getByText(/Access denied/)).toBeTruthy()
         expect(status.getByText(/This server keeps no files/)).toBeTruthy()
         expect(

@@ -27,8 +27,7 @@ from your own copy of the code, see [Build it yourself](#build-it-yourself).
 | `migrate` | Runs `kam migration up` once, then stops. It brings the database to the newest schema |
 | `kam` | Runs `kam serve`: the web app, the API, webhooks and all background work. Listens on `127.0.0.1:8080` |
 
-`kam` starts only after `migrate` has finished without an error. The `integration-keys` volume holds
-`/var/lib/kam/integration.key`, the key that seals every secret kam stores. Back it up together with the database.
+`kam` starts only after `migrate` has finished without an error, and only with a [secret key](#the-secret-key).
 
 ## First start
 
@@ -39,12 +38,19 @@ from your own copy of the code, see [Build it yourself](#build-it-yourself).
    cd kam
    ```
 
-2. Create `.env` in the root of the repository. Git ignores this file. Choose a long random database password. In
+2. Make a secret key for this kam, and keep a copy of it somewhere safe. [The secret key](#the-secret-key) says more.
+
+   ```sh
+   openssl rand -base64 32
+   ```
+
+3. Create `.env` in the root of the repository. Git ignores this file. Choose a long random database password. In
    `DATABASE_URL`, percent-encode any character of it that is not a letter or a digit.
 
    ```sh
    POSTGRES_PASSWORD=change-me
    DATABASE_URL=postgres://kam:change-me@db:5432/kam?sslmode=disable
+   KAM_SECRET_KEY=the key you just made
    KAM_ORIGIN=https://kam.example.org
    KAM_VERSION=0.1.0
    ```
@@ -52,13 +58,13 @@ from your own copy of the code, see [Build it yourself](#build-it-yourself).
    `KAM_VERSION` is one of the [releases](https://github.com/saurabh-git-dev/kam/releases), without the `v`. Without it, kam
    runs the newest stable version that the server has downloaded.
 
-3. Start it:
+4. Start it:
 
    ```sh
    docker compose --env-file .env -f deploy/compose.yaml up -d
    ```
 
-4. Point your reverse proxy at `127.0.0.1:8080`. For example, with Caddy:
+5. Point your reverse proxy at `127.0.0.1:8080`. For example, with Caddy:
 
    ```text
    kam.example.org {
@@ -66,7 +72,7 @@ from your own copy of the code, see [Build it yourself](#build-it-yourself).
    }
    ```
 
-5. Check that it is up:
+6. Check that it is up:
 
    ```sh
    curl -i http://127.0.0.1:8080/api/health
@@ -75,6 +81,72 @@ from your own copy of the code, see [Build it yourself](#build-it-yourself).
    It answers `204` when kam reaches its database.
 
 The commands below write `docker compose --env-file .env -f deploy/compose.yaml` in full. You can make a shell alias for it.
+
+## The secret key
+
+kam seals the keys and tokens it saves with `KAM_SECRET_KEY`: those of Slack, code hosts, AI, web push, webhooks, sign-in
+providers and backups, and people's authenticator apps. It is 32 random bytes as base64. kam does not start without it.
+
+**Make it once**, for a new kam. On macOS and Linux:
+
+```sh
+openssl rand -base64 32
+```
+
+In PowerShell, on Windows:
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+**Where it goes.** Put it in `.env` as `KAM_SECRET_KEY=…`, or let your secret manager set that variable for the `kam`
+container. If several servers run kam on the same database, all of them need the same key.
+
+**Keep it safe.** Keep a copy in a password manager, apart from the backups: backups don't contain the key. Whoever has the
+key and the database can read the saved keys and tokens.
+
+**Don't replace it.** The database remembers a fingerprint of the key, which doesn't give the key away. With another key
+kam refuses to start, and says so in the log. Set the key it had before, and it starts again.
+
+### If the key is lost
+
+The keys and tokens saved with it can't be read any more. Everything else is still there. Make a new key, put it in `.env`,
+and see what has to be entered again. This changes nothing yet:
+
+```sh
+docker compose --env-file .env -f deploy/compose.yaml run --rm --no-deps kam secret-key accept
+```
+
+Then accept the new key and start kam:
+
+```sh
+docker compose --env-file .env -f deploy/compose.yaml run --rm --no-deps kam secret-key accept --yes
+docker compose --env-file .env -f deploy/compose.yaml up -d
+```
+
+- Root gets the same list in the inbox. Enter those keys and tokens again in **Settings**. Remove a GitLab, Gitea or
+  Forgejo host and connect it again. For a webhook, make a new secret.
+- kam still asks people with an authenticator app for their second step, but can't check the app's codes. They sign in
+  with a recovery code or another second step, and set up the app again. Someone who manages people can also choose
+  **Reset two-step sign-in** on their account. For Root, run `kam account root` as under [The first admin](#the-first-admin).
+
+### Move over from integration.key
+
+Older versions kept the key in a file, `integration.key`. Keep using that key, as base64. Read it **before** you update:
+
+```sh
+docker compose --env-file .env -f deploy/compose.yaml exec -T kam cat /var/lib/kam/integration.key | base64 -w0
+```
+
+Put the result in `.env` as `KAM_SECRET_KEY`, then update. At the first start kam checks that the key opens something it
+saved. If you updated already, the file is still in the old volume:
+
+```sh
+docker run --rm -v deploy_integration-keys:/key debian:bookworm-slim base64 -w0 /key/integration.key
+```
+
+Once kam runs, and the key is stored safely, remove that volume: `docker volume rm deploy_integration-keys`. A kam that runs
+without Docker kept the file in `.kam-data`.
 
 ## Environment variables
 
@@ -88,6 +160,7 @@ tables to the `kam` container. To set another one, add a second Compose file wit
 |---|---|
 | `POSTGRES_PASSWORD` | Password of the `kam` database user. Used by the `db` service |
 | `DATABASE_URL` | How kam and the migrations reach Postgres. With the bundled database: `postgres://kam:PASSWORD@db:5432/kam?sslmode=disable` |
+| `KAM_SECRET_KEY` | Seals the saved keys and tokens: base64 of 32 bytes, as `openssl rand -base64 32` makes it. See [The secret key](#the-secret-key) |
 | `KAM_ORIGIN` | The address people open, such as `https://kam.example.org`, without a path. It must be HTTPS, except on `localhost`. kam builds every link, sign-in return address and webhook address from it. Default: `http://localhost:8080` |
 
 ### Server
@@ -96,7 +169,6 @@ tables to the `kam` container. To set another one, add a second Compose file wit
 |---|---|
 | `KAM_TRUSTED_PROXIES` | Addresses of your reverse proxy, such as `172.16.0.0/12`, comma-separated. Without it, every request seems to come from the proxy, and sign-in limits lock out everyone together |
 | `KAM_LISTEN` | Address and port to listen on. The image sets `0.0.0.0:8080` |
-| `KAM_DATA_DIR` | Folder of `integration.key`. The image sets `/var/lib/kam`, the `integration-keys` volume |
 | `KAM_LOG_FORMAT` | `json` writes one JSON object per log line, for a log collector. Not passed by `compose.yaml` |
 
 ### Email
@@ -198,31 +270,30 @@ docker compose --env-file .env -f deploy/compose.yaml run --rm migrate
 ### Backups from Settings
 
 Root sets up backups under **Settings → Backups**. kam writes the whole database, encrypted with a passphrase you
-choose, to S3 every 12 hours by default. It includes `integration.key`, so a backup opens on another server. Files can
-be copied to the backup storage as well. Keep the passphrase safe: without it, no backup can be restored.
+choose, to S3 every 12 hours by default. Files can be copied to the backup storage as
+well. The backup does not contain `KAM_SECRET_KEY`. Keep it apart from the backups: to read the saved keys and tokens after a
+restore, the new server needs the same key. kam says whether it fits before it restores. Keep the passphrase safe: without it, no backup can be restored.
 
 ### Backups with pg_dump
 
-You can also back up by hand. Copy both the database and the key: without the key, Slack, GitHub, AI and other
-secrets in the database can't be opened.
+You can also back up by hand:
 
 ```sh
 docker compose --env-file .env -f deploy/compose.yaml exec -T db pg_dump -U kam -d kam -Fc > kam-$(date +%F).dump
-docker compose --env-file .env -f deploy/compose.yaml exec -T kam cat /var/lib/kam/integration.key > integration.key
 ```
 
-Keep both files somewhere safe and off the server. Back up the attachment bucket too.
+Keep the file somewhere safe and off the server, and `KAM_SECRET_KEY` in another place: without it, the saved keys and tokens
+in the dump can't be read. Back up the attachment bucket too.
 
 ### Restore a pg_dump
 
-Stop kam, replace the database, put the key back, and start again:
+Set `KAM_SECRET_KEY` to the key of the kam that the dump is from. Then stop kam, replace the database, and start again:
 
 ```sh
 docker compose --env-file .env -f deploy/compose.yaml stop kam
 docker compose --env-file .env -f deploy/compose.yaml exec -T db dropdb -U kam --force kam
 docker compose --env-file .env -f deploy/compose.yaml exec -T db createdb -U kam kam
 docker compose --env-file .env -f deploy/compose.yaml exec -T db pg_restore -U kam -d kam --no-owner < kam-2026-01-31.dump
-docker compose --env-file .env -f deploy/compose.yaml run --rm --no-deps -T --entrypoint sh kam -c 'cat > /var/lib/kam/integration.key' < integration.key
 docker compose --env-file .env -f deploy/compose.yaml up -d
 ```
 
@@ -230,7 +301,8 @@ docker compose --env-file .env -f deploy/compose.yaml up -d
 does not work with older code.
 
 For an encrypted backup from Settings that is too large for the browser, copy it to the server, stop kam and run
-`kam restore FILE`. It asks for the passphrase and changes nothing without `--yes`.
+`kam restore FILE`. It asks for the passphrase and changes nothing without `--yes`. With another `KAM_SECRET_KEY` than the
+backup was made with it stops. `--without-saved-keys` goes on, and the saved keys and tokens are lost.
 
 ## Slack
 
@@ -347,8 +419,8 @@ Errors under **Settings → Background work** have addresses and secrets taken o
 ## Security
 
 - **Secrets stay out of Git.** Keep `.env` out of the repository and readable only by the people who run kam.
-- **Keys and tokens in Settings are sealed** with `integration.key`: Slack, code-host and AI keys, webhook secrets,
-  provider secrets. Anyone with the database and the key can open them, so protect backups like the server.
+- **Keys and tokens in Settings are sealed** with `KAM_SECRET_KEY`: Slack, code-host and AI keys, webhook secrets,
+  provider secrets. Anyone with the database and the key can open them, so keep the key apart from backups.
 - **No credentials in the store.** When kam reads code, files or messages, it skips files such as `.env` and key files,
   and removes values that look like passwords or keys before it stores or sends anything.
 - **HTTPS everywhere.** kam refuses an `KAM_ORIGIN` without HTTPS, except on `localhost`. Serve the web app

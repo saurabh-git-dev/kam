@@ -26,7 +26,7 @@ func main() {
 	if err := migration.Run(ctx, db, false); err != nil {
 		log.Fatal(err)
 	}
-	handler := core.Handler(app.App{DB: db, Origin: os.Getenv("KAM_ORIGIN")})
+	handler := core.Handler(app.App{DB: db, IntegrationCipher: secretKey(), Origin: os.Getenv("KAM_ORIGIN")})
 	address := os.Getenv("KAM_ADDR")
 	if address == "" {
 		address = ":8080"

@@ -55,6 +55,13 @@ func standardCheckers(t *testing.T, origin string) []Checker {
 	return []Checker{document, problem.Checker{}, shape.Checker{}, oauth.Checker{Origin: origin}, mcp.Checker{}}
 }
 
+// SecretKey and OtherSecretKey are obviously fake: base64 of "only for tests, never a real key" and "another fake key,
+// only for tests".
+const (
+	SecretKey      = "b25seSBmb3IgdGVzdHMsIG5ldmVyIGEgcmVhbCBrZXk="
+	OtherSecretKey = "YW5vdGhlciBmYWtlIGtleSwgb25seSBmb3IgdGVzdHM="
+)
+
 type Options struct {
 	Configure func(*config.Config)
 }
@@ -73,7 +80,7 @@ func Start(t *testing.T, options ...Options) *Env {
 		DatabaseURL: address,
 		Origin:      url,
 		Listen:      listener.Addr().String(),
-		DataDir:     t.TempDir(),
+		SecretKey:   SecretKey,
 		SignIn:      config.SignIn{LocalLogin: true},
 	}
 	settings.Email.From = "kam@example.test"

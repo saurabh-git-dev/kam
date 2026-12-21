@@ -11,6 +11,7 @@ import (
 	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/github/queries"
+	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -174,5 +175,32 @@ func (h handlers) failed(c *gin.Context, err error) {
 		h.web.Problem(c, http.StatusNotFound, "")
 		return
 	}
+	if kept, ok := errors.AsType[support.Kept](err); ok {
+		h.web.Problem(c, http.StatusConflict, string(kept))
+		return
+	}
 	h.web.Problem(c, http.StatusInternalServerError, "")
+}
+
+// Sealed are the saved secrets of GitHub: the App's, and people's own accounts.
+func (Provider) Sealed(ctx context.Context, p *provider.Plug) ([]provider.Sealed, error) {
+	h := Bind(p)
+	apps, err := h.store.SealedAppSecrets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var sealed []provider.Sealed
+	for _, row := range apps {
+		if len(row.Credentials) > 0 {
+			sealed = append(sealed, provider.Sealed{What: "The GitHub App (recreate it under Integrations)", Value: row.Credentials, Scope: AppScope(p.SealScope)})
+		}
+		if len(row.Secret) > 0 {
+			sealed = append(sealed, provider.Sealed{What: "The webhook secret of GitHub", Value: row.Secret, Scope: SecretScope(p.SealScope, row.InstallationID)})
+		}
+	}
+	accounts, err := h.store.SealedAccounts(ctx)
+	for _, row := range accounts {
+		sealed = append(sealed, provider.Sealed{What: "People's linked GitHub accounts", Value: row.EncryptedToken, Scope: UserTokenScope(p.SealScope, row.PersonID.String())})
+	}
+	return sealed, err
 }

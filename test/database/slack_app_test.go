@@ -46,10 +46,7 @@ func TestSlackAppManagement(t *testing.T) {
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)
 	}
-	cipher, err := app.LoadIntegrationCipher(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	cipher := newSecretKey(t, fakeSecretKey)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {
@@ -112,7 +109,9 @@ func TestSlackAppManagement(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
-	handler := core.Handler(app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"})
+	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	defer allOpen(t, &s)
+	handler := core.Handler(s)
 	send := func(session, method, path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, "/api/v1/integrations/slack"+path, strings.NewReader(body))
 		req.Header.Set("Origin", "https://kam.example.test")

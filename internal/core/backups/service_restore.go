@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"kam/internal/core/backups/queries"
 	"kam/internal/database/migration"
 	"kam/internal/platform/email"
 	"kam/internal/platform/objectstore"
@@ -215,7 +216,7 @@ func Read(ctx context.Context, open Source, passphrase string) (Manifest, error)
 
 // Start runs a restore in the background, since it can take longer than a request may. With backUpFirst, the data
 // that is here now is backed up first, and nothing changes when that fails.
-func (s Service) Start(open Source, passphrase string, off TurnOff, backUpFirst bool) error {
+func (s Service) Start(open Source, passphrase string, choices Choices, backUpFirst bool) error {
 	restoring.Lock()
 	if restoring.Running {
 		restoring.Unlock()
@@ -226,7 +227,7 @@ func (s Service) Start(open Source, passphrase string, off TurnOff, backUpFirst 
 	restoring.Unlock()
 	go func() {
 		ctx := context.Background()
-		err := s.restore(ctx, open, passphrase, off, backUpFirst)
+		err := s.restore(ctx, open, passphrase, choices, backUpFirst)
 		restoring.Lock()
 		defer restoring.Unlock()
 		restoring.Running = false
@@ -240,7 +241,7 @@ func (s Service) Start(open Source, passphrase string, off TurnOff, backUpFirst 
 	return nil
 }
 
-func (s Service) restore(ctx context.Context, open Source, passphrase string, off TurnOff, backUpFirst bool) error {
+func (s Service) restore(ctx context.Context, open Source, passphrase string, choices Choices, backUpFirst bool) error {
 	if backUpFirst {
 		step("Backing up the current data")
 		if _, err := s.BackUp(ctx); err != nil {
@@ -253,26 +254,63 @@ func (s Service) restore(ctx context.Context, open Source, passphrase string, of
 		return err
 	}
 	defer in.Close()
-	return s.Restore(ctx, in, passphrase, off)
+	return s.Restore(ctx, in, passphrase, choices)
 }
 
-// Restore replaces all data with the backup, then uses its key, so the secrets in it can be opened.
-// Sign-in methods that can't work on this server are turned off for now, and so is what extra names.
-func (s Service) Restore(ctx context.Context, in io.Reader, passphrase string, extra TurnOff) error {
-	_, key, err := load(ctx, s.DB, in, passphrase, func(m Manifest) TurnOff {
+// Choices are what the person who restores decides about.
+type Choices struct {
+	TurnOff
+	// OtherKey goes on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost.
+	OtherKey bool
+}
+
+const ErrOtherKey = support.Kept("This backup was made on a " + product.Name + " with another KAM_SECRET_KEY, so the keys and tokens saved in it can't be read here. " +
+	"Set KAM_SECRET_KEY to the key of that " + product.Name + " and restart, or choose to continue without them.")
+
+// SameKey tells whether the saved keys and tokens of a backup can be read here.
+func (s Service) SameKey(m Manifest) bool {
+	return m.KeyFingerprint == s.IntegrationCipher.Fingerprint()
+}
+
+// Restore replaces all data with the backup. Sign-in methods that can't work on this server are turned off for now, and
+// so is what the choices name.
+func (s Service) Restore(ctx context.Context, in io.Reader, passphrase string, choices Choices) error {
+	err := load(ctx, s.DB, in, passphrase, s.IntegrationCipher.Fingerprint(), func(m Manifest) (TurnOff, error) {
+		if !s.SameKey(m) && !choices.OtherKey {
+			return TurnOff{}, ErrOtherKey
+		}
 		off := s.TurnsOff(m)
-		off.Providers, off.Passkeys, off.TwoStep = off.Providers || extra.Providers, off.Passkeys || extra.Passkeys, off.TwoStep || extra.TwoStep
-		return off
+		off.Providers, off.Passkeys, off.TwoStep = off.Providers || choices.Providers, off.Passkeys || choices.Passkeys, off.TwoStep || choices.TwoStep
+		return off, nil
 	})
 	if err != nil {
 		return err
 	}
 	// Connections may have kept plans of tables that are gone.
 	s.DB.Reset()
-	if keys, ok := s.IntegrationCipher.(interface{ Replace([]byte) error }); ok {
-		if err := keys.Replace(key); err != nil {
-			return fmt.Errorf("the data was restored, but the key of the backup could not be saved, so its secrets can't be opened: %w", err)
-		}
+	if err := s.TellUnreadable(ctx); err != nil {
+		// The data is in place, so this does not make the restore fail.
+		log.Printf("Which saved keys and tokens have to be entered again could not be found out: %v", err)
 	}
 	return nil
+}
+
+const secretKeyNotice = "secret-key"
+
+// TellUnreadable tells Root which saved keys and tokens this server's KAM_SECRET_KEY does not open, when there are any.
+func (s Service) TellUnreadable(ctx context.Context) error {
+	if s.Secrets == nil {
+		return nil
+	}
+	_, unreadable, err := s.Secrets.CheckSealed(ctx)
+	if err != nil {
+		return err
+	}
+	if len(unreadable) == 0 {
+		return s.Queries.SettleAdminNotice(ctx, secretKeyNotice)
+	}
+	list := strings.Join(unreadable, "; ")
+	log.Printf("Saved with another KAM_SECRET_KEY, so to be entered again: %s", list)
+	return s.Queries.PutAdminNotice(ctx, queries.PutAdminNoticeParams{Kind: secretKeyNotice, Title: "Enter saved keys and tokens again",
+		Body: support.Cut("They were saved with another KAM_SECRET_KEY, so "+product.Name+" can't read them: "+list+".", 2000), Link: "/settings/integrations"})
 }

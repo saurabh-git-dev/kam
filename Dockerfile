@@ -28,9 +28,8 @@ RUN CGO_ENABLED=0 go build -trimpath -o /kam ./cmd/kam
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build /kam /usr/local/bin/kam
-RUN install -d -m 0700 -o 65532 -g 65532 /var/lib/kam
 USER 65532:65532
-ENV KAM_LISTEN=0.0.0.0:8080 GIN_MODE=release KAM_DATA_DIR=/var/lib/kam
+ENV KAM_LISTEN=0.0.0.0:8080 GIN_MODE=release
 EXPOSE 8080
 ENTRYPOINT ["kam"]
 CMD ["serve"]

@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"errors"
 	"slices"
 	"time"
 
@@ -453,7 +454,9 @@ func (s Handlers) confirmNew(c *gin.Context, who uuid.UUID, st Steps) bool {
 	} else {
 		var secret []byte
 		if !st.App && len(st.SealedSecret) > 0 {
-			secret, err = s.IntegrationCipher.Open(nil, nil, st.SealedSecret, TwoStepScope(who))
+			if secret, err = s.IntegrationCipher.Open(nil, nil, st.SealedSecret, TwoStepScope(who)); err != nil {
+				err = support.Kept("Start again with a new QR code. This one can't be used any more.")
+			}
 		}
 		if err == nil && secret != nil {
 			step, fits := auth.CheckCode(secret, PlainCode(input.Code), time.Now())
@@ -471,6 +474,10 @@ func (s Handlers) confirmNew(c *gin.Context, who uuid.UUID, st Steps) bool {
 func (s Handlers) answerCode(c *gin.Context, right bool, err error, keys []string) bool {
 	if err == nil && right {
 		err = s.Queries.ForgetAttempts(c.Request.Context(), keys)
+	}
+	if kept, ok := errors.AsType[support.Kept](err); ok {
+		base.Problem(c, base.Conflict, string(kept))
+		return false
 	}
 	if err != nil {
 		base.Problem(c, base.Internal, "")

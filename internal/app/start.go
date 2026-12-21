@@ -13,6 +13,7 @@ import (
 	"kam/internal/core"
 	"kam/internal/core/accounts"
 	"kam/internal/core/app"
+	"kam/internal/core/services"
 	"kam/internal/platform/config"
 	"kam/internal/platform/email"
 	"kam/internal/platform/objectstore"
@@ -33,9 +34,9 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 	if err != nil {
 		return nil, err
 	}
-	integrationCipher, err := app.LoadIntegrationCipher(settings.DataDir)
+	secretKey, err := app.NewSecretKey(settings.SecretKey)
 	if err != nil {
-		return nil, fmt.Errorf("initialize integration encryption: %w", err)
+		return nil, err
 	}
 	sender, err := email.New(settings.Email)
 	if err != nil {
@@ -45,7 +46,7 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 		DB:                           db,
 		Email:                        sender,
 		Attachments:                  attachments,
-		IntegrationCipher:            integrationCipher,
+		IntegrationCipher:            secretKey,
 		Origin:                       settings.Origin,
 		TrustedProxies:               settings.TrustedProxies,
 		DevRelayURL:                  settings.GitHub.RelayURL,
@@ -54,6 +55,10 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 		SlackInteractionRelayEnabled: settings.Slack.InteractionRelay,
 	}
 	if err := all.Register(); err != nil {
+		return nil, err
+	}
+	// Before anything is sealed with a key that may be the wrong one.
+	if err := services.New(&kam).CheckSecretKey(startup); err != nil {
 		return nil, err
 	}
 	if err := accounts.NewService(&kam).PrepareInstance(ctx, settings.SignIn); err != nil {

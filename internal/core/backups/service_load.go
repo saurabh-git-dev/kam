@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 
+	shared "kam/internal/core/app/queries"
 	"kam/internal/core/backups/queries"
 	"kam/internal/database/migration"
 	"kam/internal/platform/product"
@@ -24,45 +25,49 @@ type TurnOff struct {
 }
 
 // load replaces everything in the database with the backup, in one transaction: when anything fails, the data that
-// was there stays. It returns the integration key of the backup.
-func load(ctx context.Context, db *pgxpool.Pool, in io.Reader, passphrase string, turnOff func(Manifest) TurnOff) (Manifest, []byte, error) {
-	parts, m, key, err := readHead(in, passphrase)
+// was there stays. The database then goes with the key of this server, whose fingerprint is given. decide says what to
+// turn off, or stops the restore.
+func load(ctx context.Context, db *pgxpool.Pool, in io.Reader, passphrase, fingerprint string, decide func(Manifest) (TurnOff, error)) error {
+	parts, m, err := readHead(in, passphrase)
 	if err != nil {
-		return m, nil, err
+		return err
 	}
-	off := turnOff(m)
+	off, err := decide(m)
+	if err != nil {
+		return err
+	}
 	tx, err := db.Begin(ctx)
 	if err != nil {
-		return m, nil, err
+		return err
 	}
 	defer tx.Rollback(ctx)
 	err = migration.Rebuild(ctx, tx, m.Migrations, func() error { return fill(ctx, tx, parts, m) })
 	if err != nil {
-		return m, nil, err
+		return err
 	}
 	q := queries.New(tx)
 	if err := q.SettleRestoredRuns(ctx, pgtype.Timestamptz{Time: m.CreatedAt, Valid: true}); err != nil {
-		return m, nil, err
+		return err
+	}
+	if err := shared.New(tx).AcceptSecretKey(ctx, fingerprint); err != nil {
+		return err
 	}
 	if off.Providers {
 		if err := q.PauseProviders(ctx); err != nil {
-			return m, nil, err
+			return err
 		}
 	}
 	if off.Passkeys {
 		if err := q.PausePasskeys(ctx); err != nil {
-			return m, nil, err
+			return err
 		}
 	}
 	if off.TwoStep {
 		if err := q.PauseTwoSteps(ctx); err != nil {
-			return m, nil, err
+			return err
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return m, nil, err
-	}
-	return m, key, nil
+	return tx.Commit(ctx)
 }
 
 // fill copies the tables of the backup into the empty tables. Foreign keys and triggers wait until all rows are in,

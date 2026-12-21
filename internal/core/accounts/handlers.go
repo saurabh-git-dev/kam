@@ -6,6 +6,7 @@ package accounts
 import (
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/accounts/queries"
+	"kam/internal/core/backups"
 	"kam/internal/core/base"
 )
 
@@ -14,8 +15,9 @@ type Handlers struct {
 	Queries *queries.Queries
 	Service Service
 	OAuth   oauth.Service
+	Backups backups.Service
 }
 
-func NewHandlers(b base.Controller, service Service, oauth oauth.Service) Handlers {
-	return Handlers{Controller: b, Queries: queries.New(b.DB), Service: service, OAuth: oauth}
+func NewHandlers(b base.Controller, service Service, oauth oauth.Service, backups backups.Service) Handlers {
+	return Handlers{Controller: b, Queries: queries.New(b.DB), Service: service, OAuth: oauth, Backups: backups}
 }

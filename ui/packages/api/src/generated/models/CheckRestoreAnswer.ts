@@ -53,6 +53,12 @@ export interface CheckRestoreAnswer {
      */
     origin: string;
     /**
+     * Whether this server has the KAM_SECRET_KEY that the backup's keys and tokens were saved with.
+     * @type {boolean}
+     * @memberof CheckRestoreAnswer
+     */
+    sameKey: boolean;
+    /**
      * 
      * @type {Summary}
      * @memberof CheckRestoreAnswer
@@ -73,6 +79,7 @@ export function instanceOfCheckRestoreAnswer(value: object): value is CheckResto
     if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('instance' in value) || value['instance'] === undefined) return false;
     if (!('origin' in value) || value['origin'] === undefined) return false;
+    if (!('sameKey' in value) || value['sameKey'] === undefined) return false;
     if (!('summary' in value) || value['summary'] === undefined) return false;
     if (!('warnings' in value) || value['warnings'] === undefined) return false;
     return true;
@@ -91,6 +98,7 @@ export function CheckRestoreAnswerFromJSONTyped(json: any, ignoreDiscriminator: 
         'createdAt': json['createdAt'],
         'instance': json['instance'],
         'origin': json['origin'],
+        'sameKey': json['sameKey'],
         'summary': SummaryFromJSON(json['summary']),
         'warnings': ((json['warnings'] as Array<any>).map(WarningFromJSON)),
     };
@@ -110,6 +118,7 @@ export function CheckRestoreAnswerToJSONTyped(value?: CheckRestoreAnswer | null,
         'createdAt': value['createdAt'],
         'instance': value['instance'],
         'origin': value['origin'],
+        'sameKey': value['sameKey'],
         'summary': SummaryToJSON(value['summary']),
         'warnings': ((value['warnings'] as Array<any>).map(WarningToJSON)),
     };

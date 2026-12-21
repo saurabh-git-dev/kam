@@ -22,7 +22,7 @@ func (s Handlers) Routes(private *spec.Group) {
 	private.POST("/sign-in-providers/:provider/remove", s.UnlinkMyProvider).Returns(204, nil).Problems(404)
 	private.POST("/sign-in-providers/:provider/link", s.LinkMyProvider).Returns(200, LinkMyProviderAnswer{}).Problems(403, 404).Is(base.BeforeLinking)
 	private.POST("/password-link", s.MyPasswordLink).Returns(200, MyPasswordLinkAnswer{}).Problems(403)
-	private.POST("/two-step/prove", s.TwoStepProve).Reads(TwoStepProveInput{}).Returns(204, nil).Problems(400, 403, 429)
+	private.POST("/two-step/prove", s.TwoStepProve).Reads(TwoStepProveInput{}).Returns(204, nil).Problems(400, 403, 409, 429)
 	private.POST("/two-step/passkey", s.TwoStepAskPasskey).Returns(200, PasskeyOptions{}).Problems(404)
 	private.POST("/two-step/passkey/use", s.TwoStepUsePasskey).Reads(UsePasskeyInput{}).Returns(204, nil).Problems(400, 403, 404, 429)
 	private.POST("/two-step/sign-in-again/:provider", s.SignInAgain).Says("Starts signing in again at a linked provider, to confirm that it is them").Returns(200, LinkMyProviderAnswer{}).Problems(404)

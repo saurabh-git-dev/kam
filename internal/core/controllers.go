@@ -53,7 +53,7 @@ type controllers struct {
 func newControllers(c *services.Core) controllers {
 	b := base.New(c.App, c.Files, c.StepUp)
 	return controllers{
-		Accounts:      accounts.NewHandlers(b, c.Accounts, c.OAuth),
+		Accounts:      accounts.NewHandlers(b, c.Accounts, c.OAuth, c.Backups),
 		Apps:          apps.NewHandlers(b, c.OAuth),
 		Calendar:      calendar.NewHandlers(b),
 		Board:         board.NewHandlers(b, c.Board),

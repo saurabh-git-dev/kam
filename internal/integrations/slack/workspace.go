@@ -116,7 +116,7 @@ func (s handlers) VerifyWorkspace(c *gin.Context) {
 	}
 	token, err := s.open(connection.EncryptedToken, TokenScope)
 	if err != nil {
-		s.web.Problem(c, http.StatusInternalServerError, "")
+		s.itemError(c, err)
 		return
 	}
 	identity, err := kit.CheckBot(ctx, kit.Client, string(token))

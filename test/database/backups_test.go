@@ -2,7 +2,10 @@ package database
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
+	"encoding/binary"
+	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"io"
@@ -19,6 +22,7 @@ import (
 
 	"kam/internal/core/app"
 	"kam/internal/core/backups"
+	"kam/internal/core/services"
 	"kam/internal/database/migration"
 	"kam/internal/platform/config"
 	"kam/internal/platform/email"
@@ -99,6 +103,53 @@ func (b *bucketServer) store(t *testing.T) *objectstore.S3 {
 	return s
 }
 
+// withKey writes a backup again as kam did before KAM_SECRET_KEY: with the key as its second part.
+func withKey(t *testing.T, archive []byte, passphrase, key string) []byte {
+	t.Helper()
+	plain, err := backups.Open(bytes.NewReader(archive), passphrase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zipped, err := gzip.NewReader(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := io.ReadAll(zipped)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Each part is its name, then pieces with their length, and an empty piece. The manifest is one piece.
+	name := 2 + int(binary.BigEndian.Uint16(all))
+	end := name + 4 + int(binary.BigEndian.Uint32(all[name:]))
+	var manifest map[string]any
+	if err := json.Unmarshal(all[name+4:end], &manifest); err != nil {
+		t.Fatal(err)
+	}
+	manifest["format"] = 1
+	delete(manifest, "keyFingerprint")
+	raw, _ := json.Marshal(manifest)
+	part := func(name string, content []byte) []byte {
+		out := append(binary.BigEndian.AppendUint16(nil, uint16(len(name))), name...)
+		out = append(binary.BigEndian.AppendUint32(out, uint32(len(content))), content...)
+		return binary.BigEndian.AppendUint32(out, 0)
+	}
+	var out bytes.Buffer
+	sealed, err := backups.Seal(&out, passphrase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zip := gzip.NewWriter(sealed)
+	for _, b := range [][]byte{part("manifest.json", raw), part("integration.key", []byte(key)), all[end+4:]} {
+		if _, err := zip.Write(b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := errors.Join(zip.Close(), sealed.Close()); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
 // TestBackups makes a backup, changes the data, and restores it on a "new server" with another key and address.
 func TestBackups(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_BACKUPS_DATABASE_URL")
@@ -135,10 +186,7 @@ func TestBackups(t *testing.T) {
 	exec(`UPDATE instance_settings SET root_two_step=true,step_email=true`)
 	exec(`INSERT INTO sign_in_providers(name,issuer,client_id,enabled,required_roles) VALUES('Keycloak','https://id.example.test','kam',true,'{member}')`)
 
-	oldKeys, err := app.LoadIntegrationCipher(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	oldKeys := newSecretKey(t, fakeSecretKey)
 	files, backupBucket := newBucketServer(t), newBucketServer(t)
 	old := &app.App{DB: db, IntegrationCipher: oldKeys, Origin: "https://old.example.test", Attachments: files.store(t)}
 	service := backups.NewService(old)
@@ -215,12 +263,9 @@ func TestBackups(t *testing.T) {
 	exec(`UPDATE people SET name='Ada Lovelace' WHERE name='Ada'`)
 
 	// A new server: another address, another key, and no email.
-	newKeys, err := app.LoadIntegrationCipher(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	newKeys := newSecretKey(t, otherSecretKey)
 	fresh := &app.App{DB: db, IntegrationCipher: newKeys, Origin: "https://new.example.test", Attachments: files.store(t)}
-	restorer := backups.NewService(fresh)
+	restorer := services.New(fresh).Backups
 	source := backups.FromStore(backupBucket.store(t), made.Key)
 	if _, err := backups.Read(ctx, source, "wrong passphrase"); !errors.Is(err, backups.ErrPassphrase) {
 		t.Fatal(err)
@@ -281,7 +326,8 @@ func TestBackups(t *testing.T) {
 		return io.NopCloser(bytes.NewReader(damaged[:len(damaged)-10])), nil
 	}
 	in, _ := cut(ctx)
-	if err := restorer.Restore(ctx, in, passphrase, backups.TurnOff{}); err == nil {
+	continued := backups.Choices{OtherKey: true}
+	if err := restorer.Restore(ctx, in, passphrase, continued); err == nil {
 		t.Fatal("a damaged backup was restored")
 	}
 	if got := text(`SELECT string_agg(name,',' ORDER BY name) FROM people`); got != changed || !strings.Contains(got, "Cy") {
@@ -292,10 +338,58 @@ func TestBackups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := restorer.Restore(ctx, in, passphrase, backups.TurnOff{}); err != nil {
-		t.Fatal(err)
+	// Another key stops the restore, until the person goes on without the saved secrets.
+	if restorer.SameKey(manifest) || !same.SameKey(manifest) {
+		t.Fatal("the fingerprint in the backup is not the one of its server")
+	}
+	if err := restorer.Restore(ctx, in, passphrase, backups.Choices{}); !errors.Is(err, backups.ErrOtherKey) {
+		t.Fatal("restored with another key:", err)
 	}
 	in.Close()
+	if got := text(`SELECT string_agg(name,',' ORDER BY name) FROM people`); got != changed {
+		t.Fatal("a stopped restore changed the data:", got)
+	}
+	restore := func(service backups.Service, file []byte, choices backups.Choices) {
+		t.Helper()
+		if err := service.Restore(ctx, bytes.NewReader(file), passphrase, choices); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fingerprint := func() string { return text(`SELECT secret_key_fingerprint FROM instance_settings`) }
+	archive := backupBucket.files[made.Key]
+	restore(restorer, archive, continued)
+	if fingerprint() != newKeys.Fingerprint() {
+		t.Fatal("the database does not go with the key of this server after the restore")
+	}
+	if _, err := restorer.Passphrase(ctx); err == nil || !strings.Contains(err.Error(), "KAM_SECRET_KEY") {
+		t.Fatal("the passphrase that another key sealed:", err)
+	}
+	if got := text(`SELECT body FROM admin_notices WHERE kind='secret-key' AND dismissed_at IS NULL`); !strings.Contains(got, "passphrase of backups") || !strings.Contains(got, "S3 secret key") {
+		t.Fatal("not told what to enter again:", got)
+	}
+
+	// A backup from before KAM_SECRET_KEY holds the key. It is only compared.
+	older := withKey(t, archive, passphrase, "only for tests, never a real key")
+	if m, err := backups.Inspect(bytes.NewReader(older), passphrase); err != nil || !same.SameKey(m) || restorer.SameKey(m) {
+		t.Fatal("the key in an older backup is not compared:", err)
+	}
+	if err := restorer.Restore(ctx, bytes.NewReader(older), passphrase, backups.Choices{}); !errors.Is(err, backups.ErrOtherKey) {
+		t.Fatal("an older backup was restored with another key:", err)
+	}
+	restore(restorer, older, continued)
+	if fingerprint() != newKeys.Fingerprint() {
+		t.Fatal("the key of the older backup was taken over")
+	}
+	atNewAddress := services.New(&app.App{DB: db, IntegrationCipher: oldKeys, Origin: fresh.Origin, Attachments: files.store(t)}).Backups
+	restore(atNewAddress, older, backups.Choices{})
+	restore(atNewAddress, archive, backups.Choices{})
+	if fingerprint() != oldKeys.Fingerprint() {
+		t.Fatal("wrong fingerprint after a restore with the same key")
+	}
+	if got := text(`SELECT count(*)::text FROM admin_notices WHERE kind='secret-key'`); got != "0" {
+		t.Fatal("told to enter secrets again that this key opens")
+	}
+	fresh, restorer = atNewAddress.App, atNewAddress
 	if got := text(`SELECT string_agg(name,',' ORDER BY name) FROM people`); got != before {
 		t.Fatal(got, "want", before)
 	}
@@ -303,10 +397,7 @@ func TestBackups(t *testing.T) {
 	if got := text(`SELECT (finished_at>=started_at AND ok_at IS NOT NULL)::text FROM backup_runs WHERE kind='database'`); got != "true" {
 		t.Fatal("the restored backup run is still open")
 	}
-	if !bytes.Equal(newKeys.Key(), oldKeys.Key()) {
-		t.Fatal("the key of the backup is not used after the restore")
-	}
-	// The sequences go on where they were, and the secrets of the backup open with the key it brought.
+	// The sequences go on where they were, and the secrets of the backup open with the same key.
 	exec(`INSERT INTO instance_history(actor,action) VALUES('test','three')`)
 	if got := text(`SELECT string_agg(id::text,',' ORDER BY id) FROM instance_history`); got != "1,2,3" {
 		t.Fatal(got)

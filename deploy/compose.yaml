@@ -30,6 +30,7 @@ services:
         condition: service_completed_successfully
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      KAM_SECRET_KEY: ${KAM_SECRET_KEY:?Set KAM_SECRET_KEY. For a new kam, make one with openssl rand -base64 32. See docs/deploy.md}
       KAM_EMAIL_PROVIDER: ${KAM_EMAIL_PROVIDER:-}
       KAM_EMAIL_FROM: ${KAM_EMAIL_FROM:-}
       KAM_SMTP_TLS: ${KAM_SMTP_TLS:-}
@@ -60,10 +61,7 @@ services:
       KAM_S3_ACCESS_KEY: ${KAM_S3_ACCESS_KEY:-}
       KAM_S3_SECRET_KEY: ${KAM_S3_SECRET_KEY:-}
       KAM_S3_SESSION_TOKEN: ${KAM_S3_SESSION_TOKEN:-}
-    volumes:
-      - integration-keys:/var/lib/kam
     ports:
       - "127.0.0.1:8080:8080"
 volumes:
   kam-data:
-  integration-keys:

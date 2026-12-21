@@ -47,6 +47,12 @@ func (s Service) Providers(ctx context.Context) (assistant.Providers, error) {
 		key, err := s.IntegrationCipher.Open(nil, nil, row.SealedKey, KeyScope(row.Kind))
 		if err != nil {
 			log.Printf("The saved key of %s could not be opened", row.Kind)
+			s.NoteError(ctx, row.Kind, "Opening the saved API key", err)
+			if row.Failure != "key" {
+				if err := s.Queries.ReportAIProvider(ctx, queries.ReportAIProviderParams{Kind: row.Kind, Failure: "key"}); err != nil {
+					return out, err
+				}
+			}
 			continue
 		}
 		one := assistant.Provider{Kind: row.Kind, Key: string(key), Model: row.Model}

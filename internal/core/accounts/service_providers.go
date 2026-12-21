@@ -206,7 +206,8 @@ func (s Service) FollowProvider(ctx context.Context, grant uuid.UUID, used bool)
 	}
 	refresh, err := s.IntegrationCipher.Open(nil, nil, turn.SealedRefreshToken, RefreshTokenScope(turn.ProviderID))
 	if err != nil {
-		return err
+		// kam can never ask about this session again, so the person signs in once more.
+		return errors.Join(ErrProviderEnded, s.Queries.EndGrant(ctx, grant))
 	}
 	provider, method, err := s.EnabledProvider(ctx, turn.ProviderID)
 	follow, ok := method.(auth.Follow)

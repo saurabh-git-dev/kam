@@ -216,3 +216,10 @@ SELECT coalesce((SELECT x.enabled FROM notification_preferences x WHERE x.person
 INSERT INTO notification_preferences(person_id,provider,kind,enabled)
 SELECT m.person_id,'inbox','reaction',sqlc.arg(enabled)::boolean FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
 ON CONFLICT(person_id,provider,kind) DO UPDATE SET enabled=excluded.enabled;
+
+-- name: SealedPushKey :one
+SELECT sealed_key FROM delivery_settings;
+
+-- name: DropPushKey :exec
+-- The browsers' subscriptions belong to the key, so they go with it.
+WITH devices AS (DELETE FROM push_devices) UPDATE delivery_settings SET public_key='',sealed_key='';

@@ -11,6 +11,7 @@ import (
 	"kam/internal/contracts/auth"
 	"kam/internal/core/access"
 	"kam/internal/core/accounts/queries"
+	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -33,6 +34,11 @@ func needsTwoStep(settings shared.InstanceSettingsRow, role string) bool {
 	}
 	return settings.TwoStepRequired
 }
+
+// errUnreadableApp stops at the second step: an app whose secret can't be read still counts as one, so the password alone
+// never lets anyone in.
+const errUnreadableApp = support.Kept(product.Name + " can't check codes from your authenticator app any more, because the KAM_SECRET_KEY of this server was changed. " +
+	"Use a recovery code or another second step, or ask someone who manages people to reset your two-step sign-in. For Root, the server command account root does that.")
 
 type Steps struct {
 	queries.SecondStepsRow
@@ -133,7 +139,7 @@ func (s Service) UseCode(ctx context.Context, who uuid.UUID, st Steps, input Cod
 	}
 	secret, err := s.IntegrationCipher.Open(nil, nil, st.SealedSecret, TwoStepScope(who))
 	if err != nil {
-		return false, err
+		return false, errUnreadableApp
 	}
 	step, right := auth.CheckCode(secret, code, time.Now())
 	if !right {

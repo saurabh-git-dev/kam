@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"kam/internal/contracts/provider"
 	"kam/internal/core/webhooks/queries"
 	"kam/internal/platform/outside"
 	"kam/internal/platform/product"
@@ -40,6 +41,16 @@ func (s Service) NewWebhookSecret(id uuid.UUID) (shown string, sealed []byte) {
 	raw := make([]byte, 24)
 	_, _ = rand.Read(raw)
 	return "whsec_" + base64.StdEncoding.EncodeToString(raw), s.IntegrationCipher.Seal(nil, nil, raw, webhookScope(id))
+}
+
+// Sealed are the saved secrets of webhooks.
+func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
+	rows, err := s.Queries.SealedWebhookSecrets(ctx)
+	sealed := make([]provider.Sealed, len(rows))
+	for i, row := range rows {
+		sealed[i] = provider.Sealed{What: "The signing secret of the webhook " + row.Name, Value: row.SealedSecret, Scope: webhookScope(row.ID)}
+	}
+	return sealed, err
 }
 
 func webhookScope(id uuid.UUID) []byte { return []byte("webhook:" + id.String()) }

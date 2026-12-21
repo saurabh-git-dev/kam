@@ -3,7 +3,6 @@ package app
 
 import (
 	"context"
-	"crypto/cipher"
 	"net/http"
 
 	"kam/internal/contracts/auth"
@@ -21,7 +20,7 @@ type App struct {
 	ClaudeHTTP    *http.Client
 	// Email is nil when the server has no email set up.
 	Email                        email.Sender
-	IntegrationCipher            cipher.AEAD
+	IntegrationCipher            *SecretKey
 	DevRelayURL                  string
 	SlackSignInCallbackOrigin    string
 	SlackCommandRelayEnabled     bool

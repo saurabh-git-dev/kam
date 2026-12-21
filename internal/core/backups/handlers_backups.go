@@ -113,6 +113,7 @@ type RestoreInput struct {
 	Key        string  `json:"key,omitempty" check:"max=4000"`
 	Passphrase string  `json:"passphrase,omitempty" check:"max=4000"`
 	TurnOff    TurnOff `json:"turnOff,omitzero"`
+	OtherKey   bool    `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
 	Confirm    string  `json:"confirm,omitempty" check:"max=4000"`
 }
 
@@ -146,7 +147,7 @@ func (s Handlers) CheckRestore(c *gin.Context) {
 		base.SettingsError(c, err)
 		return
 	}
-	c.JSON(200, CheckRestoreAnswer{Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, Warnings: s.Service.Check(ctx, manifest), Instance: cmp.Or(name, product.Name)})
+	c.JSON(200, CheckRestoreAnswer{Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, SameKey: s.Service.SameKey(manifest), Warnings: s.Service.Check(ctx, manifest), Instance: cmp.Or(name, product.Name)})
 }
 
 func (s Handlers) restorePassphrase(c *gin.Context, typed string) (string, bool) {
@@ -202,11 +203,15 @@ func (s Handlers) Restore(c *gin.Context) {
 			return
 		}
 	}
+	if !input.OtherKey && !s.Service.SameKey(manifest) {
+		base.SettingsRefusal(c, ErrOtherKey.Error())
+		return
+	}
 	// The history is part of what is replaced, so this is all it keeps of the restore.
 	if !s.SettingsChange(c, "Restored a backup", func(context.Context, pgx.Tx) (string, error) { return input.Key, nil }) {
 		return
 	}
-	if err := s.Service.Start(source, passphrase, input.TurnOff, true); err != nil {
+	if err := s.Service.Start(source, passphrase, Choices{input.TurnOff, input.OtherKey}, true); err != nil {
 		base.SettingsError(c, err)
 		return
 	}
@@ -236,6 +241,7 @@ type ShowBackupsAnswer struct {
 type CheckRestoreAnswer struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Origin    string    `json:"origin"`
+	SameKey   bool      `json:"sameKey" doc:"Whether this server has the KAM_SECRET_KEY that the backup's keys and tokens were saved with."`
 	Summary   Summary   `json:"summary"`
 	Warnings  []Warning `json:"warnings"`
 	// kam is the name of this kam, which confirming a restore asks for.

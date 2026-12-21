@@ -8,6 +8,7 @@
 !/internal/platform/web/dist/.gitkeep
 /.progress/
 /kam-files/
+# Older versions kept their key here.
 /.kam-data/
 /ui/test-results/
 /ui/playwright-report/

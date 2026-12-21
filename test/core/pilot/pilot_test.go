@@ -127,7 +127,7 @@ func TestProviders(t *testing.T) {
 // check needs Anthropic, which these tests never reach, so this is set up in the database with the server's own key.
 func saveProvider(t *testing.T, env *harness.Env, enabled bool) {
 	t.Helper()
-	cipher, err := app.LoadIntegrationCipher(env.Settings.DataDir)
+	cipher, err := app.NewSecretKey(env.Settings.SecretKey)
 	if err != nil {
 		t.Fatal(err)
 	}

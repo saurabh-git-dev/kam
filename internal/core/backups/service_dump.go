@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"kam/internal/core/app"
 	"kam/internal/core/backups/queries"
 	"kam/internal/database/migration"
 	"kam/internal/platform/product"
@@ -32,6 +33,8 @@ type Manifest struct {
 	Summary    Summary    `json:"summary"`
 	SignIn     SignIn     `json:"signIn"`
 	Files      FileStore  `json:"files"`
+	// KeyFingerprint is of the KAM_SECRET_KEY that the secrets in it are sealed with. The key itself is never in it.
+	KeyFingerprint string `json:"keyFingerprint"`
 }
 
 type Table struct {
@@ -96,7 +99,11 @@ type FileStore struct {
 	Sample  []string `json:"sample"`
 }
 
-const formatVersion = 1
+// formatWithKey is the format before KAM_SECRET_KEY. Its second part is the key itself, which is only compared.
+const (
+	formatVersion = 2
+	formatWithKey = 1
+)
 
 const (
 	partManifest = "manifest.json"
@@ -137,9 +144,9 @@ func (p partWriter) whole(name string, b []byte) error {
 	return p.end()
 }
 
-// Dump writes the whole database, as one moment of it, and the integration key into out. Extra fills in what the
+// Dump writes the whole database, as one moment of it, into out. Extra fills in what the
 // caller knows about this server.
-func Dump(ctx context.Context, db *pgxpool.Pool, key []byte, extra Manifest, out io.Writer) (Manifest, error) {
+func Dump(ctx context.Context, db *pgxpool.Pool, extra Manifest, out io.Writer) (Manifest, error) {
 	tx, err := db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return Manifest{}, err
@@ -161,9 +168,6 @@ func Dump(ctx context.Context, db *pgxpool.Pool, key []byte, extra Manifest, out
 		return m, err
 	}
 	if err := parts.whole(partManifest, manifest); err != nil {
-		return m, err
-	}
-	if err := parts.whole(partKey, key); err != nil {
 		return m, err
 	}
 	for _, t := range m.Tables {
@@ -336,35 +340,41 @@ func (p *reader) whole(want string, limit int64) ([]byte, error) {
 	return b, nil
 }
 
-// readHead opens a backup and reads its manifest and key. The reader is then at the first table.
-func readHead(in io.Reader, passphrase string) (*reader, Manifest, []byte, error) {
+// readHead opens a backup and reads its manifest. The reader is then at the first table.
+func readHead(in io.Reader, passphrase string) (*reader, Manifest, error) {
 	var m Manifest
 	plain, err := Open(in, passphrase)
 	if err != nil {
-		return nil, m, nil, err
+		return nil, m, err
 	}
 	parts, err := newReader(plain)
 	if err != nil {
-		return nil, m, nil, err
+		return nil, m, err
 	}
 	raw, err := parts.whole(partManifest, 16<<20)
 	if err != nil {
-		return nil, m, nil, err
+		return nil, m, err
 	}
 	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, m, nil, errors.New("the backup is damaged: its manifest can't be read")
+		return nil, m, errors.New("the backup is damaged: its manifest can't be read")
 	}
-	if m.Format != formatVersion {
-		return nil, m, nil, errors.New("this backup has a format that this " + product.Name + " does not know. Update " + product.Name + " first")
+	if m.Format != formatVersion && m.Format != formatWithKey {
+		return nil, m, errors.New("this backup has a format that this " + product.Name + " does not know. Update " + product.Name + " first")
 	}
-	key, err := parts.whole(partKey, 64)
-	if err != nil {
-		return nil, m, nil, err
+	if m.Format == formatWithKey {
+		key, err := parts.whole(partKey, 64)
+		if err != nil {
+			return nil, m, err
+		}
+		m.KeyFingerprint = app.FingerprintOf(key)
 	}
-	return parts, m, key, nil
+	if m.KeyFingerprint == "" {
+		return nil, m, errors.New("the backup is damaged: it doesn't say which KAM_SECRET_KEY it belongs to")
+	}
+	return parts, m, nil
 }
 
 func Inspect(in io.Reader, passphrase string) (Manifest, error) {
-	_, m, _, err := readHead(in, passphrase)
+	_, m, err := readHead(in, passphrase)
 	return m, err
 }

@@ -64,6 +64,17 @@ type Secrets interface {
 	Open(sealed, scope []byte) ([]byte, error)
 }
 
+// Sealer is a provider that keeps sealed secrets in its own tables.
+type Sealer interface {
+	Sealed(ctx context.Context, p *Plug) ([]Sealed, error)
+}
+
+// Sealed is one saved secret as it is in the database. What names it for people, such as "The API key of Claude".
+type Sealed struct {
+	What         string
+	Value, Scope []byte
+}
+
 // Job is background work of a provider, on the one schedule: what it is called, how long after the start it first
 // runs, and how long it waits after each round.
 type Job struct {

@@ -4,6 +4,7 @@ import { Button, DialogTitle } from "@kam/ui"
 import { checkRestoreOptions, restoreOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import {
+    KeyRule,
     mayRestore,
     RestoreCheck,
     RestoreProgress,
@@ -17,6 +18,7 @@ import { productName } from "../../../../shared/lib/product"
 export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: () => void }) {
     const [passphrase, setPassphrase] = useState("")
     const [typed, setTyped] = useState("")
+    const [otherKey, setOtherKey] = useState(false)
     const [started, setStarted] = useState(false)
     const check = useMutation(checkRestoreOptions())
     const restore = useMutation({ ...restoreOptions(), onSuccess: () => setStarted(true) })
@@ -26,6 +28,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
             <div className="grid gap-3">
                 <DialogTitle>Restoring the backup of {when(backup.at)}</DialogTitle>
                 <RestoreProgress
+                    enterAgain={otherKey}
                     onRetry={() => {
                         setStarted(false)
                         restore.reset()
@@ -46,6 +49,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                     First {productName} reads the backup and compares it with this server. Nothing
                     changes yet.
                 </p>
+                <KeyRule />
                 <More title="It was made with another passphrase">
                     <label>
                         Passphrase
@@ -72,14 +76,14 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
         <form
             onSubmit={(event) => {
                 event.preventDefault()
-                restore.mutate({ key: backup.key, passphrase, confirm: typed })
+                restore.mutate({ key: backup.key, passphrase, confirm: typed, otherKey })
             }}
         >
             <DialogTitle>Restore the backup of {when(backup.at)}</DialogTitle>
             <div className="-mx-4 max-h-[min(55dvh,32rem)] overflow-y-auto px-4">
-                <RestoreCheck checked={checked} />
+                <RestoreCheck checked={checked} otherKey={otherKey} onOtherKey={setOtherKey} />
             </div>
-            {mayRestore(checked) && (
+            {mayRestore(checked, otherKey) && (
                 <label>
                     <span>
                         {productName} backs up the data that is here now, then replaces all of it
@@ -102,7 +106,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                     type="submit"
                     variant="destructive"
                     disabled={
-                        !mayRestore(checked) ||
+                        !mayRestore(checked, otherKey) ||
                         typed.trim() !== checked.instance ||
                         restore.isPending
                     }

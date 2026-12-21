@@ -47,7 +47,7 @@ func main() {
 			return
 		}
 	}
-	handler := core.Handler(app.App{DB: db, Origin: js.Global().Get("location").Get("origin").String()})
+	handler := core.Handler(app.App{DB: db, IntegrationCipher: secretKey(), Origin: js.Global().Get("location").Get("origin").String()})
 	js.Global().Set("kamServe", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return promise(func() (any, error) { return serve(handler, args), nil })
 	}))

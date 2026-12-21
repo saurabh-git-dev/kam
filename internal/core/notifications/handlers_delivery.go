@@ -77,7 +77,12 @@ func (s Handlers) SetDelivery(c *gin.Context) {
 	switch input.Provider {
 	case "web":
 		params := queries.ConfigurePushParams{PushEnabled: enabled, Contact: contact, SealedKey: []byte{}}
-		if enabled && old.PublicKey == "" {
+		dropped, err := s.Service.dropUnreadablePushKey(ctx, q)
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		if enabled && (old.PublicKey == "" || dropped) {
 			key, e := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 			if e != nil {
 				base.ItemError(c, e)

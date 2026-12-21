@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"kam/internal/contracts/auth"
+	"kam/internal/core/accounts"
 	"kam/test/harness"
 )
 
@@ -130,6 +131,31 @@ func TestAuth(t *testing.T) {
 		code := auth.Code(owner.AppSecret, time.Now().Unix()/30+1)
 		c.Post(t, "/api/auth/step/code", map[string]string{"kind": "app", "code": code}).Want(204)
 		c.Get(t, "/api/me").Want(200)
+	})
+
+	t.Run("an app whose secret can't be read any more still asks for a second step, and a reset lets the person in", func(t *testing.T) {
+		ctx := context.Background()
+		// As after KAM_SECRET_KEY was lost and another one accepted.
+		if _, err := env.DB.Exec(ctx, "UPDATE two_steps SET sealed_secret=decode(repeat('00',48),'hex') WHERE confirmed"); err != nil {
+			t.Fatal(err)
+		}
+		c, answer := login(t, env, "owner-unreadable", "owner@example.test", harness.Password)
+		if next := answer.Want(200).Map(); next["next"] != "code" {
+			t.Fatalf("the next step is %v", next)
+		}
+		refused := c.Post(t, "/api/auth/step/code", map[string]string{"kind": "app", "code": "123456"}).Want(409)
+		if !strings.Contains(string(refused.Body), "recovery code") {
+			t.Errorf("the refusal names no way in: %s", refused.Body)
+		}
+		c.Post(t, "/api/auth/step/setup", nil).Want(409)
+		c.Get(t, "/api/me").Want(401)
+		if _, err := accounts.RootAccount(ctx, env.DB, env.URL, "owner@example.test"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.DB.Exec(ctx, "UPDATE instance_settings SET root_two_step=true"); err != nil {
+			t.Fatal(err)
+		}
+		env.SignIn(t, "owner-reset", "owner@example.test").Get(t, "/api/me").Want(200)
 	})
 
 	t.Run("a second step can't be taken without the password first", func(t *testing.T) {

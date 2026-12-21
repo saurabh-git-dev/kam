@@ -70,6 +70,7 @@ func (h handlers) GitHubWebhook(c *gin.Context) {
 	}
 	secret, err := h.plug.Secrets.Open(settings.EncryptedSecret, SecretScope(h.plug.SealScope, settings.InstallationID))
 	if err != nil {
+		h.plug.Note(c.Request.Context(), "Checking what GitHub sent", err)
 		h.web.Problem(c, http.StatusInternalServerError, "")
 		return
 	}

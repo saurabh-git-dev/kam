@@ -54,10 +54,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)
 	}
-	cipher, err := app.LoadIntegrationCipher(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	cipher := newSecretKey(t, fakeSecretKey)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {
@@ -165,6 +162,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	})}
 	bucket, stored := newTestStorage(t)
 	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	defer allOpen(t, &s)
 	var modelCalls int
 	s.ClaudeHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		body, kind := `{"id":"claude-opus-5-5","type":"model"}`, "application/json"

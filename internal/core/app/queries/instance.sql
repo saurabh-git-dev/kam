@@ -16,6 +16,16 @@ INSERT INTO instance_history(actor,actor_id,action,subject_id,detail) VALUES(sql
 -- name: InstanceName :one
 SELECT name FROM instance_settings;
 
+-- name: SecretKeyFingerprint :one
+SELECT secret_key_fingerprint FROM instance_settings;
+
+-- name: ClaimSecretKey :exec
+-- Of several servers that start at once, the first saves its key and the others compare with it.
+UPDATE instance_settings SET secret_key_fingerprint=sqlc.arg(fingerprint)::text WHERE secret_key_fingerprint='';
+
+-- name: AcceptSecretKey :exec
+UPDATE instance_settings SET secret_key_fingerprint=sqlc.arg(fingerprint)::text;
+
 -- name: NoteWorkDone :exec
 INSERT INTO background_work(name,ran_at,ok_at,failures) VALUES($1,now(),now(),0)
 ON CONFLICT(name) DO UPDATE SET ran_at=now(),ok_at=now(),failures=0;

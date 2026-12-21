@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"kam/internal/platform/config"
 	"kam/test/harness"
 )
 
@@ -206,6 +207,7 @@ func TestBackups(t *testing.T) {
 		root.Post(t, settings+"/check", map[string]any{"key": made, "passphrase": "the wrong passphrase"}).Want(400)
 		var check struct {
 			Instance string `json:"instance"`
+			SameKey  bool   `json:"sameKey"`
 			Summary  struct {
 				People int `json:"people"`
 			} `json:"summary"`
@@ -215,6 +217,9 @@ func TestBackups(t *testing.T) {
 		}
 		answer := root.Post(t, settings+"/check", map[string]any{"key": made}).Want(200).JSON(&check)
 		kam = check.Instance
+		if !check.SameKey {
+			t.Errorf("the key of this very server is not recognized: %s", answer.Body)
+		}
 		if kam == "" {
 			t.Errorf("no name of this Instance: %s", answer.Body)
 		}
@@ -281,7 +286,7 @@ func TestBackups(t *testing.T) {
 	})
 
 	t.Run("a new kam restores the backup instead of starting empty, without a code", func(t *testing.T) {
-		fresh := harness.Start(t)
+		fresh := harness.Start(t, harness.Options{Configure: func(c *config.Config) { c.SecretKey = harness.OtherSecretKey }})
 		setup := func(step string, more map[string]any) *harness.Response {
 			body := map[string]any{"storage": storage(store.URL)}
 			maps.Copy(body, more)
@@ -293,7 +298,14 @@ func TestBackups(t *testing.T) {
 			t.Fatal("no backups in the storage")
 		}
 		choice := map[string]any{"key": made, "passphrase": passphrase}
-		setup("/check", choice).Want(200)
+		// Its key is not the one of the backup, so the person has to say that the saved secrets may be lost.
+		if check := setup("/check", choice).Want(200).Map(); check["sameKey"] != false {
+			t.Fatalf("the check says %v", check)
+		}
+		if refused := setup("/restore", choice).Want(400); !strings.Contains(string(refused.Body), "KAM_SECRET_KEY") {
+			t.Fatalf("the refusal doesn't name the key: %s", refused.Body)
+		}
+		choice["otherKey"] = true
 		setup("/restore", choice).Want(202)
 		deadline := time.Now().Add(60 * time.Second)
 		access := ""

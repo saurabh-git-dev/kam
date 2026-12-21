@@ -113,6 +113,7 @@ erDiagram
 | name | text |  | ''::text |
 | setup_open_until | timestamp with time zone | yes |  |
 | onboarding | text |  | 'done'::text |
+| secret_key_fingerprint | text |  | ''::text |
 
 - CHECK (one)
 - PRIMARY KEY (one)

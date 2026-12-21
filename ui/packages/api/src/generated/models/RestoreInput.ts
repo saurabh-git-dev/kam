@@ -40,6 +40,12 @@ export interface RestoreInput {
      */
     key?: string;
     /**
+     * Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost.
+     * @type {boolean}
+     * @memberof RestoreInput
+     */
+    otherKey?: boolean;
+    /**
      * 
      * @type {string}
      * @memberof RestoreInput
@@ -72,6 +78,7 @@ export function RestoreInputFromJSONTyped(json: any, ignoreDiscriminator: boolea
         
         'confirm': json['confirm'] == null ? undefined : json['confirm'],
         'key': json['key'] == null ? undefined : json['key'],
+        'otherKey': json['otherKey'] == null ? undefined : json['otherKey'],
         'passphrase': json['passphrase'] == null ? undefined : json['passphrase'],
         'turnOff': json['turnOff'] == null ? undefined : TurnOffFromJSON(json['turnOff']),
     };
@@ -90,6 +97,7 @@ export function RestoreInputToJSONTyped(value?: RestoreInput | null, ignoreDiscr
         
         'confirm': value['confirm'],
         'key': value['key'],
+        'otherKey': value['otherKey'],
         'passphrase': value['passphrase'],
         'turnOff': TurnOffToJSON(value['turnOff']),
     };

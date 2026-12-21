@@ -78,3 +78,10 @@ WITH delivery AS (
 )
 DELETE FROM github_settings settings USING deactivated
 WHERE settings.installation_id=sqlc.arg(installation_id)::bigint;
+
+-- name: SealedAppSecrets :many
+SELECT coalesce(a.encrypted_credentials,'')::bytea AS credentials,coalesce(s.encrypted_secret,'')::bytea AS secret,coalesce(s.installation_id,0)::bigint AS installation_id
+FROM github_registered_apps a FULL JOIN github_settings s ON s.one=a.one;
+
+-- name: SealedAccounts :many
+SELECT person_id,encrypted_token FROM github_accounts;

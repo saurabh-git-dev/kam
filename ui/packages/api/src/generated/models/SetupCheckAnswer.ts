@@ -47,6 +47,12 @@ export interface SetupCheckAnswer {
      */
     origin: string;
     /**
+     * Whether this server has the KAM_SECRET_KEY that the backup's keys and tokens were saved with.
+     * @type {boolean}
+     * @memberof SetupCheckAnswer
+     */
+    sameKey: boolean;
+    /**
      * 
      * @type {Summary}
      * @memberof SetupCheckAnswer
@@ -66,6 +72,7 @@ export interface SetupCheckAnswer {
 export function instanceOfSetupCheckAnswer(value: object): value is SetupCheckAnswer {
     if (!('createdAt' in value) || value['createdAt'] === undefined) return false;
     if (!('origin' in value) || value['origin'] === undefined) return false;
+    if (!('sameKey' in value) || value['sameKey'] === undefined) return false;
     if (!('summary' in value) || value['summary'] === undefined) return false;
     if (!('warnings' in value) || value['warnings'] === undefined) return false;
     return true;
@@ -83,6 +90,7 @@ export function SetupCheckAnswerFromJSONTyped(json: any, ignoreDiscriminator: bo
         
         'createdAt': json['createdAt'],
         'origin': json['origin'],
+        'sameKey': json['sameKey'],
         'summary': SummaryFromJSON(json['summary']),
         'warnings': ((json['warnings'] as Array<any>).map(WarningFromJSON)),
     };
@@ -101,6 +109,7 @@ export function SetupCheckAnswerToJSONTyped(value?: SetupCheckAnswer | null, ign
         
         'createdAt': value['createdAt'],
         'origin': value['origin'],
+        'sameKey': value['sameKey'],
         'summary': SummaryToJSON(value['summary']),
         'warnings': ((value['warnings'] as Array<any>).map(WarningToJSON)),
     };

@@ -25,3 +25,9 @@ WITH token AS (DELETE FROM slack_app_configurations),
 installs AS (DELETE FROM slack_install_states),
 pending AS (DELETE FROM slack_pending_apps)
 DELETE FROM slack_workspace_connections;
+
+-- name: SealedSecrets :many
+SELECT 'bot'::text AS scope,encrypted_token AS value FROM slack_workspace_connections
+UNION ALL SELECT 'signing',encrypted_signing_secret FROM slack_workspace_connections WHERE encrypted_signing_secret IS NOT NULL
+UNION ALL SELECT 'sign-in',encrypted_client_secret FROM slack_sign_in_configs
+UNION ALL SELECT 'app-refresh',encrypted_refresh_token FROM slack_app_configurations;

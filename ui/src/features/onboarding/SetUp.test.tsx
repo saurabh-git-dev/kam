@@ -85,6 +85,40 @@ describe("Setting up", () => {
     })
 })
 
+describe("Restoring at the setup", () => {
+    it.each([true, false])("compares the key of the backup (the same: %s)", async (sameKey) => {
+        vi.spyOn(authApi, "setupBackups").mockResolvedValue({
+            items: [{ key: "a", name: "a", size: 1, at: "2026-12-01T10:00:00Z" }],
+        } as never)
+        vi.spyOn(authApi, "setupCheck").mockResolvedValue({
+            createdAt: "2026-12-01T10:00:00Z",
+            origin: "https://old.example.com",
+            sameKey,
+            summary: { instance: "Acme", people: 2, projects: 1, items: 3, wikiPages: 0, files: 0 },
+            warnings: [],
+        })
+        const restore = vi.spyOn(authApi, "setupRestore").mockResolvedValue(undefined)
+        show({ access: "open", fresh: true })
+        await userEvent.click(await screen.findByRole("button", { name: "Restore from a backup" }))
+        expect(screen.getByText(/must be the key of the/)).toBeTruthy()
+        await userEvent.type(screen.getByLabelText(/Endpoint/), "https://s3.example.com")
+        await userEvent.type(screen.getByLabelText("Bucket"), "kam")
+        await userEvent.type(screen.getByLabelText("Access key"), "k")
+        await userEvent.type(screen.getByLabelText("Secret key"), "s")
+        await userEvent.click(button("Find backups"))
+        await userEvent.click(await screen.findByRole("radio"))
+        await userEvent.type(screen.getByLabelText(/Passphrase/), "a long passphrase")
+        await userEvent.click(button("Check backup"))
+        const go = await screen.findByRole<HTMLButtonElement>("button", {
+            name: "Restore this backup",
+        })
+        expect(go.disabled).toBe(!sameKey)
+        if (!sameKey) await userEvent.click(screen.getByRole("checkbox"))
+        await userEvent.click(go)
+        expect(restore.mock.calls[0]![0]).toMatchObject({ body: { otherKey: !sameKey } })
+    })
+})
+
 describe("The steps after the account", () => {
     it.each([
         ["team", "Your team", "email"],
