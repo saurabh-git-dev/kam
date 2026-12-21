@@ -199,6 +199,32 @@ func TestUploads(t *testing.T) {
 		}
 	})
 
+	t.Run("in the text of a comment and a description, and next to it", func(t *testing.T) {
+		inside, below, described := upload(t, "inside.png", png), upload(t, "below.txt", []byte("below")), upload(t, "described.png", png)
+		mustUse(t, agent, "comment_on_item", object{"key": key, "comment": "Before\n\n![inside.png](file:" + inside + ")\n\nafter", "files": []string{below}})
+		shows(t, inside, png)
+		shows(t, below, []byte("below"))
+		mustUse(t, agent, "update_items", object{"changes": []object{{"key": key, "description": "See ![described.png](file:" + described + ")"}}})
+		shows(t, described, png)
+		var item string
+		if err := env.DB.QueryRow(context.Background(), "SELECT item_id::text FROM item_attachments WHERE id=$1", inside).Scan(&item); err != nil {
+			t.Fatal(err)
+		}
+		var comments struct {
+			Comments []struct {
+				Body  string
+				Files []struct{ ID string }
+			}
+		}
+		people.Viewer.Get(t, "/api/v1/projects/"+harness.Project+"/items/"+item+"/comments").Want(200).JSON(&comments)
+		newest := comments.Comments[len(comments.Comments)-1]
+		if !strings.Contains(newest.Body, "](file:"+inside+")") || len(newest.Files) != 1 || newest.Files[0].ID != below {
+			t.Errorf("%+v", newest)
+		}
+		// An agent reads such a file as [File: name], so writing that back would lose it.
+		refused(t, agent, "update_items", object{"changes": []object{{"key": key, "description": "Now see [File: described.png]"}}}, "has files")
+	})
+
 	t.Run("an address works once", func(t *testing.T) {
 		address := reserve(t, "once.txt", 3)
 		curl.Send(t, "POST", address, "", []byte("one"), nil).Want(201)
@@ -299,6 +325,13 @@ func TestUploads(t *testing.T) {
 		stored.fails = false
 		stored.Unlock()
 		curl.Send(t, "POST", address, "", []byte("again"), nil).Want(201)
+	})
+
+	t.Run("the answer says how to use the file", func(t *testing.T) {
+		got := mustUse(t, agent, "upload_file", object{"name": "a.png", "size": 1})
+		if !strings.Contains(got, "in files of") || !strings.Contains(got, "![name](file:ID)") {
+			t.Error(got)
+		}
 	})
 
 	t.Run("what the tool refuses", func(t *testing.T) {

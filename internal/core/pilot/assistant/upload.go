@@ -48,6 +48,6 @@ func reserveUpload(_ context.Context, _ Tools, who Caller, raw json.RawMessage) 
 curl -sS -g -X POST -T "PATH" "%s"
 
 In PowerShell, write curl.exe instead of curl. The address is a secret, takes one file of exactly %d bytes, and works once. If the send fails, run the command again.
-The answer is JSON with the file's ID: {"id":"…"}. Put that ID in files of create_items, update_items or comment_on_item. A file that is on no work item after 24 hours is deleted.
+The answer is JSON with the file's ID: {"id":"…"}. Put that ID in files of create_items, update_items or comment_on_item. To show the file inside the text of a comment or description, write ![name](file:ID) there instead, with the ! for every kind of file. A file that is on no work item after 24 hours is deleted.
 `, int(files.UploadTime.Minutes()), address, *input.Size), nil
 }
