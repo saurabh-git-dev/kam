@@ -94,6 +94,7 @@ describe("Restoring at the setup", () => {
             createdAt: "2026-12-01T10:00:00Z",
             origin: "https://old.example.com",
             sameKey,
+            version: "",
             summary: { instance: "Acme", people: 2, projects: 1, items: 3, wikiPages: 0, files: 0 },
             warnings: [],
         })

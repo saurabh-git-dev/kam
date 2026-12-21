@@ -130,7 +130,7 @@ func (s Handlers) CheckRestore(c *gin.Context) {
 		base.Refuse(c, base.FieldError{Pointer: "#/key", Detail: "Choose one of the listed backups."})
 		return
 	}
-	manifest, err := Read(ctx, FromStore(bucket, input.Key), input.Passphrase)
+	manifest, err := Read(ctx, bucket, input.Key, input.Passphrase)
 	if err != nil {
 		BackupFailure(c, err)
 		return
@@ -140,7 +140,7 @@ func (s Handlers) CheckRestore(c *gin.Context) {
 		base.SettingsError(c, err)
 		return
 	}
-	c.JSON(200, CheckRestoreAnswer{Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, SameKey: s.Service.SameKey(manifest), Warnings: s.Service.Check(ctx, manifest), Instance: cmp.Or(name, product.Name)})
+	c.JSON(200, CheckRestoreAnswer{Version: manifest.Version, Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, SameKey: s.Service.SameKey(manifest), Warnings: s.Service.Check(ctx, manifest), Instance: cmp.Or(name, product.Name)})
 }
 
 // Restore backs up what is here now, then replaces all data with the backup, in the background.
@@ -168,8 +168,7 @@ func (s Handlers) Restore(c *gin.Context) {
 		base.Refuse(c, base.FieldError{Pointer: "#/key", Detail: "Choose one of the listed backups."})
 		return
 	}
-	source := FromStore(bucket, input.Key)
-	manifest, err := Read(ctx, source, input.Passphrase)
+	manifest, err := Read(ctx, bucket, input.Key, input.Passphrase)
 	if err != nil {
 		BackupFailure(c, err)
 		return
@@ -188,7 +187,7 @@ func (s Handlers) Restore(c *gin.Context) {
 	if !s.SettingsChange(c, "Restored a backup", func(context.Context, pgx.Tx) (string, error) { return input.Key, nil }) {
 		return
 	}
-	if err := s.Service.Start(source, input.Passphrase, Choices{input.TurnOff, input.OtherKey}, true); err != nil {
+	if err := s.Service.Start(FromStore(bucket, input.Key), input.Passphrase, Choices{input.TurnOff, input.OtherKey}, true); err != nil {
 		base.SettingsError(c, err)
 		return
 	}
@@ -218,6 +217,7 @@ type ShowBackupsAnswer struct {
 type CheckRestoreAnswer struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Origin    string    `json:"origin"`
+	Version   string    `json:"version" doc:"The version of kam that made the backup, or empty for one of 0.1.0 or before."`
 	SameKey   bool      `json:"sameKey" doc:"Whether this server has the KAM_SECRET_KEY that the backup's keys and tokens were saved with."`
 	Summary   Summary   `json:"summary"`
 	Warnings  []Warning `json:"warnings"`

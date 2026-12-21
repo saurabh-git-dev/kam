@@ -40,7 +40,7 @@ func (s Service) Check(ctx context.Context, m Manifest) []Warning {
 	warnings := []Warning{}
 	add := func(w Warning) { warnings = append(warnings, w) }
 	if !migration.Known(m.Migrations) {
-		add(Warning{Kind: "version", Blocks: true, Text: "This backup comes from a newer " + product.Name + " than this one. Update this " + product.Name + " first, then restore."})
+		add(Warning{Kind: "version", Blocks: true, Text: m.unknown("database changes").Error()})
 	}
 	warnings = append(warnings, s.signIn(m)...)
 	if oldOrigin, newOrigin := origin(m.Origin), origin(s.Origin); oldOrigin != "" && oldOrigin != newOrigin {
@@ -205,13 +205,13 @@ func FromStore(store *objectstore.S3, key string) Source {
 	}
 }
 
-func Read(ctx context.Context, open Source, passphrase string) (Manifest, error) {
-	in, err := open(ctx)
+// Read reads the manifest of a backup on S3, without the rest of the file.
+func Read(ctx context.Context, store *objectstore.S3, key, passphrase string) (Manifest, error) {
+	file, err := store.Parts(ctx, key)
 	if err != nil {
 		return Manifest{}, err
 	}
-	defer in.Close()
-	return Inspect(in, passphrase)
+	return Inspect(file, file.Size, passphrase)
 }
 
 // Start runs a restore in the background, since it can take longer than a request may. With backUpFirst, the data
@@ -280,16 +280,16 @@ func (s Service) SameKey(m Manifest) bool {
 // Restore replaces all data with the backup. Sign-in methods that can't work on this server are turned off for now, and
 // so is what the choices name.
 func (s Service) Restore(ctx context.Context, in io.Reader, passphrase string, choices Choices) error {
-	checked, err := whole(in, passphrase)
+	file, b, err := whole(in, passphrase)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		if err := discard(checked); err != nil {
+		if err := discard(file); err != nil {
 			log.Printf("The copy of a restored backup could not be removed: %v", err)
 		}
 	}()
-	err = load(ctx, s.DB, checked, passphrase, s.IntegrationCipher.Fingerprint(), func(m Manifest) (TurnOff, error) {
+	err = load(ctx, s.DB, b, s.IntegrationCipher.Fingerprint(), func(m Manifest) (TurnOff, error) {
 		if !s.SameKey(m) && !choices.OtherKey {
 			return TurnOff{}, ErrOtherKey
 		}

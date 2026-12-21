@@ -6,8 +6,8 @@
 package backups
 
 import (
+	"archive/zip"
 	"bytes"
-	"compress/gzip"
 	"encoding/xml"
 	"io"
 	"maps"
@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/core/backups"
 	"kam/internal/platform/config"
+	"kam/internal/platform/product"
 	"kam/test/harness"
 )
 
@@ -70,7 +70,7 @@ func newBucket(t *testing.T) *bucket {
 				_, _ = io.WriteString(w, "<Error><Code>NoSuchKey</Code></Error>")
 				return
 			}
-			_, _ = w.Write(body)
+			http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
 		}
 	}))
 	t.Cleanup(server.Close)
@@ -202,17 +202,33 @@ func TestBackups(t *testing.T) {
 		if made == "" {
 			t.Fatalf("no backup within 50 seconds: %s", root.Get(t, settings).Body)
 		}
-		plain, err := backups.Open(bytes.NewReader(store.file(made)), "")
+		if !strings.HasSuffix(made, ".zip") {
+			t.Errorf("the backup is called %s", made)
+		}
+		file := store.file(made)
+		zipped, err := zip.NewReader(bytes.NewReader(file), int64(len(file)))
 		if err != nil {
 			t.Fatal(err)
 		}
-		zipped, err := gzip.NewReader(plain)
-		if err != nil {
-			t.Fatal(err)
+		var content []byte
+		for _, name := range []string{"manifest.json", "tables/people.csv", "tables/backup_storages.csv"} {
+			if _, err := zipped.Open(name); err != nil {
+				t.Error(err)
+			}
 		}
-		content, err := io.ReadAll(zipped)
-		if err != nil || !bytes.Contains(content, []byte("owner@example.test")) {
-			t.Fatal("the backup does not hold the accounts:", err)
+		for _, one := range zipped.File {
+			in, err := one.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			part, err := io.ReadAll(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			content = append(content, part...)
+		}
+		if !bytes.Contains(content, []byte("owner@example.test")) {
+			t.Fatal("the backup does not hold the accounts")
 		}
 		// Whoever can read the file reads this, so what is sealed or hashed in the database has to be so here.
 		for _, secret := range []string{"e2e-secret-not-real", harness.Password, harness.SecretKey, string(root.AppSecret)} {
@@ -243,9 +259,16 @@ func TestBackups(t *testing.T) {
 		store.put(older, []byte("KAMBK2 but damaged after that"))
 		root.Post(t, settings+"/check", map[string]any{"key": older}).Want(409)
 		store.put(older, nil)
+		// A cut file is found without reading all of it.
+		file := store.file(made)
+		cut := "e2e/kam-20250101-000000.zip"
+		store.put(cut, file[:len(file)-100])
+		root.Post(t, settings+"/check", map[string]any{"key": cut}).Want(409)
+		store.put(cut, nil)
 		var check struct {
 			Instance string `json:"instance"`
 			SameKey  bool   `json:"sameKey"`
+			Version  string `json:"version"`
 			Summary  struct {
 				People int `json:"people"`
 			} `json:"summary"`
@@ -257,6 +280,9 @@ func TestBackups(t *testing.T) {
 		kam = check.Instance
 		if !check.SameKey {
 			t.Errorf("the key of this very server is not recognized: %s", answer.Body)
+		}
+		if check.Version != product.Version {
+			t.Errorf("the version of the backup is not shown: %s", answer.Body)
 		}
 		if kam == "" {
 			t.Errorf("no name of this Instance: %s", answer.Body)

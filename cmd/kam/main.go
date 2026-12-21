@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"log/slog"
 	"net/http"
@@ -303,9 +302,17 @@ func restore(ctx context.Context, db *pgxpool.Pool, settings config.Config, path
 		return err
 	}
 	service := kam.Backups
-	open := func(context.Context) (io.ReadCloser, error) { return os.Open(path) }
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
 	passphrase := ""
-	manifest, err := backups.Read(ctx, open, passphrase)
+	manifest, err := backups.Inspect(file, info.Size(), passphrase)
 	if errors.Is(err, backups.ErrNeedsPassphrase) {
 		fmt.Fprintln(os.Stderr, err)
 		fmt.Fprint(os.Stderr, "Passphrase of the backup: ")
@@ -314,14 +321,18 @@ func restore(ctx context.Context, db *pgxpool.Pool, settings config.Config, path
 			return errors.New("type the passphrase of the backup, or give it on the first line of the input")
 		}
 		passphrase = strings.TrimRight(line, "\r\n")
-		manifest, err = backups.Read(ctx, open, passphrase)
+		manifest, err = backups.Inspect(file, info.Size(), passphrase)
 	}
 	if err != nil {
 		return err
 	}
 	m := manifest.Summary
-	fmt.Printf("Backup of %q from %s, made %s: %d people, %d projects, %d items, %d wiki pages, %d files.\n",
-		m.Instance, manifest.Origin, manifest.CreatedAt.Format(time.RFC1123), m.People, m.Projects, m.Items, m.WikiPages, m.Files)
+	with := ""
+	if manifest.Version != "" {
+		with = " with " + product.Name + " " + manifest.Version
+	}
+	fmt.Printf("Backup of %q from %s, made %s%s: %d people, %d projects, %d items, %d wiki pages, %d files.\n",
+		m.Instance, manifest.Origin, manifest.CreatedAt.Format(time.RFC1123), with, m.People, m.Projects, m.Items, m.WikiPages, m.Files)
 	if service.SameKey(manifest) {
 		fmt.Println("- The KAM_SECRET_KEY of this server is the key of the backup, so its saved keys and tokens can be read.")
 	} else {
@@ -347,12 +358,7 @@ func restore(ctx context.Context, db *pgxpool.Pool, settings config.Config, path
 		fmt.Println("Nothing changed. Run again with --yes to replace all data of this " + product.Name + " with the backup.")
 		return nil
 	}
-	in, err := open(ctx)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	if err := service.Restore(ctx, in, passphrase, choices); err != nil {
+	if err := service.Restore(ctx, file, passphrase, choices); err != nil {
 		return err
 	}
 	fmt.Println("Restored. Start " + product.Name + " again.")

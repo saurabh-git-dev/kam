@@ -81,13 +81,12 @@ func (s Handlers) setupManifest(c *gin.Context, step string) (SetupRestoreInput,
 		base.Refuse(c, base.FieldError{Pointer: "#/key", Detail: "Choose one of the listed backups."})
 		return input, nil, backups.Manifest{}, false
 	}
-	source := backups.FromStore(bucket, input.Key)
-	manifest, err := backups.Read(c.Request.Context(), source, input.Passphrase)
+	manifest, err := backups.Read(c.Request.Context(), bucket, input.Key, input.Passphrase)
 	if err != nil {
 		backups.BackupFailure(c, err)
 		return input, nil, manifest, false
 	}
-	return input, source, manifest, true
+	return input, backups.FromStore(bucket, input.Key), manifest, true
 }
 
 func (s Handlers) SetupCheck(c *gin.Context) {
@@ -95,7 +94,7 @@ func (s Handlers) SetupCheck(c *gin.Context) {
 	if !ok {
 		return
 	}
-	c.JSON(200, SetupCheckAnswer{Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, SameKey: s.Backups.SameKey(manifest), Warnings: s.Backups.Check(c.Request.Context(), manifest)})
+	c.JSON(200, SetupCheckAnswer{Version: manifest.Version, Summary: manifest.Summary, CreatedAt: manifest.CreatedAt, Origin: manifest.Origin, SameKey: s.Backups.SameKey(manifest), Warnings: s.Backups.Check(c.Request.Context(), manifest)})
 }
 
 // SetupRestore restores the backup in the background. There is no data yet, so nothing is backed up first.
@@ -124,6 +123,7 @@ func (s Handlers) SetupRestore(c *gin.Context) {
 type SetupCheckAnswer struct {
 	CreatedAt time.Time         `json:"createdAt"`
 	Origin    string            `json:"origin"`
+	Version   string            `json:"version" doc:"The version of kam that made the backup, or empty for one of 0.1.0 or before."`
 	SameKey   bool              `json:"sameKey" doc:"Whether this server has the KAM_SECRET_KEY that the backup's keys and tokens were saved with."`
 	Summary   backups.Summary   `json:"summary"`
 	Warnings  []backups.Warning `json:"warnings"`

@@ -315,9 +315,8 @@ type Backup struct {
 	At   time.Time `json:"at"`
 }
 
-const backupSuffix = "." + product.Name + "-backup"
-
-var backupName = regexp.MustCompile(`^` + product.Name + `-(\d{8}-\d{6})` + regexp.QuoteMeta(backupSuffix) + `$`)
+// Backups of kam 0.1.0 end in .kam-backup.
+var backupName = regexp.MustCompile(`^` + product.Name + `-(\d{8}-\d{6})\.(zip|` + product.Name + `-backup)$`)
 
 func ListIn(ctx context.Context, bucket *objectstore.S3, prefix string) ([]Backup, error) {
 	objects, err := bucket.List(ctx, prefix+product.Name+"-")
@@ -382,19 +381,12 @@ func (s Service) write(ctx context.Context, bucket *objectstore.S3, prefix strin
 	defer os.Remove(file.Name())
 	defer file.Close()
 	hash := sha256.New()
-	packed, err := Pack(io.MultiWriter(file, hash))
-	if err != nil {
-		return Backup{}, err
-	}
 	extra := Manifest{Origin: s.Origin, KeyFingerprint: s.IntegrationCipher.Fingerprint()}
 	extra.SignIn.EmailSetUp = s.Email != nil
 	if s.Attachments != nil {
 		extra.Files.Storage = s.Attachments.Where()
 	}
-	if _, err := Dump(ctx, s.DB, extra, packed); err != nil {
-		return Backup{}, err
-	}
-	if err := packed.Close(); err != nil {
+	if _, err := Dump(ctx, s.DB, extra, io.MultiWriter(file, hash)); err != nil {
 		return Backup{}, err
 	}
 	size, err := file.Seek(0, io.SeekCurrent)
@@ -409,7 +401,7 @@ func (s Service) write(ctx context.Context, bucket *objectstore.S3, prefix strin
 		return Backup{}, err
 	}
 	at := unused(all, time.Now().UTC())
-	name := product.Name + "-" + at.Format("20060102-150405") + backupSuffix
+	name := product.Name + "-" + at.Format("20060102-150405") + ".zip"
 	resp, err := bucket.Put(ctx, prefix+name, file, size, hex.EncodeToString(hash.Sum(nil)))
 	if err != nil {
 		return Backup{}, fmt.Errorf("upload the backup: %w", err)

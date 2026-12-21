@@ -496,7 +496,8 @@ Wrong passwords are limited for each account and address for 15 minutes. If kam 
 
 Root sets backups up under **Settings → Backups**. Each part is optional and runs in the background without blocking anyone:
 
-- **Database → S3**, every 12 hours by default. A backup is the whole database, compressed. It is not encrypted, so
+- **Database → S3**, every 12 hours by default. A backup is the whole database, as a ZIP
+  [that you can open yourself](deploy.md#open-a-backup). It is not encrypted, so
   anyone who can read the storage can read items, comments and pages: keep the bucket private and turn on its server-side
   encryption. Saved keys and tokens in it stay locked with `KAM_SECRET_KEY`. Backups are kept for a number of days (14 by default) or by count (the newest N); the newest always stays.
 - **Files → S3**, every 12 hours by default: new files in the file storage (`KAM_S3_*`) are copied to the backup storage,
@@ -512,14 +513,20 @@ Root sets backups up under **Settings → Backups**. Each part is optional and r
 backup. The check says whether this server has it. If not, the restore stops, unless you choose to go on without them. Root then
 finds the list of what to enter again in the inbox. [deploy.md](deploy.md#if-the-key-is-lost) says what else that means.
 
-**Checks.** Before anything is replaced, kam reads the whole file and compares its checksums, so a damaged or cut file changes
-nothing. The checksums do not protect against someone who changes the file on purpose: whoever can write to the storage
-can change what a restore brings back. Backups of older versions are encrypted with a passphrase, and kam asks for it.
+**Checks.** Before anything is replaced, kam reads the whole file and compares the ZIP's checksums, so a damaged or cut file
+changes nothing. The checksums do not protect against someone who changes the file on purpose: whoever can write to the storage
+can change what a restore brings back.
+
+**Versions.** The check names the kam that made the backup, such as “with kam 0.2.0”. One you built yourself calls itself `dev`,
+and backups of 0.1.0 name no version. A backup can be restored by the version that made it and by newer ones, which bring its
+data up to date. An older kam refuses it when the database has changed since. Backups of 0.1.0 and before end in `.kam-backup`
+and still work. The oldest are encrypted with a passphrase, and kam asks for it. kam 0.1.0 can't read the ZIP files.
 
 **Restore.** On a new server, the setup page offers to restore instead of starting new, while setup is open. It asks for
 the S3 settings and lists the database backups there. On a running kam, Root chooses a backup under Settings → Backups;
 kam backs up the current data first. Both compare the backup with this server first, and name only what really differs:
-a restore of the same server's data warns about nothing. A backup from a newer kam stops the restore. When the address
+a restore of the same server's data warns about nothing. A backup with database changes that this kam
+doesn't know stops the restore, and the message names the version that made it. When the address
 of kam is different, sign-in providers (which send people back to the old address) and passkeys (which belong to the old
 host name) are turned off for now; so is two-step sign-in when Root gets codes by email and this server has no email.
 They are kept, Root's password always works, and **Settings → Sign-in methods** turns each on again once the address,

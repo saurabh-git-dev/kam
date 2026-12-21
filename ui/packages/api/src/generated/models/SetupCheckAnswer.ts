@@ -59,6 +59,12 @@ export interface SetupCheckAnswer {
      */
     summary: Summary;
     /**
+     * The version of kam that made the backup, or empty for one of 0.1.0 or before.
+     * @type {string}
+     * @memberof SetupCheckAnswer
+     */
+    version: string;
+    /**
      * 
      * @type {Array<Warning>}
      * @memberof SetupCheckAnswer
@@ -74,6 +80,7 @@ export function instanceOfSetupCheckAnswer(value: object): value is SetupCheckAn
     if (!('origin' in value) || value['origin'] === undefined) return false;
     if (!('sameKey' in value) || value['sameKey'] === undefined) return false;
     if (!('summary' in value) || value['summary'] === undefined) return false;
+    if (!('version' in value) || value['version'] === undefined) return false;
     if (!('warnings' in value) || value['warnings'] === undefined) return false;
     return true;
 }
@@ -92,6 +99,7 @@ export function SetupCheckAnswerFromJSONTyped(json: any, ignoreDiscriminator: bo
         'origin': json['origin'],
         'sameKey': json['sameKey'],
         'summary': SummaryFromJSON(json['summary']),
+        'version': json['version'],
         'warnings': ((json['warnings'] as Array<any>).map(WarningFromJSON)),
     };
 }
@@ -111,6 +119,7 @@ export function SetupCheckAnswerToJSONTyped(value?: SetupCheckAnswer | null, ign
         'origin': value['origin'],
         'sameKey': value['sameKey'],
         'summary': SummaryToJSON(value['summary']),
+        'version': value['version'],
         'warnings': ((value['warnings'] as Array<any>).map(WarningToJSON)),
     };
 }

@@ -2,6 +2,7 @@ package backups
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"io"
 	"slices"
@@ -9,26 +10,27 @@ import (
 	"time"
 )
 
-func pack(t *testing.T, plain []byte) []byte {
-	t.Helper()
-	var out bytes.Buffer
-	w, err := Pack(&out)
-	if err != nil {
-		t.Fatal(err)
+// pack writes chunks as kam 0.1.0 did.
+func pack(plain []byte) []byte {
+	file, sums := []byte(magic), newChecksums()
+	for {
+		chunk := plain[:min(chunkSize, len(plain))]
+		plain = plain[len(chunk):]
+		head := append(binary.BigEndian.AppendUint32(nil, uint32(len(chunk))), 0)
+		if len(plain) == 0 {
+			head[4] = 1
+		}
+		file = slices.Concat(file, head, chunk, sums.next(head, chunk))
+		if len(plain) == 0 {
+			return file
+		}
 	}
-	if _, err := w.Write(plain); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return out.Bytes()
 }
 
-func TestPackOpens(t *testing.T) {
+func TestChunksOpen(t *testing.T) {
 	for _, size := range []int{0, 1, chunkSize - 1, chunkSize, chunkSize + 1, 3*chunkSize + 17} {
 		plain := bytes.Repeat([]byte("kam "), size/4+1)[:size]
-		r, err := Open(bytes.NewReader(pack(t, plain)), "")
+		r, err := openChunks(bytes.NewReader(pack(plain)), "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -39,10 +41,10 @@ func TestPackOpens(t *testing.T) {
 	}
 }
 
-func TestDamagedFilesAreRefused(t *testing.T) {
+func TestDamagedChunksAreRefused(t *testing.T) {
 	const chunk = 5 + chunkSize + 32
 	plain := slices.Concat(bytes.Repeat([]byte("a"), chunkSize), bytes.Repeat([]byte("b"), chunkSize), []byte("the end"))
-	file := pack(t, plain)
+	file := pack(plain)
 	start, first, second, end := file[:len(magic)], file[len(magic):][:chunk], file[len(magic)+chunk:][:chunk], file[len(magic)+2*chunk:]
 	changed := bytes.Clone(file)
 	changed[len(changed)/2] ^= 1
@@ -65,22 +67,11 @@ func TestDamagedFilesAreRefused(t *testing.T) {
 		"nothing":                                 {nil, notABackup},
 		"another file":                            {[]byte("a holiday photo"), notABackup},
 	} {
-		copied, err := whole(bytes.NewReader(one.file), "")
-		if !errors.Is(err, one.want) {
+		if err := checkOlder(bytes.NewReader(one.file), ""); !errors.Is(err, one.want) {
 			t.Errorf("%s: %v", name, err)
 		}
-		if err == nil {
-			_ = discard(copied)
-		}
 	}
-	copied, err := whole(bytes.NewReader(file), "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, err := io.ReadAll(copied); err != nil || !bytes.Equal(got, file) {
-		t.Error("the copy that is restored is not the file that was checked:", err)
-	}
-	if err := discard(copied); err != nil {
+	if err := checkOlder(bytes.NewReader(file), ""); err != nil {
 		t.Error(err)
 	}
 }

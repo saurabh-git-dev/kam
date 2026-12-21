@@ -61,6 +61,7 @@ async function checkBackup(sameKey: boolean) {
         instance: "Acme",
         origin: "https://old.example.com",
         sameKey,
+        version: "0.2.0",
         summary: { instance: "Acme", people: 2, projects: 1, items: 3, wikiPages: 0, files: 0 },
         warnings: [],
     })
@@ -75,6 +76,7 @@ describe("Restoring a backup", () => {
     it("says that the key fits", async () => {
         const restore = await checkBackup(true)
         expect(await screen.findByText(/has the same key as the backup/)).toBeTruthy()
+        expect(screen.getByText(/with kam 0\.2\.0/)).toBeTruthy()
         expect(screen.queryByRole("checkbox", { hidden: true })).toBeNull()
         fireEvent.change(screen.getByRole("textbox", { hidden: true }), {
             target: { value: "Acme" },

@@ -98,9 +98,9 @@ export function RestoreCheck({ checked, ...key }: { checked: Checked } & OtherKe
     return (
         <div className="grid gap-4">
             <p className="text-sm">
-                <strong>{s.instance}</strong> from {checked.origin}, made {when(checked.createdAt)}:{" "}
-                {s.people} people, {s.projects} projects, {s.items} items, {s.wikiPages} wiki pages,{" "}
-                {s.files} files.
+                <strong>{s.instance}</strong> from {checked.origin}, made {when(checked.createdAt)}
+                {checked.version && ` with ${productName} ${checked.version}`}: {s.people} people,{" "}
+                {s.projects} projects, {s.items} items, {s.wikiPages} wiki pages, {s.files} files.
             </p>
             <KeyRule />
             <KeyCheck checked={checked} {...key} />

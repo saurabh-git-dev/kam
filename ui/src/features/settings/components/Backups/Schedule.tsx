@@ -66,7 +66,7 @@ export function Schedule({ saved }: { saved: Settings }) {
             <Switches>
                 <ScheduleRow
                     name="Database"
-                    about="The whole database, compressed."
+                    about="The whole database, as a ZIP of CSV files."
                     on={form.databaseOn}
                     onSwitch={(databaseOn) => set({ databaseOn })}
                     hours={form.databaseEveryHours}

@@ -99,6 +99,7 @@ jobs:
                   docker buildx create --use
                   cat > build.sh <<'BUILD'
                   docker buildx build . --provenance=false --metadata-file built.json \
+                      --build-arg "VERSION=$VERSION" \
                       --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
                       --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
                       --label "org.opencontainers.image.version=$VERSION" "$@"

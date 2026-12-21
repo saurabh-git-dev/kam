@@ -6,3 +6,6 @@ const Name = "kam"
 
 // Module is the path of the Go module, which starts every import path. It is a name of the code, not one people see.
 const Module = "kam"
+
+// Version is the released version, such as 0.1.0. The Dockerfile sets it when a release is built.
+var Version = "dev"

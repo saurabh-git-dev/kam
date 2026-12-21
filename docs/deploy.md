@@ -277,7 +277,26 @@ private and turn on its server-side encryption. Saved keys and tokens in the bac
 The backup does not contain `KAM_SECRET_KEY`. Keep it apart from the backups: to read the saved keys and tokens after a
 restore, the new server needs the same key. kam says whether it fits before it restores.
 
-Backups of older versions are encrypted with a passphrase. kam still restores them, and asks for that passphrase.
+Backups of 0.1.0 and before end in `.kam-backup`. kam still restores them, and asks for the passphrase of those that have one.
+[Versions](guide.md#backups-and-restore) says which kam can restore which backup.
+
+### Open a backup
+
+A backup is a normal ZIP file, such as `kam-20260131-120000.zip`. Get it from the bucket and unpack it with any program:
+
+- `manifest.json` says when it was made, by which version of kam, and which tables and how many rows are in it.
+- `tables/` has one CSV file for each table, such as `tables/work_items.csv` and `tables/people.csv`. They are UTF-8, with the
+  names of the columns in the first line. Nothing between two commas means no value, and `""` means empty text.
+
+Spreadsheet programs open the CSV files. **Careful:** they hold text that people wrote, and a program such as Excel may take a cell
+that starts with `=` for a formula. If it asks, don't enable content, links or formulas.
+
+These are not in the backup:
+
+- The files that people attached. The file backup has those.
+- `KAM_SECRET_KEY`. Saved keys and tokens are in the CSV files, but locked with it.
+
+To restore, use the ZIP as kam made it. kam refuses one in which files are missing or were added.
 
 ### Backups with pg_dump
 

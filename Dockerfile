@@ -23,7 +23,9 @@ RUN go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.
   printf '\n%s\n\n%s %s\n\n' "$(printf '=%.0s' $(seq 80))" "$name" "$version"; \
   find "$dir" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'notice*' -o -iname 'copying*' \) -exec cat {} +; \
  done >> internal/platform/web/dist/licenses.txt
-RUN CGO_ENABLED=0 go build -trimpath -o /kam ./cmd/kam
+# The version that backups name. release.yml gives it.
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-X kam/internal/platform/product.Version=${VERSION:-dev}" -o /kam ./cmd/kam
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
