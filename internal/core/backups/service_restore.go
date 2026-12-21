@@ -244,7 +244,12 @@ func (s Service) Start(open Source, passphrase string, choices Choices, backUpFi
 func (s Service) restore(ctx context.Context, open Source, passphrase string, choices Choices, backUpFirst bool) error {
 	if backUpFirst {
 		step("Backing up the current data")
-		if _, err := s.BackUp(ctx); err != nil {
+		// Nothing is removed here: the backup to restore may be one that is no longer kept.
+		bucket, prefix, err := s.Store(ctx, Database)
+		if err == nil {
+			_, err = s.write(ctx, bucket, prefix)
+		}
+		if err != nil {
 			return fmt.Errorf("the current data could not be backed up first, so nothing was changed: %w", err)
 		}
 	}

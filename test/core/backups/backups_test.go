@@ -289,6 +289,10 @@ func TestBackups(t *testing.T) {
 	})
 
 	t.Run("Root restores the backup, and what came after it is gone", func(t *testing.T) {
+		// With one backup kept, the one made before the restore must not push out the one being restored.
+		one := backupSettings(store.URL)
+		one["keepCount"] = 1
+		root.Post(t, settings, one).Want(204)
 		root.Post(t, settings+"/restore", map[string]any{"key": made, "confirm": kam}).Want(202)
 		var progress struct {
 			Running bool   `json:"running"`
@@ -316,6 +320,9 @@ func TestBackups(t *testing.T) {
 		root.Get(t, settings+"/list").Want(200).JSON(&list)
 		if len(list.Items) < 2 {
 			t.Errorf("the restore didn't back up what was there first: %+v", list.Items)
+		}
+		if store.file(made) == nil {
+			t.Error("the restore removed the backup it restored")
 		}
 	})
 

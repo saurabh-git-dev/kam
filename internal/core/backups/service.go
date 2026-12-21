@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -360,11 +361,20 @@ func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
 	return sealed, err
 }
 
+// BackUp makes a backup and removes the ones that are no longer kept.
 func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	bucket, prefix, err := s.Store(ctx, Database)
 	if err != nil {
 		return Backup{}, err
 	}
+	made, err := s.write(ctx, bucket, prefix)
+	if err != nil {
+		return Backup{}, err
+	}
+	return made, s.prune(ctx, bucket, prefix, made)
+}
+
+func (s Service) write(ctx context.Context, bucket *objectstore.S3, prefix string) (Backup, error) {
 	file, err := os.CreateTemp("", product.Name+"-backup-*")
 	if err != nil {
 		return Backup{}, err
@@ -394,15 +404,27 @@ func (s Service) BackUp(ctx context.Context) (Backup, error) {
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return Backup{}, err
 	}
-	at := time.Now().UTC()
+	all, err := ListIn(ctx, bucket, prefix)
+	if err != nil {
+		return Backup{}, err
+	}
+	at := unused(all, time.Now().UTC())
 	name := product.Name + "-" + at.Format("20060102-150405") + backupSuffix
 	resp, err := bucket.Put(ctx, prefix+name, file, size, hex.EncodeToString(hash.Sum(nil)))
 	if err != nil {
 		return Backup{}, fmt.Errorf("upload the backup: %w", err)
 	}
 	resp.Body.Close()
-	made := Backup{Key: prefix + name, Name: name, Size: size, At: at.Truncate(time.Second)}
-	return made, s.prune(ctx, bucket, prefix, made)
+	return Backup{Key: prefix + name, Name: name, Size: size, At: at}, nil
+}
+
+// unused is the first second from at on that no backup is named after, so that none is overwritten.
+func unused(all []Backup, at time.Time) time.Time {
+	at = at.Truncate(time.Second)
+	for slices.ContainsFunc(all, func(b Backup) bool { return b.At.Equal(at) }) {
+		at = at.Add(time.Second)
+	}
+	return at
 }
 
 // prune removes the backups that are no longer kept. The newest always stays.

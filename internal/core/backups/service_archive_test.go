@@ -85,6 +85,17 @@ func TestDamagedFilesAreRefused(t *testing.T) {
 	}
 }
 
+func TestBackupsOfOneSecondGetTheirOwnNames(t *testing.T) {
+	at := time.Date(2026, 1, 2, 3, 4, 5, 678, time.UTC)
+	second := at.Truncate(time.Second)
+	if got := unused(nil, at); !got.Equal(second) {
+		t.Errorf("without other backups: %s", got)
+	}
+	if got := unused([]Backup{{At: second.Add(time.Second)}, {At: second}}, at); !got.Equal(second.Add(2 * time.Second)) {
+		t.Errorf("with a backup of this second and the next: %s", got)
+	}
+}
+
 func TestExpired(t *testing.T) {
 	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
 	var all []Backup
