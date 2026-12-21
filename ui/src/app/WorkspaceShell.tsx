@@ -198,12 +198,7 @@ export function WorkspaceShell({
                 </>
             )}
             <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
-                <header
-                    className={
-                        "flex min-h-13 shrink-0 items-center gap-2 border-b border-line px-4.5 max-[721px]:gap-1 max-[721px]:px-2 max-[721px]:text-xs [&_kbd]:text-[11px]" +
-                        (projectKey ? " flex-wrap max-md:pt-2 md:flex-nowrap" : "")
-                    }
-                >
+                <header className="flex min-h-13 shrink-0 items-center gap-2 border-b border-line px-4.5 max-[721px]:gap-1 max-[721px]:px-2 max-[721px]:text-xs [&_kbd]:text-[11px]">
                     <Button
                         variant="ghost"
                         size="icon-sm"
@@ -215,7 +210,7 @@ export function WorkspaceShell({
                     {projectKey ? (
                         <>
                             <h1
-                                className="max-w-56 min-w-0 truncate font-semibold max-md:max-w-none max-md:flex-1"
+                                className="max-w-56 min-w-0 truncate font-semibold"
                                 title={projectName}
                             >
                                 {projectName ?? projectKey}
@@ -223,7 +218,7 @@ export function WorkspaceShell({
                             </h1>
                             <nav
                                 aria-label="Project"
-                                className="order-last flex w-full gap-1 overflow-x-auto pb-2 md:order-0 md:ml-2 md:w-auto md:shrink-0 md:pb-0"
+                                className="flex shrink-0 gap-1 max-md:gap-0 md:ml-2"
                             >
                                 {sections.map(([value, title, Icon]) => (
                                     <AppLink
@@ -233,15 +228,16 @@ export function WorkspaceShell({
                                             value,
                                         )}
                                         aria-current={area === value ? "page" : undefined}
+                                        title={title}
                                         className={
-                                            "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap " +
+                                            "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap max-xl:p-2 " +
                                             (area === value
                                                 ? "bg-soft text-accent"
                                                 : "text-muted hover:bg-soft hover:text-foreground")
                                         }
                                     >
-                                        <Icon size={15} className="md:max-xl:hidden" />
-                                        {title}
+                                        <Icon size={15} />
+                                        <span className="max-xl:sr-only">{title}</span>
                                     </AppLink>
                                 ))}
                             </nav>
