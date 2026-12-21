@@ -87,17 +87,13 @@ The commands below write `docker compose --env-file .env -f deploy/compose.yaml`
 kam seals the keys and tokens it saves with `KAM_SECRET_KEY`: those of Slack, code hosts, AI, web push, webhooks, sign-in
 providers and backups, and people's authenticator apps. It is 32 random bytes as base64. kam does not start without it.
 
-**Make it once**, for a new kam. On macOS and Linux:
+**Make it once**, for a new kam:
 
 ```sh
 openssl rand -base64 32
 ```
 
-In PowerShell, on Windows:
-
-```powershell
-$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
-```
+On Windows, `openssl` comes with Git.
 
 Or make it in your browser, on [kam's website](https://saurabh-git-dev.github.io/kam/#secret-key): the key never leaves
 that page. For a production server, use a command on the server itself.

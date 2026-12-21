@@ -451,35 +451,17 @@ pre {
 }
 
 /* Make your secret key */
-.secret-key p,
-.secret-key ul {
+.secret-key p {
     margin: 0.75rem 0;
 }
 
-.secret-key ul {
-    max-width: 60ch;
-    padding-left: 1.25rem;
-    color: var(--muted-foreground);
+.secret-key .note {
+    font-size: 0.9rem;
 }
 
 .secret-key b,
-.secret-key .said {
+.secret-key [role="status"] {
     color: var(--foreground);
-}
-
-.secret-key h3 {
-    margin-top: 2rem;
-}
-
-.secret-key h4 {
-    margin: 1.25rem 0 0.4rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-}
-
-.said {
-    min-height: 1.55em;
-    font-size: 0.9rem;
 }
 
 .copyable {

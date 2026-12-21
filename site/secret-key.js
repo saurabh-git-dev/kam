@@ -22,7 +22,7 @@ function show() {
         line.textContent = newKey()
         return true
     } catch {
-        line.textContent = "This browser can't make a safe key. Use one of the commands below."
+        line.textContent = "This browser can't make a safe key. Use the command below."
         document.querySelector("[data-copy=key-line]").disabled = renew.disabled = true
         return false
     }
