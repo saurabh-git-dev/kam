@@ -59,6 +59,16 @@ jobs:
             - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version-file: go.mod
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              with:
+                  version: 11
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 22
+                  cache: pnpm
+                  cache-dependency-path: ui/pnpm-lock.yaml
+            # kam serves its own icons from the built web app, and some tests ask for them.
+            - run: pnpm --dir ui install --frozen-lockfile && pnpm --dir ui build
             - run: bash scripts/e2e.sh
               env:
                   E2E_PARALLEL: 3
