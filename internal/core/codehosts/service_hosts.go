@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/codehosts/queries"
-	"github.com/google/uuid"
 )
 
 func CodeHostTokenScope(id uuid.UUID) []byte { return []byte("code-host:" + id.String()) }

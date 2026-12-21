@@ -1,9 +1,9 @@
 package assistant
 
 import (
-	"kam/internal/contracts/inference"
 	"context"
 	"errors"
+	"kam/internal/contracts/inference"
 	"net/http"
 	"slices"
 )

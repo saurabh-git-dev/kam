@@ -187,7 +187,7 @@ func TestOAuth(t *testing.T) {
 		}
 		people.Admin.Post(t, "/api/settings/machines", map[string]any{"name": "E2E machine", "permissions": []string{"project.read"}}).Want(201).JSON(&machine)
 		app.WithToken(machine.Key).Get(t, "/api/v1/projects").Want(200)
-		app.WithToken(machine.Key + "x").Get(t, "/api/v1/projects").Want(401)
+		app.WithToken(machine.Key+"x").Get(t, "/api/v1/projects").Want(401)
 		form := []byte(url.Values{"grant_type": {"client_credentials"}, "scope": {"read"}}.Encode())
 		// No client is a machine account any more, so client credentials name no known client.
 		if answer := app.Send(t, "POST", checkoauth.TokenPath, "application/x-www-form-urlencoded", form, nil).Want(401).Map(); answer["error"] != "invalid_client" {

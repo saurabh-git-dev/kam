@@ -6,10 +6,10 @@ import (
 	"slices"
 	"text/tabwriter"
 
+	"github.com/gin-gonic/gin"
 	"kam/internal/app"
 	"kam/internal/core"
 	"kam/internal/integrations/all"
-	"github.com/gin-gonic/gin"
 )
 
 func printRoutes(out io.Writer) {

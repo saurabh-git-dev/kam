@@ -4,8 +4,8 @@ import (
 	"kam/internal/core/base"
 	"net/http"
 
-	"kam/internal/core/app"
 	"github.com/gin-gonic/gin"
+	"kam/internal/core/app"
 )
 
 func (s Middleware) NotifyWrites(c *gin.Context) {

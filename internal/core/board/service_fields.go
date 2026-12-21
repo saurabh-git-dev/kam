@@ -9,8 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/internal/core/board/queries"
 	"github.com/google/uuid"
+	"kam/internal/core/board/queries"
 )
 
 // Fields that a project adds to its work items. They are never required, because items also come from Slack and GitHub.

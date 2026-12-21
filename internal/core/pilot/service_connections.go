@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/google/uuid"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/outside"
 	"kam/internal/platform/support"
-	"github.com/google/uuid"
 )
 
 const ConnectionsPath = "/ai/connections"

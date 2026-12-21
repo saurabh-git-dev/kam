@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/app"
 	"kam/internal/core/codehosts"
 	"kam/test/fakes"
-	"github.com/google/uuid"
 )
 
 // testCodeHosts runs after the GitHub test, in the same database, so both kinds of links live next to each other.

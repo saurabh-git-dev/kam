@@ -1,12 +1,12 @@
 package database
 
 import (
-	"kam/internal/integrations/github"
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
 	"io"
+	"kam/internal/integrations/github"
 	"net/http"
 	"strings"
 	"testing"

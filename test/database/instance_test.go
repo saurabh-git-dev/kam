@@ -24,6 +24,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-jose/go-jose/v4"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"kam/internal/contracts/auth"
 	"kam/internal/core"
 	"kam/internal/core/accounts"
@@ -32,8 +34,6 @@ import (
 	"kam/internal/platform/config"
 	"kam/internal/platform/email"
 	"kam/internal/platform/support"
-	"github.com/go-jose/go-jose/v4"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type testProvider struct {

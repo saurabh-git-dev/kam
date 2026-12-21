@@ -1,19 +1,19 @@
 package database
 
 import (
-	"kam/internal/integrations/github"
 	"encoding/json"
 	"io"
+	"kam/internal/integrations/github"
 	"net/http"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"kam/internal/core/app"
 	"kam/internal/core/codehosts"
 	"kam/test/fakes"
-	"github.com/google/uuid"
 )
 
 // testGitHubTokenRefresh checks that two requests at once with an expired GitHub token both get a token. GitHub takes

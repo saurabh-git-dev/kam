@@ -4,9 +4,9 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"kam/internal/core/base"
 	"kam/internal/platform/linkpreview"
-	"github.com/gin-gonic/gin"
 )
 
 // PreviewLink describes a public web page. It is a POST, so addresses stay out of request logs.

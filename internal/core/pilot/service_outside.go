@@ -12,13 +12,13 @@ import (
 	"sync"
 	"time"
 
-	"kam/internal/core/pilot/assistant"
-	"kam/internal/core/pilot/queries"
-	"kam/internal/platform/outside"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"golang.org/x/oauth2"
+	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/queries"
+	"kam/internal/platform/outside"
 )
 
 // Other services that Pilot may use in an answer. Admins add them, allow each tool and may keep a tool to some roles.

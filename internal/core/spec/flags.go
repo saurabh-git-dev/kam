@@ -1,8 +1,8 @@
 package spec
 
 import (
-	"kam/internal/core/base"
 	"github.com/gin-gonic/gin"
+	"kam/internal/core/base"
 )
 
 func (r *Route) Is(flags ...base.Flag) *Route {

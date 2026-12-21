@@ -11,7 +11,7 @@ func TestRedact(t *testing.T) {
 		"a\nexport AWS_SECRET_ACCESS_KEY=abcDEF/ghi\nb":                                        "abcDEF",
 		"a\n+  \"client_secret\": \"two words\",\nb":                                           "two words",
 		"a\n-const token = 'abcdef'\nb":                                                        "abcdef",
-		"a\npostgres://kam:pw1234@db/kam\nb":                                             "pw1234",
+		"a\npostgres://kam:pw1234@db/kam\nb":                                                   "pw1234",
 		"a\n" + "ghp_" + strings.Repeat("x", 30) + "\nb":                                       "xxx",
 		"a\n-----BEGIN RSA PRIVATE KEY-----\nMIIabc\nMIIdef\n-----END RSA PRIVATE KEY-----\nb": "MII",
 		"a\n+" + strings.Repeat("Ab1/", 16) + "\nb":                                            "Ab1/",

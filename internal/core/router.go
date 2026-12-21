@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"kam/internal/contracts/auth"
 	"kam/internal/core/app"
 	"kam/internal/core/base"
@@ -23,7 +24,6 @@ import (
 	"kam/internal/core/services"
 	"kam/internal/platform/linkpreview"
 	"kam/internal/platform/web"
-	"github.com/gin-gonic/gin"
 )
 
 // Handler answers every request. It works with a copy of the app, so later changes to a do not reach it.

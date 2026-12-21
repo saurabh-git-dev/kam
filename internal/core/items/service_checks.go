@@ -7,11 +7,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/internal/core/items/queries"
-	"kam/internal/platform/support"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"kam/internal/core/items/queries"
+	"kam/internal/platform/support"
 )
 
 const CommentFileLimit = 20

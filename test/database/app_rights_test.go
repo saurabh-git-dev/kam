@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/core/accounts/oauth"
 	"github.com/google/uuid"
+	"kam/internal/core/accounts/oauth"
 )
 
 // testAppRights checks the two lists of an app, named with role permissions, and that the role of the person counts as it is at that moment.

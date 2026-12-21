@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/core/codehosts"
-	"kam/test/fakes"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"kam/internal/core/codehosts"
+	"kam/test/fakes"
 )
 
 func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map[string]uuid.UUID, items []uuid.UUID) {

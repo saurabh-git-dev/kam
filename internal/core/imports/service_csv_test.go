@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/core/imports/queries"
 	"github.com/google/uuid"
+	"kam/internal/core/imports/queries"
 )
 
 func readCSV(t *testing.T, o Options) (Batch, CSVColumns) {

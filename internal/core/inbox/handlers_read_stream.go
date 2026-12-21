@@ -4,8 +4,8 @@ import (
 	"kam/internal/core/base"
 	"time"
 
-	"kam/internal/core/app"
 	"github.com/gin-gonic/gin"
+	"kam/internal/core/app"
 )
 
 // ReadStream tells each open screen of a person when they read something elsewhere: in another tab, browser or device.
