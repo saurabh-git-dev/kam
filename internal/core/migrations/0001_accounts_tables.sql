@@ -10,7 +10,7 @@ CREATE TABLE instance_settings (
     two_step_required boolean DEFAULT false NOT NULL,
     email_failure text DEFAULT ''::text NOT NULL,
     email_failed_at timestamp with time zone,
-    root_two_step boolean DEFAULT true NOT NULL,
+    root_two_step boolean DEFAULT false NOT NULL,
     step_app boolean DEFAULT true NOT NULL,
     step_passkey boolean DEFAULT false NOT NULL,
     step_email boolean DEFAULT false NOT NULL,
@@ -18,10 +18,12 @@ CREATE TABLE instance_settings (
     own_apps boolean DEFAULT true NOT NULL,
     calendar_links boolean DEFAULT true NOT NULL,
     name text DEFAULT ''::text NOT NULL,
+    setup_open_until timestamp with time zone,
+    onboarding text DEFAULT 'done'::text NOT NULL,
     CONSTRAINT instance_settings_one_check CHECK (one),
     CONSTRAINT instance_settings_pkey PRIMARY KEY (one)
 );
-INSERT INTO instance_settings (one, password_login, imported, setup_code, two_step_required, email_failure, email_failed_at, root_two_step, step_app, step_passkey, step_email, mcp, own_apps, calendar_links, name) VALUES (true, true, false, NULL, false, '', NULL, true, true, false, false, true, true, true, '');
+INSERT INTO instance_settings (one, password_login, imported, setup_code, two_step_required, email_failure, email_failed_at, root_two_step, step_app, step_passkey, step_email, mcp, own_apps, calendar_links, name) VALUES (true, true, false, NULL, false, '', NULL, false, true, false, false, true, true, true, '');
 
 CREATE TABLE people (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
