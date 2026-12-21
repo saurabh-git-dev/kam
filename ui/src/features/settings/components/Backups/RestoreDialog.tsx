@@ -26,7 +26,9 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
     if (started)
         return (
             <div className="grid gap-3">
-                <DialogTitle>Restoring the backup of {when(backup.at)}</DialogTitle>
+                <DialogTitle className="pr-8 leading-snug">
+                    Restoring the backup of {when(backup.at)}
+                </DialogTitle>
                 <RestoreProgress
                     enterAgain={otherKey}
                     onRetry={() => {
@@ -44,7 +46,9 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                     check.mutate({ key: backup.key, passphrase })
                 }}
             >
-                <DialogTitle>Restore the backup of {when(backup.at)}</DialogTitle>
+                <DialogTitle className="pr-8 leading-snug">
+                    Restore the backup of {when(backup.at)}
+                </DialogTitle>
                 <p className="text-sm text-muted">
                     First {productName} reads the backup and compares it with this server. Nothing
                     changes yet.
@@ -69,7 +73,9 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                 restore.mutate({ key: backup.key, passphrase, confirm: typed, otherKey })
             }}
         >
-            <DialogTitle>Restore the backup of {when(backup.at)}</DialogTitle>
+            <DialogTitle className="pr-8 leading-snug">
+                Restore the backup of {when(backup.at)}
+            </DialogTitle>
             <div className="-mx-4 max-h-[min(55dvh,32rem)] overflow-y-auto px-4">
                 <RestoreCheck checked={checked} otherKey={otherKey} onOtherKey={setOtherKey} />
             </div>
