@@ -214,6 +214,11 @@ import {
     SaveRulesInputToJSON,
 } from '../models/SaveRulesInput';
 import {
+    type SetOnboardingInput,
+    SetOnboardingInputFromJSON,
+    SetOnboardingInputToJSON,
+} from '../models/SetOnboardingInput';
+import {
     type SetPersonRoleInput,
     SetPersonRoleInputFromJSON,
     SetPersonRoleInputToJSON,
@@ -233,6 +238,11 @@ import {
     ShowEmailAnswerFromJSON,
     ShowEmailAnswerToJSON,
 } from '../models/ShowEmailAnswer';
+import {
+    type ShowOnboardingAnswer,
+    ShowOnboardingAnswerFromJSON,
+    ShowOnboardingAnswerToJSON,
+} from '../models/ShowOnboardingAnswer';
 import {
     type ShowRulesAnswer,
     ShowRulesAnswerFromJSON,
@@ -371,6 +381,10 @@ export interface SaveRoleRequest {
 
 export interface SaveRulesRequest {
     body: SaveRulesInput;
+}
+
+export interface SetOnboardingRequest {
+    body: SetOnboardingInput;
 }
 
 export interface SetPersonRoleRequest {
@@ -2766,6 +2780,58 @@ export class SettingsApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for setOnboarding without sending the request
+     */
+    async setOnboardingRequestOpts(requestParameters: SetOnboardingRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['body'] == null) {
+            throw new runtime.RequiredError(
+                'body',
+                'Required parameter "body" was null or undefined when calling setOnboarding().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/settings/onboarding`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: SetOnboardingInputToJSON(requestParameters['body']),
+        };
+    }
+
+    /**
+     */
+    async setOnboardingRaw(requestParameters: SetOnboardingRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.setOnboardingRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async setOnboarding(requestParameters: SetOnboardingRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.setOnboardingRaw(requestParameters, initOverrides);
+    }
+
+    /**
      * Creates request options for setPersonRole without sending the request
      */
     async setPersonRoleRequestOpts(requestParameters: SetPersonRoleRequest): Promise<runtime.RequestOpts> {
@@ -2951,6 +3017,51 @@ export class SettingsApi extends runtime.BaseAPI {
      */
     async showHistory(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PageOfInstanceHistoryRow> {
         const response = await this.showHistoryRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for showOnboarding without sending the request
+     */
+    async showOnboardingRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/settings/onboarding`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The step that setting up a new kam is at, and what is left to set up
+     */
+    async showOnboardingRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShowOnboardingAnswer>> {
+        const requestOptions = await this.showOnboardingRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ShowOnboardingAnswerFromJSON(jsonValue));
+    }
+
+    /**
+     * The step that setting up a new kam is at, and what is left to set up
+     */
+    async showOnboarding(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShowOnboardingAnswer> {
+        const response = await this.showOnboardingRaw(initOverrides);
         return await response.value();
     }
 

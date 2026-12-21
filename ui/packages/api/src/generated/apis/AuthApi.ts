@@ -224,6 +224,11 @@ import {
     ShowPasswordLinkInputToJSON,
 } from '../models/ShowPasswordLinkInput';
 import {
+    type ShowSetupAnswer,
+    ShowSetupAnswerFromJSON,
+    ShowSetupAnswerToJSON,
+} from '../models/ShowSetupAnswer';
+import {
     type SignInOptionsAnswer,
     SignInOptionsAnswerFromJSON,
     SignInOptionsAnswerToJSON,
@@ -2248,6 +2253,43 @@ export class AuthApi extends runtime.BaseAPI {
      */
     async showPasswordLink(requestParameters: ShowPasswordLinkRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShowPasswordLinkAnswer> {
         const response = await this.showPasswordLinkRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for showSetup without sending the request
+     */
+    async showSetupRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/auth/setup`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * How a kam without a Root is set up now, and until when
+     */
+    async showSetupRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ShowSetupAnswer>> {
+        const requestOptions = await this.showSetupRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ShowSetupAnswerFromJSON(jsonValue));
+    }
+
+    /**
+     * How a kam without a Root is set up now, and until when
+     */
+    async showSetup(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShowSetupAnswer> {
+        const response = await this.showSetupRaw(initOverrides);
         return await response.value();
     }
 

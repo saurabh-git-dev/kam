@@ -20,7 +20,7 @@ import { mapValues } from '../runtime';
  */
 export interface SetupRootInput {
     /**
-     * The setup code from the server log.
+     * The setup code from the server log, when GET /api/auth/setup says that it is needed.
      * @type {string}
      * @memberof SetupRootInput
      */

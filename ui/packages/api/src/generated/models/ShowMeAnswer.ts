@@ -51,6 +51,12 @@ export interface ShowMeAnswer {
     name: string;
     /**
      * 
+     * @type {string}
+     * @memberof ShowMeAnswer
+     */
+    onboarding?: string;
+    /**
+     * 
      * @type {Array<string>}
      * @memberof ShowMeAnswer
      */
@@ -106,6 +112,7 @@ export function ShowMeAnswerFromJSONTyped(json: any, ignoreDiscriminator: boolea
         'instance': json['instance'],
         'mustLink': json['mustLink'],
         'name': json['name'],
+        'onboarding': json['onboarding'] == null ? undefined : json['onboarding'],
         'permissions': json['permissions'],
         'role': json['role'],
         'signOutAt': json['signOutAt'],
@@ -129,6 +136,7 @@ export function ShowMeAnswerToJSONTyped(value?: ShowMeAnswer | null, ignoreDiscr
         'instance': value['instance'],
         'mustLink': value['mustLink'],
         'name': value['name'],
+        'onboarding': value['onboarding'],
         'permissions': value['permissions'],
         'role': value['role'],
         'signOutAt': value['signOutAt'],
