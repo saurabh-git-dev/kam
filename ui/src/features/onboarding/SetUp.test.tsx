@@ -94,7 +94,7 @@ describe("The steps after the account", () => {
     ])("goes on from %s without doing it", async (step, title, after) => {
         const next = showStep(step, [[showEmailOptions().queryKey, { on: false }]])
         expect(screen.getByRole("heading", { name: title })).toBeTruthy()
-        await userEvent.click(button("Skip for now"))
+        await userEvent.click(button("Skip this step"))
         await waitFor(() => expect(next).toHaveBeenCalledWith({ body: { step: after } }))
     })
 

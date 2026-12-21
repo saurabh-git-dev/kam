@@ -13,7 +13,7 @@ export function Skip({ steps }: StepProps) {
                 disabled={steps.busy}
                 onClick={steps.next}
             >
-                Skip for now
+                Skip this step
             </Button>
             <ErrorText error={steps.error} />
         </div>

@@ -72,7 +72,7 @@ test("the first person sets up a new kam, from the first page to the list of wha
     await step(6)
     await page.reload()
     await step(6)
-    await press("Skip for now")
+    await press("Skip this step")
 
     await step(7)
     await page.getByRole("textbox", { name: "Name" }).fill("Tomas Okafor")
