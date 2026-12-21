@@ -3,7 +3,7 @@
 import type { ItemAnswer, ItemFile, ModelFile } from "@kam/api"
 import type { Attachment } from "../../../shared/files/Attachments/kinds"
 
-/** A file as the panel lists it. standalone: the description does not show it, so the list of files does. */
+/** A file as the panel lists it. standalone: no text or comment shows it, so the list below the description does. */
 export type DetailFile = Attachment & { uploadedBy: string; standalone: boolean }
 
 /** A link of the item, as its row shows it. */
@@ -29,7 +29,7 @@ export function fileRow(file: ModelFile, commentId: number, inline = false): Det
         createdAt: file.addedAt,
         commentId,
         missing: file.missing,
-        standalone: !inline,
+        standalone: !commentId && !inline,
     }
 }
 
