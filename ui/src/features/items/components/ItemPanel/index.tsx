@@ -170,6 +170,7 @@ export function ItemPanel(props: ItemPanelProps) {
                                         <Feed key={current} feed={feed} />
                                     )}
                                     <Notices
+                                        split={split}
                                         notices={reads.notices}
                                         firstUnread={reads.firstUnread}
                                         dismiss={reads.dismiss}

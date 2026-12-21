@@ -44,6 +44,7 @@ export function Notices({
     firstUnread,
     dismiss,
     read,
+    split,
 }: {
     notices: LiveChange[]
     /** The unread comment to go to first, or 0. */
@@ -51,6 +52,8 @@ export function Notices({
     dismiss: () => void
     /** Marks what is told as read, except comments. */
     read: () => void
+    /** The comment box is in a column of its own, beside the overview. */
+    split: boolean
 }) {
     const { setTab } = usePanel()
     const showChange = useShowChange()
@@ -67,7 +70,15 @@ export function Notices({
         location.hash = "comment-" + firstUnread
     }
     return (
-        <div className="pointer-events-none relative z-10 row-2 h-0 w-full shrink-0 self-end">
+        <div
+            className={
+                "pointer-events-none z-10 h-0 " +
+                // Taken out of the grid, so that it takes no place from the tab it lies over.
+                (split
+                    ? "relative w-full shrink-0"
+                    : "absolute inset-x-0 bottom-0 row-start-2 row-end-3")
+            }
+        >
             {latest && (
                 <span
                     aria-hidden

@@ -22,6 +22,7 @@ function show(notices: LiveChange[], firstUnread = 0) {
     const calls = { dismiss: vi.fn(), read: vi.fn(), setTab: vi.fn() }
     renderPanel(
         <Notices
+            split={false}
             notices={notices}
             firstUnread={firstUnread}
             dismiss={calls.dismiss}
