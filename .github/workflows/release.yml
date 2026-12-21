@@ -1,0 +1,139 @@
+# Builds the image of a release when someone publishes it, never for a draft. docs/releases.md explains how to release.
+name: Release
+
+on:
+    release:
+        types: [published]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release-${{ github.event.release.tag_name }}
+    cancel-in-progress: false
+
+env:
+    IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+    check:
+        name: May this be built
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        permissions:
+            actions: read
+            contents: read
+        outputs:
+            tags: ${{ steps.tags.outputs.tags }}
+            version: ${{ steps.tags.outputs.version }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+            - name: Is it a version
+              id: tags
+              env:
+                  TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  tags=$(bash scripts/release-tags.sh "$TAG") || { echo "::error::$TAG is not a version such as v1.2.3 or v1.2.3-beta.1, so nothing is built."; exit 1; }
+                  echo "version=$(head -1 <<< "$tags")" >> "$GITHUB_OUTPUT"
+                  echo "tags=$(tr '\n' ' ' <<< "$tags")" >> "$GITHUB_OUTPUT"
+            - name: Did the checks pass
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  commit=$(git rev-parse HEAD)
+                  while true; do
+                      state=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml --commit "$commit" --json status,conclusion \
+                          --jq 'if any(.conclusion == "success") then "passed" elif any(.status != "completed") then "running" else "missing" end')
+                      [ "$state" = running ] || break
+                      echo "The checks of this commit are still running."
+                      sleep 30
+                  done
+                  [ "$state" = passed ] || { echo "::error::The checks did not pass for ${commit:0:8}, so nothing is built. Run Checks for it, then run this again."; exit 1; }
+
+    build:
+        name: Build (${{ matrix.arch }})
+        needs: check
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        permissions:
+            contents: read
+            packages: write
+        strategy:
+            matrix:
+                include:
+                    - { arch: amd64, runner: ubuntu-24.04 }
+                    - { arch: arm64, runner: ubuntu-24.04-arm }
+        env:
+            VERSION: ${{ needs.check.outputs.version }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Build
+              run: |
+                  docker buildx create --use
+                  cat > build.sh <<'BUILD'
+                  docker buildx build . --provenance=false --metadata-file built.json \
+                      --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+                      --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+                      --label "org.opencontainers.image.version=$VERSION" "$@"
+                  BUILD
+                  bash build.sh --load --tag kam:check
+            - name: Start it with an empty database
+              run: |
+                  export KAM_IMAGE=kam KAM_VERSION=check POSTGRES_PASSWORD=check DATABASE_URL="postgres://kam:check@db:5432/kam?sslmode=disable"
+                  docker compose -f deploy/compose.yaml up --detach
+                  for _ in $(seq 60); do curl -fsS http://127.0.0.1:8080/api/health && ok=1 && break; sleep 2; done 2> /dev/null
+                  [ -n "$ok" ] && curl -fsS -o /dev/null http://127.0.0.1:8080/ || { docker compose -f deploy/compose.yaml logs; exit 1; }
+            # The image has no name of its own until both kinds are there.
+            - name: Push
+              run: |
+                  docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "${{ github.token }}"
+                  bash build.sh --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true"
+                  mkdir digests && jq -r '."containerimage.digest"' built.json > "digests/${{ matrix.arch }}"
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: digest-${{ matrix.arch }}
+                  path: digests
+                  retention-days: 1
+
+    publish:
+        name: Publish
+        needs: [check, build]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            packages: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            VERSION: ${{ needs.check.outputs.version }}
+            TAGS: ${{ needs.check.outputs.tags }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Get what was built
+              run: gh run download "$GITHUB_RUN_ID" --pattern "digest-*" --dir built
+            - name: Give the image its tags
+              run: |
+                  docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+                  names=() parts=()
+                  for tag in $TAGS; do names+=(--tag "$IMAGE:$tag"); done
+                  for file in built/*/*; do parts+=("$IMAGE@$(cat "$file")"); done
+                  [ ${#parts[@]} = 2 ]
+                  docker buildx imagetools create "${names[@]}" "${parts[@]}"
+                  docker buildx imagetools inspect "$IMAGE:$VERSION"
+            - name: Name the image in the release
+              env:
+                  ID: ${{ github.event.release.id }}
+              run: |
+                  gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq '.body // ""' > body.md
+                  bash scripts/put-section.sh image body.md <<TEXT
+                  #### Image
+
+                  \`$IMAGE:$VERSION\` for amd64 and arm64
+
+                  To upgrade, make a backup, set \`KAM_VERSION=$VERSION\` in \`.env\`, and start kam again as
+                  [the deploy guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/v$VERSION/docs/deploy.md#upgrade) says.
+                  TEXT
+                  gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F body=@body.md --silent
+                  cat body.md >> "$GITHUB_STEP_SUMMARY"

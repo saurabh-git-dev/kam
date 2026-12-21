@@ -1,0 +1,86 @@
+# The tests, for every pull request and every push to main. It builds and publishes nothing.
+name: Checks
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    # A new push to a pull request ends the run before it. On main every commit keeps its own, because a release needs it.
+    group: checks-${{ github.event.pull_request.number || github.sha }}
+    cancel-in-progress: true
+
+jobs:
+    commits:
+        name: Commit messages
+        if: github.event_name != 'workflow_dispatch'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+            - name: Check the messages
+              env:
+                  FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
+                  TO: ${{ github.event.pull_request.head.sha || github.sha }}
+              run: |
+                  # After a forced push, the commit from before may be gone.
+                  git cat-file -e "$FROM^{commit}" 2>/dev/null || FROM="$TO~1"
+                  bash scripts/check-commits.sh "$FROM..$TO"
+
+    go:
+        name: Go and database tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+            - name: Format
+              run: test -z "$(gofmt -l cmd internal test | tee /dev/stderr)"
+            - run: bash scripts/generate.sh
+            - run: go vet ./cmd/... ./internal/... ./test/database && go vet -tags e2e ./test/...
+            - name: Tests
+              run: bash scripts/test-db.sh ./cmd/... ./internal/... ./test/database
+
+    end-to-end:
+        name: End-to-end tests of the API
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+            - run: bash scripts/e2e.sh
+              env:
+                  E2E_PARALLEL: 3
+
+    web:
+        name: Web app
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        defaults:
+            run:
+                working-directory: ui
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              with:
+                  version: 11
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 22
+                  cache: pnpm
+                  cache-dependency-path: ui/pnpm-lock.yaml
+            - run: pnpm install --frozen-lockfile
+            # The build comes first: a test measures what the first screen loads.
+            - run: pnpm build
+            - run: pnpm test

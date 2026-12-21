@@ -1,0 +1,72 @@
+# Writes the notes of a draft release from the commits. Make the draft on GitHub first, then start this by hand: GitHub starts no
+# workflow for a draft. It changes only the draft's text, never its version, and publishes nothing.
+name: Release notes
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: "Version of the draft, such as v0.1.0. Needed only when there are several drafts."
+                required: false
+                type: string
+
+permissions:
+    contents: write
+
+concurrency:
+    group: release-notes
+
+jobs:
+    notes:
+        name: Write the notes
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        env:
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - name: Find the draft
+              env:
+                  WANTED: ${{ inputs.version }}
+              run: |
+                  gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+                      | jq -s --arg tag "$WANTED" 'add | map(select(.draft and ($tag == "" or .tag_name == $tag)))' > drafts.json
+                  count=$(jq length drafts.json)
+                  if [ "$count" != 1 ]; then
+                      [ "$count" = 0 ] && echo "::error::There is no such draft. Make one under Releases first, and save it as a draft."
+                      [ "$count" = 0 ] || echo "::error::There are $count drafts. Start this again with the version of one of them."
+                      exit 1
+                  fi
+                  jq .[0] drafts.json > draft.json
+                  bash scripts/release-tags.sh "$(jq -r .tag_name draft.json)" > /dev/null
+
+            - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+              with:
+                  path: ${{ runner.temp }}/semantic-release
+                  key: semantic-release-${{ hashFiles('scripts/install-semantic-release.sh') }}
+            - run: bash scripts/install-semantic-release.sh "$RUNNER_TEMP/semantic-release"
+
+            - name: Write the notes into the draft
+              run: |
+                  # The draft says which branch or commit it will release.
+                  target=$(jq -r .target_commitish draft.json)
+                  commit=$(git rev-parse --verify --quiet "origin/$target^{commit}" || git rev-parse --verify "$target^{commit}")
+                  git worktree add --quiet -B notes "$RUNNER_TEMP/code" "$commit"
+                  tools=$PWD
+                  (cd "$RUNNER_TEMP/code" && bash "$tools/scripts/release-notes.sh" "$RUNNER_TEMP/semantic-release" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/version")
+                  jq -r '.body // ""' draft.json > body.md
+                  bash scripts/put-section.sh "notes from the commits" body.md < "$RUNNER_TEMP/notes.md"
+                  gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$(jq .id draft.json)" -F body=@body.md --silent
+                  chosen=$(jq -r .tag_name draft.json) fits=$(cat "$RUNNER_TEMP/version")
+                  {
+                      echo "The notes are in the draft of **$chosen**. Read them, change what you like, and publish: that builds the image."
+                      if [ -n "$fits" ] && [[ "$chosen" != "v$fits" && "$chosen" != "v$fits-"* ]]; then
+                          echo
+                          echo "The commits fit version **v$fits**. The draft keeps the version you chose."
+                      fi
+                      echo
+                      cat "$RUNNER_TEMP/notes.md"
+                  } >> "$GITHUB_STEP_SUMMARY"

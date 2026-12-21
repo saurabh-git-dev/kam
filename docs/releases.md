@@ -1,0 +1,42 @@
+# Releases
+
+A person decides when there is a new version. Pushing to main or merging a pull request only runs tests.
+
+## Make a release
+
+1. On GitHub, open **Releases → Draft a new release**. Type the new version as its tag, such as `v0.2.0`, keep `main` as the target,
+   and press **Save draft**.
+2. Open **Actions → Release notes → Run workflow**. It writes the notes into the draft from the commits since the last stable
+   version. Its summary also says which version fits those commits.
+3. Read the draft and change what you like. Your own words above the notes stay when you run step 2 again; changes inside the
+   notes do not.
+4. Press **Publish release**. This builds the image. A draft never does, and GitHub starts nothing by itself for one.
+
+The build stops before it makes anything when the tag is not a version, or when the checks did not pass for that commit. It
+waits for checks that are still running. Then it builds for amd64 and arm64, starts each image with an empty database, and only gives
+the image its tags when both work. If a step fails, fix the cause and press **Re-run failed jobs**.
+
+## Versions
+
+| Tag | Image tags of `ghcr.io/saurabh-git-dev/kam` |
+|---|---|
+| `v1.2.3` | `1.2.3`, `1.2` and `latest`. A fix for an older version does not take `latest` |
+| `v1.3.0-alpha.1`, `v1.3.0-beta.1` | Only their own version. Tick **Set as a pre-release** |
+
+A breaking change raises the first number, a `feat` the second, and a `fix` or `perf` the third. While kam is at 0.x, a breaking
+change raises the second. The notes of a stable version include what its alphas and betas had.
+[The commit skill](../.claude/skills/commit/SKILL.md) has the format of commit messages.
+
+## What runs when
+
+| Workflow | When | What |
+|---|---|---|
+| `checks.yml` | Every pull request and push to main | Commit messages, formatting, and the Go, database, API and web app tests |
+| `nightly.yml` | Every night, if main changed since the last run | The browser tests in `ui/e2e` |
+| `release-notes.yml` | By hand | The notes of a draft |
+| `release.yml` | A release is published | The image |
+| `pages.yml` | Push to main | The public site and the demo |
+
+After the first release, open the package on GitHub once and check that it is public: **Package settings → Change visibility**.
+
+go-semantic-release and its plugins have fixed versions and checksums in `scripts/install-semantic-release.sh`.

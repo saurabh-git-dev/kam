@@ -30,6 +30,9 @@ addresses are in its own folder under `internal/integrations`.
 | `test/database`, `test/fakes`, `test/contracts` | Tests that need a database and cover several areas, the fakes of outside services, and the contract test every provider runs |
 | `ui/` | The React web app, embedded into the binary at build. [ui/README.md](../ui/README.md) has its folders |
 | `scripts/test-db.sh` | Runs all Go tests with an empty Postgres in Docker |
+| `scripts/check-commits.sh` | Checks that commit messages follow [the commit skill](../.claude/skills/commit/SKILL.md) |
+| `scripts/release-notes.sh`, `scripts/release-tags.sh`, `scripts/install-semantic-release.sh`, `scripts/put-section.sh` | What the release workflows run: the notes from the commits, the image tags of a version, the checked download of go-semantic-release, and one part of a release's text |
+| `.github/workflows` | Tests on GitHub, and how a release is built. [releases.md](releases.md) explains them |
 | `test/harness` | The end-to-end harness: kam on a free port with its own database and mail catcher, seeded people, and checkers that hold every answer to `docs/openapi.json`, RFC 9457, the OAuth RFCs, MCP and Standard Webhooks |
 | `test/core/<area>`, `test/integrations` | The end-to-end suites, one per area and one for the integrations, each with who may and who may not. `task e2e` runs them (`scripts/e2e.sh`), and `task e2e:ui` runs the browser tests in `ui/e2e`. [The add-test skill](../.claude/skills/add-test/SKILL.md) says how to add one |
 | `test/baseline.json` | Queries and times per route from the last accepted run. A run that makes more queries fails; `E2E_BASELINE=write` saves a new one |
