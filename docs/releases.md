@@ -10,11 +10,13 @@ A person decides when there is a new version. Pushing to main or merging a pull 
    version. Its summary also says which version fits those commits.
 3. Read the draft and change what you like. Your own words above the notes stay when you run step 2 again; changes inside the
    notes do not.
-4. Press **Publish release**. This builds the image. A draft never does, and GitHub starts nothing by itself for one.
+4. Press **Publish release**. This builds the image. If you skipped step 2, it writes the notes as well. A draft never does, and GitHub starts nothing by itself for one.
 
 The build stops before it makes anything when the tag is not a version, or when the checks did not pass for that commit. It
 waits for checks that are still running. Then it builds for amd64 and arm64, starts each image with an empty database, and only gives
 the image its tags when both work. If a step fails, fix the cause and press **Re-run failed jobs**.
+
+To write the notes of a published release again, run **Release notes** with its version.
 
 ### Build although the checks failed
 
@@ -43,7 +45,7 @@ change raises the second. The notes of a stable version include what its alphas 
 |---|---|---|
 | `checks.yml` | Every pull request and push to main | Commit messages, formatting, and the Go, database, API and web app tests |
 | `nightly.yml` | Every night, if main changed since the last run | The browser tests in `ui/e2e` |
-| `release-notes.yml` | By hand | The notes of a draft |
+| `release-notes.yml` | By hand, or by `release.yml` when a release has no notes | The notes of a release |
 | `release.yml` | A release is published, or by hand for a published release | The image |
 | `pages.yml` | Push to main | The public site and the demo |
 

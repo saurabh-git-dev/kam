@@ -34,6 +34,7 @@ jobs:
             tags: ${{ steps.tags.outputs.tags }}
             version: ${{ steps.tags.outputs.version }}
             release: ${{ steps.release.outputs.id }}
+            notes: ${{ steps.release.outputs.notes }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -54,6 +55,8 @@ jobs:
               run: |
                   id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .id) || { echo "::error::There is no published release for $GITHUB_REF_NAME."; exit 1; }
                   echo "id=$id" >> "$GITHUB_OUTPUT"
+                  body=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq '.body // ""')
+                  if [[ "$body" != *"<!-- notes from the commits -->"* ]]; then echo "notes=missing" >> "$GITHUB_OUTPUT"; fi
             - name: Say that the checks are skipped
               if: inputs.skip_checks
               run: |
@@ -119,9 +122,22 @@ jobs:
                   path: digests
                   retention-days: 1
 
+    # Someone who ran Release notes on the draft has read and perhaps changed them, so those stay.
+    notes:
+        name: Notes
+        needs: check
+        if: needs.check.outputs.notes == 'missing'
+        permissions:
+            contents: write
+        uses: ./.github/workflows/release-notes.yml
+        with:
+            version: ${{ github.ref_name }}
+
+    # After the notes, because both change the release's text. It does not need them.
     publish:
         name: Publish
-        needs: [check, build]
+        needs: [check, build, notes]
+        if: ${{ !cancelled() && needs.build.result == 'success' }}
         runs-on: ubuntu-24.04
         timeout-minutes: 10
         permissions:

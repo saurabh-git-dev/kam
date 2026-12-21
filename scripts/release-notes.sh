@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Writes the notes of the next release from the commits since the last stable version, and works out that version:
-# bash scripts/release-notes.sh SEMANTIC_RELEASE_FOLDER NOTES_FILE VERSION_FILE
+# bash scripts/release-notes.sh SEMANTIC_RELEASE_FOLDER NOTES_FILE VERSION_FILE [TAG]
+# TAG is the version the notes are for. It may exist already, and is then not the version before.
 # It reads the branch that is checked out, with its whole history and all tags, and changes nothing in git.
 set -euo pipefail
-tool=$(cd "$1" && pwd) notes="$2" version="$3"
+tool=$(cd "$1" && pwd) notes="$2" version="$3" tag="${4:-}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git clone --quiet --no-hardlinks . "$work/repo"
+[ -z "$tag" ] || git -C "$work/repo" tag --delete "$tag" > /dev/null 2>&1 || true
 cp -r "$tool/.semrel" "$work/repo/"
 branch=$(git -C "$work/repo" branch --show-current)
 code=0
