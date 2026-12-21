@@ -46,7 +46,7 @@ type MoveRefused string
 func (m MoveRefused) Error() string { return string(m) }
 
 // MoveItemToProject moves the item, and its sub-items unless they stay, on the caller's transaction. The item keeps its
-// id, comments, history, files, people who may still see it, priority, dates and links; its old key leads to it.
+// id, comments, history, files, people who may still see it, priority, dates and links, but not a parent that stays behind; its old key leads to it.
 // pgx.ErrNoRows means the person can't change work in one of the two projects, or the item is gone or archived.
 func MoveItemToProject(ctx context.Context, tx pgx.Tx, m MoveToProject) (Moved, error) {
 	q := queries.New(tx)
@@ -57,13 +57,11 @@ func MoveItemToProject(ctx context.Context, tx pgx.Tx, m MoveToProject) (Moved, 
 	if !source.StateFits {
 		return Moved{}, MoveRefused("Pick a status of " + source.ToKey + ".")
 	}
-	if m.LeaveSubItems {
-		if err := q.UnlinkChildren(ctx, queries.UnlinkChildrenParams{ItemID: source.ID, FromProject: source.FromProject}); err != nil {
-			return Moved{}, err
-		}
-	}
 	ids, err := q.MovingItems(ctx, queries.MovingItemsParams{ItemID: source.ID, FromProject: source.FromProject, WithChildren: !m.LeaveSubItems})
 	if err != nil {
+		return Moved{}, err
+	}
+	if err := q.UnlinkFamily(ctx, queries.UnlinkFamilyParams{ItemIds: ids, ToProject: source.ToProject}); err != nil {
 		return Moved{}, err
 	}
 	if m.SkipRelations {

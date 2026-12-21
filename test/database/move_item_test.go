@@ -188,4 +188,40 @@ INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$2::uuid,true FR
 	if got := text("SELECT (item_by_key('MVA',5)=item_by_key('MVB',5) AND item_by_key('MVB',5)=item_by_key('MVA',7))::text"); got != "true" {
 		t.Fatalf("old keys: %s", got)
 	}
+
+	// A sub-item that moves without its parent loses it, and the dialog says so. The parent keeps its other sub-items.
+	second := id("Second child")
+	choices, err = items.MoveChoices(ctx, db, items.MoveChoicesParams{Key: "MVB", ItemID: second, Actor: mover, Target: "MVA"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(choices, func(row items.MoveChoicesRow) bool { return row.Kind == "dropped" && row.Name == "Parent MVB-2" }) ||
+		!slices.ContainsFunc(choices, func(row items.MoveChoicesRow) bool { return row.Kind == "relations" && row.Name == "0" }) {
+		t.Fatalf("the dialog does not say that the parent goes: %+v", choices)
+	}
+	home := uuid.MustParse(text("SELECT id::text FROM project_states WHERE name='Todo' AND project_id=(SELECT id FROM projects WHERE key='MVA')"))
+	if _, err = move(items.MoveToProject{Key: "MVB", ItemID: second, Actor: mover, Target: "MVA", StateID: home}); err != nil {
+		t.Fatal(err)
+	}
+	parents := "SELECT coalesce(string_agg(s.title||'>'||t.title,',' ORDER BY s.title),'none') FROM item_relations r JOIN work_items s ON s.id=r.source_id JOIN work_items t ON t.id=r.target_id WHERE r.kind='parent'"
+	if got := text(parents); got != "Child>Parent" {
+		t.Fatalf("parents after a sub-item moved: %s", got)
+	}
+
+	// Older work can have a parent in another project. It keeps that one when it moves there.
+	if _, err := db.Exec(ctx, "INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,$2::uuid,'parent' FROM work_items WHERE id=$1::uuid", second, parent); err != nil {
+		t.Fatal(err)
+	}
+	choices, err = items.MoveChoices(ctx, db, items.MoveChoicesParams{Key: "MVA", ItemID: second, Actor: mover, Target: "MVB"})
+	if err != nil || slices.ContainsFunc(choices, func(row items.MoveChoicesRow) bool {
+		return row.Kind == "dropped" && strings.HasPrefix(row.Name, "Parent")
+	}) {
+		t.Fatalf("the parent there stays: %+v %v", choices, err)
+	}
+	if _, err = move(items.MoveToProject{Key: "MVA", ItemID: second, Actor: mover, Target: "MVB", StateID: state}); err != nil {
+		t.Fatal(err)
+	}
+	if got := text(parents); got != "Child>Parent,Second child>Parent" {
+		t.Fatalf("parents after it moved to its parent: %s", got)
+	}
 }

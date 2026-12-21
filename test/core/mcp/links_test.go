@@ -169,17 +169,14 @@ func TestLinks(t *testing.T) {
 			t.Errorf("the parent changed: %s", after)
 		}
 
-		// An item that moves away keeps its parent, which can then only be taken off.
-		child := regexp.MustCompile(harness.Project + `-\d+`).FindString(mustUse(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "Moves", "parent": key}}}))
-		moved := regexp.MustCompile(`OTH-\d+`).FindString(mustUse(t, agent, "move_item", object{"key": child, "project": "OTH"}))
-		if got := links(moved); !strings.HasPrefix(got, "Parent "+key) {
+		// An item that moves away leaves its parent behind, and takes its own sub-items along.
+		made := regexp.MustCompile(harness.Project + `-\d+`).FindString(mustUse(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "Moves", "parent": key}}}))
+		mustUse(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "Moves along", "parent": made}}})
+		moved := regexp.MustCompile(`OTH-\d+`).FindString(mustUse(t, agent, "move_item", object{"key": made, "project": "OTH"}))
+		if got := links(moved); !strings.HasPrefix(got, "Sub-item OTH-") || strings.Contains(got, "Parent") {
 			t.Error(got)
 		}
-		refused(t, agent, "update_items", object{"changes": []object{{"key": moved, "parent": third}}}, "same project")
-		mustUse(t, agent, "update_items", object{"changes": []object{{"key": moved, "parent": ""}}})
-		if got := links(moved); got != "" {
-			t.Error(got)
-		}
+		refused(t, agent, "update_items", object{"changes": []object{{"key": moved, "parent": key}}}, "same project")
 		mustUse(t, agent, "update_items", object{"changes": []object{{"key": moved, "parent": far}}})
 	})
 }

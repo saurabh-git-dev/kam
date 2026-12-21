@@ -50,13 +50,16 @@ SELECT 'dropped',c.id,'Cycle "'||c.name||'"',false,0,'','','' FROM item i JOIN c
 UNION ALL
 SELECT 'dropped',m.id,'Module "'||m.name||'"',false,0,'','','' FROM item i JOIN modules m ON m.id=i.module_id WHERE EXISTS(SELECT 1 FROM target)
 UNION ALL
+SELECT 'dropped',r.id,'Parent'||CASE WHEN project_can(o.id,sqlc.arg(actor)::uuid,'project.read') THEN ' '||o.key||'-'||w.number ELSE '' END,false,0,'','',''
+FROM item i JOIN item_relations r ON r.source_id=i.id AND r.kind='parent' JOIN work_items w ON w.id=r.target_id JOIN projects o ON o.id=w.project_id JOIN target t ON t.id<>o.id
+UNION ALL
 SELECT 'unwatched',u.id,u.name,false,0,'','','' FROM item i CROSS JOIN LATERAL item_followers(i.id) f JOIN people u ON u.id=f.person_id,target t
 WHERE NOT project_can(t.id,u.id,'project.read')
 UNION ALL
 SELECT 'children','00000000-0000-0000-0000-000000000000'::uuid,count(*)::text,false,0,'','','' FROM item i JOIN item_relations r ON r.target_id=i.id AND r.kind='parent' JOIN work_items c ON c.id=r.source_id AND c.project_id=i.project_id
 UNION ALL
 SELECT 'relations','00000000-0000-0000-0000-000000000000'::uuid,count(*)::text,false,0,'','','' FROM item i JOIN item_relations r ON i.id IN (r.source_id,r.target_id)
-WHERE NOT (r.kind='parent' AND r.target_id=i.id)
+WHERE r.kind<>'parent'
 ORDER BY 1,5,3;
 
 -- name: MovingItems :many
@@ -69,9 +72,11 @@ WITH RECURSIVE tree(id) AS (
 )
 SELECT id FROM tree;
 
--- name: UnlinkChildren :exec
-DELETE FROM item_relations r USING work_items c
-WHERE r.target_id=sqlc.arg(item_id)::uuid AND r.kind='parent' AND c.id=r.source_id AND c.project_id=sqlc.arg(from_project)::uuid;
+-- name: UnlinkFamily :exec
+-- A parent and its sub-items are in one project, so the parent links go whose other end neither moves nor is there already.
+DELETE FROM item_relations r USING work_items w
+WHERE r.kind='parent' AND (r.source_id=ANY(sqlc.arg(item_ids)::uuid[]) OR r.target_id=ANY(sqlc.arg(item_ids)::uuid[]))
+ AND w.id IN (r.source_id,r.target_id) AND w.id<>ALL(sqlc.arg(item_ids)::uuid[]) AND w.project_id<>sqlc.arg(to_project)::uuid;
 
 -- name: DropRelations :exec
 -- Skip relations: every link of the moving items goes, except the parent links among them.

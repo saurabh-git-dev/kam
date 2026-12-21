@@ -247,7 +247,7 @@ func NoteCodeChanges(ctx context.Context, db queries.DBTX, change CodeChange) er
 // ErrCircularParent is a parent that is the item itself or below it.
 var ErrCircularParent = errors.New("the selected parent would create a circular hierarchy")
 
-// SetParent puts an item under another one of its project, or under none. An item that moved can still have its old parent
+// SetParent puts an item under another one of its project, or under none. Older items can still have a parent
 // in another project. It needs a transaction.
 func SetParent(ctx context.Context, tx pgx.Tx, arg SetItemParentParams) error {
 	q := queries.New(tx)

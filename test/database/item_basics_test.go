@@ -332,7 +332,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			t.Fatal(err)
 		}
 		post(404, "member", path+"/relations/"+rel.ID+"/remove", object{})
-		// A parent is in the same project, but work that moved away can still have its old one.
+		// A parent is in the same project, but older work can still have one elsewhere.
 		oldParent := func(child, parent string) {
 			t.Helper()
 			if _, err := db.Exec(ctx, "INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,$2::uuid,'parent' FROM work_items WHERE id=$1::uuid", child, parent); err != nil {

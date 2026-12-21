@@ -33,7 +33,7 @@ var moveTool = Tool{Name: "suggest_move", Description: "Prepare moving a work it
 	Properties: moveProperties, Required: []string{"key", "project"}, run: suggestMove}
 
 var MoveChange = Change{Right: "items.write", Overwrites: true, Tool: Tool{Name: "move_item",
-	Description: "Move a work item to another project, where it gets a new key; the old key still leads to it. It is saved at once, in the name of the connected person, who needs the right to change work in both projects. Its sub-items move along, comments, history and files stay with it.",
+	Description: "Move a work item to another project, where it gets a new key; the old key still leads to it. It is saved at once, in the name of the connected person, who needs the right to change work in both projects. Its sub-items move along, comments, history and files stay with it. Its own parent stays behind, so it has none there.",
 	Properties:  moveProperties, Required: []string{"key", "project"}, run: moveNow}}
 
 func suggestMove(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
