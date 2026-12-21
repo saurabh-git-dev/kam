@@ -8,6 +8,25 @@ CREATE TABLE discarded_files (
     CONSTRAINT discarded_files_pkey PRIMARY KEY (id)
 );
 
+-- A file is stored once, as a row of files with the id of its stored object, and every place that shows it has a link
+-- to it. A file with no link is its uploader's draft; a job deletes one that no save linked within a day, and the bytes
+-- of one whose last link went.
+CREATE TABLE files (
+    id uuid NOT NULL,
+    file_name text NOT NULL,
+    size_bytes bigint NOT NULL,
+    media_type text DEFAULT ''::text NOT NULL,
+    sha256 text DEFAULT ''::text NOT NULL,
+    modified_ms bigint,
+    uploaded_by uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT files_file_name_check CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200))),
+    CONSTRAINT files_size_bytes_check CHECK ((size_bytes >= 0)),
+    CONSTRAINT files_pkey PRIMARY KEY (id),
+    CONSTRAINT files_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES people(id)
+);
+CREATE INDEX files_created ON files (created_at);
+
 CREATE TABLE item_templates (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     project_id uuid NOT NULL,
@@ -155,28 +174,23 @@ CREATE TABLE comment_reactions (
 CREATE TABLE item_attachments (
     id uuid NOT NULL,
     item_id uuid NOT NULL,
-    file_name text NOT NULL,
-    size_bytes bigint NOT NULL,
     uploaded_by uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    media_type text DEFAULT ''::text NOT NULL,
-    sha256 text DEFAULT ''::text NOT NULL,
-    modified_ms bigint,
     comment_id bigint,
     draft boolean DEFAULT false NOT NULL,
     deleted_at timestamp with time zone,
     deleted_by uuid,
-    CONSTRAINT item_attachments_file_name_check CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200))),
-    CONSTRAINT item_attachments_size_bytes_check CHECK ((size_bytes >= 0)),
-    CONSTRAINT item_attachments_pkey PRIMARY KEY (id),
+    CONSTRAINT item_attachments_pkey PRIMARY KEY (item_id, id),
     CONSTRAINT item_attachments_comment_id_fkey FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE SET NULL,
     CONSTRAINT item_attachments_deleted_by_fkey FOREIGN KEY (deleted_by) REFERENCES people(id) ON DELETE SET NULL,
     CONSTRAINT item_attachments_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
-    CONSTRAINT item_attachments_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES people(id)
+    CONSTRAINT item_attachments_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES people(id),
+    CONSTRAINT item_attachments_id_fkey FOREIGN KEY (id) REFERENCES files(id)
 );
 CREATE INDEX item_attachments_comment ON item_attachments (comment_id) WHERE (comment_id IS NOT NULL);
 CREATE INDEX item_attachments_draft ON item_attachments (created_at) WHERE draft;
 CREATE INDEX item_attachments_item ON item_attachments (item_id);
+CREATE INDEX item_attachments_file ON item_attachments (id);
 
 CREATE TABLE item_field_values (
     project_id uuid NOT NULL,
@@ -291,7 +305,7 @@ CREATE TABLE item_text_version_files (
     file_id uuid NOT NULL,
     placement text NOT NULL,
     CONSTRAINT item_text_version_files_pkey PRIMARY KEY (version_id, file_id),
-    CONSTRAINT item_text_version_files_file_id_fkey FOREIGN KEY (file_id) REFERENCES item_attachments(id),
+    CONSTRAINT item_text_version_files_file_id_fkey FOREIGN KEY (file_id) REFERENCES files(id),
     CONSTRAINT item_text_version_files_version_id_fkey FOREIGN KEY (version_id) REFERENCES item_text_versions(id) ON DELETE CASCADE
 );
 CREATE INDEX item_text_version_files_file ON item_text_version_files (file_id);
@@ -390,4 +404,5 @@ DROP TABLE seen_changes,
  saved_views,
  missing_files,
  item_templates,
+ files,
  discarded_files;

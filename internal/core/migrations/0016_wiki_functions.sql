@@ -1,11 +1,16 @@
 -- description: The functions and triggers of wiki pages, drafts, files and versions
 -- migrate: up
+-- A saved page links the files its text shows that its writer may use; their own page drafts move to it.
 CREATE FUNCTION keep_wiki_files() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
- UPDATE wiki_files SET page_id=NEW.id
- WHERE page_id IS NULL AND uploaded_by=NEW.updated_by AND id=ANY(text_files(NEW.body));
+ UPDATE wiki_files x SET page_id=NEW.id
+ WHERE x.page_id IS NULL AND x.uploaded_by=NEW.updated_by AND x.id=ANY(text_files(NEW.body))
+  AND NOT EXISTS(SELECT 1 FROM wiki_files o WHERE o.id=x.id AND o.page_id=NEW.id);
+ INSERT INTO wiki_files(id,page_id,uploaded_by,version_of)
+ SELECT t.id,NEW.id,NEW.updated_by,t.id FROM unnest(text_files(NEW.body)) t(id)
+ WHERE file_usable(NEW.updated_by,t.id) AND NOT EXISTS(SELECT 1 FROM wiki_files o WHERE o.id=t.id AND o.page_id=NEW.id);
  RETURN NULL;
 END $$;
 
@@ -23,11 +28,12 @@ CREATE FUNCTION number_wiki_file() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE other uuid;
+DECLARE name text := (SELECT file_name FROM files WHERE id=NEW.id);
 BEGIN
  NEW.version_of := coalesce(NEW.version_of, NEW.id);
- IF NEW.version_of = NEW.id AND NEW.page_id IS NOT NULL AND names_one_file(NEW.file_name) THEN
-  SELECT f.version_of INTO other FROM wiki_files f
-  WHERE f.page_id = NEW.page_id AND f.id <> NEW.id AND lower(f.file_name) = lower(NEW.file_name) ORDER BY f.created_at DESC, f.version DESC LIMIT 1;
+ IF NEW.version_of = NEW.id AND NEW.page_id IS NOT NULL AND names_one_file(name) THEN
+  SELECT f.version_of INTO other FROM wiki_files f JOIN files n ON n.id=f.id
+  WHERE f.page_id = NEW.page_id AND f.id <> NEW.id AND lower(n.file_name) = lower(name) ORDER BY f.created_at DESC, f.version DESC LIMIT 1;
   NEW.version_of := coalesce(other, NEW.id);
  END IF;
  IF NEW.version_of <> NEW.id AND (TG_OP = 'INSERT' OR other IS NOT NULL) THEN

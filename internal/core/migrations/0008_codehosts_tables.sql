@@ -2,19 +2,6 @@
 -- migrate: up
 -- Code hosts: accounts, repositories, deliveries and what items link to.
 
-CREATE TABLE code_host_bots (
-    host text NOT NULL,
-    kind text NOT NULL,
-    person_id uuid NOT NULL,
-    may_comment boolean DEFAULT false NOT NULL,
-    mentionable boolean DEFAULT false NOT NULL,
-    retired_at timestamp with time zone,
-    CONSTRAINT code_host_bots_check CHECK (((NOT mentionable) OR may_comment)),
-    CONSTRAINT code_host_bots_person_id_key UNIQUE (person_id),
-    CONSTRAINT code_host_bots_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id)
-);
-CREATE UNIQUE INDEX code_host_bots_current ON code_host_bots (host) WHERE (retired_at IS NULL);
-
 CREATE TABLE code_host_sites (
     kind text NOT NULL,
     name text NOT NULL,
@@ -131,5 +118,4 @@ DROP TABLE project_repositories,
  code_host_accounts,
  code_hosts,
  code_host_people,
- code_host_sites,
- code_host_bots;
+ code_host_sites;

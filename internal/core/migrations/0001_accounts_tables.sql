@@ -35,6 +35,7 @@ CREATE TABLE people (
     kind text DEFAULT 'person'::text NOT NULL,
     password_allowed boolean DEFAULT true NOT NULL,
     time_zone text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
     CONSTRAINT deleted_is_off CHECK (((deleted_at IS NULL) OR (NOT active))),
     CONSTRAINT machine_without_password CHECK (((NOT machine) OR (password_hash IS NULL))),
     CONSTRAINT people_email_check CHECK ((email = lower(email))),
@@ -61,6 +62,22 @@ CREATE TABLE account_keys (
     CONSTRAINT account_keys_pkey PRIMARY KEY (id),
     CONSTRAINT account_keys_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
+
+-- A bot's name, whether it can be mentioned and where its rights come from are in code. Here is only which bots
+-- there are, the connection of those that have one for each, and whether an admin has them on.
+CREATE TABLE bots (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    key text NOT NULL,
+    connection text,
+    person_id uuid NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    retired_at timestamp with time zone,
+    CONSTRAINT bots_pkey PRIMARY KEY (id),
+    CONSTRAINT bots_person_id_key UNIQUE (person_id),
+    CONSTRAINT bots_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id)
+);
+CREATE UNIQUE INDEX bots_current ON bots (key, coalesce(connection,'')) WHERE (retired_at IS NULL);
+INSERT INTO bots(id,key,person_id) VALUES ('00000000-0000-4000-8000-000000000001','pilot','00000000-0000-4000-8000-000000000001');
 
 CREATE TABLE calendar_links (
     person_id uuid NOT NULL,
@@ -140,6 +157,7 @@ INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance',
 INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'admin', 'Project admin', 'Everything in the project', true, 0);
 INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'member', 'Member', 'Works on items and plans', false, 1);
 INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'viewer', 'Viewer', 'Only reads', false, 2);
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'bot', 'Bot', 'Reads, comments and changes items, for a bot', true, 3);
 
 CREATE TABLE role_permissions (
     kind text NOT NULL,
@@ -186,6 +204,9 @@ INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'membe
 INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'apps.create');
 INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'repositories.manage');
 INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'repositories.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'project.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'comments.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'items.write');
 
 CREATE TABLE sign_in_attempts (
     key text NOT NULL,
@@ -327,6 +348,7 @@ DROP TABLE workspace_logos,
  oidc_identities,
  instance_history,
  calendar_links,
+ bots,
  account_keys,
  people,
  instance_settings;

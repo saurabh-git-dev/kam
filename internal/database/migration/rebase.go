@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -12,11 +11,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Rebase moves a database that the migrations before the fold (ATL-294) made onto the fold's migrations, all in one
-// transaction: item_activity takes its new name, the functions are written again from the fold's files, and
-// schema_history lists the fold's migrations instead of the old ones. migration up runs the newer ones after. Before it changes the history, it builds a database
-// from the fold's files apart, in a schema of its own, and refuses when the two differ. A database already on today's
-// migrations is left as it is.
+// Rebase moves a database that the migrations before the last fold (ATL-309) made onto the fold's migrations, all in
+// one transaction: only schema_history changes, to list the fold's migrations instead of the old ones. migration up
+// runs the newer ones after. Before that it builds a database from the fold's files apart, in a schema of its own, and
+// refuses when the two differ, as when the database had not run every migration before the fold. A database already on
+// today's migrations is left as it is.
 func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 	all, err := owners()
 	if err != nil {
@@ -47,16 +46,6 @@ func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
 	if current(files, done) {
 		return false, nil
 	}
-	if _, err := tx.Exec(ctx, renameActivity); err != nil {
-		return false, fmt.Errorf("rename item_activity: %w", err)
-	}
-	for _, f := range files {
-		for _, def := range functions.FindAllString(f.Up, -1) {
-			if _, err := tx.Exec(ctx, "CREATE OR REPLACE"+strings.TrimPrefix(def, "CREATE")); err != nil {
-				return false, fmt.Errorf("write again a function of %s/%s: %w", f.Owner, f.Name, err)
-			}
-		}
-	}
 	if err := sameAsFresh(ctx, tx, files); err != nil {
 		return false, err
 	}
@@ -84,21 +73,6 @@ func current(files []File, done []applied) bool {
 	}
 	return true
 }
-
-// functions finds each function a migration makes, as pg_dump writes them: its body between $$ or $_$.
-var functions = regexp.MustCompile(`(?ms)^CREATE FUNCTION .*?(?:AS \$\$.*?\$\$|AS \$_\$.*?\$_\$);$`)
-
-// renameActivity gives item_activity, its sequence, indexes and constraints the names of today.
-const renameActivity = `DO $$ DECLARE r record; BEGIN
- IF to_regclass('public.item_activity') IS NULL THEN RETURN; END IF;
- ALTER TABLE item_activity RENAME TO item_activities;
- FOR r IN SELECT conname FROM pg_constraint WHERE conrelid='item_activities'::regclass AND conname LIKE 'item\_activity\_%' LOOP
-  EXECUTE format('ALTER TABLE item_activities RENAME CONSTRAINT %I TO %I', r.conname, 'item_activities'||substr(r.conname, 14));
- END LOOP;
- FOR r IN SELECT relname, relkind FROM pg_class WHERE relnamespace='public'::regnamespace AND relname LIKE 'item\_activity\_%' LOOP
-  EXECUTE format('ALTER %s %I RENAME TO %I', CASE r.relkind WHEN 'S' THEN 'SEQUENCE' ELSE 'INDEX' END, r.relname, 'item_activities'||substr(r.relname, 14));
- END LOOP;
-END $$`
 
 // sameAsFresh builds today's migrations in a schema apart and compares what makes it with the database.
 func sameAsFresh(ctx context.Context, tx pgx.Tx, files []File) error {

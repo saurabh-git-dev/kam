@@ -28,15 +28,13 @@ CREATE INDEX ai_chats_used ON ai_chats (used_at);
 CREATE TABLE ai_chat_files (
     id uuid NOT NULL,
     chat_id uuid NOT NULL,
-    file_name text NOT NULL,
-    size_bytes bigint NOT NULL,
-    media_type text DEFAULT ''::text NOT NULL,
-    sha256 text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ai_chat_files_pkey PRIMARY KEY (id),
-    CONSTRAINT ai_chat_files_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+    CONSTRAINT ai_chat_files_pkey PRIMARY KEY (chat_id, id),
+    CONSTRAINT ai_chat_files_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE,
+    CONSTRAINT ai_chat_files_id_fkey FOREIGN KEY (id) REFERENCES files(id)
 );
 CREATE INDEX ai_chat_files_chat ON ai_chat_files (chat_id);
+CREATE INDEX ai_chat_files_file ON ai_chat_files (id);
 
 CREATE TABLE ai_chat_projects (
     chat_id uuid NOT NULL,

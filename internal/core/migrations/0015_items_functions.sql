@@ -90,6 +90,27 @@ CREATE FUNCTION field_words(field uuid, kind text, value text[]) RETURNS text
   ELSE value[1] END
 $$;
 
+-- Whether anything holds a file: a place, or a saved version of a text.
+CREATE FUNCTION file_linked(file uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    AS $$
+ SELECT EXISTS(SELECT 1 FROM item_attachments WHERE id=file) OR EXISTS(SELECT 1 FROM wiki_files WHERE id=file)
+  OR EXISTS(SELECT 1 FROM ai_chat_files WHERE id=file) OR EXISTS(SELECT 1 FROM item_text_version_files WHERE file_id=file)
+$$;
+
+-- Whether a person may use a file in what they write: their own file linked nowhere yet, or a file of a place they
+-- can open.
+CREATE FUNCTION file_usable(person uuid, file uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    AS $$
+ SELECT EXISTS(SELECT 1 FROM files f WHERE f.id=file AND f.uploaded_by=person AND NOT file_linked(f.id))
+  OR EXISTS(SELECT 1 FROM item_attachments a JOIN work_items w ON w.id=a.item_id
+   WHERE a.id=file AND a.deleted_at IS NULL AND (NOT a.draft OR a.uploaded_by=person) AND project_can(w.project_id,person,'project.read'))
+  OR EXISTS(SELECT 1 FROM wiki_files x WHERE x.id=file AND (x.page_id IS NULL AND x.uploaded_by=person
+   OR can(person,'wiki.read') AND EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=x.page_id AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=person))))
+  OR EXISTS(SELECT 1 FROM ai_chat_files x JOIN ai_chats c ON c.id=x.chat_id WHERE x.id=file AND c.person_id=person)
+$$;
+
 CREATE FUNCTION find_mentions() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -484,6 +505,8 @@ DROP FUNCTION assignee_names(uuid),
  change_text(text, text),
  check_relation_parent(),
  field_words(uuid, text, text[]),
+ file_usable(uuid, uuid),
+ file_linked(uuid),
  find_mentions(),
  is_blocked(uuid),
  item_by_key(text, bigint),

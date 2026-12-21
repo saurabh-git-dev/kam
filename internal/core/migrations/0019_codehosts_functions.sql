@@ -16,7 +16,7 @@ CREATE FUNCTION host_bot(which text) RETURNS uuid
 DECLARE named text; sort text; bot uuid;
 BEGIN
  SELECT h.name,h.kind INTO named,sort FROM code_hosts h WHERE h.id::text=which;
- SELECT b.person_id INTO bot FROM code_host_bots b WHERE b.host=which AND b.retired_at IS NULL;
+ SELECT b.person_id INTO bot FROM bots b WHERE b.connection=which AND b.retired_at IS NULL;
  IF named IS NULL THEN
   RETURN bot;
  END IF;
@@ -28,7 +28,7 @@ BEGIN
    INSERT INTO people(id,email,name,machine,kind) VALUES (gen_random_uuid(),'host-'||md5('default/'||which)||'@bot.invalid',named,true,'bot')
    RETURNING id INTO bot;
   END IF;
-  INSERT INTO code_host_bots(host,kind,person_id) VALUES (which,sort,bot);
+  INSERT INTO bots(key,connection,person_id) VALUES (sort,which,bot);
  ELSE
   UPDATE people SET name=named WHERE id=bot AND name<>named;
  END IF;
@@ -66,7 +66,7 @@ $$;
 CREATE FUNCTION retire_host_bot(which text) RETURNS void
     LANGUAGE sql
     AS $$
- WITH gone AS (UPDATE code_host_bots SET retired_at=now() WHERE host=which AND retired_at IS NULL RETURNING person_id)
+ WITH gone AS (UPDATE bots SET retired_at=now() WHERE connection=which AND retired_at IS NULL RETURNING person_id)
  UPDATE people u SET active=false,email='host-retired-'||u.id||'@bot.invalid' FROM gone WHERE u.id=gone.person_id;
 $$;
 

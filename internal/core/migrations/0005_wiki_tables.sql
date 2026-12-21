@@ -65,21 +65,15 @@ CREATE INDEX wiki_draft_steps_draft ON wiki_draft_steps (draft, id);
 CREATE TABLE wiki_files (
     id uuid NOT NULL,
     page_id uuid,
-    file_name text NOT NULL,
-    size_bytes bigint NOT NULL,
     uploaded_by uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    media_type text NOT NULL,
-    sha256 text NOT NULL,
-    modified_ms bigint,
     version_of uuid NOT NULL,
     version integer DEFAULT 1 NOT NULL,
-    CONSTRAINT wiki_files_file_name_check CHECK (((length(file_name) >= 1) AND (length(file_name) <= 200))),
-    CONSTRAINT wiki_files_size_bytes_check CHECK ((size_bytes >= 0)),
     CONSTRAINT wiki_files_version_check CHECK ((version > 0)),
-    CONSTRAINT wiki_files_pkey PRIMARY KEY (id),
+    CONSTRAINT wiki_files_link UNIQUE NULLS NOT DISTINCT (id, page_id),
     CONSTRAINT wiki_files_page_id_fkey FOREIGN KEY (page_id) REFERENCES wiki_pages(id),
-    CONSTRAINT wiki_files_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES people(id)
+    CONSTRAINT wiki_files_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES people(id),
+    CONSTRAINT wiki_files_id_fkey FOREIGN KEY (id) REFERENCES files(id)
 );
 CREATE INDEX wiki_files_draft ON wiki_files (created_at) WHERE (page_id IS NULL);
 CREATE INDEX wiki_files_page ON wiki_files (page_id);
