@@ -67,6 +67,12 @@ export interface UnreadProjectChangesRow {
      * @memberof UnreadProjectChangesRow
      */
     number: number;
+    /**
+     * 
+     * @type {string}
+     * @memberof UnreadProjectChangesRow
+     */
+    reaction: string;
 }
 
 /**
@@ -81,6 +87,7 @@ export function instanceOfUnreadProjectChangesRow(value: object): value is Unrea
     if (!('mentionsMe' in value) || value['mentionsMe'] === undefined) return false;
     if (!('newValue' in value) || value['newValue'] === undefined) return false;
     if (!('number' in value) || value['number'] === undefined) return false;
+    if (!('reaction' in value) || value['reaction'] === undefined) return false;
     return true;
 }
 
@@ -102,6 +109,7 @@ export function UnreadProjectChangesRowFromJSONTyped(json: any, ignoreDiscrimina
         'mentionsMe': json['mentionsMe'],
         'newValue': json['newValue'],
         'number': json['number'],
+        'reaction': json['reaction'],
     };
 }
 
@@ -124,6 +132,7 @@ export function UnreadProjectChangesRowToJSONTyped(value?: UnreadProjectChangesR
         'mentionsMe': value['mentionsMe'],
         'newValue': value['newValue'],
         'number': value['number'],
+        'reaction': value['reaction'],
     };
 }
 

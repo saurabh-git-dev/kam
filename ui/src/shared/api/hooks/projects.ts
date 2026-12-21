@@ -4,6 +4,7 @@ import {
     type BoardRequest,
     type ConfirmImportInput,
     type CreateProjectInput,
+    type SeeChangesInput,
     type SetBlockedRuleInput,
 } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
@@ -23,7 +24,11 @@ export const projectKeys = {
     /** Everything of one project's board starts with this: the board itself, its usage, previews. */
     board: (workspace: string, key: string, ...rest: (string | number)[]) =>
         ["board", workspace, key, ...rest] as const,
+    /** The unread inbox entries of every board, and how many each project has. */
+    unread: (workspace: string) => ["unread-changes", workspace] as const,
     changes: (workspace: string, key: string) => ["unread-changes", workspace, key] as const,
+    recent: (workspace: string, key: string, after?: number) =>
+        ["recent-changes", workspace, key, after] as const,
     // Under the same start as changes, so reading them anywhere refreshes the counts too.
     changeCounts: (workspace: string) => ["unread-changes", workspace, "/counts"] as const,
 }
@@ -139,7 +144,7 @@ export const setBlockedRuleOptions = (key: string) =>
             projectsApi.setBlockedRule({ key, body: { rule } }),
     })
 
-/** What other people changed on a board that the person hasn't opened or read yet. */
+/** The person's unread inbox entries about a project, newest first. */
 export const projectChangesOptions = (workspace: string, key: string) =>
     queryOptions({
         queryKey: projectKeys.changes(workspace, key),
@@ -147,7 +152,28 @@ export const projectChangesOptions = (workspace: string, key: string) =>
             (await projectsApi.projectChanges({ key }, { signal })).changes ?? [],
     })
 
-/** For each project with any, how many items have changes the person hasn't opened or read yet. */
+/** What others changed after a change the board knows, notified or not. Without one, only the newest there is. */
+export const recentChangesOptions = (workspace: string, key: string, after?: number) =>
+    queryOptions({
+        queryKey: projectKeys.recent(workspace, key, after),
+        queryFn: ({ signal }) =>
+            projectsApi.recentChanges({ key, after: after?.toString() }, { signal }),
+        gcTime: 0,
+    })
+
+/** Marks changes as read: opened with the item ("item"), or read one by one ("read"). */
+export const seeChangesOptions = (key: string) =>
+    mutationOptions({
+        mutationFn: (body: SeeChangesInput) =>
+            projectsApi.seeChanges({ key, body }).catch((problem: unknown) => {
+                throw new Error("Could not mark the changes as read. They stay unread.", {
+                    cause: problem,
+                })
+            }),
+        retry: 2,
+    })
+
+/** How many unread inbox entries the person has, by project. Projects with none are left out. */
 export const projectChangeCountsOptions = (workspace: string) =>
     queryOptions({
         queryKey: projectKeys.changeCounts(workspace),
@@ -155,7 +181,7 @@ export const projectChangeCountsOptions = (workspace: string) =>
             new Map(
                 ((await projectsApi.unreadCounts({ signal })).projects ?? []).map((row) => [
                     row.key,
-                    row.items,
+                    row.unread,
                 ]),
             ),
     })

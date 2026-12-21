@@ -13,6 +13,7 @@ import {
     InlineStatus,
 } from "./InlinePickers"
 import { useBoard } from "../../hooks/useBoardContext"
+import { ChangeDot } from "./ChangeDot"
 import {
     ItemFaces,
     ItemTitle,
@@ -143,7 +144,8 @@ export function TableView() {
                                     <td className="pr-3 whitespace-nowrap">
                                         {live.highlights.has(item.id) && <Shimmer />}
                                         <SelectBox item={item} />{" "}
-                                        <CopyKey itemKey={projectKey + "-" + item.number} />
+                                        <CopyKey itemKey={projectKey + "-" + item.number} />{" "}
+                                        <ChangeDot item={item} />
                                     </td>
                                     <td className="pr-3 max-xl:min-w-56">
                                         <ItemTitle column={column} item={item} />

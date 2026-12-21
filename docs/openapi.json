@@ -9495,6 +9495,71 @@
         ],
         "type": "object"
       },
+      "RecentChangesAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/RecentProjectChangesRow"
+            },
+            "type": "array"
+          },
+          "newest": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "changes",
+          "newest"
+        ],
+        "type": "object"
+      },
+      "RecentProjectChangesRow": {
+        "additionalProperties": false,
+        "properties": {
+          "actorName": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mentionsMe": {
+            "type": "boolean"
+          },
+          "newValue": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "reaction": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorName",
+          "at",
+          "field",
+          "id",
+          "itemId",
+          "mentionsMe",
+          "newValue",
+          "number",
+          "reaction"
+        ],
+        "type": "object"
+      },
       "RecoveryCodes": {
         "additionalProperties": false,
         "properties": {
@@ -13067,6 +13132,9 @@
           },
           "number": {
             "type": "integer"
+          },
+          "reaction": {
+            "type": "string"
           }
         },
         "required": [
@@ -13077,23 +13145,24 @@
           "itemId",
           "mentionsMe",
           "newValue",
-          "number"
+          "number",
+          "reaction"
         ],
         "type": "object"
       },
       "UnreadProjectCountsRow": {
         "additionalProperties": false,
         "properties": {
-          "items": {
-            "type": "integer"
-          },
           "key": {
             "type": "string"
+          },
+          "unread": {
+            "type": "integer"
           }
         },
         "required": [
-          "items",
-          "key"
+          "key",
+          "unread"
         ],
         "type": "object"
       },
@@ -24259,6 +24328,17 @@
           },
           {
             "in": "query",
+            "name": "unread",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "usage",
             "required": false,
             "schema": {
@@ -24430,6 +24510,56 @@
             "description": "OK"
           },
           "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{key}/changes/recent": {
+      "get": {
+        "operationId": "recentChanges",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentChangesAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {

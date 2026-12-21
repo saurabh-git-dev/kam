@@ -60,10 +60,13 @@ export type Label = { id: string; name: string; color: string; icon?: string; de
 
 /** What the board hands an open item. */
 export type ItemPanelProps = {
-    /** What other people changed in this item that the person hasn't opened or read yet. */
+    /** The person's unread notifications about this item, and what others changed since it was opened. */
     unread?: LiveChange[]
-    markRead?: (ids: number[], place: "item" | "read") => void
-    onViewed?: () => void
+    /** The person turned notices of changes off. */
+    quiet?: boolean
+    markRead?: (changes: LiveChange[], place: "item" | "read") => void
+    /** Why the last changes could not be marked as read. */
+    readError?: Error | null
     workspace: string
     fields: Field[]
     fieldValues: Record<string, string[]>
@@ -107,10 +110,8 @@ export type ItemPanelValue = ItemPanelProps & {
     drafts: string
     history: ItemPanelHistory
     commenting: CommentState
-    /** New comments by others that the person has not read yet. */
+    /** New comments by others, and own ones with a new reaction, that the person has not read yet. */
     unreadComments: number[]
-    /** Marks unread comments as read: the one pointed at, or those on screen. */
-    readComments: (hovered?: number) => void
     /** The comment the address points to, as "comment-<id>". */
     linked?: string
     /** Shows the newest comment in its place, once a reply is posted and read back. */

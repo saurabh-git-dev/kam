@@ -5,7 +5,7 @@ import { AppMark } from "../shared/components/AppMark"
 import { PoweredBy } from "../shared/components/PoweredBy"
 import { useEffect, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { inboxOptions } from "../shared/api/hooks/inbox"
+import { liveChangesOptions } from "../shared/api/hooks/inbox"
 import { projectChangeCountsOptions } from "../shared/api/hooks/projects"
 import { useReadSync } from "../shared/lib/readSync"
 import {
@@ -33,10 +33,18 @@ const links = [
     ["Pilot", "pilot", Sparkles],
 ] as const
 
-/** How many notices in the inbox are unread. Shares its cache with the Inbox page, so marking read there shows at once. */
+/** How many notices in the inbox are unread, in all and by project. One answer gives both, so they always agree. */
 function useUnread(workspace: string) {
-    const inbox = useQuery({ ...inboxOptions(workspace), refetchInterval: 60000 })
-    return inbox.data?.filter((n) => !n.seen).length ?? 0
+    const counts = useQuery({ ...projectChangeCountsOptions(workspace), refetchInterval: 60000 })
+    // Someone who turned changes on the board off sees no numbers on the projects either.
+    const board = useQuery({ ...liveChangesOptions(workspace), staleTime: Infinity })
+    let unread = 0
+    for (const count of counts.data?.values() ?? []) unread += count
+    return {
+        unread,
+        inProject: (key: string) =>
+            board.data?.showOnBoard === false ? 0 : (counts.data?.get(key) ?? 0),
+    }
 }
 
 export function WorkspaceShell({
@@ -78,8 +86,7 @@ export function WorkspaceShell({
         [router],
     )
     const area = projectArea()
-    const unread = useUnread(workspace)
-    const changed = useQuery({ ...projectChangeCountsOptions(workspace), refetchInterval: 60000 })
+    const { unread, inProject } = useUnread(workspace)
     useReadSync(workspace)
     useEffect(() => {
         const plain = document.title.replace(/^\(\d+\+?\) /, "")
@@ -151,7 +158,7 @@ export function WorkspaceShell({
                                     url={"/projects/" + encodeURIComponent(p.key)}
                                     area={projectKey === p.key ? area : undefined}
                                     color={i % 2 ? "#9974dd" : "#4899ef"}
-                                    changed={changed.data?.get(p.key) ?? 0}
+                                    unread={inProject(p.key)}
                                 />
                             ))}
                         </nav>

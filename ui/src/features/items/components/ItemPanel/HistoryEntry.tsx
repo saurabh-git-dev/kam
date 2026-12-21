@@ -18,7 +18,7 @@ import { usePanel, type Entry } from "./context"
 /** One comment or change, with who made it, its buttons, its files, Pilot's answer, and what is `below` it. */
 export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
     const { url, detail, states, labels, workspace, current, history, commenting } = usePanel()
-    const { unreadComments, readComments } = usePanel()
+    const { unreadComments } = usePanel()
     const unread = unreadComments.includes(h.id)
     const editing = commenting.editing === h.id
     const files = detail?.attachments ?? []
@@ -28,7 +28,6 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
             className={
                 entryLook + " group/entry " + farLook + (unread ? " relative rounded-md" : "")
             }
-            onPointerEnter={unread ? () => readComments(h.id) : undefined}
         >
             {unread && <Shimmer />}
             <Faces people={[{ id: h.actorId, name: h.name }]} />

@@ -203,11 +203,12 @@ SELECT count(*)::int FROM changed;
 
 -- name: ViewItem :exec
 -- Someone who opened the item has seen its changes so far: nothing that waits has to reach the inbox, Slack or email.
--- Comments are the exception: each counts once it was read in the open item (ReadChanges).
+-- Comments are the exception: each counts once it was read in the open item (ReadChanges), unless it is deleted.
 WITH changes AS (
  SELECT a.id,a.actor,a.at FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.field<>'comment'
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND (a.field<>'comment' OR NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NULL))
 ), saved AS (
  INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,changes.id,'item' FROM changes
  WHERE changes.actor<>sqlc.arg(actor)::uuid AND changes.at>now()-interval '30 days' ON CONFLICT DO NOTHING

@@ -272,6 +272,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | --- | --- | --- | --- |
 | GET `/api/v1/projects/changes/counts` | `internal/core/projects/handlers_changes.go` `UnreadCounts` |  | 200 projects.UnreadCountsAnswer |
 | GET `/api/v1/projects/:key/changes` | `internal/core/projects/handlers_changes.go` `ProjectChanges` |  | 200 projects.ProjectChangesAnswer |
+| GET `/api/v1/projects/:key/changes/recent` | `internal/core/projects/handlers_changes.go` `RecentChanges` | projects.RecentChangesQuery | 200 projects.RecentChangesAnswer |
 | POST `/api/v1/projects/:key/changes/seen` | `internal/core/projects/handlers_changes.go` `SeeChanges` | projects.SeeChangesInput | 204 |
 | GET `/api/v1/projects/:key/events` | `internal/core/projects/handlers_live.go` `ProjectStream` |  | 200 text/event-stream |
 | GET `/api/v1/projects` | `internal/core/projects/handlers_projects.go` `ListProjects` |  | 200 base.Page[core/projects/queries.ListProjectsRow] |

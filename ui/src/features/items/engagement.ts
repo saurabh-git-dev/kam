@@ -1,9 +1,6 @@
 /** How long after the last pointer, key or wheel input someone still counts as using the page. */
 export const engagedFor = 60_000
 
-/** How soon after an input a scroll counts as the person's own, not one the page made. */
-const ownScrollFor = 1_000
-
 /** Someone is engaged while the window is in front and they used it in the last minute. */
 export function isEngaged(
     now: number,
@@ -14,12 +11,7 @@ export function isEngaged(
     return focused && visible && lastInput > 0 && now - lastInput < engagedFor
 }
 
-/** A scroll right after the person's own input is theirs; the panel scrolling to a new comment is not. */
-export function isOwnScroll(now: number, lastInput: number): boolean {
-    return lastInput > 0 && now - lastInput < ownScrollFor
-}
-
-/** The share of a comment that must be on screen for a scroll past it to count as reading it. */
+/** The share of a comment that must be on screen to count as being read. */
 export function readOnScreen(
     top: number,
     bottom: number,
@@ -32,26 +24,18 @@ export function readOnScreen(
     return shown >= Math.min(height, areaBottom - areaTop) * 0.6
 }
 
+/** How long a comment is on screen before it counts as read. */
+export const commentReadFor = 1_000
+
+/** How long other changes show in the open item before they count as read. */
+export const changeReadFor = 2_000
+
 /**
- * Which unread comments a moment of attention reads: the one under the pointer, or the ones on screen after the
- * person's own scroll. Nothing is read while they aren't engaged.
+ * Adds `passed` milliseconds to the comments on screen and forgets the others. Returns those that have been there long
+ * enough to be read.
  */
-export function commentsRead({
-    unread,
-    hovered,
-    onScreen,
-    engaged,
-    ownScroll,
-}: {
-    unread: number[]
-    hovered?: number
-    onScreen: number[]
-    engaged: boolean
-    ownScroll: boolean
-}): number[] {
-    if (!engaged) return []
-    const read = new Set<number>()
-    if (hovered !== undefined && unread.includes(hovered)) read.add(hovered)
-    if (ownScroll) for (const id of onScreen) if (unread.includes(id)) read.add(id)
-    return [...read]
+export function readByNow(shown: Map<number, number>, onScreen: number[], passed: number) {
+    for (const id of shown.keys()) if (!onScreen.includes(id)) shown.delete(id)
+    for (const id of onScreen) shown.set(id, (shown.get(id) ?? 0) + passed)
+    return onScreen.filter((id) => (shown.get(id) ?? 0) >= commentReadFor)
 }

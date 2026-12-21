@@ -22,7 +22,7 @@ export function useBoardLive({
     selected: string | undefined
 }) {
     const client = useQueryClient()
-    const live = useLiveChanges({ workspace, projectKey, connected })
+    const live = useLiveChanges({ workspace, projectKey, connected, selected })
     const liveChanged = useRef(live.changed)
     useLayoutEffect(() => {
         liveChanged.current = live.changed

@@ -138,39 +138,56 @@ SELECT jsonb_build_object(
 FROM p;
 
 -- name: UnreadProjectChanges :many
--- Changes by other people that the caller hasn't opened or read yet, for an open board. Changes made before the
--- caller's own later change to the item were seen by them. Imports and reminders are nobody's change.
-SELECT a.id,w.id AS item_id,w.number,a.field,a.at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,
+-- The caller's unread inbox entries about this project, newest first: what an open board highlights. The same entries
+-- as the inbox shows and UnreadProjectCounts counts, so the three always agree (ATL-301).
+SELECT a.id,w.id AS item_id,w.number,a.field,coalesce(e.reacted_at,a.at)::timestamptz AS at,coalesce(rb.name,u.name)::text AS actor_name,
+ (sqlc.arg(actor)::uuid=ANY(a.mentions) AND e.reaction IS NULL)::boolean AS mentions_me,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
-  WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value
-FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
- AND a.at>greatest((SELECT max(s.at) FROM unread_starts s),now()-interval '7 days')
- AND a.actor<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import' AND w.archived_at IS NULL
- AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
- AND NOT EXISTS(SELECT 1 FROM item_activities mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
-ORDER BY a.id LIMIT 500;
+  WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,coalesce(e.reaction,'')::text AS reaction
+FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+JOIN people u ON u.id=a.actor LEFT JOIN people rb ON rb.id=e.reacted_by
+WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now()
+ AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY a.id DESC LIMIT 5000;
 
 -- name: UnreadProjectCounts :many
--- For each project the caller can read, how many items have changes they haven't opened or read yet, by the same rules
--- as UnreadProjectChanges. Projects with none are left out.
-SELECT p.key,count(DISTINCT w.id)::int AS items
-FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
- AND a.at>greatest((SELECT max(s.at) FROM unread_starts s),now()-interval '7 days')
- AND a.actor<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import' AND w.archived_at IS NULL
- AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
- AND NOT EXISTS(SELECT 1 FROM item_activities mine WHERE mine.item_id=a.item_id AND mine.actor=sqlc.arg(actor)::uuid AND mine.id>a.id)
+-- How many unread inbox entries the caller has about each project they can read, archived ones too: together they are
+-- the number on the inbox. Projects with none are left out.
+WITH allowed AS MATERIALIZED (
+ SELECT p.id,p.key FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+)
+SELECT p.key,count(*)::int AS unread
+FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN allowed p ON p.id=w.project_id
+WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now()
 GROUP BY p.key;
+
+-- name: NewestChange :one
+-- Where an open board starts to look for changes from: no row for someone who can't read the project.
+SELECT coalesce((SELECT max(a.id) FROM item_activities a),0)::bigint AS id FROM projects p
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+
+-- name: RecentProjectChanges :many
+-- What other people changed after the given change, newest first, whether or not it notifies the caller. Imports and
+-- reminders are nobody's change.
+SELECT a.id,w.id AS item_id,w.number,a.field,a.at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,
+ (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
+  WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,''::text AS reaction
+FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+WHERE a.id>sqlc.arg(after)::bigint AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND a.actor<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import'
+ AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
+ORDER BY a.id DESC LIMIT 200;
 
 -- name: ReadChanges :exec
 -- Changes the caller opened ('item') or read one by one ('read'): they leave the inbox, and no other place sends them.
+-- A note of a reaction goes the same way, though the comment it is about is the caller's own.
 WITH changes AS (
- SELECT a.id FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+ SELECT a.id,a.actor FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE a.id=ANY(sqlc.arg(ids)::bigint[]) AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.actor<>sqlc.arg(actor)::uuid
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ), saved AS (
- INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,changes.id,sqlc.arg(place)::text FROM changes ON CONFLICT DO NOTHING
+ INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,changes.id,sqlc.arg(place)::text FROM changes
+ WHERE changes.actor<>sqlc.arg(actor)::uuid ON CONFLICT DO NOTHING
 ), waiting AS (
  DELETE FROM inbox_queue q USING changes WHERE q.activity_id=changes.id AND q.recipient=sqlc.arg(actor)::uuid
 ), alerts AS (

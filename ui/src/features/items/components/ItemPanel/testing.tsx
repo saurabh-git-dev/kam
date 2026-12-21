@@ -193,7 +193,6 @@ export const panelDefaults = (): Value => ({
         openThread: vi.fn(),
     },
     unreadComments: [],
-    readComments: vi.fn(),
     revealNewest: vi.fn(),
 })
 

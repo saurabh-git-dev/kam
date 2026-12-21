@@ -32,7 +32,7 @@ function tab(link: string, pages: number[][]) {
     vi.spyOn(document, "getElementById").mockImplementation(
         (id) => [...drawn].find(([one]) => "comment-" + one === id)?.[1] ?? null,
     )
-    const state = { read: 1, pending: true, added: 0 }
+    const state = { read: 1, pending: true, added: 0, unread: [] as number[] }
     const loadMore = vi.fn((): undefined => {
         state.read++
     })
@@ -59,7 +59,8 @@ function tab(link: string, pages: number[][]) {
             ready: true,
             split: false,
             added: state.added,
-            unreadComments: [],
+            unreadComments: state.unread,
+            firstUnread: state.unread[0] ?? 0,
         }
     }
     const hook = renderHook((p) => useItemPanelScroll(p), { initialProps: props() })
@@ -136,6 +137,25 @@ describe("The Comments tab", () => {
         t.area.dispatchEvent(new Event("wheel"))
         act(() => resized())
         expect(t.scrollTo).toHaveBeenCalledTimes(2)
+    })
+
+    it("shows the first unread comment, does not move on as it is read, and shows one that arrives", () => {
+        const t = tab("", pages)
+        t.render({ pending: false, unread: [120, 122] })
+        expect(t.drawn.get(120)!.scrollIntoView).toHaveBeenCalledTimes(1)
+        t.render({ unread: [122] })
+        expect(t.drawn.get(122)!.scrollIntoView).not.toHaveBeenCalled()
+        pages[0].push(123)
+        t.render({ unread: [123] })
+        expect(t.drawn.get(123)!.scrollIntoView).toHaveBeenCalledTimes(1)
+        pages[0].pop()
+    })
+
+    it("stays at a linked comment when an older one is unread", () => {
+        const t = tab("comment-122", pages)
+        t.render({ pending: false })
+        t.render({ unread: [120] })
+        expect(t.drawn.get(120)!.scrollIntoView).not.toHaveBeenCalled()
     })
 
     it("shows a reply just posted in its thread", () => {

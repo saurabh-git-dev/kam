@@ -35,10 +35,8 @@ export function NoticeGroup({ group, update }: { group: Notice[]; update: Inbox[
                 }
             >
                 <AppLink
+                    // Opening reads nothing by itself: the item marks what it shows.
                     href={itemPath(n)}
-                    onClick={() => {
-                        if (!seen) mark()
-                    }}
                     className="flex min-w-0 flex-1 items-start gap-3 py-3"
                 >
                     <span className="relative mt-1 shrink-0">

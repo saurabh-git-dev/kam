@@ -35,6 +35,7 @@ func present(registry *spec.Registry) {
 	registry.Present(itemsq.TextVersionsRow{}, "editedAt")
 	registry.Present(boardq.BoardItemsRow{}, "createdAt", "updatedAt")
 	registry.Present(projectsq.UnreadProjectChangesRow{}, "at")
+	registry.Present(projectsq.RecentProjectChangesRow{}, "at")
 	registry.Present(codehostsq.ListItemGitHubActivityRow{}, "at")
 	registry.Present(settingsq.AdminNoticesRow{}, "at")
 	registry.Present(settingsq.IntegrationError{}, "at")

@@ -13,7 +13,8 @@ ORDER BY s.position,s.id;
 -- What the board loads (ATL-223): open work and work closed in the last 14 days, plus the pages of older closed work
 -- asked for in older ({"<status id>": how many}), all matching the filters. Archived work stays on the Archive page.
 -- With a date range (Calendar, Timeline) it loads the dated work in that range instead of the recent closed work.
--- planned adds every item of a cycle or module, archived too, and include_number or include_id one item.
+-- planned adds every item of a cycle or module, archived too, unread every item the caller has unread inbox entries
+-- about, and include_number or include_id one item.
 -- Rows with context=true are not on the board: they are parents, sub-items and open blockers of work that is,
 -- so its cards stay right. allowed decides each project once, not once for each row (ATL-224).
 WITH allowed AS MATERIALIZED (
@@ -52,6 +53,10 @@ WITH allowed AS MATERIALIZED (
  UNION
  SELECT w.id FROM project p JOIN work_items w ON w.project_id=p.id
  WHERE sqlc.arg(planned)::boolean AND (w.cycle_id IS NOT NULL OR w.module_id IS NOT NULL)
+ UNION
+ SELECT w.id FROM project p JOIN work_items w ON w.project_id=p.id
+ WHERE sqlc.arg(unread)::boolean AND EXISTS(SELECT 1 FROM item_activities a JOIN inbox_entries e ON e.activity_id=a.id
+  WHERE a.item_id=w.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now())
  UNION
  SELECT w.id FROM project p JOIN work_items w ON w.project_id=p.id WHERE w.number=sqlc.arg(include_number)::bigint
  UNION

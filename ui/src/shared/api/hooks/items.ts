@@ -48,6 +48,18 @@ export const itemDetailsOptions = (url: string) =>
         queryFn: ({ signal }) => itemsApi.itemDetails(itemAt(url), { signal }),
     })
 
+/** Tells kam that the person opened the item, which reads its changes but not its comments. */
+export const viewItemOptions = (at: { key: string; item: string }) =>
+    mutationOptions({
+        mutationFn: () =>
+            itemsApi.viewItem(at).catch((problem: unknown) => {
+                throw new Error("Could not mark the changes as read. They stay unread.", {
+                    cause: problem,
+                })
+            }),
+        retry: 2,
+    })
+
 /** Items of other projects that can be related to one of this project, for what was typed. */
 export const relationItemsOptions = (workspace: string, key: string, search: string) =>
     queryOptions({

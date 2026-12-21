@@ -6,6 +6,7 @@ import { cardLine } from "../../liveChanges"
 import { Shimmer } from "../../Shimmer"
 import { useBoard } from "../../hooks/useBoardContext"
 import { useLongPress } from "../../hooks/useBoardSelection"
+import { ChangeDot } from "./ChangeDot"
 import { ItemFaces, ItemTitle, LabelChips, SelectBox, useShows } from "./CardParts"
 import {
     InlineAssignees,
@@ -126,6 +127,7 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
             >
                 <SelectBox item={item} />
                 <CopyKey itemKey={projectKey + "-" + item.number} />
+                <ChangeDot item={item} />
                 {item.archivedAt && " · Archived"}
                 {!list && meta}
             </div>

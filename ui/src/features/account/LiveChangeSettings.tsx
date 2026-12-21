@@ -35,9 +35,9 @@ export function LiveChangeSettings({ workspace }: { workspace: string }) {
                     <span>
                         Show changes on an open board
                         <small className="block text-xs text-muted">
-                            A card someone else changed stays highlighted until you open it, here or
-                            on another device, and the open item says what changed. New comments
-                            stay highlighted until you point at them or scroll past them.
+                            A card you have a notification about stays highlighted until you read
+                            it, here or on another device, and its project shows how many there are.
+                            Anything else someone changed is a small dot that goes by itself.
                         </small>
                     </span>
                 </label>
@@ -56,8 +56,7 @@ export function LiveChangeSettings({ workspace }: { workspace: string }) {
                         <span>
                             Play a sound
                             <small className="block text-xs text-muted">
-                                One chime for everything that changed, only while {productName} is
-                                open, never for your own changes.
+                                One chime for new notifications, only while {productName} is open.
                             </small>
                         </span>
                     </label>

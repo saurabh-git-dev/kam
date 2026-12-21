@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { inboxOptions, setInboxSeenOptions } from "../../../shared/api/hooks/inbox"
+import { projectKeys } from "../../../shared/api/hooks/projects"
 import { useAction } from "../../../shared/api/useAction"
 import { groupByItem, itemKey, sentence, type Notice } from "../noticeText"
 
@@ -29,6 +30,7 @@ export function useInbox(workspace: string) {
             prev?.map((n) => (input.ids.includes(n.activityId) ? { ...n, seen: !!input.seen } : n)),
         )
         void client.invalidateQueries({ queryKey: inbox.queryKey })
+        void client.invalidateQueries({ queryKey: projectKeys.unread(workspace) })
     })
     const rows = notices.data ?? []
     const words = query.trim().toLowerCase()

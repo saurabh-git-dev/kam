@@ -25,15 +25,15 @@ export function ProjectEntry({
     url,
     area,
     color,
-    changed,
+    unread,
 }: {
     project: { key: string; name: string }
     url: string
     /** The page that is open, when it is one of this project. */
     area?: Area
     color: string
-    /** How many of its items have changes the person hasn't seen yet. */
-    changed: number
+    /** How many unread notifications the person has about its items. */
+    unread: number
 }) {
     const [open, setOpen] = useState(false)
     return (
@@ -48,10 +48,10 @@ export function ProjectEntry({
                     <span className="truncate" title={project.name}>
                         {project.name}
                     </span>
-                    {changed > 0 && (
+                    {unread > 0 && (
                         <span className="ml-auto rounded-sm bg-blue-500/10 px-1.5 text-xs font-medium text-accent">
-                            {changed > 99 ? "99+" : changed}
-                            <span className="sr-only"> items with new changes</span>
+                            {unread > 99 ? "99+" : unread}
+                            <span className="sr-only"> unread</span>
                         </span>
                     )}
                 </AppLink>

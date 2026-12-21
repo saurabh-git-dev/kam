@@ -1,5 +1,5 @@
 import type { LiveChangeSettingsRow } from "@kam/api"
-/** A change someone else made to a work item on an open board, as the server tells it. */
+/** A change someone else made to a work item, as an open board hears of it: an unread inbox entry or a recent change. */
 export type LiveChange = {
     id: number
     itemId: string
@@ -9,7 +9,12 @@ export type LiveChange = {
     actorName: string
     mentionsMe: boolean
     newValue: string
+    /** The emoji, when it tells of a reaction to the person's own comment, whose id it has. */
+    reaction: string
 }
+
+/** One telling of a change. A new reaction to the same comment tells it again. */
+export const changeKey = (change: LiveChange) => change.id + "@" + change.at
 
 export type LiveSettings = LiveChangeSettingsRow
 
@@ -34,6 +39,8 @@ const fieldNames: Record<string, string> = {
 /** One short line for the open item, such as "New comment by Kai" or "Status changed to Done". */
 export function describeChange(change: LiveChange): string {
     const who = change.actorName || "Someone"
+    if (change.reaction) return who + " reacted " + change.reaction + " to your comment"
+    if (change.field === "reminder") return "Reminder: this item is due"
     if (change.mentionsMe) return who + " mentioned you"
     if (change.field === "comment") return "New comment by " + who
     if (change.field === "state" && change.newValue)
@@ -43,9 +50,9 @@ export function describeChange(change: LiveChange): string {
     return who + " changed " + (fieldNames[change.field] ?? "this item")
 }
 
-type Unread = { count: number; latest: LiveChange }
+export type Unread = { count: number; latest: LiveChange }
 
-/** The unread changes of each item, for its card. */
+/** The changes of each item, for its card. */
 export function unreadByItem(changes: LiveChange[]): Map<string, Unread> {
     const items = new Map<string, Unread>()
     for (const change of changes) {

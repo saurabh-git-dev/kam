@@ -137,6 +137,13 @@ func TestCommentReactions(t *testing.T) {
 	if notes() != 1 {
 		t.Fatal("the author was not told after turning it on again")
 	}
+	// Reading the comment reads the note, though the comment is the author's own.
+	if err := projectsq.New(db).ReadChanges(ctx, projectsq.ReadChangesParams{Key: "RCT", Actor: author, Ids: []int64{comment}, Place: "read"}); err != nil {
+		t.Fatal(err)
+	}
+	if n := count("SELECT count(*) FROM inbox_entries WHERE recipient=$1 AND read_at IS NULL", author); n != 0 {
+		t.Fatal("the note stayed unread after its comment was read")
+	}
 
 	// A reaction from a chat service does not count as made in kam, so it is not sent back.
 	want(react(viewer, "🚀", true, "slack"))(true, 1)

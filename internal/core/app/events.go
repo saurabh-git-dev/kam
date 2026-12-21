@@ -12,7 +12,7 @@ import (
 
 type ProjectChannel struct{ Key string }
 
-// PersonChannel carries what one person read, so their other open boards, items and inboxes follow.
+// PersonChannel carries what one person read or was notified of, so their open boards, items and inboxes follow.
 func PersonChannel(person uuid.UUID) ProjectChannel {
 	return ProjectChannel{Key: "person:" + person.String()}
 }

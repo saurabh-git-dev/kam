@@ -166,7 +166,8 @@ func (s Handlers) Board(c *gin.Context) {
 }
 
 // boardRequest reads what the board asks for: its filters, the pages of older closed work by status
-// (older=<status id>:<count>,...), a date range (from, to), every item of cycles and modules (planned=1)
+// (older=<status id>:<count>,...), a date range (from, to), every item of cycles and modules (planned=1),
+// those with unread notifications (unread=1)
 // and one item it shows (item=<KEY-number or id>).
 func boardRequest(c *gin.Context, scope queries.BoardStatesParams) (queries.BoardItemsParams, map[string]int32, error) {
 	load := queries.BoardItemsParams{
@@ -174,6 +175,7 @@ func boardRequest(c *gin.Context, scope queries.BoardStatesParams) (queries.Boar
 		Search: strings.TrimSpace(c.Query("search")), State: c.Query("state"), Priority: c.Query("priority"),
 		Cycle: c.Query("cycle"), Module: c.Query("module"), Label: c.Query("label"), Assignee: c.Query("assignee"),
 		Mine: c.Query("mine") == "1", Snooze: c.Query("snooze"), Planned: c.Query("planned") == "1",
+		Unread: c.Query("unread") == "1",
 	}
 	if len(load.Search) > 200 {
 		return load, nil, errors.New("The search is too long.")
@@ -241,6 +243,8 @@ type BoardQuery struct {
 	Snooze   string `json:"snooze,omitempty"`
 	// Planned "1" sends every item of cycles and modules.
 	Planned string `json:"planned,omitempty" enum:"1"`
+	// Unread "1" also sends every item the caller has unread inbox entries about, whatever the filters.
+	Unread string `json:"unread,omitempty" enum:"1"`
 	// Older asks for pages of older closed work by status: <status id>:<count>,...
 	Older string `json:"older,omitempty"`
 	From  string `json:"from,omitempty" format:"date"`

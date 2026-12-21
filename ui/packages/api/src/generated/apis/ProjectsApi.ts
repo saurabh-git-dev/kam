@@ -119,6 +119,11 @@ import {
     ProjectChangesAnswerToJSON,
 } from '../models/ProjectChangesAnswer';
 import {
+    type RecentChangesAnswer,
+    RecentChangesAnswerFromJSON,
+    RecentChangesAnswerToJSON,
+} from '../models/RecentChangesAnswer';
+import {
     type RemoveMemberInput,
     RemoveMemberInputFromJSON,
     RemoveMemberInputToJSON,
@@ -260,6 +265,7 @@ export interface BoardRequest {
     snooze?: string;
     state?: string;
     to?: string;
+    unread?: BoardUnreadEnum;
     usage?: BoardUsageEnum;
 }
 
@@ -346,6 +352,11 @@ export interface ProjectChangesRequest {
 
 export interface ProjectStreamRequest {
     key: string;
+}
+
+export interface RecentChangesRequest {
+    key: string;
+    after?: string;
 }
 
 export interface RemoveLabelsRequest {
@@ -842,6 +853,10 @@ export class ProjectsApi extends runtime.BaseAPI {
 
         if (requestParameters['to'] != null) {
             queryParameters['to'] = requestParameters['to'];
+        }
+
+        if (requestParameters['unread'] != null) {
+            queryParameters['unread'] = requestParameters['unread'];
         }
 
         if (requestParameters['usage'] != null) {
@@ -1994,6 +2009,61 @@ export class ProjectsApi extends runtime.BaseAPI {
      */
     async projectStream(requestParameters: ProjectStreamRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.projectStreamRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for recentChanges without sending the request
+     */
+    async recentChangesRequestOpts(requestParameters: RecentChangesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['key'] == null) {
+            throw new runtime.RequiredError(
+                'key',
+                'Required parameter "key" was null or undefined when calling recentChanges().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['after'] != null) {
+            queryParameters['after'] = requestParameters['after'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/v1/projects/{key}/changes/recent`;
+        urlPath = urlPath.replace('{key}', encodeURIComponent(String(requestParameters['key'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async recentChangesRaw(requestParameters: RecentChangesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RecentChangesAnswer>> {
+        const requestOptions = await this.recentChangesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => RecentChangesAnswerFromJSON(jsonValue));
+    }
+
+    /**
+     */
+    async recentChanges(requestParameters: RecentChangesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RecentChangesAnswer> {
+        const response = await this.recentChangesRaw(requestParameters, initOverrides);
+        return await response.value();
     }
 
     /**
@@ -3281,6 +3351,13 @@ export const BoardPlannedEnum = {
     _1: '1'
 } as const;
 export type BoardPlannedEnum = typeof BoardPlannedEnum[keyof typeof BoardPlannedEnum];
+/**
+ * @export
+ */
+export const BoardUnreadEnum = {
+    _1: '1'
+} as const;
+export type BoardUnreadEnum = typeof BoardUnreadEnum[keyof typeof BoardUnreadEnum];
 /**
  * @export
  */

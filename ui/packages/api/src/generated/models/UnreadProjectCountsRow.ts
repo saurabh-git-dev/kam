@@ -21,24 +21,24 @@ import { mapValues } from '../runtime';
 export interface UnreadProjectCountsRow {
     /**
      * 
-     * @type {number}
-     * @memberof UnreadProjectCountsRow
-     */
-    items: number;
-    /**
-     * 
      * @type {string}
      * @memberof UnreadProjectCountsRow
      */
     key: string;
+    /**
+     * 
+     * @type {number}
+     * @memberof UnreadProjectCountsRow
+     */
+    unread: number;
 }
 
 /**
  * Check if a given object implements the UnreadProjectCountsRow interface.
  */
 export function instanceOfUnreadProjectCountsRow(value: object): value is UnreadProjectCountsRow {
-    if (!('items' in value) || value['items'] === undefined) return false;
     if (!('key' in value) || value['key'] === undefined) return false;
+    if (!('unread' in value) || value['unread'] === undefined) return false;
     return true;
 }
 
@@ -52,8 +52,8 @@ export function UnreadProjectCountsRowFromJSONTyped(json: any, ignoreDiscriminat
     }
     return {
         
-        'items': json['items'],
         'key': json['key'],
+        'unread': json['unread'],
     };
 }
 
@@ -68,8 +68,8 @@ export function UnreadProjectCountsRowToJSONTyped(value?: UnreadProjectCountsRow
 
     return {
         
-        'items': value['items'],
         'key': value['key'],
+        'unread': value['unread'],
     };
 }
 

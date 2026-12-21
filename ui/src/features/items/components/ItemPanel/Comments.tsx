@@ -1,7 +1,7 @@
 import { ArrowUp, ChevronDown, ChevronRight } from "@kam/ui/icons"
 import { entryLook, foldLook, repliesLook } from "./styles"
 import { useMutation } from "@tanstack/react-query"
-import type { RefObject } from "react"
+import { useEffect, type RefObject } from "react"
 import { commentOptions } from "../../../../shared/api/hooks/items"
 import { FileForm } from "../../../../shared/editor/FileForm"
 import { useDrawnCount } from "../../../../shared/lib/drawnCount"
@@ -60,12 +60,18 @@ export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
 }
 
 function Conversation({ thread: { id: thread, first, gone, replies } }: { thread: Thread }) {
-    const { linked, canComment, history, commenting } = usePanel()
+    const { linked, canComment, history, commenting, unreadComments } = usePanel()
     const { replying, openThreads } = commenting
     const long = replies.length > shownReplies + 1
     const asked = replies.some((one) => "comment-" + one.id === linked)
     const folded = long && !asked && !openThreads.has(thread)
     const shown = folded ? replies.slice(-shownReplies) : replies
+    // An unread reply could not be read in a folded thread. It stays open once the reply is read.
+    const missed = folded && replies.some((one) => unreadComments.includes(one.id))
+    useEffect(() => {
+        if (missed) commenting.openThread(thread)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [missed, thread])
     const answering =
         replying !== null && (replying === thread || replies.some((one) => one.id === replying))
     const below = (replies.length > 0 || answering || (first && history.mineOnly(first.id))) && (

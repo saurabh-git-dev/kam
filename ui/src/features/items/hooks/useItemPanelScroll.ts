@@ -5,7 +5,7 @@ import type { ItemPanelHistory } from "./useItemPanelHistory"
 
 /**
  * Where the comments are scrolled to. A link to a comment opens the Comments tab and shows it; otherwise new comments
- * by others are shown once, from the first; otherwise the newest comment at the bottom. A linked comment on an older
+ * by others are shown once, from the first unread one; otherwise the newest comment at the bottom. A linked comment on an older
  * page is looked for page by page; one that is not there by the last page is let be. At the newest, the list stays
  * there while its comments settle in, until the reader scrolls, clicks or types in it.
  */
@@ -19,6 +19,7 @@ export function useItemPanelScroll({
     split,
     added,
     unreadComments,
+    firstUnread,
 }: {
     /** The list of comments or of the timeline, which scrolls. */
     feed: RefObject<HTMLDivElement | null>
@@ -32,6 +33,8 @@ export function useItemPanelScroll({
     /** Comments this person added since the panel opened. */
     added: number
     unreadComments: number[]
+    /** The unread comment to show first, or 0. */
+    firstUnread: number
 }) {
     const linked = /^comment-\d+$/.exec(useHash())?.[0]
     const followed = useRef("")
@@ -49,8 +52,8 @@ export function useItemPanelScroll({
         else followed.current = ""
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [linked])
-    const firstUnread = unreadComments.length ? Math.min(...unreadComments) : 0
-    const scrolledTo = useRef(0)
+    // The newest comment the person was brought to or past. Reading one does not move the list on to the next.
+    const passed = useRef(0)
     // The newest comment is shown once the first page is there, and again after the person adds one; older pages
     // coming in above leave the place as it is.
     const shown = useRef({ at: "", added: 0 })
@@ -68,15 +71,20 @@ export function useItemPanelScroll({
         const own = shown.current.added !== added
         shown.current = { at: view, added }
         const target = linked && followed.current !== linked && document.getElementById(linked)
-        const fresh = firstUnread ? document.getElementById("comment-" + firstUnread) : null
+        const fresh =
+            firstUnread && (first || firstUnread > passed.current)
+                ? document.getElementById("comment-" + firstUnread)
+                : null
         if (target) {
             followed.current = linked
             pinned.current = false
+            // Older unread comments don't take the reader away from the one they came for.
+            passed.current = Math.max(passed.current, ...comments)
             showLinked(target, area)
         } else if (fresh) {
             pinned.current = false
-            if (scrolledTo.current !== firstUnread) fresh.scrollIntoView({ block: "center" })
-            scrolledTo.current = firstUnread
+            passed.current = Math.max(passed.current, ...unreadComments)
+            fresh.scrollIntoView({ block: "center" })
         } else if (own || (first && !linked) || (linkGone && followed.current !== linked)) {
             if (linkGone) followed.current = linked ?? ""
             pinned.current = true

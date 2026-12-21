@@ -23,8 +23,9 @@ import { ItemPanelContext, type Entry, type ItemPanelProps, type ItemPanelValue 
 import { Feed } from "./Feed"
 import { Header } from "./Header"
 import { ItemLoading } from "./Loading"
-import { Notices, ReadOnlyNote } from "./Notices"
+import { Notices } from "./Notices"
 import { Overview } from "./Overview"
+import { ReadOnlyNote } from "./ReadOnlyNote"
 import { Relations } from "./Relations"
 import { SplitHandle, useSplit } from "./SplitHandle"
 import { ItemTabPanel, TabList, tabId } from "./Tabs"
@@ -36,7 +37,7 @@ const byline = (one: Entry) => <Byline entry={one} />
 /** An open work item beside the board, or split into its overview and its tabs on a wide screen. */
 export function ItemPanel(props: ItemPanelProps) {
     const { workspace, path, id, projectKey, canEdit, close, onSave, people, items } = props
-    const { unread = [], markRead, onViewed } = props
+    const { unread = [], quiet, markRead, readError } = props
     const layout = useItemPanelLayout()
     const { split, current, setTab } = layout
     const columns = useSplit()
@@ -63,9 +64,10 @@ export function ItemPanel(props: ItemPanelProps) {
         opened: detail.isSuccess,
         at,
         workspace,
+        current,
         unread,
+        quiet,
         markRead,
-        onViewed,
         feed,
     })
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
@@ -81,6 +83,7 @@ export function ItemPanel(props: ItemPanelProps) {
         split,
         added: commentsAdded,
         unreadComments: reads.unreadComments,
+        firstUnread: reads.firstUnread,
     })
     const panel: ItemPanelValue = {
         ...props,
@@ -99,7 +102,6 @@ export function ItemPanel(props: ItemPanelProps) {
         history,
         commenting,
         unreadComments: reads.unreadComments,
-        readComments: reads.readComments,
         linked,
         revealNewest,
     }
@@ -107,8 +109,10 @@ export function ItemPanel(props: ItemPanelProps) {
         <ItemPanelContext value={panel}>
             <Sheet
                 open
-                onOpenChange={(next) => {
-                    if (!next) close()
+                onOpenChange={(next, { reason }) => {
+                    // Escape puts a notice away first, and closes the item the next time.
+                    if (reason === "escape-key" && reads.notices.length) reads.dismiss()
+                    else if (!next) close()
                 }}
             >
                 <SheetContent
@@ -123,10 +127,10 @@ export function ItemPanel(props: ItemPanelProps) {
                     {detail.isPending && <ItemLoading split={split} />}
                     <ErrorText error={detail.error} />
                     <ErrorText error={write.error} />
+                    <ErrorText error={reads.error ?? readError} />
 
                     {item && (
                         <>
-                            <Notices notices={reads.notices} dismiss={() => reads.setNotices([])} />
                             <ReadOnlyNote readOnly={readOnlyRole} />
                             <div
                                 className={body(split)}
@@ -165,6 +169,12 @@ export function ItemPanel(props: ItemPanelProps) {
                                     {(current === "Comments" || current === "Activities") && (
                                         <Feed key={current} feed={feed} />
                                     )}
+                                    <Notices
+                                        notices={reads.notices}
+                                        firstUnread={reads.firstUnread}
+                                        dismiss={reads.dismiss}
+                                        read={reads.readNotices}
+                                    />
                                     {props.canComment && (
                                         <Composer
                                             key={commentsAdded}

@@ -308,6 +308,8 @@ export * from './Rating';
 export * from './RatingNotesRow';
 export * from './ReactInput';
 export * from './ReactionNotesAnswer';
+export * from './RecentChangesAnswer';
+export * from './RecentProjectChangesRow';
 export * from './RecoveryCodes';
 export * from './RedirectAnswer';
 export * from './RegisteredGitHubApp';

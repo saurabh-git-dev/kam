@@ -39,9 +39,10 @@ export function ItemPanelHost() {
                 canEdit={data.canEdit}
                 close={() => openItem(null)}
                 onSave={() => client.invalidateQueries({ queryKey: key })}
-                unread={live.changes.filter((change) => change.itemId === selected)}
+                unread={live.open}
+                quiet={!live.shown}
                 markRead={live.markRead}
-                onViewed={live.refresh}
+                readError={live.readError}
             />
         </Suspense>
     )

@@ -56,5 +56,5 @@ export function useEngagement() {
             window.clearTimeout(timer)
         }
     }, [])
-    return { engaged, lastInput }
+    return engaged
 }

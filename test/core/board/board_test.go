@@ -6,6 +6,7 @@ package board
 
 import (
 	"slices"
+	"strconv"
 	"testing"
 
 	"kam/test/harness"
@@ -228,6 +229,86 @@ func TestBoard(t *testing.T) {
 		people.Member.Post(t, project+"/bulk-move", map[string]any{"itemIds": []string{a, b}, "stateId": next}).Want(204)
 		if column(t, people.Viewer, next, a) < 0 || column(t, people.Viewer, next, b) < 0 {
 			t.Error("the moved items are not in the state")
+		}
+	})
+
+	t.Run("the number, the highlights and the inbox tell the same, and only notifications count", func(t *testing.T) {
+		var me struct {
+			ID string `json:"id"`
+		}
+		people.Member.Get(t, "/api/me").Want(200).JSON(&me)
+		counted := func(c *harness.Client) int {
+			var answer struct {
+				Projects []struct {
+					Key    string `json:"key"`
+					Unread int    `json:"unread"`
+				} `json:"projects"`
+			}
+			c.Get(t, "/api/v1/projects/changes/counts").Want(200).JSON(&answer)
+			for _, one := range answer.Projects {
+				if one.Key == harness.Project {
+					return one.Unread
+				}
+			}
+			return 0
+		}
+		type changes struct {
+			Newest  int64 `json:"newest"`
+			Changes []struct {
+				ID     int64  `json:"id"`
+				ItemID string `json:"itemId"`
+			} `json:"changes"`
+		}
+		read := func(c *harness.Client, path string) (out changes) {
+			c.Get(t, project+"/changes"+path).Want(200).JSON(&out)
+			return out
+		}
+		start, before := read(people.Member, "/recent"), counted(people.Member)
+		if len(start.Changes) != 0 || start.Newest == 0 {
+			t.Fatalf("a board that was just loaded has changes: %+v", start)
+		}
+		var item, other struct {
+			ID string `json:"id"`
+		}
+		people.Admin.Post(t, project+"/items", map[string]string{"title": "Unread and archived", "stateId": todo}).Want(201).JSON(&item)
+		people.Admin.Post(t, project+"/items", map[string]string{"title": "Not followed", "stateId": todo}).Want(201).JSON(&other)
+		people.Admin.Post(t, project+"/items/"+item.ID+"/assignees", map[string]any{"personId": me.ID, "selected": true}).Want(204)
+		people.Admin.Post(t, project+"/items/"+other.ID+"/comments", map[string]any{"body": "Nobody follows this"}).Want(200, 201, 204)
+		people.Admin.Post(t, project+"/archive", map[string]any{"itemIds": []string{item.ID}, "archived": true}).Want(200, 204)
+		after := read(people.Member, "/recent?after="+strconv.FormatInt(start.Newest, 10))
+		if !slices.ContainsFunc(after.Changes, func(one struct {
+			ID     int64  `json:"id"`
+			ItemID string `json:"itemId"`
+		}) bool {
+			return one.ItemID == other.ID
+		}) {
+			t.Error("the change of an item that is not followed is not among the recent ones")
+		}
+		unread := read(people.Member, "").Changes
+		if n := counted(people.Member); n != len(unread) || n <= before {
+			t.Errorf("the project counts %d (before: %d), its board highlights %d", n, before, len(unread))
+		}
+		for _, one := range unread {
+			if one.ItemID == other.ID {
+				t.Error("an item that is not followed is highlighted")
+			}
+		}
+		// The Unread filter reaches the archived item past a search that hides it, for that person only.
+		shows := func(c *harness.Client, query string) bool {
+			var b board
+			c.Get(t, project+"/board?search=nothing-like-it"+query).Want(200).JSON(&b)
+			return slices.ContainsFunc(b.Items, func(one card) bool { return one.ID == item.ID })
+		}
+		if shows(people.Member, "") || !shows(people.Member, "&unread=1") || shows(people.Viewer, "&unread=1") {
+			t.Error("the Unread filter does not show exactly the person's own unread items")
+		}
+		people.Member.Post(t, project+"/items/"+item.ID+"/viewed", nil).Want(204)
+		if n := counted(people.Member); n != before {
+			t.Errorf("after opening the item the project counts %d, want %d", n, before)
+		}
+		people.Outsider.Get(t, project+"/changes/recent").Want(404)
+		if got := counted(people.Outsider) + len(read(people.Outsider, "").Changes); got != 0 {
+			t.Errorf("the outsider is told of %d changes", got)
 		}
 	})
 

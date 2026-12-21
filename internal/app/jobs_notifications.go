@@ -20,7 +20,7 @@ func (s Jobs) notificationCleanup(ctx context.Context) {
 }
 
 func (s Jobs) notificationRound(ctx context.Context) {
-	_, err := s.Inbox.Fill(ctx)
+	err := s.Inbox.Fill(ctx)
 	if err != nil {
 		log.Print("Inbox update failed")
 	}

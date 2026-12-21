@@ -11,14 +11,13 @@ import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
 import { tabId } from "./Tabs"
 
-/** The Comments or the Activities tab: a list that scrolls, read as the person scrolls it. */
+/** The Comments or the Activities tab: a list that scrolls. */
 export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
-    const { current, history, readComments } = usePanel()
+    const { current, history } = usePanel()
     return (
         <div
             className={feedLook}
             ref={feed}
-            onScroll={() => readComments()}
             tabIndex={-1}
             role="tabpanel"
             id={"panel-" + tabId(current)}

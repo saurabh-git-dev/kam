@@ -27,5 +27,6 @@ func (s Handlers) Routes(g *spec.Group) {
 func (s Handlers) ChangeRoutes(scoped *spec.Group) {
 	scoped.GET("/projects/changes/counts", s.UnreadCounts).Returns(200, UnreadCountsAnswer{})
 	scoped.GET("/projects/:key/changes", s.ProjectChanges).Returns(200, ProjectChangesAnswer{})
+	scoped.GET("/projects/:key/changes/recent", s.RecentChanges).Query(RecentChangesQuery{}).Returns(200, RecentChangesAnswer{}).Problems(400, 404)
 	scoped.POST("/projects/:key/changes/seen", s.SeeChanges).Reads(SeeChangesInput{}).Returns(204, nil).Problems(400)
 }

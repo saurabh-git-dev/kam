@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import type { Entry } from "./context"
-import { Notices, ReadOnlyNote } from "./Notices"
+import { ReadOnlyNote } from "./ReadOnlyNote"
 import { ItemTabPanel, TabList } from "./Tabs"
 import { detailOf, renderPanel } from "./testing"
 
@@ -21,8 +21,6 @@ function Switch() {
         </>
     )
 }
-
-const change = (id: number) => ({ id, field: "state", actor: "Ada", value: "Done" }) as never
 
 describe("The tabs of an open item", () => {
     it("counts comments always", () => {
@@ -81,16 +79,6 @@ describe("The tabs of an open item", () => {
 })
 
 describe("Notes at the top of an open item", () => {
-    it("tells the latest change by others and how many more, and leads to the activity", async () => {
-        const setTab = vi.fn()
-        const dismiss = vi.fn()
-        renderPanel(<Notices notices={[change(1), change(2)]} dismiss={dismiss} />, { setTab })
-        const latest = screen.getByRole("button", { name: /and 1 more$/ })
-        await userEvent.click(latest)
-        expect(dismiss).toHaveBeenCalled()
-        expect(setTab).toHaveBeenCalledWith("Activities")
-    })
-
     it("says once that a role only reads", () => {
         renderPanel(<ReadOnlyNote readOnly="viewer" />)
         expect(screen.getByRole("status").textContent).toBe(

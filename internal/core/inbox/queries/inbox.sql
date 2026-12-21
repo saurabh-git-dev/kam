@@ -37,6 +37,10 @@ LEFT JOIN project_states before_state ON a.field='state' AND before_state.projec
 LEFT JOIN project_states after_state ON a.field='state' AND after_state.project_id=p.id AND after_state.id::text=a.new_value
 ORDER BY coalesce(e.reacted_at,a.at) DESC,e.activity_id DESC;
 
+-- name: WaitingRecipients :many
+-- Whose changes have waited long enough for FillInbox.
+SELECT DISTINCT q.recipient FROM inbox_queue q WHERE q.ready_at<=now();
+
 -- name: FillInbox :one
 -- Moves changes that have waited long enough into the inbox.
 SELECT fill_inbox(NULL)::int;

@@ -182,9 +182,8 @@ func TestInboxPipeline(t *testing.T) {
 	clear()
 	exec("DELETE FROM notification_deliveries")
 
-	// An open board shows what other people changed and the person hasn't opened or read, never their own changes.
+	// An open board highlights, and the project number counts, the unread inbox entries and nothing else.
 	exec("DELETE FROM seen_changes")
-	exec("UPDATE unread_starts SET at=(SELECT max(at) FROM item_activities)")
 	unread := func(who uuid.UUID) string {
 		t.Helper()
 		rows, err := q.UnreadProjectChanges(ctx, projectsq.UnreadProjectChangesParams{Key: "TST", Actor: who})
@@ -195,24 +194,74 @@ func TestInboxPipeline(t *testing.T) {
 		for _, row := range rows {
 			got = append(got, row.Field+" by "+row.ActorName)
 		}
+		counts, err := q.UnreadProjectCounts(ctx, who)
+		if err != nil {
+			t.Fatal(err)
+		}
+		counted := 0
+		for _, row := range counts {
+			counted += int(row.Unread)
+		}
+		inbox, err := q.ListInbox(ctx, inboxq.ListInboxParams{Actor: who})
+		if err != nil {
+			t.Fatal(err)
+		}
+		listed := 0
+		for _, row := range inbox {
+			if !row.Seen {
+				listed++
+			}
+		}
+		if counted != len(rows) || listed != len(rows) {
+			t.Fatalf("the board has %d unread, the project number %d, the inbox %d", len(rows), counted, listed)
+		}
 		return strings.Join(got, ", ")
+	}
+	var start int64
+	if err := db.QueryRow(ctx, "SELECT max(id) FROM item_activities").Scan(&start); err != nil {
+		t.Fatal(err)
+	}
+	recent := func(who uuid.UUID) string {
+		t.Helper()
+		rows, err := q.RecentProjectChanges(ctx, projectsq.RecentProjectChangesParams{Key: "TST", Actor: who, After: start})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, row := range rows {
+			got = append(got, row.Field+" by "+row.ActorName)
+		}
+		return strings.Join(got, ", ")
+	}
+	other := uuid.New()
+	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,2,'Two',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", other, project.ID, owner)
+	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,'priority','low','high')", other, owner)
+	by(worker, "priority", "low", "high")
+	if got := unread(worker); got != "" {
+		t.Fatalf("a change of an item the person does not follow notifies them: %q", got)
+	}
+	if got := recent(worker); got != "priority by Casey" {
+		t.Fatalf("since the board was loaded, without the person's own: %q", got)
 	}
 	change("state", "todo", "done")
 	change("comment", "", "Look")
-	if got := unread(worker); got != "state by Casey, comment by Casey" {
-		t.Fatalf("unread on the board: %q", got)
+	pass("121 seconds")
+	fill()
+	if got := unread(worker); got != "comment by Casey, state by Casey" {
+		t.Fatalf("unread on the board, newest first: %q", got)
 	}
-	by(worker, "priority", "low", "high")
-	if got := unread(worker); got != "" {
-		t.Fatalf("someone who changed the item since saw what came before: %q", got)
-	}
-	exec("DELETE FROM item_activities WHERE actor=$1 AND field='priority'", worker)
 	outsider := uuid.New()
 	exec("INSERT INTO people(id,email,name) VALUES($1,'out@example.test','Out')", outsider)
 	exec("INSERT INTO members(person_id,role) VALUES($1,'member')", outsider)
-	if got := unread(outsider); got != "" {
-		t.Fatalf("someone outside the project sees %q", got)
+	if unread(outsider)+recent(outsider) != "" {
+		t.Fatalf("someone outside the project sees %q and %q", unread(outsider), recent(outsider))
 	}
+	// Someone who lost their access no longer sees or counts what they were told.
+	exec("DELETE FROM project_members WHERE project_id=$1 AND person_id=$2", project.ID, worker)
+	if got := unread(worker); got != "" {
+		t.Fatalf("still there without access: %q", got)
+	}
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES($1,$2,'member')", project.ID, worker)
 
 	// Opening the item reads its changes but not its comments; each comment is read on its own.
 	var stateID, commentID int64
@@ -271,8 +320,16 @@ func TestInboxPipeline(t *testing.T) {
 		t.Fatalf("read in the inbox: %q", got)
 	}
 	inbox(false)
-	if got := unread(worker); got != "state by Casey, comment by Casey" {
+	if got := unread(worker); got != "comment by Casey" {
 		t.Fatalf("marked unread in the inbox: %q", got)
+	}
+	// The entry of a comment that is deleted can't be read, so opening the item clears it.
+	exec("UPDATE item_comments SET deleted_at=now(),deleted_by=author WHERE id=(SELECT comment_id FROM item_activities WHERE id=$1)", commentID)
+	if err := q.ViewItem(ctx, itemsq.ViewItemParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
+		t.Fatal(err)
+	}
+	if got := unread(worker); got != "" {
+		t.Fatalf("a deleted comment stays unread: %q", got)
 	}
 
 	// Settings start at their defaults, and only allowed intervals are kept.

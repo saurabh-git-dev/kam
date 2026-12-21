@@ -4,8 +4,13 @@ import { dayText, fullText } from "../../shared/lib/dates"
 /** An inbox entry; tabs opened before ATL-225 also read actor. */
 export type Notice = ListInboxRow & { actor?: string }
 export const itemKey = (n: Notice) => n.projectKey + "-" + n.number
+/** Where a notice leads: the item, and for a comment or a reaction to one the comment itself. */
 export const itemPath = (n: Notice) =>
-    "/projects/" + encodeURIComponent(n.projectKey) + "?item=" + itemKey(n)
+    "/projects/" +
+    encodeURIComponent(n.projectKey) +
+    "?item=" +
+    itemKey(n) +
+    (n.field === "comment" ? "&tab=comments#comment-" + n.activityId : "")
 function display(field: string, value: string) {
     if (!value) return ""
     if (field === "priority")

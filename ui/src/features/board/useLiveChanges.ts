@@ -1,17 +1,26 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { liveChangesOptions } from "../../shared/api/hooks/inbox"
-import { projectChangesOptions, projectsApi } from "../../shared/api/hooks/projects"
+import { inboxKeys, liveChangesOptions } from "../../shared/api/hooks/inbox"
 import {
+    projectChangesOptions,
+    projectKeys,
+    seeChangesOptions,
+} from "../../shared/api/hooks/projects"
+import { useAction } from "../../shared/api/useAction"
+import { useRecentChanges } from "./hooks/useRecentChanges"
+import {
+    changeKey,
     chimeAt,
     liveDefaults,
     playChime,
     unreadByItem,
     type LiveChange,
     type LiveSettings,
+    type Unread,
 } from "./liveChanges"
 
 const chimeKey = "kam.lastChime"
+const none: LiveChange[] = []
 
 export function useLiveSettings(workspace: string) {
     return useQuery({
@@ -21,48 +30,25 @@ export function useLiveSettings(workspace: string) {
     })
 }
 
-/**
- * What other people changed on this board that the person hasn't opened or read yet: cards stay highlighted until
- * then, and an optional chime tells of new ones. Reading anywhere (another tab, browser or device) clears them here
- * too, through the read stream of the workspace frame. A hidden tab asks again only when the chime is on.
- */
-export function useLiveChanges({
-    workspace,
-    projectKey,
-    connected,
-}: {
-    workspace: string
-    projectKey: string
-    connected: boolean
-}) {
-    const settings = useLiveSettings(workspace).data ?? liveDefaults
+/** A chime for changes this board did not know, at most once per chosen interval, across tabs. */
+function useChime(changes: LiveChange[] | undefined, settings: LiveSettings) {
     const live = useRef(settings)
     useLayoutEffect(() => {
         live.current = settings
     })
-    const client = useQueryClient()
-    const options = useMemo(
-        () => projectChangesOptions(workspace, projectKey),
-        [workspace, projectKey],
-    )
-    const key = options.queryKey
-    const unread = useQuery({
-        ...options,
-        select: (changes): LiveChange[] => changes,
-        enabled: connected && (settings.showOnBoard || settings.sound),
-    })
-    const dirty = useRef(false)
-
-    // A chime for changes newer than any seen before on this board, at most once per chosen interval, across tabs.
-    const known = useRef<number | null>(null)
+    const known = useRef<Set<string>>(undefined)
     const chime = useRef({ timer: 0, since: 0 })
     useEffect(() => {
-        const changes = unread.data
         if (!changes) return
-        const newest = Math.max(0, ...changes.map((change) => change.id))
         const before = known.current
-        known.current = Math.max(before ?? 0, newest)
-        if (before === null || newest <= before || !live.current.sound || chime.current.timer)
+        const keys = changes.map(changeKey)
+        known.current = new Set([...(before ?? []), ...keys])
+        if (
+            !before ||
+            keys.every((key) => before.has(key)) ||
+            !live.current.sound ||
+            chime.current.timer
+        )
             return
         const now = Date.now()
         chime.current.since = now
@@ -78,52 +64,128 @@ export function useLiveChanges({
             now
         if (wait <= 0) play()
         else chime.current.timer = window.setTimeout(play, wait)
-    }, [unread.data])
+    }, [changes])
     useEffect(() => () => window.clearTimeout(chime.current.timer), [])
+}
 
+/**
+ * What an open board tells of other people's changes. The person's unread notifications, the same entries as in the
+ * inbox, highlight their cards until they are read, here or anywhere else, and may chime. Any other change that
+ * arrives while the board is open is only a dot that goes by itself.
+ */
+export function useLiveChanges({
+    workspace,
+    projectKey,
+    connected,
+    selected,
+}: {
+    workspace: string
+    projectKey: string
+    connected: boolean
+    /** The item open in the panel. */
+    selected: string | undefined
+}) {
+    const settings = useLiveSettings(workspace).data ?? liveDefaults
+    const { showOnBoard: shown, sound } = settings
+    const client = useQueryClient()
+    const { queryKey: key, ...options } = useMemo(
+        () => projectChangesOptions(workspace, projectKey),
+        [workspace, projectKey],
+    )
+    const loaded = useQuery({
+        ...options,
+        queryKey: key,
+        enabled: connected,
+        // A hidden tab hears no notifications, but may still chime for them.
+        refetchInterval: sound ? 30_000 : false,
+        refetchIntervalInBackground: true,
+    }).data
+    const unread: LiveChange[] = loaded ?? none
+    useChime(loaded, settings)
+    const { recent, catchUp, drop } = useRecentChanges({
+        workspace,
+        projectKey,
+        connected,
+        selected,
+    })
+    // What became a notification is no dot any more, also not once it is read.
+    const [told, setTold] = useState(unread)
+    if (told !== unread) {
+        setTold(unread)
+        drop((one) => one.itemId !== selected && unread.some((each) => each.itemId === one.itemId))
+    }
+
+    const refresh = useCallback(async () => {
+        await Promise.all([
+            client.invalidateQueries({ queryKey: projectKeys.unread(workspace) }),
+            client.invalidateQueries({ queryKey: inboxKeys.inbox(workspace) }),
+        ])
+        await catchUp()
+    }, [client, workspace, catchUp])
+    const dirty = useRef(false)
     useEffect(() => {
         const back = () => {
             if (document.visibilityState !== "visible" || !dirty.current) return
             dirty.current = false
-            void client.invalidateQueries({ queryKey: key })
+            void refresh()
         }
         document.addEventListener("visibilitychange", back)
         return () => document.removeEventListener("visibilitychange", back)
-    }, [client, key])
-
-    /** Called on every change the board hears about. */
+    }, [refresh])
+    /** Called on every change the board hears about. A hidden tab asks at once only when the chime is on. */
     const changed = useCallback(() => {
-        if (document.visibilityState === "hidden" && !live.current.sound) {
-            dirty.current = true
-            return
-        }
-        void client.invalidateQueries({ queryKey: key })
-    }, [client, key])
+        if (document.visibilityState === "hidden" && !sound) dirty.current = true
+        else void refresh()
+    }, [refresh, sound])
 
-    /** Records changes the person opened ("item") or read one by one ("read"), and stops showing them at once. */
-    const markRead = useCallback(
-        (ids: number[], place: "item" | "read") => {
-            if (ids.length === 0) return
-            client.setQueryData<LiveChange[]>(key, (old) =>
-                old?.filter((change) => !ids.includes(change.id)),
-            )
-            void projectsApi
-                .seeChanges({ key: projectKey, body: { ids, place } })
-                .catch(() => client.invalidateQueries({ queryKey: key }))
+    const see = useAction(
+        {
+            ...seeChangesOptions(projectKey),
+            // They stop showing at once. An answer still on its way would bring them back.
+            onMutate: async ({ ids }) => {
+                await client.cancelQueries({ queryKey: key })
+                const rest = (one: LiveChange) => !ids.includes(one.id)
+                client.setQueryData<LiveChange[]>(key, (old) => old?.filter(rest))
+                drop((one) => !rest(one))
+            },
+            onError: () => client.invalidateQueries({ queryKey: key }),
         },
-        [client, key, projectKey],
+        [projectKeys.unread(workspace), inboxKeys.inbox(workspace)],
+    )
+    const { mutate } = see
+    /** Records changes the person opened ("item") or read one by one ("read"). */
+    const markRead = useCallback(
+        (changes: LiveChange[], place: "item" | "read") => {
+            if (changes.length) mutate({ ids: changes.map((change) => change.id), place })
+        },
+        [mutate],
     )
 
-    const changes = useMemo(
-        () => (settings.showOnBoard ? (unread.data ?? []) : []),
-        [settings.showOnBoard, unread.data],
-    )
-    const highlights = useMemo(() => unreadByItem(changes), [changes])
+    const highlights = useMemo(() => unreadByItem(shown ? unread : none), [shown, unread])
+    const dots = useMemo((): Map<string, Unread> => {
+        const quiet = (one: LiveChange) => one.itemId !== selected && !highlights.has(one.itemId)
+        return unreadByItem(shown ? recent.filter(quiet) : none)
+    }, [shown, recent, selected, highlights])
+    const open = useMemo(() => {
+        const mine = unread.filter((one) => one.itemId === selected)
+        const more = recent.filter(
+            (one) => one.itemId === selected && !mine.some((each) => each.id === one.id),
+        )
+        return [...mine, ...more].toSorted((a, b) => a.id - b.id)
+    }, [unread, recent, selected])
     return {
-        changes,
+        /** Whether the person wants to see changes on the board. */
+        shown,
         highlights,
+        dots,
+        /** Every unread notification about this project, also while the board shows none. */
+        unread,
+        /** What the open item has unread: its notifications, and what arrived since it was opened. */
+        open,
         markRead,
+        readError: see.error,
         changed,
-        refresh: () => client.invalidateQueries({ queryKey: key }),
+        /** Takes the dot off an item. */
+        forget: useCallback((item: string) => drop((one) => one.itemId === item), [drop]),
     }
 }
