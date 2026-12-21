@@ -9,7 +9,7 @@ host is `db`, the user and database are both `kam`, and the URL must contain the
 reserved characters percent-encoded.
 
 ```powershell
-docker compose -f deploy/compose.yaml up --build -d
+docker compose -f deploy/compose.yaml up -d
 docker compose -f deploy/compose.yaml run --rm -e KAM_ACCOUNT_PASSWORD kam account add admin@example.org "kam Admin" admin
 ```
 

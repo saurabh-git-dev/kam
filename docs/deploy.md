@@ -6,7 +6,7 @@ This guide is for a team that runs its own kam. It uses the Docker Compose file 
 ## What you need
 
 - A Linux server with Docker and Docker Compose v2. kam, its database and the migrations all run in containers.
-- A copy of this repository on the server. Compose builds the image from it.
+- A copy of this repository on the server, for the Compose file.
 - A name for kam with HTTPS, such as `kam.example.org`, and a reverse proxy in front of it (Caddy, nginx, Traefik).
   kam allows plain HTTP only on `localhost`. Slack, the code hosts, passkeys and web push all need HTTPS.
 - For Slack and code-host webhooks: Slack and your code hosts must be able to reach that name from the internet.
@@ -14,7 +14,8 @@ This guide is for a team that runs its own kam. It uses the Docker Compose file 
 - Optional: an SMTP server or Amazon SES for email.
 - Optional: an API key for Claude, to use Pilot's AI features.
 
-You do not need Go, Node or Java on the server. The image builds the web app and the binary itself.
+You do not need Go, Node or Java on the server. It downloads a published image, for amd64 or arm64. To run kam as built
+from your own copy of the code, see [Build it yourself](#build-it-yourself).
 
 ## What runs
 
@@ -45,12 +46,16 @@ You do not need Go, Node or Java on the server. The image builds the web app and
    POSTGRES_PASSWORD=change-me
    DATABASE_URL=postgres://kam:change-me@db:5432/kam?sslmode=disable
    KAM_ORIGIN=https://kam.example.org
+   KAM_VERSION=0.1.0
    ```
+
+   `KAM_VERSION` is one of the [releases](https://github.com/saurabh-git-dev/kam/releases), without the `v`. Without it, kam
+   runs the newest stable version that the server has downloaded.
 
 3. Start it:
 
    ```sh
-   docker compose --env-file .env -f deploy/compose.yaml up --build -d
+   docker compose --env-file .env -f deploy/compose.yaml up -d
    ```
 
 4. Point your reverse proxy at `127.0.0.1:8080`. For example, with Caddy:
@@ -290,15 +295,25 @@ text that looks like a password or key is left out first.
 ## Upgrade
 
 1. Back up, as above.
-2. Get the new code and rebuild:
+2. Read the notes of the [releases](https://github.com/saurabh-git-dev/kam/releases) since yours. **Breaking Changes** say what
+   you have to do.
+3. Set the new `KAM_VERSION` in `.env`, then:
 
    ```sh
    git pull
-   docker compose --env-file .env -f deploy/compose.yaml up --build -d
+   docker compose --env-file .env -f deploy/compose.yaml up -d
    ```
 
-Compose builds the new image, runs `migrate`, and starts `kam` only when the migrations worked. If they fail, the old
+Compose downloads the new image, runs `migrate`, and starts `kam` only when the migrations worked. If they fail, the old
 data stays, and the error is in `docker compose ... logs migrate`.
+
+## Build it yourself
+
+Add `deploy/compose.build.yaml` to run this copy of the code instead of a published version:
+
+```sh
+docker compose --env-file .env -f deploy/compose.yaml -f deploy/compose.build.yaml up --build -d
+```
 
 ## Health and logs
 

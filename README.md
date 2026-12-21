@@ -76,7 +76,7 @@ You run kam on your own server. Your data stays with you.
 Set `POSTGRES_PASSWORD` and `DATABASE_URL` in your shell (the database host is `db`, user and database `kam`), then:
 
 ```powershell
-docker compose -f deploy/compose.yaml up --build -d
+docker compose -f deploy/compose.yaml up -d
 ```
 
 Then open `http://localhost:8080/setup` and use the setup code from the server log to create the first account.
@@ -88,6 +88,7 @@ Then open `http://localhost:8080/setup` and use the setup code from the server l
 |---|---|
 | [docs/deploy.md](docs/deploy.md) | How to run your own kam: Compose, settings, backups, Slack, code hosts, upgrades |
 | [docs/guide.md](docs/guide.md) | Each feature in detail: Slack, Pilot, code hosts, sign-in, roles, backups, email |
+| [docs/releases.md](docs/releases.md) | How a new version is released, and which tests run when |
 | [docs/layout.md](docs/layout.md) | Where the code lives, for developers |
 | [docs/routes.md](docs/routes.md) | Every API address and the file that answers it |
 | [ui/README.md](ui/README.md) | The web app |

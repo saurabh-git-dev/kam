@@ -1,0 +1,9 @@
+# Use with compose.yaml, to run kam as built from this copy of the code instead of a published version:
+# docker compose --env-file .env -f deploy/compose.yaml -f deploy/compose.build.yaml up --build -d
+services:
+  migrate:
+    image: kam:local
+    build: ..
+  kam:
+    image: kam:local
+    build: ..

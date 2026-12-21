@@ -1,6 +1,8 @@
+# Runs a published version of kam. compose.build.yaml builds it from this copy of the code instead.
 services:
   db:
     image: pgvector/pgvector:pg16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: kam
       POSTGRES_DB: kam
@@ -13,7 +15,7 @@ services:
       timeout: 3s
       retries: 15
   migrate:
-    build: ..
+    image: ${KAM_IMAGE:-ghcr.io/saurabh-git-dev/kam}:${KAM_VERSION:-latest}
     depends_on:
       db:
         condition: service_healthy
@@ -21,7 +23,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
     command: ["migration", "up"]
   kam:
-    build: ..
+    image: ${KAM_IMAGE:-ghcr.io/saurabh-git-dev/kam}:${KAM_VERSION:-latest}
+    restart: unless-stopped
     depends_on:
       migrate:
         condition: service_completed_successfully
