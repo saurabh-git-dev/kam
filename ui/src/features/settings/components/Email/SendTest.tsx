@@ -1,0 +1,42 @@
+import type { ReactNode } from "react"
+import { Button, cn } from "@kam/ui"
+import { testEmailOptions } from "../../../../shared/api/hooks/settings"
+import { ErrorText } from "../../../../shared/components/ErrorText"
+import { fieldsOf, useChange } from "../../hooks/useSettings"
+
+/** Sends a test message. With `next`, sending is the page's main action, and that takes its place once it went out. */
+export function SendTest({ to, next }: { to?: string; next?: ReactNode }) {
+    const test = useChange(testEmailOptions())
+    const main = next !== undefined
+    return (
+        <>
+            <form
+                className={main ? cn("grid gap-3.5") : cn("flex max-w-md items-end gap-2")}
+                onSubmit={(event) => test.mutate({ to: fieldsOf(event).to })}
+            >
+                <label className="flex-1">
+                    Send a test message to
+                    <input name="to" type="email" defaultValue={to} required />
+                </label>
+                {!(main && test.isSuccess) && (
+                    <Button
+                        type="submit"
+                        variant={main ? "default" : "outline"}
+                        size={main ? "lg" : "default"}
+                        className={main ? "w-full" : "h-9"}
+                        disabled={test.isPending}
+                    >
+                        {test.isPending ? "Sending…" : "Send"}
+                    </Button>
+                )}
+            </form>
+            <ErrorText error={test.error} />
+            {test.isSuccess && (
+                <p role="status" className={main ? "text-muted" : "mt-2 text-muted"}>
+                    Sent. Check that inbox.
+                </p>
+            )}
+            {test.isSuccess && next}
+        </>
+    )
+}

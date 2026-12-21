@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Button } from "@kam/ui"
+import { Button, buttonVariants, cn } from "@kam/ui"
 import { removeLogoOptions, uploadLogoOptions } from "../../../../shared/api/hooks/settings"
 import { AppMark } from "../../../../shared/components/AppMark"
 import { ErrorText } from "../../../../shared/components/ErrorText"
@@ -7,21 +7,27 @@ import { logoChanged } from "../../../../shared/lib/logo"
 import { productName } from "../../../../shared/lib/product"
 import { useChange, useChanges } from "../../hooks/useSettings"
 
-export function Logo() {
+export function Logo({ className = "mb-5 max-w-md" }: { className?: string }) {
     const [shown, setShown] = useState<Error | null>(null)
     const show = () => logoChanged().catch(setShown)
     const upload = useChange(uploadLogoOptions(), show)
     const remove = useChange(removeLogoOptions(), show)
     const changes = useChanges([upload, remove])
     return (
-        <div className="mb-5 grid max-w-md gap-2">
+        <div className={cn("grid gap-2", className)}>
             <span>Logo</span>
             <div className="flex items-center gap-3">
                 <AppMark size={48} className="rounded-md border" />
-                <label className="cursor-pointer">
-                    <span className="sr-only">Upload a logo</span>
+                <label
+                    className={cn(
+                        buttonVariants({ variant: "outline" }),
+                        "relative cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                    )}
+                >
+                    Upload a logo
                     <input
                         type="file"
+                        className="sr-only"
                         accept="image/png,image/jpeg"
                         disabled={changes.isPending}
                         onChange={(event) => {

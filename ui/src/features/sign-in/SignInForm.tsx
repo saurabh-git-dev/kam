@@ -1,8 +1,9 @@
 import type { PendingLinkAnswer } from "@kam/api"
 import { Suspense, useState, type ReactNode } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { Navigate } from "@tanstack/react-router"
 import { Button, Skeleton } from "@kam/ui"
-import { loginOptions, signInOptionsOptions } from "../../shared/api/hooks/auth"
+import { loginOptions, showSetupOptions, signInOptionsOptions } from "../../shared/api/hooks/auth"
 import { signIns } from "../../providers/registry"
 import { Refused } from "../../shared/lib/request"
 import { AuthForm, AuthPage, bigLink, PasswordField, quiet } from "./AuthPage"
@@ -38,6 +39,7 @@ export function SignInForm({
     const options = offer
         ? { providers: offer.providers, password: offer.password, reset: false, setup: false }
         : everyone.data
+    const setup = useQuery({ ...showSetupOptions(), enabled: !!options?.setup })
     const [reason] = useState(() => new URLSearchParams(location.search).get("error"))
     const [forgot, setForgot] = useState(false)
     const signIn = useMutation({
@@ -55,6 +57,8 @@ export function SignInForm({
                 <SecondStep next={signIn.data} onBack={signIn.reset} onDone={onDone} />
             </Suspense>
         )
+    // Nobody has an account on a new kam yet, unless a provider makes them one.
+    if (setup.data?.fresh && !providers.length) return <Navigate to="/setup" replace />
     if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />
     return (
         <AuthPage title={title} about={about}>

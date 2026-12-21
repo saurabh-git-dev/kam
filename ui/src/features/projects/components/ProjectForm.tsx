@@ -1,0 +1,70 @@
+import { useId, useState, type FormEvent, type ReactNode } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Input } from "@kam/ui"
+import { createProjectOptions, projectKeys } from "../../../shared/api/hooks/projects"
+import { showOnboardingOptions } from "../../../shared/api/hooks/settings"
+import { productName } from "../../../shared/lib/product"
+import { markFields, Refused } from "../../../shared/lib/request"
+
+export function ProjectForm({
+    workspace,
+    className,
+    children,
+    onDone,
+}: {
+    workspace: string
+    className?: string
+    children: (saving: boolean) => ReactNode
+    onDone: () => void
+}) {
+    const client = useQueryClient()
+    const create = useMutation(createProjectOptions())
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState("")
+    const id = useId()
+    async function save(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        const form = event.currentTarget
+        const data = new FormData(form)
+        setSaving(true)
+        setError("")
+        try {
+            await create.mutateAsync({
+                key: String(data.get("key")),
+                name: String(data.get("name")),
+            })
+            await client.invalidateQueries({ queryKey: projectKeys.workspace(workspace) })
+            await client.invalidateQueries({ queryKey: showOnboardingOptions().queryKey })
+            onDone()
+        } catch (problem) {
+            setError(
+                problem instanceof Refused && problem.status
+                    ? markFields(form, problem)
+                    : `Unable to reach ${productName}.`,
+            )
+        } finally {
+            setSaving(false)
+        }
+    }
+    return (
+        <form className={className} onSubmit={save}>
+            <label className="grid gap-1.5 text-sm font-medium" htmlFor={id + "name"}>
+                Project name
+                <Input id={id + "name"} name="name" maxLength={120} required autoFocus />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium" htmlFor={id + "key"}>
+                Project key
+                <Input
+                    id={id + "key"}
+                    name="key"
+                    pattern="[A-Za-z]{2,6}"
+                    title="Two to six letters"
+                    placeholder="ATL"
+                    required
+                />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            {children(saving)}
+        </form>
+    )
+}

@@ -1,5 +1,4 @@
-import { useId, useState, type FormEvent } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 import {
     Button,
     Empty,
@@ -7,91 +6,49 @@ import {
     EmptyHeader,
     EmptyMedia,
     EmptyTitle,
-    Input,
     Switch,
 } from "@kam/ui"
 import { FolderKanban } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
 import { LoadingRows } from "../../shared/components/Loading"
 import { can, type Me } from "../../shared/lib/me"
-import { markFields, Refused } from "../../shared/lib/request"
-import { createProjectOptions, projectKeys } from "../../shared/api/hooks/projects"
 import { useShownArchived } from "./archived"
 import { useProjects, type Project } from "./useProjects"
-import { productName } from "../../shared/lib/product"
+import { FinishSetup } from "../onboarding/FinishSetup"
+import { ProjectForm } from "./components/ProjectForm"
 
-function NewProject({ workspace }: { workspace: string }) {
-    const client = useQueryClient()
-    const create = useMutation(createProjectOptions())
-    const [open, setOpen] = useState(false)
-    const [saving, setSaving] = useState(false)
-    const [error, setError] = useState("")
-    const id = useId()
-    async function save(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        const form = event.currentTarget
-        const data = new FormData(form)
-        setSaving(true)
-        setError("")
-        try {
-            await create.mutateAsync({
-                key: String(data.get("key")),
-                name: String(data.get("name")),
-            })
-            await client.invalidateQueries({ queryKey: projectKeys.workspace(workspace) })
-            setOpen(false)
-        } catch (problem) {
-            setError(
-                problem instanceof Refused && problem.status
-                    ? markFields(form, problem)
-                    : `Unable to reach ${productName}.`,
-            )
-        } finally {
-            setSaving(false)
-        }
-    }
+function NewProject({
+    workspace,
+    open,
+    setOpen,
+}: {
+    workspace: string
+    open: boolean
+    setOpen: (open: boolean) => void
+}) {
     if (!open)
         return (
-            <Button
-                className="mb-5"
-                onClick={() => {
-                    setError("")
-                    setOpen(true)
-                }}
-            >
+            <Button className="mb-5" onClick={() => setOpen(true)}>
                 New project
             </Button>
         )
     return (
-        <form
+        <ProjectForm
+            workspace={workspace}
             className="mb-5 grid max-w-md gap-4 rounded-xl border border-line bg-panel p-5"
-            onSubmit={save}
+            onDone={() => setOpen(false)}
         >
-            <label className="grid gap-1.5 text-sm font-medium" htmlFor={id + "name"}>
-                Project name
-                <Input id={id + "name"} name="name" maxLength={120} required autoFocus />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium" htmlFor={id + "key"}>
-                Project key
-                <Input
-                    id={id + "key"}
-                    name="key"
-                    pattern="[A-Za-z]{2,6}"
-                    title="Two to six letters"
-                    placeholder="ATL"
-                    required
-                />
-            </label>
-            {error && <p role="alert">{error}</p>}
-            <div className="flex gap-2">
-                <Button type="submit" disabled={saving}>
-                    Create project
-                </Button>
-                <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>
-                    Cancel
-                </Button>
-            </div>
-        </form>
+            {(saving) => (
+                <div className="flex gap-2">
+                    <Button type="submit" disabled={saving}>
+                        Create project
+                    </Button>
+                    <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>
+                        Cancel
+                    </Button>
+                </div>
+            )}
+        </ProjectForm>
     )
 }
 
@@ -145,11 +102,15 @@ function Rows({ projects }: { projects: Project[] }) {
 
 export function ProjectList({ workspace, me }: { workspace: string; me: Me }) {
     const projects = useProjects(workspace)
+    const [making, setMaking] = useState(false)
     const inUse = projects.data?.filter((project) => !project.archivedAt)
     const archived = projects.data?.filter((project) => project.archivedAt)
     return (
         <>
-            {can(me, "projects.create") && <NewProject workspace={workspace} />}
+            <FinishSetup me={me} onNewProject={() => setMaking(true)} />
+            {can(me, "projects.create") && (
+                <NewProject workspace={workspace} open={making} setOpen={setMaking} />
+            )}
             {projects.isPending && <LoadingRows label="Loading projects" rows={3} />}
             {projects.isError && (
                 <p role="alert">

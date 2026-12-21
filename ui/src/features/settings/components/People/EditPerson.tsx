@@ -18,7 +18,7 @@ import { fieldsOf } from "../../hooks/useSettings"
 import { LinkToGive, RoleSelect } from "../Kit/Inputs"
 import { AccountFields, Part } from "./Ask"
 import { AskDeactivate, AskDelete } from "./AskPerson"
-import { roleRow } from "./NewPerson"
+import { roleRow } from "./PersonForm"
 import { PersonSessions } from "./PersonSessions"
 import { PersonSignIn } from "./PersonSignIn"
 

@@ -9,7 +9,8 @@ import { authKeys, setTimeZoneOptions, timeZonesOptions } from "../../shared/api
 const shown = (zone: string) => zone.replaceAll("_", " ")
 const named = (text: string) => text.trim().replaceAll(" ", "_")
 
-export function TimeZone() {
+/** The person's own time zone, as it is typed and saved. */
+function useTimeZone() {
     const me = useMe().data
     const client = useQueryClient()
     const zones = useQuery({ ...timeZonesOptions(), staleTime: Infinity })
@@ -25,15 +26,74 @@ export function TimeZone() {
             setTyped(null)
         },
     })
-    if (!me) return null
+    const saved = me?.timeZone ?? ""
     const choose = (text: string) => {
         const zone = named(text)
-        if (zone === (me.timeZone ?? "")) return
+        if (zone === saved) return
         // Only a whole name from the list, or nothing for the server's zone. The server also takes the browser's names.
         if (zone === "" || zones.data?.includes(zone)) save.mutate(zone)
     }
+    return { me, zones, save, choose, setTyped, value: typed ?? shown(saved) }
+}
+
+function ZoneInput({
+    id,
+    zone,
+    className,
+}: {
+    id: string
+    zone: ReturnType<typeof useTimeZone>
+    className?: string
+}) {
+    const { zones, save, choose, setTyped, value } = zone
+    return (
+        <>
+            <input
+                id={id}
+                list={id + "-names"}
+                className={className}
+                placeholder="Search, such as Kolkata"
+                autoComplete="off"
+                value={value}
+                disabled={save.isPending}
+                onChange={(event) => {
+                    setTyped(event.target.value)
+                    if (zones.data?.includes(named(event.target.value))) choose(event.target.value)
+                }}
+                onBlur={() => {
+                    if (zones.data?.includes(named(value)) || !value.trim()) choose(value)
+                    else setTyped(null)
+                }}
+                onKeyDown={(event) => event.key === "Enter" && choose(value)}
+            />
+            <datalist id={id + "-names"}>
+                {zones.data?.map((one) => (
+                    <option key={one} value={shown(one)}>
+                        {shown(one)}
+                    </option>
+                ))}
+            </datalist>
+        </>
+    )
+}
+
+/** Only the field, for a page that has a few of them. */
+export function TimeZoneField() {
+    const zone = useTimeZone()
+    return (
+        <div>
+            <label htmlFor="your-time-zone">Your time zone</label>
+            <ZoneInput id="your-time-zone" zone={zone} />
+            <ErrorText error={zone.save.error ?? zone.zones.error} />
+        </div>
+    )
+}
+
+export function TimeZone() {
+    const zone = useTimeZone()
+    const { me, save } = zone
+    if (!me) return null
     const here = browserTimeZone()
-    const value = typed ?? shown(me.timeZone ?? "")
     return (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-panel px-4 py-3">
             <Globe className="shrink-0 text-accent" size={18} aria-hidden />
@@ -45,32 +105,7 @@ export function TimeZone() {
                 </p>
             </label>
             <div className="flex flex-wrap items-center gap-2">
-                <input
-                    id="time-zone"
-                    list="time-zone-names"
-                    className="w-64"
-                    placeholder="Search, such as Kolkata"
-                    autoComplete="off"
-                    value={value}
-                    disabled={save.isPending}
-                    onChange={(event) => {
-                        setTyped(event.target.value)
-                        if (zones.data?.includes(named(event.target.value)))
-                            choose(event.target.value)
-                    }}
-                    onBlur={() => {
-                        if (zones.data?.includes(named(value)) || !value.trim()) choose(value)
-                        else setTyped(null)
-                    }}
-                    onKeyDown={(event) => event.key === "Enter" && choose(value)}
-                />
-                <datalist id="time-zone-names">
-                    {zones.data?.map((zone) => (
-                        <option key={zone} value={shown(zone)}>
-                            {shown(zone)}
-                        </option>
-                    ))}
-                </datalist>
+                <ZoneInput id="time-zone" zone={zone} className="w-64" />
                 {here && (
                     <Button
                         variant="outline"
@@ -81,7 +116,7 @@ export function TimeZone() {
                     </Button>
                 )}
             </div>
-            <ErrorText error={save.error ?? zones.error} className="basis-full" />
+            <ErrorText error={save.error ?? zone.zones.error} className="basis-full" />
         </div>
     )
 }

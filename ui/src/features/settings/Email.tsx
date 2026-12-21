@@ -1,16 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
-import { Button } from "@kam/ui"
-import { showEmailOptions, testEmailOptions } from "../../shared/api/hooks/settings"
-import { ErrorText } from "../../shared/components/ErrorText"
-import { fieldsOf, useChange } from "./hooks/useSettings"
+import { showEmailOptions } from "../../shared/api/hooks/settings"
 import { Section, Steps, Summary } from "./components/Kit/Layout"
 import { Listed } from "./components/Kit/Lists"
+import { SendTest } from "./components/Email/SendTest"
 import { LastError } from "./LastError"
 import { productName } from "../../shared/lib/product"
 
 export function Email() {
     const email = useQuery(showEmailOptions())
-    const test = useChange(testEmailOptions())
     return (
         <Section
             title="Email"
@@ -33,29 +30,7 @@ export function Email() {
                                 ]}
                             />
                             <LastError of="email" />
-                            <form
-                                className="flex max-w-md items-end gap-2"
-                                onSubmit={(event) => test.mutate({ to: fieldsOf(event).to })}
-                            >
-                                <label className="flex-1">
-                                    Send a test message to
-                                    <input name="to" type="email" required />
-                                </label>
-                                <Button
-                                    type="submit"
-                                    variant="outline"
-                                    className="h-9"
-                                    disabled={test.isPending}
-                                >
-                                    {test.isPending ? "Sending…" : "Send"}
-                                </Button>
-                            </form>
-                            <ErrorText error={test.error} />
-                            {test.isSuccess && (
-                                <p role="status" className="mt-2 text-muted">
-                                    Sent. Check that inbox.
-                                </p>
-                            )}
+                            <SendTest />
                         </>
                     ) : (
                         <>

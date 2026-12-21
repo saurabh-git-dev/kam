@@ -63,6 +63,12 @@ export const showEmailOptions = () =>
         queryFn: ({ signal }) => settingsApi.showEmail({ signal }),
     })
 
+export const showOnboardingOptions = () =>
+    queryOptions({
+        queryKey: settingsKeys.of("/onboarding"),
+        queryFn: ({ signal }) => settingsApi.showOnboarding({ signal }),
+    })
+
 export const showHistoryOptions = () =>
     queryOptions({
         queryKey: settingsKeys.of("/history"),
@@ -228,6 +234,9 @@ export const uploadLogoOptions = () =>
 
 export const removeLogoOptions = () =>
     mutationOptions({ mutationFn: () => settingsApi.removeLogo() })
+
+export const setOnboardingOptions = () =>
+    mutationOptions({ mutationFn: (step: string) => settingsApi.setOnboarding({ body: { step } }) })
 
 export const testEmailOptions = () =>
     mutationOptions({ mutationFn: (body: TestEmailInput) => settingsApi.testEmail({ body }) })

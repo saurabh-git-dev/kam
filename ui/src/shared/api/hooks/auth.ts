@@ -35,6 +35,7 @@ export const authKeys = {
     twoStep: () => ["two-step"] as const,
     /** The secret of a new authenticator app, while signing in or in the personal settings. */
     setup: (place: SecondSteps["place"]) => ["two-step-setup", place] as const,
+    showSetup: () => ["setup"] as const,
     signInOptions: () => ["auth-options"] as const,
     pendingLink: () => ["pending-link"] as const,
     showPasswordLink: (token: string) => ["password-link", token] as const,
@@ -211,6 +212,13 @@ export const signInOptionsOptions = () =>
     queryOptions({
         queryKey: authKeys.signInOptions(),
         queryFn: ({ signal }) => authApi.signInOptions({ signal }),
+    })
+
+/** How a kam without a Root is set up now. */
+export const showSetupOptions = () =>
+    queryOptions({
+        queryKey: authKeys.showSetup(),
+        queryFn: ({ signal }) => authApi.showSetup({ signal }),
     })
 
 /** The account that a provider's sign-in found, waiting for that account to sign in. */

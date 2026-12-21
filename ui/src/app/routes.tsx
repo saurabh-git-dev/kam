@@ -5,11 +5,13 @@ import {
     createRouter,
     Outlet,
     lazyRouteComponent,
+    Navigate,
     redirect,
 } from "@tanstack/react-router"
 import { Login, returnKey, SlackConnect } from "./Login"
 import { Workspace } from "./Workspace"
 import { appHistory } from "./history"
+import { atSetupStep, useMe } from "../shared/lib/me"
 import { currentWorkspace } from "../shared/lib/batch"
 import { returnPage } from "../features/integrations/returnPage"
 
@@ -28,6 +30,9 @@ function Home() {
         )
             location.replace(destination)
     }, [])
+    const me = useMe()
+    // Whoever left in the middle of setting up a new kam goes on there. Other pages stay open to them.
+    if (atSetupStep(me.data)) return <Navigate to="/setup" replace />
     return <Workspace />
 }
 
@@ -52,7 +57,7 @@ const password = createRoute({
 const setup = createRoute({
     getParentRoute: () => root,
     path: "/setup",
-    component: lazyRouteComponent(() => import("../features/sign-in/SignIn"), "SetUp"),
+    component: lazyRouteComponent(() => import("../features/onboarding/SetUp"), "SetUp"),
 })
 const authorize = createRoute({
     getParentRoute: () => root,

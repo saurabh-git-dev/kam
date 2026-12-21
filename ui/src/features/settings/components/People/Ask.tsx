@@ -57,8 +57,11 @@ export function Part({
 
 export function AccountFields({
     person,
+    short,
 }: {
     person?: { name: string; email: string; username: string }
+    /** Without the username, which the person can be given later. */
+    short?: boolean
 }) {
     return (
         <>
@@ -76,17 +79,19 @@ export function AccountFields({
                 Email
                 <input name="email" type="email" defaultValue={person?.email} required />
             </label>
-            <label>
-                Username <span className="font-normal text-muted">(optional)</span>
-                <input
-                    name="username"
-                    defaultValue={person?.username}
-                    pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,39}"
-                    title="2 to 40 letters, numbers, dots, dashes or underscores"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                />
-            </label>
+            {!short && (
+                <label>
+                    Username <span className="font-normal text-muted">(optional)</span>
+                    <input
+                        name="username"
+                        defaultValue={person?.username}
+                        pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,39}"
+                        title="2 to 40 letters, numbers, dots, dashes or underscores"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                    />
+                </label>
+            )}
         </>
     )
 }

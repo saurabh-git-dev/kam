@@ -145,17 +145,31 @@ methods** and ignores them after that. A new deployment can leave them empty and
 
 ## The first admin
 
-While nobody can sign in with the role Root, kam writes a setup code to its log at every start:
+Open `https://kam.example.org` within 30 minutes of the start. A new kam shows its setup page, and the first person to
+make an account there becomes Root:
+
+1. Start new, or restore a backup from S3.
+2. Your name, email address and a password.
+3. An authenticator app, which Root needs.
+4. Your team's name, logo and time zone, a test email, the first project, and the first people. You can skip each of
+   these and do it later in **Settings**. The start page lists what is left until it is done or you dismiss the list.
+
+Afterwards, give the role Root to a second person under **Settings → People**, so nobody is locked out.
+
+**Who can set it up.** For those 30 minutes, anyone who can reach the address could make that first account, so set kam up
+right after you start it, or let only yourself reach it until you have. After 30 minutes setup is locked. To open it
+again, restart kam:
+
+```sh
+docker compose --env-file .env -f deploy/compose.yaml restart kam
+```
+
+Once there is a Root, setup is closed. A kam that has accounts and lost its Root never opens like this: it writes a setup
+code to its log at every start, and `/setup` asks for the newest one:
 
 ```sh
 docker compose --env-file .env -f deploy/compose.yaml logs kam | grep "setup code"
 ```
-
-1. Open `https://kam.example.org/setup`.
-2. Enter the newest code, your name, email address and a password. Root also sets up an authenticator app.
-3. Under **Settings → People**, give the role Root to a second person, so nobody is locked out.
-
-On a new server, the setup page can also restore a backup from S3 instead of starting empty.
 
 To make an existing account Root from the server, or to let a locked-out Root back in:
 

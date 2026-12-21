@@ -8,7 +8,6 @@ import { productName } from "../../shared/lib/product"
 
 export { AuthForm, AuthPage, PasswordField } from "./AuthPage"
 export { ChoosePassword } from "./ChoosePassword"
-export { SetUp } from "./SetUp"
 
 export type Next = NextStep | null
 

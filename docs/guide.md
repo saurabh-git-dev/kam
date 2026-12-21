@@ -436,9 +436,15 @@ key. This reconnects your existing attachment records to their files. Back up th
 
 Everything is under **Settings**, and everyone sees only the pages that their role allows. The first account has the role **Root**.
 
-1. Start kam. While nobody can sign in as Root, it writes a setup code to its log at every start.
-2. Open `/setup`, enter the newest code, your name, email address and a password. Root also needs an authenticator app at first.
+1. Start kam and open it within 30 minutes. A new kam needs no code: whoever makes the first account becomes Root. After
+   that time setup is locked until kam starts again.
+2. Enter your name, email address and a password, and add an authenticator app, which Root needs at first. Then name your
+   team, test email, make a project and invite people. Each of these can wait: a list on the start page, which only Root
+   sees, keeps what is left.
 3. Give a second person the role Root under **People**, so that nobody is locked out.
+
+A kam that has accounts, but nobody who can sign in as Root, stays closed. It writes a setup code to its log at every
+start, and `/setup` asks for the newest one.
 
 `kam account root EMAIL` on the server makes an existing account Root. It also helps a Root who is locked out: it turns password
 sign-in on, resets two-step sign-in and prints a link to choose a password, which works once, for an hour. The command
@@ -505,15 +511,15 @@ Root sets backups up under **Settings → Backups**. Each part is optional and r
 - When a backup fails, or none went well for a day past its schedule (for example because kam was off), Root gets a
   notice at the top of the inbox, an email once a day when email is set up, and the error under **Settings → Background work**.
 
-**Restore.** On a new server, the setup page (with the setup code from the log) asks for the S3 settings and offers the
-database backups in it, or to start empty. On a running kam, Root chooses a backup under Settings → Backups; kam backs up
-the current data first. Both compare the backup with this server first, and name only what really differs: a restore of
-the same server's data warns about nothing. A backup from a newer kam stops the restore. When the address of kam is
-different, sign-in providers (which send people back to the old address) and passkeys (which belong to the old host name)
-are turned off for now; so is two-step sign-in when Root gets codes by email and this server has no email. They are kept,
-Root's password always works, and **Settings → Sign-in methods** turns each on again once the address, keys or email are
-right. Slack, GitHub and webhook addresses, email that stops, and files that the file storage here does not have are only
-named. The restore runs in one transaction, so when anything fails the data that was there stays.
+**Restore.** On a new server, the setup page offers to restore instead of starting new, while setup is open. It asks for
+the S3 settings and lists the database backups there. On a running kam, Root chooses a backup under Settings → Backups;
+kam backs up the current data first. Both compare the backup with this server first, and name only what really differs:
+a restore of the same server's data warns about nothing. A backup from a newer kam stops the restore. When the address
+of kam is different, sign-in providers (which send people back to the old address) and passkeys (which belong to the old
+host name) are turned off for now; so is two-step sign-in when Root gets codes by email and this server has no email.
+They are kept, Root's password always works, and **Settings → Sign-in methods** turns each on again once the address,
+keys or email are right. Slack, GitHub and webhook addresses, email that stops, and files that the file storage here
+does not have are only named. The restore runs in one transaction, so when anything fails the data that was there stays.
 Files are not copied back: point `KAM_S3_*` at the storage that has them, such as the file backup.
 
 For a backup too large for the browser, copy the file to the server, stop kam, and run `kam restore FILE`. It reads

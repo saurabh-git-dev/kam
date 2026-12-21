@@ -79,7 +79,7 @@ Set `POSTGRES_PASSWORD` and `DATABASE_URL` in your shell (the database host is `
 docker compose -f deploy/compose.yaml up -d
 ```
 
-Then open `http://localhost:8080/setup` and use the setup code from the server log to create the first account.
+Then open `http://localhost:8080` within 30 minutes and follow the steps. The first account is the administrator.
 [docs/deploy.md](docs/deploy.md) is the full guide: settings, Slack, code hosts, backups and upgrades.
 
 ## 📚 Docs

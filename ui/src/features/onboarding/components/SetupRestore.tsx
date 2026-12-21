@@ -6,9 +6,9 @@ import {
     setupBackupsOptions,
     setupCheckOptions,
     setupRestoreOptions,
-} from "../../shared/api/hooks/auth"
-import { quiet } from "./AuthPage"
-import { StorageFields, emptyStorage, type Storage } from "../settings/Backups"
+} from "../../../shared/api/hooks/auth"
+import { quiet } from "../../sign-in/AuthPage"
+import { StorageFields, emptyStorage, type Storage } from "../../settings/Backups"
 import {
     RestoreCheck,
     RestoreProgress,
@@ -16,15 +16,15 @@ import {
     size,
     when,
     type Backup,
-} from "../settings/RestoreSteps"
-import { productName } from "../../shared/lib/product"
+} from "../../settings/RestoreSteps"
+import { CodeField } from "./CodeField"
 
 const submit = (work: () => void) => (event: FormEvent) => {
     event.preventDefault()
     work()
 }
 
-export function SetupRestore({ onEmpty }: { onEmpty: () => void }) {
+export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmpty: () => void }) {
     const [code, setCode] = useState("")
     const [storage, setStorage] = useState<Storage>(emptyStorage)
     const [chosen, setChosen] = useState<Backup | null>(null)
@@ -37,7 +37,7 @@ export function SetupRestore({ onEmpty }: { onEmpty: () => void }) {
     const restore = useMutation({ ...setupRestoreOptions(), onSuccess: () => setStarted(true) })
     const back = (
         <button type="button" className={quiet} onClick={onEmpty}>
-            Start empty instead
+            Start new instead
         </button>
     )
     if (started)
@@ -115,20 +115,7 @@ export function SetupRestore({ onEmpty }: { onEmpty: () => void }) {
         )
     return (
         <form onSubmit={submit(() => find.mutate(body()))}>
-            <label>
-                Setup code
-                <input
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    autoComplete="off"
-                    spellCheck={false}
-                    required
-                    autoFocus
-                />
-                <small className="font-normal text-muted-foreground">
-                    {productName} writes it to the server log at every start.
-                </small>
-            </label>
+            {needsCode && <CodeField value={code} onChange={setCode} />}
             <StorageFields value={storage} onChange={setStorage} />
             {find.error && <p role="alert">{find.error.message}</p>}
             <Button type="submit" size="lg" disabled={find.isPending}>

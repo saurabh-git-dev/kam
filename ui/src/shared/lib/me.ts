@@ -37,6 +37,13 @@ export function useBrowserTimeZone(me: Me | undefined) {
     }, [me, saveZone])
 }
 
+const setupSteps = ["team", "email", "project", "people"] as const
+export type SetupStep = (typeof setupSteps)[number]
+
+/** The step of setting up a new kam that Root is at, if any. The server only tells Root. */
+export const atSetupStep = (me: Me | undefined): SetupStep | undefined =>
+    setupSteps.find((step) => step === me?.onboarding)
+
 // The server decides. This only keeps buttons that would be refused out of sight.
 export const can = (me: Me | undefined, permission: string) =>
     !!me && (me.permissions.includes("*") || me.permissions.includes(permission))

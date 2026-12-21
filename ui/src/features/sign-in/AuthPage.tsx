@@ -1,5 +1,5 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react"
-import { Button, buttonVariants, Spinner, cn } from "@kam/ui"
+import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react"
+import { Button, buttonVariants, Progress, Spinner, cn } from "@kam/ui"
 import { Eye, EyeOff } from "@kam/ui/icons"
 import { AppMark } from "../../shared/components/AppMark"
 import { PoweredBy } from "../../shared/components/PoweredBy"
@@ -15,6 +15,9 @@ const frame = cn(
     "grid w-full max-w-93 gap-4.5 rounded-[14px] border bg-card px-7 pt-8 pb-7 shadow-[0_12px_40px_#070b1418] max-[400px]:px-5 [&_form]:grid [&_form]:gap-3.5 [&_input:not([type=checkbox],[type=radio])]:px-2.75 [&_input:not([type=checkbox],[type=radio])]:py-2.25 [&_input:not([type=checkbox],[type=radio])]:text-base sm:[&_input:not([type=checkbox],[type=radio])]:text-sm **:[[role=alert]]:p-0",
 )
 
+/** Where in a row of steps the pages inside are. They show it above their title. */
+export const PageStep = createContext<{ step: number; of: number } | null>(null)
+
 export function AuthPage({
     title,
     about,
@@ -24,10 +27,23 @@ export function AuthPage({
     about?: ReactNode
     children: ReactNode
 }) {
+    const at = useContext(PageStep)
     return (
         <main className="grid min-h-dvh place-items-center bg-[radial-gradient(ellipse_70%_45%_at_50%_0%,color-mix(in_srgb,var(--link)_12%,transparent),transparent)] px-4 py-6">
             <div className="grid w-full justify-items-center gap-4">
-                <section aria-labelledby="auth-title" className={frame}>
+                <section aria-labelledby="auth-title" className={cn(frame, at && "max-w-110")}>
+                    {at && (
+                        <Progress
+                            value={(at.step / at.of) * 100}
+                            aria-label="Setting up"
+                            aria-valuetext={`Step ${at.step} of ${at.of}`}
+                            className="gap-1.5"
+                        >
+                            <span className="text-xs text-muted-foreground">
+                                Step {at.step} of {at.of}
+                            </span>
+                        </Progress>
+                    )}
                     <header className="mb-1 grid justify-items-center gap-1.5 text-center">
                         <AppMark size={44} className="mb-2" />
                         <h1 id="auth-title" className="text-[19px] font-semibold">
