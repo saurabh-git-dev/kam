@@ -16,6 +16,16 @@ The build stops before it makes anything when the tag is not a version, or when 
 waits for checks that are still running. Then it builds for amd64 and arm64, starts each image with an empty database, and only gives
 the image its tags when both work. If a step fails, fix the cause and press **Re-run failed jobs**.
 
+### Build although the checks failed
+
+For the rare case that the tests are wrong and the version is not, such as a test that fails now and then:
+
+1. Publish the release as usual. Its build stops at the checks.
+2. Open **Actions → Release → Run workflow**, choose the release's tag under **Use workflow from**, tick **Skip checks**, and run it.
+
+Only the tests are skipped. The tag still has to be a version, its release has to be published, and the image has to start. The
+run's summary says who skipped them.
+
 ## Versions
 
 | Tag | Image tags of `ghcr.io/saurabh-git-dev/kam` |
@@ -34,7 +44,7 @@ change raises the second. The notes of a stable version include what its alphas 
 | `checks.yml` | Every pull request and push to main | Commit messages, formatting, and the Go, database, API and web app tests |
 | `nightly.yml` | Every night, if main changed since the last run | The browser tests in `ui/e2e` |
 | `release-notes.yml` | By hand | The notes of a draft |
-| `release.yml` | A release is published | The image |
+| `release.yml` | A release is published, or by hand for a published release | The image |
 | `pages.yml` | Push to main | The public site and the demo |
 
 After the first release, open the package on GitHub once and check that it is public: **Package settings → Change visibility**.

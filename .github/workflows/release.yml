@@ -1,15 +1,22 @@
-# Builds the image of a release when someone publishes it, never for a draft. docs/releases.md explains how to release.
+# Builds the image of a release when someone publishes it, never for a draft. It can also be started by hand for a published
+# release: choose its tag under "Use workflow from". docs/releases.md explains how to release.
 name: Release
 
 on:
     release:
         types: [published]
+    workflow_dispatch:
+        inputs:
+            skip_checks:
+                description: "Skip checks: build even if the tests failed or never ran for this version"
+                type: boolean
+                default: false
 
 permissions:
     contents: read
 
 concurrency:
-    group: release-${{ github.event.release.tag_name }}
+    group: release-${{ github.event.release.tag_name || github.ref_name }}
     cancel-in-progress: false
 
 env:
@@ -26,6 +33,7 @@ jobs:
         outputs:
             tags: ${{ steps.tags.outputs.tags }}
             version: ${{ steps.tags.outputs.version }}
+            release: ${{ steps.release.outputs.id }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -33,12 +41,26 @@ jobs:
             - name: Is it a version
               id: tags
               env:
-                  TAG: ${{ github.event.release.tag_name }}
+                  TAG: ${{ github.event.release.tag_name || github.ref_name }}
               run: |
+                  [ "$GITHUB_REF_TYPE" = tag ] || { echo "::error::Choose the tag of a release under \"Use workflow from\", not a branch."; exit 1; }
                   tags=$(bash scripts/release-tags.sh "$TAG") || { echo "::error::$TAG is not a version such as v1.2.3 or v1.2.3-beta.1, so nothing is built."; exit 1; }
                   echo "version=$(head -1 <<< "$tags")" >> "$GITHUB_OUTPUT"
                   echo "tags=$(tr '\n' ' ' <<< "$tags")" >> "$GITHUB_OUTPUT"
+            - name: Is it published
+              id: release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .id) || { echo "::error::There is no published release for $GITHUB_REF_NAME."; exit 1; }
+                  echo "id=$id" >> "$GITHUB_OUTPUT"
+            - name: Say that the checks are skipped
+              if: inputs.skip_checks
+              run: |
+                  echo "::warning::$GITHUB_ACTOR chose to build $GITHUB_REF_NAME without looking at its checks."
+                  echo "**The checks were skipped** for $GITHUB_REF_NAME, by $GITHUB_ACTOR." >> "$GITHUB_STEP_SUMMARY"
             - name: Did the checks pass
+              if: ${{ !inputs.skip_checks }}
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
@@ -50,7 +72,7 @@ jobs:
                       echo "The checks of this commit are still running."
                       sleep 30
                   done
-                  [ "$state" = passed ] || { echo "::error::The checks did not pass for ${commit:0:8}, so nothing is built. Run Checks for it, then run this again."; exit 1; }
+                  [ "$state" = passed ] || { echo "::error::The checks did not pass for ${commit:0:8}, so nothing is built. Run Checks for it and then this again, or start Release by hand with Skip checks."; exit 1; }
 
     build:
         name: Build (${{ matrix.arch }})
@@ -124,7 +146,7 @@ jobs:
                   docker buildx imagetools inspect "$IMAGE:$VERSION"
             - name: Name the image in the release
               env:
-                  ID: ${{ github.event.release.id }}
+                  ID: ${{ needs.check.outputs.release }}
               run: |
                   gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq '.body // ""' > body.md
                   bash scripts/put-section.sh image body.md <<TEXT
