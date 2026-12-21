@@ -36,8 +36,9 @@ var Changes = func() []Change {
 		{Right: "items.write", Overwrites: true, Name: "update_items", Description: "Change existing work items: title, description, status, priority, people, labels, module, cycle, dates and files to add. The changes are saved at once, in the name of the connected person. Read an item first, and give only the fields that should change. Nothing is saved when one of the changes is not possible.",
 			Properties: map[string]any{"changes": changes}, Required: []string{"changes"}, run: changeItems},
 		{Right: "comments.write", Name: "comment_on_item", Description: "Add a comment to a work item. It is posted at once, in the name of the connected person, and people who follow the item are notified.",
-			Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "comment": text("The comment in Markdown. Write @Full Name to mention a project member, who is then notified"), "files": files},
-			Required:   []string{"key", "comment"}, run: commentOnItem},
+			Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "comment": text("The comment in Markdown. Write @Full Name to mention a project member, who is then notified"), "files": files,
+				"reply_to": map[string]any{"type": "integer", "description": "The ID of the comment to answer in its thread, from list_comments. Leave out for a new thread"}},
+			Required: []string{"key", "comment"}, run: commentOnItem},
 		MoveChange,
 		uploadFile,
 		reactToComment,
@@ -96,6 +97,7 @@ func commentOnItem(ctx context.Context, t Tools, who Caller, raw json.RawMessage
 	var input struct {
 		Key, Comment string
 		Files        []string
+		ReplyTo      *int64 `json:"reply_to"`
 	}
 	if err := readSuggestions(raw, &input); err != nil {
 		return "", err
@@ -113,6 +115,11 @@ func commentOnItem(ctx context.Context, t Tools, who Caller, raw json.RawMessage
 	_, made, _, err := changes(ctx, t, who, one)
 	if err != nil {
 		return "", err
+	}
+	for i := range made[0].Fields {
+		if field := &made[0].Fields[i]; field.Name == "comment" {
+			field.ReplyTo = input.ReplyTo
+		}
 	}
 	return who.save(ctx, made, nil)
 }

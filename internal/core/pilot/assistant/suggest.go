@@ -38,6 +38,8 @@ type Field struct {
 	Optional bool `json:"optional,omitempty"`
 	// File is where a file to attach is. Its New is the file's ID, and once applied the ID of the copy.
 	File *FileFrom `json:"file,omitempty"`
+	// ReplyTo is the comment that a new comment answers. Only agents give it, and theirs are saved at once.
+	ReplyTo *int64 `json:"-"`
 }
 
 func (f Field) Several() bool { return f.Name == "assignee" || f.Name == "label" }

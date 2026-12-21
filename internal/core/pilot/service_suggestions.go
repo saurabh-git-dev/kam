@@ -325,7 +325,11 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 				continue // An undo removes the comment itself.
 			}
 			var err error
-			if comment, err = items.CommentItem(ctx, d.Tx, items.CommentItemParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, Body: field.New}); err != nil {
+			comment, err = items.CommentItem(ctx, d.Tx, items.CommentItemParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, Body: field.New, ReplyTo: field.ReplyTo})
+			if errors.Is(err, pgx.ErrNoRows) && field.ReplyTo != nil {
+				return nil, RefusedSuggestion("There is no comment with that ID on this work item any more, so nothing was saved. list_comments gives the IDs.")
+			}
+			if err != nil {
 				return nil, err
 			}
 			saved = append(saved, field)

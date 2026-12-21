@@ -204,6 +204,10 @@ func TestUploads(t *testing.T) {
 		mustUse(t, agent, "comment_on_item", object{"key": key, "comment": "Before\n\n![inside.png](file:" + inside + ")\n\nafter", "files": []string{below}})
 		shows(t, inside, png)
 		shows(t, below, []byte("below"))
+		started, beside := upload(t, "started.png", png), upload(t, "beside.txt", []byte("beside"))
+		mustUse(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "All at once", "description": "See ![started.png](file:" + started + ")", "files": []string{beside}}}})
+		shows(t, started, png)
+		shows(t, beside, []byte("beside"))
 		mustUse(t, agent, "update_items", object{"changes": []object{{"key": key, "description": "See ![described.png](file:" + described + ")"}}})
 		shows(t, described, png)
 		var item string
