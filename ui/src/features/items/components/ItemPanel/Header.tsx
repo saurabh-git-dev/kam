@@ -52,7 +52,10 @@ export function Header({ layout }: { layout: Layout }) {
                     <Copied show={copied} text="Link copied" />
                 </Button>
                 {linkItem ? (
-                    <KeyButton itemKey={projectKey + "-" + linkItem.number} />
+                    <KeyButton
+                        itemKey={projectKey + "-" + linkItem.number}
+                        className="max-[620px]:mr-auto max-[620px]:ml-2"
+                    />
                 ) : (
                     <span className="item-number">Work item</span>
                 )}

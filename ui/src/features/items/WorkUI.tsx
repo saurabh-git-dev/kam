@@ -63,12 +63,15 @@ export function CopyKey({ itemKey }: { itemKey: string }) {
 }
 
 /** The key at the top of an open item. A click copies it. */
-export function KeyButton({ itemKey }: { itemKey: string }) {
+export function KeyButton({ itemKey, className }: { itemKey: string; className?: string }) {
     const [copied, setCopied] = useCopied()
     return (
         <button
             type="button"
-            className="relative cursor-copy rounded-sm px-0.5 font-[550] hover:bg-(--link)/10"
+            className={cn(
+                "relative cursor-copy rounded-sm px-0.5 font-[550] hover:bg-(--link)/10",
+                className,
+            )}
             title={"Copy " + itemKey}
             aria-label={"Copy " + itemKey}
             onClick={async () => {
