@@ -9,11 +9,16 @@ import {
 import { ChevronDown, Search } from "@kam/ui/icons"
 import { useState, type ReactNode } from "react"
 import { RelationIcon } from "../../RelationIcon"
-import { found, rowKey, type Row } from "./rows"
+import { found, inProject, rowKey, type Row } from "./rows"
 import { caption, list, option, search } from "./styles"
 
-/** The items that may become the parent: not the item, nor anything under it, nor one that can't change. */
-function candidates(items: Row[], id: string, parentId: string | null | undefined) {
+/** The items that may become the parent: not the item, nor anything under it, nor one that is in another project or can't change. */
+function candidates(
+    items: Row[],
+    projectKey: string,
+    id: string,
+    parentId: string | null | undefined,
+) {
     const children = new Map<string, string[]>()
     for (const row of items) {
         if (!row.parentId) continue
@@ -27,6 +32,7 @@ function candidates(items: Row[], id: string, parentId: string | null | undefine
     return items.filter(
         (row) =>
             !excluded.has(row.id) &&
+            inProject(row, projectKey) &&
             row.writable !== false &&
             !row.archivedAt &&
             row.id !== parentId,
@@ -41,7 +47,6 @@ export function ParentPicker({
     busy,
     parentLink,
     save,
-    onSearch,
 }: {
     id: string
     items: Row[]
@@ -50,19 +55,14 @@ export function ParentPicker({
     busy: boolean
     parentLink: ReactNode
     save: (id: string, done: () => void, fail: (message: string) => void) => void
-    onSearch?: (text: string) => void
 }) {
     const [open, setOpen] = useState(false)
-    const [query, setText] = useState("")
-    const setQuery = (text: string) => {
-        setText(text)
-        onSearch?.(text)
-    }
+    const [query, setQuery] = useState("")
     const [error, setError] = useState("")
     const parentId = items.find((row) => row.id === id)?.parentId
     const parent = items.find((row) => row.id === parentId)
     const matches = open
-        ? candidates(items, id, parentId).filter((row) => found(row, projectKey, query))
+        ? candidates(items, projectKey, id, parentId).filter((row) => found(row, projectKey, query))
         : []
     function choose(next: string) {
         if (!busy) save(next, () => setOpen(false), setError)

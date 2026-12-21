@@ -22,6 +22,7 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                 <Network size={15} className="text-muted" />
                 Related items
             </div>
+            {search.failed && <p role="alert">Could not load other projects.</p>}
             <ul className="grid gap-1.5">
                 {restrictedBlocks.map((r) => (
                     <li

@@ -140,4 +140,46 @@ func TestLinks(t *testing.T) {
 			t.Errorf("something was saved: %s", after)
 		}
 	})
+
+	t.Run("another project: links and relations, but no parent", func(t *testing.T) {
+		for project, role := range map[string]string{"OTH": "member", "SEE": "viewer"} {
+			people.Owner.Post(t, "/api/v1/projects", object{"key": project, "name": project}).Want(201)
+			people.Owner.Post(t, "/api/v1/projects/"+project+"/members", object{"email": "member@example.test", "role": role}).Want(204)
+		}
+		far, farID := add(people.Owner, "OTH", "Elsewhere")
+		seen, seenID := add(people.Owner, "SEE", "Only to read")
+		mustUse(t, agent, "comment_on_item", object{"key": key, "comment": "#" + far + " #" + seen})
+		if got := string(people.Member.Get(t, "/api/v1/projects/"+harness.Project+"/items/"+id+"/comments").Want(200).Body); !strings.Contains(got, "[#"+far+"](item:"+farID+") [#"+seen+"](item:"+seenID+")") {
+			t.Error(got)
+		}
+		mustUse(t, agent, "update_items", change(object{"add_relations": []object{{"kind": "blocked_by", "key": far}}}))
+		if got := links(key); !strings.Contains(got, "Blocked by "+far) {
+			t.Error(got)
+		}
+		mustUse(t, agent, "update_items", change(object{"remove_relations": []object{{"kind": "blocked_by", "key": far}}}))
+		refused(t, agent, "update_items", change(object{"add_relations": []object{{"kind": "blocked_by", "key": seen}}}), "cannot change work in SEE")
+
+		before := links(key)
+		refused(t, agent, "update_items", change(object{"parent": far}), "same project")
+		refused(t, agent, "update_items", change(object{"parent": seen}), "cannot change work in SEE")
+		refused(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "No", "parent": far}}}, "same project")
+		people.Member.Post(t, "/api/v1/projects/"+harness.Project+"/items/"+id+"/parent", object{"parentId": farID}).Want(404)
+		people.Member.Post(t, "/api/v1/projects/OTH/items/"+farID+"/parent", object{"parentId": id}).Want(404)
+		if after := links(key); after != before {
+			t.Errorf("the parent changed: %s", after)
+		}
+
+		// An item that moves away keeps its parent, which can then only be taken off.
+		child := regexp.MustCompile(harness.Project + `-\d+`).FindString(mustUse(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "Moves", "parent": key}}}))
+		moved := regexp.MustCompile(`OTH-\d+`).FindString(mustUse(t, agent, "move_item", object{"key": child, "project": "OTH"}))
+		if got := links(moved); !strings.HasPrefix(got, "Parent "+key) {
+			t.Error(got)
+		}
+		refused(t, agent, "update_items", object{"changes": []object{{"key": moved, "parent": third}}}, "same project")
+		mustUse(t, agent, "update_items", object{"changes": []object{{"key": moved, "parent": ""}}})
+		if got := links(moved); got != "" {
+			t.Error(got)
+		}
+		mustUse(t, agent, "update_items", object{"changes": []object{{"key": moved, "parent": far}}})
+	})
 }

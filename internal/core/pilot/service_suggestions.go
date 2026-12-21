@@ -381,7 +381,7 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 				return nil, RefusedSuggestion(fmt.Sprintf("%s can't be the parent of %s-%d, because it is that work item or a part of it.", field.NewText, d.key, item.Number))
 			}
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, RefusedSuggestion(fmt.Sprintf("The parent of %s-%d can't be changed. It is in a project where you can't change work, or it was deleted.", d.key, item.Number))
+				return nil, RefusedSuggestion(fmt.Sprintf("The parent of %s-%d can't be changed. You can't change work where the old parent is, or the new one was deleted.", d.key, item.Number))
 			}
 			if err != nil {
 				return nil, err

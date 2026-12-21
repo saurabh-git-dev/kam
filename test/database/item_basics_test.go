@@ -332,7 +332,15 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			t.Fatal(err)
 		}
 		post(404, "member", path+"/relations/"+rel.ID+"/remove", object{})
-		post(204, "owner", path+"/parent", object{"parentId": row.ID})
+		// A parent is in the same project, but work that moved away can still have its old one.
+		oldParent := func(child, parent string) {
+			t.Helper()
+			if _, err := db.Exec(ctx, "INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,$2::uuid,'parent' FROM work_items WHERE id=$1::uuid", child, parent); err != nil {
+				t.Fatal(err)
+			}
+		}
+		post(404, "owner", path+"/parent", object{"parentId": row.ID})
+		oldParent(a, row.ID)
 		post(404, "member", path+"/parent", object{"parentId": b})
 		post(404, "member", path+"/parent", object{"parentId": ""})
 		if !strings.Contains(call(200, "member", "GET", "/projects/TST/board", nil), `"parentRestricted":true`) {
@@ -365,7 +373,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			}
 		}
 		checkKeys("Parent", "Blocked by")
-		call(409, "owner", "POST", "/projects/EXT/items/"+row.ID+"/parent", object{"parentId": a})
+		call(404, "owner", "POST", "/projects/EXT/items/"+row.ID+"/parent", object{"parentId": a})
 		for _, suffix := range []string{"/board", path, "/relation-items"} {
 			for _, actor := range []string{"owner", "member"} {
 				body := call(200, actor, "GET", "/projects/TST"+suffix, nil)
@@ -375,7 +383,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			}
 		}
 		post(204, "owner", path+"/parent", object{"parentId": ""})
-		call(204, "owner", "POST", "/projects/EXT/items/"+row.ID+"/parent", object{"parentId": a})
+		oldParent(row.ID, a)
 		post(200, "owner", path+"/relations/"+rel.ID, object{"kind": "blocks", "otherId": row.ID})
 		checkKeys("Sub-item", "Blocks")
 		call(204, "owner", "POST", "/projects/EXT/items/"+row.ID+"/parent", object{"parentId": ""})

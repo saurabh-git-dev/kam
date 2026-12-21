@@ -33,7 +33,6 @@ export function SubItems({ search }: { search: RelationSearch }) {
                         items={search.rows}
                         projectKey={projectKey}
                         busy={busy}
-                        onSearch={search.setSearch}
                         save={(action, done, fail) => {
                             const request: Write =
                                 "childId" in action

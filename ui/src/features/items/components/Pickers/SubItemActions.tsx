@@ -9,13 +9,13 @@ import {
 } from "@kam/ui"
 import { Link2, Plus, Search } from "@kam/ui/icons"
 import { useId, useState } from "react"
-import { found, rowKey, type Row } from "./rows"
+import { found, inProject, rowKey, type Row } from "./rows"
 import { caption, list, option, search } from "./styles"
 
 type SubItemAction = { title: string } | { childId: string }
 
-/** The items that may become a sub-item: not the item or one above it, nor one that can't change. */
-function candidates(items: Row[], id: string) {
+/** The items that may become a sub-item: not the item or one above it, nor one that is in another project or can't change. */
+function candidates(items: Row[], projectKey: string, id: string) {
     const byId = new Map(items.map((row) => [row.id, row]))
     const excluded = new Set<string>()
     let cursor: string | null = id
@@ -25,6 +25,7 @@ function candidates(items: Row[], id: string) {
     }
     return items.filter(
         (row) =>
+            inProject(row, projectKey) &&
             row.writable !== false &&
             !row.archivedAt &&
             !row.parentRestricted &&
@@ -39,14 +40,12 @@ export function SubItemActions({
     projectKey,
     busy,
     save,
-    onSearch,
 }: {
     id: string
     items: Row[]
     projectKey: string
     busy: boolean
     save: (action: SubItemAction, done: () => void, fail: (message: string) => void) => void
-    onSearch?: (text: string) => void
 }) {
     const titleId = useId()
     const [mode, setMode] = useState<"create" | "link" | null>(null)
@@ -57,11 +56,12 @@ export function SubItemActions({
     const parent = items.find((row) => row.id === id)
     const previous = items.find((row) => row.id === move?.parentId)
     const options =
-        mode === "link" ? candidates(items, id).filter((row) => found(row, projectKey, query)) : []
+        mode === "link"
+            ? candidates(items, projectKey, id).filter((row) => found(row, projectKey, query))
+            : []
     function reset(next: typeof mode) {
         setMode(next)
         setQuery("")
-        onSearch?.("")
         setMove(null)
         setError("")
     }
@@ -155,10 +155,7 @@ export function SubItemActions({
                                             aria-label="Find sub-item"
                                             placeholder="Search by title or ID"
                                             value={query}
-                                            onChange={(e) => {
-                                                setQuery(e.target.value)
-                                                onSearch?.(e.target.value)
-                                            }}
+                                            onChange={(e) => setQuery(e.target.value)}
                                         />
                                     </label>
                                     <div className={list}>

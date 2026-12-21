@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { ItemPicker } from "./ItemPicker"
+import { ParentPicker } from "./ParentPicker"
 import { SubItemActions } from "./SubItemActions"
 
 const options = [
@@ -69,5 +70,57 @@ describe("The sub-item actions", () => {
         expect(screen.getByText("Move ATL-2 from ATL-3 to ATL-1?")).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Move sub-item", hidden: true }))
         expect(save.mock.calls[0][0]).toEqual({ childId: "c" })
+    })
+})
+
+describe("Items of another project", () => {
+    const items = [
+        { id: "p", parentId: "old", archivedAt: null, title: "This one", number: 1 },
+        { id: "near", parentId: null, archivedAt: null, title: "Near", number: 2 },
+        {
+            id: "far",
+            parentId: null,
+            archivedAt: null,
+            title: "Far",
+            number: 3,
+            projectKey: "WEB",
+            writable: true,
+        },
+        {
+            id: "old",
+            parentId: null,
+            archivedAt: null,
+            title: "Old parent",
+            number: 4,
+            projectKey: "WEB",
+            writable: true,
+        },
+    ]
+
+    it("are not offered as a sub-item", async () => {
+        render(<SubItemActions id="p" items={items} projectKey="ATL" busy={false} save={vi.fn()} />)
+        await userEvent.click(screen.getByRole("button", { name: "Link existing" }))
+        expect(screen.getByRole("button", { name: /Near/, hidden: true })).toBeTruthy()
+        expect(screen.queryByRole("button", { name: /Far/, hidden: true })).toBeNull()
+    })
+
+    it("are not offered as the parent, but the old one can be taken off", async () => {
+        const save = vi.fn()
+        render(
+            <ParentPicker
+                id="p"
+                items={items}
+                projectKey="ATL"
+                canEdit
+                busy={false}
+                parentLink="WEB-4"
+                save={save}
+            />,
+        )
+        await userEvent.click(screen.getByRole("button", { name: "Change parent" }))
+        expect(screen.getByRole("button", { name: /Near/, hidden: true })).toBeTruthy()
+        expect(screen.queryByRole("button", { name: /Far/, hidden: true })).toBeNull()
+        await userEvent.click(screen.getByRole("button", { name: "Unlink parent", hidden: true }))
+        expect(save.mock.calls[0][0]).toBe("")
     })
 })

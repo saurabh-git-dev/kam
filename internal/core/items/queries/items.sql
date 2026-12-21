@@ -272,9 +272,7 @@ WITH target AS (
  AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
  AND (sqlc.arg(parent)::text='' OR EXISTS (
-   SELECT 1 FROM work_items parent JOIN projects pp ON pp.id=parent.project_id
-   WHERE parent.id=nullif(sqlc.arg(parent)::text,'')::uuid
-    AND project_can(pp.id,sqlc.arg(actor)::uuid,'items.write')
+   SELECT 1 FROM work_items parent WHERE parent.id=nullif(sqlc.arg(parent)::text,'')::uuid AND parent.project_id=p.id
  ))
  AND NOT EXISTS (SELECT 1 FROM item_relations old WHERE old.source_id=w.id AND old.kind='parent'
   AND NOT project_can(old.target_project_id,sqlc.arg(actor)::uuid,'items.write'))

@@ -21,7 +21,6 @@ export function Relations({ selected }: { selected: boolean }) {
                     aria-label="Parent"
                     className="mb-3 flex flex-wrap items-center justify-between gap-2"
                 >
-                    {search.failed && <span role="alert">Could not load other projects.</span>}
                     <ParentPicker
                         id={id}
                         items={search.rows}
@@ -36,7 +35,6 @@ export function Relations({ selected }: { selected: boolean }) {
                         parentLink={
                             parent ? <LinkedItem row={parent} label="Parent" compact /> : restricted
                         }
-                        onSearch={search.setSearch}
                         save={(parentId, done, fail) =>
                             write.mutate(
                                 {

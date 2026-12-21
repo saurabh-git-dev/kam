@@ -118,6 +118,9 @@ func (t Tools) linkFields(ctx context.Context, who Caller, item queries.ItemToCh
 			if err != nil {
 				return nil, about(err, "parent", 2)
 			}
+			if parent.ProjectKey != item.ProjectKey {
+				return nil, inputError("The parent must be in the same project. A relation can link to another project.")
+			}
 			id, name = parent.ID.String(), fmt.Sprintf("%s-%d", parent.ProjectKey, parent.Number)
 		}
 		if id != old {
@@ -180,7 +183,7 @@ func linkProperties() map[string]any {
 		})
 	}
 	return map[string]any{
-		"parent":           text("Key of the work item that this is a part of, or empty for no parent. It replaces the current parent"),
+		"parent":           text("Key of the work item in the same project that this is a part of, or empty for no parent. It replaces the current parent"),
 		"add_relations":    relations("Relations to add. For a part of a larger work item use parent instead"),
 		"remove_relations": relations("Relations to remove, as get_item shows them"),
 	}
