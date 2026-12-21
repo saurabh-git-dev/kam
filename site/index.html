@@ -2,6 +2,11 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
+        <!-- Nothing here may load from elsewhere or connect to anything: the page makes secret keys. -->
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+        />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>kam · one place for your team's work and knowledge</title>
         <meta
@@ -228,8 +233,8 @@
                         <div>
                             <h3>Self-hosted</h3>
                             <p>
-                                Runs on your own server with your name and logo. Encrypted backups;
-                                your data stays with you.
+                                Runs on your own server with your name and logo. Backups go to
+                                your own storage.
                             </p>
                         </div>
                     </li>
@@ -241,8 +246,8 @@
                 <h2 id="host-title">Run your own</h2>
                 <p>
                     With Docker Compose v2 and a copy of the repository: set the database password
-                    in
-                    <code>.env</code>, then start it.
+                    and <a href="#secret-key">your secret key</a> in <code>.env</code>, then start
+                    it.
                 </p>
                 <pre><code>git clone {{REPO_URL}}.git kam
 cd kam
@@ -252,6 +257,106 @@ docker compose --env-file .env -f deploy/compose.yaml up -d</code></pre>
                     <a href="{{REPO_URL}}/blob/main/docs/deploy.md">The deploy guide</a> covers
                     settings, Slack, code hosts, backups and upgrades.
                 </p>
+            </section>
+
+            <section class="host secret-key" id="secret-key" aria-labelledby="secret-key-title">
+                <p class="eyebrow">Secret key</p>
+                <h2 id="secret-key-title">Make your secret key</h2>
+                <p>
+                    kam locks the keys and tokens it saves with this key, and doesn't start without
+                    it. Put this line in <code>.env</code>:
+                </p>
+                <div class="copyable">
+                    <pre><code id="key-line">Making a key here needs JavaScript. Or use one of the commands below.</code></pre>
+                    <button
+                        type="button"
+                        class="icon-button"
+                        data-copy="key-line"
+                        aria-label="Copy the key"
+                        title="Copy"
+                        disabled
+                    >
+                        <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="8" y="8" width="14" height="14" rx="2" />
+                            <path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" />
+                        </svg>
+                        <svg class="icon-copied" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        class="icon-button"
+                        id="key-new"
+                        aria-label="Make a new key"
+                        title="Make a new key"
+                        disabled
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                            <path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                            <path d="M8 16H3v5" />
+                        </svg>
+                    </button>
+                </div>
+                <p id="key-said" class="said" role="status"></p>
+                <p>
+                    <b>Completely offline.</b> The key is made in your browser. It is never sent or
+                    saved anywhere, so it is gone when you leave this page.
+                </p>
+                <ul>
+                    <li>Keep a copy somewhere safe, apart from your backups. They don't contain it.</li>
+                    <li>Use the same key on every server of one kam.</li>
+                    <li>
+                        Does your kam run already? Then don't make a new key: it couldn't read what
+                        it saved.
+                    </li>
+                </ul>
+                <h3>Or make it yourself</h3>
+                <p>
+                    For a production server, make the key on the server itself, and put it after
+                    <code>KAM_SECRET_KEY=</code> in <code>.env</code>.
+                </p>
+                <h4>Bash (macOS, Linux)</h4>
+                <div class="copyable">
+                    <pre><code id="key-bash">openssl rand -base64 32</code></pre>
+                    <button
+                        type="button"
+                        class="icon-button"
+                        data-copy="key-bash"
+                        aria-label="Copy the command for Bash (macOS, Linux)"
+                        title="Copy"
+                        disabled
+                    >
+                        <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="8" y="8" width="14" height="14" rx="2" />
+                            <path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" />
+                        </svg>
+                        <svg class="icon-copied" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                    </button>
+                </div>
+                <h4>PowerShell (Windows)</h4>
+                <div class="copyable">
+                    <pre><code id="key-powershell">$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)</code></pre>
+                    <button
+                        type="button"
+                        class="icon-button"
+                        data-copy="key-powershell"
+                        aria-label="Copy the command for PowerShell (Windows)"
+                        title="Copy"
+                        disabled
+                    >
+                        <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="8" y="8" width="14" height="14" rx="2" />
+                            <path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" />
+                        </svg>
+                        <svg class="icon-copied" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                    </button>
+                </div>
             </section>
         </main>
 
@@ -268,19 +373,7 @@ docker compose --env-file .env -f deploy/compose.yaml up -d</code></pre>
             <span>Made by <a href="https://github.com/saurabh-git-dev">@saurabh-git-dev</a></span>
         </footer>
 
-        <script>
-            // The video is 16 MB: load and play it only once it scrolls into view.
-            const promo = document.getElementById("promo")
-            const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-            if (!still && "IntersectionObserver" in window) {
-                new IntersectionObserver((entries, observer) => {
-                    if (entries.some((e) => e.isIntersecting)) {
-                        observer.disconnect()
-                        promo.play().catch(() => {})
-                    }
-                }).observe(promo)
-            }
-        </script>
-
+        <script src="video.js"></script>
+        <script src="secret-key.js"></script>
     </body>
 </html>

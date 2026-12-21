@@ -450,6 +450,103 @@ pre {
     line-height: 1.7;
 }
 
+/* Make your secret key */
+.secret-key p,
+.secret-key ul {
+    margin: 0.75rem 0;
+}
+
+.secret-key ul {
+    max-width: 60ch;
+    padding-left: 1.25rem;
+    color: var(--muted-foreground);
+}
+
+.secret-key b,
+.secret-key .said {
+    color: var(--foreground);
+}
+
+.secret-key h3 {
+    margin-top: 2rem;
+}
+
+.secret-key h4 {
+    margin: 1.25rem 0 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.said {
+    min-height: 1.55em;
+    font-size: 0.9rem;
+}
+
+.copyable {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+    border-radius: 0.7rem;
+    background: #1e1b4b;
+    color: #e0e7ff;
+}
+
+.copyable pre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0.4rem 0;
+    background: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.icon-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    background: rgb(255 255 255 / 12%);
+}
+
+.icon-button:focus-visible {
+    outline: 2px solid #a78bfa;
+}
+
+.icon-button:disabled {
+    visibility: hidden;
+}
+
+.icon-button svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.icon-button .icon-copied,
+.copied .icon-copy {
+    display: none;
+}
+
+.icon-button.copied .icon-copied {
+    display: block;
+    color: #6ee7b7;
+}
+
 footer {
     display: flex;
     flex-wrap: wrap;

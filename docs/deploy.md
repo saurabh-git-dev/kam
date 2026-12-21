@@ -99,6 +99,9 @@ In PowerShell, on Windows:
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
 
+Or make it in your browser, on [kam's website](https://saurabh-git-dev.github.io/kam/#secret-key): the key never leaves
+that page. For a production server, use a command on the server itself.
+
 **Where it goes.** Put it in `.env` as `KAM_SECRET_KEY=…`, or let your secret manager set that variable for the `kam`
 container. If several servers run kam on the same database, all of them need the same key.
 
