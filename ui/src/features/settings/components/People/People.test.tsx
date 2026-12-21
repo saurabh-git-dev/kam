@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { signInOptionsOptions } from "../../../../shared/api/hooks/auth"
 import { listPeopleOptions, settingsApi } from "../../../../shared/api/hooks/settings"
+import { ConfirmDialog } from "../../../../shared/components/Confirm"
 import { inPopup, meOf, renderSettings } from "../../testing"
 import { People } from "."
 import { EditPerson } from "./EditPerson"
@@ -41,7 +42,10 @@ const withEmail = (reset: boolean) => ({
 
 const openSignIn = async (reset: boolean) => {
     const shown = renderSettings(
-        inPopup(<EditPerson person={personOf()} others={[]} onClose={vi.fn()} />),
+        <>
+            {inPopup(<EditPerson person={personOf()} others={[]} onClose={vi.fn()} />)}
+            <ConfirmDialog />
+        </>,
         withEmail(reset),
     )
     await userEvent.click(screen.getByRole("tab", { name: "Sign-in", hidden: true }))
@@ -100,10 +104,27 @@ describe("People", () => {
         unmount()
         await openSignIn(true)
         await userEvent.click(button("Email link"))
+        expect(screen.getByText(/It goes to grace@example.com/)).toBeTruthy()
+        expect(send).not.toHaveBeenCalled()
+        await userEvent.click(button("Send email"))
         await waitFor(() => expect(send).toHaveBeenCalledWith({ person: "p2" }))
         expect(
             await screen.findByText("Emailed a password link to grace@example.com."),
         ).toBeTruthy()
+    })
+
+    it("asks before it makes a reset link", async () => {
+        const make = vi
+            .spyOn(settingsApi, "personPasswordLink")
+            .mockResolvedValue({ link: "https://kam.test/password#x" })
+        await openSignIn(true)
+        await userEvent.click(button("Reset link"))
+        await userEvent.click(button("Cancel"))
+        expect(make).not.toHaveBeenCalled()
+        await userEvent.click(button("Reset link"))
+        await userEvent.click(button("Make link"))
+        expect(await screen.findByLabelText("Password link")).toBeTruthy()
+        expect(make).toHaveBeenCalledOnce()
     })
 
     it("invites a new person by email, and gives a link when the message fails", async () => {

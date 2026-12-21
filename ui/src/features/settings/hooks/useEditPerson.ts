@@ -71,6 +71,9 @@ export function useEditPerson(person: Person, onClose: () => void) {
         })
     }
     const id = person.id
+    const linkRules =
+        "It works once, for 24 hours, and ends any earlier link." +
+        (person.hasPassword ? " Their password stays until they choose a new one." : "")
     return {
         strong,
         self: me.data?.id === id,
@@ -133,11 +136,32 @@ export function useEditPerson(person: Person, onClose: () => void) {
                 () => run(resetTwoStep, id, "Two-step sign-in was reset."),
             ),
         signOut: () => run(signOut, id, "Signed out everywhere."),
-        passwordLink: () => run(passwordLink, id, "", (answer) => setLink(answer.link)),
-        // It ends the link shown before.
+        passwordLink: () =>
+            confirm(
+                {
+                    title:
+                        (person.hasPassword
+                            ? "Make a reset link for "
+                            : "Make a password link for ") +
+                        person.name +
+                        "?",
+                    about: "You get a link to give them. " + linkRules,
+                    action: "Make link",
+                },
+                () => run(passwordLink, id, "", (answer) => setLink(answer.link)),
+            ),
         emailLink: () =>
-            run(emailLink, id, "Emailed a password link to " + person.email + ".", () =>
-                setLink(""),
+            confirm(
+                {
+                    title: "Email a password link to " + person.name + "?",
+                    about: "It goes to " + person.email + ". " + linkRules,
+                    action: "Send email",
+                },
+                () =>
+                    // It ends the link shown before.
+                    run(emailLink, id, "Emailed a password link to " + person.email + ".", () =>
+                        setLink(""),
+                    ),
             ),
         deactivate: (handTo: string) =>
             run(
