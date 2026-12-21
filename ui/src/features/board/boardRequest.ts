@@ -14,6 +14,8 @@ export type BoardRequest = {
     range?: { from: string; to: string }
     /** Every item of cycles and modules, for their pages. */
     planned: boolean
+    /** Also every item with unread notifications, whatever the filters. */
+    unread?: boolean
     /** An item that is open in the panel but not loaded, by key or id. */
     item?: string
 }
@@ -47,6 +49,7 @@ export function boardQuery(request: BoardRequest): string {
                 .join(","),
         )
     put("planned", request.planned ? "1" : "")
+    put("unread", request.unread ? "1" : "")
     put("item", request.item ?? "")
     return params.toString()
 }

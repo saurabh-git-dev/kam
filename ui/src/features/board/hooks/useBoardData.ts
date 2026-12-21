@@ -27,6 +27,7 @@ function boardRequest({
     area,
     layout,
     pinned,
+    unread,
 }: {
     display: Display
     filters: Pick<BoardFilters, "searched" | "priority" | "onlyMine" | "older" | "range">
@@ -34,6 +35,7 @@ function boardRequest({
     area: Area
     layout: Layout
     pinned: string
+    unread: boolean
 }): BoardRequest {
     return {
         search: filters.searched,
@@ -54,6 +56,7 @@ function boardRequest({
                 ? filters.range
                 : undefined,
         planned: area === "cycles" || area === "modules",
+        unread,
         item: pinned || undefined,
     }
 }
@@ -66,6 +69,7 @@ export function useBoardData({
     display,
     filters,
     area,
+    unread,
 }: {
     workspace: string
     projectKey: string
@@ -73,13 +77,15 @@ export function useBoardData({
     display: Display
     filters: BoardFilters
     area: Area
+    /** The Unread filter is on. */
+    unread: boolean
 }) {
     const client = useQueryClient()
     // An item opened by its key that is not loaded, such as older closed work, is asked for with the board.
     const [pinned, setPinned] = useState("")
     // The lists come with every answer. The last ones say which filters still mean something.
     const [lists, setLists] = useState<Board>()
-    const request = boardRequest({ display, filters, lists, area, layout, pinned })
+    const request = boardRequest({ display, filters, lists, area, layout, pinned, unread })
     const options = boardOptions(workspace, projectKey, boardQuery(request))
     const board = useQuery({
         ...options,

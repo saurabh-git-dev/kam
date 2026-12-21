@@ -60,7 +60,7 @@ function useSchedule(): Schedule {
 
 /** The items in the chosen layout, or what to do when there are none. */
 export function BoardSurface() {
-    const { layout, loading, view, data, openCreate } = useBoard()
+    const { layout, loading, view, data, openCreate, unreadOnly } = useBoard()
     const schedule = useSchedule()
     const { visibleItems, allItems, filtered, olderTotal } = view
     return (
@@ -72,11 +72,14 @@ export function BoardSurface() {
                 (layout === "calendar" || layout === "timeline" ? " " + scheduleSurface : "")
             }
         >
-            {!loading && visibleItems.length === 0 && (allItems.length > 0 || filtered) && (
-                <p role="status" className="my-3 text-sm text-muted">
-                    No work items match this view. Choose Show all items to clear filters.
-                </p>
-            )}
+            {!loading &&
+                !unreadOnly &&
+                visibleItems.length === 0 &&
+                (allItems.length > 0 || filtered) && (
+                    <p role="status" className="my-3 text-sm text-muted">
+                        No work items match this view. Choose Show all items to clear filters.
+                    </p>
+                )}
             {loading ? (
                 <LoadingItems layout={layout === "board" ? "board" : "list"} />
             ) : !allItems.length && !filtered && !olderTotal ? (

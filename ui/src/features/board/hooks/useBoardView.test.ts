@@ -79,6 +79,17 @@ describe("boardView", () => {
         expect(numbers(view({ snooze: "snoozed" }))).toEqual([5])
     })
 
+    it("shows the unread items whatever the view hides, in a column for every status", () => {
+        const display = {
+            label: "bug",
+            group: "state",
+            columns: [{ id: "a", name: "A", states: ["todo"] }],
+        }
+        const shown = view(display, { search: "nothing", only: new Set(["i3", "i4", "i5"]) })
+        expect(numbers(shown)).toEqual([3, 4, 5])
+        expect(shown.columns.flatMap((column) => column.items)).toHaveLength(3)
+    })
+
     it("filters by label, status and mine, and searches the key and the title", () => {
         expect(numbers(view({ label: "bug" }))).toEqual([1])
         expect(numbers(view({ state: "gone" }))).toEqual([3])

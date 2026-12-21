@@ -31,6 +31,7 @@ export function boardView({
     onlyMine,
     priority,
     now,
+    only,
 }: {
     data: Board
     display: Display
@@ -40,11 +41,13 @@ export function boardView({
     onlyMine: boolean
     priority: string
     now: number
+    /** Shows these items and no others, whatever the filters, also archived ones: the Unread filter. */
+    only?: ReadonlySet<string>
 }) {
     const { states, labels, people, cycles, modules, items: allItems } = data
     // Archived work is loaded only for cycles and modules, so their progress doesn't change. The board leaves it out.
     const items = allItems.filter((item) => !item.archivedAt)
-    const left = request.range ? {} : (data.older ?? {})
+    const left = request.range || only ? {} : (data.older ?? {})
     const isSnoozed = (item: Item) => Date.parse(item.snoozedUntil ?? "") > now
     const blockedLabel = labels.find((label) => label.defaultKey === "blocked")?.id ?? ""
     const isBlocked = (item: Item) =>
@@ -66,7 +69,7 @@ export function boardView({
     })
     const shownFields = fields.filter((field) => display.fields?.includes(field.id))
     // A view with its own columns hides a status by hiding its column; otherwise cancelled ones hide by choice.
-    const ownColumns = display.group === "state" && !!display.columns?.length
+    const ownColumns = !only && display.group === "state" && !!display.columns?.length
     const hiddenStates = new Set(
         ownColumns
             ? [
@@ -78,7 +81,7 @@ export function boardView({
     const shownStates = states.filter((s) =>
         ownColumns
             ? !hiddenStates.has(s.id)
-            : display.showCancelled || s.stateGroup !== "cancelled",
+            : !!only || display.showCancelled || s.stateGroup !== "cancelled",
     )
     // Several statuses can be picked; an older display picked one.
     const pickedStates = new Set(
@@ -101,27 +104,26 @@ export function boardView({
         request.priority ||
         request.mine
     )
+    const matching = items.filter(
+        (item) =>
+            // A chosen status shows even when it is a hidden one.
+            (pickedStates.size
+                ? pickedStates.has(item.stateId)
+                : shownStates.some((s) => s.id === item.stateId)) &&
+            hasAny(labelFilters, item.labelIds) &&
+            hasAny(assigneeFilters, item.assigneeIds) &&
+            matches(cycleFilter, item.cycleId) &&
+            matches(moduleFilter, item.moduleId) &&
+            (display.snooze === "all" || isSnoozed(item) === (display.snooze === "snoozed")) &&
+            (!onlyMine || item.assignedToMe) &&
+            (!priority || priority === item.priority) &&
+            fieldFilters.every(({ id, is }) => fieldMatches(data.fieldValues[item.id]?.[id], is)) &&
+            (projectKey + "-" + item.number + " " + item.title)
+                .toLowerCase()
+                .includes(search.trim().toLowerCase()),
+    )
     const visibleItems = sortItems(
-        items.filter(
-            (item) =>
-                // A chosen status shows even when it is a hidden one.
-                (pickedStates.size
-                    ? pickedStates.has(item.stateId)
-                    : shownStates.some((s) => s.id === item.stateId)) &&
-                hasAny(labelFilters, item.labelIds) &&
-                hasAny(assigneeFilters, item.assigneeIds) &&
-                matches(cycleFilter, item.cycleId) &&
-                matches(moduleFilter, item.moduleId) &&
-                (display.snooze === "all" || isSnoozed(item) === (display.snooze === "snoozed")) &&
-                (!onlyMine || item.assignedToMe) &&
-                (!priority || priority === item.priority) &&
-                fieldFilters.every(({ id, is }) =>
-                    fieldMatches(data.fieldValues[item.id]?.[id], is),
-                ) &&
-                (projectKey + "-" + item.number + " " + item.title)
-                    .toLowerCase()
-                    .includes(search.trim().toLowerCase()),
-        ),
+        only ? allItems.filter((item) => only.has(item.id)) : matching,
         display.sort,
     )
     const columns = ownColumns

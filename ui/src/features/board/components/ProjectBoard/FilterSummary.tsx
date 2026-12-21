@@ -1,11 +1,12 @@
 import { Chip, Priority } from "../../../items/WorkUI"
+import { leaveUnread } from "../../hooks/useUnreadFilter"
 import { useBoard } from "../../hooks/useBoardContext"
 
 export const count = (n: number) => n + (n === 1 ? " item" : " items")
 
 /** What the filters let through, what they are, and a way to clear them. Only there while something is filtered. */
 export function FilterSummary() {
-    const { loading, view, filters, display, data, resetFilters } = useBoard()
+    const { loading, view, filters, display, data, resetFilters, unreadOnly } = useBoard()
     const { labelFilters, assigneeFilters, pickedStates, cycleFilter, moduleFilter } = view
     const { search, onlyMine, priority } = filters
     const active =
@@ -19,6 +20,20 @@ export function FilterSummary() {
         !!priority ||
         display.snooze !== "active" ||
         (!view.visibleItems.length && view.allItems.length > 0)
+    if (!loading && unreadOnly)
+        return (
+            <div
+                role="status"
+                className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-xs"
+            >
+                {view.visibleItems.length
+                    ? count(view.visibleItems.length) + " with unread notifications"
+                    : "Nothing is unread in this project"}
+                <button className="text-accent" onClick={leaveUnread}>
+                    Back to the view
+                </button>
+            </div>
+        )
     if (loading || !active) return null
     const { olderTotal } = view
     const lists = [

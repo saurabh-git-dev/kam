@@ -40,7 +40,7 @@ export function ProjectEntry({
         <div>
             <div className="relative">
                 <AppLink
-                    className={navLink + " pr-8"}
+                    className={navLink + (unread > 0 ? " pr-17" : " pr-8")}
                     href={url}
                     aria-current={area && !(open && area !== "items") ? "page" : undefined}
                 >
@@ -48,13 +48,17 @@ export function ProjectEntry({
                     <span className="truncate" title={project.name}>
                         {project.name}
                     </span>
-                    {unread > 0 && (
-                        <span className="ml-auto rounded-sm bg-blue-500/10 px-1.5 text-xs font-medium text-accent">
-                            {unread > 99 ? "99+" : unread}
-                            <span className="sr-only"> unread</span>
-                        </span>
-                    )}
                 </AppLink>
+                {unread > 0 && (
+                    <AppLink
+                        className="absolute top-1/2 right-8 -translate-y-1/2 rounded-sm bg-blue-500/10 px-1.5 text-xs font-medium text-accent hover:bg-blue-500/20 max-md:right-10 max-md:px-2 max-md:py-1.5"
+                        href={url + "?unread=1"}
+                        title="Show what is unread"
+                        aria-label={unread + " unread in " + project.name}
+                    >
+                        {unread > 99 ? "99+" : unread}
+                    </AppLink>
+                )}
                 <button
                     className="absolute top-1.5 right-1 rounded-sm p-1 text-muted hover:bg-soft hover:text-foreground max-md:top-0 max-md:right-0 max-md:p-2.75"
                     aria-expanded={open}

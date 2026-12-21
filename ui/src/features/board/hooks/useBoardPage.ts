@@ -1,5 +1,6 @@
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { useAction } from "../../../shared/api/useAction"
+import type { ItemTabName } from "../../items/hooks/itemTabs"
 import type { NewItemHandle } from "../../items/NewItem"
 import { projectArea } from "../../projects/projectArea"
 import { useBoardArrangement } from "./useBoardArrangement"
@@ -12,6 +13,7 @@ import { useBoardSelection } from "./useBoardSelection"
 import { useBoardShortcuts } from "./useBoardShortcuts"
 import { useBoardViews } from "./useBoardViews"
 import { boardView, useSnoozeClock } from "./useBoardView"
+import { useUnreadInAddress, useUnreadItems } from "./useUnreadFilter"
 
 /** What the board shows before its first answer: the controls stay in place while the items load. */
 export const emptyBoard: Board = {
@@ -39,10 +41,12 @@ export const emptyBoard: Board = {
 
 /** Everything the project page needs: the board as filtered and arranged, what changes it, and the open item. */
 export function useBoardPage(workspace: string, projectKey: string) {
-    const { layout, display, setLayout, arrange, setArrangement } = useBoardArrangement(
-        workspace,
-        projectKey,
-    )
+    const arrangement = useBoardArrangement(workspace, projectKey)
+    const { display, setLayout, arrange, setArrangement } = arrangement
+    const unreadOnly = useUnreadInAddress()
+    // Unread items need no dates, so they show as a list where the view is a calendar or a timeline.
+    const scheduled = arrangement.layout === "calendar" || arrangement.layout === "timeline"
+    const layout = unreadOnly && scheduled ? "list" : arrangement.layout
     const filters = useBoardFilters()
     const area = projectArea()
     const { board, key, request, problem, broken, development, pinned, setPinned } = useBoardData({
@@ -52,6 +56,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
         display,
         filters,
         area,
+        unread: unreadOnly,
     })
     const { reference, selected, setSelected } = useBoardItemURL({
         projectKey,
@@ -75,12 +80,31 @@ export function useBoardPage(workspace: string, projectKey: string) {
         create: board.data?.canEdit ? () => openCreate() : undefined,
     })
     const live = useBoardLive({ workspace, projectKey, connected, selected })
+    const unreadItems = useUnreadItems(unreadOnly, live.unread)
+    // A notification about an item that is not loaded: the board asks again, and gets it with the others.
+    const { refetch } = board
+    const missing =
+        !!unreadItems &&
+        live.unread.some((one) => !board.data?.items.some((i) => i.id === one.itemId))
+    useEffect(() => {
+        if (missing) void refetch()
+    }, [missing, live.unread, refetch])
     const now = useSnoozeClock(board.data?.items)
     // The search box and other controls stay in place while the items load.
     const loading = !board.data
     const data = board.data ?? emptyBoard
     const { search, onlyMine, priority } = filters
-    const view = boardView({ data, display, request, projectKey, search, onlyMine, priority, now })
+    const view = boardView({
+        data,
+        display,
+        request,
+        projectKey,
+        search,
+        onlyMine,
+        priority,
+        now,
+        only: unreadItems,
+    })
     // Shown in the order of the board's columns, so Shift picks what lies between on screen.
     const { selection, setSelection, selecting, pick } = useBoardSelection(
         view.columns.flatMap((column) => column.items),
@@ -99,7 +123,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
         views: data.views,
         loaded: !loading,
         projectKey,
-        layout,
+        layout: arrangement.layout,
         display,
         filters,
         setArrangement,
@@ -122,6 +146,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
         setLayout,
         arrange,
         filters,
+        unreadOnly,
         view,
         development,
         selection,
@@ -133,7 +158,11 @@ export function useBoardPage(workspace: string, projectKey: string) {
         live,
         reference,
         selected,
-        openItem: setSelected,
+        openItem: (id: string | null, tab?: ItemTabName) => {
+            // Once read, the server may leave it out of the Unread filter. The open item stays.
+            if (unreadOnly && id) setPinned(id)
+            setSelected(id, tab)
+        },
         newItem,
         openCreate,
         searchInput,

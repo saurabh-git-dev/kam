@@ -5,6 +5,7 @@ import { copy } from "../../../shared/lib/copy"
 import { readDisplay, type Display, type Layout } from "../../items/boardDisplay"
 import type { BoardFilters } from "./useBoardFilters"
 import type { BoardWrite } from "./useBoardMoves"
+import { leaveUnread } from "./useUnreadFilter"
 
 type Arrangement = { layout: Layout; display: Display }
 
@@ -163,6 +164,7 @@ export function useBoardViews({
     const update = (view: View, body: ViewInput) =>
         write.mutate(() => projectsApi.updateView({ ...inProject, id: view.id, body }))
     function open(id: string) {
+        leaveUnread()
         setChosen(id)
         showInAddress(id)
         setApplied("")
