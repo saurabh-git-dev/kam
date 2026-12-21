@@ -51,9 +51,7 @@ export function TextEditor({
     people?: Mentionable[]
     /** Stores a file and returns its ID. `replaces` is the file it is a new version of. Leave it out where text has no place to keep files. */
     upload?: (file: File, replaces?: string) => Promise<string>
-    /** Files that are already stored here and can be shown in the text too. */
     files?: { id: string; fileName: string }[]
-    /** Looks like the page it is on. Tools show next to selected text and beside each block. */
     inline?: boolean
     /** The text belongs to several people who write in it at the same time. `defaultValue` is not used then. */
     live?: LiveDraft
@@ -61,13 +59,10 @@ export function TextEditor({
     comment?: (range: Range) => void
     /** A window where Pilot writes at the cursor or changes the selected text. Leave it out where there is no Pilot. */
     assist?: (editor: Editor, close: () => void) => ReactNode
-    /** Starts with the Markdown itself. */
     markdown?: boolean
-    /** Where to start typing. */
     at?: Spot
     /** `busy` is true while a file in the text is still being uploaded. */
     onChange?: (text: string, busy: boolean) => void
-    /** The most characters of Markdown the text may have. */
     limit?: number
 }) {
     const root = useRef<HTMLDivElement>(null)

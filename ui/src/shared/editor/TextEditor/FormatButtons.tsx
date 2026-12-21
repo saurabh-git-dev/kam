@@ -3,7 +3,6 @@ import { Heading2, Link2 } from "@kam/ui/icons"
 import { blocks, marks, type Block } from "./blockList"
 import { iconButton } from "./chrome"
 
-/** Bold, italic, strike, code, link, a heading and the lists: in the toolbar, and beside selected text. */
 export function FormatButtons({
     editor,
     insert,

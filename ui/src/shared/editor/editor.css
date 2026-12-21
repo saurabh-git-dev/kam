@@ -127,7 +127,6 @@
     color: var(--muted-foreground);
     padding: 6px 12px;
 }
-/* Lines of code a link points to, below its paragraph. */
 .code-lines {
     margin: 0 0 0.75em;
 }
@@ -285,7 +284,6 @@ a.text-file:hover {
     outline-offset: 1px;
 }
 
-/* Text that is edited where it stands. */
 .inline-editor .tiptap {
     min-height: 1.65em;
     max-height: none;
@@ -303,7 +301,6 @@ a.text-file:hover {
         font-size: 16px;
     }
 }
-/* Where others write in the same text. */
 .writer-caret {
     position: relative;
     margin-inline: -1px;
@@ -324,7 +321,6 @@ a.text-file:hover {
     user-select: none;
 }
 
-/* Highlighted notes, sections that fold, formulas, diagrams and drawings. */
 .kam-prose .callout {
     --tone: #4493f8;
     margin: 0.8em 0;

@@ -1,7 +1,6 @@
 import type { SignIn } from "../../registry"
 import { OpenIDMark } from "./Mark"
 
-// Any provider with OpenID Connect, such as Keycloak: the admin names it and gives its address.
 export default {
     kind: "oidc",
     name: "OpenID Connect",

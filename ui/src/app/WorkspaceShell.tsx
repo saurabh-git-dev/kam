@@ -243,7 +243,6 @@ export function WorkspaceShell({
                             </nav>
                         </>
                     ) : heading === "Wiki" ? (
-                        // The wiki shows its own path above the page title.
                         <h1 className="sr-only">{heading}</h1>
                     ) : (
                         <>

@@ -4,7 +4,6 @@ import { Check, Copy, Link2 } from "@kam/ui/icons"
 import { Copied, useCopied } from "./Loading"
 import { copy } from "../lib/copy"
 
-/** The part after # in the address, which names one comment or one part of a page. */
 export function useHash() {
     return useLocation({
         select: (location) => {
@@ -93,7 +92,6 @@ export function CopyLink({
     )
 }
 
-/** Copies text, such as a comment's Markdown, and says so for a moment beside the button. */
 export function CopyText({
     label,
     title = label,

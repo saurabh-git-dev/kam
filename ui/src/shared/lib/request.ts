@@ -41,7 +41,6 @@ export class Refused extends Error {
     }
 }
 
-/** The text of a problem, from an answer that was not ok. */
 function problemText(problem: unknown, fallback: string): string {
     const p = problem as (Problem & { error?: string; message?: string }) | null
     return (typeof p?.detail === "string" && p.detail) || p?.error || p?.message || fallback

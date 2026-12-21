@@ -3,7 +3,6 @@ import { dateText } from "../../lib/dates"
 import { bytes, lost, type Attachment } from "./kinds"
 import { DownloadTool, Tool } from "./Tool"
 
-/** The older versions of a file, folded under its newest one. */
 export function EarlierVersions({
     files,
     base,

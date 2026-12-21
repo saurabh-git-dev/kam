@@ -1,4 +1,3 @@
-// The inbox and each person's notification settings, on the generated client.
 import {
     InboxApi,
     type Place,
@@ -21,7 +20,6 @@ export const inboxKeys = {
     delivery: (workspace: string) => ["delivery", workspace] as const,
 }
 
-/** The notices of the inbox, newest first. */
 export const inboxOptions = (workspace: string) =>
     queryOptions({
         queryKey: inboxKeys.inbox(workspace),
@@ -54,7 +52,6 @@ export const snoozeNotificationsOptions = () =>
         mutationFn: (body: SnoozeNotificationsInput) => inboxApi.snoozeNotifications({ body }),
     })
 
-/** Changes on an open board and the chime, each person's own. */
 export const liveChangesOptions = (workspace: string) =>
     queryOptions({
         queryKey: inboxKeys.liveChanges(workspace),
@@ -66,7 +63,6 @@ export const setLiveChangesOptions = () =>
         mutationFn: (body: SetLiveChangesInput) => inboxApi.setLiveChanges({ body }),
     })
 
-/** Whether the inbox tells the person of reactions to their comments. */
 export const reactionNotesOptions = (workspace: string) =>
     queryOptions({
         queryKey: inboxKeys.reactionNotes(workspace),
@@ -78,14 +74,12 @@ export const setReactionNotesOptions = () =>
         mutationFn: (enabled: boolean) => inboxApi.setReactionNotes({ body: { enabled } }),
     })
 
-/** The work items assigned to the person (My work). */
 export const myWorkOptions = (workspace: string) =>
     queryOptions({
         queryKey: ["my-work", workspace] as const,
         queryFn: async ({ signal }) => (await inboxApi.myWork({ signal })).items,
     })
 
-// Web push: the workspace's delivery settings and each person's browser (Integrations and Notifications).
 import type { PushDeviceInput, SetDeliveryInput } from "@kam/api"
 
 /** Whether web push is on in the workspace, and whether this person's browser gets it. */
@@ -98,7 +92,6 @@ export const getDeliveryOptions = (workspace: string) =>
 export const setDeliveryOptions = () =>
     mutationOptions({ mutationFn: (body: SetDeliveryInput) => inboxApi.setDelivery({ body }) })
 
-/** Connects the person's browser to web push, or disconnects it. */
 export const pushDeviceOptions = () =>
     mutationOptions({ mutationFn: (body: PushDeviceInput) => inboxApi.pushDevice({ body }) })
 

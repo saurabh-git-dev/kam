@@ -2,7 +2,6 @@ import type { SignIn } from "../../registry"
 import { GoogleMark } from "./Mark"
 import { setUp } from "./SetUp"
 
-// Google has the same address for everyone.
 export default {
     kind: "google",
     name: "Google",

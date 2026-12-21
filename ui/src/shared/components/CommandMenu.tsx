@@ -2,7 +2,6 @@ import { Button, Input, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { useEffect, useRef, useState } from "react"
 import { Search, X } from "@kam/ui/icons"
 
-/** A command of the menu, under its group's heading, such as Views or Go to. */
 export type ProjectCommand = { id: string; label: string; group?: string; run: () => void }
 
 /** Opens the command menu from a page that keeps Ctrl+K from reaching it, such as the developer docs. */
@@ -84,7 +83,6 @@ function CommandDialog({
     const matches = commands.filter((command) =>
         (command.label + " " + (command.group ?? "")).toLowerCase().includes(words),
     )
-    // The groups in the order their first command comes.
     const groups: { name: string; commands: ProjectCommand[] }[] = []
     for (const command of matches) {
         const name = command.group ?? ""

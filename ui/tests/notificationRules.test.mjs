@@ -70,7 +70,6 @@ test("each rule has its own events, and a new one starts from the defaults", () 
     )
     assert.deepEqual(newRule("email", { ...settings, rules: [] }).everyMinutes, 60)
     assert.deepEqual(newRule("inbox", { ...settings, rules: [] }).everyMinutes, 0)
-    // Changing the new rule leaves the first rule and the defaults as they were.
     added.events.push("comment")
     assert.deepEqual(settings.rules[0].events, ["label"])
     assert.deepEqual(defaultEvents(settings), ["mention watched", "reminder", "state"])

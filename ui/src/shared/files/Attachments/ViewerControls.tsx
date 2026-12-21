@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus } from "@kam/ui/icons"
 import { Tool } from "./Tool"
 
-/** Under the preview: the other files, the pages of a PDF, and the zoom of a page or a picture. */
 export function ViewerControls({
     count,
     move,

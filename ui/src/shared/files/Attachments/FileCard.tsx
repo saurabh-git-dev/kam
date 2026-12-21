@@ -15,7 +15,6 @@ const tools = {
     list: cn("top-3.5"),
 }
 
-/** One file in the list: its thumbnail, name and size, which open the preview, and its tools. */
 export function FileCard({
     file,
     src,

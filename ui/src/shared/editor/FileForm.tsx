@@ -39,18 +39,14 @@ export function FileForm({
     label: string
     defaultValue?: string
     rows: number
-    /** Text is needed when there are no files either. */
     required?: boolean
     autoFocus?: boolean
     hidden?: boolean
     className?: string
     /** Who can be mentioned. Leave it out where nobody would be told. */
     people?: Mentionable[]
-    /** Files that are already attached and can be taken off. */
     existing?: Attachment[]
-    /** Files that can be shown in the text. */
     available?: Attachment[]
-    /** Starts with the Markdown itself. */
     markdown?: boolean
     note?: ReactNode
     /** Where text that was not sent is kept in this browser for a few minutes, so that looking at another page does not lose it. */

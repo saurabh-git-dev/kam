@@ -12,7 +12,6 @@ const load = batchLoader<TextFileInfo>(
     async (ids) => (await wikiApi.textFiles({ id: ids.getAll("id") })).items,
 )
 
-// A file in text: a picture or a frame as it is, a page with its start, or a card with its name.
 const placed = cn(
     "my-1 max-w-full overflow-hidden rounded-lg align-top group-[.selected]/file:outline-2 group-[.selected]/file:outline-offset-1 group-[.selected]/file:outline-primary",
 )
@@ -42,7 +41,6 @@ function TextStart({ src }: { src: string }) {
     )
 }
 
-/** A file shown where it was placed in text. */
 export function TextFile({
     id,
     name,

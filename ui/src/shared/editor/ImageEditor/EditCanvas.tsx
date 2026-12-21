@@ -25,7 +25,6 @@ const cursors: Record<Handle, string> = {
     move: "move",
 }
 
-// A click without a drag draws no rectangle or arrow.
 const tiny = (mark: Mark, unit: number) =>
     (mark.tool === "rectangle" || mark.tool === "arrow") &&
     Math.hypot(mark.to.x - mark.from.x, mark.to.y - mark.from.y) < 4 * unit
@@ -64,7 +63,6 @@ function paint(
                 draw.fillRect(x - side / 2, y - side / 2, side, side)
 }
 
-/** The picture being edited, where crops and marks are drawn with the mouse, a pen or a finger. */
 export function EditCanvas({
     image,
     edit,

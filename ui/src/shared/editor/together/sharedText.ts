@@ -3,7 +3,6 @@ import { Collaboration } from "@tiptap/extension-collaboration"
 import { CollaborationCaret } from "@tiptap/extension-collaboration-caret"
 import type { LiveDraft } from "./liveDraft"
 
-/** What turns the editor into one of several that show the same text. */
 export function sharedExtensions(live: LiveDraft, extensions: AnyExtension[]) {
     return {
         content: live.json(getSchema(extensions)) as JSONContent,

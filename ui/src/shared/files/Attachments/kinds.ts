@@ -19,7 +19,6 @@ export type Attachment = {
     version?: number
 }
 
-/** A file as the thumbnail and the preview need it, wherever it was attached. */
 export type Shown = Omit<Attachment, "commentId">
 
 export const lost = "File missing"
@@ -45,7 +44,6 @@ export const icons = {
 
 export type Kind = keyof typeof icons
 
-/** The colour of each kind's icon beside a file's name. */
 export const kindColors: Partial<Record<Kind, string>> = {
     pdf: cn("text-[#ed5b56]"),
     image: cn("text-[#238c75]"),
@@ -75,7 +73,6 @@ export function bytes(n: number) {
     return (n / 1048576).toFixed(1) + " MB"
 }
 
-/** A video's size and length, or an audio file's length. */
 export function mediaDetails(el: HTMLVideoElement | HTMLAudioElement) {
     const length = Number.isFinite(el.duration)
         ? Math.floor(el.duration / 60) + ":" + String(Math.floor(el.duration % 60)).padStart(2, "0")

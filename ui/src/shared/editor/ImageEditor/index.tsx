@@ -16,7 +16,6 @@ async function open(file: string) {
     })
 }
 
-/** A window to crop, resize and mark one picture in text. Saving stores it as a new version of the file. */
 export function ImageEditor({
     file,
     name,

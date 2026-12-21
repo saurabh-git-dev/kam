@@ -1,7 +1,6 @@
 import type { ReactNode } from "react"
 import { ChevronDown } from "@kam/ui/icons"
 
-/** Shows what is open, and opens the menu that has no room beside the page on a narrow screen. */
 export function NarrowMenuButton({
     label,
     open,

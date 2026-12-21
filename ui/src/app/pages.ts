@@ -23,7 +23,6 @@ export const Directory = lazy(() =>
     import("../features/integrations/Integrations").then((m) => ({ default: m.Directory })),
 )
 export const Wiki = lazy(() => import("../features/wiki/Wiki").then((m) => ({ default: m.Wiki })))
-// The first screen loads only the frame: every page and notice below comes when it shows.
 export const MyWork = lazy(() =>
     import("../features/items/MyWork").then((m) => ({ default: m.MyWork })),
 )

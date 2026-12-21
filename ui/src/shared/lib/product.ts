@@ -2,5 +2,4 @@
 // tests/product.test.mjs fails when the name is written in a string anywhere else.
 export const productName = "kam"
 
-/** Where the product lives, which "Powered by" links to. */
 export const productSite = "https://github.com/saurabh-git-dev/kam"

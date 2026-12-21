@@ -4,7 +4,6 @@ import { useId, useState, type CSSProperties } from "react"
 import { AlarmClock } from "lucide-react"
 import { drawings } from "./workflowDrawings"
 
-/** The names of every icon kam draws, in the order of the server's table. */
 export const workflowIcons = Object.keys(drawings) as (keyof typeof drawings)[]
 
 /** A mask id is unique per drawing on the page, so a hidden icon never takes another's cut-outs with it. */
@@ -60,7 +59,6 @@ export function SnoozeControl({
     until: string | null
     pending: boolean
     change: (time: string | null) => void
-    // An icon button with a tooltip, like the other buttons in a header. "Resume now" moves into the menu.
     icon?: boolean
 }) {
     const [custom, setCustom] = useState("")
@@ -155,7 +153,6 @@ export function SnoozeControl({
     )
 }
 
-/** The colour of each priority; no priority is muted. */
 export const priorityColors: Record<string, string> = {
     urgent: "#ef485c",
     high: "#f19127",
@@ -177,9 +174,7 @@ export function PriorityIcon({
     value: string
     size?: number
     className?: string
-    /** Read aloud in place of the mark; without it the mark is decoration. */
     label?: string
-    /** Three muted bars that stand for priority itself, as in a heading. */
     plain?: boolean
 }) {
     const color = plain ? undefined : priorityColors[value]

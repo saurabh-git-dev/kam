@@ -39,7 +39,6 @@ function read(src: string) {
     }
 }
 
-/** A part of the text that opens with a click on its title. */
 export const Fold = Node.create({
     name: "fold",
     group: "block",
@@ -144,7 +143,6 @@ export const FoldTitle = Node.create({
     },
 })
 
-/** Puts the line with the cursor into a new section, and goes to its title. */
 export function insertFold(editor: Editor) {
     const { tr, schema, selection } = editor.state
     const { $from } = selection

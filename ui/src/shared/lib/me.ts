@@ -11,7 +11,6 @@ export function useMe() {
     return useQuery(showMeOptions())
 }
 
-/** The time zone of this browser, such as Europe/Berlin. */
 export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || ""
 
 let triedTimeZone = false

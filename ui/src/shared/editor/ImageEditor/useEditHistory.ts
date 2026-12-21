@@ -14,7 +14,6 @@ export function useEditHistory(image: Size) {
         edit,
         change(next: Partial<Edit>) {
             const step = { ...edit, ...next }
-            // A new crop starts at its own size.
             if (next.crop && !next.size) step.size = sizeOf(next.crop)
             setHistory({ steps: [...steps.slice(0, at + 1), step], at: at + 1 })
         },

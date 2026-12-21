@@ -61,7 +61,6 @@ describe("paste", () => {
         expect(alone.preventDefault).toHaveBeenCalled()
 
         place.mockClear()
-        // Plain words are left to the editor's own paste.
         const beside = clipboard({ "text/plain": "Sales" }, [picture])
         expect(paste(editor.view, beside, pasting({ place }))).toBe(false)
         expect(place).not.toHaveBeenCalled()

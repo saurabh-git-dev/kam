@@ -15,7 +15,6 @@ function startWith(editor: Editor, sign: string) {
         .run()
 }
 
-/** The toolbar above a text box: formats, references, files, blocks, undo and copy. */
 export function FormatBar({
     editor,
     label,

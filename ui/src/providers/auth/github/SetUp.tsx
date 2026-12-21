@@ -1,4 +1,3 @@
-/** Where kam is registered at GitHub. */
 export const setUp = (
     <>
         On GitHub, open{" "}

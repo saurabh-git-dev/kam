@@ -7,7 +7,6 @@ import { markdown } from "../Markdown"
 import { TableTools } from "./EditorBars"
 import { floatingToolbar, iconButton } from "./chrome"
 
-/** The selected text as Markdown. */
 const selectedMarkdown = (editor: Editor) =>
     markdown
         .serialize({
@@ -16,7 +15,6 @@ const selectedMarkdown = (editor: Editor) =>
         })
         .trimEnd()
 
-/** Tools beside the selected text of text edited where it stands: formats, Pilot, copy, comment and tables. */
 export function InlineTools({
     editor,
     label,
@@ -28,7 +26,6 @@ export function InlineTools({
     editor: Editor
     label: string
     formats: ReactNode
-    /** The link being written, if one is. */
     linkForm: ReactNode
     /** Asks Pilot to change the selected text. Missing where there is no Pilot. */
     improve?: () => void

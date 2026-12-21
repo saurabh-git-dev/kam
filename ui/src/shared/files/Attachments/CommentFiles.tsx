@@ -3,7 +3,6 @@ import type { Attachment } from "./kinds"
 import { Thumb } from "./Thumb"
 import { Viewer } from "./Viewer"
 
-/** The files of a comment, as small tiles that open the preview. */
 export function CommentFiles({ files, base }: { files: Attachment[]; base: string }) {
     const [viewer, setViewer] = useState("")
     const [meta, setMeta] = useState("")

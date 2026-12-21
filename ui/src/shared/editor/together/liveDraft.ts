@@ -93,7 +93,6 @@ export class LiveDraft {
         return () => void this.listeners.delete(listener)
     }
     snapshot = () => this.state
-    /** The text now, as the editor holds it. */
     json = (schema: Schema) =>
         yXmlFragmentToProseMirrorRootNode(this.doc.getXmlFragment("default"), schema).toJSON()
 

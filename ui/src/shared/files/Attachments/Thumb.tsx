@@ -74,7 +74,6 @@ export function VideoFrame({
     return <canvas ref={canvas} aria-label="Video thumbnail" className={className} />
 }
 
-// The tile of a file in a list: its first page, frame or picture on a soft background.
 const tile = cn(
     "relative grid aspect-[1.85] place-items-center overflow-hidden text-muted-foreground [&>img]:absolute [&>img]:size-full [&>img]:object-cover [&>svg]:size-8",
 )
@@ -86,7 +85,6 @@ const play = cn(
     "absolute grid place-items-center rounded-full border border-white/60 bg-[#121625b5] text-white [&_svg]:size-3.75",
 )
 
-/** A small picture of a file. In a tile of the file list when layout is given, else bare for the text around it. */
 export function Thumb({
     file,
     src,

@@ -1,4 +1,3 @@
-// Work items, on the generated client.
 import {
     ItemsApi,
     type CommentInput,
@@ -34,14 +33,12 @@ export const itemKeys = {
     search: (workspace: string, words: string) => ["search", workspace, words] as const,
 }
 
-/** Items and wiki pages of every project the person can open, for the words. */
 export const searchOptions = (workspace: string, words: string) =>
     queryOptions({
         queryKey: itemKeys.search(workspace, words),
         queryFn: ({ signal }) => itemsApi.searchItems({ q: words }, { signal }),
     })
 
-/** Everything about one item, by its address. */
 export const itemDetailsOptions = (url: string) =>
     queryOptions({
         queryKey: itemKeys.detail(url),
@@ -60,7 +57,6 @@ export const viewItemOptions = (at: { key: string; item: string }) =>
         retry: 2,
     })
 
-/** Items of other projects that can be related to one of this project, for what was typed. */
 export const relationItemsOptions = (workspace: string, key: string, search: string) =>
     queryOptions({
         queryKey: itemKeys.relationItems(workspace, key, search),
@@ -68,7 +64,6 @@ export const relationItemsOptions = (workspace: string, key: string, search: str
             (await itemsApi.relationItems({ key, search }, { signal })).items,
     })
 
-/** Work items whose key or title has what was typed, for a # in a text. */
 export const itemReferencesOptions = (workspace: string, query: string) =>
     queryOptions({
         queryKey: itemKeys.referenceSearch(workspace, query),
@@ -87,7 +82,6 @@ export const previewLinkOptions = (workspace: string, url: string) =>
             ),
     })
 
-/** A new comment on the item at this address. */
 export const commentOptions = (url: string) =>
     mutationOptions({
         mutationFn: (body: CommentInput) => itemsApi.comment({ ...itemAt(url), body }),
@@ -99,7 +93,6 @@ export const editCommentOptions = (url: string) =>
             itemsApi.editComment({ ...itemAt(url), comment: String(comment), body }),
     })
 
-/** Where the item may move and, for one project, what it would take there. */
 export const moveOptions = (url: string, to: string) =>
     queryOptions({
         queryKey: [...itemKeys.detail(url), "move", to] as const,
@@ -107,13 +100,11 @@ export const moveOptions = (url: string, to: string) =>
             itemsApi.moveOptions({ ...itemAt(url), to: to || undefined }, { signal }),
     })
 
-/** Moves the item to another project, where it gets a new key. */
 export const moveToProjectOptions = (url: string) =>
     mutationOptions({
         mutationFn: (body: MoveToProjectInput) => itemsApi.moveToProject({ ...itemAt(url), body }),
     })
 
-/** Puts the person's emoji on a comment of the item at this address, or takes it off. */
 /** The item's threads, a page at a time from the newest. Under the item's key, so what changes it reads them again. */
 export const itemCommentsOptions = (url: string) =>
     infiniteQueryOptions({
@@ -124,7 +115,6 @@ export const itemCommentsOptions = (url: string) =>
         getNextPageParam: (last) => last.next || undefined,
     })
 
-/** The item's log, a page at a time from the newest. */
 export const itemActivitiesOptions = (url: string) =>
     infiniteQueryOptions({
         queryKey: [...itemKeys.detail(url), "activities"] as const,
@@ -134,7 +124,6 @@ export const itemActivitiesOptions = (url: string) =>
         getNextPageParam: (last) => last.next || undefined,
     })
 
-/** One change of the description that the log names, with its text before and after. */
 export const descriptionChangeOptions = (url: string, entry: number) =>
     queryOptions({
         queryKey: [...itemKeys.detail(url), "activities", "description", entry] as const,
@@ -148,7 +137,6 @@ export const reactOptions = (url: string) =>
             itemsApi.react({ ...itemAt(url), comment: String(comment), body }),
     })
 
-/** The versions of the description, or of one comment, newest first. */
 export const textVersionsOptions = (url: string, comment?: number) =>
     queryOptions({
         queryKey: [...itemKeys.detail(url), "versions", comment ?? 0] as const,
@@ -156,7 +144,6 @@ export const textVersionsOptions = (url: string, comment?: number) =>
             (await itemsApi.textVersions({ ...itemAt(url), comment }, { signal })).versions,
     })
 
-/** Brings a deleted comment back. */
 export const restoreCommentOptions = (url: string) =>
     mutationOptions({
         mutationFn: (comment: number) =>

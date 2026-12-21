@@ -12,7 +12,6 @@ const tools = [
 
 export type Pen = { tool: Tool; color: string; thickness: number }
 
-/** What the mouse does on the picture, and the colour and width of what it draws. */
 export function Tools({ pen, setPen }: { pen: Pen; setPen: (next: Pen) => void }) {
     return (
         <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Tools">

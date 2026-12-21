@@ -7,7 +7,6 @@ import { blockOptions, textButton } from "./chrome"
 
 type Menus = ReturnType<typeof useTextEditorMenus>
 
-/** The lists that follow the cursor: blocks, people, files already here and work items. */
 export function EditorLists({
     editor,
     menus,

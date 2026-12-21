@@ -104,7 +104,6 @@ export const listBackupsOptions = () =>
         queryFn: async ({ signal }) => (await settingsApi.listBackups({ signal })).items,
     })
 
-/** How the restore that runs in the background goes, followed from the moment since. */
 export const restoreStatusOptions = (since: number) =>
     queryOptions({
         queryKey: settingsKeys.restoreStatus(since),
@@ -153,7 +152,6 @@ export const resetTwoStepOptions = () =>
 export const signOutPersonOptions = () =>
     mutationOptions({ mutationFn: (person: string) => settingsApi.signOutPerson({ person }) })
 
-/** The browsers where someone is signed in, for those who manage people. */
 export const personSessionsOptions = (person: string) =>
     queryOptions({
         queryKey: settingsKeys.of("/people/" + person + "/sessions"),
@@ -261,7 +259,6 @@ export const checkRestoreOptions = () =>
 export const restoreOptions = () =>
     mutationOptions({ mutationFn: (body: RestoreInput) => settingsApi.restore({ body }) })
 
-/** Notices for Root that belong to no item, such as a failed backup. */
 export const adminNoticesOptions = () =>
     queryOptions({
         queryKey: ["root-notices"],

@@ -11,7 +11,6 @@ export const faces = cn("inline-flex shrink-0 items-center")
 const face = cn(
     "grid size-(--face,20px) place-items-center rounded-full bg-[#465268] text-(length:--face-text,9px) font-semibold text-white [box-shadow:var(--face-ring,0_0_0_1px_var(--card))] not-first:-ml-1",
 )
-/** A program's face is a rounded square with its icon. */
 export const programFace = face + " rounded-[28%] [&>svg]:size-[66%] [&>img]:size-[74%]"
 /** A bot's face, coloured like a person's: in light mode a mid tint of its violet with a darker sign, in dark mode the violet itself. */
 export const botFace = cn(
@@ -27,7 +26,6 @@ export type Someone = { id?: string; name: string; email?: string }
 
 type Kind = "machine" | "bot" | "system"
 
-// Everyone who can act in kam. People have a round picture with their letters, the others a square one with a sign.
 const kinds = {
     machine: { badge: "Machine", removed: "Removed machine account", Icon: Cpu },
     bot: { badge: "Bot", removed: "Removed bot", Icon: Bot },

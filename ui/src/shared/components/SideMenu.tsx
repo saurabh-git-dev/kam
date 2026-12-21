@@ -7,7 +7,6 @@ export type MenuGroup = {
     entries: { id: string; label: string; Icon: ComponentType<{ size?: number }>; href: string }[]
 }
 
-/** A page with its menu on the left. On a narrow screen the menu opens from a button above the page. */
 export function WithSideMenu({
     label,
     groups,

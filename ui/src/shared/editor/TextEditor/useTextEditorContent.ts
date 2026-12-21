@@ -82,7 +82,6 @@ export function useTextEditorContent({
             },
             handleTextInput: (view, _from, _to, text) => signOnLine(view, text),
             handleKeyDown(view, event) {
-                // Ctrl+Shift+V pastes the text as it is, without reading its Markdown.
                 plainPaste.current =
                     event.shiftKey &&
                     (event.ctrlKey || event.metaKey) &&
@@ -119,7 +118,6 @@ export function useTextEditorContent({
         value,
         setValue,
         asking,
-        /** Formats the text that only looks like Markdown now. */
         format() {
             const next = editor && formatted(editor.getJSON())
             if (next) editor.chain().setContent(next).focus("end").run()
@@ -132,7 +130,6 @@ export function useTextEditorContent({
             store(editor)
             editor.commands.focus()
         },
-        /** Back to the text it was opened with, when its form is reset. */
         reset() {
             setValue(defaultValue)
             kept.current = keptAtStart

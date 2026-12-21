@@ -22,7 +22,6 @@ export async function loadBoard() {
 
 type Store = {
     draw?: (file: string) => void
-    /** Opens a picture in the picture editor. */
     editImage?: (file: string, name: string) => void
 }
 export const drawingStore = (editor: Editor) =>
@@ -62,7 +61,6 @@ function EditorDrawing({ editor, node, selected, deleteNode }: NodeViewProps) {
     )
 }
 
-/** Files in text, where a drawing or a picture also gets a button to change it. */
 export const FileOrDrawing = TextFileNode.extend<object, Store>({
     addStorage: () => ({}),
     addNodeView() {

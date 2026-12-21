@@ -16,7 +16,6 @@ export function Pdf({
     src: string
     page?: number
     thumbnail?: boolean
-    /** For the thumbnail's canvas. */
     className?: string
     onCount: (n: number) => void
     onError: () => void

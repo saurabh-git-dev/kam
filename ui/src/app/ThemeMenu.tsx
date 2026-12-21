@@ -16,7 +16,6 @@ const choices = [
     ["system", "System", Monitor],
 ] as const
 
-/** The theme in the side bar: light, dark, or the device's own. */
 export function ThemeMenu() {
     const [choice, setChoice] = useState(themeChoice)
     const [, name, Icon] = choices.find(([value]) => value === choice)!

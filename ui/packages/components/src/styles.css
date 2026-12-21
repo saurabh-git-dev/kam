@@ -5,7 +5,6 @@
 @import "./shadcn.css";
 @import "@fontsource-variable/inter";
 
-/* The one theme of kam: the package, the web app that uses it, and its page. */
 @source "./";
 @source "../../../src";
 @source "../../../index.html";

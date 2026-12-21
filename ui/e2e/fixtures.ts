@@ -5,7 +5,6 @@ export { kam, expect }
 
 type Person = keyof typeof kam.people
 
-// as opens a page signed in as one of the seeded people, and fails the test on any error in the browser console.
 export const test = base.extend<{ as: (who: Person) => Promise<Page> }>({
     as: async ({ browser }, use) => {
         const pages: Page[] = []

@@ -82,7 +82,6 @@ test("a link of Pilot to a line or lines of code names only the host and the rep
     for (const name of ["basket.js:12", "src/basket.js:12", "basket.js:12–17", "basket.js:12-17"]) {
         assert.match(pilot(`[${name}](${at})`), /\(git\.example\.test\/team\/shop\)/, name)
     }
-    // Another line, or another file, keeps the whole address.
     for (const name of ["basket.js:13", "basket.js:13–17", "page.js:12"]) {
         assert.ok(pilot(`[${name}](${at})`).includes("(" + at + ")"), name)
     }
@@ -93,7 +92,6 @@ test("Pilot's links to lines of code show the first five, and a button for the r
     assert.equal(places(shown({ text: lines(7), pilot: true })), 5)
     assert.match(shown({ text: lines(7), pilot: true }), /Show 2 more code previews/)
     assert.doesNotMatch(shown({ text: lines(5), pilot: true }), /more code preview/)
-    // Other text shows them all, at most three to a paragraph.
     assert.equal(places(shown({ text: lines(7) })), 7)
     assert.equal(places(shown({ text: [1, 2, 3, 4].map(link).join(" and ") })), 3)
 })

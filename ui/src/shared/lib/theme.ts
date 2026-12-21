@@ -6,7 +6,6 @@ function watchTheme(change: () => void) {
     return () => watcher.disconnect()
 }
 
-/** Whether kam is dark now. It follows the theme as it switches. */
 export const useDark = () =>
     useSyncExternalStore(
         watchTheme,
@@ -14,14 +13,12 @@ export const useDark = () =>
         () => true,
     )
 
-/** Light, dark, or the device's own setting. */
 export type ThemeChoice = "light" | "dark" | "system"
 
 const key = "kam.theme"
 const deviceDark = () =>
     typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : undefined
 
-/** The theme this browser chose. Without a choice kam follows the device. */
 export function themeChoice(): ThemeChoice {
     try {
         const saved = localStorage.getItem(key)
@@ -46,7 +43,6 @@ export function applyTheme(choice: ThemeChoice) {
     stopFollowing = () => device.removeEventListener("change", follow)
 }
 
-/** Keeps the choice in this browser and puts it on the page. */
 export function chooseTheme(choice: ThemeChoice) {
     try {
         if (choice === "system") localStorage.removeItem(key)

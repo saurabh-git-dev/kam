@@ -9,7 +9,6 @@ const choice = cn(
     "grid size-8 place-items-center rounded-[7px] border border-line text-muted hover:border-primary hover:bg-primary/12 aria-pressed:border-primary aria-pressed:bg-primary/12",
 )
 
-/** Picks one of kam's icons, in groups, found by name or everyday words: "test" finds the flask. */
 export function IconPicker({
     value,
     color,

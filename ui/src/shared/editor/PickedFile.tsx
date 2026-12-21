@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { File as FileIcon, X } from "@kam/ui/icons"
 
-/** A file picked for a comment or a page, before it is sent. */
 export function PickedFile({
     file,
     busy,

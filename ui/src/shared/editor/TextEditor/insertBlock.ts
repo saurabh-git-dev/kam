@@ -68,7 +68,6 @@ export function insertBlock(editor: Editor, block: Block) {
             insertDiagram(editor)
             break
         default:
-            // Pilot, a drawing, a new file or one already here.
             chain.run()
     }
 }

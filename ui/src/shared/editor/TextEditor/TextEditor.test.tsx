@@ -64,7 +64,6 @@ describe("TextEditor", () => {
         ])
         fireEvent.keyDown(editor.view.dom, { key: "Enter" })
         expect(screen.queryByRole("group", { name: "Insert block" })).toBeNull()
-        // The table has its header row, and the slash and its word are gone.
         expect(editor.view.dom.querySelectorAll("table th")).toHaveLength(2)
         expect(editor.getText()).not.toContain("/tab")
     })
@@ -76,7 +75,6 @@ describe("TextEditor", () => {
             ...screen.getByRole("group", { name: "Insert block" }).querySelectorAll("button"),
         ].map((one) => one.textContent)
         expect(names).toContain("Heading 1")
-        // No upload, no files here and no Pilot.
         expect(names).not.toContain("Image or file")
         expect(names).not.toContain("File already here")
         expect(names).not.toContain("Ask Pilot")

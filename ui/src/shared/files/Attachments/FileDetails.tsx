@@ -3,7 +3,6 @@ import { fullText } from "../../lib/dates"
 import { bytes, type Kind, type Shown } from "./kinds"
 import { Tool } from "./Tool"
 
-/** Everything known about a file, beside its preview. On a phone it lies over the preview. */
 export function FileDetails({
     file,
     type,

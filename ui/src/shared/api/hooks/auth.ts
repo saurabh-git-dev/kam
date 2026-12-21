@@ -1,5 +1,3 @@
-// The signed-in person and their account: signing in, the second step, linked providers, apps and the calendar link,
-// on the generated client.
 import {
     AuthApi,
     type AddPasskeyInput,
@@ -61,7 +59,6 @@ export const timeZonesOptions = () =>
         queryFn: async ({ signal }) => (await authApi.timeZones({ signal })).items,
     })
 
-/** What an app asks for. query is the app's own query string, which kam reads as it is. */
 export const showAuthorizationOptions = (query: string) =>
     queryOptions({
         queryKey: authKeys.showAuthorization(query),
@@ -101,7 +98,6 @@ export const changeConnectedAppOptions = () =>
 export const disconnectAppOptions = () =>
     mutationOptions({ mutationFn: (app: string) => authApi.disconnectApp({ app }) })
 
-/** The browsers where the person is signed in. */
 export const sessionsOptions = () =>
     queryOptions({
         queryKey: authKeys.sessions(),
@@ -169,7 +165,6 @@ export const twoStepRemoveOptions = () =>
 export const twoStepRecoveryOptions = () =>
     mutationOptions({ mutationFn: () => authApi.twoStepRecovery() })
 
-/** The calls of a second step. Signing in (step…) and the personal settings (twoStep…) have the same steps. */
 export type SecondSteps = {
     place: "signing-in" | "settings"
     mail: () => Promise<void>
@@ -206,7 +201,6 @@ export const settingsSteps: SecondSteps = {
     addPasskey: (body) => authApi.twoStepAddPasskey({ body }),
 }
 
-/** The secret and address of a new authenticator app. */
 export const stepSetupOptions = (steps: SecondSteps) =>
     queryOptions({
         queryKey: authKeys.setup(steps.place),
@@ -227,7 +221,6 @@ export const pendingLinkOptions = () =>
         retry: false,
     })
 
-/** Back on that page: nothing is signed in or linked. */
 export const cancelPendingLinkOptions = () =>
     mutationOptions({ mutationFn: () => authApi.cancelPendingLink() })
 

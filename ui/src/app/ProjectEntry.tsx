@@ -19,7 +19,6 @@ export const sections = [
 export const sectionURL = (project: string, section: Area) =>
     project + (section === "items" ? "" : "?section=" + section)
 
-/** The name opens the items. The button after it shows the other pages of the project. */
 export function ProjectEntry({
     project,
     url,
@@ -29,10 +28,8 @@ export function ProjectEntry({
 }: {
     project: { key: string; name: string }
     url: string
-    /** The page that is open, when it is one of this project. */
     area?: Area
     color: string
-    /** How many unread notifications the person has about its items. */
     unread: number
 }) {
     const [open, setOpen] = useState(false)

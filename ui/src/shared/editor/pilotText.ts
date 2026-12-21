@@ -24,7 +24,6 @@ export function withItemReferences(text: string, ids: Map<string, string>) {
     return out + swap(text.slice(last))
 }
 
-/** Pilot's text as Markdown to copy, with the keys of the work items this person can open as references. */
 export async function pilotMarkdown(text: string) {
     const keys = [...new Set(text.match(key))].slice(0, 50)
     const items = keys.length ? await itemsWithKeys(keys).catch(() => []) : []

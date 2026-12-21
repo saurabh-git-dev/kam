@@ -41,7 +41,6 @@ export function DrawingBoard({
     save,
     close,
 }: {
-    /** The drawing to change. Leave it out for a new one. */
     file?: string
     save: (picture: File) => Promise<void>
     close: () => void

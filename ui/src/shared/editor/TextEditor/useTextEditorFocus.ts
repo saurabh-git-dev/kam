@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useState } from "react"
 import type { Editor } from "@tiptap/react"
 import type { Spot } from "../EditorTools"
 
-/** Selects the word at a point, as a double click would. */
 function selectWord(editor: Editor, at: { clientX: number; clientY: number }) {
     const hit = editor.isDestroyed
         ? null

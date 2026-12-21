@@ -18,7 +18,6 @@ export const colors = [
     { name: "Black", value: "#1b1b1f" },
     { name: "White", value: "#ffffff" },
 ]
-/** Line widths as they look on the screen while drawing. */
 export const thicknesses = [
     { name: "Thin", value: 3 },
     { name: "Thick", value: 8 },
@@ -26,7 +25,6 @@ export const thicknesses = [
 /** Text is this many times as tall as the line width it was written with. */
 const textScale = 6
 
-/** The two short lines at the tip of an arrow. */
 export function arrowHead(from: Point, to: Point, length: number): [Point, Point] {
     const angle = Math.atan2(to.y - from.y, to.x - from.x)
     const side = (turn: number) => ({
@@ -70,7 +68,6 @@ export function drawMark(draw: CanvasRenderingContext2D, mark: Mark) {
     draw.stroke()
 }
 
-/** Draws the edited picture: the crop, at its new size, with its marks. */
 export function drawEdit(draw: CanvasRenderingContext2D, image: CanvasImageSource, edit: Edit) {
     const { crop, size } = edit
     draw.save()
@@ -88,7 +85,6 @@ export function savedType(name: string): { type: string; name: string } {
     return { type: "image/png", name: name.replace(/\.[a-z0-9]+$/i, "") + ".png" }
 }
 
-/** The edited picture as a file, ready to upload. */
 export async function exportEdit(image: CanvasImageSource, edit: Edit, name: string) {
     const canvas = document.createElement("canvas")
     canvas.width = edit.size.width

@@ -29,7 +29,6 @@ function PlainText({ src, onError }: { src: string; onError: () => void }) {
     )
 }
 
-/** The file itself in the preview, on a dark stage, or what to do when it can't be shown. */
 export function ViewerMedia({
     file,
     type,

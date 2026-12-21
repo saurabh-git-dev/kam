@@ -1,7 +1,6 @@
 import type { AIModel } from "../../registry"
 import { ClaudeMark } from "../../../shared/components/PlatformMarks"
 
-// Anthropic's models, which Pilot is made and tested with. kam picks the model itself.
 export default {
     id: "claude",
     Icon: ClaudeMark,

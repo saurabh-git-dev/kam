@@ -1,5 +1,3 @@
-// Code hosts: GitLab, Gitea and Forgejo connected with a token, GitHub connected with an app, and each person's own
-// accounts there, on the generated client.
 import {
     CodehostsApi,
     type AddCodeHostInput,
@@ -32,7 +30,6 @@ export const codeHostKeys = {
     developmentOf: (url: string) => [...codeHostKeys.development(), url] as const,
 }
 
-/** The signed-in person's accounts at each code host. */
 export const listCodeHostAccountsOptions = () =>
     queryOptions({
         queryKey: codeHostKeys.accounts(),
@@ -92,7 +89,6 @@ export const gitHubIntegrationOptions = (workspace: string) =>
         },
     })
 
-/** The repositories that the GitHub App was installed on. */
 export const gitHubInstallationRepositoriesOptions = (
     workspace: string,
     installation?: number | null,
@@ -109,21 +105,18 @@ export const saveGitHubIntegrationOptions = () =>
             codehostsApi.saveGitHubIntegration({ body }),
     })
 
-/** Where and what to send to GitHub to register the workspace's GitHub App. */
 export const startGitHubRegistrationOptions = () =>
     mutationOptions({
         mutationFn: (body: StartGitHubRegistrationInput) =>
             codehostsApi.startGitHubRegistration({ body }),
     })
 
-/** Whether the signed-in person's GitHub account is linked. */
 export const gitHubAccountStatusOptions = (workspace: string) =>
     queryOptions({
         queryKey: codeHostKeys.gitHubAccount(workspace),
         queryFn: ({ signal }) => codehostsApi.gitHubAccountStatus({ signal }),
     })
 
-/** Where to authorize on GitHub to link the person's account. */
 /** From is where linking started, which GitHub comes back to. */
 export const startGitHubAccountOptions = () =>
     mutationOptions({
@@ -144,14 +137,12 @@ export const itemDevelopmentOptions = (url: string, at: { key: string; item: str
         queryFn: ({ signal }) => codehostsApi.itemDevelopment(at, { signal }),
     })
 
-/** The development links of every item on a project's board, by item. */
 export const boardDevelopmentOptions = (workspace: string, key: string) =>
     queryOptions({
         queryKey: ["board", workspace, key, "development"] as const,
         queryFn: ({ signal }) => codehostsApi.boardDevelopment({ key }, { signal }),
     })
 
-/** Switches "done when merged" of a work item on or off. */
 export const completeWhenMergedOptions = (at: { key: string; item: string }) =>
     mutationOptions({
         mutationFn: (on: boolean) => codehostsApi.completeWhenMerged({ ...at, body: { on } }),
@@ -169,7 +160,6 @@ export const previewCodeOptions = (workspace: string, url: string) =>
         retry: false,
     })
 
-/** A project's repositories from every code host, and the hosts more can be added from. */
 export const projectRepositoriesOptions = (key: string) =>
     queryOptions({
         queryKey: codeHostKeys.project(key),
@@ -197,7 +187,6 @@ export const removeProjectRepositoryOptions = (key: string) =>
             codehostsApi.removeProjectRepository({ key, body }),
     })
 
-/** Which mentions in a repository link the project's items by themselves. */
 export const setRepositoryLinkingOptions = (key: string) =>
     mutationOptions({
         mutationFn: (body: RepositoryLinkingInput) =>

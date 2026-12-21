@@ -5,7 +5,6 @@ export type Point = { x: number; y: number }
 /** A corner or side of the crop box, or `move` for the box as a whole. */
 export type Handle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "move"
 
-/** The smallest crop, in pixels. */
 export const smallest = 8
 /** The largest side a browser saves without trouble. */
 export const largest = 8000
@@ -14,7 +13,6 @@ const within = (value: number, low: number, high: number) => Math.min(Math.max(v
 
 export const whole = (image: Size): Box => ({ x: 0, y: 0, w: image.width, h: image.height })
 
-/** The box drawn from one point to another, kept inside the picture. */
 export function boxBetween(a: Point, b: Point, image: Size): Box {
     const x1 = within(Math.min(a.x, b.x), 0, image.width)
     const y1 = within(Math.min(a.y, b.y), 0, image.height)
@@ -71,16 +69,13 @@ export function resized(
     }
 }
 
-/** A share of a size, in percent, rounded to whole pixels. */
 export const scaled = (base: Size, percent: number): Size => ({
     width: within(Math.round((base.width * percent) / 100), 1, largest),
     height: within(Math.round((base.height * percent) / 100), 1, largest),
 })
 
-/** How large one side is next to the same side of `base`, in whole percent. */
 export const percentOf = (part: number, base: number) => Math.round((part / base) * 100)
 
-/** The size of a crop, as whole pixels. */
 export const sizeOf = (box: Box): Size => ({
     width: Math.max(1, Math.round(box.w)),
     height: Math.max(1, Math.round(box.h)),

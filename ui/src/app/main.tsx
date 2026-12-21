@@ -10,7 +10,6 @@ import { router } from "./routes"
 import { applyTheme, themeChoice } from "../shared/lib/theme"
 import "./style.css"
 
-// Previews of links and the confirm dialog come right after the first screen, in their own files.
 const ConfirmDialog = lazy(() =>
     import("../shared/components/Confirm").then((m) => ({ default: m.ConfirmDialog })),
 )

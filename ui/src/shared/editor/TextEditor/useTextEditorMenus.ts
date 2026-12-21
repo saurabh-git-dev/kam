@@ -181,19 +181,16 @@ export function useTextEditorMenus({
         placeStored,
         applyLink,
         shortcut,
-        /** Opens or closes the list of blocks from the toolbar. */
         toggleMenu() {
             setActive(0)
             setMenu(menu === undefined ? "" : undefined)
         },
-        /** The cursor moved: lists whose word it left close. */
         onSelect(editor: Editor) {
             setChoosing(false)
             if (slash(editor) === undefined) setMenu(undefined)
             if (mentionQuery(editor) === undefined) setMention(undefined)
             if (referenceQuery(editor) === undefined) setReference(undefined)
         },
-        /** The text changed: the lists follow the word at the cursor. */
         onEdit(editor: Editor) {
             setMenu(slash(editor))
             setMention(mentionQuery(editor))

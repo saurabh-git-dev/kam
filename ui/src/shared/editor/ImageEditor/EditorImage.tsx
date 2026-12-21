@@ -9,7 +9,6 @@ export const isPicture = (name: string) => /\.(png|jpe?g|webp|bmp|avif)$/i.test(
 const corner =
     "absolute top-2.5 rounded-[5px] bg-[#000a] p-0.75 text-white opacity-0 group-focus-within/file:opacity-100 group-hover/file:opacity-100 group-[.selected]/file:opacity-100 pointer-coarse:opacity-100"
 
-/** A picture in text, with a pencil that opens it in the picture editor. */
 export function EditorImage({
     editor,
     node,

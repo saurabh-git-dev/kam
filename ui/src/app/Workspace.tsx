@@ -45,7 +45,6 @@ import {
 } from "./pages"
 import { productName } from "../shared/lib/product"
 
-/** The frame with the menu, and the page that the address asks for. */
 export function Workspace({
     wiki = false,
     docs = false,
@@ -104,7 +103,6 @@ export function Workspace({
             client.clear()
             forgetDrafts()
             void import("../features/pilot/pilotAnswer").then((m) => m.stopAnswers())
-            // Signed out at the provider as well, which sends the browser back to the sign-in page.
             if (answer?.to) location.assign(answer.to)
             else await navigate({ to: "/login", replace: true })
         } catch {

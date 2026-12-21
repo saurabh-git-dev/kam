@@ -21,13 +21,11 @@ function parsed(href: string) {
         : null
 }
 
-/** Whether a link may point to lines of a file at a commit. */
 export function mayBeCodeLines(href: string) {
     const url = parsed(href)
     return !!url && linesPath.test(url.pathname) && /^#L\d/.test(url.hash)
 }
 
-/** Whether a link may point to an issue, a pull request or a merge request. */
 export function mayBeCodeSubject(url: URL) {
     return subjectPath.test(url.pathname) && !url.username
 }
@@ -46,7 +44,6 @@ function useHighlight() {
     }).data
 }
 
-/** The lines of a file, coloured by its extension when the colours know it. */
 function Coloured({ text, path }: { text: string; path: string }) {
     const highlight = useHighlight()
     if (!highlight) return text
@@ -55,7 +52,6 @@ function Coloured({ text, path }: { text: string; path: string }) {
     return highlight.highlighted(text, language)
 }
 
-/** Whether the element has come near the screen once. */
 function useSeen<T extends Element>() {
     const ref = useRef<T>(null)
     const [seen, setSeen] = useState(false)
@@ -74,7 +70,6 @@ function useSeen<T extends Element>() {
     return [ref, seen] as const
 }
 
-/** The lines a link points to, below the paragraph that has the link. Nothing when they can't be shown. */
 export function CodeLinesPreview({ href }: { href: string }) {
     const [ref, seen] = useSeen<HTMLDivElement>()
     const preview = useQuery({ ...previewCodeOptions(currentWorkspace(), href), enabled: seen })

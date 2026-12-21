@@ -1,4 +1,3 @@
-/** Where kam is registered at Google. */
 export const setUp = (
     <>
         In Google Cloud, open{" "}

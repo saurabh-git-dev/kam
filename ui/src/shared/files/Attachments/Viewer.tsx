@@ -7,7 +7,6 @@ import { DownloadTool, Tool } from "./Tool"
 import { ViewerControls } from "./ViewerControls"
 import { ViewerMedia } from "./ViewerMedia"
 
-/** A file at full size, over everything, with the others of its list a step away. */
 export function Viewer({
     file,
     src,

@@ -4,7 +4,6 @@ import { LoadingWorkspace } from "../shared/components/Loading"
 import { AuthPage, LinkRequired } from "./pages"
 import { productName } from "../shared/lib/product"
 
-/** What someone signed in sees before the workspace: no role yet, or accounts they must link first. */
 export function Gate({
     email,
     mustLink,

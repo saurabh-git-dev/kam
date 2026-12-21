@@ -1,4 +1,3 @@
-// Files of Pilot's chats: those the person adds to a question, and those a suggestion attaches.
 import type { Field } from "@kam/api"
 import { slow } from "../client"
 import { pilotApi } from "./pilot"

@@ -9,12 +9,12 @@ import { fileURLToPath } from "node:url"
 const ui = fileURLToPath(new URL("..", import.meta.url))
 const limit = 300
 const larger = new Map([
-    ["src/shared/editor/editor.css", 525],
-    ["packages/components/src/shadcn.css", 632],
-    ["src/shared/editor/EditorTools.tsx", 340],
-    ["src/shared/editor/Markdown.tsx", 401],
+    ["src/shared/editor/editor.css", 521],
+    ["packages/components/src/shadcn.css", 629],
+    ["src/shared/editor/EditorTools.tsx", 336],
+    ["src/shared/editor/Markdown.tsx", 400],
     ["packages/components/src/work.tsx", 356],
-    ["src/app/Workspace.tsx", 304],
+    ["src/app/Workspace.tsx", 302],
 ])
 
 function lines(folder) {

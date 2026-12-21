@@ -10,7 +10,6 @@ import {
 
 import { setShow, type Question } from "../lib/confirm"
 
-/** The question itself. It is on every page once. */
 export function ConfirmDialog() {
     const [open, setOpen] = useState<{
         question: Question

@@ -4,7 +4,6 @@ import { common, createLowlight } from "lowlight"
 /** Colours code in about 35 common languages. The editor and the read view use the same one. */
 export const lowlight = createLowlight(common)
 
-/** The languages that a code block can be set to: those that are coloured, and mermaid for a diagram. */
 export const codeLanguages = () => [...lowlight.listLanguages(), "mermaid"].toSorted()
 
 type Tree = ReturnType<typeof lowlight.highlight>
@@ -22,7 +21,6 @@ function plain(value: string): Tree {
     }
 }
 
-/** The colours of code without a language: the most likely one, or none. */
 export function guessed(value: string): Tree {
     if (value.length > guessable) return plain(value)
     const tree = lowlight.highlightAuto(value)
@@ -51,7 +49,6 @@ function render(node: Hast, key: number): ReactNode {
     )
 }
 
-/** The code with its colours. A language that is not known, such as mermaid, stays plain. */
 export function highlighted(code: string, language?: string): ReactNode {
     const name = language?.trim().toLowerCase()
     if (code.length > 100_000 || (name && !lowlight.registered(name))) return code

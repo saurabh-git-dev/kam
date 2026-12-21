@@ -15,7 +15,6 @@ const none = {
     planned: false,
 }
 
-// The board loads open and recent work, and asks for the rest.
 test("an unfiltered board asks for nothing more", () => {
     assert.equal(boardQuery(none), "")
 })

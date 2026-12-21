@@ -1,4 +1,3 @@
-// Projects, on the generated client.
 import {
     ProjectsApi,
     type BoardRequest,
@@ -16,12 +15,10 @@ export const projectsApi = /* @__PURE__ */ new ProjectsApi(configuration)
 export const projectKeys = {
     all: ["projects"] as const,
     list: () => [...projectKeys.all, "list"] as const,
-    /** The projects as the workspace's pages read them. */
     workspace: (workspace: string) => [...projectKeys.all, workspace] as const,
     members: (workspace: string, key: string) => ["members", workspace, key] as const,
     /** Without a key: the imports of every project. */
     imports: (key?: string) => (key ? (["imports", key] as const) : (["imports"] as const)),
-    /** Everything of one project's board starts with this: the board itself, its usage, previews. */
     board: (workspace: string, key: string, ...rest: (string | number)[]) =>
         ["board", workspace, key, ...rest] as const,
     /** The unread inbox entries of every board, and how many each project has. */
@@ -120,7 +117,6 @@ export const boardOptions = (workspace: string, key: string, query: string) =>
                 }),
     })
 
-/** The board with how many items have each status and label, for the workflow settings. */
 export const boardUsageOptions = (workspace: string, key: string) =>
     queryOptions({
         queryKey: projectKeys.board(workspace, key, "usage"),
@@ -144,7 +140,6 @@ export const setBlockedRuleOptions = (key: string) =>
             projectsApi.setBlockedRule({ key, body: { rule } }),
     })
 
-/** The person's unread inbox entries about a project, newest first. */
 export const projectChangesOptions = (workspace: string, key: string) =>
     queryOptions({
         queryKey: projectKeys.changes(workspace, key),
@@ -173,7 +168,6 @@ export const seeChangesOptions = (key: string) =>
         retry: 2,
     })
 
-/** How many unread inbox entries the person has, by project. Projects with none are left out. */
 export const projectChangeCountsOptions = (workspace: string) =>
     queryOptions({
         queryKey: projectKeys.changeCounts(workspace),
@@ -186,7 +180,6 @@ export const projectChangeCountsOptions = (workspace: string) =>
             ),
     })
 
-/** Every icon statuses, labels and views can use, with its group and search words. The table changes with a release. */
 export const iconsOptions = () =>
     queryOptions({
         queryKey: ["icons"] as const,

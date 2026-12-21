@@ -3,7 +3,6 @@ import type { Editor } from "@tiptap/react"
 import { CopyText } from "../../components/linked"
 import { floatingTopBar, textButton, topBar } from "./chrome"
 
-/** Where a link is written: Ctrl K, or the link button. */
 export function LinkForm({
     link,
     setLink,
@@ -35,7 +34,6 @@ export function LinkForm({
     )
 }
 
-/** Rows and columns of the table the cursor is in. */
 export function TableTools({ editor, floating = false }: { editor: Editor; floating?: boolean }) {
     return (
         <div className={floating ? floatingTopBar : topBar}>
@@ -64,7 +62,6 @@ export function TableTools({ editor, floating = false }: { editor: Editor; float
     )
 }
 
-/** The bar above text written as Markdown itself. */
 export function SourceBar({
     label,
     value,

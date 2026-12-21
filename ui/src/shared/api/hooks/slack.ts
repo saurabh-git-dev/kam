@@ -1,4 +1,3 @@
-// Slack: the workspace's connection, its Slack app, and each person's own Slack account, on the generated client.
 import {
     SlackApi,
     type ConfigureCommandsInput,
@@ -17,14 +16,12 @@ export const slackKeys = {
     account: (workspace: string) => ["slack-account", workspace] as const,
 }
 
-/** How far the Slack connection of the workspace is set up. */
 export const workspaceStatusOptions = (workspace: string) =>
     queryOptions({
         queryKey: slackKeys.workspace(workspace),
         queryFn: ({ signal }) => slackApi.workspaceStatus({ signal }),
     })
 
-/** Whether the signed-in person's Slack account is linked. */
 export const accountStatusOptions = (workspace: string) =>
     queryOptions({
         queryKey: slackKeys.account(workspace),
@@ -50,7 +47,6 @@ export const saveAppCredentialsOptions = () =>
         mutationFn: (body: SaveAppCredentialsInput) => slackApi.saveAppCredentials({ body }),
     })
 
-/** Where to install the Slack app: Slack's address to go to. */
 export const startInstallOptions = () =>
     mutationOptions({ mutationFn: () => slackApi.startInstall() })
 
@@ -82,7 +78,6 @@ export const startSlackSignInOptions = () =>
         }) => slackApi.startSlackSignIn({ body: { connectToken, from } }),
     })
 
-/** Sends the person a linking code in Slack. */
 export const startAccountLinkOptions = () =>
     mutationOptions({
         mutationFn: (memberId: string) => slackApi.startAccountLink({ body: { memberId } }),
@@ -109,7 +104,6 @@ export const listItemThreadsOptions = (url: string, at: { key: string; item: str
         queryFn: async ({ signal }) => (await slackApi.listItemThreads(at, { signal })).items,
     })
 
-/** The Slack messages comments came from, and the shared copies of comments. */
 export const listCommentMessagesOptions = (url: string, at: { key: string; item: string }) =>
     queryOptions({
         queryKey: ["slack-messages", url] as const,

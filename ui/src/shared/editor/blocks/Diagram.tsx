@@ -137,7 +137,6 @@ export const CodeOrDiagram = CodeBlockLowlight.extend({
     },
 }).configure({ lowlight: editorLowlight })
 
-/** Puts a small diagram on the line with the cursor, to change into the one that is needed. */
 export function insertDiagram(editor: Editor) {
     const { tr, schema, selection } = editor.state
     const { $from } = selection

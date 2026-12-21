@@ -5,7 +5,6 @@ import { loadBoard, replaceDrawing } from "../blocks/Drawing"
 
 type Upload = (file: File, replaces?: string) => Promise<string>
 
-/** Files put in the text, by the picker, a paste or a drop, and the drawing being made or changed. */
 export function useTextEditorFiles(upload: Upload | undefined, report: (notice: string) => void) {
     const [Board, setBoard] = useState<Awaited<ReturnType<typeof loadBoard>>>()
     // The drawing being made, or the file of the one being changed.
@@ -50,12 +49,10 @@ export function useTextEditorFiles(upload: Upload | undefined, report: (notice: 
         place,
         draw,
         keepDrawing,
-        /** The drawing tools, once loaded, and the drawing open in them. */
         board: drawing && Board ? { Board, file: drawing.file } : undefined,
         closeDrawing: () => setDrawing(undefined),
         editPicture: useCallback((file: string, name: string) => setImage({ file, name }), []),
         keepPicture,
-        /** The picture open in the picture editor. */
         image,
         closePicture: () => setImage(undefined),
     }

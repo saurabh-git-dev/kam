@@ -55,7 +55,6 @@ export const blocks = [
 ] as const
 export type Block = (typeof blocks)[number]
 
-/** Other words people look for in the list of blocks. */
 const alsoCalled: Partial<Record<Block[2], string>> = {
     callout: "highlight callout",
     fold: "details toggle collapse",

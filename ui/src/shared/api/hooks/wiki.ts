@@ -1,4 +1,3 @@
-// The wiki, on the generated client.
 import { WikiApi, type MoveWikiPageInput } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
@@ -23,7 +22,6 @@ export const wikiKeys = {
 // A page says whether it is private as "private", which the generated models call "_private". The wiki's pages read
 // what kam sent, so these keep its own names.
 
-/** Every page the person can open, and the deleted ones. */
 export const wikiIndexOptions = () =>
     queryOptions({
         queryKey: wikiKeys.all,
@@ -36,7 +34,6 @@ export const wikiPageOptions = (page: string) =>
         queryFn: ({ signal }) => wikiApi.wikiPage({ page }, { signal }),
     })
 
-/** The files of a page. */
 export const listWikiFilesOptions = (page: string) =>
     queryOptions({
         queryKey: wikiKeys.files(page),
@@ -51,7 +48,6 @@ export const wikiVersionsOptions = (url: string, revision: number) =>
             (await wikiApi.wikiVersions({ page: wikiPageAt(url) }, { signal })).items,
     })
 
-/** One earlier text of the page at this address. */
 export const wikiVersionOptions = (url: string, revision: number) =>
     queryOptions({
         queryKey: wikiKeys.version(url, revision),

@@ -1,4 +1,3 @@
-/** The mark of OpenID Connect: an orange bar inside a grey ring with an arrow. */
 export function OpenIDMark({ size = 16 }: { size?: number }) {
     return (
         <svg

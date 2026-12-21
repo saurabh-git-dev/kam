@@ -14,7 +14,6 @@ export { bytes, kind, type Attachment } from "./kinds"
 export { Thumb, VideoFrame } from "./Thumb"
 export { Viewer } from "./Viewer"
 
-/** The files of an item or a page: a grid or a list, a preview, versions, and adding and removing. */
 export function Attachments({
     files: all,
     base,
@@ -29,7 +28,6 @@ export function Attachments({
     base: string
     canEdit: boolean
     busy: boolean
-    /** Always a list, for narrow places. */
     compact?: boolean
     /** Shows only the newest of the files with one name, and the others under it. */
     versions?: boolean

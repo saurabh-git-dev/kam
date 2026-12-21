@@ -14,7 +14,6 @@ function line(view: EditorView) {
     return { $from, $to, start, end, size: $from.parent.content.size }
 }
 
-/** The text from the start of the line to the cursor. */
 export function lineBefore(view: EditorView) {
     const at = line(view)
     return at?.$from.parent.textBetween(at.start, at.$from.parentOffset, undefined, "\uFFFC")

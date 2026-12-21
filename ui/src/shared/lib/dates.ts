@@ -58,7 +58,6 @@ const thisYear = (day: string) => day.slice(0, 4) === today().slice(0, 4)
 const clock: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" }
 const valid = (at: Moment) => !Number.isNaN(asDate(at).getTime())
 
-/** 14 Dec, 14 Dec 2026 outside this year, 14 Dec, 20:16 today. */
 export function dateText(at: Moment) {
     if (!valid(at)) return ""
     const day = dayOf(at)
@@ -70,14 +69,11 @@ export function dateText(at: Moment) {
     })
 }
 
-/** 14 Dec 2026, 20:16. */
 export const fullText = (at: Moment) =>
     valid(at) ? write(at, { day: "numeric", month: "short", year: "numeric", ...clock }) : ""
 
-/** 14 Dec, or 14 Dec 2026 outside this year: the day of a moment, without its time. */
 export const dayOnly = (at: Moment) => (valid(at) ? dayText(dayOf(at)) : "")
 
-/** 20:16. */
 export const timeText = (at: Moment) => (valid(at) ? write(at, clock) : "")
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -86,7 +82,6 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
     ["day", 24 * 60 * 60],
 ]
 
-/** 2 minutes ago, yesterday, 3 days ago; a week or more ago (or in the future) it is dateText. */
 export function agoText(at: Moment, now = Date.now()) {
     if (!valid(at)) return ""
     const seconds = (now - asDate(at).getTime()) / 1000
@@ -102,7 +97,6 @@ export function agoText(at: Moment, now = Date.now()) {
 
 // Days are stored as 2026-12-31, without a time zone. Read as a Date directly they would shift west of UTC, so they
 // are written in UTC.
-/** 14 Dec, or 14 Dec 2026 outside this year. */
 export function dayText(day: string) {
     const [year, month, date] = day.split("-").map(Number)
     if (!year || !month || !date) return day

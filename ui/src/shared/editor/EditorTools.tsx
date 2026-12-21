@@ -49,7 +49,6 @@ function blockAt(editor: Editor, element: Element) {
     })
     return found
 }
-/** Moves a block past its neighbour in the same list or page. */
 export function moveBlock(editor: Editor, pos: number, step: 1 | -1) {
     const { doc, tr } = editor.state
     const node = doc.nodeAt(pos)
@@ -61,7 +60,6 @@ export function moveBlock(editor: Editor, pos: number, step: 1 | -1) {
     tr.setSelection(NodeSelection.create(tr.doc, to)).scrollIntoView()
     editor.view.dispatch(tr)
 }
-/** The block or list item that holds the cursor. */
 export function currentBlock(editor: Editor) {
     const { $from } = editor.state.selection
     for (let depth = $from.depth; depth > 0; depth--)
@@ -69,7 +67,6 @@ export function currentBlock(editor: Editor) {
     return $from.depth ? $from.before(1) : $from.pos
 }
 
-/** A handle beside the block under the pointer: drag it to move the block, or click it for a menu. */
 export function BlockHandle({
     editor,
     root,
@@ -91,7 +88,6 @@ export function BlockHandle({
         const area = root.current
         if (!area) return
         const text = editor.view.dom
-        /** The list item or block at the height of the pointer. */
         function under(event: MouseEvent, items: boolean) {
             const box = text.getBoundingClientRect()
             const x = Math.max(box.left + 40, Math.min(event.clientX, box.right - 4))

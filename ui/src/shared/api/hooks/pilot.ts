@@ -18,7 +18,6 @@ export const pilotApi = /* @__PURE__ */ new PilotApi(configuration)
 
 export { pilotKeys }
 
-/** Which projects Pilot may read, and what it may do there. */
 export const aIStatusOptions = (workspace: string) =>
     queryOptions({
         queryKey: pilotKeys.status(workspace),
@@ -85,7 +84,6 @@ export const editSuggestionOptions = () =>
         }) => pilotApi.editSuggestion({ chat, suggestion, body }, slow()),
     })
 
-/** The repositories Pilot may read for the projects, or for all the person's projects (null). */
 export const repositoriesOptions = (projects: string[] | null) =>
     queryOptions({
         queryKey: pilotKeys.repositories(projects),
@@ -96,14 +94,12 @@ export const repositoriesOptions = (projects: string[] | null) =>
             ),
     })
 
-/** The people Pilot may be pointed to with @. */
 export const peopleOptions = (workspace: string) =>
     queryOptions({
         queryKey: pilotKeys.people(workspace),
         queryFn: async ({ signal }) => (await pilotApi.people({ signal })).items,
     })
 
-/** The summary of an item, or none yet. */
 type ItemSummary =
     | ItemSummaryAnswer
     | (NoItemSummary & { createdAt?: undefined; changed?: undefined })
@@ -210,7 +206,6 @@ export const saveAIProviderOptions = (kind: string) =>
         mutationFn: (body: ProviderInput) => pilotApi.saveAIProvider({ kind, body }, slow()),
     })
 
-/** The models that the provider offers for the key. */
 export const aIProviderModelsOptions = (kind: string) =>
     mutationOptions({
         mutationFn: async (body: ProviderInput) =>
@@ -223,14 +218,12 @@ export const checkAIProviderOptions = (kind: string) =>
 export const removeAIProviderOptions = (kind: string) =>
     mutationOptions({ mutationFn: () => pilotApi.removeAIProvider({ kind }, slow()) })
 
-/** The other services that Pilot may use, as an admin sets them up. */
 export const connectionsOptions = () =>
     queryOptions({
         queryKey: pilotSettingsKeys.adminConnections(),
         queryFn: ({ signal }) => pilotApi.connections(slow(signal)),
     })
 
-/** The services where the signed-in person signs in personally. */
 export const ownConnectionsOptions = () =>
     queryOptions({
         queryKey: pilotSettingsKeys.ownConnections(),

@@ -1,7 +1,6 @@
 import type { CodeHost } from "../../registry"
 import { GitHubMark } from "../../../shared/components/PlatformMarks"
 
-// GitHub is connected with a GitHub App of the workspace, on a page of its own.
 export default {
     kind: "github",
     name: "GitHub",

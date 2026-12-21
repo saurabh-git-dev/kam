@@ -36,7 +36,6 @@ export function paste(view: EditorView, event: ClipboardEvent, at: Pasting): boo
         return editor.chain().setLink({ href: plain }).run()
     if (at.plain.current) {
         at.plain.current = false
-        // Kept as typed: saving does not offer to format it.
         if (!inline) at.kept.current = true
         return false
     }

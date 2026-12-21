@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { boardProblem } from "../src/features/board/boardProblem.ts"
 
-// A failed background refresh replaced the whole board with "Could not open this project".
 test("a failed refresh keeps the board that is shown", () => {
     assert.equal(boardProblem(true, new Error("Could not open project")), "stale")
 })

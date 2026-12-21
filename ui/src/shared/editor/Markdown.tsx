@@ -166,7 +166,6 @@ function PilotLink({ href, text, children }: { href: string; text: string; child
         </a>
     )
 }
-/** The links of a paragraph that point to lines of code, each once, at most three. */
 function codeLinks(node: JSONContent) {
     const found = new Set<string>()
     for (const part of node.content ?? [])

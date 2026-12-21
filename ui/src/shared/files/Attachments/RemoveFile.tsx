@@ -1,13 +1,11 @@
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
 
-/** Asks before a file is deleted for good. */
 export function RemoveFile({
     name,
     busy,
     onRemove,
     onClose,
 }: {
-    /** The file, or which version of it, in words. */
     name: string
     busy: boolean
     onRemove: () => void

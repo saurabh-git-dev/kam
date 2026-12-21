@@ -130,7 +130,6 @@ const docsRoute = createRoute({
     path: "/docs",
     component: () => <Workspace docs />,
 })
-// The reference was a settings page first.
 const oldDocs = createRoute({
     getParentRoute: () => root,
     path: "/settings/api",

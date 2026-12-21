@@ -1,12 +1,10 @@
 import type { ReactNode } from "react"
 import { Tooltip, TooltipContent, TooltipTrigger, cn } from "@kam/ui"
 
-// A small square button with only an icon, as in the file list and the preview.
 export const toolLook = cn(
     "inline-flex size-6.75 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-(--link) aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-pressed:bg-muted aria-pressed:text-(--link) [&_svg]:size-3.75",
 )
 
-/** An icon that does something, named by its tooltip and its label. */
 export function Tool({
     name,
     tip = name,
@@ -20,7 +18,6 @@ export function Tool({
     children: ReactNode
     onClick: () => void
     disabled?: boolean
-    /** Whether it is on, for a button that turns something on and off. */
     active?: boolean
 }) {
     return (
@@ -40,7 +37,6 @@ export function Tool({
     )
 }
 
-/** Downloads a file, as an icon with a tooltip. */
 export function DownloadTool({
     name,
     href,

@@ -15,7 +15,6 @@ const load = () =>
             throw failure
         }))
 
-/** A formula. Until it can be drawn, its source shows. */
 export function Formula({ tex, block = false }: { tex: string; block?: boolean }) {
     const root = useRef<HTMLSpanElement>(null)
     const [ready, setReady] = useState(!!katex)
@@ -274,7 +273,6 @@ export const BlockFormula = Node.create({
     },
 })
 
-/** Puts an empty formula at the cursor, ready to be written. */
 export function insertFormula(editor: Editor, inline: boolean) {
     const { tr, schema, selection } = editor.state
     const { $from } = selection
