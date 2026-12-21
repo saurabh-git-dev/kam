@@ -95,7 +95,7 @@ SELECT id,name,email FROM people p WHERE (email=sqlc.arg(login)::text OR usernam
  AND NOT EXISTS(SELECT 1 FROM password_links l WHERE l.person_id=p.id AND l.by_email AND l.created_at>now()-interval '2 minutes');
 
 -- name: AddEmailLink :exec
-INSERT INTO password_links(token_hash,person_id,expires_at,by_email) VALUES(sqlc.arg(token_hash)::bytea,sqlc.arg(person_id)::uuid,now()+interval '30 minutes',true);
+INSERT INTO password_links(token_hash,person_id,expires_at,by_email) VALUES(sqlc.arg(token_hash)::bytea,sqlc.arg(person_id)::uuid,now()+sqlc.arg(minutes)::int*interval '1 minute',true);
 
 -- name: OAuthApp :one
 -- A stopped app is one that the rules, or the role of its owner, do not allow now.

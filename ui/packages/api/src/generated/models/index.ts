@@ -19,6 +19,8 @@ export * from './AddConnectionAnswer';
 export * from './AddItemInput';
 export * from './AddItemRow';
 export * from './AddPasskeyInput';
+export * from './AddPersonAnswer';
+export * from './AddPersonInput';
 export * from './AdminNoticesRow';
 export * from './AllowConnectionToolInput';
 export * from './AllowPasswordInput';

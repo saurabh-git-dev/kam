@@ -462,7 +462,7 @@ A role is a set of permissions. Everyone has one role in kam. People also have a
 
 Under **Roles**, change the others or add your own. Permissions for projects can also be part of a role in kam, where they count in
 every project. Nobody can give, change or take over a role or an account that can do more than they can. The last Root who can sign in
-always stays. Someone who manages people can make a password link for an account, so give that permission with care.
+always stays. Someone who manages people can make a password link for an account, or email it to the person, so give that permission with care.
 
 #### When someone leaves
 

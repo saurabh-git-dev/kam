@@ -28,11 +28,25 @@ func (s Service) SendReset(ctx context.Context, login string) error {
 		return err
 	}
 	token := support.Token()
-	if err := s.Queries.AddEmailLink(ctx, queries.AddEmailLinkParams{TokenHash: support.Digest(token), PersonID: person.ID}); err != nil {
+	if err := s.Queries.AddEmailLink(ctx, queries.AddEmailLinkParams{TokenHash: support.Digest(token), PersonID: person.ID, Minutes: 30}); err != nil {
 		return err
 	}
 	return s.SendEmail(ctx, email.Message{To: person.Email, Subject: "Choose a new " + product.Name + " password", Text: "Hello " + person.Name + ",\n\nsomeone asked for a new password for your " + product.Name + " account. Open this link within 30 minutes to choose one:\n\n" +
 		s.Origin + "/password#" + token + "\n\nThe link works once. If you did not ask for this, ignore this message. Your password stays as it is."})
+}
+
+// LinkForEmail is PasswordLink for a link that kam emails. It counts as read in that mailbox, so it is too little for
+// someone whose second step comes there as well.
+func LinkForEmail(ctx context.Context, db queries.DBTX, origin string, person uuid.UUID, valid time.Duration) (string, error) {
+	token := support.Token()
+	q := queries.New(db)
+	if err := q.DropPasswordLinks(ctx, person); err != nil {
+		return "", err
+	}
+	if err := q.AddEmailLink(ctx, queries.AddEmailLinkParams{TokenHash: support.Digest(token), PersonID: person, Minutes: int32(valid / time.Minute)}); err != nil {
+		return "", err
+	}
+	return origin + "/password#" + token, nil
 }
 
 // RootAccount gives an existing account the Root role and makes a link to sign in with. It is for the first Root, and for one

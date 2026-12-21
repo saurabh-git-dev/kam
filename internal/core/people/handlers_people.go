@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"log"
 	"time"
 
 	shared "kam/internal/core/app/queries"
@@ -12,6 +13,8 @@ import (
 	"kam/internal/core/accounts"
 	"kam/internal/core/base"
 	"kam/internal/core/people/queries"
+	"kam/internal/platform/email"
+	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
@@ -34,13 +37,19 @@ func (s Handlers) ListPeople(c *gin.Context) {
 
 // AddPerson makes an account. The person chooses the password through a link, so nobody else ever knows it.
 func (s Handlers) AddPerson(c *gin.Context) {
-	var input base.PersonInput
+	var input AddPersonInput
 	problems, ok := base.Read(c, &input, 4096)
 	if !ok || base.Refuse(c, append(problems, input.Problems()...)...) {
 		return
 	}
+	if input.Invite && s.Email == nil {
+		base.SettingsRefusal(c, noEmail)
+		return
+	}
+	const valid = 3 * 24 * time.Hour
 	var link string
-	if s.SettingsChange(c, "Added a person", func(ctx context.Context, tx pgx.Tx) (string, error) {
+	var added uuid.UUID
+	if !s.SettingsChange(c, "Added a person", func(ctx context.Context, tx pgx.Tx) (string, error) {
 		id, err := accounts.CreatePerson(ctx, tx, accounts.CreatePersonParams{Name: input.Name, Email: input.Email, Username: input.Username})
 		if err != nil {
 			return "", err
@@ -53,11 +62,30 @@ func (s Handlers) AddPerson(c *gin.Context) {
 				return "", err
 			}
 		}
-		link, err = accounts.PasswordLink(ctx, tx, s.Origin, id, 3*24*time.Hour)
+		added = id
+		if input.Invite {
+			link, err = accounts.LinkForEmail(ctx, tx, s.Origin, id, valid)
+		} else {
+			link, err = accounts.PasswordLink(ctx, tx, s.Origin, id, valid)
+		}
 		return input.Email, err
 	}) {
-		base.Created(c, "/api/settings/people", PasswordLinkAnswer{Link: link})
+		return
 	}
+	answer := AddPersonAnswer{Link: link}
+	if input.Invite {
+		answer.Link = ""
+		if err := s.SendEmail(c.Request.Context(), email.Message{To: input.Email, Subject: "You are invited to " + product.Name, Text: "Hello " + input.Name + ",\n\n" +
+			base.Me(c).Name + " invited you to " + product.Name + ". Open this link within 3 days to choose a password:\n\n" + link +
+			"\n\nThe link works once. After that you sign in with " + input.Email + " at " + s.Origin + "."}); err != nil {
+			// The account is there already, so the answer has another way in instead of an error.
+			answer.EmailFailed = true
+			if answer.Link, err = accounts.PasswordLink(c.Request.Context(), s.DB, s.Origin, added, valid); err != nil {
+				log.Printf("A link for a new account could not be made: %v", err)
+			}
+		}
+	}
+	base.Created(c, "/api/settings/people", answer)
 }
 
 // tx is the transaction that q is in, for what other areas keep.
@@ -116,20 +144,50 @@ func (s Handlers) ChangePerson(c *gin.Context) {
 	}
 }
 
-func (s Handlers) PersonPasswordLink(c *gin.Context) {
-	var link string
-	if s.changeAccount(c, "Made a password link", func(ctx context.Context, tx pgx.Tx, q *queries.Queries, person queries.AccountToManageRow) (_ string, err error) {
-		if !person.Active {
+func (s Handlers) passwordLink(c *gin.Context, action string, toEmail bool) (link string, person queries.AccountToManageRow, ok bool) {
+	ok = s.changeAccount(c, action, func(ctx context.Context, tx pgx.Tx, q *queries.Queries, one queries.AccountToManageRow) (_ string, err error) {
+		person = one
+		if !one.Active {
 			return "", support.Kept("This account is deactivated.")
 		}
-		if allowed, err := accounts.PasswordAllowed(ctx, tx, person.ID); err != nil || !allowed {
+		if allowed, err := accounts.PasswordAllowed(ctx, tx, one.ID); err != nil || !allowed {
 			return "", cmp.Or[error](err, support.Kept("This account signs in through providers only. Allow a password first."))
 		}
-		link, err = accounts.PasswordLink(ctx, tx, s.Origin, person.ID, 24*time.Hour)
+		if toEmail {
+			link, err = accounts.LinkForEmail(ctx, tx, s.Origin, one.ID, 24*time.Hour)
+		} else {
+			link, err = accounts.PasswordLink(ctx, tx, s.Origin, one.ID, 24*time.Hour)
+		}
 		return "", err
-	}) {
+	})
+	return link, person, ok
+}
+
+func (s Handlers) PersonPasswordLink(c *gin.Context) {
+	if link, _, ok := s.passwordLink(c, "Made a password link", false); ok {
 		c.JSON(200, PasswordLinkAnswer{Link: link})
 	}
+}
+
+const noEmail = "Email is not set up on this server."
+
+// EmailPasswordLink sends the link to the person's own address and never shows it to who asked.
+func (s Handlers) EmailPasswordLink(c *gin.Context) {
+	if s.Email == nil {
+		base.SettingsRefusal(c, noEmail)
+		return
+	}
+	link, person, ok := s.passwordLink(c, "Emailed a password link", true)
+	if !ok {
+		return
+	}
+	if err := s.SendEmail(c.Request.Context(), email.Message{To: person.Email, Subject: "Choose your " + product.Name + " password", Text: "Hello " + person.Name + ",\n\n" +
+		base.Me(c).Name + " sent you a link to choose a password for your " + product.Name + " account. Open it within 24 hours:\n\n" + link +
+		"\n\nThe link works once. If you did not expect this, ignore this message. Your password stays as it is."}); err != nil {
+		base.Problem(c, base.Upstream, "The message could not be sent. Make a link instead and give it to "+person.Name+".")
+		return
+	}
+	c.Status(204)
 }
 
 func (s Handlers) SignOutPerson(c *gin.Context) {
@@ -373,6 +431,16 @@ type DeactivatePersonInput struct {
 
 type AllowPasswordInput struct {
 	Allowed bool `json:"allowed,omitempty"`
+}
+
+type AddPersonInput struct {
+	base.PersonInput
+	Invite bool `json:"invite,omitempty" doc:"Emails the link to the person instead of answering with it."`
+}
+
+type AddPersonAnswer struct {
+	Link        string `json:"link" doc:"Empty when it was emailed."`
+	EmailFailed bool   `json:"emailFailed" doc:"The account was added, but the invitation could not be sent. The link is for giving to the person another way."`
 }
 
 type PasswordLinkAnswer struct {

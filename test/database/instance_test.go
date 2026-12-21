@@ -819,7 +819,48 @@ func TestInstance(t *testing.T) {
 		if len(mails) != 0 {
 			t.Fatal("sent a message it should not", <-mails)
 		}
+		// An admin sends one: only the person gets the link, it ends earlier ones, and a failure is said.
+		byAdmin := instance + "/people/" + casey + "/password-link/email"
+		given = token(owner.call(200, "POST", instance+"/people/"+casey+"/password-link", nil))
+		if got := owner.call(204, "POST", byAdmin, nil); got != "" {
+			t.Fatal("the answer shows something:", got)
+		}
+		mail = <-mails
+		_, link, _ = strings.Cut(strings.Fields(mail.Text[strings.Index(mail.Text, s.Origin):])[0], "#")
+		if mail.To != "casey@example.test" || text("SELECT (by_email AND expires_at>now()+interval '23 hours')::text FROM password_links WHERE person_id=$1", casey) != "true" {
+			t.Fatal(mail)
+		}
+		open().call(404, "POST", "/api/auth/password-link", object{"token": given})
+		open().call(200, "POST", "/api/auth/password-link", object{"token": link})
+		owner.call(409, "POST", instance+"/people/"+text("SELECT id::text FROM people WHERE email='only@example.test'")+"/password-link/email", nil)
+		if len(mails) != 0 {
+			t.Fatal("sent a message it should not", <-mails)
+		}
+		// Added with an invitation: the link is only in the message.
+		invite := func(name string) object {
+			return object{"name": name, "email": name + "@example.test", "role": "member", "invite": true}
+		}
+		if got := owner.call(201, "POST", instance+"/people", invite("ingrid")); field(t, got, "link") != "" || field(t, got, "emailFailed") != "false" {
+			t.Fatal(got)
+		}
+		mail = <-mails
+		_, link, _ = strings.Cut(strings.Fields(mail.Text[strings.Index(mail.Text, s.Origin):])[0], "#")
+		if mail.To != "ingrid@example.test" {
+			t.Fatal(mail)
+		}
+		open().call(204, "POST", "/api/auth/password", object{"token": link, "password": password})
+		signedIn("ingrid@example.test")
 		fail = errors.New("the relay refused it")
+		owner.call(502, "POST", byAdmin, nil)
+		<-mails
+		// A message that fails still leaves an account, and a link to give another way.
+		got := owner.call(201, "POST", instance+"/people", invite("ines"))
+		<-mails
+		if field(t, got, "emailFailed") != "true" {
+			t.Fatal(got)
+		}
+		open().call(200, "POST", "/api/auth/password-link", object{"token": token(got)})
+		exec("DELETE FROM password_links WHERE person_id IN (SELECT id FROM people WHERE email IN ('ingrid@example.test','ines@example.test'))")
 		owner.call(502, "POST", instance+"/email/test", object{"to": "root@example.test"})
 		if got := owner.call(200, "GET", instance+"/email", nil); !strings.Contains(got, "the relay refused it") {
 			t.Fatal(got)

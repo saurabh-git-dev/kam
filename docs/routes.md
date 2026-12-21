@@ -332,9 +332,10 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/favicon.ico` | `internal/core/settings/handlers_logo.go` `Icon` |  | 200 image/x-icon, 304 |
 | GET `/api/settings/roles` | `internal/core/people/handlers_roles.go` `ListRoles` |  | 200 base.Page[core/people/queries.RolesRow] |
 | GET `/api/settings/people` | `internal/core/people/handlers_people.go` `ListPeople` |  | 200 base.Page[core/people.ListedPerson] |
-| POST `/api/settings/people` | `internal/core/people/handlers_people.go` `AddPerson` | base.PersonInput | 201 people.PasswordLinkAnswer |
+| POST `/api/settings/people` | `internal/core/people/handlers_people.go` `AddPerson` | people.AddPersonInput | 201 people.AddPersonAnswer |
 | POST `/api/settings/people/:person` | `internal/core/people/handlers_people.go` `ChangePerson` | base.PersonInput | 204 |
 | POST `/api/settings/people/:person/password-link` | `internal/core/people/handlers_people.go` `PersonPasswordLink` |  | 200 people.PasswordLinkAnswer |
+| POST `/api/settings/people/:person/password-link/email` | `internal/core/people/handlers_people.go` `EmailPasswordLink` |  | 204 |
 | POST `/api/settings/people/:person/password-allowed` | `internal/core/people/handlers_people.go` `AllowPassword` | people.AllowPasswordInput | 204 |
 | POST `/api/settings/people/:person/sign-out` | `internal/core/people/handlers_people.go` `SignOutPerson` |  | 204 |
 | GET `/api/settings/people/:person/sessions` | `internal/core/people/handlers_people.go` `PersonSessions` |  | 200 base.Page[core/accounts.Session] |

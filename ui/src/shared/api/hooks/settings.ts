@@ -8,6 +8,7 @@ import {
     type DeactivatePersonInput,
     type MachineInput,
     type NewMachineKeyInput,
+    type AddPersonInput,
     type PersonInput,
     type RemoveRoleInput,
     type RenameKamInput,
@@ -120,7 +121,7 @@ export const saveRulesOptions = () =>
     mutationOptions({ mutationFn: (body: SaveRulesInput) => settingsApi.saveRules({ body }) })
 
 export const addPersonOptions = () =>
-    mutationOptions({ mutationFn: (body: PersonInput) => settingsApi.addPerson({ body }) })
+    mutationOptions({ mutationFn: (body: AddPersonInput) => settingsApi.addPerson({ body }) })
 
 export const changePersonOptions = () =>
     mutationOptions({
@@ -167,6 +168,9 @@ export const endPersonSessionOptions = () =>
 
 export const personPasswordLinkOptions = () =>
     mutationOptions({ mutationFn: (person: string) => settingsApi.personPasswordLink({ person }) })
+
+export const emailPasswordLinkOptions = () =>
+    mutationOptions({ mutationFn: (person: string) => settingsApi.emailPasswordLink({ person }) })
 
 export const deactivatePersonOptions = () =>
     mutationOptions({

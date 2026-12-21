@@ -14,6 +14,16 @@
 
 import * as runtime from '../runtime';
 import {
+    type AddPersonAnswer,
+    AddPersonAnswerFromJSON,
+    AddPersonAnswerToJSON,
+} from '../models/AddPersonAnswer';
+import {
+    type AddPersonInput,
+    AddPersonInputFromJSON,
+    AddPersonInputToJSON,
+} from '../models/AddPersonInput';
+import {
     type AllowPasswordInput,
     AllowPasswordInputFromJSON,
     AllowPasswordInputToJSON,
@@ -244,7 +254,7 @@ export interface ActivatePersonRequest {
 }
 
 export interface AddPersonRequest {
-    body: PersonInput;
+    body: AddPersonInput;
 }
 
 export interface AddProviderRequest {
@@ -292,6 +302,10 @@ export interface DeletePersonRequest {
 
 export interface DismissAdminNoticeRequest {
     body: DismissAdminNoticeInput;
+}
+
+export interface EmailPasswordLinkRequest {
+    person: string;
 }
 
 export interface EndPersonSessionRequest {
@@ -482,22 +496,22 @@ export class SettingsApi extends runtime.BaseAPI {
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: PersonInputToJSON(requestParameters['body']),
+            body: AddPersonInputToJSON(requestParameters['body']),
         };
     }
 
     /**
      */
-    async addPersonRaw(requestParameters: AddPersonRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PasswordLinkAnswer>> {
+    async addPersonRaw(requestParameters: AddPersonRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AddPersonAnswer>> {
         const requestOptions = await this.addPersonRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => PasswordLinkAnswerFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => AddPersonAnswerFromJSON(jsonValue));
     }
 
     /**
      */
-    async addPerson(requestParameters: AddPersonRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PasswordLinkAnswer> {
+    async addPerson(requestParameters: AddPersonRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AddPersonAnswer> {
         const response = await this.addPersonRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -1217,6 +1231,56 @@ export class SettingsApi extends runtime.BaseAPI {
      */
     async dismissAdminNotice(requestParameters: DismissAdminNoticeRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.dismissAdminNoticeRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for emailPasswordLink without sending the request
+     */
+    async emailPasswordLinkRequestOpts(requestParameters: EmailPasswordLinkRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['person'] == null) {
+            throw new runtime.RequiredError(
+                'person',
+                'Required parameter "person" was null or undefined when calling emailPasswordLink().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/settings/people/{person}/password-link/email`;
+        urlPath = urlPath.replace('{person}', encodeURIComponent(String(requestParameters['person'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async emailPasswordLinkRaw(requestParameters: EmailPasswordLinkRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.emailPasswordLinkRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     */
+    async emailPasswordLink(requestParameters: EmailPasswordLinkRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.emailPasswordLinkRaw(requestParameters, initOverrides);
     }
 
     /**

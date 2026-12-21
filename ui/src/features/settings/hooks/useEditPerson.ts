@@ -7,6 +7,7 @@ import {
     changePersonOptions,
     deactivatePersonOptions,
     deletePersonOptions,
+    emailPasswordLinkOptions,
     personPasswordLinkOptions,
     resetTwoStepOptions,
     setPersonRoleOptions,
@@ -32,6 +33,7 @@ export function useEditPerson(person: Person, onClose: () => void) {
     const resetTwoStep = useChange(resetTwoStepOptions())
     const signOut = useChange(signOutPersonOptions())
     const passwordLink = useChange(personPasswordLinkOptions())
+    const emailLink = useChange(emailPasswordLinkOptions())
     const deactivate = useChange(deactivatePersonOptions())
     const activate = useChange(activatePersonOptions())
     const change = useChanges([
@@ -42,6 +44,7 @@ export function useEditPerson(person: Person, onClose: () => void) {
         resetTwoStep,
         signOut,
         passwordLink,
+        emailLink,
         deactivate,
         activate,
     ])
@@ -131,6 +134,11 @@ export function useEditPerson(person: Person, onClose: () => void) {
             ),
         signOut: () => run(signOut, id, "Signed out everywhere."),
         passwordLink: () => run(passwordLink, id, "", (answer) => setLink(answer.link)),
+        // It ends the link shown before.
+        emailLink: () =>
+            run(emailLink, id, "Emailed a password link to " + person.email + ".", () =>
+                setLink(""),
+            ),
         deactivate: (handTo: string) =>
             run(
                 deactivate,

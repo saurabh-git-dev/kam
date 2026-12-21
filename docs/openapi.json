@@ -700,6 +700,57 @@
         },
         "type": "object"
       },
+      "AddPersonAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "emailFailed": {
+            "description": "The account was added, but the invitation could not be sent. The link is for giving to the person another way.",
+            "type": "boolean"
+          },
+          "link": {
+            "description": "Empty when it was emailed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "emailFailed",
+          "link"
+        ],
+        "type": "object"
+      },
+      "AddPersonInput": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "invite": {
+            "description": "Emails the link to the person instead of answering with it.",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "username": {
+            "description": "2 to 40 letters, numbers, dots, dashes or underscores.",
+            "maxLength": 4000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "name"
+        ],
+        "type": "object"
+      },
       "AdminNoticesRow": {
         "additionalProperties": false,
         "properties": {
@@ -17491,7 +17542,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PersonInput"
+                "$ref": "#/components/schemas/AddPersonInput"
               }
             }
           },
@@ -17502,7 +17553,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PasswordLinkAnswer"
+                  "$ref": "#/components/schemas/AddPersonAnswer"
                 }
               }
             },
@@ -17855,6 +17906,44 @@
             "$ref": "#/components/responses/Problem"
           },
           "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/people/{person}/password-link/email": {
+      "post": {
+        "operationId": "emailPasswordLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "502": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {

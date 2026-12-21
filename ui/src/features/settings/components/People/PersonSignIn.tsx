@@ -1,12 +1,15 @@
 import { Button, Switch } from "@kam/ui"
 import { KeyRound, Link2Off, Smartphone } from "@kam/ui/icons"
+import { useQuery } from "@tanstack/react-query"
 import { signInMark } from "../../../../providers/registry"
+import { signInOptionsOptions } from "../../../../shared/api/hooks/auth"
 import type { Person, PersonEdit } from "../../hooks/useEditPerson"
 import { IconAction, List, Row, RowText } from "../Kit/Lists"
 import { Part } from "./Ask"
 
 export function PersonSignIn({ person, edit }: { person: Person; edit: PersonEdit }) {
     const providerOnly = !person.passwordAllowed
+    const canEmail = useQuery(signInOptionsOptions()).data?.reset
     const password = () => {
         if (providerOnly) return "Disabled"
         return person.hasPassword ? "Set" : "Not set yet"
@@ -55,6 +58,18 @@ export function PersonSignIn({ person, edit }: { person: Person; edit: PersonEdi
                             onClick={edit.passwordLink}
                         >
                             {person.hasPassword ? "Reset link" : "Password link"}
+                        </Button>
+                    )}
+                    {!providerOnly && canEmail && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={edit.busy}
+                            title={"Send the link to " + person.email}
+                            onClick={edit.emailLink}
+                        >
+                            Email link
                         </Button>
                     )}
                     <Switch

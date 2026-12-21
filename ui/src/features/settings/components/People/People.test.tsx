@@ -1,11 +1,13 @@
 import type { ListedPerson } from "@kam/api"
-import { screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { signInOptionsOptions } from "../../../../shared/api/hooks/auth"
 import { listPeopleOptions, settingsApi } from "../../../../shared/api/hooks/settings"
 import { inPopup, meOf, renderSettings } from "../../testing"
 import { People } from "."
 import { EditPerson } from "./EditPerson"
+import { NewPerson } from "./NewPerson"
 
 const personOf = (change: Partial<ListedPerson> = {}) =>
     ({
@@ -32,6 +34,26 @@ const dialogOf = (createdAt: string | null) =>
     renderSettings(
         inPopup(<EditPerson person={personOf({ createdAt })} others={[]} onClose={vi.fn()} />),
     )
+
+const withEmail = (reset: boolean) => ({
+    known: [[signInOptionsOptions().queryKey, { password: true, providers: [], reset }]] as never,
+})
+
+const openSignIn = async (reset: boolean) => {
+    const shown = renderSettings(
+        inPopup(<EditPerson person={personOf()} others={[]} onClose={vi.fn()} />),
+        withEmail(reset),
+    )
+    await userEvent.click(screen.getByRole("tab", { name: "Sign-in", hidden: true }))
+    return shown
+}
+
+const addGrace = async () => {
+    // The dialog takes the focus while it opens, which would cut typed text short.
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Grace" } })
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "grace@example.com" } })
+    await userEvent.click(button("Add person"))
+}
 
 const button = (name: string) => screen.getByRole("button", { name, hidden: true })
 
@@ -66,6 +88,48 @@ describe("People", () => {
         await userEvent.click(button("Sign out everywhere"))
         await waitFor(() => expect(signOut).toHaveBeenCalledWith({ person: "p2" }))
         expect(await screen.findByText("Signed out everywhere.")).toBeTruthy()
+    })
+
+    it("emails a password link, only when kam can send email", async () => {
+        const send = vi
+            .spyOn(settingsApi, "emailPasswordLink")
+            .mockResolvedValue(undefined as never)
+        const { unmount } = await openSignIn(false)
+        expect(button("Reset link")).toBeTruthy()
+        expect(screen.queryByRole("button", { name: "Email link", hidden: true })).toBeNull()
+        unmount()
+        await openSignIn(true)
+        await userEvent.click(button("Email link"))
+        await waitFor(() => expect(send).toHaveBeenCalledWith({ person: "p2" }))
+        expect(
+            await screen.findByText("Emailed a password link to grace@example.com."),
+        ).toBeTruthy()
+    })
+
+    it("invites a new person by email, and gives a link when the message fails", async () => {
+        const add = vi
+            .spyOn(settingsApi, "addPerson")
+            .mockResolvedValue({ link: "", emailFailed: false } as never)
+        const { unmount } = renderSettings(
+            inPopup(<NewPerson onClose={vi.fn()} />),
+            withEmail(true),
+        )
+        await addGrace()
+        expect(await screen.findByText(/sent an invitation to grace@example.com/)).toBeTruthy()
+        expect(add.mock.calls[0]![0]).toMatchObject({ body: { invite: true } })
+        unmount()
+        add.mockResolvedValue({ link: "https://kam.test/password#x", emailFailed: true } as never)
+        renderSettings(inPopup(<NewPerson onClose={vi.fn()} />), withEmail(true))
+        await addGrace()
+        expect((await screen.findByText(/could not be sent/)).textContent).toContain("link below")
+        expect(screen.getByLabelText("Password link")).toBeTruthy()
+    })
+
+    it("offers no invitation without email, and says why", () => {
+        renderSettings(inPopup(<NewPerson onClose={vi.fn()} />), withEmail(false))
+        const box = screen.getByRole<HTMLInputElement>("checkbox", { hidden: true })
+        expect([box.checked, box.disabled]).toEqual([false, true])
+        expect(screen.getByText(/Email is not set up/)).toBeTruthy()
     })
 
     it("says when the account was made, if kam knows", () => {
