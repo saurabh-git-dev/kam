@@ -10,7 +10,6 @@ import {
 import { Inbox as InboxIcon } from "@kam/ui/icons"
 import type { Inbox } from "../../hooks/useInbox"
 
-/** Why nothing shows: nothing came, all is read, or the filter and search hide it. */
 function words(inbox: Inbox) {
     if (!inbox.rows.length)
         return { title: "Nothing new", about: "You’ll see mentions, assignments and replies here." }
@@ -25,7 +24,6 @@ function words(inbox: Inbox) {
     }
 }
 
-/** The inbox when no notice shows. */
 export function InboxEmpty({ inbox }: { inbox: Inbox }) {
     const { title, about } = words(inbox)
     return (

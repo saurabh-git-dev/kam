@@ -13,7 +13,6 @@ type Assigned = MyWorkRow
 
 const groups = ["Overdue", "Due this week", "Later", "No date", "Done"] as const
 
-// The day six days from now, written like the stored due dates (2026-12-31).
 function weekEnd() {
     const day = new Date()
     day.setDate(day.getDate() + 6)

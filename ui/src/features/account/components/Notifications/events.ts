@@ -19,12 +19,10 @@ import {
     UserRoundPlus,
 } from "@kam/ui/icons"
 
-/** The priority mark, drawn like the icons beside it. */
 function PriorityMark({ size }: { size?: number }) {
     return createElement(PriorityIcon, { value: "", plain: true, size, className: "text-current!" })
 }
 
-/** The kinds of notification, with their icon and its colour, as the inbox shows them. */
 export const events = [
     ["assignment", "Assigned to me", UserRoundPlus, "text-accent"],
     ["mention", "Mentions of me", AtSign, "text-accent"],

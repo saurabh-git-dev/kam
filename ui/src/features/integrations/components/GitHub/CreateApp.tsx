@@ -7,7 +7,6 @@ import { setupError } from "./setup"
 import { Advanced } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
-/** Step 1: register the workspace's GitHub App, or what is registered and recreating it. */
 export function CreateApp({
     settings,
     setup,

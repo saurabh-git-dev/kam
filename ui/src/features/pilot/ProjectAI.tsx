@@ -8,7 +8,6 @@ import { useAI } from "./useAI"
 
 type Reads = "readFiles" | "readCode" | "readSource" | "inComments"
 
-/** What Pilot may do with one project's work items, for someone who manages the project. */
 export function ProjectAI({ workspace, projectKey }: { workspace: string; projectKey: string }) {
     const ai = useAI(workspace)
     const id = useId()

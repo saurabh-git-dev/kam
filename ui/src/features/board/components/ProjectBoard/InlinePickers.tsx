@@ -8,7 +8,6 @@ import { Tag } from "@kam/ui/icons"
 import { useBoard } from "../../hooks/useBoardContext"
 import { DueMark, PeopleMark } from "./InlineMarks"
 
-/** A property on a card or a row that opens its picker in place: small, quiet until hovered. */
 export const inlineLook =
     "inline-flex h-6 max-w-full min-w-0 items-center gap-0.5 rounded-md px-0.75 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground disabled:hover:bg-transparent"
 const labelsLook =
@@ -20,7 +19,6 @@ const priorities = ["urgent", "high", "medium", "low", "none"]
 const priorityName = (value: string) =>
     value === "none" ? "No priority" : value[0].toUpperCase() + value.slice(1)
 
-/** The changes of one item from its card, each one call of the generated client. */
 function useItemChange(item: Item) {
     const { write, projectKey, moves } = useBoard()
     const at = { key: projectKey, item: item.id }
@@ -60,7 +58,6 @@ function useItemChange(item: Item) {
     }
 }
 
-/** The item's status, as in the open item. */
 export function InlineStatus({ item }: { item: Item }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
@@ -77,7 +74,6 @@ export function InlineStatus({ item }: { item: Item }) {
     )
 }
 
-/** The item's priority mark; the mark crossed out when it has none. */
 export function InlinePriority({ item }: { item: Item }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
@@ -103,7 +99,6 @@ export function InlinePriority({ item }: { item: Item }) {
     )
 }
 
-/** The people the item is assigned to; a person icon when nobody is. */
 export function InlineAssignees({ item }: { item: Item }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
@@ -130,7 +125,6 @@ export function InlineAssignees({ item }: { item: Item }) {
     )
 }
 
-/** The item's labels as chips with a tag icon after them; a click on any of it picks labels. */
 export function InlineLabels({ item }: { item: Item }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
@@ -159,7 +153,6 @@ export function InlineLabels({ item }: { item: Item }) {
     )
 }
 
-/** The item's start and due days, changed in a small popup as in the open item. */
 export function InlineDates({ item, stateGroup }: { item: Item; stateGroup?: string }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)

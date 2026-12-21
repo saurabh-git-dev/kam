@@ -8,7 +8,6 @@ import type { Suggestion } from "./SuggestionChange"
 // How mentions are stored: [@Name](person:ID) and [#KEY-1](item:ID).
 const stored = /\[([@#][^\]\n]+)\]\((?:person|item):[0-9a-f-]{36}\)/g
 
-/** Changes the title, description or comment of a suggestion before it is applied. */
 export function SuggestionEdit({
     suggestion,
     chat,

@@ -11,12 +11,10 @@ export type Integration = {
     Icon: ComponentType<{ size?: number }>
     active: boolean
     text: string
-    /** The integrations whose last error this row shows. */
     errors: string[]
     href: string
 }
 
-/** Every integration, each a link to its page, with whether it is active as an icon. */
 export function IntegrationList({ rows }: { rows: Integration[] }) {
     return (
         <>

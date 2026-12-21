@@ -30,7 +30,6 @@ function invalid(type: SlackAction["type"]) {
     return "Copy your member ID from your profile in the connected Slack workspace."
 }
 
-// What a refusal means here, in the words of this page.
 function words(error: unknown, type: SlackAction["type"]) {
     if (!(error instanceof Refused) || error.status === 0) return error
     if (error.status === 429) return new Error("Wait a minute before requesting another code.")
@@ -52,10 +51,6 @@ function words(error: unknown, type: SlackAction["type"]) {
     )
 }
 
-/**
- * Linking someone's Slack account: with Sign in with Slack, with a code that Pilot sends, and unlinking it or turning
- * its direct messages on or off. From is where it started, which Slack comes back to.
- */
 export function useSlackLink(
     workspace: string,
     { from, connectToken }: { from: "integration" | "accounts"; connectToken?: string },

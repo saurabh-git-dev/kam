@@ -21,7 +21,6 @@ function useAdd(projectKey: string) {
     return useAction(addProjectRepositoryOptions(projectKey), [], refresh)
 }
 
-/** Adding a repository in steps: the host, your own account there, then one of the repositories it can open. */
 export function AddRepository({
     projectKey,
     hosts,
@@ -109,7 +108,6 @@ export function AddRepository({
     )
 }
 
-/** The repositories of a host that the person's own account can open and the project doesn't have yet. */
 function Choices({
     projectKey,
     host,

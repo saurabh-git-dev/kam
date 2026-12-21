@@ -11,14 +11,12 @@ import { MergePublished } from "../MergePublished"
 import { sendOnCtrlEnter, TitleField } from "../TitleField"
 import { DraftBar } from "./DraftBar"
 
-/** Who edited the page last, or who will see a new one. */
 function about(start: Draft, published?: WikiPage) {
     if (published) return "Edited by " + published.editor + " · " + dateText(published.updatedAt)
     if (start.private) return "Only you can see this page"
     return "Visible to everyone in this workspace once you publish it"
 }
 
-/** A wiki page being written. It stays in this browser until it is published. */
 export function WikiDraft({
     base,
     draftKey,
@@ -34,13 +32,11 @@ export function WikiDraft({
     base: string
     draftKey: string
     start: Draft
-    /** The page as everyone sees it. Leave it out for a new page. */
     published?: WikiPage
     at?: Spot
     markdown?: boolean
     upload?: (file: File, replaces?: string) => Promise<string>
     files?: { id: string; fileName: string }[]
-    /** Stops writing. The draft is kept unless it was discarded or never changed. */
     close: () => void
     done: (id: string) => Promise<void>
 }) {

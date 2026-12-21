@@ -8,7 +8,6 @@ function outcome(run: Run, name: string) {
     return `From ${name}: stopped after ${run.created} added and ${run.updated} updated.`
 }
 
-/** What the last import did, and what it left out. */
 export function Summary({ run }: { run: Run }) {
     const at = run.finishedAt ?? run.startedAt
     return (

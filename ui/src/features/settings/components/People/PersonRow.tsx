@@ -10,7 +10,6 @@ import { Aside, RowButton } from "../Kit/Lists"
 // Roles that can change everyone's access, so their chips stand out in the list.
 const strongRoles = new Set(["root", "admin"])
 
-/** One person in the list: name and address, how they sign in, their role and last visit. */
 export function PersonRow({
     person,
     roles,
@@ -25,7 +24,6 @@ export function PersonRow({
     const strong = strongRoles.has(person.role)
     return (
         <RowButton onClick={onOpen} dim={!person.active}>
-            {/* On a phone the name takes the first line, and the marks, role and last visit the second. */}
             <span className="flex min-w-0 flex-1 items-center gap-3.5 max-md:basis-full">
                 <Faces people={[person]} />
                 <span className="min-w-0 flex-1">
@@ -68,7 +66,6 @@ function State({ person }: { person: Person }) {
     return <WaysIn person={person} />
 }
 
-/** How someone can sign in, as small marks: their providers, a password, and two-step sign-in. */
 function WaysIn({ person }: { person: Person }) {
     const ways = [
         ...person.providers.map((one) => one.name + (one.account ? " as " + one.account : "")),

@@ -36,11 +36,9 @@ export type Column = {
     states?: State[]
     icon?: string
     color?: string
-    /** The column of the view this is, when the view has its own columns. */
     viewColumn?: ViewColumn
     /** A status the project added after the view's columns were set. */
     isNew?: boolean
-    /** The order its items are in: its own, or the view's. */
     sort?: ColumnSort
 }
 

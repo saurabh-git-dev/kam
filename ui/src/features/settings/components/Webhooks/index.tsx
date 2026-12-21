@@ -15,7 +15,6 @@ import { productName } from "../../../../shared/lib/product"
 
 const failing = (one: Webhook) => one.enabled && !!one.failingSince
 
-/** Addresses that kam calls when work changes: how they are doing, how to add one, and the list. */
 export function Webhooks() {
     const list = useQuery(listWebhooksOptions())
     const [open, setOpen] = useState<string | null>(null)

@@ -6,7 +6,6 @@ import { ActionMenu, type MenuEntry } from "./ActionMenu"
 import { DueMark } from "./InlineMarks"
 
 export const priorities = ["urgent", "high", "medium", "low", "none"]
-/** The name of the one with this id, or None. */
 export const byId =
     <T extends { id: string; name: string }>(list: T[]) =>
     (id: string) =>
@@ -14,7 +13,6 @@ export const byId =
 export const named = (value: string) =>
     value === "none" ? "No priority" : value[0].toUpperCase() + value.slice(1)
 
-/** The value every selected item shares, or "Mixed" when they differ. */
 export function common(
     items: Item[],
     value: (item: Item) => string,
@@ -24,13 +22,11 @@ export function common(
     return values.size === 1 ? name([...values][0]) : "Mixed"
 }
 
-/** The one value every selected item shares, or undefined when they differ. */
 export function shared(items: Item[], value: (item: Item) => string) {
     const values = new Set(items.map(value))
     return values.size === 1 ? [...values][0] : undefined
 }
 
-/** A property as its icon and value; its name is read aloud and shows on hover. */
 export function Picker({
     label,
     value,
@@ -61,7 +57,6 @@ export function Picker({
     )
 }
 
-/** The due day of the selected items, set or cleared for all of them. */
 export function DuePicker({ items, due }: { items: Item[]; due: (day: string) => void }) {
     const bulk = { due }
     return (

@@ -8,19 +8,14 @@ export type BoardRequest = {
     module: string
     priority: string
     mine: boolean
-    /** How many older closed items to load, by status. */
     older: Record<string, number>
     /** Calendar and Timeline load the dated work of the days they show instead. */
     range?: { from: string; to: string }
-    /** Every item of cycles and modules, for their pages. */
     planned: boolean
-    /** Also every item with unread notifications, whatever the filters. */
     unread?: boolean
-    /** An item that is open in the panel but not loaded, by key or id. */
     item?: string
 }
 
-/** Older closed work comes this many items at a time. */
 const olderPage = 50
 
 export function boardQuery(request: BoardRequest): string {
@@ -54,12 +49,10 @@ export function boardQuery(request: BoardRequest): string {
     return params.toString()
 }
 
-/** How many older closed items of these statuses the server still has. */
 export function olderLeft(left: Record<string, number> | undefined, states: string[]): number {
     return states.reduce((sum, id) => sum + (left?.[id] ?? 0), 0)
 }
 
-/** Asks for the next page of older work in these statuses. */
 export function showOlder(
     older: Record<string, number>,
     left: Record<string, number> | undefined,

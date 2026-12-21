@@ -8,8 +8,6 @@ import { KeyButton } from "../../WorkUI"
 import { usePanel } from "./context"
 import { HeaderActions, type Layout } from "./HeaderActions"
 
-// The bar at the top of the panel. On a phone the buttons stand above the title, so both have room; below 360 px they
-// all stay on one line.
 const bar = cn(
     "flex min-h-11.5 items-center gap-1 border-b-0 px-3.75 py-2 text-muted-foreground **:data-[size=icon-sm]:flex-none max-[620px]:flex-wrap max-[620px]:gap-x-px max-[620px]:gap-y-0 max-[620px]:p-1.5 max-[620px]:**:data-[size=icon-sm]:size-10 max-[359px]:**:data-[size=icon-sm]:w-8.5 max-[359px]:**:data-[size=icon-sm]:min-w-0 [&_.item-number]:mr-1.5 [&_.item-number]:font-[550] [&_.item-number]:whitespace-nowrap [&_.item-number]:text-(--link) max-[620px]:[&_.item-number]:mr-auto max-[620px]:[&_.item-number]:ml-2",
 )
@@ -20,7 +18,6 @@ const heading = cn(
     "min-w-0 truncate text-[17px] font-[650] tracking-[-0.035em] text-foreground max-[620px]:max-h-[25dvh] max-[620px]:flex-1 max-[620px]:overflow-auto max-[620px]:py-1.5 max-[620px]:leading-[1.4] max-[620px]:wrap-anywhere max-[620px]:whitespace-normal",
 )
 
-/** The item's link to copy, its key and title, which can be renamed, and the buttons for the whole item. */
 export function Header({ layout }: { layout: Layout }) {
     const { detail, items, id, projectKey, canEdit, busy, close, itemLink } = usePanel()
     const { update } = useItemPanelEdit()

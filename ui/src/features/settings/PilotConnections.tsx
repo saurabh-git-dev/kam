@@ -3,8 +3,6 @@ import { Tabs, TabsList, TabsTrigger } from "@kam/ui"
 import { Activity } from "./components/PilotConnections/Activity"
 import { Services } from "./components/PilotConnections/Services"
 
-// Other services that Pilot may use: what an admin sets up, and each person's own sign-ins (OwnServices).
-
 export { OwnServices } from "./components/PilotConnections/OwnServices"
 
 export function PilotConnections() {

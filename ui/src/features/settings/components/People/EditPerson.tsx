@@ -30,7 +30,6 @@ function about(person: Person, strong: boolean) {
     return person.createdAt ? "Created " + dayOnly(person.createdAt) + " · " + seen : seen
 }
 
-/** A person in a dialog: details, role, ways to sign in, and deactivating or deleting them. */
 export function EditPerson({
     person,
     others,

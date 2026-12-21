@@ -1,9 +1,6 @@
 import type { AIRequestsBy } from "@kam/api"
 import { dollars, tokens } from "../PilotSettings/providers"
 
-// The numbers as tiles and as tables, with the words for what kam counts.
-
-/** Requests by feature, provider, model or project, and by person, which has its id. */
 type Group = Omit<AIRequestsBy, "kind"> & {
     kind: AIRequestsBy["kind"] | "person"
     id?: string
@@ -45,7 +42,6 @@ export function Tiles({ rows }: { rows: [string, string][] }) {
     )
 }
 
-/** Two columns: what, and how many. */
 export function Counts({
     title,
     unit,
@@ -75,7 +71,6 @@ export function Counts({
     )
 }
 
-/** What the provider reported a group cost: for some of its requests, or none. */
 function Cost({ group }: { group: Group }) {
     if (!group.priced) return <span className="text-muted">–</span>
     if (group.priced === group.requests) return <>{dollars(group.cost)}</>

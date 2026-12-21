@@ -15,7 +15,6 @@ import { fullText } from "../../shared/lib/dates"
 import type { Work } from "./SummaryParts"
 import { TipButton } from "./TipButton"
 
-/** Pilot's menu for a work item or project: summarize it, ask about it, and for an item find a cause or plan. */
 export function PilotMenu({
     about,
     what,
@@ -25,7 +24,6 @@ export function PilotMenu({
 }: {
     about: string
     what: string
-    /** Causes and plans are for one work item. */
     item?: boolean
     summarize: () => void
     children: ReactNode
@@ -61,7 +59,6 @@ export function PilotMenu({
     )
 }
 
-/** Opening a work item from a summary closes the summary. */
 export const closing = (work: Work, close: () => void): Work => ({
     ...work,
     openItem: (id) => {
@@ -70,7 +67,6 @@ export const closing = (work: Work, close: () => void): Work => ({
     },
 })
 
-/** The window with a summary: what Pilot is doing, what went wrong, and what it wrote. */
 export function SummaryPopup({
     title,
     subject,

@@ -9,7 +9,6 @@ const mark = cn(
     "absolute h-5.5 overflow-clip border-l border-line pl-1.25 leading-5.5 whitespace-nowrap",
 )
 
-/** The days of the timeline: where each day stands, and the months and years it spans. */
 export type Scale = {
     zoom: Zoom
     first: number
@@ -22,7 +21,6 @@ export type Scale = {
 
 const monthsOf = ({ first, last }: Scale) => starts(first, last, "month")
 
-/** The head of the timeline: months or years above, and weeks, days or months below. */
 export function TimelineHead({ scale }: { scale: Scale }) {
     const { zoom, first, last, now, total, x } = scale
     const months = monthsOf(scale)
@@ -55,7 +53,6 @@ export function TimelineHead({ scale }: { scale: Scale }) {
                         className={mark + " top-0 font-semibold text-foreground"}
                         style={place(day, large[i + 1])}
                     >
-                        {/* Stays at the left edge of the chart while any part of the month is in view. */}
                         <span className="sticky left-[calc(var(--names)+5px)] inline-block">
                             {dayName(
                                 day,
@@ -89,7 +86,6 @@ export function TimelineHead({ scale }: { scale: Scale }) {
     )
 }
 
-/** Behind the rows: weekends, a line at each month and one at today. */
 export function TimelineBack({ scale, names }: { scale: Scale; names: number }) {
     const { zoom, first, now, width, total, x } = scale
     return (

@@ -7,7 +7,7 @@ import { AuthForm, AuthPage, PasswordField } from "./AuthPage"
 import { SecondStep, SetupRestore } from "./lazySteps"
 import { productName } from "../../shared/lib/product"
 
-// The first account. Only someone who can read the server log has the code.
+// Only someone who can read the server log has the code.
 export function SetUp() {
     const [restoring, setRestoring] = useState(false)
     const start = useMutation(setupRootOptions())

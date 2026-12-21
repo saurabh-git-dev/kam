@@ -16,7 +16,6 @@ type Switches = Pick<
     "enabled" | "createPeople" | "syncRoles" | "syncName" | "signOutThere" | "followSession"
 >
 
-/** The form of a sign-in provider: its tabs, what is typed, and saving it with a test. */
 export function useEditProvider(provider: SignInProvider) {
     const open = !!signIn(provider.kind)?.open
     const [id, setId] = useState(provider.id)
@@ -52,7 +51,6 @@ export function useEditProvider(provider: SignInProvider) {
     const [reached, setReached] = useState(0)
     const at = steps.findIndex((one) => one.value === tab)
     const form = useRef<HTMLFormElement>(null)
-    // Shows the first field that is not filled in right, on its tab.
     const valid = (upTo: number) => {
         for (const step of steps.slice(0, upTo + 1)) {
             const wrong = form.current?.querySelector<HTMLInputElement>(

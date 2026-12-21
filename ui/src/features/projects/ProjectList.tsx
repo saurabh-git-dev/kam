@@ -41,7 +41,6 @@ function NewProject({ workspace }: { workspace: string }) {
             await client.invalidateQueries({ queryKey: projectKeys.workspace(workspace) })
             setOpen(false)
         } catch (problem) {
-            // kam says what is wrong with each field; the browser shows it next to that field.
             setError(
                 problem instanceof Refused && problem.status
                     ? markFields(form, problem)
@@ -96,7 +95,6 @@ function NewProject({ workspace }: { workspace: string }) {
     )
 }
 
-/** Whether an archived project shows in the side menu, in this browser. */
 function ShowInMenu({ project }: { project: Project }) {
     const shown = useShownArchived()
     return (

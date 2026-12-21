@@ -6,7 +6,6 @@ import { codeHost } from "../../../../providers/registry"
 import { HostMark } from "./Marks"
 import { kindIcons, kindName, mergedWord, short, stateTones } from "./words"
 
-/** The pull request or issue of a development entry, as a link to the host. */
 export function DevelopmentEventRef({ event }: { event: DevelopmentEvent }) {
     const Icon = kindIcons[event.kind]
     let tone = "text-muted"
@@ -27,7 +26,6 @@ export function DevelopmentEventRef({ event }: { event: DevelopmentEvent }) {
     )
 }
 
-/** The words of a merge by a host's bot, with the pull request when the person may open it. */
 export function MergedBy({ event, actor }: { event?: DevelopmentEvent; actor?: string }) {
     const { host } = useMarks()(actor)
     const mergeRequests = event ? event.number < 0 : !!codeHost(host)?.mergeRequests
@@ -42,7 +40,6 @@ export function MergedBy({ event, actor }: { event?: DevelopmentEvent; actor?: s
 export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
     const name = kindName(event).toLowerCase()
     const said = event.linked ? "Linked " + name : "Unlinked " + name
-    // A person gets their own face with the host's mark on its corner. The host's bot looks as it does everywhere.
     return (
         <li className={entryLook}>
             {event.person ? (

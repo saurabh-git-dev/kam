@@ -12,7 +12,6 @@ import { ServiceDialog } from "./ServiceDialog"
 import { SignInResult } from "./SignInResult"
 import { productName } from "../../../../shared/lib/product"
 
-/** Whether Pilot can use a service now, in words. */
 function state(one: Connection): [Tone, string] {
     if (!one.enabled) return ["off", "Off"]
     if (!one.loadedAt) return ["waiting", "Tools not loaded yet"]
@@ -20,7 +19,6 @@ function state(one: Connection): [Tone, string] {
     return [on ? "ok" : "waiting", on + " of " + one.tools.length + " tools allowed"]
 }
 
-/** The services that an admin set up for Pilot, each opening in a dialog. */
 export function Services() {
     const list = useQuery(connectionsOptions())
     const [adding, setAdding] = useState(false)

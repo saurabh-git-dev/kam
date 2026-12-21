@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from "react"
 import { titleField } from "../styles"
 
-/** The title of a page being written: one line that grows with it, and Enter goes on to the text. */
 export function TitleField({
     value,
     change,
@@ -39,7 +38,6 @@ export function TitleField({
     )
 }
 
-/** Ctrl or Cmd with Enter sends the form from anywhere in it. */
 export function sendOnCtrlEnter(event: React.KeyboardEvent<HTMLFormElement>) {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return
     event.preventDefault()

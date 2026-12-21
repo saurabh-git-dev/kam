@@ -16,13 +16,11 @@ function textOf(part: Part, choice: Choice) {
     return [...part.theirs, ...part.mine]
 }
 
-/** The text a part ends with: the choice where both changed it, else the one change in it. */
 function chosenText(part: Part, choice: Choice) {
     if (part.by === "both") return textOf(part, choice)
     return textOf(part, part.by === "them" ? "theirs" : "mine")
 }
 
-/** One side of a part: whose it is and its lines. */
 function Side({ title, lines, chosen }: { title: string; lines: string[]; chosen: boolean }) {
     return (
         <div
@@ -38,7 +36,6 @@ function Side({ title, lines, chosen }: { title: string; lines: string[]; chosen
     )
 }
 
-/** A part of the text: unchanged, changed by one of them, or changed by both with a choice to make. */
 function PartRow({
     part,
     name,
@@ -98,10 +95,6 @@ function PartRow({
     )
 }
 
-/**
- * Two people changed the same page. What only one of them changed is taken over; where both changed the same part,
- * the person chooses.
- */
 export function MergeTexts({
     base,
     mine,
@@ -115,7 +108,6 @@ export function MergeTexts({
     base?: string
     mine: string
     theirs: string
-    /** Who published the other text. */
     name: string
     busy?: boolean
     done: (text: string) => void

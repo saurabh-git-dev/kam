@@ -3,9 +3,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@kam/ui
 import { Check, ChevronRight } from "@kam/ui/icons"
 import { StatusLine, type Tone } from "./Status"
 
-// How a page of the settings is laid out: its title, what is true now, the steps to set something up, and the rarely
-// needed parts folded away.
-
 export function Section({
     title,
     about,
@@ -31,7 +28,6 @@ export function Section({
     )
 }
 
-/** A part that is a page of its own in the settings of a project, and one card of several elsewhere. */
 export function PageOrCard({
     page,
     title,
@@ -69,11 +65,9 @@ export function PageOrCard({
     )
 }
 
-/** One thing that is true now, for the summary at the top of a page. */
 export type Fact = {
     label: string
     value: ReactNode
-    /** A dot before the value: working, failing, needing attention, or off. */
     tone?: "good" | "bad" | "warn" | "off"
 }
 
@@ -84,10 +78,6 @@ const dots = {
     off: cn("bg-muted-foreground/40"),
 }
 
-/**
- * What is true now, first on a page: a few facts (what is on, who has access, how the last run went), or one line
- * with its state and a few short words below.
- */
 export function Summary(
     props:
         | { facts: Fact[]; label?: string; className?: string }
@@ -121,10 +111,6 @@ export function Summary(
     )
 }
 
-/**
- * What to do to set something up, in order. A step that is done shows a tick. Given steps, each is a title, a line
- * about it and what to fill in; given children, each is a Step card that holds its own forms.
- */
 export function Steps({
     label,
     steps,
@@ -158,7 +144,6 @@ export function Steps({
     )
 }
 
-/** One step of Steps as a card: its number, or a check once it is done, its title and what to do in it. */
 export function Step({
     number,
     title,
@@ -169,7 +154,6 @@ export function Step({
     number: number
     title: string
     done?: boolean
-    /** Names the step's heading, where a page has more than one list of steps. */
     id?: string
     children?: ReactNode
 }) {
@@ -200,7 +184,6 @@ export function Step({
     )
 }
 
-/** Parts that are rarely needed, folded away in a frame until someone opens them. */
 export function Advanced({
     title = "Advanced",
     defaultOpen,
@@ -209,12 +192,10 @@ export function Advanced({
     className = "mt-6",
 }: {
     title?: string
-    /** Open at first, such as when something in it failed or was used before. */
     defaultOpen?: boolean
     children: ReactNode
     /** Keeps the fields in the form while folded, so a save sends them too. */
     keepMounted?: boolean
-    /** Its space above; none inside a grid that already spaces its parts. */
     className?: string
 }) {
     return (
@@ -237,7 +218,6 @@ export function Advanced({
     )
 }
 
-/** What a section is for, where two of them are easy to mix up. */
 export function Notes({ rows }: { rows: [string, ReactNode][] }) {
     return (
         <dl className="mb-4.5 grid gap-1.5 rounded-xl bg-soft px-4 py-3">
@@ -251,7 +231,6 @@ export function Notes({ rows }: { rows: [string, ReactNode][] }) {
     )
 }
 
-/** A few rarely needed fields or words, folded away behind a quiet line. */
 export function More({
     title = "Advanced",
     defaultOpen,
@@ -259,7 +238,6 @@ export function More({
     children,
 }: {
     title?: string
-    /** Open at first, when something in it was used before. */
     defaultOpen?: boolean
     className?: string
     children: ReactNode

@@ -10,7 +10,6 @@ function placeholder({ changing, place }: WriterChat) {
     return "For example: the findings of #… Type # for a work item or page, @ for a person"
 }
 
-/** What Pilot should write or change, and the buttons that send it or put the text in the page. */
 export function WriterForm({ writer: w, close }: { writer: WriterChat; close: () => void }) {
     const { busy, text, place, pointing, insert } = w
     // The window gives the focus to its first button when it opens. Typing comes first here.

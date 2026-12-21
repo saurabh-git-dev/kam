@@ -5,7 +5,6 @@ import { useRenameProject, type Project } from "../../useProjects"
 
 const field = cn("grid gap-1.5 text-sm font-medium")
 
-/** The key first, which stays since item keys and links use it; then the name and the short description. */
 export function General({ workspace, project }: { workspace: string; project: Project }) {
     const rename = useRenameProject(workspace, project.key)
     const [saved, setSaved] = useState(false)

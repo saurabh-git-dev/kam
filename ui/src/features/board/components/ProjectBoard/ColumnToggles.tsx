@@ -2,7 +2,6 @@ import { WorkflowIcon } from "@kam/ui/workflow"
 import { useBoard } from "../../hooks/useBoardContext"
 import { leftOut, ownColumn, startColumns } from "./ColumnEditor"
 
-/** One column or status with a checkbox for whether it shows. */
 const row = (
     key: string,
     icon: string | undefined,
@@ -18,10 +17,7 @@ const row = (
     </label>
 )
 
-/**
- * In Display: every column of the view with whether it shows, hidden ones too, and the statuses in no column, which
- * come back as a column of their own. Without its own columns, a view hides cancelled ones by choice.
- */
+/** Without its own columns, a view hides cancelled statuses by choice. */
 export function ColumnToggles() {
     const { display, data, arrange, view } = useBoard()
     if (!view.ownColumns)

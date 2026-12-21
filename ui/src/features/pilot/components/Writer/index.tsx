@@ -10,7 +10,6 @@ import { forPage, forSelection, longest } from "./pageText"
 import { WriterForm } from "./WriterForm"
 import { WriterText } from "./WriterText"
 
-/** Pilot's window in a page: it writes text for where the cursor is, or rewrites what is selected. */
 export function Writer({
     editor,
     title,

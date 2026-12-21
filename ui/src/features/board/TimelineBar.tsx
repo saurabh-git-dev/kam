@@ -12,7 +12,6 @@ const edge = cn(
     "absolute inset-y-0 w-2.25 cursor-ew-resize rounded-lg hover:bg-[color-mix(in_srgb,var(--tone)_70%,transparent)]",
 )
 
-/** One item on its row of the timeline: a bar with edges to drag, or a note when it has no dates there. */
 export function TimelineBar({
     item,
     dates,
@@ -25,7 +24,6 @@ export function TimelineBar({
     onKeyDown,
 }: {
     item: Item
-    /** Its dates, or the ones it is being dragged to. */
     dates: Dates
     scale: Scale
     schedule: Schedule

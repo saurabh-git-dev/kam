@@ -4,13 +4,11 @@ import { newPage, type WikiWriting } from "../../hooks/useWikiWriting"
 import { WikiDraft } from "../Draft"
 import { WikiTogether } from "../Together"
 
-/** The open page or a new one in its editor: together with others, or alone as a draft in this browser. */
 export function Writing({ wiki, writing }: { wiki: WikiState; writing: WikiWriting }) {
     const { id, page, files, index } = wiki
     const open = writing.writing!
     const current = page.data
     const filesEnabled = !!index.data?.filesEnabled
-    // Text gets the newest version of a file.
     const latest = files.data && byVersion(files.data).map((group) => group.latest)
     const close = () => writing.setWriting(null)
     if (open.together && current)

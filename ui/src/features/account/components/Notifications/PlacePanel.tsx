@@ -24,7 +24,6 @@ const marks = {
     web: <Bell size={16} />,
 }
 
-/** One place: when its messages arrive, what it needs first, its rules, and restoring its defaults. */
 export function PlacePanel({
     place,
     workspace,

@@ -21,7 +21,6 @@ export function useItemPanelScroll({
     unreadComments,
     firstUnread,
 }: {
-    /** The list of comments or of the timeline, which scrolls. */
     feed: RefObject<HTMLDivElement | null>
     current: ItemTab
     setTab: (tab: ItemTab) => void
@@ -30,10 +29,8 @@ export function useItemPanelScroll({
     reading: ItemPanelHistory["reading"]
     ready: boolean
     split: boolean
-    /** Comments this person added since the panel opened. */
     added: number
     unreadComments: number[]
-    /** The unread comment to show first, or 0. */
     firstUnread: number
 }) {
     const linked = /^comment-\d+$/.exec(useHash())?.[0]
@@ -111,7 +108,6 @@ export function useItemPanelScroll({
             for (const name of events) area.removeEventListener(name, unpin)
         }
     }, [current, loaded, feed])
-    /** Shows the newest comment where it is, such as a reply just posted inside its thread. */
     const revealNewest = () =>
         requestAnimationFrame(() =>
             document

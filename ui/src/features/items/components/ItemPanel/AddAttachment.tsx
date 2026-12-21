@@ -17,7 +17,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useItemPanelUpload } from "../../hooks/useItemPanelWrite"
 import { usePanel } from "./context"
 
-/** Adds files or a link to the item: from the paperclip beside the description, or the + of its attachments. */
 export function AddAttachment({ close }: { close: () => void }) {
     const { detail, url, at, write, onSave } = usePanel()
     const upload = useItemPanelUpload(url, onSave)

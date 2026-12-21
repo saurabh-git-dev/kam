@@ -9,7 +9,6 @@ import { foldMerges, mergeComments } from "../mergedEntries"
 
 type Event = { id: number; at: string; completed: boolean }
 
-/** A comment of a thread, or a deleted one that stands in its place. */
 export type Said = Entry | DeletedLine
 
 export const isEntry = (one: Said): one is Entry => "field" in one
@@ -20,7 +19,6 @@ export const isEntry = (one: Said): one is Entry => "field" in one
  */
 export type Thread = { id: number; first?: Entry; gone?: DeletedLine; replies: Said[] }
 
-/** The comments and the deleted ones, each with its replies, in the order they were written. */
 export function threadsOf(comments: Entry[], deleted: DeletedLine[] = []) {
     const threads: Thread[] = []
     for (const one of [...comments, ...deleted].toSorted((a, b) => a.id - b.id)) {
@@ -34,17 +32,12 @@ export function threadsOf(comments: Entry[], deleted: DeletedLine[] = []) {
     return threads
 }
 
-/** The pages of comments and of the log that are read, each joined into one. */
 export type Loaded = { comments?: ItemCommentsAnswer; activities?: ItemActivitiesAnswer }
 
 function joined<T extends object>(pages: T[] | undefined, join: (all: T, page: T) => T) {
     return pages?.length ? pages.slice(1).reduce(join, pages[0]) : undefined
 }
 
-/**
- * What the Comments and Activities tabs show: comments in threads, and the timeline with code host events. Each tab
- * reads its own address when it is opened, a page at a time.
- */
 export function useItemPanelHistory(url: string, current: ItemTab) {
     const development = useDevelopment(url)
     const known =
@@ -73,7 +66,6 @@ export function useItemPanelHistory(url: string, current: ItemTab) {
     const read = current === "Activities" ? activity : comments
     return {
         ...historyOf(loaded, current, known),
-        /** The tab's reading: whether it waits, failed, or has older pages to read. */
         reading: {
             pending: read.isPending && read.fetchStatus !== "idle",
             error: read.error,
@@ -112,7 +104,6 @@ export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, kno
     return {
         comments,
         threads,
-        /** The comments in the order they are read, for the large view. */
         inOrder: threads.flatMap((each) => [
             ...(each.first ? [each.first] : []),
             ...each.replies.filter(isEntry),
@@ -121,20 +112,15 @@ export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, kno
         merges,
         // The bot's merge comment shows its pull request in every view, from the viewer's own development entries.
         mergeRefs: mergeComments(comments, known),
-        /** The reactions of each comment read. */
         reactions: said.reactions,
-        /** The comments read that have more than one version. */
         revised: said.revised,
         /** Every comment read, deleted ones too. */
         commentIds: [...said.rows, ...said.deleted].map((one) => one.id),
-        /** The files of the comments read. */
         files: said.files,
-        /** Pilot's answers, by the comment that is the answer. */
         answers: new Map(pilot.map((one) => [one.answerId, one])),
         /** Pilot's answer to a comment that only the person who asked sees. It shows as a reply, but it is no comment. */
         mineOnly: (question: number) =>
             privateAnswer(pilot.find((one) => one.questionId === question)),
-        /** Pilot's reply to a question. */
         replyTo: (question: number) => pilot.find((one) => one.questionId === question),
     }
 }

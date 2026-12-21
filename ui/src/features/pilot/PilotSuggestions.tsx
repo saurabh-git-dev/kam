@@ -5,7 +5,6 @@ import { ErrorText } from "../../shared/components/ErrorText"
 import { useSuggestions } from "./hooks/useSuggestions"
 import { SuggestionRow } from "./SuggestionRow"
 
-/** Every card of one chat, for an answer that Pilot wrote in a comment. */
 export function ChatSuggestions({ workspace, chat }: { workspace: string; chat: string }) {
     const all = useQuery(listSuggestionsOptions(workspace, chat))
     return [...new Set(all.data?.map((row) => row.call))].map((request) => (
@@ -13,7 +12,7 @@ export function ChatSuggestions({ workspace, chat }: { workspace: string; chat: 
     ))
 }
 
-/** The card for one request from Pilot. It is drawn from what kam stored, which is exactly what Apply saves. */
+/** Drawn from what kam stored, which is exactly what Apply saves. */
 export function Suggestions({
     workspace,
     chat,

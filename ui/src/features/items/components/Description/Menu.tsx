@@ -6,7 +6,6 @@ import { Copied, useCopied } from "../../../../shared/components/Loading"
 import { copy } from "../../../../shared/lib/copy"
 import { ActionMenu, type MenuEntry } from "../../../board/components/ProjectBoard/ActionMenu"
 
-/** The description's menu, as a comment's: edit, edit as Markdown, its versions when it has more than one, and copy. */
 export function DescriptionMenu({
     text,
     edit,

@@ -4,7 +4,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { NewItem } from "../../../items/NewItem"
 import { useBoard } from "../../hooks/useBoardContext"
 
-/** The dialog that creates an item, for people who may, and what went wrong with the last change of the board. */
 export function QuickCreate() {
     const { data, view, write, newItem, projectKey } = useBoard()
     return (

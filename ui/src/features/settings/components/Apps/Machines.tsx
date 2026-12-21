@@ -12,7 +12,6 @@ import { expired, lastDay, summary, type Machine } from "./MachineFields"
 import { NewMachine } from "./NewMachine"
 import { productName } from "../../../../shared/lib/product"
 
-/** Accounts for scripts and other systems: how many there are, how to add one, and the list. */
 export function Machines() {
     const machines = useQuery(listMachinesOptions())
     const [open, setOpen] = useState<string | null>(null)

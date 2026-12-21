@@ -15,7 +15,7 @@ const ideas = {
     ],
 }
 
-/** A new chat: what Pilot does, and questions to start with. Opening it asks no AI. */
+/** Opening it asks no AI. */
 export function ChatStart({
     item,
     enabled,

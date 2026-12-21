@@ -13,7 +13,6 @@ const kindBox = cn(
     "inline-flex items-center gap-1 rounded-sm border border-line bg-muted px-1.5 py-0.5 text-xs text-muted",
 )
 
-/** Blocks, implements, relates to and duplicates, each in both directions, and the form to add or change one. */
 export function RelatedItems({ search }: { search: RelationSearch }) {
     const { canEdit, openItem, write, at, relationEditor } = usePanel()
     const { linkedRows, relations, restrictedBlocks } = useItemPanelLinks()

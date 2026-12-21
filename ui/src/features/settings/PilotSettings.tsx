@@ -7,8 +7,6 @@ import { Section } from "./SettingsParts"
 import { Basics } from "./components/PilotSettings/Basics"
 import { productName } from "../../shared/lib/product"
 
-// Pilot's own settings page. Each AI provider's page under Integrations is components/PilotSettings/ProviderSettings.
-
 const views = [
     ["", "Settings"],
     ["instructions", "Instructions"],

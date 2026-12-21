@@ -1,5 +1,4 @@
 import type { Place, PlaceSettings, QuietHoursRow, Rule } from "@kam/api"
-// What the notification settings page shows and saves, without React, so it can be tested on its own.
 
 export type Provider = PlaceSettings["provider"]
 
@@ -97,7 +96,6 @@ export function defaultEvents(settings: Pick<PlaceSettings, "defaultRules">): Ev
     return allEvents.filter((e) => listed.has(e))
 }
 
-/** A new rule for a place: email is always a summary, an hour by default; elsewhere the first rule is right away. */
 export function newRule(provider: Provider, settings: PlaceSettings): Rule {
     return emptyRule(
         settings.rules.length || provider === "email" ? 60 : 0,
@@ -105,7 +103,6 @@ export function newRule(provider: Provider, settings: PlaceSettings): Rule {
     )
 }
 
-/** The events of one rule in a few words. */
 export function eventSummary(events: Event[]) {
     if (events.length === allEvents.length) return "All events"
     if (events.length <= 3) return events.map((e) => eventNames[e] ?? e).join(", ")
@@ -118,7 +115,6 @@ export function toggle<T extends string>(list: T[], value: T | null): T[] {
     return list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 }
 
-/** A few words on what a rule filters by, for the status row. */
 export function ruleFilter(rule: Rule) {
     const parts: string[] = []
     if (rule.priorities.length)
@@ -146,7 +142,6 @@ export function ruleFilter(rule: Rule) {
     return parts.join(", ")
 }
 
-/** What a place does now, in a few words, for the status row at the top of the page. */
 export function placeSummary(provider: Provider, place: Place) {
     if (!place.rules.length) return "off"
     // Email sends only what is still unseen when its summary goes out.
@@ -178,7 +173,6 @@ export const weekDays: [number, string][] = [
 const clock = (at: string) =>
     new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 
-/** Which days, in a few words: every day, weekdays, weekends, or the list. */
 export function daysLabel(days: number[]) {
     const set = [...new Set(days)].toSorted()
     if (set.length === 7) return "every day"
@@ -191,7 +185,6 @@ export function daysLabel(days: number[]) {
         .join(", ")
 }
 
-/** What quiet hours do now, for the status row. */
 export function quietSummary(q: Quiet) {
     if (q.snoozedUntil) return "snoozed until " + clock(q.snoozedUntil)
     if (!q.enabled) return "off"

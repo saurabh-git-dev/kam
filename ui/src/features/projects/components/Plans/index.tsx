@@ -7,7 +7,6 @@ import { PlanCard } from "./PlanCard"
 import { PlanDialog } from "./PlanDialog"
 import { tabNames, words, type Kind, type Plan } from "./words"
 
-/** The cycles or the modules of a project, in tabs by whether they are running, ahead or done. */
 export function Plans({
     kind,
     plans,

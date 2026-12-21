@@ -16,7 +16,6 @@ export type RestrictedRef = {
     direction: "Parent" | "Sub-item" | "Blocks" | "Blocked by"
 }
 
-/** A linked item in a project the person can't open: its key and status, and how to ask for access. */
 export function RestrictedLink({
     entry,
     itemKey,

@@ -6,20 +6,16 @@ import { confirm } from "../../../../shared/lib/confirm"
 import { ItemSummary } from "../../../pilot/Summaries"
 import { usePanel } from "./context"
 
-/** How the panel is laid out: beside the board, or split into the overview and the tabs. */
 export type Layout = {
     split: boolean
-    /** The window is wide enough to split. */
     canSplit: boolean
     toggleSplit: () => void
 }
 
-// The snooze button keeps its words on a computer and shows only its icon on a phone.
 const snooze = cn(
     "[&_button]:inline-flex [&_button]:items-center [&_button]:gap-1 [&_button]:text-xs max-[620px]:[&_button]:min-h-10 max-[620px]:[&_button]:min-w-10 max-[620px]:[&_button]:justify-center max-[620px]:[&_button]:gap-0 max-[620px]:[&_button]:p-1 max-[620px]:[&_button]:text-[0px] max-[359px]:[&_button]:w-8.5 max-[359px]:[&_button]:min-w-0",
 )
 
-/** Snooze, summary, watch, archive and the layout. */
 export function HeaderActions({ layout }: { layout: Layout }) {
     const { detail, at, id, projectKey, canEdit, write, states, ...work } = usePanel()
     const item = detail

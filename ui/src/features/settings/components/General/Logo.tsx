@@ -7,8 +7,6 @@ import { logoChanged } from "../../../../shared/lib/logo"
 import { productName } from "../../../../shared/lib/product"
 import { useChange, useChanges } from "../../hooks/useSettings"
 
-/** The workspace's logo, which takes the place of the product's icon everywhere: the sidebar, the sign-in pages, the
- * tab and the installed app. */
 export function Logo() {
     const [shown, setShown] = useState<Error | null>(null)
     const show = () => logoChanged().catch(setShown)

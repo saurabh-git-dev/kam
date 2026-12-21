@@ -10,7 +10,6 @@ import { Listed, Switches } from "./components/Kit/Lists"
 import { productName } from "../../shared/lib/product"
 import { Logo } from "./components/General/Logo"
 
-/** The name and logo of this workspace, and the rules for everyone. Only for Root. */
 export function General() {
     const { rules, change, set } = useRules()
     const me = useMe()

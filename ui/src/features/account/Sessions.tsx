@@ -15,7 +15,6 @@ import { confirm } from "../../shared/lib/confirm"
 import { productName } from "../../shared/lib/product"
 import { Aside, List, Listed, Row, RowText } from "../settings/components/Kit/Lists"
 
-/** The browsers of one person: what it is, how they signed in, when, and a way to end each but the one asking. */
 export function SessionRows({
     sessions,
     busy,
@@ -70,8 +69,6 @@ export function SessionRows({
     )
 }
 
-/** The browsers where the person is signed in, under Sign-in and security: one block that folds open, with how many
- * there are in its header, and the list inside. */
 export function Sessions() {
     const sessions = useQuery(sessionsOptions())
     const keys = [authKeys.sessions()]

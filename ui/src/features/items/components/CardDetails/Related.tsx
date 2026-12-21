@@ -5,7 +5,6 @@ import { referenceState, type Item, type RelatedItem, type State } from "../../b
 import { PlanningPreview, type Cycle } from "../../PlanningPreview"
 import { DetailChip, popupRow } from "./DetailChip"
 
-/** A titled list of linked items in a popup; each opens its item. */
 export function RelatedRows({
     title,
     rows,
@@ -45,7 +44,6 @@ export function RelatedRows({
     )
 }
 
-/** The cycle or module of a card, with a preview of its progress and a link to it. */
 export function PlanChip({
     plan,
     kind,

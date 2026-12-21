@@ -4,7 +4,6 @@ import { uploadFile } from "../../../shared/editor/uploadFile"
 import { Refused } from "../../../shared/lib/request"
 import type { Write } from "../components/ItemPanel/context"
 
-/** The changes of an open item: one write at a time, and reading the item again. */
 export function useItemPanelWrite(url: string, workspace: string, onSave: () => void) {
     const client = useQueryClient()
     const write = useMutation({
@@ -34,7 +33,7 @@ export function useItemPanelWrite(url: string, workspace: string, onSave: () => 
     return { write, refresh }
 }
 
-/** Adds files to an open item, one after the other. The item is read again whether it worked or not. */
+/** The item is read again whether it worked or not. */
 export function useItemPanelUpload(url: string, onSave: () => void) {
     const client = useQueryClient()
     return useMutation({

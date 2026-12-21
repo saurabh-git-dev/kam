@@ -13,7 +13,6 @@ import { Deliveries } from "./Deliveries"
 import { RemoveWebhook } from "./OtherWebhook"
 import { Fields, Secret, stopped, useSave, type Choices, type Made } from "./WebhookFields"
 
-/** A webhook of your own: on or off, its name, events and projects, its last messages, and its secret. */
 export function EditWebhook({
     one,
     made,

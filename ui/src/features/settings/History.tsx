@@ -4,7 +4,6 @@ import { fullText } from "../../shared/lib/dates"
 import { Section } from "./components/Kit/Layout"
 import { Aside, List, Listed, Row, RowText } from "./components/Kit/Lists"
 
-/** Who changed what in the settings, newest first. */
 export function History() {
     const history = useQuery(showHistoryOptions())
     return (

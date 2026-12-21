@@ -8,7 +8,6 @@ import { usePanel, type Write } from "./context"
 import { LinkedItem, LockedLink } from "./LinkedItem"
 import { parentConflict } from "./relationKinds"
 
-/** The sub-items, how many of them are done, and adding, linking or unlinking one. */
 export function SubItems({ search }: { search: RelationSearch }) {
     const { id, projectKey, canEdit, busy, write, at, detail } = usePanel()
     const { children, completedChildren, restrictedChildren } = useItemPanelLinks()

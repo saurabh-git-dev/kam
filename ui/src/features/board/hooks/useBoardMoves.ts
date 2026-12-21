@@ -13,16 +13,11 @@ import {
 import { scrollWhileDragging } from "../dragScroll"
 import type { Board } from "./useBoardData"
 
-/** A card dropped on a column of several statuses, waiting for which of them it takes. */
 type Asking = { id: string; key: string; from: string; column: Column; beforeId?: string }
 
 /** Every change of the board is one call of the generated client; then the board is read again. */
 export type BoardWrite = UseMutationResult<unknown, Error, () => Promise<unknown>>
 
-/**
- * Moving items: dragging a card to another group or place, Alt with an arrow key in manual order, and new dates from
- * the calendar and the timeline.
- */
 export function useBoardMoves({
     projectKey,
     boardKey,
@@ -39,11 +34,9 @@ export function useBoardMoves({
     canEdit: boolean
     display: Display
     write: BoardWrite
-    /** Items are being selected, so they don't move. */
     selecting: boolean
 }) {
     const client = useQueryClient()
-    // The group, or the group and card, that a dragged card is over.
     const [over, setOver] = useState("")
     // A card dropped on a column of several statuses with no default waits for one to be picked.
     const [asking, setAsking] = useState<Asking | null>(null)
@@ -92,7 +85,6 @@ export function useBoardMoves({
         )
         return true
     }
-    // Dropping an item changes what its group stands for. In manual order it also lands in that spot.
     function drop(id: string, from: string, column: Column, beforeId?: string, stateId?: string) {
         const item = items.find((one) => one.id === id)
         if (!item || !canEdit || write.isPending || beforeId === id) return
@@ -168,7 +160,6 @@ export function useBoardMoves({
     return {
         over,
         asking,
-        /** Moves the waiting card to the picked status, or leaves it where it was. */
         answer(stateId: string | null) {
             setAsking(null)
             if (asking && stateId)

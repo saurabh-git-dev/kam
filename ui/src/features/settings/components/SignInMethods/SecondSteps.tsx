@@ -4,7 +4,6 @@ import { SwitchRow } from "../Kit/Inputs"
 import { Listed, Switches } from "../Kit/Lists"
 import { productName } from "../../../../shared/lib/product"
 
-/** The password, and what people can use after it. */
 export function SecondSteps({ rules, change, set }: ReturnType<typeof useRules>) {
     return (
         <>

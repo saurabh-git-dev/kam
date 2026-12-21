@@ -7,8 +7,6 @@ import { WayList } from "./WayList"
 import { ways } from "./ways"
 import { productName } from "../../../../shared/lib/product"
 
-// The two-step part of someone's security settings: one block that folds open, with whether it is on, the steps that
-// are on and whether it is required in its header, and the second steps and recovery codes inside.
 export function TwoStepSettings() {
     const state = useTwoStepSettings()
     const { status, prefer } = state

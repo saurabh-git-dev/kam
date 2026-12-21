@@ -15,7 +15,6 @@ function describe(role: Role, strong: boolean) {
     return "A change counts at once for everyone who has this role."
 }
 
-/** A role in a dialog: its name and the permissions it gives, in kam and in projects. */
 export function EditRole({ role, onClose }: { role: Role; onClose: () => void }) {
     const me = useMe()
     const [permissions, setPermissions] = useState(role.permissions)

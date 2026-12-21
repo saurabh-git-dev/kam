@@ -35,7 +35,6 @@ const newRole = (kind: string): Role => ({
     people: 0,
 })
 
-/** The roles of kam and of projects: how many there are, each list, and a dialog to add or change one. */
 export function Roles() {
     const roles = useRoles()
     const [open, setOpen] = useState<Role | null>(null)

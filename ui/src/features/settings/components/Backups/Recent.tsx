@@ -7,7 +7,6 @@ import { Popup } from "../Kit/Dialog"
 import { List, Listed, Row, RowText } from "../Kit/Lists"
 import { RestoreDialog } from "./RestoreDialog"
 
-/** The newest backups in the storage; each can be restored. */
 export function Recent({ last }: { last: string | null }) {
     const list = useQuery(listBackupsOptions())
     const { refetch } = list

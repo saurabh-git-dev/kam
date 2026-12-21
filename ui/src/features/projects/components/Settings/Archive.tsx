@@ -7,7 +7,6 @@ import { More, Popup, Section } from "../../../settings/SettingsParts"
 import { useArchiveProject, type Project } from "../../useProjects"
 import { DeleteProject } from "./DeleteProject"
 
-/** Where a project ends: whether it is archived first, then archiving or restoring it, and deleting it closed away. */
 export function Archive({ workspace, project }: { workspace: string; project: Project }) {
     const me = useMe().data
     const { busy, error, archive, restore } = useArchiveProject(workspace, project)

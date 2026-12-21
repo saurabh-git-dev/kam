@@ -60,7 +60,6 @@ const guides: Guide[] = [
     },
 ]
 
-// How to connect an AI tool over MCP.
 export function ConnectGuide({ problem }: { problem: string }) {
     const [open, setOpen] = useState<Guide | null>(null)
     const address = location.origin + "/mcp"

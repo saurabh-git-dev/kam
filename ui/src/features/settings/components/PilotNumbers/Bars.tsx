@@ -5,7 +5,7 @@ import { tokens } from "../PilotSettings/providers"
 
 const date = (value: string) => dayText(value.slice(0, 10))
 
-// Tokens per day. A long time is grouped into weeks, so the bars stay wide enough to point at.
+// A long time is grouped into weeks, so the bars stay wide enough to point at.
 export function Bars({ days }: { days: AIRequestsByDayRow[] }) {
     const [at, setAt] = useState<number | null>(null)
     const step = days.length > 120 ? 7 : 1

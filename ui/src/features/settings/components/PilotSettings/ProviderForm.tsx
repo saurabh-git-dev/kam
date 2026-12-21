@@ -16,7 +16,6 @@ import type { AIProviderPage } from "./providers"
 import { IconAction } from "../../SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
-/** The key of one provider, and the model for one where the admin picks it. */
 export function ProviderForm({ about, saved }: { about: AIProviderPage; saved?: AIProvider }) {
     const [key, setKey] = useState("")
     const [model, setModel] = useState(saved?.model ?? "")

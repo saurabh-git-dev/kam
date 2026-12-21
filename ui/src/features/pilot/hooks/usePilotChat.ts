@@ -19,7 +19,6 @@ import type { Source } from "../usePointing"
 
 export const pilotHere = "/pilot"
 
-/** Which chat the address opens: a saved one, or a new one about an item or project, or for longer research. */
 export function placeOf(search: string) {
     const params = new URLSearchParams(search)
     const id = params.get("chat") ?? undefined
@@ -35,7 +34,6 @@ export function placeOf(search: string) {
 }
 export type Place = ReturnType<typeof placeOf>
 
-/** One chat with Pilot: what it says, what a new one may use, and asking, stopping, renaming and deleting. */
 export function usePilotChat(workspace: string, place: Place, sent: () => void) {
     const { id, about, research, project } = place
     const router = useRouter()

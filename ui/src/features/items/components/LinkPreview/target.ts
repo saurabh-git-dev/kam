@@ -52,7 +52,6 @@ export function read(link: HTMLAnchorElement): Target | undefined {
 
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, "")
 
-/** What a careful reader would want to notice before opening the link. */
 export function warnings(url: URL, text: string) {
     const found: string[] = []
     const named = /^\s*(?:https?:\/\/)?((?:[\w-]+\.)+[a-z]{2,})(?=[/:?#\s]|$)/i.exec(text)

@@ -27,7 +27,6 @@ function StepIcon({ step }: { step: Step }) {
     return <Icon size={13} className="relative top-0.5" aria-hidden />
 }
 
-/** What Pilot looked up for an answer. A long list folds once every lookup is done. */
 export function Steps({ steps }: { steps: Step[] }) {
     const list = (
         <ul className="grid gap-1.25 text-[13px] text-muted [&_a:not(.mention)]:text-accent">

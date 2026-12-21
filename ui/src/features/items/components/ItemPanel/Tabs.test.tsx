@@ -9,7 +9,6 @@ import { detailOf, renderPanel } from "./testing"
 
 const comment = { id: 1, field: "comment", via: "web", at: "2026-12-10T09:00:00Z" } as Entry
 
-/** A tab that is shown and hidden by a button. */
 function Switch() {
     const [shown, show] = useState(false)
     return (

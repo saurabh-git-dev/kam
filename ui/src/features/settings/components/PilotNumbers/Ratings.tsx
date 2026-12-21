@@ -10,7 +10,6 @@ const reasons: Record<string, string> = {
     "": "No reason given",
 }
 
-/** The thumbs under the answers in chats, and the notes that came with them. */
 export function Ratings({ ratings, notes }: Pick<NumbersAnswer, "ratings" | "notes">) {
     const sum = (good: boolean) =>
         ratings.filter((one) => one.good === good).reduce((all, one) => all + one.count, 0)

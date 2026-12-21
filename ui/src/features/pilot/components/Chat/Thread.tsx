@@ -9,7 +9,6 @@ import { Scope } from "./Scope"
 
 export const columnClass = cn("mx-auto w-full max-w-195 p-5 max-md:p-3.5")
 
-/** What comes before the questions: loading, a locked chat, or how a new chat starts. */
 function Opening({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }) {
     const { id, about, research } = chat.place
     const { ai, send } = chat
@@ -57,7 +56,6 @@ function Opening({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }
     return <ChatStart item={chat.item} enabled={ai.data?.enabled} busy={send.isPending} ask={ask} />
 }
 
-/** The questions and answers of a chat, following a new answer down as it is written. */
 export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }) {
     const { workspace, answer, send } = chat
     const id = chat.place.id!

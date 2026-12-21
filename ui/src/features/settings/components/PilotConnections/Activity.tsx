@@ -12,7 +12,6 @@ const outcomes: Record<ToolCall["outcome"], [Tone, string]> = {
     failed: ["failed", "Failed"],
 }
 
-/** Every call that Pilot made to a tool of another service, and every one it was refused. */
 export function Activity() {
     const calls = useInfiniteQuery(toolCallsOptions())
     if (calls.isPending) return <p className="text-muted">Loading…</p>

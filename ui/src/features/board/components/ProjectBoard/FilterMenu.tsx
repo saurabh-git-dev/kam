@@ -9,7 +9,6 @@ import { StatusFilter } from "./StatusFilter"
 
 const priorities = ["urgent", "high", "medium", "low", "none"]
 
-/** The Filter menu: label, assignee, status, cycle, module, snooze, priority, own fields and mine. */
 export function FilterMenu() {
     const { data, view, display, arrange, filters } = useBoard()
     const { labels, cycles, modules, people } = data

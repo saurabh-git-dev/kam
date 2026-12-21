@@ -1,7 +1,6 @@
 import { Viewer } from "../../../../shared/files/Attachments"
 import type { Attachment } from "../../../../shared/files/Attachments/kinds"
 
-/** The file being looked at, among `files`, in kam's file view; nothing while `viewing` is empty. */
 export function FileView({
     files,
     base,

@@ -7,7 +7,6 @@ import { mergeCommentText } from "../../mergedEntries"
 import { SlackSource } from "../../SlackSource"
 import { usePanel, type Entry } from "./context"
 
-/** Who wrote it and when, for whom a bot did it, and how: from Slack, with Pilot, with an app, or by a merge. */
 export function Byline({ entry: h }: { entry: Entry }) {
     const { url, current, history } = usePanel()
     const asked = history.answers.get(h.id)
@@ -51,7 +50,6 @@ export function Byline({ entry: h }: { entry: Entry }) {
     )
 }
 
-/** The bot's merge comment, with the pull request it was about. Nothing for other entries. */
 export function mergedBody(h: Entry, refs: ItemPanelHistory["mergeRefs"]) {
     const event = h.field === "comment" && h.via === "merge" ? refs.get(h.id) : undefined
     if (!event) return undefined
@@ -63,7 +61,6 @@ export function mergedBody(h: Entry, refs: ItemPanelHistory["mergeRefs"]) {
     )
 }
 
-/** The first words of a comment, without its signs. */
 const plainText = (text: string) =>
     text
         .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")

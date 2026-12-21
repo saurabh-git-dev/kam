@@ -9,7 +9,6 @@ const ProjectSettings = lazy(() =>
     import("../../../projects/ProjectSettings").then((m) => ({ default: m.ProjectSettings })),
 )
 
-/** The settings of the project, with its templates saved through the board. */
 export function SettingsArea() {
     const { workspace, projectKey, data, write } = useBoard()
     const inProject = { key: projectKey }
@@ -42,7 +41,6 @@ export function SettingsArea() {
     )
 }
 
-/** The cycles or the modules of the project. */
 export function PlansArea() {
     const { area, loading, data, workspace, projectKey, openItem } = useBoard()
     const kind = area === "cycles" ? "cycle" : "module"

@@ -9,13 +9,11 @@ import { usePanel } from "./context"
 import { LinkedItem, LockedLink } from "./LinkedItem"
 import { relationLabel, type Relation } from "./relationKinds"
 
-// The row of the relations: its name as a button, the chips, and the buttons to add and manage. Its own rules win
-// over the buttons' looks.
+// Its own rules win over the buttons' looks.
 const summary =
     "flex min-h-6.75 items-start gap-1.25 text-xs text-muted-foreground [&_button]:flex [&_button]:items-center [&_button]:gap-1.25 [&_button:hover]:bg-muted [&_svg]:size-3.5 [&_svg]:flex-none *:data-[size=icon-sm]:py-1.25 max-[621px]:*:data-[size=icon-sm]:min-w-6.5 [&>button:first-child]:w-29.25 [&>button:first-child]:flex-none [&>button:first-child]:rounded-lg [&>button:first-child]:py-1 max-[621px]:[&>button:first-child]:w-24.75 max-[621px]:[&>button:first-child]:text-[11px] [&>div]:flex [&>div]:min-w-0 [&>div]:flex-wrap [&>div]:items-center [&>div]:gap-1.25 [&>div]:pt-0.5 " +
     "[&_.preview-link.compact]:gap-1 [&_.preview-link.compact]:rounded-[5px] [&_.preview-link.compact]:border [&_.preview-link.compact]:border-line [&_.preview-link.compact]:bg-muted [&_.preview-link.compact]:px-1.5 [&_.preview-link.compact]:py-0.5 [&_.preview-link.compact]:text-[11px] [&_.preview-link.compact]:text-foreground max-[621px]:[&_.preview-link.compact]:px-0.75 max-[621px]:[&_.preview-link.compact]:py-px [&_.preview-link.compact:hover]:border-(--link) [&_.preview-link.compact_span]:text-[11px] [&_.preview-link.compact_span]:text-inherit"
 
-/** The relations in the overview: chips, and one row each when opened. */
 export function RelationSummary() {
     const { canEdit, restrictedRefs, relationEditor } = usePanel()
     const { linkedRows, parent, children, relations } = useItemPanelLinks()
@@ -118,7 +116,6 @@ export function RelationSummary() {
     )
 }
 
-/** One relation when the relations are opened, with a button to change it in the Relations tab, or to look at it there. */
 function RelationRow({
     label,
     row,

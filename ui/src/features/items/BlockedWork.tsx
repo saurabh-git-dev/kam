@@ -18,8 +18,6 @@ import { Refused } from "../../shared/lib/request"
 import { setBlockedRuleOptions } from "../../shared/api/hooks/projects"
 import { productName } from "../../shared/lib/product"
 
-// Completing work that waits for something else: the question, and the choice of each project.
-
 type BlockedRule = "inform" | "warn" | "strict"
 type Blocked = {
     rule: BlockedRule

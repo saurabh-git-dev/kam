@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { Thumb } from "../../shared/files/Attachments/Thumb"
 import { bytes } from "../../shared/files/Attachments/kinds"
 
-/** A file in a chat or on a suggestion: its picture or icon, its name and size. `children` go after it. */
 export function PilotFile({
     name,
     mediaType,

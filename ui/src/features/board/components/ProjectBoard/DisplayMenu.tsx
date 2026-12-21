@@ -13,7 +13,6 @@ import { useBoard } from "../../hooks/useBoardContext"
 import { useShows } from "./CardParts"
 import { tableProperties } from "./TableView"
 
-/** The Display menu: grouping, order, the properties the cards show, and cancelled work. */
 export function DisplayMenu() {
     const { display, arrange, layout, view } = useBoard()
     const shows = useShows()

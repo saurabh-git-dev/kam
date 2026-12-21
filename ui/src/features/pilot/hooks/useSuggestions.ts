@@ -10,7 +10,6 @@ import { required, type Suggestion } from "../SuggestionChange"
 
 export type Action = DecideSuggestionsInput["action"]
 
-/** The suggestions of one request from Pilot, which of their values are ticked, and applying or dismissing them. */
 export function useSuggestions(workspace: string, chat: string, request: string) {
     const client = useQueryClient()
     const queryKey = pilotKeys.suggestions(workspace, chat)

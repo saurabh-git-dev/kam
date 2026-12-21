@@ -1,5 +1,4 @@
 import { productName } from "../../../../shared/lib/product"
-// The permissions a role can give, and what each one needs.
 export type Permission = { id: string; name: string; about: string; needs?: string }
 
 // The server knows the same list, and adds what a permission needs by itself.
@@ -102,7 +101,6 @@ export const projectPermissions: Permission[] = [
 ]
 const all = [...kamPermissions, ...projectPermissions]
 
-/** Turns a permission on or off, with what it needs on, and what needs it off. */
 export function turn(list: string[], id: string, on: boolean): string[] {
     if (!on)
         return all

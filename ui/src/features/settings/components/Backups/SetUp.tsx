@@ -11,7 +11,6 @@ import { saving } from "./runs"
 import { emptyStorage, Permissions, StorageFields, type Storage } from "./StorageFields"
 import { productName } from "../../../../shared/lib/product"
 
-/** First setup: where backups go, then the passphrase. Turns backups on with the usual schedule. */
 export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void }) {
     const [step, setStep] = useState<"where" | "passphrase">("where")
     const [storage, setStorage] = useState<Storage>(emptyStorage)

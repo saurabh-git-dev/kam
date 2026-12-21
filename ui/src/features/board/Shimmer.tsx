@@ -8,12 +8,7 @@ const ring = {
     mask: "linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)",
 } as const
 
-/**
- * The edge of something someone else changed: a steady ring in the accent colour, with a light that sweeps slowly
- * around it. It lies over the edge without taking clicks, so nothing moves and no text is hidden. Only the light's
- * rotation animates, which the browser does without repainting the page. With reduced motion the ring stays still.
- * The parent needs `relative`.
- */
+/** Only the light's rotation animates, so the browser doesn't repaint the page. The parent needs `relative`. */
 export function Shimmer() {
     const light = useRef<HTMLSpanElement>(null)
     useEffect(() => {

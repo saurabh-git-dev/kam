@@ -10,8 +10,6 @@ import { PlacePanel } from "./PlacePanel"
 import { PlaceSummary } from "./PlaceSummary"
 import { productName } from "../../../../shared/lib/product"
 
-// Someone's notifications: where each place stands first, then one tab per place with its setup and rules, and quiet
-// hours with the sound of live changes.
 export function Notifications({ workspace, email }: { workspace: string; email: string }) {
     const state = useNotifications(workspace)
     const { settings, save, tab, setTab } = state

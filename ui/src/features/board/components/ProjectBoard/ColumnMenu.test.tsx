@@ -23,7 +23,6 @@ it("sorts one column by status, keeps the view's own columns", async () => {
     const arrange = vi.fn()
     const items = [fakeItem(1, { stateId: "review" }), fakeItem(2, { stateId: "doing" })]
     renderBoard(<Lanes />, fakeBoard({ data: fakeData({ states, items }), arrange }, { columns }))
-    // Every card in a column of several statuses says its status.
     expect(screen.getByText("In Review")).toBeTruthy()
     await userEvent.click(screen.getByRole("button", { name: "Menu of In Progress" }))
     await userEvent.click(await screen.findByText("Status"))

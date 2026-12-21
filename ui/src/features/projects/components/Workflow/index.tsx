@@ -15,7 +15,6 @@ const kinds = { statuses: "states", labels: "labels" } as const
 
 type WorkflowPart = "statuses" | "labels" | "blocked" | "fields"
 
-/** One part of a project's workflow as a page: its statuses, labels, fields, or what blocked work may do. */
 export function WorkflowSettings({
     workspace,
     projectKey,

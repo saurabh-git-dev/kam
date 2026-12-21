@@ -1,7 +1,6 @@
 import { productName } from "../../../../shared/lib/product"
 const tokensPage = "https://api.slack.com/apps"
 
-/** Slack's app configuration token, so that kam can change the app's settings there. */
 export function TokenField({ optional }: { optional?: boolean }) {
     return (
         <label>

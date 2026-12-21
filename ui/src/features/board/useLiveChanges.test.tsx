@@ -21,7 +21,6 @@ const change = (id: number, itemId: string, field = "state"): LiveChange => ({
 
 afterEach(() => vi.restoreAllMocks())
 
-/** A board that hears `arrives` after it was loaded, with `unread` in the inbox. */
 async function board(showOnBoard = true) {
     const server = { unread: [] as LiveChange[], recent: [] as LiveChange[] }
     vi.spyOn(inboxApi, "liveChanges").mockResolvedValue({
@@ -68,7 +67,6 @@ it("highlights a notification and puts a dot on any other change, never both", a
     await hears({ unread: [change(3, "b")], recent: [change(2, "a"), change(3, "b")] })
     await waitFor(() => expect([...hook.result.current.dots.keys()]).toEqual(["a"]))
     expect([...hook.result.current.highlights.keys()]).toEqual(["b"])
-    // Read elsewhere, it is nothing new any more.
     await hears({ unread: [] })
     await waitFor(() => expect(hook.result.current.highlights.size).toBe(0))
     expect([...hook.result.current.dots.keys()]).toEqual(["a"])

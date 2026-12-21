@@ -8,7 +8,6 @@ import { Listed } from "./components/Kit/Lists"
 import { LastError } from "./LastError"
 import { productName } from "../../shared/lib/product"
 
-/** Email for notifications and passwords. It is set up on the server; here it is shown and tested. */
 export function Email() {
     const email = useQuery(showEmailOptions())
     const test = useChange(testEmailOptions())

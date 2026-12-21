@@ -14,7 +14,6 @@ const blocksOf = (root: HTMLElement) =>
         (node) => !node.matches(holder) && textOf(node),
     )
 
-/** The text of a block itself, without the entries under it or anything that loads later. */
 function textOf(node: HTMLElement) {
     if (node.dataset.text !== undefined) return node.dataset.text.trim()
     const copy = node.cloneNode(true) as HTMLElement
@@ -78,7 +77,6 @@ function find(root: HTMLElement, name: string) {
     return best
 }
 
-/** Shows a link button beside the part of a page under the pointer, and goes to the part named in the address. */
 export function WikiBlocks({
     page,
     text,

@@ -3,7 +3,6 @@ import { Button } from "@kam/ui"
 import type { SlackLink } from "../../hooks/useSlackAccount"
 import { Advanced } from "../../../settings/SettingsParts"
 
-/** Linking with a code that Pilot sends in Slack, for when Sign in with Slack is not set up. */
 export function LinkingCode({
     account,
     action,

@@ -6,7 +6,6 @@ import type { TwoStepSettingsState } from "../../hooks/useTwoStepSettings"
 import { ways, type StepKind } from "./ways"
 import { IconAction } from "../../../settings/SettingsParts"
 
-/** The second steps someone has or may add, each with what can be done with it. */
 export function WayList({ data, state }: { data: TwoStepAnswer; state: TwoStepSettingsState }) {
     const { on, allowed, usable, address, passkeys } = data
     const has = { app: data.app, email: data.email, passkey: passkeys.length > 0 }

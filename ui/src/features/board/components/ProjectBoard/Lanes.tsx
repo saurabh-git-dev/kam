@@ -7,7 +7,6 @@ import { ColumnHeader } from "./ColumnHeader"
 import { ColumnMenu } from "./ColumnMenu"
 import { WorkCard } from "./WorkCard"
 
-/** The cards of a column. Sorted by status, a thin heading starts each status. */
 export function ColumnCards({ column, list = false }: { column: Column; list?: boolean }) {
     const byStatus = column.sort === "status" && (column.states?.length ?? 0) > 1
     const { drawn, end } = useDrawnCount(column.items.length)
@@ -38,7 +37,6 @@ export function ColumnCards({ column, list = false }: { column: Column; list?: b
     )
 }
 
-/** The board layout: a lane per group, side by side, with the cards in it. */
 export function Lanes() {
     const { view, moves } = useBoard()
     return (

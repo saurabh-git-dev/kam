@@ -18,14 +18,12 @@ import {
 
 type VersionText = WikiVersionRow
 
-/** One earlier text of the page at this address. */
 export async function loadVersion(page: string, revision: number): Promise<VersionText> {
     return wikiApi.wikiVersion({ page: wikiPageAt(page), revision: String(revision) }).catch(() => {
         throw new Error("This version is not available.")
     })
 }
 
-/** The earlier texts of a page: what changed in each, and a way back. */
 export function WikiVersions({
     url,
     page,
@@ -33,7 +31,6 @@ export function WikiVersions({
     close,
     restored,
 }: {
-    /** The address of the page. */
     url: string
     page: WikiPage
     canEdit: boolean
@@ -175,7 +172,6 @@ export function WikiVersions({
     )
 }
 
-/** The chosen version: what changed in it, how it differs from now, or its whole text. */
 function Shown({
     error,
     ready,

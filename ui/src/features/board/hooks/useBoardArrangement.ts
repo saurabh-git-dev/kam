@@ -24,7 +24,6 @@ export function savedArrangement(key: string): Arrangement {
     return { layout: "board", display }
 }
 
-/** How the board is laid out and displayed, kept in this browser per project. */
 export function useBoardArrangement(workspace: string, projectKey: string) {
     const key = "kam.board." + workspace + "." + projectKey
     const [arrangement, setArrangement] = useState(() => savedArrangement(key))

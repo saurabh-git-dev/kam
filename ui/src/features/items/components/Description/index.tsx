@@ -21,14 +21,11 @@ type Props = {
     text: string
     canEdit: boolean
     canAttach: boolean
-    /** It has more than one version, which its menu offers to show. */
     revised?: boolean
     people: Mentionable[]
     files?: Attachment[]
-    /** Called with text that kam has accepted. */
     saved: (text: string) => void
     refresh: () => Promise<void>
-    /** Opens the dialog that adds files or a link to the item. */
     attach?: () => void
 }
 
@@ -63,7 +60,6 @@ function useStuck() {
     return { mark, stuck }
 }
 
-/** The description, written in place and saved with Save. */
 export function Description(props: Props) {
     const { itemURL, text, canEdit, canAttach, revised, people, files, saved, refresh, attach } =
         props
@@ -82,7 +78,6 @@ export function Description(props: Props) {
     const [at, setAt] = useState<Spot>()
     const [versions, setVersions] = useState(false)
     const { mark, stuck } = useStuck()
-    // Where the editor puts its buttons at the top too, so a long description saves without scrolling.
     const [top, setTop] = useState<HTMLElement | null>(null)
     const start = canEdit
         ? (spot?: Spot) => {
@@ -137,7 +132,6 @@ export function Description(props: Props) {
     return (
         <section className="@container mt-3 border-t border-line pt-3">
             <div ref={mark} aria-hidden />
-            {/* The header stays at the top of the pane while the description scrolls under it. */}
             <div
                 className={
                     "sticky -top-3.5 z-10 mb-1.5 flex items-center justify-between border-b bg-background py-1 " +
@@ -175,7 +169,6 @@ export function Description(props: Props) {
     )
 }
 
-/** The saved description, or how to add one. */
 function Reading({ text, start }: { text: string; start?: (spot?: Spot) => void }) {
     if (text) return <EditableText text={text} edit={start} />
     if (!start) return <p className="text-muted">No description</p>

@@ -4,7 +4,6 @@ import { ErrorText } from "../../shared/components/ErrorText"
 import { signInMark } from "../../providers/registry"
 import { linkResult, linkResults, useLink, useLinked } from "./linking"
 
-/** The required providers, for someone who has to link them before they can use kam. */
 export function LinkRequired() {
     const linked = useLinked()
     const link = useLink()

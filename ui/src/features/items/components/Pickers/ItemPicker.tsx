@@ -27,7 +27,6 @@ export type Option = { id: string; text: string; display?: ReactNode; selected: 
 // The role of someone who only reads in the project, such as "Viewer"; empty when they may change items.
 type Assignee = { id: string; name: string; email: string; readOnly?: string }
 
-/** One person in an assignee picker. Someone who only reads stays, with their role and "read only" next to the name. */
 export function personOption(person: Assignee, selected: boolean): Option {
     return {
         id: person.id,
@@ -47,7 +46,6 @@ export function personOption(person: Assignee, selected: boolean): Option {
     }
 }
 
-/** One label in a picker: its own icon in its colour and its name, as the statuses show. */
 export function labelOption(
     label: { id: string; name: string; icon?: string; color?: string },
     selected: boolean,
@@ -65,7 +63,6 @@ export function labelOption(
     }
 }
 
-/** Enter picks the first option, the down arrow goes to it. */
 function searchKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return
     if (event.key !== "Enter" && event.key !== "ArrowDown") return
@@ -77,7 +74,6 @@ function searchKeys(event: KeyboardEvent<HTMLInputElement>) {
     else first?.focus()
 }
 
-/** The arrows go from option to option, and up from the first one back to the search. */
 function optionKeys(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return
     event.preventDefault()
@@ -90,7 +86,6 @@ function optionKeys(event: KeyboardEvent<HTMLButtonElement>) {
     if (next instanceof HTMLElement) next.focus()
 }
 
-/** A button that opens a menu of options to choose one or several of, with a search when there are many. */
 export function ItemPicker({
     title,
     name,
@@ -123,13 +118,9 @@ export function ItemPicker({
     disabled: boolean
     multiple?: boolean
     search?: string
-    /** Told what is typed, for options that the server searches. */
     onSearch?: (text: string) => void
-    /** The trigger's own classes, in place of the open item's look. */
     look?: string
-    /** Without the arrow after one value, as on a card. */
     chevron?: boolean
-    /** A smaller menu, for a few short options such as the priorities. */
     narrow?: boolean
 }) {
     const [open, setOpen] = useState(false)

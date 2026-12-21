@@ -3,10 +3,6 @@ import { Button, Tooltip, TooltipContent, TooltipTrigger, cn } from "@kam/ui"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingRows } from "../../../../shared/components/Loading"
 
-// The one look of the lists in the settings: a framed list of rows, each with its name, a line about it, short notes
-// beside it, and its actions as icons.
-
-/** A framed list. Its rows are Row or RowButton, or switches. */
 export function List({
     label,
     className = "",
@@ -29,7 +25,6 @@ export function List({
     )
 }
 
-/** A framed group of switches, with the look of a list. */
 export function Switches({
     className = "",
     children,
@@ -51,19 +46,16 @@ const row = cn(
     "flex w-full min-w-0 items-center gap-x-3.5 gap-y-1 px-4 py-2.75 text-left max-md:flex-wrap",
 )
 
-/** A row that only shows, with its actions at the end. */
 export function Row({ className = "", children }: { className?: string; children: ReactNode }) {
     return <li className={row + " " + className}>{children}</li>
 }
 
-/** A row that opens what it shows. */
 export function RowButton({
     onClick,
     dim,
     children,
 }: {
     onClick: () => void
-    /** Shown fainter, such as someone who was deactivated. */
     dim?: boolean
     children: ReactNode
 }) {
@@ -80,7 +72,6 @@ export function RowButton({
     )
 }
 
-/** The name of a row and a line about it. On a phone it takes the first line. */
 export function RowText({
     title,
     about,
@@ -98,7 +89,6 @@ export function RowText({
     )
 }
 
-/** A short note beside a row, such as when it was last used. */
 export function Aside({ className = "", children }: { className?: string; children: ReactNode }) {
     return (
         <small className={"max-w-52 flex-none truncate text-xs text-muted " + className}>
@@ -107,7 +97,6 @@ export function Aside({ className = "", children }: { className?: string; childr
     )
 }
 
-/** What an empty list says, with what to do next. */
 function EmptyNote({ children }: { children: ReactNode }) {
     return (
         <div className="grid justify-items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-muted">
@@ -116,7 +105,6 @@ function EmptyNote({ children }: { children: ReactNode }) {
     )
 }
 
-/** Shows a list once it is loaded: loading rows first, then the error with a way to try again, or the empty text. */
 export function Listed<T>({
     list,
     empty,
@@ -145,7 +133,6 @@ export function Listed<T>({
     )
 }
 
-/** A short action as an icon, with its name as a tooltip and for screen readers. */
 export function IconAction({
     label,
     children,

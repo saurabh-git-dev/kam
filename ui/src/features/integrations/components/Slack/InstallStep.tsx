@@ -27,7 +27,6 @@ const installResults: Record<string, Note> = {
     },
 }
 
-/** Checking the bot's connection, or disconnecting Slack. */
 function Installed({ slack, change }: { slack: WorkspaceStatusAnswer; change: SlackChange }) {
     const verify = useMutation(verifyWorkspaceOptions())
     const disconnect = useMutation(disconnectWorkspaceOptions())
@@ -76,7 +75,6 @@ function Installed({ slack, change }: { slack: WorkspaceStatusAnswer; change: Sl
     )
 }
 
-/** Step 2: installing the Pilot bot in the Slack workspace, and what Slack said when it sent someone back. */
 export function InstallStep({
     slack,
     change,

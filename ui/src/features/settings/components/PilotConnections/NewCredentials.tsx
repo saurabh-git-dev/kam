@@ -8,7 +8,7 @@ import { signIns, ways, type Way } from "./signIns"
 const start = (form: HTMLFormElement | null) =>
     form?.querySelector<HTMLElement>("select, input")?.focus()
 
-/** Replaces a saved key, app or header. What is saved now is never shown. */
+/** What is saved now is never shown. */
 export function NewCredentials({
     one,
     busy,

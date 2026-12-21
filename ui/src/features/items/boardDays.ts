@@ -6,7 +6,6 @@ export type Dates = Pick<Item, "startDate" | "dueDate">
 const DAY = 86_400_000
 export const dayNumber = (day: string) => Date.parse(day + "T00:00:00Z") / DAY
 export const dayAt = (number: number) => new Date(number * DAY).toISOString().slice(0, 10)
-/** The first and last day an item takes. With one date only, that is one day. */
 export function itemDays({ startDate, dueDate }: Dates) {
     const from = startDate || dueDate,
         to = dueDate || startDate

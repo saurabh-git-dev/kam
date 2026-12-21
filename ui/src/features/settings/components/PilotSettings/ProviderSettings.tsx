@@ -5,7 +5,6 @@ import { Listed, Step, Steps, Summary } from "../../SettingsParts"
 import { ProviderForm } from "./ProviderForm"
 import { aiProviders, failures, useAIProviders, type AIProviderPage } from "./providers"
 
-// The page of one provider under Integrations.
 export function ProviderSettings({ kind }: { kind: string }) {
     const about = aiProviders.find((one) => one.id === kind)!
     const providers = useAIProviders()
@@ -57,7 +56,6 @@ export function ProviderSettings({ kind }: { kind: string }) {
     )
 }
 
-/** Whether Pilot uses the provider, with which key and model, and what failed last. */
 function Now({ saved, about }: { saved: AIProvider; about: AIProviderPage }) {
     const facts = (
         <span>

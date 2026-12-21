@@ -3,11 +3,8 @@ import { Linked, NotLinked, type Place } from "./components/Slack/AccountState"
 import { useSlackAccount, useSlackLink } from "./hooks/useSlackAccount"
 import { productName } from "../../shared/lib/product"
 
-// Someone's own Slack account: in their settings, as a step of the Slack integration, or after /pilot connect.
-
 export { useSlackAccount } from "./hooks/useSlackAccount"
 
-/** What Slack said when it sent someone back from signing in. */
 function SignInError({ linked }: { linked: boolean }) {
     const error = new URLSearchParams(location.search).get("slackSignIn")
     if (error === "conflict")
@@ -32,7 +29,6 @@ function SignInError({ linked }: { linked: boolean }) {
     return null
 }
 
-/** Whether someone's Slack account is linked, and linking it, wherever it is shown. */
 export function SlackAccountLink({
     workspace,
     place,
@@ -69,7 +65,6 @@ export function SlackAccountLink({
     )
 }
 
-/** Someone's Slack account in their own settings, or after /pilot connect with its token. */
 export function SlackPersonalAccount({
     workspace,
     connectToken,

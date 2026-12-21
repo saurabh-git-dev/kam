@@ -7,7 +7,6 @@ import { perPerson } from "./signIns"
 
 type Change = (next: Partial<Connection>) => void
 
-/** The roles and single people who may use a service in Pilot. */
 export function Access({
     one,
     about,
@@ -98,7 +97,6 @@ export function Access({
     )
 }
 
-/** Whether Pilot uses a service, for answers that everyone reads, and in which projects. */
 export function Where({ one, busy, change }: { one: Connection; busy: boolean; change: Change }) {
     const projects = useAI(currentWorkspace()).data?.projects ?? []
     return (

@@ -1,7 +1,5 @@
-/** How long after the last pointer, key or wheel input someone still counts as using the page. */
 export const engagedFor = 60_000
 
-/** Someone is engaged while the window is in front and they used it in the last minute. */
 export function isEngaged(
     now: number,
     lastInput: number,
@@ -11,7 +9,6 @@ export function isEngaged(
     return focused && visible && lastInput > 0 && now - lastInput < engagedFor
 }
 
-/** The share of a comment that must be on screen to count as being read. */
 export function readOnScreen(
     top: number,
     bottom: number,
@@ -24,10 +21,8 @@ export function readOnScreen(
     return shown >= Math.min(height, areaBottom - areaTop) * 0.6
 }
 
-/** How long a comment is on screen before it counts as read. */
 export const commentReadFor = 1_000
 
-/** How long other changes show in the open item before they count as read. */
 export const changeReadFor = 2_000
 
 /**

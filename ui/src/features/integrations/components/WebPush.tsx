@@ -9,7 +9,6 @@ import { Listed, Section } from "../../settings/SettingsParts"
 import { useDelivery } from "../hooks/usePushDevice"
 import { productName } from "../../../shared/lib/product"
 
-/** The workspace's web push: whether it is on, and the address that the browsers' push services get. */
 export function WebPush() {
     const workspace = currentWorkspace()
     const query = useDelivery(workspace)

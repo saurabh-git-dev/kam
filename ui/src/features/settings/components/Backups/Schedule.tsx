@@ -48,7 +48,6 @@ function ScheduleRow(props: {
     )
 }
 
-/** How often, how long backups stay, and the passphrase. Folded away: the defaults suit most. */
 export function Schedule({ saved }: { saved: Settings }) {
     const [form, setForm] = useState({ ...saved, passphrase: "" })
     const save = useChange(saveBackupsOptions())

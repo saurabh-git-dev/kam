@@ -10,8 +10,6 @@ import { useSlackChange } from "./hooks/useSlackChange"
 import { SlackAccountLink } from "./SlackPersonalAccount"
 import { Step, Steps, Summary, type Tone } from "../settings/SettingsParts"
 
-// The Slack integration for an admin: what is set up now, then its three steps. The parts are in components/Slack.
-
 function state(slack: WorkspaceStatusAnswer): [Tone, string] {
     if (slack.connected) return ["ok", "Pilot is installed in " + slack.teamName + "."]
     if (slack.appCreated) return ["waiting", "The Slack app is saved. Install Pilot next."]

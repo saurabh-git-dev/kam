@@ -5,7 +5,6 @@ import type { Reply } from "../../pilot/PilotReply"
 import { fileRow } from "./itemAnswer"
 import type { Entry } from "../components/ItemPanel/context"
 
-/** A line of the log as a row of the Activities tab. */
 export function activityRow(entry: Activity): Entry {
     const added = entry.people?.added[0]
     const removed = entry.people?.removed[0]
@@ -48,7 +47,6 @@ export type DeletedLine = {
     mine: boolean
 }
 
-/** The comments of the pages read, as the rows, the deleted lines, the reactions and Pilot's answers the tab draws. */
 export function commentParts(comments: Comment[]) {
     const rows: Entry[] = []
     const deleted: DeletedLine[] = []

@@ -11,8 +11,6 @@ import {
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
 
-// What the people who run this kam tell Pilot, on top of its fixed rules.
-
 type Instructions = InstructionsAnswer
 
 const ruleNames = {
@@ -50,7 +48,6 @@ export function PilotInstructions() {
     )
 }
 
-/** Whether Pilot gets instructions of yours now, and how long they are. */
 function Now({ data }: { data: Instructions }) {
     if (!data.chats && !data.summaries)
         return (

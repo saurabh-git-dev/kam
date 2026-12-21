@@ -17,7 +17,6 @@ function phaseOf(cycle: Cycle, day: string) {
     return day > cycle.endsOn ? "Ended" : "Active"
 }
 
-/** A cycle or module at a glance: its dates, its progress and its first items. */
 export function PlanningPreview({
     plan,
     items,
@@ -107,7 +106,6 @@ const shared = cn(
 const look = shared + " w-full px-1.5 py-1.75"
 const compactLook = shared + " w-fit max-w-full px-1.25 py-0.75 text-(--link)"
 
-/** A link to an item or a plan that shows its preview on hover; a plain click opens it in place. */
 export function PreviewLink({
     href,
     preview,
@@ -145,7 +143,6 @@ export function PreviewLink({
         </Tooltip>
     )
 }
-/** A work item at a glance: its status, labels, people and dates. */
 export function ItemPreview({
     item,
     state,

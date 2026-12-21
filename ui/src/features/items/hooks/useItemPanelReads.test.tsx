@@ -35,7 +35,6 @@ afterEach(() => {
 
 const box = (top: number, bottom: number) => () => ({ top, bottom }) as DOMRect
 
-/** An open item whose list of comments is 500 px high, with its unread comment at the given place. */
 async function open(props: { unread: LiveChange[]; current: ItemTab; quiet?: boolean }, top = 100) {
     const markRead = vi.fn()
     const feed = { current: document.createElement("div") }

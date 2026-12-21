@@ -12,7 +12,6 @@ import {
     type Tab,
 } from "../components/Plans/words"
 
-/** Sends one change of the cycles or modules page, and reads the board again when it worked. */
 function useWrite(kind: Kind, workspace: string, key: string) {
     return useAction(
         {
@@ -43,7 +42,6 @@ function useWrite(kind: Kind, workspace: string, key: string) {
     )
 }
 
-/** The cycles or modules of a project in their tabs, which are open, the dialog and the changes. */
 export function usePlans({
     kind,
     plans,
@@ -90,7 +88,7 @@ export function usePlans({
     }
     const shown = rows.filter((row) => row.tab === tab)
     if (kind === "cycle" && tab === "completed") shown.reverse()
-    // When one cycle or module is running, that is what people come for, so it starts open. Both kinds work the same.
+    // When one cycle or module is running, that is what people come for, so it starts open.
     const expanded = (id: string) => opened[id] ?? (tab === "active" && shown.length === 1)
     return {
         rows,
@@ -100,7 +98,6 @@ export function usePlans({
         expanded,
         toggle: (id: string) => setOpened({ ...opened, [id]: !expanded(id) }),
         dialog,
-        /** The plan the dialog is about, with its items. */
         row: dialog?.plan && rows.find((one) => one.plan.id === dialog.plan!.id),
         open,
         write,

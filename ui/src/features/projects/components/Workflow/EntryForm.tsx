@@ -23,7 +23,6 @@ const swatch = cn(
 )
 const choices = cn("mt-2 flex flex-wrap items-center gap-2")
 
-/** A new status or label, or a change of one: its name, colour and icon, and a status's group and other names. */
 export function EntryForm({
     kind,
     entry,

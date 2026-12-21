@@ -8,7 +8,6 @@ import { groupByItem, itemKey, sentence, type Notice } from "../noticeText"
 export const filters = ["All", "Unread", "Mentions", "Assignments", "Comments"] as const
 type Filter = (typeof filters)[number]
 
-/** Whether a notice is one the filter shows. */
 function shows(filter: Filter, n: Notice) {
     if (filter === "Unread") return !n.seen
     if (filter === "Mentions") return n.mentioned
@@ -17,7 +16,6 @@ function shows(filter: Filter, n: Notice) {
     return true
 }
 
-/** The person's notices, filtered and searched, by item, and marking them read or unread. */
 export function useInbox(workspace: string) {
     const [filter, setFilter] = useState<Filter>("All")
     const [query, setQuery] = useState("")
@@ -54,7 +52,6 @@ export function useInbox(workspace: string) {
         visible,
         groups: groupByItem(visible),
         pending: visible.filter((n) => !n.seen).map((n) => n.activityId),
-        /** Shows every notice again. */
         reset() {
             setFilter("All")
             setQuery("")

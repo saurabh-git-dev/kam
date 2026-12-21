@@ -11,7 +11,6 @@ import { List, Row, RowText } from "../settings/SettingsParts"
 
 export { LinkRequired } from "./LinkRequired"
 
-/** The providers that this account signs in with, and a password for an account that came through one. */
 export function MyProviders() {
     const state = useMyProviders()
     const { linked, link, unlink, password, proof } = state
@@ -24,7 +23,6 @@ export function MyProviders() {
     const outcome = linkResult() ?? joinedResult(data.providers) ?? proveResults[proveResult()]
     const onlyWay = !data.password && data.providers.filter((one) => one.enabled).length < 2
     const error = proof.asking ? unlink.error : (unlink.error ?? password.error ?? link.error)
-    // Why a provider can't be unlinked now.
     const kept = (one: (typeof data.providers)[number]) => {
         if (!one.enabled) return undefined
         if (one.required) return "Everyone has to link this provider."

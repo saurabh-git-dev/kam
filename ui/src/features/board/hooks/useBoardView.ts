@@ -21,7 +21,6 @@ const hasAny = (chosen: string[], ids: string[]) =>
 const matches = (filter: string, value: string | null) =>
     !filter || (filter === "none" ? !value : filter === value)
 
-/** What the board shows of its answer: the items that match the filters, in their groups, and what links them. */
 export function boardView({
     data,
     display,

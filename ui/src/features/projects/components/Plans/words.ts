@@ -7,7 +7,6 @@ export type Cycle = Module & { startsOn: string; endsOn: string }
 export type Plan = Module & Partial<Cycle>
 export type Kind = "cycle" | "module"
 export type Tab = "active" | "upcoming" | "completed"
-/** A change of this page: a cycle or module saved (a new one without id) or removed, or items moved into one. */
 export type Save =
     | { save: SaveCycleInput; id?: string }
     | { remove: string }
@@ -41,7 +40,6 @@ export const words = {
 }
 export const tabNames = { active: "Active", upcoming: "Upcoming", completed: "Completed" }
 
-/** At most this many items are added or moved at once. */
 export const maxItems = 100
 
 export function count(number: number, word: string) {
@@ -52,7 +50,7 @@ function daysUntil(day: string) {
     return Math.round((Date.parse(day) - Date.parse(today())) / 86400000)
 }
 
-/** When a cycle starts or how long it has left. The last day counts as a full day. */
+/** The last day counts as a full day. */
 export function timing(plan: Plan, tab: Tab) {
     if (!plan.startsOn || !plan.endsOn) return ""
     if (tab === "upcoming") {
@@ -64,7 +62,6 @@ export function timing(plan: Plan, tab: Tab) {
     return days === 0 ? "Last day" : count(days, "day") + " left"
 }
 
-/** Which tab a plan is in: a cycle by its dates, a module by whether all its work is done. */
 export function tabOf(plan: Plan, done: number, total: number): Tab {
     if (plan.startsOn && plan.endsOn) {
         if (today() < plan.startsOn) return "upcoming"
@@ -73,7 +70,6 @@ export function tabOf(plan: Plan, done: number, total: number): Tab {
     return total > 0 && done === total ? "completed" : "active"
 }
 
-/** The title of the dialog that is open. */
 export function dialogTitle(open: Open, kind: Kind) {
     if (open.form === "add") return "Add items to " + open.plan!.name
     if (open.form === "move") return "Move unfinished items"

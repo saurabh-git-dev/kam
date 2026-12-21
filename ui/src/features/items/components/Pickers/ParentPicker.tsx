@@ -33,7 +33,6 @@ function candidates(items: Row[], id: string, parentId: string | null | undefine
     )
 }
 
-/** The parent of an item, and a dialog to link, change or unlink it. */
 export function ParentPicker({
     id,
     items,
@@ -51,7 +50,6 @@ export function ParentPicker({
     busy: boolean
     parentLink: ReactNode
     save: (id: string, done: () => void, fail: (message: string) => void) => void
-    /** Told what is typed, so items of other projects can be searched. */
     onSearch?: (text: string) => void
 }) {
     const [open, setOpen] = useState(false)

@@ -7,8 +7,7 @@ import { FileRow, LinkRow } from "../AttachmentRows"
 import { FileView } from "../AttachmentRows/FileView"
 import { usePanel } from "./context"
 
-/** The item's own files and links below the description. Files of a comment stay with it, and images in the text stay
- * in the text. Nothing shows while there are none. */
+/** Files of a comment stay with it, and images in the text stay in the text. */
 export function ItemFiles({ description, add }: { description: string; add?: () => void }) {
     const { detail, url, at, canEdit, busy, write } = usePanel()
     const [viewing, setViewing] = useState("")

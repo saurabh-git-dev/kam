@@ -14,7 +14,6 @@ const reasons = [
     ["other", "Something else"],
 ] as const
 
-/** Thumbs up or down for an answer. Down can also say why. */
 export function RateAnswer({
     chat,
     answer,

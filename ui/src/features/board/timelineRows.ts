@@ -2,7 +2,6 @@ import { dayAt, itemDays } from "../items/boardDisplay"
 import type { Column, Dates, Item, State } from "../items/boardDisplay"
 import { isClosed } from "../../shared/lib/dates"
 
-// How wide a day is, and how many days stay free before the first item.
 export const zooms = {
     week: { name: "Week", width: 44, before: 7 },
     month: { name: "Month", width: 16, before: 21 },
@@ -35,7 +34,6 @@ export const sameDays = (a: Dates, b: Dates) => {
     return one?.from === two?.from && one?.to === two?.to
 }
 
-/** The first day of each month or year from the one the first day is in. */
 export function starts(first: number, last: number, every: "month" | "year") {
     const days: number[] = []
     const [year, month] = dayAt(first).split("-").map(Number)
@@ -47,7 +45,6 @@ export function starts(first: number, last: number, every: "month" | "year") {
     }
 }
 
-/** A row per item, under a row per group when grouped. Items without dates only when they are shown. */
 export function timelineRows(columns: Column[], grouped: boolean, undatedShown: boolean) {
     const rows: Row[] = []
     let height = 0
@@ -102,7 +99,6 @@ export function timelineLinks({
                 )
             const [x1, y1] = [x(until.to + 1), from.top + ROW / 2]
             const [x2, y2] = [x(days.from) - 1, row.top + ROW / 2]
-            // Back to an earlier day, the line runs between the rows.
             const between = y2 - (Math.sign(y2 - y1) * ROW) / 2
             const line =
                 x2 - x1 >= 18

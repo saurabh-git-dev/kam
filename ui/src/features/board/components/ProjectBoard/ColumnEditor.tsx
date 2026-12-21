@@ -6,7 +6,6 @@ import { useBoard } from "../../hooks/useBoardContext"
 import { ColumnRow } from "./ColumnRow"
 import { StateChip } from "./ColumnStatuses"
 
-/** A column of one status, named after it. */
 export const ownColumn = (state: State, hidden = false): ViewColumn => ({
     id: state.id,
     name: state.name,
@@ -40,7 +39,6 @@ export function startColumns(display: Display, states: State[]): ViewColumn[] {
 export const leftOut = (columns: ViewColumn[], states: State[]) =>
     states.filter((state) => !columns.some((column) => column.states.includes(state.id)))
 
-/** The view's columns: each any statuses under a name, an icon and a colour, in an order, shown or hidden. */
 function ColumnEditor({ close }: { close: () => void }) {
     const { display, data, arrange } = useBoard()
     const [columns, setAll] = useState(() => startColumns(display, data.states))
@@ -158,7 +156,6 @@ function ColumnEditor({ close }: { close: () => void }) {
     )
 }
 
-/** Opens the column editor, for the board and list grouped by status. */
 export function ColumnsButton() {
     const { layout, display, loading } = useBoard()
     const [open, setOpen] = useState(false)
@@ -178,7 +175,6 @@ export function ColumnsButton() {
     )
 }
 
-/** Opens the editor from elsewhere, such as a column's menu. */
 export function useColumnEditor() {
     const [open, setOpen] = useState(false)
     return {

@@ -9,7 +9,6 @@ import { usePanel } from "./context"
 import { TargetDisplay } from "./LinkedItem"
 import { relationConflict, relationNames, type RelationKind } from "./relationKinds"
 
-/** Adds a relation, or changes the one being edited: its kind and the other item. */
 export function RelationForm({ search }: { search: RelationSearch }) {
     const { projectKey, write, at, relationEditor } = usePanel()
     const { relations } = useItemPanelLinks()

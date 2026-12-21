@@ -13,7 +13,6 @@ import { PageMenu } from "./PageMenu"
 
 type Page = NonNullable<WikiState["page"]["data"]>
 
-/** A page to read: a draft waiting for it, who writes now, its title and menu, who edited it last, and its text. */
 export function PageView({
     current,
     wiki,

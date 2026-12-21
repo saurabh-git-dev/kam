@@ -16,14 +16,12 @@ const row = cn(
 )
 const rowTitle = cn("truncate text-foreground @max-[460px]:col-span-full @max-[460px]:row-start-2")
 
-/** What a chip of a link says on hover: kind, repository, title, state and progress. */
 function linkTitle(link: DevelopmentLink) {
     const parts = [kindNames[link.kind], link.repository + short(link), link.title]
     if (!link.ref) parts.push(stateNames[link.state])
     return [...parts, ...progressWords(link.progress)].join(" · ")
 }
 
-/** The development links of an item in its overview: chips, and one row each when opened. */
 export function DevelopmentSummary({ itemURL, open }: { itemURL: string; open: () => void }) {
     const { data } = useDevelopment(itemURL)
     const [expanded, setExpanded] = useState(false)

@@ -20,7 +20,6 @@ import {
 
 const narrowList = cn("max-2xl:grid-cols-[minmax(0,1fr)]")
 
-/** The day of the week a pointer is over, in a row of seven days. */
 const dayUnder = (event: DragEvent, row: HTMLElement, week: number) => {
     const box = row.getBoundingClientRect()
     return week + Math.max(0, Math.min(6, Math.floor(((event.clientX - box.left) / box.width) * 7)))
@@ -116,7 +115,6 @@ export function CalendarView({ schedule }: { schedule: Schedule }) {
     )
 
     function daysList() {
-        // Each item once, on the day it is due. What is due later comes last.
         const days = new Map<number, Item[]>()
         for (const { item, from, to } of dated) {
             if (to < first || from > last) continue

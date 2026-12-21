@@ -13,16 +13,13 @@ import { Chip, Priority } from "../../WorkUI"
 import { usePanel } from "./context"
 import { Planning } from "./Planning"
 
-// The dates buttons, of the item and of its date fields, are boxes like the other properties.
 const dateBoxes = cn(
     "[&_.compact-dates]:flex [&_.compact-dates]:min-h-6.5 [&_.compact-dates]:max-w-full [&_.compact-dates]:items-center [&_.compact-dates]:gap-1.25 [&_.compact-dates]:rounded-[7px] [&_.compact-dates]:border [&_.compact-dates]:border-line [&_.compact-dates]:bg-panel [&_.compact-dates]:px-1.75 [&_.compact-dates]:py-0.5 [&_.compact-dates]:text-[13px] [&_.compact-dates]:font-medium [&_.compact-dates:hover]:bg-soft [&_.compact-dates[aria-expanded=true]]:bg-soft",
 )
-// The properties stand in a row, without their names.
 const row = cn(
     "flex flex-wrap items-center gap-x-2.5 gap-y-1.25 text-xs **:data-look:px-1! **:data-look:py-0.5! [&_:is([data-look],.compact-dates)]:min-h-6.5 [&_:is([data-look],.compact-dates)]:max-w-full [&_[data-look=multi][name=label]]:order-1 [&>div]:max-w-full [&>span]:hidden",
 )
 
-/** Status, priority, assignees, dates, labels, cycle, module and the project's own fields. */
 export function Properties() {
     const { detail, people, labels, states, canEdit, busy, write, at } = usePanel()
     const { bulk } = useItemPanelEdit()
@@ -172,7 +169,7 @@ export function Properties() {
     )
 }
 
-/** The start and due dates. The due date moves like a bulk change, so the board's rules for it apply. */
+/** The due date moves like a bulk change, so the board's rules for it apply. */
 function Dates() {
     const { detail, busy } = usePanel()
     const { update, bulk } = useItemPanelEdit()

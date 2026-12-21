@@ -9,7 +9,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import type { Project } from "../../useProjects"
 import { productName } from "../../../../shared/lib/product"
 
-/** Deleting an archived project for good, once its name is typed. */
 export function DeleteProject({
     workspace,
     project,

@@ -16,7 +16,6 @@ import { itemCount } from "./RowName"
 import { form } from "./styles"
 import type { Entry, Kind } from "./words"
 
-/** What deleting does to the items that use a status or label. */
 function whatHappens(kind: Kind, used: number) {
     if (kind === "states" && used > 0)
         return (
@@ -27,7 +26,6 @@ function whatHappens(kind: Kind, used: number) {
     return "No items use it."
 }
 
-/** Asks before a status or label is deleted, and where the items of a status go. */
 export function RemoveEntry({
     kind,
     entry,

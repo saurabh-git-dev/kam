@@ -7,7 +7,6 @@ import { usePilotConnectionSave } from "../../hooks/usePilotConnectionSave"
 import { KeyFields } from "./KeyFields"
 import { readOnlyKey } from "./signIns"
 
-/** Someone's own key for a service. */
 export function OwnKey({
     one,
 }: {

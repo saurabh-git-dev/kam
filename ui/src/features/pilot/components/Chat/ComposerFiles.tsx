@@ -5,7 +5,7 @@ import type { PilotComposer } from "../../hooks/usePilotComposer"
 import { PilotFile } from "../../PilotFile"
 import { TipButton } from "../../TipButton"
 
-/** Adds files to the next question. Pilot opens them only when the question needs them. */
+/** Pilot opens them only when the question needs them. */
 export function AttachButton({
     composer,
     disabled,
@@ -60,7 +60,6 @@ function Picked({ file, drop }: { file: File; drop: () => void }) {
     )
 }
 
-/** The files that go with the next question, before it is sent. */
 export function PickedFiles({ composer }: { composer: PilotComposer }) {
     if (!composer.files.length) return null
     return (

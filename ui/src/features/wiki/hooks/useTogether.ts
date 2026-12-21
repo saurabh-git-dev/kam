@@ -10,7 +10,6 @@ import { productName } from "../../../shared/lib/product"
 
 type Merged = { title: string; body: string; revision: number }
 
-/** The shared draft of a page: its state and title, and publishing or discarding it for everyone. */
 export function useTogether({
     url,
     live,
@@ -32,7 +31,6 @@ export function useTogether({
         () => shared.get("title") ?? "",
     )
     const [merging, setMerging] = useState(false)
-    // The same way as the editor shows it.
     const textNow = () => markdown.serialize(live.json(schema())).trimEnd()
     // Someone else of this draft published it.
     const seen = useRef(state.revision)

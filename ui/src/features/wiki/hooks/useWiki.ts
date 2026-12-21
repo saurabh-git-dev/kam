@@ -15,17 +15,14 @@ import type { Attachment } from "../../../shared/files/Attachments"
 
 export type Entry = WikiIndexRow
 
-/** Where the wiki's pages and files are. */
 export const base = "/api/v1/wiki"
 
-/** The page that is open: the one in the address, else the first shared page at the top. */
 function openPage(pages: Entry[]) {
     const asked = new URLSearchParams(location.search).get("page")
     if (asked) return asked
     return (pages.find((p) => !p.parentId && !p.private) ?? pages.find((p) => !p.parentId))?.id
 }
 
-/** The wiki's pages, the open one with its files, and deleting, restoring, moving and files. */
 export function useWiki(workspace: string) {
     const client = useQueryClient()
     const router = useRouter()
@@ -97,7 +94,6 @@ export function useWiki(workspace: string) {
         change,
         hide,
         move,
-        /** Reads every page again, after something was published or restored. */
         refresh: () => client.invalidateQueries({ queryKey: wikiKeys.all }),
         go: (to: string) => router.history.push(location.pathname + "?page=" + to),
     }

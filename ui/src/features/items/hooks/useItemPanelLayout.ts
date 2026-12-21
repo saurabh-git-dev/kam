@@ -2,7 +2,6 @@ import { useEffect, useState, type KeyboardEvent, type RefObject } from "react"
 import type { ItemTab } from "../components/ItemPanel/context"
 import { tabInAddress, tabName } from "./itemTabs"
 
-// Whether the person chose the split view or the sidebar. This browser keeps it for every item.
 const key = "kam.itemLayout"
 
 function chosen(): boolean | null {
@@ -10,10 +9,6 @@ function chosen(): boolean | null {
     return saved === "split" ? true : saved === "sidebar" ? false : null
 }
 
-/**
- * How the panel is laid out. A wide window splits it into the overview and the tabs, which the person can change;
- * their choice stays for the next item and after a reload.
- */
 export function useItemPanelLayout() {
     const [width, setWidth] = useState(innerWidth)
     const [expanded, setExpanded] = useState(chosen)
@@ -54,7 +49,6 @@ const shortcuts: Record<string, string> = {
     d: "dueDate",
 }
 
-/** S, P, A, L and D open the status, priority, assignees, labels and due date, outside fields that take text. */
 export function useItemPanelShortcuts({
     dialog,
     canEdit,

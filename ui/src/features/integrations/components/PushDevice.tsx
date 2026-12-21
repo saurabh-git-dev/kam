@@ -5,7 +5,6 @@ import { ErrorText } from "../../../shared/components/ErrorText"
 import { usePushDevice } from "../hooks/usePushDevice"
 import { productName } from "../../../shared/lib/product"
 
-/** What this browser's web push is now, in one line. */
 function state(settings: GetDeliveryAnswer["settings"] | undefined, supported: boolean) {
     if (!settings) return "Checking device…"
     if (!settings.push) return "Disabled in workspace integrations."
@@ -16,7 +15,6 @@ function state(settings: GetDeliveryAnswer["settings"] | undefined, supported: b
     return `Receive selected alerts even with the ${productName} tab closed.`
 }
 
-/** Web push on this browser, in someone's notification settings. */
 export function PushDevice({ workspace }: { workspace: string }) {
     const { query, settings, supported, test, device } = usePushDevice(workspace)
     return (

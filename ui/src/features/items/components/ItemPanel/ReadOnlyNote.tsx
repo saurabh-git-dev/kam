@@ -1,6 +1,5 @@
 import { Eye } from "@kam/ui/icons"
 
-/** Someone whose role only reads here is told so once, at the top, instead of finding every control turned off. */
 export function ReadOnlyNote({ readOnly }: { readOnly?: string }) {
     if (!readOnly) return null
     return (

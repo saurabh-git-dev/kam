@@ -3,7 +3,6 @@ import type { Item } from "../../../items/boardDisplay"
 import { footer, form, label } from "./styles"
 import { count, maxItems, type Plan, type Save } from "./words"
 
-/** Moves the open items of an ended cycle to another cycle, or out of cycles. */
 export function MoveItems({
     plan,
     items,

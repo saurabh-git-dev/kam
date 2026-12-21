@@ -20,7 +20,6 @@ const write = {
 } as unknown as BoardWrite
 const board = (canEdit = true) => fakeBoard({ data: fakeData({ items: [item], canEdit }), write })
 
-/** What a card shows of these dates. */
 const dated = (startDate: string, dueDate: string) =>
     renderBoard(<InlineDates item={{ ...item, startDate, dueDate }} />, board()).container
         .textContent

@@ -8,21 +8,17 @@ import { fill } from "./fill"
 import { TogetherForm } from "./TogetherForm"
 
 export type TogetherProps = {
-    /** The address of the page. */
     url: string
     page: WikiPage
     at?: Spot
     upload?: (file: File, replaces?: string) => Promise<string>
     files?: { id: string; fileName: string }[]
-    /** Stops writing. The draft stays for everyone when it says something new. */
     close: () => void
-    /** The page has a new text. */
     published: () => Promise<void>
     /** Writing together does not work now, so this person writes alone. */
     alone: () => void
 }
 
-/** Opens the draft of a page that everyone with access writes in together. */
 export function WikiTogether(props: TogetherProps) {
     const [live, setLive] = useState<LiveDraft>()
     const { url, page, alone } = props

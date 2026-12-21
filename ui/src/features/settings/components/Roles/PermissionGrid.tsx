@@ -5,10 +5,7 @@ import { kamPermissions, projectPermissions, turn, type Permission } from "./per
 
 export const columns = cn("grid items-start gap-x-4 gap-y-3 md:grid-cols-2")
 
-/**
- * The permissions of a role, in kam and in projects: for an instance role or a machine account both lists, for a
- * project role only the second. Ticking one ticks what it needs; nobody ticks what they can't do themselves.
- */
+/** Ticking one ticks what it needs; nobody ticks what they can't do themselves. */
 export function PermissionGrid({
     value,
     onChange,

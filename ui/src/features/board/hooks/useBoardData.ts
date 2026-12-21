@@ -19,7 +19,6 @@ const validFilter = (value: string | undefined, list: { id: string }[] | undefin
 
 const only = (list: string[] | undefined) => (list?.length === 1 ? list[0] : "")
 
-/** What the board asks the server for, from the filters and the lists of the last answer. */
 function boardRequest({
     display,
     filters,
@@ -61,7 +60,6 @@ function boardRequest({
     }
 }
 
-/** The board of the project as the filters ask for it, and the development links of its cards. */
 export function useBoardData({
     workspace,
     projectKey,
@@ -77,7 +75,6 @@ export function useBoardData({
     display: Display
     filters: BoardFilters
     area: Area
-    /** The Unread filter is on. */
     unread: boolean
 }) {
     const client = useQueryClient()

@@ -27,7 +27,6 @@ function Linked({ one }: { one: CodeHostLogin }) {
     )
 }
 
-/** Someone's own accounts at the hosts of a family, or at every host. */
 export function Accounts({ admin, family }: { admin: boolean; family?: string }) {
     const list = useCodeHostAccounts()
     const own = list.data?.filter((one) => !family || familyOf(one.kind)?.id === family)

@@ -7,12 +7,10 @@ import { PlanningPreview, PreviewLink } from "../../PlanningPreview"
 import { usePanel } from "./context"
 import { cn } from "@kam/ui"
 
-// The cycle and the module are boxes like the other properties.
 const box = cn(
     "min-h-6.5 gap-0.5 rounded-[7px] border border-line bg-panel pr-0.5 pl-1.5 text-[13px] font-medium hover:bg-soft **:data-[look=pick]:min-h-6 **:data-[look=pick]:border-0 **:data-[look=pick]:py-0! [&_.preview-link.compact]:py-px!",
 )
 
-/** The cycle and the module of the item, each with a preview and a picker. */
 export function Planning() {
     const { items, id, cycles, modules, states, projectKey, canEdit, busy, write, at } = usePanel()
     const planning = items.find((one) => one.id === id)

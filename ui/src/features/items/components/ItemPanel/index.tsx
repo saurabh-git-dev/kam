@@ -34,7 +34,6 @@ export type { ItemPanelProps } from "./context"
 
 const byline = (one: Entry) => <Byline entry={one} />
 
-/** An open work item beside the board, or split into its overview and its tabs on a wide screen. */
 export function ItemPanel(props: ItemPanelProps) {
     const { workspace, path, id, projectKey, canEdit, close, onSave, people, items } = props
     const { unread = [], quiet, markRead, readError } = props

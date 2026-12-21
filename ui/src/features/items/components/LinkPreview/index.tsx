@@ -7,7 +7,6 @@ type Shown = { link: HTMLAnchorElement; target: Target; x: number }
 const inCard = (target: EventTarget | null) =>
     target instanceof Element && !!target.closest("[data-link-preview]")
 
-/** The preview of one link, under it or above it, in the top layer. */
 function Card({ shown, stay, leave }: { shown: Shown; stay: () => void; leave: () => void }) {
     const card = useRef<HTMLDivElement>(null)
     // The top layer keeps the card above the item panel, which would cut it off.
@@ -44,7 +43,7 @@ function Card({ shown, stay, leave }: { shown: Shown; stay: () => void; leave: (
     )
 }
 
-/** Previews of links in written text, on hover or keyboard focus. One listener covers every text, wherever it is shown. */
+/** One listener covers every text, wherever it is shown. */
 export function LinkPreviews() {
     const [shown, setShown] = useState<Shown | null>(null)
     const timer = useRef(0)

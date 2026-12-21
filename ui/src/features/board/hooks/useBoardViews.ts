@@ -9,7 +9,6 @@ import { leaveUnread } from "./useUnreadFilter"
 
 type Arrangement = { layout: Layout; display: Display }
 
-/** What a view shows, in one comparable form: unsaved changes are where this differs from the saved view. */
 function shape(
     layout: string,
     display: Display | string,
@@ -43,7 +42,6 @@ const saved = (view: View, change: Partial<ViewInput>): ViewInput =>
 
 const viewInAddress = () => new URLSearchParams(location.search).get("view")
 
-// The filters a link carries beside its view, by their names in the address.
 const listFilters = ["cycle", "module"] as const
 // The filters of several ids, by their names in the address: an older link has one.
 const manyFilters = [
@@ -52,7 +50,6 @@ const manyFilters = [
     ["status", "states"],
 ] as const
 
-/** The filters of the address, which a copied link carries, over those of the view it opens. */
 function fromAddress(display: Display, view: View) {
     const address = new URLSearchParams(location.search)
     const shown = { ...display }
@@ -67,7 +64,6 @@ function fromAddress(display: Display, view: View) {
     }
 }
 
-/** Writes the board's filters into the address, so a copied link shows the same items. */
 function filtersToAddress(display: Display, filters: BoardFilters) {
     const url = new URL(location.href)
     const put = (name: string, value: string | undefined) =>
@@ -87,10 +83,7 @@ function showInAddress(slug: string) {
     history.replaceState(history.state, "", url)
 }
 
-/**
- * The views of a project as tabs: which is open (the address's, else the reader's own default, else the project's),
- * whether the board differs from it, and what changes views. Opening a view puts its arrangement on the board.
- */
+/** The open view is the address's, else the reader's own default, else the project's. */
 export function useBoardViews({
     views,
     loaded,
@@ -112,7 +105,6 @@ export function useBoardViews({
 }) {
     const [chosen, setChosen] = useState(viewInAddress)
     const [applied, setApplied] = useState("")
-    // The view whose bar shows Save and Reset: edit mode, until Done or another view opens.
     const [editing, setEditing] = useState("")
     // Only the first view opened takes the filters of the address: the link that was opened.
     const linked = useRef(true)
@@ -151,7 +143,6 @@ export function useBoardViews({
         shape(active.layout, active.display, active.search, active.priority, active.onlyMine) !==
             shape(layout, display, filters.search, filters.priority, filters.onlyMine)
     const inProject = { key: projectKey }
-    // The view as the board shows it now, under a name, an icon and who sees it.
     const current = (about: Pick<View, "name" | "icon" | "visibility">): ViewInput =>
         ({
             ...about,
@@ -185,7 +176,6 @@ export function useBoardViews({
         changed,
         editing: !!active && editing === active.id,
         open,
-        /** Opens the view in edit mode. */
         edit: (view: View) => {
             if (view.id !== active?.id) open(view.slug)
             setEditing(view.id)
@@ -195,7 +185,6 @@ export function useBoardViews({
         save: () => active && update(active, current(active)),
         saveAsNew: (name: string) =>
             create(current({ name, icon: active?.icon ?? "layers", visibility: "private" })),
-        /** A new view starts as the board is now, and opens in edit mode. */
         create: () => create(current({ name: "New view", icon: "layers", visibility: "private" })),
         duplicate: (view: View) =>
             create(saved(view, { name: view.name + " (copy)", visibility: "private" })),
@@ -204,7 +193,6 @@ export function useBoardViews({
             update(view, saved(view, { icon: icon as ViewInput["icon"] })),
         share: (view: View, visibility: View["visibility"]) =>
             update(view, saved(view, { visibility })),
-        /** Puts the reader's own views in this order. */
         reorder: (order: View[]) =>
             write.mutate(async () => {
                 for (const [position, view] of order.entries())

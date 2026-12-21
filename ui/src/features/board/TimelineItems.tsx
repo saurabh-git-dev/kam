@@ -13,7 +13,6 @@ const name = cn(
 )
 const row = cn("relative flex border-b border-[color-mix(in_srgb,var(--border)_60%,transparent)]")
 
-/** The rows of the timeline: a heading per group, and per item its name and its track. */
 export function TimelineItems({
     rows,
     schedule,
@@ -25,11 +24,8 @@ export function TimelineItems({
     rows: Row[]
     schedule: Schedule
     narrow: boolean
-    /** How wide the chart is. */
     total: number
-    /** A pointer went down on the track of an item. */
     onTrack: (event: ReactPointerEvent<HTMLElement>, row: Row, item: Item) => void
-    /** What the bars need: the days, the dates being dragged, and what moves and opens them. */
     bars: {
         scale: Scale
         datesOf: (item: Item) => Dates

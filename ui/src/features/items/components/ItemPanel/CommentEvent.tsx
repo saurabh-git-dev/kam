@@ -11,12 +11,10 @@ import { usePanel, type Entry } from "./context"
 import { entryLook } from "./styles"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
-/** The comment entries of the history: written, edited and deleted. Each names its comment. */
 export const commentFields = new Set(["comment", "comment edited", "comment deleted"])
 
 export const linkLook = "underline underline-offset-2 hover:text-(--link)"
 
-/** A comment in the Activities tab: one line, whose word "comment" opens it. */
 export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
     const [open, setOpen] = useState(false)
     const id = h.commentId ?? h.id
@@ -40,7 +38,6 @@ export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactN
     )
 }
 
-/** One line of the Activities tab: who, what they did, and when. */
 export function EventLine({
     entry: h,
     said,
@@ -67,7 +64,6 @@ export function EventLine({
     )
 }
 
-/** A comment by itself, read when it is opened: its text and files, who wrote it when, and its versions if it was edited. */
 function CommentDialog({
     id,
     deleted,

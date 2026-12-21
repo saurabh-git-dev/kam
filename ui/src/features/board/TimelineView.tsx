@@ -31,7 +31,6 @@ export function TimelineView({ schedule }: { schedule: Schedule }) {
     const now = dayNumber(today())
     const scroller = useRef<HTMLDivElement>(null)
     const keepFocus = useKeepFocus(items, scroller)
-    // The timeline loads half a year back and a year ahead, and more on request.
     const [span, setSpan] = useState({ before: 182, after: 365 })
     const { onRange } = schedule
     useEffect(
@@ -77,13 +76,11 @@ export function TimelineView({ schedule }: { schedule: Schedule }) {
     const dragged = useRef(false)
     const listening = useRef<AbortController>(undefined)
     useEffect(() => () => listening.current?.abort(), [])
-    /** Scrolls when the pointer is near the left or right edge. */
     function scrollAtEdge(area: HTMLElement, clientX: number) {
         const box = area.getBoundingClientRect()
         if (clientX > box.right - 40) area.scrollLeft += 14
         else if (clientX < box.left + names + 40) area.scrollLeft -= 14
     }
-    /** Follows the pointer until it is let go. Escape stops without a change. */
     function follow(move: (clientX: number) => void, done: () => void) {
         listening.current?.abort()
         const stop = (listening.current = new AbortController())
@@ -127,7 +124,6 @@ export function TimelineView({ schedule }: { schedule: Schedule }) {
             },
         )
     }
-    // On the row of an item without dates, a mouse or a pen sets them: a click gives a due date, a drag a start and a due date.
     function setOn(event: ReactPointerEvent<HTMLElement>, row: Row, item: Item) {
         const area = scroller.current
         const track = event.currentTarget

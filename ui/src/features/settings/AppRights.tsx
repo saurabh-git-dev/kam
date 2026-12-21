@@ -14,7 +14,6 @@ const verbs: Record<string, string> = {
     "mcp.use": "uses MCP",
 }
 
-// A short text for a list, such as "Reads, creates and comments".
 export function rightsText(chosen: string[]) {
     const all = chosen.some((one) => readRights.includes(one)) ? ["reads"] : []
     all.push(...chosen.flatMap((one) => verbs[one] ?? []))
@@ -34,7 +33,6 @@ export function RightsPicker({
     value: string[]
     can: string[]
     disabled?: boolean
-    // Two columns, where there is room.
     wide?: boolean
     onChange: (value: string[]) => void
 }) {

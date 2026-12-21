@@ -15,15 +15,12 @@ import { useDelivery } from "./hooks/usePushDevice"
 import { SlackPersonalAccount } from "./SlackPersonalAccount"
 import { SlackWorkspaceIntegration } from "./SlackWorkspaceIntegration"
 
-// The Integrations page: the list of them, or one of them. Web push lives in components/PushDevice and WebPush.
-
 export { PushDevice } from "./components/PushDevice"
 export { WebPush } from "./components/WebPush"
 export { useDelivery } from "./hooks/usePushDevice"
 
 const base = "/settings/"
 
-/** One integration's own page. */
 function Page({ id, workspace, admin }: { id: string; workspace: string; admin: boolean }) {
     const family = codeHostFamily(id)
     if (family?.app) return <GitHub workspace={workspace} />

@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query"
 import { DueDate } from "../items/DueDate"
 import { searchOptions } from "../../shared/api/hooks/items"
 
-// Searches every project the person can open. The address holds the words, so a search can be shared.
 export function Search({ workspace }: { workspace: string }) {
     const router = useRouter()
     const words = new URLSearchParams(location.search).get("q")?.trim() ?? ""

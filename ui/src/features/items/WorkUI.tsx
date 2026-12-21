@@ -14,7 +14,6 @@ export function Priority({ value, compact = false }: { value: string; compact?: 
         </span>
     )
 }
-/** The look of a chip: a status, a label or a value in the history. */
 export const chipLook = cn(
     "inline-flex max-w-full items-center gap-1 rounded-md border border-line px-1.5 py-0.5 align-middle text-[11px] font-medium wrap-anywhere text-foreground [&_svg]:size-3",
 )
@@ -28,7 +27,6 @@ export function Chip({ entry }: { entry: Pick<State, "color" | "icon" | "name"> 
         </span>
     )
 }
-/** The link icon copies the address of an item, and its key copies only the key. */
 export function CopyKey({ itemKey }: { itemKey: string }) {
     const [copied, setCopied] = useCopied()
     return (
@@ -62,7 +60,6 @@ export function CopyKey({ itemKey }: { itemKey: string }) {
     )
 }
 
-/** The key at the top of an open item. A click copies it. */
 export function KeyButton({ itemKey, className }: { itemKey: string; className?: string }) {
     const [copied, setCopied] = useCopied()
     return (

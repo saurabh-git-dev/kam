@@ -30,7 +30,6 @@ export function useLiveSettings(workspace: string) {
     })
 }
 
-/** A chime for changes this board did not know, at most once per chosen interval, across tabs. */
 function useChime(changes: LiveChange[] | undefined, settings: LiveSettings) {
     const live = useRef(settings)
     useLayoutEffect(() => {
@@ -82,7 +81,6 @@ export function useLiveChanges({
     workspace: string
     projectKey: string
     connected: boolean
-    /** The item open in the panel. */
     selected: string | undefined
 }) {
     const settings = useLiveSettings(workspace).data ?? liveDefaults
@@ -153,7 +151,6 @@ export function useLiveChanges({
         [projectKeys.unread(workspace), inboxKeys.inbox(workspace)],
     )
     const { mutate } = see
-    /** Records changes the person opened ("item") or read one by one ("read"). */
     const markRead = useCallback(
         (changes: LiveChange[], place: "item" | "read") => {
             if (changes.length) mutate({ ids: changes.map((change) => change.id), place })
@@ -174,18 +171,15 @@ export function useLiveChanges({
         return [...mine, ...more].toSorted((a, b) => a.id - b.id)
     }, [unread, recent, selected])
     return {
-        /** Whether the person wants to see changes on the board. */
         shown,
         highlights,
         dots,
         /** Every unread notification about this project, also while the board shows none. */
         unread,
-        /** What the open item has unread: its notifications, and what arrived since it was opened. */
         open,
         markRead,
         readError: see.error,
         changed,
-        /** Takes the dot off an item. */
         forget: useCallback((item: string) => drop((one) => one.itemId === item), [drop]),
     }
 }

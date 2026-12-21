@@ -4,10 +4,6 @@ import { itemKeys, itemURL } from "../../../shared/api/hooks/items"
 import { projectKeys } from "../../../shared/api/hooks/projects"
 import { useLiveChanges } from "../useLiveChanges"
 
-/**
- * Keeps the board current: the project's event stream reads the board, its members and the open item again when
- * someone changes something, and the live changes mark the cards that others changed.
- */
 export function useBoardLive({
     workspace,
     projectKey,
@@ -16,9 +12,7 @@ export function useBoardLive({
 }: {
     workspace: string
     projectKey: string
-    /** The board is shown, so it can listen. */
     connected: boolean
-    /** The item open in the panel. */
     selected: string | undefined
 }) {
     const client = useQueryClient()

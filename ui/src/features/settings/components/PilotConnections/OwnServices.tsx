@@ -21,7 +21,6 @@ const actions = {
     other: { on: "Sign out", off: "Sign in", leave: "Sign out of " },
 }
 
-/** The services where someone signs in personally, in their own settings. It stays away while there are none. */
 export function OwnServices() {
     const [entering, setEntering] = useState("")
     const ai = useAI(currentWorkspace())

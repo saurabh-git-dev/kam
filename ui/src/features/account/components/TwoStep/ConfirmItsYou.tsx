@@ -16,10 +16,7 @@ import { EmailCode } from "./EmailCode"
 import { Prove } from "./Prove"
 import { ways } from "./ways"
 
-/**
- * Asks someone who is signed in to confirm that it is them, as adding a second step does. onLeave runs before the browser
- * goes to sign in again at a provider, which sends it back to the security settings.
- */
+/** onLeave runs before the browser goes to sign in again at a provider, which sends it back to the security settings. */
 export function ConfirmItsYou({ onDone, onLeave }: { onDone: () => void; onLeave?: () => void }) {
     const status = useQuery(twoStepOptions())
     if (status.isError) return <ErrorText error={status.error} />

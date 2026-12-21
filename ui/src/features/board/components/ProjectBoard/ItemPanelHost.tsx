@@ -5,12 +5,10 @@ import { useBoard } from "../../hooks/useBoardContext"
 const loadPanel = () => import("../../../items/components/ItemPanel")
 const ItemPanel = lazy(() => loadPanel().then((m) => ({ default: m.ItemPanel })))
 
-/** Fetches the item panel early, so opening the first item does not wait for it. */
 export function usePreloadPanel() {
     useEffect(() => void loadPanel().catch(() => {}), [])
 }
 
-/** The panel of the item the address names, with what the board knows about it. */
 export function ItemPanelHost() {
     const { selected, data, view, workspace, projectKey, path, openItem, live, key } = useBoard()
     const client = useQueryClient()

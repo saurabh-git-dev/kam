@@ -16,7 +16,6 @@ const kindWords = {
     text: "text file",
 }
 
-/** What a file is, such as "PNG image". */
 export function typeText(file: Attachment) {
     const ext = /\.([a-z0-9]{1,8})$/i.exec(file.fileName)?.[1].toUpperCase()
     const word = kindWords[kind(file) as keyof typeof kindWords] ?? "file"
@@ -31,7 +30,6 @@ function When({ at }: { at: string }) {
     )
 }
 
-/** An info button that opens a small popover of label and value rows. */
 function About({ name, rows }: { name: string; rows: [string, ReactNode][] }) {
     return (
         <Popover>

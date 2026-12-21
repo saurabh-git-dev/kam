@@ -21,13 +21,11 @@ beforeEach(() => {
 })
 vi.mock("../../../shared/components/linked", () => ({ useHash: () => hash, showLinked: vi.fn() }))
 
-/** The Comments tab over pages of comment ids, newest page first, read one at a time as the hook asks. */
 function tab(link: string, pages: number[][]) {
     hash = link
     const feed = { current: document.createElement("div") }
     const scrollTo = vi.fn()
     feed.current.scrollTo = scrollTo
-    // A comment is drawn when its page is read.
     const drawn = new Map<number, HTMLElement>()
     vi.spyOn(document, "getElementById").mockImplementation(
         (id) => [...drawn].find(([one]) => "comment-" + one === id)?.[1] ?? null,

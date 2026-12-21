@@ -57,14 +57,12 @@ export type Display = {
     group: Group
     sort: Sort
     hidden: Property[]
-    /** Filters by id; "none" means items without one. */
     state?: string
     cycle?: string
     module?: string
     /** Own fields of the project to show, and what each has to be: "set", "none", or a choice or person. */
     fields?: string[]
     fieldFilters?: Record<string, string>
-    /** The statuses to show, when not all. */
     states?: string[]
     /** How the view groups items by status; without them, each status is a column. */
     columns?: ViewColumn[]

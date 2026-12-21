@@ -1,4 +1,3 @@
-/** An item that can become a parent or a sub-item, maybe of another project. */
 export type Row = {
     projectKey?: string
     writable?: boolean
@@ -10,7 +9,6 @@ export type Row = {
     number: number
 }
 
-/** "ATL-12": the key of an item, of this project unless it says another. */
 export const rowKey = (row: Row, projectKey: string) =>
     (row.projectKey ?? projectKey) + "-" + row.number
 

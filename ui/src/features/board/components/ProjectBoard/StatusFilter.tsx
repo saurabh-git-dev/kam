@@ -2,10 +2,7 @@ import { WorkflowIcon } from "@kam/ui/workflow"
 import { useBoard } from "../../hooks/useBoardContext"
 import { startColumns } from "./ColumnEditor"
 
-/**
- * The statuses to show, under the view's columns. Ticking a column ticks all its statuses; ticking some of them
- * leaves the column half ticked. Nothing ticked shows every status the view shows.
- */
+/** Nothing ticked shows every status the view shows. */
 export function StatusFilter() {
     const { data, display, arrange, view } = useBoard()
     const picked = view.pickedStates

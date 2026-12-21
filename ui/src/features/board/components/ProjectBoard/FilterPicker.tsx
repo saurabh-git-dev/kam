@@ -3,10 +3,6 @@ import { ItemPicker, type Option } from "../../../items/ItemPickers"
 
 type Choice = Omit<Option, "selected">
 
-/**
- * One filter of the Filter menu, as a field with the app's own picker. The first choice is "all"; with several
- * allowed, picking a choice adds or removes it and "all" clears them. The field shows the chosen choices as the menu does.
- */
 export function FilterPicker({
     name,
     title,
@@ -22,7 +18,6 @@ export function FilterPicker({
     chosen: string[]
     choices: Choice[]
     multiple?: boolean
-    /** The search box's words, for a list that can be long. */
     search?: string
     change: (chosen: string[]) => void
 }) {
@@ -60,7 +55,6 @@ export function FilterPicker({
     )
 }
 
-/** The choices of a filter on a list: all of it, then "none" when the filter has it, then each entry. */
 export function listChoices(all: string, none: string, list: Choice[]): Choice[] {
     return [{ id: "", text: all }, ...(none ? [{ id: "none", text: none }] : []), ...list]
 }

@@ -1,6 +1,5 @@
 import { toggle } from "../../notificationRules"
 
-/** One filter of a rule: "Any", or some of the choices, as buttons that stay pressed. */
 export function Choices<T extends string>({
     label,
     list,

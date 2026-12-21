@@ -2,7 +2,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kam/ui"
 import { ChevronRight } from "@kam/ui/icons"
 import type { ReactNode } from "react"
 
-/** A block of the security settings that folds open: its title, a line about it and badges in the header, the rest inside. */
 export function FoldBox({
     title,
     about,

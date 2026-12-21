@@ -32,10 +32,7 @@ function State({ account }: { account: GitHubAccountStatusAnswer }) {
     return <p className="text-muted">Available after the GitHub App is created.</p>
 }
 
-/**
- * Whether someone's GitHub account is linked, and linking or unlinking it. From is where linking started, which GitHub
- * comes back to: the integration's setup or someone's accounts.
- */
+/** From is where linking started, which GitHub comes back to. */
 export function GitHubAccountLink({
     workspace,
     from,
@@ -106,7 +103,6 @@ export function GitHubAccountLink({
     )
 }
 
-/** Someone's GitHub account, in their own settings. */
 export function GitHubAccount({ workspace }: { workspace: string }) {
     return (
         <section

@@ -6,7 +6,7 @@ const field = cn("grid gap-1 text-sm font-medium")
 const note = cn("text-sm font-normal text-muted")
 const tokenNote = `Used for this import only. ${productName} does not save it.`
 
-/** The fields of one tracker: where its items are and how to read them. Tokens are never filled in. */
+/** Tokens are never filled in. */
 export function TrackerFields({
     source,
     typed,

@@ -4,7 +4,6 @@ import { Faces, type Someone } from "../../../../shared/components/People"
 import { dayText } from "../../../../shared/lib/dates"
 import type { State } from "../../../items/boardDisplay"
 
-/** A status as its icon and name. */
 export function StatusMark({ state, text = state?.name }: { state?: State; text?: string }) {
     return (
         <>
@@ -14,7 +13,6 @@ export function StatusMark({ state, text = state?.name }: { state?: State; text?
     )
 }
 
-/** The people an item is assigned to as their faces, or a person icon when there are none. */
 export function PeopleMark({ people, text }: { people: Someone[]; text?: string }) {
     if (!people.length) return <UserRound size={14} aria-hidden />
     return (
@@ -25,7 +23,6 @@ export function PeopleMark({ people, text }: { people: Someone[]; text?: string 
     )
 }
 
-/** Labels as a tag icon, with the name of one label or how many there are. */
 export function LabelsMark({ names, always = false }: { names: string[]; always?: boolean }) {
     return (
         <>
@@ -43,10 +40,6 @@ export function LabelsMark({ names, always = false }: { names: string[]; always?
     )
 }
 
-/**
- * Dates as a calendar icon and an arrow from start to due: "29 Dec → 5 Jan", "29 Dec →" with a start only, and
- * "→ 5 Jan" with a due day only. The icon alone when there are none.
- */
 export function DueMark({ start, due, text }: { start?: string; due?: string; text?: string }) {
     const days =
         text ??

@@ -19,7 +19,6 @@ export type ItemsProps = {
     openItem: (id: string) => void
 }
 
-/** The items of an open cycle or module by status, and what can be done with it. */
 export function PlanItems({
     plan,
     planned,

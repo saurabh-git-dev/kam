@@ -1,5 +1,3 @@
-// The looks of the cycle and module dialogs.
-
 import { cn } from "@kam/ui"
 
 export const form = cn("grid min-w-0 gap-4")

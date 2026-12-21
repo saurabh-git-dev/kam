@@ -6,7 +6,6 @@ import type { WikiDraftState } from "../../hooks/useWikiDraft"
 import { draftBar } from "../../styles"
 import { wikiLimit } from "../../types"
 
-/** What the draft is, in a few words. */
 function words(draft: WikiDraftState, tooLong: boolean, busy: boolean, isNew: boolean) {
     if (tooLong) return "Shorten the page to " + wikiLimit.toLocaleString() + " characters."
     if (busy) return "Uploading a file…"
@@ -14,7 +13,6 @@ function words(draft: WikiDraftState, tooLong: boolean, busy: boolean, isNew: bo
     return isNew ? "New page" : "No changes yet"
 }
 
-/** The bar over a page written alone: what it is, Markdown, discarding it and publishing it. */
 export function DraftBar({
     draft,
     draftKey,

@@ -8,7 +8,6 @@ import { Groups } from "./Tables"
 
 type Person = AIRequestsByPersonRow
 
-// The people who use the most, and all of them in a dialog, since a large team makes a long list.
 const fewPeople = 5
 
 export function People({ days }: { days: number }) {

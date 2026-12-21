@@ -14,7 +14,6 @@ const priorities = [
 ]
 const field = cn("grid gap-1.5 text-sm font-medium")
 
-/** A template to change, or a new one: its name and what a new work item starts with. */
 export function TemplateForm({
     template,
     labels,

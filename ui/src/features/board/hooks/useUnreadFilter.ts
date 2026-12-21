@@ -4,11 +4,9 @@ import type { LiveChange } from "../liveChanges"
 
 const has = (search: string) => new URLSearchParams(search).get("unread") === "1"
 
-/** Whether the address asks for the items with unread notifications only, as the number of a project does. */
 export const useUnreadInAddress = () =>
     useLocation({ select: (location) => has(location.searchStr) })
 
-/** Leaves that filter; the board shows its view again. */
 export function leaveUnread() {
     const url = new URL(location.href)
     url.searchParams.delete("unread")

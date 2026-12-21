@@ -11,13 +11,11 @@ import { useAction } from "../../../shared/api/useAction"
 import { Refused } from "../../../shared/lib/request"
 import type { StepKind } from "../components/TwoStep/ways"
 
-/** What the dialog of the two-step settings does: add a step, remove one, or make new recovery codes. */
 export type Todo =
     | { add: StepKind }
     | { remove: StepKind; id?: string; name: string }
     | { recovery: true }
 
-/** The state of someone's two-step settings: what they have, and the one change open in the dialog. */
 export function useTwoStepSettings() {
     const client = useQueryClient()
     const status = useQuery(twoStepOptions())
@@ -35,7 +33,6 @@ export function useTwoStepSettings() {
         (answer) => setCodes(answer.recovery),
     )
     const prefer = useAction(twoStepPreferOptions(), keys)
-    // Confirmed: what was refused for want of it can be tried again.
     function proved() {
         remove.reset()
         recovery.reset()

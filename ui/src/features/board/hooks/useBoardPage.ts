@@ -15,7 +15,6 @@ import { useBoardViews } from "./useBoardViews"
 import { boardView, useSnoozeClock } from "./useBoardView"
 import { useUnreadInAddress, useUnreadItems } from "./useUnreadFilter"
 
-/** What the board shows before its first answer: the controls stay in place while the items load. */
 export const emptyBoard: Board = {
     restrictedRelations: [],
     references: [],
@@ -39,7 +38,6 @@ export const emptyBoard: Board = {
     canManageRepositories: false,
 }
 
-/** Everything the project page needs: the board as filtered and arranged, what changes it, and the open item. */
 export function useBoardPage(workspace: string, projectKey: string) {
     const arrangement = useBoardArrangement(workspace, projectKey)
     const { display, setLayout, arrange, setArrangement } = arrangement
@@ -65,7 +63,6 @@ export function useBoardPage(workspace: string, projectKey: string) {
         pinned,
         setPinned,
     })
-    // Every change of the board is one call of the generated client; then the board is read again.
     const write = useAction({ mutationFn: (run: () => Promise<unknown>) => run() }, [key])
     const newItem = useRef<NewItemHandle>(null)
     const openCreate = (state = "") => {
@@ -90,7 +87,6 @@ export function useBoardPage(workspace: string, projectKey: string) {
         if (missing) void refetch()
     }, [missing, live.unread, refetch])
     const now = useSnoozeClock(board.data?.items)
-    // The search box and other controls stay in place while the items load.
     const loading = !board.data
     const data = board.data ?? emptyBoard
     const { search, onlyMine, priority } = filters

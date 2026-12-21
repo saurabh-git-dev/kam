@@ -9,10 +9,8 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useCodeHostChange } from "../../hooks/useCodeHosts"
 import { codeHostFamily, familyOf } from "../../../../providers/registry"
 
-/** Which token: the one that connects a host, or someone's own. */
 type Rights = "adminRights" | "personRights"
 
-/** The field of a token, with where to make one and what it needs. */
 export function Token({
     rights,
     family,
@@ -50,7 +48,6 @@ export function Token({
     )
 }
 
-/** A new token: the host's own one (renew), or the person's account there. */
 export function TokenForm({
     renew,
     rights,

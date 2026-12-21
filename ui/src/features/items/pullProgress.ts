@@ -1,6 +1,5 @@
 import type { CodehostProgress } from "@kam/api"
 
-/** How far an open pull request is, as the code host tells the account of the person looking. */
 export type PullProgress = CodehostProgress
 
 const reviewWords = {

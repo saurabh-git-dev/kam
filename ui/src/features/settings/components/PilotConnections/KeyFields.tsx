@@ -3,11 +3,8 @@ import { X } from "@kam/ui/icons"
 import { ways, type Way } from "./signIns"
 import { IconAction } from "../../SettingsParts"
 
-// The fields for a key, an app or headers, the same for an admin and for a person with a key of their own.
-
 export type Row = { name: string; value: string }
 
-/** Headers with their values, as many as the service wants. */
 export function HeaderRows({
     rows,
     change,
@@ -68,7 +65,6 @@ export function HeaderRows({
     )
 }
 
-/** The fields of a key: one, a user name and password, or one per header. */
 export function KeyFields({
     way,
     headers,

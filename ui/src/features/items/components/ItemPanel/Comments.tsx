@@ -11,9 +11,7 @@ import { DeletedComment } from "./DeletedComment"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
 
-// How many replies stay visible under a comment when there are many.
 const shownReplies = 3
-// How many comments are drawn at first, and how many more each time the reader scrolls up toward them.
 const batch = 30
 
 /** Pilot's answer that only the person who asked sees, under their question. */
@@ -23,10 +21,7 @@ export function Privately({ question }: { question: number }) {
     return reply ? <PilotPrivateAnswer reply={reply} /> : null
 }
 
-/**
- * The Comments tab's list: each comment with its replies, long threads folded. The newest are drawn first and earlier
- * ones as the reader scrolls up to them; a comment a link points to, or the first unread one, is drawn at once.
- */
+/** The newest are drawn first; a comment a link points to, or the first unread one, is drawn at once. */
 export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) {
     const { history, linked, unreadComments } = usePanel()
     const { threads } = history
@@ -152,7 +147,6 @@ function ReplyForm({ thread }: { thread: number }) {
     )
 }
 
-/** Where a new comment is written, below the list. It starts empty again after each comment. */
 export function Composer({ added, hidden }: { added: () => void; hidden: boolean }) {
     const { url, detail, drafts, people, refresh, setTab } = usePanel()
     const comment = useMutation(commentOptions(url))
@@ -165,7 +159,6 @@ export function Composer({ added, hidden }: { added: () => void; hidden: boolean
             available={detail?.attachments}
             draft={drafts + "new"}
             label="Comment"
-            // A big screen has room for one more line.
             rows={matchMedia("(min-width: 1280px)").matches ? 4 : 3}
             required
             people={people}

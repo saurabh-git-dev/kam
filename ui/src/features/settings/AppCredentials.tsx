@@ -4,10 +4,8 @@ import { CopyField, Given } from "./components/Kit/Inputs"
 import { confirm } from "../../shared/lib/confirm"
 import { productName } from "../../shared/lib/product"
 
-// A new secret of an own app, shown once.
 export type Made = AppSecret
 
-/** The client ID, the secret and the address that a new app needs. */
 export function Credentials({ made }: { made: Made }) {
     return (
         <Given>
@@ -26,7 +24,6 @@ export function Credentials({ made }: { made: Made }) {
     )
 }
 
-/** A new secret, with the old one working a day longer or stopped now. */
 export function AppSecrets({
     name,
     disabled,

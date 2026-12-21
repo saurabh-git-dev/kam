@@ -13,7 +13,6 @@ import type { Source } from "../importForm"
 import { running, type Imports } from "../components/Import/types"
 import { productName } from "../../../shared/lib/product"
 
-/** The imports of a project, read every two seconds while one runs. */
 export function useImports(projectKey: string) {
     return useQuery({
         ...listImportsOptions(projectKey),
@@ -41,7 +40,6 @@ async function sendFile(projectKey: string, form: FormData) {
     return answer
 }
 
-/** Starts an import from the form; the list is read again when it has started. */
 export function useStartImport(projectKey: string, source: Source) {
     return useAction(
         {
@@ -59,7 +57,6 @@ export function useStartImport(projectKey: string, source: Source) {
     )
 }
 
-/** Stopping an import, and confirming the statuses it waits for. */
 export function useImportRun(projectKey: string) {
     return {
         stop: useAction(stopImportOptions(projectKey), [projectKeys.imports()]),

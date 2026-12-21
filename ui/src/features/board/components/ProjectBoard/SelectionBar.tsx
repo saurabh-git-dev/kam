@@ -9,10 +9,6 @@ import { ActionMenu } from "./ActionMenu"
 import { byId, common, DuePicker, named, Picker, priorities, shared } from "./SelectionParts"
 import { LabelsMark, PeopleMark, StatusMark } from "./InlineMarks"
 
-/**
- * The bar at the bottom while items are selected: the same pickers as one item, "Mixed" where the items differ,
- * archive and restore, and Undo for a few seconds after each change. A sheet across the bottom on phones.
- */
 export function SelectionBar() {
     const page = useBoard()
     const { data, write, setSelection, selecting } = page

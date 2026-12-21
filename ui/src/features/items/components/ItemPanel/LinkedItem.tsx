@@ -5,7 +5,6 @@ import { ItemPreview, PreviewLink } from "../../PlanningPreview"
 import { RelationIcon, type RelationLabel } from "../../RelationIcon"
 import { usePanel } from "./context"
 
-/** An item this one is linked with, with a preview. As a chip it shows only the kind's icon, its state and its key. */
 export function LinkedItem({
     row,
     label,
@@ -83,7 +82,6 @@ export function LockedLink({
     )
 }
 
-/** An item to choose in the relation form. */
 export function TargetDisplay({ row }: { row: RelatedItem }) {
     const { states, projectKey } = usePanel()
     return (

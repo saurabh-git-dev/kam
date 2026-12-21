@@ -19,7 +19,6 @@ import { count, useChange, useChanges, useRoles } from "./useSettings"
 
 export type Person = ListedPerson
 
-/** What can be changed about a person in their dialog, each change with what it says when done. */
 export function useEditPerson(person: Person, onClose: () => void) {
     const me = useMe()
     const roles = useRoles()

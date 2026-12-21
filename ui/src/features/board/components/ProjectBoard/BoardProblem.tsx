@@ -3,7 +3,6 @@ import { FolderKanban } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { useBoard } from "../../hooks/useBoardContext"
 
-/** A board that can't be shown: the project is not there for this person, or it failed to load. */
 export function BrokenBoard({
     problem,
     retry,
@@ -38,7 +37,6 @@ export function BrokenBoard({
     )
 }
 
-/** A refresh that failed while the board is shown keeps the board, with a note and Retry. */
 export function StaleNotice() {
     const { problem, board } = useBoard()
     if (problem !== "stale") return null
@@ -59,7 +57,6 @@ export function StaleNotice() {
     )
 }
 
-/** The address names an item that is not there for this person. */
 export function UnavailableItem() {
     const { reference, selected, loading, openItem } = useBoard()
     if (!reference || selected || loading) return null

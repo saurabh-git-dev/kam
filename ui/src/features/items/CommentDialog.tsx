@@ -7,7 +7,6 @@ import { Markdown } from "../../shared/editor/Markdown"
 
 type Comment = { id: number; actorId: string; name: string; newValue: string }
 
-/** One comment with much more room, and the ones before and after it. Fills the screen of a phone. */
 export function CommentDialog<T extends Comment>({
     comments,
     open,
@@ -18,9 +17,7 @@ export function CommentDialog<T extends Comment>({
     pilot,
     body,
 }: {
-    /** In the order they are read. */
     comments: T[]
-    /** The comment to show. Nothing opens for one that is gone. */
     open: number | null
     show: (id: number | null) => void
     about: (one: T) => ReactNode

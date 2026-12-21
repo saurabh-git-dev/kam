@@ -9,10 +9,8 @@ import { peopleOptions } from "../../shared/api/hooks/pilot"
 import { wikiIndexOptions } from "../../shared/api/hooks/wiki"
 import { TipButton } from "./TipButton"
 
-/** A work item, page or person that a question names. The text shows `name`, and Pilot finds it by its key or ID. */
 export type Source = { kind: "item" | "page" | "person"; id: string; name: string }
 
-/** Those that are still in the text, each once. */
 const sourcesIn = (text: string, sources: Source[]) =>
     sources.filter(
         (one, i) =>
@@ -22,7 +20,6 @@ const sourcesIn = (text: string, sources: Source[]) =>
 // What was typed after a # or @ that starts a word, with up to two spaces in it.
 const typed = /(?:^|[\s(])([#@])((?:[^\s#@]+ ){0,2}[^\s#@]*)$/
 
-/** Lets a text field point to work items and pages with # and to people with @. Nobody is told about it. */
 export function usePointing(value: string, change: (text: string) => void) {
     const workspace = currentWorkspace()
     const box = useRef<HTMLTextAreaElement | null>(null)
@@ -101,11 +98,8 @@ export function usePointing(value: string, change: (text: string) => void) {
     }
     return {
         box,
-        /** What the text points to. */
         sources: sourcesIn(value, sources).map(({ kind, id, name }) => ({ kind, id, name })),
-        /** Closes the list. There is nothing to close when it is undefined. */
         close: listed ? close : undefined,
-        /** Looks at what stands before the cursor. */
         look: (node: HTMLTextAreaElement) => {
             const { selectionStart: at, selectionEnd: end } = node
             const match = at === end ? typed.exec(node.value.slice(0, at)) : null
@@ -170,7 +164,6 @@ export function usePointing(value: string, change: (text: string) => void) {
     }
 }
 
-/** For touch screens, and for people who don't know the signs. */
 export function PointButtons({
     start,
     disabled,

@@ -5,7 +5,6 @@ import { useLiveSettings } from "../board/useLiveChanges"
 import { inboxKeys, setLiveChangesOptions } from "../../shared/api/hooks/inbox"
 import { productName } from "../../shared/lib/product"
 
-/** Changes on an open board and the chime: each person's own choice, saved as it changes. */
 export function LiveChangeSettings({ workspace }: { workspace: string }) {
     const settings = useLiveSettings(workspace)
     const client = useQueryClient()

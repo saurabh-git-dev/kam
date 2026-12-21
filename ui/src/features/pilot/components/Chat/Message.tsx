@@ -16,7 +16,6 @@ const answerClass = cn(
 )
 export const noteClass = cn("text-[13px] text-muted")
 
-/** A question the person asked, with the files they added to it. */
 export function Question({
     text,
     files,
@@ -54,7 +53,6 @@ export function Question({
     )
 }
 
-/** Pilot's answer: text, the lookups it made in between, and the changes it suggests. */
 export function AnswerBody({
     parts,
     workspace,
@@ -95,7 +93,6 @@ export function AnswerBody({
     return blocks
 }
 
-/** The dot that pulses while Pilot works. */
 export function Thinking({ label }: { label: string }) {
     return (
         <p
@@ -107,7 +104,6 @@ export function Thinking({ label }: { label: string }) {
     )
 }
 
-/** An answer that is still being written, here or without this page. */
 export function LiveAnswer({ children }: { children: ReactNode }) {
     return (
         <article className={answerClass} aria-label="Answer from Pilot" aria-busy="true">
@@ -116,7 +112,6 @@ export function LiveAnswer({ children }: { children: ReactNode }) {
     )
 }
 
-/** A saved answer, with how it ended, and copying and rating it. `retry` is there for the chat's last answer. */
 export function Answer({
     entry,
     workspace,

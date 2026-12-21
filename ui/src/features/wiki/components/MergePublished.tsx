@@ -5,7 +5,6 @@ import { LoadingRows } from "../../../shared/components/Loading"
 import { MergeTexts } from "../MergeTexts"
 import { loadVersion } from "../WikiVersions"
 
-/** The published text and one that started from an earlier text, side by side. */
 export function MergePublished({
     url,
     from,

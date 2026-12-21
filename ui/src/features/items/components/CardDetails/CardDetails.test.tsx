@@ -133,7 +133,6 @@ describe("A link to an item the person can't open", () => {
     })
 })
 
-/** A popup row that opens a dialog, as a file opens its view. */
 function Opens() {
     const [open, setOpen] = useState(false)
     return (

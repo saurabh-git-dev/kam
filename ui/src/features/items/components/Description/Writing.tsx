@@ -10,7 +10,6 @@ import type { Mentionable } from "../../../../shared/editor/Mentions"
 import { TextEditor } from "../../../../shared/editor/TextEditor"
 import { useWriting, type Draft } from "./useWriting"
 
-/** The description in its editor, kept as a draft until Save. Ctrl+Enter saves; Escape leaves it if nothing changed. */
 export function Writing({
     itemURL,
     text,
@@ -104,7 +103,6 @@ export function Writing({
     )
 }
 
-/** Save, and Cancel or Discard draft. `small` ones become icons when the pane is narrow. */
 function Actions({
     writing,
     small = false,

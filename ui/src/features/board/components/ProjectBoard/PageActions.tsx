@@ -7,7 +7,6 @@ import { ProjectSummary } from "../../../pilot/Summaries"
 import { useBoard } from "../../hooks/useBoardContext"
 import { count } from "./FilterSummary"
 
-/** What the commands menu offers on this project: create, layouts, views, the project's pages and its items. */
 function useProjectCommands(navigation: ProjectCommand[]) {
     const { data, view, projectKey, openCreate, setLayout, views, openItem } = useBoard()
     return (): ProjectCommand[] => [
@@ -43,7 +42,6 @@ function useProjectCommands(navigation: ProjectCommand[]) {
     ]
 }
 
-/** The count, the summary, the commands and New item, in the page's header. */
 export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
     const { area, loading, view, data, workspace, projectKey, openItem, openCreate } = useBoard()
     const commands = useProjectCommands(navigation)
@@ -60,8 +58,7 @@ export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
                             (view.ownColumns ? " hidden" : " cancelled hidden")}
                 </span>
             )}
-            {/* A phone has no room for them, and the side bar leads to Search and Pilot. Only the buttons go: Ctrl+K still
-                opens the commands in a narrow window. */}
+            {/* Only the buttons go on a phone: Ctrl+K still opens the commands in a narrow window. */}
             <span className="contents max-md:[&>button]:hidden">
                 {!loading && (
                     <ProjectSummary

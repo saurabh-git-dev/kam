@@ -6,7 +6,6 @@ import { ErrorText } from "../../shared/components/ErrorText"
 import { useChange } from "./hooks/useSettings"
 import { List, Row, RowText } from "./components/Kit/Lists"
 
-/** The people of some rows, once each. */
 const people = (rows: Paused[]) =>
     [...new Set(rows.map((r) => r.person).filter(Boolean))].join(", ")
 

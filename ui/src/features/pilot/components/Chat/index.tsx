@@ -30,7 +30,6 @@ function Chat({
     )
 }
 
-/** Pilot's own page: the person's chats beside the open one. */
 export function Pilot({ workspace }: { workspace: string }) {
     const place = placeOf(location.search)
     const [listed, setListed] = useState(false)

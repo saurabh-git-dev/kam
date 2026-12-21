@@ -7,7 +7,6 @@ import { draftBar } from "../../styles"
 import { wikiLimit } from "../../types"
 import { productName } from "../../../../shared/lib/product"
 
-/** What the shared draft is doing now, in a few words. */
 function words(state: LiveState, tooLong: boolean, busy: boolean) {
     if (tooLong) return "Shorten the page to " + wikiLimit.toLocaleString() + " characters."
     if (state.status === "full") return "This draft has become too large. Publish it to go on."
@@ -19,7 +18,6 @@ function words(state: LiveState, tooLong: boolean, busy: boolean) {
     return "Draft saved"
 }
 
-/** The bar over a shared draft: its state, who else writes, and closing, discarding or publishing it. */
 export function TogetherBar({
     together,
     tooLong,
@@ -30,7 +28,6 @@ export function TogetherBar({
     together: Together
     tooLong: boolean
     busy: boolean
-    /** A private page is only saved: nobody else will see it. */
     personal: boolean
     close: () => void
 }) {

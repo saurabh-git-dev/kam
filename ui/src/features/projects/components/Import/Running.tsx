@@ -4,7 +4,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useImportRun } from "../../hooks/useImports"
 import { plural, type Run, type State } from "./types"
 
-/** Progress, or the status mapping the import waits for. */
 export function Running({
     projectKey,
     run,
@@ -49,7 +48,6 @@ export function Running({
 
 type Actions = ReturnType<typeof useImportRun>
 
-/** Which status each status of the other tracker gets here, before anything is imported. */
 function Mapping({
     run,
     name,

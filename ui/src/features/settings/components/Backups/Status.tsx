@@ -8,12 +8,10 @@ import { useChange } from "../../hooks/useSettings"
 import { List, Row } from "../Kit/Lists"
 import { failing, running, runState, type Run } from "./runs"
 
-/** The time of a moment today, or its day and time. */
 const timeOnly = (at: Date) => (dayOf(at) === today() ? timeText(at) : fullText(at))
 
 const names = { database: "Database", files: "Files" }
 
-/** What a kind of backup did last and does next, in one line. */
 function lines(run: Run, settings: Settings, on: boolean, every: number) {
     const all: string[] = []
     if (run.okAt)
@@ -38,7 +36,6 @@ function lines(run: Run, settings: Settings, on: boolean, every: number) {
     return all.join(" · ")
 }
 
-/** Database and files: on or off, how the last one went, and when the next one runs. */
 export function Status({ runs, settings }: { runs: Run[]; settings: Settings }) {
     const now = useChange(backUpNowOptions())
     const on = { database: settings.databaseOn, files: settings.filesOn }

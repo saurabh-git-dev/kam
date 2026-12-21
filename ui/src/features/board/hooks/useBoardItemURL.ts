@@ -3,7 +3,6 @@ import { useEffect } from "react"
 import type { ItemTabName } from "../../items/hooks/itemTabs"
 import type { Board } from "./useBoardData"
 
-/** Finds the item the address names, by id or by key such as ATL-12, among the loaded ones. */
 function itemInAddress(
     reference: string | null,
     projectKey: string,
@@ -33,7 +32,6 @@ export function useBoardItemURL({
     const router = useRouter()
     const reference = new URLSearchParams(location.search).get("item")
     const selected = itemInAddress(reference, projectKey, data?.items)
-    // An item opened by its key that is not loaded, such as older closed work, is asked for with the board.
     useEffect(() => {
         if (reference && !waiting && !selected && pinned !== reference) setPinned(reference)
     }, [reference, waiting, selected, pinned, setPinned])

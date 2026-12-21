@@ -6,7 +6,6 @@ import { stopResearch } from "../../shared/api/hooks/pilot"
 import { productName } from "../../shared/lib/product"
 
 export type { Step }
-/** A piece of an answer. A lookup that is still running says so. */
 export type Piece = { text?: string; step?: (Step & { running?: boolean }) | null }
 /** `before` is how many questions the chat had, so saved parts of this answer are not shown twice. */
 type Answer = {
@@ -40,7 +39,6 @@ export function stopAnswers() {
     for (const answer of running.values()) if (!answer.research) answer.stop()
 }
 
-/** Asks for text for a place in a wiki page. `look` lets Pilot look things up, `again` changes its last text. */
 export type Writing = {
     title: string
     before?: string

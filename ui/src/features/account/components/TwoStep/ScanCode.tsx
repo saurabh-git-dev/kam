@@ -22,7 +22,6 @@ function QRCode({ text }: { text: string }) {
     )
 }
 
-/** The code to scan with an authenticator app, and its key to type for those who can't scan. */
 export function ScanCode({ secret }: { secret: AppSetup }) {
     return (
         <div className="grid justify-items-center gap-3">

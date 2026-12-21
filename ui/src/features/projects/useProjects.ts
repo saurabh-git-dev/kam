@@ -15,19 +15,16 @@ export type Project = ListProjectsRow
 export const useProjects = (workspace: string, enabled = true) =>
     useQuery({ ...listProjectsOptions(workspace), enabled })
 
-/** What a change of a project reads again: the list, what Pilot may do there, and its board. */
 const changed = (workspace: string, key: string) => [
     projectKeys.workspace(workspace),
     pilotKeys.status(workspace),
     projectKeys.board(workspace, key),
 ]
 
-/** Saves the name and the short description of a project. The key stays. */
 export function useRenameProject(workspace: string, projectKey: string) {
     return useAction(renameOptions(projectKey), changed(workspace, projectKey))
 }
 
-/** Archives a project after a question, or brings it back. */
 export function useArchiveProject(workspace: string, project: Project) {
     const change = useAction(archiveOptions(project.key), changed(workspace, project.key))
     return {

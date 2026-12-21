@@ -7,7 +7,6 @@ export const dragged = "application/x-kam-wiki-page"
 
 type To = { parentId?: string; private: boolean }
 
-/** The pages as a tree, which ones are folded, and moving a page by dragging it or from its menu. */
 export function useWikiTree({ pages, byId, move, index }: WikiState) {
     const [closed, setClosed] = useState<Set<string>>(new Set())
     const [over, setOver] = useState("")
@@ -25,7 +24,6 @@ export function useWikiTree({ pages, byId, move, index }: WikiState) {
             return next
         })
 
-    /** Moves a page under another one, or to the top of the private or shared pages. */
     function place(page: string, to: To) {
         const entry = byId.get(page)
         if (!entry || move.isPending || page === to.parentId) return
@@ -54,7 +52,6 @@ export function useWikiTree({ pages, byId, move, index }: WikiState) {
         )
     }
 
-    /** A place in the list where a page can be dropped. */
     function target(key: string, to: To) {
         if (!index.data?.canEdit) return {}
         return {

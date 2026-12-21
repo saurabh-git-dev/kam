@@ -9,7 +9,6 @@ import { ActionMenu, type MenuEntry } from "./ActionMenu"
 import { ViewDialogs, type ViewDialog } from "./ViewDialogs"
 import { ViewEditBar } from "./ViewEditBar"
 
-/** What a view's menu offers to the reader: what they may change of it, and what anyone may do. */
 function useViewEntries(open: (dialog: ViewDialog) => void) {
     const { views } = useBoard()
     const someoneChose = views.views.some((v) => v.chosen)
@@ -56,7 +55,6 @@ function useViewEntries(open: (dialog: ViewDialog) => void) {
     ]
 }
 
-/** One tab: its icon and name, a badge for shared views, and its menu, also by right-click. */
 function ViewTab({ view, entries, drag }: { view: View; entries: MenuEntry[]; drag: object }) {
     const { views } = useBoard()
     const [menu, setMenu] = useState(false)
@@ -110,17 +108,12 @@ function ViewTab({ view, entries, drag }: { view: View; entries: MenuEntry[]; dr
     )
 }
 
-/**
- * The project's views as tabs: its default first, then those shared with it, then the reader's own, then +. In edit
- * mode the bar is tinted and ends with the buttons that save or reset the view.
- */
 export function ViewTabs() {
     const { views, write } = useBoard()
     const [dialog, setDialog] = useState<ViewDialog | null>(null)
     const [dragged, setDragged] = useState("")
     const entries = useViewEntries(setDialog)
     const own = views.views.filter((v) => v.owned && v.visibility === "private")
-    // The reader's own tabs move by dragging; their order is kept for them.
     const drag = (view: View) =>
         own.includes(view) && !write.isPending
             ? {

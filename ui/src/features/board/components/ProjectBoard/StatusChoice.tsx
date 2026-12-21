@@ -2,10 +2,6 @@ import { Button, Dialog, DialogContent, DialogTitle } from "@kam/ui"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { useBoard } from "../../hooks/useBoardContext"
 
-/**
- * After a card is dropped on a column of several statuses away from their targets: a dialog with the item's key and
- * title, and one button per status of that column. Esc or Cancel leaves it where it was.
- */
 export function StatusChoice() {
     const { moves, data } = useBoard()
     const asking = moves.asking

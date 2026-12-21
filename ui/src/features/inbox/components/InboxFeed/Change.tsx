@@ -2,7 +2,6 @@ import { ArrowRight } from "@kam/ui/icons"
 import { Chip } from "../../../items/WorkUI"
 import { describe, type Notice } from "../../noticeText"
 
-/** One side of a change: a status as its chip, anything else as text. */
 function Value({ n, name, old }: { n: Notice; name: string; old: boolean }) {
     if (n.field === "state")
         return (
@@ -24,7 +23,6 @@ function Value({ n, name, old }: { n: Notice; name: string; old: boolean }) {
     )
 }
 
-/** Who did what in a notice, with what it was and became, or what they wrote. */
 export function Change({ n }: { n: Notice }) {
     const { action, before, after, excerpt } = describe(n)
     return (

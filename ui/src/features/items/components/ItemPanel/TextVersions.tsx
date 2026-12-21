@@ -7,7 +7,6 @@ import { withoutFilesText } from "../../../../shared/editor/filesText"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { agoText, fullText } from "../../../../shared/lib/dates"
 
-/** The versions of the description, or of one comment, newest first. `restore` saves an older one as the newest. */
 export function VersionList({
     url,
     comment,
@@ -55,7 +54,6 @@ export function VersionList({
     )
 }
 
-/** A dialog around the versions, and what else it says. */
 export function VersionsDialog({
     title,
     about,

@@ -7,7 +7,6 @@ import type { Person, PersonEdit } from "../../hooks/useEditPerson"
 import { count, useChange } from "../../hooks/useSettings"
 import { Ask } from "./Ask"
 
-/** Asks before someone is deactivated, and to whom their open items go. */
 export function AskDeactivate({
     person,
     others,
@@ -47,7 +46,6 @@ export function AskDeactivate({
     )
 }
 
-/** Asks before an account is deleted for good, and says what goes and what stays. */
 export function AskDelete({ person, edit }: { person: Person; edit: PersonEdit }) {
     return (
         <Ask
@@ -71,7 +69,6 @@ export function AskDelete({ person, edit }: { person: Person; edit: PersonEdit }
     )
 }
 
-/** A deleted account. Its name stays on the work, unless someone removes that as well. */
 export function DeletedPerson({ person, onClose }: { person: Person; onClose: () => void }) {
     const me = useMe()
     const [asking, setAsking] = useState(false)

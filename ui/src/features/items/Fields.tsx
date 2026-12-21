@@ -4,8 +4,6 @@ import { Fragment } from "react"
 import { dayText } from "../../shared/lib/dates"
 import { FieldInput } from "./FieldInput"
 
-// The fields that a project adds to its work items.
-
 export const fieldKinds = {
     text: "Text",
     number: "Number",
@@ -32,7 +30,6 @@ type Person = { id: string; name: string; email: string; assignable: boolean; re
 
 export const choosing = (field: Field) => field.kind === "choice" || field.kind === "choices"
 
-/** A value in words. Nothing set gives nothing. */
 export function fieldText(field: Field, value: string[] | undefined, people: Person[]) {
     if (!value?.length) return ""
     if (choosing(field))
@@ -53,7 +50,6 @@ export function fieldMatches(value: string[] | undefined, is: string) {
     return is === "set" ? !!value?.length : !!value?.includes(is)
 }
 
-/** A field as a filter of the board: all, filled in, empty, or one of its choices or people. */
 export function FieldFilter({
     field,
     value,
@@ -99,7 +95,6 @@ export type Rows = {
     save: (field: string, value: string[]) => void
 }
 
-/** The fields on a work item: the filled ones in one button, every field behind it. */
 export function FieldRows(all: Rows) {
     const shown = all.fields.filter((field) => !field.archived)
     if (!shown.length) return null

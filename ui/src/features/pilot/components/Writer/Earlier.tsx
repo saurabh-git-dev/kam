@@ -4,7 +4,6 @@ import { listChatsOptions } from "../../../../shared/api/hooks/pilot"
 import { currentWorkspace } from "../../../../shared/lib/batch"
 import { dateText } from "../../../../shared/lib/dates"
 
-/** Earlier texts for this page, kept as chats. */
 export function Earlier({ page, open }: { page: string; open: (chat: string) => void }) {
     const list = useQuery(listChatsOptions(currentWorkspace(), page))
     if (!list.data?.length) return null

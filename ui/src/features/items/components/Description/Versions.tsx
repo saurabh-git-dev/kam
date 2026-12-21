@@ -5,7 +5,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { VersionList, VersionsDialog } from "../ItemPanel/TextVersions"
 import { saveDescription } from "./save"
 
-/** The versions of the description. Whoever may change it restores an older one as the newest. */
 export function DescriptionVersions({
     itemURL,
     text,

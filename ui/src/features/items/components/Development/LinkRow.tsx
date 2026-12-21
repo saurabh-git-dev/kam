@@ -6,7 +6,6 @@ import { linkRow } from "./HiddenLinks"
 import { ProviderIcon, StateMark } from "./Marks"
 import { kindIcons, kindName, short, stateTones } from "./words"
 
-/** One issue, pull request, branch or commit of an item, with a button to unlink it. */
 export function LinkRow({
     link,
     busy,

@@ -9,7 +9,6 @@ import { signIn } from "../../../../providers/registry"
 import { RolesTab } from "./RolesTab"
 import { productName } from "../../../../shared/lib/product"
 
-/** A sign-in provider in a dialog: a new one step by step through its tabs, a saved one with every tab open. */
 export function EditProvider({
     provider,
     redirectUrl,

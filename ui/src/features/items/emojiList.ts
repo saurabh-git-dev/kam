@@ -3,7 +3,6 @@
 /** Offered first, in this order. The server keeps the same list. */
 export const quickReactions = ["👍", "👎", "😄", "🎉", "😕", "❤️", "🚀", "👀"]
 
-/** Each emoji and its words. */
 export const emojiList: [string, string][] = [
     ["👍", "thumbs up yes +1 like"],
     ["👎", "thumbs down no -1 dislike"],

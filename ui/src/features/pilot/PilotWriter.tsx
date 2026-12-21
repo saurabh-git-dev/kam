@@ -4,7 +4,6 @@ import { currentWorkspace } from "../../shared/lib/batch"
 import { Writer } from "./components/Writer"
 import { useAI } from "./useAI"
 
-/** Lets the editor of a page ask Pilot for text. There is nothing to show where Pilot is off. */
 export function usePilotWriter(title: string, page?: string) {
     const ai = useAI(currentWorkspace())
     if (!ai.data?.enabled) return undefined

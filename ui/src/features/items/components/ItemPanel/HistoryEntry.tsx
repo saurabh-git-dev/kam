@@ -15,7 +15,6 @@ import { CommentActions } from "./CommentActions"
 import { Reactions } from "./Reactions"
 import { usePanel, type Entry } from "./context"
 
-/** One comment or change, with who made it, its buttons, its files, Pilot's answer, and what is `below` it. */
 export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
     const { url, detail, states, labels, workspace, current, history, commenting } = usePanel()
     const { unreadComments } = usePanel()
@@ -83,7 +82,6 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
     )
 }
 
-/** Changes the words and files of one's own comment. */
 function EditComment({ entry: h }: { entry: Entry }) {
     const { url, detail, drafts, people, refresh, commenting } = usePanel()
     const editComment = useMutation(editCommentOptions(url))

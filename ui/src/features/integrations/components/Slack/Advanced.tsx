@@ -19,7 +19,6 @@ import { productName } from "../../../../shared/lib/product"
 
 type Props = { slack: WorkspaceStatusAnswer; change: SlackChange }
 
-/** With the app configuration token: pushing the app's settings to Slack, or removing the token; without it, saving one. */
 function AppToken({ slack, change }: Props) {
     const update = useMutation(updateAppOptions())
     const connect = useMutation(connectAppOptions())
@@ -93,7 +92,6 @@ function AppToken({ slack, change }: Props) {
     )
 }
 
-/** New secrets, after someone regenerated them in Slack. */
 function Secrets({ slack, change }: Props) {
     const signIn = useMutation(configureSignInOptions())
     const commands = useMutation(configureCommandsOptions())
@@ -149,7 +147,6 @@ function Secrets({ slack, change }: Props) {
     )
 }
 
-/** What is rarely needed after setup: pushing new addresses to Slack, the token for that, and reinstalling. */
 export function AdvancedSettings({ slack, change }: Props) {
     const start = useMutation(startInstallOptions())
     return (

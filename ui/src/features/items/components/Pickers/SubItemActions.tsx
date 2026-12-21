@@ -33,7 +33,6 @@ function candidates(items: Row[], id: string) {
     )
 }
 
-/** Two buttons: create a new sub-item, or link an existing item, asking first when it has a parent already. */
 export function SubItemActions({
     id,
     items,
@@ -47,7 +46,6 @@ export function SubItemActions({
     projectKey: string
     busy: boolean
     save: (action: SubItemAction, done: () => void, fail: (message: string) => void) => void
-    /** Told what is typed to find an item, so items of other projects can be searched. */
     onSearch?: (text: string) => void
 }) {
     const titleId = useId()

@@ -5,7 +5,6 @@ import { usePointing } from "../usePointing"
 // What was typed and not sent, per chat, so it is still there after opening another chat and coming back.
 const unsent = new Map<string, string>()
 
-/** The text of the next question to Pilot, with # and @ to point to items, pages and people, and the files added to it. */
 export function usePilotComposer(opened: string) {
     const [text, setText] = useState(() => unsent.get(opened) ?? "")
     const type = (next: string) => {
@@ -15,7 +14,6 @@ export function usePilotComposer(opened: string) {
     const [files, setFiles] = useState<File[]>([])
     const pointing = usePointing(text, type)
     const box = pointing.box
-    // The box grows with the text, up to a limit.
     useLayoutEffect(() => {
         const node = box.current
         if (!node) return

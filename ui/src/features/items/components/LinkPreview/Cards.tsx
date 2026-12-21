@@ -25,7 +25,6 @@ function Note({ children }: { children: ReactNode }) {
     return <p className="text-muted">{children}</p>
 }
 
-/** The card of what a link points to. */
 export function TargetCard({ target }: { target: Target }) {
     if (target.kind === "item") return <ItemCard target={target} />
     if (target.kind === "wiki") return <WikiCard target={target} />

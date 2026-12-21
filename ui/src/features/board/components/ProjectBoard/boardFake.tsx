@@ -46,7 +46,6 @@ export const fakeData = (part: Partial<Board> = {}) =>
 
 const noop = () => {}
 
-/** A board page as the sections see it. Every action is a no-op unless the test gives its own. */
 export function fakeBoard(part: Partial<BoardPage> = {}, display: object = {}): BoardPage {
     const data = part.data ?? fakeData()
     const shown = readDisplay(JSON.stringify(display))
@@ -156,7 +155,6 @@ export function fakeBoard(part: Partial<BoardPage> = {}, display: object = {}): 
     } as unknown as BoardPage
 }
 
-/** Renders a section of the board inside its context. */
 export function renderBoard(ui: ReactNode, board: BoardPage = fakeBoard()) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     return render(

@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import type { Item } from "../../items/boardDisplay"
 
-/**
- * The items picked for a change of several at once. A click toggles one; Shift extends from the last one picked
- * across the items in the order they are shown; Ctrl/⌘+A picks every shown item and Esc lets go of them.
- */
 export function useBoardSelection(shown: Item[], canEdit: boolean) {
     const [selection, setSelection] = useState<Set<string> | null>(null)
     const anchor = useRef("")
@@ -59,7 +55,6 @@ export function useLongPress(press: () => void) {
             onTouchEnd: stop,
             onTouchMove: stop,
         },
-        /** Whether the click now is the end of a long press. */
         wasPress: () => {
             const was = pressed.current
             pressed.current = false

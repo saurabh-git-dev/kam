@@ -7,12 +7,10 @@ import { IconTip } from "../IconTip"
 import { kindIcons, kindName, short, stateIcons, stateNames, stateTones } from "./words"
 import { cn } from "@kam/ui"
 
-/** Marks on a card overlap a little, each with a ring of the card behind it. */
 const cardStack = cn(
     "inline-flex flex-none items-center text-foreground [&>svg+svg]:-ml-px [&>svg+svg]:rounded-full [&>svg+svg]:bg-card [&>svg+svg]:shadow-[0_0_0_1px_var(--card)]",
 )
 
-/** How many links there are at each kind of host, for a card. */
 export function useHostCounts(links: DevelopmentLink[]) {
     const { data } = useCodeHostAccounts(links.some((link) => link.host))
     const counts = new Map<string | undefined, number>()
@@ -45,7 +43,6 @@ export function HostMark({ host, size = 16 }: { host?: string; size?: number }) 
     return <Mark size={size} />
 }
 
-/** The host's mark, set off from the link's own icon by a line. */
 export function ProviderIcon({ host }: { host?: string }) {
     return (
         <span className="inline-flex flex-none items-center border-r border-muted-foreground/45 pr-1.25 text-foreground">
@@ -54,7 +51,6 @@ export function ProviderIcon({ host }: { host?: string }) {
     )
 }
 
-/** The state of an issue or pull request as a coloured icon, with its name on hover. */
 export function StateMark({ state }: { state: DevelopmentLink["state"] }) {
     const Icon = stateIcons[state]
     return (
@@ -75,7 +71,6 @@ const checkIcons = {
     failed: { Icon: X, tone: stateTones.closed },
 }
 
-/** Small marks for the reviews and checks of a pull request. Each says its meaning to a screen reader and on hover. */
 function ProgressMarks({ progress }: { progress?: PullProgress | null }) {
     const marks = progressMarks(progress)
     if (!marks.length) return null
@@ -100,7 +95,6 @@ function ProgressMarks({ progress }: { progress?: PullProgress | null }) {
     )
 }
 
-/** The host, kind, repository and number of a link, on one line. */
 export function DevelopmentRef({ link }: { link: DevelopmentLink }) {
     const Icon = kindIcons[link.kind]
     return (

@@ -5,7 +5,6 @@ import type { Item } from "../../../items/boardDisplay"
 import { describeChange, type Unread } from "../../liveChanges"
 import { useBoard } from "../../hooks/useBoardContext"
 
-/** How long a dot stays in front of the person. */
 const dotFor = 30_000
 const fadeFor = 500
 

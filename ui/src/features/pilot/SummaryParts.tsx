@@ -100,7 +100,6 @@ function Part({
     )
 }
 
-/** One point of a part, with who it is about. */
 function Line({ text, children }: { text: ReactNode; children?: ReactNode }) {
     return (
         <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 leading-[1.55]">

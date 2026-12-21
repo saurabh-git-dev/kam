@@ -9,7 +9,6 @@ import { Chip } from "../../WorkUI"
 const toggle = (list: string[], id: string) =>
     list.includes(id) ? list.filter((one) => one !== id) : [...list, id]
 
-/** The target project, as the open item's pickers choose a value. A row of the grid that MoveDialog lays out. */
 export function ProjectChoice({ move }: { move: MoveItem }) {
     const chosen = move.projects.find((project) => project.key === move.target)
     return (
@@ -43,7 +42,6 @@ export function ProjectChoice({ move }: { move: MoveItem }) {
     )
 }
 
-/** What the item takes in the target: status, labels, assignees, cycle and module, rows of the same grid as in the open item. */
 export function TargetChoices({ move }: { move: MoveItem }) {
     const { shown, picks, change } = move
     if (!shown) return null
@@ -121,7 +119,6 @@ export function TargetChoices({ move }: { move: MoveItem }) {
     )
 }
 
-/** A cycle or module of the target, or none, picked as in the open item. */
 function Plan({
     kind,
     choices,
@@ -163,7 +160,6 @@ function Plan({
     )
 }
 
-/** An option of the move with what it does, and its switch. */
 export function Option({
     name,
     about,
@@ -186,7 +182,6 @@ export function Option({
     )
 }
 
-/** What does not carry over to the target, and who stops following the item there. */
 export function Left({
     dropped,
     unwatched,

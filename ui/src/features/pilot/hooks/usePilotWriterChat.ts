@@ -10,7 +10,6 @@ import { usePointing, type Source } from "../usePointing"
 
 export type WriterChat = ReturnType<typeof usePilotWriterChat>
 
-/** The chat behind Pilot's window in a page: what was asked, the texts Pilot wrote, and putting one in the page. */
 export function usePilotWriterChat(editor: Editor, title: string, page?: string) {
     const workspace = currentWorkspace()
     const client = useQueryClient()
@@ -20,15 +19,12 @@ export function usePilotWriterChat(editor: Editor, title: string, page?: string)
     const [wish, setWish] = useState("")
     const pointing = usePointing(wish, setWish)
     const answer = useAnswer(chat)
-    // Every text Pilot wrote in this chat. The newest is shown unless an earlier one is chosen.
     const entries = saved.data?.messages ?? []
     const texts = entries.filter((entry) => entry.role === "assistant")
     const [chosen, setChosen] = useState<number>()
     const at = Math.min(chosen ?? texts.length - 1, texts.length - 1)
     const current = texts[at]
-    // A text changed by hand: where it started and what it is now.
     const [edit, setEdit] = useState<{ from: string; text: string }>()
-    // Writes a new text instead of changing the one shown.
     const [over, setOver] = useState(false)
     const shown = edit?.text ?? textOf(current?.parts ?? [])
     const changing = !!current && !over
@@ -94,7 +90,6 @@ export function usePilotWriterChat(editor: Editor, title: string, page?: string)
     })
     const startEdit = useMutation({
         mutationFn: async () => {
-            // As the page will have it, with links to work items and pages.
             const text = markdown.serialize({ type: "doc", content: await ready(shown) }).trim()
             setEdit({ from: text, text })
         },
@@ -121,7 +116,6 @@ export function usePilotWriterChat(editor: Editor, title: string, page?: string)
         startEdit,
         busy,
         steps: parts.flatMap((part) => (part.step ? [part.step] : [])),
-        /** What is shown: the text being written, or the chosen one. */
         text: answer || start.isPending ? textOf(parts) : shown,
         firstQuestion: entries.find((entry) => entry.role === "user")?.parts[0]?.text ?? "",
         problem: start.error ?? insert.error ?? startEdit.error,

@@ -18,7 +18,6 @@ export type Person = {
 
 const priorities = ["urgent", "high", "medium", "low", "none"]
 
-/** The status, priority, people, plans and labels of the new item, each a picker. */
 export function Choices({
     item,
     set,

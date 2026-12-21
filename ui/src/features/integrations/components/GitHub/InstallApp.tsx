@@ -6,7 +6,6 @@ import { Connection } from "./Connection"
 import { LegacyWebhook } from "./LegacyWebhook"
 import { Advanced } from "../../../settings/SettingsParts"
 
-/** What the installed App may do, and what it still needs for checks. */
 function Permissions({ app }: { app: RegisteredGitHubApp }) {
     if (!app.permissions) return null
     const { issues, pull_requests, contents, checks } = app.permissions
@@ -28,7 +27,6 @@ function Permissions({ app }: { app: RegisteredGitHubApp }) {
     )
 }
 
-/** Installing the App, or changing its repositories, and refreshing what kam knows of it. */
 function Install({ app, setup }: { app: RegisteredGitHubApp; setup: GitHubSetup }) {
     const { github, installed } = setup
     return (
@@ -84,7 +82,6 @@ function Install({ app, setup }: { app: RegisteredGitHubApp; setup: GitHubSetup 
     )
 }
 
-/** Step 2: install the App on an account or organization, and the webhooks that come from it. */
 export function InstallApp({
     settings,
     setup,

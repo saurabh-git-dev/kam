@@ -9,7 +9,6 @@ import { count, timing, type Kind } from "./words"
 
 const small = cn("text-xs text-muted")
 
-/** One cycle or module: its name, dates and progress, and its items when it is open. */
 export function PlanCard({
     row,
     kind,

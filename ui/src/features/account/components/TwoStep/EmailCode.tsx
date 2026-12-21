@@ -4,7 +4,6 @@ import type { SecondSteps } from "../../../../shared/api/hooks/auth"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { quiet } from "../../../sign-in/AuthPage"
 
-/** Sends a code by email once when it opens, and again when asked; the form for the code is its child. */
 export function EmailCode({
     paths,
     address,

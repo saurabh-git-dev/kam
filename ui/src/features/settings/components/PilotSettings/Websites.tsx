@@ -9,7 +9,7 @@ const about: Record<Mode, string> = {
     off: "Pilot does not look at websites.",
 }
 
-/** The websites that Pilot may search and read. Its fields belong to the form of the limits around it. */
+/** Its fields belong to the form of the limits around it. */
 export function Websites({ mode, sites }: { mode: Mode; sites: string[] }) {
     const [web, setWeb] = useState(mode)
     return (

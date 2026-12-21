@@ -15,7 +15,6 @@ import { RightsPicker, rightsText } from "../settings/AppRights"
 import { day, List, Popup, RowButton, RowText } from "../settings/SettingsParts"
 import { confirm } from "../../shared/lib/confirm"
 
-// The apps that act as this person, whoever added them.
 export function ConnectedApps() {
     const [open, setOpen] = useState<ConnectedApp | null>(null)
     const apps = useQuery(connectedAppsOptions())

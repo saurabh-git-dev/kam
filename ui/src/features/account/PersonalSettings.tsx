@@ -15,7 +15,6 @@ import { SlackPersonalAccount } from "../integrations/SlackPersonalAccount"
 import { TwoStepSettings } from "./TwoStep"
 import { productName } from "../../shared/lib/product"
 
-/** What each person sets for themselves. */
 export function PersonalSettings({
     section,
     workspace,

@@ -4,7 +4,6 @@ import { useBoard } from "../../hooks/useBoardContext"
 
 export const count = (n: number) => n + (n === 1 ? " item" : " items")
 
-/** What the filters let through, what they are, and a way to clear them. Only there while something is filtered. */
 export function FilterSummary() {
     const { loading, view, filters, display, data, resetFilters, unreadOnly } = useBoard()
     const { labelFilters, assigneeFilters, pickedStates, cycleFilter, moduleFilter } = view

@@ -10,7 +10,6 @@ import { LoadingRows } from "../../../../shared/components/Loading"
 import { pilotHere } from "../../hooks/usePilotChat"
 import { TipButton } from "../../TipButton"
 
-/** The person's chats, newest first, with a search. On a phone it slides in over the chat. */
 export function ChatList({
     workspace,
     id,

@@ -4,7 +4,6 @@ import { dayText, fullText } from "../../shared/lib/dates"
 /** An inbox entry; tabs opened before the names changed also read actor. */
 export type Notice = ListInboxRow & { actor?: string }
 export const itemKey = (n: Notice) => n.projectKey + "-" + n.number
-/** Where a notice leads: the item, and for a comment or a reaction to one the comment itself. */
 export const itemPath = (n: Notice) =>
     "/projects/" +
     encodeURIComponent(n.projectKey) +
@@ -18,20 +17,17 @@ function display(field: string, value: string) {
     if (field.endsWith(" date") && /^\d{4}-\d{2}-\d{2}$/.test(value)) return dayText(value)
     return value
 }
-/** What changed an assignment: who came or went. */
 function assigning(before: string, after: string) {
     if (after) return "assigned " + after
     if (before) return "unassigned " + before
     return "changed the assignees"
 }
 
-/** What a comment did: mention, reply or just comment. */
 function commenting(n: Notice) {
     if (n.mentioned) return "mentioned you"
     return n.reply ? "replied to a comment" : "commented"
 }
 
-/** A comment as one plain line: links as their words, without Markdown marks. */
 const plain = (text: string) =>
     text
         .replace(/!?(?:\[([^\]]+)\])\([^)]+\)/g, "$1")

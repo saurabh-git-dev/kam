@@ -1,7 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import type { ReactNode } from "react"
 
-/** A short thing said as an icon: its words are the tooltip and what a screen reader reads. */
 export function IconTip({
     label,
     className,

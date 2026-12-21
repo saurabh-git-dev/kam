@@ -8,7 +8,6 @@ import { signIn } from "../../../../providers/registry"
 import { Group } from "./providerKinds"
 import { productName } from "../../../../shared/lib/product"
 
-/** Which role at the provider gives which role in kam, and whether names and roles follow the provider. */
 export function RolesTab({ provider, form }: { provider: SignInProvider; form: ProviderForm }) {
     const kind = signIn(provider.kind)!
     const { roles, setRoles, fallback } = form

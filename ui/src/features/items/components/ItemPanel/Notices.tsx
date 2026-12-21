@@ -17,10 +17,8 @@ const controls: Record<string, string> = {
     "due date": "dueDate",
 }
 
-/** How far down a finger moves to put the notice away. */
 const swipeAway = 24
 
-/** Brings the person to a change: its field in the overview, or the Activities tab when it has none there. */
 function useShowChange() {
     const { current, setTab } = usePanel()
     return (change: LiveChange) => {
@@ -34,11 +32,6 @@ function useShowChange() {
     }
 }
 
-/**
- * What others changed that the person has not read yet: a pulsing arc of light over the bottom of the panel, above
- * the comment box, with one line that leads there. It takes no room and goes by itself once they are read; a swipe
- * down or Escape puts it away.
- */
 export function Notices({
     notices,
     firstUnread,
@@ -47,12 +40,10 @@ export function Notices({
     split,
 }: {
     notices: LiveChange[]
-    /** The unread comment to go to first, or 0. */
     firstUnread: number
     dismiss: () => void
     /** Marks what is told as read, except comments. */
     read: () => void
-    /** The comment box is in a column of its own, beside the overview. */
     split: boolean
 }) {
     const { setTab } = usePanel()

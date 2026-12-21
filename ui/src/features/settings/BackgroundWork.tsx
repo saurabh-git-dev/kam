@@ -9,7 +9,6 @@ import { Section, Summary } from "./components/Kit/Layout"
 import { IconAction, List, Listed, Row } from "./components/Kit/Lists"
 import { productName } from "../../shared/lib/product"
 
-// What each kind of work does, in the words of this page.
 const kinds: Record<string, string> = {
     inbox: "Inbox: turns changes into notifications",
     email: "Email notifications",
@@ -22,7 +21,6 @@ const kinds: Record<string, string> = {
     backups: "Backups: the database and files to S3, as set under Backups",
 }
 
-/** How the work kam does in the background went the last time. Only Root sees it. */
 export function BackgroundWork() {
     const work = useQuery(backgroundWorkOptions())
     const clear = useChange(clearWorkErrorOptions())

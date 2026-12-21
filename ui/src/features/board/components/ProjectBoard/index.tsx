@@ -13,7 +13,6 @@ import { Toolbar } from "./Toolbar"
 import { StatusChoice } from "./StatusChoice"
 import { ViewTabs } from "./ViewTabs"
 
-/** A project's page: its work items as board, list, table, calendar or timeline, its cycles and modules, and its settings. */
 export function ProjectBoard({
     projectKey,
     workspace,

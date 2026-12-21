@@ -4,7 +4,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fullText } from "../../../../shared/lib/dates"
 import type { WikiState } from "../../hooks/useWiki"
 
-/** Pages someone deleted, folded away, each to restore. */
 export function DeletedPages({ wiki }: { wiki: WikiState }) {
     const { index, hide } = wiki
     const deleted = index.data?.deleted ?? []

@@ -24,7 +24,7 @@ const about = {
     },
 }
 
-/** Choose what to look at before longer work starts. Opening this asks no AI. */
+/** Opening this asks no AI. */
 export function Research({
     kind,
     item,

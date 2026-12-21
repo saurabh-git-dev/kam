@@ -21,7 +21,6 @@ export type Reply = {
     privateAnswer: string
 }
 
-/** Under a comment that asks Pilot something, until the answer is there. */
 export function PilotWaiting({ reply }: { reply?: Reply }) {
     if (reply?.status === "running")
         return (
@@ -58,7 +57,6 @@ export function PilotPrivate({ reply, workspace }: { reply?: Reply; workspace: s
     )
 }
 
-/** The answer that only the person who asked sees, if there is one. */
 export const privateAnswer = (reply?: Reply) =>
     reply?.status === "done" && reply.privateAnswer ? reply : undefined
 

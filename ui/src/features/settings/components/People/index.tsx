@@ -15,13 +15,11 @@ import { NewPerson } from "./NewPerson"
 import { PersonRow } from "./PersonRow"
 import { productName } from "../../../../shared/lib/product"
 
-// People who are here come first, and those who left for good come last.
 const place = (one: Person) => {
     if (one.deleted) return 2
     return one.active ? 0 : 1
 }
 
-/** Everyone who signs in to kam: who is here, who has access, and adding or changing them. */
 export function People() {
     const people = useQuery(listPeopleOptions())
     const roles = useRoles()

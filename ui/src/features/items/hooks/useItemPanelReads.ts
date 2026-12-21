@@ -8,10 +8,8 @@ import type { ItemTab } from "../components/ItemPanel/context"
 import { changeReadFor, readByNow, readOnScreen } from "../engagement"
 import { useEngagement } from "../useEngagement"
 
-/** How often the comments on screen are looked at, while there are unread ones. */
 const lookEvery = 250
 
-/** Comments, and reactions to the person's own ones, are read where they are written. */
 const inComments = (change: LiveChange) => change.field === "comment"
 
 /**
@@ -114,7 +112,6 @@ export function useItemPanelReads({
     const first = Math.min(...(written.length ? written : comments).map((change) => change.id))
     return {
         unreadComments: comments.map((change) => change.id),
-        /** The comment to show first, or 0. */
         firstUnread: comments.length ? first : 0,
         notices,
         dismiss: () => setDismissed((old) => [...old, ...notices.map(changeKey)]),

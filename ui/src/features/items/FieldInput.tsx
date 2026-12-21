@@ -2,13 +2,11 @@ import { ExternalLink, Plus } from "@kam/ui/icons"
 import { ItemPicker, personOption } from "./ItemPickers"
 import { choosing, fieldText, type Field, type Rows } from "./Fields"
 
-/** What a field holds after a choice: one choice replaces the last, several add or take it away. */
 function chosen(value: string[], id: string, several: boolean) {
     if (!several) return id ? [id] : []
     return value.includes(id) ? value.filter((one) => one !== id) : [...value, id]
 }
 
-/** The value of one field on a work item, as the picker, box or link that changes it. */
 export function FieldInput({
     field,
     value,

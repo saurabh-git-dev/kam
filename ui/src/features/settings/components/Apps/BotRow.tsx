@@ -5,8 +5,6 @@ import { SwitchRow } from "../Kit/Inputs"
 
 type BotRight = { name: string; about: string; on: boolean; change?: (on: boolean) => void }
 
-/** One bot: its logo, name and what it does; opening it shows what it may do. A right without change is read-only.
- * Which bots are open is kept for the browser session. */
 export function BotRow(props: {
     logo: ReactNode
     name: string

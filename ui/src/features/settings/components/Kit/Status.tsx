@@ -2,9 +2,6 @@ import type { ReactNode } from "react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { CircleAlert, CircleCheck, CircleDot, Clock } from "@kam/ui/icons"
 
-// A state as an icon: in a row of a list, or as the one line at the top of a page.
-
-/** connected and working, not set up or off, failed the last time, or waiting for something. */
 export type Tone = "ok" | "off" | "failed" | "waiting"
 
 const looks = {
@@ -14,7 +11,6 @@ const looks = {
     waiting: { Icon: Clock, color: "text-amber-600 dark:text-amber-400" },
 }
 
-/** A state as an icon, with its words as a tooltip and for screen readers. */
 export function StatusIcon({
     tone,
     label,
@@ -37,7 +33,6 @@ export function StatusIcon({
     )
 }
 
-/** What is true now as one line with its state, and a few short facts below. */
 export function StatusLine({
     tone,
     title,

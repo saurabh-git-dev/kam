@@ -11,7 +11,6 @@ import { Websites } from "./Websites"
 import { tokens } from "./providers"
 import { productName } from "../../../../shared/lib/product"
 
-/** The Settings tab of Pilot AI: what is true now, AI on or off, the providers in order, and the limits. */
 export function Basics() {
     const settings = useQuery(aISettingsOptions())
     const save = usePilotSettingsSave(saveAISettingsOptions())
@@ -52,7 +51,6 @@ export function Basics() {
     )
 }
 
-/** The tokens that Pilot may use, and the websites it may read. One form, saved with the switch's change. */
 function Limits({
     settings: d,
     save,

@@ -8,7 +8,6 @@ import { AccountFields } from "./Ask"
 
 export const roleRow = cn("grid grid-cols-[minmax(0,1fr)_150px] items-center gap-3")
 
-/** Adds an account. The person chooses a password through a link that is shown once. */
 export function NewPerson({ onClose }: { onClose: () => void }) {
     const [made, setMade] = useState<{ link: string; name: string }>()
     const [role, setRole] = useState("member")

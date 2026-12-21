@@ -7,8 +7,6 @@ import { StartImport } from "./StartImport"
 import { Summary } from "./Summary"
 import { running } from "./types"
 
-/** Brings work items from another tracker into this project, for people who manage it. What runs or ran last comes
- *  first, then the steps of a new import. */
 export function ProjectImport({ projectKey }: { projectKey: string }) {
     const list = useImports(projectKey)
     const latest = list.data?.runs[0]

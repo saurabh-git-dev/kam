@@ -24,7 +24,6 @@ function outcome({ new: isNew, status }: Suggestion) {
     return outcomes[status]
 }
 
-/** One suggested change or new work item, with the values it takes and its buttons. */
 export function SuggestionRow({
     suggestion,
     chat,

@@ -6,7 +6,6 @@ import { Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { ColumnCards } from "./Lanes"
 
-/** The list layout: the items one below the other, under the name of their group, with its menu and +. */
 export function ListView() {
     const { view, moves, display, data, openCreate } = useBoard()
     const columnOlder = useColumnOlder()

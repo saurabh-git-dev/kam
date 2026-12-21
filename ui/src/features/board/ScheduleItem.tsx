@@ -17,11 +17,9 @@ export type Schedule = {
     openItem: (id: string) => void
     /** Saves new dates. False when it can't be done now. */
     setDates: (item: Item, dates: Dates) => boolean
-    /** The days on screen, so the board loads the dated work of those days only. */
     onRange: (from: string, to: string) => void
 }
 
-/** The bar above the calendar and the timeline, and its buttons. Larger for a finger on a phone. */
 export const scheduleBar = cn(
     "flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2 max-[721px]:px-2 max-[721px]:[&_button]:min-h-8.5",
 )
@@ -53,7 +51,6 @@ const weekStart = (() => {
         return 1
     }
 })()
-/** The first day of the week that the day is in. */
 export const weekOf = (day: number) => day - ((weekday(day) - weekStart + 7) % 7)
 
 export function datesText({ startDate, dueDate }: Dates) {
@@ -68,14 +65,12 @@ export function datesText({ startDate, dueDate }: Dates) {
           : "No dates"
 }
 
-// Where the bar stands: in a list, in a week of the calendar, or on a row of the timeline.
 const places = {
     list: cn("h-7 max-[721px]:h-10"),
     week: cn("z-1 h-5.5"),
     track: cn("@container absolute top-1.25 h-5.5"),
 }
 
-/** One item as a colored bar. */
 export function ScheduleItem({
     item,
     schedule,
@@ -98,9 +93,7 @@ export function ScheduleItem({
     note?: string
     mark?: ReactNode
     place?: keyof typeof places
-    /** It can be moved with the mouse. */
     grab?: boolean
-    /** Too short for its title, which the row shows anyway. */
     short?: boolean
     /** In a week of the calendar: it began in an earlier week, or goes on in a later one. */
     before?: boolean

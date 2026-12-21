@@ -6,7 +6,6 @@ import { statusOf } from "../statusOf"
 import { saveWithFiles } from "../../../shared/editor/unavailableFiles"
 import type { Draft, WikiPage } from "../types"
 
-/** A page written alone: its title and text kept in this browser, and publishing it. */
 export function useWikiDraft({
     draftKey,
     start,
@@ -22,7 +21,6 @@ export function useWikiDraft({
     const [body, setBody] = useState(start.body)
     const [revision, setRevision] = useState(start.revision)
     const [conflict, setConflict] = useState(false)
-    /** The published text that this one has to be put together with. */
     const [theirs, setTheirs] = useState<WikiPage>()
     const [merged, setMerged] = useState(0)
     const changed = title !== (published?.title ?? "") || body !== (published?.body ?? "")
@@ -85,13 +83,11 @@ export function useWikiDraft({
         theirs,
         merged,
         publish,
-        /** Opens the published text beside this one. */
         async compare() {
             const page = await wikiApi.wikiPage({ page: start.id! }).catch(() => null)
             if (page) setTheirs(page)
         },
         stopComparing: () => setTheirs(undefined),
-        /** Takes the text put together from both, to publish over the newest one. */
         merge(text: string, over: number) {
             setBody(text)
             setRevision(over)

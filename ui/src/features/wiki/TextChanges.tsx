@@ -3,7 +3,6 @@ import { diff, linesOf, wordsOf, type Change } from "./textDiff"
 
 const around = 2
 
-/** What changed between two texts, line by line. Parts that stayed the same are folded. */
 export function TextChanges({ from, to }: { from: string; to: string }) {
     const changes = useMemo(() => diff(linesOf(from), linesOf(to)), [from, to])
     if (!changes.some((one) => one.kind !== "same"))

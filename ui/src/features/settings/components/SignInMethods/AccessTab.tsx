@@ -6,7 +6,6 @@ import { signIn } from "../../../../providers/registry"
 import { Group } from "./providerKinds"
 import { productName } from "../../../../shared/lib/product"
 
-/** Who may get in through the provider: new accounts, and the roles that must link it. */
 export function AccessTab({ provider, form }: { provider: SignInProvider; form: ProviderForm }) {
     const kind = signIn(provider.kind)!
     const allRoles = useRoles()
@@ -67,7 +66,6 @@ export function AccessTab({ provider, form }: { provider: SignInProvider; form: 
     )
 }
 
-/** How the session in kam follows the one at an OpenID Connect provider. */
 export function SessionsTab({ form }: { form: ProviderForm }) {
     return (
         <Group tab="sessions" shown={form.tab}>

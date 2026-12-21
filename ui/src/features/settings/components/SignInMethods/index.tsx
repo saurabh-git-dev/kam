@@ -23,7 +23,6 @@ import { newProvider } from "./providerKinds"
 import { SecondSteps } from "./SecondSteps"
 import { productName } from "../../../../shared/lib/product"
 
-/** How people get in: the password, the second steps, and the sign-in providers. */
 export function SignInMethods() {
     const rulesState = useRules()
     const list = useQuery(listProvidersOptions())

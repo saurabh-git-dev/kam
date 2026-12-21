@@ -9,7 +9,6 @@ export type Span = { item: Item; from: number; to: number }
 export const fullName = (day: number) =>
     dayName(day, { weekday: "long", day: "numeric", month: "long" })
 
-// Bars take the first free line of the week, longer ones first.
 export function placeWeek(items: Span[], first: number) {
     const free: number[] = []
     return items
@@ -29,7 +28,6 @@ type Handlers = {
     onDrop: (event: DragEvent<HTMLElement>) => void
 }
 
-/** One week of the month: its days, the bars of the items in it, and "+n more" where they don't fit. */
 export function CalendarWeek({
     week,
     dated,
@@ -44,10 +42,8 @@ export function CalendarWeek({
 }: {
     week: number
     dated: Span[]
-    /** The first and last day of the month shown. */
     month: { first: number; last: number }
     now: number
-    /** The day a dragged item is over. */
     over: number | undefined
     schedule: Schedule
     dropTarget: Handlers

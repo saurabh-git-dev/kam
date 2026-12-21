@@ -9,7 +9,6 @@ import {
 } from "../Development"
 import { DetailChip, popupRow } from "./DetailChip"
 
-/** How many issues and pull requests a card has, and each one in its popup. */
 export function DevelopmentChip({ links }: { links: DevelopmentLink[] }) {
     const counts = useHostCounts(links)
     return (

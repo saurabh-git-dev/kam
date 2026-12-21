@@ -11,8 +11,6 @@ import { Counts, Groups, names, share, Tiles } from "./components/PilotNumbers/T
 import { Unclear } from "./components/PilotNumbers/Unclear"
 import { productName } from "../../shared/lib/product"
 
-// What Pilot is used for and how well it works.
-
 export function PilotNumbers() {
     const [days, setDays] = useState(30)
     const numbers = useQuery(numbersOptions(days))

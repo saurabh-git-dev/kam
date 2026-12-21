@@ -24,7 +24,6 @@ const todo = { id: "todo", name: "Todo" }
 const done = { id: "done", name: "Done" }
 
 function render(display: object, canEdit = true) {
-    // Runs each change at once, and then what should follow it.
     const write = {
         isPending: false,
         mutate: vi.fn((run: () => unknown, then?: { onSuccess?: () => void }) => {

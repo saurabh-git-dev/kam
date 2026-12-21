@@ -1,5 +1,3 @@
-// Differences between two texts, and putting two changed copies of one text together.
-
 export type Change = { kind: "same" | "removed" | "added"; items: string[] }
 
 // Texts that are further apart than this are shown as replaced. Comparing them would take too long.
@@ -81,18 +79,15 @@ function walk(a: string[], b: string[], trace: Map<number, number>[]): Change[] 
 }
 
 export const linesOf = (text: string) => text.split("\n")
-/** Words and what is between them, so a changed word stands out in its line. */
 export const wordsOf = (line: string) => line.match(/[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu) ?? []
 
 export type Part = {
-    /** Who changed this part since the text both started from. */
     by: "nobody" | "me" | "them" | "both"
     base: string[]
     mine: string[]
     theirs: string[]
 }
 
-/** Puts two changed copies of one text together. Parts that only one side changed need no decision. */
 export function merge(base: string, mine: string, theirs: string): Part[] {
     const [b, m, t] = [base, mine, theirs].map(linesOf)
     const inMine = partners(b, m)

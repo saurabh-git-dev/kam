@@ -22,7 +22,6 @@ const emptyProvider: Omit<SignInProvider, "kind"> = {
     roles: [],
 }
 
-/** A new provider of a kind, as the form starts it. */
 export function newProvider(kind: string): SignInProvider {
     const { name, open } = signIn(kind)!
     return {
@@ -33,7 +32,6 @@ export function newProvider(kind: string): SignInProvider {
     }
 }
 
-/** The tabs of the provider form, in the order a new one goes through them. */
 export const providerTabs = [
     { value: "connection", label: "Connection" },
     { value: "roles", label: "Roles and names" },
@@ -41,7 +39,7 @@ export const providerTabs = [
     { value: "sessions", label: "Sessions" },
 ]
 
-/** A tab of the provider form. Every tab stays in the form while hidden, so saving sends all of them. */
+/** Every tab stays in the form while hidden, so saving sends all of them. */
 export function Group({
     tab,
     shown,

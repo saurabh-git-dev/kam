@@ -13,7 +13,6 @@ type Writing = { start: Draft; at?: Spot; markdown?: boolean; together?: boolean
 // Kept apart, so a private draft never ends up in a shared page.
 export const newPage = (personal?: boolean) => (personal ? "new-private" : "new")
 
-/** Writing a page: a new one, the open one alone or together, its versions, and a draft kept in this browser. */
 export function useWikiWriting({ id, page, index }: WikiState) {
     const client = useQueryClient()
     const me = client.getQueryData<{ email: string }>(authKeys.me())?.email ?? ""
@@ -28,7 +27,6 @@ export function useWikiWriting({ id, page, index }: WikiState) {
         versions,
         setVersions,
         keyFor,
-        /** A draft of the open page from this browser, when nobody is writing it here. */
         kept: !writing && id && index.data?.canEdit ? readDraft<Draft>(keyFor(id)) : null,
         start(parentId?: string, personal = false) {
             setWriting({

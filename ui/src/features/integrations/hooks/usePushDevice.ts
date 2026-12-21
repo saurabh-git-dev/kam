@@ -10,14 +10,12 @@ export function useDelivery(workspace: string) {
     return useQuery(getDeliveryOptions(workspace))
 }
 
-/** Whether this browser can get web push at all. */
 const pushSupported = () =>
     window.isSecureContext &&
     "serviceWorker" in navigator &&
     "PushManager" in window &&
     "Notification" in window
 
-/** Waits until a new service worker runs, for at most 15 seconds. */
 function activated(worker: ServiceWorker) {
     if (worker.state === "activated") return Promise.resolve()
     return new Promise<void>((resolve, reject) => {
@@ -34,7 +32,6 @@ function activated(worker: ServiceWorker) {
     })
 }
 
-/** This browser's web push: connecting or disconnecting it, and sending it a test. */
 export function usePushDevice(workspace: string) {
     const query = useDelivery(workspace)
     const settings = query.data?.settings
@@ -89,7 +86,6 @@ export function usePushDevice(workspace: string) {
                 userVisibleOnly: true,
                 applicationServerKey,
             })
-            // The browser's own form of it: the address and the keys.
             const { endpoint = "", keys = {} } = subscription.toJSON()
             await push.mutateAsync({
                 subscription: {

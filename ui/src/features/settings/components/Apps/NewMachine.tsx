@@ -7,7 +7,6 @@ import { fieldsOf, useChange } from "../../hooks/useSettings"
 import { Fields } from "../Kit/Dialog"
 import { KeyExpires, MachinePermissions, ShownKey } from "./MachineFields"
 
-/** Adds a machine account, then shows its key once. */
 export function NewMachine({ onClose }: { onClose: () => void }) {
     const [key, setKey] = useState("")
     const [permissions, setPermissions] = useState<string[]>([])

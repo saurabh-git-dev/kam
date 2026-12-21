@@ -14,7 +14,6 @@ import { dateText } from "../../shared/lib/dates"
 import { Advanced, CopyField, day, Steps } from "../settings/SettingsParts"
 import { productName } from "../../shared/lib/product"
 
-/** A secret link that shows someone's dates in their own calendar program. */
 export function Calendar() {
     const link = useQuery(calendarLinkOptions())
     const keys = [authKeys.calendarLink()]

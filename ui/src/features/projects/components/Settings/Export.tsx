@@ -3,7 +3,6 @@ import { Download } from "@kam/ui/icons"
 import { useState } from "react"
 import { Section, Steps } from "../../../settings/SettingsParts"
 
-/** Downloads everything in a project, for people who manage it, in two steps. Also for an archived one. */
 export function Export({ projectKey }: { projectKey: string }) {
     const [files, setFiles] = useState(true)
     const href =

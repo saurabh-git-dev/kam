@@ -14,7 +14,6 @@ import { IconAction, List, Listed, Row, RowText } from "../Kit/Lists"
 import { events, useSave } from "./WebhookFields"
 import { productName } from "../../../../shared/lib/product"
 
-/** How a message went, for its badge. */
 function state(row: Delivery): { text: string; variant: "secondary" | "destructive" | "outline" } {
     if (row.sentAt) return { text: "Arrived", variant: "secondary" }
     if (row.attempts)
@@ -32,11 +31,9 @@ function about(row: Delivery) {
     return parts.join(" · ")
 }
 
-/** The last messages of a webhook, how each went, and sending one again or a test. */
 export function Deliveries({ one }: { one: Webhook }) {
     const list = useQuery({
         ...webhookDeliveriesOptions(one.id),
-        // What was just sent shows its result by itself.
         refetchInterval: (query) =>
             query.state.data?.some(
                 (row) => row.dueAt && new Date(row.dueAt).getTime() < Date.now() + 5000,

@@ -4,10 +4,8 @@ import { Eye, EyeOff } from "@kam/ui/icons"
 import { AppMark } from "../../shared/components/AppMark"
 import { PoweredBy } from "../../shared/components/PoweredBy"
 
-/** A link or a button that leads elsewhere, in small quiet words under a form. */
 export const quiet = cn("text-center text-sm text-muted-foreground hover:underline")
 
-/** A link that looks like the big button of a sign-in page. */
 export const bigLink = (variant: "default" | "outline" = "default") =>
     buttonVariants({ variant, size: "lg", className: "w-full" })
 
@@ -17,7 +15,6 @@ const frame = cn(
     "grid w-full max-w-93 gap-4.5 rounded-[14px] border bg-card px-7 pt-8 pb-7 shadow-[0_12px_40px_#070b1418] max-[400px]:px-5 [&_form]:grid [&_form]:gap-3.5 [&_input:not([type=checkbox],[type=radio])]:px-2.75 [&_input:not([type=checkbox],[type=radio])]:py-2.25 [&_input:not([type=checkbox],[type=radio])]:text-base sm:[&_input:not([type=checkbox],[type=radio])]:text-sm **:[[role=alert]]:p-0",
 )
 
-// The frame around every page that someone sees before they are signed in.
 export function AuthPage({
     title,
     about,

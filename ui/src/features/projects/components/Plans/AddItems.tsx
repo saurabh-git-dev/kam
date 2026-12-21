@@ -4,7 +4,6 @@ import type { Item } from "../../../items/boardDisplay"
 import { footer, form, label } from "./styles"
 import { count, maxItems, type Kind, type Plan, type Save } from "./words"
 
-/** Open items to add to a cycle or module, found by key or title; for a cycle, from no cycle or another one. */
 export function AddItems({
     kind,
     plan,

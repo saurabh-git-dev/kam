@@ -18,7 +18,6 @@ export const stateNames = {
     merged: "Merged",
 }
 
-/** The colour of each state of a link, for its icons. */
 export const stateTones = {
     open: cn("text-emerald-600 dark:text-emerald-400"),
     draft: cn("text-muted"),
@@ -64,7 +63,6 @@ export function short(link: Pick<DevelopmentLink, "kind" | "number" | "ref">) {
     return link.number < 0 ? "!" + -link.number : "#" + link.number
 }
 
-/** A merge, said short: "PR merged", or "MR merged" on GitLab. */
 export const mergedWord = (mergeRequests: boolean) => (mergeRequests ? "MR merged" : "PR merged")
 
 type HiddenRow = { kind: HiddenLink["kind"]; why: HiddenLink["why"]; label: string }
@@ -88,7 +86,6 @@ export function hiddenRows(hidden: HiddenLink[], mergeRequests: boolean): Hidden
     return rows
 }
 
-/** Why the details of a link are hidden, in words. */
 export function hiddenReason(why: HiddenLink["why"], name: string, github: boolean) {
     const account = github ? "your GitHub account" : "your account at " + name
     if (why === "unlinked") return "Link " + account + " to see more details here."

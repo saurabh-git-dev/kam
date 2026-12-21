@@ -6,7 +6,6 @@ import type { Attachment } from "../../../shared/files/Attachments/kinds"
 /** A file as the panel lists it. standalone: no text or comment shows it, so the list below the description does. */
 export type DetailFile = Attachment & { uploadedBy: string; standalone: boolean }
 
-/** A link of the item, as its row shows it. */
 export type DetailLink = {
     id: string
     title: string | null
@@ -15,7 +14,6 @@ export type DetailLink = {
     createdAt: string
 }
 
-/** A file of a comment or of the item, as the panel lists it. */
 export function fileRow(file: ModelFile, commentId: number, inline = false): DetailFile {
     return {
         id: file.id,
@@ -33,7 +31,6 @@ export function fileRow(file: ModelFile, commentId: number, inline = false): Det
     }
 }
 
-/** The item at an address, as the panel reads it: its own fields, and what goes with it. */
 export function detailOf(answer: ItemAnswer, commentFiles: DetailFile[] = []) {
     const item = answer
     return {
@@ -56,7 +53,6 @@ export function detailOf(answer: ItemAnswer, commentFiles: DetailFile[] = []) {
         watching: item.watching,
         watchers: item.watchers.map((one) => one.name),
         assigned: item.labels,
-        /** Whether the description has more than one version, which its menu offers to show. */
         revised: item.description.versions > 1,
         attachmentsEnabled: answer.attachments.enabled,
         attachments: [

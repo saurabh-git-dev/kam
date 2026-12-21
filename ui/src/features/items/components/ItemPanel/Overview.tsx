@@ -14,7 +14,6 @@ import { MoveDialog } from "./MoveDialog"
 import { Properties } from "./Properties"
 import { RelationSummary } from "./RelationSummary"
 
-/** The Overview: properties, relations, development, the description, files, and who made and watches it. */
 export function Overview() {
     const { detail, url, id, canEdit, people, states, refresh, setTab, projectKey } = usePanel()
     const client = useQueryClient()

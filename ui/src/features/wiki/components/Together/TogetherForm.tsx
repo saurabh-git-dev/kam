@@ -15,7 +15,6 @@ import { TogetherBar } from "./TogetherBar"
 
 const notice = cn("mb-4 rounded-lg border border-line p-3 text-sm")
 
-/** A page that several people write in at once, published for all of them. */
 export function TogetherForm({
     url,
     page,

@@ -7,7 +7,6 @@ import { RelatedItems } from "./RelatedItems"
 import { parentConflict } from "./relationKinds"
 import { SubItems } from "./SubItems"
 
-/** The Relations tab: the parent, the sub-items and the other related items. */
 export function Relations({ selected }: { selected: boolean }) {
     const { id, projectKey, canEdit, busy, write, at } = usePanel()
     const { planning, parent, restrictedParent } = useItemPanelLinks()

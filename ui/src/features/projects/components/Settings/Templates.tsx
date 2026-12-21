@@ -9,7 +9,6 @@ const trigger = cn(
 )
 const chevron = cn("text-muted transition-transform group-aria-expanded:rotate-90")
 
-/** The project's templates first, each opening to change it, then a new one. */
 export function Templates({
     templates,
     labels,

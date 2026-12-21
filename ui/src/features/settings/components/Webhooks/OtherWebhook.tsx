@@ -6,7 +6,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { stopped, useSave } from "./WebhookFields"
 import { productName } from "../../../../shared/lib/product"
 
-/** Removes a webhook, after asking. */
 export function RemoveWebhook({ one, onGone }: { one: Webhook; onGone: () => void }) {
     const save = useSave(removeWebhookOptions())
     return (
@@ -31,7 +30,7 @@ export function RemoveWebhook({ one, onGone }: { one: Webhook; onGone: () => voi
     )
 }
 
-/** A webhook of someone else. Changing it could send projects that only they can open. */
+/** Changing it could send projects that only they can open. */
 export function OtherWebhook({ one, onGone }: { one: Webhook; onGone: () => void }) {
     const save = useSave(stopWebhookOptions())
     return (

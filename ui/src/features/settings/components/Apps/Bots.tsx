@@ -17,7 +17,6 @@ const access = {
     own: "Has its own role in projects",
 }
 
-/** The bots that come with kam. What each is and does comes with it; an admin only turns it on or off. */
 export function Bots() {
     const me = useMe()
     const manages = can(me.data, "integrations.manage")

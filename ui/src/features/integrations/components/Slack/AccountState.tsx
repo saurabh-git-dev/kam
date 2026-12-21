@@ -7,10 +7,8 @@ import { LinkingCode } from "./LinkingCode"
 
 const connectCommand = "/pilot connect"
 
-/** Where the account is shown: someone's own settings, the integration's setup, or a link from /pilot connect. */
 export type Place = "accounts" | "setup" | "connect"
 
-/** How to link from Slack itself, with the command ready to copy. */
 function FromSlack({ team }: { team: string }) {
     return (
         <div className="grid gap-2">
@@ -30,7 +28,6 @@ function FromSlack({ team }: { team: string }) {
     )
 }
 
-/** A linked account: its workspace, its direct messages, and unlinking it. */
 export function Linked({
     account,
     place,
@@ -90,7 +87,6 @@ const signInWords: Record<Place, string> = {
     accounts: "Link your Slack account once, here or from Slack.",
 }
 
-/** An account that is not linked yet: Sign in with Slack, from Slack, or with a code. */
 export function NotLinked({
     account,
     place,

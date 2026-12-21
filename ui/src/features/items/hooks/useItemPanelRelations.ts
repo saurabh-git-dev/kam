@@ -9,7 +9,6 @@ import {
     type RelationKind,
 } from "../components/ItemPanel/relationKinds"
 
-/** The items this one is linked with that the board knows: its parent, its sub-items and the hidden ones. */
 export function useItemPanelLinks() {
     const { items, references, restrictedRefs, id, states, detail } = usePanel()
     const linkedRows: RelatedItem[] = [...items, ...references]
@@ -32,7 +31,6 @@ export function useItemPanelLinks() {
     }
 }
 
-/** Items of other projects come a page at a time, for what was typed in a picker. */
 export function useRelationSearch(enabled: boolean) {
     const { workspace, projectKey, references, id } = usePanel()
     const { linkedRows } = useItemPanelLinks()
@@ -55,7 +53,6 @@ export function useRelationSearch(enabled: boolean) {
         ...linkedRows,
         ...[...found.values()].filter((row) => !references.some((one) => one.id === row.id)),
     ]
-    /** A sub-item, which can be in another project. */
     function childAt(childId: string) {
         const key =
             rows.find((row) => row.id === childId)?.projectKey ??
@@ -74,7 +71,6 @@ export function useRelationSearch(enabled: boolean) {
 
 export type RelationSearch = ReturnType<typeof useRelationSearch>
 
-/** Which relation is being added or changed. Opening it shows the Relations tab and brings the place into view. */
 export function useRelationEditor(relations: Relation[], setTab: (tab: ItemTab) => void) {
     const [editing, setEditing] = useState<string | null>(null)
     const [kind, setKind] = useState<RelationKind>("blocks")

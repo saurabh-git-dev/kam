@@ -5,7 +5,6 @@ import { Conflict, saveDescription } from "./save"
 
 export type Draft = { text: string; was: string }
 
-/** The description being written: a draft kept in this browser until the person saves it or lets it go. */
 export function useWriting({
     itemURL,
     text,
@@ -58,12 +57,10 @@ export function useWriting({
         changed,
         saving,
         save,
-        /** Forgets the draft and shows the saved text again. */
         discard() {
             keepDraft(draftKey)
             done()
         },
-        /** Keeps this text over theirs, or takes theirs. */
         settle(keep: boolean) {
             now.was = theirs!
             setTheirs(undefined)

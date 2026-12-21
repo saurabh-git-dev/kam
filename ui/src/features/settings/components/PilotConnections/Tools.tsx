@@ -17,7 +17,6 @@ import { productName } from "../../../../shared/lib/product"
 
 type Changes = ReturnType<typeof useToolChanges>
 
-/** The changes of the tools of one service: allowing one, loading them, and signing in to load them. */
 export function useToolChanges(one: Connection) {
     return {
         allow: usePilotConnectionSave(allowConnectionToolOptions(one.id)),
@@ -26,7 +25,6 @@ export function useToolChanges(one: Connection) {
     }
 }
 
-/** The tools of a service that Pilot may use, and who may use each one. */
 export function Tools({
     one,
     roles,
@@ -118,7 +116,7 @@ export function Tools({
     )
 }
 
-/** The roles one tool is kept to. None is everyone who may use the service; Root always may. */
+/** None is everyone who may use the service; Root always may. */
 function ToolRoles({
     connection,
     tool,

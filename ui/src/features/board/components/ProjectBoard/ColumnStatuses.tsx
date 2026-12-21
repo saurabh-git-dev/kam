@@ -3,7 +3,6 @@ import { Plus, X } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import type { State, ViewColumn } from "../../../items/boardDisplay"
 
-/** A status as a small chip, with a button beside its name when it can be taken out. */
 export function StateChip({
     state,
     remove,
@@ -29,7 +28,6 @@ export function StateChip({
     )
 }
 
-/** The statuses a column can take: those in no column first, then those another column has. */
 export function AddStatus({
     column,
     states,
@@ -85,7 +83,6 @@ export function AddStatus({
     )
 }
 
-/** One choice of the default, pressed when it is the one. */
 const option = (key: string, label: string, on: boolean, run: () => void, state?: State) => (
     <button
         key={key}

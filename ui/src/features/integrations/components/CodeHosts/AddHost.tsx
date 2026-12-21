@@ -7,7 +7,6 @@ import { codeHostFamily } from "../../../../providers/registry"
 import { Token } from "./Token"
 import { productName } from "../../../../shared/lib/product"
 
-/** Connecting a host of a family with the token of an account that may add webhooks there. */
 export function AddHost({
     family,
     onMade,

@@ -5,10 +5,6 @@ import { useMoveItem } from "../../hooks/useMoveItem"
 import { Left, Option, ProjectChoice, TargetChoices } from "./MoveParts"
 import { propertyGrid, propertyParts } from "./styles"
 
-/**
- * Moves the item to another project: the project, and the status, labels, assignees, cycle and module it
- * takes there, picked as in the open item. It keeps its comments, history and files, and its old key leads to it.
- */
 export function MoveDialog({
     url,
     itemKey,
@@ -19,7 +15,6 @@ export function MoveDialog({
     close: () => void
 }) {
     const router = useRouter()
-    // The item opens again in the board of its new project.
     const move = useMoveItem(url, (moved) =>
         router.history.push(
             "/projects/" + encodeURIComponent(moved.project) + "?item=" + moved.key,

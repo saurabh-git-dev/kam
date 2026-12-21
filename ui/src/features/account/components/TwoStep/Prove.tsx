@@ -11,7 +11,6 @@ import { CodeField } from "./CodeField"
 import { EmailCode } from "./EmailCode"
 import { ways, type StepKind, type Way } from "./ways"
 
-/** Asks for a second step that someone has, with the others and a recovery code as ways out. */
 export function Prove({
     methods,
     address,

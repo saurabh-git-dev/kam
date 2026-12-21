@@ -4,7 +4,6 @@ import { itemsWithKeys } from "../../../../shared/editor/ItemReferences"
 import { markdown, parseMarkdown } from "../../../../shared/editor/Markdown"
 import type { Piece } from "../../pilotAnswer"
 
-// Ready-made wishes: for selected text, and for a place in the page.
 export const forSelection = [
     ["Improve wording", "Improve the wording. Keep the meaning and about the same length."],
     ["Fix spelling", "Fix the spelling, grammar and punctuation. Change nothing else."],

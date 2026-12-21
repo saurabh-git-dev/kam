@@ -21,10 +21,6 @@ const sorts: [ColumnSort, string, string?][] = [
     ["title", sortNames.title],
 ]
 
-/**
- * A column's menu beside its +, like a list's menu in Trello: its own sort, kept in the view, then adding to its
- * other statuses, selecting its items, editing and hiding it. A sheet from the bottom on phones.
- */
 export function ColumnMenu({ column }: { column: Column }) {
     const { display, data, arrange, openCreate, setSelection } = useBoard()
     const editor = useColumnEditor()

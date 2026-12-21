@@ -29,7 +29,6 @@ import { Members } from "./Members"
 import { Repositories } from "./Repositories"
 import { Templates } from "./Templates"
 
-/** The settings of one project. Parts that someone may not change are not in the menu. */
 export function ProjectSettings({
     workspace,
     projectKey,

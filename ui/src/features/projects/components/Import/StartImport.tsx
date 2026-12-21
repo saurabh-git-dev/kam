@@ -12,7 +12,6 @@ import { More, Steps } from "../../../settings/SettingsParts"
  *  tracker and what was typed for it, never its token. */
 export function StartImport({ projectKey, last }: { projectKey: string; last?: Run }) {
     const [source, setSource] = useState<Source>(firstSource(last))
-    // Only the fields of the tracker used last time are filled in.
     const typed = (name: keyof Typed) => typedBefore(last, source, name)
     const start = useStartImport(projectKey, source)
     function submit(event: FormEvent<HTMLFormElement>) {

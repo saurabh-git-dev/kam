@@ -13,7 +13,6 @@ import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Advanced, SwitchRow, useChanges } from "../../SettingsParts"
 
-/** The messages to Pilot in Slack that it did not understand: whether kam keeps them, and those it kept. */
 export function Unclear({ messages }: { messages: NumbersAnswer["unclear"] }) {
     const settings = useQuery(aISettingsOptions())
     const keep = useAction(saveAISettingsOptions(), [pilotSettingsKeys.all])

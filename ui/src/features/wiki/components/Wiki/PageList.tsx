@@ -6,7 +6,6 @@ import type { WikiTree } from "../../hooks/useWikiTree"
 import { DeletedPages } from "./DeletedPages"
 import { PageTree } from "./PageTree"
 
-/** The shared pages and the person's private ones, each a tree to drop pages on, and the deleted pages. */
 export function PageList({
     wiki,
     tree,

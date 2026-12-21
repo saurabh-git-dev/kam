@@ -3,7 +3,6 @@ import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
 import { SmilePlus } from "@kam/ui/icons"
 import { emojiList, quickReactions } from "../../emojiList"
 
-/** A smiley that opens the quick reactions, and More: every emoji, searched by name. */
 export function ReactionPicker({
     label,
     className,

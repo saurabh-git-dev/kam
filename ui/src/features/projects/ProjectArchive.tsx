@@ -3,7 +3,6 @@ import { Archive } from "@kam/ui/icons"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { useArchiveProject, type Project } from "./useProjects"
 
-/** Says on every page of an archived project why nothing can be changed. */
 export function ArchivedNotice({ workspace, project }: { workspace: string; project: Project }) {
     const { busy, error, restore } = useArchiveProject(workspace, project)
     return (

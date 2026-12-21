@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { Button } from "@kam/ui"
 import { fieldsOf } from "../../hooks/useSettings"
 
-/** Asks before something that takes access away, or that cannot be undone. */
 export function Ask({
     title,
     action,
@@ -38,7 +37,6 @@ export function Ask({
     )
 }
 
-/** A part of the dialog about a person, with a line above it and maybe a button beside its title. */
 export function Part({
     title,
     action,

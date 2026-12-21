@@ -9,7 +9,6 @@ import { AppFields, HeaderRows, KeyFields, WaySelect, type Row } from "./KeyFiel
 import { readOnlyKey, signIns, type Way } from "./signIns"
 import { productName } from "../../../../shared/lib/product"
 
-/** Adding a service, as steps: what it is, how Pilot signs in there, and what that needs. */
 export function AddService({
     callback,
     onDone,

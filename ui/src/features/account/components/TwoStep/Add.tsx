@@ -13,7 +13,7 @@ import type { StepKind } from "./ways"
 
 type Done = (recovery: string[]) => void | Promise<unknown>
 
-/** Adds one new second step. The answer has recovery codes when it was the first one. */
+/** The answer has recovery codes when it was the first step. */
 export function Add({
     kind,
     address,

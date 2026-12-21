@@ -16,7 +16,6 @@ export function tabId(name: ItemTab) {
     return "item-tab-" + name.replaceAll(" ", "-")
 }
 
-/** The tabs, with how many comments and relations there are. Arrows, Home and End move between them. */
 export function TabList({ split }: { split: boolean }) {
     const { current, setTab, detail, restrictedRefs } = usePanel()
     const { parent, children } = useItemPanelLinks()

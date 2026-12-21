@@ -14,7 +14,6 @@ function day(at: string) {
     return date === dayOf(Date.now() - 24 * 60 * 60 * 1000) ? "Yesterday" : dayOnly(at)
 }
 
-/** The filters, the search and marking what shows as read. */
 function Tools({ inbox }: { inbox: Inbox }) {
     const { filter, update, pending } = inbox
     return (
@@ -61,7 +60,6 @@ function Tools({ inbox }: { inbox: Inbox }) {
     )
 }
 
-/** The person's inbox: what happened on their items, newest first, by day and item. */
 export function InboxFeed({ workspace }: { workspace: string }) {
     const inbox = useInbox(workspace)
     const { notices } = inbox

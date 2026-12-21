@@ -1,6 +1,5 @@
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react"
 
-// The width of the overview in the split view, as a share of the item's body. This browser keeps it.
 const key = "kam.itemSplit"
 const standard = 52
 const least = 25
@@ -12,7 +11,6 @@ function saved() {
     return share ? keep(share) : standard
 }
 
-/** The overview's share of the split view, and the columns of the body that give it. */
 export function useSplit() {
     const [share, setShare] = useState(saved)
     const save = (next: number) => {
@@ -24,7 +22,6 @@ export function useSplit() {
     return { share, save, columns }
 }
 
-/** The line between the overview and the tabs, dragged or moved with the arrow keys; a double click puts it back. */
 export function SplitHandle({ share, save }: { share: number; save: (share: number) => void }) {
     const drag = (event: PointerEvent<HTMLDivElement>) => {
         const body = event.currentTarget.parentElement

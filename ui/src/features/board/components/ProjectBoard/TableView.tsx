@@ -24,7 +24,6 @@ import {
 } from "./CardParts"
 import { cn } from "@kam/ui"
 
-/** The properties the table has a column for, in their order. */
 export const tableProperties: Property[] = [
     "state",
     "priority",
@@ -35,10 +34,8 @@ export const tableProperties: Property[] = [
     "cycle",
 ]
 
-/** What one cell of the table shows of an item. */
 function Value({ property, item }: { property: Property; item: Item }) {
     const { states, modules, cycles, canEdit } = useBoard().data
-    // Someone who may change the item changes these in place.
     if (canEdit) {
         const stateGroup = states.find((state) => state.id === item.stateId)?.stateGroup
         if (property === "state") return <InlineStatus item={item} />
@@ -79,10 +76,8 @@ function Value({ property, item }: { property: Property; item: Item }) {
     return null
 }
 
-// A heading stays at the top while the table scrolls.
 const headCell = cn("sticky top-0 z-1 h-11 bg-(--board) px-3 py-2.5 font-semibold")
 
-/** The table layout: a row per item, a column per shown property, grouped in row groups. */
 export function TableView() {
     const { view, display, moves, live, projectKey, data, selection } = useBoard()
     const columnOlder = useColumnOlder()

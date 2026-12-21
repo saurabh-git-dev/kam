@@ -21,7 +21,6 @@ function timingName(email: boolean, minutes: number) {
     return minutes ? "Bundle " + everyLabel(minutes) : "Right away"
 }
 
-/** One rule of a place: how soon it sends, its events, and its filters folded away. */
 export function RuleCard({
     index,
     rule,
@@ -79,7 +78,7 @@ export function RuleCard({
                     </IconAction>
                 </div>
             </div>
-            {/* The events of this rule alone. A rule needs at least one, so the last one can't be turned off. */}
+            {/* A rule needs at least one event, so the last one can't be turned off. */}
             <Advanced
                 className=""
                 title={"Events: " + eventSummary(rule.events) + " (" + rule.events.length + " on)"}

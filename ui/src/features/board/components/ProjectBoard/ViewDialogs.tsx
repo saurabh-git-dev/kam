@@ -4,7 +4,6 @@ import { useState } from "react"
 import { IconPicker } from "../../../../shared/components/IconPicker"
 import { useBoard } from "../../hooks/useBoardContext"
 
-/** What a dialog of the tabs is for, and the view it is about. */
 export type ViewDialog = { kind: "saveAs" } | { kind: "rename" | "icon" | "share"; view: View }
 
 const footer = "mt-4 flex justify-end gap-2"
@@ -46,7 +45,7 @@ function NameDialog({
     )
 }
 
-/** Who has a view as a tab: its owner only, or everyone in the project, who see only what they can open. */
+/** A shared view shows each person only what they can open. */
 function ShareDialog({ view: asked, close }: { view: View; close: () => void }) {
     const { views, projectKey } = useBoard()
     // The view as the board was read again after a change.
@@ -92,7 +91,6 @@ function ShareDialog({ view: asked, close }: { view: View; close: () => void }) 
     )
 }
 
-/** The dialogs of the tabs: saving as a new view, renaming, an icon, and sharing. */
 export function ViewDialogs({ dialog, close }: { dialog: ViewDialog | null; close: () => void }) {
     const { views } = useBoard()
     const after = (run: () => void) => {

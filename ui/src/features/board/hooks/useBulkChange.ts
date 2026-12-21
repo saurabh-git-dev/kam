@@ -8,7 +8,6 @@ import type { BoardPage } from "./useBoardPage"
 
 type Undo = { text: string; run: () => Promise<unknown> }
 
-/** Calls one change per group of items that had the same value, such as a status, to put each group back. */
 async function eachGroup(
     items: Item[],
     value: (item: Item) => string,
@@ -22,10 +21,7 @@ async function eachGroup(
 const ids = (items: Item[]) => items.map((item) => item.id)
 const plural = (n: number) => n + (n === 1 ? " item" : " items")
 
-/**
- * Changes of the selected items, each with a way back for a few seconds. When filters hide some selected items,
- * a change asks whether to include them.
- */
+/** When filters hide some selected items, a change asks whether to include them. */
 export function useBulkChange({ data, view, selection, write, projectKey }: BoardPage) {
     const [undo, setUndo] = useState<Undo | null>(null)
     useEffect(() => {
@@ -37,7 +33,6 @@ export function useBulkChange({ data, view, selection, write, projectKey }: Boar
     const selected = data.items.filter((item) => selection?.has(item.id))
     const shown = new Set(view.visibleItems.map((item) => item.id))
     const hidden = selected.filter((item) => !shown.has(item.id))
-    // Each change runs on the items it is given and says how to put them back.
     function change(
         what: string,
         run: (items: Item[]) => Promise<unknown>,

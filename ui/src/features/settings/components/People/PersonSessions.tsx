@@ -10,7 +10,6 @@ import type { Person } from "../../hooks/useEditPerson"
 import { Listed } from "../Kit/Lists"
 import { Part } from "./Ask"
 
-/** The browsers where someone is signed in, each with a way to sign them out of it. */
 export function PersonSessions({ person, busy }: { person: Person; busy: boolean }) {
     const options = personSessionsOptions(person.id)
     const sessions = useQuery(options)

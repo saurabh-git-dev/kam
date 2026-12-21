@@ -8,7 +8,6 @@ export const linkRow = cn(
     "flex items-center gap-2.5 px-3 py-2.5 not-first:border-t not-first:border-line",
 )
 
-/** The links at a host whose details this person may not see: faded, with why and what to do. */
 export function HiddenLinks({
     hidden,
     host,

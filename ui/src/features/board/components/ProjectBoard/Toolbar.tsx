@@ -14,7 +14,6 @@ const layoutIcons = {
     timeline: ChartGantt,
 }
 
-/** The buttons that switch between board, list, table, calendar and timeline. */
 function LayoutSwitch() {
     const { layout, setLayout } = useBoard()
     return (
@@ -41,14 +40,12 @@ function LayoutSwitch() {
     )
 }
 
-/** The bar above the items: layout, columns, search, filters, display and more. */
 export function Toolbar() {
     const { filters, searchInput, unreadOnly } = useBoard()
     return (
         <div className="flex min-h-11.5 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4.5 py-1.75 max-[721px]:gap-1 max-[721px]:px-2">
             <LayoutSwitch />
             <ColumnsButton />
-            {/* The whole field, icon included, shows the focus; the input itself draws none. */}
             <label
                 hidden={unreadOnly}
                 className="ml-auto flex h-7 items-center gap-1.5 rounded-md border border-border bg-background pl-2 text-muted-foreground transition-[border-color,box-shadow] focus-within:border-ring focus-within:text-foreground focus-within:ring-3 focus-within:ring-ring/25 max-[721px]:order-1 max-[721px]:basis-full max-md:h-9 dark:border-input dark:bg-input/30"

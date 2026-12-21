@@ -6,7 +6,6 @@ import type { NotificationPreferencesAnswer, Rule } from "@kam/api"
 import { inboxApi } from "../../../../shared/api/hooks/inbox"
 import { Notifications } from "."
 
-// The parts of other features on this page are not what is tested here.
 vi.mock("../../../projects/useProjects", () => ({ useProjects: () => ({ data: [] }) }))
 vi.mock("../../../integrations/Integrations", () => ({
     useDelivery: () => ({ data: undefined }),

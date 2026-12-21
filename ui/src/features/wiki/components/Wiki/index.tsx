@@ -12,12 +12,10 @@ import { PagePath, trailTo } from "./PagePath"
 import { PageView } from "./PageView"
 import { Writing } from "./Writing"
 
-/** The workspace's wiki: the pages in a tree beside the open one, which is read, written or made here. */
 export function Wiki({ workspace }: { workspace: string }) {
     const wiki = useWiki(workspace)
     const tree = useWikiTree(wiki)
     const writing = useWikiWriting(wiki)
-    // On a narrow screen the list of pages opens from a button.
     const [listed, setListed] = useState(false)
     const { index, id, page } = wiki
     if (index.isError) return <p role="alert">Could not load workspace pages.</p>
@@ -87,7 +85,6 @@ export function Wiki({ workspace }: { workspace: string }) {
     )
 }
 
-/** What the page area shows: the editor, a first page to make, the page, or why it can't. */
 function Shown({
     wiki,
     tree,

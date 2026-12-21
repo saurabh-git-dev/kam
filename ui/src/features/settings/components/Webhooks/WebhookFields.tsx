@@ -8,8 +8,6 @@ import { CopyField, Given, SwitchRow } from "../Kit/Inputs"
 import { cn } from "@kam/ui"
 import { productName } from "../../../../shared/lib/product"
 
-// What adding and changing a webhook share: the events, the projects, the secret shown once, and how a change is saved.
-
 export const events = {
     "item.created": "A work item is created",
     "item.changed": "A work item changes",
@@ -24,7 +22,6 @@ export const stopped = {
     failing: `Nothing arrived for three days, so ${productName} turned this off.`,
 }
 
-/** A change to webhooks, after which the lists are read again. */
 export const useSave = <T, V>(options: UseMutationOptions<T, Error, V>) =>
     useAction(options, [webhookKeys.all])
 
@@ -35,7 +32,6 @@ const toggle = <T,>(list: T[], one: T, on: boolean) =>
 
 const box = cn("flex items-center gap-2 font-normal [&>input]:m-0 [&>input]:w-auto")
 
-/** When a webhook is called, whether comments send their words, and for which projects. */
 export function Fields({
     value,
     change,
@@ -109,7 +105,6 @@ export function Fields({
     )
 }
 
-/** The signing secret, shown once after adding a webhook or making a new secret. */
 export function Secret({ secret }: { secret: string }) {
     return (
         <Given>

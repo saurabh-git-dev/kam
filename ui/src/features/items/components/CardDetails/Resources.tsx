@@ -5,7 +5,6 @@ import { detailOf } from "../../hooks/itemAnswer"
 import { FileRow, LinkRow } from "../AttachmentRows"
 import { FileView } from "../AttachmentRows/FileView"
 
-/** An item's files and links, read when its chip opens: open, about and download, without removing. */
 export function Resources({ url }: { url: string }) {
     const { data, isError } = useQuery({
         ...itemDetailsOptions(url),

@@ -7,7 +7,6 @@ import { Prove } from "./Prove"
 import { RecoveryCodes } from "./RecoveryCodes"
 import { aboutRecovery, titles, ways, type StepKind } from "./ways"
 
-// What comes after the right password: a second step, or setting one up first when that is required.
 export function SecondStep({
     next,
     onBack,

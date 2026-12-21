@@ -16,7 +16,6 @@ import { buttons, dialog, form } from "./styles"
 type Choice = { id?: string; name: string }
 export type FieldBody = { name: string; hint: string; kind: Field["kind"]; options?: Choice[] }
 
-/** A new field, or a change of one: its name, type, choices and hint. */
 export function FieldForm({
     field,
     busy,

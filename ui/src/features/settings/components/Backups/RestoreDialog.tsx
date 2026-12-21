@@ -14,7 +14,6 @@ import {
 import { More } from "../Kit/Layout"
 import { productName } from "../../../../shared/lib/product"
 
-/** Restores a backup: kam checks it first, then replaces all data once the name is typed. */
 export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: () => void }) {
     const [passphrase, setPassphrase] = useState("")
     const [typed, setTyped] = useState("")

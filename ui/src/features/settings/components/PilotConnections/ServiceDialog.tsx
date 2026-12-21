@@ -14,7 +14,6 @@ import { NewCredentials } from "./NewCredentials"
 import { Tools, useToolChanges } from "./Tools"
 import { signIns } from "./signIns"
 
-/** One service in a dialog: its tools, who may use it and where, its sign-in, its name, and removing it. */
 export function ServiceDialog({
     one,
     about,

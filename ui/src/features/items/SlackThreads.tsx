@@ -16,7 +16,6 @@ import { ErrorText } from "../../shared/components/ErrorText"
 function useSlackThreads(itemURL: string) {
     const options = listItemThreadsOptions(itemURL, itemAt(itemURL))
     const threads = useQuery({ ...options, retry: false })
-    // A change of one thread: its updates on or off, a comment shared there, or the thread unlinked.
     const change = useAction(
         {
             mutationFn: (run: (at: { key: string; item: string }) => Promise<unknown>) =>
@@ -148,7 +147,6 @@ export function SharedCopyNote({ itemURL, commentId }: { itemURL: string; commen
     ) : null
 }
 
-/** Where a comment was shared to, as links to the copies. */
 export function SharedComment({ itemURL, commentId }: { itemURL: string; commentId: number }) {
     const { threads } = useSlackThreads(itemURL)
     const shared = threads.some((thread) => thread.shared?.includes(commentId))
@@ -169,7 +167,6 @@ export function SharedComment({ itemURL, commentId }: { itemURL: string; comment
     )
 }
 
-/** The menu rows that share a comment to each linked thread it is not in yet, and the share's state. */
 export function useShareComment(itemURL: string, commentId: number) {
     const { threads, change } = useSlackThreads(itemURL)
     const entries = threads.flatMap((thread, index) =>

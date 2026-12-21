@@ -7,7 +7,6 @@ import { SwitchRow } from "../Kit/Inputs"
 import { signIn } from "../../../../providers/registry"
 import { Group } from "./providerKinds"
 
-/** An address to give the provider, with a button that copies it. */
 function Address({ name, value }: { name: string; value?: string }) {
     return (
         <>
@@ -30,7 +29,6 @@ const Labelled = ({ children }: { children: ReactNode }) => (
     <div className="grid gap-3 sm:grid-cols-2 sm:items-start">{children}</div>
 )
 
-/** Where the provider is and how kam signs in there, as the steps to set it up. */
 export function ConnectionTab({
     provider,
     redirectUrl,

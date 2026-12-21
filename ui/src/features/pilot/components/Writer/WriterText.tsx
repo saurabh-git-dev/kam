@@ -6,7 +6,6 @@ import type { WriterChat } from "../../hooks/usePilotWriterChat"
 import { endings } from "../../PilotSteps"
 import { TipButton } from "../../TipButton"
 
-/** Earlier and later texts, and changing the one shown by hand or by asking again. */
 function TextChoice({ writer: w }: { writer: WriterChat }) {
     const { texts, at, edit } = w
     return (
@@ -65,7 +64,6 @@ function TextChoice({ writer: w }: { writer: WriterChat }) {
     )
 }
 
-/** What Pilot wrote, while it writes, or the editor for changing it by hand. */
 export function WriterText({ writer: w }: { writer: WriterChat }) {
     const { busy, text, edit, current } = w
     const ending = !busy && current?.ending

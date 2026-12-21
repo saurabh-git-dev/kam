@@ -1,7 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 
-/** A small button with only an icon. Its label is read out and shown on hover; `tip` says more where that helps. */
 export function TipButton({
     label,
     tip = label,

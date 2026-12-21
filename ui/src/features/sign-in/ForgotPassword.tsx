@@ -3,7 +3,7 @@ import { forgotPasswordOptions } from "../../shared/api/hooks/auth"
 import { AuthForm, AuthPage, quiet } from "./AuthPage"
 import { productName } from "../../shared/lib/product"
 
-/** Asks for a link to choose a new password. It never says whether the account exists. */
+/** It never says whether the account exists. */
 export function ForgotPassword({ onBack }: { onBack: () => void }) {
     const ask = useMutation(forgotPasswordOptions())
     const back = (

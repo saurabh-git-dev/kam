@@ -1,4 +1,3 @@
-/** A change of status that a merge made, and the development entries of the item. */
 type Change = { id: number; at: string; field: string; via: string }
 type Event = { id: number; at: string; completed: boolean }
 

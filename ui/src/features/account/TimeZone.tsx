@@ -9,7 +9,6 @@ import { authKeys, setTimeZoneOptions, timeZonesOptions } from "../../shared/api
 const shown = (zone: string) => zone.replaceAll("_", " ")
 const named = (text: string) => text.trim().replaceAll(" ", "_")
 
-/** Where the person is, so reminders and "overdue" follow their own day. Type to search, such as Kolkata or Berlin. */
 export function TimeZone() {
     const me = useMe().data
     const client = useQueryClient()
@@ -56,7 +55,6 @@ export function TimeZone() {
                     disabled={save.isPending}
                     onChange={(event) => {
                         setTyped(event.target.value)
-                        // Picking from the list saves at once.
                         if (zones.data?.includes(named(event.target.value)))
                             choose(event.target.value)
                     }}

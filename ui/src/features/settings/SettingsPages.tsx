@@ -47,7 +47,6 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
     ) : null
 }
 
-/** A shared link to a part of Settings that the person's role does not open. */
 function NotOpen() {
     return (
         <Empty className="border border-line">

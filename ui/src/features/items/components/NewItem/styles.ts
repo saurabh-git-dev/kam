@@ -1,5 +1,3 @@
-/** A picker of the new item form: a bordered button with what is chosen. */
-
 import { cn } from "@kam/ui"
 
 export const look = cn(

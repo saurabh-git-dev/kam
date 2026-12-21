@@ -6,10 +6,8 @@ import { productName } from "../../../../shared/lib/product"
 
 const webhookPath = "/api/webhooks/github"
 
-/** An address of GitHub as people write it, such as github.com. */
 export const shownAddress = (address: string) => address.replace(/^https:\/\//, "")
 
-/** Registers a GitHub App for this workspace, or a replacement for the one it has. */
 export function RegistrationForm({
     address,
     owner,

@@ -11,7 +11,6 @@ import { AttachButton, PickedFiles } from "./ComposerFiles"
 import { Scope } from "./Scope"
 import { columnClass } from "./Thread"
 
-/** Sends or stops: Send while nothing is written, Stop while Pilot answers. */
 function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
     const { answer, stop } = chat
     if (answer || chat.working)
@@ -42,7 +41,6 @@ function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
     )
 }
 
-/** Where the next question is written, with where Pilot may look and what the chat is about. */
 export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotComposer }) {
     const { text, type, pointing } = composer
     const { box } = pointing

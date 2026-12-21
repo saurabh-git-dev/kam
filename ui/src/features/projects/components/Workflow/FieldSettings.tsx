@@ -28,7 +28,6 @@ const keep = (field: Field, next: Partial<SaveFieldInput>): Step => ({
 
 const about = (field: Field) => fieldKinds[field.kind] + " · " + itemCount(field.used)
 
-/** The fields a project adds to its work items: the ones in use, and the archived ones behind Advanced. */
 export function FieldSettings({
     projectKey,
     boardKey,

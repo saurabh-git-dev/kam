@@ -13,7 +13,6 @@ const kinds: [Kind, string][] = [
     ["linkCommits", "Commits"],
 ]
 
-/** The switches of one repository: which mentions link items by themselves. Linking by hand always works. */
 export function RepositoryLinking({
     projectKey,
     repo,

@@ -17,7 +17,6 @@ export function useRecentChanges({
     workspace: string
     projectKey: string
     connected: boolean
-    /** The item open in the panel. */
     selected: string | undefined
 }) {
     const client = useQueryClient()

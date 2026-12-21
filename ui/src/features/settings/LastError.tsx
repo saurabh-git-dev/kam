@@ -45,7 +45,6 @@ export function LastError({ of }: { of: string }) {
     )
 }
 
-// For a list: says that the place behind it shows an error.
 export function LastErrorNote({ of }: { of: string[] }) {
     const found = useIntegrationErrors().data?.filter((one) => of.includes(one.integration)) ?? []
     if (!found.length) return null

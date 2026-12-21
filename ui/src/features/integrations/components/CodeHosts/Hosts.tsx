@@ -20,7 +20,6 @@ import { codeHost, codeHostFamily, familyOf } from "../../../../providers/regist
 import { HostDialog } from "./HostDialog"
 import { productName } from "../../../../shared/lib/product"
 
-/** The hosts of one family that an admin connected: what is connected first, the steps while nothing is. */
 export function Hosts({ family }: { family: string }) {
     const list = useQuery(listCodeHostsOptions())
     const own = list.data?.filter((one) => familyOf(one.kind)?.id === family) ?? []

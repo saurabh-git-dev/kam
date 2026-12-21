@@ -8,7 +8,6 @@ import { PlanForm } from "./PlanForm"
 import { footer, form } from "./styles"
 import { count, dialogTitle, type Kind, type Plan } from "./words"
 
-/** The open dialog of the page: a cycle or module to make, change or delete, or items to add or move. */
 export function PlanDialog({
     kind,
     state,

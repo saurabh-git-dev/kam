@@ -8,7 +8,6 @@ import { productName } from "../../../../shared/lib/product"
 
 const groupName = (key?: string) => workflowGroups.find((group) => group.key === key)?.name
 
-/** The statuses or labels of a project, in their order, with what an admin can do to each. */
 export function EntryList({
     kind,
     rows,

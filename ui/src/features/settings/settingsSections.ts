@@ -1,6 +1,5 @@
 import { can, type Me } from "../../shared/lib/me"
 
-// The settings of one person. Everyone has them.
 export const personalSections = [
     ["notifications", "Notifications"],
     ["security", "Sign-in and security"],
@@ -8,7 +7,6 @@ export const personalSections = [
     ["linked-apps", "Linked apps"],
 ] as const
 
-// The groups of the workspace settings, in the order of the menu.
 export const settingsGroups = [
     "People and access",
     "Pilot and AI",
@@ -17,7 +15,6 @@ export const settingsGroups = [
     "Records",
 ] as const
 
-// The settings of the workspace, what someone needs to see each, and their group.
 export const settingsSections = [
     ["general", "General", "*", "People and access"],
     ["people", "People", "people.manage", "People and access"],

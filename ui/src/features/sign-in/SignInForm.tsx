@@ -10,7 +10,6 @@ import { ForgotPassword } from "./ForgotPassword"
 import { SecondStep } from "./lazySteps"
 import { productName } from "../../shared/lib/product"
 
-// Why someone came back from a provider without being signed in.
 const reasons: Record<string, string> = {
     provider: "That sign-in provider is not available now. Try again later, or use another way.",
     account: `There is no active ${productName} account for you. Ask the person who runs ${productName} to add you.`,
@@ -19,7 +18,6 @@ const reasons: Record<string, string> = {
     email: "The provider did not confirm your email address. Confirm it there, then try again.",
 }
 
-/** The providers, the password, and the way to a new password or to setting up kam. */
 export function SignInForm({
     title,
     about,

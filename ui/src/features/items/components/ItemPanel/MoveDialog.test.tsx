@@ -101,7 +101,6 @@ describe("Moving an item to another project", () => {
         expect((await find("Status")).textContent).toContain("In progress")
         expect(button("Labels").textContent).toContain("Bug")
         expect(button("Assignees").textContent).not.toContain("Unassigned")
-        // Without relations there is nothing to skip; with sub-items they may stay.
         expect(screen.queryByText("Skip relations")).toBeNull()
         expect(screen.getByText(/left behind: Label "design", Cycle "Sprint 1"/)).toBeTruthy()
         expect(screen.getByText(/stop following it: Bo/)).toBeTruthy()

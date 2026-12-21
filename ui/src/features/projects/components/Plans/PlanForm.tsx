@@ -4,7 +4,6 @@ import { useId, useState } from "react"
 import { footer, form, label } from "./styles"
 import type { Kind, Plan, Save } from "./words"
 
-/** A new cycle or module, or one to rename; a cycle has its start and end dates. */
 export function PlanForm({
     kind,
     plan,

@@ -5,7 +5,6 @@ import type { Person, PersonEdit } from "../../hooks/useEditPerson"
 import { IconAction, List, Row, RowText } from "../Kit/Lists"
 import { Part } from "./Ask"
 
-/** How someone signs in: their providers and their password, with the actions on them. */
 export function PersonSignIn({ person, edit }: { person: Person; edit: PersonEdit }) {
     const providerOnly = !person.passwordAllowed
     const password = () => {

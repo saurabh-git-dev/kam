@@ -36,7 +36,6 @@ export function useRefresh() {
         ])
 }
 
-/** The project's repositories and their state first, then the steps to add one. */
 export function Repositories({ projectKey }: { projectKey: string }) {
     const list = useQuery(projectRepositoriesOptions(projectKey))
     const refresh = useRefresh()

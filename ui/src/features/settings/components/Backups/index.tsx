@@ -16,7 +16,6 @@ import { Status } from "./Status"
 import type { Storage } from "./StorageFields"
 import { productName } from "../../../../shared/lib/product"
 
-/** The bucket, folder and host of a storage, in one line. */
 const where = (storage: Storage) =>
     storage.bucket +
     (storage.prefix ? "/" + storage.prefix.replace(/\/$/, "") : "") +
@@ -30,7 +29,6 @@ function filesGo(settings: Settings) {
         : "No storage for file backups."
 }
 
-/** Backups of the database and the files to S3, and restoring one. Only Root sees it. */
 export function Backups() {
     const [popup, setPopup] = useState<"setup" | "storage" | null>(null)
     // While a backup runs, the page follows it closely; otherwise it notices scheduled ones.

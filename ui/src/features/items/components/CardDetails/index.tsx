@@ -21,7 +21,6 @@ import { cn } from "@kam/ui"
 
 export { RestrictedLink, type RestrictedRef } from "./RestrictedLink"
 
-/** Which display property shows a link to an item the person can't open. */
 const restrictedProperty: Record<RestrictedRef["direction"], Property> = {
     Parent: "parent",
     "Sub-item": "children",
@@ -31,7 +30,6 @@ const restrictedProperty: Record<RestrictedRef["direction"], Property> = {
 
 const row = cn("flex flex-wrap items-center gap-1.5 text-[11px] empty:hidden")
 
-/** The chips under a card's title: its labels and plans, then its links, comments and files. */
 export function CardDetails({
     item,
     restricted,
@@ -70,7 +68,6 @@ export function CardDetails({
     const done = children.filter(
         (c) => referenceState(c, states)?.stateGroup === "completed",
     ).length
-    // Files and links are one count, with one popup of both.
     const resources =
         shows("attachments") || shows("links")
             ? (item.attachmentCount ?? 0) + (item.linkCount ?? 0)
@@ -154,7 +151,6 @@ export function CardDetails({
     )
 }
 
-/** A card's start and due dates, red when it is overdue. Next to the key it has no border. */
 export function CardDates({ item, stateGroup }: { item: Item; stateGroup?: string }) {
     const { startDate: start, dueDate: due } = item
     if (!start && !due) return null

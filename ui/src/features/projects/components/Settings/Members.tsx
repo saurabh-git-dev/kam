@@ -13,14 +13,11 @@ import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Steps, useRoles } from "../../../settings/SettingsParts"
 
-/** What a choice is, beside its name, when it isn't a person. */
 function kindOf(one: { bot: boolean; machine: boolean }) {
     if (one.bot) return " (bot)"
     return one.machine ? " (machine account)" : ""
 }
 
-/** Who can open the project and their roles first, with the bots that act for whoever asks; then, for people who
- * manage it, adding someone or a bot in two steps. */
 export function Members({
     projectKey,
     workspace,
@@ -141,7 +138,6 @@ export function Members({
                                         required
                                         onChange={(event) => {
                                             const email = event.target.value
-                                            // A bot gets the Bot role at first.
                                             const bot = list.data.others.some(
                                                 (one) => one.email === email && one.bot,
                                             )

@@ -2,7 +2,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Attachments } from "../../../../shared/files/Attachments"
 import type { WikiState } from "../../hooks/useWiki"
 
-/** The files of a page beside it where there is room, and below it where there is not. */
 export function PageFiles({ wiki }: { wiki: WikiState }) {
     const { files, change } = wiki
     return (

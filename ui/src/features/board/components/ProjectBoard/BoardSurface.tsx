@@ -26,12 +26,10 @@ const TimelineView = lazy(() =>
     import("../../TimelineView").then((m) => ({ default: m.TimelineView })),
 )
 
-// The calendar and the timeline fill the surface and scroll inside. Late work is red in light and dark.
 const scheduleSurface = cn(
     "flex flex-col overflow-hidden [--late:#b3293a] [--weekend:color-mix(in_srgb,var(--muted)_55%,transparent)] dark:[--late:#fca5a5] [&>p]:px-4",
 )
 
-/** What the calendar and the timeline get from the board. */
 function useSchedule(): Schedule {
     const { view, display, data, projectKey, selection, write, openItem, moves, filters } =
         useBoard()
@@ -58,7 +56,6 @@ function useSchedule(): Schedule {
     }
 }
 
-/** The items in the chosen layout, or what to do when there are none. */
 export function BoardSurface() {
     const { layout, loading, view, data, openCreate, unreadOnly } = useBoard()
     const schedule = useSchedule()

@@ -10,7 +10,6 @@ import { useNewItem, type NewItemHandle } from "./useNewItem"
 
 export type { NewItemHandle } from "./useNewItem"
 
-/** The dialog to add a work item, opened with its ref. Ctrl+Enter adds it. */
 export function NewItem({
     ref,
     states,

@@ -5,7 +5,6 @@ import { Section } from "../Kit/Layout"
 import { Listed, Switches } from "../Kit/Lists"
 import { productName } from "../../../../shared/lib/product"
 
-/** What people may connect to kam themselves. The switches are what is on now. */
 export function ExternalApps() {
     const { rules, change, set } = useRules()
     return (

@@ -1,4 +1,3 @@
-// Helpers for the tests of the item panel's parts: an item, and the panel around it.
 import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query"
 import { render } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -15,13 +14,11 @@ import {
     type Write,
 } from "./context"
 
-/** What a test gives of an item: its details, and the history its tabs read from their own addresses. */
 type Fixture = Partial<Omit<Detail, "revised">> & {
     history?: Entry[]
     revised?: boolean | number[]
     deletedComments?: DeletedLine[]
     pilot?: Reply[]
-    /** Each reaction by itself: whose, to which comment. */
     reactions?: {
         commentId: number
         emoji: string
@@ -31,7 +28,6 @@ type Fixture = Partial<Omit<Detail, "revised">> & {
     }[]
 }
 
-/** The comments of a test's history as the Comments answer has them. */
 function commentsOf(fixture: Fixture, revised: number[]): Comment[] {
     const reactionsOf = (id: number) => {
         const groups: Comment["reactions"] = []
@@ -206,7 +202,6 @@ function Panel({ value, children }: { value: Value; children: ReactNode }) {
     return <ItemPanelContext value={{ ...value, write, history }}>{children}</ItemPanelContext>
 }
 
-/** Renders a part of the panel. Changes go to `run`, or to the API call they name. */
 export function renderPanel(ui: ReactNode, change: Partial<Value> = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const value = { ...panelDefaults(), ...change }
@@ -217,7 +212,6 @@ export function renderPanel(ui: ReactNode, change: Partial<Value> = {}) {
     )
 }
 
-/** A row of a test's history as the Activities answer has it. */
 function activityOf(row: Entry): Activity {
     const comment = row.field.startsWith("comment")
     return {
@@ -239,7 +233,6 @@ function activityOf(row: Entry): Activity {
     }
 }
 
-/** The tabs' history of a test's item, as if every page were read. */
 function historyFor(fixture: Fixture = {}, current: Value["current"]) {
     const all = fixture.history ?? []
     const revised = Array.isArray(fixture.revised) ? fixture.revised : []

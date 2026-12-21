@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
 
-/** The filters of the board that are not part of its display: the search, mine, priority and how much older work. */
 export function useBoardFilters() {
     const [search, setSearch] = useState("")
     const [onlyMine, setOnlyMine] = useState(false)
@@ -32,9 +31,7 @@ export function useBoardFilters() {
         older,
         setOlder,
         range,
-        /** The days the calendar or timeline shows. */
         showRange,
-        /** Clears the search at once, without waiting for the pause. */
         clearSearch: () => {
             setSearch("")
             setSearched("")

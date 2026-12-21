@@ -1,7 +1,6 @@
 const EDGE = 110
 const FASTEST = 26
 
-// How fast to scroll along one axis: towards the near edge, faster the closer the pointer is to it.
 function step(at: number, start: number, end: number) {
     const edge = Math.min(EDGE, (end - start) / 4)
     const into = at < start + edge ? at - start - edge : at > end - edge ? at - end + edge : 0

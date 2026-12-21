@@ -7,7 +7,6 @@ import { fieldsOf } from "../../hooks/useSettings"
 import { Fields, useSave, type Choices, type Made } from "./WebhookFields"
 import { productName } from "../../../../shared/lib/product"
 
-/** Adds a webhook. Its signing secret shows once, in the webhook that opens next. */
 export function AddWebhook({
     onMade,
     onClose,

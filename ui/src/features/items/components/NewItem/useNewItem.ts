@@ -26,10 +26,8 @@ const empty: Fields = {
     cycleId: "",
     watch: false,
 }
-// Whether the dialog stays open after Add item, remembered in this browser.
 const anotherKey = "kam.newItem.another"
 
-/** The new item's fields, what a template fills in, and adding it. */
 export function useNewItem({
     ref,
     templates,
@@ -99,7 +97,6 @@ export function useNewItem({
                     dialog?.close()
                     return
                 }
-                // The next item starts with the same choices. Only the title is new.
                 setItem((before) => ({ ...before, title: "" }))
                 requestAnimationFrame(() => title.current?.focus())
             },

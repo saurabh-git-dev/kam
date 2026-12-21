@@ -16,7 +16,6 @@ import { productName } from "../../../shared/lib/product"
 
 export type Tab = Provider | "open"
 
-// What a refusal of the Slack test means, in the words of this page.
 function slackProblem(problem: unknown) {
     const code = problem instanceof Refused ? problem.status : 0
     if (code === 409)
@@ -34,7 +33,6 @@ function slackProblem(problem: unknown) {
     return problem
 }
 
-/** The notification settings: where each place stands, the open tab, and saving a place as it changes. */
 export function useNotifications(workspace: string) {
     const settings = useQuery(notificationPreferencesOptions(workspace))
     const projectList = useProjects(workspace)
@@ -43,7 +41,6 @@ export function useNotifications(workspace: string) {
     const [tab, setTab] = useState<Tab>("inbox")
     const client = useQueryClient()
     const key = inboxKeys.notificationPreferences(workspace)
-    // Saved as it changes: the page shows the change at once, and reads it again when saving fails.
     const save = useMutation({
         ...setNotificationPlaceOptions(),
         onMutate: ({ provider, place }) =>
@@ -74,7 +71,6 @@ export function useNotifications(workspace: string) {
     const data = settings.data
     const account = status.data
     const push = delivery.data?.settings
-    // Why a place cannot send yet, and what to do about it.
     const setup: Record<Provider, string | undefined> = {
         inbox: undefined,
         slack: undefined,

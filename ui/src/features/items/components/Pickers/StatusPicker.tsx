@@ -2,7 +2,6 @@ import { WorkflowIcon } from "@kam/ui/workflow"
 import type { State } from "../../boardDisplay"
 import { ItemPicker } from "./ItemPicker"
 
-/** The status of an item, with S as its key when it is not a form field. */
 export function StatusPicker({
     states,
     selected,

@@ -6,8 +6,6 @@ import { Badge, Button } from "@kam/ui"
 import { TriangleAlert } from "@kam/ui/icons"
 import { restoreStatusOptions } from "../../shared/api/hooks/settings"
 
-// What the restore on a new server and the one under Settings → Backups share.
-
 export type { Backup }
 
 // The name of this kam comes to be typed before the data is replaced. Not on a new server.
@@ -18,7 +16,6 @@ export const size = (bytes: number) =>
 
 export const when = fullText
 
-/** What is in the backup, and what will not work the same on this server. */
 export function RestoreCheck({ checked }: { checked: Checked }) {
     const s = checked.summary
     const turnsOff = checked.warnings.some((w) => w.off)
@@ -69,10 +66,8 @@ export function RestoreCheck({ checked }: { checked: Checked }) {
     )
 }
 
-/** Whether the restore may go ahead. */
 export const mayRestore = (checked: Checked) => !checked.warnings.some((w) => w.blocks)
 
-/** Follows the restore that runs in the background. When it is done, everyone signs in again. */
 export function RestoreProgress({ onRetry }: { onRetry: () => void }) {
     const [since] = useState(() => Date.now())
     const status = useQuery({

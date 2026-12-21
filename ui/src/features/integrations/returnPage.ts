@@ -5,7 +5,6 @@
 const github = (key: string) =>
     key.startsWith("github") || key === "installation_id" || key === "setup_action"
 
-/** The integration that a return to the list of integrations was meant for, if any. */
 function integrationOf(keys: string[], hash: string) {
     if (keys.some((key) => key.startsWith("slack")) || hash.startsWith("#slack")) return "slack"
     if (keys.some(github) || hash.startsWith("#github")) return "github"

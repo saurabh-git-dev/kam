@@ -9,7 +9,6 @@ const tones = {
     off: cn("bg-muted-foreground/40"),
 }
 
-/** Where each place stands now, first on the page; each opens its tab. */
 export function PlaceSummary({
     data,
     setup,

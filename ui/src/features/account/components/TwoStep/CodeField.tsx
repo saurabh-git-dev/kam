@@ -15,7 +15,6 @@ const labels: Record<Way, string> = {
     passkey: "Code from your app",
 }
 
-/** The field for a code of a second step, or a recovery code. */
 export function CodeField({ way }: { way: Way }) {
     const id = useId()
     const recovery = way === "recovery"

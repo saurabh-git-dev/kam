@@ -26,7 +26,6 @@ function keyState(machine: Machine) {
 const ask = (title: string, about: string, action: string, then: () => void) =>
     confirm({ title, about, action, danger: true }, then)
 
-/** A machine account in a dialog: its name, permissions and key expiry, a new key, and removing the key or it. */
 export function EditMachine({ machine, onClose }: { machine: Machine; onClose: () => void }) {
     const [key, setKey] = useState("")
     const [permissions, setPermissions] = useState(machine.permissions)

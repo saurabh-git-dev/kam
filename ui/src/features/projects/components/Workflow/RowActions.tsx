@@ -13,12 +13,10 @@ const words = {
 type RowAction = {
     kind: keyof typeof icons
     run: () => void
-    /** Why it can't be done now, said on hover instead of the action's name. */
     why?: string
     disabled?: boolean
 }
 
-/** The icon buttons of a row: each says what it does on hover, and to a screen reader with the row's name. */
 export function RowActions({ name, actions }: { name: string; actions: RowAction[] }) {
     return (
         <span className="flex flex-none">

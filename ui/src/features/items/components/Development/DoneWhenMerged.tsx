@@ -8,7 +8,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { hostSection, type LinksProps } from "./HostLinks"
 import { developmentKey, useDevelopment } from "./useDevelopment"
 
-/** What the switch says: what it does when off, who switched it on, or why it does nothing. */
 function ruleText(rule: ItemMergeRuleRow | null | undefined) {
     if (!rule)
         return "When the last open pull request of this item is merged, the code host’s bot moves it to Done. Closing one without merging changes nothing."
@@ -25,7 +24,6 @@ function ruleText(rule: ItemMergeRuleRow | null | undefined) {
     return "Switched on by " + rule.name + ". It waits for a linked pull request."
 }
 
-/** Off at first. It is only shown next to a pull request, or while it is on. */
 export function DoneWhenMerged({ itemURL, canEdit }: LinksProps) {
     const { data } = useDevelopment(itemURL)
     const rule = data?.doneWhenMerged

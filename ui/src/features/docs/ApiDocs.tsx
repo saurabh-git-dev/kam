@@ -41,7 +41,6 @@ function useKamCommandKey() {
     }, [])
 }
 
-/** The API of this kam, as its routes declare it: every address, what it reads and what it answers. */
 export default function ApiDocs() {
     useScalarStyles()
     useKamCommandKey()

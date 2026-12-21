@@ -1,7 +1,6 @@
 import { DialogDescription, DialogTitle } from "@kam/ui"
 import { ConfirmItsYou } from "./ConfirmItsYou"
 
-/** The step of a dialog that asks someone to confirm that it is them, with why, before what they asked for. */
 export function ProofStep({
     why,
     onDone,

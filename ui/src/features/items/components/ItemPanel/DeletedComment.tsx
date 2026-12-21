@@ -13,7 +13,6 @@ import { agoText, fullText } from "../../../../shared/lib/dates"
 import { usePanel } from "./context"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
-/** A deleted comment in its place in the thread: one faded line, with its replies `below`. */
 export function DeletedComment({ comment, below }: { comment: DeletedLine; below?: ReactNode }) {
     const [open, setOpen] = useState(false)
     return (
@@ -33,7 +32,6 @@ export function DeletedComment({ comment, below }: { comment: DeletedLine; below
     )
 }
 
-/** What the comment said, who deleted it and when, and bringing it back or deleting it for good. */
 export function DeletedDialog({ comment, close }: { comment: DeletedLine; close: () => void }) {
     const { url, canManage } = usePanel()
     const refresh = [itemKeys.detail(url)]

@@ -24,7 +24,6 @@ import { SharedComment, useShareComment } from "../../SlackThreads"
 import { usePanel, type Entry } from "./context"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
-/** The buttons of a comment: read it large, reply, and a menu with the rest. */
 export function CommentActions({ entry: h }: { entry: Entry }) {
     const { url, canComment, commenting } = usePanel()
     if (h.field !== "comment" || commenting.editing === h.id) return null
@@ -139,7 +138,6 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
     )
 }
 
-/** The versions of a comment. Its author restores an older one as the newest. */
 function CommentVersions({
     entry,
     mine,

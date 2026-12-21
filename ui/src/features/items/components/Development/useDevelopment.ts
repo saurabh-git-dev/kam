@@ -7,7 +7,6 @@ export function useDevelopment(itemURL: string) {
     return useQuery({
         ...itemDevelopmentOptions(itemURL, itemAt(itemURL)),
         retry: false,
-        // The rest of the page only asks if there is something to show.
         select: (data) => ({
             ...data,
             github: data.status,
@@ -18,6 +17,5 @@ export function useDevelopment(itemURL: string) {
     })
 }
 
-/** The key the development links are read again by after a change. */
 export const developmentKey = (itemURL: string) =>
     itemDevelopmentOptions(itemURL, itemAt(itemURL)).queryKey

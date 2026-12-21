@@ -10,7 +10,6 @@ import { confirm } from "../../../../shared/lib/confirm"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import { TipButton } from "../../TipButton"
 
-/** The chat's name, and renaming or deleting it. On a phone it also opens the list of chats. */
 export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () => void }) {
     const { id } = chat.place
     const data = chat.chat.data

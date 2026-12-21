@@ -6,13 +6,11 @@ import { Chip } from "../../../items/WorkUI"
 import { olderLeft, showOlder } from "../../boardRequest"
 import { useBoard } from "../../hooks/useBoardContext"
 
-/** Whether the display shows this property of the cards. */
 export function useShows() {
     const { display } = useBoard()
     return (property: Property) => !display.hidden.includes(property)
 }
 
-/** The faces of the people an item is assigned to. */
 export function ItemFaces({ item }: { item: Item }) {
     const { people } = useBoard().data
     return (
@@ -24,7 +22,6 @@ export function ItemFaces({ item }: { item: Item }) {
     )
 }
 
-/** The labels of an item, as chips. */
 export function LabelChips({ item }: { item: Item }) {
     const { labels } = useBoard().data
     return labels
@@ -32,10 +29,6 @@ export function LabelChips({ item }: { item: Item }) {
         .map((label) => <Chip key={label.id} entry={label} />)
 }
 
-/**
- * The checkbox that picks an item for a change of several. It shows on hover, and stays once items are selected;
- * on a touch screen a long press starts selecting. Shift picks every item between this and the last one picked.
- */
 export function SelectBox({ item }: { item: Item }) {
     const { data, selection, selecting, pick, write, projectKey } = useBoard()
     if (!data.canEdit) return null
@@ -57,7 +50,6 @@ export function SelectBox({ item }: { item: Item }) {
     )
 }
 
-/** The title opens the item. In manual order, Alt with an arrow key moves it up or down. */
 export function ItemTitle({ column, item }: { column: Column; item: Item }) {
     const { openItem, moves, display, data, view } = useBoard()
     return (
@@ -79,7 +71,6 @@ export function ItemTitle({ column, item }: { column: Column; item: Item }) {
     )
 }
 
-/** How many older closed items a group of statuses still has on the server. */
 export function useColumnOlder() {
     const { left } = useBoard().view
     return (column: Column) =>
@@ -91,7 +82,6 @@ export function useColumnOlder() {
             : 0
 }
 
-/** Older closed work of these statuses, a page at a time. */
 export function OlderButton({ stateIds, name = "" }: { stateIds: string[]; name?: string }) {
     const { board, view, filters } = useBoard()
     const n = olderLeft(view.left, stateIds)

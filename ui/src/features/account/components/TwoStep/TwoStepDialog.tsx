@@ -8,7 +8,6 @@ import { ProofStep } from "./ProofStep"
 import { RecoveryCodes } from "./RecoveryCodes"
 import { aboutRecovery, titles, ways } from "./ways"
 
-/** The one change open in the two-step settings: confirming it is them first, then adding, removing or new codes. */
 export function TwoStepDialog({
     data,
     state,

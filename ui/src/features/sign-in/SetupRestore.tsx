@@ -24,7 +24,6 @@ const submit = (work: () => void) => (event: FormEvent) => {
     work()
 }
 
-/** On a new server: the S3 storage of the backups, one of its backups, the check, then the restore. */
 export function SetupRestore({ onEmpty }: { onEmpty: () => void }) {
     const [code, setCode] = useState("")
     const [storage, setStorage] = useState<Storage>(emptyStorage)

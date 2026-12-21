@@ -20,13 +20,11 @@ function registrationError(status: number) {
     return "Could not start registration. Check the GitHub address, account name, App name, and HTTPS webhook URL."
 }
 
-/** The host of a GitHub as someone typed its address, such as github.com. */
 function hostOf(typed: string) {
     const host = new URL(typed.includes("://") ? typed : "https://" + (typed || "github.com")).host
     return /^(www|api)\.github\.com$/i.test(host) ? "github.com" : host.toLowerCase()
 }
 
-/** Sends the manifest of a new GitHub App to the GitHub at the address in a form, as GitHub wants it. */
 function post(address: string, manifest: object, at: string) {
     const action = new URL(address)
     if (action.protocol !== "https:" || action.host !== hostOf(at))
@@ -45,7 +43,6 @@ function post(address: string, manifest: object, at: string) {
 
 export type Registration = { fields: Record<string, string>; replace: boolean }
 
-/** The workspace's GitHub App: its state, its installed repositories, registering it, and an old webhook's secret. */
 export function useGitHubSetup(workspace: string) {
     const github = useQuery(gitHubIntegrationOptions(workspace))
     const installed = useQuery({

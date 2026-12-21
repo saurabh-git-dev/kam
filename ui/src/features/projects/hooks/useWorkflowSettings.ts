@@ -5,10 +5,8 @@ import { itemsApi } from "../../../shared/api/hooks/items"
 import { boardUsageOptions, projectKeys, projectsApi } from "../../../shared/api/hooks/projects"
 import type { Entry, Kind } from "../components/Workflow/words"
 
-/** One call of a change; a change can take several, one after the other. */
 type Save = () => Promise<unknown>
 
-/** The statuses and labels of a project with how many items use each, and the changes to them. */
 export function useWorkflowSettings(workspace: string, projectKey: string) {
     const client = useQueryClient()
     const usage = boardUsageOptions(workspace, projectKey)
@@ -32,7 +30,6 @@ export function useWorkflowSettings(workspace: string, projectKey: string) {
         write.reset()
         open()
     }
-    /** Saves a status or a label as it is now. */
     const change = (kind: Kind, id: string, body: EditWorkflowInput) =>
         kind === "states"
             ? projectsApi.updateStates({ key: projectKey, id, body })

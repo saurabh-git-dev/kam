@@ -8,7 +8,6 @@ import { VersionList, VersionsDialog } from "./TextVersions"
 
 type Line = { text: string; change: "same" | "added" | "removed" }
 
-/** The lines of `after` against `before`: kept, added and removed, in order. */
 export function lineChanges(before: string, after: string): Line[] {
     const a = before ? before.split("\n") : []
     const b = after ? after.split("\n") : []
@@ -42,7 +41,6 @@ const lineLooks = {
 }
 const marks = { same: " ", added: "+", removed: "−" }
 
-/** A change of the description in the Activities tab: one line, whose word "description" opens what changed. */
 export function DescriptionEvent({ entry: h }: { entry: Entry }) {
     const { url } = usePanel()
     const [open, setOpen] = useState(false)
@@ -67,7 +65,6 @@ export function DescriptionEvent({ entry: h }: { entry: Entry }) {
     )
 }
 
-/** What one change did to the description, line by line, read when it is opened. */
 function Change({ url, entry }: { url: string; entry: number }) {
     const change = useQuery(descriptionChangeOptions(url, entry))
     if (change.error) return <ErrorText error={change.error} />

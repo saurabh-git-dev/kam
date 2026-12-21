@@ -2,7 +2,6 @@ import { BookOpen, ChevronRight } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
 import type { Entry } from "../../hooks/useWiki"
 
-/** Where the page sits: the wiki, the pages above it, and the page or a new one. */
 export function PagePath({ trail, adding }: { trail: Entry[]; adding: boolean }) {
     return (
         <nav
@@ -28,7 +27,6 @@ export function PagePath({ trail, adding }: { trail: Entry[]; adding: boolean })
     )
 }
 
-/** The pages from the top down to `id`. */
 export function trailTo(id: string | undefined, byId: Map<string, Entry>) {
     const trail: Entry[] = []
     let cursor = byId.get(id ?? "")

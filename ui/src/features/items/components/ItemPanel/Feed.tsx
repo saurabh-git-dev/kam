@@ -11,7 +11,6 @@ import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
 import { tabId } from "./Tabs"
 
-/** The Comments or the Activities tab: a list that scrolls. */
 export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
     const { current, history } = usePanel()
     return (
@@ -41,7 +40,6 @@ export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
     )
 }
 
-/** Every change and comment, newest first, with the code host's events between them; older ones as they come near. */
 export function Activities({ feed }: { feed?: RefObject<HTMLDivElement | null> }) {
     const { history } = usePanel()
     const { timeline } = history

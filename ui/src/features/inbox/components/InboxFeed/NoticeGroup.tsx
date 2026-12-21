@@ -8,7 +8,6 @@ import type { Inbox } from "../../hooks/useInbox"
 import { itemKey, itemPath, type Notice } from "../../noticeText"
 import { Change } from "./Change"
 
-/** The mark on the face of who did it: what kind of notice it is, in its colour. */
 function markOf(n: Notice) {
     if (["assignee", "also assigned"].includes(n.field))
         return n.newValue
@@ -18,7 +17,6 @@ function markOf(n: Notice) {
     return { Icon: event?.[2] ?? CircleDot, tone: event?.[3] ?? "text-accent" }
 }
 
-/** The notices of one item: the newest with a way to mark them all, and the earlier ones folded. */
 export function NoticeGroup({ group, update }: { group: Notice[]; update: Inbox["update"] }) {
     const n = group[0]
     const seen = group.every((row) => row.seen)

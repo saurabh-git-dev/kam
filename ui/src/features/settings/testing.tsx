@@ -1,4 +1,3 @@
-// Helpers for the tests of the settings pages: a signed-in person, the roles, and the page around them.
 import type { RolesRow, ShowMeAnswer } from "@kam/api"
 import { QueryClient, QueryClientProvider, type QueryKey } from "@tanstack/react-query"
 import { render } from "@testing-library/react"
@@ -65,7 +64,6 @@ export const rolesOf = (): RolesRow[] => [
     },
 ]
 
-/** Renders a part of the settings, with answers already known for the given queries. */
 export function renderSettings(
     ui: ReactNode,
     { me = meOf(), known = [] }: { me?: ShowMeAnswer; known?: [QueryKey, unknown][] } = {},

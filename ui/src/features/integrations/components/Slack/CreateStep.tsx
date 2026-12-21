@@ -11,7 +11,6 @@ import { TokenField } from "./TokenField"
 import { Step } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
-/** Creating the app in Slack from Pilot's manifest, and pasting its credentials here. */
 function Credentials({ slack, change }: { slack: WorkspaceStatusAnswer; change: SlackChange }) {
     const save = useMutation(saveAppCredentialsOptions())
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -93,7 +92,6 @@ function Credentials({ slack, change }: { slack: WorkspaceStatusAnswer; change: 
     )
 }
 
-/** Step 1: the Slack app, created and its credentials saved, or starting over. */
 export function CreateStep({
     slack,
     change,

@@ -7,7 +7,6 @@ import type { NotificationsState } from "../../hooks/useNotifications"
 import { Steps } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
-/** Slack: where its messages go, or the steps to get them, and a test message. */
 export function SlackSetup({ state }: { state: NotificationsState }) {
     const { account, slackStatus, setup, slackTest } = state
     if (slackStatus.isPending) return <p className="text-xs text-muted">Checking Slack…</p>
@@ -69,7 +68,6 @@ export function SlackSetup({ state }: { state: NotificationsState }) {
     )
 }
 
-/** Email: where the summaries go, or why there are none. */
 export function EmailSetup({ problem, email }: { problem?: string; email: string }) {
     return (
         <p className={"text-xs " + (problem ? "text-rose-500" : "text-muted")}>
@@ -78,7 +76,6 @@ export function EmailSetup({ problem, email }: { problem?: string; email: string
     )
 }
 
-/** Web Push: this browser's switch and test. */
 export function WebSetup({ workspace }: { workspace: string }) {
     return (
         <div className="rounded-xl border bg-panel px-4 py-3 text-xs">

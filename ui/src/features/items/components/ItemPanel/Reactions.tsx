@@ -5,8 +5,6 @@ import { chipLooks } from "../CardDetails/DetailChip"
 import { usePanel, type Entry } from "./context"
 import { ReactionPicker } from "./ReactionPicker"
 
-/** The reactions under a comment, as chips with their count, and after them the smiley that adds one, always shown.
- * A click on a chip puts the reader's own on or takes it off. */
 export function Reactions({ entry: h }: { entry: Entry }) {
     const { url, history } = usePanel()
     const { groups, toggle, pending, error } = useReactions(

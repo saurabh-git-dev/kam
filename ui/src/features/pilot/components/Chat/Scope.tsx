@@ -14,7 +14,7 @@ function named(names?: string[]) {
     return names.length + " projects"
 }
 
-/** Which projects a chat may look in. `null` is every project this person can read. */
+/** `null` is every project this person can read. */
 export function Scope({
     value,
     change,

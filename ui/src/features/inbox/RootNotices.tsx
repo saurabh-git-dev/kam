@@ -7,7 +7,6 @@ import { AppLink } from "../../shared/components/AppLink"
 import { can, useMe } from "../../shared/lib/me"
 import { adminNoticesOptions, dismissAdminNoticeOptions } from "../../shared/api/hooks/settings"
 
-/** Notices for Root that belong to no item, such as a failed backup. They stay until dismissed or solved. */
 export function RootNotices() {
     const me = useMe()
     const root = can(me.data, "*")

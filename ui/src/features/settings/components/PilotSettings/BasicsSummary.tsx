@@ -6,7 +6,6 @@ import { productName } from "../../../../shared/lib/product"
 
 const websites = { off: "none", list: "only the listed ones", any: "any" }
 
-/** What is true now: whether Pilot answers, with which provider, and how many of the tokens are used. */
 export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
     const providers = useAIProviders()
     const first = providers.data?.find((one) => one.enabled)

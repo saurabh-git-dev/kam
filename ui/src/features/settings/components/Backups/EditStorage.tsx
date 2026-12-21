@@ -14,7 +14,6 @@ function label(testing: boolean, storing: boolean) {
     return storing ? "Saving…" : "Test and save"
 }
 
-/** Changes where backups go. kam tests it before it saves. */
 export function EditStorage({ saved, onClose }: { saved: Settings; onClose: () => void }) {
     const [database, setDatabase] = useState<Storage>(saved.database ?? emptyStorage)
     const [same, setSame] = useState(saved.filesSameStorage)

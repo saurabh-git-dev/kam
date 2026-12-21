@@ -29,7 +29,6 @@ function shown(field: Field, side: "old" | "new") {
 
 const added = cn("font-[550] no-underline")
 
-/** One changed value, such as "Status: Todo → Done". New work has nothing from before to show. */
 export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; chat: string }) {
     if (field.name === "file")
         return (
@@ -79,7 +78,6 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
 
 const body = cn("max-h-70 overflow-auto rounded-lg bg-canvas px-3 py-2")
 
-/** A description or comment, with what was there before when Pilot rewrites it. `children` is its tick box. */
 export function LongText({
     field,
     isNew,
@@ -128,7 +126,6 @@ export function LongText({
     )
 }
 
-/** A value with the box that takes it or leaves it out. Without a box it is simply shown. */
 export function Tick({ children }: { children: ReactNode }) {
     return (
         <label className="flex w-fit items-baseline gap-2 has-[input]:cursor-pointer has-[input:not(:checked)]:text-muted-foreground [&_input]:size-3.5 [&_input]:flex-none [&_input]:translate-y-0.5">

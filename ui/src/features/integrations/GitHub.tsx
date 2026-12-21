@@ -10,9 +10,6 @@ import { GitHubAccount, GitHubAccountLink } from "./GitHubAccount"
 import { useGitHubSetup } from "./hooks/useGitHubSetup"
 import { Step, Steps, Summary, type Tone } from "../settings/SettingsParts"
 
-// The GitHub integration: the workspace's GitHub App in three steps, after what is true now. The parts are in
-// components/GitHub.
-
 function state({ registeredApp: app }: GitHubIntegrationAnswer): [Tone, string] {
     if (app?.installed)
         return ["ok", "The GitHub App " + app.owner + " / " + app.slug + " is installed."]

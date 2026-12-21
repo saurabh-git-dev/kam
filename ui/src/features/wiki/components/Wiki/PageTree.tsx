@@ -8,7 +8,6 @@ const link = cn(
     "flex min-w-20 flex-1 items-center justify-start gap-2.25 rounded-[7px] px-1 py-2 text-[13px] font-medium text-muted hover:bg-soft aria-[current]:bg-primary/12 aria-[current]:text-(--link)",
 )
 
-/** The pages under one page, or at the top of the shared or private pages, each with its own below it. */
 export function PageTree({
     parent,
     personal,
@@ -21,7 +20,6 @@ export function PageTree({
     personal: boolean
     wiki: WikiState
     tree: WikiTree
-    /** The page that is open, unless a new one is being written. */
     current?: string
     start: (parentId: string, personal: boolean) => void
 }) {

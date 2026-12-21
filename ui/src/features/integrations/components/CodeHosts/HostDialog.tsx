@@ -48,7 +48,6 @@ function Rename({ one }: { one: CodeHostSettings }) {
     )
 }
 
-/** Why nothing may have arrived from a host, and what its admin can do about it. */
 function NothingArrived({ one }: { one: CodeHostSettings }) {
     return (
         <p role="note" className="text-sm text-muted">
@@ -61,7 +60,6 @@ function NothingArrived({ one }: { one: CodeHostSettings }) {
     )
 }
 
-/** One connected host: its name, repositories, token, and removing it. */
 export function HostDialog({ one, onGone }: { one: CodeHostSettings; onGone: () => void }) {
     const [renewing, setRenewing] = useState(false)
     const remove = useCodeHostChange(removeCodeHostOptions())

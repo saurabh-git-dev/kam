@@ -48,7 +48,6 @@ const icons: Record<SettingsSection | PersonalSection, typeof Bell> = {
     background: Activity,
 }
 
-/** One section in the menu, with its icon and address. */
 const entry = ([id, label]: readonly [
     SettingsSection | PersonalSection,
     string,
@@ -60,7 +59,6 @@ const entry = ([id, label]: readonly [
     href: "/settings/" + id,
 })
 
-/** What someone may open: their own settings, and those of the workspace that their role allows. */
 export function settingsMenu(me: Me): MenuGroup[] {
     const open = openSections(me)
     // The API reference is its own page, open to everyone signed in, and listed with the connections.

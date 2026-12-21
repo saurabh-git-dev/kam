@@ -9,7 +9,6 @@ import { aiProviders, failures, nameOf, useAIProviders } from "./providers"
 
 const page = "/settings/integrations/"
 
-/** The providers in the order Pilot asks them, each with its state, and the ones not set up yet. */
 export function ProviderOrder() {
     const providers = useAIProviders()
     const order = usePilotSettingsSave(orderAIProvidersOptions())

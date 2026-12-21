@@ -4,7 +4,6 @@ import { Check, Copy, Download } from "@kam/ui/icons"
 import { copy } from "../../../../shared/lib/copy"
 import { productName } from "../../../../shared/lib/product"
 
-/** The new recovery codes, shown once, to copy or download. */
 export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
     const [copied, setCopied] = useState(false)
     const text = codes.join("\n")

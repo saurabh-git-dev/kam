@@ -11,7 +11,6 @@ import {
 import { Check } from "@kam/ui/icons"
 import { useEffect, useState, type ComponentType, type ReactElement } from "react"
 
-/** A row of a menu: something to do, a heading, or a line between groups. */
 export type MenuEntry =
     | {
           label: string
@@ -26,7 +25,6 @@ export type MenuEntry =
 
 const phoneQuery = "(max-width: 720px)"
 
-/** Whether the screen is a phone's, so menus open as sheets from the bottom. */
 export function usePhone() {
     const [phone, setPhone] = useState(() => matchMedia(phoneQuery).matches)
     useEffect(() => {
@@ -38,7 +36,6 @@ export function usePhone() {
     return phone
 }
 
-/** A menu that drops down from its button, and on a phone opens as a sheet from the bottom with large rows. Narrow suits a few short rows. */
 export function ActionMenu({
     title,
     trigger,

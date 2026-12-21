@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react"
 import type { Layout } from "../../items/boardDisplay"
 
-/** The keys of the board: / searches, 1 to 5 switch the layout and c creates an item, when nothing else has focus. */
 export function boardShortcuts({
     focusSearch,
     setLayout,
@@ -24,7 +23,6 @@ export function boardShortcuts({
     return shortcuts
 }
 
-/** Listens for the board's keys while the board is shown and no dialog, item panel or field has the keyboard. */
 export function useBoardShortcuts(active: boolean, actions: Parameters<typeof boardShortcuts>[0]) {
     const latest = useRef(actions)
     useLayoutEffect(() => {

@@ -3,7 +3,6 @@ import { body, overview } from "./styles"
 import { Chip, Priority } from "../../WorkUI"
 import { usePanel } from "./context"
 
-/** While the item loads: what the board already knows of it, and rows where the description and comments come. */
 export function ItemLoading({ split }: { split: boolean }) {
     const { items, id, states, labels, current } = usePanel()
     const known = items.find((row) => row.id === id)

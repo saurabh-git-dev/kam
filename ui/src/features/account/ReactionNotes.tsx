@@ -9,7 +9,6 @@ import { ErrorText } from "../../shared/components/ErrorText"
 import { LoadingRows } from "../../shared/components/Loading"
 import { SwitchRow } from "../settings/SettingsParts"
 
-/** Whether the inbox tells the person when someone reacts to one of their comments. */
 export function ReactionNotes({ workspace }: { workspace: string }) {
     const notes = useQuery(reactionNotesOptions(workspace))
     const save = useAction(setReactionNotesOptions(), [inboxKeys.reactionNotes(workspace)])

@@ -4,7 +4,6 @@ import { CopyLink } from "../../shared/components/linked"
 
 const textIn = (root: RefObject<HTMLDivElement | null>) => root.current?.querySelector(".kam-prose")
 
-/** What can be done with text someone selected on the page. */
 export function SelectionTools({
     root,
     link,

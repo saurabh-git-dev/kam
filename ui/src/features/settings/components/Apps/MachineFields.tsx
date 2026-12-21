@@ -4,8 +4,6 @@ import { CopyField, Given } from "../Kit/Inputs"
 import { PermissionGrid } from "../Roles/PermissionGrid"
 import { kamPermissions, projectPermissions } from "../Roles/permissions"
 
-// The parts that adding and changing a machine account share.
-
 export type Machine = MachinesRow
 
 // The end is the first moment the key no longer works, so the last day is just before it.
@@ -19,7 +17,6 @@ export const expired = (machine: Machine) =>
 
 const names = new Map([...kamPermissions, ...projectPermissions].map((one) => [one.id, one.name]))
 
-/** A short line of what a machine account may do. */
 export function summary(permissions: string[]) {
     if (!permissions.length) return "No access"
     const first = permissions.slice(0, 2).map((one) => names.get(one) ?? one)
@@ -53,7 +50,6 @@ export function MachinePermissions({
     )
 }
 
-/** A new key, shown once. */
 export function ShownKey({ value }: { value: string }) {
     return (
         <Given>

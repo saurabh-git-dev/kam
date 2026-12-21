@@ -1,8 +1,6 @@
 import type { StorageInput } from "@kam/api"
 import { More } from "../Kit/Layout"
 
-// Where backups go: the S3 storage. Also used on a new server, to restore from it.
-
 /** A storage as the form holds it: the secret only when typed, and whether one is saved. */
 export type Storage = Omit<StorageInput, "secretKey"> & { secretKey?: string; hasSecret?: boolean }
 
@@ -15,7 +13,6 @@ export const emptyStorage: Storage = {
     accessKey: "",
 }
 
-/** The S3 storage, with the rarely changed settings folded away. */
 export function StorageFields({
     value,
     onChange,
@@ -86,7 +83,6 @@ export function StorageFields({
     )
 }
 
-/** What the key of the storage may do, for whoever creates it. */
 export function Permissions() {
     return (
         <More title="Permissions the key needs">

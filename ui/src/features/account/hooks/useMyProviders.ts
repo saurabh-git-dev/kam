@@ -9,10 +9,7 @@ import { useAction } from "../../../shared/api/useAction"
 import { pendingKey, proveResult, useLink, useLinked, type Pending } from "../linking"
 import { useProof } from "./useProof"
 
-/**
- * The ways someone signs in, and linking, unlinking and choosing a password. Linking and choosing a password need a
- * recent sign-in or confirmation, as adding a second step does: `proof` asks for it, and what they did goes on after.
- */
+/** Linking and choosing a password need a recent sign-in: `proof` asks for it, then what they did goes on. */
 export function useMyProviders() {
     const linked = useLinked()
     const link = useLink()
@@ -55,7 +52,6 @@ export function useMyProviders() {
         startLink,
         startPassword,
         remember,
-        /** Why the proof is asked for, from what the person is doing. */
         why:
             pending && "password" in pending
                 ? "Setting your password needs it."

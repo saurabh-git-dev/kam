@@ -17,7 +17,6 @@ import {
 } from "./InlinePickers"
 import { cn } from "@kam/ui"
 
-// The title is the button; on a phone the list puts it and the lines below on their own rows.
 const looks = {
     card: cn(
         "grid grid-cols-[minmax(0,1fr)] items-start gap-2.5 rounded-[9px] border border-line bg-card p-3 shadow-[0_1px_2px_#00000007]",
@@ -27,12 +26,10 @@ const looks = {
     ),
 }
 
-// A custom field and its value among the labels.
 const chip = cn(
     "inline-flex max-w-full items-center gap-1 rounded-md border border-line px-1.5 py-0.5 align-middle text-[11px] font-medium wrap-anywhere text-foreground [&_svg]:size-3",
 )
 
-/** One item as a card of the board, or as a row of the list. */
 export function WorkCard({ column, item }: { column: Column; item: Item }) {
     const {
         data,
@@ -53,9 +50,7 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
     const shows = useShows()
     const { states, people } = data
     const state = states.find((s) => s.id === item.stateId)
-    // In the list, the key has a fixed width and these go to the right end, so every title starts in one line.
     const list = layout === "list"
-    // On a card the dates sit between its status and labels; in the list they stay with the people and priority.
     const dates =
         shows("dates") &&
         (data.canEdit ? (
@@ -149,7 +144,6 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
                 labels={
                     <>
                         {/* A row of the list, and a card in a column of several statuses, always says its status. */}
-                        {/* Someone who may change it can always, from the card. */}
                         {shows("state") &&
                             state &&
                             (data.canEdit ? (

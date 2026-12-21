@@ -7,7 +7,6 @@ import type { WikiWriting } from "../../hooks/useWikiWriting"
 
 type Page = NonNullable<WikiState["page"]["data"]>
 
-/** The menu of a page: copying it, Markdown, versions, moving it between shared and private, and deleting it. */
 export function PageMenu({
     current,
     wiki,

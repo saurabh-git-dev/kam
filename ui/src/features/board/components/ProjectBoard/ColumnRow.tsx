@@ -7,7 +7,6 @@ import type { State, ViewColumn } from "../../../items/boardDisplay"
 import { colors } from "../../../projects/components/Workflow/words"
 import { AddStatus, DefaultStatus, StateChip } from "./ColumnStatuses"
 
-/** The column's icon on a tile of its colour, which opens the icon and colour picker. */
 function Look({
     column,
     change,
@@ -53,14 +52,12 @@ function Look({
     )
 }
 
-/** A small icon button of a column's row. */
 const tool = (label: string, icon: ReactNode, run: () => void, off = false) => (
     <Button variant="ghost" size="icon-xs" aria-label={label} disabled={off} onClick={run}>
         {icon}
     </Button>
 )
 
-/** One labelled part of an open column. */
 const Part = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
     <section className="grid gap-1.5">
         <h4 className="text-xs font-medium text-muted">{label}</h4>
@@ -69,7 +66,6 @@ const Part = ({ label, hint, children }: { label: string; hint?: string; childre
     </section>
 )
 
-/** One column in the editor: a row that opens to its name, look, statuses and default. One opens at a time. */
 export function ColumnRow({
     column,
     states,
@@ -85,7 +81,6 @@ export function ColumnRow({
 }: {
     column: ViewColumn
     states: State[]
-    /** The column each status is in now. */
     owner: (state: string) => ViewColumn | undefined
     change: (change: Partial<ViewColumn>) => void
     /** Puts a status in this column, out of any other. */

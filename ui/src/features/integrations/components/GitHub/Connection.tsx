@@ -16,7 +16,6 @@ function why(rejection: string | null) {
     )
 }
 
-/** Why kam refused the last webhook, when nothing came through after it. */
 function Rejection({ settings, app }: { settings: GitHubIntegrationAnswer; app: boolean }) {
     const status = settings.webhookStatus
     const lastSuccess = Math.max(
@@ -36,7 +35,6 @@ function Rejection({ settings, app }: { settings: GitHubIntegrationAnswer; app: 
     )
 }
 
-/** The repositories that the installed App may read. */
 function Installed({ installed }: { installed: GitHubSetup["installed"] }) {
     const done = installed.isSuccess && !installed.isFetching
     return (
@@ -64,7 +62,6 @@ function Installed({ installed }: { installed: GitHubSetup["installed"] }) {
     )
 }
 
-/** The installation that GitHub sends webhooks for, and what arrived last. */
 export function Connection({
     settings,
     setup: { github, installed },

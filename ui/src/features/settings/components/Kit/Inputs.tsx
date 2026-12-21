@@ -4,7 +4,6 @@ import { CopyText } from "../../../../shared/components/linked"
 import { covers, useMe } from "../../../../shared/lib/me"
 import { useRoles } from "../../hooks/useSettings"
 
-/** A switch with its name and what it does. In a list it is a row; in a dialog it stands on its own. */
 export function SwitchRow({
     name,
     about,
@@ -32,7 +31,6 @@ export function SwitchRow({
     )
 }
 
-/** A value to copy, such as a client ID, in a field that selects all of it. */
 export function CopyField({
     label,
     value,
@@ -40,7 +38,6 @@ export function CopyField({
 }: {
     label: string
     value: string
-    /** The label only for screen readers, where the text around says what it is. */
     hidden?: boolean
 }) {
     return (
@@ -64,7 +61,7 @@ export function CopyField({
     )
 }
 
-/** A link that lets someone choose a password. kam does not keep it, so it is shown once. */
+/** kam does not keep the link, so it is shown once. */
 export function LinkToGive({ link, who }: { link: string; who: string }) {
     return (
         <Given>
@@ -76,7 +73,6 @@ export function LinkToGive({ link, who }: { link: string; who: string }) {
     )
 }
 
-/** Something kam shows only once, such as a secret or a link, framed so it stands out. */
 export function Given({ children }: { children: ReactNode }) {
     return (
         <div
@@ -88,7 +84,7 @@ export function Given({ children }: { children: ReactNode }) {
     )
 }
 
-/** The kam roles that you may give. Nobody gives more than they have. */
+/** Nobody gives more than they have. */
 export function RoleSelect({
     value,
     label,

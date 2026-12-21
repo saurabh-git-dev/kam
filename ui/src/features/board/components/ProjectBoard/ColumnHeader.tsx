@@ -8,7 +8,6 @@ import { useColumnOlder } from "./CardParts"
 const sortLabel = (sort: string) =>
     sort === "status" ? "status" : (sortNames[sort as keyof typeof sortNames] ?? sort).toLowerCase()
 
-/** A column's name, icon and count, with its menu and +. */
 export function ColumnHeader({ column, menu }: { column: Column; menu?: React.ReactNode }) {
     const { data, moves, openCreate, display } = useBoard()
     const columnOlder = useColumnOlder()
