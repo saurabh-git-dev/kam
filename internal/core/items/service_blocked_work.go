@@ -83,11 +83,9 @@ func MoveItems(ctx context.Context, db queries.DBTX, move queries.MoveItemsParam
 func (s Service) ChangeRelation(ctx context.Context, actor uuid.UUID, relation uuid.UUID, ends []uuid.UUID, change func(*queries.Queries) error) error {
 	return s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		if relation != uuid.Nil {
-			// A link that is gone gives nothing here, and the change itself reports that.
-			if before, err := q.RelationTarget(ctx, relation); err == nil && !slices.Contains(ends, before) {
-				ends = append(ends, before)
-			}
+		// A link that is gone gives nothing here, and the change itself reports that.
+		if before, err := q.RelationTarget(ctx, relation); err == nil && !slices.Contains(ends, before) {
+			ends = append(ends, before)
 		}
 		if err := change(q); err != nil {
 			return err

@@ -19,24 +19,34 @@ type Change struct {
 	Overwrites bool
 }
 
+const referHelp = "Write #ATL-42 to link to another work item"
+
 // Changes have the same fields and checks as Pilot's suggestions, so both follow the same rules.
 var Changes = func() []Change {
 	suggest := suggestTools()
 	files := texts("IDs of files to attach: one that upload_file led to, or one from get_item, which is attached as a copy. Only when the person asks for files")
 	items, changes := suggest[0].Properties["items"].(map[string]any), maps.Clone(suggest[1].Properties["changes"].(map[string]any))
+	created := items["items"].(map[string]any)["properties"].(map[string]any)
 	entry := maps.Clone(changes["items"].(map[string]any))
 	fields := maps.Clone(entry["properties"].(map[string]any))
 	delete(fields, "comment")
 	delete(fields, "optional")
-	fields["files"], items["items"].(map[string]any)["properties"].(map[string]any)["files"] = files, files
+	maps.Copy(fields, linkProperties())
+	for _, one := range []struct {
+		in   map[string]any
+		name string
+	}{{fields, "description"}, {fields, "add_to_description"}, {created, "description"}} {
+		one.in[one.name] = text(one.in[one.name].(map[string]any)["description"].(string) + ". " + referHelp)
+	}
+	fields["files"], created["files"] = files, files
 	entry["properties"], changes["items"] = fields, entry
 	return []Change{
 		{Right: "items.write", Name: "create_items", Description: "Create work items in a project. They are saved at once, in the name of the connected person. Search first, so that nothing is created twice.",
 			Properties: map[string]any{"project": suggest[0].Properties["project"], "items": items}, Required: []string{"project", "items"}, run: createItems},
-		{Right: "items.write", Overwrites: true, Name: "update_items", Description: "Change existing work items: title, description, status, priority, people, labels, module, cycle, dates and files to add. The changes are saved at once, in the name of the connected person. Read an item first, and give only the fields that should change. Nothing is saved when one of the changes is not possible.",
+		{Right: "items.write", Overwrites: true, Name: "update_items", Description: "Change existing work items: title, description, status, priority, people, labels, module, cycle, dates, parent, relations and files to add. The changes are saved at once, in the name of the connected person. Read an item first, and give only the fields that should change. Nothing is saved when one of the changes is not possible.",
 			Properties: map[string]any{"changes": changes}, Required: []string{"changes"}, run: changeItems},
 		{Right: "comments.write", Name: "comment_on_item", Description: "Add a comment to a work item. It is posted at once, in the name of the connected person, and people who follow the item are notified.",
-			Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "comment": text("The comment in Markdown. Write @Full Name to mention a project member, who is then notified"), "files": files,
+			Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "comment": text("The comment in Markdown. Write @Full Name to mention a project member, who is then notified. " + referHelp), "files": files,
 				"reply_to": map[string]any{"type": "integer", "description": "The ID of the comment to answer in its thread, from list_comments. Leave out for a new thread"}},
 			Required: []string{"key", "comment"}, run: commentOnItem},
 		MoveChange,

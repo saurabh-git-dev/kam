@@ -10,7 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5"
 )
 
 func (s Handlers) AddItem(c *gin.Context) {
@@ -149,25 +149,10 @@ func (s Handlers) SetItemParent(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	ctx := c.Request.Context()
-	tx, err := s.DB.Begin(ctx)
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	defer tx.Rollback(ctx)
-	q := s.Queries.WithTx(tx)
-	_, err = q.LockParentChange(ctx, queries.LockParentChangeParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	_, err = q.SetItemParent(ctx, queries.SetItemParentParams{Parent: *input.ParentID, Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID})
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
-	var dbErr *pgconn.PgError
-	if errors.As(err, &dbErr) && (dbErr.ConstraintName == "item_parent_distinct" || dbErr.ConstraintName == "item_parent_acyclic") {
+	err := s.Tx(c.Request.Context(), func(tx pgx.Tx) error {
+		return SetParent(c.Request.Context(), tx, SetItemParentParams{Parent: *input.ParentID, Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID})
+	})
+	if errors.Is(err, ErrCircularParent) {
 		base.Problem(c, base.Conflict, "The selected parent would create a circular hierarchy.")
 		return
 	}

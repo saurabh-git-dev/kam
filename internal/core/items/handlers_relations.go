@@ -1,13 +1,12 @@
 package items
 
 import (
-	"bytes"
-
 	"kam/internal/core/base"
 	"kam/internal/core/items/queries"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 func (s Handlers) RelationItems(c *gin.Context) {
@@ -30,25 +29,11 @@ func (s Handlers) SaveRelation(c *gin.Context) {
 	if !ok {
 		return
 	}
-	from, to := scope.ItemID, input.OtherID
-	if from == to {
+	if input.OtherID == scope.ItemID {
 		problems = append(problems, base.FieldError{Pointer: "#/otherId", Detail: "An item can't relate to itself."})
 	}
 	if base.Refuse(c, problems...) {
 		return
-	}
-	switch input.Kind {
-	case "blocked_by", "implemented_by":
-		from, to = to, from
-		if input.Kind == "blocked_by" {
-			input.Kind = "blocks"
-		} else {
-			input.Kind = "implements"
-		}
-	case "related", "duplicate":
-		if bytes.Compare(from[:], to[:]) > 0 {
-			from, to = to, from
-		}
 	}
 	if raw := c.Param("relation"); raw != "" {
 		relationID, err := uuid.Parse(raw)
@@ -56,9 +41,10 @@ func (s Handlers) SaveRelation(c *gin.Context) {
 			base.Problem(c, base.BadRequest, "")
 			return
 		}
+		from, to, kind := relationEnds(scope.ItemID, input.OtherID, input.Kind)
 		var id uuid.UUID
 		err = s.Service.ChangeRelation(c.Request.Context(), scope.Actor, relationID, []uuid.UUID{to}, func(q *queries.Queries) (err error) {
-			id, err = q.UpdateItemRelation(c.Request.Context(), queries.UpdateItemRelationParams{RelationID: relationID, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor, SourceID: from, TargetID: to, Kind: input.Kind})
+			id, err = q.UpdateItemRelation(c.Request.Context(), queries.UpdateItemRelationParams{RelationID: relationID, ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor, SourceID: from, TargetID: to, Kind: kind})
 			return err
 		})
 		if err != nil {
@@ -69,8 +55,8 @@ func (s Handlers) SaveRelation(c *gin.Context) {
 		return
 	}
 	var id uuid.UUID
-	err := s.Service.ChangeRelation(c.Request.Context(), scope.Actor, uuid.Nil, []uuid.UUID{to}, func(q *queries.Queries) (err error) {
-		id, err = q.AddItemRelation(c.Request.Context(), queries.AddItemRelationParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor, SourceID: from, TargetID: to, Kind: input.Kind})
+	err := s.Tx(c.Request.Context(), func(tx pgx.Tx) (err error) {
+		id, err = Relate(c.Request.Context(), tx, RelateParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, OtherID: input.OtherID, Kind: input.Kind})
 		return err
 	})
 	if err != nil {
@@ -90,9 +76,8 @@ func (s Handlers) RemoveRelation(c *gin.Context) {
 		base.Problem(c, base.BadRequest, "")
 		return
 	}
-	err = s.Service.ChangeRelation(c.Request.Context(), scope.Actor, id, nil, func(q *queries.Queries) error {
-		_, err := q.RemoveItemRelation(c.Request.Context(), queries.RemoveItemRelationParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, RelationID: id})
-		return err
+	err = s.Tx(c.Request.Context(), func(tx pgx.Tx) error {
+		return Unrelate(c.Request.Context(), tx, RemoveItemRelationParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, RelationID: id})
 	})
 	if err != nil {
 		base.ItemError(c, err)

@@ -140,7 +140,9 @@ func (s Handlers) EditSuggestion(c *gin.Context) {
 			}
 			fields[i].New = strings.TrimSpace(*text)
 			if field.Name != "title" {
-				fields[i].New = assistant.Mention(people, fields[i].New)
+				if fields[i].New, err = assistant.Refer(c.Request.Context(), tx, person.ID, assistant.Mention(people, fields[i].New)); err != nil {
+					return err
+				}
 			}
 			if utf8.RuneCountInString(fields[i].New) > items.ItemTextLimit {
 				return RefusedSuggestion("This text is too long.")

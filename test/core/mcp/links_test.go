@@ -1,0 +1,143 @@
+//go:build e2e
+
+package mcp
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+	"testing"
+
+	"kam/test/harness"
+)
+
+// TestLinks refers to work items, and sets parents and relations, as an agent does: by key alone.
+func TestLinks(t *testing.T) {
+	env := harness.Start(t)
+	people := env.Seed(t)
+	allowMCP(t, people.Owner)
+	mayConnect(t, people.Owner, people.Member)
+	agent := env.NewClient("agent").WithToken(connect(t, env, people.Member, []string{"project.read", "items.write", "comments.write"}))
+
+	// add makes an item in a project and gives its key and ID.
+	add := func(who *harness.Client, project, title string) (string, string) {
+		t.Helper()
+		var board struct {
+			States []struct{ ID string }
+		}
+		who.Get(t, "/api/v1/projects/"+project+"/board").Want(200).JSON(&board)
+		var made struct {
+			ID     string
+			Number int
+		}
+		who.Post(t, "/api/v1/projects/"+project+"/items", object{"title": title, "stateId": board.States[0].ID}).Want(201).JSON(&made)
+		return fmt.Sprintf("%s-%d", project, made.Number), made.ID
+	}
+	key, id := add(people.Member, harness.Project, "Talk")
+	other, otherID := add(people.Member, harness.Project, "Slides")
+	third, _ := add(people.Member, harness.Project, "Room")
+	people.Owner.Post(t, "/api/v1/projects", object{"key": "HID", "name": "Hidden"}).Want(201)
+	hidden, _ := add(people.Owner, "HID", "Not for the agent")
+	people.Member.Get(t, "/api/v1/projects/HID").Want(404)
+
+	stored := func() string {
+		t.Helper()
+		return people.Member.Get(t, "/api/v1/projects/"+harness.Project+"/items/"+id).Want(200).Map()["description"].(map[string]any)["text"].(string)
+	}
+	links := func(of string) string {
+		t.Helper()
+		_, after, _ := strings.Cut(mustUse(t, agent, "get_item", object{"key": of}), "Linked work:\n")
+		before, _, _ := strings.Cut(after, "\n\n")
+		return before
+	}
+	change := func(fields object) object {
+		fields["key"] = key
+		return object{"changes": []object{fields}}
+	}
+
+	t.Run("a key after a # becomes a reference", func(t *testing.T) {
+		link := "[#" + other + "](item:" + otherID + ")"
+		mustUse(t, agent, "update_items", change(object{"description": "After #" + other + "."}))
+		if got := stored(); got != "After "+link+"." {
+			t.Error(got)
+		}
+		// What the agent reads can be written again without losing the reference.
+		mustUse(t, agent, "update_items", change(object{"description": "Right after #" + other + "."}))
+		refused(t, agent, "update_items", change(object{"description": "Without it."}), "would lose them")
+		mustUse(t, agent, "update_items", change(object{"add_to_description": "`#" + other + "` https://example.test/#" + other + " " + other + " #" + hidden + " #" + harness.Project + "-9999 " + link}))
+		if got, want := stored(), "Right after "+link+".\n\n`#"+other+"` https://example.test/#"+other+" "+other+" #"+hidden+" #"+harness.Project+"-9999 "+link; got != want {
+			t.Errorf("got  %s\nwant %s", got, want)
+		}
+		mustUse(t, agent, "comment_on_item", object{"key": key, "comment": "See #" + other})
+		if got := string(people.Member.Get(t, "/api/v1/projects/"+harness.Project+"/items/"+id+"/comments").Want(200).Body); !strings.Contains(got, "See "+link) {
+			t.Error(got)
+		}
+		made := mustUse(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "Notes", "description": "For #" + other}}})
+		if got := mustUse(t, agent, "get_item", object{"key": regexp.MustCompile(harness.Project + `-\d+`).FindString(made)}); !strings.Contains(got, "For #"+other) {
+			t.Error(got)
+		}
+	})
+
+	t.Run("a parent is set, changed and removed", func(t *testing.T) {
+		mustUse(t, agent, "update_items", change(object{"parent": other}))
+		if got := links(key); !strings.HasPrefix(got, "Parent "+other) {
+			t.Error(got)
+		}
+		refused(t, agent, "update_items", object{"changes": []object{{"key": other, "parent": key}}}, "can't be the parent")
+		refused(t, agent, "update_items", change(object{"parent": key}), "can't be the parent")
+		mustUse(t, agent, "update_items", change(object{"parent": third}))
+		if got := links(key); !strings.HasPrefix(got, "Parent "+third) || strings.Contains(got, other) {
+			t.Error(got)
+		}
+		refused(t, agent, "update_items", change(object{"parent": third}), "Nothing would change")
+		mustUse(t, agent, "update_items", change(object{"parent": ""}))
+		if got := links(key); got != "" {
+			t.Error(got)
+		}
+	})
+
+	t.Run("relations are added and removed", func(t *testing.T) {
+		relation := func(kind, key string) []object { return []object{{"kind": kind, "key": key}} }
+		for kind, seen := range map[string][2]string{"blocks": {"Blocks", "Blocked by"}, "blocked_by": {"Blocked by", "Blocks"},
+			"implements": {"Implements", "Implemented by"}, "implemented_by": {"Implemented by", "Implements"},
+			"related": {"Related to", "Related to"}, "duplicate": {"Duplicate link with", "Duplicate link with"}} {
+			mustUse(t, agent, "update_items", change(object{"add_relations": relation(kind, other)}))
+			if got := links(key); !strings.HasPrefix(got, seen[0]+" "+other) {
+				t.Errorf("%s: %s", kind, got)
+			}
+			if got := links(other); !strings.HasPrefix(got, seen[1]+" "+key) {
+				t.Errorf("%s, from the other side: %s", kind, got)
+			}
+			refused(t, agent, "update_items", change(object{"add_relations": relation(kind, other)}), "Nothing would change")
+			mustUse(t, agent, "update_items", change(object{"remove_relations": relation(kind, other)}))
+			if got := links(key); got != "" {
+				t.Errorf("%s stayed: %s", kind, got)
+			}
+		}
+		mustUse(t, agent, "update_items", change(object{"add_relations": []object{{"kind": "blocks", "key": other}, {"kind": "related", "key": third}}, "parent": third, "priority": "high"}))
+		if got := links(key); strings.Count(got, "\n") != 2 {
+			t.Error(got)
+		}
+	})
+
+	t.Run("what is not possible saves nothing", func(t *testing.T) {
+		before := mustUse(t, agent, "get_item", object{"key": key})
+		for _, one := range []struct {
+			fields object
+			says   string
+		}{
+			{object{"parent": hidden}, "Not found"},
+			{object{"add_relations": []object{{"kind": "blocks", "key": hidden}}}, "Not found"},
+			{object{"remove_relations": []object{{"kind": "blocks", "key": hidden}}}, "no relation"},
+			{object{"remove_relations": []object{{"kind": "blocked_by", "key": other}}}, "no relation"},
+			{object{"add_relations": []object{{"kind": "related", "key": key}}}, "itself"},
+			{object{"add_relations": []object{{"kind": "parent", "key": other}}}, "kinds of relation"},
+		} {
+			one.fields["priority"] = "low"
+			refused(t, agent, "update_items", change(one.fields), one.says)
+		}
+		if after := mustUse(t, agent, "get_item", object{"key": key}); after != before {
+			t.Errorf("something was saved: %s", after)
+		}
+	})
+}

@@ -1,12 +1,15 @@
 package items
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 
 	"kam/internal/core/items/queries"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/google/uuid"
 )
@@ -37,6 +40,8 @@ type (
 	NoteBlockedParams            = queries.NoteBlockedParams
 	PlanItemParams               = queries.PlanItemParams
 	RemoveAttachmentParams       = queries.RemoveAttachmentParams
+	RemoveItemRelationParams     = queries.RemoveItemRelationParams
+	SetItemParentParams          = queries.SetItemParentParams
 	SearchWorkItemsParams        = queries.SearchWorkItemsParams
 	SearchWorkItemsRow           = queries.SearchWorkItemsRow
 	ToggleItemAssigneeParams     = queries.ToggleItemAssigneeParams
@@ -237,4 +242,66 @@ func NoteCodeChanges(ctx context.Context, db queries.DBTX, change CodeChange) er
 	}
 	return queries.New(db).NoteCodeChanges(ctx, queries.NoteCodeChangesParams{Actor: change.Actor, Via: change.Via,
 		ObjectID: change.ObjectID, ItemIds: change.Items, Changes: change.Changes})
+}
+
+// ErrCircularParent is a parent that is the item itself or below it.
+var ErrCircularParent = errors.New("the selected parent would create a circular hierarchy")
+
+// SetParent puts an item under another one, or under none. It needs a transaction.
+func SetParent(ctx context.Context, tx pgx.Tx, arg SetItemParentParams) error {
+	q := queries.New(tx)
+	_, err := q.LockParentChange(ctx, queries.LockParentChangeParams{Key: arg.Key, Actor: arg.Actor, ItemID: arg.ItemID})
+	if err == nil {
+		_, err = q.SetItemParent(ctx, arg)
+	}
+	if dbErr, ok := errors.AsType[*pgconn.PgError](err); ok && (dbErr.ConstraintName == "item_parent_distinct" || dbErr.ConstraintName == "item_parent_acyclic") {
+		return ErrCircularParent
+	}
+	return err
+}
+
+type RelateParams struct {
+	Key             string
+	Actor           uuid.UUID
+	ItemID, OtherID uuid.UUID
+	Kind            string
+}
+
+// relationEnds gives how a relation is stored: one kind for both directions, and those without a direction in one order.
+func relationEnds(item, other uuid.UUID, kind string) (from, to uuid.UUID, stored string) {
+	switch kind {
+	case "blocked_by":
+		return other, item, "blocks"
+	case "implemented_by":
+		return other, item, "implements"
+	case "related", "duplicate":
+		if bytes.Compare(item[:], other[:]) > 0 {
+			return other, item, kind
+		}
+	}
+	return item, other, kind
+}
+
+// Relate links two items, as seen from the first one. It needs a transaction.
+func Relate(ctx context.Context, tx pgx.Tx, arg RelateParams) (uuid.UUID, error) {
+	q := queries.New(tx)
+	from, to, kind := relationEnds(arg.ItemID, arg.OtherID, arg.Kind)
+	id, err := q.AddItemRelation(ctx, queries.AddItemRelationParams{ItemID: arg.ItemID, Key: arg.Key, Actor: arg.Actor, SourceID: from, TargetID: to, Kind: kind})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return id, q.NoteBlocked(ctx, queries.NoteBlockedParams{Actor: arg.Actor, ItemIds: []uuid.UUID{to}})
+}
+
+// Unrelate removes a link between two items. It needs a transaction.
+func Unrelate(ctx context.Context, tx pgx.Tx, arg RemoveItemRelationParams) error {
+	q := queries.New(tx)
+	target, err := q.RelationTarget(ctx, arg.RelationID)
+	if err != nil {
+		return err
+	}
+	if _, err := q.RemoveItemRelation(ctx, arg); err != nil {
+		return err
+	}
+	return q.NoteBlocked(ctx, queries.NoteBlockedParams{Actor: arg.Actor, ItemIds: []uuid.UUID{target}})
 }

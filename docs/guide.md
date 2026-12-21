@@ -369,6 +369,9 @@ below the text, or show it inside a comment or description. The address takes on
 minutes, and stops with the tool's access. The file is the person's own draft until it is on an item, and is deleted after 24 hours
 if it never is. Files can have up to 200 MB, and kam needs [file storage](#attachments) for them.
 
+In a comment or description, `@Full Name` mentions a project member and `#ATL-42` links to a work item, as in the editor. A tool that
+may work on items can also set or remove an item's parent, and add or remove relations such as "blocks".
+
 A tool that may comment can also answer a comment in its thread. Changes are saved at once. History names the person and the app,
 such as "Robin with Claude Code". Agents cannot delete anything, and access that was approved for MCP does not open the rest of the
 API.

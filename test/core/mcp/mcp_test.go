@@ -110,13 +110,9 @@ func allowMCP(t *testing.T, owner *harness.Client) {
 	owner.Post(t, "/api/settings/rules", save).Want(204)
 }
 
-func TestMCP(t *testing.T) {
-	env := harness.Start(t)
-	people := env.Seed(t)
-
-	allowMCP(t, people.Owner)
-
-	// The outsider gets a role that may connect agents, so the same agent can be tried as someone in no project.
+// mayConnect gives a person a role like Member that may also connect agents.
+func mayConnect(t *testing.T, owner, person *harness.Client) {
+	t.Helper()
 	var member []string
 	var roles struct {
 		Items []struct {
@@ -124,17 +120,27 @@ func TestMCP(t *testing.T) {
 			Permissions []string
 		}
 	}
-	people.Owner.Get(t, "/api/settings/roles").Want(200).JSON(&roles)
+	owner.Get(t, "/api/settings/roles").Want(200).JSON(&roles)
 	for _, role := range roles.Items {
 		if role.Kind == "instance" && role.ID == "member" {
 			member = role.Permissions
 		}
 	}
 	var role struct{ ID string }
-	people.Owner.Post(t, "/api/settings/roles", map[string]any{"kind": "instance", "name": "Agent user", "permissions": append(member, "apps.create", "mcp.use")}).Want(200).JSON(&role)
-	var outsider struct{ ID string }
-	people.Outsider.Get(t, "/api/me").Want(200).JSON(&outsider)
-	people.Owner.Post(t, "/api/settings/people/"+outsider.ID+"/role", map[string]string{"role": role.ID}).Want(204)
+	owner.Post(t, "/api/settings/roles", map[string]any{"kind": "instance", "name": "Agent user", "permissions": append(member, "apps.create", "mcp.use")}).Want(200).JSON(&role)
+	var me struct{ ID string }
+	person.Get(t, "/api/me").Want(200).JSON(&me)
+	owner.Post(t, "/api/settings/people/"+me.ID+"/role", map[string]string{"role": role.ID}).Want(204)
+}
+
+func TestMCP(t *testing.T) {
+	env := harness.Start(t)
+	people := env.Seed(t)
+
+	allowMCP(t, people.Owner)
+
+	// The outsider may connect agents, so the same agent can be tried as someone in no project.
+	mayConnect(t, people.Owner, people.Outsider)
 
 	anonymous := env.NewClient("anonymous")
 	reader := anonymous.WithToken(connect(t, env, people.Admin, []string{"project.read"}))

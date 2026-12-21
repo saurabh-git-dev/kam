@@ -40,6 +40,9 @@ type Field struct {
 	File *FileFrom `json:"file,omitempty"`
 	// ReplyTo is the comment that a new comment answers. Only agents give it, and theirs are saved at once.
 	ReplyTo *int64 `json:"-"`
+	// Relation is how the item is linked to the one in New, or to the one that the link in Old leads to. Only agents
+	// give it.
+	Relation string `json:"-"`
 }
 
 func (f Field) Several() bool { return f.Name == "assignee" || f.Name == "label" }
@@ -62,7 +65,7 @@ func Values(item queries.ItemToChangeRow) map[string]string {
 		return uuid.UUID(id.Bytes).String()
 	}
 	return map[string]string{"title": item.Title, "description": item.Description, "priority": item.Priority, "state": item.StateID.String(),
-		"start date": item.StartDate, "due date": item.DueDate, "module": id(item.ModuleID), "cycle": id(item.CycleID)}
+		"start date": item.StartDate, "due date": item.DueDate, "module": id(item.ModuleID), "cycle": id(item.CycleID), "parent": id(item.ParentID)}
 }
 
 var priorities = []string{"none", "low", "medium", "high", "urgent"}
@@ -420,7 +423,10 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 				return nil, err
 			}
 			fields := []Field{{Name: "title", New: name}}
-			body, err := longText("description", Mention(n.rows, item.Description))
+			body, err := t.linked(ctx, who, n, item.Description)
+			if err == nil {
+				body, err = longText("description", body)
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -498,6 +504,7 @@ func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (pro
 			RemoveLabels    []string `json:"remove_labels"`
 			Files           []string
 			Optional        []string
+			links
 			details
 		}
 	}
@@ -541,13 +548,18 @@ func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (pro
 				if change.AddDescription != "" {
 					return nil, inputError("Use either description or add_to_description.")
 				}
-				// Replacing text that Pilot could not read in full would lose people, files or the hidden part.
-				if strings.TrimSpace(item.Description) != clean(item.Description, maxText) {
-					return nil, inputError("This description mentions people or work items, has files, or was not shown to you in full. Replacing it would lose them. Use add_to_description or a comment.")
+				if body, err = t.linked(ctx, who, n, *change.Description); err != nil {
+					return nil, err
 				}
-				body = Mention(n.rows, *change.Description)
+				// Replacing text that Pilot could not read in full would lose the hidden part.
+				if !readInFull(item.Description) || losesLinks(item.Description, body) {
+					return nil, inputError("This description mentions people or work items, has files, or was not shown to you in full. Replacing it would lose them. Keep each @Full Name, #KEY-1 and file in the new text, or use add_to_description or a comment.")
+				}
 			} else if added := strings.TrimSpace(change.AddDescription); added != "" {
-				body = strings.TrimSpace(strings.TrimRight(item.Description, " \n") + "\n\n" + Mention(n.rows, added))
+				if added, err = t.linked(ctx, who, n, added); err != nil {
+					return nil, err
+				}
+				body = strings.TrimSpace(strings.TrimRight(item.Description, " \n") + "\n\n" + added)
 			}
 			if body != item.Description {
 				if body, err = longText("description", body); err != nil {
@@ -573,7 +585,15 @@ func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (pro
 				}
 				fields = append(fields, members...)
 			}
-			comment, err := longText("comment", Mention(n.rows, change.Comment))
+			linked, err := t.linkFields(ctx, who, item, change.links)
+			if err != nil {
+				return nil, err
+			}
+			fields = append(fields, linked...)
+			comment, err := t.linked(ctx, who, n, change.Comment)
+			if err == nil {
+				comment, err = longText("comment", comment)
+			}
 			if err != nil {
 				return nil, err
 			}
