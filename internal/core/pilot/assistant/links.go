@@ -53,8 +53,16 @@ func Refer(ctx context.Context, db queries.DBTX, person uuid.UUID, value string)
 	return out.String() + value[last:], nil
 }
 
-func (t Tools) linked(ctx context.Context, who Caller, n names, value string) (string, error) {
-	return Refer(ctx, t.DB, who.Person, Mention(n.rows, value))
+// linked makes references and mentions of what a new text names. Old is the text that it changes, if there is one.
+func (t Tools) linked(ctx context.Context, who Caller, n names, value, old string) (string, error) {
+	if !n.agent {
+		return Refer(ctx, t.DB, who.Person, Mention(n.rows, value))
+	}
+	value, err := n.mentions(value, old)
+	if err != nil {
+		return "", err
+	}
+	return Refer(ctx, t.DB, who.Person, value)
 }
 
 // readInFull says whether an agent or Pilot sees all of a text, but for the IDs behind its links.

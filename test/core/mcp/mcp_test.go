@@ -110,8 +110,8 @@ func allowMCP(t *testing.T, owner *harness.Client) {
 	owner.Post(t, "/api/settings/rules", save).Want(204)
 }
 
-// mayConnect gives a person a role like Member that may also connect agents.
-func mayConnect(t *testing.T, owner, person *harness.Client) {
+// mayConnect gives people a role like Member that may also connect agents.
+func mayConnect(t *testing.T, owner *harness.Client, people ...*harness.Client) {
 	t.Helper()
 	var member []string
 	var roles struct {
@@ -128,9 +128,11 @@ func mayConnect(t *testing.T, owner, person *harness.Client) {
 	}
 	var role struct{ ID string }
 	owner.Post(t, "/api/settings/roles", map[string]any{"kind": "instance", "name": "Agent user", "permissions": append(member, "apps.create", "mcp.use")}).Want(200).JSON(&role)
-	var me struct{ ID string }
-	person.Get(t, "/api/me").Want(200).JSON(&me)
-	owner.Post(t, "/api/settings/people/"+me.ID+"/role", map[string]string{"role": role.ID}).Want(204)
+	for _, person := range people {
+		var me struct{ ID string }
+		person.Get(t, "/api/me").Want(200).JSON(&me)
+		owner.Post(t, "/api/settings/people/"+me.ID+"/role", map[string]string{"role": role.ID}).Want(204)
+	}
 }
 
 func TestMCP(t *testing.T) {

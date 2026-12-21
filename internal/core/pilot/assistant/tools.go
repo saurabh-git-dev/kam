@@ -150,7 +150,7 @@ var lookups = []Tool{
 var List = slices.Concat(lookups, []Tool{listComments, listActivities}, sourceTools, suggestTools(), []Tool{moveTool})
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
-var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listComments, listActivities, listReactions})
+var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, listActivities, listReactions})
 
 func LookupRight(tool Tool) string {
 	if tool.Name == "search_wiki" || tool.Name == "get_wiki_page" {

@@ -303,6 +303,11 @@ WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_
  AND coalesce(a.mode,'propose')='propose' AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 FOR UPDATE OF w;
 
+-- name: AIMembers :many
+-- The people who can be assigned and mentioned in a project, as in ChangeChoices, for everyone who can open it.
+SELECT u.id,u.name FROM projects p JOIN project_members pm ON pm.project_id=p.id JOIN people u ON u.id=pm.person_id AND u.active AND NOT u.machine
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY lower(u.name),u.id;
+
 -- name: ChangeChoices :many
 WITH target AS (
  SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text

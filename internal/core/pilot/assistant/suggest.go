@@ -161,11 +161,12 @@ type names struct {
 	project string
 	person  uuid.UUID
 	rows    []queries.ChangeChoicesRow
+	agent   bool
 }
 
 func (t Tools) names(ctx context.Context, who Caller, key string) (names, error) {
 	rows, err := t.Queries.ChangeChoices(ctx, queries.ChangeChoicesParams{Key: key, Actor: who.Person})
-	return names{key, who.Person, rows}, err
+	return names{key, who.Person, rows, who.Save != nil}, err
 }
 
 func Mention(rows []queries.ChangeChoicesRow, value string) string {
@@ -238,8 +239,14 @@ func (n names) find(field, name string) (id, text string, err error) {
 			continue
 		}
 		options = append(options, line(row.Name))
+		if field == "assignee" && strings.EqualFold(row.ID.String(), name) {
+			return row.ID.String(), row.Name, nil
+		}
 		if !strings.EqualFold(row.Name, name) && !(field == "assignee" && strings.EqualFold(name, "me") && row.ID == n.person) {
 			continue
+		}
+		if id != "" && n.agent && field == "assignee" {
+			return "", "", inputError(fmt.Sprintf("More than one member of %s is called %q. Get their IDs with list_members, and ask the person which one they mean.", n.project, line(name)))
 		}
 		if id != "" {
 			return "", "", inputError(fmt.Sprintf("More than one %s in %s is called %q. Leave it out, and tell the person to choose it in "+product.Name+".", fieldNames[field], n.project, line(name)))
@@ -423,7 +430,7 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 				return nil, err
 			}
 			fields := []Field{{Name: "title", New: name}}
-			body, err := t.linked(ctx, who, n, item.Description)
+			body, err := t.linked(ctx, who, n, item.Description, "")
 			if err == nil {
 				body, err = longText("description", body)
 			}
@@ -548,7 +555,7 @@ func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (pro
 				if change.AddDescription != "" {
 					return nil, inputError("Use either description or add_to_description.")
 				}
-				if body, err = t.linked(ctx, who, n, *change.Description); err != nil {
+				if body, err = t.linked(ctx, who, n, *change.Description, item.Description); err != nil {
 					return nil, err
 				}
 				// Replacing text that Pilot could not read in full would lose the hidden part.
@@ -556,7 +563,7 @@ func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (pro
 					return nil, inputError("This description mentions people or work items, has files, or was not shown to you in full. Replacing it would lose them. Keep each @Full Name, #KEY-1 and file in the new text, or use add_to_description or a comment.")
 				}
 			} else if added := strings.TrimSpace(change.AddDescription); added != "" {
-				if added, err = t.linked(ctx, who, n, added); err != nil {
+				if added, err = t.linked(ctx, who, n, added, item.Description); err != nil {
 					return nil, err
 				}
 				body = strings.TrimSpace(strings.TrimRight(item.Description, " \n") + "\n\n" + added)
@@ -590,7 +597,7 @@ func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (pro
 				return nil, err
 			}
 			fields = append(fields, linked...)
-			comment, err := t.linked(ctx, who, n, change.Comment)
+			comment, err := t.linked(ctx, who, n, change.Comment, "")
 			if err == nil {
 				comment, err = longText("comment", comment)
 			}
