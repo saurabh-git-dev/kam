@@ -1,5 +1,5 @@
 -- description: The slash command Root chose for the app, and the one the app in Slack still has
--- needs: core/0026_notifications_push_switch
+-- needs: core/0027_notifications_digests
 -- migrate: up
 -- Empty command: the product's name. applied_command: the command the app in Slack has until it is next updated,
 -- when that differs from command.

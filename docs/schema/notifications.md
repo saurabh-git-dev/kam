@@ -119,7 +119,7 @@ erDiagram
 | attempts | integer |  | 0 |
 | provider | text |  |  |
 | batch_started | timestamp with time zone |  | now() |
-| every_minutes | integer | yes | 0 |
+| minutes | integer | yes | 0 |
 | schedule | text |  | 'every_minute'::text |
 | day | smallint | yes |  |
 | at | time without time zone | yes |  |
@@ -181,7 +181,7 @@ erDiagram
 |---|---|---|---|
 | place_id | bigint |  |  |
 | position | integer |  |  |
-| every_minutes | integer | yes |  |
+| minutes | integer | yes |  |
 | events | text[] |  | '{}'::text[] |
 | priorities | text[] |  | '{}'::text[] |
 | relations | text[] |  | '{}'::text[] |

@@ -235,7 +235,7 @@ func TestSlackNotifications(t *testing.T) {
 
 	// A rule's bundle goes in one message that lists every item.
 	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'slack')`, worker)
-	exec(`INSERT INTO notification_rules(place_id,position,every_minutes,events)
+	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
  SELECT id,0,30,'{comment}' FROM notification_places WHERE person_id=$1 AND provider='slack'`, worker)
 	change(items[1], owner, "comment", "First of the bundle")
 	change(items[2], owner, "comment", "Second of the bundle")

@@ -149,7 +149,7 @@ func TestScale(t *testing.T) {
 		// The member wants to hear of module changes, so a deleted module would tell them of each of its items.
 		if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO notification_places(person_id,provider) VALUES($1,'inbox')
  ON CONFLICT (person_id,provider) DO UPDATE SET provider=excluded.provider RETURNING id)
- INSERT INTO notification_rules(place_id,position,every_minutes,events) SELECT id,9,0,'{module}' FROM p ON CONFLICT DO NOTHING`, s.member); err != nil {
+ INSERT INTO notification_rules(place_id,position,minutes,events) SELECT id,9,0,'{module}' FROM p ON CONFLICT DO NOTHING`, s.member); err != nil {
 			t.Fatal(err)
 		}
 		var module, kept, label uuid.UUID

@@ -1,10 +1,10 @@
 -- name: NotificationPlaces :many
 -- Each place of a person, with their own settings or the defaults, and the defaults beside them.
 SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,
- coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('schedule',r.schedule,'minutes',r.every_minutes,'day',r.day,
+ coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('schedule',r.schedule,'minutes',r.minutes,'day',r.day,
   'at',to_char(r.at,'HH24:MI'),'events',r.events,'priorities',r.priorities,'relations',r.relations,'projects',r.projects,
   'scope',r.scope,'enabled',r.enabled)) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=pl.id),'[]')::jsonb AS rules,
- coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('schedule',r.schedule,'minutes',r.every_minutes,'day',r.day,
+ coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('schedule',r.schedule,'minutes',r.minutes,'day',r.day,
   'at',to_char(r.at,'HH24:MI'),'events',r.events,'priorities',r.priorities,'relations',r.relations,'projects',r.projects,
   'scope',r.scope,'enabled',r.enabled)) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=d.id),'[]')::jsonb AS default_rules
 FROM members m JOIN notification_providers c ON NOT c.hidden
@@ -25,7 +25,7 @@ WITH place AS (
 SELECT id FROM place;
 
 -- name: AddNotificationRule :exec
-INSERT INTO notification_rules(place_id,position,schedule,every_minutes,day,at,events,priorities,relations,projects,scope,enabled)
+INSERT INTO notification_rules(place_id,position,schedule,minutes,day,at,events,priorities,relations,projects,scope,enabled)
 VALUES(sqlc.arg(place_id)::bigint,sqlc.arg(position)::int,sqlc.arg(schedule)::text,sqlc.narg(minutes)::int,
  sqlc.narg(day)::smallint,sqlc.narg(at)::time,sqlc.arg(events)::text[],sqlc.arg(priorities)::text[],sqlc.arg(relations)::text[],
  sqlc.arg(projects)::uuid[],sqlc.arg(scope)::text,sqlc.arg(enabled)::boolean);
@@ -37,7 +37,7 @@ DELETE FROM notification_places WHERE person_id=sqlc.arg(person_id)::uuid AND pr
 -- After a place changed: what waits for it and no longer matches is dropped, and what another rule now decides is put
 -- back, so it waits as that rule says.
 WITH pending AS (
- SELECT n.activity_id,n.every_minutes AS minutes,n.schedule,n.day,n.at,r.every_minutes AS new_minutes,r.schedule AS new_schedule,
+ SELECT n.activity_id,n.minutes,n.schedule,n.day,n.at,r.minutes AS new_minutes,r.schedule AS new_schedule,
   r.day AS new_day,r.at AS new_at
  FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id
  LEFT JOIN notification_rules r ON r.place_id=(notification_place(n.person_id,n.provider)).id
@@ -49,7 +49,7 @@ WITH pending AS (
   AND (p.new_schedule IS NULL OR (p.minutes,p.schedule,p.day,p.at) IS DISTINCT FROM (p.new_minutes,p.new_schedule,p.new_day,p.new_at))
  RETURNING n.activity_id
 )
-INSERT INTO notification_deliveries(person_id,provider,activity_id,due_at,every_minutes,schedule,day,at)
+INSERT INTO notification_deliveries(person_id,provider,activity_id,due_at,minutes,schedule,day,at)
 SELECT sqlc.arg(person_id)::uuid,sqlc.arg(provider)::text,p.activity_id,now(),p.new_minutes,p.new_schedule,p.new_day,p.new_at
 FROM pending p JOIN gone g ON g.activity_id=p.activity_id WHERE p.new_schedule IS NOT NULL;
 
@@ -114,7 +114,7 @@ ON CONFLICT(person_id) DO UPDATE SET snoozed_until=excluded.snoozed_until;
 -- cover it. So quiet hours made shorter let it go at their new end, and made longer hold it until then. A digest keeps
 -- its time.
 UPDATE notification_deliveries n SET due_at=greatest(CASE
-  WHEN n.every_minutes>0 OR x.least_minutes>0 THEN least(n.due_at,next_bundle(n.person_id,greatest(n.every_minutes,x.least_minutes,15)))
+  WHEN n.minutes>0 OR x.least_minutes>0 THEN least(n.due_at,next_bundle(n.person_id,greatest(n.minutes,x.least_minutes,15)))
   ELSE least(n.due_at,now()+interval '20 seconds') END,x.quiet)
 FROM (SELECT d.activity_id,d.provider,c.least_minutes,quiet_until(d.person_id,w.priority,now()) AS quiet
  FROM notification_deliveries d JOIN notification_providers c ON c.provider=d.provider
@@ -197,7 +197,7 @@ WITH devices AS (DELETE FROM push_devices) UPDATE delivery_settings SET public_k
 -- item when the channel sends each item apart, else all together. Each attempt waits longer before the next. What
 -- waited past expire seconds (0 for never) stays for ExpireChannel.
 WITH batch AS (
- SELECT n.person_id,a.item_id,n.attempts,(n.schedule<>'every_minute' OR n.every_minutes>0) AS bundled FROM notification_deliveries n
+ SELECT n.person_id,a.item_id,n.attempts,(n.schedule<>'every_minute' OR n.minutes>0) AS bundled FROM notification_deliveries n
  JOIN item_activities a ON a.id=n.activity_id JOIN members m ON m.person_id=n.person_id
  WHERE n.provider=sqlc.arg(provider)::text AND n.due_at<=now()
   AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
@@ -205,7 +205,7 @@ WITH batch AS (
 )
 UPDATE notification_deliveries n SET attempts=n.attempts+1,due_at=now()+interval '1 minute'*(2^least(8,n.attempts+1))
 FROM batch b,item_activities a WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=b.person_id AND a.id=n.activity_id
- AND (n.schedule<>'every_minute' OR n.every_minutes>0)=b.bundled AND (b.bundled OR NOT sqlc.arg(per_item)::boolean OR a.item_id=b.item_id)
+ AND (n.schedule<>'every_minute' OR n.minutes>0)=b.bundled AND (b.bundled OR NOT sqlc.arg(per_item)::boolean OR a.item_id=b.item_id)
  AND n.due_at<=now() AND n.attempts=b.attempts
  AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
 RETURNING n.person_id,n.activity_id,n.attempts,b.bundled;

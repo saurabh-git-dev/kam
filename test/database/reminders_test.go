@@ -162,7 +162,7 @@ func TestDueReminders(t *testing.T) {
 	}
 
 	// Someone who switched reminders off in the inbox hears nothing there.
-	exec("WITH p AS (INSERT INTO notification_places(person_id,provider) VALUES($1,'inbox') RETURNING id) INSERT INTO notification_rules(place_id,position,every_minutes,events) SELECT id,0,0,'{state}' FROM p", doer)
+	exec("WITH p AS (INSERT INTO notification_places(person_id,provider) VALUES($1,'inbox') RETURNING id) INSERT INTO notification_rules(place_id,position,minutes,events) SELECT id,0,0,'{state}' FROM p", doer)
 	inbox(doer)
 	exec("DELETE FROM inbox_entries WHERE recipient=$1", doer)
 	add("I off", "1", "started", doer)

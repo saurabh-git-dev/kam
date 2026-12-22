@@ -81,7 +81,7 @@ func TestNotificationRules(t *testing.T) {
 	}
 	waiting := func() string {
 		t.Helper()
-		return text(`SELECT coalesce(string_agg(n.provider||':'||a.field||'@'||coalesce(n.every_minutes::text,n.schedule),' ' ORDER BY n.provider,a.id),'')
+		return text(`SELECT coalesce(string_agg(n.provider||':'||a.field||'@'||coalesce(n.minutes::text,n.schedule),' ' ORDER BY n.provider,a.id),'')
  FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1`, worker)
 	}
 	clear := func() {
@@ -98,7 +98,7 @@ func TestNotificationRules(t *testing.T) {
 		for i, r := range rules {
 			f := append(strings.Split(r, "|"), "", "", "", "")
 			schedule, minutes, day, at := digestOf(f[0])
-			exec(`INSERT INTO notification_rules(place_id,position,schedule,every_minutes,day,at,priorities,relations,events,projects,scope)
+			exec(`INSERT INTO notification_rules(place_id,position,schedule,minutes,day,at,priorities,relations,events,projects,scope)
  SELECT id,$3,$10,$4,$11,$12::time,('{'||$5||'}')::text[],('{'||$6||'}')::text[],CASE WHEN $7='' THEN $9::text[] ELSE ('{'||$7||'}')::text[] END,('{'||$8||'}')::uuid[],
   CASE WHEN $8='' THEN 'all' ELSE 'chosen' END
  FROM notification_places WHERE person_id=$1 AND provider=$2`, worker, provider, i, minutes, f[1], f[2], f[3], f[4], events, schedule, day, at)
@@ -186,7 +186,7 @@ func TestNotificationRules(t *testing.T) {
 	if got := waiting(); got != "email:comment@60 email:comment@60 web:comment@30 web:comment@30 web:comment@0" {
 		t.Fatal("bundles:", got)
 	}
-	if got := text("SELECT count(DISTINCT due_at)::text||'/'||bool_and(due_at>now() AND due_at<=now()+interval '30 minutes' AND date_part('minute',due_at)::int%30=0)::text FROM notification_deliveries WHERE person_id=$1 AND provider='web' AND every_minutes=30", worker); got != "1/true" {
+	if got := text("SELECT count(DISTINCT due_at)::text||'/'||bool_and(due_at>now() AND due_at<=now()+interval '30 minutes' AND date_part('minute',due_at)::int%30=0)::text FROM notification_deliveries WHERE person_id=$1 AND provider='web' AND minutes=30", worker); got != "1/true" {
 		t.Fatal("one bundle:", got)
 	}
 	inbox, err = q.ListInbox(ctx, inboxq.ListInboxParams{Actor: worker, Ids: []int64{}})
@@ -204,7 +204,7 @@ func TestNotificationRules(t *testing.T) {
 	if err := q.RescheduleNotifications(ctx, notificationsq.RescheduleNotificationsParams{PersonID: worker, Provider: "web"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := text("SELECT string_agg(every_minutes||':'||(due_at<=now()+interval '20 seconds'),',') FROM notification_deliveries WHERE person_id=$1 AND provider='web'", worker); got != "0:true,0:true,0:true" {
+	if got := text("SELECT string_agg(minutes||':'||(due_at<=now()+interval '20 seconds'),',') FROM notification_deliveries WHERE person_id=$1 AND provider='web'", worker); got != "0:true,0:true,0:true" {
 		t.Fatal("rescheduled:", got)
 	}
 	set("web", "{state}", "0")
@@ -225,7 +225,7 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "comment", "Low")
 	exec("UPDATE work_items SET priority='urgent' WHERE id=$1", mine)
 	change(mine, "comment", "Urgent")
-	if got := text(`SELECT string_agg(coalesce(every_minutes::text,schedule)||':'||(due_at=CASE every_minutes WHEN 15 THEN next_bundle($1,15)
+	if got := text(`SELECT string_agg(coalesce(minutes::text,schedule)||':'||(due_at=CASE minutes WHEN 15 THEN next_bundle($1,15)
  ELSE least(next_bundle($1,180),(date_bin('1 day',now() AT TIME ZONE time_zone($1),date '2000-01-01'+time '08:00')+interval '1 day') AT TIME ZONE time_zone($1)) END),',' ORDER BY activity_id)
  FROM notification_deliveries WHERE person_id=$1 AND provider='email'`, worker); got != "180:true,15:true" && got != "every_day:true,15:true" {
 		t.Fatal("email rules:", got)

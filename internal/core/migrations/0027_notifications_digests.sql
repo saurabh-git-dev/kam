@@ -1,15 +1,16 @@
 -- description: Rules send every few minutes, or as a digest every day, week or month at a time of the person's day
 -- migrate: up
 ALTER TABLE notification_rules DROP CONSTRAINT notification_rules_every_minutes_check;
--- The column keeps its name: an integration's applied migration writes it.
-ALTER TABLE notification_rules ALTER COLUMN every_minutes DROP NOT NULL;
+ALTER TABLE notification_rules RENAME COLUMN every_minutes TO minutes;
+ALTER TABLE notification_rules ALTER COLUMN minutes DROP NOT NULL;
 ALTER TABLE notification_rules ADD COLUMN schedule text DEFAULT 'every_minute' NOT NULL, ADD COLUMN day smallint,
  ADD COLUMN at time;
-UPDATE notification_rules SET schedule='every_day',every_minutes=NULL,at='08:00' WHERE every_minutes=1440;
-ALTER TABLE notification_deliveries ALTER COLUMN every_minutes DROP NOT NULL;
+UPDATE notification_rules SET schedule='every_day',minutes=NULL,at='08:00' WHERE minutes=1440;
+ALTER TABLE notification_deliveries RENAME COLUMN every_minutes TO minutes;
+ALTER TABLE notification_deliveries ALTER COLUMN minutes DROP NOT NULL;
 ALTER TABLE notification_deliveries ADD COLUMN schedule text DEFAULT 'every_minute' NOT NULL, ADD COLUMN day smallint,
  ADD COLUMN at time;
-UPDATE notification_deliveries SET schedule='every_day',every_minutes=NULL,at='08:00' WHERE every_minutes=1440;
+UPDATE notification_deliveries SET schedule='every_day',minutes=NULL,at='08:00' WHERE minutes=1440;
 UPDATE notification_providers SET digests='{every_day,every_week,every_month}' WHERE provider='email';
 
 CREATE OR REPLACE FUNCTION next_bundle(person uuid, minutes integer) RETURNS timestamp with time zone
@@ -35,9 +36,9 @@ CREATE OR REPLACE FUNCTION rule_minutes(person uuid, place text, change item_act
   AND (r.priorities='{}' OR i.priority=ANY(r.priorities))
   AND (r.scope='all' OR i.project_id=ANY(r.projects))
   AND (r.relations='{}' OR r.relations && notification_relations(change,person))
-  AND CASE WHEN r.schedule='every_minute' THEN c.least_minutes=0 OR r.every_minutes>0 ELSE r.schedule=ANY(c.digests) END
- ORDER BY r.schedule='every_minute' AND r.every_minutes=0 DESC,
-  CASE WHEN r.schedule='every_minute' THEN next_bundle(person,greatest(r.every_minutes,c.least_minutes,15))
+  AND CASE WHEN r.schedule='every_minute' THEN c.least_minutes=0 OR r.minutes>0 ELSE r.schedule=ANY(c.digests) END
+ ORDER BY r.schedule='every_minute' AND r.minutes=0 DESC,
+  CASE WHEN r.schedule='every_minute' THEN next_bundle(person,greatest(r.minutes,c.least_minutes,15))
   ELSE (CASE r.schedule
   WHEN 'every_day' THEN date_bin('1 day',l.local,date '2000-01-01'+r.at)+interval '1 day'
   WHEN 'every_week' THEN date_bin('7 days',l.local,date '2000-01-02'+r.day+r.at)+interval '7 days'
@@ -55,8 +56,8 @@ BEGIN
  IF NEW.reaction IS NOT NULL THEN
   RETURN NEW;
  END IF;
- INSERT INTO notification_deliveries(person_id,provider,activity_id,due_at,every_minutes,schedule,day,at)
- SELECT NEW.recipient,x.provider,NEW.activity_id,now(),r.every_minutes,r.schedule,r.day,r.at
+ INSERT INTO notification_deliveries(person_id,provider,activity_id,due_at,minutes,schedule,day,at)
+ SELECT NEW.recipient,x.provider,NEW.activity_id,now(),r.minutes,r.schedule,r.day,r.at
  FROM (
   SELECT c.provider,rule_minutes(NEW.recipient,c.provider,a) AS position
   FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
@@ -79,7 +80,7 @@ BEGIN
   RETURN NEW;
  END IF;
  SELECT * INTO change FROM item_activities WHERE id=NEW.activity_id;
- SELECT r.every_minutes INTO minutes FROM notification_providers c
+ SELECT r.minutes INTO minutes FROM notification_providers c
  JOIN notification_rules r ON r.place_id=(notification_place(NEW.recipient,c.provider)).id
   AND r.position=rule_minutes(NEW.recipient,c.provider,change)
  WHERE c.keeps LIMIT 1;
@@ -117,9 +118,9 @@ BEGIN
  END IF;
  SELECT a.item_id,quiet_until(NEW.person_id,w.priority,now()) INTO item,quiet
  FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE a.id=NEW.activity_id;
- IF c.least_minutes>0 OR NEW.every_minutes>0 THEN
+ IF c.least_minutes>0 OR NEW.minutes>0 THEN
   NEW.batch_started:=now();
-  NEW.due_at:=greatest(next_bundle(NEW.person_id,greatest(NEW.every_minutes,c.least_minutes,15)),quiet);
+  NEW.due_at:=greatest(next_bundle(NEW.person_id,greatest(NEW.minutes,c.least_minutes,15)),quiet);
   RETURN NEW;
  END IF;
  IF quiet IS NOT NULL THEN
@@ -130,7 +131,7 @@ BEGIN
  -- What is sent right away waits for more to go out with it: of the same item, or of any, as the channel bundles.
  SELECT min(d.batch_started) INTO first_at
  FROM notification_deliveries d JOIN item_activities a ON a.id=d.activity_id
- WHERE d.person_id=NEW.person_id AND d.provider=NEW.provider AND d.schedule='every_minute' AND d.every_minutes=0
+ WHERE d.person_id=NEW.person_id AND d.provider=NEW.provider AND d.schedule='every_minute' AND d.minutes=0
  AND d.attempts=0 AND d.due_at>now() AND d.due_at<=now()+interval '60 seconds' AND (c.bundle<>'item' OR a.item_id=item);
  NEW.batch_started:=coalesce(first_at,now());
  NEW.due_at:=least(NEW.batch_started+interval '60 seconds',greatest(now()+interval '10 seconds',
@@ -138,7 +139,7 @@ BEGIN
  IF first_at IS NOT NULL THEN
   UPDATE notification_deliveries d SET due_at=NEW.due_at
   FROM item_activities a WHERE d.activity_id=a.id
-  AND d.person_id=NEW.person_id AND d.provider=NEW.provider AND d.attempts=0 AND d.schedule='every_minute' AND d.every_minutes=0
+  AND d.person_id=NEW.person_id AND d.provider=NEW.provider AND d.attempts=0 AND d.schedule='every_minute' AND d.minutes=0
   AND d.batch_started=first_at AND d.due_at>now() AND d.due_at<=now()+interval '60 seconds' AND d.due_at<>NEW.due_at
   AND (c.bundle<>'item' OR a.item_id=item);
  END IF;
@@ -147,14 +148,16 @@ END $$;
 
 -- migrate: down
 -- A digest becomes a summary once a day.
-UPDATE notification_rules SET every_minutes=1440 WHERE schedule<>'every_minute';
-UPDATE notification_deliveries SET every_minutes=1440 WHERE schedule<>'every_minute';
+UPDATE notification_rules SET minutes=1440 WHERE schedule<>'every_minute';
+UPDATE notification_deliveries SET minutes=1440 WHERE schedule<>'every_minute';
 UPDATE notification_providers SET digests='{}';
 ALTER TABLE notification_rules DROP COLUMN schedule, DROP COLUMN day, DROP COLUMN at;
+ALTER TABLE notification_rules RENAME COLUMN minutes TO every_minutes;
 ALTER TABLE notification_rules ALTER COLUMN every_minutes SET NOT NULL;
 ALTER TABLE notification_rules ADD CONSTRAINT notification_rules_every_minutes_check
  CHECK (every_minutes = ANY (ARRAY[0, 15, 30, 60, 180, 1440]));
 ALTER TABLE notification_deliveries DROP COLUMN schedule, DROP COLUMN day, DROP COLUMN at;
+ALTER TABLE notification_deliveries RENAME COLUMN minutes TO every_minutes;
 ALTER TABLE notification_deliveries ALTER COLUMN every_minutes SET NOT NULL;
 
 CREATE OR REPLACE FUNCTION next_bundle(person uuid, minutes integer) RETURNS timestamp with time zone

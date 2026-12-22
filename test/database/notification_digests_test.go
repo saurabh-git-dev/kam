@@ -107,7 +107,7 @@ func TestNotificationDigests(t *testing.T) {
 		exec("DELETE FROM notification_places WHERE person_id=$1", worker)
 		exec("DELETE FROM notification_deliveries")
 		exec(`WITH p AS (INSERT INTO notification_places(person_id,provider) VALUES($1,'email') RETURNING id)
- INSERT INTO notification_rules(place_id,position,schedule,every_minutes,day,at,events) SELECT id,0,$2,NULL,$3,$4::time,'{comment}' FROM p`, worker, schedule, day, at)
+ INSERT INTO notification_rules(place_id,position,schedule,minutes,day,at,events) SELECT id,0,$2,NULL,$3,$4::time,'{comment}' FROM p`, worker, schedule, day, at)
 	}
 	// expect is when a digest should go, worked out here in the person's time zone.
 	expect := func(zone, schedule string, day int, at string) time.Time {
@@ -204,7 +204,8 @@ func TestNotificationDigests(t *testing.T) {
 		t.Fatal("an empty digest was sent")
 	}
 
-	// A summary once a day from before digests becomes a digest at 08:00, and back.
+	// A summary once a day from before digests becomes a digest at 08:00, and back. Before digests the column was
+	// every_minutes.
 	for text("SELECT count(*)::text FROM schema_history WHERE owner='core' AND number=27") == "1" {
 		if err := migration.Run(ctx, db, true); err != nil {
 			t.Fatal(err)
@@ -221,9 +222,9 @@ func TestNotificationDigests(t *testing.T) {
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)
 	}
-	digests := `SELECT string_agg(x,' ') FROM (SELECT 'rule:'||schedule||'@'||at||':'||coalesce(every_minutes::text,'-') AS x FROM notification_rules r
+	digests := `SELECT string_agg(x,' ') FROM (SELECT 'rule:'||schedule||'@'||at||':'||coalesce(minutes::text,'-') AS x FROM notification_rules r
  JOIN notification_places p ON p.id=r.place_id WHERE p.person_id IS NOT NULL
- UNION ALL SELECT 'waiting:'||schedule||'@'||at||':'||coalesce(every_minutes::text,'-') FROM notification_deliveries) y`
+ UNION ALL SELECT 'waiting:'||schedule||'@'||at||':'||coalesce(minutes::text,'-') FROM notification_deliveries) y`
 	if got := text(digests); got != "rule:every_day@08:00:00:- waiting:every_day@08:00:00:-" {
 		t.Fatal("up:", got)
 	}

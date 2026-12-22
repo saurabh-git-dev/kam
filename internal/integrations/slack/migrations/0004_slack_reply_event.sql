@@ -1,5 +1,5 @@
 -- description: Slack's default rule tells of replies to one's comments
--- needs: core/0025_notifications_reply_reaction
+-- needs: core/0027_notifications_digests
 -- migrate: up
 UPDATE notification_rules r SET events=r.events||'{reply}'
 FROM notification_places d WHERE d.id=r.place_id AND d.person_id IS NULL AND d.provider='slack' AND r.position=0

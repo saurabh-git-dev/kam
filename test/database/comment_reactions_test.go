@@ -117,7 +117,7 @@ func TestCommentReactions(t *testing.T) {
 
 	// A rule of their own without reactions: the author is not told.
 	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'inbox')`, author)
-	exec(`INSERT INTO notification_rules(place_id,position,every_minutes,events)
+	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
  SELECT id,0,0,'{comment}' FROM notification_places WHERE person_id=$1 AND provider='inbox'`, author)
 	want(react(reader, "🚀", true, ""))(true, 1)
 	if notes() != 0 {
