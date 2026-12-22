@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -17,6 +18,7 @@ import (
 	"kam/internal/platform/product"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 // The MCP server lets coding agents look things up in kam. An agent connects like any other app: the person allows it on an
@@ -182,7 +184,7 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 		if len(params.Arguments) == 0 || string(params.Arguments) == "null" {
 			params.Arguments = json.RawMessage("{}")
 		}
-		who, err := s.mcpCaller(c)
+		who, err := s.mcpCaller(c.Request.Context(), base.Me(c).ID)
 		if err != nil {
 			log.Printf("An MCP request could not be answered: %v", err)
 			fail(200, request.ID, -32603, product.Name+" could not complete this request.")
@@ -191,6 +193,9 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 		tools := assistant.Tools{Queries: s.Pilot.Queries, DB: s.DB, Sources: &pilot.Sources{Service: s.Pilot, Person: base.Me(c)}}
 		var text string
 		var failed bool
+		var media []assistant.Media
+		who.Show = func(one assistant.Media) { media = append(media, one) }
+		who.Download = s.download(c)
 		if change < 0 {
 			text, failed = tools.Run(c.Request.Context(), who, params.Name, params.Arguments)
 		} else {
@@ -201,7 +206,11 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 			who.Attaches, who.Upload = slices.Contains(rights, oauth.WriteItems), s.upload(c)
 			text, failed = tools.Change(c.Request.Context(), who, allowed[change], params.Arguments)
 		}
-		answer(gin.H{"content": []gin.H{{"type": "text", "text": text}}, "isError": failed})
+		content := []gin.H{{"type": "text", "text": text}}
+		for _, one := range media {
+			content = append(content, gin.H{"type": "image", "mimeType": one.MediaType, "data": base64.StdEncoding.EncodeToString(one.Data)})
+		}
+		answer(gin.H{"content": content, "isError": failed})
 	default:
 		fail(200, request.ID, -32601, product.Name+" does not support this method.")
 	}
@@ -212,16 +221,19 @@ func shown(tool assistant.Tool, hints gin.H) gin.H {
 	if required == nil {
 		required = []string{}
 	}
+	if tool.ForAgents != "" {
+		tool.Description = tool.ForAgents
+	}
 	return gin.H{"name": tool.Name, "description": tool.Description, "annotations": hints,
 		"inputSchema": gin.H{"type": "object", "properties": tool.Properties, "required": required, "additionalProperties": false}}
 }
 
 // mcpCaller finds what the connected person may look up. A project where AI is off stays closed to agents too, but the
 // workspace's own Claude key is not needed, because the agent brings its own model.
-func (s Handlers) mcpCaller(c *gin.Context) (assistant.Caller, error) {
-	who := assistant.Caller{Person: base.Me(c).ID}
+func (s Handlers) mcpCaller(ctx context.Context, person uuid.UUID) (assistant.Caller, error) {
+	who := assistant.Caller{Person: person}
 	who.Address = s.Origin
-	projects, err := pilot.AIProjects(c.Request.Context(), s.DB, who.Person)
+	projects, err := pilot.AIProjects(ctx, s.DB, who.Person)
 	if err != nil {
 		return who, errors.New("projects: " + err.Error())
 	}

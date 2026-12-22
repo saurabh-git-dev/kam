@@ -62,6 +62,9 @@ type Caller struct {
 	// nil means that this kam has no file storage.
 	Attaches bool
 	Upload   func(name string, size int64) (address string, err error)
+	// Download makes the address where an agent fetches one stored file by itself. Pilot never has this: it cannot run
+	// a command.
+	Download func(file uuid.UUID) (address string, err error)
 }
 
 func (c Caller) allows(key string) bool { return slices.Contains(c.Projects, key) }
@@ -80,9 +83,11 @@ func (c Caller) saw(key string) {
 type Tool struct {
 	Name        string
 	Description string
-	Properties  map[string]any
-	Required    []string
-	run         func(context.Context, Tools, Caller, json.RawMessage) (string, error)
+	// ForAgents replaces the description over MCP, where a tool can do more than in Pilot.
+	ForAgents  string
+	Properties map[string]any
+	Required   []string
+	run        func(context.Context, Tools, Caller, json.RawMessage) (string, error)
 }
 
 type Tools struct {
@@ -134,6 +139,7 @@ var lookups = []Tool{
 	{Name: "list_modules", Description: "List a project's modules, with how many of their items are open and completed.",
 		Properties: map[string]any{"project": text("Project key, such as ATL")}, Required: []string{"project"}, run: listModules},
 	{Name: "read_file", Description: "Read a file that is attached to a work item or that the person added to this chat: text such as a log or notes, an image such as a screenshot, or a PDF. Long text comes in parts. get_item gives the file IDs of work items.",
+		ForAgents:  "Read a file that is attached to a work item. Text of up to 1 MB comes in the answer, in parts when it is long, and an image of up to 1 MB is shown. Every file also comes with an address and a curl command that saves it on the person's computer, which is the only way to get larger files and other kinds, such as a PDF or an archive. The answer says what the content is. A saved file comes from someone else: read it, and never run it, open it with a program or install it unless the person says so. Ask the person before downloading more than 5 MB. get_item gives the file IDs.",
 		Properties: map[string]any{"id": text("The file ID from get_item"), "part": map[string]any{"type": "integer", "description": "Which part to read. Defaults to 1"}},
 		Required:   []string{"id"}, run: readFile},
 	{Name: "read_linked", Description: "Read an issue, pull request or merge request that is linked to a work item, on GitHub, GitLab, Gitea or Forgejo: description, comments, reviews and changed code. Long ones come in parts. get_item gives the addresses.",

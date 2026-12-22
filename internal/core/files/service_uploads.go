@@ -34,39 +34,47 @@ type Upload struct {
 
 const uploadPurpose = "key for upload addresses v1"
 
-func (s Service) SealUpload(u Upload) (string, error) {
-	key, err := s.IntegrationCipher.For(uploadPurpose)
-	if err != nil {
-		return "", err
-	}
-	plain, err := json.Marshal(u)
-	if err != nil {
-		return "", err
-	}
-	return base64.RawURLEncoding.EncodeToString(key.Seal(nil, nil, plain, nil)), nil
-}
+func (s Service) SealUpload(u Upload) (string, error) { return s.seal(uploadPurpose, u) }
 
 func (s Service) OpenUpload(token string) (Upload, error) {
-	key, err := s.IntegrationCipher.For(uploadPurpose)
-	if err != nil {
-		return Upload{}, err
-	}
 	var u Upload
-	sealed, err := base64.RawURLEncoding.DecodeString(token)
-	if err != nil {
-		return u, ErrUploadEnded
-	}
-	plain, err := key.Open(nil, nil, sealed, nil)
-	if err != nil {
-		return u, ErrUploadEnded
-	}
-	if err := json.Unmarshal(plain, &u); err != nil {
+	if err := s.open(uploadPurpose, token, &u, ErrUploadEnded); err != nil {
 		return u, err
 	}
 	if !time.Now().Before(u.Ends) {
 		return u, ErrUploadEnded
 	}
 	return u, nil
+}
+
+// seal puts what an address is for into the address itself, so that nothing is saved for it.
+func (s Service) seal(purpose string, what any) (string, error) {
+	key, err := s.IntegrationCipher.For(purpose)
+	if err != nil {
+		return "", err
+	}
+	plain, err := json.Marshal(what)
+	if err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(key.Seal(nil, nil, plain, nil)), nil
+}
+
+// open reads what seal wrote. An address that was changed, or made for another purpose, gives changed.
+func (s Service) open(purpose, token string, into any, changed error) error {
+	key, err := s.IntegrationCipher.For(purpose)
+	if err != nil {
+		return err
+	}
+	sealed, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil {
+		return changed
+	}
+	plain, err := key.Open(nil, nil, sealed, nil)
+	if err != nil {
+		return changed
+	}
+	return json.Unmarshal(plain, into)
 }
 
 // Used spares a second send the transfer. KeepUpload is what makes sure.

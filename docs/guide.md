@@ -369,6 +369,15 @@ below the text, or show it inside a comment or description. The address takes on
 minutes, and stops with the tool's access. The file is the person's own draft until it is on an item, and is deleted after 24 hours
 if it never is. Files can have up to 200 MB, and kam needs [file storage](#attachments) for them.
 
+A tool reads a file of an item with `read_file`, in projects where AI may read files. Text of up to 1 MB comes in the answer, and an
+image of up to 1 MB is shown to the AI. Every file also comes with an address and a `curl` command that saves it on the person's
+computer, which is how a tool gets larger files and other kinds, such as a PDF or an archive. The address works for 10 minutes, and
+only while the tool is still connected and the person can still read the file. The answer says what the content is, by how the
+file starts and not by its name, and warns when the two disagree, such as a program that is named `notes.txt`. This is a guess from
+the first bytes and no virus scan. The tool is told to read a saved file and never to run it unless the person says so; whether a
+command runs is decided by the AI tool and what it asks the person. Files that may hold keys, such as `.env` or `.pem`, are not
+given out.
+
 In a comment or description, a tool mentions a project member by the ID that its `list_members` gives. `@Full Name` works too when only
 one member has that name; otherwise nothing is saved, and the tool is told why. `#ATL-42` links to a work item, as in the editor. A tool that
 may work on items can also set or remove an item's parent, which is in the same project, and add or remove relations such as "blocks", also

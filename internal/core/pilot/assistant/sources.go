@@ -112,7 +112,13 @@ func (t Tools) sources(ctx context.Context, who Caller, project string, item uui
 			switch {
 			case mayRead && readable(file.FileName, file.MediaType, file.SizeBytes):
 				out.WriteString(" · read_file reads it\n")
-			case mayRead && viewable(file.MediaType, file.SizeBytes):
+			case mayRead && who.Download != nil && !holdsKeys(file.FileName):
+				if inline(file.MediaType, file.SizeBytes) {
+					out.WriteString(" · read_file shows it\n")
+				} else {
+					out.WriteString(" · read_file gives an address to save it\n")
+				}
+			case mayRead && who.Download == nil && viewable(file.MediaType, file.SizeBytes):
 				out.WriteString(" · read_file shows it\n")
 			default:
 				out.WriteString(" · can be attached, but not read\n")
@@ -213,6 +219,9 @@ func readFile(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 	file, err := t.fileFor(ctx, who, id)
 	if err != nil {
 		return "", err
+	}
+	if who.Download != nil {
+		return fetchFile(ctx, t, who, id, file, input.Part)
 	}
 	if who.Show != nil && viewable(file.kind, file.size) {
 		data, err := t.Sources.File(ctx, id, file.size)

@@ -15923,6 +15923,49 @@
         ]
       }
     },
+    "/api/downloads/{token}": {
+      "get": {
+        "operationId": "giveDownload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "OK"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [],
+        "summary": "Gives the one file that an agent asked this address for",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health",
