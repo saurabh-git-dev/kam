@@ -227,7 +227,9 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "comment", "Urgent")
 	if got := text(`SELECT string_agg(coalesce(minutes::text,schedule)||':'||(due_at=CASE minutes WHEN 15 THEN next_bundle($1,15)
  ELSE least(next_bundle($1,180),(date_bin('1 day',now() AT TIME ZONE time_zone($1),date '2000-01-01'+time '08:00')+interval '1 day') AT TIME ZONE time_zone($1)) END),',' ORDER BY activity_id)
- FROM notification_deliveries WHERE person_id=$1 AND provider='email'`, worker); got != "180:true,15:true" && got != "every_day:true,15:true" {
+ FROM notification_deliveries WHERE person_id=$1 AND provider='email'`, worker); got != "180:true,15:true" && got != "every_day:true,15:true" &&
+		// When the next three-hour mark is the next quarter hour too, either rule sends at that moment.
+		(got != "180:true,180:true" || text("SELECT (next_bundle($1,180)=next_bundle($1,15))::text", worker) != "true") {
 		t.Fatal("email rules:", got)
 	}
 	exec("UPDATE work_items SET priority='low' WHERE id=$1", mine)
