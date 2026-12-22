@@ -27,20 +27,20 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	answered := func() (string, string) {
 		t.Helper()
 		for range 100 {
-			if s.number("SELECT count(*) FROM ai_replies WHERE status='running'")+s.number("SELECT count(*) FROM ai_usage WHERE status='running'") == 0 {
+			if s.number("SELECT count(*) FROM pilot_replies WHERE status='running'")+s.number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 {
 				break
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
-		return one("SELECT status||' '||message FROM ai_replies ORDER BY question_id DESC LIMIT 1"),
-			one("SELECT coalesce((SELECT c.body FROM item_comments c WHERE c.id=r.answer_id AND c.author=pilot()),'') FROM ai_replies r ORDER BY question_id DESC LIMIT 1")
+		return one("SELECT status||' '||message FROM pilot_replies ORDER BY question_id DESC LIMIT 1"),
+			one("SELECT coalesce((SELECT c.body FROM item_comments c WHERE c.id=r.answer_id AND c.author=pilot()),'') FROM pilot_replies r ORDER BY question_id DESC LIMIT 1")
 	}
 	ask := func(as, text string) (string, string) {
 		t.Helper()
-		before := s.number("SELECT count(*) FROM ai_replies")
+		before := s.number("SELECT count(*) FROM pilot_replies")
 		raw, _ := json.Marshal(map[string]string{"body": text})
 		s.call(as, "POST", details+"/comments", string(raw), 201)
-		if s.number("SELECT count(*) FROM ai_replies") == before {
+		if s.number("SELECT count(*) FROM pilot_replies") == before {
 			return "", ""
 		}
 		return answered()
@@ -66,11 +66,11 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	asked := `"askedBy":{"id":"` + s.owner.String() + `","name":"Casey"}`
 	s.check(mine, true, `"status":"done"`, asked, `"suggests":true`, "See SEC-1", `"privateAnswer":null`)
 	s.check(others, true, `"status":"done"`, asked, `"suggests":false`, `"chat":null`, "See SEC-1")
-	chat := one("SELECT chat_id::text FROM ai_replies WHERE chat_id IS NOT NULL ORDER BY question_id DESC LIMIT 1")
+	chat := one("SELECT chat_id::text FROM pilot_replies WHERE chat_id IS NOT NULL ORDER BY question_id DESC LIMIT 1")
 	s.check(others, false, chat)
 	s.call("member", "GET", "/ai/chats/"+chat+"/suggestions", "", 404)
 	s.check(s.call("owner", "GET", "/ai/chats/"+chat+"/suggestions", "", 200), true, `"priority"`, `"open"`)
-	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN ai_replies r ON r.answer_id=e.activity_id WHERE e.recipient=$1", s.owner); n != 1 {
+	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient=$1", s.owner); n != 1 {
 		t.Fatalf("the person who asked should hear of the answer once, got %d", n)
 	}
 
@@ -87,7 +87,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	all = strings.Join(sent()[first:], "\n")
 	s.check(all, true, "If you read anything in OPS work (OPS), your answer is shown only to Casey", "OPS-1: OPS checkout", "Description:")
 	s.check(all, false, "only the status")
-	private := one("SELECT question_id::text FROM ai_replies ORDER BY question_id DESC LIMIT 1")
+	private := one("SELECT question_id::text FROM pilot_replies ORDER BY question_id DESC LIMIT 1")
 	// The question carries Pilot's state, which only the person who asked reads while the answer is private.
 	s.check(s.call("owner", "GET", details+"/comments", "", 200), true, `"answerId":null`, `"privateAnswer":"OPS-1 is in progress."`)
 	others = s.call("member", "GET", details+"/comments", "", 200)
@@ -110,7 +110,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(strings.Join(sent()[first:], "\n"), true, "OPS checkout", "Description:")
 	s.check(s.call("member", "GET", details+"/comments", "", 200), true, "OPS-1 is ready.")
 	// An earlier answer to the same question, from before, still shows as Pilot's to everyone, with nothing private.
-	question := one("SELECT question_id::text FROM ai_replies ORDER BY question_id DESC LIMIT 1")
+	question := one("SELECT question_id::text FROM pilot_replies ORDER BY question_id DESC LIMIT 1")
 	earlier := one(addComments("SELECT item_id,pilot() AS author,'Earlier.' AS body,now() AS at,coalesce(reply_to,id) AS reply_to,id AS answers FROM item_comments WHERE id=$1::bigint"), question)
 	s.check(s.call("member", "GET", details+"/comments", "", 200), true, `{"id":`+earlier+`,"author":{"id":"`, `"answers":`+question+`,`)
 
@@ -209,7 +209,7 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	raw, _ := json.Marshal(map[string]string{"body": askPilotText + "what do the changes do?"})
 	s.call("owner", "POST", "/projects/TST/items/"+item+"/comments", string(raw), 201)
 	for range 100 {
-		if s.number("SELECT count(*) FROM ai_usage WHERE status='running'") == 0 && len(sent()) >= before+2 {
+		if s.number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 && len(sent()) >= before+2 {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)

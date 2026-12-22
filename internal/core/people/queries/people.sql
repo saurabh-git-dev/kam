@@ -71,7 +71,7 @@ DELETE FROM pilot_connection_states WHERE person_id=sqlc.arg(id)::uuid;
 -- name: ForgetPersonal :exec
 -- Notification settings go with the membership. What Pilot cost stays, without the chats.
 WITH a AS (DELETE FROM inbox_entries WHERE recipient=sqlc.arg(id)::uuid), waiting AS (DELETE FROM inbox_queue WHERE recipient=sqlc.arg(id)::uuid),
- b AS (DELETE FROM ai_chats WHERE person_id=sqlc.arg(id)::uuid),
+ b AS (DELETE FROM pilot_chats WHERE person_id=sqlc.arg(id)::uuid),
  c AS (DELETE FROM saved_views WHERE owner_id=sqlc.arg(id)::uuid AND visibility='private'),
  d AS (DELETE FROM item_watchers WHERE person_id=sqlc.arg(id)::uuid),
  e AS (DELETE FROM project_members WHERE person_id=sqlc.arg(id)::uuid)

@@ -227,7 +227,7 @@ func testTextFiles(t *testing.T, w textFilesWorld) {
 		}
 	})
 	t.Run("8 a file of the writer's Pilot chat", func(t *testing.T) {
-		chat := w.query("INSERT INTO ai_chats(person_id,title) SELECT id,'Files' FROM people WHERE email='member@example.test' RETURNING id::text")
+		chat := w.query("INSERT INTO pilot_chats(person_id,title) SELECT id,'Files' FROM people WHERE email='member@example.test' RETURNING id::text")
 		var file struct{ ID string }
 		if err := json.Unmarshal([]byte(w.call(201, "member", http.MethodPost, "/ai/chats/"+chat+"/files?name=chat.png", "chat")), &file); err != nil {
 			t.Fatal(err)

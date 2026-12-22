@@ -47,7 +47,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	script(scripted("tool_use", block{"tool", "read_file", `{"id":"` + added.ID + `"}`}), scripted("end_turn", block{"text", "A screenshot.", ""}))
 	s.call("owner", "POST", chat+"/messages", `{"text":"What is this?","files":["`+added.ID+`"]}`, 200)
 	s.check(last(), true, `"type":"image"`, `"media_type":"image/png"`, "The person added these files", "shot.png")
-	s.check(one("SELECT string_agg(content::text,'') FROM ai_messages WHERE chat_id=$1::uuid", strings.TrimPrefix(chat, "/ai/chats/")), false, `"base64"`)
+	s.check(one("SELECT string_agg(content::text,'') FROM pilot_messages WHERE chat_id=$1::uuid", strings.TrimPrefix(chat, "/ai/chats/")), false, `"base64"`)
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"files":[{"id":"`+added.ID+`","name":"shot.png","mediaType":"image/png"`)
 
 	// A new work item takes copies of the ticked files: the picture from the chat, but not the unticked log.
@@ -98,7 +98,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	if strings.Contains(s.call("member", "GET", theirs+"/suggestions", "", 200), `"name":"file"`) {
 		t.Fatal("a file that the person can't see was offered")
 	}
-	if slices.Contains([]string{"0"}, one("SELECT count(*)::text FROM ai_chat_files")) {
+	if slices.Contains([]string{"0"}, one("SELECT count(*)::text FROM pilot_chat_files")) {
 		t.Fatal("the chat's file is gone")
 	}
 	// Deleting the chat leaves its files linked nowhere, for the sweep of unlinked files to delete.

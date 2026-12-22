@@ -104,7 +104,7 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 		var provider string
 		var tokens int64
 		var cost *float64
-		if err := s.db.QueryRow(t.Context(), "SELECT provider,input_tokens+output_tokens+reserved_tokens,total_cost FROM ai_usage ORDER BY id DESC LIMIT 1").Scan(&provider, &tokens, &cost); err != nil {
+		if err := s.db.QueryRow(t.Context(), "SELECT provider,input_tokens+output_tokens+reserved_tokens,total_cost FROM pilot_usage ORDER BY id DESC LIMIT 1").Scan(&provider, &tokens, &cost); err != nil {
 			t.Fatal(err)
 		}
 		if cost == nil {
@@ -140,7 +140,7 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	if got := used(); got != "openrouter 15 0.0123" {
 		t.Fatal(got)
 	}
-	if _, err := s.db.Exec(t.Context(), "UPDATE ai_providers SET failed_at=now()-interval '10 minutes' WHERE failure<>''"); err != nil {
+	if _, err := s.db.Exec(t.Context(), "UPDATE pilot_providers SET failed_at=now()-interval '10 minutes' WHERE failure<>''"); err != nil {
 		t.Fatal(err)
 	}
 	give(claude, 200, scripted("end_turn", block{"text", "Claude again.", ""}))

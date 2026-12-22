@@ -66,7 +66,7 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 		}
 		return message{}
 	}
-	before, chats := len(sent()), s.number("SELECT count(*) FROM ai_chats")
+	before, chats := len(sent()), s.number("SELECT count(*) FROM pilot_chats")
 	s.check(ask("UMEMBER", "ask", back, 200), true, "Write your question")
 	s.check(ask("UNOBODY", "ask what is open?", back, 200), true, "Connect your kam account")
 	ask("UMEMBER", "ask what is open?", "https://hooks.slack.com.example.test/commands/T123/456/abc", 400)
@@ -85,7 +85,7 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	s.check(all[0], true, "what is open \\u0026 late?", "asked this in Slack", "may suggest changes: none")
 	// Only what this person may open.
 	s.check(all[len(all)-1], false, "SEC checkout")
-	if s.number("SELECT count(*) FROM ai_usage WHERE feature='slack' AND status='done' AND input_tokens+output_tokens>0 AND provider='claude' AND person_id=$1", s.member) != 1 || s.number("SELECT count(*) FROM ai_chats") != chats+1 {
+	if s.number("SELECT count(*) FROM pilot_usage WHERE feature='slack' AND status='done' AND input_tokens+output_tokens>0 AND provider='claude' AND person_id=$1", s.member) != 1 || s.number("SELECT count(*) FROM pilot_chats") != chats+1 {
 		t.Fatal("the question was not recorded")
 	}
 	s.check(s.call("member", "GET", "/ai/chats", "", 200), true, "what is open")
@@ -94,7 +94,7 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	script(scripted("refusal"))
 	ask("UMEMBER", "ASK something odd", back, 200)
 	s.check(answer().body, true, "can't help with this question")
-	if s.number("SELECT count(*) FROM ai_chats") != chats+1 {
+	if s.number("SELECT count(*) FROM pilot_chats") != chats+1 {
 		t.Fatal("an empty chat stayed")
 	}
 	numbers := s.call("owner", "GET", "/integrations/ai/numbers", "", 200)

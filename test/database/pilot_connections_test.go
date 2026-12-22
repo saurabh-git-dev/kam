@@ -172,7 +172,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	first, _, _ = ask("owner", search)
 	s.check(first, true, offered)
 	var member string
-	if err := s.db.QueryRow(t.Context(), "SELECT person_id::text FROM members WHERE role='member' AND person_id=(SELECT person_id FROM ai_chats ORDER BY created_at DESC OFFSET 1 LIMIT 1)").Scan(&member); err != nil {
+	if err := s.db.QueryRow(t.Context(), "SELECT person_id::text FROM members WHERE role='member' AND person_id=(SELECT person_id FROM pilot_chats ORDER BY created_at DESC OFFSET 1 LIMIT 1)").Scan(&member); err != nil {
 		t.Fatal(err)
 	}
 	s.call("owner", "POST", docs, `{"name":"Docs","enabled":true,"allProjects":true,"roles":[],"people":["`+member+`"]}`, 204)
@@ -225,7 +225,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 		raw, _ := json.Marshal(map[string]string{"body": askPilotText + "what do the docs say?"})
 		s.call("owner", "POST", "/projects/TST/items/"+item+"/comments", string(raw), 201)
 		for range 100 {
-			if len(sent()) > before && s.number("SELECT count(*) FROM ai_usage WHERE status='running'") == 0 {
+			if len(sent()) > before && s.number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 {
 				break
 			}
 			time.Sleep(50 * time.Millisecond)

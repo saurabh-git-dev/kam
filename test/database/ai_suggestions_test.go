@@ -240,7 +240,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","priority":"urgent"}]}`))
 	s = latest(chat)
-	x.exec("UPDATE ai_suggestions SET created_at=created_at-interval '25 hours' WHERE id=$1", s.ID)
+	x.exec("UPDATE pilot_suggestions SET created_at=created_at-interval '25 hours' WHERE id=$1", s.ID)
 	want(decide(chat, "apply", s.ID), "more than a day old")
 	want(decide(chat, "dismiss", s.ID), fine)
 	want(decide(chat, "apply", s.ID), "already dismissed")

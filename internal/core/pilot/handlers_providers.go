@@ -63,7 +63,7 @@ func (s Handlers) provider(c *gin.Context) (in ProviderInput, one assistant.Prov
 			base.ItemError(c, err)
 			return in, one, false
 		}
-		i := slices.IndexFunc(rows, func(row queries.AiProvider) bool { return row.Kind == one.Kind })
+		i := slices.IndexFunc(rows, func(row queries.PilotProvider) bool { return row.Kind == one.Kind })
 		if i < 0 {
 			aiError(c, Refusal{Status: 409, Message: "Add an API key first."})
 			return in, one, false

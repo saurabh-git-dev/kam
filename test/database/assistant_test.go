@@ -149,7 +149,7 @@ func TestAssistant(t *testing.T) {
 	}
 	tokens := func() (total int64) {
 		t.Helper()
-		if err := db.QueryRow(ctx, "SELECT coalesce(sum(input_tokens+output_tokens+reserved_tokens),0) FROM ai_usage").Scan(&total); err != nil {
+		if err := db.QueryRow(ctx, "SELECT coalesce(sum(input_tokens+output_tokens+reserved_tokens),0) FROM pilot_usage").Scan(&total); err != nil {
 			t.Fatal(err)
 		}
 		return total
@@ -177,7 +177,7 @@ func TestAssistant(t *testing.T) {
 	has(saved, `"kind":"claude"`, `"keyHint":"1234"`, "claude-opus-5-5")
 	hasNot(saved, key)
 	var sealed []byte
-	if err := db.QueryRow(ctx, "SELECT sealed_key FROM ai_providers").Scan(&sealed); err != nil || strings.Contains(string(sealed), key) {
+	if err := db.QueryRow(ctx, "SELECT sealed_key FROM pilot_providers").Scan(&sealed); err != nil || strings.Contains(string(sealed), key) {
 		t.Fatalf("key is not sealed: %v", err)
 	}
 	call("owner", "POST", "/integrations/ai/providers/claude/check", "{}", 204)
@@ -187,7 +187,7 @@ func TestAssistant(t *testing.T) {
 	// Opening an item never calls the model. Asking does, and the same content is not paid for twice.
 	has(call("member", "GET", summary, "", 200), `"note":null`)
 	// A summary in an older format is not shown.
-	exec("INSERT INTO ai_summaries(item_id,body,source_hash) VALUES ($1,'**Now**: old','')", item)
+	exec("INSERT INTO pilot_summaries(item_id,body,source_hash) VALUES ($1,'**Now**: old','')", item)
 	has(call("member", "GET", summary, "", 200), `"note":null`)
 	calls(0)
 	has(call("member", "POST", summary, "{}", 200), `"now":"in progress"`, `"who":"Jordan"`, `"changed":false`)
@@ -198,7 +198,7 @@ func TestAssistant(t *testing.T) {
 	}
 	var provider string
 	var total *float64
-	if err := db.QueryRow(ctx, "SELECT provider,total_cost FROM ai_usage").Scan(&provider, &total); err != nil || provider != "claude" || total != nil {
+	if err := db.QueryRow(ctx, "SELECT provider,total_cost FROM pilot_usage").Scan(&provider, &total); err != nil || provider != "claude" || total != nil {
 		t.Fatalf("Claude reports no cost: %q %v %v", provider, total, err)
 	}
 	has(call("viewer", "POST", summary, "{}", 200), "in progress")
@@ -243,7 +243,7 @@ func TestAssistant(t *testing.T) {
 	call("owner", "POST", "/integrations/ai/instructions", `{}`, 204)
 	has(call("viewer", "GET", summary, "", 200), `"changed":false`)
 	var rows int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM ai_summaries").Scan(&rows); err != nil || rows != 1 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM pilot_summaries").Scan(&rows); err != nil || rows != 1 {
 		t.Fatalf("want one saved summary, got %d %v", rows, err)
 	}
 
@@ -354,7 +354,7 @@ func TestAssistant(t *testing.T) {
 	calls(5)
 
 	// A failed call uses nothing. A declined or cut-off one counts what was used and keeps the saved summary.
-	exec("DELETE FROM ai_usage")
+	exec("DELETE FROM pilot_usage")
 	status, reply = 400, `{"type":"error","error":{"type":"invalid_request_error","message":"no"}}`
 	call("member", "POST", summary, `{"again":true}`, 502)
 	if tokens() != 0 {
@@ -371,7 +371,7 @@ func TestAssistant(t *testing.T) {
 	call("member", "POST", summary, `{"again":true}`, 502)
 	has(call("member", "GET", summary, "", 200), "fixed")
 	// Each attempt counts.
-	exec("DELETE FROM ai_usage")
+	exec("DELETE FROM pilot_usage")
 	reply = answer("end_turn", `{"now":"ok","decided":[],"blocking":[],"next":[]}`, `,"iterations":[{"type":"message","model":"claude-opus-5-5","input_tokens":1000,"output_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0},{"type":"fallback_message","model":"claude-opus-4-8","input_tokens":1000,"output_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}]`)
 	call("member", "POST", summary, `{"again":true}`, 200)
 	if got := tokens(); got != 1000+1000+100 {

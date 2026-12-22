@@ -30,7 +30,7 @@ func testMCP(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, or
 		}
 		exec("INSERT INTO work_items(id,project_id,number,title,description,state_id,created_by) SELECT gen_random_uuid(),$1,1,$2,'Raise the limit',id,$3 FROM project_states WHERE project_id=$1 ORDER BY position LIMIT 1", project.ID, "Export in "+key, robin)
 	}
-	exec("INSERT INTO ai_project_settings(project_id,mode) SELECT id,'off' FROM projects WHERE key='OFF' ON CONFLICT(project_id) DO UPDATE SET mode='off'")
+	exec("INSERT INTO pilot_project_settings(project_id,mode) SELECT id,'off' FROM projects WHERE key='OFF' ON CONFLICT(project_id) DO UPDATE SET mode='off'")
 	exec("INSERT INTO oauth_apps(id,kind,name,redirects,rights) VALUES('mcp-test','registered','Agent','{http://127.0.0.1/back}',$1)", oauth.MCPRights)
 	connect := func(person uuid.UUID) string {
 		t.Helper()

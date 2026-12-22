@@ -308,7 +308,7 @@ INSERT INTO pilot_counts(topic,name) SELECT unnest(sqlc.arg(topics)::text[]),unn
 ON CONFLICT(day,topic,name) DO UPDATE SET count=pilot_counts.count+1;
 
 -- name: KeepUnclearMessage :exec
-INSERT INTO pilot_unclear_questions(body) SELECT left(sqlc.arg(body)::text,1000) FROM ai_settings a WHERE a.keep_unclear;
+INSERT INTO pilot_unclear_questions(body) SELECT left(sqlc.arg(body)::text,1000) FROM pilot_settings a WHERE a.keep_unclear;
 
 -- name: ChatAsker :one
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions

@@ -654,7 +654,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if count("slack", "unsure") == unclear || query("SELECT count(*)::text FROM pilot_unclear_questions") != "0" {
 		t.Fatal("an unclear message was not counted, or it was kept")
 	}
-	exec("INSERT INTO ai_settings(keep_unclear) VALUES (true)")
+	exec("INSERT INTO pilot_settings(keep_unclear) VALUES (true)")
 	say("UOWNER", "don't mark TST-1 as done <@UVIEWER>", "not sure what to do")
 	if got := query("SELECT string_agg(body,'|') FROM pilot_unclear_questions"); got != "don't mark TST-1 as done @…" {
 		t.Fatal(got)
@@ -871,7 +871,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		KeyHint: "1234", Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
-	exec("UPDATE ai_settings SET enabled=true")
+	exec("UPDATE pilot_settings SET enabled=true")
 	say("UOWNER", "hmm maybe", "I'm not sure what you'd like to do")
 	say("UOWNER", "how do our releases usually go out these days", "Pilot AI is looking into it")
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {

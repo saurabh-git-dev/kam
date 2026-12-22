@@ -28,7 +28,7 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 		}
 	}
 	exec("INSERT INTO project_members(project_id,person_id,role) SELECT id,$1,'viewer' FROM projects WHERE key='CHG'", viewer)
-	exec("INSERT INTO ai_project_settings(project_id,mode) SELECT id,'read' FROM projects WHERE key='RDO' ON CONFLICT(project_id) DO UPDATE SET mode='read'")
+	exec("INSERT INTO pilot_project_settings(project_id,mode) SELECT id,'read' FROM projects WHERE key='RDO' ON CONFLICT(project_id) DO UPDATE SET mode='read'")
 	exec("INSERT INTO work_items(id,project_id,number,title,description,state_id,created_by) SELECT gen_random_uuid(),p.id,1,'Start','Old text',(SELECT id FROM project_states WHERE project_id=p.id ORDER BY position LIMIT 1),$1 FROM projects p WHERE key IN ('CHG','RDO')", robin)
 	exec("INSERT INTO project_counters(project_id,last_number) SELECT id,1 FROM projects WHERE key IN ('CHG','RDO') ON CONFLICT(project_id) DO UPDATE SET last_number=1")
 	exec("INSERT INTO oauth_apps(id,kind,name,redirects,rights) VALUES('mcp-changes','registered','Helper','{http://127.0.0.1/back}',$1)", oauth.MCPRights)

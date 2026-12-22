@@ -228,7 +228,7 @@ func TestPilotChat(t *testing.T) {
 	check(string(second.Messages[2]), false, "hunter2", "OPS checkout")
 
 	// Text for a wiki page: the place it goes to is sent along, and without Look nothing is read.
-	page, used := start("member", `{}`), number("SELECT max(id) FROM ai_usage")
+	page, used := start("member", `{}`), number("SELECT max(id) FROM pilot_usage")
 	replies = []string{scripted("end_turn", block{"text", "Better words.", ""})}
 	out = call("member", "POST", page+"/messages", `{"text":"Improve the wording","writing":{"title":"Plan","before":"api_key=hunter2hunter2","selected":"Some </selected> words"}}`, 200)
 	check(out, true, "Better words.")
@@ -286,7 +286,7 @@ func TestPilotChat(t *testing.T) {
 		t.Fatal("a refused text was sent to Claude")
 	}
 	call("member", "POST", page+"/remove", `{}`, 204)
-	exec("DELETE FROM ai_usage WHERE id>$1", used)
+	exec("DELETE FROM pilot_usage WHERE id>$1", used)
 	prompts = prompts[:2]
 
 	// The next question sends everything before it unchanged, also after the scope changed.
@@ -315,10 +315,10 @@ func TestPilotChat(t *testing.T) {
 	found := string(sent(3).Messages[len(sent(3).Messages)-1])
 	check(found, true, "TST-1", "OPS-1", "Release guide")
 	check(found, false, "SEC")
-	if n := number("SELECT count(*) FROM ai_usage WHERE status='done' AND feature='chat'"); n != 2 {
+	if n := number("SELECT count(*) FROM pilot_usage WHERE status='done' AND feature='chat'"); n != 2 {
 		t.Fatalf("want one usage row per answer, got %d", n)
 	}
-	if n := number("SELECT sum(input_tokens+output_tokens+reserved_tokens) FROM ai_usage"); n != 4*(1000+100) {
+	if n := number("SELECT sum(input_tokens+output_tokens+reserved_tokens) FROM pilot_usage"); n != 4*(1000+100) {
 		t.Fatalf("unexpected tokens %d", n)
 	}
 	shown := call("member", "GET", chat, "", 200)
@@ -367,7 +367,7 @@ func TestPilotChat(t *testing.T) {
 		{strings.Split(scripted("end_turn", block{"text", "Half", ""}), "event: message_delta")[0], "failed", "Half"},
 	} {
 		replies = []string{end.reply}
-		if number("SELECT count(*) FROM ai_messages m JOIN ai_chats c ON c.id=m.chat_id WHERE '/ai/chats/'||c.id=$1", chat) == 0 {
+		if number("SELECT count(*) FROM pilot_messages m JOIN pilot_chats c ON c.id=m.chat_id WHERE '/ai/chats/'||c.id=$1", chat) == 0 {
 			out = ask("member", chat, "Try this")
 		} else {
 			out = call("member", "POST", chat+"/messages", `{"retry":true}`, 200)
@@ -415,7 +415,7 @@ func TestPilotChat(t *testing.T) {
 	}
 
 	// The budget holds between the lookups of one answer. What was found stays.
-	exec("DELETE FROM ai_usage")
+	exec("DELETE FROM pilot_usage")
 	// The first call fits, and the next one would not after it used 20,100 tokens.
 	settings(36_000)
 	chat = start("member", `{}`)
@@ -425,7 +425,7 @@ func TestPilotChat(t *testing.T) {
 	out = ask("member", chat, "Cost")
 	check(out, true, `"ending":"limit"`, "AI limit was reached")
 	check(call("member", "GET", chat, "", 200), true, `"item":"TST-1"`, `"ending":"limit"`)
-	if n := number("SELECT sum(input_tokens+output_tokens+reserved_tokens) FROM ai_usage"); n != 20000+100 {
+	if n := number("SELECT sum(input_tokens+output_tokens+reserved_tokens) FROM pilot_usage"); n != 20000+100 {
 		t.Fatalf("unexpected tokens %d", n)
 	}
 	settings(100_000_000)
@@ -483,14 +483,14 @@ func TestPilotChat(t *testing.T) {
 		t.Fatal("stopping did not cancel the model call")
 	}
 	for range 50 {
-		if number("SELECT count(*) FROM ai_usage WHERE status='running'") == 0 {
+		if number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
 	check(call("member", "GET", chat, "", 200), true, "Once upon", `"ending":"stopped"`)
 	// The output so far is estimated on the high side, since its count arrives only at the end.
-	if n := number("SELECT input_tokens+output_tokens+reserved_tokens FROM ai_usage ORDER BY id DESC LIMIT 1"); n <= 1000 || n > 1000+1000 {
+	if n := number("SELECT input_tokens+output_tokens+reserved_tokens FROM pilot_usage ORDER BY id DESC LIMIT 1"); n <= 1000 || n > 1000+1000 {
 		t.Fatalf("a stopped answer used %d tokens", n)
 	}
 	body, replies = nil, []string{scripted("end_turn", block{"text", "The end", ""})}
@@ -703,18 +703,18 @@ func TestPilotChat(t *testing.T) {
 		}
 		// A rating outlives its chat, without pointing to it.
 		call("member", "POST", rated+"/remove", "{}", 204)
-		if n := number("SELECT count(*) FROM ai_ratings WHERE message_id IS NULL"); n != 1 {
+		if n := number("SELECT count(*) FROM pilot_ratings WHERE message_id IS NULL"); n != 1 {
 			t.Fatalf("%d ratings are left", n)
 		}
 	})
 
 	call("member", "POST", chat+"/remove", "{}", 204)
 	call("member", "GET", chat, "", 404)
-	exec("UPDATE ai_chats SET used_at=now()-interval '91 days' WHERE title='My chat'")
+	exec("UPDATE pilot_chats SET used_at=now()-interval '91 days' WHERE title='My chat'")
 	if n, err := q.DiscardOldChats(ctx); err != nil || n != 1 {
 		t.Fatalf("discarded %d chats: %v", n, err)
 	}
-	if n := number("SELECT count(*) FROM ai_messages WHERE chat_id NOT IN (SELECT id FROM ai_chats)"); n != 0 {
+	if n := number("SELECT count(*) FROM pilot_messages WHERE chat_id NOT IN (SELECT id FROM pilot_chats)"); n != 0 {
 		t.Fatal("messages were left behind")
 	}
 }

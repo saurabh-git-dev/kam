@@ -185,7 +185,7 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 		t.Fatal("research went on after Stop")
 	}
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"working":false`, `"ending":"stopped"`)
-	if n := s.number("SELECT count(*) FROM ai_usage WHERE status='running'"); n != 0 {
+	if n := s.number("SELECT count(*) FROM pilot_usage WHERE status='running'"); n != 0 {
 		t.Fatal("a stopped answer still counts as running")
 	}
 
@@ -199,7 +199,7 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	comment, _ := json.Marshal(map[string]string{"body": askPilotText + "where is the sum?"})
 	s.call("owner", "POST", "/projects/TST/items/"+item+"/comments", string(comment), 201)
 	for range 100 {
-		if s.number("SELECT count(*) FROM ai_replies WHERE status='running'")+s.number("SELECT count(*) FROM ai_usage WHERE status='running'") == 0 {
+		if s.number("SELECT count(*) FROM pilot_replies WHERE status='running'")+s.number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
