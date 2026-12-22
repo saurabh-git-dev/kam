@@ -229,7 +229,7 @@ from the first change.
 - **Reminders** go to the people assigned, not to everyone who watches: once when an open item is due today or tomorrow, and
   once the day after its due date when it is not done, each on their own day. kam takes the time zone from the browser the first
   time, and it can be changed under **Settings → Notifications → Time zone**. Pilot uses it for what is overdue. A new due date is reminded again. Completed, cancelled, archived and
-  snoozed items, and work overdue for more than three days when reminders start, are left out. Pilot is named as the sender, and the
+  snoozed items, and work overdue for more than three days when reminders start, are left out. kam is named as the sender, and the
   item's history shows each reminder. Turn **Due soon and overdue reminders** off under **Settings → Notifications** for any channel.
   They are on for Inbox and Slack at first.
 - **Slack** defaults to direct assignments, comments and status changes once linked. Pilot waits at least 30 seconds

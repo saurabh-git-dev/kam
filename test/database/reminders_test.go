@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"kam/internal/core/notifications"
 	projectsq "kam/internal/core/projects/queries"
 
 	"kam/internal/database/migration"
@@ -92,8 +93,17 @@ func TestDueReminders(t *testing.T) {
 
 	// One for each person told: the outsider is not.
 	send(2)
+	var calls int
 	if got := inbox(doer); got != "A tomorrow:due soon B yesterday:overdue" {
 		t.Fatal("assigned person:", got)
+	}
+	// kam reminds by a rule, without the AI: the history names the system account, never Pilot.
+	var senders string
+	if err := db.QueryRow(ctx, "SELECT coalesce(string_agg(DISTINCT u.name||':'||u.kind,' '),'') FROM item_activities a JOIN people u ON u.id=a.actor WHERE a.field='reminder' AND a.actor=$1", notifications.SystemSender).Scan(&senders); err != nil || senders != "kam:system" {
+		t.Fatal("reminders are sent by:", senders, err)
+	}
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM item_activities WHERE field='reminder' AND actor<>$1", notifications.SystemSender).Scan(&calls); err != nil || calls != 0 {
+		t.Fatal("a reminder by someone else", calls, err)
 	}
 	// The creator follows every item, but only the people assigned are reminded.
 	if got := inbox(owner); got != "" {
@@ -102,7 +112,6 @@ func TestDueReminders(t *testing.T) {
 	if got := inbox(outsider); got != "" {
 		t.Fatal("outside the project:", got)
 	}
-	var calls int
 	if err := db.QueryRow(ctx, "SELECT count(*) FROM webhook_deliveries d JOIN item_activities a ON a.id=d.activity_id WHERE a.field='reminder'").Scan(&calls); err != nil || calls != 0 {
 		t.Fatal("a reminder called a webhook", calls, err)
 	}
