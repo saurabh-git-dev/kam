@@ -1,5 +1,6 @@
 import { dayOnly } from "../../shared/lib/dates"
 import { SlackMark } from "../../shared/components/PlatformMarks"
+import { productName } from "../../shared/lib/product"
 import { Link2Off, ArrowUpRight } from "@kam/ui/icons"
 import { Button } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
@@ -132,7 +133,7 @@ export function SlackThreads({ itemURL, canEdit }: { itemURL: string; canEdit: b
             </ul>
             {canEdit && (
                 <p className="text-xs text-muted">
-                    Everyone in the channel can read what Pilot posts.
+                    Everyone in the channel can read what {productName} posts.
                 </p>
             )}
             <ErrorText error={change.error} />

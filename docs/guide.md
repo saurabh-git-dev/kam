@@ -149,17 +149,18 @@ under **Install GitHub App on an Account or Organization** and check that **Last
 kam needs a public HTTPS address that Slack can reach. In **Settings → Integrations → Slack**, a workspace
 admin does steps 1 and 2 once:
 
-1. **Create Slack app.** Slack opens with the [Pilot manifest](../deploy/slack/manifest.yaml) filled in. Create the app, then
+1. **Create Slack app.** Slack opens with the [app manifest](../deploy/slack/manifest.yaml) filled in. Create the app, then
    copy its **Client ID**, **Client Secret** and **Signing Secret** from **Basic Information** into kam. Or give kam a
    **refresh token** from **Your App Configuration Tokens** in [Slack App settings](https://api.slack.com/apps), and it
    creates the app and saves those values itself.
-2. **Install to your Slack workspace.** Choose **Install Pilot** and approve it in Slack. kam saves the workspace, bot
+2. **Install to your Slack workspace.** Choose **Install the Slack app** and approve it in Slack. kam saves the workspace, bot
    and bot token.
-3. **Link accounts.** Each person sends `/pilot connect` in Slack and opens the link, or signs in with Slack from kam.
+3. **Link accounts.** Each person sends `/kam connect` in Slack and opens the link, or signs in with Slack from kam.
 
 **Update Slack app** needs a refresh token. It is stored encrypted, renews the 12-hour access token, and is used to
 apply new commands, permissions or addresses. **Reinstall** approves changed permissions. The token can change any Slack
-app its owner manages; **Remove token** deletes it from kam.
+app its owner manages; **Remove token** deletes it from kam. An app made when the command was `/pilot` still answers
+`/pilot` for one release; choose **Update Slack app** to add `/kam`.
 
 For local standard OAuth, `deploy/compose.slack-callback.yaml` provides an optional Cloudflare HTTPS callback
 bridge. Start `slack-callback-bridge` and `slack-callback-tunnel` with the dev Compose files and read
@@ -171,31 +172,33 @@ changes.
 
 #### Look up kam work items in Slack
 
-Once your Slack account is linked, try `/pilot ATL-42` or `/pilot build pipeline`. Pilot replies privately with up to
+Once your Slack account is linked, try `/kam ATL-42` or `/kam build pipeline`. kam replies privately with up to
 five items you can read, including the work item key, status, a description excerpt, and an kam link.
 
-#### Write to Pilot in plain words
+#### Write to kam in plain words
 
-Mention Pilot in a channel or thread, or message it directly. It uses rules, not AI, and only you see the reply.
+Mention kam's Slack app in a channel or thread, or message it directly. Its bot uses rules, not AI, and only you see
+the reply. It is not Pilot: when your role includes Pilot AI and AI is on, a message the rules can't read goes on to Pilot
+AI, whose answer appears in the same place. The examples use `@kam`; mention the app by the name it has in your Slack.
 
 | Message | What happens |
 | --- | --- |
-| `@Pilot mark ATL-42 as done` | The status changes. Priority, type and assignee work the same way: `assign ATL-42 to me` |
-| `@Pilot ATL-42 due Friday` | The due date changes. `20 Dec`, `in 2 weeks` and `2026-12-20` work too, and `remove the due date from ATL-42` clears it |
-| `@Pilot ATL-42 the fix works on staging` | The text is added as a comment |
-| `@Pilot create a bug: export crashes` | Pilot shows a draft to create or edit |
-| `@Pilot create a task from this discussion` | In a thread, Pilot drafts a work item from its messages |
-| `@Pilot the export button crashes` | Pilot suggests similar work items, or a new one |
-| `@Pilot link this to ATL-42` | Pilot offers to link the thread |
-| `@Pilot ATL-42` or `is ATL-42 done?` | The work item card |
+| `@kam mark ATL-42 as done` | The status changes. Priority, type and assignee work the same way: `assign ATL-42 to me` |
+| `@kam ATL-42 due Friday` | The due date changes. `20 Dec`, `in 2 weeks` and `2026-12-20` work too, and `remove the due date from ATL-42` clears it |
+| `@kam ATL-42 the fix works on staging` | The text is added as a comment |
+| `@kam create a bug: export crashes` | kam shows a draft to create or edit |
+| `@kam create a task from this discussion` | In a thread, kam drafts a work item from its messages |
+| `@kam the export button crashes` | kam suggests similar work items, or a new one |
+| `@kam link this to ATL-42` | kam offers to link the thread |
+| `@kam ATL-42` or `is ATL-42 done?` | The work item card |
 
-For new work, Pilot suggests the type, priority and status from the wording: "crashes" makes a bug, "urgently" makes it
+For new work, kam suggests the type, priority and status from the wording: "crashes" makes a bug, "urgently" makes it
 Urgent in the first to-do status, and "no rush" makes it Low in the backlog. The draft shows them before anything is saved.
 
 Days count from the sender's time zone in Slack. Dates like `3/4` are not accepted, because people read them in two ways.
 New work can end with a date: `create a task to update the docs by Friday`.
 
-For a discussion, Pilot reads the thread and uses rules to pick a title, key points and open questions in people's own
+For a discussion, kam reads the thread and uses rules to pick a title, key points and open questions in people's own
 words. The messages follow in the description, up to 3,000 characters in all, and the thread is linked. Messages that
 look like they contain a password or key are left out. Nothing from the thread is stored until you choose **Create**.
 This needs the `channels:history` and `groups:history` permissions: for an app made earlier, choose **Update Slack app**
@@ -204,10 +207,10 @@ and then **Reinstall**.
 Files come along when you save a message as a comment or a work item, up to 10 at a time and 200 MB each. Text files that
 seem to contain a password or key are left out. This needs the `files:read` permission, added the same way.
 
-Saved changes and comments come with **Undo**. Pilot asks first when a message is a remark ("ATL-42 is done"), could mean
+Saved changes and comments come with **Undo**. kam asks first when a message is a remark ("ATL-42 is done"), could mean
 more than one thing, or is a comment from a private channel. You can also write a
 key as `atl42`, `ATL 42` or `#ATL-42`. In a thread linked to one work item you can leave out the
-key. Pilot sees only the message that mentions it, unless you ask for work from a discussion, and does not save messages that look like they contain a password or key.
+key. kam sees only the message that mentions it, unless you ask for work from a discussion, and does not save messages that look like they contain a password or key.
 
 #### Personal notifications
 
@@ -232,9 +235,9 @@ from the first change.
   snoozed items, and work overdue for more than three days when reminders start, are left out. kam is named as the sender, and the
   item's history shows each reminder. Turn **Due soon and overdue reminders** off under **Settings → Notifications** for any channel.
   They are on for Inbox and Slack at first.
-- **Slack** defaults to direct assignments, comments and status changes once linked. Pilot waits at least 30 seconds
-  and sends one private message per work item in a batch and rechecks project access before sending. Use `/pilot notifications off` to pause
-  direct messages and `/pilot notifications on` to resume them. Choose **Send test notification** under
+- **Slack** defaults to direct assignments, comments and status changes once linked. kam waits at least 30 seconds
+  and sends one private message per work item in a batch and rechecks project access before sending. Use `/kam notifications off` to pause
+  direct messages and `/kam notifications on` to resume them. Choose **Send test notification** under
   **Settings → Notifications → Delivery channels** to check that messages reach you.
 - **Web Push** starts off. An admin enables it under **Settings → Web push** with a
   contact email for the push service. On HTTPS or localhost, open **Settings → Notifications**,
@@ -285,7 +288,7 @@ the check is pattern-based and can miss some.
   are added to its fixed rules, which you can read there and which always win. Every change is in the settings history.
 - The thumbs under an answer in a chat say if it was good, and what was not. **Settings → Pilot AI → Analytics** shows the result without
   names, questions or answers.
-- `/pilot ask` in Slack gives an answer that only the person who asked sees. It uses what they can open in kam, counts toward the same
+- `/kam ask` in Slack gives an answer from Pilot AI that only the person who asked sees. It uses what they can open in kam, counts toward the same
   limits, and can go on as a private chat in kam.
 - **Other services.** Under **Settings → Pilot AI → Other services**, connect a service that has an MCP server, such as an error tracker.
   Sign in with a page (OAuth) or a key for each person under **Settings → Linked Accounts**, with one shared key, with a client ID and secret
@@ -294,8 +297,8 @@ the check is pattern-based and can miss some.
   each one. Pilot only reads: tools that change something cannot be allowed, and a tool that changed is off again. Limit a service to some
   projects if needed. Answers in comments use a service only when it is marked **Fine for everyone**, and never a personal sign-in. Pilot
   shows which tool it used and what it sent.
-- **Analytics** on the same page shows requests, cost and failures, what happened to suggested changes, and how many Slack messages Pilot
-  understood. Counts hold no names and stay. The words of Slack messages it did not understand are kept only when an admin turns that on,
+- **Analytics** on the same page shows requests, cost and failures, what happened to suggested changes, and how many Slack messages kam's
+  rules understood. Counts hold no names and stay. The words of Slack messages they did not understand are kept only when an admin turns that on,
   for 30 days. Check whether you have to tell your team.
 - Admins set a spending limit per person per day ($2 by default) and for the whole kam per month ($50 by default).
   Costs are estimates from list prices.
@@ -390,13 +393,13 @@ API.
 #### Linked Slack threads
 
 Link a thread with the **Link to kam work item** message shortcut, or create a work item from a message. Tick **Post status
-and assignee changes in this thread** to have Pilot reply there, or switch it later under **Slack threads** on the work
-item. **Unlink** removes the link there, or write `@Pilot unlink this` in the thread.
+and assignee changes in this thread** to have kam reply there, or switch it later under **Slack threads** on the work
+item. **Unlink** removes the link there, or write `@kam unlink this` in the thread.
 It is off by default because everyone in the channel can read the replies. Comments stay in kam until someone chooses
 **Share to #channel** under one.
 
-You need edit access to the work item and membership of the channel. When switching it on in kam, Pilot must be in the
-channel too: type `/invite @Pilot`. Updates stop if the person who turned them on loses access, or Pilot is removed.
+You need edit access to the work item and membership of the channel. When switching it on in kam, kam's Slack app must be in the
+channel too: type `/invite @kam`, with the app's name in your Slack. Updates stop if the person who turned them on loses access, or the app is removed.
 
 ### Wiki
 

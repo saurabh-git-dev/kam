@@ -11,8 +11,8 @@ import { SlackAccountLink } from "./SlackPersonalAccount"
 import { Step, Steps, Summary, type Tone } from "../settings/SettingsParts"
 
 function state(slack: WorkspaceStatusAnswer): [Tone, string] {
-    if (slack.connected) return ["ok", "Pilot is installed in " + slack.teamName + "."]
-    if (slack.appCreated) return ["waiting", "The Slack app is saved. Install Pilot next."]
+    if (slack.connected) return ["ok", "The Slack app is installed in " + slack.teamName + "."]
+    if (slack.appCreated) return ["waiting", "The Slack app is saved. Install it next."]
     return ["off", "Slack isn’t set up yet. It takes three steps."]
 }
 

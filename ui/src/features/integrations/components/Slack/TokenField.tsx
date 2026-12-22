@@ -27,7 +27,8 @@ export function TokenField({ optional }: { optional?: boolean }) {
                     Slack’s app settings
                 </a>{" "}
                 under <strong>Your App Configuration Tokens</strong>, and paste its refresh token.
-                Slack makes this token for one workspace, so choose the one the Pilot app is in.
+                Slack makes this token for one workspace, so choose the one the {productName} app is
+                in.
                 {productName} keeps it encrypted.
             </span>
         </label>

@@ -40,7 +40,7 @@ func TestUpdateManifestKeepsExistingSettings(t *testing.T) {
 	if err != nil || !changed {
 		t.Fatalf("could not update manifest: %v", err)
 	}
-	for _, expected := range []string{`"name":"Existing Pilot"`, `"description":"Custom description"`, `"home_tab_enabled":true`, `"messages_tab_read_only_enabled":false`, `"command":"/other"`, `"callback_id":"custom"`, `"callback_id":"pilot_link_thread"`, `"reaction_added"`, `"app_mention"`, `"message.im"`, `"token_rotation_enabled":true`, `"identity.basic"`, `"reactions:read"`, `"im:history"`, callback, "https://example.org/existing-oauth", base + "events", `"message_menu_options_url":"` + base + `interactions"`} {
+	for _, expected := range []string{`"name":"Existing Pilot"`, `"description":"Custom description"`, `"home_tab_enabled":true`, `"messages_tab_read_only_enabled":false`, `"command":"/other"`, `"command":"` + Command + `"`, `{"command":"/pilot","url":"` + base + `commands"}`, `"callback_id":"custom"`, `"callback_id":"pilot_link_thread"`, `"reaction_added"`, `"app_mention"`, `"message.im"`, `"token_rotation_enabled":true`, `"identity.basic"`, `"reactions:read"`, `"im:history"`, callback, "https://example.org/existing-oauth", base + "events", `"message_menu_options_url":"` + base + `interactions"`} {
 		if !strings.Contains(string(updated), expected) {
 			t.Fatalf("updated manifest missing %q: %s", expected, updated)
 		}

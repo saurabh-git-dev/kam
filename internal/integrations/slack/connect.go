@@ -35,7 +35,7 @@ func (h Hub) slackConnectMessage(account slackAccount) (string, []support.H, err
 	}
 	sealed := h.seal(string(grant), ConnectScope)
 	link := h.plug.Origin + "/connect/slack#slack-connect=" + base64.RawURLEncoding.EncodeToString(sealed)
-	text := "Connect your " + product.Name + " account to use Pilot."
+	text := "Connect your " + product.Name + " account to use " + product.Name + " in Slack."
 	return text, []support.H{
 		{"type": "section", "text": kit.Plain(text)},
 		{"type": "section", "text": support.H{"type": "mrkdwn", "text": "<" + link + "|Connect " + product.Name + " account>"},

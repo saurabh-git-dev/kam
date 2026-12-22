@@ -118,7 +118,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
 - **Chat** (`chat.Families`): Slack is the chat integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
-  answers what Slack sends (`/pilot`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
+  answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
   the bot's replies and cards, sends notifications, thread posts and files in the background, and answers the web app's addresses about
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
   - **`chat.Core`** is everything else the provider asks of core, with the person whose rights apply: who a person is

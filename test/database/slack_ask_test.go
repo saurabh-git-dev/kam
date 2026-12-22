@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	slackapp "kam/deploy/slack"
 	"kam/internal/core"
 	"kam/internal/core/app"
 	slackprovider "kam/internal/integrations/slack"
@@ -41,7 +42,7 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	const back = "https://hooks.slack.com/commands/T123/456/abcDEF"
 	ask := func(user, text, address string, want int) string {
 		t.Helper()
-		body := url.Values{"command": {"/pilot"}, "team_id": {"T123"}, "user_id": {user}, "text": {text}, "response_url": {address}}.Encode()
+		body := url.Values{"command": {slackapp.Command}, "team_id": {"T123"}, "user_id": {user}, "text": {text}, "response_url": {address}}.Encode()
 		req := httptest.NewRequest(http.MethodPost, "/api/webhooks/slack/commands", strings.NewReader(body))
 		timestamp := strconv.FormatInt(time.Now().Unix(), 10)
 		mac := hmac.New(sha256.New, secret)

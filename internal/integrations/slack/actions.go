@@ -194,7 +194,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 		}
 		channel := profile.Channel
 		if channel.ID != source.Channel || channel.IsIM || channel.IsMPIM || !(channel.IsChannel || channel.IsGroup) {
-			return errors.New("Pilot can link threads from Slack channels only")
+			return errors.New(product.Name + " can link threads from Slack channels only")
 		}
 	}
 	if action == "create" {
@@ -259,7 +259,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 }
 
 func (h Hub) ShortcutError(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger string, actionErr error) {
-	message := "Pilot could not open this form. Check that Pilot can access this Slack channel and try again."
+	message := product.Name + " could not open this form. Check that the " + product.Name + " app can access this Slack channel and try again."
 	if unread, ok := errors.AsType[DiscussionError](actionErr); ok {
 		message = string(unread)
 	}
@@ -275,7 +275,7 @@ func (h Hub) formProblem(ctx context.Context, settings queries.GetSlackCommandSe
 		return
 	}
 	_ = kit.Call(ctx, kit.Client, string(token), http.MethodPost, "views.open", support.H{"trigger_id": trigger,
-		"view": support.H{"type": "modal", "title": kit.Plain("Pilot"), "close": kit.Plain("Close"),
+		"view": support.H{"type": "modal", "title": kit.Plain(product.Name), "close": kit.Plain("Close"),
 			"blocks": []support.H{{"type": "section", "text": kit.Plain(message)}}}}, nil)
 }
 

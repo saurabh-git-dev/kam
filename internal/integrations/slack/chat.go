@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"kam/deploy/slack"
 	point "kam/internal/contracts/chat"
 	"kam/internal/contracts/icon"
 	"kam/internal/integrations/slack/queries"
@@ -25,7 +26,8 @@ import (
 )
 
 const pilotHelp = "Mention me in plain words. In a thread, try `create a task from this discussion`. Elsewhere, try `mark ATL-42 as done`, `assign ATL-42 to me`, `ATL-42 the fix works on staging`, `create a task to update the docs`, `create an ATL todo item to fix the export, add a Bug label and assign it to me`, or just `ATL-42`. " +
-	"Forms are under `/pilot create`, `/pilot update ATL-42` and `/pilot comment ATL-42`."
+	"Forms are under `" + slack.Command + " create`, `" + slack.Command + " update ATL-42` and `" + slack.Command + " comment ATL-42`. " +
+	"What these rules can't read goes to Pilot AI, " + product.Name + "'s AI, when your role includes it."
 
 // PilotChat answers one message. It works inside the transaction that also records the Slack event, so a retry
 // cannot save anything twice. The rules that read the message, and what it reads and changes in kam, it asks of core.
@@ -72,7 +74,7 @@ func (chat PilotChat) Reply(ctx context.Context, message string, direct bool) (p
 		return pilotReply{}, err
 	}
 	if !chat.actor.MayAsk {
-		return pilotReply{Text: "Your role in " + product.Name + " does not include Pilot. Ask an admin for it."}, nil
+		return pilotReply{Text: "Your role in " + product.Name + " does not include Pilot AI, which " + product.Name + " in Slack needs too. Ask an admin for it."}, nil
 	}
 	return chat.answer(ctx, message)
 }

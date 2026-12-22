@@ -34,14 +34,14 @@ function words(error: unknown, type: SlackAction["type"]) {
     if (!(error instanceof Refused) || error.status === 0) return error
     if (error.status === 429) return new Error("Wait a minute before requesting another code.")
     if (error.status === 424)
-        return new Error(
-            "Ask an admin to update and reinstall the Slack App from the Pilot manifest.",
-        )
+        return new Error("Ask an admin to update and reinstall the Slack app.")
     if (error.status === 409)
         return new Error(`That Slack account is already linked to another ${productName} account.`)
     if (error.status === 422 && type === "authorize")
         return new Error(
-            "This connect link has expired. Run /pilot connect in Slack for a new link.",
+            "This connect link has expired. Run /" +
+                productName +
+                " connect in Slack for a new link.",
         )
     if (error.status === 400 || error.status === 422) return new Error(invalid(type))
     return new Error(

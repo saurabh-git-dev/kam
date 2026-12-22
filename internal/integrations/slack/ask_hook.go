@@ -17,12 +17,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccount, responseURL, text string) {
+func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccount, command, responseURL, text string) {
 	text = strings.TrimSpace(Entities.Replace(text))
 	back := CardResponseURL(responseURL, actor.TeamID)
 	switch {
 	case text == "":
-		slackEphemeral(c, "Write your question after `/pilot ask`, such as `/pilot ask what is blocked this week?`")
+		slackEphemeral(c, "Write your question for Pilot AI after `"+command+" ask`, such as `"+command+" ask what is blocked this week?`")
 		return
 	case utf8.RuneCountInString(text) > chat.TextLimit || strings.ContainsRune(text, 0):
 		slackEphemeral(c, "This question is too long.")
@@ -33,7 +33,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	}
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)
 	if err == nil && !person.MayAsk {
-		slackEphemeral(c, "Your role in "+product.Name+" does not include Pilot. Ask an admin for it.")
+		slackEphemeral(c, "Your role in "+product.Name+" does not include Pilot AI. Ask an admin for it.")
 		return
 	}
 	var ask func(context.Context)
@@ -45,11 +45,11 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 		return
 	}
 	if err != nil {
-		log.Printf("Pilot could not start an answer in Slack: %v", err)
+		log.Printf("Pilot AI could not start an answer in Slack: %v", err)
 		slackEphemeral(c, product.Name+" is unavailable. Try again shortly.")
 		return
 	}
-	slackEphemeral(c, "Pilot is looking into it. Only you will see the answer, and it appears here.")
+	slackEphemeral(c, "Pilot AI is looking into it. Only you will see the answer, and it appears here.")
 	go ask(context.WithoutCancel(ctx))
 }
 
@@ -75,7 +75,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token, method s
 	ask, err := h.QuestionTo(ctx, person, send, text)
 	if err != nil {
 		if _, ok := errors.AsType[assistant.Refusal](err); !ok {
-			log.Printf("Pilot could not start an answer to a Slack mention: %v", err)
+			log.Printf("Pilot AI could not start an answer to a Slack mention: %v", err)
 		}
 		return
 	}

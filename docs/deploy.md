@@ -345,7 +345,7 @@ In **Settings → Integrations → Slack**, an admin:
    Or give kam a refresh token from **Your App Configuration Tokens** at api.slack.com/apps, and it creates the app itself.
 2. Chooses **Install Pilot** and approves it in Slack.
 
-Each person then links their account with `/pilot connect` in Slack, or signs in with Slack from kam. If
+Each person then links their account with `/kam connect` in Slack, or signs in with Slack from kam. If
 `KAM_ORIGIN` changes later, choose **Update Slack app** (it needs the refresh token) so Slack gets the new addresses.
 
 ## Code hosts

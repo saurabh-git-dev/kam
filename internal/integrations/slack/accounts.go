@@ -12,6 +12,7 @@ import (
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
+	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
@@ -107,7 +108,7 @@ func (s handlers) ConfirmAccountLink(c *gin.Context) {
 	}
 	code := strings.ToUpper(strings.TrimSpace(input.Code))
 	if _, err := hex.DecodeString(code); err != nil || len(code) != 16 {
-		problems = append(problems, provider.FieldError{Pointer: "#/code", Detail: "Enter the 16-character code that Pilot sent you in Slack."})
+		problems = append(problems, provider.FieldError{Pointer: "#/code", Detail: "Enter the 16-character code that " + product.Name + " sent you in Slack."})
 	}
 	if s.web.Refuse(c, problems...) {
 		return
@@ -143,7 +144,7 @@ type StartAccountLinkInput struct {
 }
 
 type ConfirmAccountLinkInput struct {
-	Code string `json:"code,omitempty" check:"required,max=200" doc:"The 16 hexadecimal characters Pilot sent in Slack."`
+	Code string `json:"code,omitempty" check:"required,max=200" doc:"The 16 hexadecimal characters the Slack app sent."`
 }
 
 type AccountStatusAnswer struct {

@@ -39,7 +39,7 @@ func (s handlers) updateApp(c *gin.Context) (ManifestUpdateResult, bool) {
 		return result, false
 	}
 	if !status.CommandsConfigured {
-		s.web.Problem(c, http.StatusConflict, "Save the installed Slack app’s signing secret before updating Pilot.")
+		s.web.Problem(c, http.StatusConflict, "Save the installed Slack app’s signing secret before updating the app.")
 		return result, false
 	}
 	connection, err := s.store.GetSlackWorkspaceConnection(ctx)
@@ -152,7 +152,7 @@ func (s handlers) slackManifestUpdateError(c *gin.Context, err error) {
 		case "access_denied", "missing_scope", "no_permission", "app_not_found", "app_edit_disabled", "app_not_eligible", "app_not_owned_by_manager_app", "team_access_not_granted":
 			status, message = http.StatusForbidden, "The saved token cannot edit this app. Remove it, then connect with a token from the workspace that owns the app and an account that can edit it."
 		case "invalid_manifest":
-			status, message = http.StatusUnprocessableEntity, "Slack rejected the Pilot app settings. Review the app manifest in Slack App settings."
+			status, message = http.StatusUnprocessableEntity, "Slack rejected the app's settings. Review the app manifest in Slack App settings."
 		case "ratelimited":
 			status, message = http.StatusTooManyRequests, "Slack is rate limiting configuration updates. Try again shortly."
 		}

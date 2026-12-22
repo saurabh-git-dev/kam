@@ -9,6 +9,7 @@ import (
 
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
+	"kam/internal/platform/product"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -59,7 +60,7 @@ func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, sco
 		return id, false
 	}
 	if !info.Channel.IsMember {
-		h.web.Problem(c, http.StatusConflict, "Invite Pilot to this Slack channel first: type /invite @Pilot there.")
+		h.web.Problem(c, http.StatusConflict, "Add the "+product.Name+" app to this Slack channel first: type /invite there and pick the app.")
 		return id, false
 	}
 	return id, true

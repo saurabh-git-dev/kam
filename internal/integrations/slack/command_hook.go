@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"kam/deploy/slack"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -45,8 +46,14 @@ func (h handlers) Command(c *gin.Context) {
 	search := strings.TrimSpace(form.Get("text"))
 	action, argument, _ := strings.Cut(search, " ")
 	asks := strings.EqualFold(action, "ask")
-	if form.Get("command") != "/pilot" || search == "" || search == "help" || len(search) > 250 && !asks || (action == "search" && strings.TrimSpace(argument) == "") {
-		slackEphemeral(c, "Use `/pilot ask` and a question for an answer that only you see, `/pilot list` or `/pilot list In Progress` to browse work, `/pilot search words` or `/pilot ATL-42` to find an item, `/pilot create` to create, `/pilot update ATL-42` to edit, `/pilot comment ATL-42` to comment, `/pilot notifications off` to stop private updates, and `/pilot connect` to link your account.")
+	// Apps installed before the command was the product's name still send the old one.
+	command := form.Get("command")
+	known := command == slack.Command || command == slack.OldCommand
+	if !known || search == "" || search == "help" || len(search) > 250 && !asks || (action == "search" && strings.TrimSpace(argument) == "") {
+		if !known {
+			command = slack.Command
+		}
+		slackEphemeral(c, strings.ReplaceAll("Use `/c ask` and a question for an answer from Pilot AI that only you see, `/c list` or `/c list In Progress` to browse work, `/c search words` or `/c ATL-42` to find an item, `/c create` to create, `/c update ATL-42` to edit, `/c comment ATL-42` to comment, `/c notifications off` to stop private updates, and `/c connect` to link your account.", "/c", command))
 		return
 	}
 	actor := slackAccount{TeamID: settings.TeamID, SlackUserID: member}
@@ -60,11 +67,11 @@ func (h handlers) Command(c *gin.Context) {
 		return
 	}
 	if asks {
-		h.slackAsk(c, ctx, actor, form.Get("response_url"), argument)
+		h.slackAsk(c, ctx, actor, command, form.Get("response_url"), argument)
 		return
 	}
 	if action == "notifications" {
-		h.slackNotificationsCommand(c, ctx, actor, argument)
+		h.slackNotificationsCommand(c, ctx, actor, command, argument)
 		return
 	}
 	if action == "list" {
@@ -77,7 +84,7 @@ func (h handlers) Command(c *gin.Context) {
 		if errors.Is(err, ErrLinkedActor) || errors.Is(err, ErrNoWritableProject) || errors.Is(err, ErrNoWritableItem) || errors.Is(err, ErrItemNotAvailable) {
 			slackEphemeral(c, err.Error())
 		} else if err != nil {
-			slackEphemeral(c, "Pilot could not open the form. Check that Slack interactivity is configured in "+product.Name+" integrations, then try again.")
+			slackEphemeral(c, product.Name+" could not open the form. Check that Slack interactivity is configured in "+product.Name+" integrations, then try again.")
 		} else {
 			c.Status(http.StatusOK)
 		}

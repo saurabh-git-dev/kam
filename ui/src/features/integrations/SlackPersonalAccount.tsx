@@ -22,8 +22,8 @@ function SignInError({ linked }: { linked: boolean }) {
     if (error === "mismatch")
         return (
             <p role="alert">
-                Use the same Slack account that requested the link. Run <code>/pilot connect</code>{" "}
-                again to retry.
+                Use the same Slack account that requested the link. Run{" "}
+                <code>/{productName} connect</code> again to retry.
             </p>
         )
     return null
@@ -83,7 +83,7 @@ export function SlackPersonalAccount({
             </h3>
             {!connectToken && (
                 <p className="text-sm text-muted">
-                    For working with {productName} from Slack as yourself: ask Pilot, make work
+                    For working with {productName} from Slack as yourself: ask Pilot AI, make work
                     items from messages, and get your notifications as direct messages.
                 </p>
             )}

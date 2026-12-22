@@ -55,7 +55,7 @@ describe("the Slack integration", () => {
             }),
         )
         expect((await screen.findByRole("status")).textContent).toBe(
-            "Saved. Install Pilot in step 2.",
+            "Saved. Install the app in step 2.",
         )
     })
 
@@ -66,7 +66,7 @@ describe("the Slack integration", () => {
         const verify = vi.spyOn(slackApi, "verifyWorkspace").mockResolvedValue()
         renderPage(<SlackWorkspaceIntegration workspace="default" />)
         const status = await screen.findByRole("region", { name: "Status" })
-        expect(status.textContent).toContain("Pilot is installed in Team.")
+        expect(status.textContent).toContain("The Slack app is installed in Team.")
         expect(screen.getByRole("button", { name: "Advanced" })).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Verify connection" }))
         await waitFor(() => expect(verify).toHaveBeenCalled())

@@ -4,8 +4,9 @@ import { Link2Off } from "@kam/ui/icons"
 import { CopyText } from "../../../../shared/components/linked"
 import type { SlackLink } from "../../hooks/useSlackAccount"
 import { LinkingCode } from "./LinkingCode"
+import { productName } from "../../../../shared/lib/product"
 
-const connectCommand = "/pilot connect"
+const connectCommand = "/" + productName + " connect"
 
 export type Place = "accounts" | "setup" | "connect"
 
@@ -13,8 +14,8 @@ function FromSlack({ team }: { team: string }) {
     return (
         <div className="grid gap-2">
             <p className="text-sm text-muted">
-                Or in {team}: open <strong>Pilot</strong>, go to its <strong>Messages</strong> tab,
-                send this and open the link Pilot answers with.
+                Or in {team}: open the <strong>{productName}</strong> app, go to its{" "}
+                <strong>Messages</strong> tab, send this and open the link it answers with.
             </p>
             <div className="flex w-fit items-center gap-2 rounded-md border border-line px-3 py-1.5">
                 <code>{connectCommand}</code>
@@ -74,7 +75,7 @@ export function Linked({
             {place === "setup" && account.signInReady && (
                 <p className="text-sm text-muted">
                     Everyone else links their own account under Linked accounts in their settings,
-                    or by sending <code>{connectCommand}</code> to Pilot in Slack.
+                    or by sending <code>{connectCommand}</code> to the {productName} app in Slack.
                 </p>
             )}
         </>

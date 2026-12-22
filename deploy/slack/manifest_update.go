@@ -14,7 +14,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var ErrPublicEndpoints = errors.New("Pilot needs public HTTPS command, interaction, and event URLs")
+var ErrPublicEndpoints = errors.New(product.Name + " needs public HTTPS command, interaction, and event URLs")
 var ErrManifestRouting = errors.New("This app already uses Socket Mode or sends interactions or events to another service")
 
 func NewManifest(name, callback, command, interactions, events string) (json.RawMessage, error) {
@@ -76,6 +76,7 @@ func UpdateManifest(raw json.RawMessage, name, callback, command, interactions, 
 	appHome := manifestObject(features, "app_home")
 	maps.Copy(appHome, manifestObject(pilotFeatures, "app_home"))
 	mergeManifestEntries(features, pilotFeatures, "slash_commands", "command")
+	keepOldCommand(features, command)
 	mergeManifestEntries(features, pilotFeatures, "shortcuts", "callback_id")
 
 	oauth := manifestObject(current, "oauth_config")
@@ -95,6 +96,16 @@ func compatibleSlackRequestURL(oldValue any, target string) bool {
 	targetURL, targetErr := url.Parse(target)
 	// A development tunnel may have changed hostname since the previous update.
 	return oldErr == nil && targetErr == nil && oldURL.Scheme == "https" && oldURL.EscapedPath() == targetURL.EscapedPath()
+}
+
+// keepOldCommand points OldCommand, where an app still has it, at kam's address too.
+func keepOldCommand(features map[string]any, address string) {
+	commands, _ := features["slash_commands"].([]any)
+	for _, one := range commands {
+		if entry, ok := one.(map[string]any); ok && entry["command"] == OldCommand {
+			entry["url"] = address
+		}
+	}
 }
 
 func manifestObject(parent map[string]any, key string) map[string]any {

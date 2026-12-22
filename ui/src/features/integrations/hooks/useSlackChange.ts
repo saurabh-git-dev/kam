@@ -5,7 +5,7 @@ import { markFields } from "../../../shared/lib/request"
 
 export type Note = { text: string; error?: boolean }
 
-/** Opens Slack's page to approve Pilot, only at Slack's own address. */
+/** Opens Slack's page to approve the app, only at Slack's own address. */
 export async function openInstall(start: () => Promise<{ authorizeURL: string }>) {
     const destination = new URL((await start()).authorizeURL)
     if (

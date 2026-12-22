@@ -15,14 +15,14 @@ import { Step } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
 const installResults: Record<string, Note> = {
-    done: { text: "Pilot is installed. Each person links their own account in step 3." },
+    done: { text: "The Slack app is installed. Each person links their own account in step 3." },
     cancelled: { text: "The install was cancelled in Slack. Nothing changed." },
     mismatch: {
         text: "Slack approved a different app or workspace. Try again and choose the workspace this app belongs to.",
         error: true,
     },
     failed: {
-        text: "Pilot could not be installed. Try again. If it keeps failing, check the Client ID and Client Secret.",
+        text: "The Slack app could not be installed. Try again. If it keeps failing, check the Client ID and Client Secret.",
         error: true,
     },
 }
@@ -55,7 +55,7 @@ function Installed({ slack, change }: { slack: WorkspaceStatusAnswer; change: Sl
                     confirm(
                         {
                             title: "Disconnect Slack?",
-                            about: `Pilot stops working, and everyone’s account links and the saved credentials are removed from ${productName}. The app stays in Slack until you delete it there.`,
+                            about: `The Slack app stops working, and everyone’s account links and the saved credentials are removed from ${productName}. The app stays in Slack until you delete it there.`,
                             action: "Disconnect",
                             danger: true,
                         },
@@ -85,7 +85,7 @@ export function InstallStep({
     const start = useMutation(startInstallOptions())
     const result = installResults[new URLSearchParams(location.search).get("slackInstall") ?? ""]
     return (
-        <Step id="slack" number={2} title="Install Pilot bot" done={slack.connected}>
+        <Step id="slack" number={2} title="Install the Slack app" done={slack.connected}>
             {slack.connected && <Installed slack={slack} change={change} />}
             {!slack.connected && slack.appCreated && (
                 <Button
@@ -95,7 +95,7 @@ export function InstallStep({
                         void change.run("install", "install", () => openInstall(start.mutateAsync))
                     }
                 >
-                    {change.busy === "install" ? "Opening Slack…" : "Install Pilot bot"}
+                    {change.busy === "install" ? "Opening Slack…" : "Install the Slack app"}
                 </Button>
             )}
             {!slack.connected && !slack.appCreated && (

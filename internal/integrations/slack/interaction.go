@@ -146,7 +146,7 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		field = "comment"
 	}
 	if err != nil || (source != (ThreadSource{}) && !source.Valid()) || (action == "pilot_link" && !source.Valid()) {
-		slackFormError(c, field, "Open a fresh Pilot form and try again.")
+		slackFormError(c, field, "Open a fresh form and try again.")
 		return
 	}
 	var key string

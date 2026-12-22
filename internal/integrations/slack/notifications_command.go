@@ -9,10 +9,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (h handlers) slackNotificationsCommand(c *gin.Context, ctx context.Context, account slackAccount, setting string) {
+func (h handlers) slackNotificationsCommand(c *gin.Context, ctx context.Context, account slackAccount, command, setting string) {
 	setting = strings.ToLower(strings.TrimSpace(setting))
 	if setting != "on" && setting != "off" {
-		slackEphemeral(c, "Use `/pilot notifications on` or `/pilot notifications off`.")
+		slackEphemeral(c, "Use `"+command+" notifications on` or `"+command+" notifications off`.")
 		return
 	}
 	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
@@ -27,5 +27,5 @@ func (h handlers) slackNotificationsCommand(c *gin.Context, ctx context.Context,
 		slackEphemeral(c, "Notifications are off. Updates still appear in your "+product.Name+" inbox.")
 		return
 	}
-	slackEphemeral(c, "Notifications are on. Pilot will message you about assignments, comments and status changes.")
+	slackEphemeral(c, "Notifications are on. "+product.Name+" will message you about assignments, comments and status changes.")
 }

@@ -12,6 +12,7 @@ import (
 	point "kam/internal/contracts/chat"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
+	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -19,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// The action and callback IDs that start with pilot_ keep that name: messages already sent in Slack carry them.
 const (
 	PilotActionPrefix = "pilot_do:"
 	slackButtonLimit  = 2000 // How much a Slack button can carry.
@@ -604,7 +606,7 @@ func (chat PilotChat) unlink(ctx context.Context, selection string, choice Pilot
 	if removed == 0 {
 		return chat.savedReply(ctx, selection, "This thread isn't linked to "+selection+".", "", nil)
 	}
-	return chat.savedReply(ctx, selection, "Unlinked this thread from "+selection+". Pilot won't post updates here.", "", nil,
+	return chat.savedReply(ctx, selection, "Unlinked this thread from "+selection+". "+product.Name+" won't post updates here.", "", nil,
 		PilotButton("link", "Link again", PilotChoice{Item: selection, Channel: choice.Channel, Thread: choice.Thread}))
 }
 

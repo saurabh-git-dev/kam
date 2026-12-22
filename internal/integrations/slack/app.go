@@ -143,7 +143,7 @@ func (s handlers) StartInstall(c *gin.Context) {
 	actor := s.web.Me(c)
 	redirect := s.SignInRedirect()
 	if !strings.HasPrefix(redirect, "https://") {
-		s.web.Problem(c, http.StatusConflict, "Slack needs a public HTTPS callback address before "+product.Name+" can install Pilot.")
+		s.web.Problem(c, http.StatusConflict, "Slack needs a public HTTPS callback address before "+product.Name+" can install its Slack app.")
 		return
 	}
 	app, err := s.InstallApp(ctx)

@@ -27,7 +27,7 @@ function Credentials({ slack, change }: { slack: WorkspaceStatusAnswer; change: 
                     signingSecret: value("signingSecret"),
                     refreshToken: value("refreshToken") || undefined,
                 })
-                return "Saved. Install Pilot in step 2."
+                return "Saved. Install the app in step 2."
             },
             form,
         )
@@ -35,8 +35,8 @@ function Credentials({ slack, change }: { slack: WorkspaceStatusAnswer; change: 
     return (
         <>
             <p>
-                Slack opens in a new tab with Pilot already filled in. Choose your workspace and
-                click <strong>Create</strong>, then come back to this tab.
+                Slack opens in a new tab with the {productName} app already filled in. Choose your
+                workspace and click <strong>Create</strong>, then come back to this tab.
             </p>
             {slack.publicEndpoints ? (
                 <a

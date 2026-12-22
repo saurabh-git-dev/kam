@@ -12,13 +12,15 @@ const results: Record<AppNameAnswer["slack"], string> = {
     later: "Saved. Slack shows it once the app is made, or when you update the app’s settings in Slack.",
 }
 
-/** The name people see for the app in Slack. Pilot keeps its name, and so does /pilot. */
+/** The name people see for the app in Slack. Its slash command stays the product's name. */
 export function AppName({ slack, workspace }: { slack: WorkspaceStatusAnswer; workspace: string }) {
     const [note, setNote] = useState("")
     const save = useAction(setAppNameOptions(), [slackKeys.workspace(workspace)], (answer) =>
         setNote(
             results[answer.slack] +
-                (answer.permissionsUpdated ? " Its permissions changed, so reinstall Pilot." : ""),
+                (answer.permissionsUpdated
+                    ? " Its permissions changed, so reinstall the app."
+                    : ""),
         ),
     )
     return (

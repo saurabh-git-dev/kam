@@ -141,7 +141,7 @@ func discussionProblem(err error) string {
 	case "missing_scope":
 		return "I'm not allowed to read threads yet. An " + product.Name + " admin can allow it under Workspace Settings → Integrations → Slack: choose Update Slack app, then Reinstall."
 	case "not_in_channel", "channel_not_found":
-		return "I can't read this channel. Invite me with /invite @Pilot, then ask again."
+		return "I can't read this channel. Invite me with /invite and my name, then ask again."
 	case "thread_not_found":
 		return "I can't find this discussion any more."
 	case "ratelimited":
@@ -194,7 +194,7 @@ func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommand
 	chat := PilotChat{Hub: h, Token: string(token), Account: account}
 	messages, err := chat.readDiscussion(ctx, source, &thread)
 	if err != nil {
-		log.Printf("Pilot could not read a discussion: %v", err)
+		log.Printf("The Slack bot could not read a discussion: %v", err)
 		if problem := discussionProblem(err); problem != "" {
 			return problem
 		}

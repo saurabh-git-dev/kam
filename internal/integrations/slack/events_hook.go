@@ -58,7 +58,7 @@ func (h handlers) Events(c *gin.Context) {
 	event := envelope.Event
 	if event.BotID != "" || event.Subtype != "" && event.Subtype != "file_share" || !kit.MemberID.MatchString(event.User) {
 		if event.Type == "app_mention" {
-			log.Printf("Pilot skipped a Slack mention %s: subtype %q, from a bot %t", envelope.EventID, event.Subtype, event.BotID != "")
+			log.Printf("The Slack bot skipped a mention %s: subtype %q, from a bot %t", envelope.EventID, event.Subtype, event.BotID != "")
 		}
 		c.Status(http.StatusOK)
 		return
@@ -75,7 +75,7 @@ func (h handlers) Events(c *gin.Context) {
 	direct := event.Type == "message" && event.ChannelType == "im" && kit.DMID.MatchString(event.Channel)
 	if !direct && (event.Type != "app_mention" || !ChannelID.MatchString(event.Channel)) || len(event.Text) > 12000 {
 		if event.Type == "app_mention" {
-			log.Printf("Pilot skipped a Slack mention %s: channel accepted %t, %d characters", envelope.EventID, ChannelID.MatchString(event.Channel), len(event.Text))
+			log.Printf("The Slack bot skipped a mention %s: channel accepted %t, %d characters", envelope.EventID, ChannelID.MatchString(event.Channel), len(event.Text))
 		}
 		c.Status(http.StatusOK)
 		return
@@ -121,7 +121,7 @@ func (h handlers) Events(c *gin.Context) {
 	}
 	reply, err := chat.Reply(ctx, plainText(event.Text, bot), direct)
 	if err != nil {
-		log.Printf("Pilot could not answer the Slack message %s: %v", envelope.EventID, err)
+		log.Printf("The Slack bot could not answer the message %s: %v", envelope.EventID, err)
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
@@ -156,7 +156,7 @@ func (h handlers) Events(c *gin.Context) {
 	}
 	if reply.Saved {
 		if err != nil {
-			log.Printf("Pilot saved a message but could not confirm it: %v", err)
+			log.Printf("The Slack bot saved a message but could not confirm it: %v", err)
 		}
 		c.Status(http.StatusOK)
 		return
@@ -166,7 +166,7 @@ func (h handlers) Events(c *gin.Context) {
 			c.Status(http.StatusOK)
 			return
 		}
-		log.Printf("Pilot could not send its Slack answer to %s: %v", envelope.EventID, err)
+		log.Printf("The Slack bot could not send its answer to %s: %v", envelope.EventID, err)
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}

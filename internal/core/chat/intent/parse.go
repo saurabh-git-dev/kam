@@ -84,7 +84,7 @@ type Named struct {
 	Status   string   // The words used, such as "todo" or "in review".
 	Labels   []string // As written, such as "Need Information".
 	Assignee string   // "me", a member of the chat service such as @U123, or a name.
-	Project  string   // A key that is none of the sender's writable projects. Pilot never says whether it exists.
+	Project  string   // A key that is none of the sender's writable projects. The bot never says whether it exists.
 	Unclear  []string // Things the message names twice, such as two statuses.
 }
 

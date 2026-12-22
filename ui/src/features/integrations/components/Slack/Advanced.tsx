@@ -27,7 +27,7 @@ function AppToken({ slack, change }: Props) {
         const result = await update.mutateAsync()
         if (!result.updated) return "The Slack app is already up to date."
         return result.permissionsUpdated
-            ? "Slack app updated. Its permissions changed, so reinstall Pilot."
+            ? "Slack app updated. Its permissions changed, so reinstall the app."
             : "Slack app updated."
     }
     if (!slack.appConnected)
@@ -72,7 +72,7 @@ function AppToken({ slack, change }: Props) {
                     confirm(
                         {
                             title: "Remove the app configuration token?",
-                            about: `Pilot keeps working, but ${productName} can no longer update the app’s settings for you.`,
+                            about: `The Slack app keeps working, but ${productName} can no longer update the app’s settings for you.`,
                             action: "Remove",
                             danger: true,
                         },
@@ -164,7 +164,7 @@ export function AdvancedSettings({ slack, change }: Props) {
                         )
                     }
                 >
-                    Reinstall Pilot bot
+                    Reinstall Slack app
                 </Button>
             )}
             <ChangeNote note={change.noteOf("advanced")} />

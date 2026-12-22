@@ -3,6 +3,7 @@ import { ErrorText } from "../../shared/components/ErrorText"
 import { LoadingRows } from "../../shared/components/Loading"
 import { SlackMark } from "../../shared/components/PlatformMarks"
 import { can, type Me } from "../../shared/lib/me"
+import { productName } from "../../shared/lib/product"
 import { LastError } from "../settings/LastError"
 // Section and Listed of SettingsParts still use its classes; it goes when the settings pages no longer do.
 import { ProviderSettings } from "../settings/components/PilotSettings/ProviderSettings"
@@ -72,7 +73,7 @@ export function Directory({
             label: "Slack",
             Icon: SlackMark,
             active: settings.slack,
-            text: "Configure Pilot and Slack direct messages.",
+            text: "Configure the " + productName + " app in Slack and its direct messages.",
             errors: ["slack"],
         },
     ]

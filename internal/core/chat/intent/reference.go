@@ -64,7 +64,7 @@ func TidyKeys(text string, projects []string) string {
 	})
 }
 
-// bareNumber is a number alone: the whole message, as in "@Pilot 234", or one written "#234".
+// bareNumber is a number alone: the whole message, as in "@kam 234", or one written "#234".
 var bareNumber = regexp.MustCompile(`^\s*#?([0-9]{1,9})\s*[.?!]?\s*$|(?:^|[\s(\[,;:])#([0-9]{1,9})\b`)
 
 // BareNumber finds a work item named by its number alone and gives where that number is written. The caller looks for
