@@ -55,9 +55,9 @@ func TestDueReminders(t *testing.T) {
 		}
 		return id
 	}
-	send := func(want int32) {
+	send := func(want int) {
 		t.Helper()
-		got, err := q.SendReminders(ctx)
+		got, err := notifications.SendReminders(ctx, db)
 		if err != nil || got != want {
 			t.Fatalf("sent %d, want %d: %v", got, want, err)
 		}

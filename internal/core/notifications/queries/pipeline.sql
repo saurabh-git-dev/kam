@@ -10,6 +10,10 @@ WHERE NOT EXISTS(SELECT 1 FROM notification_queue o JOIN item_activities b ON b.
  WHERE b.item_id=a.item_id AND o.id<q.id)
 ORDER BY q.id LIMIT sqlc.arg(max)::int FOR UPDATE OF q SKIP LOCKED;
 
+-- name: QueueFor :exec
+-- Queues a change for only these people, such as an assignee reminded that work is due.
+INSERT INTO notification_queue(activity_id,recipients) VALUES(sqlc.arg(activity_id)::bigint,sqlc.arg(recipients)::uuid[]);
+
 -- name: Unqueue :exec
 DELETE FROM notification_queue WHERE id=sqlc.arg(id)::bigint;
 

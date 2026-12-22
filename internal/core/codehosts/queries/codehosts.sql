@@ -393,8 +393,10 @@ ORDER BY p.key,w.number;
 -- name: MarkMergeSource :exec
 SELECT set_config('app.via','merge',true);
 
--- name: NoteMergeHeld :exec
-SELECT note_merge_held(sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,sqlc.arg(bot)::uuid);
+-- name: NoteMergeHeld :one
+-- Notes on the item, by the host's bot for whoever switched it on, that its merge did not complete it.
+INSERT INTO item_activities(item_id,actor,field,new_value,on_behalf_of)
+VALUES(sqlc.arg(item_id)::uuid,sqlc.arg(bot)::uuid,'merge','blocked',sqlc.arg(actor)::uuid) RETURNING id;
 
 -- name: HostBot :one
 SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;

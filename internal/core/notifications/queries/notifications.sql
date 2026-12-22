@@ -170,9 +170,34 @@ JOIN members m ON m.person_id=p.person_id
 CROSS JOIN delivery_settings d JOIN notification_providers c ON c.provider='web' AND c.enabled AND NOT c.hidden
 WHERE p.person_id=$1 AND s.idle_until>now() AND s.expires_at>now()
  AND (sqlc.narg(grant_id)::uuid IS NULL OR p.grant_id=sqlc.narg(grant_id));
--- name: SendReminders :one
--- Sends the reminders that are due, once each, and says how many.
-SELECT send_reminders()::integer;
+-- name: ReminderCandidates :many
+-- The assignees of open work due within days of today, wide enough for every time zone, with theirs: each person's own
+-- day decides whether they are reminded.
+SELECT w.id AS item_id,w.due_date::date AS due_date,a.person_id,u.time_zone,now()::timestamptz AS now
+FROM work_items w JOIN project_states s ON s.id=w.state_id JOIN projects p ON p.id=w.project_id
+JOIN item_assignees a ON a.item_id=w.id JOIN people u ON u.id=a.person_id
+WHERE w.due_date BETWEEN current_date-4 AND current_date+2 AND w.archived_at IS NULL AND p.archived_at IS NULL
+ AND s.state_group NOT IN ('completed','cancelled') AND (w.snoozed_until IS NULL OR w.snoozed_until<=now())
+ AND u.active AND u.kind='person' AND NOT u.machine AND project_can(w.project_id,a.person_id,'project.read')
+ORDER BY w.id,a.person_id;
+
+-- name: AddReminder :execrows
+-- Notes that a reminder goes out, once: a second kam process that got here first leaves nothing to add.
+INSERT INTO item_reminders(item_id,person_id,kind,due_on)
+VALUES(sqlc.arg(item_id)::uuid,sqlc.arg(person_id)::uuid,sqlc.arg(kind)::text,sqlc.arg(due_on)::date)
+ON CONFLICT DO NOTHING;
+
+-- name: ReminderChange :one
+-- The item's change that says it is due, made by kam, which every reminder of that kind and day shares.
+WITH found AS (
+ SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND field='reminder'
+  AND new_value=sqlc.arg(kind)::text AND old_value=sqlc.arg(due_on)::date::text ORDER BY id DESC LIMIT 1
+), added AS (
+ INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
+ SELECT sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,'reminder',sqlc.arg(due_on)::date::text,sqlc.arg(kind)::text
+ WHERE NOT EXISTS(SELECT 1 FROM found) RETURNING id
+)
+SELECT id FROM found UNION ALL SELECT id FROM added;
 
 -- name: LiveChangeSettings :one
 SELECT coalesce(s.show_on_board,true)::boolean AS show_on_board,coalesce(s.sound,false)::boolean AS sound,coalesce(s.sound_minutes,5)::int AS sound_minutes

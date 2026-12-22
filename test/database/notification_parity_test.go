@@ -1,7 +1,6 @@
 package database
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"testing"
@@ -52,7 +51,6 @@ func TestNotificationParity(t *testing.T) {
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'One',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", item, project.ID, people[1])
 
 	t.Run("kind", func(t *testing.T) { parityKind(t, db) })
-	t.Run("continues", func(t *testing.T) { parityContinues(t, db, item) })
 	t.Run("bundles", func(t *testing.T) {
 		for i, zone := range zones {
 			for _, minutes := range []int{15, 30, 60, 90, 420, 1440} {
@@ -82,39 +80,6 @@ func parityKind(t *testing.T, db *pgxpool.Pool) {
 				}
 				if want := decide.Kind(decide.Change{Field: field, New: value, Mentions: mentions}, person); got != want {
 					t.Errorf("%s %q %v: SQL %q, Go %q", field, value, mentions, got, want)
-				}
-			}
-		}
-	}
-}
-
-func parityContinues(t *testing.T, db *pgxpool.Pool, item uuid.UUID) {
-	row := func(c decide.Change) []byte {
-		fields := map[string]any{"id": c.ID, "item_id": c.Item, "field": c.Field, "new_value": c.New}
-		if c.Old != "" {
-			fields["old_value"] = c.Old
-		}
-		out, _ := json.Marshal(fields)
-		return out
-	}
-	values := []string{"", "p1", "p2"}
-	for _, field := range []string{"state", "field:size", "comment", "assignee", "also assigned", "label"} {
-		for _, other := range []string{field, "priority"} {
-			for _, ao := range values {
-				for _, an := range values {
-					for _, bo := range values {
-						for _, bn := range values {
-							a := decide.Change{ID: 1, Item: item, Field: field, Old: ao, New: an}
-							b := decide.Change{ID: 2, Item: item, Field: other, Old: bo, New: bn}
-							var got bool
-							if err := db.QueryRow(t.Context(), "SELECT coalesce(continues(jsonb_populate_record(NULL::item_activities,$1),jsonb_populate_record(NULL::item_activities,$2)),false)", row(a), row(b)).Scan(&got); err != nil {
-								t.Fatal(err)
-							}
-							if want := decide.Continues(a, b); got != want {
-								t.Errorf("%+v then %+v: SQL %v, Go %v", a, b, got, want)
-							}
-						}
-					}
 				}
 			}
 		}

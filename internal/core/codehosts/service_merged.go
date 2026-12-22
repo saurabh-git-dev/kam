@@ -8,6 +8,7 @@ import (
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/codehosts/queries"
 	"kam/internal/core/items"
+	"kam/internal/core/notifications"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -110,7 +111,11 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 		waiting = refused
 	}
 	for _, item := range waiting {
-		if err := q.NoteMergeHeld(ctx, queries.NoteMergeHeldParams{ItemID: item.ID, Actor: item.SetBy, Bot: bot}); err != nil {
+		change, err := q.NoteMergeHeld(ctx, queries.NoteMergeHeldParams{ItemID: item.ID, Actor: item.SetBy, Bot: bot})
+		if err != nil {
+			return err
+		}
+		if err := notifications.TellOnly(ctx, tx, change, []uuid.UUID{item.SetBy}); err != nil {
 			return err
 		}
 	}
