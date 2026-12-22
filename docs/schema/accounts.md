@@ -98,7 +98,6 @@ erDiagram
 |---|---|---|---|
 | one | boolean |  | true |
 | password_login | boolean |  | true |
-| imported | boolean |  | false |
 | setup_code | bytea | yes |  |
 | two_step_required | boolean |  | false |
 | email_failure | text |  | ''::text |
