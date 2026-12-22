@@ -31,6 +31,7 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	send := func() []message {
 		t.Helper()
 		got = nil
+		notifyNow(t, s.server.DB)
 		if err := webhooks.NewService(&s.server).SendWebhooks(t.Context()); err != nil {
 			t.Fatal(err)
 		}
@@ -49,9 +50,10 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 		t.Helper()
 		if field == "comment" {
 			s.exec(addComment, item, s.member, next)
-			return
+		} else {
+			s.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, s.member, field, old, next)
 		}
-		s.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, s.member, field, old, next)
+		notifyNow(t, s.server.DB)
 	}
 
 	s.call("member", "GET", "/webhooks", "", 403)

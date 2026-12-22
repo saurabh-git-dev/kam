@@ -9,6 +9,7 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/notifications/queries"
+	"kam/internal/core/webhooks"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -19,8 +20,8 @@ type Starter interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
-// Process tells people of what changed: it takes the queued changes, the oldest of each item first, decides who hears
-// of each, and fills inboxes with what waited long enough. It says whose inbox changed.
+// Process tells people and webhooks of what changed: it takes the queued changes, the oldest of each item first,
+// decides who hears of each, and fills inboxes with what waited long enough. It says whose inbox changed.
 func Process(ctx context.Context, db Starter) ([]uuid.UUID, error) {
 	var touched []uuid.UUID
 	var err error
@@ -69,6 +70,11 @@ func processPass(ctx context.Context, db Starter) (int, []uuid.UUID, error) {
 			return 0, nil, err
 		}
 		for _, one := range claimed {
+			if one.Recipients == nil {
+				if err := webhooks.Queue(ctx, tx, one.ActivityID, decide.WebhookEvent(one.Field)); err != nil {
+					return 0, nil, err
+				}
+			}
 			t := teller{ctx: ctx, q: q, now: now.Time, channels: channels}
 			if err := t.tell(one); err != nil {
 				return 0, nil, err

@@ -96,3 +96,13 @@ DELETE FROM webhook_deliveries WHERE due_at IS NULL AND created_at<now()-interva
 
 -- name: SealedWebhookSecrets :many
 SELECT id,name,sealed_secret FROM webhooks ORDER BY name;
+
+-- name: QueueWebhooks :exec
+-- A delivery of the change to each enabled webhook that takes its event and whose owner may open its project; an item
+-- moved away also goes to those who could open the project it left.
+INSERT INTO webhook_deliveries(webhook_id,activity_id,event)
+SELECT h.id,a.id,sqlc.arg(event)::text FROM webhooks h
+JOIN item_activities a ON a.id=sqlc.arg(activity_id)::bigint JOIN work_items w ON w.id=a.item_id
+WHERE h.enabled AND sqlc.arg(event)::text=ANY(h.events) AND (webhook_reads(h,w.project_id) OR a.field='moved' AND EXISTS(
+ SELECT 1 FROM item_former_keys f JOIN projects p ON p.id=f.project_id
+ WHERE f.item_id=a.item_id AND p.key||'-'||f.number::text=a.old_value AND webhook_reads(h,f.project_id)));
