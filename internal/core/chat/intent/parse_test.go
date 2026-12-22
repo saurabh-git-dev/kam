@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"kam/internal/platform/support"
 )
 
 var statuses = []Status{
@@ -36,7 +38,7 @@ var examples = []struct{ message, want string }{
 	{"complete ATL-42", "change! status=done"}, {"finish ATL-42", "change! status=done"}, {"resolve ATL-42", "change! status=done"}, {"cancel ATL-42", "change! status=cancelled"},
 	{"reopen ATL-42", "change! status=todo"}, {"mark ATL-42 as wontfix", "change! status=cancelled"}, {"mark ATL-42 as open", "change! status=progress"},
 	{"ATL-42 mark as done", "change! status=done"}, {"would you mark ATL-42 as done", "change! status=done"}, {"mark ATL-42 as done and assign it to me", "change! status=done assignee=me"},
-	{"set ATL-42 as in progress and assign to @U123", "change! status=progress slack=U123"},
+	{"set ATL-42 as in progress and assign to @U123", "change! status=progress member=U123"},
 	{"close ATL-42", "change options=done,cancelled"}, {"start ATL-42", "change options=progress,review"}, {"mark ATL-42 as closed", "change options=done,cancelled"},
 
 	{"set ATL-42 to urgent", "change! priority=urgent"}, {"make ATL-42 high priority", "change! priority=high"}, {"set priority of ATL-42 to low", "change! priority=low"},
@@ -44,8 +46,8 @@ var examples = []struct{ message, want string }{
 	{"set ATL-42 priority to none", "change! priority=none"}, {"make ATL-42 a bug", "change! type=bug"}, {"change ATL-42 type to story", "change! type=story"},
 	{"turn ATL-42 into an epic", "change! type=epic"}, {"mark ATL-42 as a bug", "change! type=bug"}, {"mark ATL-42 as done and urgent", "change! status=done priority=urgent"},
 	{"set ATL-42 to in progress, high priority", "change! status=progress priority=high"},
-	{"assign ATL-42 to @U123", "change! slack=U123"}, {"assign @U123 to ATL-42", "change! slack=U123"}, {"assign ATL-42 to me", "change! assignee=me"},
-	{"assign me to ATL-42", "change! assignee=me"}, {"give ATL-42 to @U123", "change! slack=U123"}, {"reassign ATL-42 to Sam Lee", "change! assignee=p-sam"},
+	{"assign ATL-42 to @U123", "change! member=U123"}, {"assign @U123 to ATL-42", "change! member=U123"}, {"assign ATL-42 to me", "change! assignee=me"},
+	{"assign me to ATL-42", "change! assignee=me"}, {"give ATL-42 to @U123", "change! member=U123"}, {"reassign ATL-42 to Sam Lee", "change! assignee=p-sam"},
 	{"assign ATL-42 to sam", "change! assignee=p-sam"}, {"unassign ATL-42", "change! assignee=none"}, {"remove the assignee from ATL-42", "change! assignee=none"},
 	{"assign ATL-42 to alex", "unsure"}, {"assign ATL-42 to someone", "unsure"}, {"assign ATL-42", "unsure"},
 
@@ -181,7 +183,7 @@ var examples = []struct{ message, want string }{
 
 	// In a thread linked to one item, that item is meant unless the message names another.
 	{"thread|mark as done", "change! status=done"}, {"thread|mark this as done", "change! status=done"}, {"thread|mark this task as done", "change! status=done"}, {"thread|set it to urgent", "change! priority=urgent"},
-	{"thread|assign this to @U123", "change! slack=U123"}, {"thread|close this", "change options=done,cancelled"}, {"thread|make it a bug", "change! type=bug"}, {"thread|resolve", "change! status=done"},
+	{"thread|assign this to @U123", "change! member=U123"}, {"thread|close this", "change options=done,cancelled"}, {"thread|make it a bug", "change! type=bug"}, {"thread|resolve", "change! status=done"},
 	{"thread|done", "change status=done"}, {"thread|this is done", "change status=done"}, {"thread|the fix works on staging", "comment! text=the fix works on staging"},
 	{"thread|is this done?", "show"}, {"thread|mark ATL-999 as done", "unsure"}, {"thread|ATL-999 works on staging today", "comment"}, {"thread|thanks", "ignore"},
 	{"thread|you are doing great", "unsure"}, {"thread|create a task to add tests", "create text=Add tests"}, {"thread|comment: shipped to beta", "comment! text=shipped to beta"},
@@ -223,7 +225,7 @@ func checkExamples(t *testing.T, list []struct{ message, want string }) {
 		for _, status := range got.Changes.StatusOptions {
 			options = append(options, status.ID)
 		}
-		values := map[string]string{"status": got.Changes.Status, "priority": got.Changes.Priority, "type": got.Type + got.Changes.Type, "slack": got.Changes.SlackAssignee,
+		values := map[string]string{"status": got.Changes.Status, "priority": got.Changes.Priority, "type": got.Type + got.Changes.Type, "member": got.Changes.Member,
 			"assignee": got.Changes.Assignee, "options": strings.Join(options, ","), "due": got.Changes.Due, "project": got.Project, "group": got.Group, "from": map[bool]string{true: "thread"}[got.FromThread], "item": strings.Join(got.Items, ","),
 			"word": underscore(got.Named.Status), "labels": underscore(strings.Join(got.Named.Labels, ",")), "who": underscore(got.Named.Assignee), "unknown": got.Named.Project}
 		ok := string(got.Action) == action && got.Certain == certain
@@ -243,19 +245,7 @@ func checkExamples(t *testing.T, list []struct{ message, want string }) {
 	}
 }
 
-func TestClean(t *testing.T) {
-	for input, want := range map[string]string{
-		"<@UPILOT> mark ATL-42 as done":                     "mark ATL-42 as done",
-		"ATL-42 is ready <@UPILOT>":                         "ATL-42 is ready",
-		"<@UPILOT|pilot>: ask <@U123> &amp; <@U456|sam>":    "ask @U123 & @U456",
-		"see <https://example.test/a|the log> in <#C1|ops>": "see https://example.test/a in #ops",
-		"*Two* *bold* words, _one_ snake_case_name":         "Two bold words, one snake_case_name",
-		"<!here> <mailto:a@example.test|a@example.test>":    "@here a@example.test",
-	} {
-		if got := Clean(input, "UPILOT"); got != want {
-			t.Errorf("Clean(%q) = %q, want %q", input, got, want)
-		}
-	}
+func TestKeysAndPeople(t *testing.T) {
 	if keys := Keys("ATL-42 and atl-42, https://example.test/ATL-9 `ATL-8`\n&gt; ATL-7\nOPS-3"); !slices.Equal(keys, []string{"ATL-42", "OPS-3"}) {
 		t.Errorf("unexpected keys %v", keys)
 	}
@@ -269,7 +259,7 @@ func FuzzParse(f *testing.F) {
 		f.Add(example.message)
 	}
 	f.Fuzz(func(t *testing.T, message string) {
-		Parse(Clean(message, "UPILOT"), Context{Items: []string{"ATL-42"}, ThreadItem: "ATL-1", Statuses: statuses})
+		Parse(message, Context{Items: []string{"ATL-42"}, ThreadItem: "ATL-1", Statuses: statuses})
 	})
 }
 
@@ -300,7 +290,7 @@ func TestDiscuss(t *testing.T) {
 	if want := []Quote{{"Alex", "Does it affect the older panels?"}}; !slices.Equal(got.Questions, want) {
 		t.Errorf("unexpected questions %q", got.Questions)
 	}
-	for _, part := range []string{"Key points\n- Sam: It happens", "Open questions\n- Alex: Does", "Links and files\n- https://example.test/log\n- lane.png", "Sam, 12 Dec 06:52: Golf", secretNotice} {
+	for _, part := range []string{"Key points\n- Sam: It happens", "Open questions\n- Alex: Does", "Links and files\n- https://example.test/log\n- lane.png", "Sam, 12 Dec 06:52: Golf", support.SecretLeftOut} {
 		if !strings.Contains(got.Details, part) {
 			t.Errorf("description misses %q:\n%s", part, got.Details)
 		}
@@ -376,7 +366,7 @@ func TestMatchNamed(t *testing.T) {
 		Members: nil}
 	shah := choices
 	shah.People = []Person{{"p-me", "Casey Roe"}, {"p-shah", "Nora Shah"}}
-	shah.SlackNames = map[string]string{"UNORA2": "Nora", "UNOONE": "Sam Lee"}
+	shah.Names = map[string]string{"UNORA2": "Nora", "UNOONE": "Sam Lee"}
 	for _, name := range []string{"Blocked", "Bug", "Duplicate", "Features", "Improvements", "On Hold", "Review", "Triage"} {
 		shah.Labels = append(shah.Labels, Label{"l-" + strings.ToLower(strings.ReplaceAll(name, " ", "-")), name})
 	}

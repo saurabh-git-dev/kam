@@ -2,13 +2,12 @@ package chat
 
 import (
 	"kam/internal/contracts/chat"
-	"kam/internal/core/pilot/intent"
+	"kam/internal/core/chat/intent"
+	"kam/internal/platform/support"
 )
 
-// The rules that read a message for the bot of a chat service are core/pilot/intent's. These hand them over in the types
+// The rules that read a message for the bot of a chat service are core/chat/intent's. These hand them over in the types
 // of the chat point, field by field, so that nothing is lost on the way there or back.
-
-func (chatCore) Clean(text, bot string) string { return intent.Clean(text, bot) }
 
 func (chatCore) Keys(text string) []string { return intent.Keys(text) }
 
@@ -44,7 +43,7 @@ func (chatCore) MatchNamed(named chat.Named, choices chat.Choices) chat.Matched 
 		}
 	}
 	matched := intent.MatchNamed(intent.Named(named), intent.Choices{Project: choices.Project, Statuses: each(choices.Statuses, toStatus),
-		Labels: each(choices.Labels, toLabel), People: each(choices.People, toPerson), Me: choices.Me, Members: members, SlackNames: choices.Names})
+		Labels: each(choices.Labels, toLabel), People: each(choices.People, toPerson), Me: choices.Me, Members: members, Names: choices.Names})
 	found := chat.Matched{Labels: each(matched.Labels, fromLabel), Missing: matched.Missing, Guesses: matched.Guesses,
 		Close: chat.Close{Status: matched.Close.Status, Assignee: matched.Close.Assignee, Statuses: each(matched.Close.Statuses, fromStatus),
 			Labels: each(matched.Close.Labels, func(one intent.LabelChoice) chat.LabelChoice {
@@ -69,7 +68,7 @@ func (chatCore) Discuss(request chat.Intent, messages []chat.Message, limit int)
 		Messages: found.Messages, Included: found.Included, Details: found.Details}
 }
 
-func (chatCore) LeaveOutSecrets(text string) string { return intent.LeaveOutSecrets(text) }
+func (chatCore) LeaveOutSecrets(text string) string { return support.LeaveOutSecrets(text) }
 
 // each converts every value, and keeps nil as nil.
 func each[T, U any](values []T, convert func(T) U) []U {
@@ -94,7 +93,7 @@ func fromQuote(q intent.Quote) chat.Quote      { return chat.Quote(q) }
 func toIntent(i chat.Intent) intent.Intent {
 	return intent.Intent{Action: intent.Action(i.Action), Certain: i.Certain, Items: i.Items,
 		Changes: intent.Changes{Status: i.Changes.Status, StatusOptions: each(i.Changes.StatusOptions, toStatus), Priority: i.Changes.Priority,
-			Type: i.Changes.Type, SlackAssignee: i.Changes.Member, Assignee: i.Changes.Assignee, Due: i.Changes.Due},
+			Type: i.Changes.Type, Member: i.Changes.Member, Assignee: i.Changes.Assignee, Due: i.Changes.Due},
 		Text: i.Text, Details: i.Details, Type: i.Type, FromThread: i.FromThread, Command: i.Command, Group: i.Group, Project: i.Project,
 		Named: intent.Named(i.Named), Rule: i.Rule}
 }
@@ -102,7 +101,7 @@ func toIntent(i chat.Intent) intent.Intent {
 func fromIntent(i intent.Intent) chat.Intent {
 	return chat.Intent{Action: chat.Action(i.Action), Certain: i.Certain, Items: i.Items,
 		Changes: chat.Changes{Status: i.Changes.Status, StatusOptions: each(i.Changes.StatusOptions, fromStatus), Priority: i.Changes.Priority,
-			Type: i.Changes.Type, Member: i.Changes.SlackAssignee, Assignee: i.Changes.Assignee, Due: i.Changes.Due},
+			Type: i.Changes.Type, Member: i.Changes.Member, Assignee: i.Changes.Assignee, Due: i.Changes.Due},
 		Text: i.Text, Details: i.Details, Type: i.Type, FromThread: i.FromThread, Command: i.Command, Group: i.Group, Project: i.Project,
 		Named: chat.Named(i.Named), Rule: i.Rule}
 }

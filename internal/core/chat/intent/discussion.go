@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"kam/internal/platform/support"
 )
 
 type Message struct {
@@ -29,9 +31,8 @@ type Discussion struct {
 }
 
 const (
-	secretNotice = "[Left out: this looked like it contained a password or key]"
-	maxQuote     = 240
-	maxMessage   = 600
+	maxQuote   = 240
+	maxMessage = 600
 )
 
 var (
@@ -72,14 +73,6 @@ func aboutDiscussion(body string, hasItem bool) (string, bool) {
 	return strings.Join(strings.Fields("create a "+match[2]+" "+match[3]), " ") + match[4], true
 }
 
-// LeaveOutSecrets replaces a message that looks like it contains a credential. The rest of it could be one too.
-func LeaveOutSecrets(text string) string {
-	if credential.MatchString(text) {
-		return secretNotice
-	}
-	return text
-}
-
 // Discuss builds new work from a thread. What the request already says, such as a title or priority, wins.
 func Discuss(request Intent, messages []Message, limit int) Discussion {
 	result := Discussion{Intent: request}
@@ -87,7 +80,7 @@ func Discuss(request Intent, messages []Message, limit int) Discussion {
 	var kept []Message
 	answered := make([]bool, 0, len(messages))
 	for i, message := range messages {
-		message.Text = LeaveOutSecrets(strings.TrimSpace(message.Text))
+		message.Text = support.LeaveOutSecrets(strings.TrimSpace(message.Text))
 		if message.Text == "" && len(message.Files) == 0 || filler.MatchString(message.Text) && len(message.Files) == 0 {
 			continue
 		}
@@ -132,7 +125,7 @@ func subjectOf(messages []Message) int {
 	fallback := -1
 	for i, message := range messages {
 		text := strings.TrimSpace(visible(greeting.ReplaceAllString(message.Text, "")))
-		if message.Text == secretNotice || text == "" {
+		if message.Text == support.SecretLeftOut || text == "" {
 			continue
 		}
 		if fallback < 0 {
@@ -164,7 +157,7 @@ func (d *Discussion) sort(command string, messages []Message, subject int) {
 		soon = soon || planned.MatchString(message.Text)
 		for _, part := range sentence.FindAllString(message.Text, -1) {
 			part = strings.TrimSpace(part)
-			if message.Text != secretNotice && len(d.Points) < 8 && !strings.HasSuffix(part, "?") && len(strings.Fields(part)) > 2 && notable.MatchString(strings.ReplaceAll(part, "’", "'")) && !musing.MatchString(part) {
+			if message.Text != support.SecretLeftOut && len(d.Points) < 8 && !strings.HasSuffix(part, "?") && len(strings.Fields(part)) > 2 && notable.MatchString(strings.ReplaceAll(part, "’", "'")) && !musing.MatchString(part) {
 				d.Points = append(d.Points, Quote{message.Author, shorten(part, maxQuote)})
 			}
 		}

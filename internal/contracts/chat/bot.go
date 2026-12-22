@@ -11,7 +11,7 @@ import (
 )
 
 // What kam's bot in a chat service asks of core. The provider talks with the person and shows the bot's replies; core
-// keeps the rules that read a message (internal/core/pilot/intent, no AI) and Pilot AI, kam's AI, which the bot asks
+// keeps the rules that read a message (internal/core/chat/intent, no AI) and Pilot AI, kam's AI, which the bot asks
 // for what its rules cannot read. Core only ever answers what the person asked.
 
 type Bot interface {
@@ -29,9 +29,8 @@ type Bot interface {
 }
 
 // Rules are the bot's rules for reading a message, without AI, which need nothing but the text and what the sender
-// can use. Each is the function of the same name in internal/core/pilot/intent; Read is intent.Parse.
+// can use. Each is the function of the same name in internal/core/chat/intent; Read is intent.Parse.
 type Rules interface {
-	Clean(text, bot string) string
 	Keys(text string) []string
 	// TidyKeys writes keys of the projects the way they are written, such as atl 42 as ATL-42.
 	TidyKeys(text string, projects []string) string

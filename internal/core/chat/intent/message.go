@@ -1,0 +1,55 @@
+// Package intent works out what a plain message to kam's chat bot asks for. It uses rules only: no AI, database or calls
+// to the chat service. The provider turns its service's markup into plain text first.
+package intent
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+)
+
+var (
+	itemKey    = regexp.MustCompile(`(?i)\b[A-Z]{2,6}-[0-9]{1,18}\b`)
+	codeText   = regexp.MustCompile("(?s)```.*?```|`[^`]*`")
+	quotedLine = regexp.MustCompile(`(?m)^\s*(?:>|&gt;).*$`)
+	webAddress = regexp.MustCompile(`https?://\S+`)
+	personMark = regexp.MustCompile(`@([UW][A-Z0-9]{3,31})\b`)
+)
+
+// visible hides code, quotes and web addresses, which say nothing about what the sender wants.
+func visible(text string) string {
+	text = codeText.ReplaceAllString(text, " ")
+	text = quotedLine.ReplaceAllString(text, " ")
+	return webAddress.ReplaceAllString(text, "link")
+}
+
+// Keys lists the strings that look like work item keys, such as ATL-42. "UTF-8" looks like one too, so the caller
+// decides which exist.
+func Keys(text string) []string {
+	var keys []string
+	for _, key := range itemKey.FindAllString(visible(text), -1) {
+		if key = strings.ToUpper(key); !slices.Contains(keys, key) {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}
+
+func People(text string) []string {
+	var people []string
+	for _, match := range personMark.FindAllStringSubmatch(text, -1) {
+		if !slices.Contains(people, match[1]) {
+			people = append(people, match[1])
+		}
+	}
+	return people
+}
+
+func NamePeople(text string, names map[string]string) string {
+	return personMark.ReplaceAllStringFunc(text, func(mark string) string {
+		if name := names[mark[1:]]; name != "" {
+			return "@" + name
+		}
+		return "@someone"
+	})
+}

@@ -146,6 +146,9 @@ func TestMisplaced(t *testing.T) {
 		{"core/pilot/service_questions.go", "kam/internal/contracts/assistant", false},
 		{"core/pilot/service_questions.go", "kam/internal/contracts/chat", true},
 		{"core/pilot/assistant/chat.go", "kam/internal/libs/slack", true},
+		{"core/pilot/assistant/chat.go", "kam/internal/core/chat/intent", true},
+		{"core/chat/service_rules.go", "kam/internal/core/chat/intent", false},
+		{"core/chat/service_rules.go", "kam/internal/core/pilot/intent", true},
 		{"libs/slack/blocks.go", "kam/internal/platform/support", false},
 		{"libs/slack/blocks.go", "kam/internal/contracts/chat", false},
 		{"libs/slack/blocks.go", "kam/internal/core/app", true},
@@ -196,9 +199,9 @@ func misplaced(name string, imports []string) (problems []string) {
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
 			problems = append(problems, "a contract is interfaces and registries, and uses only contracts, platform and libs, never "+used)
 		// kam's chat bot asks Pilot only through contracts/assistant, and Pilot knows nothing of a chat service.
-		case within(dir, "core/chat") && strings.HasPrefix(used, own+"core/pilot/") && used != own+"core/pilot/intent":
+		case within(dir, "core/chat") && strings.HasPrefix(used, own+"core/pilot/"):
 			problems = append(problems, "the chat bot asks Pilot through contracts/assistant, never "+used)
-		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/chat"):
+		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/chat" || within(strings.TrimPrefix(used, own), "core/chat")):
 			problems = append(problems, "Pilot knows nothing of a chat service, so it may not use "+used)
 		case strings.HasPrefix(dir, "platform/") && strings.HasPrefix(used, own) &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):

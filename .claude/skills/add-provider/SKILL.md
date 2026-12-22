@@ -70,7 +70,7 @@ in kam:
   a member of the service is.
 - **Everything else through `chat.Core`**, with the person of kam: whether they are active and what they may do, the
   work items (find, create, change, comment, move), the notifications and thread posts to send and finishing them,
-  storing files, the rules that read a message (`internal/core/pilot/intent`, no AI), and Pilot AI when the rules cannot read one. Never an area of `internal/core`
+  storing files, the rules that read a message (`internal/core/chat/intent`, no AI), and Pilot AI when the rules cannot read one. Never an area of `internal/core`
   or the database.
 - **Hooks** on its `chat.Family`, for what core starts: `FetchFile` (core's file work), `Connected` (the delivery
   settings) and `Forget` (a deleted person's accounts, in core's transaction).

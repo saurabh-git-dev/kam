@@ -14,8 +14,8 @@ import (
 	"unicode/utf8"
 
 	"kam/internal/contracts/codehost"
-	"kam/internal/core/pilot/intent"
 	"kam/internal/platform/product"
+	"kam/internal/platform/support"
 )
 
 type Repository struct {
@@ -252,7 +252,7 @@ func redactSource(name, text string) string {
 		text = secretValue.ReplaceAllString(text, "${1}"+leftOut+"${2}")
 		lines := strings.Split(text, "\n")
 		for i, one := range lines {
-			lines[i] = intent.LeaveOutSecrets(one)
+			lines[i] = support.LeaveOutSecrets(one)
 		}
 		text = strings.Join(lines, "\n")
 	}

@@ -13,8 +13,8 @@ import (
 
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/items"
-	"kam/internal/core/pilot/intent"
 	"kam/internal/core/pilot/queries"
+	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -179,7 +179,7 @@ func redact(text string) string {
 	text = addressLogin.ReplaceAllString(text, "${1}"+leftOut+"@")
 	lines := strings.Split(text, "\n")
 	for i, one := range lines {
-		lines[i] = intent.LeaveOutSecrets(one)
+		lines[i] = support.LeaveOutSecrets(one)
 	}
 	return strings.Join(lines, "\n")
 }

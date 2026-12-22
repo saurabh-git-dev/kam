@@ -86,7 +86,7 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 		if !MessageTS.MatchString(message.TS) || message.TS >= thread.Until || message.BotID != "" && message.BotID == connection.BotID || thread.Bot != "" && message.User == thread.Bot {
 			continue
 		}
-		text := chat.core.Clean(message.Text, thread.Bot)
+		text := plainText(message.Text, thread.Bot)
 		if thread.Bot != "" && strings.Contains(message.Text, "<@"+thread.Bot) && chat.core.Read(text, point.Known{}).Action != point.ActionReport {
 			continue
 		}

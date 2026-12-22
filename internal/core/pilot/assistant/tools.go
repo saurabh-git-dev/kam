@@ -17,10 +17,10 @@ import (
 	"kam/internal/core/accounts"
 	"kam/internal/core/board"
 	"kam/internal/core/items"
-	"kam/internal/core/pilot/intent"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/core/wiki"
 	"kam/internal/platform/product"
+	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -223,7 +223,7 @@ var fileInText = regexp.MustCompile(`!\[([^\]\n]*)\]\(file:[0-9a-f-]{36}\)`)
 
 func clean(value string, limit int) string {
 	value = fileInText.ReplaceAllString(value, "[File: $1]")
-	value = intent.LeaveOutSecrets(strings.TrimSpace(mention.ReplaceAllString(value, "$1")))
+	value = support.LeaveOutSecrets(strings.TrimSpace(mention.ReplaceAllString(value, "$1")))
 	if utf8.RuneCountInString(value) <= limit {
 		return value
 	}

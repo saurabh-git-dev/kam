@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"kam/internal/platform/product"
+	"kam/internal/platform/support"
 )
 
 type Action string
@@ -46,19 +47,20 @@ type Context struct {
 	Today      time.Time // Where the sender is. Without it, dates are not understood.
 }
 
-// Changes holds at most one value per field. Due is a day such as 2026-12-31, or "none". An assignee is a Slack member, a person's ID, "me" or "none".
+// Changes holds at most one value per field. Due is a day such as 2026-12-31, or "none". An assignee is a person's ID, "me"
+// or "none"; Member is a member of the chat service.
 type Changes struct {
 	Status        string
 	StatusOptions []Status
 	Priority      string
 	Type          string
-	SlackAssignee string
+	Member        string
 	Assignee      string
 	Due           string
 }
 
 func (c Changes) empty() bool {
-	return c.Status == "" && len(c.StatusOptions) == 0 && c.Priority == "" && c.Type == "" && c.SlackAssignee == "" && c.Assignee == "" && c.Due == ""
+	return c.Status == "" && len(c.StatusOptions) == 0 && c.Priority == "" && c.Type == "" && c.Member == "" && c.Assignee == "" && c.Due == ""
 }
 
 // Intent is the result. Certain means it is safe to save now, with an undo, instead of asking first.
@@ -81,7 +83,7 @@ type Intent struct {
 type Named struct {
 	Status   string   // The words used, such as "todo" or "in review".
 	Labels   []string // As written, such as "Need Information".
-	Assignee string   // "me", a Slack member such as @U123, or a name.
+	Assignee string   // "me", a member of the chat service such as @U123, or a name.
 	Project  string   // A key that is none of the sender's writable projects. Pilot never says whether it exists.
 	Unclear  []string // Things the message names twice, such as two statuses.
 }
@@ -98,9 +100,9 @@ type Choices struct {
 	Labels   []Label
 	People   []Person          // Who may be assigned in the project.
 	Me       string            // The sender.
-	Members  map[string]Person // Slack members who connected their kam account.
-	// The Slack names of members who didn't, so "@Nora" can still find Nora Shah by name.
-	SlackNames map[string]string
+	Members  map[string]Person // Members of the chat service who connected their kam account.
+	// The names in the service of members who didn't, so "@Nora" can still find Nora Shah by name.
+	Names map[string]string
 }
 
 // Matched holds what was found. Missing says plainly what wasn't, so nothing is saved by a wild guess. Guesses names
@@ -127,7 +129,7 @@ type LabelChoice struct {
 }
 
 // MatchNamed finds each named value in the project: a status by name, alias or kind; a label and a person by the
-// closest name (see closeness), a person also by Slack account. Only one clearly closest candidate is used.
+// closest name (see closeness), a person also by their account in the chat service. Only one clearly closest candidate is used.
 func MatchNamed(named Named, choices Choices) Matched {
 	var found Matched
 	found.Missing = append(found.Missing, named.Unclear...)
@@ -209,7 +211,7 @@ func (choices Choices) person(who string) (Person, bool, string) {
 			}
 			return Person{}, false, linked.Name + ", who can't be assigned in " + choices.Project
 		}
-		name := choices.SlackNames[member]
+		name := choices.Names[member]
 		if name == "" {
 			return Person{}, false, who + ", who hasn't connected Slack to " + product.Name + " yet"
 		}
@@ -404,9 +406,9 @@ var lifecycleGroups = map[string][]string{
 	"reopen": {"unstarted"}, "re-open": {"unstarted"},
 }
 
-// Parse reads a message returned by Clean. When nothing fits it answers Unsure, which is always safe.
+// Parse reads a message in plain text, without the markup of its service. When nothing fits it answers Unsure, which is always safe.
 func Parse(message string, known Context) Intent {
-	if credential.MatchString(message) {
+	if support.LeaveOutSecrets(message) != message {
 		return Intent{Action: Secret, Rule: "credential"}
 	}
 	body := strings.TrimSpace(message)
@@ -1075,7 +1077,7 @@ func (p parser) group(groups []string) (Changes, bool, bool) {
 
 func (p parser) assignee(changes *Changes, value string) bool {
 	value = strings.TrimSpace(value)
-	if changes.Assignee != "" || changes.SlackAssignee != "" {
+	if changes.Assignee != "" || changes.Member != "" {
 		return false
 	}
 	if value == "me" || value == "myself" {
@@ -1087,7 +1089,7 @@ func (p parser) assignee(changes *Changes, value string) bool {
 		return true
 	}
 	if match := personMark.FindStringSubmatch(strings.ToUpper(value)); match != nil && len(match[0]) == len(value) {
-		changes.SlackAssignee = match[1]
+		changes.Member = match[1]
 		return true
 	}
 	var full, first []Person

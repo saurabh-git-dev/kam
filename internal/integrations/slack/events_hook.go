@@ -119,7 +119,7 @@ func (h handlers) Events(c *gin.Context) {
 		c.Status(http.StatusOK)
 		return
 	}
-	reply, err := chat.Reply(ctx, h.core.Clean(event.Text, bot), direct)
+	reply, err := chat.Reply(ctx, plainText(event.Text, bot), direct)
 	if err != nil {
 		log.Printf("Pilot could not answer the Slack message %s: %v", envelope.EventID, err)
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
