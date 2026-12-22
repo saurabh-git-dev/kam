@@ -1,6 +1,7 @@
 package database
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/xml"
@@ -290,8 +291,9 @@ func TestBackups(t *testing.T) {
 			return tables
 		})
 	}
+	// A byte of a table's data, not of the zip's headers, some of which nothing reads.
 	flipped := bytes.Clone(archive)
-	flipped[len(flipped)/2] ^= 1
+	flipped[largestData(t, archive)] ^= 1
 	oldFlipped := bytes.Clone(plain)
 	oldFlipped[len(oldFlipped)/2] ^= 1
 	const damaged, cut, changed = "The backup file is damaged", "The backup file is cut off", "This backup is not as kam made it"
@@ -511,4 +513,23 @@ func TestBackups(t *testing.T) {
 	if notices, _ := q.AdminNotices(ctx); len(notices) != 0 {
 		t.Fatal(notices)
 	}
+}
+
+// largestData is the middle of the data of the largest file in a zip.
+func largestData(t *testing.T, archive []byte) int64 {
+	t.Helper()
+	r, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var at, size int64
+	for _, f := range r.File {
+		if n := int64(f.CompressedSize64); n > size {
+			if at, err = f.DataOffset(); err != nil {
+				t.Fatal(err)
+			}
+			size = n
+		}
+	}
+	return at + size/2
 }
