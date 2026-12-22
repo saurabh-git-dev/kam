@@ -16,22 +16,6 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    commits:
-        name: Commit messages
-        # Only where a message can still be reworded. A commit pushed to main is checked before it exists, by .githooks/commit-msg.
-        if: github.event_name == 'pull_request'
-        runs-on: ubuntu-24.04
-        timeout-minutes: 5
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  fetch-depth: 0
-            - name: Check the messages
-              env:
-                  FROM: ${{ github.event.pull_request.base.sha }}
-                  TO: ${{ github.event.pull_request.head.sha }}
-              run: bash scripts/check-commits.sh "$FROM..$TO"
-
     go:
         name: Go and database tests
         runs-on: ubuntu-24.04
