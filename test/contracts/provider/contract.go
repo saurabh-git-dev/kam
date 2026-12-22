@@ -330,7 +330,7 @@ func channel(t *testing.T, kind string) {
 		t.Errorf("%s: bundles %q, not item or all", kind, b)
 	}
 	for _, d := range ch.Timing.Digests {
-		if d != notify.Daily && d != notify.Weekly && d != notify.Monthly {
+		if d != notify.EveryDay && d != notify.EveryWeek && d != notify.EveryMonth {
 			t.Errorf("%s: no digest %q", kind, d)
 		}
 	}

@@ -181,7 +181,7 @@ func (s Service) sendBatch(ctx context.Context, kind string, timing notify.Timin
 	if err != nil || len(leased) == 0 {
 		return false, err
 	}
-	batch := notify.Batch{Person: leased[0].PersonID, Bundled: leased[0].Bundled}
+	batch := notify.Batch{Person: leased[0].PersonID, Bundled: leased[0].Bundled != nil && *leased[0].Bundled}
 	ids := make([]int64, len(leased))
 	for i, row := range leased {
 		ids[i] = row.ActivityID
@@ -281,7 +281,7 @@ func addDefaults(ctx context.Context, q *queries.Queries, kind string, rules []n
 		if err != nil {
 			break
 		}
-		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: place, Position: int32(i), EveryMinutes: int32(r.EveryMinutes),
+		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: place, Position: int32(i), Schedule: notify.EveryMinute, Minutes: new(int32(r.Minutes)),
 			Events: r.Events, Priorities: orEmpty(r.Priorities), Relations: orEmpty(r.Relations), Projects: []uuid.UUID{}, Scope: "all", Enabled: true})
 	}
 	return err

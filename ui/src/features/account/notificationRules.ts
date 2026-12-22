@@ -75,13 +75,46 @@ export function timings(channel: Pick<ChannelInfo, "leastMinutes">) {
 
 export function everyLabel(minutes: number) {
     if (minutes === 0) return "right away"
-    if (minutes === 1440) return "once a day"
     if (minutes % 60 === 0) return minutes === 60 ? "every hour" : `every ${minutes / 60} hours`
     return `every ${minutes} min`
 }
 
-export const emptyRule = (everyMinutes = 0, events: Event[] = []): Rule => ({
-    everyMinutes,
+// Sunday first, as the server counts the days of a week. 0 is Sunday.
+export const weekdayNames = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+]
+
+/** When a rule sends, in words: its minutes, or its digest. */
+export function ruleTiming(rule: Rule) {
+    const at = " at " + (rule.at ?? "")
+    if (rule.schedule === "every_day") return "every day" + at
+    if (rule.schedule === "every_week") return "every " + weekdayNames[rule.day ?? 0] + at
+    if (rule.schedule === "every_month") return "every month on day " + rule.day + at
+    return everyLabel(rule.minutes ?? 0)
+}
+
+/** A rule with the timing chosen from the menu: minutes, or a digest that keeps the day and time it had. */
+export function withTiming(rule: Rule, choice: string): Rule {
+    const plain = { ...rule, minutes: undefined, day: undefined, at: undefined }
+    if (choice === "every_day") return { ...plain, schedule: choice, at: rule.at ?? "08:00" }
+    if (choice === "every_week")
+        return { ...plain, schedule: choice, at: rule.at ?? "08:00", day: weekday(rule.day) }
+    if (choice === "every_month")
+        return { ...plain, schedule: choice, at: rule.at ?? "08:00", day: rule.day || 1 }
+    return { ...plain, schedule: "every_minute", minutes: Number(choice) }
+}
+
+const weekday = (day: number | null | undefined) => (day != null && day <= 6 ? day : 1)
+
+export const emptyRule = (minutes = 0, events: Event[] = []): Rule => ({
+    schedule: "every_minute",
+    minutes,
     events,
     priorities: [],
     relations: [],
@@ -149,11 +182,11 @@ export function placeSummary(provider: Provider, place: Place) {
     const unseen = provider === "email" ? ", unseen only" : ""
     if (rules.length === 1) {
         const filter = ruleFilter(rules[0])
-        return everyLabel(rules[0].everyMinutes) + unseen + (filter ? " · " + filter : "")
+        return ruleTiming(rules[0]) + unseen + (filter ? " · " + filter : "")
     }
     const parts = rules.map((rule, i) => {
         const filter = ruleFilter(rule)
-        return (filter || (i ? "the rest" : "everything")) + " " + everyLabel(rule.everyMinutes)
+        return (filter || (i ? "the rest" : "everything")) + " " + ruleTiming(rule)
     })
     return `${rules.length} rules · ${parts.join(", ")}${unseen}`
 }

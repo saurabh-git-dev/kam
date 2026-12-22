@@ -119,7 +119,10 @@ erDiagram
 | attempts | integer |  | 0 |
 | provider | text |  |  |
 | batch_started | timestamp with time zone |  | now() |
-| every_minutes | integer |  | 0 |
+| every_minutes | integer | yes | 0 |
+| schedule | text |  | 'every_minute'::text |
+| day | smallint | yes |  |
+| at | time without time zone | yes |  |
 
 - FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient, activity_id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
@@ -178,16 +181,18 @@ erDiagram
 |---|---|---|---|
 | place_id | bigint |  |  |
 | position | integer |  |  |
-| every_minutes | integer |  |  |
+| every_minutes | integer | yes |  |
 | events | text[] |  | '{}'::text[] |
 | priorities | text[] |  | '{}'::text[] |
 | relations | text[] |  | '{}'::text[] |
 | projects | uuid[] |  | '{}'::uuid[] |
 | scope | text |  | 'all'::text |
 | enabled | boolean |  | true |
+| schedule | text |  | 'every_minute'::text |
+| day | smallint | yes |  |
+| at | time without time zone | yes |  |
 
 - CHECK ((events <> '{}'::text[]))
-- CHECK ((every_minutes = ANY (ARRAY[0, 15, 30, 60, 180, 1440])))
 - FOREIGN KEY (place_id) REFERENCES notification_places(id) ON DELETE CASCADE
 - PRIMARY KEY (place_id, "position")
 

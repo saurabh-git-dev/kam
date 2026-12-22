@@ -1,25 +1,19 @@
-import { NativeSelect, NativeSelectOption, Switch } from "@kam/ui"
+import { Switch } from "@kam/ui"
 import { CopyPlus, Trash2 } from "@kam/ui/icons"
 import {
     eventGroups,
     eventSummary,
-    everyLabel,
     priorities,
     relations,
     ruleFilter,
-    timings,
     toggle,
     type ChannelInfo,
     type Rule,
 } from "../../notificationRules"
 import { Choices } from "./Choices"
 import { ProjectScope } from "./ProjectScope"
+import { TimingPicker } from "./TimingPicker"
 import { Advanced, IconAction } from "../../../settings/SettingsParts"
-
-function timingName(summary: boolean, minutes: number) {
-    if (summary) return "Summary " + everyLabel(minutes)
-    return minutes ? "Bundle " + everyLabel(minutes) : "Right away"
-}
 
 export function RuleCard({
     index,
@@ -40,7 +34,6 @@ export function RuleCard({
     onDuplicate?: () => void
     disabled: boolean
 }) {
-    const summary = channel.leastMinutes > 0
     const name = "Rule " + (index + 1)
     const active = rule.enabled !== false
     return (
@@ -59,20 +52,13 @@ export function RuleCard({
                         onCheckedChange={(enabled) => onChange({ ...rule, enabled })}
                     />
                     {name}
-                    <NativeSelect
-                        aria-label={"When rule " + (index + 1) + " sends"}
-                        value={String(rule.everyMinutes)}
+                    <TimingPicker
+                        label={"When rule " + (index + 1) + " sends"}
+                        rule={rule}
+                        channel={channel}
                         disabled={disabled}
-                        onChange={(event) =>
-                            onChange({ ...rule, everyMinutes: Number(event.target.value) })
-                        }
-                    >
-                        {timings(channel).map((m) => (
-                            <NativeSelectOption key={m} value={String(m)}>
-                                {timingName(summary, m)}
-                            </NativeSelectOption>
-                        ))}
-                    </NativeSelect>
+                        onChange={onChange}
+                    />
                 </div>
                 <div className="flex gap-1">
                     {onDuplicate && (

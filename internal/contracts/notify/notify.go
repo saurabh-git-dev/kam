@@ -44,7 +44,7 @@ type Timing struct {
 	Gather time.Duration
 	// Bundle is what goes out together: each Item apart, or All of the person's.
 	Bundle string
-	// Digests are the digests a rule may ask for, of Daily, Weekly and Monthly.
+	// Digests are the digests a rule may ask for, of EveryDay, EveryWeek and EveryMonth.
 	Digests []string
 	// Expire drops what waited longer than this past its time, unsent. 0 keeps it until it goes.
 	Expire time.Duration
@@ -54,17 +54,19 @@ const (
 	Item = "item"
 	All  = "all"
 
-	Daily   = "daily"
-	Weekly  = "weekly"
-	Monthly = "monthly"
+	// A rule sends EveryMinute, after its minutes (0 right away), or as a digest at a time of the person's day.
+	EveryMinute = "every_minute"
+	EveryDay    = "every_day"
+	EveryWeek   = "every_week"
+	EveryMonth  = "every_month"
 )
 
-// Rule is a default rule: what goes out, right away (EveryMinutes 0) or in a bundle, in every project.
+// Rule is a default rule: what goes out, right away (Minutes 0) or in a bundle, in every project.
 type Rule struct {
-	EveryMinutes int
-	Events       []string
-	Priorities   []string
-	Relations    []string
+	Minutes    int
+	Events     []string
+	Priorities []string
+	Relations  []string
 }
 
 var Channels = extension.Point[Channel]{Name: "notification"}

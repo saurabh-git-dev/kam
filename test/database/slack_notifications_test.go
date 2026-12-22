@@ -285,12 +285,13 @@ func TestSlackNotifications(t *testing.T) {
 	place("unknown", `{"rules":[{"events":["comment"]}]}`, 400)
 	contains(preferences("PUT", "/places/slack", `{"rules":[{"events":["invalid"]}]}`, 422), `"pointer":"#/rules/0/events"`)
 	contains(preferences("PUT", "/places/slack", `{"rules":[{"events":["comment"]},{}]}`, 422), `"pointer":"#/rules/1/events"`)
-	contains(preferences("PUT", "/places/slack", `{"rules":[{"everyMinutes":7,"events":["comment"]}]}`, 422), `"pointer":"#/rules/0/everyMinutes"`)
-	place("email", `{"rules":[{"everyMinutes":5,"events":["comment"]}]}`, 422)
-	contains(preferences("PUT", "/places/email", `{"rules":[{"everyMinutes":1440,"events":["comment"]},{"everyMinutes":0,"events":["comment"]}]}`, 422), `"pointer":"#/rules/1/everyMinutes"`)
-	place("email", `{"rules":[{"everyMinutes":1440,"events":["comment"]},{"everyMinutes":15,"priorities":["urgent"],"events":["comment"]}]}`, 204)
-	place("slack", `{"rules":[{"events":["state"]},{"everyMinutes":60,"events":["comment","assignment"]}]}`, 204)
-	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":true,"rules":[{"scope":"all","events":["state"],`, `{"scope":"all","events":["comment","assignment"],`, `"everyMinutes":60}]`)
+	contains(preferences("PUT", "/places/slack", `{"rules":[{"minutes":7,"events":["comment"]}]}`, 422), `"pointer":"#/rules/0/minutes"`)
+	place("email", `{"rules":[{"minutes":5,"events":["comment"]}]}`, 422)
+	place("web", `{"rules":[{"schedule":"every_day","at":"08:00","events":["comment"]}]}`, 422)
+	contains(preferences("PUT", "/places/email", `{"rules":[{"schedule":"every_day","at":"08:00","events":["comment"]},{"minutes":0,"events":["comment"]}]}`, 422), `"pointer":"#/rules/1/minutes"`)
+	place("email", `{"rules":[{"schedule":"every_day","at":"08:00","events":["comment"]},{"minutes":15,"priorities":["urgent"],"events":["comment"]}]}`, 204)
+	place("slack", `{"rules":[{"events":["state"]},{"minutes":60,"events":["comment","assignment"]}]}`, 204)
+	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":true,"rules":[{"scope":"all","events":["state"],`, `{"scope":"all","events":["comment","assignment"],`, `"minutes":60,`)
 	preferences("POST", "/places/slack/reset", "{}", 204)
 	place("email", `{"rules":[]}`, 204)
 	preferences("POST", "/places/slack/reset", "{}", 204)
@@ -307,7 +308,7 @@ func TestSlackNotifications(t *testing.T) {
 	due()
 	contains(run(1)[0], "assigned this to you")
 	place("web", `{"rules":[{"events":["state","assignment","comment"]}]}`, 204)
-	place("email", `{"rules":[{"everyMinutes":60,"events":["comment"]}]}`, 204)
+	place("email", `{"rules":[{"minutes":60,"events":["comment"]}]}`, 204)
 	delta := func(field, old, next string) {
 		exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", items[0], owner, field, old, next)
 	}
@@ -551,7 +552,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("expected one test notification")
 	}
 	// Web Push tells of comments when a rule asks for them.
-	place("web", `{"rules":[{"everyMinutes":0,"events":["comment"],"priorities":[],"relations":[],"projects":[]}]}`, 204)
+	place("web", `{"rules":[{"minutes":0,"events":["comment"],"priorities":[],"relations":[],"projects":[]}]}`, 204)
 	change(items[0], owner, "comment", "Push check")
 	webDue()
 	groups, err := q.DuePush(ctx)

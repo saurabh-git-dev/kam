@@ -31,10 +31,11 @@ type Mail interface {
 const attempts = 5
 
 var Channel = notify.Channel{Name: "Email",
-	Timing: notify.Timing{LeastMinutes: 15, Bundle: notify.All, Expire: 24 * time.Hour},
+	Timing: notify.Timing{LeastMinutes: 15, Bundle: notify.All, Expire: 24 * time.Hour,
+		Digests: []string{notify.EveryDay, notify.EveryWeek, notify.EveryMonth}},
 	Defaults: []notify.Rule{
-		{EveryMinutes: 60, Events: []string{"mention watched", "mention unwatched", "assignment", "unblocked", "comment", "state", "due date", "priority"}, Relations: []string{"assigned"}},
-		{EveryMinutes: 15, Events: []string{"reminder"}},
+		{Minutes: 60, Events: []string{"mention watched", "mention unwatched", "assignment", "unblocked", "comment", "state", "due date", "priority"}, Relations: []string{"assigned"}},
+		{Minutes: 15, Events: []string{"reminder"}},
 	},
 	Ready: func(p *provider.Plug) func(context.Context) (bool, error) { return provider.CoreOf[Mail](p).EmailReady },
 	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {

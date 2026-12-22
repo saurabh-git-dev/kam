@@ -81,25 +81,27 @@ func TestNotificationRules(t *testing.T) {
 	}
 	waiting := func() string {
 		t.Helper()
-		return text(`SELECT coalesce(string_agg(n.provider||':'||a.field||'@'||n.every_minutes,' ' ORDER BY n.provider,a.id),'')
+		return text(`SELECT coalesce(string_agg(n.provider||':'||a.field||'@'||coalesce(n.every_minutes::text,n.schedule),' ' ORDER BY n.provider,a.id),'')
  FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1`, worker)
 	}
 	clear := func() {
 		exec("DELETE FROM inbox_queue")
 		exec("DELETE FROM inbox_entries")
 	}
-	// set replaces one place of the worker with rules as "minutes|priorities|relations|events|projects". A rule that
-	// lists no events gets the given ones.
+	// set replaces one place of the worker with rules as "timing|priorities|relations|events|projects". Timing is the
+	// minutes, or a digest as "day@08:00", "week:1@08:00" or "month:31@08:00". A rule that lists no events gets the
+	// given ones.
 	set := func(provider string, events string, rules ...string) {
 		t.Helper()
 		exec("DELETE FROM notification_places WHERE person_id=$1 AND provider=$2", worker, provider)
 		exec("INSERT INTO notification_places(person_id,provider) VALUES($1,$2)", worker, provider)
 		for i, r := range rules {
 			f := append(strings.Split(r, "|"), "", "", "", "")
-			exec(`INSERT INTO notification_rules(place_id,position,every_minutes,priorities,relations,events,projects,scope)
- SELECT id,$3,$4::int,('{'||$5||'}')::text[],('{'||$6||'}')::text[],CASE WHEN $7='' THEN $9::text[] ELSE ('{'||$7||'}')::text[] END,('{'||$8||'}')::uuid[],
+			schedule, minutes, day, at := digestOf(f[0])
+			exec(`INSERT INTO notification_rules(place_id,position,schedule,every_minutes,day,at,priorities,relations,events,projects,scope)
+ SELECT id,$3,$10,$4,$11,$12::time,('{'||$5||'}')::text[],('{'||$6||'}')::text[],CASE WHEN $7='' THEN $9::text[] ELSE ('{'||$7||'}')::text[] END,('{'||$8||'}')::uuid[],
   CASE WHEN $8='' THEN 'all' ELSE 'chosen' END
- FROM notification_places WHERE person_id=$1 AND provider=$2`, worker, provider, i, f[0], f[1], f[2], f[3], f[4], events)
+ FROM notification_places WHERE person_id=$1 AND provider=$2`, worker, provider, i, minutes, f[1], f[2], f[3], f[4], events, schedule, day, at)
 		}
 	}
 	reset := func() { exec("DELETE FROM notification_places WHERE person_id=$1", worker); clear() }
@@ -197,9 +199,6 @@ func TestNotificationRules(t *testing.T) {
 		t.Fatal("the inbox bundle arrived", len(inbox), err)
 	}
 	exec("UPDATE people SET time_zone='Asia/Kolkata' WHERE id=$1", worker)
-	if got := text("SELECT to_char(next_bundle($1,1440) AT TIME ZONE 'Asia/Kolkata','HH24:MI')", worker); got != "08:00" {
-		t.Fatal("daily:", got)
-	}
 	// Changing a place moves what waits for it to the new rules, and drops what no longer matches.
 	set("web", "{comment}", "0")
 	if err := q.RescheduleNotifications(ctx, notificationsq.RescheduleNotificationsParams{PersonID: worker, Provider: "web"}); err != nil {
@@ -217,18 +216,18 @@ func TestNotificationRules(t *testing.T) {
 	}
 	exec("DELETE FROM item_watchers WHERE item_id=$1", other)
 	reset()
-	// Email takes several rules, each a summary. A change that matches more than one goes once, in the earliest bundle:
-	// the daily one at 08:00 can come before the next three-hour bundle. Only urgent work matches the 15-minute rule.
+	// Email takes several rules, each a summary. A change that matches more than one goes once, in the earliest: the
+	// daily digest at 08:00 can come before the next three-hour bundle. Only urgent work matches the 15-minute rule.
 	exec("DELETE FROM notification_deliveries")
 	set("web", "{}")
-	set("email", "{comment}", "180", "1440", "15|urgent")
+	set("email", "{comment}", "180", "day@08:00", "15|urgent")
 	exec("UPDATE work_items SET priority='low' WHERE id=$1", mine)
 	change(mine, "comment", "Low")
 	exec("UPDATE work_items SET priority='urgent' WHERE id=$1", mine)
 	change(mine, "comment", "Urgent")
-	if got := text(`SELECT string_agg(every_minutes||':'||(due_at=CASE every_minutes WHEN 15 THEN next_bundle($1,15)
- ELSE least(next_bundle($1,180),next_bundle($1,1440)) END),',' ORDER BY activity_id)
- FROM notification_deliveries WHERE person_id=$1 AND provider='email'`, worker); got != "180:true,15:true" && got != "1440:true,15:true" {
+	if got := text(`SELECT string_agg(coalesce(every_minutes::text,schedule)||':'||(due_at=CASE every_minutes WHEN 15 THEN next_bundle($1,15)
+ ELSE least(next_bundle($1,180),(date_bin('1 day',now() AT TIME ZONE time_zone($1),date '2000-01-01'+time '08:00')+interval '1 day') AT TIME ZONE time_zone($1)) END),',' ORDER BY activity_id)
+ FROM notification_deliveries WHERE person_id=$1 AND provider='email'`, worker); got != "180:true,15:true" && got != "every_day:true,15:true" {
 		t.Fatal("email rules:", got)
 	}
 	exec("UPDATE work_items SET priority='low' WHERE id=$1", mine)
@@ -515,4 +514,19 @@ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id) OVERRID
 	if n, err := q.SwitchChannel(ctx, notificationsq.SwitchChannelParams{Provider: "inbox", Enabled: false}); err != nil || n != 0 {
 		t.Fatal("switch inbox:", n, err)
 	}
+}
+
+// digestOf reads the timing of a test rule: minutes, or a digest as "day@08:00", "week:1@08:00" or "month:31@08:00".
+func digestOf(timing string) (schedule string, minutes, day *int, at *string) {
+	when, clock, digest := strings.Cut(timing, "@")
+	if !digest {
+		m, _ := strconv.Atoi(timing)
+		return "every_minute", &m, nil, nil
+	}
+	every, d, hasDay := strings.Cut(when, ":")
+	if hasDay {
+		n, _ := strconv.Atoi(d)
+		day = &n
+	}
+	return "every_" + every, nil, day, &clock
 }

@@ -150,8 +150,8 @@ func (s Handlers) SetNotificationPlace(c *gin.Context) {
 		if err != nil {
 			break
 		}
-		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: id, Position: int32(i), EveryMinutes: r.EveryMinutes,
-			Events: r.Events, Priorities: r.Priorities, Relations: r.Relations, Projects: r.Projects, Scope: r.Scope, Enabled: *r.Enabled})
+		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: id, Position: int32(i), Schedule: r.Schedule, Minutes: r.Minutes,
+			Day: r.Day, At: timeOfDay(r.At), Events: r.Events, Priorities: r.Priorities, Relations: r.Relations, Projects: r.Projects, Scope: r.Scope, Enabled: *r.Enabled})
 	}
 	if err == nil {
 		err = q.RescheduleNotifications(ctx, queries.RescheduleNotificationsParams{PersonID: actor.ID, Provider: provider})

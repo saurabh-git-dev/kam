@@ -5,10 +5,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"kam/internal/contracts/notify"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Events are what a place can count. A mention is split by whether the person watches the item. A reply is in a thread
@@ -24,18 +26,23 @@ var (
 	Relations  = []string{"assigned", "watching", "mentioned", "created"}
 )
 
-// Rule sends what matches right away (EveryMinutes 0) or in a bundle, while it is Enabled. It lists its own events, at
-// least one; an empty filter of priorities or relations matches everything. Scope is all projects, or the chosen
-// Projects: none chosen, it sends nothing.
+// Rule sends what matches, while it is Enabled: every minute schedule, right away (Minutes 0) or in a bundle of its
+// Minutes, or as a digest every day, week or month at a time of the person's day. It lists its own events, at least
+// one; an empty filter of priorities or relations matches everything. Scope is all projects, or the chosen Projects:
+// none chosen, it sends nothing.
 // The enum tags list Events, Priorities and Relations; a test keeps them the same.
 type Rule struct {
-	EveryMinutes int32       `json:"everyMinutes"`
-	Events       []string    `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze" check:"max=21"`
-	Priorities   []string    `json:"priorities" enum:"urgent,high,medium,low,none" check:"max=5"`
-	Relations    []string    `json:"relations" enum:"assigned,watching,mentioned,created" check:"max=4"`
-	Projects     []uuid.UUID `json:"projects" check:"max=100"`
-	Scope        string      `json:"scope,omitempty" enum:"all,chosen" doc:"All projects when left out."`
-	Enabled      *bool       `json:"enabled,omitempty" doc:"On when left out."`
+	Schedule string `json:"schedule,omitempty" enum:"every_minute,every_day,every_week,every_month" doc:"every_minute when left out."`
+	Minutes  *int32 `json:"minutes,omitempty" doc:"For every_minute: 0 for right away, else the minutes of a bundle."`
+	Day      *int16 `json:"day,omitempty" doc:"For every_week the weekday, 0 Sunday to 6 Saturday; for every_month the day, 1 to 31, past the month's end its last."`
+	At       string `json:"at,omitempty" check:"max=5" doc:"For a digest, the time of day as HH:MM in the person's time zone."`
+
+	Events     []string    `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze" check:"max=21"`
+	Priorities []string    `json:"priorities" enum:"urgent,high,medium,low,none" check:"max=5"`
+	Relations  []string    `json:"relations" enum:"assigned,watching,mentioned,created" check:"max=4"`
+	Projects   []uuid.UUID `json:"projects" check:"max=100"`
+	Scope      string      `json:"scope,omitempty" enum:"all,chosen" doc:"All projects when left out."`
+	Enabled    *bool       `json:"enabled,omitempty" doc:"On when left out."`
 }
 
 // Scopes are the projects a rule is about: all, or the chosen ones.
@@ -88,17 +95,10 @@ func (p *Place) Validate(timing notify.Timing) error {
 	if len(p.Rules) > MaxRules {
 		wrong = append(wrong, Wrong{"#/rules", "Use at most 10 rules."})
 	}
-	every := []int32{0, 15, 30, 60, 180}
-	if timing.LeastMinutes > 0 {
-		every = slices.DeleteFunc([]int32{15, 30, 60, 180, 1440}, func(m int32) bool { return m < int32(timing.LeastMinutes) })
-	}
-	everyDetail := "Use " + minutesList(every) + " minutes."
 	for i := range p.Rules {
 		r := &p.Rules[i]
 		at := "#/rules/" + strconv.Itoa(i) + "/"
-		if !slices.Contains(every, r.EveryMinutes) {
-			wrong = append(wrong, Wrong{at + "everyMinutes", everyDetail})
-		}
+		wrong = append(wrong, r.checkTiming(at, timing)...)
 		if !within(r.Events, Events) {
 			wrong = append(wrong, Wrong{at + "events", once})
 		} else if len(r.Events) == 0 {
@@ -129,6 +129,56 @@ func (p *Place) Validate(timing notify.Timing) error {
 		}
 	}
 	return wrong.err()
+}
+
+// checkTiming checks when a rule sends against what its channel offers: minutes for every_minute, a time for a digest,
+// and a weekday or a day of the month for a weekly or monthly one. Nothing else is kept.
+func (r *Rule) checkTiming(at string, timing notify.Timing) []Wrong {
+	var wrong []Wrong
+	if r.Schedule == "" {
+		r.Schedule = notify.EveryMinute
+	}
+	if r.Schedule == notify.EveryMinute {
+		every := []int32{0, 15, 30, 60, 180}
+		if timing.LeastMinutes > 0 {
+			every = slices.DeleteFunc(every, func(m int32) bool { return m < int32(timing.LeastMinutes) })
+		}
+		if r.Minutes == nil {
+			r.Minutes = new(int32)
+		}
+		if !slices.Contains(every, *r.Minutes) {
+			wrong = append(wrong, Wrong{at + "minutes", "Use " + minutesList(every) + " minutes."})
+		}
+		r.Day, r.At = nil, ""
+		return wrong
+	}
+	if !slices.Contains(timing.Digests, r.Schedule) {
+		return append(wrong, Wrong{at + "schedule", "This channel sends no such digest."})
+	}
+	r.Minutes = nil
+	if !clock.MatchString(r.At) {
+		wrong = append(wrong, Wrong{at + "at", "Use a time such as 08:00."})
+	}
+	switch {
+	case r.Schedule == notify.EveryDay:
+		r.Day = nil
+	case r.Day == nil:
+		wrong = append(wrong, Wrong{at + "day", "Pick a day."})
+	case r.Schedule == notify.EveryWeek && (*r.Day < 0 || *r.Day > 6):
+		wrong = append(wrong, Wrong{at + "day", "Use a weekday from 0, Sunday, to 6, Saturday."})
+	case r.Schedule == notify.EveryMonth && (*r.Day < 1 || *r.Day > 31):
+		wrong = append(wrong, Wrong{at + "day", "Use a day of the month from 1 to 31."})
+	}
+	return wrong
+}
+
+// timeOfDay is the time of a digest for the database.
+func timeOfDay(at string) pgtype.Time {
+	t, err := time.Parse("15:04", at)
+	if err != nil {
+		return pgtype.Time{}
+	}
+	return pgtype.Time{Microseconds: int64(t.Hour()*3600+t.Minute()*60) * 1e6, Valid: true}
 }
 
 func minutesList(every []int32) string {

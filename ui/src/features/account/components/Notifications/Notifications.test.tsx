@@ -27,7 +27,8 @@ vi.mock("../../LiveChangeSettings", () => ({ LiveChangeSettings: () => null }))
 afterEach(() => vi.restoreAllMocks())
 
 const rule: Rule = {
-    everyMinutes: 0,
+    schedule: "every_minute",
+    minutes: 0,
     events: ["comment"],
     priorities: [],
     relations: [],
@@ -118,6 +119,33 @@ describe("The notification settings", () => {
         await userEvent.click(within(card).getByRole("switch", { name: "Use rule 1" }))
         await waitFor(() => expect(saved).toHaveBeenCalledTimes(2))
         expect(saved.mock.calls[1][0].body.rules[0]).toMatchObject({ enabled: false })
+    })
+
+    it("offer the digests of a channel, with a weekday and a time for a weekly one", async () => {
+        const saved = vi
+            .spyOn(inboxApi, "setNotificationPlace")
+            .mockResolvedValue(undefined as never)
+        channels[0] = channel("inbox", "Inbox", {
+            alwaysOn: true,
+            digests: ["every_day", "every_week"],
+        })
+        show()
+        const card = await screen.findByRole("region", { name: "Rule 1" })
+        await userEvent.click(within(card).getByRole("combobox", { name: "When rule 1 sends" }))
+        expect(screen.queryByRole("option", { name: "Every month", hidden: true })).toBeNull()
+        await userEvent.click(
+            await screen.findByRole("option", { name: "Every week", hidden: true }),
+        )
+        await waitFor(() => expect(saved).toHaveBeenCalled())
+        expect(saved.mock.calls[0][0].body.rules[0]).toMatchObject({
+            schedule: "every_week",
+            day: 1,
+            at: "08:00",
+        })
+        expect(saved.mock.calls[0][0].body.rules[0].minutes).toBeUndefined()
+        expect(within(card).getByRole("combobox", { name: "Weekday" })).toBeTruthy()
+        expect(within(card).getByLabelText("Time of day")).toHaveProperty("value", "08:00")
+        channels[0] = channel("inbox", "Inbox", { alwaysOn: true })
     })
 
     it("show a rule with its actions as icons and its filters folded away", async () => {
