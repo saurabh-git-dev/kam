@@ -5,11 +5,11 @@ SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,
   'relations',r.relations,'projects',r.projects) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=pl.id),'[]')::jsonb AS rules,
  coalesce((SELECT jsonb_agg(jsonb_build_object('everyMinutes',r.every_minutes,'events',r.events,'priorities',r.priorities,
   'relations',r.relations,'projects',r.projects) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=d.id),'[]')::jsonb AS default_rules
-FROM members m JOIN notification_providers c ON c.provider IN ('inbox','slack','email','web')
+FROM members m JOIN notification_providers c ON NOT c.hidden
 CROSS JOIN LATERAL notification_place(m.person_id,c.provider) pl
 JOIN notification_places d ON d.person_id IS NULL AND d.provider=c.provider
 WHERE m.person_id=sqlc.arg(person_id)::uuid
-ORDER BY array_position(ARRAY['inbox','slack','email','web'],c.provider);
+ORDER BY c.keeps DESC,c.provider;
 
 -- name: SaveNotificationPlace :one
 WITH place AS (
@@ -23,9 +23,10 @@ WITH place AS (
 SELECT id FROM place;
 
 -- name: AddNotificationRule :exec
-INSERT INTO notification_rules(place_id,position,every_minutes,events,priorities,relations,projects)
+INSERT INTO notification_rules(place_id,position,every_minutes,events,priorities,relations,projects,scope)
 VALUES(sqlc.arg(place_id)::bigint,sqlc.arg(position)::int,sqlc.arg(every_minutes)::int,sqlc.arg(events)::text[],
- sqlc.arg(priorities)::text[],sqlc.arg(relations)::text[],sqlc.arg(projects)::uuid[]);
+ sqlc.arg(priorities)::text[],sqlc.arg(relations)::text[],sqlc.arg(projects)::uuid[],
+ CASE WHEN sqlc.arg(projects)::uuid[]<>'{}' THEN 'chosen' ELSE 'all' END);
 
 -- name: ResetNotificationPlace :exec
 DELETE FROM notification_places WHERE person_id=sqlc.arg(person_id)::uuid AND provider=sqlc.arg(provider)::text;
@@ -42,8 +43,8 @@ WITH pending AS (
   AND n.provider=sqlc.arg(provider)::text AND n.activity_id=p.activity_id
 )
 UPDATE notification_deliveries n SET every_minutes=p.minutes,
- due_at=CASE WHEN p.minutes>0 OR n.provider='email' THEN next_bundle(n.person_id,greatest(p.minutes,15)) ELSE least(n.due_at,now()+interval '20 seconds') END
-FROM pending p WHERE p.minutes IS NOT NULL AND p.minutes<>n.every_minutes
+ due_at=CASE WHEN p.minutes>0 OR c.least_minutes>0 THEN next_bundle(n.person_id,greatest(p.minutes,c.least_minutes,15)) ELSE least(n.due_at,now()+interval '20 seconds') END
+FROM pending p,notification_providers c WHERE c.provider=n.provider AND p.minutes IS NOT NULL AND p.minutes<>n.every_minutes
  AND n.person_id=sqlc.arg(person_id)::uuid AND n.provider=sqlc.arg(provider)::text AND n.activity_id=p.activity_id;
 
 -- name: ClaimWebNotifications :many
@@ -106,10 +107,11 @@ ON CONFLICT(person_id) DO UPDATE SET snoozed_until=excluded.snoozed_until;
 -- After quiet hours or a snooze changed: what waits goes out when its rule says, held to the end of quiet hours that now
 -- cover it. So quiet hours made shorter let it go at their new end, and made longer hold it until then.
 UPDATE notification_deliveries n SET due_at=greatest(CASE
-  WHEN n.every_minutes>0 OR n.provider='email' THEN least(n.due_at,next_bundle(n.person_id,greatest(n.every_minutes,15)))
+  WHEN n.every_minutes>0 OR x.least_minutes>0 THEN least(n.due_at,next_bundle(n.person_id,greatest(n.every_minutes,x.least_minutes,15)))
   ELSE least(n.due_at,now()+interval '20 seconds') END,x.quiet)
-FROM (SELECT d.activity_id,d.provider,quiet_until(d.person_id,w.priority,now()) AS quiet
- FROM notification_deliveries d JOIN item_activities a ON a.id=d.activity_id JOIN work_items w ON w.id=a.item_id
+FROM (SELECT d.activity_id,d.provider,c.least_minutes,quiet_until(d.person_id,w.priority,now()) AS quiet
+ FROM notification_deliveries d JOIN notification_providers c ON c.provider=d.provider
+ JOIN item_activities a ON a.id=d.activity_id JOIN work_items w ON w.id=a.item_id
  WHERE d.person_id=sqlc.arg(person_id)::uuid AND d.attempts=0 AND d.due_at>now()) x
 WHERE n.person_id=sqlc.arg(person_id)::uuid AND n.activity_id=x.activity_id AND n.provider=x.provider;
 -- name: DeliveryStatus :one
@@ -257,3 +259,27 @@ WHERE person.id=sqlc.arg(person_id)::uuid AND person.active
   WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=person.id AND n.activity_id=h.id))
  AND project_can(p.id,person.id,'project.read')
 ORDER BY h.at,h.id;
+
+-- name: ChannelRows :many
+SELECT provider,hidden FROM notification_providers;
+
+-- name: SaveChannel :exec
+-- What the channel declares in code. A channel that comes back is shown again.
+INSERT INTO notification_providers(provider,hidden,keeps,needs_account,least_minutes,gather_seconds,bundle,digests)
+VALUES(sqlc.arg(provider)::text,false,sqlc.arg(keeps)::boolean,sqlc.arg(needs_account)::boolean,sqlc.arg(least_minutes)::int,
+ sqlc.arg(gather_seconds)::int,sqlc.arg(bundle)::text,sqlc.arg(digests)::text[])
+ON CONFLICT(provider) DO UPDATE SET hidden=false,keeps=excluded.keeps,needs_account=excluded.needs_account,
+ least_minutes=excluded.least_minutes,gather_seconds=excluded.gather_seconds,bundle=excluded.bundle,digests=excluded.digests;
+
+-- name: HideChannels :exec
+-- Channels whose provider is gone: not shown, nothing sent.
+UPDATE notification_providers SET hidden=true WHERE NOT hidden AND provider<>ALL(sqlc.arg(registered)::text[]);
+
+-- name: ForgetChannel :exec
+-- A channel that starts afresh loses what people set and what waited in it.
+WITH waiting AS (DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text),
+ preferences AS (DELETE FROM notification_preferences WHERE provider=sqlc.arg(provider)::text)
+DELETE FROM notification_places WHERE provider=sqlc.arg(provider)::text;
+
+-- name: AddDefaultPlace :one
+INSERT INTO notification_places(person_id,provider) VALUES(NULL,sqlc.arg(provider)::text) RETURNING id;

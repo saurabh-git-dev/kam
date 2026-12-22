@@ -61,10 +61,17 @@ ON CONFLICT(project_id,person_id) DO UPDATE SET role=excluded.role
 RETURNING person_id;
 
 -- name: RemoveProjectMember :one
-DELETE FROM project_members m USING projects p,people u
-WHERE m.project_id=p.id AND m.person_id=u.id AND p.key=$1 AND u.email=sqlc.arg(email)::text AND u.id<>sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')
- AND NOT EXISTS(SELECT 1 FROM role_permissions r WHERE r.kind='project' AND r.role=m.role AND NOT project_can(p.id,sqlc.arg(actor)::uuid,r.permission))
-RETURNING m.person_id;
+-- The project leaves the person's notification rules with them.
+WITH gone AS (
+ DELETE FROM project_members m USING projects p,people u
+ WHERE m.project_id=p.id AND m.person_id=u.id AND p.key=$1 AND u.email=sqlc.arg(email)::text AND u.id<>sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')
+  AND NOT EXISTS(SELECT 1 FROM role_permissions r WHERE r.kind='project' AND r.role=m.role AND NOT project_can(p.id,sqlc.arg(actor)::uuid,r.permission))
+ RETURNING m.person_id,m.project_id
+), rules AS (
+ UPDATE notification_rules r SET projects=array_remove(r.projects,g.project_id) FROM gone g,notification_places pl
+ WHERE pl.id=r.place_id AND pl.person_id=g.person_id AND g.project_id=ANY(r.projects)
+)
+SELECT person_id FROM gone;
 
 -- name: ArchiveProject :one
 UPDATE projects p SET archived_at=CASE WHEN sqlc.arg(archived)::boolean THEN now() END

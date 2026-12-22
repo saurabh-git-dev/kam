@@ -13,6 +13,7 @@ import (
 	"kam/internal/core"
 	"kam/internal/core/accounts"
 	"kam/internal/core/app"
+	"kam/internal/core/notifications"
 	"kam/internal/core/services"
 	"kam/internal/platform/config"
 	"kam/internal/platform/email"
@@ -64,6 +65,9 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 		return nil, err
 	}
 	if err := accounts.NewService(&kam).PrepareInstance(ctx, settings.SignIn); err != nil {
+		return nil, err
+	}
+	if err := notifications.NewService(&kam).SyncChannels(ctx); err != nil {
 		return nil, err
 	}
 	// The jobs get a copy of kam, and they tell open screens too, so the live updates come first.

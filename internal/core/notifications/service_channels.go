@@ -23,6 +23,14 @@ func (s Service) ChannelPlug(kind string) *provider.Plug {
 	return s.PlugOn(notify.Channels.Name, kind, s.Core(kind))
 }
 
+// Ready says whether the channel is set up in this kam.
+func (s Service) Ready(ctx context.Context, kind string, channel notify.Channel) (bool, error) {
+	if channel.Ready == nil {
+		return true, nil
+	}
+	return channel.Ready(s.ChannelPlug(kind))(ctx)
+}
+
 // Core is what notify.Core answers the channel of kind.
 func (s Service) Core(kind string) any { return channelCore{s, kind} }
 
@@ -82,13 +90,10 @@ func (s Service) SendChannel(ctx context.Context, kind string, channel notify.Ch
 	if channel.Send == nil {
 		return nil
 	}
-	plug := s.ChannelPlug(kind)
-	if channel.Ready != nil {
-		if ready, err := channel.Ready(plug)(ctx); err != nil || !ready {
-			return err
-		}
+	if ready, err := s.Ready(ctx, kind, channel); err != nil || !ready {
+		return err
 	}
-	send := channel.Send(plug)
+	send := channel.Send(s.ChannelPlug(kind))
 	var last error
 	for range batchesPerRound {
 		more, err := s.sendBatch(ctx, kind, channel.Timing, send)
@@ -145,4 +150,61 @@ func (s Service) ExpireChannels(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// SyncChannels copies what each registered channel declares to its row, at start-up, for the database to read. A
+// channel whose provider is no longer registered is hidden; one that comes back, or is new, starts afresh with its
+// default rules.
+func (s Service) SyncChannels(ctx context.Context) error {
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	q := s.Queries.WithTx(tx)
+	rows, err := q.ChannelRows(ctx)
+	if err != nil {
+		return err
+	}
+	hidden := map[string]bool{}
+	for _, row := range rows {
+		hidden[row.Provider] = row.Hidden
+	}
+	var registered []string
+	for _, one := range s.Channels() {
+		kind, channel := one.Kind, one.Impl
+		registered = append(registered, kind)
+		was, known := hidden[kind]
+		if known && was {
+			if err := q.ForgetChannel(ctx, kind); err != nil {
+				return err
+			}
+		}
+		t := channel.Timing
+		if err := q.SaveChannel(ctx, queries.SaveChannelParams{Provider: kind, Keeps: channel.Keeps, NeedsAccount: channel.NeedsAccount,
+			LeastMinutes: int32(t.LeastMinutes), GatherSeconds: int32(t.Gather / time.Second), Bundle: t.Bundle, Digests: orEmpty(t.Digests)}); err != nil {
+			return err
+		}
+		if !known || was {
+			if err := addDefaults(ctx, q, kind, channel.Defaults); err != nil {
+				return err
+			}
+		}
+	}
+	if err := q.HideChannels(ctx, registered); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func addDefaults(ctx context.Context, q *queries.Queries, kind string, rules []notify.Rule) error {
+	place, err := q.AddDefaultPlace(ctx, kind)
+	for i, r := range rules {
+		if err != nil {
+			break
+		}
+		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: place, Position: int32(i), EveryMinutes: int32(r.EveryMinutes),
+			Events: r.Events, Priorities: orEmpty(r.Priorities), Relations: orEmpty(r.Relations), Projects: []uuid.UUID{}})
+	}
+	return err
 }

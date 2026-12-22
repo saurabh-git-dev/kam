@@ -1,11 +1,12 @@
 package notifications
 
 import (
-	"errors"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"kam/internal/contracts/notify"
 
 	"github.com/google/uuid"
 )
@@ -18,7 +19,6 @@ var Events = []string{
 }
 
 var (
-	Places     = []string{"inbox", "slack", "email", "web"}
 	Priorities = []string{"urgent", "high", "medium", "low", "none"}
 	Relations  = []string{"assigned", "watching", "mentioned", "created"}
 )
@@ -72,23 +72,20 @@ func within(list, allowed []string) bool {
 	return true
 }
 
-// Validate checks a place before it is saved. Each place has up to ten rules, and none means the place is off. A rule of
-// the inbox, Slack or Web Push is right away or a bundle of up to three hours. Email is always a summary: each of its
-// rules is a bundle of at least 15 minutes and at most a day.
-// The wrong fields are an Invalid; a provider that is not a place is a plain error.
-func (p *Place) Validate(provider string) error {
-	if !slices.Contains(Places, provider) {
-		return errors.New("not a place: " + provider)
-	}
+// Validate checks a place of a channel with these boundaries before it is saved. Each place has up to ten rules, and
+// none means the place is off. A rule is right away or a bundle of up to three hours; a channel that always bundles,
+// such as email, takes bundles of its least minutes up to a day.
+func (p *Place) Validate(timing notify.Timing) error {
 	var wrong Invalid
 	once := "Use each one once, from the list."
 	if len(p.Rules) > MaxRules {
 		wrong = append(wrong, Wrong{"#/rules", "Use at most 10 rules."})
 	}
-	every, everyDetail := []int32{0, 15, 30, 60, 180}, "Use 0, 15, 30, 60 or 180 minutes."
-	if provider == "email" {
-		every, everyDetail = []int32{15, 30, 60, 180, 1440}, "Use 15, 30, 60, 180 or 1440 minutes."
+	every := []int32{0, 15, 30, 60, 180}
+	if timing.LeastMinutes > 0 {
+		every = slices.DeleteFunc([]int32{15, 30, 60, 180, 1440}, func(m int32) bool { return m < int32(timing.LeastMinutes) })
 	}
+	everyDetail := "Use " + minutesList(every) + " minutes."
 	for i := range p.Rules {
 		r := &p.Rules[i]
 		at := "#/rules/" + strconv.Itoa(i) + "/"
@@ -115,6 +112,15 @@ func (p *Place) Validate(provider string) error {
 		}
 	}
 	return wrong.err()
+}
+
+func minutesList(every []int32) string {
+	parts := make([]string, len(every))
+	for i, m := range every {
+		parts[i] = strconv.Itoa(int(m))
+	}
+	last := len(parts) - 1
+	return strings.Join(parts[:last], ", ") + " or " + parts[last]
 }
 
 func orEmpty(s []string) []string {

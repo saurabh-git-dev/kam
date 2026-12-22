@@ -535,7 +535,8 @@ func TestSlackNotifications(t *testing.T) {
 	if testCalls != 1 {
 		t.Fatal("expected one test notification")
 	}
-	// By default Web Push tells of changes on items someone watches.
+	// Web Push tells of comments when a rule asks for them.
+	place("web", `{"rules":[{"everyMinutes":0,"events":["comment"],"priorities":[],"relations":[],"projects":[]}]}`, 204)
 	change(items[0], owner, "comment", "Push check")
 	webDue()
 	groups, err := q.DuePush(ctx)

@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"kam/internal/contracts/notify"
 	"reflect"
 	"strconv"
 	"strings"
@@ -8,15 +9,16 @@ import (
 )
 
 func TestPlaceValidate(t *testing.T) {
+	timing := map[string]notify.Timing{"inbox": {}, "slack": {Bundle: notify.Item}, "web": {Bundle: notify.All}, "email": {LeastMinutes: 15, Bundle: notify.All}}
 	ok := func(provider string, p Place) {
 		t.Helper()
-		if err := p.Validate(provider); err != nil {
+		if err := p.Validate(timing[provider]); err != nil {
 			t.Errorf("%s %+v: %v", provider, p, err)
 		}
 	}
 	bad := func(provider string, p Place) {
 		t.Helper()
-		if err := p.Validate(provider); err == nil {
+		if err := p.Validate(timing[provider]); err == nil {
 			t.Errorf("%s %+v was accepted", provider, p)
 		}
 	}
@@ -35,7 +37,6 @@ func TestPlaceValidate(t *testing.T) {
 	bad("inbox", Place{Rules: []Rule{{}}})
 	bad("inbox", Place{Rules: []Rule{{Events: st, Priorities: []string{"critical"}}}})
 	bad("inbox", Place{Rules: []Rule{{Events: st, Relations: []string{"everyone"}}}})
-	bad("sms", Place{})
 	bad("inbox", Place{Rules: make([]Rule, MaxRules+1)})
 }
 

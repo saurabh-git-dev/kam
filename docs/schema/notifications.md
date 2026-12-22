@@ -118,7 +118,7 @@ erDiagram
 | activity_id | bigint |  |  |
 | due_at | timestamp with time zone |  | (now() + '00:00:20'::interval) |
 | attempts | integer |  | 0 |
-| provider | text |  | 'slack'::text |
+| provider | text |  |  |
 | batch_started | timestamp with time zone |  | now() |
 | every_minutes | integer |  | 0 |
 
@@ -162,6 +162,14 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | provider | text |  |  |
+| enabled | boolean |  | true |
+| hidden | boolean |  | false |
+| keeps | boolean |  | false |
+| needs_account | boolean |  | false |
+| least_minutes | integer |  | 0 |
+| gather_seconds | integer |  | 0 |
+| bundle | text |  | ''::text |
+| digests | text[] |  | '{}'::text[] |
 
 - PRIMARY KEY (provider)
 
@@ -176,6 +184,8 @@ erDiagram
 | priorities | text[] |  | '{}'::text[] |
 | relations | text[] |  | '{}'::text[] |
 | projects | uuid[] |  | '{}'::uuid[] |
+| scope | text |  | 'all'::text |
+| enabled | boolean |  | true |
 
 - CHECK ((events <> '{}'::text[]))
 - CHECK ((every_minutes = ANY (ARRAY[0, 15, 30, 60, 180, 1440])))

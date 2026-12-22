@@ -2,7 +2,7 @@ package notifications
 
 import (
 	"errors"
-	"slices"
+	"kam/internal/contracts/notify"
 
 	"kam/internal/core/base"
 	"kam/internal/core/inbox"
@@ -113,15 +113,25 @@ func (s Handlers) SetNotificationPlace(c *gin.Context) {
 		return
 	}
 	provider := c.Param("provider")
-	if !slices.Contains(Places, provider) {
+	channel, found := notify.Lookup(provider)
+	if !found {
 		base.Problem(c, base.BadRequest, "")
 		return
 	}
-	if problems, ok = refused(c, problems, input.Validate(provider)); !ok {
+	if problems, ok = refused(c, problems, input.Validate(channel.Timing)); !ok {
 		return
 	}
-	if provider == "email" && len(input.Rules) > 0 && s.Email == nil {
-		problems = append(problems, base.FieldError{Pointer: "#/rules", Detail: "Email is not set up on this " + product.Name + "."})
+	// Rules of a channel that core sends through wait for it to be set up. One that core delivers itself, such as the
+	// notices of an open page, works without.
+	if len(input.Rules) > 0 && channel.Send != nil {
+		ready, err := s.Service.Ready(c.Request.Context(), provider, channel)
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		if !ready {
+			problems = append(problems, base.FieldError{Pointer: "#/rules", Detail: channel.Name + " is not set up on this " + product.Name + "."})
+		}
 	}
 	if base.Refuse(c, problems...) {
 		return
@@ -158,7 +168,7 @@ func (s Handlers) SetNotificationPlace(c *gin.Context) {
 
 func (s Handlers) ResetNotificationPlace(c *gin.Context) {
 	provider := c.Param("provider")
-	if !slices.Contains(Places, provider) {
+	if _, found := notify.Lookup(provider); !found {
 		base.Problem(c, base.BadRequest, "")
 		return
 	}
