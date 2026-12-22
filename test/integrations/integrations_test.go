@@ -118,6 +118,7 @@ func TestIntegrations(t *testing.T) {
 			c.Post(t, codeHosts, map[string]any{"address": gitea(t), "token": "e2e-token"}).Want(403)
 			c.Post(t, slack, map[string]any{"botToken": "xoxb-e2e"}).Want(403)
 			c.Post(t, slack+"/disconnect", nil).Want(403)
+			c.Post(t, slack+"/name", map[string]any{"name": "Bob Bot", "command": "bob"}).Want(403)
 		}
 		for _, path := range []string{github, codeHosts, slack} {
 			anyone.Get(t, path).Want(401)
@@ -271,6 +272,34 @@ func TestIntegrations(t *testing.T) {
 		}
 		if hosts, _ := outside.Since(mark); len(hosts) > 0 {
 			t.Errorf("a refused token still reached out to %v", hosts)
+		}
+	})
+
+	t.Run("Slack's command is checked, saved before the app has it, and the old one named until then", func(t *testing.T) {
+		for _, command := range []string{"Bob", "bob bot", "/remind", "invite"} {
+			people.Admin.Post(t, slack+"/name", map[string]any{"name": "Bob Bot", "command": command}).Want(400, 422)
+		}
+		var answer struct {
+			Slack string `json:"slack"`
+		}
+		people.Admin.Post(t, slack+"/name", map[string]any{"name": "Bob Bot", "command": "/bob"}).Want(200).JSON(&answer)
+		if answer.Slack != "later" {
+			t.Errorf("a Slack app that isn't installed was changed: %q", answer.Slack)
+		}
+		var sl struct {
+			AppName        string `json:"appName"`
+			AppCommand     string `json:"appCommand"`
+			AppliedCommand string `json:"appliedCommand"`
+		}
+		people.Admin.Get(t, slack).Want(200).JSON(&sl)
+		if sl.AppName != "Bob Bot" || sl.AppCommand != "/bob" || sl.AppliedCommand != "/kam" {
+			t.Errorf("got name %q, command %q, applied %q", sl.AppName, sl.AppCommand, sl.AppliedCommand)
+		}
+		people.Admin.Post(t, slack+"/name", map[string]any{"name": "kam", "command": ""}).Want(200)
+		sl.AppliedCommand = ""
+		people.Admin.Get(t, slack).Want(200).JSON(&sl)
+		if sl.AppCommand != "/kam" || sl.AppliedCommand != "" {
+			t.Errorf("back to the product's name: command %q, applied %q", sl.AppCommand, sl.AppliedCommand)
 		}
 	})
 

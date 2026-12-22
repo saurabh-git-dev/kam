@@ -39,9 +39,7 @@ function words(error: unknown, type: SlackAction["type"]) {
         return new Error(`That Slack account is already linked to another ${productName} account.`)
     if (error.status === 422 && type === "authorize")
         return new Error(
-            "This connect link has expired. Run /" +
-                productName +
-                " connect in Slack for a new link.",
+            `This connect link has expired. Send connect to the ${productName} app in Slack for a new link.`,
         )
     if (error.status === 400 || error.status === 422) return new Error(invalid(type))
     return new Error(

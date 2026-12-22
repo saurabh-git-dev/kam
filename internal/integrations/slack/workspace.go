@@ -34,13 +34,13 @@ func (s handlers) WorkspaceStatus(c *gin.Context) {
 	urls := s.PilotURLs()
 	redirect, command, interactions, events := urls.Callback, urls.Command, urls.Interactions, urls.Events
 	public := urls.Public()
-	chosen, err := s.store.GetSlackAppName(c.Request.Context())
+	app, err := s.store.GetSlackApp(c.Request.Context())
 	if err != nil {
 		s.itemError(c, err)
 		return
 	}
-	name := cmp.Or(chosen, product.Name)
-	createAppURL := slack.CreateAppURL(name, redirect, command, interactions, events)
+	name, slash := cmp.Or(app.Name, product.Name), cmp.Or(app.Command, slack.DefaultCommand)
+	createAppURL := slack.CreateAppURL(name, slash, redirect, command, interactions, events)
 	appConnected, err := s.store.HasSlackAppConfiguration(c.Request.Context())
 	if err != nil {
 		s.itemError(c, err)
@@ -54,7 +54,7 @@ func (s handlers) WorkspaceStatus(c *gin.Context) {
 			return
 		}
 		created := err == nil
-		c.JSON(http.StatusOK, WorkspaceStatusAnswer{AppConnected: appConnected, AppCreated: &created, AppName: name, CreateAppURL: createAppURL, PublicEndpoints: public})
+		c.JSON(http.StatusOK, WorkspaceStatusAnswer{AppConnected: appConnected, AppCreated: &created, AppCommand: slash, AppliedCommand: app.AppliedCommand, AppName: name, CreateAppURL: createAppURL, PublicEndpoints: public})
 		return
 	}
 	if err != nil {
@@ -67,7 +67,7 @@ func (s handlers) WorkspaceStatus(c *gin.Context) {
 		return
 	}
 	answer := WorkspaceStatusAnswer{
-		AppConnected: appConnected, AppName: name, CommandURL: command, CommandsConfigured: connection.CommandsConfigured, Connected: true, CreateAppURL: createAppURL,
+		AppConnected: appConnected, AppCommand: slash, AppliedCommand: app.AppliedCommand, AppName: name, CommandURL: command, CommandsConfigured: connection.CommandsConfigured, Connected: true, CreateAppURL: createAppURL,
 		EventsURL: events, InteractionURL: interactions, PublicEndpoints: public, SignInClientID: signIn.ClientID, SignInRedirectURL: redirect,
 		TeamID: connection.TeamID, TeamName: connection.TeamName,
 	}
@@ -157,6 +157,8 @@ type ConnectWorkspaceInput struct {
 type WorkspaceStatusAnswer struct {
 	AppConnected       bool       `json:"appConnected"`
 	AppCreated         *bool      `json:"appCreated,omitempty"`
+	AppCommand         string     `json:"appCommand" check:"required" doc:"The app's slash command with its /: the one Root chose, or the product's name."`
+	AppliedCommand     string     `json:"appliedCommand,omitempty" doc:"The command the app in Slack has until it is next updated, when that differs from appCommand. kam answers both."`
 	AppName            string     `json:"appName" check:"required" doc:"The name of the app in Slack: the one an admin chose, or the product's."`
 	CommandURL         string     `json:"commandUrl,omitempty"`
 	CommandsConfigured bool       `json:"commandsConfigured,omitempty"`

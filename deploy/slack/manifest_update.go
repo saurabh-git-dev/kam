@@ -17,20 +17,20 @@ import (
 var ErrPublicEndpoints = errors.New(product.Name + " needs public HTTPS command, interaction, and event URLs")
 var ErrManifestRouting = errors.New("This app already uses Socket Mode or sends interactions or events to another service")
 
-func NewManifest(name, callback, command, interactions, events string) (json.RawMessage, error) {
+func NewManifest(name, slash, callback, command, interactions, events string) (json.RawMessage, error) {
 	if !httpsEndpoint(callback) || !httpsEndpoint(command) || !httpsEndpoint(interactions) || !httpsEndpoint(events) {
 		return nil, ErrPublicEndpoints
 	}
 	var pilot map[string]any
-	if err := yaml.Unmarshal([]byte(pilotManifestYAML(name, callback, command, interactions, events)), &pilot); err != nil {
+	if err := yaml.Unmarshal([]byte(pilotManifestYAML(name, slash, callback, command, interactions, events)), &pilot); err != nil {
 		return nil, err
 	}
 	return json.Marshal(pilot)
 }
 
 // UpdateManifest merges kam-owned features into the exported Slack app manifest. With a name, the app and its bot
-// are called that; without one they keep the name they have in Slack.
-func UpdateManifest(raw json.RawMessage, name, callback, command, interactions, events string) (json.RawMessage, bool, error) {
+// are called that; without one they keep the name they have in Slack. Slash is the command the app answers.
+func UpdateManifest(raw json.RawMessage, name, slash, callback, command, interactions, events string) (json.RawMessage, bool, error) {
 	if !httpsEndpoint(command) || !httpsEndpoint(interactions) || !httpsEndpoint(events) {
 		return nil, false, ErrPublicEndpoints
 	}
@@ -48,7 +48,7 @@ func UpdateManifest(raw json.RawMessage, name, callback, command, interactions, 
 		return nil, false, err
 	}
 	var pilot map[string]any
-	if err := yaml.Unmarshal([]byte(pilotManifestYAML(cmp.Or(name, product.Name), callback, command, interactions, events)), &pilot); err != nil {
+	if err := yaml.Unmarshal([]byte(pilotManifestYAML(cmp.Or(name, product.Name), slash, callback, command, interactions, events)), &pilot); err != nil {
 		return nil, false, err
 	}
 	if name != "" {
@@ -76,7 +76,7 @@ func UpdateManifest(raw json.RawMessage, name, callback, command, interactions, 
 	appHome := manifestObject(features, "app_home")
 	maps.Copy(appHome, manifestObject(pilotFeatures, "app_home"))
 	mergeManifestEntries(features, pilotFeatures, "slash_commands", "command")
-	keepOldCommand(features, command)
+	ownCommands(features, slash, command)
 	mergeManifestEntries(features, pilotFeatures, "shortcuts", "callback_id")
 
 	oauth := manifestObject(current, "oauth_config")
@@ -98,14 +98,24 @@ func compatibleSlackRequestURL(oldValue any, target string) bool {
 	return oldErr == nil && targetErr == nil && oldURL.Scheme == "https" && oldURL.EscapedPath() == targetURL.EscapedPath()
 }
 
-// keepOldCommand points OldCommand, where an app still has it, at kam's address too.
-func keepOldCommand(features map[string]any, address string) {
-	commands, _ := features["slash_commands"].([]any)
-	for _, one := range commands {
-		if entry, ok := one.(map[string]any); ok && entry["command"] == OldCommand {
-			entry["url"] = address
-		}
+// ownCommands points OldCommand, where an app still has it, at kam's address too, and removes the other commands that
+// point at kam: those it answered before Root chose slash.
+func ownCommands(features map[string]any, slash, address string) {
+	commands, ok := features["slash_commands"].([]any)
+	if !ok {
+		return
 	}
+	kept := commands[:0]
+	for _, one := range commands {
+		entry, _ := one.(map[string]any)
+		if entry["command"] == OldCommand {
+			entry["url"] = address
+		} else if old, _ := entry["url"].(string); entry["command"] != slash && old != "" && compatibleSlackRequestURL(old, address) {
+			continue
+		}
+		kept = append(kept, one)
+	}
+	features["slash_commands"] = kept
 }
 
 func manifestObject(parent map[string]any, key string) map[string]any {

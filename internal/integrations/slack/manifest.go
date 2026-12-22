@@ -39,7 +39,7 @@ type ManifestUpdateResult struct {
 	PermissionsUpdated bool   `json:"permissionsUpdated"`
 }
 
-func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken, botID, configToken, name string, urls pilotManifestURLs) (ManifestUpdateResult, error) {
+func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken, botID, configToken, name, slash string, urls pilotManifestURLs) (ManifestUpdateResult, error) {
 	var result ManifestUpdateResult
 	var info struct {
 		Bot struct {
@@ -60,7 +60,7 @@ func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken,
 	if err := kit.Call(ctx, client, configToken, http.MethodPost, "apps.manifest.export", support.H{"app_id": result.AppID}, &exported); err != nil {
 		return result, err
 	}
-	manifest, changed, err := slack.UpdateManifest(exported.Manifest, name, urls.Callback, urls.Command, urls.Interactions, urls.Events)
+	manifest, changed, err := slack.UpdateManifest(exported.Manifest, name, slash, urls.Callback, urls.Command, urls.Interactions, urls.Events)
 	if err != nil || !changed {
 		return result, err
 	}

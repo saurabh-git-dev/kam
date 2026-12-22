@@ -38,7 +38,7 @@ export const discardAppOptions = () => mutationOptions({ mutationFn: () => slack
 
 export const updateAppOptions = () => mutationOptions({ mutationFn: () => slackApi.updateApp() })
 
-/** The app's name in Slack; it renames the installed app when kam may. */
+/** The app's name and slash command in Slack; it changes the installed app when kam may. */
 export const setAppNameOptions = () =>
     mutationOptions({ mutationFn: (body: SetAppNameInput) => slackApi.setAppName({ body }) })
 
@@ -66,7 +66,7 @@ export const configureCommandsOptions = () =>
         mutationFn: (body: ConfigureCommandsInput) => slackApi.configureCommands({ body }),
     })
 
-/** Where to sign in with Slack to link the person's account; connectToken comes from /pilot connect. */
+/** Where to sign in with Slack to link the person's account; connectToken comes from the app's connect command. */
 export const startSlackSignInOptions = () =>
     mutationOptions({
         mutationFn: ({

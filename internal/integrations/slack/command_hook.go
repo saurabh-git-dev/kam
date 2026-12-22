@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"kam/deploy/slack"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -46,12 +45,16 @@ func (h handlers) Command(c *gin.Context) {
 	search := strings.TrimSpace(form.Get("text"))
 	action, argument, _ := strings.Cut(search, " ")
 	asks := strings.EqualFold(action, "ask")
-	// Apps installed before the command was the product's name still send the old one.
+	commands, err := readCommands(ctx, h.store)
+	if err != nil {
+		slackEphemeral(c, product.Name+" is unavailable. Try again shortly.")
+		return
+	}
 	command := form.Get("command")
-	known := command == slack.Command || command == slack.OldCommand
+	known := commands.Accepts(command)
 	if !known || search == "" || search == "help" || len(search) > 250 && !asks || (action == "search" && strings.TrimSpace(argument) == "") {
 		if !known {
-			command = slack.Command
+			command = commands.Current
 		}
 		slackEphemeral(c, strings.ReplaceAll("Use `/c ask` and a question for an answer from Pilot AI that only you see, `/c list` or `/c list In Progress` to browse work, `/c search words` or `/c ATL-42` to find an item, `/c create` to create, `/c update ATL-42` to edit, `/c comment ATL-42` to comment, `/c notifications off` to stop private updates, and `/c connect` to link your account.", "/c", command))
 		return

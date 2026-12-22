@@ -39,8 +39,17 @@ SELECT config_id,app_id,client_id,encrypted_client_secret,encrypted_signing_secr
 -- name: DeletePendingSlackApp :exec
 DELETE FROM slack_pending_apps;
 
--- name: GetSlackAppName :one
-SELECT coalesce((SELECT name FROM slack_app_names),'')::text;
+-- name: GetSlackApp :one
+SELECT coalesce(max(name),'')::text AS name,coalesce(max(command),'')::text AS command,
+ coalesce(max(applied_command),'')::text AS applied_command
+FROM slack_app_names;
 
--- name: SaveSlackAppName :exec
-INSERT INTO slack_app_names(name) VALUES ($1) ON CONFLICT(one) DO UPDATE SET name=excluded.name;
+-- name: SaveSlackApp :exec
+-- The command the app in Slack has stays applied_command until the app is updated with the new one.
+INSERT INTO slack_app_names(name,command,applied_command)
+VALUES (sqlc.arg(name)::text,sqlc.arg(command)::text,nullif(sqlc.arg(default_command)::text,sqlc.arg(command)::text))
+ON CONFLICT(one) DO UPDATE SET name=excluded.name,command=excluded.command,
+ applied_command=nullif(coalesce(slack_app_names.applied_command,slack_app_names.command,sqlc.arg(default_command)::text),excluded.command);
+
+-- name: SlackCommandApplied :exec
+UPDATE slack_app_names SET applied_command=NULL WHERE command=sqlc.arg(command)::text;

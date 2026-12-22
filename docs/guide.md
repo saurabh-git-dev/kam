@@ -157,10 +157,17 @@ admin does steps 1 and 2 once:
    and bot token.
 3. **Link accounts.** Each person sends `/kam connect` in Slack and opens the link, or signs in with Slack from kam.
 
+**Name and command.** Under **Name and command in Slack**, Root chooses what the app and its bot are called, such as
+Bob Bot, and its slash command, such as `/bob`. The command is up to 32 lowercase letters, digits, dashes or
+underscores, with or without its `/`; Slack's own commands, such as `/remind` or `/invite`, are refused. Empty means
+`/kam`. Both are saved at once and reach the app in Slack with **Update Slack app**, which kam runs itself when the
+refresh token is saved. Until then the command the app has keeps working, and the page names it; the update then
+removes it from the app. This guide writes `/kam`: use the command your kam has.
+
 **Update Slack app** needs a refresh token. It is stored encrypted, renews the 12-hour access token, and is used to
 apply new commands, permissions or addresses. **Reinstall** approves changed permissions. The token can change any Slack
 app its owner manages; **Remove token** deletes it from kam. An app made when the command was `/pilot` still answers
-`/pilot` for one release; choose **Update Slack app** to add `/kam`.
+`/pilot` for one release; choose **Update Slack app** to add the command set in kam.
 
 For local standard OAuth, `deploy/compose.slack-callback.yaml` provides an optional Cloudflare HTTPS callback
 bridge. Start `slack-callback-bridge` and `slack-callback-tunnel` with the dev Compose files and read

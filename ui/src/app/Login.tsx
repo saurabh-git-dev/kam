@@ -46,7 +46,7 @@ export function SlackConnect({ workspace }: { workspace: string }) {
     if (!token || !/^[A-Za-z0-9_-]{32,1024}$/.test(token))
         return (
             <main className="p-8" role="alert">
-                Run <code>/pilot connect</code> in Slack for a new link.
+                Send <code>connect</code> to the {productName} app in Slack for a new link.
             </main>
         )
     if (person.isPending)

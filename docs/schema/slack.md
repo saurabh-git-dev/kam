@@ -84,6 +84,8 @@ erDiagram
 |---|---|---|---|
 | one | boolean |  | true |
 | name | text |  |  |
+| command | text | yes |  |
+| applied_command | text | yes |  |
 
 - CHECK (one)
 - PRIMARY KEY (one)

@@ -1,6 +1,7 @@
 package slack
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 
 	"kam/deploy/slack"
 	"kam/internal/contracts/provider"
+	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 
@@ -52,26 +54,33 @@ func (s handlers) updateApp(c *gin.Context) (ManifestUpdateResult, bool) {
 		s.itemError(c, err)
 		return result, false
 	}
-	name, err := s.store.GetSlackAppName(ctx)
+	app, err := s.store.GetSlackApp(ctx)
 	if err != nil {
 		s.itemError(c, err)
 		return result, false
 	}
+	slash := cmp.Or(app.Command, slack.DefaultCommand)
 	token, err := s.AppToken(ctx)
 	if err != nil {
 		s.slackManifestUpdateError(c, err)
 		return result, false
 	}
-	result, err = UpdateInstalledManifest(ctx, kit.Client, string(botToken), connection.BotID, token, name, urls)
+	result, err = UpdateInstalledManifest(ctx, kit.Client, string(botToken), connection.BotID, token, app.Name, slash, urls)
 	if err != nil {
 		s.slackManifestUpdateError(c, err)
+		return result, false
+	}
+	// The app in Slack has the chosen command now, so the one it had before is no longer answered.
+	if err := s.store.SlackCommandApplied(ctx, slash); err != nil {
+		s.itemError(c, err)
 		return result, false
 	}
 	return result, true
 }
 
-// SetAppName saves the name people see for the app in Slack. When the app is installed and its settings token is
-// saved, the app in Slack is renamed at once; otherwise the name is used when the app is made or next updated.
+// SetAppName saves the name people see for the app in Slack and its slash command. When the app is installed and its
+// settings token is saved, the app in Slack is changed at once; otherwise both are used when the app is made or next
+// updated, and until then kam answers the command the app has too.
 func (s handlers) SetAppName(c *gin.Context) {
 	var input SetAppNameInput
 	problems, ok := s.web.Read(c, &input, 4096)
@@ -82,11 +91,16 @@ func (s handlers) SetAppName(c *gin.Context) {
 	if !slack.AppName.MatchString(name) {
 		problems = append(problems, provider.FieldError{Pointer: "#/name", Detail: "Use up to 35 letters, digits, spaces, dots, dashes or underscores, starting with a letter or digit."})
 	}
+	command, problem := parseCommand(input.Command)
+	if problem != "" {
+		problems = append(problems, provider.FieldError{Pointer: "#/command", Detail: problem})
+	}
 	if s.web.Refuse(c, problems...) {
 		return
 	}
 	ctx := c.Request.Context()
-	if err := s.store.SaveSlackAppName(ctx, name); err != nil {
+	err := s.store.SaveSlackApp(ctx, queries.SaveSlackAppParams{Name: name, Command: command, DefaultCommand: slack.DefaultCommand})
+	if err != nil {
 		s.itemError(c, err)
 		return
 	}
@@ -127,11 +141,12 @@ func (s handlers) appUpdatable(ctx context.Context) (bool, error) {
 }
 
 type SetAppNameInput struct {
-	Name string `json:"name,omitempty" check:"required,max=200" doc:"Up to 35 letters, digits, spaces, dots, dashes or underscores."`
+	Name    string `json:"name,omitempty" check:"required,max=200" doc:"Up to 35 letters, digits, spaces, dots, dashes or underscores."`
+	Command string `json:"command,omitempty" check:"max=200" doc:"The slash command, with or without its /: up to 32 lowercase letters, digits, dashes or underscores. Empty is the product's name."`
 }
 
 type AppNameAnswer struct {
-	Slack              string `json:"slack" check:"required" enum:"updated,unchanged,later" doc:"later: the name is used when the app is made or next updated."`
+	Slack              string `json:"slack" check:"required" enum:"updated,unchanged,later" doc:"later: the name and command are used when the app is made or next updated."`
 	PermissionsUpdated bool   `json:"permissionsUpdated"`
 }
 

@@ -40,9 +40,14 @@ func (s handlers) AccountStatus(c *gin.Context) {
 		s.itemError(c, err)
 		return
 	}
+	commands, err := readCommands(c.Request.Context(), s.store)
+	if err != nil {
+		s.itemError(c, err)
+		return
+	}
 	c.JSON(http.StatusOK, AccountStatusAnswer{
 		Available: true, CodePending: status.CodePending, MemberID: status.SlackUserID, Notifications: status.Notify,
-		SignInReady: status.SignInReady, TeamID: status.TeamID, TeamName: status.TeamName,
+		SignInReady: status.SignInReady, Command: commands.Current, TeamID: status.TeamID, TeamName: status.TeamName,
 	})
 }
 
@@ -150,6 +155,7 @@ type ConfirmAccountLinkInput struct {
 type AccountStatusAnswer struct {
 	Available     bool    `json:"available"`
 	CodePending   bool    `json:"codePending,omitempty"`
+	Command       string  `json:"command,omitempty" doc:"The app's slash command in Slack, with its /."`
 	MemberID      *string `json:"memberId,omitempty"`
 	Notifications bool    `json:"notifications,omitempty"`
 	SignInReady   bool    `json:"signInReady,omitempty"`

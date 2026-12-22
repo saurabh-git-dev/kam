@@ -13,7 +13,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/deploy/slack"
 	point "kam/internal/contracts/chat"
 	"kam/internal/contracts/icon"
 	"kam/internal/integrations/slack/queries"
@@ -25,9 +24,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const pilotHelp = "Mention me in plain words. In a thread, try `create a task from this discussion`. Elsewhere, try `mark ATL-42 as done`, `assign ATL-42 to me`, `ATL-42 the fix works on staging`, `create a task to update the docs`, `create an ATL todo item to fix the export, add a Bug label and assign it to me`, or just `ATL-42`. " +
-	"Forms are under `" + slack.Command + " create`, `" + slack.Command + " update ATL-42` and `" + slack.Command + " comment ATL-42`. " +
-	"What these rules can't read goes to Pilot AI, " + product.Name + "'s AI, when your role includes it."
+// pilotHelp tells how to talk to the bot, naming the slash command kam answers now.
+func pilotHelp(command string) string {
+	return "Mention me in plain words. In a thread, try `create a task from this discussion`. Elsewhere, try `mark ATL-42 as done`, `assign ATL-42 to me`, `ATL-42 the fix works on staging`, `create a task to update the docs`, `create an ATL todo item to fix the export, add a Bug label and assign it to me`, or just `ATL-42`. " +
+		"Forms are under `" + command + " create`, `" + command + " update ATL-42` and `" + command + " comment ATL-42`. " +
+		"What these rules can't read goes to Pilot AI, " + product.Name + "'s AI, when your role includes it."
+}
 
 // PilotChat answers one message. It works inside the transaction that also records the Slack event, so a retry
 // cannot save anything twice. The rules that read the message, and what it reads and changes in kam, it asks of core.
@@ -157,7 +159,8 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	case point.ActionIgnore:
 		return pilotReply{}, nil
 	case point.ActionHelp:
-		return pilotReply{Text: pilotHelp}, nil
+		commands, err := readCommands(ctx, chat.q())
+		return pilotReply{Text: pilotHelp(commands.Current)}, err
 	case point.ActionSecret:
 		return pilotReply{Text: "That message looks like it contains a password or key, so I didn't save it. Remove it and try again."}, nil
 	case point.ActionFind:

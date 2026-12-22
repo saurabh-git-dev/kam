@@ -33,8 +33,8 @@ func TestUpdateInstalledSlackManifestUsesInstalledApp(t *testing.T) {
 				case "/api/apps.manifest.export":
 					response = `{"ok":true,"manifest":{"display_information":{"name":"Existing Pilot"}}}`
 				case "/api/apps.manifest.update":
-					if !strings.Contains(payload.Manifest, `"name":"`+want+`"`) || !strings.Contains(payload.Manifest, `"message.im"`) {
-						t.Fatal("manifest must carry the app's name and enable direct messages")
+					if !strings.Contains(payload.Manifest, `"name":"`+want+`"`) || !strings.Contains(payload.Manifest, `"message.im"`) || !strings.Contains(payload.Manifest, `"command":"/bob"`) {
+						t.Fatal("manifest must carry the app's name and command and enable direct messages")
 					}
 					response = `{"ok":true,"permissions_updated":true}`
 				default:
@@ -44,7 +44,7 @@ func TestUpdateInstalledSlackManifestUsesInstalledApp(t *testing.T) {
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response))}, nil
 		})}
 		base := "https://kam.example.test/api/webhooks/slack/example/"
-		result, err := UpdateInstalledManifest(t.Context(), client, botToken, "B123", configToken, name, pilotManifestURLs{"https://kam.example.test/callback", base + "commands", base + "interactions", base + "events"})
+		result, err := UpdateInstalledManifest(t.Context(), client, botToken, "B123", configToken, name, "/bob", pilotManifestURLs{"https://kam.example.test/callback", base + "commands", base + "interactions", base + "events"})
 		if err != nil || !result.Updated || !result.PermissionsUpdated || result.AppID != "A123" || len(calls) != 3 {
 			t.Fatalf("unexpected update result %+v, calls %v, error %v", result, calls, err)
 		}

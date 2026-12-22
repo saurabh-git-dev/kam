@@ -15,8 +15,9 @@ import (
 //go:embed manifest.yaml
 var manifest string
 
-func CreateAppURL(name, callback, command, interactions, events string) string {
-	config := pilotManifestYAML(name, callback, command, interactions, events)
+// CreateAppURL opens Slack's page for a new app with this name and slash command, filled in with kam's addresses.
+func CreateAppURL(name, slash, callback, command, interactions, events string) string {
+	config := pilotManifestYAML(name, slash, callback, command, interactions, events)
 	return "https://api.slack.com/apps?" + url.Values{"new_app": {"1"}, "manifest_yaml": {config}}.Encode()
 }
 
@@ -30,22 +31,23 @@ func BotScopes() ([]string, error) {
 	return config.OAuth.Scopes.Bot, err
 }
 
-// Command is the app's slash command, the product's name. OldCommand is what it was before. Apps installed with it
-// keep it, and kam still answers it, for one release so that nobody's habit or installed app breaks at once.
+// DefaultCommand is the app's slash command until Root chooses another: the product's name. OldCommand is what it was
+// before. Apps installed with it keep it, and kam still answers it, for one release so that nobody's habit or installed
+// app breaks at once.
 const (
-	Command    = "/" + product.Name
-	OldCommand = "/pilot"
+	DefaultCommand = "/" + product.Name
+	OldCommand     = "/pilot"
 )
 
 var AppName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,34}$`)
 
-func pilotManifestYAML(name, callback, command, interactions, events string) string {
+func pilotManifestYAML(name, slash, callback, command, interactions, events string) string {
 	config := strings.ReplaceAll(strings.ReplaceAll(manifest, "\r\n", "\n"), "APP_NAME", strconv.Quote(name))
 	if httpsEndpoint(callback) {
 		config = strings.Replace(config, "oauth_config:\n", "oauth_config:\n  redirect_urls:\n    - "+strconv.Quote(callback)+"\n", 1)
 	}
 	if httpsEndpoint(command) {
-		config = strings.Replace(config, "oauth_config:\n", "  slash_commands:\n    - command: "+Command+"\n      url: "+strconv.Quote(command)+"\n      description: "+strconv.Quote("Find or update "+name+" work")+"\n      usage_hint: search, create, comment, or a work item key\n      should_escape: true\noauth_config:\n", 1)
+		config = strings.Replace(config, "oauth_config:\n", "  slash_commands:\n    - command: "+strconv.Quote(slash)+"\n      url: "+strconv.Quote(command)+"\n      description: "+strconv.Quote("Find or update "+name+" work")+"\n      usage_hint: search, create, comment, or a work item key\n      should_escape: true\noauth_config:\n", 1)
 	}
 	if httpsEndpoint(interactions) {
 		config = strings.Replace(config, "oauth_config:\n", "  shortcuts:\n    - name: "+shortcut("Create", name)+"\n      type: message\n      callback_id: pilot_create_from_message\n      description: Create work and link this Slack thread\n    - name: "+shortcut("Link to", name)+"\n      type: message\n      callback_id: pilot_link_thread\n      description: Link this Slack thread to existing work\noauth_config:\n", 1)

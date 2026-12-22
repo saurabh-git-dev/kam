@@ -6,11 +6,10 @@ import type { SlackLink } from "../../hooks/useSlackAccount"
 import { LinkingCode } from "./LinkingCode"
 import { productName } from "../../../../shared/lib/product"
 
-const connectCommand = "/" + productName + " connect"
-
 export type Place = "accounts" | "setup" | "connect"
 
-function FromSlack({ team }: { team: string }) {
+function FromSlack({ team, command }: { team: string; command: string }) {
+    const connectCommand = command + " connect"
     return (
         <div className="grid gap-2">
             <p className="text-sm text-muted">
@@ -75,7 +74,8 @@ export function Linked({
             {place === "setup" && account.signInReady && (
                 <p className="text-sm text-muted">
                     Everyone else links their own account under Linked accounts in their settings,
-                    or by sending <code>{connectCommand}</code> to the {productName} app in Slack.
+                    or by sending <code>{account.command} connect</code> to the {productName} app in
+                    Slack.
                 </p>
             )}
         </>
@@ -110,7 +110,12 @@ export function NotLinked({
                     >
                         {connect ? "Verify and link in Slack" : "Sign in with Slack"}
                     </Button>
-                    {!connect && <FromSlack team={account.teamName ?? "Slack"} />}
+                    {!connect && (
+                        <FromSlack
+                            team={account.teamName ?? "Slack"}
+                            command={account.command ?? ""}
+                        />
+                    )}
                 </>
             ) : (
                 <p className="text-sm text-muted">

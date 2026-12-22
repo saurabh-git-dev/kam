@@ -10,6 +10,7 @@ const slack = (change: Partial<WorkspaceStatusAnswer> = {}): WorkspaceStatusAnsw
     appConnected: false,
     appCreated: false,
     appName: "kam",
+    appCommand: "/kam",
     connected: false,
     createAppURL: "https://api.slack.com/apps?new_app=1",
     publicEndpoints: true,
@@ -73,7 +74,7 @@ describe("the Slack integration", () => {
         expect((await screen.findByRole("status")).textContent).toBe("The connection works.")
     })
 
-    it("saves the app's name and says when Slack shows it", async () => {
+    it("saves the app's name and command and says when Slack shows them", async () => {
         vi.spyOn(slackApi, "workspaceStatus").mockResolvedValue(slack())
         const save = vi.spyOn(slackApi, "setAppName").mockResolvedValue({
             slack: "later",
@@ -81,10 +82,25 @@ describe("the Slack integration", () => {
         })
         renderPage(<SlackWorkspaceIntegration workspace="default" />)
         const name = await screen.findByLabelText("Name")
+        const command = screen.getByLabelText("Command")
         expect((name as HTMLInputElement).value).toBe("kam")
+        expect((command as HTMLInputElement).value).toBe("/kam")
         fireEvent.change(name, { target: { value: " Desk " } })
-        await userEvent.click(screen.getByRole("button", { name: "Save name" }))
-        await waitFor(() => expect(save).toHaveBeenCalledWith({ body: { name: "Desk" } }))
-        expect((await screen.findByRole("status")).textContent).toContain("once the app is made")
+        fireEvent.change(command, { target: { value: " /bob " } })
+        await userEvent.click(screen.getByRole("button", { name: "Save name and command" }))
+        await waitFor(() =>
+            expect(save).toHaveBeenCalledWith({ body: { name: "Desk", command: "/bob" } }),
+        )
+        expect((await screen.findByRole("status")).textContent).toContain("after Update Slack app")
+    })
+
+    it("says which command still works until the app is updated", async () => {
+        vi.spyOn(slackApi, "workspaceStatus").mockResolvedValue(
+            slack({ appCommand: "/bob", appliedCommand: "/kam" }),
+        )
+        renderPage(<SlackWorkspaceIntegration workspace="default" />)
+        expect((await screen.findByText(/still has/)).textContent?.replace(/\s+/g, " ")).toContain(
+            "still has /kam, and it works until you choose Update Slack app",
+        )
     })
 })
