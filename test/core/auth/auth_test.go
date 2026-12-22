@@ -15,6 +15,7 @@ import (
 
 	"kam/internal/contracts/auth"
 	"kam/internal/core/accounts"
+	"kam/internal/platform/product"
 	"kam/test/harness"
 )
 
@@ -60,6 +61,9 @@ func TestAuth(t *testing.T) {
 		options := env.NewClient("anyone").Get(t, "/api/auth/options").Want(200).Map()
 		if options["password"] != true || options["reset"] != true || options["setup"] != false {
 			t.Errorf("options are %v; want password and reset on, and no setup since Root exists", options)
+		}
+		if options["version"] != product.Version {
+			t.Errorf("the version is %v, want %q", options["version"], product.Version)
 		}
 	})
 

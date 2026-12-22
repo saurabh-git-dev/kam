@@ -42,7 +42,7 @@ func (s Handlers) SignInOptions(c *gin.Context) {
 		base.Problem(c, base.Internal, "")
 		return
 	}
-	c.JSON(200, SignInOptionsAnswer{Password: settings.PasswordLogin, Providers: providers, Reset: settings.PasswordLogin && s.Email != nil, Setup: !settings.HasRoot})
+	c.JSON(200, SignInOptionsAnswer{Password: settings.PasswordLogin, Providers: providers, Reset: settings.PasswordLogin && s.Email != nil, Setup: !settings.HasRoot, Version: product.Version})
 }
 
 // attempt counts a try to sign in to an account, and returns what to forget when it succeeds. It answers the request
@@ -341,6 +341,8 @@ type SignInOptionsAnswer struct {
 	Providers []queries.EnabledProvidersRow `json:"providers"`
 	Reset     bool                          `json:"reset"`
 	Setup     bool                          `json:"setup"`
+	// Version is the released version of this kam, such as 0.4.0, or dev for a build that is no release.
+	Version string `json:"version"`
 }
 
 type LinkMyProviderAnswer struct {

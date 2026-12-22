@@ -12294,13 +12294,17 @@
           },
           "setup": {
             "type": "boolean"
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
           "password",
           "providers",
           "reset",
-          "setup"
+          "setup",
+          "version"
         ],
         "type": "object"
       },
