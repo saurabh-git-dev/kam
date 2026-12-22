@@ -5,6 +5,7 @@ import { LoadingRows } from "../../shared/components/Loading"
 import { useMe } from "../../shared/lib/me"
 import { WebPush } from "../integrations/Integrations"
 import { BackgroundWork } from "./BackgroundWork"
+import { Channels } from "./Channels"
 import { Backups } from "./components/Backups"
 import { SignInMethods } from "./components/SignInMethods"
 import { Email } from "./Email"
@@ -29,6 +30,7 @@ const pages: Partial<Record<SettingsSection, ComponentType>> = {
     bots: Bots,
     pilot: PilotSettings,
     webhooks: Webhooks,
+    channels: Channels,
     email: Email,
     push: WebPush,
     history: History,

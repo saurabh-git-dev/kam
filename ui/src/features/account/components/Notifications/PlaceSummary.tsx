@@ -1,5 +1,10 @@
 import type { NotificationPreferencesAnswer } from "@kam/api"
-import { placeNames, placeSummary, quietSummary, type Provider } from "../../notificationRules"
+import {
+    placeSummary,
+    quietSummary,
+    type ChannelInfo,
+    type Provider,
+} from "../../notificationRules"
 import type { Tab } from "../../hooks/useNotifications"
 import { cn } from "@kam/ui"
 
@@ -11,10 +16,12 @@ const tones = {
 
 export function PlaceSummary({
     data,
+    channels,
     setup,
     onOpen,
 }: {
     data: NotificationPreferencesAnswer
+    channels: ChannelInfo[]
     setup: Record<Provider, string | undefined>
     onOpen: (tab: Tab) => void
 }) {
@@ -24,14 +31,16 @@ export function PlaceSummary({
             aria-label="Where you are told now"
             className="flex flex-wrap gap-px overflow-hidden rounded-xl border bg-line"
         >
-            {data.places.map((place) => {
+            {channels.map((channel) => {
+                const place = data.places.find((one) => one.provider === channel.key)
+                if (!place) return null
                 const summary = placeSummary(place.provider, place)
                 const problem = setup[place.provider]
                 const shown = problem && summary !== "off" ? "not set up" : summary
                 return (
                     <Place
                         key={place.provider}
-                        name={placeNames[place.provider]}
+                        name={channel.name}
                         tone={summary !== "off" && !problem ? "live" : "off"}
                         title={problem}
                         summary={shown}

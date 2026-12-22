@@ -2,6 +2,7 @@ import type { NotificationPreferencesAnswer } from "@kam/api"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
+    channelsOptions,
     inboxKeys,
     notificationPreferencesOptions,
     setNotificationPlaceOptions,
@@ -11,8 +12,7 @@ import { Refused } from "../../../shared/lib/request"
 import { useDelivery } from "../../integrations/Integrations"
 import { useSlackAccount } from "../../integrations/SlackPersonalAccount"
 import { useProjects } from "../../projects/useProjects"
-import type { Provider } from "../notificationRules"
-import { productName } from "../../../shared/lib/product"
+import type { ChannelInfo, Provider } from "../notificationRules"
 
 export type Tab = Provider | "open"
 
@@ -38,6 +38,7 @@ export function useNotifications(workspace: string) {
     const projectList = useProjects(workspace)
     const { status } = useSlackAccount(workspace)
     const delivery = useDelivery(workspace)
+    const channelList = useQuery(channelsOptions(workspace))
     const [tab, setTab] = useState<Tab>("inbox")
     const client = useQueryClient()
     const key = inboxKeys.notificationPreferences(workspace)
@@ -68,25 +69,34 @@ export function useNotifications(workspace: string) {
             }
         },
     })
-    const data = settings.data
     const account = status.data
     const push = delivery.data?.settings
-    const setup: Record<Provider, string | undefined> = {
-        inbox: undefined,
-        slack: undefined,
-        email: data?.emailAvailable === false ? "Email is not set up on this server." : undefined,
-        web: undefined,
-    }
+    // A channel shows when it is on and set up in the workspace; the inbox always is.
+    const channels: ChannelInfo[] = (channelList.data ?? []).filter(
+        (one) => one.alwaysOn || (one.enabled && one.ready),
+    )
+    const setup: Record<Provider, string | undefined> = {}
     if (account && !account.available) setup.slack = "Slack is unavailable in this workspace."
     else if (account && !account.memberId) setup.slack = "Link Slack to get these messages."
     else if (account && !account.notifications)
         setup.slack = "Direct messages are paused in your connected accounts."
-    if (push && !push.push) setup.web = `Web Push is not turned on in this ${productName}.`
-    else if (push && !push.registered) setup.web = "Turn it on for this browser below."
+    if (push && !push.registered) setup.web = "Turn it on for this browser below."
     const projects: [string, string][] = (projectList.data ?? [])
         .filter((p) => !p.archivedAt)
         .map((p) => [p.id, p.key + " · " + p.name])
-    return { settings, account, slackStatus: status, setup, projects, tab, setTab, save, slackTest }
+    return {
+        settings,
+        channels,
+        channelsError: channelList.error,
+        account,
+        slackStatus: status,
+        setup,
+        projects,
+        tab,
+        setTab,
+        save,
+        slackTest,
+    }
 }
 
 export type NotificationsState = ReturnType<typeof useNotifications>

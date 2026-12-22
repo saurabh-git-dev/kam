@@ -24,8 +24,9 @@ var (
 	Relations  = []string{"assigned", "watching", "mentioned", "created"}
 )
 
-// Rule sends what matches right away (EveryMinutes 0) or in a bundle. It lists its own events, at least one; an empty
-// filter of priorities, relations or projects matches everything.
+// Rule sends what matches right away (EveryMinutes 0) or in a bundle, while it is Enabled. It lists its own events, at
+// least one; an empty filter of priorities or relations matches everything. Scope is all projects, or the chosen
+// Projects: none chosen, it sends nothing.
 // The enum tags list Events, Priorities and Relations; a test keeps them the same.
 type Rule struct {
 	EveryMinutes int32       `json:"everyMinutes"`
@@ -33,7 +34,12 @@ type Rule struct {
 	Priorities   []string    `json:"priorities" enum:"urgent,high,medium,low,none" check:"max=5"`
 	Relations    []string    `json:"relations" enum:"assigned,watching,mentioned,created" check:"max=4"`
 	Projects     []uuid.UUID `json:"projects" check:"max=100"`
+	Scope        string      `json:"scope,omitempty" enum:"all,chosen" doc:"All projects when left out."`
+	Enabled      *bool       `json:"enabled,omitempty" doc:"On when left out."`
 }
+
+// Scopes are the projects a rule is about: all, or the chosen ones.
+var Scopes = []string{"all", "chosen"}
 
 type Place struct {
 	Rules []Rule `json:"rules" check:"max=10"`
@@ -103,6 +109,16 @@ func (p *Place) Validate(timing notify.Timing) error {
 		}
 		if !within(r.Relations, Relations) {
 			wrong = append(wrong, Wrong{at + "relations", once})
+		}
+		if r.Scope == "" {
+			r.Scope = "all"
+		}
+		if r.Enabled == nil {
+			on := true
+			r.Enabled = &on
+		}
+		if !slices.Contains(Scopes, r.Scope) {
+			wrong = append(wrong, Wrong{at + "scope", "Use all or chosen."})
 		}
 		if len(r.Projects) > 100 {
 			wrong = append(wrong, Wrong{at + "projects", "Use at most 100 projects."})

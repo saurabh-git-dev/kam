@@ -25,7 +25,7 @@ type Family struct {
 	// FetchFile, when set, fetches one file that people asked to keep from the service, with the Plug of this kam.
 	// It says whether there was one. Core runs it with its own file work, while this kam stores files.
 	FetchFile func(p *provider.Plug) func(ctx context.Context) (bool, error)
-	// Connected, when set, says whether the service is connected to this kam, for the settings of notifications.
+	// Connected, when set, says whether the service is connected to this kam, for the settings.
 	Connected func(p *provider.Plug) func(ctx context.Context) (bool, error)
 	// Forget, when set, removes in tx what the service keeps of a person whose account is deleted: their account there
 	// and what they had started. Core forgets the rest of them in the same transaction.

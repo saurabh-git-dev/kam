@@ -26,6 +26,7 @@ export const settingsSections = [
     ["apps", "External apps", "*", "Connections"],
     ["machines", "Machine accounts", "apps.manage", "Connections"],
     ["bots", "Bots", "apps.manage", "Connections"],
+    ["channels", "Channels", "integrations.manage", "Delivery"],
     ["email", "Email", "integrations.manage", "Delivery"],
     ["push", "Web push", "integrations.manage", "Delivery"],
     ["history", "History", "history.read", "Records"],

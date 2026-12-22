@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query"
+import { channelsOptions } from "../../shared/api/hooks/inbox"
 import { AppLink } from "../../shared/components/AppLink"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { LoadingRows } from "../../shared/components/Loading"
@@ -47,11 +49,12 @@ export function Directory({
     const admin = can(me, "integrations.manage")
     const aiAllowed = can(me, "ai.manage")
     const query = useDelivery(workspace)
+    const channels = useQuery(channelsOptions(workspace))
     const ai = useAIProviders(aiAllowed)
     const hosts = useCodeHostAccounts()
-    if (!query.data)
-        return query.error ? (
-            <ErrorText error={query.error} />
+    if (!query.data || !channels.data)
+        return query.error || channels.error ? (
+            <ErrorText error={query.error ?? channels.error} />
         ) : (
             <LoadingRows label="Loading integrations" />
         )
@@ -72,7 +75,7 @@ export function Directory({
             id: "slack",
             label: "Slack",
             Icon: SlackMark,
-            active: settings.slack,
+            active: channels.data.some((one) => one.key === "slack" && one.ready),
             text: "Configure the " + productName + " app in Slack and its direct messages.",
             errors: ["slack"],
         },

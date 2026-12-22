@@ -8,6 +8,7 @@ import {
     everyLabel,
     newRule,
     placeSummary,
+    timings,
     toggle,
 } from "../src/features/account/notificationRules.ts"
 
@@ -63,13 +64,13 @@ test("each rule has its own events, and a new one starts from the defaults", () 
         ],
     }
     assert.deepEqual(defaultEvents(settings), ["mention watched", "reminder", "state"])
-    const added = newRule("web", settings)
+    const added = newRule({ leastMinutes: 0 }, settings)
     assert.deepEqual(
         [added.everyMinutes, added.events],
         [60, ["mention watched", "reminder", "state"]],
     )
-    assert.deepEqual(newRule("email", { ...settings, rules: [] }).everyMinutes, 60)
-    assert.deepEqual(newRule("inbox", { ...settings, rules: [] }).everyMinutes, 0)
+    assert.deepEqual(newRule({ leastMinutes: 15 }, { ...settings, rules: [] }).everyMinutes, 60)
+    assert.deepEqual(newRule({ leastMinutes: 0 }, { ...settings, rules: [] }).everyMinutes, 0)
     added.events.push("comment")
     assert.deepEqual(settings.rules[0].events, ["label"])
     assert.deepEqual(defaultEvents(settings), ["mention watched", "reminder", "state"])
@@ -97,4 +98,13 @@ test("quiet hours read as plain words", async () => {
     assert.equal(quietSummary(q), "22:00–08:00 · weekdays")
     assert.equal(quietSummary({ ...q, enabled: false }), "off")
     assert.match(quietSummary({ ...q, snoozedUntil: "2026-12-16T08:00:00Z" }), /^snoozed until /)
+})
+
+test("a channel's timings come from its least minutes, and a rule that is off is left out", () => {
+    assert.deepEqual(timings({ leastMinutes: 0 }), [0, 15, 30, 60, 180])
+    assert.deepEqual(timings({ leastMinutes: 30 }), [30, 60, 180, 1440])
+    const off = { ...emptyRule(0, ["state"]), enabled: false }
+    assert.equal(placeSummary("inbox", { rules: [off] }), "off")
+    const chosen = { ...emptyRule(0, ["state"]), scope: "chosen", projects: [] }
+    assert.equal(placeSummary("inbox", { rules: [chosen] }), "right away · status, 0 projects")
 })

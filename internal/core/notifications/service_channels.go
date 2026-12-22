@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"kam/internal/contracts/extension"
@@ -17,6 +18,59 @@ import (
 
 // Channels are the registered channels: core's own, in notifications/channels, and the providers'.
 func (s Service) Channels() []extension.Kinded[notify.Channel] { return notify.Channels.All() }
+
+// ChannelInfo is a channel as people and Root see it.
+type ChannelInfo struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+	// AlwaysOn: the inbox, which keeps every notice and has no switch.
+	AlwaysOn     bool `json:"alwaysOn"`
+	Ready        bool `json:"ready" doc:"Whether it is set up in this kam."`
+	Enabled      bool `json:"enabled" doc:"Whether Root turned it on."`
+	NeedsAccount bool `json:"needsAccount"`
+	// LeastMinutes is the shortest bundle a rule may ask for; 0 lets a rule send right away.
+	LeastMinutes int      `json:"leastMinutes"`
+	Bundle       string   `json:"bundle" doc:"What goes out together when sent right away: each item apart, or all."`
+	Digests      []string `json:"digests"`
+}
+
+// ChannelList is every registered channel that is shown, the inbox first.
+func (s Service) ChannelList(ctx context.Context) ([]ChannelInfo, error) {
+	rows, err := s.Queries.ChannelRows(ctx)
+	if err != nil {
+		return nil, err
+	}
+	enabled := map[string]bool{}
+	for _, row := range rows {
+		if !row.Hidden {
+			enabled[row.Provider] = row.Enabled
+		}
+	}
+	list := []ChannelInfo{}
+	for _, one := range s.Channels() {
+		on, shown := enabled[one.Kind]
+		if !shown {
+			continue
+		}
+		ready, err := s.Ready(ctx, one.Kind, one.Impl)
+		if err != nil {
+			return nil, err
+		}
+		t := one.Impl.Timing
+		list = append(list, ChannelInfo{Key: one.Kind, Name: one.Impl.Name, AlwaysOn: one.Impl.Keeps, Ready: ready, Enabled: on,
+			NeedsAccount: one.Impl.NeedsAccount, LeastMinutes: t.LeastMinutes, Bundle: t.Bundle, Digests: orEmpty(t.Digests)})
+	}
+	slices.SortStableFunc(list, func(a, b ChannelInfo) int {
+		if a.AlwaysOn != b.AlwaysOn && a.AlwaysOn {
+			return -1
+		}
+		if a.AlwaysOn != b.AlwaysOn {
+			return 1
+		}
+		return 0
+	})
+	return list, nil
+}
 
 // ChannelPlug is what this kam hands the channel of kind, with notify.Core.
 func (s Service) ChannelPlug(kind string) *provider.Plug {
@@ -228,7 +282,7 @@ func addDefaults(ctx context.Context, q *queries.Queries, kind string, rules []n
 			break
 		}
 		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: place, Position: int32(i), EveryMinutes: int32(r.EveryMinutes),
-			Events: r.Events, Priorities: orEmpty(r.Priorities), Relations: orEmpty(r.Relations), Projects: []uuid.UUID{}})
+			Events: r.Events, Priorities: orEmpty(r.Priorities), Relations: orEmpty(r.Relations), Projects: []uuid.UUID{}, Scope: "all", Enabled: true})
 	}
 	return err
 }

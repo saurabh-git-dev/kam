@@ -1,30 +1,30 @@
-import { NativeSelect, NativeSelectOption } from "@kam/ui"
+import { NativeSelect, NativeSelectOption, Switch } from "@kam/ui"
 import { CopyPlus, Trash2 } from "@kam/ui/icons"
 import {
-    bundleMinutes,
-    emailMinutes,
     eventGroups,
     eventSummary,
     everyLabel,
     priorities,
     relations,
     ruleFilter,
+    timings,
     toggle,
-    type Provider,
+    type ChannelInfo,
     type Rule,
 } from "../../notificationRules"
 import { Choices } from "./Choices"
+import { ProjectScope } from "./ProjectScope"
 import { Advanced, IconAction } from "../../../settings/SettingsParts"
 
-function timingName(email: boolean, minutes: number) {
-    if (email) return "Summary " + everyLabel(minutes)
+function timingName(summary: boolean, minutes: number) {
+    if (summary) return "Summary " + everyLabel(minutes)
     return minutes ? "Bundle " + everyLabel(minutes) : "Right away"
 }
 
 export function RuleCard({
     index,
     rule,
-    provider,
+    channel,
     projects,
     onChange,
     onRemove,
@@ -33,20 +33,31 @@ export function RuleCard({
 }: {
     index: number
     rule: Rule
-    provider: Provider
+    channel: ChannelInfo
     projects: [string, string][]
     onChange: (rule: Rule) => void
     onRemove: () => void
     onDuplicate?: () => void
     disabled: boolean
 }) {
-    const email = provider === "email"
-    const timing = email ? emailMinutes : [0, ...bundleMinutes]
+    const summary = channel.leastMinutes > 0
     const name = "Rule " + (index + 1)
+    const active = rule.enabled !== false
     return (
-        <section aria-label={name} className="grid gap-3 rounded-xl border bg-panel px-4 py-3">
+        <section
+            aria-label={name}
+            className={
+                "grid gap-3 rounded-xl border bg-panel px-4 py-3" + (active ? "" : " opacity-70")
+            }
+        >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-semibold">
+                    <Switch
+                        aria-label={"Use rule " + (index + 1)}
+                        checked={active}
+                        disabled={disabled}
+                        onCheckedChange={(enabled) => onChange({ ...rule, enabled })}
+                    />
                     {name}
                     <NativeSelect
                         aria-label={"When rule " + (index + 1) + " sends"}
@@ -56,9 +67,9 @@ export function RuleCard({
                             onChange({ ...rule, everyMinutes: Number(event.target.value) })
                         }
                     >
-                        {timing.map((m) => (
+                        {timings(channel).map((m) => (
                             <NativeSelectOption key={m} value={String(m)}>
-                                {timingName(email, m)}
+                                {timingName(summary, m)}
                             </NativeSelectOption>
                         ))}
                     </NativeSelect>
@@ -78,6 +89,7 @@ export function RuleCard({
                     </IconAction>
                 </div>
             </div>
+            <ProjectScope rule={rule} projects={projects} onChange={onChange} disabled={disabled} />
             {/* A rule needs at least one event, so the last one can't be turned off. */}
             <Advanced
                 className=""
@@ -114,7 +126,7 @@ export function RuleCard({
             </Advanced>
             <Advanced
                 className=""
-                title={"Filters: " + (ruleFilter({ ...rule, events: [] }) || "none")}
+                title={"Filters: " + (ruleFilter({ ...rule, events: [], scope: "all" }) || "none")}
             >
                 <Choices
                     label="Priority"
@@ -132,16 +144,6 @@ export function RuleCard({
                     onChange={(list) => onChange({ ...rule, relations: list })}
                     disabled={disabled}
                 />
-                {projects.length > 1 && (
-                    <Choices
-                        label="Projects"
-                        any="All"
-                        list={rule.projects}
-                        choices={projects}
-                        onChange={(list) => onChange({ ...rule, projects: list })}
-                        disabled={disabled}
-                    />
-                )}
             </Advanced>
         </section>
     )

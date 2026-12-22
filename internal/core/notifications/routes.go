@@ -22,5 +22,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.POST("/notifications/snooze", s.SnoozeNotifications).Reads(SnoozeNotificationsInput{}).Returns(204, nil).Problems(400)
 	scoped.GET("/notifications/live", s.LiveChanges).Returns(200, queries.LiveChangeSettingsRow{})
 	scoped.POST("/notifications/live", s.SetLiveChanges).Reads(SetLiveChangesInput{}).Returns(204, nil).Problems(400)
+	scoped.GET("/notifications/channels", s.Channels).Returns(200, base.Page[ChannelInfo]{})
 	scoped.POST("/integrations/delivery", middleware.Need("integrations.manage"), s.SetDelivery).Reads(SetDeliveryInput{}).Returns(204, nil).Problems(400)
+	scoped.POST("/integrations/delivery/push", middleware.Need("integrations.manage"), s.SetPush).Reads(SetPushInput{}).Returns(204, nil).Problems(400)
 }

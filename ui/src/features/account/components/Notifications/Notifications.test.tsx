@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { NotificationPreferencesAnswer, Rule } from "@kam/api"
+import type { ChannelInfo, NotificationPreferencesAnswer, Rule } from "@kam/api"
 import { inboxApi } from "../../../../shared/api/hooks/inbox"
 import { Notifications } from "."
 
@@ -32,9 +32,28 @@ const rule: Rule = {
     priorities: [],
     relations: [],
     projects: [],
+    scope: "all",
+    enabled: true,
 }
+const channel = (key: string, name: string, change: Partial<ChannelInfo> = {}): ChannelInfo => ({
+    key,
+    name,
+    alwaysOn: false,
+    ready: true,
+    enabled: true,
+    needsAccount: false,
+    leastMinutes: 0,
+    bundle: "all",
+    digests: [],
+    ...change,
+})
+const channels = [
+    channel("inbox", "Inbox", { alwaysOn: true }),
+    channel("slack", "Slack", { needsAccount: true, bundle: "item" }),
+    channel("email", "Email", { leastMinutes: 15, ready: false }),
+    channel("web", "Web push", { enabled: false }),
+]
 const answer: NotificationPreferencesAnswer = {
-    emailAvailable: true,
     events: [],
     places: (["inbox", "slack", "email", "web"] as const).map((provider) => ({
         provider,
@@ -56,6 +75,7 @@ const answer: NotificationPreferencesAnswer = {
 
 function show() {
     vi.spyOn(inboxApi, "notificationPreferences").mockResolvedValue(answer)
+    vi.spyOn(inboxApi, "channels").mockResolvedValue({ items: channels, next: "" })
     render(
         <QueryClientProvider
             client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -73,6 +93,31 @@ describe("The notification settings", () => {
         expect(within(now).getByRole("button", { name: /Quiet hours: off/ })).toBeTruthy()
         await userEvent.click(within(now).getByRole("button", { name: /Quiet hours/ }))
         expect(await screen.findByText("Quiet hours here")).toBeTruthy()
+    })
+
+    it("show only the channels that are on and set up in the workspace", async () => {
+        show()
+        await screen.findByRole("tab", { name: "Slack" })
+        expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+            "Inbox",
+            "Slack",
+            "Quiet hours and sound",
+        ])
+    })
+
+    it("turn a rule off and choose its projects in plain view", async () => {
+        const saved = vi
+            .spyOn(inboxApi, "setNotificationPlace")
+            .mockResolvedValue(undefined as never)
+        show()
+        const card = await screen.findByRole("region", { name: "Rule 1" })
+        expect(within(card).getByRole("button", { name: "All projects" })).toBeTruthy()
+        await userEvent.click(within(card).getByRole("button", { name: "Chosen projects" }))
+        await waitFor(() => expect(saved).toHaveBeenCalled())
+        expect(saved.mock.calls[0][0].body.rules[0]).toMatchObject({ scope: "chosen" })
+        await userEvent.click(within(card).getByRole("switch", { name: "Use rule 1" }))
+        await waitFor(() => expect(saved).toHaveBeenCalledTimes(2))
+        expect(saved.mock.calls[1][0].body.rules[0]).toMatchObject({ enabled: false })
     })
 
     it("show a rule with its actions as icons and its filters folded away", async () => {

@@ -17,6 +17,7 @@ export const inboxKeys = {
     notificationPreferences: (workspace: string) => ["notifications", workspace] as const,
     liveChanges: (workspace: string) => ["live-changes", workspace] as const,
     delivery: (workspace: string) => ["delivery", workspace] as const,
+    channels: (workspace: string) => ["notification-channels", workspace] as const,
 }
 
 export const inboxOptions = (workspace: string) =>
@@ -68,7 +69,14 @@ export const myWorkOptions = (workspace: string) =>
         queryFn: async ({ signal }) => (await inboxApi.myWork({ signal })).items,
     })
 
-import type { PushDeviceInput, SetDeliveryInput } from "@kam/api"
+import type { PushDeviceInput, SetDeliveryInput, SetPushInput } from "@kam/api"
+
+/** The channels notifications go out on: what each can do, whether it is set up and on. */
+export const channelsOptions = (workspace: string) =>
+    queryOptions({
+        queryKey: inboxKeys.channels(workspace),
+        queryFn: async ({ signal }) => (await inboxApi.channels({ signal })).items,
+    })
 
 /** Whether web push is on in the workspace, and whether this person's browser gets it. */
 export const getDeliveryOptions = (workspace: string) =>
@@ -77,8 +85,13 @@ export const getDeliveryOptions = (workspace: string) =>
         queryFn: ({ signal }) => inboxApi.getDelivery({ signal }),
     })
 
+/** Turns a channel on or off in the workspace. */
 export const setDeliveryOptions = () =>
     mutationOptions({ mutationFn: (body: SetDeliveryInput) => inboxApi.setDelivery({ body }) })
+
+/** Sets web push up: its contact address, and its key the first time. */
+export const setPushOptions = () =>
+    mutationOptions({ mutationFn: (body: SetPushInput) => inboxApi.setPush({ body }) })
 
 export const pushDeviceOptions = () =>
     mutationOptions({ mutationFn: (body: PushDeviceInput) => inboxApi.pushDevice({ body }) })

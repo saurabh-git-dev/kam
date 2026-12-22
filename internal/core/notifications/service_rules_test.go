@@ -35,6 +35,9 @@ func TestPlaceValidate(t *testing.T) {
 	bad("slack", Place{Rules: []Rule{{Events: []string{"mention"}}}})
 	bad("slack", Place{Rules: []Rule{{Events: []string{"state", "state"}}}})
 	bad("inbox", Place{Rules: []Rule{{}}})
+	bad("inbox", Place{Rules: []Rule{{Events: st, Scope: "some"}}})
+	off := false
+	ok("inbox", Place{Rules: []Rule{{Events: st, Scope: "chosen", Enabled: &off}}})
 	bad("inbox", Place{Rules: []Rule{{Events: st, Priorities: []string{"critical"}}}})
 	bad("inbox", Place{Rules: []Rule{{Events: st, Relations: []string{"everyone"}}}})
 	bad("inbox", Place{Rules: make([]Rule, MaxRules+1)})

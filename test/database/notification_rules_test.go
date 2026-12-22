@@ -498,4 +498,21 @@ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id) OVERRID
  FROM notification_providers c`); got != "email:false:2 gone:true:0 inbox:false:1 slack:false:1 web:false:1 0" {
 		t.Fatal("start-up:", got)
 	}
+
+	// The list of channels leaves out hidden ones and has the inbox first. Root switches a channel off, and what
+	// waits in it goes; the inbox has no switch.
+	list, err := notifications.NewService(&s).ChannelList(ctx)
+	if err != nil || len(list) != 4 || list[0].Key != "inbox" || !list[0].AlwaysOn || !list[0].Ready {
+		t.Fatalf("channels: %+v %v", list, err)
+	}
+	exec("INSERT INTO notification_deliveries(person_id,activity_id,provider,due_at) SELECT $1,max(id),'email',now() FROM item_activities", worker)
+	if n, err := q.SwitchChannel(ctx, notificationsq.SwitchChannelParams{Provider: "email", Enabled: false}); err != nil || n != 1 {
+		t.Fatal("switch email:", n, err)
+	}
+	if got := text("SELECT count(*)||(SELECT enabled::text FROM notification_providers WHERE provider='email') FROM notification_deliveries WHERE provider='email'"); got != "0false" {
+		t.Fatal("email off:", got)
+	}
+	if n, err := q.SwitchChannel(ctx, notificationsq.SwitchChannelParams{Provider: "inbox", Enabled: false}); err != nil || n != 0 {
+		t.Fatal("switch inbox:", n, err)
+	}
 }

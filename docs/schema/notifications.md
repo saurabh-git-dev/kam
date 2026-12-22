@@ -54,7 +54,6 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | one | boolean |  | true |
-| push_enabled | boolean |  | false |
 | contact | text |  | ''::text |
 | public_key | text |  | ''::text |
 | sealed_key | bytea |  | '\x'::bytea |

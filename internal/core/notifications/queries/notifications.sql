@@ -2,9 +2,9 @@
 -- Each place of a person, with their own settings or the defaults, and the defaults beside them.
 SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,
  coalesce((SELECT jsonb_agg(jsonb_build_object('everyMinutes',r.every_minutes,'events',r.events,'priorities',r.priorities,
-  'relations',r.relations,'projects',r.projects) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=pl.id),'[]')::jsonb AS rules,
+  'relations',r.relations,'projects',r.projects,'scope',r.scope,'enabled',r.enabled) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=pl.id),'[]')::jsonb AS rules,
  coalesce((SELECT jsonb_agg(jsonb_build_object('everyMinutes',r.every_minutes,'events',r.events,'priorities',r.priorities,
-  'relations',r.relations,'projects',r.projects) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=d.id),'[]')::jsonb AS default_rules
+  'relations',r.relations,'projects',r.projects,'scope',r.scope,'enabled',r.enabled) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=d.id),'[]')::jsonb AS default_rules
 FROM members m JOIN notification_providers c ON NOT c.hidden
 CROSS JOIN LATERAL notification_place(m.person_id,c.provider) pl
 JOIN notification_places d ON d.person_id IS NULL AND d.provider=c.provider
@@ -23,10 +23,9 @@ WITH place AS (
 SELECT id FROM place;
 
 -- name: AddNotificationRule :exec
-INSERT INTO notification_rules(place_id,position,every_minutes,events,priorities,relations,projects,scope)
+INSERT INTO notification_rules(place_id,position,every_minutes,events,priorities,relations,projects,scope,enabled)
 VALUES(sqlc.arg(place_id)::bigint,sqlc.arg(position)::int,sqlc.arg(every_minutes)::int,sqlc.arg(events)::text[],
- sqlc.arg(priorities)::text[],sqlc.arg(relations)::text[],sqlc.arg(projects)::uuid[],
- CASE WHEN sqlc.arg(projects)::uuid[]<>'{}' THEN 'chosen' ELSE 'all' END);
+ sqlc.arg(priorities)::text[],sqlc.arg(relations)::text[],sqlc.arg(projects)::uuid[],sqlc.arg(scope)::text,sqlc.arg(enabled)::boolean);
 
 -- name: ResetNotificationPlace :exec
 DELETE FROM notification_places WHERE person_id=sqlc.arg(person_id)::uuid AND provider=sqlc.arg(provider)::text;
@@ -116,29 +115,26 @@ FROM (SELECT d.activity_id,d.provider,c.least_minutes,quiet_until(d.person_id,w.
 WHERE n.person_id=sqlc.arg(person_id)::uuid AND n.activity_id=x.activity_id AND n.provider=x.provider;
 -- name: DeliveryStatus :one
 SELECT EXISTS(SELECT FROM code_host_sites WHERE installation_id IS NOT NULL) AS github,
- -- Whether a chat service is connected, which its provider says: the inbox sets it after this query.
- false::boolean AS slack,
- coalesce(d.push_enabled,false)::boolean AS push,
+ -- Push: web push is on and has its keys, so it, not the open pages, shows what comes.
+ (coalesce(d.public_key,'')<>'' AND EXISTS(SELECT FROM notification_providers c WHERE c.provider='web' AND c.enabled AND NOT c.hidden))::boolean AS push,
  coalesce(d.contact,'')::text AS contact, coalesce(d.public_key,'')::text AS public_key,
  EXISTS(SELECT FROM push_devices WHERE grant_id=sqlc.arg(grant_id)) AS registered
 FROM instance_settings i LEFT JOIN delivery_settings d ON true;
 
 
 -- name: ConfigurePush :exec
-INSERT INTO delivery_settings(push_enabled,contact,public_key,sealed_key) VALUES($1,$2,$3,$4)
-ON CONFLICT(one) DO UPDATE SET push_enabled=excluded.push_enabled,
- contact=CASE WHEN excluded.push_enabled THEN excluded.contact ELSE delivery_settings.contact END,
+-- The contact of web push, and its key the first time.
+INSERT INTO delivery_settings(contact,public_key,sealed_key) VALUES($1,$2,$3)
+ON CONFLICT(one) DO UPDATE SET contact=excluded.contact,
  public_key=CASE WHEN delivery_settings.public_key='' THEN excluded.public_key ELSE delivery_settings.public_key END,
  sealed_key=CASE WHEN delivery_settings.public_key='' THEN excluded.sealed_key ELSE delivery_settings.sealed_key END;
-
--- name: ClearProviderQueue :exec
-DELETE FROM notification_deliveries WHERE provider=$1;
 
 -- name: SaveDevice :execrows
 INSERT INTO push_devices(person_id,grant_id,endpoint_hash,subscription)
 SELECT s.person_id,s.id,sqlc.arg(endpoint_hash),sqlc.arg(subscription)
 FROM delivery_settings d CROSS JOIN oauth_grants s
-WHERE d.push_enabled AND d.public_key=sqlc.arg(public_key)
+JOIN notification_providers c ON c.provider='web' AND c.enabled AND NOT c.hidden
+WHERE d.public_key=sqlc.arg(public_key)
  AND s.id=sqlc.arg(grant_id) AND s.person_id=sqlc.arg(person_id)
 ON CONFLICT(grant_id) DO UPDATE SET endpoint_hash=excluded.endpoint_hash, subscription=excluded.subscription;
 
@@ -150,7 +146,7 @@ DELETE FROM push_devices WHERE endpoint_hash=$1 AND subscription=$2;
 
 -- name: DuePush :many
 SELECT n.person_id,min(n.due_at) AS due
-FROM notification_deliveries n JOIN delivery_settings d ON d.push_enabled
+FROM notification_deliveries n JOIN notification_providers c ON c.provider=n.provider AND c.enabled AND NOT c.hidden
 LEFT JOIN browser_notification_windows b ON b.person_id=n.person_id
 WHERE n.provider='web' AND n.attempts<3 AND n.due_at<=now() AND n.due_at>now()-interval '2 minutes'
 AND (b.next_at IS NULL OR b.next_at<=now()) AND EXISTS(
@@ -163,7 +159,7 @@ SELECT p.endpoint_hash,p.subscription,d.contact,d.sealed_key,d.public_key
 FROM push_devices p JOIN oauth_grants s ON s.id=p.grant_id AND s.person_id=p.person_id
 JOIN people u ON u.id=p.person_id AND u.active
 JOIN members m ON m.person_id=p.person_id
-JOIN delivery_settings d ON d.push_enabled
+CROSS JOIN delivery_settings d JOIN notification_providers c ON c.provider='web' AND c.enabled AND NOT c.hidden
 WHERE p.person_id=$1 AND s.idle_until>now() AND s.expires_at>now()
  AND (sqlc.narg(grant_id)::uuid IS NULL OR p.grant_id=sqlc.narg(grant_id));
 -- name: SendReminders :one
@@ -254,7 +250,17 @@ WHERE person.id=sqlc.arg(person_id)::uuid AND person.active
 ORDER BY h.at,h.id;
 
 -- name: ChannelRows :many
-SELECT provider,hidden FROM notification_providers;
+SELECT provider,hidden,enabled FROM notification_providers;
+
+-- name: SwitchChannel :execrows
+-- Root's switch of a channel. Off, what waits in it is dropped.
+WITH switched AS (
+ UPDATE notification_providers SET enabled=sqlc.arg(enabled)::boolean
+ WHERE provider=sqlc.arg(provider)::text AND NOT keeps AND NOT hidden RETURNING provider
+), dropped AS (
+ DELETE FROM notification_deliveries n USING switched s WHERE n.provider=s.provider AND NOT sqlc.arg(enabled)::boolean
+)
+SELECT provider FROM switched;
 
 -- name: SaveChannel :exec
 -- What the channel declares in code. A channel that comes back is shown again.

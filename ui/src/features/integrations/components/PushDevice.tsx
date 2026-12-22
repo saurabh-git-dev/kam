@@ -7,7 +7,7 @@ import { productName } from "../../../shared/lib/product"
 
 function state(settings: GetDeliveryAnswer["settings"] | undefined, supported: boolean) {
     if (!settings) return "Checking device…"
-    if (!settings.push) return "Disabled in workspace integrations."
+    if (!settings.push) return "Not on in this workspace's settings."
     if (!supported) return "Use HTTPS or localhost in a supported browser."
     if (Notification.permission === "denied") return "Allow notifications in browser settings."
     if (settings.registered)

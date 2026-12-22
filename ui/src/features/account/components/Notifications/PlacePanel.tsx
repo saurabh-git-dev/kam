@@ -1,23 +1,24 @@
-import type { PlaceSettings } from "@kam/api"
+import type { ChannelInfo, PlaceSettings } from "@kam/api"
+import type { ReactNode } from "react"
 import { Button } from "@kam/ui"
 import { Bell, Inbox, Plus } from "@kam/ui/icons"
 import { SlackMark } from "../../../../shared/components/PlatformMarks"
 import { confirm } from "../../../../shared/lib/confirm"
 import type { NotificationsState } from "../../hooks/useNotifications"
-import { newRule, placeNames, type Place, type Provider } from "../../notificationRules"
+import { newRule, type Place } from "../../notificationRules"
 import { EmailSetup, SlackSetup, WebSetup } from "./PlaceSetup"
 import { RuleCard } from "./RuleCard"
 import { Advanced } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
-const whenItArrives: Record<Provider, string> = {
+const whenItArrives: Record<string, string> = {
     inbox: `In ${productName}'s inbox, about 20 seconds after a change, so quick edits come as one. A bundle shows everything it collected at once.`,
     slack: `A direct message from ${productName}. Each work item gets one message that is updated as more happens, for up to a week; then a new one starts. Mentions and new comments also reply in its thread, so Slack still notifies you. Rules decide how soon: right away is about 20 seconds after a change, and a bundle sends at fixed times.`,
     email: `An email that sums up what you haven't seen in ${productName} yet. Nothing is sent when everything is seen. Email is never right away: each rule is a summary, at least 15 minutes apart, and a change that matches several rules comes once, in the earliest.`,
     web: `A notification from your browser or phone, even when ${productName} isn't open. Only on devices where you turned it on.`,
 }
 
-const marks = {
+const marks: Record<string, ReactNode> = {
     inbox: <Inbox size={16} className="text-accent" />,
     slack: <SlackMark />,
     email: <Inbox size={16} />,
@@ -26,32 +27,34 @@ const marks = {
 
 export function PlacePanel({
     place,
+    channel,
     workspace,
     email,
-    emailAvailable,
     state,
 }: {
     place: PlaceSettings
+    channel: ChannelInfo
     workspace: string
     email: string
-    emailAvailable: boolean
     state: NotificationsState
 }) {
     const { provider, rules } = place
     const { save, setup } = state
-    const name = placeNames[provider]
-    const disabled = save.isPending || (provider === "email" && !emailAvailable)
+    const name = channel.name
+    const disabled = save.isPending
     const change = (next: Place) => save.mutate({ provider, place: next })
     let example = ""
-    if (rules.length && provider === "email") example = " (for example, urgent work every 15 min)"
+    if (rules.length && channel.leastMinutes) example = " (for example, urgent work every 15 min)"
     else if (rules.length) example = " (for example, bundle low-priority changes every hour)"
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
             <div className="flex gap-2 rounded-xl bg-soft px-4 py-3">
-                <span className="mt-0.5 shrink-0">{marks[provider]}</span>
-                <p>
-                    <strong>When it arrives:</strong> {whenItArrives[provider]}
-                </p>
+                <span className="mt-0.5 shrink-0">{marks[provider] ?? <Bell size={16} />}</span>
+                {whenItArrives[provider] && (
+                    <p>
+                        <strong>When it arrives:</strong> {whenItArrives[provider]}
+                    </p>
+                )}
             </div>
             {provider === "slack" && <SlackSetup state={state} />}
             {provider === "email" && <EmailSetup problem={setup.email} email={email} />}
@@ -61,7 +64,7 @@ export function PlacePanel({
                     key={i}
                     index={i}
                     rule={rule}
-                    provider={provider}
+                    channel={channel}
                     projects={state.projects}
                     disabled={disabled}
                     onChange={(next) =>
@@ -87,7 +90,7 @@ export function PlacePanel({
                     variant="outline"
                     className="h-auto justify-start border-dashed py-2 text-left whitespace-normal text-muted"
                     disabled={disabled}
-                    onClick={() => change({ rules: [...rules, newRule(provider, place)] })}
+                    onClick={() => change({ rules: [...rules, newRule(channel, place)] })}
                 >
                     <Plus />
                     Add a rule{example}
@@ -95,8 +98,8 @@ export function PlacePanel({
             )}
             {!rules.length && (
                 <p className="text-xs text-muted">
-                    {provider === "email"
-                        ? "No rules, so no email is sent."
+                    {channel.leastMinutes
+                        ? "No rules, so nothing is sent."
                         : "No rules, so " + name + " tells you nothing."}
                 </p>
             )}

@@ -1,5 +1,5 @@
 import { Button } from "@kam/ui"
-import { inboxKeys, setDeliveryOptions } from "../../../shared/api/hooks/inbox"
+import { inboxKeys, setPushOptions } from "../../../shared/api/hooks/inbox"
 import { useAction } from "../../../shared/api/useAction"
 import { AppLink } from "../../../shared/components/AppLink"
 import { ErrorText } from "../../../shared/components/ErrorText"
@@ -12,8 +12,9 @@ import { productName } from "../../../shared/lib/product"
 export function WebPush() {
     const workspace = currentWorkspace()
     const query = useDelivery(workspace)
-    const save = useAction(setDeliveryOptions(), [
+    const save = useAction(setPushOptions(), [
         inboxKeys.delivery(workspace),
+        inboxKeys.channels(workspace),
         inboxKeys.notificationPreferences(workspace),
     ])
     return (
@@ -29,22 +30,15 @@ export function WebPush() {
                         onSubmit={(event) => {
                             event.preventDefault()
                             const form = new FormData(event.currentTarget)
-                            save.mutate({
-                                provider: "web",
-                                enabled: form.has("enabled"),
-                                contact: String(form.get("contact") ?? ""),
-                            })
+                            save.mutate({ contact: String(form.get("contact") ?? "") })
                         }}
                     >
-                        <label className="flex items-center gap-2">
-                            <input type="checkbox" name="enabled" defaultChecked={settings.push} />
-                            Use web push in this workspace
-                        </label>
                         <label className="w-full">
                             Contact email
                             <input
                                 name="contact"
                                 type="email"
+                                required
                                 defaultValue={settings.contact}
                                 placeholder="admin@example.com"
                             />
@@ -54,12 +48,19 @@ export function WebPush() {
                             </small>
                         </label>
                         <Button type="submit" disabled={save.isPending}>
-                            Save changes
+                            {settings.publicKey ? "Save changes" : "Set up web push"}
                         </Button>
                         <ErrorText error={save.error} />
                         {save.isSuccess && <p role="status">Saved</p>}
                         <p className="text-muted">
-                            Each person then turns it on for their own browser in{" "}
+                            Turn it on or off for everyone in{" "}
+                            <AppLink
+                                className="text-accent hover:underline"
+                                href="/settings/channels"
+                            >
+                                Channels
+                            </AppLink>
+                            . Each person then turns it on for their own browser in{" "}
                             <AppLink
                                 className="text-accent hover:underline"
                                 href="/settings/notifications"

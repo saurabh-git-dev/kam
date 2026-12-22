@@ -1,0 +1,73 @@
+import type { Rule } from "../../notificationRules"
+import { Pill } from "./Choices"
+
+/** Which projects a rule is about: all of them, or the chosen ones. Chosen with none left, it sends nothing. */
+export function ProjectScope({
+    rule,
+    projects,
+    onChange,
+    disabled,
+}: {
+    rule: Rule
+    projects: [string, string][]
+    onChange: (rule: Rule) => void
+    disabled: boolean
+}) {
+    const chosen = rule.scope === "chosen"
+    return (
+        <div className="grid gap-1.5">
+            <div role="group" aria-label="Projects" className="flex flex-wrap items-center gap-1.5">
+                <span aria-hidden className="w-24 shrink-0 text-xs text-muted">
+                    Projects
+                </span>
+                <Pill
+                    on={!chosen}
+                    disabled={disabled}
+                    onClick={() => onChange({ ...rule, scope: "all", projects: [] })}
+                >
+                    All projects
+                </Pill>
+                <Pill
+                    on={chosen}
+                    disabled={disabled}
+                    onClick={() => onChange({ ...rule, scope: "chosen" })}
+                >
+                    Chosen projects
+                </Pill>
+            </div>
+            {chosen && (
+                <div
+                    role="group"
+                    aria-label="Chosen projects"
+                    className="flex flex-wrap items-center gap-1.5 pl-25.5"
+                >
+                    {projects.map(([id, name]) => {
+                        const on = rule.projects.includes(id)
+                        return (
+                            <Pill
+                                key={id}
+                                on={on}
+                                disabled={disabled}
+                                onClick={() =>
+                                    onChange({
+                                        ...rule,
+                                        projects: on
+                                            ? rule.projects.filter((one) => one !== id)
+                                            : [...rule.projects, id],
+                                    })
+                                }
+                            >
+                                {name}
+                            </Pill>
+                        )
+                    })}
+                    {!rule.projects.length && (
+                        <small className="text-xs text-muted">
+                            No project chosen, so this rule sends nothing.
+                        </small>
+                    )}
+                </div>
+            )}
+        </div>
+    )
+}

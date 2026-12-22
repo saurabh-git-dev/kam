@@ -290,7 +290,7 @@ func TestSlackNotifications(t *testing.T) {
 	contains(preferences("PUT", "/places/email", `{"rules":[{"everyMinutes":1440,"events":["comment"]},{"everyMinutes":0,"events":["comment"]}]}`, 422), `"pointer":"#/rules/1/everyMinutes"`)
 	place("email", `{"rules":[{"everyMinutes":1440,"events":["comment"]},{"everyMinutes":15,"priorities":["urgent"],"events":["comment"]}]}`, 204)
 	place("slack", `{"rules":[{"events":["state"]},{"everyMinutes":60,"events":["comment","assignment"]}]}`, 204)
-	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":true,"rules":[{"events":["state"],`, `{"events":["comment","assignment"],`, `"everyMinutes":60}]`)
+	contains(preferences("GET", "", "", 200), `"provider":"slack","customized":true,"rules":[{"scope":"all","events":["state"],`, `{"scope":"all","events":["comment","assignment"],`, `"everyMinutes":60}]`)
 	preferences("POST", "/places/slack/reset", "{}", 204)
 	place("email", `{"rules":[]}`, 204)
 	preferences("POST", "/places/slack/reset", "{}", 204)
@@ -512,7 +512,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	configure := func(token string, status int) {
-		req := httptest.NewRequest("POST", "/api/v1/integrations/delivery", strings.NewReader(`{"provider":"web","enabled":true,"contact":"admin@example.test"}`))
+		req := httptest.NewRequest("POST", "/api/v1/integrations/delivery/push", strings.NewReader(`{"contact":"admin@example.test"}`))
 		req.Header.Set("Origin", s.Origin)
 		req.Header.Set("Content-Type", "application/json")
 		req.AddCookie(&http.Cookie{Name: "kam_access", Value: token})

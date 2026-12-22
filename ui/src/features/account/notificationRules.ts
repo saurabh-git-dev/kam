@@ -1,19 +1,11 @@
-import type { Place, PlaceSettings, QuietHoursRow, Rule } from "@kam/api"
+import type { ChannelInfo, Place, PlaceSettings, QuietHoursRow, Rule } from "@kam/api"
 
-export type Provider = PlaceSettings["provider"]
+export type Provider = string
 
-export type { Place, PlaceSettings, Rule }
+export type { ChannelInfo, Place, PlaceSettings, Rule }
 type Event = Rule["events"][number]
 type Priority = Rule["priorities"][number]
 type Relation = Rule["relations"][number]
-
-export const places: Provider[] = ["inbox", "slack", "email", "web"]
-export const placeNames: Record<Provider, string> = {
-    inbox: "Inbox",
-    slack: "Slack",
-    email: "Email",
-    web: "Web Push",
-}
 
 export const eventGroups: [string, [Event, string][]][] = [
     [
@@ -74,8 +66,12 @@ export const relations: [Relation, string][] = [
     ["created", "Created by me"],
 ]
 
-export const bundleMinutes = [15, 30, 60, 180]
-export const emailMinutes = [15, 30, 60, 180, 1440]
+/** The timings a rule of the channel may have: right away or a bundle, or for a channel that always bundles, a
+ * summary of at least its least minutes, up to a day. */
+export function timings(channel: Pick<ChannelInfo, "leastMinutes">) {
+    if (!channel.leastMinutes) return [0, 15, 30, 60, 180]
+    return [15, 30, 60, 180, 1440].filter((m) => m >= channel.leastMinutes)
+}
 
 export function everyLabel(minutes: number) {
     if (minutes === 0) return "right away"
@@ -90,6 +86,8 @@ export const emptyRule = (everyMinutes = 0, events: Event[] = []): Rule => ({
     priorities: [],
     relations: [],
     projects: [],
+    scope: "all",
+    enabled: true,
 })
 
 /** The events a new rule of a place starts with: those its default rules list, not another rule's. */
@@ -98,9 +96,9 @@ export function defaultEvents(settings: Pick<PlaceSettings, "defaultRules">): Ev
     return allEvents.filter((e) => listed.has(e))
 }
 
-export function newRule(provider: Provider, settings: PlaceSettings): Rule {
+export function newRule(channel: Pick<ChannelInfo, "leastMinutes">, settings: PlaceSettings): Rule {
     return emptyRule(
-        settings.rules.length || provider === "email" ? 60 : 0,
+        settings.rules.length || channel.leastMinutes ? 60 : 0,
         defaultEvents(settings),
     )
 }
@@ -139,24 +137,25 @@ export function ruleFilter(rule: Rule) {
                 .join(" or ")
                 .toLowerCase(),
         )
-    if (rule.projects.length)
+    if (rule.scope === "chosen")
         parts.push(rule.projects.length === 1 ? "one project" : `${rule.projects.length} projects`)
     return parts.join(", ")
 }
 
 export function placeSummary(provider: Provider, place: Place) {
-    if (!place.rules.length) return "off"
+    const rules = place.rules.filter((rule) => rule.enabled !== false)
+    if (!rules.length) return "off"
     // Email sends only what is still unseen when its summary goes out.
     const unseen = provider === "email" ? ", unseen only" : ""
-    if (place.rules.length === 1) {
-        const filter = ruleFilter(place.rules[0])
-        return everyLabel(place.rules[0].everyMinutes) + unseen + (filter ? " · " + filter : "")
+    if (rules.length === 1) {
+        const filter = ruleFilter(rules[0])
+        return everyLabel(rules[0].everyMinutes) + unseen + (filter ? " · " + filter : "")
     }
-    const parts = place.rules.map((rule, i) => {
+    const parts = rules.map((rule, i) => {
         const filter = ruleFilter(rule)
         return (filter || (i ? "the rest" : "everything")) + " " + everyLabel(rule.everyMinutes)
     })
-    return `${place.rules.length} rules · ${parts.join(", ")}${unseen}`
+    return `${rules.length} rules · ${parts.join(", ")}${unseen}`
 }
 
 export type Quiet = QuietHoursRow

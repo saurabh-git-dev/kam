@@ -17,7 +17,6 @@ const delivery = (change: Partial<DeliveryStatusRow> = {}) => ({
         publicKey: "key",
         push: true,
         registered: false,
-        slack: false,
         ...change,
     },
 })
@@ -37,6 +36,7 @@ const me = (permissions: string[]): Me => ({
 beforeEach(() => {
     vi.spyOn(settingsApi, "integrationErrors").mockResolvedValue({ items: [], next: "" })
     vi.spyOn(codehostsApi, "listCodeHostAccounts").mockResolvedValue({ items: [], next: "" })
+    vi.spyOn(inboxApi, "channels").mockResolvedValue({ items: [], next: "" })
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -70,16 +70,13 @@ describe("the integrations", () => {
 })
 
 describe("web push", () => {
-    it("saves whether it is on and the contact address", async () => {
+    it("saves the contact address", async () => {
         vi.spyOn(inboxApi, "getDelivery").mockResolvedValue(delivery())
-        const save = vi.spyOn(inboxApi, "setDelivery").mockResolvedValue()
+        const save = vi.spyOn(inboxApi, "setPush").mockResolvedValue()
         renderPage(<WebPush />)
-        await userEvent.click(await screen.findByRole("checkbox", { name: /Use web push/ }))
-        await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+        await userEvent.click(await screen.findByRole("button", { name: "Save changes" }))
         await waitFor(() =>
-            expect(save).toHaveBeenCalledWith({
-                body: { provider: "web", enabled: false, contact: "admin@example.com" },
-            }),
+            expect(save).toHaveBeenCalledWith({ body: { contact: "admin@example.com" } }),
         )
         expect(await screen.findByRole("status")).toHaveProperty("textContent", "Saved")
     })
@@ -87,7 +84,7 @@ describe("web push", () => {
     it("says on someone's browser when the workspace has it off, and offers nothing to press", async () => {
         vi.spyOn(inboxApi, "getDelivery").mockResolvedValue(delivery({ push: false }))
         renderPage(<PushDevice workspace="default" />)
-        expect(await screen.findByText("Disabled in workspace integrations.")).toBeTruthy()
+        expect(await screen.findByText("Not on in this workspace's settings.")).toBeTruthy()
         expect(screen.queryByRole("button")).toBeNull()
     })
 })

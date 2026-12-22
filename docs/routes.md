@@ -150,7 +150,9 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/notifications/snooze` | `internal/core/notifications/handlers_notifications.go` `SnoozeNotifications` | notifications.SnoozeNotificationsInput | 204 |
 | GET `/api/v1/notifications/live` | `internal/core/notifications/handlers_notifications.go` `LiveChanges` |  | 200 queries.LiveChangeSettingsRow |
 | POST `/api/v1/notifications/live` | `internal/core/notifications/handlers_notifications.go` `SetLiveChanges` | notifications.SetLiveChangesInput | 204 |
+| GET `/api/v1/notifications/channels` | `internal/core/notifications/handlers_delivery.go` `Channels` |  | 200 base.Page[core/notifications.ChannelInfo] |
 | POST `/api/v1/integrations/delivery` | `internal/core/notifications/handlers_delivery.go` `SetDelivery` | notifications.SetDeliveryInput | 204 |
+| POST `/api/v1/integrations/delivery/push` | `internal/core/notifications/handlers_delivery.go` `SetPush` | notifications.SetPushInput | 204 |
 | GET `/api/v1/notifications/read/events` | `internal/core/inbox/handlers_read_stream.go` `ReadStream` |  | 200 text/event-stream |
 | GET `/api/v1/inbox` | `internal/core/inbox/handlers_inbox.go` `Inbox` | base.Paging | 200 base.Page[core/inbox/queries.ListInboxRow] |
 | POST `/api/v1/inbox/:id/read` | `internal/core/inbox/handlers_inbox.go` `ReadInbox` |  | 204 |

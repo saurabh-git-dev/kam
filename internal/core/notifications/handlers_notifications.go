@@ -28,7 +28,7 @@ func (s Handlers) NotificationPreferences(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, NotificationPreferencesAnswer{EmailAvailable: s.Email != nil, Places: places, Events: Events, Quiet: quiet})
+	c.JSON(200, NotificationPreferencesAnswer{Places: places, Events: Events, Quiet: quiet})
 }
 
 // refused adds the fields that notifications refused to the problems of a body, and answers 400 at once for a
@@ -151,7 +151,7 @@ func (s Handlers) SetNotificationPlace(c *gin.Context) {
 			break
 		}
 		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: id, Position: int32(i), EveryMinutes: r.EveryMinutes,
-			Events: r.Events, Priorities: r.Priorities, Relations: r.Relations, Projects: r.Projects})
+			Events: r.Events, Priorities: r.Priorities, Relations: r.Relations, Projects: r.Projects, Scope: r.Scope, Enabled: *r.Enabled})
 	}
 	if err == nil {
 		err = q.RescheduleNotifications(ctx, queries.RescheduleNotificationsParams{PersonID: actor.ID, Provider: provider})
@@ -198,7 +198,7 @@ func (s Handlers) ResetNotificationPlace(c *gin.Context) {
 func (s Handlers) WebNotifications(c *gin.Context) {
 	actor := base.Me(c)
 	ctx := c.Request.Context()
-	d, err := s.deliveryStatus(c)
+	d, err := s.Queries.DeliveryStatus(c.Request.Context(), grantOf(c))
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -265,7 +265,7 @@ func (s Handlers) SetLiveChanges(c *gin.Context) {
 // PlaceSettings is one place that tells a person, with what kam sends there when they changed nothing. Each rule
 // lists its own events.
 type PlaceSettings struct {
-	Provider     string           `json:"provider" enum:"inbox,slack,email,web"`
+	Provider     string           `json:"provider"`
 	Customized   bool             `json:"customized"`
 	Rules        base.Raw[[]Rule] `json:"rules"`
 	DefaultRules base.Raw[[]Rule] `json:"defaultRules"`
@@ -294,8 +294,7 @@ type SetLiveChangesInput struct {
 }
 
 type NotificationPreferencesAnswer struct {
-	EmailAvailable bool                  `json:"emailAvailable"`
-	Places         []PlaceSettings       `json:"places"`
-	Events         []string              `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze"`
-	Quiet          queries.QuietHoursRow `json:"quiet"`
+	Places []PlaceSettings       `json:"places"`
+	Events []string              `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze"`
+	Quiet  queries.QuietHoursRow `json:"quiet"`
 }
