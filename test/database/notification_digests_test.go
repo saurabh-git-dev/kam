@@ -96,10 +96,9 @@ func TestNotificationDigests(t *testing.T) {
 	comment := func(words string) {
 		t.Helper()
 		exec(addComment, item, owner, words)
+		notifyNow(t, db)
 		exec("UPDATE inbox_queue SET ready_at=now()-interval '1 second'")
-		if _, err := q.FillInbox(ctx); err != nil {
-			t.Fatal(err)
-		}
+		notifyNow(t, db)
 	}
 	// rule makes the worker's email one digest rule of comments.
 	rule := func(schedule string, day *int, at string) {

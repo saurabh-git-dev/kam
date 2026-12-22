@@ -74,13 +74,13 @@ func TestNotificationRules(t *testing.T) {
 		} else {
 			exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,'',$4)", item, owner, field, next)
 		}
+		notifyNow(t, db)
 		exec("UPDATE inbox_queue SET ready_at=now()-interval '1 second'")
-		if _, err := q.FillInbox(ctx); err != nil {
-			t.Fatal(err)
-		}
+		notifyNow(t, db)
 	}
 	waiting := func() string {
 		t.Helper()
+		notifyNow(t, db)
 		return text(`SELECT coalesce(string_agg(n.provider||':'||a.field||'@'||coalesce(n.minutes::text,n.schedule),' ' ORDER BY n.provider,a.id),'')
  FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1`, worker)
 	}

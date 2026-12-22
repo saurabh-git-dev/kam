@@ -71,7 +71,11 @@ func TestMembers(t *testing.T) {
 				t.Errorf("%q should be saved as %q: %s", one[0], one[1], got)
 			}
 		}
-		inbox := string(people.Admin.Get(t, "/api/v1/inbox").Want(200).Body)
+		var inbox string
+		harness.Eventually(t, func() bool {
+			inbox = string(people.Admin.Get(t, "/api/v1/inbox").Want(200).Body)
+			return strings.Contains(inbox, "Hello @Ada Admin, look")
+		})
 		if !strings.Contains(inbox, "Hello @Ada Admin, look") {
 			t.Errorf("nobody was told: %s", inbox)
 		}

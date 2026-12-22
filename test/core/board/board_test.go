@@ -273,6 +273,7 @@ func TestBoard(t *testing.T) {
 		people.Admin.Post(t, project+"/items/"+item.ID+"/assignees", map[string]any{"personId": me.ID, "selected": true}).Want(204)
 		people.Admin.Post(t, project+"/items/"+other.ID+"/comments", map[string]any{"body": "Nobody follows this"}).Want(200, 201, 204)
 		people.Admin.Post(t, project+"/archive", map[string]any{"itemIds": []string{item.ID}, "archived": true}).Want(200, 204)
+		harness.Eventually(t, func() bool { return counted(people.Member) > before })
 		after := read(people.Member, "/recent?after="+strconv.FormatInt(start.Newest, 10))
 		if !slices.ContainsFunc(after.Changes, func(one struct {
 			ID     int64  `json:"id"`

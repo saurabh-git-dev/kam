@@ -18,11 +18,12 @@ func (s Jobs) notificationCleanup(ctx context.Context) {
 	}
 }
 
-// notificationRound fills the inbox, then sends what is due in each channel that core hands its notices.
+// notificationRound tells people of what changed and fills their inboxes, then sends what is due in each channel
+// that core hands its notices.
 func (s Jobs) notificationRound(ctx context.Context) {
-	err := s.Inbox.Fill(ctx)
+	err := s.Notifications.Process(ctx)
 	if err != nil {
-		log.Print("Inbox update failed")
+		log.Printf("Inbox update failed: %v", err)
 	}
 	s.note(ctx, workInbox, failed("Filling the inbox", err))
 	for _, channel := range s.Notifications.Channels() {

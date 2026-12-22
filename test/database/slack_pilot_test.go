@@ -268,8 +268,9 @@ func TestSlackPilotMessages(t *testing.T) {
 		t.Fatalf("change was not saved privately: %s %s", status(1), done.raw)
 	}
 	waiting := func() string { return query("SELECT count(*)::text FROM chat_notifications") }
+	notifyNow(t, db)
 	query("WITH x AS (UPDATE inbox_queue SET ready_at=now() RETURNING 1) SELECT count(*)::text FROM x")
-	query("SELECT fill_inbox(NULL)::text")
+	notifyNow(t, db)
 	if waiting() != "1" {
 		t.Fatal("the creator, who watches it, should hear about the change")
 	}

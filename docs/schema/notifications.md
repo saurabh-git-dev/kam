@@ -12,6 +12,7 @@ erDiagram
     item_activities }o--|| inbox_entries : "first_activity_id"
     item_activities }o--|| inbox_queue : "activity_id"
     item_activities }o--|| inbox_queue : "first_activity_id"
+    item_activities }o--|| notification_queue : "activity_id"
     members }o--|| browser_notification_windows : "person_id"
     members }o--|| notification_deliveries : "person_id"
     members }o--|| notification_places : "person_id"
@@ -174,6 +175,19 @@ erDiagram
 | digests | text[] |  | '{}'::text[] |
 
 - PRIMARY KEY (provider)
+
+## notification_queue
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| activity_id | bigint |  |  |
+| recipients | uuid[] | yes |  |
+| queued_at | timestamp with time zone |  | now() |
+
+- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX notification_queue_activity ON notification_queue (activity_id)
 
 ## notification_rules
 

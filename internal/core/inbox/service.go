@@ -28,17 +28,3 @@ func (s Service) List(ctx context.Context, db queries.DBTX, params ListParams) (
 	}
 	return q.ListInbox(ctx, params)
 }
-
-func (s Service) Fill(ctx context.Context) error {
-	people, err := s.queries.WaitingRecipients(ctx)
-	if err != nil || len(people) == 0 {
-		return err
-	}
-	if _, err := s.queries.FillInbox(ctx); err != nil {
-		return err
-	}
-	for _, person := range people {
-		s.app.Announce(ctx, app.PersonChannel(person))
-	}
-	return nil
-}

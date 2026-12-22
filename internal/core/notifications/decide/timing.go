@@ -204,7 +204,7 @@ func ShownAt(ruleMinutes *int, reaction bool, now time.Time, zone *time.Location
 // this one goes on with) and waiting (the earliest start of what waits): two minutes from that start, or 20 seconds
 // from now if that comes first. What waits on the item moves to the same ready time.
 func Queue(kind string, since, waiting *time.Time, now time.Time) (start, ready time.Time) {
-	if kind == "comment" || kind == "mention" || kind == "assignment" {
+	if AtOnce(kind) {
 		return now, now
 	}
 	start = now
@@ -214,6 +214,11 @@ func Queue(kind string, since, waiting *time.Time, now time.Time) (start, ready 
 		}
 	}
 	return start, minTime(start.Add(2*time.Minute), now.Add(20*time.Second))
+}
+
+// AtOnce tells whether a change of this kind enters the inbox at once, rather than gathering with others.
+func AtOnce(kind string) bool {
+	return kind == "comment" || kind == "mention" || kind == "assignment"
 }
 
 // ReminderKind is the reminder an assignee gets for a due date on their today: overdue up to three days past it,

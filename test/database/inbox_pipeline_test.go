@@ -52,9 +52,10 @@ func TestInboxPipeline(t *testing.T) {
 		t.Helper()
 		if field == "comment" {
 			exec(addComment, item, actor, next)
-			return
+		} else {
+			exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, actor, field, old, next)
 		}
-		exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, actor, field, old, next)
+		notifyNow(t, db)
 	}
 	change := func(field, old, next string) { t.Helper(); by(owner, field, old, next) }
 	// The unread entries of the worker: "field:before>after".
@@ -76,9 +77,7 @@ func TestInboxPipeline(t *testing.T) {
 	}
 	fill := func() {
 		t.Helper()
-		if _, err := q.FillInbox(ctx); err != nil {
-			t.Fatal(err)
-		}
+		notifyNow(t, db)
 	}
 	clear := func() { t.Helper(); exec("DELETE FROM inbox_queue"); exec("DELETE FROM inbox_entries") }
 	clear()

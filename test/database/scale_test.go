@@ -143,6 +143,7 @@ func TestScale(t *testing.T) {
 			return n
 		}
 		told := func(module uuid.UUID) int {
+			notifyNow(t, db)
 			return count(`SELECT (SELECT count(*) FROM inbox_queue q JOIN item_activities a ON a.id=q.activity_id WHERE a.field='module' AND a.old_value=$1::text)
  + (SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE a.field='module' AND a.old_value=$1::text)`, module)
 		}

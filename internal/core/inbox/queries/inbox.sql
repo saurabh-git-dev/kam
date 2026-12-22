@@ -36,12 +36,6 @@ LEFT JOIN project_states before_state ON a.field='state' AND before_state.projec
 LEFT JOIN project_states after_state ON a.field='state' AND after_state.project_id=p.id AND after_state.id::text=a.new_value
 ORDER BY coalesce(e.reacted_at,a.at) DESC,e.activity_id DESC;
 
--- name: WaitingRecipients :many
-SELECT DISTINCT q.recipient FROM inbox_queue q WHERE q.ready_at<=now();
-
--- name: FillInbox :one
-SELECT fill_inbox(NULL)::int;
-
 -- name: ReadInbox :execrows
 -- An entry read in the inbox counts as read everywhere: every change it holds stops showing on open boards. Marked
 -- unread, they show again.

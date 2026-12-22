@@ -35,28 +35,63 @@ func subject(c Change) string {
 	return c.Old
 }
 
-// carries tells whether next goes on with prev for the recipient. A mention is the person's own and never folds.
-func carries(prev, next Change, recipient uuid.UUID) bool {
+// Carries tells whether next goes on with prev for the recipient. A mention is the person's own and never folds.
+func Carries(prev, next Change, recipient uuid.UUID) bool {
 	return Continues(prev, next) && !slices.Contains(prev.Mentions, recipient)
 }
 
 // Undoes tells whether next takes back what the recipient was going to hear, or has unread, of prev: the value is back
 // to what it was before first (the change prev itself went on with), or the person whom prev assigned is taken off.
 func Undoes(first, prev, next Change, recipient uuid.UUID) bool {
-	return carries(prev, next, recipient) &&
+	return Carries(prev, next, recipient) &&
 		(first.Old == next.New || prev.Field != "label" && prev.New == recipient.String())
 }
 
 // Merges tells whether next replaces the recipient's unread entry of prev, keeping first as where the run of changes
 // started: it goes on with it, mentions nobody of the two, and does not end where it began.
 func Merges(first, prev, next Change, recipient uuid.UUID) bool {
-	return carries(prev, next, recipient) && !slices.Contains(next.Mentions, recipient) && first.Old != next.New
+	return Carries(prev, next, recipient) && !slices.Contains(next.Mentions, recipient) && first.Old != next.New
 }
 
-// Follower is someone who follows an item: an assignee or a watcher, and whether they watch it.
+// Follower is someone who follows an item: an assignee or a watcher (who has a row of their own, watching or not),
+// and whether they watch it.
 type Follower struct {
 	Person   uuid.UUID
 	Watching bool
+	Assigned bool
+	Watcher  bool
+}
+
+// FollowersAt are the followers of an item as they were at a change, from those of now and the changes of its
+// assignees since, newest first: each is taken back. Watchers keep what they have now, which has no history.
+func FollowersAt(now []Follower, later []Change) []Follower {
+	assigned := map[uuid.UUID]bool{}
+	for _, f := range now {
+		assigned[f.Person] = f.Assigned
+	}
+	for _, c := range later {
+		if added, err := uuid.Parse(c.New); err == nil {
+			assigned[added] = false
+		}
+		if removed, err := uuid.Parse(c.Old); err == nil {
+			assigned[removed] = true
+		}
+	}
+	var out []Follower
+	for _, f := range now {
+		f.Assigned = assigned[f.Person]
+		delete(assigned, f.Person)
+		if f.Assigned || f.Watcher {
+			out = append(out, f)
+		}
+	}
+	for person, was := range assigned {
+		if was {
+			out = append(out, Follower{Person: person, Watching: true, Assigned: true})
+		}
+	}
+	slices.SortFunc(out, func(a, b Follower) int { return strings.Compare(a.Person.String(), b.Person.String()) })
+	return out
 }
 
 // Recipients are who hears of a change: the followers who watch it, or whom it assigns, but not its actor nor anyone

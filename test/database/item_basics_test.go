@@ -608,6 +608,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		}
 		heard := func(email, comment string) bool {
 			t.Helper()
+			notifyNow(t, db)
 			return query("SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN people p ON p.id=e.recipient WHERE p.email=$1 AND e.activity_id=$2)::text", email, comment) == "true"
 		}
 		post(204, "member", "/items/"+a+"/watch", object{"watching": false})
@@ -629,6 +630,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		if _, root, _ = strings.Cut(say(201, "owner", "Still here", id), " "); root != first {
 			t.Fatal("a thread stays together without its first comment", root)
 		}
+		notifyNow(t, db)
 		if _, err := db.Exec(ctx, "DELETE FROM inbox_entries WHERE activity_id>=$1::text::bigint", first); err != nil {
 			t.Fatal(err)
 		}
@@ -651,6 +653,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		}
 		waiting := func(item string) string {
 			t.Helper()
+			notifyNow(t, db)
 			return query("SELECT count(*)::text FROM inbox_queue q JOIN item_activities x ON x.id=q.activity_id WHERE x.item_id=$1 AND x.field='blocked'", item)
 		}
 		move(204, "owner", a, open, false)
@@ -887,6 +890,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	}
 
 	inbox := func(name string) string {
+		notifyNow(t, db)
 		return query("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1", people[name])
 	}
 	assign := func(want int, actor, name string, selected bool) {
@@ -958,6 +962,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 
 	at := func(name string) string { return "[@" + name + "](person:" + people[name].String() + ")" }
 	unread := func(name string) string {
+		notifyNow(t, db)
 		return query(`SELECT coalesce(string_agg(notification_kind(h.field,h.new_value,h.mentions,e.recipient),' ' ORDER BY h.id),'')
  FROM inbox_entries e JOIN item_activities h ON h.id=e.activity_id WHERE e.recipient=$1 AND e.read_at IS NULL`, people[name])
 	}

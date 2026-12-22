@@ -186,6 +186,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	turn(204, "owner", held, `{"on":true}`)
 	pull(107, heldKey, "merged")
 	want(held, "started", "blocked")
+	notifyNow(t, db)
 	if got := text("SELECT string_agg(p.name,',' ORDER BY p.name) FROM inbox_queue i JOIN item_activities a ON a.id=i.activity_id JOIN people p ON p.id=i.recipient WHERE a.item_id=$1 AND a.field='merge'", held); got != "colleague,owner" {
 		t.Fatalf("told %s", got)
 	}

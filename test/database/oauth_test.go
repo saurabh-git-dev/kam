@@ -513,6 +513,7 @@ func TestOAuth(t *testing.T) {
 			exec(addComment, item, actor, "[@Deploy bot](person:"+machine+") [@Helper](person:"+bot+")")
 		}
 		heard := func() string {
+			notifyNow(t, db)
 			return text("SELECT count(*) FILTER (WHERE recipient=$1)||' '||count(*) FILTER (WHERE recipient=$2) FROM inbox_entries", machine, bot)
 		}
 		if say(machine); heard() != "0 0" {

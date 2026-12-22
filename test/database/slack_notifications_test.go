@@ -90,7 +90,7 @@ func TestSlackNotifications(t *testing.T) {
 		}
 		exec("INSERT INTO item_activities(item_id,actor,field,new_value) VALUES ($1,$2,$3,$4)", item, actor, field, value)
 	}
-	arrive := func() { exec("UPDATE inbox_queue SET ready_at=now()"); exec("SELECT fill_inbox(NULL)") }
+	arrive := func() { notifyNow(t, db); exec("UPDATE inbox_queue SET ready_at=now()"); notifyNow(t, db) }
 	due := func() { arrive(); exec("UPDATE chat_notifications SET due_at=now()") }
 
 	var messages, updates []string
@@ -144,6 +144,7 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	queued := func(want int) {
 		t.Helper()
+		notifyNow(t, db)
 		var count int
 		if err := db.QueryRow(ctx, "SELECT count(*) FROM chat_notifications").Scan(&count); err != nil || count != want {
 			t.Fatalf("want %d queued, got %d %v", want, count, err)
@@ -198,6 +199,7 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	// Reading the inbox or losing access before delivery means no message.
 	change(items[0], owner, "comment", "Already seen")
+	notifyNow(t, db)
 	exec("UPDATE inbox_entries SET read_at=now()")
 	due()
 	run(0)

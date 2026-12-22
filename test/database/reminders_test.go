@@ -65,10 +65,9 @@ func TestDueReminders(t *testing.T) {
 	// What a person has unread from reminders: "title:kind", in order. Like other changes they wait a little in the queue.
 	inbox := func(person uuid.UUID) string {
 		t.Helper()
+		notifyNow(t, db)
 		exec("UPDATE inbox_queue SET ready_at=now()-interval '1 second'")
-		if _, err := q.FillInbox(ctx); err != nil {
-			t.Fatal(err)
-		}
+		notifyNow(t, db)
 		var got string
 		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(w.title||':'||a.new_value,' ' ORDER BY w.title),'') FROM inbox_entries e
  JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id WHERE e.recipient=$1 AND a.field='reminder' AND e.shown_at<=now()`, person).Scan(&got); err != nil {

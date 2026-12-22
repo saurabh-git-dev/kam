@@ -2,6 +2,7 @@ package decide
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -163,8 +164,35 @@ func TestUndoesAndMerges(t *testing.T) {
 	}
 }
 
+func TestFollowersAt(t *testing.T) {
+	now := []Follower{
+		{Person: ann, Watching: true, Assigned: true},
+		{Person: ben, Watching: false, Watcher: true, Assigned: true},
+		{Person: cat, Watching: true, Watcher: true},
+	}
+	for _, one := range []struct {
+		name  string
+		later []Change
+		want  []Follower
+	}{
+		{"nothing since", nil, now},
+		{"assigned since", []Change{{New: ann.String()}}, now[1:]},
+		{"a watcher assigned since still watches", []Change{{New: cat.String()}}, now},
+		{"handed on since", []Change{{Old: ann.String(), New: ben.String()}}, []Follower{now[0], {Person: ben, Watcher: true}, now[2]}},
+		{"taken off since", []Change{{Old: other.String()}}, append(slices.Clone(now), Follower{Person: other, Watching: true, Assigned: true})},
+		{"taken off, then assigned again", []Change{{New: ann.String()}, {Old: ann.String()}}, now},
+	} {
+		got := FollowersAt(now, one.later)
+		want := slices.Clone(one.want)
+		slices.SortFunc(want, func(a, b Follower) int { return strings.Compare(a.Person.String(), b.Person.String()) })
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: got %+v, want %+v", one.name, got, want)
+		}
+	}
+}
+
 func TestRecipients(t *testing.T) {
-	followers := []Follower{{ann, true}, {ben, false}, {cat, true}}
+	followers := []Follower{{Person: ann, Watching: true}, {Person: ben}, {Person: cat, Watching: true}}
 	for _, one := range []struct {
 		name                 string
 		c                    Change
