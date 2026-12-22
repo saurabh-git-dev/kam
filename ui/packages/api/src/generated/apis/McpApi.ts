@@ -43,6 +43,10 @@ export interface AnswerMCPRequest {
     body: RPCRequest;
 }
 
+export interface GiveDownloadRequest {
+    token: string;
+}
+
 export interface TakeUploadRequest {
     token: string;
     body: any | null;
@@ -113,6 +117,50 @@ export class McpApi extends runtime.BaseAPI {
             default:
                 return await response.value();
         }
+    }
+
+    /**
+     * Creates request options for giveDownload without sending the request
+     */
+    async giveDownloadRequestOpts(requestParameters: GiveDownloadRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling giveDownload().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/downloads/{token}`;
+        urlPath = urlPath.replace('{token}', encodeURIComponent(String(requestParameters['token'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Gives the one file that an agent asked this address for
+     */
+    async giveDownloadRaw(requestParameters: GiveDownloadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.giveDownloadRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.VoidApiResponse(response);
+    }
+
+    /**
+     * Gives the one file that an agent asked this address for
+     */
+    async giveDownload(requestParameters: GiveDownloadRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+        await this.giveDownloadRaw(requestParameters, initOverrides);
     }
 
     /**
