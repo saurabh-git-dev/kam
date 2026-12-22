@@ -14,9 +14,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// The addresses that providers add with provider.Addressed, in the order of integrations/all, where the addresses of their
-// point are. Each is in the area of its point's controllers, such as codehosts, or of the provider itself where core has
-// no controllers of the point, such as slack on the chat point. Each is declared like every other route.
+// The addresses that providers add with provider.Addressed, each provider's once whatever the number of its points, in
+// the order of integrations/all. Each is in the area of the first of its points with controllers in core, such as
+// codehosts, or of the provider itself where none has, such as slack on the chat point. Each is declared like every
+// other route.
 
 // areas are the areas of the routes of a point's providers, for the points that have controllers in core.
 var areas = map[string]string{
@@ -24,23 +25,25 @@ var areas = map[string]string{
 }
 
 func area(p provider.Provider) string {
-	if one, ok := areas[p.About().Point]; ok {
-		return one
+	for _, point := range p.About().Points {
+		if one, ok := areas[point]; ok {
+			return one
+		}
 	}
 	return p.Kind()
 }
 
-func (s controllers) providerHooks(root *spec.Group, point string) {
+func (s controllers) providerHooks(root *spec.Group) {
 	hooks := root.Group("/api/webhooks")
-	for _, p := range addressed(point) {
+	for _, p := range addressed() {
 		p.Hooks(s.plug(p), group{hooks, area(p), true}, helpers{})
 	}
 }
 
-// providerRoutes adds the settings of the providers of a point, for who may manage integrations, and a person's own
-// account there, for anyone signed in.
-func (s controllers) providerRoutes(scoped *spec.Group, point string) {
-	for _, p := range addressed(point) {
+// providerRoutes adds the settings of the providers, for who may manage integrations, and a person's own account there,
+// for anyone signed in.
+func (s controllers) providerRoutes(scoped *spec.Group) {
+	for _, p := range addressed() {
 		at := provider.Addresses{
 			Personal: group{scoped.Group("/integrations/" + p.Kind() + "/account"), area(p), false},
 			Settings: group{scoped.Group("/integrations", middleware.Need("integrations.manage")).Group("/" + p.Kind()), area(p), false},
@@ -50,10 +53,10 @@ func (s controllers) providerRoutes(scoped *spec.Group, point string) {
 	}
 }
 
-// providerItemRoutes adds what the providers of a point show of one work item, below its address. They are among the
-// project routes, with their middleware.
-func (s controllers) providerItemRoutes(projects *spec.Group, point string) {
-	for _, p := range addressed(point) {
+// providerItemRoutes adds what the providers show of one work item, below its address. They are among the project
+// routes, with their middleware.
+func (s controllers) providerItemRoutes(projects *spec.Group) {
+	for _, p := range addressed() {
 		p.ItemRoutes(s.plug(p), group{projects.Group("/projects/:key/items/:item"), area(p), false}, helpers{})
 	}
 }
@@ -63,18 +66,14 @@ type addressedProvider interface {
 	provider.Addressed
 }
 
-func addressed(point string) []addressedProvider {
+func addressed() []addressedProvider {
 	var found []addressedProvider
 	for _, p := range provider.Registered() {
-		if one, ok := p.(addressedProvider); ok && p.About().Point == point {
+		if one, ok := p.(addressedProvider); ok {
 			found = append(found, one)
 		}
 	}
 	return found
-}
-
-func (s controllers) plug(p provider.Provider) *provider.Plug {
-	return s.plugs[p.About().Point](p.Kind())
 }
 
 type group struct {

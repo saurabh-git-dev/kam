@@ -26,43 +26,48 @@ import (
 
 var kindShape = regexp.MustCompile(`^[a-z][a-z0-9]{1,30}$`)
 
+// point is what the contract test knows of an extension point: whether a kind implements it, and its checks.
+type point struct {
+	has   func(kind string) bool
+	check func(t *testing.T, kind string)
+}
+
+func found[T any](lookup func(string) (T, bool)) func(string) bool {
+	return func(kind string) bool { _, ok := lookup(kind); return ok }
+}
+
+var points = map[string]point{
+	codehost.Families.Name: {found(codehost.Lookup), codeHost},
+	inference.Models.Name:  {found(inference.Lookup), model},
+	auth.Families.Name:     {found(auth.Lookup), signIn},
+	chat.Families.Name:     {found(chat.Lookup), chatService},
+}
+
+// Run checks a provider on each point it names, after registering it if none of them has it yet.
 func Run(t *testing.T, p provider.Provider) {
 	t.Helper()
 	kind, about := p.Kind(), p.About()
-	if !kindShape.MatchString(kind) || about.Name == "" || about.Point == "" {
-		t.Fatalf("kind %q, about %+v: a kind is lowercase letters and digits, and About names the provider and its point", kind, about)
+	if !kindShape.MatchString(kind) || about.Name == "" || len(about.Points) == 0 {
+		t.Fatalf("kind %q, about %+v: a kind is lowercase letters and digits, and About names the provider and its points", kind, about)
 	}
-	switch about.Point {
-	case codehost.Families.Name:
-		if _, ok := codehost.Lookup(kind); !ok {
-			if err := provider.Register([]provider.Provider{p}); err != nil {
-				t.Fatal(err)
-			}
+	registered := false
+	for _, name := range about.Points {
+		one, ok := points[name]
+		if !ok {
+			t.Fatalf("the contract test has no checks for the point %q", name)
 		}
-		codeHost(t, kind)
-	case inference.Models.Name:
-		if _, ok := inference.Lookup(kind); !ok {
-			if err := provider.Register([]provider.Provider{p}); err != nil {
-				t.Fatal(err)
-			}
+		registered = registered || one.has(kind)
+	}
+	if !registered {
+		if err := provider.Register([]provider.Provider{p}); err != nil {
+			t.Fatal(err)
 		}
-		model(t, kind)
-	case auth.Families.Name:
-		if _, ok := auth.Lookup(kind); !ok {
-			if err := provider.Register([]provider.Provider{p}); err != nil {
-				t.Fatal(err)
-			}
+	}
+	for _, name := range about.Points {
+		if !points[name].has(kind) {
+			t.Fatalf("%s: names the point %s, but does not implement it", kind, name)
 		}
-		signIn(t, kind)
-	case chat.Families.Name:
-		if _, ok := chat.Lookup(kind); !ok {
-			if err := provider.Register([]provider.Provider{p}); err != nil {
-				t.Fatal(err)
-			}
-		}
-		chatService(t, kind)
-	default:
-		t.Fatalf("the contract test has no checks for the point %q", about.Point)
+		points[name].check(t, kind)
 	}
 	plugged(t, p)
 }

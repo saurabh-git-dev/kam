@@ -2,6 +2,8 @@
 package services
 
 import (
+	chatpoint "kam/internal/contracts/chat"
+	"kam/internal/contracts/codehost"
 	"kam/internal/core/access"
 	"kam/internal/core/accounts"
 	"kam/internal/core/accounts/oauth"
@@ -66,5 +68,6 @@ func New(a *app.App) *Core {
 	c.Chat.Files, c.Chat.Pilot = c.Files, c.Pilot
 	c.Items.Sync = c.Chat
 	c.Backups.Secrets = c
+	a.Cores = map[string]func(kind string) any{chatpoint.Families.Name: c.Chat.Core, codehost.Families.Name: c.CodeHosts.Core}
 	return c
 }

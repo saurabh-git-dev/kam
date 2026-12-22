@@ -87,8 +87,9 @@ foreign keys into them kept aside in `schema_detached` until it comes back or `k
 Something from outside kam plugs in as a provider: one vendor, in `internal/integrations/<vendor>`, on
 every extension point it serves; sign-in providers are in `internal/signin/<vendor>`. `internal/integrations/all` is the one list; `provider.Register` registers each
 once at start (the server, the routes and the test support call `all.Register`), and its order is the order each point
-asks its providers in. A point is a variable of `extension.Point[T]` in the package that uses it. A provider uses only
-its point, `provider`, `extension` and `outside`, never the database, a service or another provider, and nothing
+asks its providers in. A point is a variable of `extension.Point[T]` in the package that uses it. A provider names its points in `About().Points`, one or several, and is
+registered, mounted and scheduled once; each point's contract defines what it implements there. A provider uses only
+its points, `provider`, `extension` and `outside`, never the database, a service or another provider, and nothing
 outside its folder checks its kind: `internal/layout_test.go` enforces both. `contract.Run` (`test/contracts/provider`)
 is the conformance test every provider runs, and `GET /api/v1/integrations` lists what registered
 ([add-provider](../.claude/skills/add-provider/SKILL.md)).
@@ -113,7 +114,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   `code_hosts`; that row is marked `app`, because its way in is the App and not an admin's account (`Family.Reach`).
   The integration keeps the App's installation and the host's address in `code_host_sites`, which core's trigger
   turns into the host's row (0022), and its people's logins in `code_host_people` for core to read. Its routes,
-  webhooks, job, tables and secrets come through `provider.Plug`, which `core/codehosts` builds for each kam; core
+  webhooks, job, tables and secrets come through `provider.Plug`, which each kam builds with `codehost.Core` from `core/codehosts`; core
   reaches it only as a `codehost.Reach` and answers it as `codehost.Core`.
 - **Chat** (`chat.Families`): Slack is the chat integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
   helpers in `internal/libs/slack`, and all of Slack in
@@ -133,9 +134,10 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
     middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; each handler asks
     `chat.Core.ItemAccess` what the person may do with the item.
-- **The core of a point** is in `provider.Plug.Core`. The point's service puts it there as the point's own type, and the
-  provider takes it out with `provider.CoreOf[chat.Core](p)` or `provider.CoreOf[codehost.Core](p)`, which stops at once
-  if a Plug ever hands another.
+- **The cores of its points** are in `provider.Plug.Cores`: `App.Plug` (`internal/core/app`) hands a provider the core
+  of each point it names and nothing else, as each point's own type, from what its service answers (`App.Cores`, set
+  by `services.New`). The provider takes each out with `provider.CoreOf[chat.Core](p)` or
+  `provider.CoreOf[codehost.Core](p)`, which stops at once if the Plug hands none of that type.
 
 `internal/core/services` builds every service once; the handlers and the background jobs take theirs from
 `services.Core`.

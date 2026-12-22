@@ -12,8 +12,8 @@ description: How to add or change an address of the kam API in an area of intern
    for `/api/v1/projects/:key…`. A new area adds one line there. `docs/routes.md` shows where each address is.
 
    A provider declares its own addresses in its folder, with `provider.Addressed` (the
-   [add-provider skill](../add-provider/SKILL.md)); `providers.go` puts them in place, among them its addresses about
-   one work item, and `slack.go` and `code_hosts.go` say where.
+   [add-provider skill](../add-provider/SKILL.md)); `providers.go` puts them in place once for each provider, among
+   them its addresses about one work item, and `router.go` says where.
 
    The OpenAPI tag comes from the handler's package. An area that keeps an older tag says so with `g.In("<tag>")`, and
    `g.Named(T{}, "Name")` keeps a schema's name when two packages have a type of the same name.

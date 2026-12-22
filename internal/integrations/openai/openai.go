@@ -21,7 +21,7 @@ func New() Provider {
 func (Provider) Kind() string { return kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "OpenAI", Point: inference.Models.Name}
+	return provider.About{Name: "OpenAI", Points: []string{inference.Models.Name}}
 }
 
 func (p Provider) Register(*provider.Plug) error {

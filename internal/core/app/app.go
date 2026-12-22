@@ -34,6 +34,9 @@ type App struct {
 	SharedDB queries.DBTX
 	// ProviderDB is the database that the stores of providers use. Nil uses DB; a test hands its own.
 	ProviderDB provider.DB
+	// Cores are what each extension point with a core hands its providers, by point, such as codehost.Core for the
+	// kind of a code host. services.New sets them; Plug hands a provider those of its points.
+	Cores map[string]func(kind string) any
 	// TrustedProxies are the addresses that may say where a request came from.
 	TrustedProxies []string
 	Methods        *auth.Methods

@@ -44,7 +44,7 @@ func cost(usage json.RawMessage) *inference.Cost {
 func (Provider) Kind() string { return kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "OpenRouter", Point: inference.Models.Name}
+	return provider.About{Name: "OpenRouter", Points: []string{inference.Models.Name}}
 }
 
 func (p Provider) Register(*provider.Plug) error {

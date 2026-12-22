@@ -16,7 +16,7 @@ description: How to add background work to kam, on the one schedule in internal/
    once) and `Every`. Add it to `TestSchedule` too. Never start a goroutine or a ticker of your own.
 4. **Report** problems with `s.note(ctx, work, failed(...))`, so Settings shows them under background work.
 5. A job never calls a model by itself (see AGENTS.md).
-6. **A provider's work** is not in `Schedule`: the provider returns it from `provider.Scheduled.Jobs`, with the Plug
-   of its point, and `Plugged()` in `internal/app/jobs_providers.go` adds it after the schedule
+6. **A provider's work** is not in `Schedule`: the provider returns it from `provider.Scheduled.Jobs`, with its Plug
+   (the core of each of its points), and `Plugged()` in `internal/app/jobs_providers.go` adds it after the schedule
    ([add-provider](../add-provider/SKILL.md)).
 7. `go run ./cmd/kam jobs` prints the schedule.

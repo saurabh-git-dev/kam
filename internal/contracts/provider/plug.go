@@ -28,25 +28,27 @@ type Plug struct {
 	Note func(ctx context.Context, doing string, err error)
 	// Announce tells open boards that a project changed.
 	Announce func(ctx context.Context, project string)
-	// Core is what the provider's extension point hands it from the core of kam, such as codehost.Core. A provider
-	// takes it out with CoreOf, as the type that its point declares.
-	Core any
+	// Cores are what the provider's extension points hand it from the core of kam, one for each of its points that
+	// has one, such as codehost.Core and chat.Core. A provider takes each out with CoreOf, as the type its point
+	// declares.
+	Cores []any
 	// Worked tells how a round of background work went, for Settings → Background work: under the kind of work it
 	// is, what kam was doing, and an error, or nil when it went well. Only the Plug of the provider's jobs has it.
 	Worked func(ctx context.Context, work, doing string, err error)
 }
 
-// CoreOf is the core that the point of a Plug hands its providers, as the type that the point declares, such as
-// chat.Core. A Plug without one, as the conformance test hands, gives C's zero value. One of another type is a mistake
-// in kam, and stops at once rather than as a nil call later.
+// CoreOf is the core of the point that declares the type C, such as chat.Core, among those the Plug hands. A Plug
+// without any, as the conformance test hands, gives C's zero value. A Plug with cores but none of C is a mistake in kam,
+// a provider asking for a point it did not name, and stops at once rather than as a nil call later.
 func CoreOf[C any](p *Plug) C {
 	var core C
-	if p.Core == nil {
-		return core
+	for _, one := range p.Cores {
+		if found, ok := one.(C); ok {
+			return found
+		}
 	}
-	core, ok := p.Core.(C)
-	if !ok {
-		panic(fmt.Sprintf("the Plug of %s hands %T, not %v", p.Kind, p.Core, reflect.TypeFor[C]()))
+	if len(p.Cores) > 0 {
+		panic(fmt.Sprintf("the Plug of %s hands no %v", p.Kind, reflect.TypeFor[C]()))
 	}
 	return core
 }

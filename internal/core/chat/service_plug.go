@@ -2,30 +2,23 @@ package chat
 
 import (
 	"context"
-	"crypto/cipher"
 
 	shared "kam/internal/core/app/queries"
 
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/provider"
-	"kam/internal/core/app"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
+// Plug is what this kam hands the chat provider of kind, with chat.Core.
 func (s Service) Plug(kind string) *provider.Plug {
-	var db provider.DB = s.DB
-	if s.ProviderDB != nil {
-		db = s.ProviderDB
-	}
-	return &provider.Plug{
-		Kind: kind, DB: db, Secrets: secrets{s.IntegrationCipher}, SealScope: app.SealScope, Origin: s.Origin, Relay: s.DevRelayURL,
-		Note:     func(ctx context.Context, doing string, err error) { s.NoteError(ctx, kind, doing, err) },
-		Announce: func(ctx context.Context, project string) { s.Announce(ctx, app.ProjectChannel{Key: project}) },
-		Core:     chatCore{s, kind},
-	}
+	return s.PlugOn(chat.Families.Name, kind, s.Core(kind))
 }
+
+// Core is what chat.Core answers the provider of kind.
+func (s Service) Core(kind string) any { return chatCore{s, kind} }
 
 func (s Service) Connected(ctx context.Context) (bool, error) {
 	for _, family := range chat.Families.All() {
@@ -49,14 +42,6 @@ func (s Service) ForgetPerson(ctx context.Context, tx pgx.Tx, person uuid.UUID) 
 		}
 	}
 	return nil
-}
-
-type secrets struct{ aead cipher.AEAD }
-
-func (k secrets) Seal(plain, scope []byte) []byte { return k.aead.Seal(nil, nil, plain, scope) }
-
-func (k secrets) Open(sealed, scope []byte) ([]byte, error) {
-	return k.aead.Open(nil, nil, sealed, scope)
 }
 
 type chatCore struct {

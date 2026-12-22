@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"slices"
 
-	"kam/internal/contracts/chat"
-	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/provider"
 	shared "kam/internal/core/app/queries"
 	"kam/internal/platform/product"
@@ -96,13 +94,12 @@ func (c *Core) sealed(ctx context.Context) ([]provider.Sealed, error) {
 		}
 		all = append(all, sealed...)
 	}
-	plugs := map[string]func(kind string) *provider.Plug{chat.Families.Name: c.Chat.Plug, codehost.Families.Name: c.CodeHosts.Plug}
 	for _, one := range provider.Registered() {
 		sealer, ok := one.(provider.Sealer)
 		if !ok {
 			continue
 		}
-		sealed, err := sealer.Sealed(ctx, plugs[one.About().Point](one.Kind()))
+		sealed, err := sealer.Sealed(ctx, c.Plug(one))
 		if err != nil {
 			return nil, fmt.Errorf("saved secrets of %s: %w", one.Kind(), err)
 		}

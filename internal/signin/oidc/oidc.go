@@ -17,7 +17,7 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return "oidc" }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "OpenID Connect", Point: auth.Families.Name}
+	return provider.About{Name: "OpenID Connect", Points: []string{auth.Families.Name}}
 }
 
 func (p Provider) Register(*provider.Plug) error {

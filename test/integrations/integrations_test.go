@@ -92,12 +92,15 @@ func TestIntegrations(t *testing.T) {
 		want := "gitlab GitLab codehost; gitea Gitea codehost; forgejo Forgejo codehost; github GitHub codehost; claude Claude inference; openai OpenAI inference; openrouter OpenRouter inference; oidc OpenID Connect auth; google Google auth; github GitHub auth; slack Slack chat"
 		for _, c := range append([]*harness.Client{people.Admin}, others...) {
 			var got struct {
-				Items []struct{ Kind, Name, Point string } `json:"items"`
+				Items []struct {
+					Kind, Name string
+					Points     []string
+				} `json:"items"`
 			}
 			c.Get(t, integrations).Want(200).JSON(&got)
 			var listed []string
 			for _, one := range got.Items {
-				listed = append(listed, one.Kind+" "+one.Name+" "+one.Point)
+				listed = append(listed, one.Kind+" "+one.Name+" "+strings.Join(one.Points, ","))
 			}
 			if strings.Join(listed, "; ") != want {
 				t.Errorf("listed %q", listed)

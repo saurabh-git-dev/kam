@@ -8,16 +8,20 @@ import (
 )
 
 type Integration struct {
-	Kind  string `json:"kind"`
-	Name  string `json:"name"`
-	Point string `json:"point" doc:"The extension point, such as codehost or inference."`
+	Kind   string   `json:"kind"`
+	Name   string   `json:"name"`
+	Points []string `json:"points" doc:"The extension points it serves, such as codehost or inference."`
 }
 
 func (s Handlers) ListIntegrations(c *gin.Context) {
+	base.List(c, integrations(), "")
+}
+
+func integrations() []Integration {
 	list := []Integration{}
 	for _, p := range provider.Registered() {
 		about := p.About()
-		list = append(list, Integration{Kind: p.Kind(), Name: about.Name, Point: about.Point})
+		list = append(list, Integration{Kind: p.Kind(), Name: about.Name, Points: about.Points})
 	}
-	base.List(c, list, "")
+	return list
 }

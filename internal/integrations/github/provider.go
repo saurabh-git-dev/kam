@@ -25,7 +25,7 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return Kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "GitHub", Point: codehost.Families.Name}
+	return provider.About{Name: "GitHub", Points: []string{codehost.Families.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {

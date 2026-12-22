@@ -1,8 +1,6 @@
 package core
 
 import (
-	"kam/internal/contracts/chat"
-	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/accounts"
 	"kam/internal/core/apps"
@@ -47,7 +45,7 @@ type controllers struct {
 	Backups       backups.Handlers
 	Webhooks      webhooks.Handlers
 	Wiki          wiki.Handlers
-	plugs         map[string]func(kind string) *provider.Plug
+	plug          func(provider.Provider) *provider.Plug
 }
 
 func newControllers(c *services.Core) controllers {
@@ -72,6 +70,6 @@ func newControllers(c *services.Core) controllers {
 		Backups:       backups.NewHandlers(b, c.Backups),
 		Webhooks:      webhooks.NewHandlers(b, c.Webhooks),
 		Wiki:          wiki.NewHandlers(b),
-		plugs:         map[string]func(string) *provider.Plug{chat.Families.Name: c.Chat.Plug, codehost.Families.Name: c.CodeHosts.Plug},
+		plug:          c.Plug,
 	}
 }

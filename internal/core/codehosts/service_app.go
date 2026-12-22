@@ -2,12 +2,10 @@ package codehosts
 
 import (
 	"context"
-	"crypto/cipher"
 	"errors"
 
 	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/provider"
-	"kam/internal/core/app"
 	"kam/internal/core/codehosts/queries"
 
 	"github.com/jackc/pgx/v5"
@@ -50,26 +48,13 @@ func (s Service) appHost(row queries.CodeHost) (AppHost, bool) {
 	return AppHost{Row: row, Reach: family.Reach(s.Plug(row.Kind)), Pages: pages}, true
 }
 
+// Plug is what this kam hands the code-host provider of kind, with codehost.Core.
 func (s Service) Plug(kind string) *provider.Plug {
-	var db provider.DB = s.DB
-	if s.ProviderDB != nil {
-		db = s.ProviderDB
-	}
-	return &provider.Plug{
-		Kind: kind, DB: db, Secrets: secrets{s.IntegrationCipher}, SealScope: app.SealScope, Origin: s.Origin, Relay: s.DevRelayURL,
-		Note:     func(ctx context.Context, doing string, err error) { s.NoteError(ctx, kind, doing, err) },
-		Announce: func(ctx context.Context, project string) { s.Announce(ctx, app.ProjectChannel{Key: project}) },
-		Core:     appCore{s},
-	}
+	return s.PlugOn(codehost.Families.Name, kind, s.Core(kind))
 }
 
-type secrets struct{ aead cipher.AEAD }
-
-func (k secrets) Seal(plain, scope []byte) []byte { return k.aead.Seal(nil, nil, plain, scope) }
-
-func (k secrets) Open(sealed, scope []byte) ([]byte, error) {
-	return k.aead.Open(nil, nil, sealed, scope)
-}
+// Core is what codehost.Core answers a code-host provider.
+func (s Service) Core(string) any { return appCore{s} }
 
 type appCore struct{ s Service }
 

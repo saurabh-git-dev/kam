@@ -67,8 +67,8 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 	root := spec.New(router, registry)
 	root.GET("/api/health", s.Settings.Health).Returns(204, nil).Problems(503)
 	root.GET("/api/ready", s.Settings.Ready).Returns(204, nil).Problems(503)
-	s.slackWebhooks(root)
-	s.codeHostWebhooks(root)
+	s.providerHooks(root)
+	s.CodeHosts.WebhookRoutes(root)
 	s.publicRoutes(root)
 	s.mcpRoutes(root)
 
@@ -82,8 +82,8 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 	s.Bots.Routes(settings)
 	s.Backups.Routes(settings)
 	scoped := private.Group("/v1", s.Middleware.RequireRole)
-	s.slackRoutes(scoped)
-	s.codeHostRoutes(scoped)
+	s.providerRoutes(scoped)
+	s.CodeHosts.Routes(scoped)
 	s.Settings.IntegrationRoutes(scoped)
 	s.workspaceRoutes(scoped)
 	// Last, because what they add to the group counts for everything after them.
@@ -116,7 +116,7 @@ func (s controllers) workspaceRoutes(scoped *spec.Group) {
 // projectRoutes are under both addresses of a project. Their changes show on open boards.
 func (s controllers) projectRoutes(g *spec.Group) {
 	g.Use(s.Middleware.KeepArchived, s.Middleware.NotifyWrites)
-	s.slackProjectRoutes(g)
+	s.providerItemRoutes(g)
 	s.CodeHosts.ProjectRoutes(g)
 	s.Projects.Routes(g)
 	s.Imports.Routes(g)

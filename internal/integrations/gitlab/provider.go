@@ -13,7 +13,7 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return codehost.GitLab }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "GitLab", Point: codehost.Families.Name}
+	return provider.About{Name: "GitLab", Points: []string{codehost.Families.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {

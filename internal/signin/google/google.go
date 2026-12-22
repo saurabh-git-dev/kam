@@ -22,7 +22,7 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return "google" }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "Google", Point: auth.Families.Name}
+	return provider.About{Name: "Google", Points: []string{auth.Families.Name}}
 }
 
 func (p Provider) Register(*provider.Plug) error {

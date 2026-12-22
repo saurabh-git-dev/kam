@@ -3,8 +3,6 @@ package app
 import (
 	"context"
 
-	"kam/internal/contracts/chat"
-	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/provider"
 )
 
@@ -25,10 +23,10 @@ func Plugged() []Entry {
 	return all
 }
 
-// plug is what this kam hands a provider's jobs: the Plug of its point's service, with the core that the point asks
-// for, and where its work reports how it went.
+// plug is what this kam hands a provider's jobs: its Plug, with the core of each of its points, and where its work
+// reports how it went.
 func (s Jobs) plug(p provider.Provider) *provider.Plug {
-	plug := map[string]func(kind string) *provider.Plug{chat.Families.Name: s.Chat.Plug, codehost.Families.Name: s.CodeHosts.Plug}[p.About().Point](p.Kind())
+	plug := s.Plug(p)
 	plug.Worked = func(ctx context.Context, work, doing string, err error) { s.note(ctx, work, failed(doing, err)) }
 	return plug
 }
