@@ -17,7 +17,7 @@ addresses are in its own folder under `internal/integrations`.
 | `internal/app` | Start-up (`app.Start`) and the one schedule of background work in `jobs_schedule.go` |
 | `internal/core/<area>` | One folder per area: `board`, `items`, `projects`, `wiki`, `inbox`, `notifications`, `pilot`, `accounts`, `people`, `settings`, `backups`, `webhooks`, `codehosts`, `chat`, `mcp` …, each with its `routes.go`, `handlers*.go`, `service*.go` and `<area>.sql` |
 | `internal/core/router.go` | Mounts every area's routes on its group with its middleware. `base`, `middleware` and `spec` are what all handlers share |
-| `internal/core/spec` | Turns the route declarations into `docs/openapi.json`, from which `ui/packages/api` generates the web app's client, and checks real answers against them. `docs/routes.md` lists every route with its file |
+| `internal/core/spec` | Turns the route declarations into the OpenAPI description (`kam openapi`), from which `pnpm generate` in `ui/` writes `docs/openapi.json` and the web app's client in `ui/packages/api`, neither in git, and checks real answers against them. `docs/routes.md` lists every route with its file |
 | `internal/core/access`, `internal/core/<area>/queries` | Who may see what, and each area's queries (the query layer every read goes through); `internal/core/app/queries` holds what the whole instance shares |
 | `internal/contracts/<point>` | What an integration can implement: interfaces and registries (`chat`, `codehost`, `inference`, `auth`, `provider`) |
 | `internal/integrations/<vendor>` | Integrations, one folder per vendor, each a provider on the extension points it serves: code hosts, AI models for Pilot, Slack on the chat point. Each keeps its own tables in its `migrations` folder, named with its prefix such as `slack_`. Listed once in `internal/integrations/all` |
@@ -34,7 +34,7 @@ addresses are in its own folder under `internal/integrations`.
 | `.githooks` | Git hooks, turned on in a clone with `git config core.hooksPath .githooks`: `commit-msg` runs that check on the message being written |
 | `scripts/release-notes.sh`, `scripts/release-tags.sh`, `scripts/install-semantic-release.sh`, `scripts/put-section.sh` | What the release workflows run: the notes from the commits, the image tags of a version, the checked download of go-semantic-release, and one part of a release's text |
 | `.github/workflows` | Tests on GitHub, and how a release is built. [releases.md](releases.md) explains them |
-| `test/harness` | The end-to-end harness: kam on a free port with its own database and mail catcher, seeded people, and checkers that hold every answer to `docs/openapi.json`, RFC 9457, the OAuth RFCs, MCP and Standard Webhooks |
+| `test/harness` | The end-to-end harness: kam on a free port with its own database and mail catcher, seeded people, and checkers that hold every answer to the API description, RFC 9457, the OAuth RFCs, MCP and Standard Webhooks |
 | `test/core/<area>`, `test/integrations` | The end-to-end suites, one per area and one for the integrations, each with who may and who may not. `task e2e` runs them (`scripts/e2e.sh`), and `task e2e:ui` runs the browser tests in `ui/e2e`. [The add-test skill](../.claude/skills/add-test/SKILL.md) says how to add one |
 | `test/baseline.json` | Queries and times per route from the last accepted run. A run that makes more queries fails; `E2E_BASELINE=write` saves a new one |
 | `deploy/` | Docker Compose and the optional AWS CDK stack |

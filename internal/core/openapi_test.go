@@ -1,11 +1,7 @@
 package core
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
-	"os"
 	"reflect"
 	"sort"
 	"strings"
@@ -18,20 +14,14 @@ import (
 	"github.com/google/uuid"
 )
 
-// The API description is made from the route declarations, and the web app's client (@kam/api) from it.
-// TestOpenAPI fails when the description no longer matches the code; KAM_UPDATE_OPENAPI=1 writes it again.
-const (
-	openAPIFile = "../../docs/openapi.json"
-	clientStamp = "../../ui/packages/api/src/generated/openapi.sha256"
-)
-
 // undescribed are the areas whose routes are not declared yet. Each area leaves this list when it is done.
 var undescribed = map[string]bool{}
 
+// TestOpenAPI fails when the description that kam openapi writes, and the web app's client is made from, breaks
+// OpenAPI 3.1.
 func TestOpenAPI(t *testing.T) {
 	gin.SetMode(gin.ReleaseMode)
-	document := Describe().Built()
-	text, err := json.MarshalIndent(document, "", "  ")
+	text, err := Describe().Text()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,23 +31,6 @@ func TestOpenAPI(t *testing.T) {
 	}
 	if problems := spec.Lint(plain); len(problems) > 0 {
 		t.Fatalf("the document breaks OpenAPI 3.1:\n%s", strings.Join(problems, "\n"))
-	}
-	text = append(text, '\n')
-	if os.Getenv("KAM_UPDATE_OPENAPI") != "" {
-		if err := os.WriteFile(openAPIFile, text, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return
-	}
-	saved, err := os.ReadFile(openAPIFile)
-	if err != nil || !bytes.Equal(bytes.ReplaceAll(saved, []byte("\r\n"), []byte("\n")), text) {
-		t.Errorf("%s does not match the routes. Write it again with KAM_UPDATE_OPENAPI=1 go test ./internal/core -run TestOpenAPI,"+
-			" then the web app's client with pnpm --filter @kam/api generate", openAPIFile)
-	}
-	// The web app's client records the description it was made from; this needs no Java.
-	made, _ := os.ReadFile(clientStamp)
-	if sum := sha256.Sum256(text); strings.TrimSpace(string(made)) != hex.EncodeToString(sum[:]) {
-		t.Errorf("the web app's client was made from another description: run pnpm --filter @kam/api generate in ui/")
 	}
 }
 

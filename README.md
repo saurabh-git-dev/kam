@@ -85,6 +85,17 @@ docker compose -f deploy/compose.yaml up -d
 Then open `http://localhost:8080` within 30 minutes and follow the steps. The first account is the administrator.
 [docs/deploy.md](docs/deploy.md) is the full guide: settings, Slack, code hosts, backups and upgrades.
 
+## 🛠️ Develop
+
+kam needs Go and Postgres; the web app needs Node with pnpm, and Java to generate its API client. After cloning:
+
+```sh
+go generate ./...                                # the Go code of the queries, not in git
+cd ui && pnpm install && pnpm generate           # the API description and the web app's client, not in git
+```
+
+`docs/guide.md` says how to run kam against your own database, and [ui/README.md](ui/README.md) the web app's scripts.
+
 ## 📚 Docs
 
 | Doc | What |

@@ -50,7 +50,7 @@ var (
 func standardCheckers(t *testing.T, origin string) []Checker {
 	documentOnce.Do(func() { document, documentErr = openapi.Load() })
 	if documentErr != nil {
-		t.Fatalf("read docs/openapi.json: %v", documentErr)
+		t.Fatalf("describe the API: %v", documentErr)
 	}
 	return []Checker{document, problem.Checker{}, shape.Checker{}, oauth.Checker{Origin: origin}, mcp.Checker{}}
 }

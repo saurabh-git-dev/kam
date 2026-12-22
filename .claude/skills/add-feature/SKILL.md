@@ -43,9 +43,9 @@ address with the file that answers it.
    described as T. A NOT NULL timestamptz that sqlc reads as `pgtype.Timestamptz` is named in
    `internal/core/present.go`. The database keeps kinds and statuses as text, never as enums: to answer only some
    values, map the row to the area's own type with an `enum` tag. Then run
-   `KAM_UPDATE_OPENAPI=1 go test ./internal/core -run TestOpenAPI` and
-   `KAM_UPDATE_ROUTES=1 go test ./internal/core -run TestRoutesDocument`, which write `docs/openapi.json` and
-   `docs/routes.md`, then `pnpm --filter @kam/api generate` in `ui/` (needs Java), which writes the web app's client.
+   `KAM_UPDATE_ROUTES=1 go test ./internal/core -run TestRoutesDocument`, which writes `docs/routes.md`, and
+   `pnpm generate` in `ui/` (needs Go and Java), which writes the API description (`kam openapi`) and the web app's
+   client from it. Git keeps neither.
    The web app calls kam through `ui/src/shared/api/hooks/<area>.ts`. The end-to-end tests check every real answer
    against its declaration.
 5. **Job:** an entry in `app.Schedule` in `internal/app/jobs_schedule.go` (the [add-job skill](../add-job/SKILL.md)).

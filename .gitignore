@@ -20,3 +20,6 @@
 /internal/database/sqlc.yaml
 # Generated Go, such as what sqlc writes into each queries folder: go generate ./... writes it again.
 *.gen.go
+# The API description and the web app's client made from it: pnpm generate in ui/ writes them again.
+/docs/openapi.json
+/ui/packages/api/src/generated/

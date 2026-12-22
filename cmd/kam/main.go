@@ -44,13 +44,16 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: kam serve | routes | jobs | migration up|revert|rebase|drop INTEGRATION | account add EMAIL NAME ROLE [OIDC_SUBJECT] | account root EMAIL | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
+	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account add EMAIL NAME ROLE [OIDC_SUBJECT] | account root EMAIL | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
 	if len(args) == 0 {
 		return usage
 	}
 	if len(args) == 1 && args[0] == "routes" {
 		printRoutes(os.Stdout)
 		return nil
+	}
+	if len(args) == 1 && args[0] == "openapi" {
+		return printOpenAPI(os.Stdout)
 	}
 	if len(args) == 1 && args[0] == "jobs" {
 		printJobs(os.Stdout)

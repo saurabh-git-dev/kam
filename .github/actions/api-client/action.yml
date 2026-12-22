@@ -1,0 +1,15 @@
+# Writes what git does not keep for the web app: the API description, with Go, and the client made from it, with
+# Java (pnpm generate in ui/). Set up Go, Node and pnpm, and install the web app's packages, first.
+name: API client
+description: Generates the API description and the web app's client from it.
+runs:
+    using: composite
+    steps:
+        - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+          with:
+              distribution: temurin
+              java-version: 21
+        # From the repository's top, whatever folder the job works in.
+        - run: pnpm --dir ui generate
+          shell: bash
+          working-directory: ${{ github.workspace }}

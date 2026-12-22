@@ -28,8 +28,8 @@ description: How to add or change an address of the kam API in an area of intern
    - `base.Signed`: another service calls it and the handler checks its signature.
 
    `internal/core/flags_test.go` lists the routes of each flag: add yours there.
-4. Run `KAM_UPDATE_OPENAPI=1 go test ./internal/core -run TestOpenAPI` and
-   `KAM_UPDATE_ROUTES=1 go test ./internal/core -run TestRoutesDocument`, then read `docs/routes.md` to see it in
-   place. Regenerate the web app's client with `pnpm --filter @kam/api generate` in `ui/`, as its own commit.
+4. Run `KAM_UPDATE_ROUTES=1 go test ./internal/core -run TestRoutesDocument`, then read `docs/routes.md` to see it in
+   place. The API description and the web app's client are not in git: to call the new route from the web app, run
+   `pnpm generate` in `ui/`, which writes both.
 5. **Test who may not:** an end-to-end test in `test/core/<area>` calls it as someone without the right, and as someone who can't read the
    project or item, and expects the refusal ([add-test](../add-test/SKILL.md)).

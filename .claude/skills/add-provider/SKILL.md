@@ -36,7 +36,7 @@ vendor that is also an integration, such as GitHub. Code that talks to the vendo
 7. **Its own tables** are migrations in its `migrations` folder, every name starting with its kind and `_`
    ([add-migration](../add-migration/SKILL.md)). Core keeps kinds as text; the provider checks its own values in Go.
    The web app shows it from `ui/src/providers/<point>/<kind>`.
-8. **Regenerate** the OpenAPI document and the web app's client (the add-feature skill, step 4): the enums change.
+8. **Regenerate** the web app's client with `pnpm generate` in `ui/` (the add-feature skill, step 4): the enums change.
    `GET /api/v1/integrations` lists the new provider by itself.
 9. **Check:** a person without access sees nothing of what it brings, and nothing it stores holds a secret.
 

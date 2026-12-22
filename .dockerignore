@@ -6,3 +6,5 @@
 internal/platform/web/dist
 kam-files
 /.kam-data/
+ui/packages/api/src/generated
+docs/openapi.json

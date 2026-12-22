@@ -1,20 +1,19 @@
-// Writes the client of kam's API, src/generated, from docs/openapi.json with openapi-generator, the version pinned
-// in openapitools.json. It generates into a temporary folder and then writes only the files whose text changed, with
-// LF line ends, so a run never rewrites files it didn't change. src/generated/openapi.sha256 records the description
-// it was made from: tests/apiClient.test.mjs and the Go suite compare it without Java.
-// With --check it writes nothing and fails if the committed client differs from what the description gives.
-// Generating needs Java; building kam does not, because the client is committed.
+// Writes the client of kam's API, src/generated, which git does not keep. First Go writes the description,
+// docs/openapi.json, from the route declarations (go generate ./..., then go run ./cmd/kam openapi); with --without-go
+// the description already there is used, as in the image, where a Go stage wrote it. Then openapi-generator, the
+// version pinned in openapitools.json, makes the client into a temporary folder, and only the files whose text changed
+// are written, with LF line ends, so a run never rewrites files it didn't change. Needs Java.
 import { spawnSync } from "node:child_process"
-import { createHash } from "node:crypto"
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { closeSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-const spec = join(root, "..", "..", "..", "docs", "openapi.json")
-const committed = join(root, "src", "generated")
-const check = process.argv.includes("--check")
+const repo = join(root, "..", "..", "..")
+const spec = join(repo, "docs", "openapi.json")
+const client = join(root, "src", "generated")
+const withoutGo = process.argv.includes("--without-go")
 const out = mkdtempSync(join(tmpdir(), "kam-api-"))
 const made = join(out, "client")
 const log = join(out, "generator.log")
@@ -44,7 +43,29 @@ const read = (dir, file) => {
   }
 }
 
+const fail = (message) => {
+  console.error(message)
+  rmSync(out, { recursive: true, force: true })
+  process.exit(1)
+}
+
+// describe writes docs/openapi.json with Go. Go writes into a file, not into memory, and the description replaces the
+// one there only when Go succeeded and it changed.
+const describe = () => {
+  const go = (args, stdout) => spawnSync("go", args, { cwd: repo, stdio: ["ignore", stdout, "inherit"] }).status === 0
+  if (!go(["generate", "./..."], "inherit")) fail("Could not generate the Go code: run go generate ./... and fix what it says.")
+  const file = openSync(join(out, "openapi.json"), "w")
+  const ok = go(["run", "./cmd/kam", "openapi"], file)
+  closeSync(file)
+  if (!ok) fail("go run ./cmd/kam openapi failed.")
+  const text = read(out, "openapi.json")
+  if (text !== read(dirname(spec), "openapi.json")) writeFileSync(spec, text)
+}
+
 try {
+  if (!withoutGo) describe()
+  else if (!statSync(spec, { throwIfNoEntry: false })) fail("There is no docs/openapi.json: run this without --without-go.")
+
   // The generator says a lot. It goes to a file, kept only to show when it fails: a child's output in memory filled
   // its buffer on Windows (ENOBUFS).
   const cli = join(root, "node_modules", ".bin", "openapi-generator-cli")
@@ -61,38 +82,23 @@ try {
   ]
   const quoted = [cli, ...args].map((arg) => `"${arg}"`).join(" ")
   const run = spawnSync(`${quoted} > "${log}" 2>&1`, { cwd: root, shell: true, stdio: "ignore" })
-  if (run.status !== 0) {
-    process.stderr.write(read(out, "generator.log") ?? "openapi-generator failed.\n")
-    rmSync(out, { recursive: true, force: true })
-    process.exit(run.status ?? 1)
-  }
+  if (run.status !== 0) fail(read(out, "generator.log") ?? "openapi-generator failed. It needs Java.")
 
-  // Only the code is kept: the generator's own notes and markdown docs would be noise in the repository.
+  // Only the code is kept: the generator's own notes and markdown docs are not used.
   for (const extra of [".openapi-generator-ignore", ".openapi-generator", "docs"]) {
     rmSync(join(made, extra), { recursive: true, force: true })
   }
-  const hash = createHash("sha256").update(lf(readFileSync(spec, "utf8"))).digest("hex")
-  writeFileSync(join(made, "openapi.sha256"), hash + "\n")
-
-  const have = statSync(committed, { throwIfNoEntry: false }) ? list(committed) : []
-  const changed = [...new Set([...list(made), ...have])].filter((file) => read(made, file) !== read(committed, file)).sort()
-
-  if (check) {
-    if (changed.length) {
-      console.error("The committed API client differs from docs/openapi.json. Run: pnpm --filter @kam/api generate\n" + changed.join("\n"))
-      process.exitCode = 1
-    } else console.log("The API client matches docs/openapi.json.")
-  } else {
-    for (const file of changed) {
-      const text = read(made, file)
-      if (text === null) rmSync(join(committed, file))
-      else {
-        mkdirSync(dirname(join(committed, file)), { recursive: true })
-        writeFileSync(join(committed, file), text)
-      }
+  const have = statSync(client, { throwIfNoEntry: false }) ? list(client) : []
+  const changed = [...new Set([...list(made), ...have])].filter((file) => read(made, file) !== read(client, file))
+  for (const file of changed) {
+    const text = read(made, file)
+    if (text === null) rmSync(join(client, file))
+    else {
+      mkdirSync(dirname(join(client, file)), { recursive: true })
+      writeFileSync(join(client, file), text)
     }
-    console.log(changed.length ? `Wrote ${changed.length} files:\n${changed.join("\n")}` : "The API client was already up to date.")
   }
+  console.log(changed.length ? `Wrote ${changed.length} files of the API client.` : "The API client was already up to date.")
 } finally {
   rmSync(out, { recursive: true, force: true })
 }

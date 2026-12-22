@@ -1,4 +1,20 @@
+# The Go code that is not in git, and the API description that the web app's client is generated from. The build
+# stage goes on from here, so go generate runs once.
+FROM golang:1.27-bookworm AS go
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd ./cmd
+COPY internal ./internal
+COPY deploy/slack ./deploy/slack
+# The combined migrations and the queries' Go code are not in git: sqlc writes them here (its parser needs cgo).
+RUN go generate ./...
+# The web app is not built yet; kam embeds what dist has, which may not be empty.
+RUN mkdir -p internal/platform/web/dist && touch internal/platform/web/dist/.gitkeep && go run ./cmd/kam openapi > /openapi.json
+
 FROM node:22-bookworm-slim AS web
+# openapi-generator, which writes the API client, runs on Java.
+RUN apt-get update && apt-get install -y --no-install-recommends default-jre-headless && rm -rf /var/lib/apt/lists/*
 WORKDIR /src/ui
 RUN npm install --global pnpm@11.2.2
 COPY ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml ./
@@ -6,18 +22,12 @@ COPY ui/packages/components/package.json ./packages/components/
 COPY ui/packages/api/package.json ./packages/api/
 RUN pnpm install --frozen-lockfile
 COPY ui/ ./
+COPY --from=go /openapi.json /src/docs/openapi.json
+RUN node packages/api/scripts/generate.mjs --without-go
 RUN pnpm run build && node licenses.mjs ../internal/platform/web/dist/licenses.txt
 
-FROM golang:1.27-bookworm AS build
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
-COPY cmd ./cmd
-COPY internal ./internal
-COPY deploy/slack ./deploy/slack
+FROM go AS build
 COPY --from=web /src/internal/platform/web/dist ./internal/platform/web/dist
-# The combined migrations and the queries' Go code are not in git: sqlc writes them here (its parser needs cgo).
-RUN go generate ./...
 # kam shows these at /licenses.txt, together with those of the web app.
 RUN go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' ./cmd/kam | sort -u | while read -r name version dir; do \
   printf '\n%s\n\n%s %s\n\n' "$(printf '=%.0s' $(seq 80))" "$name" "$version"; \

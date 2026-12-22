@@ -397,7 +397,7 @@ func TestOwnQueries(t *testing.T) {
 }
 
 // TestGeneratedNames keeps generated Go recognisable and out of git: a generated file is named *.gen.go, which the one
-// rule in .gitignore covers, and git tracks none.
+// rule in .gitignore covers, and git tracks none. The API description and the web app's client are generated too.
 func TestGeneratedNames(t *testing.T) {
 	err := walkGo(func(name, file string) error {
 		head := make([]byte, 64)
@@ -415,7 +415,7 @@ func TestGeneratedNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tracked, err := exec.Command("git", "ls-files", "--", "*.gen.go").Output()
+	tracked, err := exec.Command("git", "ls-files", "--", "*.gen.go", ":(top)docs/openapi.json", ":(top)ui/packages/api/src/generated").Output()
 	if err != nil {
 		t.Skip("git cannot list the tracked files here")
 	}

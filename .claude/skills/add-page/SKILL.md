@@ -41,7 +41,7 @@ many parts read the same things. How to cut one up is in [add-component](../add-
   `CopyLink` (`shared/components/linked.tsx`).
 - Requests go through the TanStack Query hooks in `shared/api/hooks/<area>.ts`, built on the generated `@kam/api`
   client. A refusal arrives as `Refused` (`shared/lib/request.ts`) with kam's words and its field errors. Never call
-  `fetch` from a component, and never regenerate `@kam/api` by hand in a UI change.
+  `fetch` from a component, and never edit `@kam/api` by hand: `pnpm generate` writes it.
 - Hide what someone may not use (`can` in `shared/lib/me.ts`). The server checks it again.
 - Show something for loading, empty and error. Say what the person can do next.
 - Opening a page never calls a model.

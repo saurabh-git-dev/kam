@@ -1,7 +1,7 @@
 //go:build e2e
 
-// Package openapi holds every answer to its operation in docs/openapi.json, the contract that clients are built from.
-// It reads the document, not the routes in memory, so it checks what was published.
+// Package openapi holds every answer to its operation in the API description, the contract that clients are built
+// from. It reads the description as kam openapi writes it and the server gives it, not the routes themselves.
 //
 // It knows the part of OpenAPI 3.1 and JSON Schema 2020-12 that internal/core/spec writes: type (one or a list),
 // properties, required, additionalProperties, items, enum, format (uuid, date, date-time, uri), the length, size and
@@ -12,13 +12,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"mime"
-	"os"
-	"path/filepath"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/gin-gonic/gin"
+	"kam/internal/core"
 	"kam/test/harness/check"
 )
 
@@ -36,12 +35,8 @@ type operation struct {
 }
 
 func Load() (*Checker, error) {
-	_, here, _, _ := runtime.Caller(0)
-	return LoadFile(filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "docs", "openapi.json"))
-}
-
-func LoadFile(name string) (*Checker, error) {
-	text, err := os.ReadFile(name)
+	gin.SetMode(gin.ReleaseMode)
+	text, err := core.Describe().Text()
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +117,7 @@ func (c *Checker) Check(e check.Exchange) []string {
 	}
 	op, ok := c.find(e.Method, e.Path)
 	if !ok {
-		return []string{"no operation in docs/openapi.json for " + e.Method + " " + e.Path}
+		return []string{"no operation in the API description for " + e.Method + " " + e.Path}
 	}
 	responses, _ := op.spec["responses"].(map[string]any)
 	response, declared := responses[strconv.Itoa(e.Status)]

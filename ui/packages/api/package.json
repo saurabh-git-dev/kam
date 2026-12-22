@@ -7,8 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "generate": "node scripts/generate.mjs",
-    "check": "node scripts/generate.mjs --check"
+    "generate": "node scripts/generate.mjs"
   },
   "devDependencies": {
     "@openapitools/openapi-generator-cli": "2.18.4"

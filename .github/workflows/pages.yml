@@ -46,10 +46,10 @@ jobs:
                   node-version: 22
                   cache: pnpm
                   cache-dependency-path: ui/pnpm-lock.yaml
+            - run: pnpm --dir ui install --frozen-lockfile
+            - uses: ./.github/actions/api-client
             - name: Build the demo
               run: |
-                  (cd ui && pnpm install --frozen-lockfile)
-                  go generate ./...
                   bash cmd/kam-wasm/demo/build.sh "/${{ github.event.repository.name }}/demo/"
                   mkdir -p _site/demo
                   cp -r cmd/kam-wasm/demo/out/. _site/demo/

@@ -1,12 +1,10 @@
-// The generated API client (@kam/api) says the same as docs/openapi.json. This is the check that needs no
-// Java; pnpm --filter @kam/api check compares every file.
+// The generated API client (@kam/api) says the same as docs/openapi.json, the description it was made from. pnpm
+// generate writes both.
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
 
-const text = readFileSync(new URL("../../docs/openapi.json", import.meta.url), "utf8")
-const doc = JSON.parse(text)
+const doc = JSON.parse(readFileSync(new URL("../../docs/openapi.json", import.meta.url), "utf8"))
 const apis = new URL("../packages/api/src/generated/apis/", import.meta.url)
 const code = readdirSync(apis)
     .filter((name) => name.endsWith("Api.ts"))
@@ -36,17 +34,4 @@ test("Every type of the API with fields has a model in the client", () => {
         )
         .map(([name]) => name)
     assert.deepEqual(missing, [])
-})
-
-test("The client was generated from the description as it is now", () => {
-    const made = readFileSync(
-        new URL("../packages/api/src/generated/openapi.sha256", import.meta.url),
-        "utf8",
-    ).trim()
-    const now = createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex")
-    assert.equal(
-        made,
-        now,
-        "docs/openapi.json changed since the client was made: run pnpm --filter @kam/api generate",
-    )
 })

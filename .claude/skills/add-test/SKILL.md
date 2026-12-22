@@ -26,7 +26,7 @@ Pick the smallest kind that proves the change:
 5. Never call the outside world: use `httptest` stand-ins, and see `test/core/pilot/main_test.go` for a proxy that
    refuses and records every outside call.
 
-**The harness checks every answer for you** against `docs/openapi.json`, RFC 9457 problems with RFC 6901 pointers,
+**The harness checks every answer for you** against the API description (what `kam openapi` writes), RFC 9457 problems with RFC 6901 pointers,
 kam's list, 201 and 204 rules, the OAuth RFCs on `/api/oauth` and the well-known documents, and JSON-RPC and MCP on
 `/mcp`. A finding fails the test. If it is a bug in kam and not in the test, don't fix it in the same change: add it
 to `test/harness/known.go` with the reason, report it on the item, and fix it in its own commit.

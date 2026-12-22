@@ -4,6 +4,7 @@
 package spec
 
 import (
+	"encoding/json"
 	"kam/internal/core/base"
 	"net/http"
 	"reflect"
@@ -85,6 +86,13 @@ func (reg *Registry) rule(value any, name string) FieldRule {
 func (reg *Registry) Built() Schema {
 	reg.once.Do(func() { reg.built = reg.Document(reg.Codes) })
 	return reg.built
+}
+
+// Text is the document as kam openapi writes it, for the web app's client to be generated from: indented JSON and a
+// newline.
+func (reg *Registry) Text() ([]byte, error) {
+	text, err := json.MarshalIndent(reg.Built(), "", "  ")
+	return append(text, '\n'), err
 }
 
 type Route struct {

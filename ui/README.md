@@ -1,11 +1,13 @@
 # kam web app
 
-React, TanStack Router and Query, Tailwind. `pnpm dev` starts it. `pnpm test` runs the component
+React, TanStack Router and Query, Tailwind. After `pnpm install`, `pnpm generate` writes the API client, which git does
+not keep (it needs Go and Java); run it again when a route changes. `pnpm dev` starts the app. `pnpm test` runs the component
 tests (Vitest, next to what they test as `*.test.tsx`) and the checks in `tests/*.test.mjs`; `pnpm e2e` runs the browser
 tests in `e2e/<area>` with Playwright against an kam from the Go harness (Git Bash and Docker).
 
 | Script | What it does |
 | --- | --- |
+| `pnpm generate` | `docs/openapi.json` with Go (`kam openapi`), then the client in `packages/api/src/generated` with openapi-generator |
 | `pnpm format` | oxfmt: 4 spaces, 100 columns, Tailwind classes in order (`.oxfmtrc.json`) |
 | `pnpm lint` | oxlint, with the Tailwind class rules of `eslint-plugin-better-tailwindcss` as a JS plugin (`.oxlintrc.json`) |
 | `pnpm check` | the format check and lint errors; `pnpm test` runs it first |

@@ -49,8 +49,10 @@ jobs:
                   node-version: 22
                   cache: pnpm
                   cache-dependency-path: ui/pnpm-lock.yaml
+            - run: pnpm --dir ui install --frozen-lockfile
+            - uses: ./.github/actions/api-client
             # kam serves its own icons from the built web app, and some tests ask for them.
-            - run: pnpm --dir ui install --frozen-lockfile && pnpm --dir ui build
+            - run: pnpm --dir ui build
             - run: bash scripts/e2e.sh
               env:
                   E2E_PARALLEL: 3
@@ -64,6 +66,10 @@ jobs:
                 working-directory: ui
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            # Go writes the API description that the web app's client is generated from.
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
               with:
                   version: 11
@@ -73,6 +79,7 @@ jobs:
                   cache: pnpm
                   cache-dependency-path: ui/pnpm-lock.yaml
             - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/api-client
             # The build comes first: a test measures what the first screen loads.
             - run: pnpm build
             - run: pnpm test
@@ -96,7 +103,7 @@ jobs:
                   cache-dependency-path: ui/pnpm-lock.yaml
             - run: pnpm --dir ui install --frozen-lockfile
             - run: pnpm --dir ui exec playwright install --with-deps chromium
-            - run: bash scripts/generate.sh
+            - uses: ./.github/actions/api-client
             - run: bash scripts/e2e-ui.sh
             - name: Keep the screenshots and traces of what failed
               if: failure()

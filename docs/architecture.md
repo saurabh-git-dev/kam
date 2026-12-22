@@ -28,7 +28,8 @@ are one row each, keyed like `instance_settings`, and the name of the kam is `in
 
 - **One file per area** in `internal/core`: `public`, `person`, `apps`, `settings`, `people`, `inbox`, `wiki`,
   `search` and `items`, `pilot`, `board`, `projects`, plus `slack`, `github` and `mcp`. Each route says what it reads
-  and answers, and `internal/core/spec` turns that into `docs/openapi.json`.
+  and answers, and `internal/core/spec` turns that into the OpenAPI description, which kam serves at `/api/v1/openapi.json` and
+  `kam openapi` writes.
 - **Flags** say how the middleware treats a route, where the route is declared: `.Is(base.OpenWhenArchived)`,
   `base.Personal`, `base.BeforeLinking`, `base.AnyOrigin`, `base.Signed`. The middleware asks `base.Flagged(c, …)`;
   it keeps no lists of paths.
