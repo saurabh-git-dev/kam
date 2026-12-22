@@ -152,11 +152,12 @@ func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *qu
 	return channel, ts, err
 }
 
-// replyInThread tells of mentions and new comments under the item's message, because an edit makes no sound.
+// replyInThread tells of mentions, new comments and reactions to the person's comments under the item's message,
+// because an edit makes no sound.
 func (h Hub) replyInThread(ctx context.Context, token, channel, ts string, changes []notify.Notice) error {
 	var lines []string
 	for _, c := range changes {
-		if c.Field != "comment" && !c.Mentioned {
+		if c.Field != "comment" && c.Field != "reaction" && !c.Mentioned {
 			continue
 		}
 		line := slackNotificationText(c)

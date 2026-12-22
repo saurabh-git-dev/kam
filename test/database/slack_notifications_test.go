@@ -22,6 +22,7 @@ import (
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
+	itemsservice "kam/internal/core/items"
 	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/channels/web"
 	"kam/internal/database/migration"
@@ -469,6 +470,27 @@ func TestSlackNotifications(t *testing.T) {
 	due()
 	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, "Jordan commented: Second look")
 	contains(updates[1], "First look", "Second look", "changed the status to ✅ Completed")
+	// A reaction to your comment also replies in the thread.
+	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'slack')`, owner)
+	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
+ SELECT id,0,0,'{comment,reaction}' FROM notification_places WHERE person_id=$1 AND provider='slack'`, owner)
+	var mine int64
+	if err := db.QueryRow(ctx, addComment, items[3], owner, "Mine").Scan(&mine); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := itemsservice.React(ctx, tx, itemsservice.Reaction{Actor: worker, Key: "TST", Item: items[3], Comment: mine, Emoji: "🎉", Added: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	due()
+	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, "Jordan reacted 🎉 to your comment: Mine")
+	exec(`DELETE FROM notification_places WHERE person_id=$1 AND provider='slack'`, owner)
 	// A week later the next change starts a new message, and so does one whose edit fails.
 	exec("UPDATE slack_item_messages SET posted_at=now()-interval '8 days'")
 	change(items[3], worker, "comment", "Next week")
@@ -489,7 +511,7 @@ func TestSlackNotifications(t *testing.T) {
 		}
 		return ts
 	}
-	if got := tracked(); got != "1700000000.000004/1" {
+	if got := tracked(); got != "1700000000.000005/1" {
 		t.Fatal("the new message is tracked:", got)
 	}
 	// When Slack asks to slow down, the item waits a little and the attempt does not count.
@@ -503,8 +525,8 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	limited = false
 	due()
-	contains(run(1)[0], `"thread_ts":"1700000000.000004"`, "Slow")
-	if got := tracked(); got != "1700000000.000004/2" {
+	contains(run(1)[0], `"thread_ts":"1700000000.000005"`, "Slow")
+	if got := tracked(); got != "1700000000.000005/2" {
 		t.Fatal("edited again:", got)
 	}
 	track = false
