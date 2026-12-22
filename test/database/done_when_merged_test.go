@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -40,7 +41,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 		t.Fatalf("project: %d %s", res.Code, res.Body)
 	}
 	project := text("SELECT id FROM projects WHERE key='MRG'")
-	exec("INSERT INTO project_repositories(project_id,host,repository_id,installation_id,link_pull_requests) VALUES ($1,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),30,12,true)", project)
+	exec("INSERT INTO project_repositories(project_id,host,repository_id,name,installation_id,link_pull_requests) VALUES ($1,(SELECT id::text FROM code_hosts WHERE app AND kind='github'),30,'acme/shop',12,true)", project)
 	for name, role := range map[string]string{"colleague": "member", "viewer": "viewer"} {
 		exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,$3)", project, people[name], role)
 	}
@@ -79,11 +80,31 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 			t.Fatalf("%s: got %s, want %s", why, got, state)
 		}
 	}
+	// said checks the bot's comments on the item, one per merged pull request, each linked to it on GitHub.
+	said := func(id, why string, prs ...int) {
+		t.Helper()
+		got := text("SELECT string_agg(p.name||': '||c.body,E'\\n' ORDER BY c.id) FROM item_comments c JOIN people p ON p.id=c.author WHERE c.item_id=$1 AND p.machine", id)
+		var lines []string
+		for _, pr := range prs {
+			lines = append(lines, fmt.Sprintf(`GitHub: PR merged: \[#%d\]\(https?://[^)]+/acme/shop/pull/%d\)`, pr, pr))
+		}
+		if !regexp.MustCompile("^" + strings.Join(lines, "\n") + "$").MatchString(got) {
+			t.Fatalf("%s: comments %q, want one for each of %v", why, got, prs)
+		}
+	}
+	// commentFirst checks that the item's history has the bot's comment before it was completed.
+	commentFirst := func(id string) {
+		t.Helper()
+		if got := text("SELECT string_agg(field,',' ORDER BY id) FROM item_activities WHERE item_id=$1 AND via='merge' AND field IN ('comment','state')", id); !strings.HasSuffix(got, "comment,state") {
+			t.Fatalf("history %s: the comment comes first", got)
+		}
+	}
 
 	off, offKey := item()
 	pull(101, "Off "+offKey, "open")
 	pull(101, "Off "+offKey, "merged")
 	want(off, "started", "nobody switched it on")
+	said(off, "the bot is not in the project yet")
 
 	// Only someone who may change the item, and only with a clear answer.
 	one, oneKey := item()
@@ -126,10 +147,15 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	pull(103, "Second "+oneKey, "open")
 	pull(104, "Dropped "+oneKey, "open")
 	pull(104, "Dropped "+oneKey, "closed")
+	// Case 2: another pull request is still open, so only the comment.
 	pull(102, "First "+oneKey, "merged")
 	want(one, "started", "another one is open")
+	said(one, "another one is open", 102)
+	// Case 3: the last of several, the comment and then Done.
 	pull(103, "Second "+oneKey, "merged")
 	want(one, "completed", "both are merged")
+	said(one, "both are merged", 102, 103)
+	commentFirst(one)
 	// GitHub's bot did it, with its own role, for nobody else.
 	if got := text("SELECT string_agg(p.name||' '||p.kind||' '||a.via||' for '||coalesce(o.name,'-'),',') FROM item_activities a JOIN people p ON p.id=a.actor LEFT JOIN people o ON o.id=a.on_behalf_of WHERE a.item_id=$1 AND a.field='state'", one); got != "GitHub bot merge for -" {
 		t.Fatalf("history %s", got)
@@ -145,14 +171,13 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	if mentionable() {
 		t.Fatal("the bot can be mentioned")
 	}
-	// Now it says so in a comment, without naming the repository.
-	said, saidKey := item()
-	turn(204, "colleague", said, `{"on":true}`)
-	pull(110, saidKey, "merged")
-	want(said, "completed", "merged with a comment")
-	if got := text("SELECT string_agg(p.name||': '||a.body,',') FROM item_comments a JOIN people p ON p.id=a.author WHERE a.item_id=$1", said); got != "GitHub: Done: PR merged." {
-		t.Fatalf("comment %s", got)
-	}
+	// Case 1: the only pull request, the comment and then Done.
+	only, onlyKey := item()
+	turn(204, "colleague", only, `{"on":true}`)
+	pull(110, onlyKey, "merged")
+	want(only, "completed", "the only one")
+	said(only, "the only one", 110)
+	commentFirst(only)
 	// Who did it is told to people who can open the repository, and to nobody else.
 	for name, sees := range map[string]bool{"owner": true, "colleague": false} {
 		if got := send(name, "GET", path(one), "").Body.String(); strings.Contains(got, `"completed":true`) != sees || strings.Contains(got, "Second") != sees {
@@ -164,9 +189,12 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	exec("UPDATE work_items w SET state_id=s.id,completed_at=NULL FROM project_states s WHERE w.id=$1 AND s.project_id=w.project_id AND s.state_group='started'", one)
 	pull(103, "Renamed "+oneKey, "merged")
 	want(one, "started", "old news")
+	said(one, "old news", 102, 103)
+	// Case 5: switched off, only the comment.
 	turn(204, "colleague", one, `{"on":false}`)
 	pull(105, "Third "+oneKey, "merged")
 	want(one, "started", "it was switched off")
+	said(one, "it was switched off", 102, 103, 105)
 
 	// A pull request that was never seen open counts as well, and two items of it may block each other.
 	last, lastKey := item()
@@ -178,7 +206,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	want(first, "completed", "the blocker")
 	want(last, "completed", "the one after it")
 
-	// Other work blocks it: it stays, and everyone is told, also the person who switched it on.
+	// Case 4: other work blocks it, so only the comment, and no other note of it.
 	held, heldKey := item()
 	exec("INSERT INTO item_assignees(item_id,person_id) VALUES ($1,$2)", held, people["colleague"])
 	blocker, _ := item()
@@ -186,10 +214,30 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	turn(204, "owner", held, `{"on":true}`)
 	pull(107, heldKey, "merged")
 	want(held, "started", "blocked")
-	notifyNow(t, db)
-	if got := text("SELECT string_agg(p.name,',' ORDER BY p.name) FROM inbox_queue i JOIN item_activities a ON a.id=i.activity_id JOIN people p ON p.id=i.recipient WHERE a.item_id=$1 AND a.field='merge'", held); got != "colleague,owner" {
-		t.Fatalf("told %s", got)
+	said(held, "blocked", 107)
+	if got := text("SELECT count(*) FROM item_activities WHERE item_id=$1 AND field='merge'", held); got != "0" {
+		t.Fatalf("%s notes of a held merge", got)
 	}
+
+	// Case 6: already Done, only the comment.
+	done, doneKey := item()
+	turn(204, "owner", done, `{"on":true}`)
+	exec("UPDATE work_items w SET state_id=s.id FROM project_states s WHERE w.id=$1 AND s.project_id=w.project_id AND s.state_group='completed'", done)
+	pull(111, doneKey, "merged")
+	want(done, "completed", "already done")
+	said(done, "already done", 111)
+	if got := text("SELECT count(*) FROM item_activities WHERE item_id=$1 AND field='state' AND via='merge'", done); got != "0" {
+		t.Fatalf("moved again %s times", got)
+	}
+
+	// Case 7: the bot may not comment, but may still complete the item.
+	quiet, quietKey := item()
+	turn(204, "owner", quiet, `{"on":true}`)
+	exec("DELETE FROM role_permissions WHERE kind='project' AND role='bot' AND permission='comments.write'")
+	pull(112, quietKey, "merged")
+	exec("INSERT INTO role_permissions(kind,role,permission) VALUES('project','bot','comments.write')")
+	want(quiet, "completed", "no comment")
+	said(quiet, "no comment")
 
 	// It never does more than the bot's own role lets it.
 	lost, lostKey := item()
@@ -201,6 +249,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	}
 	pull(108, lostKey, "merged")
 	want(lost, "started", "no rights any more")
+	said(lost, "no rights any more")
 
 	gone, goneKey := item()
 	turn(204, "owner", gone, `{"on":true}`)

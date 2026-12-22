@@ -381,7 +381,7 @@ WHERE o.host=$1 AND o.repository_id=$2 AND o.number=sqlc.arg(number)::bigint AND
 ORDER BY r.item_id FOR UPDATE OF r;
 
 -- name: ItemsToComplete :many
-SELECT w.id,p.key,r.set_by,done.id AS state_id,project_can(p.id,sqlc.arg(bot)::uuid,'comments.write')::boolean AS comments
+SELECT w.id,p.key,done.id AS state_id
 FROM item_merge_rules r JOIN work_items w ON w.id=r.item_id AND w.archived_at IS NULL JOIN projects p ON p.id=w.project_id
 JOIN project_states s ON s.id=w.state_id AND s.state_group NOT IN ('completed','cancelled')
 CROSS JOIN LATERAL (SELECT x.id FROM project_states x WHERE x.project_id=p.id AND x.state_group='completed' ORDER BY x.position,x.id LIMIT 1) done
@@ -390,13 +390,25 @@ WHERE w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND project_can(p.id,sqlc.arg(bot)::u
   WHERE l.item_id=w.id AND NOT l.dismissed AND g.kind='pull_request' AND g.state IN ('open','draft'))
 ORDER BY p.key,w.number;
 
+-- name: MergedItems :many
+-- The items linked to a pull request, with whether the host's bot may comment on each.
+SELECT w.id,project_can(p.id,sqlc.arg(bot)::uuid,'comments.write')::boolean AS comments
+FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
+JOIN work_items w ON w.id=l.item_id AND w.archived_at IS NULL JOIN projects p ON p.id=w.project_id AND p.archived_at IS NULL
+WHERE o.host=$1 AND o.repository_id=$2 AND o.number=sqlc.arg(number)::bigint AND NOT l.dismissed
+ORDER BY p.key,w.number;
+
+-- name: MergedRepository :one
+-- The host of a repository and its path there, to give the web address of a pull request in it. The path is empty
+-- when kam has not learnt it.
+SELECT h.kind,h.address,coalesce(
+ (SELECT r.name FROM code_host_repositories r WHERE r.host_id=h.id AND r.repository_id=sqlc.arg(repository_id)::bigint),
+ (SELECT max(x.name) FROM project_repositories x WHERE x.host=sqlc.arg(host)::text AND x.repository_id=sqlc.arg(repository_id)::bigint AND x.name<>''),
+ '')::text AS path
+FROM code_hosts h WHERE h.id::text=sqlc.arg(host)::text;
+
 -- name: MarkMergeSource :exec
 SELECT set_config('app.via','merge',true);
-
--- name: NoteMergeHeld :one
--- Notes on the item, by the host's bot for whoever switched it on, that its merge did not complete it.
-INSERT INTO item_activities(item_id,actor,field,new_value,on_behalf_of)
-VALUES(sqlc.arg(item_id)::uuid,sqlc.arg(bot)::uuid,'merge','blocked',sqlc.arg(actor)::uuid) RETURNING id;
 
 -- name: HostBot :one
 SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;

@@ -17,7 +17,7 @@ import (
 var SystemSender = uuid.MustParse("00000000-0000-4000-8000-000000000003")
 
 // TellOnly has the notification job tell these people of a change, as their rules say, in the transaction that made
-// it, such as whoever switched on what a held merge did not complete.
+// it, such as an assignee reminded that work is due.
 func TellOnly(ctx context.Context, db queries.DBTX, activity int64, people []uuid.UUID) error {
 	return queries.New(db).QueueFor(ctx, queries.QueueForParams{ActivityID: activity, Recipients: people})
 }
