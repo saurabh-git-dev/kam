@@ -76,8 +76,14 @@ func (n names) mentions(value, old string) (string, error) {
 	pattern := "(?is)```.*?```|`[^`\n]*`|\\[@([^\\]\n]+)\\]\\(person:([^)\n]*)\\)"
 	if len(known) > 0 {
 		pattern += "|@(" + strings.Join(known, "|") + ")"
+	} else {
+		// A group that never matches, so that the next one keeps its number.
+		pattern += `|(\b\B)`
 	}
+	// Any other @name, which would notify nobody.
+	pattern += `|@([\p{L}\p{N}][\p{L}\p{N}._-]*)`
 	var out strings.Builder
+	var unmatched []string
 	last := 0
 	for _, at := range regexp.MustCompile(pattern).FindAllStringSubmatchIndex(value, -1) {
 		whole := value[at[0]:at[1]]
@@ -97,7 +103,15 @@ func (n names) mentions(value, old string) (string, error) {
 			if person = n.rows[found]; !strings.EqualFold(inMention(person.Name), name) {
 				return "", inputError(fmt.Sprintf("The ID of %q belongs to another member of %s. Look both up again with list_members.", "@"+line(name), n.project))
 			}
-		case len(at) > 6 && at[6] >= 0:
+		case at[8] >= 0:
+			before, _ := utf8.DecodeLastRuneInString(value[:at[0]])
+			whole = strings.TrimRight(whole, "._-")
+			if inWord(before) || strings.Contains(old, whole) || slices.Contains(unmatched, whole) {
+				continue
+			}
+			unmatched = append(unmatched, whole)
+			continue
+		case at[6] >= 0:
 			before, _ := utf8.DecodeLastRuneInString(value[:at[0]])
 			after, _ := utf8.DecodeRuneInString(value[at[1]:])
 			if inWord(before) || inWord(after) {
@@ -114,5 +128,51 @@ func (n names) mentions(value, old string) (string, error) {
 		fmt.Fprintf(&out, "%s[@%s](person:%s)", value[last:at[0]], inMention(person.Name), person.ID)
 		last = at[1]
 	}
+	if len(unmatched) > 0 {
+		return "", inputError(n.unmatched(unmatched))
+	}
 	return out.String() + value[last:], nil
+}
+
+// mostNamed is how many members a refusal lists for one name.
+const mostNamed = 5
+
+// unmatched says, for each @name that is no member's full name, which members it may mean and what to write instead.
+func (n names) unmatched(written []string) string {
+	advice := make([]string, len(written))
+	for i, at := range written {
+		token := strings.ToLower(strings.TrimPrefix(at, "@"))
+		var like []queries.ChangeChoicesRow
+		for _, row := range n.rows {
+			if row.Field != "assignee" || slices.ContainsFunc(like, func(r queries.ChangeChoicesRow) bool { return r.ID == row.ID }) {
+				continue
+			}
+			words := strings.Fields(strings.ToLower(inMention(row.Name)))
+			if slices.ContainsFunc(words, func(w string) bool { return strings.HasPrefix(w, token) }) ||
+				row.Handle != "" && strings.HasPrefix(row.Handle, token) {
+				like = append(like, row)
+			}
+		}
+		switch {
+		case len(like) == 0:
+			advice[i] = fmt.Sprintf("No member of %s is called `%s`. Find the person with list_members and write [@Full Name](person:ID). If they aren't a member, write the name without the @.", n.project, at)
+		case len(like) == 1:
+			name := inMention(like[0].Name)
+			advice[i] = fmt.Sprintf("`%s` mentions no one: it isn't a member's full name. In %s, %s matches. To mention them, write [@%s](person:%s). To name someone without notifying them, write the name without the @.", at, n.project, name, name, like[0].ID)
+		default:
+			var options []string
+			for _, row := range like[:min(len(like), mostNamed)] {
+				options = append(options, fmt.Sprintf("%s (ID %s)", inMention(row.Name), row.ID))
+			}
+			more := ""
+			if len(like) > mostNamed {
+				more = fmt.Sprintf(", and %d more; see list_members", len(like)-mostNamed)
+			}
+			advice[i] = fmt.Sprintf("`%s` mentions no one: it isn't a member's full name. In %s it could be %s%s. Ask the person which one they mean, then write [@Full Name](person:ID). To name someone without notifying them, write the name without the @.", at, n.project, strings.Join(options, " or "), more)
+		}
+	}
+	if len(advice) == 1 {
+		return advice[0] + " Nothing was saved."
+	}
+	return fmt.Sprintf("%d names mention no one. Nothing was saved.\n- %s", len(advice), strings.Join(advice, "\n- "))
 }

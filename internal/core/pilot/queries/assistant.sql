@@ -313,12 +313,13 @@ WITH target AS (
  SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 )
-SELECT x.field::text AS field,x.id::uuid AS id,x.name::text AS name FROM (
- SELECT 'state' AS field,s.id,s.name,CASE s.state_group WHEN 'backlog' THEN 0 WHEN 'unstarted' THEN 1 ELSE 3 END AS grp,s.position::bigint AS pos FROM project_states s JOIN target t ON t.id=s.project_id
- UNION ALL SELECT 'assignee',u.id,u.name,0,0 FROM target t JOIN project_members pm ON pm.project_id=t.id JOIN people u ON u.id=pm.person_id AND u.active AND NOT u.machine
- UNION ALL SELECT 'module',m.id,m.name,0,0 FROM modules m JOIN target t ON t.id=m.project_id
- UNION ALL SELECT 'cycle',c.id,c.name,0,-EXTRACT(EPOCH FROM c.starts_on)::bigint FROM cycles c JOIN target t ON t.id=c.project_id
- UNION ALL SELECT 'label',l.id,l.name,0,l.position::bigint FROM labels l JOIN target t ON t.id=l.project_id
+-- Handle is what a member's email has before the @, which an agent may write after an @ to mean them.
+SELECT x.field::text AS field,x.id::uuid AS id,x.name::text AS name,x.handle::text AS handle FROM (
+ SELECT 'state' AS field,s.id,s.name,'' AS handle,CASE s.state_group WHEN 'backlog' THEN 0 WHEN 'unstarted' THEN 1 ELSE 3 END AS grp,s.position::bigint AS pos FROM project_states s JOIN target t ON t.id=s.project_id
+ UNION ALL SELECT 'assignee',u.id,u.name,lower(split_part(u.email,'@',1)),0,0 FROM target t JOIN project_members pm ON pm.project_id=t.id JOIN people u ON u.id=pm.person_id AND u.active AND NOT u.machine
+ UNION ALL SELECT 'module',m.id,m.name,'',0,0 FROM modules m JOIN target t ON t.id=m.project_id
+ UNION ALL SELECT 'cycle',c.id,c.name,'',0,-EXTRACT(EPOCH FROM c.starts_on)::bigint FROM cycles c JOIN target t ON t.id=c.project_id
+ UNION ALL SELECT 'label',l.id,l.name,'',0,l.position::bigint FROM labels l JOIN target t ON t.id=l.project_id
 ) x ORDER BY x.field,x.grp,x.pos,x.name,x.id;
 
 -- name: AddSuggestion :exec

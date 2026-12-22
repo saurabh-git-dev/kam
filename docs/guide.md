@@ -424,7 +424,8 @@ command runs is decided by the AI tool and what it asks the person. Files that m
 given out.
 
 In a comment or description, a tool mentions a project member by the ID that its `list_members` gives. `@Full Name` works too when only
-one member has that name; otherwise nothing is saved, and the tool is told why. `#ATL-42` links to a work item, as in the editor. A tool that
+one member has that name. Any other `@name`, such as a first name, a handle or a typo, would notify nobody, so nothing is
+saved: the tool is told which members the name may mean and what to write instead, or to write the name without the @. `#ATL-42` links to a work item, as in the editor. A tool that
 may work on items can also set or remove an item's parent, which is in the same project, and add or remove relations such as "blocks", also
 to items of other projects.
 

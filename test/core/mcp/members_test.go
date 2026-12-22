@@ -59,7 +59,6 @@ func TestMembers(t *testing.T) {
 			{link("Alex Ri", alex[1]), ""},
 			{"Hello @Ada Admin, look", "Hello " + link("Ada Admin", ada) + ", look"},
 			{"Hello @ada admin", "Hello " + link("Ada Admin", ada)},
-			{"@Priya from Acme", ""},
 			{"Alex Ri from Acme", ""},
 			{"max@Ada Admin.test and name@example.com", ""},
 			{"`@Alex Ri` and `" + link("Nobody", "5") + "`", ""},
@@ -86,6 +85,10 @@ func TestMembers(t *testing.T) {
 			link("Oz Outsider", outsider.ID):         "no member with the ID",
 			link("Ada Admin", "5"):                   "no member with the ID",
 			link("Ada Admin", ada) + " and @alex ri": "list_members",
+			"@Priya from Acme":                       "No member of " + harness.Project + " is called `@Priya`",
+			"Ask @ada.":                              "`@ada` mentions no one: it isn't a member's full name. In " + harness.Project + ", Ada Admin matches. To mention them, write [@Ada Admin](person:" + ada + ")",
+			"@Alex, look":                            "it could be Alex Ri (ID ",
+			"@ada and @zz":                           "2 names mention no one. Nothing was saved.",
 		} {
 			refused(t, agent, "comment_on_item", object{"key": key, "comment": text}, says)
 			refused(t, agent, "update_items", object{"changes": []object{{"key": key, "add_to_description": text}}}, says)
