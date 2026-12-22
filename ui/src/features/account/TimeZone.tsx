@@ -99,10 +99,7 @@ export function TimeZone() {
             <Globe className="shrink-0 text-accent" size={18} aria-hidden />
             <label className="min-w-0 flex-1" htmlFor="time-zone">
                 <strong>Time zone</strong>
-                <p className="text-xs text-muted">
-                    Reminders of due dates come on your own day. Pilot uses it for what is overdue.
-                    Empty is the server's time zone.
-                </p>
+                <p className="text-xs text-muted">Reminders of due dates come on your own day.</p>
             </label>
             <div className="flex flex-wrap items-center gap-2">
                 <ZoneInput id="time-zone" zone={zone} className="w-64" />
