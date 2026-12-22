@@ -9,6 +9,21 @@ runs:
           with:
               distribution: temurin
               java-version: 21
+        # The generator's jar, kept between runs. The generator itself fetches it once and does not try again.
+        - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+          with:
+              path: ~/.cache/openapi-generator
+              key: openapi-generator-${{ hashFiles('ui/packages/api/openapitools.json') }}
+        - run: |
+              version="$(node -p "require('./ui/packages/api/openapitools.json')['generator-cli'].version")"
+              jar="$HOME/.cache/openapi-generator/$version.jar"
+              if [ ! -s "$jar" ]; then
+                  mkdir -p "$(dirname "$jar")"
+                  curl -fsSL --retry 5 --retry-all-errors -o "$jar" \
+                      "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar"
+              fi
+          shell: bash
+          working-directory: ${{ github.workspace }}
         # From the repository's top, whatever folder the job works in.
         - run: pnpm --dir ui generate
           shell: bash
