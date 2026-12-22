@@ -9,7 +9,7 @@ trap 'docker stop "$name" >/dev/null' EXIT
 port=$(docker port "$name" 5432/tcp | head -1 | sed 's/.*://')
 for _ in $(seq 30); do docker exec "$name" psql -h 127.0.0.1 -U postgres -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
 export GIN_MODE=release
-for x in INSTANCE SLACK_APP SLACK GITHUB SLACK_NOTIFICATIONS SLACK_THREADS SLACK_PILOT ITEMS MOVE BOARD SCALE ASSISTANT CHAT INBOX RULES DIGESTS MIGRATIONS DETACH STEPUP BACKUPS REACTIONS REBASE SCENARIOS SECRET_KEY; do
+for x in INSTANCE SLACK_APP SLACK GITHUB SLACK_NOTIFICATIONS SLACK_THREADS SLACK_PILOT ITEMS MOVE BOARD SCALE ASSISTANT CHAT INBOX RULES DIGESTS PARITY MIGRATIONS DETACH STEPUP BACKUPS REACTIONS REBASE SCENARIOS SECRET_KEY; do
  docker exec "$name" psql -U postgres -qc "create database ${x,,}" || exit 1
  export "KAM_TEST_${x}_DATABASE_URL=postgres://postgres:x@127.0.0.1:$port/${x,,}"
 done
