@@ -108,7 +108,7 @@ export function SummaryPopup({
                         </TipButton>
                     )}
                 </header>
-                <div className="grid min-h-0 content-start gap-5 overflow-y-auto p-5">
+                <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto p-5">
                     {before}
                     <div aria-live="polite" className="grid min-w-0 gap-5">
                         {busy && (
