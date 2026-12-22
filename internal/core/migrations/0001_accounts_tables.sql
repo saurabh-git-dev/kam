@@ -5,7 +5,6 @@
 CREATE TABLE instance_settings (
     one boolean DEFAULT true NOT NULL,
     password_login boolean DEFAULT true NOT NULL,
-    imported boolean DEFAULT false NOT NULL,
     setup_code bytea,
     two_step_required boolean DEFAULT false NOT NULL,
     email_failure text DEFAULT ''::text NOT NULL,
@@ -24,7 +23,7 @@ CREATE TABLE instance_settings (
     CONSTRAINT instance_settings_one_check CHECK (one),
     CONSTRAINT instance_settings_pkey PRIMARY KEY (one)
 );
-INSERT INTO instance_settings (one, password_login, imported, setup_code, two_step_required, email_failure, email_failed_at, root_two_step, step_app, step_passkey, step_email, mcp, own_apps, calendar_links, name) VALUES (true, true, false, NULL, false, '', NULL, false, true, false, false, true, true, true, '');
+INSERT INTO instance_settings (one, password_login, setup_code, two_step_required, email_failure, email_failed_at, root_two_step, step_app, step_passkey, step_email, mcp, own_apps, calendar_links, name) VALUES (true, true, NULL, false, '', NULL, false, true, false, false, true, true, true, '');
 
 CREATE TABLE people (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -51,6 +50,7 @@ CREATE TABLE people (
 );
 INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone) VALUES ('00000000-0000-4000-8000-000000000001', 'pilot@bot.invalid', 'Pilot', NULL, true, NULL, true, NULL, 'bot', true, '');
 INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone) VALUES ('00000000-0000-4000-8000-000000000002', 'imported@system.invalid', 'Imported', NULL, true, NULL, true, NULL, 'system', true, '');
+INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone) VALUES ('00000000-0000-4000-8000-000000000003', 'kam@system.invalid', 'kam', NULL, true, NULL, true, NULL, 'system', true, '');
 
 CREATE TABLE account_keys (
     id text NOT NULL,

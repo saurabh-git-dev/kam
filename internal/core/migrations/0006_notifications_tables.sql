@@ -11,7 +11,6 @@ CREATE TABLE browser_notification_windows (
 
 CREATE TABLE delivery_settings (
     one boolean DEFAULT true NOT NULL,
-    push_enabled boolean DEFAULT false NOT NULL,
     contact text DEFAULT ''::text NOT NULL,
     public_key text DEFAULT ''::text NOT NULL,
     sealed_key bytea DEFAULT '\x'::bytea NOT NULL,
@@ -58,14 +57,22 @@ CREATE TABLE notification_accounts (
     CONSTRAINT notification_accounts_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
 
+-- What a channel declares in code, copied here at start-up for the functions to read, and Root's switch.
 CREATE TABLE notification_providers (
     provider text NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    hidden boolean DEFAULT false NOT NULL,
+    keeps boolean DEFAULT false NOT NULL,
+    needs_account boolean DEFAULT false NOT NULL,
+    least_minutes integer DEFAULT 0 NOT NULL,
+    gather_seconds integer DEFAULT 0 NOT NULL,
+    bundle text DEFAULT ''::text NOT NULL,
+    digests text[] DEFAULT '{}'::text[] NOT NULL,
     CONSTRAINT notification_providers_pkey PRIMARY KEY (provider)
 );
-INSERT INTO notification_providers (provider) VALUES ('slack');
-INSERT INTO notification_providers (provider) VALUES ('web');
-INSERT INTO notification_providers (provider) VALUES ('email');
-INSERT INTO notification_providers (provider) VALUES ('inbox');
+INSERT INTO notification_providers (provider, gather_seconds, bundle) VALUES ('web', 10, 'all');
+INSERT INTO notification_providers (provider, least_minutes, bundle, digests) VALUES ('email', 15, 'all', '{every_day,every_week,every_month}');
+INSERT INTO notification_providers (provider, keeps) VALUES ('inbox', true);
 
 CREATE TABLE notification_places (
     id bigint GENERATED ALWAYS AS IDENTITY,
@@ -76,8 +83,8 @@ CREATE TABLE notification_places (
     CONSTRAINT notification_places_person_id_fkey FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE,
     CONSTRAINT notification_places_provider_fkey FOREIGN KEY (provider) REFERENCES notification_providers(provider)
 );
+-- Place 2 was Slack's, which Slack's own migration makes now.
 INSERT INTO notification_places (id, person_id, provider) OVERRIDING SYSTEM VALUE VALUES (1, NULL, 'inbox');
-INSERT INTO notification_places (id, person_id, provider) OVERRIDING SYSTEM VALUE VALUES (2, NULL, 'slack');
 INSERT INTO notification_places (id, person_id, provider) OVERRIDING SYSTEM VALUE VALUES (3, NULL, 'email');
 INSERT INTO notification_places (id, person_id, provider) OVERRIDING SYSTEM VALUE VALUES (4, NULL, 'web');
 SELECT setval('notification_places_id_seq', 4, true);
@@ -87,9 +94,12 @@ CREATE TABLE notification_deliveries (
     activity_id bigint NOT NULL,
     due_at timestamp with time zone DEFAULT (now() + '00:00:20'::interval) NOT NULL,
     attempts integer DEFAULT 0 NOT NULL,
-    provider text DEFAULT 'slack'::text NOT NULL,
+    provider text NOT NULL,
     batch_started timestamp with time zone DEFAULT now() NOT NULL,
-    every_minutes integer DEFAULT 0 NOT NULL,
+    minutes integer DEFAULT 0,
+    schedule text DEFAULT 'every_minute'::text NOT NULL,
+    day smallint,
+    at time without time zone,
     CONSTRAINT notification_deliveries_pkey PRIMARY KEY (person_id, provider, activity_id),
     CONSTRAINT chat_notifications_person_id_activity_id_fkey FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient, activity_id) ON DELETE CASCADE,
     CONSTRAINT notification_deliveries_person_id_fkey FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE,
@@ -102,22 +112,24 @@ CREATE INDEX notification_due ON notification_deliveries (provider, due_at);
 CREATE TABLE notification_rules (
     place_id bigint NOT NULL,
     "position" integer NOT NULL,
-    every_minutes integer NOT NULL,
+    minutes integer,
     events text[] DEFAULT '{}'::text[] NOT NULL,
     priorities text[] DEFAULT '{}'::text[] NOT NULL,
     relations text[] DEFAULT '{}'::text[] NOT NULL,
     projects uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+    scope text DEFAULT 'all'::text NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    schedule text DEFAULT 'every_minute'::text NOT NULL,
+    day smallint,
+    at time without time zone,
     CONSTRAINT notification_rules_events CHECK ((events <> '{}'::text[])),
-    CONSTRAINT notification_rules_every_minutes_check CHECK ((every_minutes = ANY (ARRAY[0, 15, 30, 60, 180, 1440]))),
     CONSTRAINT notification_rules_pkey PRIMARY KEY (place_id, "position"),
     CONSTRAINT notification_rules_place_id_fkey FOREIGN KEY (place_id) REFERENCES notification_places(id) ON DELETE CASCADE
 );
-INSERT INTO notification_rules (place_id, "position", every_minutes, events, priorities, relations, projects) VALUES (1, 0, 0, '{"mention watched","mention unwatched",assignment,reminder,unblocked,state,comment,assignee,"due date",other}', '{}', '{}', '{}');
-INSERT INTO notification_rules (place_id, "position", every_minutes, events, priorities, relations, projects) VALUES (2, 0, 0, '{"mention watched","mention unwatched",assignment,reminder,unblocked,state,comment}', '{}', '{}', '{}');
-INSERT INTO notification_rules (place_id, "position", every_minutes, events, priorities, relations, projects) VALUES (3, 0, 60, '{"mention watched","mention unwatched",assignment,reminder,unblocked,state,comment,assignee,"due date",archive,other,priority}', '{}', '{}', '{}');
-INSERT INTO notification_rules (place_id, "position", every_minutes, events, priorities, relations, projects) VALUES (4, 0, 0, '{"mention watched","mention unwatched",reminder}', '{}', '{}', '{}');
-INSERT INTO notification_rules (place_id, "position", every_minutes, events, priorities, relations, projects) VALUES (4, 1, 0, '{"mention watched","mention unwatched",assignment,reminder,unblocked,state,comment,assignee,"due date",archive,other}', '{}', '{watching}', '{}');
-INSERT INTO notification_rules (place_id, "position", every_minutes, events, priorities, relations, projects) VALUES (4, 2, 0, '{"mention watched","mention unwatched",assignment,reminder,unblocked,state,comment,assignee,"due date",archive,other,priority}', '{urgent}', '{}', '{}');
+INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (1, 0, 0, '{assignee,assignment,comment,"due date","mention unwatched","mention watched",reminder,state,unblocked,reply,reaction,other}', '{}');
+INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (3, 0, 60, '{"mention watched","mention unwatched",assignment,unblocked,comment,state,"due date",priority}', '{assigned}');
+INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (3, 1, 15, '{reminder}', '{}');
+INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (4, 0, 0, '{"mention watched",reminder,"due date"}', '{}');
 
 CREATE TABLE notification_types (
     kind text NOT NULL,

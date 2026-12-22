@@ -203,43 +203,6 @@ func TestNotificationDigests(t *testing.T) {
 	if len(mails) != 1 {
 		t.Fatal("an empty digest was sent")
 	}
-
-	// A summary once a day from before digests becomes a digest at 08:00, and back. Before digests the column was
-	// every_minutes.
-	for text("SELECT count(*)::text FROM schema_history WHERE owner='core' AND number=27") == "1" {
-		if err := migration.Run(ctx, db, true); err != nil {
-			t.Fatal(err)
-		}
-	}
-	rows := `SELECT string_agg(x,' ') FROM (SELECT 'rule:'||every_minutes AS x FROM notification_rules r JOIN notification_places p ON p.id=r.place_id
- WHERE p.person_id IS NOT NULL UNION ALL SELECT 'waiting:'||every_minutes FROM notification_deliveries) y`
-	exec("UPDATE notification_rules SET every_minutes=1440 WHERE place_id IN (SELECT id FROM notification_places WHERE person_id=$1)", worker)
-	comment("Before")
-	exec("UPDATE notification_deliveries SET every_minutes=1440")
-	if got := text(rows); got != "rule:1440 waiting:1440" {
-		t.Fatal("before:", got)
-	}
-	if err := migration.Run(ctx, db, false); err != nil {
-		t.Fatal(err)
-	}
-	digests := `SELECT string_agg(x,' ') FROM (SELECT 'rule:'||schedule||'@'||at||':'||coalesce(minutes::text,'-') AS x FROM notification_rules r
- JOIN notification_places p ON p.id=r.place_id WHERE p.person_id IS NOT NULL
- UNION ALL SELECT 'waiting:'||schedule||'@'||at||':'||coalesce(minutes::text,'-') FROM notification_deliveries) y`
-	if got := text(digests); got != "rule:every_day@08:00:00:- waiting:every_day@08:00:00:-" {
-		t.Fatal("up:", got)
-	}
-	exec("UPDATE notification_rules SET schedule='every_month',day=31 WHERE place_id IN (SELECT id FROM notification_places WHERE person_id=$1)", worker)
-	for text("SELECT count(*)::text FROM schema_history WHERE owner='core' AND number=27") == "1" {
-		if err := migration.Run(ctx, db, true); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if got := text(rows); got != "rule:1440 waiting:1440" {
-		t.Fatal("down:", got)
-	}
-	if err := migration.Run(ctx, db, false); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func mustZone(t *testing.T, zone string) *time.Location {

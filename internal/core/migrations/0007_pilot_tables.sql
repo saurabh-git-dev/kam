@@ -2,7 +2,7 @@
 -- migrate: up
 -- Pilot: AI providers, chats, suggestions, replies, usage and outside connections.
 
-CREATE TABLE ai_chats (
+CREATE TABLE pilot_chats (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     person_id uuid NOT NULL,
     title text DEFAULT ''::text NOT NULL,
@@ -15,61 +15,61 @@ CREATE TABLE ai_chats (
     research text DEFAULT ''::text NOT NULL,
     working_until timestamp with time zone,
     working_on bigint,
-    CONSTRAINT ai_chats_research_check CHECK ((research = ANY (ARRAY[''::text, 'cause'::text, 'plan'::text]))),
-    CONSTRAINT ai_chats_title_check CHECK ((length(title) <= 120)),
-    CONSTRAINT ai_chats_pkey PRIMARY KEY (id),
-    CONSTRAINT ai_chats_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL,
-    CONSTRAINT ai_chats_page_id_fkey FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL,
-    CONSTRAINT ai_chats_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+    CONSTRAINT pilot_chats_research_check CHECK ((research = ANY (ARRAY[''::text, 'cause'::text, 'plan'::text]))),
+    CONSTRAINT pilot_chats_title_check CHECK ((length(title) <= 120)),
+    CONSTRAINT pilot_chats_pkey PRIMARY KEY (id),
+    CONSTRAINT pilot_chats_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL,
+    CONSTRAINT pilot_chats_page_id_fkey FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL,
+    CONSTRAINT pilot_chats_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
-CREATE INDEX ai_chats_owner ON ai_chats (person_id, used_at DESC);
-CREATE INDEX ai_chats_used ON ai_chats (used_at);
+CREATE INDEX pilot_chats_owner ON pilot_chats (person_id, used_at DESC);
+CREATE INDEX pilot_chats_used ON pilot_chats (used_at);
 
-CREATE TABLE ai_chat_files (
+CREATE TABLE pilot_chat_files (
     id uuid NOT NULL,
     chat_id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ai_chat_files_pkey PRIMARY KEY (chat_id, id),
-    CONSTRAINT ai_chat_files_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE,
-    CONSTRAINT ai_chat_files_id_fkey FOREIGN KEY (id) REFERENCES files(id)
+    CONSTRAINT pilot_chat_files_pkey PRIMARY KEY (chat_id, id),
+    CONSTRAINT pilot_chat_files_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_chat_files_id_fkey FOREIGN KEY (id) REFERENCES files(id)
 );
-CREATE INDEX ai_chat_files_chat ON ai_chat_files (chat_id);
-CREATE INDEX ai_chat_files_file ON ai_chat_files (id);
+CREATE INDEX pilot_chat_files_chat ON pilot_chat_files (chat_id);
+CREATE INDEX pilot_chat_files_file ON pilot_chat_files (id);
 
-CREATE TABLE ai_chat_projects (
+CREATE TABLE pilot_chat_projects (
     chat_id uuid NOT NULL,
     project_id uuid NOT NULL,
-    CONSTRAINT ai_chat_projects_pkey PRIMARY KEY (chat_id, project_id),
-    CONSTRAINT ai_chat_projects_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+    CONSTRAINT pilot_chat_projects_pkey PRIMARY KEY (chat_id, project_id),
+    CONSTRAINT pilot_chat_projects_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
 );
 
-CREATE TABLE ai_messages (
+CREATE TABLE pilot_messages (
     id bigint GENERATED ALWAYS AS IDENTITY,
     chat_id uuid NOT NULL,
     role text NOT NULL,
     content json NOT NULL,
     ending text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ai_messages_ending_check CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text]))),
-    CONSTRAINT ai_messages_role_check CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text]))),
-    CONSTRAINT ai_messages_pkey PRIMARY KEY (id),
-    CONSTRAINT ai_messages_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+    CONSTRAINT pilot_messages_ending_check CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text]))),
+    CONSTRAINT pilot_messages_role_check CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text]))),
+    CONSTRAINT pilot_messages_pkey PRIMARY KEY (id),
+    CONSTRAINT pilot_messages_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
 );
-CREATE INDEX ai_messages_chat ON ai_messages (chat_id, id);
+CREATE INDEX pilot_messages_chat ON pilot_messages (chat_id, id);
 
-CREATE TABLE ai_project_settings (
+CREATE TABLE pilot_project_settings (
     project_id uuid NOT NULL,
     mode text NOT NULL,
     read_files boolean DEFAULT false NOT NULL,
     read_code boolean DEFAULT false NOT NULL,
     read_source boolean DEFAULT false NOT NULL,
     in_comments boolean DEFAULT true NOT NULL,
-    CONSTRAINT ai_project_settings_mode_check CHECK ((mode = ANY (ARRAY['off'::text, 'read'::text, 'propose'::text]))),
-    CONSTRAINT ai_project_settings_pkey PRIMARY KEY (project_id),
-    CONSTRAINT ai_project_settings_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    CONSTRAINT pilot_project_settings_mode_check CHECK ((mode = ANY (ARRAY['off'::text, 'read'::text, 'propose'::text]))),
+    CONSTRAINT pilot_project_settings_pkey PRIMARY KEY (project_id),
+    CONSTRAINT pilot_project_settings_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 
-CREATE TABLE ai_providers (
+CREATE TABLE pilot_providers (
     kind text NOT NULL,
     sealed_key bytea NOT NULL,
     key_hint text NOT NULL,
@@ -78,28 +78,28 @@ CREATE TABLE ai_providers (
     "position" integer NOT NULL,
     failed_at timestamp with time zone,
     failure text DEFAULT ''::text NOT NULL,
-    CONSTRAINT ai_providers_failure_check CHECK ((failure = ANY (ARRAY[''::text, 'key'::text, 'balance'::text, 'busy'::text, 'model'::text, 'down'::text]))),
-    CONSTRAINT ai_providers_model_check CHECK ((length(model) <= 200)),
-    CONSTRAINT ai_providers_sealed_key_check CHECK ((sealed_key <> '\x'::bytea)),
-    CONSTRAINT ai_providers_pkey PRIMARY KEY (kind)
+    CONSTRAINT pilot_providers_failure_check CHECK ((failure = ANY (ARRAY[''::text, 'key'::text, 'balance'::text, 'busy'::text, 'model'::text, 'down'::text]))),
+    CONSTRAINT pilot_providers_model_check CHECK ((length(model) <= 200)),
+    CONSTRAINT pilot_providers_sealed_key_check CHECK ((sealed_key <> '\x'::bytea)),
+    CONSTRAINT pilot_providers_pkey PRIMARY KEY (kind)
 );
 
-CREATE TABLE ai_ratings (
+CREATE TABLE pilot_ratings (
     id bigint GENERATED ALWAYS AS IDENTITY,
     message_id bigint,
     good boolean NOT NULL,
     reason text DEFAULT ''::text NOT NULL,
     note text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ai_ratings_note_check CHECK ((length(note) <= 500)),
-    CONSTRAINT ai_ratings_reason_check CHECK ((reason = ANY (ARRAY[''::text, 'wrong'::text, 'missing'::text, 'long'::text, 'other'::text]))),
-    CONSTRAINT ai_ratings_message_id_key UNIQUE (message_id),
-    CONSTRAINT ai_ratings_pkey PRIMARY KEY (id),
-    CONSTRAINT ai_ratings_message_id_fkey FOREIGN KEY (message_id) REFERENCES ai_messages(id) ON DELETE SET NULL
+    CONSTRAINT pilot_ratings_note_check CHECK ((length(note) <= 500)),
+    CONSTRAINT pilot_ratings_reason_check CHECK ((reason = ANY (ARRAY[''::text, 'wrong'::text, 'missing'::text, 'long'::text, 'other'::text]))),
+    CONSTRAINT pilot_ratings_message_id_key UNIQUE (message_id),
+    CONSTRAINT pilot_ratings_pkey PRIMARY KEY (id),
+    CONSTRAINT pilot_ratings_message_id_fkey FOREIGN KEY (message_id) REFERENCES pilot_messages(id) ON DELETE SET NULL
 );
-CREATE INDEX ai_ratings_created ON ai_ratings (created_at);
+CREATE INDEX pilot_ratings_created ON pilot_ratings (created_at);
 
-CREATE TABLE ai_replies (
+CREATE TABLE pilot_replies (
     question_id bigint NOT NULL,
     item_id uuid NOT NULL,
     person_id uuid NOT NULL,
@@ -109,19 +109,19 @@ CREATE TABLE ai_replies (
     message text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     private_answer text,
-    CONSTRAINT ai_replies_status_check CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text]))),
-    CONSTRAINT ai_replies_answer_id_key UNIQUE (answer_id),
-    CONSTRAINT ai_replies_pkey PRIMARY KEY (question_id),
-    CONSTRAINT ai_replies_answer_id_fkey FOREIGN KEY (answer_id) REFERENCES item_comments(id) ON DELETE SET NULL,
-    CONSTRAINT ai_replies_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE SET NULL,
-    CONSTRAINT ai_replies_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
-    CONSTRAINT ai_replies_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE,
-    CONSTRAINT ai_replies_question_id_fkey FOREIGN KEY (question_id) REFERENCES item_comments(id) ON DELETE CASCADE
+    CONSTRAINT pilot_replies_status_check CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text]))),
+    CONSTRAINT pilot_replies_answer_id_key UNIQUE (answer_id),
+    CONSTRAINT pilot_replies_pkey PRIMARY KEY (question_id),
+    CONSTRAINT pilot_replies_answer_id_fkey FOREIGN KEY (answer_id) REFERENCES item_comments(id) ON DELETE SET NULL,
+    CONSTRAINT pilot_replies_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE SET NULL,
+    CONSTRAINT pilot_replies_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_replies_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_replies_question_id_fkey FOREIGN KEY (question_id) REFERENCES item_comments(id) ON DELETE CASCADE
 );
-CREATE INDEX ai_replies_chat ON ai_replies (chat_id);
-CREATE INDEX ai_replies_item ON ai_replies (item_id);
+CREATE INDEX pilot_replies_chat ON pilot_replies (chat_id);
+CREATE INDEX pilot_replies_item ON pilot_replies (item_id);
 
-CREATE TABLE ai_settings (
+CREATE TABLE pilot_settings (
     one boolean DEFAULT true NOT NULL,
     enabled boolean DEFAULT false NOT NULL,
     web_mode text DEFAULT 'off'::text NOT NULL,
@@ -131,16 +131,16 @@ CREATE TABLE ai_settings (
     summary_instructions text DEFAULT ''::text NOT NULL,
     person_daily_tokens bigint DEFAULT 2000000 NOT NULL,
     monthly_tokens bigint DEFAULT 50000000 NOT NULL,
-    CONSTRAINT ai_settings_chat_instructions_check CHECK ((length(chat_instructions) <= 4000)),
-    CONSTRAINT ai_settings_monthly_tokens_check CHECK ((monthly_tokens >= 0)),
-    CONSTRAINT ai_settings_one_check CHECK (one),
-    CONSTRAINT ai_settings_person_daily_tokens_check CHECK ((person_daily_tokens >= 0)),
-    CONSTRAINT ai_settings_summary_instructions_check CHECK ((length(summary_instructions) <= 4000)),
-    CONSTRAINT ai_settings_web_mode_check CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text]))),
-    CONSTRAINT ai_settings_pkey PRIMARY KEY (one)
+    CONSTRAINT pilot_settings_chat_instructions_check CHECK ((length(chat_instructions) <= 4000)),
+    CONSTRAINT pilot_settings_monthly_tokens_check CHECK ((monthly_tokens >= 0)),
+    CONSTRAINT pilot_settings_one_check CHECK (one),
+    CONSTRAINT pilot_settings_person_daily_tokens_check CHECK ((person_daily_tokens >= 0)),
+    CONSTRAINT pilot_settings_summary_instructions_check CHECK ((length(summary_instructions) <= 4000)),
+    CONSTRAINT pilot_settings_web_mode_check CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text]))),
+    CONSTRAINT pilot_settings_pkey PRIMARY KEY (one)
 );
 
-CREATE TABLE ai_suggestions (
+CREATE TABLE pilot_suggestions (
     id uuid NOT NULL,
     chat_id uuid NOT NULL,
     call_id text NOT NULL,
@@ -152,27 +152,27 @@ CREATE TABLE ai_suggestions (
     status text DEFAULT 'open'::text NOT NULL,
     activity bigint[] DEFAULT '{}'::bigint[] NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ai_suggestions_check CHECK ((is_new OR (item_id IS NOT NULL))),
-    CONSTRAINT ai_suggestions_status_check CHECK ((status = ANY (ARRAY['open'::text, 'applied'::text, 'dismissed'::text, 'undone'::text]))),
-    CONSTRAINT ai_suggestions_pkey PRIMARY KEY (id),
-    CONSTRAINT ai_suggestions_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE,
-    CONSTRAINT ai_suggestions_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
-    CONSTRAINT ai_suggestions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    CONSTRAINT pilot_suggestions_check CHECK ((is_new OR (item_id IS NOT NULL))),
+    CONSTRAINT pilot_suggestions_status_check CHECK ((status = ANY (ARRAY['open'::text, 'applied'::text, 'dismissed'::text, 'undone'::text]))),
+    CONSTRAINT pilot_suggestions_pkey PRIMARY KEY (id),
+    CONSTRAINT pilot_suggestions_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_suggestions_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_suggestions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
-CREATE INDEX ai_suggestions_chat ON ai_suggestions (chat_id, created_at, call_id, "position");
-CREATE INDEX ai_suggestions_item ON ai_suggestions (item_id);
-CREATE INDEX ai_suggestions_project ON ai_suggestions (project_id);
+CREATE INDEX pilot_suggestions_chat ON pilot_suggestions (chat_id, created_at, call_id, "position");
+CREATE INDEX pilot_suggestions_item ON pilot_suggestions (item_id);
+CREATE INDEX pilot_suggestions_project ON pilot_suggestions (project_id);
 
-CREATE TABLE ai_summaries (
+CREATE TABLE pilot_summaries (
     item_id uuid NOT NULL,
     body text NOT NULL,
     source_hash bytea NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ai_summaries_pkey PRIMARY KEY (item_id),
-    CONSTRAINT ai_summaries_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+    CONSTRAINT pilot_summaries_pkey PRIMARY KEY (item_id),
+    CONSTRAINT pilot_summaries_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 );
 
-CREATE TABLE ai_usage (
+CREATE TABLE pilot_usage (
     id bigint GENERATED ALWAYS AS IDENTITY,
     person_id uuid NOT NULL,
     project_id uuid,
@@ -189,12 +189,12 @@ CREATE TABLE ai_usage (
     input_cost double precision,
     output_cost double precision,
     total_cost double precision,
-    CONSTRAINT ai_usage_status_check CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text]))),
-    CONSTRAINT ai_usage_pkey PRIMARY KEY (id),
-    CONSTRAINT ai_usage_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE,
-    CONSTRAINT ai_usage_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+    CONSTRAINT pilot_usage_status_check CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text]))),
+    CONSTRAINT pilot_usage_pkey PRIMARY KEY (id),
+    CONSTRAINT pilot_usage_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_usage_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
 );
-CREATE INDEX ai_usage_period ON ai_usage (created_at);
+CREATE INDEX pilot_usage_period ON pilot_usage (created_at);
 
 CREATE TABLE pilot_connections (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -325,15 +325,15 @@ DROP TABLE pilot_unclear_questions,
  pilot_connection_accounts,
  pilot_connection_access,
  pilot_connections,
- ai_usage,
- ai_summaries,
- ai_suggestions,
- ai_settings,
- ai_replies,
- ai_ratings,
- ai_providers,
- ai_project_settings,
- ai_messages,
- ai_chat_projects,
- ai_chat_files,
- ai_chats;
+ pilot_usage,
+ pilot_summaries,
+ pilot_suggestions,
+ pilot_settings,
+ pilot_replies,
+ pilot_ratings,
+ pilot_providers,
+ pilot_project_settings,
+ pilot_messages,
+ pilot_chat_projects,
+ pilot_chat_files,
+ pilot_chats;

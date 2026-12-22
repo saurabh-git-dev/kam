@@ -94,7 +94,7 @@ CREATE FUNCTION file_linked(file uuid) RETURNS boolean
     LANGUAGE sql STABLE
     AS $$
  SELECT EXISTS(SELECT 1 FROM item_attachments WHERE id=file) OR EXISTS(SELECT 1 FROM wiki_files WHERE id=file)
-  OR EXISTS(SELECT 1 FROM ai_chat_files WHERE id=file) OR EXISTS(SELECT 1 FROM item_text_version_files WHERE file_id=file)
+  OR EXISTS(SELECT 1 FROM pilot_chat_files WHERE id=file) OR EXISTS(SELECT 1 FROM item_text_version_files WHERE file_id=file)
 $$;
 
 -- Whether a person may use a file in what they write: their own file linked nowhere yet, or a file of a place they
@@ -107,7 +107,7 @@ CREATE FUNCTION file_usable(person uuid, file uuid) RETURNS boolean
    WHERE a.id=file AND a.deleted_at IS NULL AND (NOT a.draft OR a.uploaded_by=person) AND project_can(w.project_id,person,'project.read'))
   OR EXISTS(SELECT 1 FROM wiki_files x WHERE x.id=file AND (x.page_id IS NULL AND x.uploaded_by=person
    OR can(person,'wiki.read') AND EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=x.page_id AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=person))))
-  OR EXISTS(SELECT 1 FROM ai_chat_files x JOIN ai_chats c ON c.id=x.chat_id WHERE x.id=file AND c.person_id=person)
+  OR EXISTS(SELECT 1 FROM pilot_chat_files x JOIN pilot_chats c ON c.id=x.chat_id WHERE x.id=file AND c.person_id=person)
 $$;
 
 CREATE FUNCTION find_mentions() RETURNS trigger
@@ -344,7 +344,7 @@ BEGIN
    ORDER BY id DESC LIMIT 1;
   IF change.id IS NULL THEN
    INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
-    VALUES(r.item_id,pilot(),'reminder',r.due_on::text,r.kind) RETURNING * INTO change;
+    VALUES(r.item_id,'00000000-0000-4000-8000-000000000003','reminder',r.due_on::text,r.kind) RETURNING * INTO change;
   END IF;
   PERFORM collect(change,r.person_id,NULL,NULL);
   changes := changes||change.id;
@@ -409,7 +409,7 @@ CREATE TRIGGER announce_delete AFTER DELETE ON item_links REFERENCING OLD TABLE 
 
 CREATE TRIGGER announce_delete AFTER DELETE ON item_merge_rules REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION items_changed();
 
-CREATE TRIGGER announce_insert AFTER INSERT ON ai_replies REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION items_changed();
+CREATE TRIGGER announce_insert AFTER INSERT ON pilot_replies REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION items_changed();
 
 CREATE TRIGGER announce_insert AFTER INSERT ON comment_reactions REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION reactions_changed();
 
@@ -427,7 +427,7 @@ CREATE TRIGGER announce_insert AFTER INSERT ON item_links REFERENCING NEW TABLE 
 
 CREATE TRIGGER announce_insert AFTER INSERT ON item_merge_rules REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION items_changed();
 
-CREATE TRIGGER announce_update AFTER UPDATE ON ai_replies REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION items_changed();
+CREATE TRIGGER announce_update AFTER UPDATE ON pilot_replies REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION items_changed();
 
 CREATE TRIGGER announce_update AFTER UPDATE ON item_activities REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION items_changed();
 
@@ -470,7 +470,7 @@ DROP TRIGGER announce_delete ON item_code_links;
 DROP TRIGGER announce_delete ON item_labels;
 DROP TRIGGER announce_delete ON item_links;
 DROP TRIGGER announce_delete ON item_merge_rules;
-DROP TRIGGER announce_insert ON ai_replies;
+DROP TRIGGER announce_insert ON pilot_replies;
 DROP TRIGGER announce_insert ON comment_reactions;
 DROP TRIGGER announce_insert ON item_activities;
 DROP TRIGGER announce_insert ON item_assignees;
@@ -479,7 +479,7 @@ DROP TRIGGER announce_insert ON item_code_links;
 DROP TRIGGER announce_insert ON item_labels;
 DROP TRIGGER announce_insert ON item_links;
 DROP TRIGGER announce_insert ON item_merge_rules;
-DROP TRIGGER announce_update ON ai_replies;
+DROP TRIGGER announce_update ON pilot_replies;
 DROP TRIGGER announce_update ON item_activities;
 DROP TRIGGER announce_update ON item_assignees;
 DROP TRIGGER announce_update ON item_attachments;

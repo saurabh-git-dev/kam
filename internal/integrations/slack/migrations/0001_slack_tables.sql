@@ -12,9 +12,13 @@ CREATE TABLE slack_app_configurations (
     CONSTRAINT slack_app_configurations_pkey PRIMARY KEY (one)
 );
 
+-- Empty command: the product's name. applied_command: the command the app in Slack has until it is next updated,
+-- when that differs from command.
 CREATE TABLE slack_app_names (
     one boolean DEFAULT true NOT NULL,
     name text NOT NULL,
+    command text,
+    applied_command text,
     CONSTRAINT slack_app_names_one_check CHECK (one),
     CONSTRAINT slack_app_names_pkey PRIMARY KEY (one)
 );
@@ -194,7 +198,18 @@ CREATE TABLE slack_thread_posts (
 );
 CREATE INDEX slack_thread_posts_due ON slack_thread_posts (due_at) WHERE (sent_at IS NULL);
 
+-- Slack's notification channel, its boundaries and its default rule.
+INSERT INTO notification_providers(provider,needs_account,gather_seconds,bundle) VALUES ('slack',true,30,'item');
+INSERT INTO notification_places(person_id,provider) VALUES (NULL,'slack');
+INSERT INTO notification_rules(place_id,position,schedule,minutes,events)
+SELECT id,0,'every_minute',0,'{assignment,comment,"mention unwatched","mention watched",reminder,state,unblocked,reply}' FROM notification_places
+WHERE person_id IS NULL AND provider='slack';
+
 -- migrate: down
+DELETE FROM notification_deliveries WHERE provider='slack';
+DELETE FROM notification_preferences WHERE provider='slack';
+DELETE FROM notification_places WHERE provider='slack';
+DELETE FROM notification_providers WHERE provider='slack';
 DROP TABLE slack_thread_posts,
  slack_sign_in_states,
  slack_sign_in_configs,
