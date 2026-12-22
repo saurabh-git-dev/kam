@@ -30,3 +30,11 @@ func TestSecretKey(t *testing.T) {
 		}
 	}
 }
+
+func TestSwitchedOff(t *testing.T) {
+	for value, off := range map[string]bool{"": false, "on": false, "true": false, "off": true, "OFF": true, " off ": true, "false": true, "no": false} {
+		if got := switchedOff(value); got != off {
+			t.Errorf("%q: off is %v, want %v", value, got, off)
+		}
+	}
+}

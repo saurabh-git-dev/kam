@@ -23,7 +23,7 @@ import {
     X,
 } from "@kam/ui/icons"
 import { projectArea } from "../features/projects/projectArea"
-import { ThemeMenu } from "./pages"
+import { ReleaseDot, ThemeMenu } from "./pages"
 import { navLink, ProjectEntry, sectionURL, sections } from "./ProjectEntry"
 const links = [
     ["My work", "my-work", ListChecks],
@@ -194,7 +194,12 @@ export function WorkspaceShell({
                                     <LogOut size={15} />
                                 </Button>
                             </div>
-                            <PoweredBy className="px-2 pt-1" />
+                            <div className="flex items-center gap-1 px-2 pt-1">
+                                <PoweredBy />
+                                <Suspense fallback={null}>
+                                    <ReleaseDot />
+                                </Suspense>
+                            </div>
                         </div>
                     </aside>
                 </>

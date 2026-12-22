@@ -9768,6 +9768,89 @@
         ],
         "type": "object"
       },
+      "Release": {
+        "additionalProperties": false,
+        "properties": {
+          "publishedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "version"
+        ],
+        "type": "object"
+      },
+      "ReleasesAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failure": {
+            "description": "Why the last check failed",
+            "enum": [
+              "unreachable",
+              "rate-limited",
+              "no-release",
+              "bad-answer"
+            ],
+            "type": "string"
+          },
+          "failureText": {
+            "description": "The failure in plain words",
+            "type": "string"
+          },
+          "isRelease": {
+            "description": "False for a build that is not a release, which cannot be compared",
+            "type": "boolean"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Release"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newer": {
+            "description": "A newer release than the running one exists",
+            "type": "boolean"
+          },
+          "on": {
+            "description": "False when the server's KAM_RELEASE_CHECK=off keeps it from asking GitHub",
+            "type": "boolean"
+          },
+          "running": {
+            "description": "The version this server runs, or dev for a build that is not a release",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isRelease",
+          "newer",
+          "on",
+          "running"
+        ],
+        "type": "object"
+      },
       "RemoveCodeHostAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -18637,6 +18720,44 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/settings/releases": {
+      "get": {
+        "operationId": "showReleases",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refetch",
+            "required": false,
+            "schema": {
+              "description": "Ask GitHub again, whatever is kept. Not honoured when the server switched the check off",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleasesAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "The running version and the newest release, kept in memory. GitHub is asked when nothing is known yet, the answer is a week old, or refetch is true",
         "tags": [
           "settings"
         ]

@@ -39,6 +39,10 @@ type App struct {
 	Methods        *auth.Methods
 	Documents      func(context.Context, string) ([]byte, error)
 	Origin         string
+	// ReleasesAPI is where the newest release is asked; empty is GitHub's API. Tests point it at a stand-in.
+	ReleasesAPI string
+	// ReleaseCheckOff keeps the server from ever asking for a newer release.
+	ReleaseCheckOff bool
 }
 
 // Shared are the queries on what the whole instance shares: its settings and name, the history of changes, the

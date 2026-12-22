@@ -289,3 +289,11 @@ export const markedAccountsOptions = () =>
         queryKey: ["marked-accounts"],
         queryFn: async ({ signal }) => (await settingsApi.markedAccounts({ signal })).items,
     })
+
+export const releasesOptions = () =>
+    queryOptions({
+        queryKey: settingsKeys.of("/releases"),
+        queryFn: ({ signal }) => settingsApi.showReleases({}, { signal }),
+    })
+export const refetchReleasesOptions = () =>
+    mutationOptions({ mutationFn: () => settingsApi.showReleases({ refetch: true }) })

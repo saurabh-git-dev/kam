@@ -104,6 +104,13 @@
     "medianMs": 1.573,
     "slowestMs": 4.314
   },
+  "GET /api/settings/releases": {
+    "requests": 8,
+    "queriesMedian": 1,
+    "queriesMost": 1,
+    "medianMs": 0.5,
+    "slowestMs": 1.0
+  },
   "GET /api/settings/roles": {
     "requests": 5,
     "queriesMedian": 2,

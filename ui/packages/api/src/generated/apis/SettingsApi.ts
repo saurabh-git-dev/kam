@@ -164,6 +164,11 @@ import {
     ProgressToJSON,
 } from '../models/Progress';
 import {
+    type ReleasesAnswer,
+    ReleasesAnswerFromJSON,
+    ReleasesAnswerToJSON,
+} from '../models/ReleasesAnswer';
+import {
     type RemoveRoleInput,
     RemoveRoleInputFromJSON,
     RemoveRoleInputToJSON,
@@ -390,6 +395,10 @@ export interface SetOnboardingRequest {
 export interface SetPersonRoleRequest {
     person: string;
     body: SetPersonRoleInput;
+}
+
+export interface ShowReleasesRequest {
+    refetch?: boolean;
 }
 
 export interface SignOutPersonRequest {
@@ -3062,6 +3071,55 @@ export class SettingsApi extends runtime.BaseAPI {
      */
     async showOnboarding(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ShowOnboardingAnswer> {
         const response = await this.showOnboardingRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for showReleases without sending the request
+     */
+    async showReleasesRequestOpts(requestParameters: ShowReleasesRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        if (requestParameters['refetch'] != null) {
+            queryParameters['refetch'] = requestParameters['refetch'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("oauth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/api/settings/releases`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The running version and the newest release, kept in memory. GitHub is asked when nothing is known yet, the answer is a week old, or refetch is true
+     */
+    async showReleasesRaw(requestParameters: ShowReleasesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReleasesAnswer>> {
+        const requestOptions = await this.showReleasesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ReleasesAnswerFromJSON(jsonValue));
+    }
+
+    /**
+     * The running version and the newest release, kept in memory. GitHub is asked when nothing is known yet, the answer is a week old, or refetch is true
+     */
+    async showReleases(requestParameters: ShowReleasesRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReleasesAnswer> {
+        const response = await this.showReleasesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

@@ -317,6 +317,8 @@ export * from './RedirectAnswer';
 export * from './RegisteredGitHubApp';
 export * from './RelatedItem';
 export * from './RelationInfo';
+export * from './Release';
+export * from './ReleasesAnswer';
 export * from './RemoveCodeHostAnswer';
 export * from './RemoveCodeHostRepositoryAnswer';
 export * from './RemoveCodeHostRepositoryInput';

@@ -53,6 +53,8 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 		SlackSignInCallbackOrigin:    settings.Slack.CallbackOrigin,
 		SlackCommandRelayEnabled:     settings.Slack.CommandRelay,
 		SlackInteractionRelayEnabled: settings.Slack.InteractionRelay,
+		ReleasesAPI:                  settings.ReleasesAPI,
+		ReleaseCheckOff:              settings.ReleaseCheckOff,
 	}
 	if err := all.Register(); err != nil {
 		return nil, err

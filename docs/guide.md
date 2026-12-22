@@ -513,6 +513,19 @@ Wrong passwords are limited for each account and address for 15 minutes. If kam 
   how many times in a row it failed, and the last error with what kam was doing. Addresses and secrets are taken out of errors.
 - Set `KAM_LOG_FORMAT=json` to write the log as one JSON object a line, for a log collector.
 
+#### New releases
+
+kam never looks for a new release by itself. When Root opens kam and the last look is older than a week (a day after
+a failed one), the side menu asks GitHub's public API for kam's list of releases; **Check now** asks again at once. It
+sends no token and nothing about this server, and it never downloads or installs anything: it only tells. The answer
+is kept in memory, so after a restart kam asks again the next time Root opens it. Root sees a dot after "Powered by
+kam" in the side menu, green when a newer release exists and grey otherwise; it opens the running version, the newest
+stable release with its date and a link to its page, when kam last looked, and why the last look failed if it did.
+Only stable releases are suggested: drafts are skipped, and so is a release that GitHub marks as a pre-release or whose
+version has a pre-release part, such as 0.5.0-beta.1. A build that is not a release is shown the newest stable
+version but cannot be compared. Nobody else sees the dot. Set `KAM_RELEASE_CHECK=off` in the server's environment to
+stop it: then kam asks nothing, the dot stays grey and the dialog hides **Check now**.
+
 #### Backups and restore
 
 Root sets backups up under **Settings → Backups**. Each part is optional and runs in the background without blocking anyone:

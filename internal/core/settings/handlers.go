@@ -1,5 +1,5 @@
 // Package settings is the settings of this kam: how people sign in, its rules and name, email, machine accounts,
-// integration errors, background work and notices.
+// integration errors, background work, notices and whether a newer release exists.
 package settings
 
 import (
@@ -14,8 +14,9 @@ type Handlers struct {
 	Queries  *queries.Queries
 	Accounts accounts.Service
 	Chat     chat.Service
+	Releases *Releases
 }
 
-func NewHandlers(b base.Controller, accounts accounts.Service, chat chat.Service) Handlers {
-	return Handlers{Controller: b, Queries: queries.New(b.DB), Accounts: accounts, Chat: chat}
+func NewHandlers(b base.Controller, accounts accounts.Service, chat chat.Service, releases *Releases) Handlers {
+	return Handlers{Controller: b, Queries: queries.New(b.DB), Accounts: accounts, Chat: chat, Releases: releases}
 }

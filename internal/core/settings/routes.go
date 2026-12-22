@@ -31,6 +31,7 @@ func (s Handlers) Routes(api *spec.Group) {
 	root.POST("/onboarding", s.SetOnboarding).Reads(SetOnboardingInput{}).Returns(204, nil).Problems(400, 409)
 	root.GET("/background-work", s.BackgroundWork).Returns(200, base.Page[queries.BackgroundWork]{})
 	root.POST("/background-work/clear", s.ClearWorkError).Reads(ClearWorkErrorInput{}).Returns(204, nil).Problems(400, 409)
+	root.GET("/releases", s.ShowReleases).Says("The running version and the newest release, kept in memory. GitHub is asked when nothing is known yet, the answer is a week old, or refetch is true").Query(ReleasesQuery{}).Returns(200, ReleasesAnswer{})
 	root.GET("/notices", s.AdminNotices).Returns(200, base.Page[queries.AdminNoticesRow]{})
 	root.POST("/notices/dismiss", s.DismissAdminNotice).Reads(DismissAdminNoticeInput{}).Returns(204, nil).Problems(400, 409)
 	machines := api.Group("/machines", middleware.Need("apps.manage"))

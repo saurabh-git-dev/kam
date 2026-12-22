@@ -24,6 +24,10 @@ type Config struct {
 	TrustedProxies []string
 	// JSONLogs writes the log as one JSON object a line, for a log collector.
 	JSONLogs bool
+	// ReleaseCheckOff is KAM_RELEASE_CHECK=off: the server never asks GitHub for a newer release.
+	ReleaseCheckOff bool
+	// ReleasesAPI is where kam asks for its newest release; empty is GitHub's API. Only tests set it.
+	ReleasesAPI string
 
 	Email   Email
 	Storage Storage
@@ -66,6 +70,7 @@ func FromEnv() Config {
 		Listen:          or(env("KAM_LISTEN"), "127.0.0.1:8080"),
 		SecretKey:       env("KAM_SECRET_KEY"),
 		JSONLogs:        env("KAM_LOG_FORMAT") == "json",
+		ReleaseCheckOff: switchedOff(env("KAM_RELEASE_CHECK")),
 		TrustedProxies:  strings.FieldsFunc(env("KAM_TRUSTED_PROXIES"), func(r rune) bool { return r == ',' || r == ' ' }),
 		Storage: Storage{
 			Endpoint:     env("KAM_S3_ENDPOINT"),
@@ -123,6 +128,12 @@ func env(name string) string {
 		log.Printf("%s is read for one more release: rename it to %s", old, name)
 	}
 	return value
+}
+
+// switchedOff reads a switch that is on unless it says off or false.
+func switchedOff(value string) bool {
+	value = strings.ToLower(strings.TrimSpace(value))
+	return value == "off" || value == "false"
 }
 
 func or(value, otherwise string) string {

@@ -16,6 +16,11 @@ export const Search = lazy(() =>
 export const Pilot = lazy(() =>
     import("../features/pilot/Pilot").then((m) => ({ default: m.Pilot })),
 )
+export const ReleaseDot = lazy(() =>
+    import("../features/settings/components/Releases/ReleaseDot").then((m) => ({
+        default: m.ReleaseDot,
+    })),
+)
 export const SettingsPage = lazy(() =>
     import("../features/settings/SettingsPages").then((m) => ({ default: m.SettingsPage })),
 )

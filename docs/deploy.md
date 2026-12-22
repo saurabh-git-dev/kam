@@ -169,6 +169,7 @@ tables to the `kam` container. To set another one, add a second Compose file wit
 | `KAM_TRUSTED_PROXIES` | Addresses of your reverse proxy, such as `172.16.0.0/12`, comma-separated. Without it, every request seems to come from the proxy, and sign-in limits lock out everyone together |
 | `KAM_LISTEN` | Address and port to listen on. The image sets `0.0.0.0:8080` |
 | `KAM_LOG_FORMAT` | `json` writes one JSON object per log line, for a log collector. Not passed by `compose.yaml` |
+| `KAM_RELEASE_CHECK` | `off` (or `false`) stops kam from asking GitHub for its newest release, so no call leaves the server for it. On by default. See [New releases](guide.md#new-releases) |
 
 ### Email
 
