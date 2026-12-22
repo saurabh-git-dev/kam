@@ -51,6 +51,12 @@ export interface SignInOptionsAnswer {
      * @memberof SignInOptionsAnswer
      */
     setup: boolean;
+    /**
+     * 
+     * @type {string}
+     * @memberof SignInOptionsAnswer
+     */
+    version: string;
 }
 
 /**
@@ -61,6 +67,7 @@ export function instanceOfSignInOptionsAnswer(value: object): value is SignInOpt
     if (!('providers' in value) || value['providers'] === undefined) return false;
     if (!('reset' in value) || value['reset'] === undefined) return false;
     if (!('setup' in value) || value['setup'] === undefined) return false;
+    if (!('version' in value) || value['version'] === undefined) return false;
     return true;
 }
 
@@ -78,6 +85,7 @@ export function SignInOptionsAnswerFromJSONTyped(json: any, ignoreDiscriminator:
         'providers': ((json['providers'] as Array<any>).map(EnabledProvidersRowFromJSON)),
         'reset': json['reset'],
         'setup': json['setup'],
+        'version': json['version'],
     };
 }
 
@@ -96,6 +104,7 @@ export function SignInOptionsAnswerToJSONTyped(value?: SignInOptionsAnswer | nul
         'providers': ((value['providers'] as Array<any>).map(EnabledProvidersRowToJSON)),
         'reset': value['reset'],
         'setup': value['setup'],
+        'version': value['version'],
     };
 }
 
