@@ -178,9 +178,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	want(first, "completed", "the blocker")
 	want(last, "completed", "the one after it")
 
-	// Other work blocks it: it stays, and everyone is told, also the person who switched it on. The inbox's defaults
-	// leave out other changes, so this kam asks for them.
-	exec("UPDATE notification_rules r SET events=events||'{other}' FROM notification_places pl WHERE pl.id=r.place_id AND pl.person_id IS NULL AND pl.provider='inbox'")
+	// Other work blocks it: it stays, and everyone is told, also the person who switched it on.
 	held, heldKey := item()
 	exec("INSERT INTO item_assignees(item_id,person_id) VALUES ($1,$2)", held, people["colleague"])
 	blocker, _ := item()

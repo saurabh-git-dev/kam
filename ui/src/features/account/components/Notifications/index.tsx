@@ -4,7 +4,6 @@ import { useNotifications, type Tab } from "../../hooks/useNotifications"
 import { LiveChangeSettings } from "../../LiveChangeSettings"
 import { placeNames, places } from "../../notificationRules"
 import { QuietHours } from "../../QuietHours"
-import { ReactionNotes } from "../../ReactionNotes"
 import { TimeZone } from "../../TimeZone"
 import { PlacePanel } from "./PlacePanel"
 import { PlaceSummary } from "./PlaceSummary"
@@ -66,7 +65,6 @@ export function Notifications({ workspace, email }: { workspace: string; email: 
                             emailAvailable={data.emailAvailable}
                             state={state}
                         />
-                        {place.provider === "inbox" && <ReactionNotes workspace={workspace} />}
                     </TabsContent>
                 ))}
                 <TabsContent value="open" className="grid gap-4 pt-2">

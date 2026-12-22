@@ -7,5 +7,5 @@ import "kam/internal/contracts/notify"
 const Kind = "inbox"
 
 var Channel = notify.Channel{Name: "Inbox", Keeps: true, Defaults: []notify.Rule{{
-	Events: []string{"assignee", "assignment", "comment", "due date", "mention unwatched", "mention watched", "reminder", "state", "unblocked"},
+	Events: []string{"assignee", "assignment", "comment", "due date", "mention unwatched", "mention watched", "reminder", "state", "unblocked", "reply", "reaction", "other"},
 }}}

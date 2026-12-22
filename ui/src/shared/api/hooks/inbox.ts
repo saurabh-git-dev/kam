@@ -16,7 +16,6 @@ export const inboxKeys = {
     inbox: (workspace: string) => ["inbox", workspace] as const,
     notificationPreferences: (workspace: string) => ["notifications", workspace] as const,
     liveChanges: (workspace: string) => ["live-changes", workspace] as const,
-    reactionNotes: (workspace: string) => ["reaction-notes", workspace] as const,
     delivery: (workspace: string) => ["delivery", workspace] as const,
 }
 
@@ -61,17 +60,6 @@ export const liveChangesOptions = (workspace: string) =>
 export const setLiveChangesOptions = () =>
     mutationOptions({
         mutationFn: (body: SetLiveChangesInput) => inboxApi.setLiveChanges({ body }),
-    })
-
-export const reactionNotesOptions = (workspace: string) =>
-    queryOptions({
-        queryKey: inboxKeys.reactionNotes(workspace),
-        queryFn: ({ signal }) => inboxApi.reactionNotes({ signal }),
-    })
-
-export const setReactionNotesOptions = () =>
-    mutationOptions({
-        mutationFn: (enabled: boolean) => inboxApi.setReactionNotes({ body: { enabled } }),
     })
 
 export const myWorkOptions = (workspace: string) =>

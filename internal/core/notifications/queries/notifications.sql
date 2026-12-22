@@ -181,15 +181,6 @@ SELECT m.person_id,sqlc.arg(show_on_board)::boolean,sqlc.arg(sound)::boolean,sql
 FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
 ON CONFLICT(person_id) DO UPDATE SET show_on_board=excluded.show_on_board,sound=excluded.sound,sound_minutes=excluded.sound_minutes;
 
--- name: ReactionNotes :one
-SELECT coalesce((SELECT x.enabled FROM notification_preferences x WHERE x.person_id=sqlc.arg(person_id)::uuid AND x.provider='inbox' AND x.kind='reaction'),
- (SELECT t.inbox_default FROM notification_types t WHERE t.kind='reaction'),false)::boolean AS enabled;
-
--- name: SetReactionNotes :execrows
-INSERT INTO notification_preferences(person_id,provider,kind,enabled)
-SELECT m.person_id,'inbox','reaction',sqlc.arg(enabled)::boolean FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
-ON CONFLICT(person_id,provider,kind) DO UPDATE SET enabled=excluded.enabled;
-
 -- name: SealedPushKey :one
 SELECT sealed_key FROM delivery_settings;
 

@@ -35,7 +35,7 @@ const (
 // while, to people who linked their Slack account and want its messages.
 var Channel = notify.Channel{Name: "Slack", NeedsAccount: true,
 	Timing:   notify.Timing{Gather: 30 * time.Second, Bundle: notify.Item},
-	Defaults: []notify.Rule{{Events: []string{"assignment", "comment", "mention unwatched", "mention watched", "reminder", "state", "unblocked"}}},
+	Defaults: []notify.Rule{{Events: []string{"assignment", "comment", "mention unwatched", "mention watched", "reminder", "state", "unblocked", "reply"}}},
 	Ready:    connected,
 	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {
 		return Bind(p).SendNotifications

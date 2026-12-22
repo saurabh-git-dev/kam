@@ -448,6 +448,20 @@ func TestNotificationRules(t *testing.T) {
 		t.Fatal("back on:", got)
 	}
 
+	// A reply in a thread where the person wrote is a reply, whether or not they watch the item.
+	reset()
+	set("email", "{}")
+	set("web", "{reply}", "0")
+	exec("UPDATE item_watchers SET watching=false WHERE item_id=$1 AND person_id=$2", other, worker)
+	exec(addComment, other, worker, "Mine")
+	exec(`WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activities','id')) AS id),
+ c AS (INSERT INTO item_comments(id,item_id,author,body,reply_to) SELECT n.id,$1,$2,'Reply',x.id FROM n,
+  (SELECT max(id) AS id FROM item_comments WHERE author=$3) x)
+INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id) OVERRIDING SYSTEM VALUE SELECT id,$1,$2,'comment','',id FROM n`, other, owner, worker)
+	if got := waiting(); got != "web:comment@0" {
+		t.Fatal("reply:", got)
+	}
+
 	// Slack's migration makes its channel. At start-up a channel whose provider is gone is hidden, and one that comes
 	// back starts afresh with its defaults.
 	if got := text("SELECT bundle||gather_seconds||needs_account::text FROM notification_providers WHERE provider='slack'"); got != "item30true" {

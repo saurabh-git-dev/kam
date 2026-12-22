@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	inboxq "kam/internal/core/inbox/queries"
-	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
 
 	"kam/internal/core/items"
@@ -116,21 +115,16 @@ func TestCommentReactions(t *testing.T) {
 		t.Fatal("the author was told of their own reaction")
 	}
 
-	// Turned off, the author is not told.
-	nq := notificationsq.New(db)
-	if n, err := nq.SetReactionNotes(ctx, notificationsq.SetReactionNotesParams{PersonID: author, Enabled: false}); err != nil || n != 1 {
-		t.Fatal(n, err)
-	}
-	if on, err := nq.ReactionNotes(ctx, author); err != nil || on {
-		t.Fatal(on, err)
-	}
+	// A rule of their own without reactions: the author is not told.
+	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'inbox')`, author)
+	exec(`INSERT INTO notification_rules(place_id,position,every_minutes,events)
+ SELECT id,0,0,'{comment}' FROM notification_places WHERE person_id=$1 AND provider='inbox'`, author)
 	want(react(reader, "🚀", true, ""))(true, 1)
 	if notes() != 0 {
-		t.Fatal("the author was told though they turned it off")
+		t.Fatal("the author was told though their rules leave reactions out")
 	}
-	if _, err := nq.SetReactionNotes(ctx, notificationsq.SetReactionNotesParams{PersonID: author, Enabled: true}); err != nil {
-		t.Fatal(err)
-	}
+	exec(`UPDATE notification_rules r SET events='{comment,reaction}' FROM notification_places pl
+ WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='inbox'`, author)
 	want(react(reader, "😕", true, ""))(true, 1)
 	if notes() != 1 {
 		t.Fatal("the author was not told after turning it on again")

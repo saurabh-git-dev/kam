@@ -21,6 +21,8 @@ export const eventGroups: [string, [Event, string][]][] = [
         [
             ["mention watched", "Mentioned (on items I watch)"],
             ["mention unwatched", "Mentioned (on items I don't watch)"],
+            ["reply", "Replies to my comments"],
+            ["reaction", "Reactions to my comments"],
             ["assignment", "Assigned to me"],
             ["reminder", "Reminders"],
             ["unblocked", "No longer blocked"],

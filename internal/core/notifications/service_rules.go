@@ -11,9 +11,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// Events are what a place can count. A mention is split by whether the person watches the item.
+// Events are what a place can count. A mention is split by whether the person watches the item. A reply is in a thread
+// where the person wrote, and a reaction is to their comment: both reach them whether or not they watch the item.
 var Events = []string{
-	"mention watched", "mention unwatched", "assignment", "reminder", "unblocked",
+	"mention watched", "mention unwatched", "reply", "reaction", "assignment", "reminder", "unblocked",
 	"state", "comment", "assignee", "due date", "archive", "other",
 	"title", "description", "label", "priority", "start date", "cycle", "module", "snooze",
 }
@@ -28,7 +29,7 @@ var (
 // The enum tags list Events, Priorities and Relations; a test keeps them the same.
 type Rule struct {
 	EveryMinutes int32       `json:"everyMinutes"`
-	Events       []string    `json:"events" enum:"mention watched,mention unwatched,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze" check:"max=19"`
+	Events       []string    `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze" check:"max=21"`
 	Priorities   []string    `json:"priorities" enum:"urgent,high,medium,low,none" check:"max=5"`
 	Relations    []string    `json:"relations" enum:"assigned,watching,mentioned,created" check:"max=4"`
 	Projects     []uuid.UUID `json:"projects" check:"max=100"`
