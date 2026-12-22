@@ -10,8 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/chat"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/notify"
+	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
@@ -30,49 +31,49 @@ const (
 	slackMessageMemory = 50
 )
 
-func (h Hub) SendNotifications(ctx context.Context) (bool, error) {
+// Channel is Slack as a notification channel: a direct message per item, sent right away after changes settle for a
+// while, to people who linked their Slack account and want its messages.
+var Channel = notify.Channel{Name: "Slack", NeedsAccount: true,
+	Timing:   notify.Timing{Gather: 30 * time.Second, Bundle: notify.Item},
+	Defaults: []notify.Rule{{Events: []string{"assignment", "comment", "mention unwatched", "mention watched", "reminder", "state", "unblocked"}}},
+	Ready:    connected,
+	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {
+		return Bind(p).SendNotifications
+	},
+}
+
+// SendNotifications sends one batch of core's: the changes of one item. Retries are Slack's to decide.
+func (h Hub) SendNotifications(ctx context.Context, batch notify.Batch) notify.Outcome {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	leased, err := h.core.LeaseNotifications(ctx)
-	if err != nil || len(leased) == 0 {
-		return false, err
-	}
-	person := leased[0].Person
-	ids := make([]int64, 0, len(leased))
-	var attempts int32
-	for _, row := range leased {
-		ids = append(ids, row.Activity)
-		attempts = max(attempts, row.Attempts)
-	}
-	err = h.deliverSlackNotifications(ctx, person, ids)
-	if kit.RateLimited(err) {
+	err := h.deliverSlackNotifications(ctx, batch.Person, batch.Notices)
+	switch {
+	case err == nil:
+		return notify.Sent()
+	case kit.RateLimited(err):
 		// Slack asked to slow down: this item waits a little, and nothing more is sent this round.
-		return false, h.core.NotificationsLater(ctx, person, ids)
+		return notify.Later(30*time.Second, nil)
+	case kit.RecipientGone(err):
+		log.Printf("Slack notification not sent: %v", err)
+		return notify.Failed(nil)
 	}
-	if err != nil && attempts < NotificationAttempts && !kit.RecipientGone(err) {
-		// The lease has already set the next attempt.
-		return true, err
+	h.plug.Note(ctx, "Sending a message", err)
+	if batch.Attempts < NotificationAttempts {
+		return notify.Later(0, err)
 	}
-	return true, errors.Join(err, h.core.FinishNotifications(ctx, person, ids))
+	return notify.Failed(err)
 }
 
 // deliverSlackNotifications tells someone of changes to one item. Each item has one message in their direct messages:
 // later changes edit it, and mentions and new comments also get a short reply in its thread, so Slack still notifies.
 // A message that is gone, can no longer be edited or is older than a week is followed by a new one.
-func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, ids []int64) error {
+func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, changes []notify.Notice) error {
 	// Access, the seen check and the recipient's setting are checked now, not when the change was made.
 	member, err := h.store.SlackRecipient(ctx, person)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
-		return err
-	}
-	details := func(ids []int64, pending bool) ([]chat.Change, error) {
-		return h.core.Notification(ctx, person, ids, pending)
-	}
-	changes, err := details(ids, true)
-	if err != nil || len(changes) == 0 {
 		return err
 	}
 	connection, err := h.store.GetSlackWorkspaceConnection(ctx)
@@ -103,7 +104,7 @@ func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, id
 		shown := slices.DeleteFunc(slices.Clone(prior.ActivityIds), func(id int64) bool { return slices.Contains(sent, id) })
 		shown = append(shown, sent...)
 		shown = shown[max(0, len(shown)-slackMessageMemory):]
-		all, err := details(shown, false)
+		all, err := provider.CoreOf[notify.Core](h.plug).Notices(ctx, person, shown)
 		if err != nil {
 			return err
 		}
@@ -125,7 +126,7 @@ func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, id
 }
 
 func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *queries.SlackItemMessageRow,
-	changes []chat.Change) (channel, ts string, err error) {
+	changes []notify.Notice) (channel, ts string, err error) {
 	send := func(table bool) error {
 		text, blocks := h.slackItemNotification(changes, table)
 		message := support.H{"text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
@@ -147,7 +148,7 @@ func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *qu
 }
 
 // replyInThread tells of mentions and new comments under the item's message, because an edit makes no sound.
-func (h Hub) replyInThread(ctx context.Context, token, channel, ts string, changes []chat.Change) error {
+func (h Hub) replyInThread(ctx context.Context, token, channel, ts string, changes []notify.Notice) error {
 	var lines []string
 	for _, c := range changes {
 		if c.Field != "comment" && !c.Mentioned {
@@ -166,7 +167,7 @@ func (h Hub) replyInThread(ctx context.Context, token, channel, ts string, chang
 		support.H{"channel": channel, "thread_ts": ts, "text": strings.Join(lines, "\n"), "unfurl_links": false, "unfurl_media": false}, nil)
 }
 
-func (h Hub) slackItemNotification(changes []chat.Change, table bool) (string, []support.H) {
+func (h Hub) slackItemNotification(changes []notify.Notice, table bool) (string, []support.H) {
 	item := changes[len(changes)-1]
 	key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 	blocks := slackItemSummary{Key: key, Title: item.Title, State: item.State, StateGroup: item.StateGroup, StateIcon: item.StateIcon, Priority: item.Priority,
@@ -188,7 +189,7 @@ func (h Hub) slackItemNotification(changes []chat.Change, table bool) (string, [
 	return slackEscape(slackNotificationText(item) + " · " + key + " · " + support.Cut(kit.Title(item.Title), 150)), append(blocks, h.slackOpenLink(item.ProjectKey, item.ItemID))
 }
 
-func slackNotificationText(change chat.Change) string {
+func slackNotificationText(change notify.Notice) string {
 	if change.Mentioned {
 		if change.Field == "comment" {
 			return support.Cut(change.ActorName, 100) + " mentioned you"

@@ -4,12 +4,11 @@ import (
 	"context"
 	"log"
 
-	"kam/internal/core/notifications"
 	"kam/internal/core/projects"
 )
 
 func (s Jobs) notificationCleanup(ctx context.Context) {
-	err := notifications.ExpireNotifications(ctx, s.DB)
+	err := s.Notifications.ExpireChannels(ctx)
 	if err == nil {
 		err = projects.ForgetSeenChanges(ctx, s.DB)
 	}
@@ -19,26 +18,21 @@ func (s Jobs) notificationCleanup(ctx context.Context) {
 	}
 }
 
+// notificationRound fills the inbox, then sends what is due in each channel that core hands its notices.
 func (s Jobs) notificationRound(ctx context.Context) {
 	err := s.Inbox.Fill(ctx)
 	if err != nil {
 		log.Print("Inbox update failed")
 	}
 	s.note(ctx, workInbox, failed("Filling the inbox", err))
-	if s.Email == nil {
-		return
-	}
-	var problem *failure
-	for range 20 {
-		sent, err := s.Notifications.SendEmailDelivery(ctx)
-		if err != nil {
-			log.Print("Email notification delivery failed")
-			problem = failed("Sending an email", err)
-			break
+	for _, channel := range s.Notifications.Channels() {
+		if channel.Impl.Send == nil {
+			continue
 		}
-		if !sent {
-			break
+		err := s.Notifications.SendChannel(ctx, channel.Kind, channel.Impl)
+		if err != nil && ctx.Err() == nil {
+			log.Printf("Sending %s notifications failed", channel.Kind)
 		}
+		s.note(ctx, channel.Kind, failed("Sending a notification", err))
 	}
-	s.note(ctx, workEmail, problem)
 }

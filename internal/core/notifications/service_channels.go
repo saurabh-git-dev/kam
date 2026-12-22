@@ -1,0 +1,148 @@
+package notifications
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"kam/internal/contracts/extension"
+	"kam/internal/contracts/notify"
+	"kam/internal/contracts/provider"
+	"kam/internal/core/notifications/queries"
+	"kam/internal/platform/email"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+// Channels are the registered channels: core's own, in notifications/channels, and the providers'.
+func (s Service) Channels() []extension.Kinded[notify.Channel] { return notify.Channels.All() }
+
+// ChannelPlug is what this kam hands the channel of kind, with notify.Core.
+func (s Service) ChannelPlug(kind string) *provider.Plug {
+	return s.PlugOn(notify.Channels.Name, kind, s.Core(kind))
+}
+
+// Core is what notify.Core answers the channel of kind.
+func (s Service) Core(kind string) any { return channelCore{s, kind} }
+
+type channelCore struct {
+	s    Service
+	kind string
+}
+
+func (c channelCore) EmailReady(context.Context) (bool, error) { return c.s.Email != nil, nil }
+
+func (c channelCore) Address(ctx context.Context, person uuid.UUID) (string, error) {
+	to, err := c.s.Queries.PersonEmail(ctx, person)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return to, err
+}
+
+func (c channelCore) SendEmail(ctx context.Context, m email.Message) error {
+	return c.s.SendEmail(ctx, m)
+}
+
+func (c channelCore) PushReady(ctx context.Context) (bool, error) {
+	key, err := c.s.Queries.SealedPushKey(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return len(key) > 0, err
+}
+
+func (c channelCore) Notices(ctx context.Context, person uuid.UUID, activities []int64) ([]notify.Notice, error) {
+	return c.s.notices(ctx, "", person, activities)
+}
+
+func (c channelCore) Drop(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
+	return c.s.Queries.WithTx(tx).DropChannel(ctx, queries.DropChannelParams{Provider: c.kind, PersonID: person})
+}
+
+// notices are the changes as the person may read them now. With a channel, only those still waiting for it and unseen.
+func (s Service) notices(ctx context.Context, channel string, person uuid.UUID, activities []int64) ([]notify.Notice, error) {
+	rows, err := s.Queries.ChannelNotices(ctx, queries.ChannelNoticesParams{Provider: channel, PersonID: person, ActivityIds: activities})
+	notices := make([]notify.Notice, len(rows))
+	for i, row := range rows {
+		notices[i] = notify.Notice{ActivityID: row.ActivityID, ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title,
+			State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Priority: row.Priority, Labels: row.Labels, Assignee: row.Assignee, DueDate: row.DueDate,
+			Module: row.Module, Cycle: row.Cycle, Field: row.Field, ActorName: row.ActorName, At: row.At, ChangedState: row.ChangedState, ChangedIcon: row.ChangedIcon,
+			PriorPriority: row.PriorPriority, NextPriority: row.NextPriority, Comment: row.Comment, Mentioned: row.Mentioned, CanEdit: row.CanEdit}
+	}
+	return notices, err
+}
+
+// batchesPerRound keeps one round of a busy channel from holding up the others.
+const batchesPerRound = 100
+
+// SendChannel sends what is due in one channel while it is set up, batch by batch, and returns the last error.
+func (s Service) SendChannel(ctx context.Context, kind string, channel notify.Channel) error {
+	if channel.Send == nil {
+		return nil
+	}
+	plug := s.ChannelPlug(kind)
+	if channel.Ready != nil {
+		if ready, err := channel.Ready(plug)(ctx); err != nil || !ready {
+			return err
+		}
+	}
+	send := channel.Send(plug)
+	var last error
+	for range batchesPerRound {
+		more, err := s.sendBatch(ctx, kind, channel.Timing, send)
+		if err != nil {
+			last = err
+		}
+		if !more || ctx.Err() != nil {
+			break
+		}
+	}
+	return last
+}
+
+// sendBatch leases one batch, hands the channel what the person may still read, and keeps what it says of it. It says
+// whether to go on with the next.
+func (s Service) sendBatch(ctx context.Context, kind string, timing notify.Timing, send func(context.Context, notify.Batch) notify.Outcome) (bool, error) {
+	leased, err := s.Queries.LeaseChannel(ctx, queries.LeaseChannelParams{Provider: kind, Expire: int32(timing.Expire / time.Second), PerItem: timing.Bundle == notify.Item})
+	if err != nil || len(leased) == 0 {
+		return false, err
+	}
+	batch := notify.Batch{Person: leased[0].PersonID}
+	ids := make([]int64, len(leased))
+	for i, row := range leased {
+		ids[i] = row.ActivityID
+		batch.Attempts = max(batch.Attempts, row.Attempts)
+	}
+	// Access and the seen check are now, not when the change was made. On an error the lease has set the next attempt.
+	if batch.Notices, err = s.notices(ctx, kind, batch.Person, ids); err != nil {
+		return true, err
+	}
+	outcome := notify.Sent()
+	if len(batch.Notices) > 0 {
+		outcome = send(ctx, batch)
+	}
+	later := queries.ChannelLaterParams{Provider: kind, PersonID: batch.Person, ActivityIds: ids, AfterSeconds: int32(outcome.After / time.Second), Counted: outcome.Err != nil}
+	switch {
+	case outcome.IsLater() && outcome.Err == nil:
+		return false, s.Queries.ChannelLater(ctx, later)
+	case outcome.IsLater() && outcome.After > 0:
+		return true, errors.Join(outcome.Err, s.Queries.ChannelLater(ctx, later))
+	case outcome.IsLater():
+		return true, outcome.Err
+	}
+	return true, errors.Join(outcome.Err, s.Queries.FinishChannel(ctx, queries.FinishChannelParams{Provider: kind, PersonID: batch.Person, ActivityIds: ids}))
+}
+
+// ExpireChannels drops what waited too long in each channel that expires its notices.
+func (s Service) ExpireChannels(ctx context.Context) error {
+	for _, channel := range s.Channels() {
+		if expire := channel.Impl.Timing.Expire; expire > 0 {
+			if err := s.Queries.ExpireChannel(ctx, queries.ExpireChannelParams{Provider: channel.Kind, Expire: int32(expire / time.Second)}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

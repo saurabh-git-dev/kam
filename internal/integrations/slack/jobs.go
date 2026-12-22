@@ -12,16 +12,16 @@ import (
 const workSlack = "slack"
 
 func (Provider) Jobs(p *provider.Plug) []provider.Job {
-	return []provider.Job{{Name: "slack notifications", Every: 5 * time.Second, Round: func(ctx context.Context) {
+	return []provider.Job{{Name: "slack thread posts", Every: 5 * time.Second, Round: func(ctx context.Context) {
 		Bind(p).sendRound(ctx)
 	}}}
 }
 
-// sendRound sends queued Slack messages. Several kam processes can run it together.
+// sendRound posts the changes of tracked threads. Core sends the notifications through the channel. Several kam processes can run it together.
 func (h Hub) sendRound(ctx context.Context) {
 	var doing string
 	var problem error
-	for _, send := range []func(context.Context) (bool, error){h.SendNotifications, h.SendThreadPosts} {
+	for _, send := range []func(context.Context) (bool, error){h.SendThreadPosts} {
 		for {
 			sent, err := send(ctx)
 			if err != nil && ctx.Err() == nil {

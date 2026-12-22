@@ -23,39 +23,6 @@ var _ chat.Core = chatCore{}
 // differ.
 const _ = uint(chat.TextLimit-items.ItemTextLimit) + uint(items.ItemTextLimit-chat.TextLimit)
 
-func (c chatCore) LeaseNotifications(ctx context.Context) ([]chat.Delivery, error) {
-	rows, err := c.s.Queries.LeaseChatNotifications(ctx, c.kind)
-	leased := make([]chat.Delivery, len(rows))
-	for i, row := range rows {
-		leased[i] = chat.Delivery{Person: row.PersonID, Activity: row.ActivityID, Attempts: row.Attempts}
-	}
-	return leased, err
-}
-
-func (c chatCore) Notification(ctx context.Context, person uuid.UUID, activities []int64, pending bool) ([]chat.Change, error) {
-	rows, err := c.s.Queries.SlackNotificationDetails(ctx, queries.SlackNotificationDetailsParams{PersonID: person, ActivityIds: activities, Pending: pending})
-	changes := make([]chat.Change, len(rows))
-	for i, row := range rows {
-		changes[i] = chat.Change{ActivityID: row.ActivityID, ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title,
-			State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Priority: row.Priority, Labels: row.Labels, Assignee: row.Assignee, DueDate: row.DueDate,
-			Module: row.Module, Cycle: row.Cycle, Field: row.Field, ActorName: row.ActorName, At: row.At, ChangedState: row.ChangedState, ChangedIcon: row.ChangedIcon,
-			PriorPriority: row.PriorPriority, NextPriority: row.NextPriority, Comment: row.Comment, Mentioned: row.Mentioned, CanEdit: row.CanEdit}
-	}
-	return changes, err
-}
-
-func (c chatCore) FinishNotifications(ctx context.Context, person uuid.UUID, activities []int64) error {
-	return c.s.Queries.FinishChatNotifications(ctx, queries.FinishChatNotificationsParams{Provider: c.kind, PersonID: person, ActivityIds: activities})
-}
-
-func (c chatCore) NotificationsLater(ctx context.Context, person uuid.UUID, activities []int64) error {
-	return c.s.Queries.ChatNotificationsLater(ctx, queries.ChatNotificationsLaterParams{Provider: c.kind, PersonID: person, ActivityIds: activities})
-}
-
-func (c chatCore) DropNotifications(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
-	return c.queries(tx).DropChatNotifications(ctx, queries.DropChatNotificationsParams{Provider: c.kind, PersonID: person})
-}
-
 func (c chatCore) ThreadChanges(ctx context.Context, item uuid.UUID, posts []chat.ThreadPost) ([]chat.ThreadChange, error) {
 	activities, sharers := make([]int64, len(posts)), make([]uuid.UUID, len(posts))
 	for i, post := range posts {

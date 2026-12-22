@@ -16,12 +16,15 @@ import (
 	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
 
+	chatpoint "kam/internal/contracts/chat"
+	"kam/internal/contracts/notify"
 	"kam/internal/core"
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
 	"kam/internal/core/notifications"
 	"kam/internal/database/migration"
+	"kam/internal/integrations/all"
 	slackprovider "kam/internal/integrations/slack"
 	slackkit "kam/internal/libs/slack"
 	"kam/internal/platform/email"
@@ -121,18 +124,16 @@ func TestSlackNotifications(t *testing.T) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	if err := all.Register(); err != nil {
+		t.Fatal(err)
+	}
+	s.Cores = map[string]func(string) any{chatpoint.Families.Name: chatservice.NewService(&s).Core}
 	defer allOpen(t, &s)
 	run := func(want int) []string {
 		t.Helper()
 		messages = nil
-		for {
-			sent, err := slackprovider.Bind(chatservice.NewService(&s).Plug(slackprovider.Kind)).SendNotifications(ctx)
-			if err != nil && fail == "" {
-				t.Fatal(err)
-			}
-			if !sent {
-				break
-			}
+		if err := notifications.NewService(&s).SendChannel(ctx, slackprovider.Kind, slackprovider.Channel); err != nil && fail == "" {
+			t.Fatal(err)
 		}
 		if len(messages) != want {
 			t.Fatalf("want %d messages, got %d: %s", want, len(messages), messages)
@@ -341,8 +342,10 @@ func TestSlackNotifications(t *testing.T) {
 	if preferences("POST", "/web", "{}", 200) != emptyList {
 		t.Fatal("early browser alert")
 	}
-	if ok, err := notifications.NewService(&s).SendEmailDelivery(ctx); err != nil || ok {
-		t.Fatal("early email")
+	emailChannel, _ := notify.Lookup("email")
+	sendEmail := func() error { return notifications.NewService(&s).SendChannel(ctx, "email", emailChannel) }
+	if err := sendEmail(); err != nil || len(mails) != 0 {
+		t.Fatal("early email", err)
 	}
 	var found bool
 	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN chat_notifications n ON n.person_id=e.recipient AND n.activity_id=e.activity_id)").Scan(&found); err != nil || !found {
@@ -354,7 +357,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("web alert was delivered twice")
 	}
 	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
-	if ok, err := notifications.NewService(&s).SendEmailDelivery(ctx); err != nil || !ok || len(mails) != 1 || mails[0] != "worker@example.test 2 updates on 2 work items.\n\nOpen your kam inbox:\nhttps://kam.example.test/inbox" {
+	if err := sendEmail(); err != nil || len(mails) != 1 || mails[0] != "worker@example.test 2 updates on 2 work items.\n\nOpen your kam inbox:\nhttps://kam.example.test/inbox" {
 		t.Fatalf("email: %v %v", mails, err)
 	}
 	due()

@@ -73,35 +73,6 @@ WHERE provider='web' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[
 WITH told AS (UPDATE inbox_entries SET alerted=true WHERE recipient=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]))
 DELETE FROM notification_deliveries WHERE provider='web' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]);
 
--- name: LeaseEmailDelivery :many
-WITH batch AS (
- SELECT n.person_id,n.attempts FROM notification_deliveries n
- JOIN members m ON m.person_id=n.person_id
- WHERE n.provider='email' AND n.due_at<=now() AND n.due_at>now()-interval '1 day'
- ORDER BY n.due_at,n.activity_id LIMIT 1 FOR NO KEY UPDATE OF m SKIP LOCKED
-)
-UPDATE notification_deliveries n SET attempts=n.attempts+1,due_at=now()+interval '1 minute'*(2^least(8,n.attempts+1))
-FROM batch b WHERE n.provider='email' AND n.person_id=b.person_id AND n.due_at<=now()
- AND n.attempts=b.attempts AND n.due_at>now()-interval '1 day'
-RETURNING n.person_id,n.activity_id,n.attempts;
-
--- name: EmailDestination :one
-SELECT u.email,count(distinct w.id)::int AS items,count(*)::int AS updates FROM notification_deliveries n
-JOIN members m ON m.person_id=n.person_id
-JOIN people u ON u.id=m.person_id AND u.active
-JOIN inbox_entries e ON e.activity_id=n.activity_id AND e.recipient=u.id
-JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id
-JOIN projects p ON p.id=w.project_id
-WHERE n.provider='email' AND n.person_id=$1 AND n.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL
- AND project_can(p.id,m.person_id,'project.read') GROUP BY u.email;
-
--- name: FinishEmailDelivery :exec
-DELETE FROM notification_deliveries WHERE provider='email' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]);
-
--- name: ExpireNotifications :exec
-DELETE FROM notification_deliveries WHERE (provider='web' AND due_at<now()-interval '2 minutes')
- OR (provider='email' AND due_at<now()-interval '1 day');
-
 -- name: QuietHours :one
 SELECT coalesce(q.enabled,false)::boolean AS enabled,coalesce(q.days,'{0,1,2,3,4,5,6}')::int[] AS days,
  to_char(coalesce(q.start_time,'22:00'),'HH24:MI')::text AS start,to_char(coalesce(q.end_time,'08:00'),'HH24:MI')::text AS "end",
@@ -223,3 +194,66 @@ SELECT sealed_key FROM delivery_settings;
 -- name: DropPushKey :exec
 -- The browsers' subscriptions belong to the key, so they go with it.
 WITH devices AS (DELETE FROM push_devices) UPDATE delivery_settings SET public_key='',sealed_key='';
+
+-- name: LeaseChannel :many
+-- The due deliveries of a channel to one person: of one item when it sends each item apart, else all of them. Each
+-- attempt waits longer before the next. What waited past expire seconds (0 for never) stays for ExpireChannel.
+WITH batch AS (
+ SELECT n.person_id,a.item_id,n.attempts FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id
+ JOIN members m ON m.person_id=n.person_id
+ WHERE n.provider=sqlc.arg(provider)::text AND n.due_at<=now()
+  AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
+ ORDER BY n.due_at,n.activity_id LIMIT 1 FOR NO KEY UPDATE OF m SKIP LOCKED
+)
+UPDATE notification_deliveries n SET attempts=n.attempts+1,due_at=now()+interval '1 minute'*(2^least(8,n.attempts+1))
+FROM batch b,item_activities a WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=b.person_id AND a.id=n.activity_id
+ AND (NOT sqlc.arg(per_item)::boolean OR a.item_id=b.item_id) AND n.due_at<=now() AND n.attempts=b.attempts
+ AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
+RETURNING n.person_id,n.activity_id,n.attempts;
+
+-- name: FinishChannel :exec
+DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid
+ AND activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
+
+-- name: ChannelLater :exec
+-- Try again after a while. Not counted, the attempt the lease counted is taken back.
+UPDATE notification_deliveries SET attempts=CASE WHEN sqlc.arg(counted)::boolean THEN attempts ELSE greatest(attempts-1,0) END,
+ due_at=now()+make_interval(secs=>sqlc.arg(after_seconds)::int)
+WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid AND activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
+
+-- name: DropChannel :exec
+DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid;
+
+-- name: ExpireChannel :exec
+DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text
+ AND due_at<now()-make_interval(secs=>sqlc.arg(expire)::int);
+
+-- name: PersonEmail :one
+SELECT u.email FROM people u JOIN members m ON m.person_id=u.id WHERE u.id=$1 AND u.active;
+
+-- name: ChannelNotices :many
+-- The changes to send (pending): still waiting for the channel and not seen. Otherwise the changes a message already
+-- showed, which an edit shows again. Access is checked now, not when the change was made.
+SELECT h.id AS activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,st.name AS state,st.state_group,st.icon AS state_icon,w.priority,ARRAY(SELECT l.icon||':'||l.name FROM labels l JOIN item_labels il ON il.label_id=l.id
+ WHERE il.item_id=w.id ORDER BY l.position,l.name)::text[] AS labels,
+ assignee_names(w.id)::text AS assignee,coalesce(w.due_date::text,'')::text AS due_date,coalesce(m.name,'')::text AS module,coalesce(c.name,'')::text AS cycle,
+ CASE WHEN h.field IN ('assignee','also assigned') AND h.new_value<>person.id::text THEN 'assignees' WHEN h.field='blocked' THEN h.new_value WHEN h.field='reminder' THEN h.new_value ELSE h.field END::text AS field,u.name AS actor_name,h.at,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.icon,'')::text AS changed_icon,
+ CASE WHEN h.field='priority' THEN coalesce(initial.old_value,'') ELSE '' END::text AS prior_priority,
+ CASE WHEN h.field='priority' THEN h.new_value ELSE '' END::text AS next_priority,
+ CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id),'')),2001) ELSE '' END::text AS comment,
+ (person.id=ANY(h.mentions))::boolean AS mentioned,
+ project_can(p.id,person.id,'items.write') AS can_edit
+FROM people person
+JOIN members wm ON wm.person_id=person.id
+JOIN item_activities h ON h.id=ANY(sqlc.arg(activity_ids)::bigint[]) JOIN people u ON u.id=h.actor
+LEFT JOIN inbox_entries e ON e.recipient=person.id AND e.activity_id=h.id
+JOIN item_activities initial ON initial.id=coalesce(e.first_activity_id,h.id) AND initial.item_id=h.item_id
+JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
+JOIN project_states st ON st.id=w.state_id
+LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id
+LEFT JOIN project_states changed ON h.field='state' AND changed.project_id=p.id AND changed.id::text=h.new_value
+WHERE person.id=sqlc.arg(person_id)::uuid AND person.active
+ AND (sqlc.arg(provider)::text='' OR e.recipient IS NOT NULL AND e.read_at IS NULL AND EXISTS(SELECT 1 FROM notification_deliveries n
+  WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=person.id AND n.activity_id=h.id))
+ AND project_can(p.id,person.id,'project.read')
+ORDER BY h.at,h.id;

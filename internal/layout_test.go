@@ -161,6 +161,12 @@ func TestMisplaced(t *testing.T) {
 		{"contracts/inference/model.go", "kam/internal/contracts/extension", false},
 		{"contracts/codehost/codehost.go", "kam/internal/core/store", true},
 		{"contracts/codehost/codehost.go", "kam/internal/platform/outside", false},
+		{"core/notifications/service_channels.go", "kam/internal/contracts/notify", false},
+		{"core/notifications/channels/email/email.go", "kam/internal/contracts/inference", true},
+		{"core/notifications/service_channels.go", "kam/internal/core/pilot", true},
+		{"contracts/notify/notify.go", "kam/internal/contracts/assistant", true},
+		{"integrations/slack/send_notifications.go", "kam/internal/contracts/notify", false},
+		{"integrations/slack/send_notifications.go", "kam/internal/contracts/assistant", true},
 	} {
 		if got := misplaced(one.name, []string{one.used}); (len(got) > 0) != one.wrong {
 			t.Errorf("%s with %s: %q", one.name, one.used, got)
@@ -203,6 +209,10 @@ func misplaced(name string, imports []string) (problems []string) {
 			problems = append(problems, "the chat bot asks Pilot through contracts/assistant, never "+used)
 		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/chat" || within(strings.TrimPrefix(used, own), "core/chat")):
 			problems = append(problems, "Pilot knows nothing of a chat service, so it may not use "+used)
+		// Telling people of changes never asks an AI (AGENTS.md): not the point, nor core's delivery, nor a channel.
+		case (within(dir, "contracts/notify") || within(dir, "core/notifications") || isProvider && strings.Contains(path.Base(name), "notif")) &&
+			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/assistant" || used == own+"contracts/inference"):
+			problems = append(problems, "delivering notifications never asks an AI, so it may not use "+used)
 		case strings.HasPrefix(dir, "platform/") && strings.HasPrefix(used, own) &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
 			problems = append(problems, "platform holds building blocks with no rules of kam and uses only platform and libs, never "+used)
@@ -234,7 +244,7 @@ func providerOf(dir string) (owner, point string, shared, ok bool) {
 	return "", "", false, false
 }
 
-var points = []string{"contracts/auth", "contracts/chat", "contracts/codehost", "contracts/inference"}
+var points = []string{"contracts/auth", "contracts/chat", "contracts/codehost", "contracts/inference", "contracts/notify"}
 
 // providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,
 // the app or another point's providers; only integrations/all lists providers; the inference point knows no Pilot.

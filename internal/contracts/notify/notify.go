@@ -1,0 +1,146 @@
+// Package notify is the extension point of the channels that tell people of changes, such as Slack. Core decides who
+// hears of what and when, by each person's rules; a channel says what it can do and sends what core hands it, in its
+// own format. Core's own channels, the inbox, email and web push, are made the same way. Delivery never asks an AI.
+package notify
+
+import (
+	"context"
+	"time"
+
+	"kam/internal/contracts/extension"
+	"kam/internal/contracts/provider"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// Channel is what a channel declares. Its key is the kind it implements the point as.
+type Channel struct {
+	Name string
+	// NeedsAccount: only people with an account there, which the provider keeps in notification_accounts, hear of
+	// anything through it.
+	NeedsAccount bool
+	// Keeps: the channel keeps every notice for people to read in kam, and the others are told from it. It is always
+	// on. Only core's inbox does.
+	Keeps  bool
+	Timing Timing
+	// Defaults are the rules of everyone who has not set their own, used when the channel starts afresh.
+	Defaults []Rule
+	// Ready says whether the channel is set up in this kam, such as a connected workspace. Nil is always ready.
+	Ready func(p *provider.Plug) func(ctx context.Context) (bool, error)
+	// Send sends one batch and says how it went. Nil for a channel that core delivers itself, such as the inbox.
+	Send func(p *provider.Plug) func(ctx context.Context, batch Batch) Outcome
+}
+
+// Timing are the boundaries of a channel, which core copies to its row at start-up for the database to read.
+type Timing struct {
+	// LeastMinutes is the shortest bundle a rule may ask for. 0 lets a rule send right away.
+	LeastMinutes int
+	// Gather is how long what is sent right away waits after the first notice for others, to go out together.
+	Gather time.Duration
+	// Bundle is what goes out together: each Item apart, or All of the person's.
+	Bundle string
+	// Digests are the digests a rule may ask for, of Daily, Weekly and Monthly.
+	Digests []string
+	// Expire drops what waited longer than this past its time, unsent. 0 keeps it until it goes.
+	Expire time.Duration
+}
+
+const (
+	Item = "item"
+	All  = "all"
+
+	Daily   = "daily"
+	Weekly  = "weekly"
+	Monthly = "monthly"
+)
+
+// Rule is a default rule: what goes out, right away (EveryMinutes 0) or in a bundle, in every project.
+type Rule struct {
+	EveryMinutes int
+	Events       []string
+	Priorities   []string
+	Relations    []string
+}
+
+var Channels = extension.Point[Channel]{Name: "notification"}
+
+func Lookup(kind string) (Channel, bool) {
+	for _, one := range Channels.All() {
+		if one.Kind == kind {
+			return one.Impl, true
+		}
+	}
+	return Channel{}, false
+}
+
+// Batch is what core hands a channel to send to one person: the notices they may still read and have not seen, of one
+// item or of all, as the channel bundles. Attempts counts this one.
+type Batch struct {
+	Person   uuid.UUID
+	Notices  []Notice
+	Attempts int32
+}
+
+// Outcome is how a batch went. The channel decides whether to try again; core keeps the log the same for all.
+type Outcome struct {
+	state string
+	After time.Duration
+	Err   error
+}
+
+// Sent: the batch is delivered.
+func Sent() Outcome { return Outcome{state: "sent"} }
+
+// Later tries the batch again. After an error it is a failed attempt, tried again after core's growing wait, or after
+// when it is set; without one it is no attempt, such as when the service asked to slow down, and nothing more goes to
+// the channel this round.
+func Later(after time.Duration, err error) Outcome {
+	return Outcome{state: "later", After: after, Err: err}
+}
+
+// Failed drops the batch for good. err is for the log, or nil when nothing went wrong in kam, such as a gone account.
+func Failed(err error) Outcome { return Outcome{state: "failed", Err: err} }
+
+func (o Outcome) IsSent() bool   { return o.state == "sent" }
+func (o Outcome) IsLater() bool  { return o.state == "later" }
+func (o Outcome) IsFailed() bool { return o.state == "failed" }
+
+// Core is what a channel asks of the core of kam, handed in provider.Plug.Cores.
+type Core interface {
+	// Notices are the changes of these activities as the person may read them now, such as those a message already
+	// showed, to show them again.
+	Notices(ctx context.Context, person uuid.UUID, activities []int64) ([]Notice, error)
+	// Drop drops, in tx, everything waiting for the person in the channel: they turned its messages off.
+	Drop(ctx context.Context, tx pgx.Tx, person uuid.UUID) error
+}
+
+// Notice is one change of a work item, as the person may see it now, with the item as it is.
+type Notice struct {
+	ActivityID int64
+	ItemID     uuid.UUID
+	ProjectKey string
+	Number     int64
+	Title      string
+	State      string
+	StateGroup string
+	StateIcon  string
+	Priority   string
+	// Labels are each the label's icon, a colon and the name.
+	Labels        []string
+	Assignee      string
+	DueDate       string
+	Module        string
+	Cycle         string
+	Field         string
+	ActorName     string
+	At            pgtype.Timestamptz
+	ChangedState  string
+	ChangedIcon   string
+	PriorPriority string
+	NextPriority  string
+	Comment       string
+	Mentioned     bool
+	CanEdit       bool
+}

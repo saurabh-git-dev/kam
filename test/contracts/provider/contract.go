@@ -19,6 +19,7 @@ import (
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/inference"
+	"kam/internal/contracts/notify"
 	"kam/internal/contracts/provider"
 
 	"github.com/gin-gonic/gin"
@@ -41,6 +42,7 @@ var points = map[string]point{
 	inference.Models.Name:  {found(inference.Lookup), model},
 	auth.Families.Name:     {found(auth.Lookup), signIn},
 	chat.Families.Name:     {found(chat.Lookup), chatService},
+	notify.Channels.Name:   {found(notify.Lookup), channel},
 }
 
 // Run checks a provider on each point it names, after registering it if none of them has it yet.
@@ -315,5 +317,26 @@ func chatService(t *testing.T, kind string) {
 	}
 	if seen != 1 {
 		t.Errorf("%s: %d families of this kind", kind, seen)
+	}
+}
+
+func channel(t *testing.T, kind string) {
+	t.Helper()
+	ch, _ := notify.Lookup(kind)
+	if ch.Name == "" || ch.Send == nil || ch.Keeps {
+		t.Errorf("%s: a channel names itself and sends; only core's inbox keeps notices", kind)
+	}
+	if b := ch.Timing.Bundle; b != notify.Item && b != notify.All {
+		t.Errorf("%s: bundles %q, not item or all", kind, b)
+	}
+	for _, d := range ch.Timing.Digests {
+		if d != notify.Daily && d != notify.Weekly && d != notify.Monthly {
+			t.Errorf("%s: no digest %q", kind, d)
+		}
+	}
+	for _, rule := range ch.Defaults {
+		if len(rule.Events) == 0 {
+			t.Errorf("%s: a default rule without events", kind)
+		}
 	}
 }

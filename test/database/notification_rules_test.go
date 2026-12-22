@@ -1,6 +1,7 @@
 package database
 
 import (
+	"kam/internal/contracts/notify"
 	"os"
 	"strconv"
 	"strings"
@@ -299,13 +300,18 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "comment", "Seen")
 	exec("UPDATE inbox_entries SET read_at=now()")
 	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
-	if sent, err := notifications.NewService(&s).SendEmailDelivery(ctx); err != nil || !sent || len(mails) != 0 {
-		t.Fatal("an email with nothing left", sent, err, mails)
+	sendEmail := func() error {
+		service := notifications.NewService(&s)
+		channel, _ := notify.Lookup("email")
+		return service.SendChannel(ctx, "email", channel)
+	}
+	if err := sendEmail(); err != nil || len(mails) != 0 {
+		t.Fatal("an email with nothing left", err, mails)
 	}
 	change(mine, "comment", "Unseen")
 	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
-	if sent, err := notifications.NewService(&s).SendEmailDelivery(ctx); err != nil || !sent || len(mails) != 1 || !strings.Contains(mails[0], "notification") {
-		t.Fatal("the summary", sent, err, mails)
+	if err := sendEmail(); err != nil || len(mails) != 1 || !strings.Contains(mails[0], "notification") {
+		t.Fatal("the summary", err, mails)
 	}
 	if got := waiting(); got != "" {
 		t.Fatal("sent:", got)

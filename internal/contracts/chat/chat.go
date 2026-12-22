@@ -1,6 +1,6 @@
 // Package chat is the extension point of the services where people talk, such as Slack. Its provider is all of the
 // service in kam: the app there, sign-in with it and people's own accounts, and kam's bot there with its commands,
-// cards, replies and notifications. What it reads and changes in kam, the rules that read a message and Pilot AI, it
+// cards and replies. What it reads and changes in kam, the rules that read a message and Pilot AI, it
 // asks of core through Core.
 package chat
 
@@ -55,21 +55,6 @@ type Core interface {
 	Can(ctx context.Context, person uuid.UUID, permission string) (bool, error)
 
 	Bot
-
-	// Notifications. Core decides what to tell whom; the provider renders and posts it.
-
-	// LeaseNotifications takes the due notifications of one person about one item, and sets their next attempt.
-	LeaseNotifications(ctx context.Context) ([]Delivery, error)
-	// Notification is the changes of activities as the person may see them now: none of an item they may no longer
-	// read. Pending keeps those still waiting for the service and not seen in kam.
-	Notification(ctx context.Context, person uuid.UUID, activities []int64, pending bool) ([]Change, error)
-	// FinishNotifications drops the deliveries of these activities to the person: sent, or not to be sent any more.
-	FinishNotifications(ctx context.Context, person uuid.UUID, activities []int64) error
-	// NotificationsLater tries the deliveries again soon, without counting this attempt: the service asked to slow
-	// down.
-	NotificationsLater(ctx context.Context, person uuid.UUID, activities []int64) error
-	// DropNotifications drops, in tx, everything waiting for the person, who turned the service's messages off.
-	DropNotifications(ctx context.Context, tx pgx.Tx, person uuid.UUID) error
 
 	// ThreadChanges are the changes of an item to post to a thread, each only while the person who turned updates on
 	// or shared it may still edit the item.
@@ -179,40 +164,6 @@ type Core interface {
 
 type ItemAccess struct {
 	Read, Edit, Active bool
-}
-
-type Delivery struct {
-	Person   uuid.UUID
-	Activity int64
-	Attempts int32
-}
-
-type Change struct {
-	ActivityID int64
-	ItemID     uuid.UUID
-	ProjectKey string
-	Number     int64
-	Title      string
-	State      string
-	StateGroup string
-	StateIcon  string
-	Priority   string
-	// Labels are each the label's icon, a colon and the name.
-	Labels        []string
-	Assignee      string
-	DueDate       string
-	Module        string
-	Cycle         string
-	Field         string
-	ActorName     string
-	At            pgtype.Timestamptz
-	ChangedState  string
-	ChangedIcon   string
-	PriorPriority string
-	NextPriority  string
-	Comment       string
-	Mentioned     bool
-	CanEdit       bool
 }
 
 type ThreadPost struct {
