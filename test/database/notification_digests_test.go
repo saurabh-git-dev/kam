@@ -9,6 +9,7 @@ import (
 	"kam/internal/contracts/notify"
 	"kam/internal/core/app"
 	"kam/internal/core/notifications"
+	"kam/internal/core/notifications/decide"
 	projectsq "kam/internal/core/projects/queries"
 	"kam/internal/database/migration"
 	"kam/internal/platform/email"
@@ -47,20 +48,7 @@ func TestNotificationDigests(t *testing.T) {
 		return got
 	}
 
-	// The next moment of each digest, from fixed times of the person's day. The two functions that need it hold the
-	// same words.
-	src := text("SELECT prosrc FROM pg_proc WHERE proname='schedule_delivery'")
-	_, rest, _ := strings.Cut(src, "SELECT (")
-	next, _, found := strings.Cut(rest, ") AT TIME ZONE tz INTO NEW.due_at")
-	if !found {
-		t.Fatal("no digest moment in schedule_delivery")
-	}
-	_, rest, _ = strings.Cut(text("SELECT prosrc FROM pg_proc WHERE proname='rule_minutes'"), "ELSE (")
-	picked, _, _ := strings.Cut(rest, ") AT TIME ZONE e.tz END")
-	if strings.NewReplacer("r.schedule", "NEW.schedule", "r.day", "NEW.day", "r.at", "NEW.at").Replace(picked) != next {
-		t.Fatalf("rule_minutes and schedule_delivery differ:\n%s\n%s", picked, next)
-	}
-	moment := strings.NewReplacer("l.local", "$1::timestamp", "NEW.schedule", "$2::text", "NEW.day", "$3::smallint", "NEW.at", "$4::time").Replace(next)
+	// The next moment of each digest, from fixed times of the person's day.
 	for _, c := range []struct {
 		from, schedule string
 		day            *int
@@ -77,8 +65,11 @@ func TestNotificationDigests(t *testing.T) {
 		{"2028-02-01 00:00", "every_month", new(30), "08:00", "2028-02-29 08:00"},
 		{"2027-12-20 10:00", "every_month", new(15), "08:00", "2028-01-15 08:00"},
 	} {
-		got := text("SELECT to_char(("+moment+"),'YYYY-MM-DD HH24:MI')", c.from, c.schedule, c.day, c.at)
-		if got != c.want {
+		from, _ := time.Parse("2006-01-02 15:04", c.from)
+		clock, _ := time.Parse("15:04", c.at)
+		at := time.Duration(clock.Hour())*time.Hour + time.Duration(clock.Minute())*time.Minute
+		next, _ := decide.NextDigest(from, time.UTC, c.schedule, c.day, &at)
+		if got := next.Format("2006-01-02 15:04"); got != c.want {
 			t.Errorf("%s from %s at %s: %s, not %s", c.schedule, c.from, c.at, got, c.want)
 		}
 	}
@@ -164,7 +155,7 @@ func TestNotificationDigests(t *testing.T) {
 	rule("every_day", nil, "08:00")
 	comment("Quiet")
 	want := expect("UTC", "every_day", 0, "08:00")
-	if err := q.HoldNotifications(ctx, worker); err != nil {
+	if err := notifications.Hold(ctx, db, worker); err != nil {
 		t.Fatal(err)
 	}
 	if !due().Equal(want) {

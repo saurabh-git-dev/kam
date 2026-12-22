@@ -73,6 +73,10 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient=$1", s.owner); n != 1 {
 		t.Fatalf("the person who asked should hear of the answer once, got %d", n)
 	}
+	// It shows in their inbox by their rules, which take a comment right away.
+	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient=$1 AND e.shown_at<=now()", s.owner); n != 1 {
+		t.Fatalf("the answer should show in the inbox of the person who asked, got %d", n)
+	}
 
 	// Pilot reads a project that keeps its findings out of other projects' comments in full, with the asker's access, and an
 	// answer that read it is only for the person who asked.

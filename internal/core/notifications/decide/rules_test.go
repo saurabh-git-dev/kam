@@ -41,6 +41,13 @@ func TestMatches(t *testing.T) {
 	}
 }
 
+func TestTakes(t *testing.T) {
+	r := Rule{Enabled: true, Scope: "all", Events: []string{"reaction"}, Relations: []string{"assigned"}}
+	if !r.Takes("reaction", Item{}) || r.Takes("comment", Item{}) || r.Matches("reaction", Item{}, nil) {
+		t.Error("a rule takes its events whatever the relations, which Matches asks for")
+	}
+}
+
 func TestAllows(t *testing.T) {
 	right := Rule{Schedule: notify.EveryMinute, Minutes: ptr(0)}
 	unset := Rule{Schedule: notify.EveryMinute}

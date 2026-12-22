@@ -169,6 +169,20 @@ func Schedule(c Channel, r Rule, quiet *time.Time, gathering *time.Time, now tim
 	return Delivery{Due: due, BatchStarted: started}, true
 }
 
+// Held is when a notice that waits to go out right away or in a bundle goes, after the person's quiet hours changed:
+// when its rule says, but not later than it was due, and held to the end of the quiet hours that cover it now.
+func Held(c Channel, ruleMinutes *int, due time.Time, quiet *time.Time, now time.Time, zone *time.Location) time.Time {
+	next := now.Add(20 * time.Second)
+	if c.Timing.LeastMinutes > 0 || minutes(ruleMinutes) > 0 {
+		next = NextBundle(now, zone, max(minutes(ruleMinutes), c.Timing.LeastMinutes, 15))
+	}
+	next = minTime(due, next)
+	if quiet != nil {
+		next = maxTime(next, *quiet)
+	}
+	return next
+}
+
 // Pending is a delivery that waits to go out.
 type Pending struct {
 	Schedule string

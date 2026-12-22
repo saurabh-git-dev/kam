@@ -8,6 +8,7 @@ import (
 
 	"kam/internal/contracts/chat"
 	"kam/internal/core/items/queries"
+	"kam/internal/core/notifications"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -83,7 +84,7 @@ func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 			err = q.ForgetReactionNote(ctx, queries.ForgetReactionNoteParams{CommentID: r.Comment, Actor: r.Actor})
 		}
 		if err == nil && changed > 0 {
-			_, err = q.NoteReaction(ctx, queries.NoteReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji})
+			err = noteReaction(ctx, tx, r)
 		}
 	} else {
 		changed, err = q.RemoveReaction(ctx, queries.RemoveReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji})
@@ -96,6 +97,17 @@ func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 	}
 	made, err := q.ReactionsMadeHere(ctx, queries.ReactionsMadeHereParams{CommentID: r.Comment, Emoji: r.Emoji})
 	return Reacted{Changed: changed > 0, MadeHere: made}, err
+}
+
+// noteReaction tells the author of the comment in their inbox.
+func noteReaction(ctx context.Context, tx pgx.Tx, r Reaction) error {
+	authors, err := queries.New(tx).ReactionAuthor(ctx, queries.ReactionAuthorParams{CommentID: r.Comment, Actor: r.Actor})
+	for _, author := range authors {
+		if err == nil {
+			err = notifications.NoteReaction(ctx, tx, r.Comment, author, r.Actor, r.Emoji)
+		}
+	}
+	return err
 }
 
 func CommentReactions(ctx context.Context, db queries.DBTX, actor uuid.UUID, key string, item uuid.UUID, comment int64) ([]queries.CommentReactionsRow, error) {

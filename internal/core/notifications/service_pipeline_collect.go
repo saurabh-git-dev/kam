@@ -71,7 +71,8 @@ func (t *teller) wanted(person uuid.UUID) (bool, error) {
 
 // fill moves what waited long enough into inboxes. An unread entry that the change goes on with gives way to it, which
 // keeps where that run started and whether an alert told of it.
-func fill(ctx context.Context, q *queries.Queries) ([]uuid.UUID, error) {
+func fill(ctx context.Context, db queries.DBTX) ([]uuid.UUID, error) {
+	q := queries.New(db)
 	rows, err := q.ClaimReady(ctx)
 	if err != nil {
 		return nil, err
@@ -95,11 +96,11 @@ func fill(ctx context.Context, q *queries.Queries) ([]uuid.UUID, error) {
 				return nil, err
 			}
 		}
-		added, err := q.AddEntry(ctx, queries.AddEntryParams{Recipient: r.Recipient, ActivityID: r.ID, FirstActivityID: first, Alerted: told})
+		added, err := AddEntry(ctx, db, Entry{Recipient: r.Recipient, Activity: r.ID, First: first, Alerted: told})
 		if err != nil {
 			return nil, err
 		}
-		if added > 0 {
+		if added {
 			touched = append(touched, r.Recipient)
 		}
 	}

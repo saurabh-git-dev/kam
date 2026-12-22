@@ -84,7 +84,7 @@ func processPass(ctx context.Context, db Starter) (int, []uuid.UUID, error) {
 			}
 		}
 	}
-	filled, err := fill(ctx, q)
+	filled, err := fill(ctx, tx)
 	if err != nil {
 		return 0, nil, err
 	}

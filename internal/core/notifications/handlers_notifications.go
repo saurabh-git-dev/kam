@@ -1,7 +1,11 @@
 package notifications
 
 import (
+	"context"
+
 	"errors"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"kam/internal/contracts/notify"
 
 	"kam/internal/core/base"
@@ -23,7 +27,7 @@ func (s Handlers) NotificationPreferences(c *gin.Context) {
 	for i, r := range rows {
 		places[i] = PlaceSettings{r.Provider, r.Customized, base.Raw[[]Rule](r.Rules), base.Raw[[]Rule](r.DefaultRules)}
 	}
-	quiet, err := s.Queries.QuietHours(c.Request.Context(), actor.ID)
+	quiet, err := s.quietHours(c.Request.Context(), actor.ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -89,7 +93,7 @@ func (s Handlers) quietChange(c *gin.Context, save func(*queries.Queries) (int64
 	q := s.Queries.WithTx(tx)
 	n, err := save(q)
 	if err == nil && n == 1 {
-		err = q.HoldNotifications(ctx, actor.ID)
+		err = Hold(ctx, tx, actor.ID)
 	}
 	if err == nil && n == 1 {
 		err = tx.Commit(ctx)
@@ -154,7 +158,7 @@ func (s Handlers) SetNotificationPlace(c *gin.Context) {
 			Day: r.Day, At: timeOfDay(r.At), Events: r.Events, Priorities: r.Priorities, Relations: r.Relations, Projects: r.Projects, Scope: r.Scope, Enabled: *r.Enabled})
 	}
 	if err == nil {
-		err = q.RescheduleNotifications(ctx, queries.RescheduleNotificationsParams{PersonID: actor.ID, Provider: provider})
+		err = Reschedule(ctx, tx, actor.ID, provider)
 	}
 	if err == nil {
 		err = tx.Commit(ctx)
@@ -183,7 +187,7 @@ func (s Handlers) ResetNotificationPlace(c *gin.Context) {
 	q := s.Queries.WithTx(tx)
 	err = q.ResetNotificationPlace(ctx, queries.ResetNotificationPlaceParams{PersonID: actor.ID, Provider: provider})
 	if err == nil {
-		err = q.RescheduleNotifications(ctx, queries.RescheduleNotificationsParams{PersonID: actor.ID, Provider: provider})
+		err = Reschedule(ctx, tx, actor.ID, provider)
 	}
 	if err == nil {
 		err = tx.Commit(ctx)
@@ -294,7 +298,30 @@ type SetLiveChangesInput struct {
 }
 
 type NotificationPreferencesAnswer struct {
-	Places []PlaceSettings       `json:"places"`
-	Events []string              `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze"`
-	Quiet  queries.QuietHoursRow `json:"quiet"`
+	Places []PlaceSettings `json:"places"`
+	Events []string        `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze"`
+	Quiet  QuietHoursRow   `json:"quiet"`
+}
+
+// QuietHoursRow is the person's quiet hours as the settings show them, with when the quiet that covers now ends. The
+// name is the one the API has always given it.
+type QuietHoursRow struct {
+	Enabled       bool               `json:"enabled"`
+	Days          []int32            `json:"days"`
+	Start         string             `json:"start"`
+	End           string             `json:"end"`
+	UrgentThrough bool               `json:"urgentThrough"`
+	SnoozedUntil  pgtype.Timestamptz `json:"snoozedUntil"`
+	QuietUntil    pgtype.Timestamptz `json:"quietUntil"`
+	TimeZone      string             `json:"timeZone"`
+}
+
+func (s Handlers) quietHours(ctx context.Context, person uuid.UUID) (QuietHoursRow, error) {
+	r, err := s.Queries.QuietHours(ctx, person)
+	if err != nil {
+		return QuietHoursRow{}, err
+	}
+	until, err := quietUntilNow(ctx, s.Queries, person)
+	return QuietHoursRow{Enabled: r.Enabled, Days: r.Days, Start: r.Start, End: r.End, UrgentThrough: r.UrgentThrough,
+		SnoozedUntil: r.SnoozedUntil, QuietUntil: until, TimeZone: r.TimeZone}, err
 }

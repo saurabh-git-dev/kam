@@ -49,6 +49,11 @@ func (r Rule) Matches(event string, item Item, relations []string) bool {
 		(len(r.Relations) == 0 || slices.ContainsFunc(r.Relations, func(one string) bool { return slices.Contains(relations, one) }))
 }
 
+// Takes tells whether the rule takes the event of the item, whatever the person's relations to it.
+func (r Rule) Takes(event string, item Item) bool {
+	return r.Matches(event, item, r.Relations)
+}
+
 // Allows tells whether the channel can send as the rule asks: right away only where it takes no least bundle, and only
 // the digests it offers.
 func (c Channel) Allows(r Rule) bool {

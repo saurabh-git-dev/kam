@@ -418,9 +418,6 @@ WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.status='running' AND w.i
  AND NOT EXISTS(SELECT 1 FROM projects p WHERE p.id=w.project_id AND p.archived_at IS NOT NULL)
  AND EXISTS(SELECT 1 FROM item_comments asked WHERE asked.id=r.question_id AND asked.deleted_at IS NULL);
 
--- name: TellAboutReply :exec
-INSERT INTO inbox_entries(recipient,activity_id) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(activity_id)::bigint) ON CONFLICT DO NOTHING;
-
 -- name: FailPilotReply :exec
 UPDATE pilot_replies SET status='failed',message=sqlc.arg(message)::text WHERE question_id=sqlc.arg(question_id)::bigint AND status='running';
 

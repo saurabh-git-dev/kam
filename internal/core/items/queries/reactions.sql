@@ -35,16 +35,11 @@ DELETE FROM inbox_entries e USING item_activities a
 WHERE a.id=sqlc.arg(comment_id)::bigint AND e.recipient=a.actor AND e.activity_id=a.id AND e.reaction IS NOT NULL
  AND a.actor<>sqlc.arg(actor)::uuid;
 
--- name: NoteReaction :execrows
--- Tells the author in the inbox, unless they reacted themselves, turned it off, or may no longer read the item.
-INSERT INTO inbox_entries(recipient,activity_id,reaction,reacted_by,reacted_at)
-SELECT a.actor,a.id,sqlc.arg(emoji)::text,sqlc.arg(actor)::uuid,now()
-FROM item_activities a JOIN work_items w ON w.id=a.item_id
+-- name: ReactionAuthor :many
+-- The author to tell of a reaction, unless they reacted themselves, are not a person, or may no longer read the item.
+SELECT a.actor FROM item_activities a JOIN work_items w ON w.id=a.item_id
 JOIN people u ON u.id=a.actor AND u.active AND u.kind='person' AND NOT u.machine
-WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor<>sqlc.arg(actor)::uuid
- AND inbox_wants(w.id,a.actor,'reaction') AND project_can(w.project_id,a.actor,'project.read')
-ON CONFLICT(recipient,activity_id) DO UPDATE SET reaction=excluded.reaction,reacted_by=excluded.reacted_by,
- reacted_at=excluded.reacted_at,read_at=NULL,shown_at=now();
+WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor<>sqlc.arg(actor)::uuid AND project_can(w.project_id,a.actor,'project.read');
 
 -- name: UnnoteReaction :execrows
 -- A note not read yet goes when the reaction it tells of is taken back.

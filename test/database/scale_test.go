@@ -41,7 +41,7 @@ func TestScale(t *testing.T) {
 	s := seedScale(ctx, t, db, q)
 
 	t.Run("time zones need no lookup", func(t *testing.T) {
-		for _, name := range []string{"today", "next_bundle", "time_zone"} {
+		for _, name := range []string{"today", "time_zone"} {
 			var body string
 			if err := db.QueryRow(ctx, "SELECT pg_get_functiondef($1::regproc)", name).Scan(&body); err != nil {
 				t.Fatal(err)

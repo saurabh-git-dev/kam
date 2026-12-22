@@ -12,6 +12,7 @@ import (
 	"kam/internal/core/access"
 	"kam/internal/core/app"
 	"kam/internal/core/items"
+	"kam/internal/core/notifications"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/pilot/queries"
 
@@ -93,7 +94,8 @@ func (r commentReply) write(ctx context.Context) {
 			if err := q.FinishPilotReply(save, queries.FinishPilotReplyParams{QuestionID: r.comment, AnswerID: answer}); err != nil {
 				return err
 			}
-			return q.TellAboutReply(save, queries.TellAboutReplyParams{PersonID: r.person.ID, ActivityID: answer})
+			_, err = notifications.AddEntry(save, tx, notifications.Entry{Recipient: r.person.ID, Activity: answer})
+			return err
 		})
 	}
 	if err == nil || errors.Is(err, pgx.ErrNoRows) {

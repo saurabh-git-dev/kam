@@ -183,6 +183,27 @@ func TestSchedule(t *testing.T) {
 	}
 }
 
+func TestHeld(t *testing.T) {
+	later := now.Add(3 * time.Hour)
+	for _, one := range []struct {
+		name    string
+		c       Channel
+		minutes *int
+		due     time.Time
+		quiet   *time.Time
+		want    time.Time
+	}{
+		{"right away goes soon", web, ptr(0), later, nil, now.Add(20 * time.Second)},
+		{"but not later than it was due", web, ptr(0), now.Add(5 * time.Second), nil, now.Add(5 * time.Second)},
+		{"a bundle goes when it closes", email, ptr(60), later, nil, utc(12, 22, 16, 0)},
+		{"held by quiet hours", web, ptr(0), later, ptr(utc(12, 23, 2, 30)), utc(12, 23, 2, 30)},
+	} {
+		if got := Held(one.c, one.minutes, one.due, one.quiet, now, time.UTC); !got.Equal(one.want) {
+			t.Errorf("%s: got %v, want %v", one.name, got, one.want)
+		}
+	}
+}
+
 func TestJoinsBatch(t *testing.T) {
 	soon := Pending{Schedule: notify.EveryMinute, Minutes: ptr(0), Due: now.Add(20 * time.Second)}
 	if !JoinsBatch(web, soon, now) {

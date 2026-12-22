@@ -1,12 +1,14 @@
 package database
 
 import (
+	"fmt"
 	"kam/internal/contracts/notify"
 	"kam/internal/integrations/all"
 	"os"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	itemsq "kam/internal/core/items/queries"
 	notificationsq "kam/internal/core/notifications/queries"
@@ -16,6 +18,7 @@ import (
 
 	"kam/internal/core/app"
 	"kam/internal/core/notifications"
+	"kam/internal/core/notifications/decide"
 	"kam/internal/database/migration"
 	"kam/internal/platform/email"
 
@@ -119,14 +122,6 @@ func TestNotificationRules(t *testing.T) {
 	clear()
 
 	change(other, "comment", "Hey", worker)
-	if got := text("SELECT notification_event(a,$1) FROM item_activities a ORDER BY id DESC LIMIT 1", worker); got != "mention unwatched" {
-		t.Fatal(got)
-	}
-	exec("INSERT INTO item_watchers(item_id,person_id,watching) VALUES($1,$2,true)", other, worker)
-	if got := text("SELECT notification_event(a,$1) FROM item_activities a ORDER BY id DESC LIMIT 1", worker); got != "mention watched" {
-		t.Fatal(got)
-	}
-	exec("DELETE FROM item_watchers WHERE item_id=$1", other)
 	set("web", "{mention watched}", "0")
 	set("email", "{state}")
 	set("inbox", "{state}", "0")
@@ -201,14 +196,14 @@ func TestNotificationRules(t *testing.T) {
 	exec("UPDATE people SET time_zone='Asia/Kolkata' WHERE id=$1", worker)
 	// Changing a place moves what waits for it to the new rules, and drops what no longer matches.
 	set("web", "{comment}", "0")
-	if err := q.RescheduleNotifications(ctx, notificationsq.RescheduleNotificationsParams{PersonID: worker, Provider: "web"}); err != nil {
+	if err := notifications.Reschedule(ctx, db, worker, "web"); err != nil {
 		t.Fatal(err)
 	}
 	if got := text("SELECT string_agg(minutes||':'||(due_at<=now()+interval '20 seconds'),',') FROM notification_deliveries WHERE person_id=$1 AND provider='web'", worker); got != "0:true,0:true,0:true" {
 		t.Fatal("rescheduled:", got)
 	}
 	set("web", "{state}", "0")
-	if err := q.RescheduleNotifications(ctx, notificationsq.RescheduleNotificationsParams{PersonID: worker, Provider: "web"}); err != nil {
+	if err := notifications.Reschedule(ctx, db, worker, "web"); err != nil {
 		t.Fatal(err)
 	}
 	if got := text("SELECT count(*)::text FROM notification_deliveries WHERE person_id=$1 AND provider='web'", worker); got != "0" {
@@ -225,11 +220,9 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "comment", "Low")
 	exec("UPDATE work_items SET priority='urgent' WHERE id=$1", mine)
 	change(mine, "comment", "Urgent")
-	if got := text(`SELECT string_agg(coalesce(minutes::text,schedule)||':'||(due_at=CASE minutes WHEN 15 THEN next_bundle($1,15)
- ELSE least(next_bundle($1,180),(date_bin('1 day',now() AT TIME ZONE time_zone($1),date '2000-01-01'+time '08:00')+interval '1 day') AT TIME ZONE time_zone($1)) END),',' ORDER BY activity_id)
- FROM notification_deliveries WHERE person_id=$1 AND provider='email'`, worker); got != "180:true,15:true" && got != "every_day:true,15:true" &&
+	if got, same := emailRules(t, db, worker); got != "180:true,15:true" && got != "every_day:true,15:true" &&
 		// When the next three-hour mark is the next quarter hour too, either rule sends at that moment.
-		(got != "180:true,180:true" || text("SELECT (next_bundle($1,180)=next_bundle($1,15))::text", worker) != "true") {
+		(got != "180:true,180:true" || !same) {
 		t.Fatal("email rules:", got)
 	}
 	exec("UPDATE work_items SET priority='low' WHERE id=$1", mine)
@@ -278,7 +271,9 @@ func TestNotificationRules(t *testing.T) {
 	last := text("SELECT max(id)::text FROM item_activities")
 	exec("DELETE FROM inbox_entries WHERE activity_id=$1::bigint", last)
 	exec("INSERT INTO seen_changes(person_id,activity_id,place) VALUES($1,$2::bigint,'item')", worker, last)
-	exec("INSERT INTO inbox_entries(recipient,activity_id) VALUES($1,$2::bigint)", worker, last)
+	if _, err := notifications.AddEntry(ctx, db, notifications.Entry{Recipient: worker, Activity: mustInt(t, last)}); err != nil {
+		t.Fatal(err)
+	}
 	if got := text("SELECT (read_at IS NOT NULL)::text FROM inbox_entries WHERE activity_id=$1::bigint", last); got != "true" {
 		t.Fatal("arrives read:", got)
 	}
@@ -323,9 +318,19 @@ func TestNotificationRules(t *testing.T) {
 	// Quiet hours: 22:00 to 08:00 in the person's time zone, past midnight. 2026-12-15 is a Tuesday.
 	exec("UPDATE people SET time_zone='Asia/Kolkata' WHERE id=$1", worker)
 	exec("INSERT INTO quiet_hours(person_id,enabled) VALUES($1,true)", worker)
+	kolkata := mustZone(t, "Asia/Kolkata")
+	quiet := decide.Quiet{Enabled: true, Days: []int{0, 1, 2, 3, 4, 5, 6}, Start: 22 * time.Hour, End: 8 * time.Hour, UrgentThrough: true}
 	until := func(priority, at string) string {
 		t.Helper()
-		return text("SELECT coalesce(to_char(quiet_until($1,$2,$3::timestamptz) AT TIME ZONE 'Asia/Kolkata','MM-DD HH24:MI'),'-')", worker, priority, at)
+		moment, err := time.Parse("2006-01-02 15:04-07:00", at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		end, ok := decide.QuietUntil(&quiet, priority, moment, kolkata)
+		if !ok {
+			return "-"
+		}
+		return end.In(kolkata).Format("01-02 15:04")
 	}
 	for _, c := range [][3]string{
 		{"", "2026-12-15 23:00+05:30", "12-16 08:00"},
@@ -341,6 +346,7 @@ func TestNotificationRules(t *testing.T) {
 	}
 	// Only on the days picked: Wednesday nights, so Tuesday night is not quiet, nor its morning after.
 	exec("UPDATE quiet_hours SET days='{3}',urgent_through=false WHERE person_id=$1", worker)
+	quiet.Days, quiet.UrgentThrough = []int{3}, false
 	if got := until("", "2026-12-15 23:00+05:30") + " " + until("", "2026-12-16 07:00+05:30") + " " + until("urgent", "2026-12-16 23:00+05:30"); got != "- - 12-17 08:00" {
 		t.Fatal("days:", got)
 	}
@@ -370,7 +376,7 @@ func TestNotificationRules(t *testing.T) {
 	}
 	hold := func() {
 		t.Helper()
-		if err := q.HoldNotifications(ctx, worker); err != nil {
+		if err := notifications.Hold(ctx, db, worker); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -531,4 +537,50 @@ func digestOf(timing string) (schedule string, minutes, day *int, at *string) {
 		day = &n
 	}
 	return "every_" + every, nil, day, &clock
+}
+
+// emailRules are the worker's email deliveries by rule, each with whether it is due when its rule says in their time
+// zone, and whether the next three-hour mark is the next quarter hour too.
+func emailRules(t *testing.T, db *pgxpool.Pool, worker uuid.UUID) (string, bool) {
+	t.Helper()
+	var zone string
+	var now time.Time
+	if err := db.QueryRow(t.Context(), "SELECT coalesce(time_zone,''),now() FROM people WHERE id=$1", worker).Scan(&zone, &now); err != nil {
+		t.Fatal(err)
+	}
+	loc := decide.Zone(zone)
+	eight := 8 * time.Hour
+	daily, _ := decide.NextDigest(now, loc, "every_day", nil, &eight)
+	rows, err := db.Query(t.Context(), "SELECT coalesce(minutes::text,schedule),minutes,due_at FROM notification_deliveries WHERE person_id=$1 AND provider='email' ORDER BY activity_id", worker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var got []string
+	for rows.Next() {
+		var rule string
+		var minutes *int
+		var due time.Time
+		if err := rows.Scan(&rule, &minutes, &due); err != nil {
+			t.Fatal(err)
+		}
+		want := decide.NextBundle(now, loc, 180)
+		if daily.Before(want) {
+			want = daily
+		}
+		if minutes != nil && *minutes == 15 {
+			want = decide.NextBundle(now, loc, 15)
+		}
+		got = append(got, fmt.Sprintf("%s:%t", rule, due.Equal(want)))
+	}
+	return strings.Join(got, ","), decide.NextBundle(now, loc, 180).Equal(decide.NextBundle(now, loc, 15))
+}
+
+func mustInt(t *testing.T, s string) int64 {
+	t.Helper()
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

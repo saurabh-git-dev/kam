@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	itemsq "kam/internal/core/items/queries"
+	"kam/internal/core/notifications"
 	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
 
@@ -172,7 +173,8 @@ func TestInboxPipeline(t *testing.T) {
 	change("state", "todo", "done")
 	pass("121 seconds")
 	fill()
-	exec("UPDATE notification_deliveries SET attempts=1")
+	exec("UPDATE notification_deliveries SET attempts=1") // As leasing the first attempt does.
+	exec("UPDATE inbox_entries SET alerted=true")
 	change("state", "done", "todo")
 	pass("121 seconds")
 	fill()
@@ -306,7 +308,9 @@ func TestInboxPipeline(t *testing.T) {
 	// Read in the inbox counts everywhere; marked unread, it shows again.
 	exec("DELETE FROM seen_changes")
 	exec("DELETE FROM inbox_entries")
-	exec("INSERT INTO inbox_entries(recipient,activity_id,first_activity_id) VALUES($1,$2,$3)", worker, commentID, stateID)
+	if _, err := notifications.AddEntry(ctx, db, notifications.Entry{Recipient: worker, Activity: commentID, First: &stateID}); err != nil {
+		t.Fatal(err)
+	}
 	inbox := func(on bool) {
 		t.Helper()
 		if n, err := q.ReadInbox(ctx, inboxq.ReadInboxParams{Actor: worker, Ids: []int64{commentID}, Seen: on}); err != nil || n != 1 {

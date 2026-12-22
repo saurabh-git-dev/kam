@@ -963,8 +963,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	at := func(name string) string { return "[@" + name + "](person:" + people[name].String() + ")" }
 	unread := func(name string) string {
 		notifyNow(t, db)
-		return query(`SELECT coalesce(string_agg(notification_kind(h.field,h.new_value,h.mentions,e.recipient),' ' ORDER BY h.id),'')
- FROM inbox_entries e JOIN item_activities h ON h.id=e.activity_id WHERE e.recipient=$1 AND e.read_at IS NULL`, people[name])
+		return unreadKinds(t, db, people[name])
 	}
 	expect := func(why string, want map[string]string) {
 		t.Helper()

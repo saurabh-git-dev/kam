@@ -120,8 +120,3 @@ WITH due AS (
 SELECT g.recipient,g.first_activity_id,a.id,a.item_id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.mentions
 FROM gone g JOIN item_activities a ON a.id=g.activity_id
 ORDER BY a.id,g.recipient;
-
--- name: AddEntry :execrows
-INSERT INTO inbox_entries(recipient,activity_id,first_activity_id,alerted)
-VALUES(sqlc.arg(recipient)::uuid,sqlc.arg(activity_id)::bigint,sqlc.narg(first_activity_id)::bigint,sqlc.arg(alerted)::boolean)
-ON CONFLICT DO NOTHING;
