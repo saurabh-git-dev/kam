@@ -16,7 +16,8 @@ vendor that is also an integration, such as GitHub. Code that talks to the vendo
    what it opens) and `inference` (implement `inference.Model`). The existing providers of the point are the
    examples: `integrations/gitlab`, `integrations/openrouter`. Sign-in is the point `auth` (implement
    `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services are
-   the point `chat` (implement `chat.Family`, as `integrations/slack` does). A chat provider answers all that its
+   the point `chat` (implement `chat.Family`, as `integrations/slack` does). Notification channels are the point
+   `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). A chat provider answers all that its
    service sends, its bot's messages included, and asks `chat.Core` for the rest: the rules that read a message,
    Pilot AI as a service, and the work items, never an area of `internal/core`.
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
@@ -75,10 +76,32 @@ in kam:
   for it (notifications, thread posts, files), each a job of its own or a hook core runs. Its store knows whose account
   a member of the service is.
 - **Everything else through `chat.Core`**, with the person of kam: whether they are active and what they may do, the
-  work items (find, create, change, comment, move), the notifications and thread posts to send and finishing them,
+  work items (find, create, change, comment, move), the thread posts to send and finishing them,
   storing files, the rules that read a message (`internal/core/chat/intent`, no AI), and Pilot AI when the rules cannot read one. Never an area of `internal/core`
   or the database.
-- **Hooks** on its `chat.Family`, for what core starts: `FetchFile` (core's file work), `Connected` (the delivery
-  settings) and `Forget` (a deleted person's accounts, in core's transaction).
+- **Hooks** on its `chat.Family`, for what core starts: `FetchFile` (core's file work), `Connected` (the first steps of
+  setup) and `Forget` (a deleted person's accounts, in core's transaction).
 - **Item routes** in `ItemRoutes`, such as Slack's tracked threads of an item. `chat.Core.ItemAccess` says whether the
   person may read or edit the item.
+
+## A notification channel
+
+Implement `notify.Channel` (`internal/contracts/notify`) and register it with `notify.Channels.Implement(kind, Channel)`,
+naming `notify.Channels.Name` in `About().Points`, as Slack does in `integrations/slack/send_notifications.go`. The
+inbox, email and web push are channels of core in `internal/core/notifications/channels/<name>`, registered the same way.
+
+- **What it declares:** its `Name`, `NeedsAccount` (a linked account of the person), its `Timing` (`LeastMinutes` of a
+  bundle, 0 to allow right away; `Gather`, how long it waits for more; `Bundle`, per item or all together; the
+  `Digests` it offers; `Expire`), its `Defaults` (the rules everyone starts with) and `Ready` (whether it is set up, such
+  as Slack connected). Core copies the timing into the channel's row of `notification_providers` at start-up; nothing
+  else of the channel is in core's code.
+- **Its rows:** a channel of an integration makes its row, default place and default rules in its own migration, with
+  `-- needs: core/<the core migration it relies on>` (`internal/integrations/slack/migrations`); the notification
+  tables are in `rules.Shared`. A channel whose provider is no longer registered is hidden at start-up; registered
+  again, it starts afresh from its defaults and people's own rules of it go.
+- **Sending:** `Send` gets a `notify.Batch` (the person, the notices they may still read, the attempts so far, and
+  whether it is a bundle) and words the notices itself; it answers `notify.Sent()`, `notify.Later(after, err)` or
+  `notify.Failed(err)`. Retries are its own: core only records the outcome. A channel that delivers by itself, as web
+  push does, gives `Deliver` and asks the point's core (`notify.Core`) for what it needs.
+- **Never AI:** `internal/layout_test.go` keeps `contracts/notify`, `core/notifications` and channel code away from
+  Pilot and the AI contracts. A channel never reads items itself; core rechecks access before it hands notices over.

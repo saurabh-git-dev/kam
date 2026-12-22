@@ -216,39 +216,69 @@ key. kam sees only the message that mentions it, unless you ask for work from a 
 
 Open **Settings → Notifications** or **Notification settings** from Inbox.
 Preferences apply to your account. The inbox keeps all updates from watched items
-and assignments to you. Your own changes do not generate alerts. Each inbox entry queues the selected channels
-independently. Reading the entry before delivery suppresses pending alerts. Restoring defaults resets event
-choices and preserves the Slack account mute.
+and assignments to you. Your own changes do not generate alerts. Each inbox entry queues the other channels
+independently. Reading the entry before delivery suppresses pending alerts. Restoring defaults gives a channel the
+workspace's rules again and preserves the Slack account mute.
 
 Inbox groups updates by work item immediately. Expand a group to see earlier changes. Opening the item marks
 the visible updates in that group as read. Pending alerts combine repeated field edits and skip changes
 that return to the original value. Browser and Slack batches wait for ten seconds of quiet, up to one minute
 from the first change.
 
+**Channels.** kam tells you in its inbox, by email, by web push and in Slack. A channel shows under **Settings →
+Notifications** only while an admin has it on and it is set up (see [Notification channels](#notification-channels)); the
+inbox is always there.
+
+**Rules.** Each channel has up to ten rules of its own. A rule says:
+
+- **when** it sends: right away, or a bundle every 15, 30, 60 or 180 minutes. Email never sends right away: each email
+  rule is a summary, every 15 minutes up to once a day.
+- **which events**: mentions (on items you watch or not), replies to your comments, reactions to your comments,
+  assignments, reminders, no longer blocked, status, comments, other assignees, due date and the minor edits. A reply or
+  a reaction to your comment reaches you even on an item you don't watch, as a mention does.
+- **which projects**: **All projects**, or **Chosen projects**. A rule on chosen projects sends nothing once none of
+  them is left; leaving a project takes it out of your rules.
+- **filters**, folded under **Filters**: priority and whose work (assigned to you, watching, mentioned, created by you).
+- an **on/off** switch, to keep a rule without using it.
+
+A change that matches several rules of a channel comes once, by the earliest. At first:
+
+- **Inbox**: right away, for assignments, other assignees, comments, due dates, mentions, reminders, status, no longer
+  blocked, replies, reactions and other activity.
+- **Email**: every hour, for mentions, assignments, no longer blocked, comments, status, due dates and priority on work
+  assigned to you; reminders every 15 minutes.
+- **Web push**: right away, for mentions on items you watch, reminders and due dates.
+- **Slack**: right away, for assignments, comments, mentions, reminders, status, no longer blocked and replies.
+
 - **Inbox** gets everything first, and the other channels follow it. Comments, mentions and assignments to you arrive at once. Other
   changes arrive when nobody has changed the item for two minutes, or after ten minutes: several changes become one, and changes that were
-  undone are left out. Opening an item marks its updates as read and cancels alerts that still wait. Choose under **Settings →
-  Notifications** which kinds reach your inbox. Labels, priority, title, description, module, cycle, start date, archive and snooze are off at first.
+  undone are left out. Opening an item marks its updates as read and cancels alerts that still wait.
 - **Reminders** go to the people assigned, not to everyone who watches: once when an open item is due today or tomorrow, and
   once the day after its due date when it is not done, each on their own day. kam takes the time zone from the browser the first
   time, and it can be changed under **Settings → Notifications → Time zone**. Pilot uses it for what is overdue. A new due date is reminded again. Completed, cancelled, archived and
   snoozed items, and work overdue for more than three days when reminders start, are left out. kam is named as the sender, and the
-  item's history shows each reminder. Turn **Due soon and overdue reminders** off under **Settings → Notifications** for any channel.
-  They are on for Inbox and Slack at first.
-- **Slack** defaults to direct assignments, comments and status changes once linked. kam waits at least 30 seconds
-  and sends one private message per work item in a batch and rechecks project access before sending. Use `/kam notifications off` to pause
-  direct messages and `/kam notifications on` to resume them. Choose **Send test notification** under
-  **Settings → Notifications → Delivery channels** to check that messages reach you.
-- **Web Push** starts off. An admin enables it under **Settings → Web push** with a
-  contact email for the push service. On HTTPS or localhost, open **Settings → Notifications**,
-  select Push events and choose **Enable on this browser** on each device. Notifications can arrive with
-  the kam tab closed. Signing out or session expiry stops delivery. The server uses encrypted subscriptions
-  and a signing key of its own, and accepts Google, Mozilla, Apple and Windows push endpoints. Allow outbound
-  HTTPS to your browser's push service. You get at most one summary every 30 seconds.
-  Click it to open the item or, for multiple items, your Inbox. If delivery fails on all devices with a
-  transient error, kam retries up to twice. The Inbox retains updates even if push delivery fails.
-- **Email** starts off for each person. It needs email on the server, see [Email](#email). A two-minute digest goes to the
-  account's email address with update counts and an inbox link. Private work item details stay in kam.
+  item's history shows each reminder. Take **Reminders** out of a channel's rules to stop them there.
+- **Slack** needs your Slack account linked. kam waits at least 30 seconds and sends one private message per work item,
+  updated as more happens; a bundle comes as one message that lists its updates. kam rechecks project access before
+  sending. Use `/kam notifications off` to pause direct messages and `/kam notifications on` to resume them. Choose
+  **Send test notification** on the Slack tab to check that messages reach you.
+- **Web Push**: on HTTPS or localhost, open **Settings → Notifications**, select its events and choose **Enable on this
+  browser** on each device. Notifications can arrive with the kam tab closed. Signing out or session expiry stops
+  delivery. The server uses encrypted subscriptions and a signing key of its own, and accepts Google, Mozilla, Apple and
+  Windows push endpoints. Allow outbound HTTPS to your browser's push service. One update says what happened and opens
+  its item; several say how many there are and open your inbox. If delivery fails on all devices with a transient
+  error, kam retries up to twice. The Inbox retains updates even if push delivery fails.
+- **Email** goes to the account's email address and needs email on the server, see [Email](#email). Each email lists
+  up to five updates, one line each with the item's key and title and what happened, such as "Dana commented on KAM-12",
+  never the text of a comment; with more, it links to your inbox for the rest. Only what you haven't seen yet is sent.
+
+#### Notification channels
+
+An admin who manages integrations lists the channels under **Settings → Channels**. The inbox is always on. Email, web
+push and Slack each have a switch that turns them on or off for everyone; turning one off drops what waits in it. A
+channel that is not set up says so, with a link to where it is done: **Settings → Email** for email, **Settings → Web
+push** for web push (a contact email for the browsers' push services, after which kam makes its key), and **Settings →
+Integrations → Slack** for Slack.
 
 #### Pilot AI
 

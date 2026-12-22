@@ -386,8 +386,8 @@ Cloudflare Tunnel, and keep the rest private. For GitHub, enter that public addr
 ## Email and web push
 
 - **Email** is set with the variables above. **Settings → Email** shows the provider and the last failure, and sends a test.
-- **Web push** starts off. An admin turns it on under **Settings → Web push** with a contact email. kam makes the
-  signing key itself. Each person then chooses **Enable on this browser** under **Settings → Notifications**. Push needs
+- **Web push** is set up under **Settings → Web push** with a contact email; kam makes the signing key itself.
+  **Settings → Channels** turns it, email and Slack on or off for everyone. Each person then chooses **Enable on this browser** under **Settings → Notifications**. Push needs
   HTTPS, and kam must be able to reach the browsers' push services over HTTPS.
 
 ## Claude and AI

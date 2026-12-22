@@ -17,7 +17,8 @@ Every change to the database is a migration, and every migration has an owner:
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
   Every name it makes (table, index, view, function, trigger, constraint, type) starts with `<kind>_`, such as
   `slack_`, and it writes only its own tables and those in `rules.Shared` (rows that core reads from every
-  integration, such as `notification_accounts` and `code_host_sites`). Its queries in `queries/` use only its tables.
+  integration, such as `notification_accounts`, `code_host_sites`, and the channel rows, places and rules of a
+  notification channel it brings). Its queries in `queries/` use only its tables.
   Each of its migrations says, before `-- migrate: up`, which migration of core it runs after, by its full name:
   `-- needs: core/0020_webhooks_functions`. Write the newest of core's when you write it.
 

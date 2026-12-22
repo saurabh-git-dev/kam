@@ -120,20 +120,29 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
   answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
-  the bot's replies and cards, sends notifications, thread posts and files in the background, and answers the web app's addresses about
+  the bot's replies and cards, sends notifications (as a channel on `notify.Channels`), thread posts and files in the background, and answers the web app's addresses about
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
   - **`chat.Core`** is everything else the provider asks of core, with the person whose rights apply: who a person is
     in kam and what they may do (the provider knows from its store whose Slack account a member is), the work items
-    and the validations of their fields, the notifications and thread posts core queues, files, the rules that read
+    and the validations of their fields, the thread posts core queues, files, the rules that read
     a message (`internal/core/chat/intent`, no AI), and Pilot AI, which the bot asks only for what its rules cannot read, through
     `assistant.Service` (`internal/contracts/assistant`), which `core/pilot` answers. `core/chat` answers it, built on the services of items, files and
     Pilot, with the rights checked in SQL as for the web app. A method that takes the provider's `pgx.Tx` runs in the same
     transaction as the provider's own writes.
   - **Hooks**: a `chat.Family` gives core what core starts: `FetchFile` in core's file work, `Connected` for the
-    delivery settings, and `Forget`, which removes a deleted person's accounts in core's transaction.
+    first steps of setup, and `Forget`, which removes a deleted person's accounts in core's transaction.
   - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
     middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; each handler asks
     `chat.Core.ItemAccess` what the person may do with the item.
+- **Notification channels** (`notify.Channels`, `internal/contracts/notify`): the inbox, email and web push are
+  channels of core, each in `internal/core/notifications/channels/<name>`, and Slack registers one from its integration.
+  A channel declares its name, its timing (the least minutes of a bundle, how long it gathers, whether it bundles per
+  item or all together, the digests it offers), its default rules, `Ready` and how it sends. At start-up core copies the
+  timing into the channel's row of `notification_providers`, which the database functions read, hides the row of a
+  channel no longer registered, and starts one that comes back afresh from its defaults. Core hands a channel only the
+  notices the person may still read, as `notify.Notice`; the channel words them itself and answers sent, later or
+  failed for good, and keeps its own retries. Root turns each channel but the inbox on or off for everyone. Nothing in
+  notifications calls AI (`TestLayout`).
 - **The cores of its points** are in `provider.Plug.Cores`: `App.Plug` (`internal/core/app`) hands a provider the core
   of each point it names and nothing else, as each point's own type, from what its service answers (`App.Cores`, set
   by `services.New`). The provider takes each out with `provider.CoreOf[chat.Core](p)` or
