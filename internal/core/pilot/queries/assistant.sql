@@ -2,7 +2,8 @@
 SELECT coalesce(a.enabled,false)::boolean AS enabled,EXISTS(SELECT 1 FROM pilot_providers v WHERE v.enabled)::boolean AS has_provider,
  coalesce(a.person_daily_tokens,2000000)::bigint AS person_daily_tokens,coalesce(a.monthly_tokens,50000000)::bigint AS monthly_tokens,
  coalesce(a.web_mode,'off')::text AS web_mode,coalesce(a.web_sites,'{}')::text[] AS web_sites,coalesce(a.keep_unclear,false)::boolean AS keep_unclear,
- coalesce(a.chat_instructions,'')::text AS chat_instructions,coalesce(a.summary_instructions,'')::text AS summary_instructions
+ coalesce(a.chat_instructions,'')::text AS chat_instructions,coalesce(a.summary_instructions,'')::text AS summary_instructions,
+ coalesce(a.archived_days,90)::integer AS archived_days
 -- instance_settings always has its one row, so there is an answer before anything is saved.
 FROM instance_settings i LEFT JOIN pilot_settings a ON true;
 
@@ -11,13 +12,15 @@ INSERT INTO pilot_settings(chat_instructions,summary_instructions) VALUES(sqlc.a
 ON CONFLICT(one) DO UPDATE SET chat_instructions=excluded.chat_instructions,summary_instructions=excluded.summary_instructions;
 
 -- name: ConfigureAI :exec
-INSERT INTO pilot_settings(enabled,person_daily_tokens,monthly_tokens,web_mode,web_sites,keep_unclear)
+INSERT INTO pilot_settings(enabled,person_daily_tokens,monthly_tokens,web_mode,web_sites,keep_unclear,archived_days)
 VALUES(sqlc.arg(enabled)::boolean,sqlc.arg(person_daily_tokens)::bigint,sqlc.arg(monthly_tokens)::bigint,
- coalesce(sqlc.narg(web_mode)::text,'off'),coalesce(sqlc.narg(web_sites)::text[],'{}'),coalesce(sqlc.narg(keep_unclear)::boolean,false))
+ coalesce(sqlc.narg(web_mode)::text,'off'),coalesce(sqlc.narg(web_sites)::text[],'{}'),coalesce(sqlc.narg(keep_unclear)::boolean,false),
+ coalesce(sqlc.narg(archived_days)::integer,90))
 ON CONFLICT(one) DO UPDATE SET enabled=excluded.enabled,person_daily_tokens=excluded.person_daily_tokens,
  monthly_tokens=excluded.monthly_tokens,
  web_mode=coalesce(sqlc.narg(web_mode)::text,pilot_settings.web_mode),web_sites=coalesce(sqlc.narg(web_sites)::text[],pilot_settings.web_sites),
- keep_unclear=coalesce(sqlc.narg(keep_unclear)::boolean,pilot_settings.keep_unclear);
+ keep_unclear=coalesce(sqlc.narg(keep_unclear)::boolean,pilot_settings.keep_unclear),
+ archived_days=coalesce(sqlc.narg(archived_days)::integer,pilot_settings.archived_days);
 
 -- name: AIProviders :many
 SELECT * FROM pilot_providers ORDER BY position,kind;
@@ -97,18 +100,25 @@ WHERE id=sqlc.arg(id)::bigint;
 SELECT u.name,count(*)::bigint AS calls,sum(a.input_tokens+a.output_tokens+a.reserved_tokens)::bigint AS tokens FROM pilot_usage a JOIN people u ON u.id=a.person_id
 WHERE a.created_at>=date_trunc('month',now(),'UTC') GROUP BY u.id,u.name ORDER BY sum(a.input_tokens+a.output_tokens+a.reserved_tokens) DESC,u.name;
 
--- name: GetAISummary :one
-SELECT s.body,s.source_hash,s.created_at FROM pilot_summaries s JOIN work_items w ON w.id=s.item_id JOIN projects p ON p.id=w.project_id
-WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
-
--- name: SaveAISummary :one
-INSERT INTO pilot_summaries(item_id,body,source_hash)
-SELECT w.id,sqlc.arg(body)::text,sqlc.arg(source_hash)::bytea FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+-- name: SummaryChat :one
+-- The person's own summary of an item or a project, with its last answer. Only while they can still read it.
+SELECT c.id,m.summary,m.source_hash,m.created_at FROM pilot_chats c
+JOIN projects p ON p.id=coalesce((SELECT w.project_id FROM work_items w WHERE w.id=c.item_id),c.scope[1])
+LEFT JOIN LATERAL (SELECT o.summary,o.source_hash,o.created_at FROM pilot_messages o
+ WHERE o.chat_id=c.id AND o.role='assistant' AND o.summary IS NOT NULL ORDER BY o.id DESC LIMIT 1) m ON true
+WHERE c.person_id=sqlc.arg(actor)::uuid AND c.category=sqlc.arg(category)::text AND p.key=sqlc.arg(key)::text
+ AND (c.item_id=sqlc.narg(item_id)::uuid OR sqlc.narg(item_id)::uuid IS NULL AND c.item_id IS NULL AND cardinality(c.scope)=1)
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
-ON CONFLICT(item_id) DO UPDATE SET body=excluded.body,source_hash=excluded.source_hash,created_at=now()
+ORDER BY c.used_at DESC,c.id LIMIT 1;
+
+-- name: AddAISummary :one
+INSERT INTO pilot_messages(chat_id,role,content,summary,source_hash)
+VALUES(sqlc.arg(chat_id)::uuid,'assistant',sqlc.arg(content)::json,sqlc.arg(summary)::jsonb,sqlc.narg(source_hash)::bytea)
 RETURNING created_at;
+
+-- name: OpenedAIChat :exec
+-- Opening an archived chat keeps it from being cleaned up. A chat in the list keeps its place.
+UPDATE pilot_chats SET used_at=now() WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid AND archived_at IS NOT NULL;
 
 -- name: AIItem :one
 SELECT w.id,p.key AS project_key,w.number,w.title,w.description,w.priority,st.name AS state,st.state_group,
@@ -200,8 +210,9 @@ WHERE u.id=sqlc.arg(id)::bigint AND a.enabled
 
 -- name: CreateAIChat :one
 -- Only projects the person can read can be in the scope, and only an item in one of them can be its subject.
-INSERT INTO pilot_chats(person_id,scope,item_id,read_only,page_id,research)
-SELECT m.person_id,sqlc.narg(scope)::uuid[],sqlc.narg(item_id)::uuid,sqlc.arg(read_only)::boolean,sqlc.narg(page_id)::uuid,sqlc.arg(research)::text FROM members m
+INSERT INTO pilot_chats(person_id,scope,item_id,read_only,page_id,research,category,archived_at)
+SELECT m.person_id,sqlc.narg(scope)::uuid[],sqlc.narg(item_id)::uuid,sqlc.arg(read_only)::boolean,sqlc.narg(page_id)::uuid,sqlc.arg(research)::text,
+ sqlc.arg(category)::text,CASE WHEN sqlc.arg(archived)::boolean THEN now() END FROM members m
 WHERE m.person_id=sqlc.arg(actor)::uuid
  AND NOT EXISTS(SELECT 1 FROM unnest(sqlc.narg(scope)::uuid[]) x(id) LEFT JOIN projects p ON p.id=x.id
   WHERE p.id IS NULL OR NOT project_can(p.id,m.person_id,'project.read'))
@@ -212,18 +223,26 @@ WHERE m.person_id=sqlc.arg(actor)::uuid
 RETURNING id;
 
 -- name: AIChats :many
-SELECT c.id,c.title,c.used_at FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
+SELECT c.id,c.title,c.used_at,c.category,(c.archived_at IS NOT NULL)::boolean AS archived FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
 WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>''
+ AND (c.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean
+ AND (sqlc.narg(category)::text IS NULL OR c.category=sqlc.narg(category)::text)
  AND (sqlc.arg(search)::text='' OR strpos(lower(c.title),lower(sqlc.arg(search)::text))>0)
  AND (sqlc.narg(page_id)::uuid IS NULL OR c.page_id=sqlc.narg(page_id)::uuid)
  AND (sqlc.narg(used_before)::timestamptz IS NULL OR c.used_at<sqlc.narg(used_before)::timestamptz
   OR c.used_at=sqlc.narg(used_before)::timestamptz AND c.id>sqlc.narg(after_id)::uuid)
 ORDER BY c.used_at DESC,c.id LIMIT 200;
 
+-- name: AIChatFilters :one
+-- What the person's chat list can be narrowed to: the categories their chats have, and whether any is archived.
+SELECT coalesce(array_agg(DISTINCT c.category ORDER BY c.category) FILTER (WHERE c.category<>''),'{}')::text[] AS categories,
+ coalesce(bool_or(c.archived_at IS NOT NULL),false)::boolean AS archived
+FROM pilot_chats c WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>'';
+
 -- name: AIChat :one
 -- A chat belongs to one person. Nobody else can open it, admins included.
 -- It is locked when the person can no longer read a project whose content is in it.
-SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.research,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
+SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.research,c.category,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
  EXISTS(SELECT 1 FROM pilot_chat_projects r WHERE r.chat_id=c.id
   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))::boolean AS locked,
  ARRAY(SELECT p.key FROM pilot_chat_projects r JOIN projects p ON p.id=r.project_id WHERE r.chat_id=c.id ORDER BY p.key)::text[] AS read_projects
@@ -235,6 +254,7 @@ WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 
 -- name: ChangeAIChat :execrows
 UPDATE pilot_chats c SET title=coalesce(sqlc.narg(title)::text,c.title),read_only=coalesce(sqlc.narg(read_only)::boolean,c.read_only),
+ archived_at=CASE WHEN sqlc.narg(archived)::boolean IS NULL THEN c.archived_at WHEN sqlc.narg(archived)::boolean THEN coalesce(c.archived_at,now()) END,
  scope=CASE WHEN sqlc.arg(set_scope)::boolean THEN sqlc.narg(scope)::uuid[] ELSE c.scope END
 WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
  AND (NOT sqlc.arg(set_scope)::boolean OR NOT EXISTS(SELECT 1 FROM unnest(sqlc.narg(scope)::uuid[]) x(id) LEFT JOIN projects p ON p.id=x.id
@@ -276,7 +296,9 @@ UPDATE pilot_chats SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND workin
 UPDATE pilot_chats SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: TouchAIChat :exec
-UPDATE pilot_chats SET used_at=now(),title=CASE WHEN title='' THEN sqlc.arg(title)::text ELSE title END WHERE id=sqlc.arg(id)::uuid;
+-- The person writing in an archived chat restores it.
+UPDATE pilot_chats SET used_at=now(),title=CASE WHEN title='' THEN sqlc.arg(title)::text ELSE title END,
+ archived_at=CASE WHEN sqlc.arg(restore)::boolean THEN NULL ELSE archived_at END WHERE id=sqlc.arg(id)::uuid;
 
 -- name: DropUnfinishedAnswer :exec
 -- Only the last message, and only one that ended early, so a retry answers the same question.
@@ -287,7 +309,13 @@ INSERT INTO pilot_chat_projects(chat_id,project_id) SELECT sqlc.arg(chat_id)::uu
 WHERE p.key=ANY(sqlc.arg(keys)::text[]) ON CONFLICT DO NOTHING;
 
 -- name: DiscardOldChats :execrows
-DELETE FROM pilot_chats WHERE id IN (SELECT id FROM pilot_chats WHERE used_at<now()-interval '90 days' LIMIT 100);
+-- Archived chats with a category go after the days in Pilot's settings instead.
+DELETE FROM pilot_chats WHERE id IN (SELECT id FROM pilot_chats WHERE used_at<now()-interval '90 days'
+ AND NOT (archived_at IS NOT NULL AND category<>'') LIMIT 100);
+
+-- name: DiscardArchivedChats :execrows
+DELETE FROM pilot_chats WHERE id IN (SELECT c.id FROM pilot_chats c WHERE c.archived_at IS NOT NULL AND c.category<>''
+ AND c.used_at<now()-make_interval(days => coalesce((SELECT a.archived_days FROM pilot_settings a),90)) LIMIT 100);
 
 -- name: ItemToChange :one
 SELECT w.id,w.number,p.key AS project_key,p.id AS project_id,w.title,w.description,w.priority,w.state_id,st.name AS state,

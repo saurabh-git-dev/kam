@@ -4,9 +4,7 @@ import {
     type ChangeChatInput,
     type DecideSuggestionsInput,
     type EditSuggestionInput,
-    type ItemSummaryAnswer,
     type NewChatInput,
-    type NoItemSummary,
     type RateAnswerInput,
     type SetAIProjectInput,
 } from "@kam/api"
@@ -24,12 +22,24 @@ export const aIStatusOptions = (workspace: string) =>
         queryFn: ({ signal }) => pilotApi.aIStatus(slow(signal)),
     })
 
-/** The person's chats with Pilot, or those that wrote text for one wiki page. */
-export const listChatsOptions = (workspace: string, page?: string) =>
+/** The person's chats with Pilot, or those that wrote text for one wiki page. Without a filter, the unarchived ones. */
+export const listChatsOptions = (workspace: string, page?: string, filter: ChatFilter = {}) =>
     queryOptions({
-        queryKey: page ? pilotKeys.pageChats(workspace, page) : pilotKeys.chats(workspace),
-        queryFn: async ({ signal }) => (await pilotApi.listChats({ page }, { signal })).items,
+        queryKey: page
+            ? pilotKeys.pageChats(workspace, page)
+            : [...pilotKeys.chats(workspace), filter.archived ?? false, filter.category ?? null],
+        queryFn: async ({ signal }) =>
+            (await pilotApi.listChats({ page, ...filter }, { signal })).items,
     })
+
+/** What the person's chat list can be narrowed to: Archived, and the categories their chats have. */
+export const chatFiltersOptions = (workspace: string) =>
+    queryOptions({
+        queryKey: [...pilotKeys.chats(workspace), "filters"],
+        queryFn: ({ signal }) => pilotApi.chatFilters({ signal }),
+    })
+
+export type ChatFilter = { archived?: boolean; category?: string }
 
 export const showChatOptions = (workspace: string, chat: string) =>
     queryOptions({
@@ -99,26 +109,6 @@ export const peopleOptions = (workspace: string) =>
         queryKey: pilotKeys.people(workspace),
         queryFn: async ({ signal }) => (await pilotApi.people({ signal })).items,
     })
-
-type ItemSummary =
-    | ItemSummaryAnswer
-    | (NoItemSummary & { createdAt?: undefined; changed?: undefined })
-
-export const itemSummaryOptions = (workspace: string, key: string, item: string, version: string) =>
-    queryOptions({
-        queryKey: [...pilotKeys.itemSummary(workspace, key, item), version],
-        queryFn: async ({ signal }): Promise<ItemSummary> =>
-            pilotApi.itemSummary({ key, item }, slow(signal)),
-    })
-
-export const refreshItemSummaryOptions = (key: string, item: string) =>
-    mutationOptions({
-        mutationFn: async (again: boolean): Promise<ItemSummary> =>
-            pilotApi.refreshItemSummary({ key, item, body: { again } }, slow()),
-    })
-
-export const projectSummaryOptions = (key: string) =>
-    mutationOptions({ mutationFn: () => pilotApi.projectSummary({ key }, slow()) })
 
 export const setAIProjectOptions = (key: string) =>
     mutationOptions({

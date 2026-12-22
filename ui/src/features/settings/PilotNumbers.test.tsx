@@ -54,6 +54,7 @@ const numbers = {
 } as NumbersAnswer
 
 const settings = {
+    archivedDays: 90,
     enabled: true,
     hasProvider: true,
     keepUnclear: false,

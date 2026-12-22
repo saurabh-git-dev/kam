@@ -226,6 +226,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/ai` | `internal/core/pilot/handlers_assistant.go` `AIStatus` |  | 200 pilot.AIStatusAnswer |
 | GET `/api/v1/ai/people` | `internal/core/pilot/handlers_chat.go` `People` |  | 200 base.Page[core/pilot/queries.AIPeopleRow] |
 | GET `/api/v1/ai/chats` | `internal/core/pilot/handlers_chat.go` `ListChats` | pilot.ListChatsQuery | 200 base.Page[core/pilot/queries.AIChatsRow] |
+| GET `/api/v1/ai/chat-filters` | `internal/core/pilot/handlers_chat.go` `ChatFilters` |  | 200 pilot.ChatFiltersAnswer |
 | POST `/api/v1/ai/chats` | `internal/core/pilot/handlers_chat.go` `NewChat` | pilot.NewChatInput | 201 pilot.NewChatAnswer |
 | GET `/api/v1/ai/chats/:chat` | `internal/core/pilot/handlers_chat.go` `ShowChat` |  | 200 pilot.ShowChatAnswer |
 | POST `/api/v1/ai/chats/:chat` | `internal/core/pilot/handlers_chat.go` `ChangeChat` | pilot.ChangeChatInput | 204 |
@@ -265,9 +266,10 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/integrations/ai/connection-calls` | `internal/core/pilot/handlers_connections_tools.go` `ToolCalls` | pilot.ToolCallsQuery | 200 base.Page[core/pilot.ToolCall] |
 | POST `/api/v1/integrations/ai/connections/:connection/remove` | `internal/core/pilot/handlers_connections.go` `RemoveConnection` |  | 204 |
 | POST `/api/v1/projects/:key/ai` | `internal/core/pilot/handlers_assistant.go` `SetAIProject` | pilot.SetAIProjectInput | 204 |
-| POST `/api/v1/projects/:key/summary` | `internal/core/pilot/handlers_assistant.go` `ProjectSummary` |  | 200 pilot.ProjectSummaryAnswer |
-| GET `/api/v1/projects/:key/items/:item/summary` | `internal/core/pilot/handlers_assistant.go` `ItemSummary` |  | 200 pilot.ItemSummaryAnswer |
-| POST `/api/v1/projects/:key/items/:item/summary` | `internal/core/pilot/handlers_assistant.go` `RefreshItemSummary` | pilot.SummarizeItemInput | 200 pilot.ItemSummaryAnswer |
+| GET `/api/v1/projects/:key/summary` | `internal/core/pilot/handlers_summaries.go` `ProjectSummary` |  | 200 pilot.ProjectSummaryAnswer |
+| POST `/api/v1/projects/:key/summary` | `internal/core/pilot/handlers_summaries.go` `RefreshProjectSummary` | pilot.SummarizeInput | 200 pilot.ProjectSummaryAnswer |
+| GET `/api/v1/projects/:key/items/:item/summary` | `internal/core/pilot/handlers_summaries.go` `ItemSummary` |  | 200 pilot.ItemSummaryAnswer |
+| POST `/api/v1/projects/:key/items/:item/summary` | `internal/core/pilot/handlers_summaries.go` `RefreshItemSummary` | pilot.SummarizeInput | 200 pilot.ItemSummaryAnswer |
 
 ## projects
 

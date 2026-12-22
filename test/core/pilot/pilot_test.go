@@ -268,7 +268,7 @@ func TestOnlyWhenAsked(t *testing.T) {
 	t.Run("opening the board, an item, its summary, a chat and the AI status asks no model", func(t *testing.T) {
 		_, mark := outside.Since(0)
 		for _, path := range []string{project + "/board", project + "/items/" + item.ID, project + "/items/" + item.ID + "/summary",
-			"/api/v1/ai", chats, chats + "/" + chat.ID, "/api/v1/projects", project + "/changes"} {
+			project + "/summary", "/api/v1/ai/chat-filters", "/api/v1/ai", chats, chats + "/" + chat.ID, "/api/v1/projects", project + "/changes"} {
 			people.Member.Get(t, path).Want(200)
 		}
 		people.Admin.Get(t, ai).Want(200)
@@ -281,7 +281,7 @@ func TestOnlyWhenAsked(t *testing.T) {
 	// The wall proves the quiet above means something: an explicit ask does reach for the provider.
 	t.Run("pressing Summarize asks the model, and a provider that can't be reached is a clean 502", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		people.Member.Post(t, project+"/summary", nil).Want(502)
+		people.Member.Post(t, project+"/summary", map[string]any{}).Want(502)
 		if hosts, _ := outside.Since(mark); !slices.ContainsFunc(hosts, func(h string) bool { return strings.HasPrefix(h, "api.anthropic.com") }) {
 			t.Errorf("Summarize went to %v, not to Anthropic", hosts)
 		}
@@ -289,7 +289,7 @@ func TestOnlyWhenAsked(t *testing.T) {
 
 	t.Run("someone outside the project can't ask for its summary", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		people.Outsider.Post(t, project+"/summary", nil).Want(404)
+		people.Outsider.Post(t, project+"/summary", map[string]any{}).Want(404)
 		if hosts, _ := outside.Since(mark); len(hosts) > 0 {
 			t.Errorf("a refused summary reached out to %v", hosts)
 		}

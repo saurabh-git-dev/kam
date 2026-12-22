@@ -9,6 +9,7 @@ import { ProviderSettings } from "./components/PilotSettings/ProviderSettings"
 
 const settings = (change: Partial<AISettingsAnswer> = {}) =>
     ({
+        archivedDays: 90,
         enabled: true,
         hasProvider: true,
         keepUnclear: false,

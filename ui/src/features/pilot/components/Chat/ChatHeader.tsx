@@ -5,7 +5,14 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@kam/ui"
-import { MessageSquare, MoreHorizontal, Pencil, Trash2 } from "@kam/ui/icons"
+import {
+    Archive,
+    ArchiveRestore,
+    MessageSquare,
+    MoreHorizontal,
+    Pencil,
+    Trash2,
+} from "@kam/ui/icons"
 import { confirm } from "../../../../shared/lib/confirm"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import { TipButton } from "../../TipButton"
@@ -21,6 +28,11 @@ export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () =
             <h2 className="truncate text-sm font-semibold">
                 {id ? (data?.title ?? "") : "New chat"}
             </h2>
+            {id && data && (data.category || data.archived) && (
+                <span className="shrink-0 text-xs text-muted">
+                    {[data.category, data.archived && "Archived"].filter(Boolean).join(" · ")}
+                </span>
+            )}
             {id && data && (
                 <DropdownMenu>
                     <DropdownMenuTrigger
@@ -37,6 +49,10 @@ export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () =
                         >
                             <Pencil />
                             Rename
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => chat.archive(!data.archived)}>
+                            {data.archived ? <ArchiveRestore /> : <Archive />}
+                            {data.archived ? "Restore" : "Archive"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={() =>

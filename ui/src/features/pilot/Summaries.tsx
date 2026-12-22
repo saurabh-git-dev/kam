@@ -3,12 +3,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Button, DropdownMenuTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { Sparkles } from "@kam/ui/icons"
 import type { Item } from "../items/boardDisplay"
+import { pilotKeys } from "../../shared/api/hooks/pilot"
 import {
     itemSummaryOptions,
-    pilotKeys,
     projectSummaryOptions,
     refreshItemSummaryOptions,
-} from "../../shared/api/hooks/pilot"
+    refreshProjectSummaryOptions,
+} from "../../shared/api/hooks/pilotSummaries"
 import { ItemNoteView, ProjectFacts, ProjectNoteView, type Work } from "./SummaryParts"
 import { closing, PilotMenu, SummaryPopup } from "./SummaryPopup"
 import { useAI } from "./useAI"
@@ -95,6 +96,7 @@ export function ItemSummary({
                 error={write.error ?? saved.error}
                 retry={() => write.mutate(write.variables ?? false)}
                 written={summary?.note ? summary.createdAt : undefined}
+                chat={summary?.chat}
             >
                 {summary?.note && (
                     <ItemNoteView note={summary.note} work={closing(work, () => setOpen(false))} />
@@ -127,17 +129,36 @@ export function ProjectSummary({
 }) {
     const { projectKey } = work
     const allowed = useAllowed(workspace, projectKey)
+    const client = useQueryClient()
     const [open, setOpen] = useState(false)
-    const write = useMutation(projectSummaryOptions(projectKey))
+    const asked = useRef(false)
+    const summaryOptions = projectSummaryOptions(workspace, projectKey)
+    const saved = useQuery({ ...summaryOptions, enabled: open, retry: false, staleTime: 0 })
+    const write = useMutation({
+        ...refreshProjectSummaryOptions(projectKey),
+        onSuccess: (summary) => client.setQueryData(summaryOptions.queryKey, summary),
+    })
+    const summary = saved.data
+    useEffect(() => {
+        if (!open || !asked.current || saved.isFetching || !summary) return
+        asked.current = false
+        if (!summary.note || summary.changed) write.mutate(false)
+    }, [open, saved.isFetching, summary, write])
     if (!allowed) return null
+    let busy: string | false = false
+    if (write.isPending && write.variables) busy = "Writing it again…"
+    else if (write.isPending && summary?.note) busy = "This project changed. Updating the summary…"
+    else if (write.isPending) busy = "Reading this project…"
+    else if (saved.isPending) busy = "Loading…"
     return (
         <>
             <PilotMenu
                 what="project"
                 about={"project=" + encodeURIComponent(projectKey)}
                 summarize={() => {
+                    asked.current = true
+                    write.reset()
                     setOpen(true)
-                    if (!write.data && !write.isPending) write.mutate()
                 }}
             >
                 <Tooltip delay={250}>
@@ -159,16 +180,17 @@ export function ProjectSummary({
                 title="Project summary"
                 open={open}
                 setOpen={setOpen}
-                busy={write.isPending && "Reading this project…"}
-                again={() => write.mutate()}
-                error={write.error}
-                retry={() => write.mutate()}
+                busy={busy}
+                again={() => write.mutate(true)}
+                error={write.error ?? saved.error}
+                retry={() => write.mutate(write.variables ?? false)}
                 before={<ProjectFacts work={work} blocked={blocked} />}
-                written={write.data?.createdAt}
+                written={(summary?.note && summary.createdAt) || undefined}
+                chat={summary?.chat}
             >
-                {write.data?.note && (
+                {summary?.note && (
                     <ProjectNoteView
-                        note={write.data.note}
+                        note={summary.note}
                         work={closing(work, () => setOpen(false))}
                     />
                 )}

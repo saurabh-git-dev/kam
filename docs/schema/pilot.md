@@ -39,7 +39,6 @@ erDiagram
     work_items }o--|| pilot_chats : "item_id"
     work_items }o--|| pilot_replies : "item_id"
     work_items }o--|| pilot_suggestions : "item_id"
-    work_items }o--|| pilot_summaries : "item_id"
 ```
 
 ## pilot_chat_files
@@ -82,13 +81,18 @@ erDiagram
 | research | text |  | ''::text |
 | working_until | timestamp with time zone | yes |  |
 | working_on | bigint | yes |  |
+| category | text |  | ''::text |
+| archived_at | timestamp with time zone | yes |  |
 
+- CHECK ((length(category) <= 60))
 - CHECK ((length(title) <= 120))
 - CHECK ((research = ANY (ARRAY[''::text, 'cause'::text, 'plan'::text])))
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
 - FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
+- CREATE INDEX pilot_chats_archived ON pilot_chats (used_at) WHERE ((archived_at IS NOT NULL) AND (category <> ''::text))
+- CREATE INDEX pilot_chats_item ON pilot_chats (item_id) WHERE (item_id IS NOT NULL)
 - CREATE INDEX pilot_chats_owner ON pilot_chats (person_id, used_at DESC)
 - CREATE INDEX pilot_chats_used ON pilot_chats (used_at)
 
@@ -215,6 +219,8 @@ erDiagram
 | content | json |  |  |
 | ending | text |  | ''::text |
 | created_at | timestamp with time zone |  | now() |
+| summary | jsonb | yes |  |
+| source_hash | bytea | yes |  |
 
 - CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
 - CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text])))
@@ -311,7 +317,9 @@ erDiagram
 | summary_instructions | text |  | ''::text |
 | person_daily_tokens | bigint |  | 2000000 |
 | monthly_tokens | bigint |  | 50000000 |
+| archived_days | integer |  | 90 |
 
+- CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))
 - CHECK ((monthly_tokens >= 0))
@@ -345,18 +353,6 @@ erDiagram
 - CREATE INDEX pilot_suggestions_chat ON pilot_suggestions (chat_id, created_at, call_id, "position")
 - CREATE INDEX pilot_suggestions_item ON pilot_suggestions (item_id)
 - CREATE INDEX pilot_suggestions_project ON pilot_suggestions (project_id)
-
-## pilot_summaries
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| item_id | uuid |  |  |
-| body | text |  |  |
-| source_hash | bytea |  |  |
-| created_at | timestamp with time zone |  | now() |
-
-- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
-- PRIMARY KEY (item_id)
 
 ## pilot_tool_calls
 

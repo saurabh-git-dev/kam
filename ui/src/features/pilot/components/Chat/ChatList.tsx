@@ -3,12 +3,13 @@ import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { Button, Input } from "@kam/ui"
 import { Plus, Search, X } from "@kam/ui/icons"
-import { listChatsOptions } from "../../../../shared/api/hooks/pilot"
+import { listChatsOptions, type ChatFilter } from "../../../../shared/api/hooks/pilot"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingRows } from "../../../../shared/components/Loading"
 import { pilotHere } from "../../hooks/usePilotChat"
 import { TipButton } from "../../TipButton"
+import { ChatFilterMenu, filterName } from "./ChatFilter"
 
 export function ChatList({
     workspace,
@@ -23,7 +24,8 @@ export function ChatList({
 }) {
     const router = useRouter()
     const [words, setWords] = useState("")
-    const list = useQuery(listChatsOptions(workspace))
+    const [filter, setFilter] = useState<ChatFilter>({})
+    const list = useQuery(listChatsOptions(workspace, undefined, filter))
     const shown = words.trim().toLowerCase()
     const chats = list.data?.filter((row) => row.title.toLowerCase().includes(shown)) ?? []
     return (
@@ -49,21 +51,27 @@ export function ChatList({
                     <X />
                 </TipButton>
             </div>
-            <div className="relative">
-                <Search
-                    size={14}
-                    aria-hidden
-                    className="pointer-events-none absolute top-2.5 left-2.5 text-muted"
-                />
-                <Input
-                    type="search"
-                    aria-label="Search your chats"
-                    placeholder="Search chats"
-                    className="mt-0 pl-8"
-                    value={words}
-                    onChange={(event) => setWords(event.target.value)}
-                />
+            <div className="flex items-center gap-2">
+                <div className="relative grow">
+                    <Search
+                        size={14}
+                        aria-hidden
+                        className="pointer-events-none absolute top-2.5 left-2.5 text-muted"
+                    />
+                    <Input
+                        type="search"
+                        aria-label="Search your chats"
+                        placeholder="Search chats"
+                        className="mt-0 pl-8"
+                        value={words}
+                        onChange={(event) => setWords(event.target.value)}
+                    />
+                </div>
+                <ChatFilterMenu workspace={workspace} filter={filter} setFilter={setFilter} />
             </div>
+            {filter.archived && (
+                <p className="px-2 text-xs font-medium text-muted">{filterName(filter)}</p>
+            )}
             <nav aria-label="Chats" className="min-h-0 grow overflow-y-auto">
                 {list.isPending && <LoadingRows label="Loading chats" className="px-2" />}
                 <ErrorText error={list.error} />
@@ -80,14 +88,18 @@ export function ChatList({
                     </AppLink>
                 ))}
                 {list.data && !chats.length && (
-                    <p className="px-2 py-3 text-xs text-muted">
-                        {shown ? "No chats with that name." : "Your chats will be listed here."}
-                    </p>
+                    <p className="px-2 py-3 text-xs text-muted">{emptyText(shown, filter)}</p>
                 )}
             </nav>
             <p className="px-2 text-xs text-muted">
-                Only you can see your chats. They are deleted after 90 days without use.
+                Only you can see your chats. They are deleted after 90 days without use. Summaries
+                and answers from elsewhere start archived.
             </p>
         </aside>
     )
+}
+
+function emptyText(shown: string, filter: ChatFilter) {
+    if (shown) return "No chats with that name."
+    return filter.archived ? "No archived chats here." : "Your chats will be listed here."
 }

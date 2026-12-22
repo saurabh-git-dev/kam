@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useRouter } from "@tanstack/react-router"
 import {
+    Button,
     Dialog,
     DialogContent,
     DialogTitle,
@@ -78,6 +79,7 @@ export function SummaryPopup({
     retry,
     before,
     written,
+    chat,
     children,
 }: {
     title: string
@@ -90,8 +92,11 @@ export function SummaryPopup({
     retry: () => void
     before?: ReactNode
     written?: string
+    /** The person's own chat that holds this summary, where they can go on from it. */
+    chat?: string
     children: ReactNode
 }) {
+    const router = useRouter()
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent
@@ -136,8 +141,23 @@ export function SummaryPopup({
                     </div>
                 </div>
                 {written && !busy && (
-                    <footer className="border-t px-5 py-2.5 text-xs text-muted">
-                        Written by Pilot, {fullText(written)}. Check important details.
+                    <footer className="flex items-center gap-3 border-t px-5 py-2.5 text-xs text-muted">
+                        <span className="grow">
+                            Written by Pilot, {fullText(written)}. Check important details.
+                        </span>
+                        {chat && (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                    setOpen(false)
+                                    router.history.push("/pilot?chat=" + chat)
+                                }}
+                            >
+                                <MessageSquare />
+                                Continue in chat
+                            </Button>
+                        )}
                     </footer>
                 )}
             </DialogContent>

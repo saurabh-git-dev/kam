@@ -12,6 +12,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/ai", s.AIStatus).Returns(200, AIStatusAnswer{})
 	scoped.GET("/ai/people", middleware.Need("ai.use"), s.People).Returns(200, base.Page[queries.AIPeopleRow]{})
 	scoped.GET("/ai/chats", s.ListChats).Query(ListChatsQuery{}).Returns(200, base.Page[queries.AIChatsRow]{}).Problems(400)
+	scoped.GET("/ai/chat-filters", s.ChatFilters).Returns(200, ChatFiltersAnswer{})
 	scoped.POST("/ai/chats", middleware.Need("ai.use"), s.NewChat).Reads(NewChatInput{}).Returns(201, NewChatAnswer{}).Problems(400, 404, 409)
 	scoped.GET("/ai/chats/:chat", s.ShowChat).Returns(200, ShowChatAnswer{}).Problems(404)
 	scoped.POST("/ai/chats/:chat", s.ChangeChat).Reads(ChangeChatInput{}).Returns(204, nil).Problems(400, 404)
@@ -53,7 +54,8 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	ai.GET("/connection-calls", s.ToolCalls).Query(ToolCallsQuery{}).Returns(200, base.Page[ToolCall]{}).Problems(400)
 	ai.POST("/connections/:connection/remove", s.RemoveConnection).Returns(204, nil).Problems(404)
 	scoped.POST("/projects/:key/ai", s.SetAIProject).Reads(SetAIProjectInput{}).Returns(204, nil).Problems(400, 404)
-	scoped.POST("/projects/:key/summary", middleware.Need("ai.use"), s.ProjectSummary).Returns(200, ProjectSummaryAnswer{}).Problems(404, 409, 422, 429, 502)
+	scoped.GET("/projects/:key/summary", s.ProjectSummary).ReturnsOneOf(200, ProjectSummaryAnswer{}, NoProjectSummary{}).Problems(404, 409)
+	scoped.POST("/projects/:key/summary", middleware.Need("ai.use"), s.RefreshProjectSummary).Reads(SummarizeInput{}).ReturnsOneOf(200, ProjectSummaryAnswer{}, NoProjectSummary{}).Problems(400, 404, 409, 422, 429, 502)
 	scoped.GET("/projects/:key/items/:item/summary", s.ItemSummary).ReturnsOneOf(200, ItemSummaryAnswer{}, NoItemSummary{}).Problems(400, 404, 409)
-	scoped.POST("/projects/:key/items/:item/summary", middleware.Need("ai.use"), s.RefreshItemSummary).Reads(SummarizeItemInput{}).ReturnsOneOf(200, ItemSummaryAnswer{}, NoItemSummary{}).Problems(400, 404, 409, 422, 429, 502)
+	scoped.POST("/projects/:key/items/:item/summary", middleware.Need("ai.use"), s.RefreshItemSummary).Reads(SummarizeInput{}).ReturnsOneOf(200, ItemSummaryAnswer{}, NoItemSummary{}).Problems(400, 404, 409, 422, 429, 502)
 }

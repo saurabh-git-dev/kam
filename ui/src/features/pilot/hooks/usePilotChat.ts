@@ -170,6 +170,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         setReadOnly: (next: boolean) =>
             id ? change.mutate({ readOnly: next }) : setFreshReadOnly(next),
         rename: (title: string) => change.mutate({ title }),
+        archive: (archived: boolean) => change.mutate({ archived }),
         send,
         stop,
         remove,

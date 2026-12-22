@@ -61,7 +61,13 @@ function Limits({
     return (
         <form
             className="grid gap-4"
-            key={[d.personDailyTokens, d.monthlyTokens, d.webMode, d.webSites].join()}
+            key={[
+                d.personDailyTokens,
+                d.monthlyTokens,
+                d.webMode,
+                d.webSites,
+                d.archivedDays,
+            ].join()}
             onSubmit={(event) => {
                 event.preventDefault()
                 const form = new FormData(event.currentTarget)
@@ -72,6 +78,7 @@ function Limits({
                     monthlyTokens: count("month"),
                     webMode: form.get("webMode") as SaveAISettingsInput["webMode"],
                     webSites: String(form.get("webSites") ?? d.webSites.join("\n")).split(/[\s,]+/),
+                    archivedDays: count("archivedDays") || d.archivedDays,
                 })
             }}
         >
@@ -96,6 +103,22 @@ function Limits({
             <Advanced className="" title="Websites" keepMounted>
                 <Websites mode={d.webMode} sites={d.webSites} />
             </Advanced>
+            <Advanced className="" title="Archived chats" keepMounted>
+                <div className="grid gap-2">
+                    <Count
+                        name="archivedDays"
+                        label="Delete after this many days unopened"
+                        value={d.archivedDays}
+                        min={1}
+                        max={3650}
+                    />
+                    <p className="text-muted">
+                        Summaries and answers given elsewhere, such as in Slack, are kept as each
+                        person's archived chats. Those that someone continued are kept like any
+                        other chat.
+                    </p>
+                </div>
+            </Advanced>
             <Button type="submit" className="justify-self-start" disabled={save.isPending}>
                 {save.isPending ? "Saving…" : "Save changes"}
             </Button>
@@ -105,7 +128,19 @@ function Limits({
     )
 }
 
-function Count({ name, label, value }: { name: string; label: string; value: number }) {
+function Count({
+    name,
+    label,
+    value,
+    min = 0,
+    max = 100000000000,
+}: {
+    name: string
+    label: string
+    value: number
+    min?: number
+    max?: number
+}) {
     return (
         <label>
             {label}
@@ -113,8 +148,8 @@ function Count({ name, label, value }: { name: string; label: string; value: num
                 name={name}
                 type="number"
                 required
-                min="0"
-                max="100000000000"
+                min={min}
+                max={max}
                 step="1"
                 defaultValue={value}
             />

@@ -717,4 +717,22 @@ func TestPilotChat(t *testing.T) {
 	if n := number("SELECT count(*) FROM pilot_messages WHERE chat_id NOT IN (SELECT id FROM pilot_chats)"); n != 0 {
 		t.Fatal("messages were left behind")
 	}
+
+	// Archived chats with a category go after the days in Pilot's settings; other chats after 90 days.
+	exec(`INSERT INTO pilot_chats(person_id,title,category,archived_at,used_at) VALUES
+		($1,'Kept summary','Summaries',now(),now()-interval '100 days'),
+		($1,'Old summary','Summaries',now(),now()-interval '200 days'),
+		($1,'Archived, no category','',now(),now()-interval '30 days')`, member)
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":2000000,"monthlyTokens":50000000,"archivedDays":150}`, 204)
+	check(call("owner", "GET", "/integrations/ai", "", 200), true, `"archivedDays":150`)
+	if n, err := q.DiscardArchivedChats(ctx); err != nil || n != 1 {
+		t.Fatalf("discarded %d archived chats: %v", n, err)
+	}
+	if n, err := q.DiscardOldChats(ctx); err != nil || n != 0 {
+		t.Fatalf("an archived chat with a category went after 90 days: %d %v", n, err)
+	}
+	if n := number("SELECT count(*) FROM pilot_chats WHERE title IN ('Kept summary','Archived, no category')"); n != 2 {
+		t.Fatalf("%d chats are left", n)
+	}
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":2000000,"monthlyTokens":50000000,"archivedDays":0}`, 422)
 }

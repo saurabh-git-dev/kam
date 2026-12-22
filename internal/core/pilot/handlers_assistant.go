@@ -1,7 +1,6 @@
 package pilot
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"log"
@@ -90,7 +89,7 @@ func (s Handlers) AISettings(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, AISettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, KeepUnclear: settings.KeepUnclear, PersonDailyTokens: settings.PersonDailyTokens, MonthlyTokens: settings.MonthlyTokens, Usage: usage, WebMode: settings.WebMode, WebSites: settings.WebSites})
+	c.JSON(200, AISettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, KeepUnclear: settings.KeepUnclear, PersonDailyTokens: settings.PersonDailyTokens, MonthlyTokens: settings.MonthlyTokens, Usage: usage, WebMode: settings.WebMode, WebSites: settings.WebSites, ArchivedDays: settings.ArchivedDays})
 }
 
 func (s Handlers) SaveAISettings(c *gin.Context) {
@@ -126,7 +125,7 @@ func (s Handlers) SaveAISettings(c *gin.Context) {
 		aiError(c, Refusal{Status: 409, Message: "Add an AI provider under Integrations before turning AI on."})
 		return
 	}
-	params := queries.ConfigureAIParams{Enabled: input.Enabled, PersonDailyTokens: input.PersonDailyTokens, MonthlyTokens: input.MonthlyTokens, WebMode: input.WebMode, WebSites: input.WebSites, KeepUnclear: input.KeepUnclear}
+	params := queries.ConfigureAIParams{Enabled: input.Enabled, PersonDailyTokens: input.PersonDailyTokens, MonthlyTokens: input.MonthlyTokens, WebMode: input.WebMode, WebSites: input.WebSites, KeepUnclear: input.KeepUnclear, ArchivedDays: input.ArchivedDays}
 	if err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if err := q.ConfigureAI(ctx, params); err != nil {
@@ -263,107 +262,6 @@ func (s Handlers) askClaude(c *gin.Context, who assistant.Caller, project pgtype
 	return "", Refusal{Status: 502, Message: "The AI did not answer. Try again shortly."}
 }
 
-// ItemSummary reads the saved summary and reports whether the item changed since. It never calls Claude.
-func (s Handlers) ItemSummary(c *gin.Context) { s.summarizeItem(c, false) }
-
-// RefreshItemSummary writes a new summary only when the item changed, unless the person asks to write it again.
-func (s Handlers) RefreshItemSummary(c *gin.Context) { s.summarizeItem(c, true) }
-
-func (s Handlers) summarizeItem(c *gin.Context, write bool) {
-	id, err := uuid.Parse(c.Param("item"))
-	if err != nil {
-		base.Problem(c, base.BadRequest, "")
-		return
-	}
-	var input SummarizeItemInput
-	if write && !base.Bind(c, &input) {
-		return
-	}
-	who, project, err := s.aiCaller(c)
-	if err != nil {
-		aiError(c, err)
-		return
-	}
-	ctx, key := c.Request.Context(), c.Param("key")
-	source, err := assistant.Tools{Queries: s.Queries, DB: s.DB}.Item(ctx, who, key, id)
-	if errors.Is(err, assistant.ErrNotFound) {
-		err = pgx.ErrNoRows
-	}
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	settings, err := s.Queries.AISettings(ctx)
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	mark := assistant.Fingerprint(source, settings.SummaryInstructions)
-	saved, err := s.Queries.GetAISummary(ctx, queries.GetAISummaryParams{Key: key, ItemID: id, Actor: who.Person})
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		base.ItemError(c, err)
-		return
-	}
-	// A summary saved in an older format counts as missing, so the next request replaces it.
-	note, bad := assistant.ParseItemNote(saved.Body)
-	found := err == nil && bad == nil
-	current := found && bytes.Equal(saved.SourceHash, mark)
-	if !write || current && !input.Again {
-		if !found {
-			c.JSON(200, NoItemSummary{})
-			return
-		}
-		c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: saved.CreatedAt, Changed: !current})
-		return
-	}
-	body, err := s.askClaude(c, who, project, "item_summary", assistant.ItemSummary(source, settings.SummaryInstructions, s.Service.Today(ctx, who.Person)))
-	if err != nil {
-		aiError(c, err)
-		return
-	}
-	if note, err = assistant.ParseItemNote(body); err != nil {
-		aiError(c, errUnreadable)
-		return
-	}
-	save, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-	defer cancel()
-	created, err := s.Queries.SaveAISummary(save, queries.SaveAISummaryParams{Key: key, ItemID: id, Body: body, SourceHash: mark, Actor: who.Person})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: created, Changed: false})
-}
-
-func (s Handlers) ProjectSummary(c *gin.Context) {
-	who, project, err := s.aiCaller(c)
-	if err != nil {
-		aiError(c, err)
-		return
-	}
-	source, err := assistant.Tools{Queries: s.Queries, DB: s.DB}.Project(c.Request.Context(), who, c.Param("key"))
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	settings, err := s.Queries.AISettings(c.Request.Context())
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	body, err := s.askClaude(c, who, project, "project_summary", assistant.ProjectSummary(source, settings.SummaryInstructions, s.Service.Today(c.Request.Context(), who.Person)))
-	if err != nil {
-		aiError(c, err)
-		return
-	}
-	note, err := assistant.ParseProjectNote(body)
-	if err != nil {
-		aiError(c, errUnreadable)
-		return
-	}
-	c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: time.Now()})
-}
-
 type SaveAISettingsInput struct {
 	Enabled bool `json:"enabled,omitempty"`
 	// The limits count input and output tokens, up to 100 billion, which also catches a mistyped number.
@@ -373,6 +271,8 @@ type SaveAISettingsInput struct {
 	WebMode     *string  `json:"webMode,omitempty" enum:"off,list,any"`
 	WebSites    []string `json:"webSites,omitempty" check:"max=1400" doc:"Up to 50 websites once repeats are left out."`
 	KeepUnclear *bool    `json:"keepUnclear,omitempty"`
+	// ArchivedDays is how long an archived chat with a category stays after it was last opened.
+	ArchivedDays *int32 `json:"archivedDays,omitempty" check:"min=1,max=3650"`
 }
 
 type SetAIProjectInput struct {
@@ -381,10 +281,6 @@ type SetAIProjectInput struct {
 	ReadCode   *bool   `json:"readCode,omitempty"`
 	ReadSource *bool   `json:"readSource,omitempty"`
 	InComments *bool   `json:"inComments,omitempty"`
-}
-
-type SummarizeItemInput struct {
-	Again bool `json:"again,omitempty"`
 }
 
 type AIProject struct {
@@ -415,22 +311,8 @@ type AISettingsAnswer struct {
 	Usage             []queries.AIUsageByPersonRow `json:"usage"`
 	WebMode           string                       `json:"webMode" enum:"off,list,any"`
 	WebSites          []string                     `json:"webSites"`
+	ArchivedDays      int32                        `json:"archivedDays"`
 }
 
 // tokenLimitsNotice asks an admin to set the limits in tokens; older versions had them in dollars.
 const tokenLimitsNotice = "ai_token_limits"
-
-type NoItemSummary struct {
-	Note *assistant.ItemNote `json:"note"`
-}
-
-type ItemSummaryAnswer struct {
-	Note      assistant.ItemNote `json:"note"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
-	Changed   bool               `json:"changed"`
-}
-
-type ProjectSummaryAnswer struct {
-	Note      assistant.ProjectNote `json:"note"`
-	CreatedAt time.Time             `json:"createdAt"`
-}

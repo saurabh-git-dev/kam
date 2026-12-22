@@ -186,9 +186,6 @@ func TestAssistant(t *testing.T) {
 
 	// Opening an item never calls the model. Asking does, and the same content is not paid for twice.
 	has(call("member", "GET", summary, "", 200), `"note":null`)
-	// A summary in an older format is not shown.
-	exec("INSERT INTO pilot_summaries(item_id,body,source_hash) VALUES ($1,'**Now**: old','')", item)
-	has(call("member", "GET", summary, "", 200), `"note":null`)
 	calls(0)
 	has(call("member", "POST", summary, "{}", 200), `"now":"in progress"`, `"who":"Jordan"`, `"changed":false`)
 	calls(1)
@@ -201,27 +198,38 @@ func TestAssistant(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT provider,total_cost FROM pilot_usage").Scan(&provider, &total); err != nil || provider != "claude" || total != nil {
 		t.Fatalf("Claude reports no cost: %q %v %v", provider, total, err)
 	}
-	has(call("viewer", "POST", summary, "{}", 200), "in progress")
+	has(call("member", "POST", summary, "{}", 200), "in progress")
 	calls(1)
+	// Each person has their own summary, written from what they can see.
+	has(call("viewer", "GET", summary, "", 200), `"note":null`)
+	has(call("viewer", "POST", summary, "{}", 200), "in progress")
+	calls(2)
 
-	// A new comment marks it out of date, and only asking again replaces it.
+	// A summary is the person's own chat, archived, which they can open and go on in.
+	var summarized struct {
+		Chat string `json:"chat"`
+	}
+	if err := json.Unmarshal([]byte(call("member", "GET", summary, "", 200)), &summarized); err != nil || summarized.Chat == "" {
+		t.Fatalf("a summary names its chat: %v", err)
+	}
+	has(call("member", "GET", "/ai/chats/"+summarized.Chat, "", 200), `"category":"Summaries"`, `"archived":true`, "in progress", "Summarize TST-")
+	call("viewer", "GET", "/ai/chats/"+summarized.Chat, "", 404)
+	hasNot(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
+	has(call("member", "GET", "/ai/chats?archived=true&category=Summaries", "", 200), summarized.Chat)
+	has(call("member", "GET", "/ai/chat-filters", "", 200), `"categories":["Summaries"]`, `"archived":true`)
+
+	// A new comment marks it out of date, and only asking again replaces it, in the same chat.
 	comment("Fixed by the new release. password=hunter2hunter2")
 	has(call("viewer", "GET", summary, "", 200), "in progress", `"changed":true`)
-	calls(1)
+	calls(2)
 	reply = note("fixed")
 	has(call("viewer", "POST", summary, "{}", 200), "fixed", `"changed":false`)
-	calls(2)
-	hasNot(prompts[1], "hunter2")
-	call("viewer", "POST", summary, `{"again":true}`, 200)
 	calls(3)
-
-	// A saved summary is shared, so even a person with access to both projects adds nothing from the other one.
-	call("owner", "POST", summary, `{"again":true}`, 200)
-	hasNot(prompts[3], "Confidential", "SEC-1")
-	// Reading gives everyone the same content, so one person's summary is not out of date for another.
-	for _, who := range []string{"owner", "member", "viewer"} {
-		has(call(who, "GET", summary, "", 200), `"changed":false`)
-	}
+	hasNot(prompts[2], "hunter2")
+	call("viewer", "POST", summary, `{"again":true}`, 200)
+	calls(4)
+	// Another person's summary stays as they had it.
+	has(call("member", "GET", summary, "", 200), "in progress", `"changed":true`)
 	// New instructions make it out of date, and do not write anything by themselves.
 	call("owner", "POST", "/integrations/ai/instructions", `{"chats":"Only for chats","summaries":"Say first who waits."}`, 204)
 	has(call("viewer", "GET", summary, "", 200), `"changed":true`)
@@ -233,19 +241,29 @@ func TestAssistant(t *testing.T) {
 	call("member", "POST", "/projects/TST/items/"+secret.String()+"/summary", "{}", 404)
 	calls(4)
 
-	// Project summaries get their counts from the database and are not saved.
+	// Project summaries get their counts from the database, and are the person's own chat too.
 	board := answer("end_turn", `{"headline":"Checkout is late","progress":[],"attention":[{"title":"Checkout","text":"It is overdue.","items":["TST-1"]}]}`, "")
 	reply = board
+	has(call("viewer", "GET", "/projects/TST/summary", "", 200), `"note":null`)
 	has(call("viewer", "POST", "/projects/TST/summary", "{}", 200), "Checkout is late", `"items":["TST-1"]`)
 	has(prompts[4], "In progress: 1", "Overdue (1)", "Blocked (1)")
 	has(prompts[4], "Say first who waits.")
 	hasNot(prompts[4], "Confidential", "Only for chats")
+	has(call("viewer", "GET", "/projects/TST/summary", "", 200), "Checkout is late", `"changed":false`)
+	call("viewer", "POST", "/projects/TST/summary", "{}", 200)
+	calls(5)
 	call("owner", "POST", "/integrations/ai/instructions", `{}`, 204)
 	has(call("viewer", "GET", summary, "", 200), `"changed":false`)
-	var rows int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM pilot_summaries").Scan(&rows); err != nil || rows != 1 {
-		t.Fatalf("want one saved summary, got %d %v", rows, err)
+	var rows, answers int
+	if err := db.QueryRow(ctx, "SELECT count(DISTINCT c.id),count(m.id) FROM pilot_chats c JOIN pilot_messages m ON m.chat_id=c.id AND m.summary IS NOT NULL WHERE c.category='Summaries' AND c.archived_at IS NOT NULL").Scan(&rows, &answers); err != nil || rows != 3 || answers != 5 {
+		t.Fatalf("want three archived summary chats with five answers, got %d %d %v", rows, answers, err)
 	}
+
+	// Writing in it restores it; archiving puts it away again.
+	call("member", "POST", "/ai/chats/"+summarized.Chat, `{"archived":false}`, 204)
+	has(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
+	call("member", "POST", "/ai/chats/"+summarized.Chat, `{"archived":true}`, 204)
+	hasNot(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
 
 	// The tools use the caller's access and say when an item they can see is linked to one they cannot.
 	tools := assistant.Tools{Queries: pilotq.New(db), DB: db}
@@ -369,7 +387,7 @@ func TestAssistant(t *testing.T) {
 	}
 	reply = answer("end_turn", "not JSON", "")
 	call("member", "POST", summary, `{"again":true}`, 502)
-	has(call("member", "GET", summary, "", 200), "fixed")
+	has(call("member", "GET", summary, "", 200), "in progress")
 	// Each attempt counts.
 	exec("DELETE FROM pilot_usage")
 	reply = answer("end_turn", `{"now":"ok","decided":[],"blocking":[],"next":[]}`, `,"iterations":[{"type":"message","model":"claude-opus-5-5","input_tokens":1000,"output_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0},{"type":"fallback_message","model":"claude-opus-4-8","input_tokens":1000,"output_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}]`)

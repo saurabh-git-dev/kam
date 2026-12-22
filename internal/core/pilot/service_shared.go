@@ -35,8 +35,16 @@ func DeleteOwnComment(ctx context.Context, db queries.DBTX, arg DeleteOwnComment
 	return items.DeleteComment(ctx, db, arg.ID, arg.Actor)
 }
 
+// DiscardOldChats deletes up to a batch of chats nobody used for 90 days, and of archived chats with a category that
+// nobody opened for the days in Pilot's settings.
 func DiscardOldChats(ctx context.Context, db queries.DBTX) (int64, error) {
-	return queries.New(db).DiscardOldChats(ctx)
+	q := queries.New(db)
+	old, err := q.DiscardOldChats(ctx)
+	if err != nil {
+		return old, err
+	}
+	archived, err := q.DiscardArchivedChats(ctx)
+	return old + archived, err
 }
 
 func DiscardUnclearMessages(ctx context.Context, db queries.DBTX) error {

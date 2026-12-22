@@ -36,11 +36,20 @@ func (s Handlers) ListChats(c *gin.Context) {
 		base.Problem(c, base.BadRequest, "")
 		return
 	}
+	var category *string
+	if value, set := c.GetQuery("category"); set {
+		if utf8.RuneCountInString(value) > 60 || !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
+			base.Problem(c, base.BadRequest, "")
+			return
+		}
+		category = &value
+	}
 	usedBefore, after, ok := base.TimeCursor(c)
 	if !ok {
 		return
 	}
-	rows, err := s.Queries.AIChats(c.Request.Context(), queries.AIChatsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after})
+	rows, err := s.Queries.AIChats(c.Request.Context(), queries.AIChatsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after,
+		Archived: c.Query("archived") == "true", Category: category})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -50,6 +59,16 @@ func (s Handlers) ListChats(c *gin.Context) {
 		next = base.NextTime(true, rows[len(rows)-1].UsedAt, rows[len(rows)-1].ID)
 	}
 	base.List(c, rows, next)
+}
+
+// ChatFilters says what the person's chat list can be narrowed to: the categories their chats have, and Archived.
+func (s Handlers) ChatFilters(c *gin.Context) {
+	filters, err := s.Queries.AIChatFilters(c.Request.Context(), base.Me(c).ID)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	c.JSON(200, ChatFiltersAnswer{Categories: filters.Categories, Archived: filters.Archived})
 }
 
 // chatScope turns project keys into a scope. No keys means every project the person can read, also later ones.
@@ -152,6 +171,10 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
+	if err := s.Queries.OpenedAIChat(ctx, queries.OpenedAIChatParams{ID: chat.ID, Actor: person.ID}); err != nil {
+		base.ItemError(c, err)
+		return
+	}
 	entries := []assistant.Entry{}
 	if !chat.Locked {
 		rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat.ID, Actor: person.ID})
@@ -190,7 +213,8 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			scope = append(scope, p.Key)
 		}
 	}
-	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Working: chat.Working})
+	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Working: chat.Working,
+		Category: chat.Category, Archived: chat.Archived})
 }
 
 func (s Handlers) ChangeChat(c *gin.Context) {
@@ -205,7 +229,7 @@ func (s Handlers) ChangeChat(c *gin.Context) {
 	if !ok {
 		return
 	}
-	change := queries.ChangeAIChatParams{ID: id, Actor: person.ID, ReadOnly: input.ReadOnly}
+	change := queries.ChangeAIChatParams{ID: id, Actor: person.ID, ReadOnly: input.ReadOnly, Archived: input.Archived}
 	if input.Title != nil {
 		title := strings.Join(strings.Fields(*input.Title), " ")
 		if !support.ValidName(title) {
@@ -417,7 +441,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 				return err
 			}
 		}
-		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title})
+		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title, Restore: true})
 	})
 	if err != nil {
 		settle()
@@ -564,6 +588,15 @@ type ListChatsQuery struct {
 	base.Paging
 	Page string `json:"page,omitempty" format:"uuid"`
 	Q    string `json:"q,omitempty"`
+	// Archived lists only archived chats; without it, only the others.
+	Archived bool `json:"archived,omitempty"`
+	// Category lists only chats of this category; empty for ordinary chats.
+	Category *string `json:"category,omitempty" check:"max=240"`
+}
+
+type ChatFiltersAnswer struct {
+	Categories []string `json:"categories"`
+	Archived   bool     `json:"archived"`
 }
 
 type NewChatInput struct {
@@ -578,6 +611,8 @@ type ChangeChatInput struct {
 	Title    *string   `json:"title,omitempty" check:"max=4000" doc:"Up to 120 characters once spaces are tidied."`
 	Projects *[]string `json:"projects,omitempty" check:"max=1000"`
 	ReadOnly *bool     `json:"readOnly,omitempty"`
+	// Archived puts the chat away or brings it back.
+	Archived *bool `json:"archived,omitempty"`
 }
 
 type AskChatInput struct {
@@ -640,4 +675,7 @@ type ShowChatAnswer struct {
 	Messages   []assistant.Entry `json:"messages"`
 	Research   string            `json:"research" enum:",cause,plan"`
 	Working    bool              `json:"working"`
+	// Category says what started the chat, such as a summary; empty for an ordinary chat.
+	Category string `json:"category"`
+	Archived bool   `json:"archived"`
 }

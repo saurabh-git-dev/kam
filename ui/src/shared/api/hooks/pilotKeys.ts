@@ -13,4 +13,6 @@ export const pilotKeys = {
     people: (workspace: string) => ["pilot-people", workspace] as const,
     itemSummary: (workspace: string, project: string, item: string) =>
         ["ai-summary", workspace, project, item] as const,
+    projectSummary: (workspace: string, project: string) =>
+        ["ai-summary", workspace, project] as const,
 }

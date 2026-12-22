@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"kam/internal/platform/product"
@@ -124,5 +125,62 @@ func summary(rules string, schema map[string]any, source string, today time.Time
 // Fingerprint changes when the content or the instructions change. A saved summary with another fingerprint is out of date.
 func Fingerprint(source, own string) []byte {
 	hash := sha256.Sum256([]byte(instructed(itemRules, own) + "\x00" + source))
+	return hash[:]
+}
+
+// Markdown is the summary as an answer in a chat, where the person can go on from it.
+func (n ItemNote) Markdown() string {
+	var out strings.Builder
+	out.WriteString(n.Now + "\n")
+	section(&out, "Decided", n.Decided)
+	section(&out, "Blocking", pointsText(n.Blocking))
+	section(&out, "Next", pointsText(n.Next))
+	return strings.TrimSpace(out.String())
+}
+
+func (n ProjectNote) Markdown() string {
+	var out strings.Builder
+	out.WriteString(n.Headline + "\n")
+	section(&out, "Progress", topicsText(n.Progress))
+	section(&out, "Needs attention", topicsText(n.Attention))
+	return strings.TrimSpace(out.String())
+}
+
+func section(out *strings.Builder, label string, lines []string) {
+	if len(lines) == 0 {
+		return
+	}
+	out.WriteString("\n**" + label + "**\n")
+	for _, line := range lines {
+		out.WriteString("- " + line + "\n")
+	}
+}
+
+func pointsText(points []Point) []string {
+	lines := make([]string, 0, len(points))
+	for _, p := range points {
+		if p.Who != "" {
+			p.Text += " (" + p.Who + ")"
+		}
+		lines = append(lines, p.Text)
+	}
+	return lines
+}
+
+func topicsText(topics []Topic) []string {
+	lines := make([]string, 0, len(topics))
+	for _, t := range topics {
+		line := "**" + t.Title + ":** " + t.Text
+		if len(t.Items) > 0 {
+			line += " " + strings.Join(t.Items, ", ")
+		}
+		lines = append(lines, line)
+	}
+	return lines
+}
+
+// ProjectFingerprint is Fingerprint for a project's summary.
+func ProjectFingerprint(source, own string) []byte {
+	hash := sha256.Sum256([]byte(instructed(projectRules, own) + "\x00" + source))
 	return hash[:]
 }
