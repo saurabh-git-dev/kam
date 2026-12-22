@@ -9,6 +9,18 @@ import (
 
 const day = 24 * time.Hour
 
+// Zone is the time zone the rules read a person's day in: their own, or UTC when they have none or it is unknown.
+func Zone(name string) *time.Location {
+	if name == "" {
+		return time.UTC
+	}
+	zone, err := time.LoadLocation(name)
+	if err != nil {
+		return time.UTC
+	}
+	return zone
+}
+
 // NextBundle is when a bundle of so many minutes closes: bundles start at midnight of the person's day.
 func NextBundle(now time.Time, zone *time.Location, minutes int) time.Time {
 	midnight := inZone(wallClock(now, zone).Truncate(day), zone)

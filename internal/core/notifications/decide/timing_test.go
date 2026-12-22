@@ -32,6 +32,17 @@ func utc(month time.Month, d, h, m int) time.Time {
 	return time.Date(2026, month, d, h, m, 0, 0, time.UTC)
 }
 
+func TestZone(t *testing.T) {
+	for name, want := range map[string]*time.Location{"": time.UTC, "Nowhere/Else": time.UTC, "Asia/Kolkata": kolkata} {
+		if got := Zone(name); got.String() != want.String() {
+			t.Errorf("Zone(%q) = %v, want %v", name, got, want)
+		}
+	}
+	if !NextBundle(now, Zone(""), 60).Equal(utc(12, 22, 16, 0)) {
+		t.Error("someone with no time zone has UTC days")
+	}
+}
+
 func TestNextBundle(t *testing.T) {
 	for _, one := range []struct {
 		name    string
