@@ -15,7 +15,6 @@ import (
 // Each kind of background work, as Settings → Background work names it.
 const (
 	workInbox     = "inbox"
-	workPush      = "push"
 	workWebhooks  = "webhooks"
 	workFiles     = "files"
 	workCleanup   = "cleanup"

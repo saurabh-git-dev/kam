@@ -189,20 +189,22 @@ SELECT sealed_key FROM delivery_settings;
 WITH devices AS (DELETE FROM push_devices) UPDATE delivery_settings SET public_key='',sealed_key='';
 
 -- name: LeaseChannel :many
--- The due deliveries of a channel to one person: of one item when it sends each item apart, else all of them. Each
--- attempt waits longer before the next. What waited past expire seconds (0 for never) stays for ExpireChannel.
+-- The due deliveries of a channel to one person. What a rule bundles goes together; what is sent right away goes by
+-- item when the channel sends each item apart, else all together. Each attempt waits longer before the next. What
+-- waited past expire seconds (0 for never) stays for ExpireChannel.
 WITH batch AS (
- SELECT n.person_id,a.item_id,n.attempts FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id
- JOIN members m ON m.person_id=n.person_id
+ SELECT n.person_id,a.item_id,n.attempts,n.every_minutes>0 AS bundled FROM notification_deliveries n
+ JOIN item_activities a ON a.id=n.activity_id JOIN members m ON m.person_id=n.person_id
  WHERE n.provider=sqlc.arg(provider)::text AND n.due_at<=now()
   AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
  ORDER BY n.due_at,n.activity_id LIMIT 1 FOR NO KEY UPDATE OF m SKIP LOCKED
 )
 UPDATE notification_deliveries n SET attempts=n.attempts+1,due_at=now()+interval '1 minute'*(2^least(8,n.attempts+1))
 FROM batch b,item_activities a WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=b.person_id AND a.id=n.activity_id
- AND (NOT sqlc.arg(per_item)::boolean OR a.item_id=b.item_id) AND n.due_at<=now() AND n.attempts=b.attempts
+ AND (n.every_minutes>0)=b.bundled AND (b.bundled OR NOT sqlc.arg(per_item)::boolean OR a.item_id=b.item_id)
+ AND n.due_at<=now() AND n.attempts=b.attempts
  AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
-RETURNING n.person_id,n.activity_id,n.attempts;
+RETURNING n.person_id,n.activity_id,n.attempts,b.bundled;
 
 -- name: FinishChannel :exec
 DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid

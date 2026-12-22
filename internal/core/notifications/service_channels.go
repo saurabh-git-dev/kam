@@ -61,6 +61,19 @@ func (c channelCore) PushReady(ctx context.Context) (bool, error) {
 	return len(key) > 0, err
 }
 
+func (c channelCore) DuePush(ctx context.Context) ([]uuid.UUID, error) {
+	due, err := c.s.Queries.DuePush(ctx)
+	people := make([]uuid.UUID, len(due))
+	for i, one := range due {
+		people[i] = one.PersonID
+	}
+	return people, err
+}
+
+func (c channelCore) Push(ctx context.Context, person uuid.UUID, message func([]notify.Notice) []byte) error {
+	return c.s.PushTo(ctx, c.s.PushClient(), person, message)
+}
+
 func (c channelCore) Notices(ctx context.Context, person uuid.UUID, activities []int64) ([]notify.Notice, error) {
 	return c.s.notices(ctx, "", person, activities)
 }
@@ -114,7 +127,7 @@ func (s Service) sendBatch(ctx context.Context, kind string, timing notify.Timin
 	if err != nil || len(leased) == 0 {
 		return false, err
 	}
-	batch := notify.Batch{Person: leased[0].PersonID}
+	batch := notify.Batch{Person: leased[0].PersonID, Bundled: leased[0].Bundled}
 	ids := make([]int64, len(leased))
 	for i, row := range leased {
 		ids[i] = row.ActivityID
@@ -138,6 +151,17 @@ func (s Service) sendBatch(ctx context.Context, kind string, timing notify.Timin
 		return true, outcome.Err
 	}
 	return true, errors.Join(outcome.Err, s.Queries.FinishChannel(ctx, queries.FinishChannelParams{Provider: kind, PersonID: batch.Person, ActivityIds: ids}))
+}
+
+// Deliver runs the round of a channel that claims what is due itself, while it is set up.
+func (s Service) Deliver(ctx context.Context, kind string, channel notify.Channel) error {
+	if channel.Deliver == nil {
+		return nil
+	}
+	if ready, err := s.Ready(ctx, kind, channel); err != nil || !ready {
+		return err
+	}
+	return channel.Deliver(s.ChannelPlug(kind))(ctx)
 }
 
 // ExpireChannels drops what waited too long in each channel that expires its notices.

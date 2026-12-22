@@ -23,6 +23,7 @@ import (
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
 	"kam/internal/core/notifications"
+	"kam/internal/core/notifications/channels/web"
 	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
 	slackprovider "kam/internal/integrations/slack"
@@ -232,6 +233,20 @@ func TestSlackNotifications(t *testing.T) {
 	queued(0)
 	fail = ""
 
+	// A rule's bundle goes in one message that lists every item.
+	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'slack')`, worker)
+	exec(`INSERT INTO notification_rules(place_id,position,every_minutes,events)
+ SELECT id,0,30,'{comment}' FROM notification_places WHERE person_id=$1 AND provider='slack'`, worker)
+	change(items[1], owner, "comment", "First of the bundle")
+	change(items[2], owner, "comment", "Second of the bundle")
+	due()
+	bundle := run(1)[0]
+	contains(bundle, "2 updates in kam", "TST-2", "TST-3", "Casey commented")
+	if strings.Contains(bundle, "of the bundle") {
+		t.Fatal("a bundle shows what a comment says:", bundle)
+	}
+	exec(`DELETE FROM notification_places WHERE person_id=$1 AND provider='slack'`, worker)
+
 	var mails []string
 	s.Email = testMailer(func(m email.Message) error { mails = append(mails, m.To+" "+m.Text); return nil })
 	testCalls := 0
@@ -357,7 +372,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("web alert was delivered twice")
 	}
 	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
-	if err := sendEmail(); err != nil || len(mails) != 1 || mails[0] != "worker@example.test 2 updates on 2 work items.\n\nOpen your kam inbox:\nhttps://kam.example.test/inbox" {
+	if err := sendEmail(); err != nil || len(mails) != 1 || mails[0] != "worker@example.test - Casey commented on TST-1 · Item <1>\n- Casey commented on TST-2 · Item <2>\n\nOpen your kam inbox:\nhttps://kam.example.test/inbox" {
 		t.Fatalf("email: %v %v", mails, err)
 	}
 	due()
@@ -554,11 +569,11 @@ func TestSlackNotifications(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 410, Body: http.NoBody}, nil
 	})}
-	if err := notifications.NewService(&s).PushBatch(ctx, client, groups[0]); err != nil || calls != 1 {
+	if err := notifications.NewService(&s).PushTo(ctx, client, groups[0].PersonID, web.Message); err != nil || calls != 1 {
 		t.Fatal("delivery failed", err)
 	}
 	webDue()
-	if err := notifications.NewService(&s).PushBatch(ctx, client, groups[0]); err != nil || calls != 2 {
+	if err := notifications.NewService(&s).PushTo(ctx, client, groups[0].PersonID, web.Message); err != nil || calls != 2 {
 		t.Fatal("retry failed", err)
 	}
 	noDevices := func() {

@@ -31,6 +31,9 @@ type Channel struct {
 	Ready func(p *provider.Plug) func(ctx context.Context) (bool, error)
 	// Send sends one batch and says how it went. Nil for a channel that core delivers itself, such as the inbox.
 	Send func(p *provider.Plug) func(ctx context.Context, batch Batch) Outcome
+	// Deliver, when set, is a round of a channel that claims what is due itself, such as web push, which shares its
+	// notices with the open page. It runs on core's schedule.
+	Deliver func(p *provider.Plug) func(ctx context.Context) error
 }
 
 // Timing are the boundaries of a channel, which core copies to its row at start-up for the database to read.
@@ -81,6 +84,8 @@ type Batch struct {
 	Person   uuid.UUID
 	Notices  []Notice
 	Attempts int32
+	// Bundled: the batch is a bundle of a rule's time, not what was sent right away, so one message lists it all.
+	Bundled bool
 }
 
 // Outcome is how a batch went. The channel decides whether to try again; core keeps the log the same for all.

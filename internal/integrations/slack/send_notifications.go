@@ -15,6 +15,7 @@ import (
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
+	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -46,7 +47,11 @@ var Channel = notify.Channel{Name: "Slack", NeedsAccount: true,
 func (h Hub) SendNotifications(ctx context.Context, batch notify.Batch) notify.Outcome {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	err := h.deliverSlackNotifications(ctx, batch.Person, batch.Notices)
+	deliver := h.deliverSlackNotifications
+	if batch.Bundled {
+		deliver = h.deliverBundle
+	}
+	err := deliver(ctx, batch.Person, batch.Notices)
 	switch {
 	case err == nil:
 		return notify.Sent()
@@ -217,4 +222,47 @@ func slackNotificationText(change notify.Notice) string {
 		return support.Cut(change.ActorName, 100) + " created this and assigned it to you"
 	}
 	return slackActivityText(change.Field, change.ActorName, icon.Prefixed(change.ChangedIcon, change.ChangedState))
+}
+
+// bundleLines is how many changes a bundle lists, within the 3000 letters of a section; the inbox has the rest.
+const bundleLines = 10
+
+// deliverBundle tells someone of the changes a rule of theirs gathered, of any number of items, in one message.
+func (h Hub) deliverBundle(ctx context.Context, person uuid.UUID, changes []notify.Notice) error {
+	member, err := h.store.SlackRecipient(ctx, person)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	connection, err := h.store.GetSlackWorkspaceConnection(ctx)
+	if err != nil {
+		return err
+	}
+	token, err := h.open(connection.EncryptedToken, TokenScope)
+	if err != nil {
+		return err
+	}
+	text, blocks := h.slackBundle(changes)
+	_, _, err = kit.PostDM(ctx, kit.Client, string(token), member,
+		support.H{"text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false})
+	return err
+}
+
+func (h Hub) slackBundle(changes []notify.Notice) (string, []support.H) {
+	summary := fmt.Sprintf("%d updates in %s", len(changes), product.Name)
+	if len(changes) == 1 {
+		summary = "1 update in " + product.Name
+	}
+	var lines []string
+	for _, c := range changes[:min(bundleLines, len(changes))] {
+		key := fmt.Sprintf("%s-%d", c.ProjectKey, c.Number)
+		lines = append(lines, "• <"+h.slackWorkItemURL(c.ProjectKey, c.ItemID)+"|"+key+"> "+slackEscape(support.Cut(kit.Title(c.Title), 60))+
+			" · "+slackEscape(support.Cut(slackNotificationText(c), 90)))
+	}
+	if more := len(changes) - bundleLines; more > 0 {
+		lines = append(lines, fmt.Sprintf("_and %d more in your inbox_", more))
+	}
+	return summary, []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": "*" + summary + "*\n" + strings.Join(lines, "\n")}}}
 }

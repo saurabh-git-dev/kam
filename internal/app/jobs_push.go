@@ -3,26 +3,18 @@ package app
 import (
 	"context"
 	"log"
-
-	"kam/internal/core/notifications"
 )
 
-func pushRound(s Jobs) func(context.Context) {
-	client := s.Notifications.PushClient()
-	return func(ctx context.Context) {
-		due, err := notifications.DuePush(ctx, s.DB)
-		if err != nil {
-			log.Print("Push queue check failed")
-			s.note(ctx, workPush, failed("Reading the push queue", err))
-			return
+// deliveryRound runs the rounds of the channels that claim what is due themselves, such as web push.
+func (s Jobs) deliveryRound(ctx context.Context) {
+	for _, channel := range s.Notifications.Channels() {
+		if channel.Impl.Deliver == nil {
+			continue
 		}
-		var problem *failure
-		for _, group := range due {
-			if err := s.Notifications.PushBatch(ctx, client, group); err != nil {
-				log.Print("Push delivery failed")
-				problem = failed("Sending a web push", err)
-			}
+		err := s.Notifications.Deliver(ctx, channel.Kind, channel.Impl)
+		if err != nil && ctx.Err() == nil {
+			log.Printf("Delivering %s notifications failed", channel.Kind)
 		}
-		s.note(ctx, workPush, problem)
+		s.note(ctx, channel.Kind, failed("Sending a notification", err))
 	}
 }

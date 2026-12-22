@@ -9,62 +9,17 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"net/url"
-	"strings"
 	"time"
 
+	"kam/internal/contracts/notify"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/app"
-	"kam/internal/core/inbox"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"kam/internal/core/notifications/queries"
-	"kam/internal/platform/product"
 )
-
-func pushMessage(rows []inbox.Entry) []byte {
-	first := rows[0]
-	key := func(n inbox.Entry) string { return fmt.Sprintf("%s-%d", n.ProjectKey, n.Number) }
-	short := func(s string, limit int) string {
-		r := []rune(strings.Join(strings.Fields(s), " "))
-		if len(r) > limit {
-			return string(r[:limit]) + "…"
-		}
-		return string(r)
-	}
-	seen := map[string]bool{}
-	var previews []inbox.Entry
-	for _, n := range rows {
-		if !seen[key(n)] {
-			previews = append(previews, n)
-			seen[key(n)] = true
-		}
-	}
-	title := fmt.Sprintf("%d updates across %d items", len(rows), len(previews))
-	target := "/inbox"
-	single := len(previews) == 1
-	if single {
-		title = key(first) + " · " + short(first.Title, 80)
-		target = "/projects/" + url.PathEscape(first.ProjectKey) + "?item=" + url.QueryEscape(key(first))
-		previews = rows
-	}
-	var lines []string
-	for _, n := range previews[:min(2, len(previews))] {
-		action := LegacyWebAction(n)
-		line := n.ActorName + " " + strings.ToLower(action[:1]) + action[1:]
-		if !single {
-			line = key(n) + " · " + line
-		}
-		lines = append(lines, short(line, 120))
-	}
-	if more := len(rows) - len(lines); more > 0 {
-		lines = append(lines, fmt.Sprintf("+%d more in Inbox", more))
-	}
-	body, _ := json.Marshal(map[string]string{"title": title, "body": strings.Join(lines, "\n"), "path": target, "tag": fmt.Sprintf(product.Name+"-%d", first.ActivityID)})
-	return body
-}
 
 // PushKeyScope and PushDeviceScope are the contexts of the sealed push key and of each device's subscription.
 func PushKeyScope() []byte { return []byte("push-key:" + app.SealScope) }
@@ -134,8 +89,8 @@ func (s Service) DeliverDevice(ctx context.Context, client *http.Client, scope q
 	return status, err
 }
 
-func (s Service) PushBatch(ctx context.Context, client *http.Client, group queries.DuePushRow) error {
-	user := group.PersonID
+// PushTo pushes to the person's browsers what is due for them and the open page has not shown, worded by message.
+func (s Service) PushTo(ctx context.Context, client *http.Client, user uuid.UUID, message func([]notify.Notice) []byte) error {
 	scope := queries.PushDevicesParams{PersonID: user}
 	devices, err := s.Queries.PushDevices(ctx, scope)
 	if err != nil || len(devices) == 0 {
@@ -145,7 +100,15 @@ func (s Service) PushBatch(ctx context.Context, client *http.Client, group queri
 	if err != nil || len(rows) == 0 {
 		return err
 	}
-	body := pushMessage(rows)
+	ids := make([]int64, len(rows))
+	for i, row := range rows {
+		ids[i] = row.ActivityID
+	}
+	notices, err := s.notices(ctx, "", user, ids)
+	if err != nil || len(notices) == 0 {
+		return err
+	}
+	body := message(notices)
 	accepted, temporary := false, false
 	for _, d := range devices {
 		status, err := s.DeliverDevice(ctx, client, scope, d, body)

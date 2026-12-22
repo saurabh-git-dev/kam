@@ -312,7 +312,7 @@ func TestNotificationRules(t *testing.T) {
 	}
 	change(mine, "comment", "Unseen")
 	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
-	if err := sendEmail(); err != nil || len(mails) != 1 || !strings.Contains(mails[0], "notification") {
+	if err := sendEmail(); err != nil || len(mails) != 1 || !strings.Contains(mails[0], "Casey commented on TST-1") || strings.Contains(mails[0], "Unseen") {
 		t.Fatal("the summary", err, mails)
 	}
 	if got := waiting(); got != "" {

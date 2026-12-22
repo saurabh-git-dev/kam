@@ -16,7 +16,7 @@ type Entry struct {
 var Schedule = []Entry{
 	{Name: "inbox and notifications", First: 5 * time.Second, Every: 5 * time.Second, Round: func(s Jobs) func(context.Context) { return s.notificationRound }},
 	{Name: "notification cleanup", First: time.Minute, Every: time.Minute, Round: func(s Jobs) func(context.Context) { return s.notificationCleanup }},
-	{Name: "web push", First: 3 * time.Second, Every: 3 * time.Second, Round: pushRound},
+	{Name: "web push", First: 3 * time.Second, Every: 3 * time.Second, Round: func(s Jobs) func(context.Context) { return s.deliveryRound }},
 	{Name: "webhooks", First: 2 * time.Second, Every: 2 * time.Second, Round: func(s Jobs) func(context.Context) { return s.webhookRound }},
 	{Name: "webhook cleanup", First: time.Hour, Every: time.Hour, Round: func(s Jobs) func(context.Context) { return s.webhookCleanup }},
 	{Name: "attachment work", Every: 5 * time.Second, Round: attachmentRound},

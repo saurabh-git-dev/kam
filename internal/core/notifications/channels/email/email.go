@@ -4,10 +4,12 @@ package email
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"kam/internal/contracts/notify"
 	"kam/internal/contracts/provider"
+	"kam/internal/core/notifications/channels/say"
 	"kam/internal/platform/email"
 	"kam/internal/platform/product"
 
@@ -51,8 +53,7 @@ func (s sender) send(ctx context.Context, batch notify.Batch) notify.Outcome {
 		return notify.Failed(nil)
 	}
 	if err == nil {
-		err = s.mail.SendEmail(ctx, email.Message{To: to, Subject: "New activity in " + product.Name,
-			Text: summary(batch.Notices) + "\n\nOpen your " + product.Name + " inbox:\n" + s.origin + "/inbox"})
+		err = s.mail.SendEmail(ctx, email.Message{To: to, Subject: subject(batch.Notices), Text: body(batch.Notices, s.origin)})
 	}
 	switch {
 	case err == nil:
@@ -63,17 +64,27 @@ func (s sender) send(ctx context.Context, batch notify.Batch) notify.Outcome {
 	return notify.Failed(err)
 }
 
-// summary counts the updates. Private item details stay behind the signed-in inbox, also when a message is forwarded.
-func summary(notices []notify.Notice) string {
-	items := map[uuid.UUID]bool{}
-	for _, n := range notices {
-		items[n.ItemID] = true
+// shown is how many updates an email lists; the inbox has the rest.
+const shown = 5
+
+func subject(notices []notify.Notice) string {
+	if len(notices) == 1 {
+		return say.Cut(say.What(notices[0]), 120)
 	}
-	switch {
-	case len(notices) == 1:
-		return "You have a new work item notification."
-	case len(items) == 1:
-		return fmt.Sprintf("%d updates on one work item.", len(notices))
+	return fmt.Sprintf("%d updates in %s", len(notices), product.Name)
+}
+
+// body lists what happened, one line each with the item's key and title, never what a comment says.
+func body(notices []notify.Notice, origin string) string {
+	var lines []string
+	for _, n := range notices[:min(shown, len(notices))] {
+		lines = append(lines, "- "+say.Line(n))
 	}
-	return fmt.Sprintf("%d updates on %d work items.", len(notices), len(items))
+	inbox := origin + "/inbox"
+	if more := len(notices) - shown; more > 0 {
+		lines = append(lines, "", fmt.Sprintf("To see the other %d updates, open your inbox:", more), inbox)
+	} else {
+		lines = append(lines, "", "Open your "+product.Name+" inbox:", inbox)
+	}
+	return strings.Join(lines, "\n")
 }

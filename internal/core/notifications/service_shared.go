@@ -8,14 +8,6 @@ import (
 	"kam/internal/core/notifications/queries"
 )
 
-type (
-	DuePushRow = queries.DuePushRow
-)
-
-func DuePush(ctx context.Context, db queries.DBTX) ([]DuePushRow, error) {
-	return queries.New(db).DuePush(ctx)
-}
-
 // SystemSender is named as the one who did what kam does by its own rules, such as a reminder. Nobody signs in as it.
 var SystemSender = uuid.MustParse("00000000-0000-4000-8000-000000000003")
 
