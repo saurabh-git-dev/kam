@@ -19,7 +19,7 @@ addresses are in its own folder under `internal/integrations`.
 | `internal/core/router.go` | Mounts every area's routes on its group with its middleware. `base`, `middleware` and `spec` are what all handlers share |
 | `internal/core/spec` | Turns the route declarations into the OpenAPI description (`kam openapi`), from which `pnpm generate` in `ui/` writes `docs/openapi.json` and the web app's client in `ui/packages/api`, neither in git, and checks real answers against them. `docs/routes.md` lists every route with its file |
 | `internal/core/access`, `internal/core/<area>/queries` | Who may see what, and each area's queries (the query layer every read goes through); `internal/core/app/queries` holds what the whole instance shares |
-| `internal/contracts/<point>` | What an integration can implement: interfaces and registries (`chat`, `codehost`, `inference`, `auth`, `provider`) |
+| `internal/contracts/<point>` | What an integration can implement: interfaces and registries (`chat`, `codehost`, `inference`, `auth`, `provider`), and `assistant`, Pilot as a service that core hands the chat bot |
 | `internal/integrations/<vendor>` | Integrations, one folder per vendor, each a provider on the extension points it serves: code hosts, AI models for Pilot, Slack on the chat point (kam's Slack bot, which is not Pilot). Each keeps its own tables in its `migrations` folder, named with its prefix such as `slack_`. Listed once in `internal/integrations/all` |
 | `internal/signin/<vendor>` | Sign-in providers, apart from the integrations even for the same vendor |
 | `internal/libs/<name>` | Helpers for one outside service that know nothing of kam: `slack` (Block Kit, mrkdwn, the Web API, signatures), `gitea` (the Gitea and Forgejo API), `openaicompat` |

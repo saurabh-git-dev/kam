@@ -124,7 +124,8 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   - **`chat.Core`** is everything else the provider asks of core, with the person whose rights apply: who a person is
     in kam and what they may do (the provider knows from its store whose Slack account a member is), the work items
     and the validations of their fields, the notifications and thread posts core queues, files, the rules that read
-    a message (`internal/core/pilot/intent`, no AI), and Pilot AI, which the bot asks only for what its rules cannot read. `core/chat` answers it, built on the services of items, files and
+    a message (`internal/core/pilot/intent`, no AI), and Pilot AI, which the bot asks only for what its rules cannot read, through
+    `assistant.Service` (`internal/contracts/assistant`), which `core/pilot` answers. `core/chat` answers it, built on the services of items, files and
     Pilot, with the rights checked in SQL as for the web app. A method that takes the provider's `pgx.Tx` runs in the same
     transaction as the provider's own writes.
   - **Hooks**: a `chat.Family` gives core what core starts: `FetchFile` in core's file work, `Connected` for the

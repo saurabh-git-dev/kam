@@ -54,7 +54,7 @@ type Core interface {
 	// Can says whether a person has a right of the workspace, such as integrations.manage.
 	Can(ctx context.Context, person uuid.UUID, permission string) (bool, error)
 
-	Pilot
+	Bot
 
 	// Notifications. Core decides what to tell whom; the provider renders and posts it.
 

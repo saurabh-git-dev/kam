@@ -197,8 +197,9 @@ func InPage(p Passage) (string, error) {
 	return out.String(), nil
 }
 
-func InSlack() string {
-	return "The person asked this in Slack, where only they see the answer. Keep it short enough for a chat message. When they want something changed, say that they can do it in this chat in " + product.Name + ", which is linked below your answer.\n"
+// Elsewhere says where a question was asked: in a place outside kam, by its name, where only the asker reads the answer.
+func Elsewhere(place string) string {
+	return "The person asked this in " + place + ", where only they see the answer. Keep it short enough for a chat message. When they want something changed, say that they can do it in this chat in " + product.Name + ", which is linked below your answer.\n"
 }
 
 // InZone is now in a person's time zone, or in UTC when they have none that Go knows. Pilot's lists of overdue work

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/assistant"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -23,12 +23,13 @@ var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 const slackAnswerLimit = 8000
 
 // Question prepares an answer. Slack waits three seconds at most, so writing it happens later.
-func (h Hub) Question(ctx context.Context, person chat.Asker, back *url.URL, text string) (func(context.Context), error) {
+func (h Hub) Question(ctx context.Context, person assistant.Asker, back *url.URL, text string) (func(context.Context), error) {
 	return h.QuestionTo(ctx, person, func(ctx context.Context, message support.H) error { return ReplaceCard(ctx, kit.Client, back, message) }, text)
 }
 
-func (h Hub) QuestionTo(ctx context.Context, person chat.Asker, send func(context.Context, support.H) error, text string) (func(context.Context), error) {
-	return h.core.Ask(ctx, person, text, func(ctx context.Context, answer chat.Answer) {
+func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, send func(context.Context, support.H) error, text string) (func(context.Context), error) {
+	question := assistant.Question{Asker: person, Text: text, Where: assistant.Surface{Kind: Kind, Name: "Slack"}}
+	return h.core.Assistant().Ask(ctx, question, func(ctx context.Context, answer assistant.Answer) {
 		link := h.plug.Origin + "/pilot?chat=" + answer.Chat.String()
 		message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
 		if answer.Failed {

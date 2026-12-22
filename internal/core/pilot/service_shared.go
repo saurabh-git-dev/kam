@@ -13,10 +13,7 @@ type (
 	AIProjectsRow              = queries.AIProjectsRow
 	AISettingsRow              = queries.AISettingsRow
 	CancelUndoneMessagesParams = queries.CancelUndoneMessagesParams
-	CreateAIChatParams         = queries.CreateAIChatParams
-	DeleteAIChatParams         = queries.DeleteAIChatParams
 	DeleteOwnCommentParams     = queries.MayDeleteOwnCommentParams
-	TouchAIChatParams          = queries.TouchAIChatParams
 )
 
 func AIProjects(ctx context.Context, db queries.DBTX, actor uuid.UUID) ([]AIProjectsRow, error) {
@@ -29,14 +26,6 @@ func AISettings(ctx context.Context, db queries.DBTX) (AISettingsRow, error) {
 
 func CancelUndoneMessages(ctx context.Context, db queries.DBTX, arg CancelUndoneMessagesParams) error {
 	return queries.New(db).CancelUndoneMessages(ctx, arg)
-}
-
-func CreateAIChat(ctx context.Context, db queries.DBTX, arg CreateAIChatParams) (uuid.UUID, error) {
-	return queries.New(db).CreateAIChat(ctx, arg)
-}
-
-func DeleteAIChat(ctx context.Context, db queries.DBTX, arg DeleteAIChatParams) (int64, error) {
-	return queries.New(db).DeleteAIChat(ctx, arg)
 }
 
 func DeleteOwnComment(ctx context.Context, db queries.DBTX, arg DeleteOwnCommentParams) (int64, error) {
@@ -52,8 +41,4 @@ func DiscardOldChats(ctx context.Context, db queries.DBTX) (int64, error) {
 
 func DiscardUnclearMessages(ctx context.Context, db queries.DBTX) error {
 	return queries.New(db).DiscardUnclearMessages(ctx)
-}
-
-func TouchAIChat(ctx context.Context, db queries.DBTX, arg TouchAIChatParams) error {
-	return queries.New(db).TouchAIChat(ctx, arg)
 }

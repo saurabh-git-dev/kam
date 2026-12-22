@@ -139,6 +139,13 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/slack/chat.go", "kam/internal/libs/slack", false},
 		{"integrations/slack/chat.go", "kam/internal/contracts/chat", false},
 		{"integrations/slack/chat.go", "kam/internal/contracts/codehost", false},
+		{"integrations/slack/ask.go", "kam/internal/contracts/assistant", false},
+		{"integrations/slack/ask.go", "kam/internal/core/pilot", true},
+		{"core/chat/service_bot.go", "kam/internal/core/pilot", false},
+		{"core/chat/service_bot.go", "kam/internal/core/pilot/assistant", true},
+		{"core/pilot/service_questions.go", "kam/internal/contracts/assistant", false},
+		{"core/pilot/service_questions.go", "kam/internal/contracts/chat", true},
+		{"core/pilot/assistant/chat.go", "kam/internal/libs/slack", true},
 		{"libs/slack/blocks.go", "kam/internal/platform/support", false},
 		{"libs/slack/blocks.go", "kam/internal/contracts/chat", false},
 		{"libs/slack/blocks.go", "kam/internal/core/app", true},
@@ -188,6 +195,11 @@ func misplaced(name string, imports []string) (problems []string) {
 		case !test && strings.HasPrefix(dir, "contracts/") && strings.HasPrefix(used, own) && !strings.HasPrefix(used, own+"contracts/") &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
 			problems = append(problems, "a contract is interfaces and registries, and uses only contracts, platform and libs, never "+used)
+		// kam's chat bot asks Pilot only through contracts/assistant, and Pilot knows nothing of a chat service.
+		case within(dir, "core/chat") && strings.HasPrefix(used, own+"core/pilot/") && used != own+"core/pilot/intent":
+			problems = append(problems, "the chat bot asks Pilot through contracts/assistant, never "+used)
+		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/chat"):
+			problems = append(problems, "Pilot knows nothing of a chat service, so it may not use "+used)
 		case strings.HasPrefix(dir, "platform/") && strings.HasPrefix(used, own) &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
 			problems = append(problems, "platform holds building blocks with no rules of kam and uses only platform and libs, never "+used)
@@ -196,6 +208,8 @@ func misplaced(name string, imports []string) (problems []string) {
 	}
 	return problems
 }
+
+func within(dir, folder string) bool { return dir == folder || strings.HasPrefix(dir, folder+"/") }
 
 // isArea tells whether a folder is an area of core, such as core/board, rather than core's own HTTP frame.
 func isArea(dir string) bool {
@@ -239,7 +253,7 @@ func providerProblems(dir, owner, point string, isProvider, test bool, used stri
 	case isProvider && usedProvider && !(usedShared && point == "contracts/auth"):
 		return []string{"an integration or provider may not use another; share code in internal/libs instead"}
 	case isProvider && !usedProvider && !lib && !slices.Contains(allowed, inner) &&
-		!(point == "" && slices.Contains(points, inner)) && inner != point:
+		!(point == "" && (slices.Contains(points, inner) || inner == "contracts/assistant")) && inner != point:
 		return []string{"an integration gets what Plug hands it, never " + used + " (the plan's §4.3)"}
 	case !isProvider && usedProvider && dir != "integrations/all":
 		return []string{"only integrations/all lists providers; use the extension point instead of " + used}

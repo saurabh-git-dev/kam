@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"kam/internal/contracts/assistant"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -12,23 +14,22 @@ import (
 // keeps the rules that read a message (internal/core/pilot/intent, no AI) and Pilot AI, kam's AI, which the bot asks
 // for what its rules cannot read. Core only ever answers what the person asked.
 
-type Pilot interface {
+type Bot interface {
 	Rules
 
 	// Asker is a person, whose account in the service the provider knows, to ask Pilot AI as. It is pgx.ErrNoRows
 	// for anyone who is not active in kam.
-	Asker(ctx context.Context, person uuid.UUID) (Asker, error)
-	AIReady(ctx context.Context, tx pgx.Tx) (bool, error)
-	// Ask starts an answer by Pilot AI, which is also a private chat of the person in kam. It is a Refusal when AI is
-	// off. The returned func writes the answer, which can take long, and hands it to deliver.
-	Ask(ctx context.Context, person Asker, question string, deliver func(context.Context, Answer)) (func(context.Context), error)
-	CountPilot(ctx context.Context, tx pgx.Tx, topics, names []string) error
+	Asker(ctx context.Context, person uuid.UUID) (assistant.Asker, error)
+	// Assistant is Pilot AI, as a service the bot asks.
+	Assistant() assistant.Service
+	// CountUse counts what the bot was asked and how it went, for the numbers an admin sees.
+	CountUse(ctx context.Context, tx pgx.Tx, topics, names []string) error
 	// KeepUnclear keeps a message that the rules could not read, where an admin allowed it.
 	KeepUnclear(ctx context.Context, tx pgx.Tx, text string) error
 }
 
-// Rules are the bot's rules for reading a message, without AI, which need nothing but the text and what the sender can use. Each
-// is the function of the same name in internal/core/pilot/intent; Read is pilot.Parse.
+// Rules are the bot's rules for reading a message, without AI, which need nothing but the text and what the sender
+// can use. Each is the function of the same name in internal/core/pilot/intent; Read is intent.Parse.
 type Rules interface {
 	Clean(text, bot string) string
 	Keys(text string) []string
@@ -53,26 +54,6 @@ type Sender struct {
 	ID     uuid.UUID
 	MayAsk bool
 }
-
-// Asker is a person who asks Pilot AI, as core knows them. The provider hands it back to Ask.
-type Asker struct {
-	ID                uuid.UUID
-	Email, Name, Role string
-	Permissions       []string
-	MayAsk            bool
-}
-
-// Answer is what Pilot AI answered, in Markdown, in the person's chat in kam. When Failed, Text says why there is
-// no answer, and the chat is gone.
-type Answer struct {
-	Chat   uuid.UUID
-	Text   string
-	Failed bool
-}
-
-type Refusal struct{ Message string }
-
-func (r Refusal) Error() string { return r.Message }
 
 type Action string
 

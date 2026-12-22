@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/chat"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -39,7 +40,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	if err == nil {
 		ask, err = h.Question(ctx, person, back, text)
 	}
-	if refusal, ok := errors.AsType[chat.Refusal](err); ok {
+	if refusal, ok := errors.AsType[assistant.Refusal](err); ok {
 		slackEphemeral(c, refusal.Message)
 		return
 	}
@@ -73,7 +74,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token, method s
 	}
 	ask, err := h.QuestionTo(ctx, person, send, text)
 	if err != nil {
-		if _, ok := errors.AsType[chat.Refusal](err); !ok {
+		if _, ok := errors.AsType[assistant.Refusal](err); !ok {
 			log.Printf("Pilot could not start an answer to a Slack mention: %v", err)
 		}
 		return
