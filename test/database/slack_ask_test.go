@@ -88,7 +88,9 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	if s.number("SELECT count(*) FROM pilot_usage WHERE feature='slack' AND status='done' AND input_tokens+output_tokens>0 AND provider='claude' AND person_id=$1", s.member) != 1 || s.number("SELECT count(*) FROM pilot_chats") != chats+1 {
 		t.Fatal("the question was not recorded")
 	}
-	s.check(s.call("member", "GET", "/ai/chats", "", 200), true, "what is open")
+	// It is kept as the person's archived chat, under the Slack integration's category.
+	s.check(s.call("member", "GET", "/ai/chats", "", 200), false, "what is open")
+	s.check(s.call("member", "GET", "/ai/chats?archived=true&category=Slack", "", 200), true, "what is open")
 
 	// A failure is told too, and leaves no empty chat.
 	script(scripted("refusal"))

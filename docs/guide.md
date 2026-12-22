@@ -302,14 +302,19 @@ questions first. Websites can only be read while Claude answers.
 When someone asks for a summary or asks Pilot a question, the work items and wiki pages it needs are sent to that provider, and at no other time. Text that looks like a password or key is left out first, but
 the check is pattern-based and can miss some.
 
-- **Summarize** on a work item saves the summary for everyone who can read the project. If the item has changed, the
-  saved summary shows first and is updated when someone asks for it. Project summaries are not saved.
+- **Summarize** on a work item or a project writes a summary from what you can see, and keeps it as your own chat. Opening
+  Summarize again shows your last summary; if the item or project changed since, it shows first and is updated. **Write
+  again** adds a new answer to the same chat, and **Continue in chat** opens it to ask more. Nobody else sees your summary.
 - **Pilot** in the sidebar answers questions from the work items and wiki pages you can open, and shows what it looked up.
   It can also prepare new work items, changes and comments as cards. Nothing is saved until you press **Apply** or
   **Create**. Tell it how work is going (“this works now”, “this may not be possible”) and it offers what fits, such as
   a comment that mentions someone, with a new status or label to tick. You can edit a card first or undo it afterwards. Changes are recorded under your name. Choose which projects a chat may use, or start from **Ask about this** in the Pilot menu of
   an item or project. Only you can see your chats. A chat locks if you lose access to a project it has read, and is
   deleted after 90 days without use.
+- **Archived chats.** Summaries and answers from Slack are kept as your chats too, but start archived, so they stay out of the
+  list. The filter beside the search shows **Archived** and the kinds of chats you have, such as Summaries or Slack. Any chat can
+  be archived or restored from its menu, and writing in an archived chat restores it. Archived summaries and Slack answers that
+  nobody opened for 90 days are deleted; someone who manages AI can change the days under **Settings → Pilot AI → Limits**.
 - **Code.** Pilot can read the repositories that are connected to a project, on GitHub, GitLab, Gitea and Forgejo. It is off at first:
   someone who manages the project allows it under **Settings → Pilot AI** of the project. Pilot reads the main branch with the linked account
   of the person who asks, so nobody gets code that they cannot open themselves. The code is held in memory for one answer and not saved,
@@ -331,7 +336,8 @@ the check is pattern-based and can miss some.
 - The thumbs under an answer in a chat say if it was good, and what was not. **Settings → Pilot AI → Analytics** shows the result without
   names, questions or answers.
 - `/kam ask` in Slack gives an answer from Pilot AI that only the person who asked sees. It uses what they can open in kam, counts toward the same
-  limits, and can go on as a private chat in kam.
+  limits, and can go on as a private chat in kam. Each answer is its own archived chat. Answers written
+  in kam are not sent back to Slack.
 - **Other services.** Under **Settings → Pilot AI → Other services**, connect a service that has an MCP server, such as an error tracker.
   Sign in with a page (OAuth) or a key for each person under **Settings → Linked Accounts**, with one shared key, with a client ID and secret
   for kam itself, or not at all. A key can be a token, a user name and password, or several headers. Only admins may use a new

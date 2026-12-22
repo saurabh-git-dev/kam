@@ -67,7 +67,7 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 	}
 	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
-		if a.Chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID}); err != nil {
+		if a.Chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Category: question.Category, Archived: true}); err != nil {
 			return err
 		}
 		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: a.Chat, Title: ChatTitle(text)})

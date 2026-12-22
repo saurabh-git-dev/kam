@@ -21,6 +21,8 @@ type Question struct {
 	Asker Asker
 	Text  string
 	Where Surface
+	// Category is what the chat is listed under in kam, chosen by whoever asks. The chat starts archived.
+	Category string
 }
 
 // Surface is a place outside kam's pages where a question is asked. Only the asker sees the answer there, kept short,

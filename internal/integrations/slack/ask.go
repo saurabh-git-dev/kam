@@ -19,6 +19,10 @@ import (
 
 var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 
+// PilotCategory is what Pilot's answers in Slack are listed under among the person's chats in kam. Each answer is
+// its own chat.
+const PilotCategory = "Slack"
+
 // slackAnswerLimit keeps one message well below what Slack accepts. The rest is in kam.
 const slackAnswerLimit = 8000
 
@@ -28,7 +32,7 @@ func (h Hub) Question(ctx context.Context, person assistant.Asker, back *url.URL
 }
 
 func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, send func(context.Context, support.H) error, text string) (func(context.Context), error) {
-	question := assistant.Question{Asker: person, Text: text, Where: assistant.Surface{Kind: Kind, Name: "Slack"}}
+	question := assistant.Question{Asker: person, Text: text, Where: assistant.Surface{Kind: Kind, Name: "Slack"}, Category: PilotCategory}
 	return h.core.Assistant().Ask(ctx, question, func(ctx context.Context, answer assistant.Answer) {
 		link := h.plug.Origin + "/pilot?chat=" + answer.Chat.String()
 		message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
