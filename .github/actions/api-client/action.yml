@@ -9,7 +9,8 @@ runs:
           with:
               distribution: temurin
               java-version: 21
-        # The generator's jar, kept between runs. The generator itself fetches it once and does not try again.
+        # The generator's jar, kept between runs. The generator itself fetches it once and does not try again, and
+        # Maven Central often refuses GitHub's runners (429), so Google's copy of it is asked first.
         - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
           with:
               path: ~/.cache/openapi-generator
@@ -19,8 +20,11 @@ runs:
               jar="$HOME/.cache/openapi-generator/$version.jar"
               if [ ! -s "$jar" ]; then
                   mkdir -p "$(dirname "$jar")"
-                  curl -fsSL --retry 5 --retry-all-errors -o "$jar" \
-                      "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar"
+                  path="org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar"
+                  for base in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do
+                      curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$jar" "$base/$path" && break
+                  done
+                  [ -s "$jar" ]
               fi
           shell: bash
           working-directory: ${{ github.workspace }}
