@@ -144,7 +144,7 @@ func (s Service) notices(ctx context.Context, channel string, person uuid.UUID, 
 		notices[i] = notify.Notice{ActivityID: row.ActivityID, ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title,
 			State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Priority: row.Priority, Labels: row.Labels, Assignee: row.Assignee, DueDate: row.DueDate,
 			Module: row.Module, Cycle: row.Cycle, Field: row.Field, ActorName: row.ActorName, At: row.At, ChangedState: row.ChangedState, ChangedIcon: row.ChangedIcon,
-			PriorPriority: row.PriorPriority, NextPriority: row.NextPriority, Comment: row.Comment, Mentioned: row.Mentioned, CanEdit: row.CanEdit}
+			PriorPriority: row.PriorPriority, NextPriority: row.NextPriority, Comment: row.Comment, Reaction: row.Reaction, Mentioned: row.Mentioned, CanEdit: row.CanEdit}
 	}
 	return notices, err
 }

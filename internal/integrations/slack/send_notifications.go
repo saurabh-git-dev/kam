@@ -202,6 +202,8 @@ func slackNotificationText(change notify.Notice) string {
 		return support.Cut(change.ActorName, 100) + " mentioned you in the description"
 	}
 	switch change.Field {
+	case "reaction":
+		return support.Cut(change.ActorName, 100) + " reacted " + change.Reaction + " to your comment"
 	case "merge":
 		return "Merged, but other work still blocks this item"
 	case "due soon":

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	inboxq "kam/internal/core/inbox/queries"
+	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
 
 	"kam/internal/core/items"
@@ -136,6 +137,30 @@ func TestCommentReactions(t *testing.T) {
 	if n := count("SELECT count(*) FROM inbox_entries WHERE recipient=$1 AND read_at IS NULL", author); n != 0 {
 		t.Fatal("the note stayed unread after its comment was read")
 	}
+
+	// A channel whose rule asks for reactions gets one, told as the reaction by whoever made it, and another reaction
+	// after it was sent goes out again.
+	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'email')`, author)
+	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
+ SELECT id,0,60,'{reaction}' FROM notification_places WHERE person_id=$1 AND provider='email'`, author)
+	emails := func() int {
+		t.Helper()
+		return count("SELECT count(*) FROM notification_deliveries WHERE person_id=$1 AND provider='email' AND activity_id=$2", author, comment)
+	}
+	want(react(viewer, "👀", true, ""))(true, 1)
+	if emails() != 1 {
+		t.Fatal("a reaction did not reach the channel whose rule asks for it")
+	}
+	notices, err := notificationsq.New(db).ChannelNotices(ctx, notificationsq.ChannelNoticesParams{Provider: "email", PersonID: author, ActivityIds: []int64{comment}})
+	if err != nil || len(notices) != 1 || notices[0].Field != "reaction" || notices[0].ActorName != "Vic" || notices[0].Reaction != "👀" || notices[0].Mentioned {
+		t.Fatalf("the notice: %+v, %v", notices, err)
+	}
+	exec("DELETE FROM notification_deliveries WHERE person_id=$1", author)
+	want(react(reader, "👏", true, ""))(true, 1)
+	if emails() != 1 {
+		t.Fatal("a later reaction did not go out again")
+	}
+	exec("DELETE FROM notification_rules r USING notification_places pl WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='email'", author)
 
 	// A reaction from a chat service does not count as made in kam, so it is not sent back.
 	want(react(viewer, "🚀", true, "slack"))(true, 1)

@@ -80,6 +80,9 @@ func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 	if r.Added {
 		changed, err = q.AddReaction(ctx, queries.AddReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji, Via: r.Via})
 		if err == nil && changed > 0 {
+			err = q.ForgetReactionNote(ctx, queries.ForgetReactionNoteParams{CommentID: r.Comment, Actor: r.Actor})
+		}
+		if err == nil && changed > 0 {
 			_, err = q.NoteReaction(ctx, queries.NoteReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji})
 		}
 	} else {

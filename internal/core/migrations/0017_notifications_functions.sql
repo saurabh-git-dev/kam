@@ -1,20 +1,23 @@
 -- description: The functions and triggers of the inbox, notification rules and deliveries
 -- migrate: up
+-- A note of a reaction is weighed as the reaction, by whoever made it.
 CREATE FUNCTION fan_out_inbox() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
+DECLARE change item_activities;
 BEGIN
+ SELECT * INTO change FROM item_activities WHERE id=NEW.activity_id;
  IF NEW.reaction IS NOT NULL THEN
-  RETURN NEW;
+  change.field := 'reaction';
+  change.mentions := '{}';
+  change.actor := NEW.reacted_by;
  END IF;
  INSERT INTO notification_deliveries(person_id,provider,activity_id,due_at,minutes,schedule,day,at)
  SELECT NEW.recipient,x.provider,NEW.activity_id,now(),r.minutes,r.schedule,r.day,r.at
  FROM (
-  SELECT c.provider,rule_minutes(NEW.recipient,c.provider,a) AS position
-  FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-  JOIN members m ON m.person_id=NEW.recipient
-  CROSS JOIN notification_providers c
-  WHERE a.id=NEW.activity_id AND NEW.read_at IS NULL AND NOT c.keeps
+  SELECT c.provider,rule_minutes(NEW.recipient,c.provider,change) AS position
+  FROM members m CROSS JOIN notification_providers c
+  WHERE m.person_id=NEW.recipient AND change.id IS NOT NULL AND NEW.read_at IS NULL AND NOT c.keeps
    AND (NOT c.needs_account OR EXISTS(SELECT 1 FROM notification_accounts n
     WHERE n.person_id=NEW.recipient AND n.provider=c.provider))
  ) x JOIN notification_rules r ON r.place_id=(notification_place(NEW.recipient,x.provider)).id AND r.position=x.position;
@@ -126,7 +129,7 @@ CREATE FUNCTION notification_kind(field text, value text, mentions uuid[], recip
  WHEN field IN ('assignee','also assigned') THEN 'assignee'
  WHEN field='blocked' THEN 'unblocked'
  WHEN field='reminder' THEN 'reminder'
- WHEN field IN ('comment','state','priority','start date','due date','label','title','description','cycle','module','archive','snooze') THEN field
+ WHEN field IN ('comment','state','priority','start date','due date','label','title','description','cycle','module','archive','snooze','reaction') THEN field
  ELSE 'other' END
 $$;
 

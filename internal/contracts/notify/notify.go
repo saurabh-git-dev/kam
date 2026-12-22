@@ -148,6 +148,8 @@ type Notice struct {
 	PriorPriority string
 	NextPriority  string
 	Comment       string
-	Mentioned     bool
-	CanEdit       bool
+	// Reaction is the emoji of a reaction to the person's comment, when that is the change.
+	Reaction  string
+	Mentioned bool
+	CanEdit   bool
 }

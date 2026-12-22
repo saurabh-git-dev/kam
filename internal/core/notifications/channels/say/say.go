@@ -20,6 +20,8 @@ func What(n notify.Notice) string {
 	switch n.Field {
 	case "comment":
 		return who + " commented on " + key
+	case "reaction":
+		return who + " reacted " + n.Reaction + " to your comment on " + key
 	case "state":
 		return key + " was marked " + n.ChangedState
 	case "assignee", "also assigned":
