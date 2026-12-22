@@ -462,6 +462,23 @@ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id) OVERRID
 		t.Fatal("reply:", got)
 	}
 
+	// Leaving a project takes it out of the person's rules; a rule of chosen projects left without any matches nothing,
+	// also after they join again.
+	reset()
+	set("email", "{}")
+	set("web", "{comment}", "0||||"+project.ID.String())
+	if _, err := q.RemoveProjectMember(ctx, projectsq.RemoveProjectMemberParams{Key: "TST", Email: "worker@example.test", Actor: owner}); err != nil {
+		t.Fatal(err)
+	}
+	if got := text("SELECT r.scope||':'||cardinality(r.projects) FROM notification_rules r JOIN notification_places pl ON pl.id=r.place_id WHERE pl.person_id=$1 AND pl.provider='web'", worker); got != "chosen:0" {
+		t.Fatal("left the project:", got)
+	}
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES($1,$2,'member')", project.ID, worker)
+	change(mine, "comment", "Back")
+	if got := waiting(); got != "" {
+		t.Fatal("chosen without projects:", got)
+	}
+
 	// Slack's migration makes its channel. At start-up a channel whose provider is gone is hidden, and one that comes
 	// back starts afresh with its defaults.
 	if got := text("SELECT bundle||gather_seconds||needs_account::text FROM notification_providers WHERE provider='slack'"); got != "item30true" {
