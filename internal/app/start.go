@@ -64,7 +64,7 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 	if err := services.New(&kam).CheckSecretKey(startup); err != nil {
 		return nil, err
 	}
-	if err := accounts.NewService(&kam).PrepareInstance(ctx, settings.SignIn); err != nil {
+	if err := accounts.NewService(&kam).PrepareInstance(ctx); err != nil {
 		return nil, err
 	}
 	if err := notifications.NewService(&kam).SyncChannels(ctx); err != nil {

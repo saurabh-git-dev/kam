@@ -237,6 +237,10 @@ INSERT INTO members(person_id,role) SELECT id,$3 FROM person;
 -- A username has no @, so it never matches someone else's address.
 SELECT * FROM people WHERE (email=sqlc.arg(login)::text OR username=sqlc.arg(login)::text) AND active;
 
+-- name: ProviderIssuers :many
+-- The providers that a server command can link an account to.
+SELECT name,issuer FROM sign_in_providers WHERE enabled AND issuer<>'' ORDER BY name;
+
 -- name: PersonByEmail :one
 SELECT * FROM people WHERE email = $1 AND NOT machine;
 
@@ -267,9 +271,6 @@ UPDATE instance_settings SET setup_code=NULL,setup_open_until=NULL,onboarding=CA
 
 -- name: InstanceAbout :one
 SELECT name,onboarding FROM instance_settings;
-
--- name: FinishImport :execrows
-UPDATE instance_settings SET imported=true,password_login=sqlc.arg(password_login)::boolean WHERE NOT imported;
 
 -- name: CreatePerson :one
 INSERT INTO people(name,email,username) VALUES(sqlc.arg(name)::text,sqlc.arg(email)::text,nullif(sqlc.arg(username)::text,'')) RETURNING id;

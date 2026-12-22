@@ -61,7 +61,7 @@ func restart(t *testing.T, env *harness.Env) string {
 	out := &logged{}
 	log.SetOutput(out)
 	defer log.SetOutput(os.Stderr)
-	if err := accounts.NewService(&app.App{DB: env.DB, Origin: env.URL}).PrepareInstance(context.Background(), env.Settings.SignIn); err != nil {
+	if err := accounts.NewService(&app.App{DB: env.DB, Origin: env.URL}).PrepareInstance(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	out.Lock()

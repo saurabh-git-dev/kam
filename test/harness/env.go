@@ -81,7 +81,6 @@ func Start(t *testing.T, options ...Options) *Env {
 		Origin:      url,
 		Listen:      listener.Addr().String(),
 		SecretKey:   SecretKey,
-		SignIn:      config.SignIn{LocalLogin: true},
 	}
 	settings.Email.From = "kam@example.test"
 	settings.Email.SMTP.Addr = mail.Addr

@@ -768,8 +768,8 @@ Checked with two other providers:
 | Where the roles are | `realm_access.roles`. Add the realm role mapper to the ID token | `groups`, if the connector gives groups |
 | Extra scope | none | `groups` |
 
-Older versions read `KAM_OIDC_*`, `KAM_KEYCLOAK_*` and `KAM_LOCAL_LOGIN`. The first start of this version copies them into a
-provider under **Sign-in methods**. After that kam ignores them, except that `kam account add` with a subject uses the issuer.
+`kam account add EMAIL NAME ROLE SUBJECT` links the new account to its subject at the provider that is turned on. With
+several, name it after the subject.
 
 #### Connected apps, machine accounts and bots
 

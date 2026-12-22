@@ -29,7 +29,6 @@ import (
 	"kam/internal/core/accounts"
 	"kam/internal/core/app"
 	"kam/internal/database/migration"
-	"kam/internal/platform/config"
 	"kam/internal/platform/email"
 )
 
@@ -204,7 +203,7 @@ func TestInstance(t *testing.T) {
 	sealed := newSecretKey(t, fakeSecretKey)
 	s := app.App{DB: db, Origin: "https://kam.example.test", IntegrationCipher: sealed}
 	defer allOpen(t, &s)
-	if err := accounts.NewService(&s).PrepareInstance(ctx, config.FromEnv().SignIn); err != nil {
+	if err := accounts.NewService(&s).PrepareInstance(ctx); err != nil {
 		t.Fatal(err)
 	}
 	handler := core.Handler(s)
@@ -259,7 +258,7 @@ func TestInstance(t *testing.T) {
 		setup := object{"name": "Root", "email": "Root@example.test", "password": password}
 		exec("UPDATE instance_settings SET setup_open_until=now()")
 		owner.call(409, "POST", "/api/auth/setup", setup)
-		if err := accounts.NewService(&s).PrepareInstance(ctx, config.FromEnv().SignIn); err != nil {
+		if err := accounts.NewService(&s).PrepareInstance(ctx); err != nil {
 			t.Fatal(err)
 		}
 		setup["password"] = "short"
@@ -1541,25 +1540,6 @@ func TestInstance(t *testing.T) {
 		}
 		attacker.call(204, "POST", "/api/auth/login", object{"login": "casey", "password": password})
 		attacker.call(429, "POST", "/api/auth/login", object{"login": "someone-else", "password": "wrong password"})
-	})
-
-	t.Run("settings from the environment are copied once", func(t *testing.T) {
-		exec("UPDATE instance_settings SET imported=false")
-		for name, value := range map[string]string{"KAM_OIDC_ISSUER": "https://id.example.test/realms/main", "KAM_OIDC_CLIENT_ID": "my.app", "KAM_OIDC_CLIENT_SECRET": "hidden", "KAM_OIDC_MODE": "keycloak",
-			"KAM_KEYCLOAK_ADMIN_ROLES": "client:boss", "KAM_KEYCLOAK_MEMBER_ROLES": "client:staff, client:boss", "KAM_LOCAL_LOGIN": "false"} {
-			t.Setenv(name, value)
-		}
-		for range 2 {
-			if err := accounts.NewService(&s).PrepareInstance(ctx, config.FromEnv().SignIn); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if got := text("SELECT name||' '||roles_path||' '||enabled||' '||(SELECT string_agg(value||'='||role,',' ORDER BY value) FROM sign_in_roles) FROM sign_in_providers"); got != `Keycloak resource_access."my.app".roles true boss=admin,staff=member` {
-			t.Fatal(got)
-		}
-		if text("SELECT password_login::text FROM instance_settings") != "false" {
-			t.Fatal("password sign-in should be off")
-		}
 	})
 
 	t.Run("a server command helps when nobody can sign in as Root", func(t *testing.T) {

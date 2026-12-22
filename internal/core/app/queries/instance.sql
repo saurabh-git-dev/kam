@@ -1,6 +1,6 @@
 -- name: InstanceSettings :one
 -- Root counts only while that person has a way to sign in.
-SELECT s.password_login,s.imported,s.two_step_required,s.root_two_step,s.step_app,s.step_passkey,s.step_email,s.mcp,s.own_apps,s.calendar_links,EXISTS(
+SELECT s.password_login,s.two_step_required,s.root_two_step,s.step_app,s.step_passkey,s.step_email,s.mcp,s.own_apps,s.calendar_links,EXISTS(
  SELECT 1 FROM members m JOIN people p ON p.id=m.person_id AND p.active WHERE m.role='root'
  AND (s.password_login AND p.password_hash IS NOT NULL OR EXISTS(SELECT 1 FROM oidc_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled WHERE i.person_id=p.id)))::boolean AS has_root
 FROM instance_settings s;

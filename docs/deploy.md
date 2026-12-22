@@ -199,14 +199,6 @@ Without these, attachments are off. Create the bucket first; kam never creates b
 | `KAM_S3_ADDRESSING` | `path` (default) or `virtual`, for providers that put the bucket in the host name |
 | `KAM_S3_SESSION_TOKEN` | Optional, for temporary keys |
 
-### Read once, then in Settings
-
-Older versions read sign-in settings from the environment. The first start copies them into **Settings → Sign-in
-methods** and ignores them after that. A new deployment can leave them empty and set up providers in Settings.
-
-`KAM_LOCAL_LOGIN`, `KAM_OIDC_ISSUER`, `KAM_OIDC_CLIENT_ID`, `KAM_OIDC_CLIENT_SECRET`, `KAM_OIDC_MODE`,
-`KAM_KEYCLOAK_ROLE_CLIENT`, `KAM_KEYCLOAK_ADMIN_ROLES`, `KAM_KEYCLOAK_MEMBER_ROLES`.
-
 ### Commands and development only
 
 | Variable | What it does |

@@ -31,7 +31,6 @@ type Config struct {
 
 	Email   Email
 	Storage Storage
-	SignIn  SignIn
 	GitHub  GitHub
 	Slack   Slack
 }
@@ -44,13 +43,6 @@ type Email struct {
 
 type Storage struct {
 	Endpoint, Bucket, AccessKey, SecretKey, SessionToken, Addressing, Region string
-}
-
-// SignIn is copied to the settings once. After that, people change it there.
-type SignIn struct {
-	LocalLogin                                    bool
-	Issuer, ClientID, ClientSecret, Mode          string
-	KeycloakClient, KeycloakAdmin, KeycloakMember string
 }
 
 type GitHub struct{ RelayURL string }
@@ -80,16 +72,6 @@ func FromEnv() Config {
 			SessionToken: env("KAM_S3_SESSION_TOKEN"),
 			Addressing:   env("KAM_S3_ADDRESSING"),
 			Region:       env("KAM_S3_REGION"),
-		},
-		SignIn: SignIn{
-			LocalLogin:     env("KAM_LOCAL_LOGIN") != "false",
-			Issuer:         env("KAM_OIDC_ISSUER"),
-			ClientID:       env("KAM_OIDC_CLIENT_ID"),
-			ClientSecret:   env("KAM_OIDC_CLIENT_SECRET"),
-			Mode:           env("KAM_OIDC_MODE"),
-			KeycloakClient: env("KAM_KEYCLOAK_ROLE_CLIENT"),
-			KeycloakAdmin:  env("KAM_KEYCLOAK_ADMIN_ROLES"),
-			KeycloakMember: env("KAM_KEYCLOAK_MEMBER_ROLES"),
 		},
 		GitHub: GitHub{
 			RelayURL: env("KAM_DEV_GITHUB_RELAY_URL"),

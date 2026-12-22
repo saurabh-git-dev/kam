@@ -2,6 +2,9 @@ package accounts
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"strings"
 
 	"kam/internal/core/accounts/queries"
 
@@ -78,6 +81,25 @@ func MyTimeZone(ctx context.Context, db queries.DBTX, id uuid.UUID) (string, err
 
 func PasswordAllowed(ctx context.Context, db queries.DBTX, id uuid.UUID) (bool, error) {
 	return queries.New(db).PasswordAllowed(ctx, id)
+}
+
+// ProviderIssuer is the issuer of the provider with the name, or of the only one turned on when the name is empty.
+func ProviderIssuer(ctx context.Context, db queries.DBTX, name string) (string, error) {
+	providers, err := queries.New(db).ProviderIssuers(ctx)
+	if err != nil {
+		return "", err
+	}
+	names := make([]string, len(providers))
+	for i, p := range providers {
+		if strings.EqualFold(p.Name, name) || name == "" && len(providers) == 1 {
+			return p.Issuer, nil
+		}
+		names[i] = p.Name
+	}
+	if len(providers) == 0 {
+		return "", errors.New("no sign-in provider is turned on. Add one under Settings → Sign-in methods")
+	}
+	return "", fmt.Errorf("name the sign-in provider after the subject, one of: %s", strings.Join(names, ", "))
 }
 
 func PersonByEmail(ctx context.Context, db queries.DBTX, email string) (Person, error) {

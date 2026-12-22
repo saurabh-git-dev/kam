@@ -44,7 +44,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account add EMAIL NAME ROLE [OIDC_SUBJECT] | account root EMAIL | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
+	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account add EMAIL NAME ROLE [OIDC_SUBJECT [PROVIDER]] | account root EMAIL | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -98,10 +98,10 @@ func run(ctx context.Context, args []string) error {
 		if len(args) == 3 && args[1] == "root" {
 			return rootAccount(ctx, db, settings, args[2])
 		}
-		if len(args) < 5 || len(args) > 6 || args[1] != "add" {
+		if len(args) < 5 || len(args) > 7 || args[1] != "add" {
 			return usage
 		}
-		return addAccount(ctx, db, settings, args[2:])
+		return addAccount(ctx, db, settings.AccountPassword, args[2:])
 	case "serve":
 		if len(args) != 1 {
 			return usage
@@ -158,21 +158,27 @@ func rootAccount(ctx context.Context, db *pgxpool.Pool, settings config.Config, 
 	return nil
 }
 
-func addAccount(ctx context.Context, db *pgxpool.Pool, settings config.Config, args []string) error {
+func addAccount(ctx context.Context, db *pgxpool.Pool, password string, args []string) error {
 	email, name, role := strings.ToLower(strings.TrimSpace(args[0])), strings.TrimSpace(args[1]), args[2]
 	parsed, err := mail.ParseAddress(email)
 	if err != nil || parsed.Address != email || name == "" || role == "root" {
 		return errors.New("provide an email address, a name and the ID of a role, such as admin or member. For Root, add the account first and then use account root")
 	}
-	subject, issuer := "", settings.SignIn.Issuer
-	if len(args) == 4 {
-		subject = strings.TrimSpace(args[3])
-		if issuer == "" || subject == "" {
-			return errors.New("OIDC account requires KAM_OIDC_ISSUER and a subject")
+	subject, issuer := "", ""
+	if len(args) >= 4 {
+		if subject = strings.TrimSpace(args[3]); subject == "" {
+			return errors.New("give the subject of the account at the sign-in provider")
+		}
+		name := ""
+		if len(args) == 5 {
+			name = strings.TrimSpace(args[4])
+		}
+		if issuer, err = accounts.ProviderIssuer(ctx, db, name); err != nil {
+			return err
 		}
 	}
 	var hash *string
-	if password := settings.AccountPassword; password != "" {
+	if password != "" {
 		value, err := auth.HashPassword(password)
 		if err != nil {
 			return err
