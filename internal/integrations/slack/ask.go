@@ -15,7 +15,7 @@ import (
 )
 
 // `/pilot ask` answers in Slack, where only the person who asked sees it. The same question and answer are a private
-// chat in kam, which core keeps: Pilot AI answers in core, and Slack shows the answer.
+// chat in kam, which core keeps: Pilot AI answers in core, and the bot shows the answer in Slack.
 
 var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 

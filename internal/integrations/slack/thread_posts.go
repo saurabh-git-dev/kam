@@ -36,7 +36,7 @@ func (h Hub) SendThreadPosts(ctx context.Context) (bool, error) {
 	}
 	delivered, err := h.postSlackThread(ctx, thread, ids)
 	if err != nil && slackThreadGone(err) {
-		// Pilot can no longer post here, so show updates as off instead of failing on every change.
+		// The bot can no longer post here, so show updates as off instead of failing on every change.
 		err = errors.Join(err, h.store.SetSlackThreadUpdates(ctx, queries.SetSlackThreadUpdatesParams{ThreadID: thread}))
 	} else if err != nil && attempts < NotificationAttempts {
 		// The lease has already set the next attempt.

@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Reactions on comments that are messages of tracked threads go both ways. Pilot puts a reaction made in kam on the
+// Reactions on comments that are messages of tracked threads go both ways. The bot puts a reaction made in kam on the
 // message, once for everyone in kam, and takes it off when nobody in kam has it any more. A reaction in Slack becomes
 // the reaction of the person whose Slack account made it.
 

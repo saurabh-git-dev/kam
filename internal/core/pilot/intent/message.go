@@ -1,4 +1,4 @@
-// Package intent works out what a plain message to Pilot asks for. It uses rules only: no AI, database or Slack calls.
+// Package intent works out what a plain message to kam's chat bot asks for. It uses rules only: no AI, database or Slack calls.
 package intent
 
 import (
@@ -22,7 +22,7 @@ var (
 	credential = regexp.MustCompile(`(?i)xox[abeprs]-[\w-]{10,}|xapp-[\w-]{10,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|sk-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|https?://[^\s/:@]+:[^\s/@]+@|\b(?:password|passwd|secret|api[ _-]?key|token)\s*(?:is|[:=])\s*\S*[0-9]\S*`)
 )
 
-// Clean turns Slack markup into plain text and removes the mention of Pilot itself. Other people stay as @U123.
+// Clean turns Slack markup into plain text and removes the mention of the bot itself. Other people stay as @U123.
 func Clean(text, bot string) string {
 	text = slackToken.ReplaceAllStringFunc(text, func(token string) string {
 		target, label, _ := strings.Cut(token[1:len(token)-1], "|")

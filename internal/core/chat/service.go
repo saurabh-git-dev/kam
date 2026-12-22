@@ -1,5 +1,5 @@
 // Package chat is what core answers the providers of chat services, such as Slack: chat.Core, built on the services of
-// items, files and Pilot, with the rights of the person checked in SQL as for the web app. It has no routes: the providers
+// items, files and Pilot AI, with the rights of the person checked in SQL as for the web app. It has no routes: the providers
 // declare their own, and the router mounts them.
 package chat
 

@@ -17,7 +17,7 @@ import (
 )
 
 // slackThreadForPosting finds a linked thread the caller may post to: they can edit the item, they are in the
-// channel, and Pilot is too. It answers the request when any of that is missing.
+// channel, and the bot is too. It answers the request when any of that is missing.
 func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, scope itemScope) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param("thread"))
 	if err != nil {
@@ -88,7 +88,7 @@ func (h handlers) SetThreadUpdates(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// UnlinkThread needs only edit access to the item, so a link can be removed after Pilot or the person has left
+// UnlinkThread needs only edit access to the item, so a link can be removed after the bot or the person has left
 // the channel.
 func (h handlers) UnlinkThread(c *gin.Context) {
 	scope, ok := h.itemScope(c)

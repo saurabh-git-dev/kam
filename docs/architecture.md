@@ -118,13 +118,13 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
 - **Chat** (`chat.Families`): Slack is the chat integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
-  answers what Slack sends (`/pilot`, mentions and direct messages, buttons, menus and forms), shows Pilot's replies
-  and cards, sends notifications, thread posts and files in the background, and answers the web app's addresses about
+  answers what Slack sends (`/pilot`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
+  the bot's replies and cards, sends notifications, thread posts and files in the background, and answers the web app's addresses about
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
   - **`chat.Core`** is everything else the provider asks of core, with the person whose rights apply: who a person is
     in kam and what they may do (the provider knows from its store whose Slack account a member is), the work items
-    and the validations of their fields, the notifications and thread posts core queues, files, and Pilot (the rules
-    of `internal/core/pilot/intent` and Pilot AI). `core/chat` answers it, built on the services of items, files and
+    and the validations of their fields, the notifications and thread posts core queues, files, the rules that read
+    a message (`internal/core/pilot/intent`, no AI), and Pilot AI, which the bot asks only for what its rules cannot read. `core/chat` answers it, built on the services of items, files and
     Pilot, with the rights checked in SQL as for the web app. A method that takes the provider's `pgx.Tx` runs in the same
     transaction as the provider's own writes.
   - **Hooks**: a `chat.Family` gives core what core starts: `FetchFile` in core's file work, `Connected` for the

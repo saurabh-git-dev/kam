@@ -8,8 +8,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// What Pilot in a chat service asks of core. The provider talks with the person and shows Pilot's replies; core keeps
-// the rules that read a message (internal/core/pilot/intent) and Pilot AI, and only ever answers what the person asked.
+// What kam's bot in a chat service asks of core. The provider talks with the person and shows the bot's replies; core
+// keeps the rules that read a message (internal/core/pilot/intent, no AI) and Pilot AI, kam's AI, which the bot asks
+// for what its rules cannot read. Core only ever answers what the person asked.
 
 type Pilot interface {
 	Rules
@@ -26,7 +27,7 @@ type Pilot interface {
 	KeepUnclear(ctx context.Context, tx pgx.Tx, text string) error
 }
 
-// Rules are Pilot's rules for reading a message, which need nothing but the text and what the sender can use. Each
+// Rules are the bot's rules for reading a message, without AI, which need nothing but the text and what the sender can use. Each
 // is the function of the same name in internal/core/pilot/intent; Read is pilot.Parse.
 type Rules interface {
 	Clean(text, bot string) string
@@ -143,7 +144,7 @@ type Named struct {
 	Status   string   // The words used, such as "todo" or "in review".
 	Labels   []string // As written, such as "Need Information".
 	Assignee string   // "me", a member of the service such as @U123, or a name.
-	Project  string   // A key that is none of the sender's writable projects. Pilot never says whether it exists.
+	Project  string   // A key that is none of the sender's writable projects. The bot never says whether it exists.
 	Unclear  []string // Things the message names twice, such as two statuses.
 }
 

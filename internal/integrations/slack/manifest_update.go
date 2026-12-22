@@ -70,7 +70,7 @@ func (s handlers) updateApp(c *gin.Context) (ManifestUpdateResult, bool) {
 	return result, true
 }
 
-// SetAppName saves the name people see for the app in Slack. When Pilot is installed and the app's settings token is
+// SetAppName saves the name people see for the app in Slack. When the app is installed and its settings token is
 // saved, the app in Slack is renamed at once; otherwise the name is used when the app is made or next updated.
 func (s handlers) SetAppName(c *gin.Context) {
 	var input SetAppNameInput
@@ -109,8 +109,8 @@ func (s handlers) SetAppName(c *gin.Context) {
 	c.JSON(http.StatusOK, answer)
 }
 
-// appUpdatable reports whether kam can change the installed app in Slack: Pilot is installed with its signing secret,
-// the app's settings token is saved and Slack can reach Pilot's addresses.
+// appUpdatable reports whether kam can change the installed app in Slack: the app is installed with its signing secret,
+// the app's settings token is saved and Slack can reach kam's addresses.
 func (s handlers) appUpdatable(ctx context.Context) (bool, error) {
 	if !s.PilotURLs().Public() {
 		return false, nil

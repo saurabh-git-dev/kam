@@ -181,7 +181,7 @@ type StartSignInInput struct {
 
 var errSlackConnectGrant = errors.New("invalid or expired Slack connect link")
 
-// slackConnectGrant is what a connect link that Pilot gives in Slack holds, sealed with ConnectScope (AccountPrompt).
+// slackConnectGrant is what a connect link that the bot gives in Slack holds, sealed with ConnectScope (AccountPrompt).
 type slackConnectGrant struct {
 	Team      string `json:"team"`
 	User      string `json:"user"`

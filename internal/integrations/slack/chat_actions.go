@@ -25,7 +25,7 @@ const (
 )
 
 // pilotChange holds IDs and fixed values that were already matched. An assignee or due date of "none" clears the field.
-// Pilot accepts older story and epic intents as synonyms for feature requests (classificationKey).
+// The bot accepts older story and epic intents as synonyms for feature requests (classificationKey).
 type pilotChange struct {
 	Status   string `json:"s,omitempty"`
 	Priority string `json:"p,omitempty"`

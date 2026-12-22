@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// What a chat provider's cards, forms and Pilot ask of core about people and work items. The rights of the person are
+// What a chat provider's cards, forms and bot replies ask of core about people and work items. The rights of the person are
 // checked in SQL. A tx is the provider's.
 
 func (c chatCore) db(tx pgx.Tx) queries.DBTX {

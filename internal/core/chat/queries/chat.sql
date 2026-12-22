@@ -148,7 +148,7 @@ ORDER BY w.number;
 SELECT u.id,u.name FROM people u WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active;
 
 -- name: ChatSender :one
--- A person while they are active, with whether their role includes Pilot. The provider knows whose account in the
+-- A person while they are active, with whether their role includes Pilot AI. The provider knows whose account in the
 -- service it is. In a transaction, the person stays as they are until it ends.
 SELECT actor.id,can(actor.id,'ai.use')::boolean AS may_ask
 FROM people actor JOIN members wm ON wm.person_id=actor.id
@@ -306,7 +306,7 @@ WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND h.a
 ORDER BY h.id;
 
 -- name: DeleteUntouchedItem :execrows
--- Undo of new work from Pilot. Only its creator may, and only while nothing has happened to it since it was created:
+-- Undo of new work from the chat bot. Only its creator may, and only while nothing has happened to it since it was created:
 -- no later change, nothing from anyone else, no relation and no file.
 DELETE FROM work_items w USING projects p
 WHERE p.id=w.project_id AND p.key=sqlc.arg(project_key)::text AND w.number=sqlc.arg(item_number)::bigint

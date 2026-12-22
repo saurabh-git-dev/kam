@@ -28,7 +28,7 @@ const pilotHelp = "Mention me in plain words. In a thread, try `create a task fr
 	"Forms are under `/pilot create`, `/pilot update ATL-42` and `/pilot comment ATL-42`."
 
 // PilotChat answers one message. It works inside the transaction that also records the Slack event, so a retry
-// cannot save anything twice. How Pilot reads the message, and what it reads and changes in kam, it asks of core.
+// cannot save anything twice. The rules that read the message, and what it reads and changes in kam, it asks of core.
 type PilotChat struct {
 	Hub
 	tx      pgx.Tx
@@ -36,7 +36,7 @@ type PilotChat struct {
 	Account slackAccount
 	actor   point.Sender
 	Source  ThreadSource // Empty in a direct message, where there is no thread to link.
-	Bot     string       // Pilot's own Slack member ID.
+	Bot     string       // The bot's own Slack member ID.
 	Until   string       // When the message being answered was sent.
 	Files   []string     // Slack files sent with that message.
 }
@@ -443,7 +443,7 @@ func (chat PilotChat) comment(ctx context.Context, intent point.Intent, key stri
 }
 
 // openConversation reports whether a message can be saved without asking about its audience. A direct message to
-// Pilot counts, because the sender wrote it for Pilot. When Slack cannot say, the channel is treated as private.
+// the bot counts, because the sender wrote it for the bot. When Slack cannot say, the channel is treated as private.
 func (chat PilotChat) openConversation(ctx context.Context) bool {
 	if !chat.Source.Valid() {
 		return true
@@ -834,7 +834,7 @@ func (chat PilotChat) chooseItem(intent point.Intent, items map[string]point.Ite
 	return reply
 }
 
-// unsureOrAsk hands a message the rules can't read to Pilot AI when AI is on in this kam. The person asked Pilot
+// unsureOrAsk hands a message the rules can't read to Pilot AI when AI is on in this kam. The person asked the bot
 // by mentioning it, so this is an answer they asked for. Short messages and keys that weren't found stay
 // with the plain reply: they are typos more often than questions.
 func (chat PilotChat) unsureOrAsk(ctx context.Context, message string, missing []string) (pilotReply, error) {

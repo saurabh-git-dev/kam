@@ -5,7 +5,7 @@ import (
 	"kam/internal/core/pilot/intent"
 )
 
-// The rules that read a message for Pilot in a chat service are core/pilot/intent's. These hand them over in the types
+// The rules that read a message for the bot of a chat service are core/pilot/intent's. These hand them over in the types
 // of the chat point, field by field, so that nothing is lost on the way there or back.
 
 func (chatCore) Clean(text, bot string) string { return intent.Clean(text, bot) }

@@ -6,7 +6,7 @@ description: How to add an integration to kam on the provider mechanism, such as
 # Add a provider
 
 An integration is one vendor, `internal/integrations/<vendor>`, on every extension point it serves: Slack is chat,
-notifications and Pilot's replies in one. Sign-in providers are apart, in `internal/signin/<vendor>`, even for a
+notifications and kam's Slack bot in one. Sign-in providers are apart, in `internal/signin/<vendor>`, even for a
 vendor that is also an integration, such as GitHub. Code that talks to the vendor and knows nothing of kam goes in
 `internal/libs/<name>`, which two integrations can share (`libs/gitea` for Gitea and Forgejo).
 
@@ -15,8 +15,8 @@ vendor that is also an integration, such as GitHub. Code that talks to the vendo
    examples: `integrations/gitlab`, `integrations/openrouter`. Sign-in is the point `auth` (implement
    `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services are
    the point `chat` (implement `chat.Family`, as `integrations/slack` does). A chat provider answers all that its
-   service sends, Pilot's messages included, and asks `chat.Core` for the rest: how Pilot reads a message (its rules),
-   Pilot AI, and the work items, never an area of `internal/core`.
+   service sends, its bot's messages included, and asks `chat.Core` for the rest: the rules that read a message,
+   Pilot AI as a service, and the work items, never an area of `internal/core`.
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
    tables), `About()` (its name and point) and `Register(*provider.Plug)`, which gives the point its implementation:
    `codehost.Families.Implement(kind, Family)` or `inference.Models.Implement(kind, p)`. Calls go out through
@@ -65,12 +65,12 @@ Implement `chat.Family` and register it on `chat.Families`, as `integrations/sla
 in kam:
 
 - **What it owns:** the connection and its settings, people's own accounts there, what the service sends (commands,
-  events, buttons and forms, each a signed hook), Pilot's replies and cards there, and the sending of what core queues
+  events, buttons and forms, each a signed hook), the bot's replies and cards there, and the sending of what core queues
   for it (notifications, thread posts, files), each a job of its own or a hook core runs. Its store knows whose account
   a member of the service is.
 - **Everything else through `chat.Core`**, with the person of kam: whether they are active and what they may do, the
   work items (find, create, change, comment, move), the notifications and thread posts to send and finishing them,
-  storing files, and Pilot (the rules of `internal/core/pilot/intent` and Pilot AI). Never an area of `internal/core`
+  storing files, the rules that read a message (`internal/core/pilot/intent`, no AI), and Pilot AI when the rules cannot read one. Never an area of `internal/core`
   or the database.
 - **Hooks** on its `chat.Family`, for what core starts: `FetchFile` (core's file work), `Connected` (the delivery
   settings) and `Forget` (a deleted person's accounts, in core's transaction).

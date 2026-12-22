@@ -37,8 +37,8 @@ type DiscussionError string
 
 func (err DiscussionError) Error() string { return string(err) }
 
-// readDiscussion returns what people wrote in a thread before thread.Until. Pilot's own messages and instructions to
-// Pilot are left out.
+// readDiscussion returns what people wrote in a thread before thread.Until. The bot's own messages and instructions to
+// the bot are left out.
 func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, thread *pilotThread) ([]point.Message, error) {
 	var result struct {
 		Messages []struct {

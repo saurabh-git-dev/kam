@@ -1,7 +1,7 @@
 // Package chat is the extension point of the services where people talk, such as Slack. Its provider is all of the
-// service in kam: the app there, sign-in with it and people's own accounts, and Pilot there with its commands,
-// cards, replies and notifications. What it reads and changes in kam, and how Pilot understands and answers, it asks
-// of core through Core.
+// service in kam: the app there, sign-in with it and people's own accounts, and kam's bot there with its commands,
+// cards, replies and notifications. What it reads and changes in kam, the rules that read a message and Pilot AI, it
+// asks of core through Core.
 package chat
 
 import (
@@ -78,7 +78,7 @@ type Core interface {
 	// FileLimits are the largest file kam keeps and the longest a download may take.
 	FileLimits() (size int64, wait time.Duration)
 	ValidFileName(name string) bool
-	// LeaveOutSecrets is the text without what looks like a password or key, by the rules of Pilot.
+	// LeaveOutSecrets is the text without what looks like a password or key, by the rules that read a message.
 	LeaveOutSecrets(text string) string
 	ReceiveFile(body io.Reader) (ReceivedFile, error)
 	PutFile(ctx context.Context, file ReceivedFile) (uuid.UUID, error)
@@ -90,7 +90,7 @@ type Core interface {
 	StoresFiles() bool
 
 	// Sender is a person, whose account in the service the provider knows, while they are active in kam, with
-	// whether their role includes Pilot. It is pgx.ErrNoRows for anyone else. In tx, the person stays as they are
+	// whether their role includes Pilot AI. It is pgx.ErrNoRows for anyone else. In tx, the person stays as they are
 	// until it ends; tx may be nil.
 	Sender(ctx context.Context, tx pgx.Tx, person uuid.UUID) (Sender, error)
 	ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUID) ([]PersonName, error)

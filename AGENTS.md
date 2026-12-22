@@ -1,8 +1,9 @@
 # Notes for AI agents
 
 kam is a self-hosted platform for a team's knowledge: topics, tasks, decisions and projects in one Postgres
-database, with Slack as the place people talk and one query layer that every surface uses. **Pilot** is its assistant
-(the Slack bot, Ask and the Planner). When available, read the local [.progress/design.md](.progress/design.md) before changing anything. It is the source
+database, with Slack as the place people talk and one query layer that every surface uses. **Pilot** is its AI
+(chats, Ask, the Planner, summaries and @Pilot in comments). kam's Slack bot is not Pilot: it is the Slack integration,
+which reads messages by rules and asks Pilot as a service only for what its rules cannot read. When available, read the local [.progress/design.md](.progress/design.md) before changing anything. It is the source
 for the data model, the permissions model, the stack (D7) and the phase plan.
 
 ## Where code belongs
