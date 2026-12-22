@@ -48,6 +48,8 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
   notes are made from them ([commit](.claude/skills/commit/SKILL.md)).
 - **Schema changes are migrations.** Add a new one, core's in `internal/core/migrations` and an integration's in its own
   `migrations` with its prefix; never edit an applied one ([add-migration](.claude/skills/add-migration/SKILL.md)).
+- **A new table, database function or trigger needs a yes first.** Try to do without; if the feature really needs it,
+  propose the plan and the schema and wait for the person ([propose-schema](.claude/skills/propose-schema/SKILL.md)).
 - **Models:** `claude-opus-5-5` for Ask, the Planner and drafts. Don't change them without running the evals in the
   design's §11.
 - Ask before adding a major dependency. Don't fix unrelated code alongside a change.

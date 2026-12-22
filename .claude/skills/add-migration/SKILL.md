@@ -5,6 +5,9 @@ description: How to change the database of kam safely. Use before adding a table
 
 # Change the database
 
+**A new table, function or trigger is proposed and agreed first:** [propose-schema](../propose-schema/SKILL.md). Come back
+here with the person's yes.
+
 Every change to the database is a migration, and every migration has an owner:
 
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
