@@ -116,7 +116,7 @@ func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, ch
 		_, _, err = h.sendItemMessage(ctx, token, "", &prior, all)
 		if err == nil {
 			save(prior.Channel, prior.Ts, shown)
-			return h.replyInThread(ctx, token, prior.Channel, prior.Ts, changes)
+			return h.replyInThread(ctx, token, member, prior.Channel, prior.Ts, changes)
 		}
 		if kit.RateLimited(err) {
 			return err
@@ -153,8 +153,9 @@ func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *qu
 }
 
 // replyInThread tells of mentions, new comments and reactions to the person's comments under the item's message,
-// because an edit makes no sound.
-func (h Hub) replyInThread(ctx context.Context, token, channel, ts string, changes []notify.Notice) error {
+// because an edit makes no sound. The reply names the person: Slack is silent about replies in a thread that someone
+// does not follow, and nobody follows the thread of a message from the app until they are named in it.
+func (h Hub) replyInThread(ctx context.Context, token, member, channel, ts string, changes []notify.Notice) error {
 	var lines []string
 	for _, c := range changes {
 		if c.Field != "comment" && c.Field != "reaction" && !c.Mentioned {
@@ -170,7 +171,7 @@ func (h Hub) replyInThread(ctx context.Context, token, channel, ts string, chang
 		return nil
 	}
 	return kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.postMessage",
-		support.H{"channel": channel, "thread_ts": ts, "text": strings.Join(lines, "\n"), "unfurl_links": false, "unfurl_media": false}, nil)
+		support.H{"channel": channel, "thread_ts": ts, "text": "<@" + member + "> " + strings.Join(lines, "\n"), "unfurl_links": false, "unfurl_media": false}, nil)
 }
 
 func (h Hub) slackItemNotification(changes []notify.Notice, table bool) (string, []support.H) {

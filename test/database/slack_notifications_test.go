@@ -468,7 +468,7 @@ func TestSlackNotifications(t *testing.T) {
 	contains(updates[0], `"ts":"1700000000.000001"`, `"channel":"D123"`, "First look", "changed the status to ✅ Completed")
 	change(items[3], worker, "comment", "Second look")
 	due()
-	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, "Jordan commented: Second look")
+	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, `\u003c@U123\u003e Jordan commented: Second look`)
 	contains(updates[1], "First look", "Second look", "changed the status to ✅ Completed")
 	// A reaction to your comment also replies in the thread.
 	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'slack')`, owner)
@@ -489,7 +489,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	due()
-	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, "Jordan reacted 🎉 to your comment: Mine")
+	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, `\u003c@U123\u003e Jordan reacted 🎉 to your comment: Mine`)
 	exec(`DELETE FROM notification_places WHERE person_id=$1 AND provider='slack'`, owner)
 	// A week later the next change starts a new message, and so does one whose edit fails.
 	exec("UPDATE slack_item_messages SET posted_at=now()-interval '8 days'")
