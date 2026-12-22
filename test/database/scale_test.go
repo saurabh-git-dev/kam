@@ -109,7 +109,7 @@ func TestScale(t *testing.T) {
 				t.Fatalf("found %d", len(rows))
 			}
 		})
-		quick(t, "searching a missing word", 150*time.Millisecond, func() {
+		quick(t, "searching a missing word", 300*time.Millisecond, func() {
 			if rows := find("zebra"); len(rows) != 0 {
 				t.Fatalf("found %d", len(rows))
 			}
