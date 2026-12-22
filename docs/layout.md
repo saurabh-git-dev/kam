@@ -31,6 +31,7 @@ addresses are in its own folder under `internal/integrations`.
 | `ui/` | The React web app, embedded into the binary at build. [ui/README.md](../ui/README.md) has its folders |
 | `scripts/test-db.sh` | Runs all Go tests with an empty Postgres in Docker |
 | `scripts/check-commits.sh` | Checks that commit messages follow [the commit skill](../.claude/skills/commit/SKILL.md) |
+| `.githooks` | Git hooks, turned on in a clone with `git config core.hooksPath .githooks`: `commit-msg` runs that check on the message being written |
 | `scripts/release-notes.sh`, `scripts/release-tags.sh`, `scripts/install-semantic-release.sh`, `scripts/put-section.sh` | What the release workflows run: the notes from the commits, the image tags of a version, the checked download of go-semantic-release, and one part of a release's text |
 | `.github/workflows` | Tests on GitHub, and how a release is built. [releases.md](releases.md) explains them |
 | `test/harness` | The end-to-end harness: kam on a free port with its own database and mail catcher, seeded people, and checkers that hold every answer to `docs/openapi.json`, RFC 9457, the OAuth RFCs, MCP and Standard Webhooks |

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Refuses a commit whose message does not follow .claude/skills/commit/SKILL.md, while it can still be reworded.
+# Turn the hooks of this folder on once in a clone: git config core.hooksPath .githooks
+exec bash "$(git rev-parse --show-toplevel)/scripts/check-commits.sh" --message "$1"

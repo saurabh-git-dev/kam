@@ -12,4 +12,5 @@ go.sum text eol=lf
 
 # Scripts and workflows run on Linux, and Git Bash wants LF as well.
 *.sh text eol=lf
+.githooks/** text eol=lf
 .github/** text eol=lf

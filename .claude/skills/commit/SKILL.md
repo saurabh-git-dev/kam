@@ -30,5 +30,6 @@ What changed for the people who use kam, and why, when the first line does not s
 5. **No item keys,** such as `ATL-12` or a `Refs:` line. They mean nothing to people outside the team.
 6. **One change per commit.** A fix found on the way is a commit of its own.
 
-`bash scripts/check-commits.sh origin/main..HEAD` checks the messages, as GitHub does for each push and pull request.
+`bash scripts/check-commits.sh origin/main..HEAD` checks the messages, as GitHub does for each pull request. The hook in
+`.githooks` checks each message as you commit, once `git config core.hooksPath .githooks` has turned it on in your clone.
 How a release is made is in [docs/releases.md](../../../docs/releases.md).

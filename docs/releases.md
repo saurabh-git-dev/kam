@@ -43,7 +43,7 @@ change raises the second. The notes of a stable version include what its alphas 
 
 | Workflow | When | What |
 |---|---|---|
-| `checks.yml` | Every pull request and push to main | Commit messages, formatting, and the Go, database, API and web app tests |
+| `checks.yml` | Every pull request and push to main | Formatting, and the Go, database, API and web app tests. For a pull request, its commit messages too |
 | `nightly.yml` | Every night, if main changed since the last run | The browser tests in `ui/e2e` |
 | `release-notes.yml` | By hand, or by `release.yml` when a release has no notes | The notes of a release |
 | `release.yml` | A release is published, or by hand for a published release | The image |

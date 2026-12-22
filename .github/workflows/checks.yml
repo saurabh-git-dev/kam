@@ -18,7 +18,8 @@ concurrency:
 jobs:
     commits:
         name: Commit messages
-        if: github.event_name != 'workflow_dispatch'
+        # Only where a message can still be reworded. A commit pushed to main is checked before it exists, by .githooks/commit-msg.
+        if: github.event_name == 'pull_request'
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         steps:
@@ -27,12 +28,9 @@ jobs:
                   fetch-depth: 0
             - name: Check the messages
               env:
-                  FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
-                  TO: ${{ github.event.pull_request.head.sha || github.sha }}
-              run: |
-                  # After a forced push, the commit from before may be gone.
-                  git cat-file -e "$FROM^{commit}" 2>/dev/null || FROM="$TO~1"
-                  bash scripts/check-commits.sh "$FROM..$TO"
+                  FROM: ${{ github.event.pull_request.base.sha }}
+                  TO: ${{ github.event.pull_request.head.sha }}
+              run: bash scripts/check-commits.sh "$FROM..$TO"
 
     go:
         name: Go and database tests
