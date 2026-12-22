@@ -239,7 +239,11 @@ inbox is always there.
 **Rules.** Each channel has up to ten rules of its own. A rule says:
 
 - **when** it sends: right away, or a bundle every 15, 30, 60 or 180 minutes. Email never sends right away: each email
-  rule is a summary, every 15 minutes up to once a day.
+  rule is a summary, every 15 minutes or more. A rule can also be a **digest**: every day, every week on a weekday, or
+  every month on a day (on the 31st, a shorter month sends on its last day), at a time of your day in your time zone.
+  Email offers all three digests and Slack the daily and weekly ones. A digest holds everything its rule matched since
+  the last one and comes as one message, within a few minutes of its time; with nothing in it, nothing is sent. Quiet
+  hours and snoozes never hold a digest back.
 - **which events**: mentions (on items you watch or not), replies to your comments, reactions to your comments,
   assignments, reminders, no longer blocked, status, comments, other assignees, due date and the minor edits. A reply or
   a reaction to your comment reaches you even on an item you don't watch, as a mention does.
@@ -248,7 +252,8 @@ inbox is always there.
 - **filters**, folded under **Filters**: priority and whose work (assigned to you, watching, mentioned, created by you).
 - an **on/off** switch, to keep a rule without using it.
 
-A change that matches several rules of a channel comes once, by the earliest. At first:
+A change that matches several rules of a channel comes once: right away if a rule says so, else by the rule that sends
+soonest. At first:
 
 - **Inbox**: right away, for assignments, other assignees, comments, due dates, mentions, reminders, status, no longer
   blocked, replies, reactions and other activity.
