@@ -214,16 +214,19 @@ func (h handlers) StartGitHubRegistration(c *gin.Context) {
 	manifest := gin.H{
 		"name": input.AppName, "url": h.plug.Origin, "public": false,
 		"hook_attributes":     gin.H{"url": hook, "active": true},
-		"redirect_url":        h.plug.Origin + "/api/v1/integrations/github/registration/callback",
+		"redirect_url":        h.plug.Origin + registrationPath + "/callback",
 		"setup_url":           h.plug.Origin + settingsPage,
 		"callback_urls":       []string{h.plug.Origin + "/api/v1/integrations/github/account/callback"},
 		"default_permissions": gin.H{"issues": "read", "pull_requests": "read", "contents": "read", "checks": "read"},
 		"default_events":      []string{"issues", "pull_request"},
 	}
-	c.JSON(http.StatusOK, GitHubRegistrationAnswer{
-		Action:   ownerSettingsURL(at, owner.Login, owner.Type) + "/apps/new?state=" + url.QueryEscape(state),
-		Manifest: manifest,
-	})
+	action := ownerSettingsURL(at, owner.Login, owner.Type) + "/apps/new?state=" + url.QueryEscape(state)
+	page, err := h.registrationPage(actor.ID.String(), action, manifest)
+	if err != nil {
+		h.failed(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, GitHubRegistrationAnswer{Page: page})
 }
 
 func (h handlers) FinishGitHubRegistration(c *gin.Context) {
@@ -391,6 +394,5 @@ type StartGitHubRegistrationInput struct {
 }
 
 type GitHubRegistrationAnswer struct {
-	Action   string `json:"action" format:"uri"`
-	Manifest gin.H  `json:"manifest"`
+	Page string `json:"page" doc:"The address on this server to open in the browser, which goes on to GitHub."`
 }

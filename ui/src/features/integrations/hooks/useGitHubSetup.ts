@@ -20,27 +20,6 @@ function registrationError(status: number) {
     return "Could not start registration. Check the GitHub address, account name, App name, and HTTPS webhook URL."
 }
 
-function hostOf(typed: string) {
-    const host = new URL(typed.includes("://") ? typed : "https://" + (typed || "github.com")).host
-    return /^(www|api)\.github\.com$/i.test(host) ? "github.com" : host.toLowerCase()
-}
-
-function post(address: string, manifest: object, at: string) {
-    const action = new URL(address)
-    if (action.protocol !== "https:" || action.host !== hostOf(at))
-        throw new Error("Invalid GitHub registration URL.")
-    const form = document.createElement("form")
-    form.action = action.href
-    form.method = "POST"
-    const field = document.createElement("input")
-    field.type = "hidden"
-    field.name = "manifest"
-    field.value = JSON.stringify(manifest)
-    form.append(field)
-    document.body.append(form)
-    form.submit()
-}
-
 export type Registration = { fields: Record<string, string>; replace: boolean }
 
 export function useGitHubSetup(workspace: string) {
@@ -79,7 +58,8 @@ export function useGitHubSetup(workspace: string) {
                 .catch((error) => {
                     throw new Error(registrationError(statusOf(error)))
                 })
-            post(registration.action, registration.manifest, fields.address)
+            // This page of kam posts the App's manifest to GitHub.
+            location.assign(registration.page)
         },
     })
     return { github, installed, configure, register }
