@@ -107,21 +107,31 @@ func slackTables(text string) string {
 
 // CommentBlocks quotes a comment in a message. While `table` is true, the first table becomes a real one.
 func CommentBlocks(comment string, limit int, table *bool) []support.H {
-	var blocks []support.H
-	quote := func(text string) {
+	return commentBlocks(comment, utf8.RuneCountInString(comment) > CommentRead, table, func(text string) []support.H {
 		if elements := Quoted(text, limit); len(elements) > 0 {
-			blocks = append(blocks, RichBlock(support.H{"type": "rich_text_quote", "elements": elements}))
+			return []support.H{{"type": "rich_text_quote", "elements": elements}}
+		}
+		return nil
+	})
+}
+
+// commentBlocks is a comment whose text, but for a real table, write formats. A comment that is cut may end within a row.
+func commentBlocks(comment string, cut bool, table *bool, write func(text string) []support.H) []support.H {
+	var blocks []support.H
+	add := func(text string) {
+		if elements := write(text); len(elements) > 0 {
+			blocks = append(blocks, RichBlock(elements...))
 		}
 	}
 	lines := strings.Split(comment, "\n")
 	start, after, rows := NextTable(lines, 0)
 	if !*table || len(rows) < 2 || len(rows[0]) == 0 {
-		quote(comment)
+		add(comment)
 		return blocks
 	}
 	*table = false
-	if after == len(lines) && utf8.RuneCountInString(comment) > CommentRead && len(rows) > 2 {
-		rows = rows[:len(rows)-1] // The comment was cut here, maybe within this row.
+	if after == len(lines) && cut && len(rows) > 2 {
+		rows = rows[:len(rows)-1]
 	}
 	width := min(len(rows[0]), slackTableColumns)
 	made := make([][]support.H, 0, len(rows))
@@ -140,8 +150,8 @@ func CommentBlocks(comment string, limit int, table *bool) []support.H {
 		}
 		made = append(made, row)
 	}
-	quote(strings.Join(lines[:start], "\n"))
+	add(strings.Join(lines[:start], "\n"))
 	blocks = append(blocks, support.H{"type": "data_table", "caption": "Table in the comment", "page_size": 10, "row_header_column_index": 0, "rows": made})
-	quote(strings.Join(lines[after:], "\n"))
+	add(strings.Join(lines[after:], "\n"))
 	return blocks
 }

@@ -242,7 +242,7 @@ SELECT h.id AS activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title
  CASE WHEN e.reaction IS NOT NULL THEN 'reaction' WHEN h.field IN ('assignee','also assigned') AND h.new_value<>person.id::text THEN 'assignees' WHEN h.field='blocked' THEN h.new_value WHEN h.field='reminder' THEN h.new_value ELSE h.field END::text AS field,coalesce(reactor.name,u.name)::text AS actor_name,coalesce(e.reaction,'')::text AS reaction,h.at,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.icon,'')::text AS changed_icon,
  CASE WHEN h.field='priority' THEN coalesce(initial.old_value,'') ELSE '' END::text AS prior_priority,
  CASE WHEN h.field='priority' THEN h.new_value ELSE '' END::text AS next_priority,
- CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id),'')),2001) ELSE '' END::text AS comment,
+ CASE WHEN h.field='comment' THEN left(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id),''),3000) ELSE '' END::text AS comment,
  (e.reaction IS NULL AND person.id=ANY(h.mentions))::boolean AS mentioned,
  project_can(p.id,person.id,'items.write') AS can_edit
 FROM people person

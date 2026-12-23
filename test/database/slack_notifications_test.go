@@ -95,7 +95,7 @@ func TestSlackNotifications(t *testing.T) {
 
 	var messages, updates []string
 	fail, editFail := "", ""
-	track, limited, posts := false, false, 0
+	track, limited, refuseBlocks, posts := false, false, false, 0
 	oldClient := slackkit.Client
 	t.Cleanup(func() { slackkit.Client = oldClient })
 	slackkit.Client = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
@@ -112,7 +112,9 @@ func TestSlackNotifications(t *testing.T) {
 			body = `{"ok":true,"channel":{"id":"` + channel + `"}}`
 		case req.URL.Path == "/api/chat.postMessage":
 			messages = append(messages, string(payload))
-			if track {
+			if refuseBlocks && strings.Contains(string(payload), `"blocks"`) {
+				body = `{"ok":false,"error":"invalid_blocks"}`
+			} else if track {
 				posts++
 				body = fmt.Sprintf(`{"ok":true,"ts":"1700000000.%06d"}`, posts)
 			}
@@ -159,6 +161,15 @@ func TestSlackNotifications(t *testing.T) {
 		}
 	}
 
+	short := func(message string, parts ...string) {
+		t.Helper()
+		for _, part := range parts {
+			if strings.Contains(message, part) {
+				t.Fatalf("message has %q: %s", part, message)
+			}
+		}
+	}
+
 	// Only changes worth interrupting for are queued, and never for the person who made them.
 	var done string
 	if err := db.QueryRow(ctx, "SELECT id::text FROM project_states WHERE project_id=$1 AND state_group='completed'", project.ID).Scan(&done); err != nil {
@@ -181,13 +192,13 @@ func TestSlackNotifications(t *testing.T) {
 	queued(3)
 	run(0) // Still inside the grouping delay.
 	due()
-	contains(run(1)[0], `"channel":"D456"`, "*Casey* assigned this to you", "*Casey* changed the status to ✅ Completed", "Please check this", "TST-1", "pilot_comment", "Open in kam")
+	contains(run(1)[0], `"channel":"D456"`, "*Casey* assigned this to you", "*Casey* changed the status to ✅ Completed", "*Casey* commented", "TST-1", "pilot_comment", "Open in kam")
 	queued(0)
 	run(0)
 
 	change(items[0], worker, "comment", "Finished")
 	due()
-	contains(run(1)[0], `"channel":"D123"`, "*Jordan* commented", "Finished")
+	contains(run(1)[0], `"channel":"D123"`, "*Jordan* commented")
 
 	// A separate interactive message for each item.
 	for _, item := range items {
@@ -195,7 +206,7 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	due()
 	for _, message := range run(len(items)) {
-		contains(message, "Bulk", "pilot_comment", "Open in kam")
+		contains(message, "*Casey* commented", "pilot_comment", "Open in kam")
 	}
 	// Reading the inbox or losing access before delivery means no message.
 	change(items[0], owner, "comment", "Already seen")
@@ -220,7 +231,7 @@ func TestSlackNotifications(t *testing.T) {
 	run(0)
 	fail = ""
 	due()
-	contains(run(1)[0], "Retry me")
+	contains(run(1)[0], "*Casey* commented")
 	change(items[0], owner, "comment", "Give up")
 	fail = "internal_error"
 	for range slackprovider.NotificationAttempts {
@@ -460,18 +471,54 @@ func TestSlackNotifications(t *testing.T) {
 	track = true
 	change(items[3], worker, "comment", "First look")
 	due()
-	contains(run(1)[0], `"channel":"D123"`, "First look")
+	first := run(2)
+	contains(first[0], `"channel":"D123"`, "*Jordan* commented", "pilot_comment")
+	short(first[0], "First look", "thread_ts")
+	contains(first[1], `"channel":"D123"`, `"thread_ts":"1700000000.000001"`, `\u003c@U123\u003e Jordan commented: First look`, `{"type":"user","user_id":"U123"}`)
 	change(items[3], worker, "state", done)
 	due()
 	run(0)
 	if len(updates) != 1 {
 		t.Fatalf("want one edit, got %s", updates)
 	}
-	contains(updates[0], `"ts":"1700000000.000001"`, `"channel":"D123"`, "First look", "changed the status to ✅ Completed")
+	contains(updates[0], `"ts":"1700000000.000001"`, `"channel":"D123"`, "*Jordan* commented", "changed the status to ✅ Completed")
+	short(updates[0], "First look")
 	change(items[3], worker, "comment", "Second look")
 	due()
 	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, `\u003c@U123\u003e Jordan commented: Second look`)
-	contains(updates[1], "First look", "Second look", "changed the status to ✅ Completed")
+	contains(updates[1], "changed the status to ✅ Completed")
+	if strings.Count(updates[1], "*Jordan* commented") != 2 {
+		t.Fatal("an edit shows every change:", updates[1])
+	}
+	short(updates[1], "First look", "Second look")
+	// The reply keeps the formatting, and names people and items.
+	change(items[3], worker, "comment", "**Bold** and `code`, [@Casey](person:"+owner.String()+") see [#TST-2](item:"+items[1].String()+")\n\n- one\n- two")
+	change(items[3], worker, "comment", "Another one")
+	due()
+	reply := run(1)[0]
+	contains(reply, `"text":"Bold"`, `"style":{"code":true}`, `"text":"@Casey"`, `"text":"#TST-2"`, `"rich_text_list"`, `"text":"Another one"`)
+	if strings.Count(reply, `"text":" commented"`)+strings.Count(reply, `"text":" commented and mentioned you"`) != 2 || strings.Contains(reply, "person:") || strings.Contains(reply, "Read the rest") {
+		t.Fatal("two comments in one reply:", reply)
+	}
+	// Someone who is named reads that, and not only that there is a comment.
+	change(items[3], worker, "comment", "Over to [@Casey](person:"+owner.String()+")")
+	due()
+	contains(run(1)[0], `"text":" commented and mentioned you"`)
+	contains(updates[len(updates)-1], "*Jordan* commented and mentioned you")
+	// A long comment ends at a line, with a link to the rest.
+	change(items[3], worker, "comment", strings.Repeat("A line of a long comment.\n", 100)+"The end")
+	due()
+	reply = run(1)[0]
+	contains(reply, "A line of a long comment.", "|Read the rest in kam", "/projects/TST?item="+items[3].String())
+	short(reply, "The end")
+	// Slack may refuse the blocks. The start of the comment still arrives.
+	refuseBlocks = true
+	change(items[3], worker, "comment", "Refused look")
+	due()
+	refused := run(3)
+	contains(refused[2], "Jordan commented: Refused look")
+	short(refused[2], `"blocks"`)
+	refuseBlocks = false
 	// A reaction to your comment also replies in the thread.
 	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'slack')`, owner)
 	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
@@ -497,13 +544,13 @@ func TestSlackNotifications(t *testing.T) {
 	exec("UPDATE slack_item_messages SET posted_at=now()-interval '8 days'")
 	change(items[3], worker, "comment", "Next week")
 	due()
-	if m := run(1)[0]; strings.Contains(m, "thread_ts") || strings.Contains(m, "First look") || !strings.Contains(m, "Next week") {
+	if m := run(2); strings.Contains(m[0], "thread_ts") || strings.Count(m[0], "*Jordan* commented") != 1 || !strings.Contains(m[1], "Next week") {
 		t.Fatal("a new message after a week:", m)
 	}
 	editFail = "message_not_found"
 	change(items[3], worker, "comment", "Lost")
 	due()
-	contains(run(1)[0], "Lost")
+	contains(run(2)[1], "Lost")
 	editFail = ""
 	tracked := func() string {
 		t.Helper()
@@ -513,7 +560,7 @@ func TestSlackNotifications(t *testing.T) {
 		}
 		return ts
 	}
-	if got := tracked(); got != "1700000000.000005/1" {
+	if got := tracked(); got != "1700000000.000011/1" {
 		t.Fatal("the new message is tracked:", got)
 	}
 	// When Slack asks to slow down, the item waits a little and the attempt does not count.
@@ -527,8 +574,8 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	limited = false
 	due()
-	contains(run(1)[0], `"thread_ts":"1700000000.000005"`, "Slow")
-	if got := tracked(); got != "1700000000.000005/2" {
+	contains(run(1)[0], `"thread_ts":"1700000000.000011"`, "Slow")
+	if got := tracked(); got != "1700000000.000011/2" {
 		t.Fatal("edited again:", got)
 	}
 	track = false

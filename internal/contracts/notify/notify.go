@@ -147,7 +147,8 @@ type Notice struct {
 	ChangedIcon   string
 	PriorPriority string
 	NextPriority  string
-	Comment       string
+	// Comment is the Markdown of the comment, of which core gives the first 3,000 characters.
+	Comment string
 	// Reaction is the emoji of a reaction to the person's comment, when that is the change.
 	Reaction  string
 	Mentioned bool

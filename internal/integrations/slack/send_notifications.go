@@ -124,57 +124,25 @@ func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, ch
 		log.Printf("Could not edit a Slack message, posting a new one: %v", err)
 	}
 	channel, ts, err := h.sendItemMessage(ctx, token, member, nil, changes)
-	if err == nil && ts != "" {
-		save(channel, ts, sent)
+	if err != nil || ts == "" {
+		return err
 	}
-	return err
+	save(channel, ts, sent)
+	return h.replyInThread(ctx, token, member, channel, ts, changes)
 }
 
 func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *queries.SlackItemMessageRow,
 	changes []notify.Notice) (channel, ts string, err error) {
-	send := func(table bool) error {
-		text, blocks := h.slackItemNotification(changes, table)
-		message := support.H{"text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
-		if edit != nil {
-			message["channel"], message["ts"] = edit.Channel, edit.Ts
-			return kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.update", message, nil)
-		}
-		var err error
-		channel, ts, err = kit.PostDM(ctx, kit.Client, token, member, message)
-		return err
+	text, blocks := h.slackItemNotification(changes)
+	message := support.H{"text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
+	if edit != nil {
+		message["channel"], message["ts"] = edit.Channel, edit.Ts
+		return "", "", kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.update", message, nil)
 	}
-	err = send(true)
-	var refused kit.APIError
-	if errors.As(err, &refused) && strings.HasPrefix(string(refused), "invalid_blocks") {
-		// Slack did not take the table. The same message with a list is better than none.
-		err = send(false)
-	}
-	return channel, ts, err
+	return kit.PostDM(ctx, kit.Client, token, member, message)
 }
 
-// replyInThread tells of mentions, new comments and reactions to the person's comments under the item's message,
-// because an edit makes no sound. The reply names the person: Slack is silent about replies in a thread that someone
-// does not follow, and nobody follows the thread of a message from the app until they are named in it.
-func (h Hub) replyInThread(ctx context.Context, token, member, channel, ts string, changes []notify.Notice) error {
-	var lines []string
-	for _, c := range changes {
-		if c.Field != "comment" && c.Field != "reaction" && !c.Mentioned {
-			continue
-		}
-		line := slackNotificationText(c)
-		if c.Comment != "" {
-			line += ": " + support.Cut(strings.Join(strings.Fields(c.Comment), " "), 300)
-		}
-		lines = append(lines, slackEscape(line))
-	}
-	if len(lines) == 0 {
-		return nil
-	}
-	return kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.postMessage",
-		support.H{"channel": channel, "thread_ts": ts, "text": "<@" + member + "> " + strings.Join(lines, "\n"), "unfurl_links": false, "unfurl_media": false}, nil)
-}
-
-func (h Hub) slackItemNotification(changes []notify.Notice, table bool) (string, []support.H) {
+func (h Hub) slackItemNotification(changes []notify.Notice) (string, []support.H) {
 	item := changes[len(changes)-1]
 	key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 	blocks := slackItemSummary{Key: key, Title: item.Title, State: item.State, StateGroup: item.StateGroup, StateIcon: item.StateIcon, Priority: item.Priority,
@@ -184,7 +152,7 @@ func (h Hub) slackItemNotification(changes []notify.Notice, table bool) (string,
 		changes = changes[earlier:]
 	}
 	for _, change := range changes {
-		blocks = append(blocks, slackActivityBlocks("", change.ActorName, slackNotificationText(change), change.At, change.Comment, &table)...)
+		blocks = append(blocks, slackActivityBlocks("", change.ActorName, slackNotificationText(change), change.At, "", new(bool))...)
 	}
 	if strings.HasPrefix(h.interactionURL(), "https://") {
 		buttons := []support.H{Button("pilot_details", key, "Details")}
@@ -199,7 +167,7 @@ func (h Hub) slackItemNotification(changes []notify.Notice, table bool) (string,
 func slackNotificationText(change notify.Notice) string {
 	if change.Mentioned {
 		if change.Field == "comment" {
-			return support.Cut(change.ActorName, 100) + " mentioned you"
+			return support.Cut(change.ActorName, 100) + " commented and mentioned you"
 		}
 		return support.Cut(change.ActorName, 100) + " mentioned you in the description"
 	}
