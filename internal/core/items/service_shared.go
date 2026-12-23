@@ -42,6 +42,7 @@ type (
 	RemoveAttachmentParams       = queries.RemoveAttachmentParams
 	RemoveItemRelationParams     = queries.RemoveItemRelationParams
 	SetItemParentParams          = queries.SetItemParentParams
+	ThreadCommentsRow            = queries.ThreadCommentsRow
 	SearchWorkItemsParams        = queries.SearchWorkItemsParams
 	SearchWorkItemsRow           = queries.SearchWorkItemsRow
 	ToggleItemAssigneeParams     = queries.ToggleItemAssigneeParams
@@ -150,6 +151,17 @@ func CommentPage(ctx context.Context, db queries.DBTX, key string, item, actor u
 	}
 	rows, err = q.ItemHistory(ctx, queries.ItemHistoryParams{Key: key, ItemID: item, Actor: actor, Part: "comments", Roots: roots})
 	return rows, next, err
+}
+
+// CommentThread reads the whole thread that the comment `id` of the item is in, oldest first. Deleted comments are in it
+// with their text, which the caller leaves out. Without such a comment on the item it is pgx.ErrNoRows.
+func CommentThread(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, id int64) ([]ThreadCommentsRow, error) {
+	q := queries.New(db)
+	root, err := q.CommentThread(ctx, queries.CommentThreadParams{ID: id, ItemID: item, Key: key, Actor: actor})
+	if err != nil {
+		return nil, err
+	}
+	return q.ThreadComments(ctx, queries.ThreadCommentsParams{ItemID: item, Key: key, Actor: actor, Roots: []int64{root}})
 }
 
 // ActivitiesPage reads up to `size` entries of an item's log before the entry `before` (0 for the newest), newest first.

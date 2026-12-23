@@ -322,6 +322,8 @@ func Describe(call Call, result *Result) Step {
 		step.Text, step.Item = "Read", strings.ToUpper(short(input.Key))
 	case "list_comments":
 		step.Text, step.Item = "Read the comments of", strings.ToUpper(short(input.Key))
+	case "get_comment":
+		step.Text, step.Item = "Read a comment on", strings.ToUpper(short(input.Key))
 	case "list_activities":
 		step.Text, step.Item = "Read the history of", strings.ToUpper(short(input.Key))
 	case "project_overview":

@@ -299,6 +299,12 @@ func TestAssistant(t *testing.T) {
 	has(tool(who, "list_comments", `{"key":"TST-1","before":1}`, false), "No comments.")
 	tool(who, "list_comments", `{"key":"SEC-1"}`, true)
 	tool(assistant.Caller{Person: member, Projects: []string{"TST"}, Shared: true, Hidden: []string{"TST"}}, "list_activities", `{"key":"TST-1"}`, true)
+	var firstComment int64
+	if err := db.QueryRow(ctx, "SELECT min(id) FROM item_comments WHERE item_id=$1", item).Scan(&firstComment); err != nil {
+		t.Fatal(err)
+	}
+	long := newLongItem(t, db, tools, newProject("READ"), owner, member)
+	long.oneComment(firstComment)
 	tool(who, "project_overview", `{"project":"SEC"}`, true)
 	has(tool(who, "list_cycles", `{"project":"tst"}`, false), "TST has no cycles")
 	exec(`INSERT INTO cycles(project_id,name,starts_on,ends_on) SELECT p.id,c.name,current_date+c.a,current_date+c.b FROM projects p,

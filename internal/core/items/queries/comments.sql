@@ -130,6 +130,11 @@ WHERE c.id=a.comment_id AND a.comment_id=sqlc.arg(comment_id)::bigint AND a.id=A
 -- name: CountCommentFiles :one
 SELECT count(*) FROM item_attachments WHERE comment_id=sqlc.arg(comment_id)::bigint AND deleted_at IS NULL;
 
+-- name: CommentThread :one
+-- The thread that a comment of this item is in, by the ID of its first comment. Deleted comments count too.
+SELECT coalesce(c.reply_to,c.id)::bigint FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+WHERE c.id=sqlc.arg(id)::bigint AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+
 -- name: ThreadComments :many
 -- The comments of the threads `roots`, deleted ones too, oldest first, with what the caller may do to each. A deleted
 -- comment's text stays out of the answer.

@@ -328,6 +328,30 @@ Content-Type: application/json
     },
     {
       "function": {
+        "description": "Read one comment of a work item in full, with the rest of its thread. Use it when another tool shortened a comment.",
+        "name": "get_comment",
+        "parameters": {
+          "properties": {
+            "comment": {
+              "description": "The comment ID, from list_comments or from where the comment was shortened",
+              "type": "integer"
+            },
+            "key": {
+              "description": "Work item key, such as ATL-42",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "comment"
+          ],
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    {
+      "function": {
         "description": "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages.",
         "name": "list_activities",
         "parameters": {
@@ -1089,6 +1113,30 @@ Content-Type: application/json
           },
           "required": [
             "key"
+          ],
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    {
+      "function": {
+        "description": "Read one comment of a work item in full, with the rest of its thread. Use it when another tool shortened a comment.",
+        "name": "get_comment",
+        "parameters": {
+          "properties": {
+            "comment": {
+              "description": "The comment ID, from list_comments or from where the comment was shortened",
+              "type": "integer"
+            },
+            "key": {
+              "description": "Work item key, such as ATL-42",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "comment"
           ],
           "type": "object"
         }

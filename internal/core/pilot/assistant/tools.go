@@ -153,10 +153,10 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, []Tool{listComments, listActivities}, sourceTools, suggestTools(), []Tool{moveTool})
+var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool})
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
-var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, listActivities, listReactions})
+var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions})
 
 func LookupRight(tool Tool) string {
 	if tool.Name == "search_wiki" || tool.Name == "get_wiki_page" {
@@ -221,13 +221,16 @@ var mention = regexp.MustCompile(`\[([@#][^\]\n]+)\]\((?:person|item):[0-9a-f-]{
 
 var fileInText = regexp.MustCompile(`!\[([^\]\n]*)\]\(file:[0-9a-f-]{36}\)`)
 
-func clean(value string, limit int) string {
+func clean(value string, limit int) string { return cleanCut(value, limit, "[Shortened]") }
+
+// cleanCut is clean with its own words for what was left out.
+func cleanCut(value string, limit int, marker string) string {
 	value = fileInText.ReplaceAllString(value, "[File: $1]")
 	value = support.LeaveOutSecrets(strings.TrimSpace(mention.ReplaceAllString(value, "$1")))
 	if utf8.RuneCountInString(value) <= limit {
 		return value
 	}
-	return string([]rune(value)[:limit]) + "\n[Shortened]"
+	return string([]rune(value)[:limit]) + "\n" + marker
 }
 
 func line(value string) string { return strings.Join(strings.Fields(clean(value, 300)), " ") }
@@ -377,7 +380,7 @@ func (t Tools) item(ctx context.Context, who Caller, project string, find querie
 		when := entry.At.Time.UTC().Format("2006-01-02 15:04")
 		switch {
 		case entry.Field == "comment":
-			comments = append(comments, when+" "+line(entry.Name)+": "+clean(entry.NewValue, 2000))
+			comments = append(comments, when+" "+line(entry.Name)+": "+commentText(entry.ID, entry.NewValue))
 		case slices.Contains(historyFields, entry.Field):
 			changes = append(changes, fmt.Sprintf("%s %s changed %s from %q to %q", when, line(entry.Name), entry.Field, line(entry.OldValue), line(entry.NewValue)))
 		}

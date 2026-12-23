@@ -50,6 +50,11 @@ func TestReplies(t *testing.T) {
 		t.Error("an answer to an answer is not in the thread")
 	}
 
+	if got := mustUse(t, agent, "get_comment", object{"key": key, "comment": answer}); !strings.Contains(got, "Is it fixed?") || !strings.Contains(got, "Thanks") || strings.Contains(got, "A new thread") {
+		t.Errorf("want the whole thread and no other: %s", got)
+	}
+	refused(t, agent, "get_comment", object{"key": other, "comment": first}, "no comment with that ID")
+
 	before := mustUse(t, agent, "list_comments", object{"key": key})
 	refused(t, agent, "comment_on_item", object{"key": key, "comment": "To nobody", "reply_to": 999999}, "no comment with that ID")
 	refused(t, agent, "comment_on_item", object{"key": other, "comment": "To another item", "reply_to": first}, "no comment with that ID")
