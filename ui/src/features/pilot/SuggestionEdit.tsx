@@ -74,8 +74,9 @@ export function SuggestionEdit({
     }
     return (
         <Dialog open onOpenChange={(next) => !next && leave()}>
+            {/* Its top stays in place, so the grip under the comment follows the pointer. */}
             <DialogContent
-                className="z-100 flex max-h-[85dvh] flex-col gap-0 p-0 sm:max-w-3xl"
+                className="top-[7dvh] z-100 flex max-h-[86dvh] translate-y-0 flex-col gap-0 p-0 sm:max-w-3xl"
                 overlayClassName="z-90"
             >
                 <header className="border-b py-4 pr-12 pl-5">
@@ -122,9 +123,11 @@ export function SuggestionEdit({
                         )}
                         {before.description !== undefined && (
                             <LongField
+                                inline={!needsMarkdown(before.description)}
                                 label="Description"
                                 text={before.description}
                                 people={people.data}
+                                rows={12}
                                 autoFocus={before.title === undefined}
                                 change={write("description")}
                             />
@@ -135,6 +138,7 @@ export function SuggestionEdit({
                                 text={before.comment}
                                 people={people.data}
                                 required
+                                rows={2}
                                 autoFocus={
                                     before.title === undefined && before.description === undefined
                                 }
@@ -159,22 +163,25 @@ export function SuggestionEdit({
 }
 
 function LongField({
+    inline = false,
     label,
     text,
     people = [],
     required,
+    rows,
     autoFocus,
     change,
 }: {
+    /** Written where it stands, as an item's description. Otherwise in a box, as a comment in the item panel. */
+    inline?: boolean
     label: string
     text: string
     people?: Mentionable[]
     required?: boolean
+    rows: number
     autoFocus: boolean
     change: (text: string, busy: boolean) => void
 }) {
-    // Only the boxed editor can show Markdown that it would otherwise change.
-    const inline = !needsMarkdown(text)
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
             <span className="font-medium" aria-hidden>
@@ -182,7 +189,9 @@ function LongField({
             </span>
             <div
                 className={
-                    inline ? "rounded-lg border border-input py-2 pr-3 pl-7 wrap-anywhere" : ""
+                    inline
+                        ? "rounded-lg border border-input py-2 pr-3 pl-7 wrap-anywhere"
+                        : "[&_.format-bar]:gap-px [&_.format-bar_button]:p-1"
                 }
             >
                 <TextEditor
@@ -191,7 +200,7 @@ function LongField({
                     name={label.toLowerCase()}
                     defaultValue={text}
                     required={required}
-                    rows={12}
+                    rows={rows}
                     autoFocus={autoFocus}
                     people={people}
                     upload={uploadDraft}

@@ -163,6 +163,18 @@ describe("Editing a suggestion", () => {
         expect(close).not.toHaveBeenCalled()
     })
 
+    it("writes the comment in a box whose height can be changed, as in the item panel", async () => {
+        open({ description: "Slow page", comment: "Done" })
+        const grips = screen.getAllByRole("separator", { hidden: true })
+        expect(grips.map((grip) => grip.getAttribute("aria-label"))).toEqual(["Height of comment"])
+        fireEvent.keyDown(grips[0], { key: "ArrowDown" })
+        expect(grips[0].getAttribute("aria-valuenow")).toBe("84")
+        write("Comment", " now")
+        press("Save")
+        await waitFor(() => expect(send).toHaveBeenCalledOnce())
+        expect(saved()).toEqual({ description: "Slow page", comment: "Done now" })
+    })
+
     it("does not send an empty comment", () => {
         open({ comment: "Done" })
         act(() => void editor("Comment").commands.clearContent(true))
