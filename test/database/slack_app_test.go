@@ -69,6 +69,8 @@ func TestSlackAppManagement(t *testing.T) {
 	var mu sync.Mutex
 	current, rotations, botID, appID := "xoxe-1", 0, "B123", "A123"
 	var sent string
+	var icons []string
+	iconAnswer := `{"ok":true}`
 	clientSecret := "client-secret"
 	oldClient := slackkit.Client
 	t.Cleanup(func() { slackkit.Client = oldClient })
@@ -97,6 +99,15 @@ func TestSlackAppManagement(t *testing.T) {
 			raw, _ := io.ReadAll(req.Body)
 			sent = string(raw)
 			body = `{"ok":true,"permissions_updated":true}`
+		case "/api/apps.icon.set":
+			file, _, err := req.FormFile("file")
+			if err != nil || req.Host != "slack.com" || req.Header.Get("Authorization") != "Bearer xoxe.xoxp-access" {
+				t.Errorf("unexpected icon request to %s: %v", req.Host, err)
+				break
+			}
+			raw, _ := io.ReadAll(file)
+			icons = append(icons, req.FormValue("app_id")+" "+string(raw))
+			body = iconAnswer
 		case "/api/oauth.v2.access":
 			_ = req.ParseForm()
 			id, secret, _ := req.BasicAuth()
@@ -128,10 +139,14 @@ func TestSlackAppManagement(t *testing.T) {
 		}
 	}
 
-	for _, path := range []string{"/app", "/app/remove", "/install", "/update-app"} {
+	exec("INSERT INTO workspace_logos(name,image,type) VALUES ('icon-512.png','the logo','image/png')")
+	for _, path := range []string{"/app", "/app/remove", "/install", "/update-app", "/app-icon"} {
 		want(send("member", "POST", path, `{"refreshToken":"xoxe-1"}`), 403, "")
 	}
 	want(send("admin", "POST", "/update-app", ""), 424, "refresh token")
+	want(send("admin", "POST", "/app-icon", ""), 424, "refresh token")
+	want(send("member", "GET", "/app-settings", ""), 403, "")
+	want(send("admin", "GET", "/app-settings", ""), 303, "https://api.slack.com/apps/A123")
 	// Without the app's settings token the name waits for the app to be made or updated.
 	want(send("admin", "GET", "", ""), 200, `"appName":"kam"`)
 	want(send("member", "POST", "/name", `{"name":"Desk"}`), 403, "")
@@ -156,6 +171,29 @@ func TestSlackAppManagement(t *testing.T) {
 		t.Fatalf("Slack should get the new name, got %s", sent)
 	}
 	want(send("admin", "GET", "", ""), 200, `"appName":"Team Desk"`)
+
+	want(send("admin", "POST", "/app-icon", ""), 204, "")
+	if len(icons) != 1 || icons[0] != "A123 the logo" {
+		t.Fatalf("Slack should get the logo for the installed app, got %q", icons)
+	}
+	for refusal, answer := range map[string]struct {
+		status int
+		says   string
+	}{
+		"ratelimited":       {429, "once a minute"},
+		"access_denied":     {403, "cannot edit this app"},
+		"invalid_auth":      {422, "app settings token"},
+		"invalid_icon_size": {422, "picture"},
+		"fatal_error":       {502, "Try again"},
+	} {
+		iconAnswer = `{"ok":false,"error":"` + refusal + `"}`
+		res := send("admin", "POST", "/app-icon", "")
+		want(res, answer.status, answer.says)
+		if strings.Contains(res.Body.String(), "xoxe") {
+			t.Fatal("a refusal must not expose the token")
+		}
+	}
+	icons = nil
 
 	exec("UPDATE slack_app_configurations SET expires_at=now()")
 	var wait sync.WaitGroup
@@ -228,12 +266,17 @@ func TestSlackAppManagement(t *testing.T) {
 		return res
 	}
 	challenge := `{"type":"url_verification","challenge":"abc"}`
+	if len(icons) != 0 {
+		t.Fatal("installing the app again must leave its icon")
+	}
 	want(event("wrong", challenge), 401, "")
 	fresh := func(token string) string {
 		return `{"clientId":"1.2","clientSecret":"client-secret-fresh","signingSecret":"new-signing-secret","refreshToken":"` + token + `"}`
 	}
 	want(send("admin", "POST", "/app/credentials", fresh("xoxe-2")), 409, "already has")
 	want(send("admin", "POST", "/disconnect", ""), 204, "")
+	want(send("admin", "GET", "/app-settings", ""), 303, "https://api.slack.com/apps")
+	want(send("admin", "POST", "/app-icon", ""), 409, "Install the Slack app")
 	want(event("unknown", challenge), 200, `"challenge":"abc"`)
 	want(event("unknown", `{"type":"event_callback"}`), 401, "")
 	want(send("admin", "POST", "/install", ""), 409, "client ID")
@@ -258,7 +301,12 @@ func TestSlackAppManagement(t *testing.T) {
 		}
 		return address.Query().Get("state")
 	}
-	want(send("admin", "GET", "/account/callback?code=good&state="+install(), ""), 303, "slackInstall=done")
+	// A new app gets its icon, and Slack refusing it does not undo the install.
+	iconAnswer = `{"ok":false,"error":"ratelimited"}`
+	want(send("admin", "GET", "/account/callback?code=good&state="+install(), ""), 303, "slackInstall=done&slackIcon=busy#slack-install")
+	if len(icons) != 1 || icons[0] != "A123 the logo" {
+		t.Fatalf("a new app should get the logo, got %q", icons)
+	}
 	status = send("admin", "GET", "", "")
 	for _, expected := range []string{`"connected":true`, `"teamName":"Test"`, `"commandsConfigured":true`, `"signInClientId":"1.2"`, `"appConnected":true`} {
 		want(status, 200, expected)

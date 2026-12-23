@@ -27,6 +27,14 @@ const installResults: Record<string, Note> = {
     },
 }
 
+const iconRefusals: Record<string, string> = {
+    token: "Slack did not accept the app configuration token",
+    access: "the app configuration token may not change this app",
+    busy: "Slack takes a new icon only about once a minute",
+    picture: "Slack did not accept the picture",
+    failed: "Slack did not answer as expected",
+}
+
 function Installed({ slack, change }: { slack: WorkspaceStatusAnswer; change: SlackChange }) {
     const verify = useMutation(verifyWorkspaceOptions())
     const disconnect = useMutation(disconnectWorkspaceOptions())
@@ -83,7 +91,9 @@ export function InstallStep({
     change: SlackChange
 }) {
     const start = useMutation(startInstallOptions())
-    const result = installResults[new URLSearchParams(location.search).get("slackInstall") ?? ""]
+    const search = new URLSearchParams(location.search)
+    const result = installResults[search.get("slackInstall") ?? ""]
+    const iconRefusal = iconRefusals[search.get("slackIcon") ?? ""]
     return (
         <Step id="slack" number={2} title="Install the Slack app" done={slack.connected}>
             {slack.connected && <Installed slack={slack} change={change} />}
@@ -102,6 +112,12 @@ export function InstallStep({
                 <p className="text-sm text-muted">Available after step 1.</p>
             )}
             {!change.busy && <ChangeNote note={result} />}
+            {!change.busy && iconRefusal && (
+                <p className="text-sm text-muted">
+                    The app’s icon wasn’t set, because {iconRefusal}. Everything else works. You can
+                    set it under <strong>App icon</strong> below.
+                </p>
+            )}
             <ChangeNote note={change.noteOf("install")} />
         </Step>
     )

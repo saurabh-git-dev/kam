@@ -152,7 +152,7 @@ type AppNameAnswer struct {
 
 func (s handlers) slackManifestUpdateError(c *gin.Context, err error) {
 	status, message := http.StatusBadGateway, "Slack could not apply this update. Try again shortly."
-	var apiErr kit.APIError
+	var refused kit.APIError
 	switch {
 	case errors.Is(err, ErrAppNotConnected):
 		status, message = http.StatusFailedDependency, "Connect Slack app settings with a new refresh token first."
@@ -160,17 +160,40 @@ func (s handlers) slackManifestUpdateError(c *gin.Context, err error) {
 		status, message = http.StatusFailedDependency, product.Name+" could not identify the installed Slack app. Verify the bot token and its users:read permission."
 	case errors.Is(err, slack.ErrManifestRouting):
 		status, message = http.StatusConflict, slack.ErrManifestRouting.Error()
-	case errors.As(err, &apiErr):
-		switch apiErr {
-		case "invalid_auth", "not_authed", "token_expired", "token_revoked", "not_allowed_token_type":
+	case errors.As(err, &refused) && refused == "invalid_manifest":
+		status, message = http.StatusUnprocessableEntity, "Slack rejected the app's settings. Review the app manifest in Slack App settings."
+	default:
+		switch refusal(err) {
+		case "token":
 			status, message = http.StatusUnprocessableEntity, "Slack rejected the saved app settings token. Remove it, then connect again with a new refresh token."
-		case "access_denied", "missing_scope", "no_permission", "app_not_found", "app_edit_disabled", "app_not_eligible", "app_not_owned_by_manager_app", "team_access_not_granted":
+		case "access":
 			status, message = http.StatusForbidden, "The saved token cannot edit this app. Remove it, then connect with a token from the workspace that owns the app and an account that can edit it."
-		case "invalid_manifest":
-			status, message = http.StatusUnprocessableEntity, "Slack rejected the app's settings. Review the app manifest in Slack App settings."
-		case "ratelimited":
+		case "busy":
 			status, message = http.StatusTooManyRequests, "Slack is rate limiting configuration updates. Try again shortly."
 		}
 	}
 	s.web.Problem(c, status, message)
+}
+
+// refusal says in one word why Slack did not change the app: the token is not accepted, it has no access to the app,
+// Slack is busy, it did not take the picture, or anything else.
+func refusal(err error) string {
+	if errors.Is(err, ErrAppNotConnected) {
+		return "token"
+	}
+	var refused kit.APIError
+	if !errors.As(err, &refused) {
+		return "failed"
+	}
+	switch refused {
+	case "invalid_auth", "not_authed", "token_expired", "token_revoked", "not_allowed_token_type":
+		return "token"
+	case "access_denied", "missing_scope", "no_permission", "app_not_found", "app_edit_disabled", "app_not_eligible", "app_not_owned_by_manager_app", "team_access_not_granted":
+		return "access"
+	case "ratelimited":
+		return "busy"
+	case "invalid_icon_size", "error_bad_format":
+		return "picture"
+	}
+	return "failed"
 }

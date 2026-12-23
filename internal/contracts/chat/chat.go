@@ -56,6 +56,9 @@ type Core interface {
 
 	Bot
 
+	// AppIcon is the picture that stands for this kam, a square PNG of 512 pixels: its logo, or the product's icon.
+	AppIcon(ctx context.Context) ([]byte, error)
+
 	// ThreadChanges are the changes of an item to post to a thread, each only while the person who turned updates on
 	// or shared it may still edit the item.
 	ThreadChanges(ctx context.Context, item uuid.UUID, posts []ThreadPost) ([]ThreadChange, error)

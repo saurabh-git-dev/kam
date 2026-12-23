@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"regexp"
 	"strings"
@@ -60,6 +61,37 @@ func Call(ctx context.Context, client *http.Client, token, method, path string, 
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	return send(client, req, path, output)
+}
+
+// SetAppIcon gives an app its icon, a PNG of 512 to 2000 pixels. The token is one of the app's settings, not the bot's.
+func SetAppIcon(ctx context.Context, client *http.Client, token, appID string, icon []byte) error {
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	if err := form.WriteField("app_id", appID); err != nil {
+		return err
+	}
+	file, err := form.CreateFormFile("file", "icon.png")
+	if err != nil {
+		return err
+	}
+	if _, err := file.Write(icon); err != nil {
+		return err
+	}
+	if err := form.Close(); err != nil {
+		return err
+	}
+	const path = "apps.icon.set"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://slack.com/api/"+path, &body)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	return send(client, req, path, nil)
+}
+
+func send(client *http.Client, req *http.Request, path string, output any) error {
 	response, err := client.Do(req)
 	if err != nil {
 		return err

@@ -39,8 +39,8 @@ type ManifestUpdateResult struct {
 	PermissionsUpdated bool   `json:"permissionsUpdated"`
 }
 
-func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken, botID, configToken, name, slash string, urls pilotManifestURLs) (ManifestUpdateResult, error) {
-	var result ManifestUpdateResult
+// installedAppID asks Slack which app the bot belongs to.
+func installedAppID(ctx context.Context, client *http.Client, botToken, botID string) (string, error) {
 	var info struct {
 		Bot struct {
 			ID    string `json:"id"`
@@ -48,12 +48,21 @@ func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken,
 		} `json:"bot"`
 	}
 	if err := kit.Call(ctx, client, botToken, http.MethodGet, "bots.info?bot="+url.QueryEscape(botID), nil, &info); err != nil {
-		return result, errors.Join(ErrAppIdentity, err)
+		return "", errors.Join(ErrAppIdentity, err)
 	}
 	if info.Bot.ID != botID || !AppID.MatchString(info.Bot.AppID) {
-		return result, ErrAppIdentity
+		return "", ErrAppIdentity
 	}
-	result.AppID = info.Bot.AppID
+	return info.Bot.AppID, nil
+}
+
+func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken, botID, configToken, name, slash string, urls pilotManifestURLs) (ManifestUpdateResult, error) {
+	var result ManifestUpdateResult
+	appID, err := installedAppID(ctx, client, botToken, botID)
+	if err != nil {
+		return result, err
+	}
+	result.AppID = appID
 	var exported struct {
 		Manifest json.RawMessage `json:"manifest"`
 	}

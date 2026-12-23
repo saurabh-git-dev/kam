@@ -239,7 +239,7 @@ func (s handlers) finishSlackInstall(c *gin.Context) bool {
 		if err := s.SaveNewApp(ctx, *app.Pending, identity, installed.AccessToken); err != nil {
 			return finish("failed", "could not save the installed app")
 		}
-		return finish("done", "")
+		return finish("done"+s.iconAfterInstall(c.Request.Context(), installed.AppID), "")
 	}
 	saved, err := s.store.SaveReinstalledSlackBot(ctx, queries.SaveReinstalledSlackBotParams{
 		TeamID: identity.TeamID, BotID: identity.BotID, TeamName: identity.TeamName,

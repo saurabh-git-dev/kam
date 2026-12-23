@@ -10,6 +10,7 @@ import (
 	"kam/internal/core/chat/queries"
 	"kam/internal/core/files"
 	"kam/internal/core/items"
+	"kam/internal/platform/web"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -36,6 +37,17 @@ func (c chatCore) ThreadChanges(ctx context.Context, item uuid.UUID, posts []cha
 			OldState: row.OldState, OldGroup: row.OldGroup, OldIcon: row.OldIcon, ChangedAssignee: row.ChangedAssignee, SelfAssigned: row.SelfAssigned, Comment: row.Comment}
 	}
 	return changes, err
+}
+
+// The settings make this size of a logo when it is uploaded, and the web app has the product's own under the same name.
+const appIcon = "icon-512.png"
+
+func (c chatCore) AppIcon(ctx context.Context) ([]byte, error) {
+	logo, err := c.s.Queries.WorkspaceLogo(ctx, appIcon)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return web.File(appIcon)
+	}
+	return logo, err
 }
 
 func (chatCore) FileLimits() (int64, time.Duration) {

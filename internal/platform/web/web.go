@@ -44,6 +44,9 @@ var zippable = map[string]bool{
 // The files never change while kam runs, so each is zipped once.
 var zipped sync.Map
 
+// File is one file of the web app, such as icon-512.png.
+func File(name string) ([]byte, error) { return fs.ReadFile(files, name) }
+
 func Serve(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead || strings.HasPrefix(r.URL.Path, "/api/") {
 		http.NotFound(w, r)

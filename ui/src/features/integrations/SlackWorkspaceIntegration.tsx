@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { accountStatusOptions, workspaceStatusOptions } from "../../shared/api/hooks/slack"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { AdvancedSettings } from "./components/Slack/Advanced"
+import { AppIcon } from "./components/Slack/AppIcon"
 import { AppName } from "./components/Slack/AppName"
 import { CreateStep } from "./components/Slack/CreateStep"
 import { InstallStep } from "./components/Slack/InstallStep"
@@ -51,7 +52,10 @@ export function SlackWorkspaceIntegration({ workspace }: { workspace: string }) 
             </Steps>
             <AppName slack={slack} workspace={workspace} />
             {(slack.appCreated || slack.connected) && (
-                <AdvancedSettings slack={slack} change={change} />
+                <>
+                    <AdvancedSettings slack={slack} change={change} />
+                    <AppIcon slack={slack} workspace={workspace} />
+                </>
             )}
         </div>
     )

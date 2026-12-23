@@ -321,3 +321,6 @@ INSERT INTO pilot_unclear_questions(body) SELECT left(sqlc.arg(body)::text,1000)
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
 FROM people p JOIN members m ON m.person_id=p.id
 WHERE p.id=sqlc.arg(person_id)::uuid AND p.active;
+
+-- name: WorkspaceLogo :one
+SELECT image FROM workspace_logos WHERE name=sqlc.arg(name)::text;
