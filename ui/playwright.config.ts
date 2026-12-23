@@ -24,7 +24,7 @@ export default defineConfig({
         { name: "setup", testMatch: /setup\.ts/ },
         // On a kam of its own, which has no people yet.
         { name: "onboarding", testDir: "./e2e/onboarding" },
-        ...["sign-in", "board", "items", "wiki", "settings", "pilot"].map((area) => ({
+        ...["sign-in", "board", "items", "wiki", "settings", "pilot", "security"].map((area) => ({
             name: area,
             testDir: `./e2e/${area}`,
             dependencies: ["setup"],

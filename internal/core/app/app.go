@@ -46,6 +46,8 @@ type App struct {
 	ReleasesAPI string
 	// ReleaseCheckOff keeps the server from ever asking for a newer release.
 	ReleaseCheckOff bool
+	// PolicyReportOnly sends the Content-Security-Policy so that a browser reports what it breaks without blocking it.
+	PolicyReportOnly bool
 }
 
 // Shared are the queries on what the whole instance shares: its settings and name, the history of changes, the

@@ -9,8 +9,9 @@ import (
 type Middleware struct {
 	*app.App
 	Queries *queries.Queries
+	policy  contentPolicy
 }
 
 func New(a *app.App) Middleware {
-	return Middleware{App: a, Queries: queries.New(a.DB)}
+	return Middleware{App: a, Queries: queries.New(a.DB), policy: newContentPolicy(a)}
 }

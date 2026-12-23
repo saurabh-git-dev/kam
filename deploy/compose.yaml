@@ -46,6 +46,7 @@ services:
       KAM_ORIGIN: ${KAM_ORIGIN:-http://localhost:8080}
       KAM_TRUSTED_PROXIES: ${KAM_TRUSTED_PROXIES:-}
       KAM_RELEASE_CHECK: ${KAM_RELEASE_CHECK:-on}
+      KAM_CONTENT_SECURITY_POLICY: ${KAM_CONTENT_SECURITY_POLICY:-enforce}
       # Copied to the instance page at the first start, and not read again.
       KAM_S3_ENDPOINT: ${KAM_S3_ENDPOINT:-}
       KAM_S3_BUCKET: ${KAM_S3_BUCKET:-}

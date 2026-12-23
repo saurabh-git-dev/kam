@@ -173,6 +173,7 @@ tables to the `kam` container. To set another one, add a second Compose file wit
 | `KAM_LISTEN` | Address and port to listen on. The image sets `0.0.0.0:8080` |
 | `KAM_LOG_FORMAT` | `json` writes one JSON object per log line, for a log collector. Not passed by `compose.yaml` |
 | `KAM_RELEASE_CHECK` | `off` (or `false`) stops kam from asking GitHub for its newest release, so no call leaves the server for it. On by default. See [New releases](guide.md#new-releases) |
+| `KAM_CONTENT_SECURITY_POLICY` | `enforce` (default) or `report-only`. kam tells the browser to load and run only what comes from kam and its file storage. With `report-only` the browser blocks nothing, and writes what it would block to its console |
 
 ### Email
 

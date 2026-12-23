@@ -26,6 +26,8 @@ type Config struct {
 	JSONLogs bool
 	// ReleaseCheckOff is KAM_RELEASE_CHECK=off: the server never asks GitHub for a newer release.
 	ReleaseCheckOff bool
+	// ContentPolicy is KAM_CONTENT_SECURITY_POLICY: "enforce", also when empty, or "report-only".
+	ContentPolicy string
 	// ReleasesAPI is where kam asks for its newest release; empty is GitHub's API. Only tests set it.
 	ReleasesAPI string
 
@@ -53,6 +55,12 @@ type Slack struct {
 	InteractionRelay bool
 }
 
+// What KAM_CONTENT_SECURITY_POLICY can say.
+const (
+	Enforce    = "enforce"
+	ReportOnly = "report-only"
+)
+
 // FromEnv reads the settings as they are. CheckServer, and the packages that use them, check them.
 func FromEnv() Config {
 	c := Config{
@@ -63,6 +71,7 @@ func FromEnv() Config {
 		SecretKey:       env("KAM_SECRET_KEY"),
 		JSONLogs:        env("KAM_LOG_FORMAT") == "json",
 		ReleaseCheckOff: switchedOff(env("KAM_RELEASE_CHECK")),
+		ContentPolicy:   env("KAM_CONTENT_SECURITY_POLICY"),
 		TrustedProxies:  strings.FieldsFunc(env("KAM_TRUSTED_PROXIES"), func(r rune) bool { return r == ',' || r == ' ' }),
 		Storage: Storage{
 			Endpoint:     env("KAM_S3_ENDPOINT"),
@@ -144,6 +153,10 @@ func ParseSecretKey(encoded string) ([]byte, error) {
 func (c *Config) CheckServer() error {
 	if _, err := ParseSecretKey(c.SecretKey); err != nil {
 		return err
+	}
+	c.ContentPolicy = or(c.ContentPolicy, Enforce)
+	if c.ContentPolicy != Enforce && c.ContentPolicy != ReportOnly {
+		return errors.New("KAM_CONTENT_SECURITY_POLICY must be " + Enforce + " or " + ReportOnly)
 	}
 	c.Origin = or(c.Origin, "http://localhost:8080")
 	u, err := url.Parse(c.Origin)

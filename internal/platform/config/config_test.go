@@ -38,3 +38,17 @@ func TestSwitchedOff(t *testing.T) {
 		}
 	}
 }
+
+func TestContentPolicy(t *testing.T) {
+	const fake = "b25seSBmb3IgdGVzdHMsIG5ldmVyIGEgcmVhbCBrZXk="
+	for value, want := range map[string]string{"": Enforce, Enforce: Enforce, ReportOnly: ReportOnly} {
+		settings := Config{SecretKey: fake, ContentPolicy: value}
+		if err := settings.CheckServer(); err != nil || settings.ContentPolicy != want {
+			t.Errorf("%q: %q, %v", value, settings.ContentPolicy, err)
+		}
+	}
+	settings := Config{SecretKey: fake, ContentPolicy: "off"}
+	if err := settings.CheckServer(); err == nil || !strings.Contains(err.Error(), "KAM_CONTENT_SECURITY_POLICY") {
+		t.Errorf("off: %v", err)
+	}
+}

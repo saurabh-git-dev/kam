@@ -57,6 +57,7 @@ services:
       KAM_SMTP_USER: ${KAM_SMTP_USER:-}
       KAM_SMTP_PASSWORD: ${KAM_SMTP_PASSWORD:-}
       KAM_ORIGIN: http://localhost:5181
+      KAM_CONTENT_SECURITY_POLICY: ${KAM_CONTENT_SECURITY_POLICY:-enforce}
       KAM_S3_ENDPOINT: http://s3:8333
       KAM_S3_BUCKET: kam-dev
       KAM_S3_ACCESS_KEY: ${KAM_DEV_S3_KEY:?Set the dev S3 access key}

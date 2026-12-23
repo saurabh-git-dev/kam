@@ -21,6 +21,7 @@ func (s Middleware) Protect(c *gin.Context) {
 	c.Header("Referrer-Policy", "no-referrer")
 	// Nobody may put the approval page inside their own site.
 	c.Header("X-Frame-Options", "SAMEORIGIN")
+	c.Header(s.policy.header, s.policy.value)
 	if strings.HasPrefix(c.Request.URL.Path, "/api/") {
 		c.Header("Cache-Control", "no-store")
 	}
