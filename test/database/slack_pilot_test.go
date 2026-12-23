@@ -299,6 +299,38 @@ func TestSlackPilotMessages(t *testing.T) {
 	click("UOWNER", done, "Undo", "Label: Bug → None")
 	done = say("UOWNER", "assign TST-1 to <@UVIEWER>", "Assignee: Unassigned → Jordan")
 	click("UOWNER", done, "Undo", "Assignee: Jordan → Unassigned")
+	// Undo works for five minutes. A later press changes nothing and takes the button away.
+	clock := func(ahead time.Duration) {
+		slackprovider.Now = func() time.Time { return time.Now().Add(ahead) }
+	}
+	t.Cleanup(func() { slackprovider.Now = time.Now })
+	stays := func(reply call, answer string) {
+		t.Helper()
+		before := query("SELECT count(*)::text FROM item_activities")
+		refused := click("UOWNER", reply, "Undo", answer, `"replace_original":true`)
+		if strings.Contains(refused.raw, `"Undo"`) || strings.Contains(refused.raw, "Undo is available") {
+			t.Fatalf("a refused undo keeps its button: %s", refused.raw)
+		}
+		if query("SELECT count(*)::text FROM item_activities") != before {
+			t.Fatal("a refused undo changed something")
+		}
+	}
+	done = say("UOWNER", "make TST-1 a bug", "Label: None → Bug", "Undo is available for 5 minutes.")
+	clock(6 * time.Minute)
+	stays(done, "This can no longer be undone. Edit the item instead.")
+	clock(4 * time.Minute)
+	click("UOWNER", done, "Undo", "Label: Bug → None")
+	clock(0)
+	// Neither does it undo once anyone changed another field. A comment is no such change.
+	done = say("UOWNER", "make TST-1 a bug", "Label: None → Bug")
+	exec(addComments("SELECT id AS item_id,$1::uuid AS author,'seen' AS body,now() AS at FROM work_items WHERE number=1"), viewer)
+	click("UOWNER", done, "Undo", "Label: Bug → None")
+	exec("DELETE FROM item_activities WHERE field='comment'")
+	exec("DELETE FROM item_comments")
+	done = say("UOWNER", "make TST-1 a bug", "Label: None → Bug")
+	newer := say("UOWNER", "TST-1 due tomorrow", "Due date: None → ")
+	stays(done, "has changed since then, so this can no longer be undone")
+	click("UOWNER", newer, "Undo", "→ None")
 	say("UOWNER", "assign TST-1 to me", "Unassigned → Casey Roe")
 	// Due dates follow the sender's own clock, which is 14 hours ahead here.
 	tomorrow := time.Now().UTC().Add(38 * time.Hour)
@@ -720,6 +752,20 @@ func TestSlackPilotMessages(t *testing.T) {
 	if newest() != last {
 		t.Fatal("undo must delete new work nobody touched")
 	}
+	// New work can be undone for five minutes too.
+	made = say("UOWNER", "create an TST task to fix the old page", fmt.Sprintf("Created TST-%d", last+2), "Undo is available for 5 minutes.")
+	clock(6 * time.Minute)
+	stays(made, "This can no longer be undone. Edit the item instead.")
+	if newest() != last+2 {
+		t.Fatal("a late undo deleted the item")
+	}
+	clock(0)
+	click("UOWNER", made, "Undo", fmt.Sprintf("TST-%d was deleted", last+2))
+	made = say("UOWNER", "create an TST task to fix the old page", "Created TST-")
+	exec("INSERT INTO item_activities(item_id,actor,field,new_value,at) SELECT id,created_by,'title','x',now() FROM work_items WHERE title='Fix the old page'")
+	stays(made, "I left TST-")
+	exec("DELETE FROM work_items WHERE title='Fix the old page'")
+	last += 2
 	// Once someone else has touched it, it stays.
 	made = say("UOWNER", "create an TST task to fix the login page, status in progress, assign it to me", fmt.Sprintf("Created TST-%d", last+2), "🚧 In Progress", "Assignee: Casey Roe")
 	exec(addComments("SELECT w.id AS item_id,$1::uuid AS author,'seen' AS body,now() AS at FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=$2"), nora, last+2)

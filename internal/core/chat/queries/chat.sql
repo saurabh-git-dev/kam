@@ -46,7 +46,7 @@ WHERE w.id=item_by_key(sqlc.arg(project_key)::text,sqlc.arg(item_number)::bigint
 FOR UPDATE OF w;
 
 -- name: SlackItemContext :one
-SELECT w.id,w.title,w.description,ARRAY(SELECT l.icon||':'||l.name FROM labels l JOIN item_labels il ON il.label_id=l.id
+SELECT w.id,w.created_at,w.title,w.description,ARRAY(SELECT l.icon||':'||l.name FROM labels l JOIN item_labels il ON il.label_id=l.id
  WHERE il.item_id=w.id ORDER BY l.position,l.name)::text[] AS labels,w.priority,w.state_id,w.module_id,w.cycle_id,
  s.name AS state,s.state_group,s.icon AS state_icon,assignee_names(w.id)::text AS assignee,coalesce(w.due_date::text,'')::text AS due_date,(w.archived_at IS NOT NULL)::boolean AS archived,coalesce(m.name,'')::text AS module,coalesce(c.name,'')::text AS cycle,
  coalesce(parent.number,0)::bigint AS parent_number,parent.id AS parent_id,
@@ -247,7 +247,9 @@ SELECT h.id,h.field,coalesce(h.old_value,'')::text AS old_value,h.new_value,
     WHERE il.item_id=w.id AND l.name=h.new_value) THEN h.new_value ELSE '' END
   WHEN 'assignee' THEN CASE WHEN EXISTS (
    SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id::text=coalesce(nullif(h.new_value,''),h.old_value)
-  ) THEN coalesce(nullif(h.new_value,''),h.old_value) ELSE '' END WHEN 'due date' THEN coalesce(w.due_date::text,'') ELSE h.new_value END)::boolean AS is_current
+  ) THEN coalesce(nullif(h.new_value,''),h.old_value) ELSE '' END WHEN 'due date' THEN coalesce(w.due_date::text,'') ELSE h.new_value END)::boolean AS is_current,
+ h.at,EXISTS (SELECT 1 FROM item_activities later WHERE later.item_id=w.id AND later.id>h.id AND later.at<>h.at
+  AND later.field NOT IN ('comment','reaction','reminder','merge','code','blocked'))::boolean AS changed_since
 FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN project_states old_state ON h.field='state' AND old_state.project_id=p.id AND old_state.id::text=h.old_value
 LEFT JOIN project_states new_state ON h.field='state' AND new_state.project_id=p.id AND new_state.id::text=h.new_value

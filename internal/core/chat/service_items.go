@@ -72,7 +72,7 @@ func (c chatCore) Names(ctx context.Context, people []uuid.UUID) ([]chat.PersonN
 
 func (c chatCore) Item(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (chat.Item, error) {
 	row, err := c.queries(tx).SlackItemContext(ctx, queries.SlackItemContextParams{ProjectKey: key, ItemNumber: number, Actor: person})
-	return chat.Item{ID: row.ID, Title: row.Title, Description: row.Description, Labels: row.Labels, Priority: row.Priority, StateID: row.StateID,
+	return chat.Item{ID: row.ID, CreatedAt: row.CreatedAt.Time, Title: row.Title, Description: row.Description, Labels: row.Labels, Priority: row.Priority, StateID: row.StateID,
 		ModuleID: row.ModuleID, CycleID: row.CycleID, State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Assignee: row.Assignee, DueDate: row.DueDate,
 		Archived: row.Archived, Module: row.Module, Cycle: row.Cycle, ParentNumber: row.ParentNumber, ParentID: row.ParentID, CanEdit: row.CanEdit}, err
 }
@@ -334,7 +334,8 @@ func (c chatCore) OwnChanges(ctx context.Context, tx pgx.Tx, person uuid.UUID, k
 	rows, err := c.queries(tx).OwnItemActivity(ctx, queries.OwnItemActivityParams{ProjectKey: key, ItemID: item, Actor: person, Ids: ids})
 	changes := make([]chat.OwnChange, len(rows))
 	for i, row := range rows {
-		changes[i] = chat.OwnChange(row)
+		changes[i] = chat.OwnChange{ID: row.ID, Field: row.Field, OldValue: row.OldValue, NewValue: row.NewValue, OldLabel: row.OldLabel, NewLabel: row.NewLabel,
+			IsCurrent: row.IsCurrent, At: row.At.Time, ChangedSince: row.ChangedSince}
 	}
 	return changes, err
 }

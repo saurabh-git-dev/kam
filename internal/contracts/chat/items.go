@@ -1,6 +1,8 @@
 package chat
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -13,6 +15,7 @@ const TextLimit = 10000
 
 type Item struct {
 	ID          uuid.UUID
+	CreatedAt   time.Time
 	Title       string
 	Description string
 	// Labels are each the label's icon, a colon and the name. StateIcon is the status's icon (contracts/icon).
@@ -79,13 +82,16 @@ type Found struct {
 	CanEdit      bool
 }
 
-// The labels name the values, such as a status or a person; IsCurrent says that the item still has the new value.
+// The labels name the values, such as a status or a person. IsCurrent says that the item still has the new value, and
+// ChangedSince that anyone changed any field of the item later. Comments, reactions and what kam notes by itself don't count.
 type OwnChange struct {
 	ID                 int64
 	Field              string
 	OldValue, NewValue string
 	OldLabel, NewLabel string
 	IsCurrent          bool
+	At                 time.Time
+	ChangedSince       bool
 }
 
 type PersonName struct {

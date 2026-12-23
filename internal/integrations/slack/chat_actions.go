@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	point "kam/internal/contracts/chat"
@@ -364,11 +365,26 @@ func (chat PilotChat) savedReply(ctx context.Context, selection, text, detail st
 		buttons = append([]support.H{PilotButton("undo", "Undo", PilotChoice{Item: selection, Activity: activity})}, buttons...)
 	}
 	reply := pilotReply{Text: text, Saved: true, Blocks: []support.H{pilotText(text), chat.itemRow(selection, item.ID, item.Title, detail), chat.buttons(buttons...)}}
+	if len(activity) > 0 {
+		reply.Blocks = append(reply.Blocks, undoNote)
+	}
 	if detail != "" {
 		reply.Text += ": " + strings.ReplaceAll(detail, "\n", ", ")
 	}
 	return reply, nil
 }
+
+// undoLimit is how long an Undo button works. Slack can't take the button away by itself, so a later press does.
+const undoLimit = 5 * time.Minute
+
+// Now is the time that undoLimit is measured by. Tests set it.
+var Now = time.Now
+
+var undoNote = kit.Note(fmt.Sprintf("Undo is available for %d minutes.", int(undoLimit.Minutes())))
+
+func tooLateToUndo(at time.Time) bool { return Now().Sub(at) > undoLimit }
+
+const undoTooLate = "This can no longer be undone. Edit the item instead."
 
 func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply, error) {
 	if len(choice.Activity) == 0 || len(choice.Activity) > 5 {
@@ -385,6 +401,12 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	if len(changes) != len(choice.Activity) {
 		return chat.savedReply(ctx, choice.Item, "This was already undone.", "", nil)
 	}
+	if tooLateToUndo(changes[0].At) {
+		return chat.savedReply(ctx, choice.Item, undoTooLate, "", nil)
+	}
+	if slices.ContainsFunc(changes, func(saved point.OwnChange) bool { return saved.ChangedSince || !saved.IsCurrent }) {
+		return chat.savedReply(ctx, choice.Item, choice.Item+" has changed since then, so this can no longer be undone.", "", nil)
+	}
 	if changes[0].Field == "comment" {
 		if err := chat.core.DeleteOwnComment(ctx, chat.tx, chat.actor.ID, key, id, changes[0].ID); err != nil {
 			return pilotReply{}, err
@@ -393,9 +415,6 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	}
 	var change pilotChange
 	for _, saved := range changes {
-		if !saved.IsCurrent {
-			return chat.savedReply(ctx, choice.Item, choice.Item+" has changed since then, so I left it as it is.", "", nil)
-		}
 		switch saved.Field {
 		case "state":
 			change.Status = saved.OldValue
@@ -567,14 +586,24 @@ func (chat PilotChat) createdReply(ctx context.Context, selection, text string) 
 		detail = strings.TrimSpace(detail + "\nAssignee: " + item.Assignee)
 	}
 	reply, err := chat.savedReply(ctx, selection, text, detail, nil, PilotButton("delete", "Undo", PilotChoice{Item: selection}))
-	reply.Text = text
-	return reply, err
+	if err != nil {
+		return reply, err
+	}
+	reply.Text, reply.Blocks = text, append(reply.Blocks, undoNote)
+	return reply, nil
 }
 
 func (chat PilotChat) deleteCreated(ctx context.Context, selection string) (pilotReply, error) {
 	key, number := chat.ParseWorkKey(selection)
 	if key == "" {
 		return refused(pgx.ErrNoRows)
+	}
+	item, err := chat.item(ctx, selection)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return pilotReply{}, err
+	}
+	if err == nil && tooLateToUndo(item.CreatedAt) {
+		return chat.savedReply(ctx, selection, undoTooLate, "", nil)
 	}
 	deleted, err := chat.core.DeleteUntouched(ctx, chat.tx, chat.actor.ID, key, number)
 	if err != nil {
