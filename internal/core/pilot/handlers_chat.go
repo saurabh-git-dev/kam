@@ -356,7 +356,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		}
 		return false
 	})
-	a := Answer{Service: s.Service, Who: who, Chat: chat.ID, Research: chat.Research, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
+	a := Answer{Service: s.Service, Who: who, Chat: chat.ID, Research: chat.Research, Thoughts: input.Writing == nil, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
 	if a.Web, err = s.Service.Web(ctx); err != nil {
 		base.ItemError(c, err)
 		return

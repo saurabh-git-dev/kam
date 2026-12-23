@@ -17,6 +17,12 @@ describe("The text Pilot writes for a page", () => {
         ).toBe("# Plan\nDo it.")
     })
 
+    it("never holds what the model thought", () => {
+        expect(textOf([{ thought: "Quotes a private page" }, { text: "The plan." }])).toBe(
+            "The plan.",
+        )
+    })
+
     it("moves between Pilot's texts and asks again with the first question", async () => {
         const writer = {
             busy: false,

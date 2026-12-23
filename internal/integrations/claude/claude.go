@@ -192,12 +192,15 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 	if turn.Last {
 		params.ToolChoice = anthropic.BetaToolChoiceUnionParam{OfNone: &anthropic.BetaToolChoiceNoneParam{}}
 	}
+	if turn.Thought != nil {
+		params.Thinking.OfAdaptive.Display = anthropic.BetaThinkingConfigAdaptiveDisplaySummarized
+	}
 	started := time.Now()
 	stream := client.Beta.Messages.NewStreaming(ctx, params)
 	defer stream.Close()
 	var message anthropic.BetaMessage
 	var text strings.Builder
-	done, thinking := false, false
+	done, thinking, summed := false, false, false
 	thinks := func(now bool) {
 		if now != thinking {
 			thinking = now
@@ -216,12 +219,19 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 		case "content_block_start":
 			// The block opens as soon as it thinks, also when its text is left out. Several can follow each other.
 			thinks(event.ContentBlock.Type == "thinking" || event.ContentBlock.Type == "redacted_thinking")
+			if summed = summed && thinking; summed {
+				turn.Thought("\n\n")
+			}
 			// Text around a lookup comes in separate blocks. Text with sources does too, but in the middle of a sentence.
 			if event.ContentBlock.Type == "text" && text.Len() > 0 && !afterText(message.Content, len(message.Content)-1) {
 				text.WriteString("\n\n")
 				turn.Said("\n\n")
 			}
 		case "content_block_delta":
+			if event.Delta.Type == "thinking_delta" && event.Delta.Thinking != "" && turn.Thought != nil {
+				summed = true
+				turn.Thought(event.Delta.Thinking)
+			}
 			if event.Delta.Type == "text_delta" {
 				text.WriteString(event.Delta.Text)
 				turn.Said(event.Delta.Text)

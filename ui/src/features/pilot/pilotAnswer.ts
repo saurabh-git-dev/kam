@@ -1,4 +1,4 @@
-import type { ChatEnd, ChatStep, ChatText, ChatThinking, Step } from "@kam/api"
+import type { ChatEnd, ChatStep, ChatText, ChatThinking, ChatThought, Step } from "@kam/api"
 import { useSyncExternalStore } from "react"
 import type { QueryClient } from "@tanstack/react-query"
 import type { Source } from "./usePointing"
@@ -6,7 +6,14 @@ import { stopResearch } from "../../shared/api/hooks/pilot"
 import { productName } from "../../shared/lib/product"
 
 export type { Step }
-export type Piece = { text?: string; step?: (Step & { running?: boolean }) | null }
+export type Piece = {
+    text?: string
+    step?: (Step & { running?: boolean }) | null
+    /** A summary of what the model thought. */
+    thought?: string
+    /** How long it thought, which only the live answer knows. */
+    seconds?: number
+}
 /** `before` is how many questions the chat had, so saved parts of this answer are not shown twice. */
 type Answer = {
     question?: string
@@ -50,11 +57,18 @@ export type Writing = {
     look?: boolean
 }
 
-/** One line of the answer as it is written: one of ChatQuiet, ChatThinking, ChatText, ChatStep and, last, ChatEnd. */
-type Line = Partial<ChatThinking & ChatText & ChatStep & ChatEnd>
+/** One line of the answer as it is written: one of ChatQuiet, ChatThinking, ChatThought, ChatText, ChatStep and, last, ChatEnd. */
+type Line = Partial<ChatThinking & ChatThought & ChatText & ChatStep & ChatEnd>
 
-function add(parts: Piece[], { text, step, running: busy }: Line): Piece[] {
+export const secondsSince = (since: number, now = Date.now()) =>
+    Math.max(0, Math.floor((now - since) / 1000))
+
+function add(parts: Piece[], { text, thought, step, running: busy }: Line): Piece[] {
     const last = parts[parts.length - 1]
+    if (thought)
+        return last?.thought && last.seconds === undefined
+            ? [...parts.slice(0, -1), { thought: last.thought + thought }]
+            : [...parts, { thought }]
     if (text)
         return last?.text
             ? [...parts.slice(0, -1), { text: last.text + text }]
@@ -135,8 +149,14 @@ export async function ask(
                     const part: Line = JSON.parse(line)
                     ended ||= !!part.end
                     parts = add(parts, part)
-                    if (part.thinking !== undefined)
-                        thinkingSince = part.thinking ? Date.now() : undefined
+                    if (part.thinking === undefined) continue
+                    const last = parts.at(-1)
+                    if (!part.thinking && thinkingSince && last?.thought)
+                        parts = [
+                            ...parts.slice(0, -1),
+                            { ...last, seconds: secondsSince(thinkingSince) },
+                        ]
+                    thinkingSince = part.thinking ? Date.now() : undefined
                 }
                 if (parts !== now.parts || thinkingSince !== now.thinkingSince)
                     set(chat, { ...now, parts, thinkingSince })

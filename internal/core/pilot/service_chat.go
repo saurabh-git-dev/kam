@@ -15,12 +15,16 @@ import (
 	"kam/internal/platform/product"
 )
 
-// The lines of an answer as it is written (application/x-ndjson): ChatQuiet, ChatThinking, ChatText, ChatStep and last ChatEnd.
+// The lines of an answer as it is written (application/x-ndjson): ChatQuiet, ChatThinking, ChatThought, ChatText, ChatStep and last ChatEnd.
 type (
 	ChatQuiet struct{}
-	// ChatThinking says that the model starts to think, or stops. What it thinks is never sent.
+	// ChatThinking says that the model starts to think, or stops.
 	ChatThinking struct {
 		Thinking bool `json:"thinking"`
+	}
+	// ChatThought is a piece of the summary of what it thinks.
+	ChatThought struct {
+		Thought string `json:"thought"`
 	}
 	ChatText struct {
 		Text string `json:"text"`
@@ -78,8 +82,11 @@ type Answer struct {
 	Outside   *pilotOutside
 	NoLookups bool
 	Research  string
-	Emit      func(any)
-	Final     string
+	// Thoughts asks for a summary of what the model thinks. It can quote anything Pilot read, so it is only for the
+	// private chat of the person who asked, never for a comment, a page or Slack.
+	Thoughts bool
+	Emit     func(any)
+	Final    string
 }
 
 // Run goes back and forth with the model until it has answered. Each finished round is saved as it happens.
@@ -107,11 +114,16 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 			after++
 			last = after > moreRounds
 		}
-		reply, err := a.Providers.Chat(ctx, a.History, a.Web, a.Outside.Offers, last, assistant.Hears{
+		hears := assistant.Hears{
 			Said:   func(text string) { a.Emit(ChatText{Text: text}) },
 			Thinks: func(now bool) { a.Emit(ChatThinking{Thinking: now}) },
 			Looked: func(step assistant.Step, running bool) { a.Emit(ChatStep{Step: step, Running: running}) },
-		})
+		}
+		// Between two halves of a sentence, it would only be in the way.
+		if a.Thoughts && !assistant.AsksToGoOn(a.History[len(a.History)-1]) {
+			hears.Thought = func(text string) { a.Emit(ChatThought{Thought: text}) }
+		}
+		reply, err := a.Providers.Chat(ctx, a.History, a.Web, a.Outside.Offers, last, hears)
 		read += reply.Read
 		a.Used = a.Used.Add(reply.Usage)
 		if reply.Model != "" {

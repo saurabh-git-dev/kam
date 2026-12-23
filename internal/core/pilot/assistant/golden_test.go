@@ -149,7 +149,7 @@ func goldenRequest() Request {
 func TestGoldenClaude(t *testing.T) {
 	g := &goldenTransport{t: t, answers: []string{
 		claudeStream("tool_use",
-			`{"type":"thinking","thinking":"","signature":""}`, `{"type":"signature_delta","signature":"sig2"}`,
+			`{"type":"thinking","thinking":"","signature":"sig2"}`, `{"type":"thinking_delta","thinking":"Which item?"}`,
 			`{"type":"text","text":""}`, `{"type":"text_delta","text":"Let me look."}`,
 			`{"type":"server_tool_use","id":"srv_2","name":"web_search","input":{}}`, `{"type":"input_json_delta","partial_json":"{\"query\":\"kam docs\"}"}`,
 			`{"type":"web_search_tool_result","tool_use_id":"srv_2","content":[{"type":"web_search_result","url":"https://docs.example.com","title":"Docs","encrypted_content":"x","page_age":null}]}`, ``,
@@ -165,7 +165,7 @@ func TestGoldenClaude(t *testing.T) {
 	var thought []bool
 	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden"}}, Instructions: "Be brief.", Deep: true}
 	reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
-		Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Looked: func(step Step, running bool) { steps = append(steps, step) }})
+		Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step Step, running bool) { steps = append(steps, step) }})
 	p.Deep = false
 	last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, Hears{Said: func(string) {}})
 	answer, answerErr := p.Complete(t.Context(), goldenRequest())

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"kam/internal/contracts/inference"
@@ -81,5 +82,21 @@ func TestSaysWhenTheModelThinks(t *testing.T) {
 				t.Fatalf("%v, %v", heard, err)
 			}
 		})
+	}
+}
+
+func TestPassesOnlySummariesOfThoughts(t *testing.T) {
+	var limits []int64
+	chunk := func(delta string) string { return `data: {"model":"m","choices":[{"delta":{` + delta + `}}]}` + "\n\n" }
+	answer := chunk(`"reasoning":"Raw","reasoning_details":[{"type":"reasoning.text","text":"Raw"}]`) + chunk(`"reasoning_content":"Raw"`) +
+		chunk(`"reasoning_details":[{"type":"reasoning.summary","summary":"Compares "}]`) + chunk(`"reasoning_details":[{"type":"reasoning.summary","summary":"both."}]`) +
+		chunk(`"content":"Done."`) + "data: [DONE]\n\n"
+	heard := ""
+	reply, err := ask(t, service(t, &limits, answer), inference.Turn{MaxTokens: 100, Said: func(string) {}, Thinks: func(bool) {}, Thought: func(text string) { heard += text }})
+	if err != nil || heard != "Compares both." || strings.Contains(string(reply.Content), "Compares") {
+		t.Fatalf("%q, %s, %v", heard, reply.Content, err)
+	}
+	if _, err := ask(t, service(t, &limits, answer), inference.Turn{MaxTokens: 100, Said: func(string) {}, Thinks: func(bool) {}}); err != nil {
+		t.Fatal("without anyone to hear it", err)
 	}
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kam/ui"
 import { Check, ChevronRight, CircleAlert, RefreshCw } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
@@ -27,6 +28,22 @@ function StepIcon({ step }: { step: Step }) {
     return <Icon size={13} className="relative top-0.5" aria-hidden />
 }
 
+export function PilotFold({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <Collapsible>
+            <CollapsibleTrigger className="group/steps flex items-center gap-1 text-[13px] font-medium text-muted">
+                <ChevronRight
+                    size={13}
+                    className="transition-transform group-aria-expanded/steps:rotate-90"
+                    aria-hidden
+                />
+                {title}
+            </CollapsibleTrigger>
+            <CollapsibleContent className="mt-1.5 pl-3">{children}</CollapsibleContent>
+        </Collapsible>
+    )
+}
+
 export function Steps({ steps }: { steps: Step[] }) {
     const list = (
         <ul className="grid gap-1.25 text-[13px] text-muted [&_a:not(.mention)]:text-accent">
@@ -52,17 +69,5 @@ export function Steps({ steps }: { steps: Step[] }) {
         </ul>
     )
     if (steps.length < 4 || steps.some((step) => step.running)) return list
-    return (
-        <Collapsible>
-            <CollapsibleTrigger className="group/steps flex items-center gap-1 text-[13px] font-medium text-muted">
-                <ChevronRight
-                    size={13}
-                    className="transition-transform group-aria-expanded/steps:rotate-90"
-                    aria-hidden
-                />
-                Looked up {steps.length} things
-            </CollapsibleTrigger>
-            <CollapsibleContent className="mt-1.5 pl-3">{list}</CollapsibleContent>
-        </Collapsible>
-    )
+    return <PilotFold title={`Looked up ${steps.length} things`}>{list}</PilotFold>
 }

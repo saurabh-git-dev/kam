@@ -115,6 +115,7 @@ Content-Type: application/json
     }
   ],
   "thinking": {
+    "display": "summarized",
     "block_binding": {
       "prefix_mismatch_behavior": "drop_block"
     },
@@ -1630,7 +1631,7 @@ result: {
   "Content": [
     {
       "signature": "sig2",
-      "thinking": "",
+      "thinking": "Which item?",
       "type": "thinking"
     },
     {
@@ -1698,6 +1699,7 @@ result: {
 }
 error: <nil>
 result: [
+  "thought: Which item?",
   "Let me look.",
   "\n\n",
   "Found it."

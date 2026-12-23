@@ -1,5 +1,5 @@
 import type { ChatFile, Entry } from "@kam/api"
-import { useEffect, useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { buttonVariants, cn } from "@kam/ui"
 import { chatFileURL } from "../../../../shared/api/hooks/pilotFiles"
 import { CopyText } from "../../../../shared/components/linked"
@@ -10,11 +10,12 @@ import { PilotFile } from "../../PilotFile"
 import { endings, Steps } from "../../PilotSteps"
 import { Suggestions } from "../../PilotSuggestions"
 import { RateAnswer } from "../../RateAnswer"
+import { noteClass, pulseClass } from "./classes"
+import { Thoughts } from "./Thoughts"
 
 const answerClass = cn(
     "grid grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 text-sm [&_.kam-prose]:w-full",
 )
-export const noteClass = cn("text-[13px] text-muted")
 
 export function Question({
     text,
@@ -65,9 +66,16 @@ export function AnswerBody({
     const blocks: ReactNode[] = []
     for (let i = 0; i < parts.length; i++) {
         const steps = []
+        const thoughts = []
         const from = i
-        for (; i < parts.length && parts[i].step && !parts[i].step!.suggests; i++)
-            steps.push(parts[i].step!)
+        // It often thinks between lookups. One fold for all of that keeps the answer readable.
+        for (; i < parts.length; i++) {
+            const { step: done, thought } = parts[i]
+            if (thought) thoughts.push(parts[i])
+            else if (done && !done.suggests) steps.push(done)
+            else break
+        }
+        if (thoughts.length) blocks.push(<Thoughts key={from + "t"} pieces={thoughts} />)
         if (steps.length) blocks.push(<Steps key={from + "s"} steps={steps} />)
         const step = parts[i]?.step
         if (step)
@@ -93,29 +101,10 @@ export function AnswerBody({
     return blocks
 }
 
-const pulseClass = cn(
-    "before:block before:size-2.25 before:animate-pulse before:rounded-full before:bg-(--link) before:content-[''] motion-reduce:before:animate-none",
-)
-
 export function Working({ label }: { label: string }) {
     return (
         <p role="status" className={pulseClass}>
             <span className="sr-only">{label}</span>
-        </p>
-    )
-}
-
-/** Says that the model thinks and for how long, never what. */
-export function Thinking({ since }: { since: number }) {
-    const [now, setNow] = useState(Date.now)
-    useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), 1000)
-        return () => clearInterval(timer)
-    }, [])
-    return (
-        <p className={cn(pulseClass, noteClass, "flex items-center gap-2")}>
-            <span role="status">Thinking…</span>
-            <span className="tabular-nums">{Math.max(0, Math.floor((now - since) / 1000))} s</span>
         </p>
     )
 }

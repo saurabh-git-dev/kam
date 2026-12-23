@@ -447,7 +447,9 @@ type Rating struct {
 
 type Piece struct {
 	Text string `json:"text,omitempty"`
-	Step *Step  `json:"step,omitempty"`
+	// Thought is a summary of what the model thought before it went on.
+	Thought string `json:"thought,omitempty"`
+	Step    *Step  `json:"step,omitempty"`
 }
 
 // Show turns a saved conversation into what its owner reads. Lookup results and the added context are left out.
@@ -456,8 +458,8 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 	pages := webResults(messages)
 	for i, message := range messages {
 		var parts []struct {
-			Type, Text, ID, Name string
-			Input                json.RawMessage
+			Type, Text, Thinking, ID, Name string
+			Input                          json.RawMessage
 		}
 		if err := json.Unmarshal(message.Content, &parts); err != nil {
 			return nil, err
@@ -490,6 +492,15 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 		}
 		for at, p := range parts {
 			switch p.Type {
+			case "thinking":
+				if p.Thinking == "" {
+					continue
+				}
+				if n := len(answer.Parts); n > 0 && answer.Parts[n-1].Thought != "" {
+					answer.Parts[n-1].Thought += "\n\n" + p.Thinking
+				} else {
+					answer.Parts = append(answer.Parts, Piece{Thought: p.Thinking})
+				}
 			case "text":
 				if rest || at > 0 && parts[at-1].Type == "text" {
 					rest = false

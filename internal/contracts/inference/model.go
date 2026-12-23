@@ -56,8 +56,10 @@ type Turn struct {
 	MaxTokens int64
 	// Said hears the text of the reply as it arrives.
 	Said func(string)
-	// Thinks hears when the model starts to think and when it stops, never what it thinks. Not every provider says so.
+	// Thinks hears when the model starts to think and when it stops. Not every provider says so.
 	Thinks func(bool)
+	// Thought hears a short summary of what the model thinks, as it arrives. Without it, no summary is asked for.
+	Thought func(string)
 	// Looked hears what a model looked up itself, such as on the web, and whether it is still at it.
 	Looked func(step Step, running bool)
 }

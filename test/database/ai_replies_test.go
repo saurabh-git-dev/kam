@@ -50,7 +50,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 		scripted("tool_use", block{"text", "Let me look.", ""}, block{"tool", "search_items", `{"query":"checkout"}`}, block{"tool", "search_wiki", `{"query":"checkout"}`},
 			block{"tool", "get_item", `{"key":"SEC-1"}`}, block{"tool", "get_wiki_page", `{"id":"` + secret + `"}`}, block{"tool", "project_overview", `{"project":"SEC"}`}, block{"tool", "list_items", `{}`}),
 		scripted("tool_use", block{"tool", "suggest_changes", `{"changes":[{"key":"TST-1","priority":"high"}]}`}),
-		scripted("end_turn", block{"text", fmt.Sprintf("See SEC-1, and tell [@Jordan](person:%s). ![x](file:%s)", s.member, secret), ""}))
+		scripted("end_turn", block{"thinking", "sig-comment", "Thought about checkout"}, block{"text", fmt.Sprintf("See SEC-1, and tell [@Jordan](person:%s). ![x](file:%s)", s.member, secret), ""}))
 	first := len(sent())
 	status, answer := ask("owner", askPilotText+"what about checkout?")
 	if status != "done " || answer != "See SEC-1, and tell @Jordan. x" {
@@ -59,7 +59,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	// SEC lets comments read it, as projects do unless they say no. The private page gives only its address.
 	all := strings.Join(sent()[first:], "\n")
 	s.check(all, true, "Everyone who can open the item reads it", "SEC checkout", "wiki:"+secret, "My title", "@Pilot what about checkout?", "so it is not read here")
-	s.check(all, false, "Salary", "numbers nobody sees", "hunter2")
+	s.check(all, false, `"display"`, "Salary", "numbers nobody sees", "hunter2")
 
 	// Everyone reads the answer and who asked. The suggestion is only for the person who asked.
 	mine, others := s.call("owner", "GET", details+"/comments", "", 200), s.call("member", "GET", details+"/comments", "", 200)
@@ -67,6 +67,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(mine, true, `"status":"done"`, asked, `"suggests":true`, "See SEC-1", `"privateAnswer":null`)
 	s.check(others, true, `"status":"done"`, asked, `"suggests":false`, `"chat":null`, "See SEC-1")
 	chat := one("SELECT chat_id::text FROM pilot_replies WHERE chat_id IS NOT NULL ORDER BY question_id DESC LIMIT 1")
+	s.check(mine+others, false, "Thought about checkout")
 	s.check(others, false, chat)
 	s.call("member", "GET", "/ai/chats/"+chat+"/suggestions", "", 404)
 	s.check(s.call("owner", "GET", "/ai/chats/"+chat+"/suggestions", "", 200), true, `"priority"`, `"open"`)

@@ -103,7 +103,9 @@ type Hears struct {
 	Said func(text string)
 	// Thinks hears when the model starts to think and when it stops.
 	Thinks func(bool)
-	Looked func(step Step, running bool)
+	// Thought hears a summary of what it thinks. It is only for the person who asked, so without it none is asked for.
+	Thought func(text string)
+	Looked  func(step Step, running bool)
 }
 
 // Chat asks for the next reply and passes its text on as it arrives. With `last`, the model must answer without more lookups.
@@ -115,7 +117,7 @@ func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers 
 		effort = "high"
 	}
 	turn := inference.Turn{Rules: instructed(chatRules, p.Instructions), History: history, Tools: tools, Offers: offerTurn(offers),
-		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Effort: effort, MaxTokens: p.MaxTokens(), Thinks: hears.Thinks}
+		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Effort: effort, MaxTokens: p.MaxTokens(), Thinks: hears.Thinks, Thought: hears.Thought}
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		begun := false
 		turn.Said = func(text string) { begun = true; hears.Said(text) }

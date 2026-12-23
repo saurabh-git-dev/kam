@@ -1,12 +1,14 @@
 import type { Entry } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen } from "@testing-library/react"
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
+import { ask as askPilot, useAnswer } from "../../pilotAnswer"
 import { placeOf, type PilotChat } from "../../hooks/usePilotChat"
 import { ChatStart } from "./ChatStart"
-import { Answer, Question, Thinking } from "./Message"
+import { Answer, Question } from "./Message"
 import { Scope } from "./Scope"
+import { Thinking } from "./Thoughts"
 import { Thread } from "./Thread"
 
 const ended = (ending: Entry["ending"], text: string): Entry => ({
@@ -15,6 +17,27 @@ const ended = (ending: Entry["ending"], text: string): Entry => ({
     ending,
     parts: text ? [{ text }] : [],
 })
+
+const step = (id: string) => ({ step: { id, text: "Read " + id } })
+
+const live = (answer: object) => (
+    <QueryClientProvider client={new QueryClient()}>
+        <Thread
+            chat={
+                {
+                    workspace: "w",
+                    place: { id: "c1" },
+                    chat: { data: {} },
+                    entries: [],
+                    visible: [],
+                    send: { isPending: false },
+                    answer,
+                } as unknown as PilotChat
+            }
+            ask={vi.fn()}
+        />
+    </QueryClientProvider>
+)
 
 describe("Pilot's chat screen", () => {
     it("reads the chat, or what a new one is about, from the address", () => {
@@ -111,6 +134,77 @@ describe("Pilot's chat screen", () => {
             expect(screen.getByText("7 s")).toBeTruthy()
         } finally {
             vi.useRealTimers()
+        }
+    })
+
+    it("shows the newest line of its thinking, and folds it once the text starts", async () => {
+        const thought = "**Plan**\nCompare [both](https://evil.example) items"
+        const { container, rerender } = render(
+            live({ parts: [{ thought }], thinkingSince: Date.now() }),
+        )
+        expect(screen.getByText("Compare [both](https://evil.example) items")).toBeTruthy()
+        expect(screen.queryByText(/Plan/)).toBeNull()
+        expect(screen.queryByRole("button")).toBeNull()
+
+        rerender(live({ parts: [{ thought, seconds: 12 }, { text: "Two items." }] }))
+        expect(screen.queryByText(/Compare/)).toBeNull()
+        await userEvent.click(screen.getByRole("button", { name: "Thought for 12 s" }))
+        expect(screen.getByText(/Plan\s+Compare/)).toBeTruthy()
+        expect(container.querySelector("a, img")).toBeNull()
+    })
+
+    it("folds a saved summary, and thinking between lookups into one", async () => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <Answer
+                    entry={{
+                        ...ended(undefined, ""),
+                        parts: [
+                            { thought: "First" },
+                            step("a"),
+                            { thought: "Then" },
+                            step("b"),
+                        ] as Entry["parts"],
+                    }}
+                    workspace="w"
+                    chat="c1"
+                />
+            </QueryClientProvider>,
+        )
+        await userEvent.click(screen.getByRole("button", { name: "Thoughts" }))
+        expect(screen.getByText(/First\s+Then/)).toBeTruthy()
+        expect(screen.getAllByRole("listitem")).toHaveLength(2)
+    })
+
+    it("collects a thought while the answer is read, apart from its text", async () => {
+        let send!: ReadableStreamDefaultController<Uint8Array>
+        const body = new ReadableStream<Uint8Array>({ start: (control) => void (send = control) })
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => new Response(body)),
+        )
+        const line = (value: object) =>
+            send.enqueue(new TextEncoder().encode(JSON.stringify(value) + "\n"))
+        try {
+            const { result } = renderHook(() => useAnswer("c9"))
+            await act(() => askPilot("/x", "c9", { text: "Why?" }, 0, async () => {}))
+            line({ thinking: true })
+            line({ thought: "One, " })
+            line({ thought: "two" })
+            await waitFor(() => expect(result.current?.parts).toEqual([{ thought: "One, two" }]))
+            expect(result.current?.thinkingSince).toBeTruthy()
+            line({ thinking: false })
+            line({ text: "Because." })
+            await waitFor(() =>
+                expect(result.current?.parts).toEqual([
+                    { thought: "One, two", seconds: 0 },
+                    { text: "Because." },
+                ]),
+            )
+            line({ end: true, ending: "", message: "" })
+            await waitFor(() => expect(result.current).toBeUndefined())
+        } finally {
+            vi.unstubAllGlobals()
         }
     })
 

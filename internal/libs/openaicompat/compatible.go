@@ -321,6 +321,8 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 					// What a model thinks has no name in this format. OpenRouter and others use these two.
 					Reasoning        json.RawMessage
 					ReasoningContent json.RawMessage `json:"reasoning_content"`
+					// OpenRouter says here what is a summary. The two above can hold the reasoning itself.
+					Details []struct{ Type, Summary string } `json:"reasoning_details"`
 				}
 			}
 		}
@@ -342,8 +344,13 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 				finish = choice.Finish
 			}
 			refused = refused || choice.Delta.Refusal != ""
-			if says(choice.Delta.Reasoning) || says(choice.Delta.ReasoningContent) {
+			if says(choice.Delta.Reasoning) || says(choice.Delta.ReasoningContent) || len(choice.Delta.Details) > 0 {
 				thinks(true)
+				for _, one := range choice.Delta.Details {
+					if one.Type == "reasoning.summary" && one.Summary != "" && turn.Thought != nil {
+						turn.Thought(one.Summary)
+					}
+				}
 			} else if choice.Delta.Content != "" || len(choice.Delta.Calls) > 0 {
 				thinks(false)
 			}

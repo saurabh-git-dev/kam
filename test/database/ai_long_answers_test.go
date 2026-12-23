@@ -113,13 +113,36 @@ func testLongAnswers(t *testing.T, s suggestionTest, reply func(...string), sent
 		}
 	})
 
-	t.Run("it says when the model thinks, never what", func(t *testing.T) {
+	t.Run("the person sees a summary of what it thinks", func(t *testing.T) {
+		chat, before := s.start("member", `{}`), len(sent())
+		reply(scripted("tool_use", block{"thinking", "sig-1", "Which item?"}, block{"thinking", "sig-2", "The first."}, block{"tool", "get_item", `{"key":"TST-1"}`}),
+			cut(block{"thinking", "sig-3", "Enough."}, block{"text", "Two ", ""}), scripted("end_turn", block{"text", "items.", ""}))
+		said, logged := ask(t, chat, `{"text":"What is it waiting for?"}`)
+		s.check(said, true, `{"thinking":true}`+"\n"+`{"thought":"Which item?"}`+"\n"+`{"thought":"\n\n"}`+"\n"+`{"thought":"The first."}`+"\n"+`{"thinking":false}`)
+		s.check(said, false, "sig-")
+		s.check(logged, false, "Which item?", "Enough.")
+		s.check(sent()[before], true, `"display":"summarized"`)
+		// The thinking goes back as it came. In the middle of a sentence no summary is asked for.
+		s.check(sent()[before+2], true, `"signature":"sig-1"`, `"thinking":"Which item?"`)
+		s.check(sent()[before+2], false, `"display"`)
+		view := s.call("member", "GET", chat, "", 200)
+		s.check(view, true, `{"thought":"Which item?\n\nThe first."}`, `{"thought":"Enough."},{"text":"Two items."}`)
+		s.check(view, false, "sig-")
+	})
+	t.Run("a declined answer keeps no summary", func(t *testing.T) {
 		chat := s.start("member", `{}`)
-		reply(strings.Replace(scripted("end_turn", block{"thinking", "sig-secret", ""}, block{"text", "Two items.", ""}),
-			`{"type":"signature_delta"`, `{"type":"thinking_delta","thinking":"My thoughts"}}`+"\n\nevent: content_block_delta\ndata: "+`{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta"`, 1))
-		said, _ := ask(t, chat, `{"text":"What is it waiting for?"}`)
-		s.check(said, true, `{"thinking":true}`+"\n"+`{"thinking":false}`+"\n"+`{"text":"Two items."}`)
-		s.check(said, false, "My thoughts", "sig-secret")
+		reply(scripted("refusal", block{"thinking", "sig-no", "Something private"}, block{"text", "No", ""}))
+		_, logged := ask(t, chat, `{"text":"Try this"}`)
+		s.check(logged, false, "Something private")
+		s.check(s.call("member", "GET", chat, "", 200), false, "Something private")
+	})
+	t.Run("text for a page has no summary", func(t *testing.T) {
+		chat, before := s.start("member", `{}`), len(sent())
+		reply(scripted("end_turn", block{"thinking", "sig-page", ""}, block{"text", "A page.", ""}))
+		said, _ := ask(t, chat, `{"text":"Write it","writing":{"title":"Plan"}}`)
+		s.check(said, true, `{"text":"A page."}`)
+		s.check(said, false, `"thought"`)
+		s.check(sent()[before], false, `"display"`)
 	})
 
 	t.Run("why it ended early is logged, without its text", func(t *testing.T) {

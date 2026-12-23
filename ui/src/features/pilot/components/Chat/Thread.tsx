@@ -4,8 +4,10 @@ import { LoadingRows } from "../../../../shared/components/Loading"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import { Research } from "../../Research"
 import { ChatStart } from "./ChatStart"
-import { Answer, AnswerBody, LiveAnswer, noteClass, Question, Thinking, Working } from "./Message"
+import { noteClass } from "./classes"
+import { Answer, AnswerBody, LiveAnswer, Question, Working } from "./Message"
 import { Scope } from "./Scope"
+import { Thinking } from "./Thoughts"
 
 export const columnClass = cn("mx-auto w-full max-w-195 p-5 max-md:p-3.5")
 
@@ -56,11 +58,18 @@ function Opening({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }
     return <ChatStart item={chat.item} enabled={ai.data?.enabled} busy={send.isPending} ask={ask} />
 }
 
+/** The summary of what the model thinks at this moment. Progress shows it, and it folds once the model goes on. */
+function thinkingNow({ parts, thinkingSince }: NonNullable<PilotChat["answer"]>) {
+    const last = parts.at(-1)
+    return thinkingSince && last?.thought && last.seconds === undefined ? last : undefined
+}
+
 function Progress({ answer }: { answer: NonNullable<PilotChat["answer"]> }) {
     // A lookup that runs shows that itself.
     if (answer.parts.at(-1)?.step?.running) return null
     if (answer.stopping) return <Working label="Stopping" />
-    if (answer.thinkingSince) return <Thinking since={answer.thinkingSince} />
+    if (answer.thinkingSince)
+        return <Thinking since={answer.thinkingSince} thought={thinkingNow(answer)?.thought} />
     return <Working label="Pilot is working" />
 }
 
@@ -136,7 +145,11 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                 {chat.asking && <Question text={chat.asking} />}
                 {answer && (
                     <LiveAnswer>
-                        <AnswerBody parts={answer.parts} workspace={workspace} chat={id} />
+                        <AnswerBody
+                            parts={thinkingNow(answer) ? answer.parts.slice(0, -1) : answer.parts}
+                            workspace={workspace}
+                            chat={id}
+                        />
                         <Progress answer={answer} />
                     </LiveAnswer>
                 )}
