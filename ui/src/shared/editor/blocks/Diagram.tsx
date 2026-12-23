@@ -56,12 +56,17 @@ export function Diagram({
     const { picture, problem } = usePicture(source)
     const drawn = picture && !problem
     return (
-        <div className="diagram" data-text={source}>
-            {drawn ? <img src={picture} alt={"Diagram: " + source} /> : children}
+        <div data-text={source}>
+            <div className="diagram">
+                {drawn ? <img src={picture} alt={"Diagram: " + source} /> : children}
+                {problem && (
+                    <small role="status">
+                        This diagram could not be drawn, so its text is shown.
+                    </small>
+                )}
+            </div>
+            {/* Outside the part that scrolls: a pressed button moves down a pixel, which would show a scrollbar there. */}
             {drawn && below}
-            {problem && (
-                <small role="status">This diagram could not be drawn, so its text is shown.</small>
-            )}
         </div>
     )
 }

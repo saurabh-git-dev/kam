@@ -24,6 +24,9 @@ describe("A diagram in an answer from Pilot", () => {
         expect((await screen.findByRole("img")).getAttribute("src")).toBe(picture)
         expect(screen.getByText("Drawn from Pilot's answer")).toBeTruthy()
         expect(document.querySelector("pre")).toBeNull()
+        // A pressed button moves, and would show a scrollbar in the part that scrolls.
+        for (const button of screen.getAllByRole("button"))
+            expect(button.closest(".diagram")).toBeNull()
 
         await userEvent.click(screen.getByRole("button", { name: "Show source" }))
         expect(document.querySelector("pre")?.textContent).toBe(source)

@@ -23,7 +23,7 @@ export function PilotDiagram({ source, children }: { source: string; children: R
             source={source}
             below={
                 <>
-                    <div className="sticky left-0 mt-1 flex flex-wrap items-center gap-1 text-xs text-muted">
+                    <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted">
                         <span className="mr-auto">Drawn from Pilot's answer</span>
                         <Button
                             type="button"
