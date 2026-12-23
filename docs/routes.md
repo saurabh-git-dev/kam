@@ -112,7 +112,6 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/integrations/github` | `internal/integrations/github/intake.go` `GitHubIntegration` |  | 200 github.GitHubIntegrationAnswer |
 | POST `/api/v1/integrations/github` | `internal/integrations/github/intake.go` `SaveGitHubIntegration` | github.SaveGitHubIntegrationInput | 204 |
 | POST `/api/v1/integrations/github/registration` | `internal/integrations/github/registration.go` `StartGitHubRegistration` | github.StartGitHubRegistrationInput | 200 github.GitHubRegistrationAnswer |
-| GET `/api/v1/integrations/github/registration/form` | `internal/integrations/github/registration_page.go` `ShowGitHubRegistration` | github.ShowGitHubRegistrationQuery | 200 text/html, 303 |
 | GET `/api/v1/integrations/github/registration/callback` | `internal/integrations/github/registration.go` `FinishGitHubRegistration` | github.CallbackQuery | 303 |
 | GET `/api/v1/integrations/github/installed-repositories` | `internal/integrations/github/installation.go` `GitHubInstallationRepositories` |  | 200 github.Page[integrations/github.GitHubRepositoryName] |
 | POST `/api/v1/code-preview` | `internal/core/codehosts/handlers_preview.go` `PreviewCode` | codehosts.PreviewCodeInput | 200 codehosts.CodePreviewAnswer |

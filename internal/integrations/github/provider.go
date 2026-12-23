@@ -50,7 +50,6 @@ func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
 	app.GET("", h.GitHubIntegration).Returns(200, GitHubIntegrationAnswer{}).Problems(500)
 	app.POST("", h.SaveGitHubIntegration).Reads(SaveGitHubIntegrationInput{}).Returns(204, nil).Problems(400, 409, 422, 500)
 	app.POST("/registration", h.StartGitHubRegistration).Reads(StartGitHubRegistrationInput{}).Returns(200, GitHubRegistrationAnswer{}).Problems(400, 404, 409, 422, 502)
-	app.GET("/registration/form", h.ShowGitHubRegistration).Says("The page that sends the browser on to GitHub to create the App").Query(ShowGitHubRegistrationQuery{}).Raw(200, "text/html").Redirects(303)
 	app.GET("/registration/callback", h.FinishGitHubRegistration).Says("GitHub sends the browser back here with the new App").Query(CallbackQuery{}).Redirects(303)
 	app.GET("/installed-repositories", h.GitHubInstallationRepositories).Returns(200, Page[GitHubRepositoryName]{}).Problems(500, 502)
 }

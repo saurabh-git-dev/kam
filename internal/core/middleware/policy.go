@@ -10,6 +10,8 @@ type contentPolicy struct{ header, value string }
 
 // newContentPolicy says what a page of kam may load and run. If harmful content gets past kam's own cleaning, the
 // browser still refuses to run it or to load anything from another site.
+// Forms are not limited yet (form-action): the one that creates the GitHub App goes to an address that an admin types in
+// that same step, so kam cannot allow it beforehand.
 func newContentPolicy(a *app.App) contentPolicy {
 	policy := contentPolicy{header: "Content-Security-Policy", value: strings.Join([]string{
 		"default-src 'self'",
@@ -24,7 +26,6 @@ func newContentPolicy(a *app.App) contentPolicy {
 		"connect-src 'self' blob:",
 		"object-src 'none'",
 		"base-uri 'self'",
-		"form-action 'self'",
 		"frame-ancestors 'self'",
 	}, "; ")}
 	if a.PolicyReportOnly {

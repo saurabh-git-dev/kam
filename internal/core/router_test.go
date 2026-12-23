@@ -26,7 +26,7 @@ func TestContentPolicy(t *testing.T) {
 	const enforced, reported = "Content-Security-Policy", "Content-Security-Policy-Report-Only"
 	const want = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
 		"media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
-		"form-action 'self'; frame-ancestors 'self'"
+		"frame-ancestors 'self'"
 	for _, test := range []struct {
 		name          string
 		reportOnly    bool
