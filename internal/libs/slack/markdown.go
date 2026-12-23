@@ -342,7 +342,12 @@ func Preview(text string, limit int) string {
 			line = slackTask(match[3])
 		}
 		for _, element := range slackInline(line, nil) {
-			into.WriteString(element["text"].(string))
+			text := element["text"].(string)
+			if style, _ := element["style"].(support.H); style["code"] == nil {
+				// Bold text over two lines is not read as bold, so its stars are still here.
+				text = strings.ReplaceAll(text, "**", "")
+			}
+			into.WriteString(text)
 		}
 		into.WriteByte(' ')
 		if words.Len() > limit*utf8.UTFMax {

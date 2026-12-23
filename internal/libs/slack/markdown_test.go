@@ -100,6 +100,9 @@ func TestSlackMarkdown(t *testing.T) {
 	if got := Preview("Look ![a *b*.png](file:0ec12e4f-8138-4c9f-84fc-26a60f8488ae) here", 300); got != "Look 📎 a *b*.png here" {
 		t.Fatalf("got file %q", got)
 	}
+	if got := Preview("**Bold over\ntwo lines** and `2**3`", 300); got != "Bold over two lines and 2**3" {
+		t.Errorf("got preview %q", got)
+	}
 	if got := Preview("## Only a title", 300); got != "Only a title" {
 		t.Errorf("got preview %q", got)
 	}

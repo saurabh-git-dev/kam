@@ -55,16 +55,21 @@ func blocksRefused(err error) bool {
 	return ok && (strings.HasPrefix(string(refused), "invalid_blocks") || refused == "msg_blocks_too_long" || refused == "msg_too_long")
 }
 
+// replyText has each change in bold and the start of its comment on the next line. A star in someone's name would end
+// the bold early, so it becomes one that Slack takes as a letter.
 func replyText(member string, changes []notify.Notice) string {
-	lines := make([]string, len(changes))
+	var lines []string
 	for i, change := range changes {
-		lines[i] = slackNotificationText(change)
-		if excerpt := kit.Preview(change.Comment, replyExcerpt); excerpt != "" {
-			lines[i] += ": " + excerpt
+		mention := ""
+		if i == 0 {
+			mention = "<@" + member + "> "
 		}
-		lines[i] = slackEscape(lines[i])
+		lines = append(lines, "*"+mention+strings.ReplaceAll(slackEscape(slackNotificationText(change)), "*", "∗")+"*")
+		if excerpt := kit.Preview(change.Comment, replyExcerpt); excerpt != "" {
+			lines = append(lines, slackEscape(excerpt))
+		}
 	}
-	return "<@" + member + "> " + strings.Join(lines, "\n")
+	return strings.Join(lines, "\n")
 }
 
 func (h Hub) replyBlocks(member string, changes []notify.Notice, table bool) []support.H {
@@ -78,16 +83,13 @@ func (h Hub) replyBlocks(member string, changes []notify.Notice, table bool) []s
 	for i, change := range changes {
 		var line []support.H
 		if i == 0 {
-			line = append(line, support.H{"type": "user", "user_id": member}, kit.CardText(" "))
+			line = append(line, support.H{"type": "user", "user_id": member, "style": support.H{"bold": true}}, kit.CardText(" "))
 		}
-		name, activity := support.Cut(change.ActorName, 100), slackNotificationText(change)
-		if rest, found := strings.CutPrefix(activity, name+" "); found && name != "" {
-			line, activity = append(line, kit.Bold(name)), " "+rest
-		}
+		rows := []support.H{kit.Row(append(line, kit.Bold(slackNotificationText(change)))...)}
 		if excerpt := kit.Preview(change.Comment, replyExcerpt); change.Field == "reaction" && excerpt != "" {
-			activity += ": " + excerpt // The person's own comment, so its start tells which.
+			rows = append(rows, kit.Row(kit.CardText(excerpt))) // The person's own comment, so its start tells which.
 		}
-		blocks = append(blocks, kit.RichBlock(kit.Row(append(line, kit.CardText(activity))...)))
+		blocks = append(blocks, kit.RichBlock(rows...))
 		if change.Field != "comment" {
 			continue
 		}

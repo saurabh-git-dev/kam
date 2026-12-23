@@ -474,7 +474,8 @@ func TestSlackNotifications(t *testing.T) {
 	first := run(2)
 	contains(first[0], `"channel":"D123"`, "*Jordan* commented", "pilot_comment")
 	short(first[0], "First look", "thread_ts")
-	contains(first[1], `"channel":"D123"`, `"thread_ts":"1700000000.000001"`, `\u003c@U123\u003e Jordan commented: First look`, `{"type":"user","user_id":"U123"}`)
+	contains(first[1], `"channel":"D123"`, `"thread_ts":"1700000000.000001"`, `"text":"*\u003c@U123\u003e Jordan commented*\nFirst look"`,
+		`[{"style":{"bold":true},"type":"user","user_id":"U123"},{"text":" ","type":"text"},{"style":{"bold":true},"text":"Jordan commented","type":"text"}]`)
 	change(items[3], worker, "state", done)
 	due()
 	run(0)
@@ -485,7 +486,7 @@ func TestSlackNotifications(t *testing.T) {
 	short(updates[0], "First look")
 	change(items[3], worker, "comment", "Second look")
 	due()
-	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, `\u003c@U123\u003e Jordan commented: Second look`)
+	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, `*\u003c@U123\u003e Jordan commented*\nSecond look`)
 	contains(updates[1], "changed the status to ✅ Completed")
 	if strings.Count(updates[1], "*Jordan* commented") != 2 {
 		t.Fatal("an edit shows every change:", updates[1])
@@ -496,14 +497,15 @@ func TestSlackNotifications(t *testing.T) {
 	change(items[3], worker, "comment", "Another one")
 	due()
 	reply := run(1)[0]
+	contains(reply, `Jordan commented and mentioned you*\nBold and code, @Casey see #TST-2 one two\n*Jordan commented*\nAnother one"`)
 	contains(reply, `"text":"Bold"`, `"style":{"code":true}`, `"text":"@Casey"`, `"text":"#TST-2"`, `"rich_text_list"`, `"text":"Another one"`)
-	if strings.Count(reply, `"text":" commented"`)+strings.Count(reply, `"text":" commented and mentioned you"`) != 2 || strings.Contains(reply, "person:") || strings.Contains(reply, "Read the rest") {
+	if strings.Count(reply, `{"style":{"bold":true},"text":"Jordan commented`) != 2 || strings.Contains(reply, "person:") || strings.Contains(reply, "Read the rest") {
 		t.Fatal("two comments in one reply:", reply)
 	}
 	// Someone who is named reads that, and not only that there is a comment.
 	change(items[3], worker, "comment", "Over to [@Casey](person:"+owner.String()+")")
 	due()
-	contains(run(1)[0], `"text":" commented and mentioned you"`)
+	contains(run(1)[0], `{"style":{"bold":true},"text":"Jordan commented and mentioned you","type":"text"}`)
 	contains(updates[len(updates)-1], "*Jordan* commented and mentioned you")
 	// A long comment ends at a line, with a link to the rest.
 	change(items[3], worker, "comment", strings.Repeat("A line of a long comment.\n", 100)+"The end")
@@ -511,12 +513,17 @@ func TestSlackNotifications(t *testing.T) {
 	reply = run(1)[0]
 	contains(reply, "A line of a long comment.", "|Read the rest in kam", "/projects/TST?item="+items[3].String())
 	short(reply, "The end")
+	exec("UPDATE people SET name='Jor*dan' WHERE id=$1", worker)
+	change(items[3], worker, "comment", "Starred")
+	due()
+	contains(run(1)[0], `*\u003c@U123\u003e Jor∗dan commented*\nStarred`, `"text":"Jor*dan commented"`)
+	exec("UPDATE people SET name='Jordan' WHERE id=$1", worker)
 	// Slack may refuse the blocks. The start of the comment still arrives.
 	refuseBlocks = true
 	change(items[3], worker, "comment", "Refused look")
 	due()
 	refused := run(3)
-	contains(refused[2], "Jordan commented: Refused look")
+	contains(refused[2], `Jordan commented*\nRefused look`)
 	short(refused[2], `"blocks"`)
 	refuseBlocks = false
 	// A reaction to your comment also replies in the thread.
@@ -538,7 +545,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	due()
-	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, `\u003c@U123\u003e Jordan reacted 🎉 to your comment: Mine`)
+	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, `*\u003c@U123\u003e Jordan reacted 🎉 to your comment*\nMine`, `{"text":"Mine","type":"text"}`)
 	exec(`DELETE FROM notification_places WHERE person_id=$1 AND provider='slack'`, owner)
 	// A week later the next change starts a new message, and so does one whose edit fails.
 	exec("UPDATE slack_item_messages SET posted_at=now()-interval '8 days'")
