@@ -38,8 +38,8 @@ type DiscussionError string
 func (err DiscussionError) Error() string { return string(err) }
 
 // readDiscussion returns what people wrote in a thread before thread.Until. The bot's own messages and instructions to
-// the bot are left out.
-func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, thread *pilotThread) ([]point.Message, error) {
+// the bot are left out. The people they mention stay Slack members, whose names it gives as well.
+func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, thread *pilotThread) ([]point.Message, map[string]string, error) {
 	var result struct {
 		Messages []struct {
 			TS         string `json:"ts"`
@@ -60,11 +60,11 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 	}
 	query := url.Values{"channel": {source.Channel}, "ts": {source.Thread}, "latest": {thread.Until}, "limit": {strconv.Itoa(slackDiscussionMessages)}}
 	if err := kit.Call(ctx, kit.Client, chat.Token, http.MethodGet, "conversations.replies?"+query.Encode(), nil, &result); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	connection, err := chat.q().GetSlackWorkspaceConnection(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	thread.More = result.HasMore
 	hash := sha256.New()
@@ -114,7 +114,7 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 	}
 	names, err := chat.peopleNames(ctx, uniqueStrings(members), 8)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for i := range messages {
 		if messages[i].Author == "" {
@@ -124,12 +124,11 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 			messages[i].Author = "Someone"
 		}
 		// Discuss leaves out whole messages that look like credentials. This also catches the patterns it does not know.
-		messages[i].Text = chat.core.NamePeople(chat.core.LeaveOutSecrets(messages[i].Text), names)
-		messages[i].Text = support.ScrubSecrets(messages[i].Text)
+		messages[i].Text = support.ScrubSecrets(chat.core.LeaveOutSecrets(messages[i].Text))
 	}
 	thread.Files = chat.FileIDs(files)
 	thread.Hash = hex.EncodeToString(hash.Sum(nil)[:8])
-	return messages, nil
+	return messages, names, nil
 }
 
 func discussionProblem(err error) string {
@@ -161,7 +160,7 @@ func (chat PilotChat) startDiscussion(ctx context.Context, intent point.Intent) 
 		return nil, point.Discussion{}, empty, nil
 	}
 	thread := &pilotThread{Bot: chat.Bot, Until: chat.Until}
-	messages, err := chat.readDiscussion(ctx, chat.Source, thread)
+	messages, names, err := chat.readDiscussion(ctx, chat.Source, thread)
 	if err != nil {
 		if problem := discussionProblem(err); problem != "" {
 			return nil, point.Discussion{}, problem, nil
@@ -171,6 +170,13 @@ func (chat PilotChat) startDiscussion(ctx context.Context, intent point.Intent) 
 	discussion := chat.core.Discuss(intent, messages, discussionRoom(intent.Details))
 	if discussion.Messages == 0 {
 		return nil, point.Discussion{}, empty, nil
+	}
+	marks := plainMarks(names)
+	discussion.Intent.Text = chat.core.NamePeople(discussion.Intent.Text, marks)
+	for _, quotes := range [][]point.Quote{discussion.Points, discussion.Questions} {
+		for i := range quotes {
+			quotes[i].Text = chat.core.NamePeople(quotes[i].Text, marks)
+		}
 	}
 	return thread, discussion, "", nil
 }
@@ -192,7 +198,7 @@ func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommand
 		return failed
 	}
 	chat := PilotChat{Hub: h, Token: string(token), Account: account}
-	messages, err := chat.readDiscussion(ctx, source, &thread)
+	messages, _, err := chat.readDiscussion(ctx, source, &thread)
 	if err != nil {
 		log.Printf("The Slack bot could not read a discussion: %v", err)
 		if problem := discussionProblem(err); problem != "" {

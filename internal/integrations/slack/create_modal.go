@@ -116,7 +116,7 @@ func (h Hub) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMet
 		projectInput["element"].(support.H)["initial_option"] = ProjectOption(selected)
 	}
 
-	description := slackTextInput("description", "Description", "", 3000, true)
+	description := slackRichInput("description", "Description", "Write a description.", selected.Key)
 	description["optional"] = true
 	priorities := slackPriorityOptions()
 	priority := slackCreateChoiceInput("priority", "Priority", priorities, true, false)

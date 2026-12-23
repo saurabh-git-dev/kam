@@ -9,6 +9,10 @@ ORDER BY linked_at,item_id;
 SELECT slack_user_id,person_id FROM slack_account_links
 WHERE team_id=sqlc.arg(team_id)::text AND slack_user_id=ANY(sqlc.arg(slack_user_ids)::text[]);
 
+-- name: SlackMembersOf :many
+SELECT slack_user_id,person_id FROM slack_account_links
+WHERE team_id=sqlc.arg(team_id)::text AND person_id=ANY(sqlc.arg(people)::uuid[]);
+
 -- name: UnlinkSlackItemThread :execrows
 -- Core said that the person may edit the item.
 DELETE FROM slack_item_threads

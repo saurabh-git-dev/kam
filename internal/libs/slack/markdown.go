@@ -30,6 +30,9 @@ var (
 	pageHeaderField = regexp.MustCompile(`^[A-Za-z_][\w -]*:`)
 )
 
+// escapable are the characters that a backslash makes plain.
+const escapable = "\\`*_{}[]()#+-.!|~>$"
+
 func markdownFence(line string) bool { return strings.HasPrefix(strings.TrimSpace(line), "```") }
 
 // cutPageHeader separates the "---" block of fields that documentation pages start with from the text itself.
@@ -90,7 +93,7 @@ func slackInline(text string, style support.H) []support.H {
 			continue
 		}
 		// A backslash takes away the meaning of the mark after it.
-		if rest[0] == '\\' && len(rest) > 1 && strings.IndexByte("\\`*_{}[]()#+-.!|~>", rest[1]) >= 0 {
+		if rest[0] == '\\' && len(rest) > 1 && strings.IndexByte(escapable, rest[1]) >= 0 {
 			plain.WriteByte(rest[1])
 			at += 2
 			continue

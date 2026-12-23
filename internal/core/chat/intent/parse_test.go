@@ -249,7 +249,7 @@ func TestKeysAndPeople(t *testing.T) {
 	if keys := Keys("ATL-42 and atl-42, https://example.test/ATL-9 `ATL-8`\n&gt; ATL-7\nOPS-3"); !slices.Equal(keys, []string{"ATL-42", "OPS-3"}) {
 		t.Errorf("unexpected keys %v", keys)
 	}
-	if text := NamePeople("ask @U123 and @U999", map[string]string{"U123": "Sam"}); text != "ask @Sam and @someone" {
+	if text := NamePeople("ask @U123 and @U999", map[string]string{"U123": "@Sam"}); text != "ask @Sam and @someone" {
 		t.Errorf("unexpected names %q", text)
 	}
 }

@@ -45,10 +45,11 @@ func People(text string) []string {
 	return people
 }
 
-func NamePeople(text string, names map[string]string) string {
+// NamePeople puts in place of each person what marks holds for them, such as "@Sam" or a mention of kam.
+func NamePeople(text string, marks map[string]string) string {
 	return personMark.ReplaceAllStringFunc(text, func(mark string) string {
-		if name := names[mark[1:]]; name != "" {
-			return "@" + name
+		if named := marks[mark[1:]]; named != "" {
+			return named
 		}
 		return "@someone"
 	})

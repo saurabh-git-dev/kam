@@ -340,7 +340,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	click("UOWNER", choose, "Cancelled", "Status: Completed → Cancelled")
 
 	comment := say("UOWNER", "TST-2 the fix works, thanks <@UVIEWER> &amp; <@UGUEST>", "Added your comment to TST-2", "Undo")
-	if text := query("SELECT body FROM item_comments"); text != "the fix works, thanks @Jordan & @Alex Guest" {
+	if text := query("SELECT body FROM item_comments"); text != "the fix works, thanks [@Jordan](person:"+viewer.String()+") & @Alex Guest" {
 		t.Fatalf("unexpected comment %q", text)
 	}
 	click("UOWNER", comment, "Undo", "Removed your comment")
@@ -464,7 +464,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	replies = discussion("We decided to restart it with <@UOWNER>")
 	click("UOWNER", draft, "Create", "Created TST-6")
 	text := query("SELECT description FROM work_items WHERE number=6")
-	for _, part := range []string{"Key points\n- Jordan: We decided to restart it with @Casey Roe", "Casey Roe, 14 Nov 22:15: Lane tablet", "Left out: this looked like"} {
+	for _, part := range []string{"Key points\n- Jordan: We decided to restart it with [@Casey Roe](person:" + owner.String() + ")", "Casey Roe, 14 Nov 22:15: Lane tablet", "Left out: this looked like"} {
 		if !strings.Contains(text, part) {
 			t.Fatalf("description misses %q: %s", part, text)
 		}
@@ -712,7 +712,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	owners := "create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to <@UNORA>"
 	last := newest()
 	made := say("UOWNER", owners, fmt.Sprintf("Created TST-%d", last+1), "⚪ Todo", "Needs Information", "Assignee: Nora Diaz", `"Undo"`, `"Edit"`)
-	if got := created(last + 1); got != "Slack emojis(status, labels etc are bigger than the texts)|Todo|Needs Information|Nora Diaz|create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @Nora Diaz" {
+	if got := created(last + 1); got != "Slack emojis(status, labels etc are bigger than the texts)|Todo|Needs Information|Nora Diaz|create an TST todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to [@Nora Diaz](person:"+nora.String()+")" {
 		t.Fatalf("unexpected item %s", got)
 	}
 	click("UVIEWER", made, "Undo", "I left TST-")

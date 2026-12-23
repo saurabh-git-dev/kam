@@ -149,12 +149,6 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	if err := chat.count(ctx, intent.Action, message); err != nil {
 		return pilotReply{}, err
 	}
-	if intent.Text, err = chat.namePeople(ctx, intent.Text); err != nil {
-		return pilotReply{}, err
-	}
-	if intent.Details, err = chat.namePeople(ctx, intent.Details); err != nil {
-		return pilotReply{}, err
-	}
 	switch intent.Action {
 	case point.ActionIgnore:
 		return pilotReply{}, nil
@@ -164,7 +158,11 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	case point.ActionSecret:
 		return pilotReply{Text: "That message looks like it contains a password or key, so I didn't save it. Remove it and try again."}, nil
 	case point.ActionFind:
-		return chat.find(ctx, intent.Text)
+		search, err := chat.namePeople(ctx, intent.Text)
+		if err != nil {
+			return pilotReply{}, err
+		}
+		return chat.find(ctx, search)
 	case point.ActionCreate, point.ActionReport:
 		return chat.offerCreate(ctx, intent, projects)
 	}
@@ -328,14 +326,15 @@ func (chat PilotChat) linkedPeople(ctx context.Context, members []string) ([]lin
 	return linked, nil
 }
 
-// namePeople makes mentions readable in kam, where a Slack member ID means nothing.
+// namePeople makes the people in a text readable as plain text, such as in a title or a reply. A comment or description
+// gets mentions instead, once it is saved (kamText).
 func (chat PilotChat) namePeople(ctx context.Context, text string) (string, error) {
 	members := chat.core.People(text)
 	if len(members) == 0 {
 		return text, nil
 	}
 	names, err := chat.peopleNames(ctx, members, 3)
-	return chat.core.NamePeople(text, names), err
+	return chat.core.NamePeople(text, plainMarks(names)), err
 }
 
 // peopleNames uses kam names first, then asks Slack about a few others at the same time. An unknown name stays
@@ -353,6 +352,11 @@ func (chat PilotChat) peopleNames(ctx context.Context, members []string, lookups
 	for _, member := range members {
 		if names[member] == "" && len(unknown) < lookups {
 			unknown = append(unknown, member)
+		}
+	}
+	if len(unknown) > 0 && chat.Token == "" {
+		if chat.Token, err = chat.botToken(ctx); err != nil {
+			return names, err
 		}
 	}
 	found := make([]string, len(unknown))
@@ -477,6 +481,12 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent point.Intent, proj
 	}
 	var thread *pilotThread
 	var discussion point.Discussion
+	// Only the title is named here. The rest keeps its Slack members, whom saving it mentions.
+	message := strings.TrimSpace(intent.Text + "\n" + intent.Details)
+	var err error
+	if intent.Text, err = chat.namePeople(ctx, intent.Text); err != nil {
+		return pilotReply{}, err
+	}
 	named, certain := intent.Named, intent.Certain && intent.Action == point.ActionCreate
 	if intent.FromThread {
 		read, found, problem, err := chat.startDiscussion(ctx, intent)
@@ -513,7 +523,6 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent point.Intent, proj
 	}
 	kind := strings.ToLower(slackTypeLabels[intent.Type])
 	if intent.Action == point.ActionReport {
-		message := strings.TrimSpace(intent.Text + "\n" + intent.Details)
 		similar, err := chat.similar(ctx, message)
 		if err != nil {
 			return pilotReply{}, err
@@ -843,11 +852,15 @@ func (chat PilotChat) chooseItem(intent point.Intent, items map[string]point.Ite
 // by mentioning it, so this is an answer they asked for. Short messages and keys that weren't found stay
 // with the plain reply: they are typos more often than questions.
 func (chat PilotChat) unsureOrAsk(ctx context.Context, message string, missing []string) (pilotReply, error) {
-	reply := chat.unsure(message, missing)
-	if len(missing) > 0 {
-		return reply, nil
+	reply, err := chat.unsure(ctx, message, missing)
+	if err != nil || len(missing) > 0 {
+		return reply, err
 	}
-	return chat.orAsk(ctx, reply, message, "I couldn't read that as a command, so Pilot AI is looking into it. Its answer appears here shortly. Nothing was changed.")
+	question, err := chat.namePeople(ctx, message)
+	if err != nil {
+		return pilotReply{}, err
+	}
+	return chat.orAsk(ctx, reply, question, "I couldn't read that as a command, so Pilot AI is looking into it. Its answer appears here shortly. Nothing was changed.")
 }
 
 // orAsk keeps the reply's buttons and says Pilot AI answers next, when AI is on and the message is long enough to be
@@ -866,14 +879,15 @@ func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message, text
 	return reply, nil
 }
 
-func (chat PilotChat) unsure(message string, missing []string) pilotReply {
+func (chat PilotChat) unsure(ctx context.Context, message string, missing []string) (pilotReply, error) {
 	text := "I'm not sure what you'd like to do. Nothing was changed. Include a work item key such as `ATL-42`, or say `help` for examples."
 	if len(missing) > 0 {
 		text = "I can't find " + strings.Join(missing, " or ") + ", or you don't have access to it."
 	}
 	title, details := chat.core.NameWork(message)
+	title, err := chat.namePeople(ctx, title)
 	return chat.PlainReply(text, PilotButton("form", "Create work item", PilotChoice{Files: chat.Files, Text: title, Details: details, Type: "task", Channel: chat.Source.Channel, Thread: chat.Source.Thread}),
-		PilotButton("comment", "Comment on work", chat.commentChoice("", message)))
+		PilotButton("comment", "Comment on work", chat.commentChoice("", message))), err
 }
 
 // commentChoice remembers the message being answered, so the comment can link back to it and keep its files.

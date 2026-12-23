@@ -48,6 +48,19 @@ func (c chatCore) ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUI
 	return names, err
 }
 
+func (c chatCore) Mentions(ctx context.Context, tx pgx.Tx, key string, people []uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := c.queries(tx).ChatMentionable(ctx, queries.ChatMentionableParams{ProjectKey: key, Ids: people})
+	mentions := make(map[uuid.UUID]string, len(rows))
+	for _, row := range rows {
+		mentions[row.ID] = items.Mention(row.Name, row.ID)
+	}
+	return mentions, err
+}
+
+func (c chatCore) Refer(ctx context.Context, tx pgx.Tx, person uuid.UUID, text string) (string, error) {
+	return items.Refer(ctx, c.db(tx), person, text)
+}
+
 func (c chatCore) Names(ctx context.Context, people []uuid.UUID) ([]chat.PersonName, error) {
 	rows, err := c.s.Queries.ChatPeopleNames(ctx, people)
 	names := make([]chat.PersonName, len(rows))

@@ -9,6 +9,7 @@ import (
 
 	"kam/internal/contracts/chat"
 	kit "kam/internal/libs/slack"
+	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -27,7 +28,7 @@ func slackEscape(text string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(text)
 }
 
-func (h Hub) ExistingItemView(ctx context.Context, actor uuid.UUID, action, selection, card string) (support.H, error) {
+func (h Hub) ExistingItemView(ctx context.Context, account slackAccount, actor uuid.UUID, action, selection, card string) (support.H, error) {
 	key, number := h.ParseWorkKey(selection)
 	if key == "" {
 		if action == "details" {
@@ -50,16 +51,20 @@ func (h Hub) ExistingItemView(ctx context.Context, actor uuid.UUID, action, sele
 	if !item.CanEdit {
 		return nil, ErrItemNotAvailable
 	}
-	return h.slackUpdateView(ctx, key, number, actor, item, card)
+	return h.slackUpdateView(ctx, account, key, number, actor, item, card)
 }
 
 type UpdateMetadata struct {
 	Project string `json:"project"`
 	Number  int64  `json:"number"`
 	Card    string `json:"card,omitempty"`
+	// Description tells whether the description is still the one the form started with, and Shown whether the person
+	// changed it in the form.
+	Description string `json:"description,omitempty"`
+	Shown       string `json:"shown,omitempty"`
 }
 
-func (h Hub) slackUpdateView(ctx context.Context, key string, number int64, actor uuid.UUID, item chat.Item, card string) (support.H, error) {
+func (h Hub) slackUpdateView(ctx context.Context, account slackAccount, key string, number int64, actor uuid.UUID, item chat.Item, card string) (support.H, error) {
 	choices, err := h.core.Choices(ctx, nil, actor, key, "", "", slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err
@@ -81,8 +86,19 @@ func (h Hub) slackUpdateView(ctx context.Context, key string, number int64, acto
 			blocks = append(blocks, block)
 		}
 	}
+	metadata := UpdateMetadata{Project: key, Number: number, Card: card}
+	description, shown, err := h.descriptionInput(ctx, account, actor, key, item.Description)
+	if err != nil {
+		return nil, err
+	}
+	if description == nil {
+		blocks = append(blocks, kit.Note("The description has formatting that Slack's text box can't keep. Edit it in "+product.Name+"."))
+	} else {
+		blocks = append(blocks, description)
+		metadata.Description, metadata.Shown = textMark(item.Description), textMark(shown)
+	}
 	blocks = append(blocks, slackDateInput("Keep current due date"), h.slackOpenLink(key, item.ID))
-	encoded, err := json.Marshal(UpdateMetadata{Project: key, Number: number, Card: card})
+	encoded, err := json.Marshal(metadata)
 	if err != nil {
 		return nil, err
 	}

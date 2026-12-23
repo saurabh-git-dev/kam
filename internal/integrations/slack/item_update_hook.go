@@ -31,7 +31,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 			slackFormError(c, "item", "Choose a work item.")
 			return
 		}
-		view, err := h.ExistingItemView(ctx, actor, "update", selection, "")
+		view, err := h.ExistingItemView(ctx, account, actor, "update", selection, "")
 		if err != nil {
 			slackFormError(c, "item", ErrItemNotAvailable.Error())
 			return
@@ -42,6 +42,15 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 	var metadata UpdateMetadata
 	if json.Unmarshal([]byte(payload.View.Metadata), &metadata) != nil || !h.core.ValidProjectKey(metadata.Project) || metadata.Number < 1 {
 		h.web.Problem(c, http.StatusBadRequest, "")
+		return
+	}
+	description, err := h.submittedDescription(ctx, account, metadata, payload)
+	if fieldErr, ok := errors.AsType[ItemFieldError](err); ok {
+		slackFormError(c, fieldErr.Field, fieldErr.Message)
+		return
+	}
+	if err != nil {
+		slackFormError(c, updateLastField, product.Name+" is unavailable. Try again.")
 		return
 	}
 	tx, err := h.BeginChange(ctx)
@@ -64,7 +73,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 		c.Status(http.StatusOK)
 		return
 	}
-	err = h.SaveWorkItemUpdate(ctx, tx, actor, metadata, payload)
+	err = h.SaveWorkItemUpdate(ctx, tx, actor, metadata, payload, description)
 	if fieldErr, ok := errors.AsType[ItemFieldError](err); ok {
 		slackFormError(c, fieldErr.Field, fieldErr.Message)
 		return

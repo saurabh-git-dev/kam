@@ -30,8 +30,8 @@ func (chatCore) Read(text string, known chat.Known) chat.Intent {
 
 func (chatCore) People(text string) []string { return intent.People(text) }
 
-func (chatCore) NamePeople(text string, names map[string]string) string {
-	return intent.NamePeople(text, names)
+func (chatCore) NamePeople(text string, marks map[string]string) string {
+	return intent.NamePeople(text, marks)
 }
 
 func (chatCore) MatchNamed(named chat.Named, choices chat.Choices) chat.Matched {

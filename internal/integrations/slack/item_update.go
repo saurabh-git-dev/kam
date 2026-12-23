@@ -13,7 +13,8 @@ import (
 // updateLastField is where the edit form shows a problem that is of no single field: next to its Save button.
 const updateLastField = "due"
 
-func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID, metadata UpdateMetadata, payload InteractionPayload) error {
+// SaveWorkItemUpdate saves what the edit form changes. A nil description keeps it.
+func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID, metadata UpdateMetadata, payload InteractionPayload, description *string) error {
 	key := metadata.Project
 	stateField, assigneeField, moduleField, cycleField := "status_"+key, "assignee_"+key, "module_"+key, "cycle_"+key
 	priority := payload.Input("priority")
@@ -29,7 +30,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 	if err != nil {
 		return err
 	}
-	if priority == "" && !setAssignee && !setModule && !setCycle && !status.Valid && due == nil {
+	if priority == "" && !setAssignee && !setModule && !setCycle && !status.Valid && due == nil && description == nil {
 		return ItemFieldError{updateLastField, "Choose at least one field to change."}
 	}
 	if priority != "" && !h.core.ValidPriority(priority) {
@@ -72,6 +73,18 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		}
 		if count != 1 {
 			return pgx.ErrNoRows
+		}
+	}
+	if description != nil {
+		current, err := h.core.Item(ctx, tx, actor, key, metadata.Number)
+		if err != nil {
+			return err
+		}
+		if textMark(current.Description) != metadata.Description {
+			return ItemFieldError{"description", "Someone changed the description after you opened this form. Copy your text, then open the form again."}
+		}
+		if err := h.core.EditItem(ctx, tx, actor, key, id, chat.ItemEdit{Title: current.Title, Description: description, Priority: current.Priority}); err != nil {
+			return err
 		}
 	}
 	if setModule || setCycle {

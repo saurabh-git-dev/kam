@@ -42,7 +42,8 @@ type Rules interface {
 	Read(text string, known Known) Intent
 	// People are the members of the service that a message mentions.
 	People(text string) []string
-	NamePeople(text string, names map[string]string) string
+	// NamePeople puts in place of each of them what marks holds, such as "@Sam" or what Mentions gives, or "@someone".
+	NamePeople(text string, marks map[string]string) string
 	MatchNamed(named Named, choices Choices) Matched
 	NameWork(text string) (title, details string)
 	// Discuss sorts the messages of a thread into what new work says, in at most limit characters of description.

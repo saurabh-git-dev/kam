@@ -172,9 +172,13 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		slackFormError(c, field, "Enter a valid "+product.Name+" project or work item key.")
 		return
 	}
-	comment := payload.Input("comment")
-	if action == "pilot_comment" && (comment == "" || utf8.RuneCountInString(comment) > 2000) {
-		slackFormError(c, "comment", "Enter a comment of up to 2,000 characters.")
+	text, err := h.submittedText(ctx, account, key, action, payload)
+	if fieldError, ok := errors.AsType[ItemFieldError](err); ok {
+		slackFormError(c, fieldError.Field, fieldError.Message)
+		return
+	}
+	if err != nil {
+		slackFormError(c, field, product.Name+" is unavailable. Try submitting again.")
 		return
 	}
 	tx, err := h.BeginChange(ctx)
@@ -205,7 +209,7 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 	if len(payload.View.State.Values["files"]["files"].Selections) > 0 {
 		files = ValidFiles(metadata.Files)
 	}
-	id, number, err := h.SaveItemAction(ctx, tx, account, actor, action, key, number, payload, comment, source, files, metadata.Origin)
+	id, number, err := h.SaveItemAction(ctx, tx, account, actor, action, key, number, payload, text, source, files, metadata.Origin)
 	if fieldError, ok := errors.AsType[ItemFieldError](err); ok {
 		slackFormError(c, fieldError.Field, fieldError.Message)
 		return

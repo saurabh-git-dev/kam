@@ -96,6 +96,7 @@ type FormState struct {
 		Date       string                   `json:"selected_date"`
 		Selected   struct{ Value string }   `json:"selected_option"`
 		Selections []struct{ Value string } `json:"selected_options"`
+		Rich       *kit.RichText            `json:"rich_text_value"`
 	} `json:"values"`
 }
 
@@ -181,6 +182,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	if err != nil {
 		return err
 	}
+	chat := PilotChat{Hub: h, Token: string(token), Account: account}
 	if source.Valid() {
 		var profile struct {
 			Channel struct {
@@ -205,11 +207,15 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 		if err != nil {
 			return err
 		}
-		fillSlackForm(view["blocks"].([]support.H), start.values)
+		blocks := view["blocks"].([]support.H)
+		fillSlackForm(blocks, start.values)
+		if err := chat.fillText(ctx, blocks, "description", start.values["description"]); err != nil {
+			return err
+		}
 		return kit.Call(ctx, kit.Client, string(token), http.MethodPost, "views.open", support.H{"trigger_id": trigger, "view": view}, nil)
 	}
 	if action == "update" || action == "details" {
-		view, err := h.ExistingItemView(ctx, actor, action, initial, start.card)
+		view, err := h.ExistingItemView(ctx, account, actor, action, initial, start.card)
 		if err != nil {
 			return err
 		}
@@ -243,7 +249,10 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 			}
 			blocks = []support.H{picker}
 		}
-		blocks = append(blocks, slackTextInput("comment", "Comment visible in "+product.Name, start.values["comment"], 2000, true))
+		blocks = append(blocks, slackRichInput("comment", "Comment visible in "+product.Name, "Write a comment.", key))
+		if err := chat.fillText(ctx, blocks, "comment", start.values["comment"]); err != nil {
+			return err
+		}
 		if len(start.Files) > 0 {
 			blocks = append(blocks, slackFilesChoice(start.Files))
 		}
@@ -282,10 +291,11 @@ func (h Hub) formProblem(ctx context.Context, settings queries.GetSlackCommandSe
 			"blocks": []support.H{{"type": "section", "text": kit.Plain(message)}}}}, nil)
 }
 
-func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount, actor uuid.UUID, action, key string, number int64, payload InteractionPayload, comment string, source ThreadSource, files []string, origin slackOrigin) (uuid.UUID, int64, error) {
+// SaveItemAction saves a form. Its text is the comment, or the description of new work, as kam keeps it.
+func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount, actor uuid.UUID, action, key string, number int64, payload InteractionPayload, text string, source ThreadSource, files []string, origin slackOrigin) (uuid.UUID, int64, error) {
 	var id uuid.UUID
 	if action == "pilot_create" {
-		created, createdNumber, err := h.createSlackWorkItem(ctx, tx, key, actor, payload)
+		created, createdNumber, err := h.createSlackWorkItem(ctx, tx, key, actor, payload, text)
 		if err != nil {
 			return id, 0, err
 		}
@@ -298,7 +308,7 @@ func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount
 		}
 	}
 	if action == "pilot_comment" {
-		saved, err := h.core.Comment(ctx, tx, actor, key, id, comment)
+		saved, err := h.core.Comment(ctx, tx, actor, key, id, text)
 		if err == nil {
 			err = errors.Join(h.queueSlackFiles(ctx, tx, actor, id, saved, files), origin.save(ctx, h.store.WithTx(tx), saved))
 		}

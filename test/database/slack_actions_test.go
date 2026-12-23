@@ -102,11 +102,19 @@ func TestSlackCollaboration(t *testing.T) {
 	var modalCalls, mentions, directReplies, refreshed, cardRefreshes, statusChanges, listPages int
 	var blockedCard string
 	redrawn := make(chan string, 1)
+	var opened []byte // The form that Slack was asked to show last.
 	oldClient := slackkit.Client
 	t.Cleanup(func() { slackkit.Client = oldClient })
 	slackkit.Client = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		if req.URL.Path == "/api/conversations.info" && req.URL.Query().Get("channel") == "C123" {
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true,"channel":{"id":"C123","is_channel":true}}`))}, nil
+		}
+		if req.URL.Path == "/api/users.info" {
+			profile := `{"ok":false,"error":"user_not_found"}`
+			if req.URL.Query().Get("user") == "U777" {
+				profile = `{"ok":true,"user":{"real_name":"Alex Guest"}}`
+			}
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(profile))}, nil
 		}
 		payload, _ := io.ReadAll(req.Body)
 		switch req.URL.Path {
@@ -119,9 +127,10 @@ func TestSlackCollaboration(t *testing.T) {
 			if err := json.Unmarshal(payload, &view); err != nil {
 				t.Fatal(err)
 			}
+			opened = view.View
 			for _, expected := range map[string][]string{
 				"fixture":      {"pilot_create", "initial_option", "TST", "Description", "status_TST", "assignee_TST"},
-				"small-picker": {"pilot_comment", "🗂️ Backlog", "TST-1", "Private fixture", "Comment visible in kam", `\"item\":\"TST-1\"`},
+				"small-picker": {"pilot_comment", "🗂️ Backlog", "TST-1", "Private fixture", "Comment visible in kam", `\"item\":\"TST-1\"`, "rich_text_input", "Write a comment. Type @ to mention someone. Write #TST-12 to link a work item."},
 				"large-picker": {"pilot_comment", "external_select", "Comment visible in kam"},
 				"link-picker":  {"pilot_link", "Post status and assignee changes in this thread", "static_select", "TST-1", "Private fixture"},
 				"view-details": {"Work item details", "Ready to review", "Module: Platform", "Description", "Release notes", "https://example.test/release", "test.txt", `"type":"rich_text_list"`, `"type":"rich_text_quote"`},
@@ -221,7 +230,7 @@ func TestSlackCollaboration(t *testing.T) {
 	exec("INSERT INTO item_assignees SELECT id,$1 FROM work_items", owner)
 	exec("UPDATE work_items SET module_id=(SELECT id FROM modules),cycle_id=(SELECT id FROM cycles)")
 	check(request("commands", "command=%2Fpilot&team_id=T123&user_id=U123&text=comment+TST-1&trigger_id=small-picker", true), 200, "")
-	comment := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V124","callback_id":"pilot_comment","private_metadata":"{}","state":{"values":{"item":{"item":{"selected_option":{"value":"TST-1"}}},"comment":{"comment":{"value":"Ready to review"}}}}}}`
+	comment := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V124","callback_id":"pilot_comment","private_metadata":"{}","state":{"values":{"item":{"item":{"selected_option":{"value":"TST-1"}}},"comment":{"comment":{"rich_text_value":{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"Ready to review"}]}]}}}}}}}`
 	check(request("interactions", form(strings.ReplaceAll(comment, "U123", "U456")), true), 200, "errors")
 	closes(request("interactions", form(comment), true))
 	shortcut := `{"type":"message_action","callback_id":"pilot_link_thread","trigger_id":"link-picker","team":{"id":"T123"},"user":{"id":"U123"},"channel":{"id":"C123"},"message":{"ts":"1234567890.000002","thread_ts":"1234567890.000001"}}`
@@ -261,7 +270,7 @@ func TestSlackCollaboration(t *testing.T) {
 	}
 	createExtra := strings.NewReplacer("STATE_ID", stateID.String(), "OWNER_ID", owner.String(), "MODULE_ID", moduleID.String(), "CYCLE_ID", cycleID.String(), "PARENT_ID", parentID.String(), "LABEL_ID", labelID.String()).Replace(`{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V126","callback_id":"pilot_create","private_metadata":"{\"project\":\"TST\"}","state":{"values":{
 	"project":{"project":{"selected_option":{"value":"TST"}}},"title":{"title":{"value":"Child fixture"}},"type":{"type":{"selected_option":{"value":"bug"}}},
-	"description":{"description":{"value":"Extra details"}},"priority":{"priority":{"selected_option":{"value":"medium"}}},
+	"description":{"description":{"rich_text_value":{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"Extra details"}]}]}}},"priority":{"priority":{"selected_option":{"value":"medium"}}},
 	"status_TST":{"status_TST":{"selected_option":{"value":"STATE_ID"}}},"assignee_TST":{"assignee_TST":{"selected_option":{"value":"OWNER_ID"}}},
 	"module_TST":{"module_TST":{"selected_option":{"value":"MODULE_ID"}}},"cycle_TST":{"cycle_TST":{"selected_option":{"value":"CYCLE_ID"}}},
 	"parent_TST":{"parent_TST":{"selected_option":{"value":"PARENT_ID"}}},"labels_TST":{"labels_TST":{"selected_options":[{"value":"LABEL_ID"}]}}}}}}`)
@@ -286,7 +295,7 @@ func TestSlackCollaboration(t *testing.T) {
 		t.Fatalf("the command did not turn notifications off: %v", err)
 	}
 	check(lookup("U123", "notifications on"), 200, "Notifications are on")
-	noPicker := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V129","callback_id":"pilot_comment","private_metadata":"{\"channel\":\"\",\"thread\":\"\",\"item\":\"TST-2\"}","state":{"values":{"comment":{"comment":{"value":"From the card"}}}}}}`
+	noPicker := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V129","callback_id":"pilot_comment","private_metadata":"{\"channel\":\"\",\"thread\":\"\",\"item\":\"TST-2\"}","state":{"values":{"comment":{"comment":{"rich_text_value":{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"From the card"}]}]}}}}}}}`
 	check(request("interactions", form(strings.ReplaceAll(noPicker, "U123", "U456")), true), 200, "errors")
 	closes(request("interactions", form(noPicker), true))
 	refresh := `{"type":"block_actions","team":{"id":"T123"},"user":{"id":"U123"},"channel":{"id":"C123"},"container":{"type":"message","is_ephemeral":true},"response_url":"https://hooks.slack.com/actions/T123/123/fixture","actions":[{"action_id":"pilot_refresh","value":"TST-1"}]}`
@@ -433,7 +442,7 @@ func TestSlackCollaboration(t *testing.T) {
 	lowPriority := `{"priority":{"priority":{"selected_option":{"value":"low"}}}}`
 	closes(submit("V201", "pilot_update", fmt.Sprintf(editCard, "redraw"), lowPriority))
 	redraws(`"replace_original":true`, "TST-1", "Low priority", "Changes saved")
-	closes(submit("V202", "pilot_comment", fmt.Sprintf(commentCard, "redraw"), `{"comment":{"comment":{"value":"Said on the card"}}}`))
+	closes(submit("V202", "pilot_comment", fmt.Sprintf(commentCard, "redraw"), `{"comment":{"comment":{"rich_text_value":{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"Said on the card"}]}]}}}}`))
 	redraws(`"replace_original":true`, "Said on the card", "Comment added")
 	// Slack no longer takes the card's address, and the change is saved all the same.
 	closes(submit("V203", "pilot_update", fmt.Sprintf(editCard, "expired"), strings.Replace(lowPriority, "low", "urgent", 1)))
@@ -452,6 +461,96 @@ func TestSlackCollaboration(t *testing.T) {
 	check(request("interactions", form(strings.ReplaceAll(suggestion, "U123", "U456")), true), 200, `"options":[]`)
 	check(request("interactions", form(suggestion), false), 401, "")
 	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'viewer')", project.ID, viewer)
+	outsider := uuid.New()
+	exec("WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'outsider@example.test','Robin')) INSERT INTO members(person_id,role) VALUES ($1,'member')", outsider)
+	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U555')", outsider)
+	text := func(sql string, args ...any) string {
+		t.Helper()
+		var got string
+		if err := db.QueryRow(ctx, sql, args...).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	itemID := func(number int) string {
+		return text("SELECT id::text FROM work_items WHERE project_id=$1 AND number=$2", project.ID, number)
+	}
+	wrote := func(field, elements string) string {
+		return fmt.Sprintf(`{%q:{%q:{"type":"rich_text_input","rich_text_value":{"type":"rich_text","elements":[%s]}}}}`, field, field, elements)
+	}
+	const people = `{"type":"rich_text_section","elements":[{"type":"user","user_id":"U456"},{"type":"text","text":", "},{"type":"user","user_id":"U777"},{"type":"text","text":", "},{"type":"user","user_id":"U555"},{"type":"text","text":" and "},{"type":"user","user_id":"U888"},{"type":"text","text":": see "},{"type":"text","text":"this","style":{"bold":true}},{"type":"text","text":" in #TST-2, not #TST-999"}]},{"type":"rich_text_list","style":"bullet","indent":0,"elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"one"}]}]}`
+	mention := "[@Jordan](person:" + viewer.String() + ")"
+	kept := mention + ", @Alex Guest, @Robin and @someone: see **this** in [#TST-2](item:" + itemID(2) + "), not #TST-999\n\n- one"
+	notifyNow(t, db)
+	exec("UPDATE inbox_entries SET read_at=now()")
+	closes(submit("V301", "pilot_comment", `{"item":"TST-1"}`, wrote("comment", people)))
+	if got := text("SELECT body FROM item_comments ORDER BY id DESC LIMIT 1"); got != kept {
+		t.Fatalf("comment from rich text:\n got  %q\n want %q", got, kept)
+	}
+	notifyNow(t, db)
+	if told, untold := unreadKinds(t, db, viewer), unreadKinds(t, db, outsider); told != "mention" || untold != "" {
+		t.Fatalf("a mention from Slack told the viewer %q and the outsider %q", told, untold)
+	}
+	check(submit("V302", "pilot_comment", `{"item":"TST-1"}`, wrote("comment", "")), 200, `"errors":{"comment":`)
+	check(submit("V303", "pilot_comment", `{"item":"TST-1"}`, wrote("comment", `{"type":"rich_text_section","elements":[{"type":"text","text":"`+strings.Repeat("x", 2001)+`"}]}`)), 200, `"errors":{"comment":`)
+
+	exec("UPDATE project_counters SET last_number=(SELECT max(number) FROM work_items WHERE project_id=$1) WHERE project_id=$1", project.ID)
+	newWork := `{"project":{"project":{"selected_option":{"value":"TST"}}},"title":{"title":{"value":"Rich work"}},` + wrote("description", people)[1:]
+	check(submit("V304", "pilot_create", `{"project":"TST"}`, newWork), 200, "Created TST-")
+	if got := text("SELECT description FROM work_items WHERE title='Rich work'"); got != kept {
+		t.Fatalf("description from rich text: %q", got)
+	}
+	number := text("SELECT number::text FROM work_items WHERE title='Rich work'")
+
+	// The edit form shows a description that comes back the same, and saves it only when it was changed.
+	edit := func(description string) (initial, metadata string) {
+		t.Helper()
+		exec("UPDATE work_items SET description=$1 WHERE title='Rich work'", description)
+		check(request("commands", "command=%2Fpilot&team_id=T123&user_id=U123&text=update+TST-"+number+"&trigger_id=rich-edit", true), 200, "")
+		var view struct {
+			Metadata string `json:"private_metadata"`
+			Blocks   []struct {
+				ID      string `json:"block_id"`
+				Element struct {
+					Initial json.RawMessage `json:"initial_value"`
+				} `json:"element"`
+			} `json:"blocks"`
+		}
+		if err := json.Unmarshal(opened, &view); err != nil {
+			t.Fatal(err)
+		}
+		for _, block := range view.Blocks {
+			if block.ID == "description" {
+				initial = string(block.Element.Initial)
+			}
+		}
+		return initial, view.Metadata
+	}
+	saved := func() string { return text("SELECT description FROM work_items WHERE title='Rich work'") }
+	was := "Ask " + mention + " about [#TST-2](item:" + itemID(2) + ")\n\n* *one*\n* two"
+	initial, metadata := edit(was)
+	if !strings.Contains(initial, `"user_id":"U456"`) {
+		t.Fatalf("the edit form misses the description: %s", initial)
+	}
+	unchanged := `{"description":{"description":{"rich_text_value":` + initial + `}}`
+	check(submit("V305", "pilot_update", metadata, unchanged+"}"), 200, "Choose at least one field")
+	closes(submit("V306", "pilot_update", metadata, unchanged+`,"priority":{"priority":{"selected_option":{"value":"low"}}}}`))
+	if saved() != was {
+		t.Fatalf("saving another field changed the description to %q", saved())
+	}
+	closes(submit("V307", "pilot_update", metadata, wrote("description", people)))
+	if saved() != kept {
+		t.Fatalf("the description was not changed: %q", saved())
+	}
+	check(submit("V308", "pilot_update", metadata, wrote("description", people+","+people)), 200, "Someone changed the description")
+	if initial, _ := edit("## Heading\n\nText"); initial != "" || !strings.Contains(string(opened), "Edit it in kam.") {
+		t.Fatalf("a description that Slack can't keep must not be offered: %s", opened)
+	}
+	_, metadata = edit("Old text")
+	closes(submit("V309", "pilot_update", metadata, `{"description":{"description":{"rich_text_value":null}}}`))
+	if saved() != "" {
+		t.Fatalf("the description was not emptied: %q", saved())
+	}
 	readOnly := lookup("U456", "TST-1")
 	check(readOnly, 200, "pilot_details")
 	if strings.Contains(readOnly.Body.String(), "pilot_update") || strings.Contains(readOnly.Body.String(), "pilot_comment") || strings.Contains(readOnly.Body.String(), "pilot_status:TST-1") {

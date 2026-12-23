@@ -147,6 +147,11 @@ ORDER BY w.number;
 -- name: ChatActivePeople :many
 SELECT u.id,u.name FROM people u WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active;
 
+-- name: ChatMentionable :many
+-- Whom a comment or description in the project may mention: those whom the mention would also tell.
+SELECT u.id,coalesce(nullif(u.name,''),u.email)::text AS name FROM people u JOIN projects p ON p.key=sqlc.arg(project_key)::text
+WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active AND NOT u.machine AND project_can(p.id,u.id,'project.read');
+
 -- name: ChatSender :one
 -- A person while they are active, with whether their role includes Pilot AI. The provider knows whose account in the
 -- service it is. In a transaction, the person stays as they are until it ends.

@@ -140,7 +140,7 @@ func (s Handlers) EditSuggestion(c *gin.Context) {
 			}
 			fields[i].New = strings.TrimSpace(*text)
 			if field.Name != "title" {
-				if fields[i].New, err = assistant.Refer(c.Request.Context(), tx, person.ID, assistant.Mention(people, fields[i].New)); err != nil {
+				if fields[i].New, err = items.Refer(c.Request.Context(), tx, person.ID, assistant.Mention(people, fields[i].New)); err != nil {
 					return err
 				}
 			}

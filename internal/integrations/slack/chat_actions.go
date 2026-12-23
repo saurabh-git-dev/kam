@@ -330,7 +330,11 @@ func (chat PilotChat) applyComment(ctx context.Context, choice PilotChoice) (pil
 	if err != nil {
 		return refused(err)
 	}
-	comment, err := chat.core.Comment(ctx, chat.tx, chat.actor.ID, key, id, text)
+	body, err := chat.kamText(ctx, key, text)
+	if err != nil {
+		return pilotReply{}, err
+	}
+	comment, err := chat.core.Comment(ctx, chat.tx, chat.actor.ID, key, id, body)
 	if err != nil {
 		return refused(err)
 	}
@@ -338,6 +342,9 @@ func (chat PilotChat) applyComment(ctx context.Context, choice PilotChoice) (pil
 		return pilotReply{}, err
 	}
 	if err := chat.queueSlackFiles(ctx, chat.tx, chat.actor.ID, id, comment, files); err != nil {
+		return pilotReply{}, err
+	}
+	if text, err = chat.namePeople(ctx, text); err != nil {
 		return pilotReply{}, err
 	}
 	text = support.Cut(text, 300)
@@ -503,8 +510,12 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 		return pilotReply{}, err
 	}
 	if choice.Details != "" || choice.Priority != "none" || choice.Due != "" {
+		description, err := saving.kamText(ctx, choice.Project, choice.Details)
+		if err != nil {
+			return pilotReply{}, err
+		}
 		if err := saving.core.EditItem(ctx, saving.tx, actor.ID, choice.Project, item,
-			point.ItemEdit{Title: choice.Text, Description: &choice.Details, Priority: choice.Priority, Due: &choice.Due}); err != nil {
+			point.ItemEdit{Title: choice.Text, Description: &description, Priority: choice.Priority, Due: &choice.Due}); err != nil {
 			return pilotReply{}, err
 		}
 	}

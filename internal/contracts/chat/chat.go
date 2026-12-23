@@ -79,6 +79,11 @@ type Core interface {
 	// until it ends; tx may be nil.
 	Sender(ctx context.Context, tx pgx.Tx, person uuid.UUID) (Sender, error)
 	ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUID) ([]PersonName, error)
+	// Mentions are the Markdown that mentions each of these people in a text of the project, and tells them. Whoever may
+	// not open the project has none, and must stay plain text.
+	Mentions(ctx context.Context, tx pgx.Tx, key string, people []uuid.UUID) (map[uuid.UUID]string, error)
+	// Refer makes a link of each #KEY-1 in a text to an item that the person may open.
+	Refer(ctx context.Context, tx pgx.Tx, person uuid.UUID, text string) (string, error)
 	// Names are the names of people, whether or not they are active.
 	Names(ctx context.Context, people []uuid.UUID) ([]PersonName, error)
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"unicode/utf8"
 
 	"kam/internal/contracts/chat"
 
@@ -29,7 +28,7 @@ func slackItemChoice(payload InteractionPayload, field string) (pgtype.UUID, err
 	return pgtype.UUID{Bytes: id, Valid: true}, nil
 }
 
-func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, actor uuid.UUID, payload InteractionPayload) (uuid.UUID, int64, error) {
+func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, actor uuid.UUID, payload InteractionPayload, description string) (uuid.UUID, int64, error) {
 	var item uuid.UUID
 	var number int64
 	var metadata CreateMetadata
@@ -59,10 +58,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 	if parent.Valid {
 		parentID = uuid.UUID(parent.Bytes).String()
 	}
-	description, priority := payload.Input("description"), payload.Input("priority")
-	if utf8.RuneCountInString(description) > 3000 {
-		return item, number, ItemFieldError{"description", "Use up to 3,000 characters."}
-	}
+	priority := payload.Input("priority")
 	if priority == "" {
 		priority = "none"
 	}
