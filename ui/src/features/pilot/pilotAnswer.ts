@@ -67,7 +67,8 @@ function add(parts: Piece[], { text, step, running: busy }: Line): Piece[] {
 }
 
 /**
- * Sends a question, tries the last one again, or continues its answer after the `parts` it has. Resolves once kam has accepted it and throws its reason if not.
+ * Sends a question, tries the last one again, or continues its answer after the parts `written` so far.
+ * Resolves once kam has accepted it and throws its reason if not.
  * `saved` runs when the answer is over, and the answer stays on screen until it resolves.
  */
 export async function ask(
@@ -86,7 +87,7 @@ export async function ask(
     before: number,
     saved: (interrupted: boolean) => Promise<unknown>,
     research = false,
-    parts: Piece[] = [],
+    written: Piece[] = [],
 ) {
     const abort = new AbortController()
     const stop = () => {
@@ -112,7 +113,7 @@ export async function ask(
     set(chat, {
         question: "text" in body ? body.text : undefined,
         before,
-        parts,
+        parts: written,
         stopping: false,
         research,
         stop,

@@ -9,6 +9,13 @@ import { Answer, Question, Thinking } from "./Message"
 import { Scope } from "./Scope"
 import { Thread } from "./Thread"
 
+const ended = (ending: Entry["ending"], text: string): Entry => ({
+    at: "2026-12-17T10:00:00Z",
+    role: "assistant",
+    ending,
+    parts: text ? [{ text }] : [],
+})
+
 describe("Pilot's chat screen", () => {
     it("reads the chat, or what a new one is about, from the address", () => {
         expect(placeOf("?chat=c1")).toMatchObject({ id: "c1", opened: "c1" })
@@ -65,12 +72,6 @@ describe("Pilot's chat screen", () => {
 
     it("offers to continue only the last answer, and only when it was cut off", async () => {
         const mutate = vi.fn()
-        const entry = (ending: Entry["ending"], text: string): Entry => ({
-            at: "2026-12-17T10:00:00Z",
-            role: "assistant",
-            ending,
-            parts: text ? [{ text }] : [],
-        })
         const thread = (...entries: Entry[]) => {
             const chat = {
                 workspace: "w",
@@ -86,14 +87,14 @@ describe("Pilot's chat screen", () => {
                 </QueryClientProvider>
             )
         }
-        const { rerender } = render(thread(entry("cut_off", "Old"), entry("cut_off", "One, two")))
+        const { rerender } = render(thread(ended("cut_off", "Old"), ended("cut_off", "One, two")))
         expect(
             screen.getByText(/reached its length limit/, { selector: "p:has(button)" }),
         ).toBeTruthy()
         expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1)
         await userEvent.click(screen.getByRole("button", { name: "Continue" }))
         expect(mutate).toHaveBeenCalledWith({ continue: true })
-        for (const last of [entry("stopped", "One"), entry("cut_off", "")]) {
+        for (const last of [ended("stopped", "One"), ended("cut_off", "")]) {
             rerender(thread(last))
             expect(screen.queryByRole("button", { name: "Continue" })).toBeNull()
             expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()
