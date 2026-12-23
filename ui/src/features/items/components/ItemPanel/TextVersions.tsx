@@ -10,11 +10,14 @@ import { agoText, fullText } from "../../../../shared/lib/dates"
 export function VersionList({
     url,
     comment,
+    pilot,
     restore,
     busy = false,
 }: {
     url: string
     comment?: number
+    /** The comment is an answer from Pilot. */
+    pilot?: boolean
     restore?: (body: string) => void
     busy?: boolean
 }) {
@@ -46,7 +49,7 @@ export function VersionList({
                         )}
                     </p>
                     <div className="max-h-60 overflow-auto text-sm">
-                        <Markdown text={withoutFilesText(one.body)} />
+                        <Markdown text={withoutFilesText(one.body)} pilot={pilot} />
                     </div>
                 </li>
             ))}

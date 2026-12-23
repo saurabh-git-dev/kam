@@ -43,12 +43,22 @@ function usePicture(source: string) {
     return shown
 }
 
-/** A Mermaid diagram. Its source shows until it is drawn, and stays when it has a mistake. */
-export function Diagram({ source, children }: { source: string; children: ReactNode }) {
+/** A Mermaid diagram, with `below` under its picture. Its source shows until it is drawn, and stays when it has a mistake. */
+export function Diagram({
+    source,
+    below,
+    children,
+}: {
+    source: string
+    below?: ReactNode
+    children: ReactNode
+}) {
     const { picture, problem } = usePicture(source)
+    const drawn = picture && !problem
     return (
         <div className="diagram" data-text={source}>
-            {picture && !problem ? <img src={picture} alt={"Diagram: " + source} /> : children}
+            {drawn ? <img src={picture} alt={"Diagram: " + source} /> : children}
+            {drawn && below}
             {problem && (
                 <small role="status">This diagram could not be drawn, so its text is shown.</small>
             )}

@@ -73,7 +73,8 @@ function CommentDialog({
     deleted: boolean
     close: () => void
 }) {
-    const { url, detail } = usePanel()
+    const { url, detail, history } = usePanel()
+    const pilot = history.answers.has(id)
     const versions = useQuery(textVersionsOptions(url, id))
     const first = versions.data?.at(-1)
     return (
@@ -97,7 +98,9 @@ function CommentDialog({
                 </p>
             )}
             {!versions.data && !versions.error && <p className="text-sm text-muted">Loading…</p>}
-            {versions.data?.[0] && <Markdown text={withoutFilesText(versions.data[0].body)} />}
+            {versions.data?.[0] && (
+                <Markdown text={withoutFilesText(versions.data[0].body)} pilot={pilot} />
+            )}
             <CommentFiles
                 files={(detail?.attachments ?? []).filter((f) => f.commentId === id)}
                 base={url + "/attachments/"}
@@ -105,7 +108,7 @@ function CommentDialog({
             {(versions.data?.length ?? 0) > 1 && (
                 <>
                     <h3 className="text-sm font-semibold">Versions</h3>
-                    <VersionList url={url} comment={id} />
+                    <VersionList url={url} comment={id} pilot={pilot} />
                 </>
             )}
         </VersionsDialog>

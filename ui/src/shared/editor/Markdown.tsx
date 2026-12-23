@@ -4,18 +4,17 @@ import { StarterKit } from "@tiptap/starter-kit"
 import { TaskList, TaskItem } from "@tiptap/extension-list"
 import { TableKit } from "@tiptap/extension-table"
 import { MarkdownManager } from "@tiptap/markdown"
-import { highlighted } from "./highlight"
 import { marked } from "marked"
-import { Copy, Check } from "@kam/ui/icons"
 
 import { ItemKeyLink, ItemMention, ItemReferenceLink } from "./ItemReferences"
 import { ownPage, safeLink } from "../lib/safeLink"
 import { TextFile } from "../files/TextFiles"
 import { Mention } from "./Mentions"
 import { AppLink } from "../components/AppLink"
-import { Copied, useCopied } from "../components/Loading"
 import { Callout, calloutNames } from "./blocks/Callout"
+import { CodeBlock } from "./blocks/CodeBlock"
 import { CodeOrDiagram, Diagram, isDiagram } from "./blocks/Diagram"
+import { PilotDiagram, unfinishedCode } from "./blocks/PilotDiagram"
 import { FileOrDrawing } from "./blocks/Drawing"
 import { Fold, FoldTitle } from "./blocks/Fold"
 import {
@@ -25,7 +24,6 @@ import {
     looksLikeFormula,
     needsTicks,
 } from "./blocks/Formula"
-import { copy } from "../lib/copy"
 import { CodeLinesPreview, mayBeCodeLines } from "./CodePreview"
 import { filledItems } from "./filledItems"
 export const extensions = [
@@ -92,37 +90,6 @@ export function parseMarkdown(text: string): JSONContent {
         }
     }
 }
-function CodeBlock({ body, language }: { body: string; language?: string }) {
-    const [copied, setCopied] = useCopied()
-    // Not a Tailwind class: the editor's code blocks read the language from it when the block is pasted.
-    const languageClass = language ? "language-" + language : undefined
-    return (
-        <div className="code-block">
-            <div>
-                <span>{language || "Code"}</span>
-                <button
-                    type="button"
-                    aria-label="Copy code"
-                    onClick={async (e) => {
-                        const block = e.currentTarget.parentElement?.nextElementSibling
-                        try {
-                            await copy(body)
-                            setCopied()
-                        } catch {
-                            if (block) window.getSelection()?.selectAllChildren(block)
-                        }
-                    }}
-                >
-                    {copied ? <Check size={14} /> : <Copy size={14} />}
-                    <Copied show={copied} />
-                </button>
-            </div>
-            <pre>
-                <code className={languageClass}>{highlighted(body, language)}</code>
-            </pre>
-        </div>
-    )
-}
 const wikiLink = /^wiki:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/
 function keys(text: string) {
     return text
@@ -174,12 +141,15 @@ function codeLinks(node: JSONContent) {
                 found.add(mark.attrs!.href)
     return [...found].slice(0, 3)
 }
-/** How many more lines of code a text may show below its paragraphs, and how many it left out. */
-type Previews = { left: number; hidden: number }
+/**
+ * How many more lines of code a text may show below its paragraphs, and how many it left out. `unfinished` is the code
+ * block that Pilot is still writing.
+ */
+type Shown = { left: number; hidden: number; unfinished?: JSONContent }
 /** Pilot's answers can link many lines of code; the first few show and the rest wait for a click. */
 const pilotPreviews = 5
-function render(node: JSONContent, key: number, pilot: boolean, previews: Previews): ReactNode {
-    const children = node.content?.map((child, i) => render(child, i, pilot, previews))
+function render(node: JSONContent, key: number, pilot: boolean, shown: Shown): ReactNode {
+    const children = node.content?.map((child, i) => render(child, i, pilot, shown))
     const attrs = node.attrs ?? {}
     switch (node.type) {
         case "text": {
@@ -250,9 +220,9 @@ function render(node: JSONContent, key: number, pilot: boolean, previews: Previe
                 <p key={key}>{children}</p>
             )
             const found = codeLinks(node)
-            const lines = found.slice(0, Math.max(0, previews.left))
-            previews.left -= lines.length
-            previews.hidden += found.length - lines.length
+            const lines = found.slice(0, Math.max(0, shown.left))
+            shown.left -= lines.length
+            shown.hidden += found.length - lines.length
             return lines.length ? (
                 <Fragment key={key}>
                     {paragraph}
@@ -317,13 +287,14 @@ function render(node: JSONContent, key: number, pilot: boolean, previews: Previe
         case "codeBlock": {
             const body = node.content?.map((part) => part.text).join("") ?? ""
             const code = <CodeBlock key={key} body={body} language={attrs.language} />
-            // What Pilot wrote can be steered, so its diagrams stay text.
-            return isDiagram(attrs.language) && !pilot ? (
-                <Diagram key={key} source={body}>
+            if (!isDiagram(attrs.language) || node === shown.unfinished) return code
+            // Drawing what Pilot wrote is safe: the picture is an <img> in which nothing runs, links or loads. Pilot can
+            // still be steered into a misleading picture, so its label says where it is from and its source is a click away.
+            const Drawn = pilot ? PilotDiagram : Diagram
+            return (
+                <Drawn key={key} source={body}>
                     {code}
-                </Diagram>
-            ) : (
-                code
+                </Drawn>
             )
         }
         case "formula":
@@ -360,9 +331,17 @@ function render(node: JSONContent, key: number, pilot: boolean, previews: Previe
         case "tableRow":
             return <tr key={key}>{children}</tr>
         case "tableHeader":
-            return <th key={key}>{children}</th>
+            return (
+                <th key={key} style={{ textAlign: attrs.align }}>
+                    {children}
+                </th>
+            )
         case "tableCell":
-            return <td key={key}>{children}</td>
+            return (
+                <td key={key} style={{ textAlign: attrs.align }}>
+                    {children}
+                </td>
+            )
         default:
             return children
     }
@@ -376,9 +355,10 @@ export const Markdown = memo(function Markdown({
 }) {
     const front = /^---\r?\n([\w -]+:[\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
     const doc = parseMarkdown(text.slice(front?.[0].length ?? 0))
+    const unfinished = pilot ? unfinishedCode(doc, text) : undefined
     const [all, setAll] = useState(false)
-    const previews = { left: pilot && !all ? pilotPreviews : Infinity, hidden: 0 }
-    const body = render(doc, 0, pilot, previews)
+    const shown = { left: pilot && !all ? pilotPreviews : Infinity, hidden: 0, unfinished }
+    const body = render(doc, 0, pilot, shown)
     return (
         <div className="kam-prose">
             {front && (
@@ -388,10 +368,9 @@ export const Markdown = memo(function Markdown({
                 </details>
             )}
             {body}
-            {previews.hidden > 0 && (
+            {shown.hidden > 0 && (
                 <button type="button" className="text-xs text-accent" onClick={() => setAll(true)}>
-                    Show {previews.hidden} more code{" "}
-                    {previews.hidden === 1 ? "preview" : "previews"}
+                    Show {shown.hidden} more code {shown.hidden === 1 ? "preview" : "previews"}
                 </button>
             )}
         </div>

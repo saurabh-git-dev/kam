@@ -53,7 +53,7 @@ export function DeletedDialog({ comment, close }: { comment: DeletedLine; close:
             }
             close={close}
         >
-            <VersionList url={url} comment={comment.id} />
+            <VersionList url={url} comment={comment.id} pilot={comment.fromPilot} />
             <ErrorText error={restore.error ?? purge.error} />
             {(comment.mine || canManage) && (
                 <div className="flex justify-end gap-2">

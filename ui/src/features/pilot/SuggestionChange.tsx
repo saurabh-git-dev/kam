@@ -118,7 +118,7 @@ export function LongText({
                         Current description
                     </CollapsibleTrigger>
                     <CollapsibleContent className={body + " mt-1"}>
-                        <Markdown text={field.old} pilot />
+                        <Markdown text={field.old} />
                     </CollapsibleContent>
                 </Collapsible>
             )}

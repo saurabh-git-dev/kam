@@ -147,13 +147,14 @@ function CommentVersions({
     mine: boolean
     close: () => void
 }) {
-    const { url } = usePanel()
+    const { url, history } = usePanel()
     const restore = useAction(editCommentOptions(url), [itemKeys.detail(url)], close)
     return (
         <VersionsDialog title={"Versions of the comment by " + entry.name} close={close}>
             <VersionList
                 url={url}
                 comment={entry.id}
+                pilot={history.answers.has(entry.id)}
                 busy={restore.isPending}
                 restore={
                     mine

@@ -117,12 +117,56 @@ test("formulas work in a table", () => {
     assert.deepEqual(formulas(again(text)), ["x^2"])
 })
 
-test("blocks let no HTML through, and Pilot's diagrams stay text", () => {
+test("blocks let no HTML through, from Pilot neither", () => {
     const text =
         "<details>\n<summary><img src=x onerror=alert(1)></summary>\n\n<script>x</script>\n\n</details>\n\n$<img src=x>$\n\n```mermaid\n<img src=x>\n```"
     assert.doesNotMatch(html(text), /<img|<script/)
-    assert.match(html("```mermaid\nA\n```"), /class="diagram"/)
-    assert.doesNotMatch(html("```mermaid\nA\n```", true), /class="diagram"/)
+    assert.doesNotMatch(html(text, true), /<img|<script/)
+})
+
+test("a diagram from Pilot is drawn once its code block is complete", () => {
+    const diagram = "```mermaid\nflowchart LR\n  A --> B\n```"
+    for (const text of [
+        diagram,
+        diagram + "\n\n",
+        diagram + "\n\nAnd more, with `code",
+        diagram + "\n\n```js\nlet a",
+        "~~~mermaid\nA\n~~~",
+        "> [!NOTE]\n> ```mermaid\n> A\n> ```",
+        "- One\n\n  ```mermaid\n  A\n  ```",
+        "<details>\n<summary>More</summary>\n\n" + diagram + "\n\n</details>",
+    ])
+        assert.match(html(text, true), /class="diagram"/, text)
+    for (const text of [
+        "```mermaid",
+        "```mermaid\nflowchart LR\n  A --",
+        "```mermaid\nA\n``",
+        "> [!NOTE]\n> ```mermaid\n> A",
+        "- One\n\n  ```mermaid\n  A",
+        "<details>\n<summary>More</summary>\n\n```mermaid\nA",
+    ]) {
+        assert.doesNotMatch(html(text, true), /class="diagram"/, text)
+        assert.match(html(text, true), /class="code-block"/, text)
+    }
+    // Only the one that is still being written waits.
+    assert.equal(html(diagram + "\n\n```mermaid\nB", true).match(/class="diagram"/g).length, 1)
+})
+
+test("the other blocks look the same in an answer from Pilot", () => {
+    for (const text of [
+        "> [!WARNING]\n> Mind the **gap**.",
+        "<details>\n<summary>More</summary>\n\nInside\n\n</details>",
+        "- [ ] One\n  - [x] Two",
+        "| A | B |\n| :-: | --: |\n| 1 | **2** |",
+    ])
+        assert.equal(html(text, true), html(text), text)
+    const boxes = html("- [ ] One\n- [x] Two", true).match(/<input[^>]*>/g)
+    assert.equal(boxes.length, 2)
+    for (const box of boxes) assert.match(box, /disabled=""/)
+    assert.match(
+        html("| A |\n| --: |\n| 1 |", true),
+        /<th style="text-align:right">.*<td style="text-align:right">/,
+    )
 })
 
 test("a long page is read quickly", () => {

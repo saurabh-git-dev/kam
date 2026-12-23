@@ -306,6 +306,7 @@ the check is pattern-based and can miss some.
   Summarize again shows your last summary; if the item or project changed since, it shows first and is updated. **Write
   again** adds a new answer to the same chat, and **Continue in chat** opens it to ask more. Nobody else sees your summary.
 - **Pilot** in the sidebar answers questions from the work items and wiki pages you can open, and shows what it looked up.
+  Diagrams in its answers are drawn, with their source under **Show source**.
   It can also prepare new work items, changes and comments as cards. Nothing is saved until you press **Apply** or
   **Create**. Tell it how work is going (“this works now”, “this may not be possible”) and it offers what fits, such as
   a comment that mentions someone, with a new status or label to tick. You can edit a card first or undo it afterwards. Changes are recorded under your name. Choose which projects a chat may use, or start from **Ask about this** in the Pilot menu of

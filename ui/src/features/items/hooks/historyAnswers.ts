@@ -44,6 +44,7 @@ export type DeletedLine = {
     deletedAt: string
     author: string
     deletedBy: string
+    fromPilot: boolean
     mine: boolean
 }
 
@@ -59,6 +60,7 @@ export function commentParts(comments: Comment[]) {
                 deletedAt: one.deleted.at,
                 author: one.author.name,
                 deletedBy: one.deleted.by?.name ?? "",
+                fromPilot: one.fromPilot,
                 mine: one.can.restore,
             })
             continue
