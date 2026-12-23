@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,6 +20,7 @@ const (
 	commentThreads = 20
 	activityTools  = 50
 	maxComment     = 2000
+	itemComments   = 10
 )
 
 var before = map[string]any{"type": "integer", "description": "Read what came before this ID, from the last line of the previous call. Leave out for the newest"}
@@ -81,6 +83,45 @@ func readComments(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 
 func commentText(id int64, body string) string {
 	return cleanCut(body, maxComment, fmt.Sprintf("[Shortened: get_comment %d reads it all]", id))
+}
+
+// commentLine gives a comment with its ID and, for a reply, the ID of the comment that it answers.
+func commentLine(one items.ItemHistoryRow) string {
+	reply := ""
+	if to := cmp.Or(one.Answers, one.ReplyTo); to != nil {
+		reply = fmt.Sprintf(", reply to comment %d", *to)
+	}
+	return fmt.Sprintf("Comment %d%s, %s by %s: %s\n", one.ID, reply, one.At.Time.UTC().Format("2006-01-02 15:04"), line(one.Name), commentText(one.ID, one.NewValue))
+}
+
+// newestComments is what get_item says of an item's log. The other tools read the rest.
+func newestComments(history []items.ItemHistoryRow) string {
+	var comments []items.ItemHistoryRow
+	for _, entry := range history {
+		if entry.Field == "comment" {
+			comments = append(comments, entry)
+		}
+	}
+	changes := len(history) - len(comments)
+	var out strings.Builder
+	switch total := len(comments); {
+	case total > itemComments:
+		fmt.Fprintf(&out, "\nComments. Newest %d of %d, oldest first: list_comments reads the rest\n", itemComments, total)
+		comments = comments[total-itemComments:]
+	case total > 0:
+		out.WriteString("\nComments, oldest first:\n")
+	}
+	for _, one := range comments {
+		out.WriteString(commentLine(one))
+	}
+	switch changes {
+	case 0:
+	case 1:
+		out.WriteString("\n1 change: list_activities reads it\n")
+	default:
+		fmt.Fprintf(&out, "\n%d changes: list_activities reads them\n", changes)
+	}
+	return out.String()
 }
 
 func readComment(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {

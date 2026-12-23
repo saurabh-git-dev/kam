@@ -118,7 +118,7 @@ func flag(description string) map[string]any {
 var lookups = []Tool{
 	{Name: "search_items", Description: "Search work items by words in the title, description or comments, or by key such as ATL-42.",
 		Properties: map[string]any{"query": text("Words to look for, or a work item key")}, Required: []string{"query"}, run: searchItems},
-	{Name: "get_item", Description: "Read one work item: fields, description, links to other items, recent comments and changes.",
+	{Name: "get_item", Description: "Read one work item: fields, description, links to other items, the newest comments and how many changes were made. list_comments and list_activities read the rest.",
 		Properties: map[string]any{"key": text("Work item key, such as ATL-42")}, Required: []string{"key"}, run: getItem},
 	{Name: "list_items", Description: "List work items by status, due date, blockers or assignment. Use this for questions such as what is overdue, blocked or unassigned.",
 		Properties: map[string]any{
@@ -375,6 +375,23 @@ func (t Tools) item(ctx context.Context, who Caller, project string, find querie
 		}
 		out.WriteString(more)
 	}
+	if shared {
+		out.WriteString(recentHistory(history))
+	} else {
+		out.WriteString(newestComments(history))
+	}
+	if !shared && !item.Archived && who.maySuggest(project) == nil {
+		n, err := t.names(ctx, who, project)
+		if err != nil {
+			return "", err
+		}
+		out.WriteString("\nNames you can use in suggestions:\n" + n.choices())
+	}
+	return out.String(), nil
+}
+
+func recentHistory(history []items.ItemHistoryRow) string {
+	var out strings.Builder
 	var comments, changes []string
 	for _, entry := range history {
 		when := entry.At.Time.UTC().Format("2006-01-02 15:04")
@@ -398,14 +415,7 @@ func (t Tools) item(ctx context.Context, who Caller, project string, find querie
 	}
 	recent("Comments", comments, maxComments)
 	recent("Changes", changes, 30)
-	if !shared && !item.Archived && who.maySuggest(project) == nil {
-		n, err := t.names(ctx, who, project)
-		if err != nil {
-			return "", err
-		}
-		out.WriteString("\nNames you can use in suggestions:\n" + n.choices())
-	}
-	return out.String(), nil
+	return out.String()
 }
 
 func relationLabel(kind string, outgoing bool) string {

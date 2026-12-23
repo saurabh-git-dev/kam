@@ -305,6 +305,7 @@ func TestAssistant(t *testing.T) {
 	}
 	long := newLongItem(t, db, tools, newProject("READ"), owner, member)
 	long.oneComment(firstComment)
+	long.newest()
 	tool(who, "project_overview", `{"project":"SEC"}`, true)
 	has(tool(who, "list_cycles", `{"project":"tst"}`, false), "TST has no cycles")
 	exec(`INSERT INTO cycles(project_id,name,starts_on,ends_on) SELECT p.id,c.name,current_date+c.a,current_date+c.b FROM projects p,

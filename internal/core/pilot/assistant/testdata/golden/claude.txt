@@ -152,7 +152,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "get_item",
-      "description": "Read one work item: fields, description, links to other items, recent comments and changes."
+      "description": "Read one work item: fields, description, links to other items, the newest comments and how many changes were made. list_comments and list_activities read the rest."
     },
     {
       "input_schema": {
@@ -979,7 +979,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "get_item",
-      "description": "Read one work item: fields, description, links to other items, recent comments and changes."
+      "description": "Read one work item: fields, description, links to other items, the newest comments and how many changes were made. list_comments and list_activities read the rest."
     },
     {
       "input_schema": {

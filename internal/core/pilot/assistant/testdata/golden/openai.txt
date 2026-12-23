@@ -73,7 +73,7 @@ Content-Type: application/json
     },
     {
       "function": {
-        "description": "Read one work item: fields, description, links to other items, recent comments and changes.",
+        "description": "Read one work item: fields, description, links to other items, the newest comments and how many changes were made. list_comments and list_activities read the rest.",
         "name": "get_item",
         "parameters": {
           "properties": {
@@ -866,7 +866,7 @@ Content-Type: application/json
     },
     {
       "function": {
-        "description": "Read one work item: fields, description, links to other items, recent comments and changes.",
+        "description": "Read one work item: fields, description, links to other items, the newest comments and how many changes were made. list_comments and list_activities read the rest.",
         "name": "get_item",
         "parameters": {
           "properties": {

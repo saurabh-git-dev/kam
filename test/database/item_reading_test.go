@@ -126,3 +126,31 @@ func (x longItem) oneComment(otherItem int64) {
 	x.exec("DELETE FROM item_activities WHERE item_id=$1 AND comment_id IS NOT NULL", x.id)
 	x.exec("DELETE FROM item_comments WHERE item_id=$1", x.id)
 }
+
+// newest is what get_item says of an item's comments and changes, and that it leaves the rest to the other tools.
+func (x longItem) newest() {
+	x.t.Helper()
+	read := func() string { return x.use(x.who, "get_item", `{"key":"READ-1"}`, false) }
+	x.hasNot(read(), "Comments", "change")
+	for i := range 10 {
+		x.comment(fmt.Sprintf("note %02d.", i), 0)
+	}
+	x.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES ($1,$2,'title','Short talk','Long talk')", x.id, x.author)
+	got := read()
+	x.has(got, "Comments, oldest first:", "note 00.", "note 09.", "\n1 change: list_activities reads it\n")
+	x.hasNot(got, "Newest", "Short talk")
+	last := x.comment("note 10.", 0)
+	reply := x.comment("note 11.", last)
+	// Every kind of change counts, also one that has no words of its own.
+	x.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES ($1,$2,'description','a','b'),($1,$2,'estimate','1','2')", x.id, x.author)
+	got = read()
+	x.has(got, "Newest 10 of 12, oldest first: list_comments reads the rest", "\n3 changes: list_activities reads them\n", "note 02.", "note 11.")
+	x.hasNot(got, "note 01.", "Short talk", fmt.Sprintf("Comment %d, reply", last))
+	// A reply is one of the ten, and says which comment it answers.
+	x.has(got, fmt.Sprintf("Comment %d, reply to comment %d, ", reply, last))
+	if strings.Index(got, "note 02.") > strings.Index(got, "note 11.") {
+		x.t.Error("the newest comments are not oldest first")
+	}
+	x.exec("DELETE FROM item_activities WHERE item_id=$1", x.id)
+	x.exec("DELETE FROM item_comments WHERE item_id=$1", x.id)
+}
