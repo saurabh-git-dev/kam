@@ -33,8 +33,9 @@ type (
 	}
 )
 
-// One answer, with all its lookups. AISpend counts a longer one as abandoned.
-const AnswerTimeout = 5 * time.Minute
+// One answer, with all its lookups. A model can take most of it for one long reply. AISpend counts a longer one as
+// abandoned.
+const AnswerTimeout = 10 * time.Minute
 
 const (
 	Research        = "research"
@@ -46,6 +47,8 @@ const (
 	researchChat   = 1_200_000
 	// moreRounds is how often it may still prepare a card after a limit.
 	moreRounds = 3
+	// goesOn is how often an answer that reached the limit of a reply goes on in another one.
+	goesOn = 2
 )
 
 var ErrStopped = errors.New("stopped by the person")
@@ -86,7 +89,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 	full := func() bool {
 		return lookups >= mayLook || read >= mayRead || a.Research != "" && a.Used.Tokens() >= researchTokens
 	}
-	said := ""
+	text := written{gap: "\n\n"}
 	for round := 0; ; round++ {
 		estimate := a.Providers.ReserveChat(a.History, a.Web, a.Outside.Offers)
 		if round > 0 {
@@ -109,11 +112,19 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 		}
 		if err != nil {
 			a.logEarly(ctx, reply, err)
+			if reply.Full && ctx.Err() == nil {
+				if another, err := a.goOn(ctx, reply, &text); err != nil {
+					return reply.Text, 0, err
+				} else if another {
+					continue
+				}
+			}
 			if reply.Model == "" && !assistant.Unbilled(err) && ctx.Err() == nil {
 				held = estimate
 			}
 			return reply.Text, held, err
 		}
+		text.tried = false
 		spoken := assistant.Message{Role: "assistant", Content: reply.Content}
 		if reply.Paused {
 			// The model stopped in the middle of reading pages. It goes on when it gets its own words back.
@@ -124,12 +135,17 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 			if err := a.save(ctx, nil, nil, spoken); err != nil {
 				return reply.Text, 0, err
 			}
-			a.History, said = append(a.History, spoken), strings.TrimSpace(said+"\n\n"+reply.Final)
+			a.History = append(a.History, spoken)
+			text.add(reply.Final, "\n\n")
 			continue
 		}
 		if len(reply.Calls) == 0 {
-			a.Final = strings.TrimSpace(said + "\n\n" + reply.Final)
+			a.Final = strings.TrimSpace(text.said + text.gap + reply.Final)
 			return "", 0, a.save(ctx, nil, nil, spoken)
+		}
+		if text.gap == "" {
+			// The rest of that text came with these lookups, and only the text after them is the answer.
+			text = written{gap: "\n\n", more: text.more}
 		}
 		seen := map[string]bool{}
 		who := a.Who
@@ -178,6 +194,42 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 		}
 		a.History = append(a.History, spoken, found)
 	}
+}
+
+// written is the text of an answer that takes several replies.
+type written struct {
+	said string
+	// gap goes before the next text. It is empty when that goes on in the middle of a sentence.
+	gap string
+	// more counts how often it went on after the limit of a reply.
+	more int
+	// tried means that this reply is the second try.
+	tried bool
+}
+
+func (w *written) add(text, gap string) {
+	w.said, w.gap = w.said+w.gap+text, gap
+}
+
+// goOn prepares another reply after one that reached its limit. It reports false when there have been enough.
+func (a *Answer) goOn(ctx context.Context, reply assistant.Reply, text *written) (bool, error) {
+	if reply.Content == nil {
+		// Nothing of it can be used. A second try often thinks less.
+		first := !text.tried
+		text.tried = true
+		return first, nil
+	}
+	if text.more == goesOn {
+		return false, nil
+	}
+	spoken, next := assistant.Message{Role: "assistant", Content: reply.Content}, assistant.GoOn()
+	if err := a.save(ctx, nil, nil, spoken, next); err != nil {
+		return false, err
+	}
+	a.History = append(a.History, spoken, next)
+	text.add(reply.Final, "")
+	text.more, text.tried = text.more+1, false
+	return true, nil
 }
 
 // logEarly says why a reply ended before it was finished, without any of its text. Pressing Stop is no reason to log.
@@ -229,14 +281,18 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 	})
 }
 
-// ChatHistory returns the conversation to send, and who spoke last. A retry leaves out the answer that ended early.
-func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry bool) (history []assistant.Message, last string, err error) {
+// ChatHistory returns the conversation to send, and who spoke last. A retry leaves out the answer that ended early,
+// whose first message is drop.
+func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry bool) (history []assistant.Message, last string, drop int64, err error) {
 	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat, Actor: person})
 	if err != nil {
-		return nil, "", err
+		return nil, "", 0, err
 	}
-	if n := len(rows); retry && n > 0 && rows[n-1].Ending != "" {
-		rows = rows[:n-1]
+	if n := len(rows) - 1; retry && n >= 0 && rows[n].Ending != "" {
+		if rows[n].Ending == "cut_off" {
+			n = firstPart(rows)
+		}
+		rows, drop = rows[:n], rows[n].ID
 	}
 	for _, row := range rows {
 		last = row.Role
@@ -245,7 +301,16 @@ func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry 
 			history = append(history, assistant.Message{Role: row.Role, Content: row.Content})
 		}
 	}
-	return history, last, nil
+	return history, last, drop, nil
+}
+
+// firstPart finds where the last answer began when it went on after the limit of a reply.
+func firstPart(rows []queries.AIMessagesRow) int {
+	n := len(rows) - 1
+	for n >= 2 && rows[n-2].Role == "assistant" && assistant.AsksToGoOn(assistant.Message{Role: rows[n-1].Role, Content: rows[n-1].Content}) {
+		n -= 2
+	}
+	return n
 }
 
 func ChatTitle(question string) string {

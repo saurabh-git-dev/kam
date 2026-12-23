@@ -3,11 +3,13 @@
 package claude
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -222,7 +224,7 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 			done = true
 		}
 	}
-	reply := inference.Reply{Text: strings.TrimSpace(text.String()), Model: string(message.Model), Stop: string(message.StopReason)}
+	reply := inference.Reply{Text: text.String(), Model: string(message.Model), Stop: string(message.StopReason)}
 	if failure == nil {
 		failure = stream.Err()
 	}
@@ -246,10 +248,34 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 		reply.Paused = true
 	case anthropic.BetaStopReasonRefusal:
 		return reply, inference.ErrDeclined
+	case anthropic.BetaStopReasonMaxTokens:
+		reply.Full = true
+		if kept := unfinished(message.Content); len(kept) > 0 {
+			failure = compose(&reply, kept)
+		}
+		return reply, cmp.Or(failure, inference.ErrCutOff)
 	default:
 		return reply, inference.ErrCutOff
 	}
-	content := message.Content
+	failure = compose(&reply, message.Content)
+	return reply, failure
+}
+
+// unfinished is the part of a reply that reached its limit which can be sent back. Claude refuses thinking and calls
+// that were cut off, and a call without its result.
+func unfinished(content []anthropic.BetaContentBlockUnion) []anthropic.BetaContentBlockUnion {
+	content = slices.DeleteFunc(slices.Clone(content), func(block anthropic.BetaContentBlockUnion) bool { return block.Type == "tool_use" })
+	for n := len(content); n > 0; n-- {
+		last := content[n-1]
+		if last.Type == "text" && strings.TrimSpace(last.Text) != "" || inference.AnswersWeb(last.Type) {
+			return content[:n]
+		}
+	}
+	return nil
+}
+
+// compose fills in what the reply says and asks for, and how it is sent back.
+func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) (err error) {
 	// When another model took over halfway, only text from before that point may be sent back.
 	switched := -1
 	for i, block := range content {
@@ -265,7 +291,7 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 		if block.Type == "tool_use" {
 			call := inference.Call{ID: block.ID, Name: block.Name, Input: json.RawMessage(block.Input)}
 			if !json.Valid(call.Input) {
-				return reply, inference.ErrCutOff
+				return inference.ErrCutOff
 			}
 			reply.Calls = append(reply.Calls, call)
 		}
@@ -281,12 +307,11 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 		}
 		blocks = append(blocks, block.ToParam())
 	}
-	if len(reply.Calls) == 0 && reply.Text == "" && !reply.Paused {
-		return reply, inference.ErrCutOff
+	if len(reply.Calls) == 0 && strings.TrimSpace(reply.Text) == "" && !reply.Paused && !reply.Full {
+		return inference.ErrCutOff
 	}
-	var err error
 	reply.Content, err = json.Marshal(blocks)
-	return reply, err
+	return err
 }
 
 func afterText(content []anthropic.BetaContentBlockUnion, at int) bool {

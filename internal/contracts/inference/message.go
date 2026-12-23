@@ -20,12 +20,16 @@ type Call struct {
 
 type Reply struct {
 	Content json.RawMessage
-	// Text is what the person read, also when the reply ended early.
+	// Text is what the person read, also when the reply ended early. Its spaces stay, because another reply can go on
+	// in the middle of a sentence.
 	Text string
 	// Final leaves out what was said before the last web page was read.
 	Final string
 	// Paused means that the model has more to do and only needs to be asked again.
 	Paused bool
+	// Full means that it reached MaxTokens. Content then holds what can be sent back so that the model goes on from
+	// there, or nothing when it only thought or was writing a call.
+	Full bool
 	// Stop is why the model ended, in the provider's own words. It is for the log, also when the reply ended early.
 	Stop  string
 	Read  int

@@ -349,7 +349,7 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 	if err == nil && !done && finish == "" {
 		err = errors.New("the stream ended early")
 	}
-	reply.Text = strings.TrimSpace(text.String())
+	reply.Text = text.String()
 	reply.Final, reply.Stop = reply.Text, finish
 	if reply.Usage = a.used(usage); !reported(usage) && reply.Model != "" {
 		// Without the real count, this is on the high side.
@@ -366,12 +366,16 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 		return reply, err
 	case refused || finish == "content_filter":
 		return reply, inference.ErrDeclined
-	case finish == "length":
-		return reply, inference.ErrCutOff
 	}
 	var parts []inference.Part
-	if reply.Text != "" {
+	if strings.TrimSpace(reply.Text) != "" {
 		parts = append(parts, inference.Part{Type: "text", Text: reply.Text})
+	}
+	if finish == "length" {
+		if reply.Full = true; len(parts) > 0 {
+			reply.Content = inference.Pack(parts...)
+		}
+		return reply, inference.ErrCutOff
 	}
 	for _, one := range calls {
 		if one.Function.Name == "" {

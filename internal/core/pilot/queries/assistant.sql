@@ -80,7 +80,7 @@ SELECT coalesce(sum(input_tokens+output_tokens+reserved_tokens) FILTER (WHERE pe
  coalesce(sum(input_tokens+output_tokens+reserved_tokens),0)::bigint AS kam_month,
  -- Longer than any answer may take, so one that never finished stops blocking.
  -- Longer research runs next to other questions, but only one at a time.
- (count(*) FILTER (WHERE person_id=sqlc.arg(person_id)::uuid AND status='running' AND feature<>'research' AND created_at>now()-interval '7 minutes'))::bigint AS running,
+ (count(*) FILTER (WHERE person_id=sqlc.arg(person_id)::uuid AND status='running' AND feature<>'research' AND created_at>now()-interval '12 minutes'))::bigint AS running,
  (count(*) FILTER (WHERE person_id=sqlc.arg(person_id)::uuid AND status='running' AND feature='research' AND created_at>now()-interval '22 minutes'))::bigint AS researching
 FROM pilot_usage WHERE created_at>=date_trunc('month',now(),'UTC');
 
@@ -301,8 +301,8 @@ UPDATE pilot_chats SET used_at=now(),title=CASE WHEN title='' THEN sqlc.arg(titl
  archived_at=CASE WHEN sqlc.arg(restore)::boolean THEN NULL ELSE archived_at END WHERE id=sqlc.arg(id)::uuid;
 
 -- name: DropUnfinishedAnswer :exec
--- Only the last message, and only one that ended early, so a retry answers the same question.
-DELETE FROM pilot_messages d WHERE d.chat_id=sqlc.arg(chat_id)::uuid AND d.ending<>'' AND d.id=(SELECT max(o.id) FROM pilot_messages o WHERE o.chat_id=sqlc.arg(chat_id)::uuid);
+-- An answer that ended early, from its first message on, so a retry answers the same question. Zero drops nothing.
+DELETE FROM pilot_messages d WHERE d.chat_id=sqlc.arg(chat_id)::uuid AND sqlc.arg(first)::bigint>0 AND d.id>=sqlc.arg(first)::bigint;
 
 -- name: NoteChatProjects :exec
 INSERT INTO pilot_chat_projects(chat_id,project_id) SELECT sqlc.arg(chat_id)::uuid,p.id FROM projects p

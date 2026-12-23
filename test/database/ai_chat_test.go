@@ -363,7 +363,7 @@ func TestPilotChat(t *testing.T) {
 	chat = start("member", `{}`)
 	for _, end := range []struct{ reply, ending, kept string }{
 		{scripted("refusal", block{"text", "Half", ""}), "declined", ""},
-		{scripted("max_tokens", block{"text", "Half", ""}, block{"tool", "get_item", `{"ke`}), "cut_off", "Half"},
+		{scripted("model_context_window_exceeded", block{"text", "Half", ""}, block{"tool", "get_item", `{"ke`}), "cut_off", "Half"},
 		{strings.Split(scripted("end_turn", block{"text", "Half", ""}), "event: message_delta")[0], "failed", "Half"},
 	} {
 		replies = []string{end.reply}

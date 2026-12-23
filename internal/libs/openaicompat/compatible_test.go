@@ -2,6 +2,7 @@ package openaicompat
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -46,5 +47,20 @@ func TestAsksForLessWhenTheModelCannotWriteAsMuch(t *testing.T) {
 	reply, err := ask(t, a, inference.Turn{MaxTokens: 32_000})
 	if err != nil || reply.Text != "Done." || !slices.Equal(limits, []int64{32_000, smallLimit}) {
 		t.Fatalf("%+v, %v, asked for %v", reply, err, limits)
+	}
+}
+
+func TestKeepsWhatAReplyWroteBeforeItsLimit(t *testing.T) {
+	var limits []int64
+	a := service(t, &limits,
+		"data: {\"model\":\"m\",\"choices\":[{\"delta\":{\"content\":\"Half of \",\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"get_item\",\"arguments\":\"{\\\"ke\"}}]},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n",
+		"data: {\"model\":\"m\",\"choices\":[{\"delta\":{},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n")
+	reply, err := ask(t, a, inference.Turn{MaxTokens: 100})
+	if !errors.Is(err, inference.ErrCutOff) || !reply.Full || reply.Stop != "length" || string(reply.Content) != `[{"type":"text","text":"Half of "}]` {
+		t.Fatalf("%+v, %v", reply, err)
+	}
+	reply, err = ask(t, a, inference.Turn{MaxTokens: 100})
+	if !errors.Is(err, inference.ErrCutOff) || !reply.Full || reply.Content != nil {
+		t.Fatalf("%+v, %v", reply, err)
 	}
 }

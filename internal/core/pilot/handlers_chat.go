@@ -363,7 +363,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 	defer a.Outside.Close()
 	var last string
-	if a.History, last, err = s.Service.ChatHistory(ctx, chat.ID, person.ID, input.Retry); err != nil {
+	var drop int64
+	if a.History, last, drop, err = s.Service.ChatHistory(ctx, chat.ID, person.ID, input.Retry); err != nil {
 		aiError(c, err)
 		return
 	}
@@ -431,7 +432,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if input.Retry {
-			if err := q.DropUnfinishedAnswer(ctx, chat.ID); err != nil {
+			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{ChatID: chat.ID, First: drop}); err != nil {
 				return err
 			}
 		} else if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content}); err != nil {

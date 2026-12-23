@@ -239,8 +239,22 @@ func Question(text string, today time.Time, name string, projects, suggests []st
 	return Message{Role: "user", Content: pack(part{Type: "text", Text: context.String()}, part{Type: "text", Text: text})}
 }
 
+const goOn = "Your answer reached its length limit and stopped there. Go on exactly where it stopped, also in the middle of a sentence or a word: " +
+	"start with the very next character, even when that is a space or a line break. Don't repeat anything, don't start over and don't mention this."
+
+// GoOn asks for the rest of an answer that reached its limit. The person does not see it.
+func GoOn() Message {
+	return Message{Role: "user", Content: pack(part{Type: "text", Text: goOn})}
+}
+
+// AsksToGoOn reports whether a message is one of GoOn. A question always has its context block too.
+func AsksToGoOn(message Message) bool {
+	var parts []struct{ Type string }
+	return message.Role == "user" && json.Unmarshal(message.Content, &parts) == nil && len(parts) == 1 && parts[0].Type == "text"
+}
+
 func PartialAnswer(text string) Message {
-	if text == "" {
+	if strings.TrimSpace(text) == "" {
 		return Message{Role: "assistant", Content: json.RawMessage("[]")}
 	}
 	return Message{Role: "assistant", Content: pack(part{Type: "text", Text: text})}
@@ -464,6 +478,8 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 		}
 		answer := &shown[len(shown)-1]
 		answer.At, answer.Ending, answer.Last = times[i], endings[i], i
+		// The rest of a text that was cut off belongs to the same sentence.
+		rest := i > 0 && AsksToGoOn(messages[i-1]) && len(answer.Parts) > 0 && answer.Parts[len(answer.Parts)-1].Step == nil
 		var results []part
 		if i+1 < len(messages) && messages[i+1].Role == "user" {
 			// A question has other fields, which are simply empty here.
@@ -472,7 +488,8 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 		for at, p := range parts {
 			switch p.Type {
 			case "text":
-				if at > 0 && parts[at-1].Type == "text" {
+				if rest || at > 0 && parts[at-1].Type == "text" {
+					rest = false
 					answer.Parts[len(answer.Parts)-1].Text += p.Text
 					continue
 				}

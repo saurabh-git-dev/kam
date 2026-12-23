@@ -1674,6 +1674,7 @@ result: {
   "Text": "Let me look.\n\nFound it.",
   "Final": "Found it.",
   "Paused": false,
+  "Full": false,
   "Stop": "tool_use",
   "Read": 184,
   "Calls": [
@@ -1721,6 +1722,7 @@ result: {
   "Text": "Done.",
   "Final": "Done.",
   "Paused": false,
+  "Full": false,
   "Stop": "end_turn",
   "Read": 0,
   "Calls": null,
