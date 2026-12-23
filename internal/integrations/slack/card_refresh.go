@@ -61,13 +61,27 @@ const (
 // Slack refuses a form with more than 3,000 characters of private_metadata.
 const responseURLLimit = 1000
 
-// card is the address that replaces the card whose button was clicked, kept in the form it opens to draw the card again
-// after saving. Slack takes it for 30 minutes and 5 times. It is empty for any other message.
-func (p InteractionPayload) card() string {
-	if len(p.Actions) != 1 || !strings.HasPrefix(p.Actions[0].BlockID, cardBlock) || !p.replaceable() || len(p.ResponseURL) > responseURLLimit {
-		return ""
+// cardPlace is where a card is, kept in the form that its button opens to draw the card again after saving. In direct
+// messages it is a message of the bot, which the bot may always edit. Anywhere else only one person sees it, and only the
+// address in URL can replace it, which Slack takes for 30 minutes and 5 times.
+type cardPlace struct {
+	Channel string `json:"channel,omitempty"`
+	TS      string `json:"ts,omitempty"`
+	URL     string `json:"url,omitempty"`
+}
+
+// card is the place of the card whose button was clicked. It is empty for any other message.
+func (p InteractionPayload) card() cardPlace {
+	if len(p.Actions) != 1 || !strings.HasPrefix(p.Actions[0].BlockID, cardBlock) || !p.replaceable() {
+		return cardPlace{}
 	}
-	return p.ResponseURL
+	if !p.Container.Ephemeral && MessageTS.MatchString(p.Message.TS) {
+		return cardPlace{Channel: p.Channel.ID, TS: p.Message.TS}
+	}
+	if len(p.ResponseURL) > responseURLLimit {
+		return cardPlace{}
+	}
+	return cardPlace{URL: p.ResponseURL}
 }
 
 // replaceable reports whether only the person who clicked sees the message.
@@ -81,9 +95,10 @@ func privateCard(text string, blocks []support.H) support.H {
 
 // redrawCard shows a saved change on the card whose form it came from. The change is saved already, so a card that
 // Slack no longer lets kam replace stays as it is.
-func (h Hub) redrawCard(ctx context.Context, account slackAccount, card, search, activity string) {
-	destination := CardResponseURL(card, account.TeamID)
-	if destination == nil {
+func (h Hub) redrawCard(ctx context.Context, account slackAccount, card cardPlace, search, activity string) {
+	posted := kit.DMID.MatchString(card.Channel) && MessageTS.MatchString(card.TS)
+	destination := CardResponseURL(card.URL, account.TeamID)
+	if !posted && destination == nil {
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -91,8 +106,12 @@ func (h Hub) redrawCard(ctx context.Context, account slackAccount, card, search,
 	text, blocks, err := h.freshCard(ctx, account, search, activity)
 	if err == nil {
 		message := privateCard(text, blocks)
-		message["replace_original"] = true
-		err = ReplaceCard(ctx, kit.Client, destination, message)
+		if posted {
+			err = h.updateCard(ctx, card, message)
+		} else {
+			message["replace_original"] = true
+			err = ReplaceCard(ctx, kit.Client, destination, message)
+		}
 	}
 	// The address in a failed call lets anyone write to the card, so it stays out of the log.
 	if failed, ok := errors.AsType[*url.Error](err); ok {
@@ -101,4 +120,13 @@ func (h Hub) redrawCard(ctx context.Context, account slackAccount, card, search,
 	if err != nil {
 		log.Printf("Could not redraw the Slack card of %s: %v", search, err)
 	}
+}
+
+func (h Hub) updateCard(ctx context.Context, card cardPlace, message support.H) error {
+	token, err := PilotChat{Hub: h}.botToken(ctx)
+	if err != nil {
+		return err
+	}
+	message["channel"], message["ts"] = card.Channel, card.TS
+	return kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.update", message, nil)
 }

@@ -28,7 +28,7 @@ func slackEscape(text string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(text)
 }
 
-func (h Hub) ExistingItemView(ctx context.Context, account slackAccount, actor uuid.UUID, action, selection, card string) (support.H, error) {
+func (h Hub) ExistingItemView(ctx context.Context, account slackAccount, actor uuid.UUID, action, selection string, card cardPlace) (support.H, error) {
 	key, number := h.ParseWorkKey(selection)
 	if key == "" {
 		if action == "details" {
@@ -55,16 +55,16 @@ func (h Hub) ExistingItemView(ctx context.Context, account slackAccount, actor u
 }
 
 type UpdateMetadata struct {
-	Project string `json:"project"`
-	Number  int64  `json:"number"`
-	Card    string `json:"card,omitempty"`
+	Project string    `json:"project"`
+	Number  int64     `json:"number"`
+	Card    cardPlace `json:"card,omitzero"`
 	// Description tells whether the description is still the one the form started with, and Shown whether the person
 	// changed it in the form.
 	Description string `json:"description,omitempty"`
 	Shown       string `json:"shown,omitempty"`
 }
 
-func (h Hub) slackUpdateView(ctx context.Context, account slackAccount, key string, number int64, actor uuid.UUID, item chat.Item, card string) (support.H, error) {
+func (h Hub) slackUpdateView(ctx context.Context, account slackAccount, key string, number int64, actor uuid.UUID, item chat.Item, card cardPlace) (support.H, error) {
 	choices, err := h.core.Choices(ctx, nil, actor, key, "", "", slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err

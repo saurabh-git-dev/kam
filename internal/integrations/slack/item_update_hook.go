@@ -31,7 +31,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 			slackFormError(c, "item", "Choose a work item.")
 			return
 		}
-		view, err := h.ExistingItemView(ctx, account, actor, "update", selection, "")
+		view, err := h.ExistingItemView(ctx, account, actor, "update", selection, cardPlace{})
 		if err != nil {
 			slackFormError(c, "item", ErrItemNotAvailable.Error())
 			return

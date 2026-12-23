@@ -49,7 +49,7 @@ type ItemMetadata struct {
 	Item   string      `json:"item,omitempty"`
 	Origin slackOrigin `json:"origin,omitzero"`
 	Files  []string    `json:"files,omitempty"`
-	Card   string      `json:"card,omitempty"`
+	Card   cardPlace   `json:"card,omitzero"`
 }
 
 type InteractionPayload struct {
@@ -164,7 +164,7 @@ type FormStart struct {
 	values map[string]string
 	Files  []string
 	origin slackOrigin
-	card   string
+	card   cardPlace
 }
 
 func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource, start FormStart) error {

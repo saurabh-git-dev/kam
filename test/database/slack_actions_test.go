@@ -136,8 +136,9 @@ func TestSlackCollaboration(t *testing.T) {
 				"view-details": {"Work item details", "Ready to review", "Module: Platform", "Description", "Release notes", "https://example.test/release", "test.txt", `"type":"rich_text_list"`, `"type":"rich_text_quote"`},
 				"edit-item":    {"pilot_update", "status_TST", "priority", "assignee_TST", "module_TST", "cycle_TST", "🗂️ Backlog", "Module: Platform", "*Assignee*  Casey", "Open in kam"},
 				"list-edit":    {"pilot_update", "TST-3", "Other fixture 3"},
-				"card-edit":    {"pilot_update", `\"card\":\"https://hooks.slack.com/actions/T123/123/redraw\"`},
-				"card-comment": {"pilot_comment", `\"card\":\"https://hooks.slack.com/actions/T123/123/redraw\"`},
+				"card-edit":    {"pilot_update", `\"card\":{\"url\":\"https://hooks.slack.com/actions/T123/123/redraw\"}`},
+				"card-comment": {"pilot_comment", `\"card\":{\"url\":\"https://hooks.slack.com/actions/T123/123/redraw\"}`},
+				"dm-card":      {"pilot_update", `\"card\":{\"channel\":\"D123\",\"ts\":\"1700000000.000100\"}`},
 			}[view.Trigger] {
 				if !strings.Contains(string(view.View), expected) {
 					t.Fatalf("modal missing %q: %s", expected, view.View)
@@ -177,6 +178,9 @@ func TestSlackCollaboration(t *testing.T) {
 			if req.URL.Host != "hooks.slack.com" || !strings.Contains(string(payload), `"replace_original":true`) || !strings.Contains(string(payload), "✅ Completed") || !strings.Contains(string(payload), "Status saved") {
 				t.Fatalf("status change did not replace the card with the new status: %s", payload)
 			}
+		case "/api/chat.update":
+			redrawn <- string(payload)
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true}`))}, nil
 		case "/actions/T123/123/redraw":
 			redrawn <- string(payload)
 		case "/actions/T123/123/expired":
@@ -420,6 +424,8 @@ func TestSlackCollaboration(t *testing.T) {
 	check(request("interactions", form(strings.NewReplacer("card-edit", "card-comment", "pilot_update", "pilot_comment").Replace(fromCard)), true), 200, "")
 	check(request("interactions", form(strings.NewReplacer("card-edit", "not-a-card", "pilot_card_status", "x1Y").Replace(fromCard)), true), 200, "")
 	check(request("interactions", form(strings.NewReplacer("card-edit", "not-a-card", `"is_ephemeral":true`, `"is_ephemeral":false`).Replace(fromCard)), true), 200, "")
+	fromDM := strings.NewReplacer("card-edit", "dm-card", `"id":"C123"`, `"id":"D123"`, `"is_ephemeral":true}`, `"is_ephemeral":false},"message":{"ts":"1700000000.000100"}`).Replace(fromCard)
+	check(request("interactions", form(fromDM), true), 200, "")
 	submit := func(view, callback, metadata, values string) *httptest.ResponseRecorder {
 		t.Helper()
 		encoded, _ := json.Marshal(metadata)
@@ -438,12 +444,15 @@ func TestSlackCollaboration(t *testing.T) {
 			t.Fatal("the card was not redrawn")
 		}
 	}
-	const editCard, commentCard = `{"project":"TST","number":1,"card":"https://hooks.slack.com/actions/T123/123/%s"}`, `{"item":"TST-1","card":"https://hooks.slack.com/actions/T123/123/%s"}`
+	const editCard, commentCard = `{"project":"TST","number":1,"card":{"url":"https://hooks.slack.com/actions/T123/123/%s"}}`, `{"item":"TST-1","card":{"url":"https://hooks.slack.com/actions/T123/123/%s"}}`
 	lowPriority := `{"priority":{"priority":{"selected_option":{"value":"low"}}}}`
 	closes(submit("V201", "pilot_update", fmt.Sprintf(editCard, "redraw"), lowPriority))
 	redraws(`"replace_original":true`, "TST-1", "Low priority", "Changes saved")
 	closes(submit("V202", "pilot_comment", fmt.Sprintf(commentCard, "redraw"), `{"comment":{"comment":{"rich_text_value":{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"Said on the card"}]}]}}}}`))
 	redraws(`"replace_original":true`, "Said on the card", "Comment added")
+	// A card in direct messages is a message of the bot, which it edits for as long as the message exists.
+	closes(submit("V206", "pilot_update", `{"project":"TST","number":1,"card":{"channel":"D123","ts":"1700000000.000100"}}`, strings.Replace(lowPriority, "low", "medium", 1)))
+	redraws(`"channel":"D123"`, `"ts":"1700000000.000100"`, "Medium priority", "Changes saved")
 	// Slack no longer takes the card's address, and the change is saved all the same.
 	closes(submit("V203", "pilot_update", fmt.Sprintf(editCard, "expired"), strings.Replace(lowPriority, "low", "urgent", 1)))
 	redraws("expired")
