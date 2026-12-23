@@ -100,6 +100,14 @@ test.describe("Opening an item with a long discussion", () => {
         await startsInView(page, thread.ids.at(-55)!)
     })
 
+    test("from the inbox shows the first of several unread comments", async ({ as }) => {
+        const { page, thread } = await open(as, { unread: 5 })
+        await page.goto("/inbox")
+        await page.locator(`a[href*="item=${thread.key}&"]`).first().click()
+        await expect(page.locator("#comment-" + thread.ids.at(-5))).toBeAttached()
+        await startsInView(page, thread.ids.at(-5)!)
+    })
+
     test("shows the newest comment when all are read", async ({ as }) => {
         const { page, thread } = await open(as)
         await openFromBoard(page, thread)

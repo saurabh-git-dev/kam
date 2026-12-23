@@ -5,7 +5,7 @@ import { Faces } from "../../../../shared/components/People"
 import { fullText, timeText } from "../../../../shared/lib/dates"
 import { events } from "../../../account/Notifications"
 import type { Inbox } from "../../hooks/useInbox"
-import { itemKey, itemPath, type Notice } from "../../noticeText"
+import { groupPath, itemKey, type Notice } from "../../noticeText"
 import { Change } from "./Change"
 
 function markOf(n: Notice) {
@@ -34,7 +34,7 @@ export function NoticeGroup({ group, update }: { group: Notice[]; update: Inbox[
             >
                 <AppLink
                     // Opening reads nothing by itself: the item marks what it shows.
-                    href={itemPath(n)}
+                    href={groupPath(group)}
                     className="flex min-w-0 flex-1 items-start gap-3 py-3"
                 >
                     <span className="relative mt-1 shrink-0">

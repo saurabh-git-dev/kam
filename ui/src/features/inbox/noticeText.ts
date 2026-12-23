@@ -4,12 +4,21 @@ import { dayText, fullText } from "../../shared/lib/dates"
 /** An inbox entry; tabs opened before the names changed also read actor. */
 export type Notice = ListInboxRow & { actor?: string }
 export const itemKey = (n: Notice) => n.projectKey + "-" + n.number
+const itemAddress = (n: Notice) =>
+    "/projects/" + encodeURIComponent(n.projectKey) + "?item=" + itemKey(n)
 export const itemPath = (n: Notice) =>
-    "/projects/" +
-    encodeURIComponent(n.projectKey) +
-    "?item=" +
-    itemKey(n) +
-    (n.field === "comment" ? "&tab=comments#comment-" + n.activityId : "")
+    itemAddress(n) + (n.field === "comment" ? "&tab=comments#comment-" + n.activityId : "")
+/**
+ * Where an entry for these changes of one item leads, newest first. With several unread comments it names none: the
+ * inbox may not list them all, and the item opens at the first unread one by itself.
+ */
+export function groupPath(group: Notice[]) {
+    const newest = group[0]
+    const unread = group.filter((one) => one.field === "comment" && !one.seen)
+    if (newest.field === "comment" && unread.length > 1)
+        return itemAddress(newest) + "&tab=comments"
+    return itemPath(newest)
+}
 function display(field: string, value: string) {
     if (!value) return ""
     if (field === "priority")
