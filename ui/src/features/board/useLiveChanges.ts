@@ -90,14 +90,14 @@ export function useLiveChanges({
         () => projectChangesOptions(workspace, projectKey),
         [workspace, projectKey],
     )
-    const loaded = useQuery({
+    const { data: loaded, isPending: pending } = useQuery({
         ...options,
         queryKey: key,
         enabled: connected,
         // A hidden tab hears no notifications, but may still chime for them.
         refetchInterval: sound ? 30_000 : false,
         refetchIntervalInBackground: true,
-    }).data
+    })
     const unread: LiveChange[] = loaded ?? none
     useChime(loaded, settings)
     const { recent, catchUp, drop } = useRecentChanges({
@@ -176,6 +176,7 @@ export function useLiveChanges({
         dots,
         /** Every unread notification about this project, also while the board shows none. */
         unread,
+        pending,
         open,
         markRead,
         readError: see.error,

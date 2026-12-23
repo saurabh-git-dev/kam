@@ -56,6 +56,8 @@ export type Label = { id: string; name: string; color: string; icon?: string; de
 
 export type ItemPanelProps = {
     unread?: LiveChange[]
+    /** What is unread is still being asked for. */
+    unreadPending?: boolean
     quiet?: boolean
     markRead?: (changes: LiveChange[], place: "item" | "read") => void
     readError?: Error | null
@@ -102,6 +104,8 @@ export type ItemPanelValue = ItemPanelProps & {
     unreadComments: number[]
     /** The comment the address points to, as "comment-<id>". */
     linked?: string
+    /** The first comment that was new when the person came to it, which has a line over it. 0 for none. */
+    newFrom: number
     revealNewest: () => void
 }
 

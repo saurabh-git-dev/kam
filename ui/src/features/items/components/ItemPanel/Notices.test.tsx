@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import type { LiveChange } from "../../../board/liveChanges"
+import type { Arrived } from "../../hooks/useHeldPlace"
 import { Notices } from "./Notices"
 import { renderPanel } from "./testing"
 
@@ -18,8 +19,8 @@ const change = (id: number, part: Partial<LiveChange> = {}): LiveChange => ({
     ...part,
 })
 
-function show(notices: LiveChange[], firstUnread = 0) {
-    const calls = { dismiss: vi.fn(), read: vi.fn(), setTab: vi.fn() }
+function show(notices: LiveChange[], firstUnread = 0, arrived?: Arrived) {
+    const calls = { dismiss: vi.fn(), read: vi.fn(), setTab: vi.fn(), showArrived: vi.fn() }
     renderPanel(
         <Notices
             split={false}
@@ -27,6 +28,8 @@ function show(notices: LiveChange[], firstUnread = 0) {
             firstUnread={firstUnread}
             dismiss={calls.dismiss}
             read={calls.read}
+            arrived={arrived}
+            showArrived={calls.showArrived}
         />,
         { setTab: calls.setTab },
     )
@@ -59,6 +62,16 @@ describe("The notice over the bottom of an open item", () => {
         expect(calls.setTab).toHaveBeenCalledWith("Comments")
         expect(location.hash).toBe("#comment-5")
         location.hash = ""
+    })
+
+    it("tells first of comments that came elsewhere in the list, and shows them", async () => {
+        const calls = show([change(5, { field: "comment" }), change(6)], 5, {
+            ids: [5, 7],
+            side: "below",
+        })
+        await userEvent.click(screen.getByRole("button", { name: "2 new comments" }))
+        expect(calls.showArrived).toHaveBeenCalled()
+        expect(calls.read).not.toHaveBeenCalled()
     })
 
     it("goes with a swipe down, without opening anything", () => {

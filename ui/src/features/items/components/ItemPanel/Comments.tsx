@@ -23,9 +23,10 @@ export function Privately({ question }: { question: number }) {
 
 /** The newest are drawn first; a comment a link points to, or the first unread one, is drawn at once. */
 export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) {
-    const { history, linked, unreadComments } = usePanel()
+    const { history, linked, newFrom, unreadComments } = usePanel()
     const { threads } = history
-    const wanted = (one: number) => "comment-" + one === linked || unreadComments.includes(one)
+    const wanted = (one: number) =>
+        one === newFrom || "comment-" + one === linked || unreadComments.includes(one)
     const from = threads.findIndex((t) => wanted(t.id) || t.replies.some((one) => wanted(one.id)))
     const { drawn, end, drawAll } = useDrawnCount(threads.length, {
         first: batch,

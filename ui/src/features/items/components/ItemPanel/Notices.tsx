@@ -1,6 +1,8 @@
+import { ArrowDown, ArrowUp } from "@kam/ui/icons"
 import { useRef } from "react"
 import { showLinked } from "../../../../shared/components/linked"
 import { describeChange, type LiveChange } from "../../../board/liveChanges"
+import type { Arrived } from "../../hooks/useHeldPlace"
 import { usePanel } from "./context"
 import { tabId } from "./Tabs"
 
@@ -18,6 +20,8 @@ const controls: Record<string, string> = {
 }
 
 const swipeAway = 24
+const pill =
+    "pointer-events-auto max-w-full truncate rounded-full border border-line bg-popover px-4 py-1.5 text-xs font-medium text-(--link) shadow-md hover:bg-muted max-[721px]:py-2.5"
 
 function useShowChange() {
     const { current, setTab } = usePanel()
@@ -37,6 +41,8 @@ export function Notices({
     firstUnread,
     dismiss,
     read,
+    arrived,
+    showArrived,
     split,
 }: {
     notices: LiveChange[]
@@ -44,6 +50,9 @@ export function Notices({
     dismiss: () => void
     /** Marks what is told as read, except comments. */
     read: () => void
+    /** Comments that came while the reader was elsewhere in the list. They are told before anything else. */
+    arrived?: Arrived
+    showArrived: () => void
     split: boolean
 }) {
     const { setTab } = usePanel()
@@ -70,7 +79,7 @@ export function Notices({
                     : "absolute inset-x-0 bottom-0 row-start-2 row-end-3")
             }
         >
-            {latest && (
+            {(latest || arrived) && (
                 // Only light, with no edge: a line would cross the words below it.
                 <span
                     aria-hidden
@@ -82,10 +91,22 @@ export function Notices({
                 role="status"
                 className="absolute inset-x-0 bottom-3 flex justify-center px-4 max-[721px]:bottom-4"
             >
-                {latest && (
+                {arrived && (
                     <button
                         type="button"
-                        className="pointer-events-auto max-w-full touch-none truncate rounded-full border border-line bg-popover px-4 py-1.5 text-xs font-medium text-(--link) shadow-md hover:bg-muted max-[721px]:py-2.5"
+                        className={pill + " inline-flex items-center gap-1"}
+                        onClick={showArrived}
+                    >
+                        {arrived.ids.length === 1
+                            ? "1 new comment"
+                            : arrived.ids.length + " new comments"}
+                        {arrived.side === "above" ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+                    </button>
+                )}
+                {latest && !arrived && (
+                    <button
+                        type="button"
+                        className={pill + " touch-none"}
                         onPointerDown={(event) => {
                             from.current = event.clientY
                             swiped.current = false

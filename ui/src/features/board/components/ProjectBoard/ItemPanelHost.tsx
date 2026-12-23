@@ -38,6 +38,7 @@ export function ItemPanelHost() {
                 close={() => openItem(null)}
                 onSave={() => client.invalidateQueries({ queryKey: key })}
                 unread={live.open}
+                unreadPending={live.pending}
                 quiet={!live.shown}
                 markRead={live.markRead}
                 readError={live.readError}

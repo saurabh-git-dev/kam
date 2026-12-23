@@ -1,10 +1,9 @@
 import { act, renderHook } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { showLinked } from "../../../shared/components/linked"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { markLinked } from "../../../shared/components/linked"
 import { useItemPanelScroll } from "./useItemPanelScroll"
 
 let hash = ""
-// The list's size changes, as when its comments are laid out after they are first drawn.
 let resized = () => {}
 beforeEach(() => {
     vi.stubGlobal(
@@ -19,147 +18,272 @@ beforeEach(() => {
     )
     vi.stubGlobal("requestAnimationFrame", (run: () => void) => (run(), 0))
 })
-vi.mock("../../../shared/components/linked", () => ({ useHash: () => hash, showLinked: vi.fn() }))
+afterEach(() => document.body.replaceChildren())
+vi.mock("../../../shared/components/linked", () => ({ useHash: () => hash, markLinked: vi.fn() }))
 
-function tab(link: string, pages: number[][]) {
+const view = 500
+const rect = (top: number, height: number) => ({ top, bottom: top + height, height }) as DOMRect
+
+/** A list 500 high whose comments have heights, 100 unless said otherwise. jsdom lays nothing out itself. */
+function tab(link: string, pages: number[][], heights: Record<number, number> = {}) {
     hash = link
-    const feed = { current: document.createElement("div") }
-    const scrollTo = vi.fn()
-    feed.current.scrollTo = scrollTo
-    const drawn = new Map<number, HTMLElement>()
-    vi.spyOn(document, "getElementById").mockImplementation(
-        (id) => [...drawn].find(([one]) => "comment-" + one === id)?.[1] ?? null,
-    )
-    const state = { read: 1, pending: true, added: 0, unread: [] as number[] }
+    const area = document.createElement("div")
+    document.body.append(area)
+    const height = (one: number) => heights[one] ?? 100
+    let top = 0
+    const state = {
+        read: 1,
+        pending: true,
+        added: 0,
+        unread: [] as number[],
+        unreadPending: false,
+        mine: [] as number[],
+    }
+    const drawn = () =>
+        state.pending
+            ? []
+            : pages
+                  .slice(0, state.read)
+                  .flat()
+                  .toSorted((a, b) => a - b)
+    const end = () => Math.max(0, drawn().reduce((sum, one) => sum + height(one), 0) - view)
+    Object.defineProperties(area, {
+        clientHeight: { value: view },
+        scrollHeight: { get: () => end() + view },
+        scrollTop: { get: () => Math.min(top, end()) },
+    })
+    area.getBoundingClientRect = () => rect(0, view)
+    area.scrollTo = ((to: { top: number }) => {
+        top = Math.max(0, Math.min(end(), to.top))
+    }) as typeof area.scrollTo
+    const topOf = (one: number) =>
+        drawn()
+            .filter((each) => each < one)
+            .reduce((sum, each) => sum + height(each), 0) - area.scrollTop
+    function draw() {
+        area.replaceChildren(
+            ...drawn().map((one) => {
+                const line = document.createElement("p")
+                line.id = "comment-" + one
+                line.getBoundingClientRect = () => rect(topOf(one), height(one))
+                Object.defineProperty(line, "offsetHeight", { get: () => height(one) })
+                line.scrollIntoView = vi.fn()
+                return line
+            }),
+        )
+    }
     const loadMore = vi.fn((): undefined => {
         state.read++
     })
-    const props = () => {
-        const comments = state.pending ? [] : pages.slice(0, state.read).flat()
-        for (const one of comments) {
-            if (drawn.has(one)) continue
-            const line = document.createElement("li")
-            line.scrollIntoView = vi.fn()
-            drawn.set(one, line)
-        }
-        return {
-            feed,
-            current: "Comments" as const,
-            setTab: vi.fn(),
-            comments,
-            reading: {
-                pending: state.pending,
-                error: null,
-                more: state.read < pages.length,
-                loadingMore: false,
-                loadMore,
-            },
-            ready: true,
-            split: false,
-            added: state.added,
-            unreadComments: state.unread,
-            firstUnread: state.unread[0] ?? 0,
-        }
-    }
+    const feed = { current: area }
+    const props = () => ({
+        feed,
+        current: "Comments" as const,
+        setTab: vi.fn(),
+        comments: drawn(),
+        others: drawn().filter((one) => !state.mine.includes(one)),
+        reading: {
+            pending: state.pending,
+            error: null,
+            more: state.read < pages.length,
+            loadingMore: false,
+            loadMore,
+        },
+        ready: true,
+        split: false,
+        added: state.added,
+        firstUnread: state.unread[0] ?? 0,
+        unreadPending: state.unreadPending,
+    })
     const hook = renderHook((p) => useItemPanelScroll(p), { initialProps: props() })
     const render = (change: Partial<typeof state> = {}) => {
         Object.assign(state, change)
+        draw()
         act(() => hook.rerender(props()))
     }
     return {
+        area,
         loadMore,
-        scrollTo,
         render,
         readAll: () => pages.forEach(() => render()),
-        area: feed.current,
-        drawn,
-        hook,
+        /** Where a comment starts in the view. */
+        at: topOf,
+        below: () => end() - area.scrollTop,
+        now: () => hook.result.current,
+        grow: (one: number, to: number) => {
+            heights[one] = to
+            act(() => resized())
+        },
+        scrollTo: (to: number) => {
+            top = to
+            act(() => {
+                area.dispatchEvent(new Event("wheel"))
+                area.dispatchEvent(new Event("scroll"))
+            })
+        },
     }
 }
 
-const pages = [
-    [120, 121, 122],
-    [80, 81, 82],
-    [40, 41, 42],
-    [1, 2, 3],
-]
+const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => from + i)
+const twenty = () => [range(101, 120)]
+const paged = [range(301, 320), range(201, 220), range(101, 120)]
 
 describe("A link to a comment", () => {
-    it("reads older pages until the comment is there, then stops", () => {
-        const t = tab("comment-41", pages)
+    it("reads older pages until the comment is there, then holds it in the middle and marks it once", () => {
+        const t = tab("comment-210", paged)
+        t.render({ pending: false })
+        t.readAll()
+        expect(t.loadMore).toHaveBeenCalledTimes(1)
+        expect(t.at(210)).toBe(200)
+        t.grow(205, 400)
+        expect(t.at(210)).toBe(200)
+        expect(markLinked).toHaveBeenCalledTimes(1)
+    })
+
+    it("reads to the last page for a comment that is not there, and shows the newest", () => {
+        const t = tab("comment-999", paged)
         t.render({ pending: false })
         t.readAll()
         expect(t.loadMore).toHaveBeenCalledTimes(2)
-        expect(showLinked).toHaveBeenCalled()
-        expect(t.scrollTo).not.toHaveBeenCalled()
+        expect(t.below()).toBe(0)
     })
 
-    it("reads to the last page for a comment that is not there, and lets it be", () => {
-        const t = tab("comment-999", pages)
+    it("stays when an older comment is unread", () => {
+        const t = tab("comment-115", twenty())
         t.render({ pending: false })
-        t.readAll()
-        expect(t.loadMore).toHaveBeenCalledTimes(3)
+        t.render({ unread: [103] })
+        expect(t.at(115)).toBe(200)
+        expect(t.now().newFrom).toBe(0)
     })
 
-    it("reads nothing more for a comment on the first page", () => {
-        const t = tab("comment-121", pages)
-        t.render({ pending: false })
-        t.readAll()
-        expect(t.loadMore).not.toHaveBeenCalled()
+    it("to the first unread comment shows it at the top, under the line", () => {
+        const t = tab("comment-110", twenty())
+        t.render({ pending: false, unread: [110, 111] })
+        expect(t.at(110)).toBe(8)
+        expect(t.now().newFrom).toBe(110)
     })
 })
 
-describe("The Comments tab", () => {
-    it("shows the newest comment once the first page is there, and stays put as older pages come", () => {
-        const t = tab("", pages)
-        expect(t.scrollTo).not.toHaveBeenCalled()
+describe("Opening the comments", () => {
+    it("shows the newest, and keeps it while they settle and older pages come", () => {
+        const t = tab("", paged)
         t.render({ pending: false })
-        expect(t.scrollTo).toHaveBeenCalledTimes(1)
+        expect(t.below()).toBe(0)
+        t.grow(318, 700)
         t.render({ read: 2 })
-        t.render({ read: 3 })
-        expect(t.scrollTo).toHaveBeenCalledTimes(1)
+        expect(t.below()).toBe(0)
     })
 
-    it("shows the newest again after the person adds a comment", () => {
+    it("holds the first unread one at the top while others grow, also once it is read", () => {
+        const t = tab("", twenty())
+        t.render({ pending: false, unread: [108, 109] })
+        expect(t.at(108)).toBe(8)
+        t.grow(104, 900)
+        t.render({ unread: [109] })
+        expect(t.at(108)).toBe(8)
+        expect(t.now().newFrom).toBe(108)
+    })
+
+    it("reads older pages until the first unread one is there", () => {
+        const t = tab("", paged)
+        t.render({ pending: false, unread: [205, 301] })
+        t.readAll()
+        expect(t.loadMore).toHaveBeenCalledTimes(1)
+        expect(t.at(205)).toBe(8)
+    })
+
+    it("goes to the first unread one when what is unread is known later, unless the reader moved", () => {
+        const t = tab("", twenty())
+        t.render({ pending: false, unreadPending: true })
+        t.render({ unreadPending: false, unread: [108] })
+        expect(t.at(108)).toBe(8)
+
+        const moved = tab("", twenty())
+        moved.render({ pending: false, unreadPending: true })
+        moved.scrollTo(300)
+        moved.render({ unreadPending: false, unread: [108] })
+        expect(moved.area.scrollTop).toBe(300)
+    })
+})
+
+const arrives = (t: ReturnType<typeof tab>, page: number[], one: number) => {
+    page.push(one)
+    t.render({ unread: [one] })
+}
+
+describe("A comment that arrives", () => {
+    it("is followed at the end, also when a full page keeps its length and after a click", () => {
+        const pages = twenty()
         const t = tab("", pages)
         t.render({ pending: false })
+        t.area.dispatchEvent(new Event("pointerdown"))
+        pages[0].shift()
+        arrives(t, pages[0], 121)
+        expect(t.below()).toBe(0)
+        expect(t.now().arrived).toBeUndefined()
+    })
+
+    it("shows from its start when it is taller than the view", () => {
+        const pages = twenty()
+        const t = tab("", pages, { 121: 1300 })
+        t.render({ pending: false })
+        arrives(t, pages[0], 121)
+        expect(t.at(121)).toBe(8)
+    })
+
+    it("leaves a reader who scrolled up in place, and is told and shown on request", () => {
+        const pages = twenty()
+        const t = tab("", pages)
+        t.render({ pending: false })
+        t.scrollTo(300)
+        arrives(t, pages[0], 121)
+        arrives(t, pages[0], 122)
+        expect(t.area.scrollTop).toBe(300)
+        expect(t.now().arrived).toEqual({ ids: [121, 122], side: "below" })
+        act(() => t.now().showArrived())
+        expect(t.below()).toBe(0)
+        expect(t.now()).toMatchObject({ arrived: undefined, newFrom: 121 })
+    })
+
+    it("is followed again by a reader who scrolled back to the end", () => {
+        const pages = twenty()
+        const t = tab("", pages)
+        t.render({ pending: false })
+        t.scrollTo(300)
+        t.scrollTo(1500)
+        arrives(t, pages[0], 121)
+        expect(t.below()).toBe(0)
+    })
+
+    it("is not told when it is the person's own", () => {
+        const pages = twenty()
+        const t = tab("", pages)
+        t.render({ pending: false })
+        t.scrollTo(300)
+        pages[0].push(121)
+        t.render({ mine: [121] })
+        expect(t.now().arrived).toBeUndefined()
         t.render({ added: 1 })
-        expect(t.scrollTo).toHaveBeenCalledTimes(2)
+        expect(t.below()).toBe(0)
     })
+})
 
-    it("opened by a plain link, keeps the newest in view while the comments settle, until the reader scrolls", () => {
-        const t = tab("", pages)
-        t.render({ pending: false })
-        act(() => resized())
-        expect(t.scrollTo).toHaveBeenCalledTimes(2)
-        t.area.dispatchEvent(new Event("wheel"))
-        act(() => resized())
-        expect(t.scrollTo).toHaveBeenCalledTimes(2)
-    })
+it("leaves the list to someone who writes in it", () => {
+    const t = tab("", twenty())
+    t.render({ pending: false })
+    const reply = document.createElement("textarea")
+    t.area.append(reply)
+    reply.focus()
+    t.grow(118, 400)
+    expect(t.below()).toBe(300)
+})
 
-    it("shows the first unread comment, does not move on as it is read, and shows one that arrives", () => {
-        const t = tab("", pages)
-        t.render({ pending: false, unread: [120, 122] })
-        expect(t.drawn.get(120)!.scrollIntoView).toHaveBeenCalledTimes(1)
-        t.render({ unread: [122] })
-        expect(t.drawn.get(122)!.scrollIntoView).not.toHaveBeenCalled()
-        pages[0].push(123)
-        t.render({ unread: [123] })
-        expect(t.drawn.get(123)!.scrollIntoView).toHaveBeenCalledTimes(1)
-        pages[0].pop()
-    })
-
-    it("stays at a linked comment when an older one is unread", () => {
-        const t = tab("comment-122", pages)
-        t.render({ pending: false })
-        t.render({ unread: [120] })
-        expect(t.drawn.get(120)!.scrollIntoView).not.toHaveBeenCalled()
-    })
-
-    it("shows a reply just posted in its thread", () => {
-        const t = tab("", [[120, 121, 125]])
-        t.render({ pending: false })
-        t.hook.result.current.revealNewest()
-        expect(t.drawn.get(125)!.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
+it("shows a reply just posted in its thread", () => {
+    const t = tab("", [[120, 121, 125]])
+    t.render({ pending: false })
+    t.now().revealNewest()
+    expect(document.getElementById("comment-125")!.scrollIntoView).toHaveBeenCalledWith({
+        block: "nearest",
     })
 })

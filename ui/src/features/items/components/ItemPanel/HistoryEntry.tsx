@@ -17,11 +17,11 @@ import { usePanel, type Entry } from "./context"
 
 export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
     const { url, detail, states, labels, workspace, current, history, commenting } = usePanel()
-    const { unreadComments } = usePanel()
+    const { unreadComments, newFrom } = usePanel()
     const unread = unreadComments.includes(h.id)
     const editing = commenting.editing === h.id
     const files = detail?.attachments ?? []
-    return (
+    const line = (
         <li
             id={h.field === "comment" ? "comment-" + h.id : undefined}
             className={
@@ -80,7 +80,24 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
             </div>
         </li>
     )
+    if (newFrom !== h.id) return line
+    return (
+        <>
+            <NewLine />
+            {line}
+        </>
+    )
 }
+
+/** Over the first comment the person had not read when they came to it. */
+const NewLine = () => (
+    <li
+        data-new-line
+        className="mb-2 flex items-center gap-2 text-[11px] font-medium text-accent before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current"
+    >
+        New
+    </li>
+)
 
 function EditComment({ entry: h }: { entry: Entry }) {
     const { url, detail, drafts, people, refresh, commenting } = usePanel()

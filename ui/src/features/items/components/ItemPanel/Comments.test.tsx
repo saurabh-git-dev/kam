@@ -220,4 +220,17 @@ describe("A long list of comments", () => {
         expect(document.getElementById("comment-5")).toBeTruthy()
         expect(drawn()).toHaveLength(66)
     })
+
+    it("has a line over the first new comment", () => {
+        renderPanel(
+            <ol>
+                <Comments />
+            </ol>,
+            { newFrom: 2, detail: detailOf({ history: [comment(1), comment(2), comment(3)] }) },
+        )
+        expect(document.getElementById("comment-2")!.previousElementSibling!.textContent).toBe(
+            "New",
+        )
+        expect(screen.getAllByText("New")).toHaveLength(1)
+    })
 })

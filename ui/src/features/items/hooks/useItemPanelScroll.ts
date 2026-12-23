@@ -1,118 +1,130 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
-import { showLinked, useHash } from "../../../shared/components/linked"
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
+import { useHash } from "../../../shared/components/linked"
 import type { ItemTab } from "../components/ItemPanel/context"
+import { commentLine, startOf, type Target } from "../commentPlace"
+import { useHeldPlace } from "./useHeldPlace"
 import type { ItemPanelHistory } from "./useItemPanelHistory"
 
-/**
- * Where the comments are scrolled to. A link to a comment opens the Comments tab and shows it; otherwise new comments
- * by others are shown once, from the first unread one; otherwise the newest comment at the bottom. A linked comment on an older
- * page is looked for page by page; one that is not there by the last page is let be. At the newest, the list stays
- * there while its comments settle in, until the reader scrolls, clicks or types in it.
- */
-export function useItemPanelScroll({
-    feed,
-    current,
-    setTab,
-    comments,
-    reading,
-    ready,
-    split,
-    added,
-    unreadComments,
-    firstUnread,
-}: {
+type Comments = {
     feed: RefObject<HTMLDivElement | null>
     current: ItemTab
     setTab: (tab: ItemTab) => void
     /** The comments read, deleted ones too. */
     comments: number[]
+    /** Those of them that someone else wrote. */
+    others: number[]
     reading: ItemPanelHistory["reading"]
     ready: boolean
     split: boolean
     added: number
-    unreadComments: number[]
     firstUnread: number
-}) {
+    /** What is unread is still being asked for. */
+    unreadPending: boolean
+}
+
+/**
+ * Where the comments are scrolled to, one target at a time: the comment a link points to, else the first unread one,
+ * else the newest. A comment the person sends takes them to the newest, and one that arrives is followed at the end.
+ */
+export function useItemPanelScroll(props: Comments) {
+    const { feed, current, setTab, comments, others, reading } = props
+    const { split, added, firstUnread, unreadPending } = props
     const linked = /^comment-\d+$/.exec(useHash())?.[0]
-    const followed = useRef("")
-    const found = !!linked && comments.some((one) => "comment-" + one === linked)
-    const looking = !!linked && ready && !found && current === "Comments" && !reading.pending
-    // Not on the pages read: the next older page may have it, until there is none.
-    const linkGone = looking && !reading.more
-    const { more, loadingMore } = reading
-    useEffect(() => {
-        if (looking && more && !loadingMore) reading.loadMore()
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [looking, more, loadingMore, comments.length])
+    const loaded = props.ready && !reading.pending && current === "Comments"
+    const view = loaded ? "comments" + (split ? " split" : "") : ""
+    const { targetRef, placeRef, arrived, settle } = useHeldPlace(feed, loaded)
+    const newest = Math.max(0, ...comments)
+    const oldest = Math.min(newest, ...comments)
+    const latest = useRef(comments)
+    useLayoutEffect(() => {
+        latest.current = comments
+    })
+    const [newFrom, setNewFrom] = useState(0)
+    const seen = useRef({ view: "", linked: "", added: 0, newest: 0, unreadPending: false })
+
+    function aim(next: Target) {
+        targetRef.current = next
+        setNewFrom(next.at === "comment" && next.block === "start" ? next.id : 0)
+    }
+    /** Aims at what was just opened, linked to or sent. Otherwise it gives the comments that arrived meanwhile. */
+    function aimAtNews() {
+        const before = seen.current
+        const at = targetRef.current
+        const opened = before.view !== view
+        const follow = !!linked && before.linked !== linked
+        // The list of unread comments came after the comments did, and the reader has not moved yet.
+        const late = before.unreadPending && !unreadPending && !!at
+        seen.current = {
+            view,
+            linked: linked ?? "",
+            added,
+            newest: Math.max(before.newest, newest),
+            unreadPending: unreadPending && (opened || before.unreadPending),
+        }
+        const atLink = at?.at === "comment" && "comment-" + at.id === linked
+        if (follow || (late && atLink)) {
+            const id = Number(linked!.slice("comment-".length))
+            const block = id === firstUnread ? "start" : "center"
+            aim({ at: "comment", id, block, mark: follow || (atLink && at.mark) })
+        } else if (firstUnread && (opened || late))
+            aim({ at: "comment", id: firstUnread, block: "start" })
+        else if (opened || before.added !== added) aim({ at: "newest" })
+        else return others.filter((id) => id > before.newest)
+        return []
+    }
+
     useLayoutEffect(() => {
         if (linked) setTab("Comments")
-        else followed.current = ""
+        else seen.current.linked = ""
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [linked])
-    // The newest comment the person was brought to or past. Reading one does not move the list on to the next.
-    const passed = useRef(0)
-    // The newest comment is shown once the first page is there, and again after the person adds one; older pages
-    // coming in above leave the place as it is.
-    const shown = useRef({ at: "", added: 0 })
-    const loaded = ready && !reading.pending
-    const pinned = useRef(false)
-    const ids = useRef(comments)
-    useLayoutEffect(() => {
-        ids.current = comments
-    })
+
     useLayoutEffect(() => {
         const area = feed.current
-        if (current !== "Comments" || !area || !loaded) return
-        const view = current + (split ? " split" : "")
-        const first = shown.current.at !== view
-        const own = shown.current.added !== added
-        shown.current = { at: view, added }
-        const target = linked && followed.current !== linked && document.getElementById(linked)
-        const fresh =
-            firstUnread && (first || firstUnread > passed.current)
-                ? document.getElementById("comment-" + firstUnread)
-                : null
-        if (target) {
-            followed.current = linked
-            pinned.current = false
-            // Older unread comments don't take the reader away from the one they came for.
-            passed.current = Math.max(passed.current, ...comments)
-            showLinked(target, area)
-        } else if (fresh) {
-            pinned.current = false
-            passed.current = Math.max(passed.current, ...unreadComments)
-            fresh.scrollIntoView({ block: "center" })
-        } else if (own || (first && !linked) || (linkGone && followed.current !== linked)) {
-            if (linkGone) followed.current = linked ?? ""
-            pinned.current = true
-            area.scrollTo({ top: area.scrollHeight })
+        if (!view || !area) {
+            seen.current.view = ""
+            return
         }
+        const fresh = aimAtNews()
+        if (fresh.length && targetRef.current && placeRef.current.atEnd) {
+            // A reply higher up doesn't take the reader away from the end.
+            const from = fresh.find((id) => {
+                const line = commentLine(id)
+                return line && startOf(area, line) > area.scrollTop
+            })
+            targetRef.current = { at: "newest", from }
+        }
+        const waiting = arrived?.ids.filter((id) => comments.includes(id)) ?? []
+        // oxlint-disable-next-line react/set-state-in-effect -- what is out of view is only known once it is laid out
+        settle([...waiting, ...fresh])
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [current, added, loaded, split, linked, linkGone, firstUnread, comments.length])
-    useLayoutEffect(() => {
-        if (current !== "Comments") shown.current.at = ""
-    }, [current])
+    }, [view, linked, added, firstUnread, unreadPending, newest, oldest, comments.length])
+
+    // A target on an older page is looked for page by page. One that is on none of them is let be.
+    const { more, loadingMore, error } = reading
     useEffect(() => {
-        const area = feed.current
-        if (current !== "Comments" || !area || typeof ResizeObserver === "undefined") return
-        const keep = new ResizeObserver(() => {
-            if (pinned.current) area.scrollTo({ top: area.scrollHeight })
-        })
-        keep.observe(area)
-        for (const part of area.children) keep.observe(part)
-        const unpin = () => (pinned.current = false)
-        const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const
-        for (const name of events) area.addEventListener(name, unpin, { passive: true })
-        return () => {
-            keep.disconnect()
-            for (const name of events) area.removeEventListener(name, unpin)
-        }
-    }, [current, loaded, feed])
+        const at = targetRef.current
+        if (!view || at?.at !== "comment" || comments.includes(at.id)) return
+        if (!more) targetRef.current = { at: "newest" }
+        else if (!loadingMore && !error) reading.loadMore()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [view, linked, firstUnread, more, loadingMore, oldest, comments.length])
+
+    const showArrived = () => {
+        if (!arrived) return
+        aim({ at: "comment", id: arrived.ids[0], block: "start" })
+        settle(arrived.ids)
+    }
     const revealNewest = () =>
         requestAnimationFrame(() =>
-            document
-                .getElementById("comment-" + Math.max(0, ...ids.current))
-                ?.scrollIntoView({ block: "nearest" }),
+            commentLine(Math.max(0, ...latest.current))?.scrollIntoView({ block: "nearest" }),
         )
-    return { linked, linkGone, revealNewest }
+    return {
+        linked,
+        /** The comment the "New" line is over. */
+        newFrom: others.includes(newFrom) ? newFrom : 0,
+        arrived: loaded ? arrived : undefined,
+        showArrived,
+        revealNewest,
+    }
 }

@@ -36,7 +36,7 @@ const byline = (one: Entry) => <Byline entry={one} />
 
 export function ItemPanel(props: ItemPanelProps) {
     const { workspace, path, id, projectKey, canEdit, close, onSave, people, items } = props
-    const { unread = [], quiet, markRead, readError } = props
+    const { unread = [], unreadPending = false, quiet, markRead, readError } = props
     const layout = useItemPanelLayout()
     const { split, current, setTab } = layout
     const columns = useSplit()
@@ -72,17 +72,18 @@ export function ItemPanel(props: ItemPanelProps) {
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
     const focusProperty = useItemPanelShortcuts({ dialog, canEdit, split, setTab })
     const relationEditor = useRelationEditor(shown?.relations ?? [], setTab)
-    const { linked, revealNewest } = useItemPanelScroll({
+    const scroll = useItemPanelScroll({
         feed,
         current,
         setTab,
         comments: history.commentIds,
+        others: history.comments.filter((one) => one.actorId !== myId).map((one) => one.id),
         reading: history.reading,
         ready: !!item,
         split,
         added: commentsAdded,
-        unreadComments: reads.unreadComments,
         firstUnread: reads.firstUnread,
+        unreadPending,
     })
     const panel: ItemPanelValue = {
         ...props,
@@ -101,8 +102,9 @@ export function ItemPanel(props: ItemPanelProps) {
         history,
         commenting,
         unreadComments: reads.unreadComments,
-        linked,
-        revealNewest,
+        linked: scroll.linked,
+        newFrom: scroll.newFrom,
+        revealNewest: scroll.revealNewest,
     }
     return (
         <ItemPanelContext value={panel}>
@@ -171,6 +173,8 @@ export function ItemPanel(props: ItemPanelProps) {
                                     <Notices
                                         split={split}
                                         notices={reads.notices}
+                                        arrived={scroll.arrived}
+                                        showArrived={scroll.showArrived}
                                         firstUnread={reads.firstUnread}
                                         dismiss={reads.dismiss}
                                         read={reads.readNotices}
