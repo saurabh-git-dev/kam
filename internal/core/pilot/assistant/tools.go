@@ -228,7 +228,22 @@ func cleanCut(value string, limit int, marker string) string {
 	if utf8.RuneCountInString(value) <= limit {
 		return value
 	}
-	return string([]rune(value)[:limit]) + "\n" + marker
+	cut := string([]rune(value)[:limit])
+	if openFence(cut) {
+		cut += "\n```"
+	}
+	return cut + "\n" + marker
+}
+
+// openFence says whether text ends inside a code block, so that what follows it would read as code.
+func openFence(text string) bool {
+	open := false
+	for _, one := range strings.Split(text, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(one), "```") {
+			open = !open
+		}
+	}
+	return open
 }
 
 // whole is clean without a limit.

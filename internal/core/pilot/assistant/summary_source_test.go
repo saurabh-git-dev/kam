@@ -110,3 +110,14 @@ func TestPartsPrompts(t *testing.T) {
 		t.Error("the model is not told which note holds")
 	}
 }
+
+func TestCutClosesCodeBlock(t *testing.T) {
+	got := cleanCut("Before\n```\n"+strings.Repeat("row ok\n", 50), 60, "[Shortened]")
+	if !strings.HasSuffix(got, "\n```\n[Shortened]") {
+		t.Errorf("an open code block must be closed before the marker: %q", got)
+	}
+	got = cleanCut("```\ncode\n```\n"+strings.Repeat("plain ", 50), 60, "[Shortened]")
+	if strings.Count(got, "```") != 2 {
+		t.Errorf("a closed code block must stay as it is: %q", got)
+	}
+}

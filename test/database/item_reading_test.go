@@ -123,6 +123,8 @@ func (x longItem) oneComment(otherItem int64) {
 	stranger := x.who
 	stranger.Person = uuid.New()
 	x.use(stranger, "get_comment", ask(root), true)
+	x.exec("INSERT INTO item_activities(item_id,actor,field,new_value,comment_id) VALUES($1,$2,'comment edited','',$3)", x.id, x.author, root)
+	x.has(x.use(x.who, "list_activities", `{"key":"READ-1"}`, false), fmt.Sprintf("edited comment %d\n", root))
 	x.exec("DELETE FROM item_activities WHERE item_id=$1 AND comment_id IS NOT NULL", x.id)
 	x.exec("DELETE FROM item_comments WHERE item_id=$1", x.id)
 }

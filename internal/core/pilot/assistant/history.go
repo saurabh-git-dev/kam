@@ -203,6 +203,12 @@ func readActivities(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 		switch one.Field {
 		case "comment":
 			fmt.Fprintf(&out, "wrote comment %d\n", one.ID)
+		case "comment edited":
+			if one.CommentID != nil {
+				fmt.Fprintf(&out, "edited comment %d\n", *one.CommentID)
+			} else {
+				fmt.Fprintf(&out, "edited a comment\n")
+			}
 		case "comment deleted":
 			fmt.Fprintf(&out, "deleted comment %s\n", one.NewValue)
 		case "description":
