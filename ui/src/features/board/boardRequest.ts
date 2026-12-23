@@ -53,6 +53,12 @@ export function olderLeft(left: Record<string, number> | undefined, states: stri
     return states.reduce((sum, id) => sum + (left?.[id] ?? 0), 0)
 }
 
+/** Asks for twice as much older work of a status, to come to one that lies deep in few steps. */
+export const moreOlder = (older: Record<string, number>, state: string) => ({
+    ...older,
+    [state]: Math.max(olderPage, 2 * (older[state] ?? 0)),
+})
+
 export function showOlder(
     older: Record<string, number>,
     left: Record<string, number> | undefined,

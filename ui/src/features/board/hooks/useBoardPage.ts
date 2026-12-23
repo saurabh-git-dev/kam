@@ -13,6 +13,7 @@ import { useBoardSelection } from "./useBoardSelection"
 import { useBoardShortcuts } from "./useBoardShortcuts"
 import { useBoardViews } from "./useBoardViews"
 import { boardView, useSnoozeClock } from "./useBoardView"
+import { useUnloadedUpdates } from "./useUnloadedUpdates"
 import { useUnreadInAddress, useUnreadItems } from "./useUnreadFilter"
 
 export const emptyBoard: Board = {
@@ -90,8 +91,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
     const loading = !board.data
     const data = board.data ?? emptyBoard
     const { search, onlyMine, priority } = filters
-    const view = boardView({
-        data,
+    const shown = {
         display,
         request,
         projectKey,
@@ -100,7 +100,16 @@ export function useBoardPage(workspace: string, projectKey: string) {
         priority,
         now,
         only: unreadItems,
+    }
+    const view = boardView({ ...shown, data })
+    const waiting = useUnloadedUpdates({
+        workspace,
+        projectKey,
+        items: area === "items" && (!scheduled || unreadOnly) ? board.data?.items : undefined,
+        highlights: live.highlights,
     })
+    // In the columns and under the filters the loaded ones are shown in.
+    const unloaded = waiting ? boardView({ ...shown, data: waiting }).columns : []
     // Shown in the order of the board's columns, so Shift picks what lies between on screen.
     const { selection, setSelection, selecting, pick } = useBoardSelection(
         view.columns.flatMap((column) => column.items),
@@ -144,6 +153,8 @@ export function useBoardPage(workspace: string, projectKey: string) {
         filters,
         unreadOnly,
         view,
+        /** The columns with only their items with a new update that are not loaded. */
+        unloaded,
         development,
         selection,
         setSelection,

@@ -2,6 +2,7 @@ import { useBoard } from "../../hooks/useBoardContext"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { OlderButton, useColumnOlder } from "./CardParts"
 import { ColumnMenu } from "./ColumnMenu"
+import { ColumnDot } from "./ColumnUpdates"
 import { Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { ColumnCards } from "./Lanes"
@@ -30,6 +31,7 @@ export function ListView() {
                                 <span className="text-muted">
                                     {column.items.length + columnOlder(column)}
                                 </span>
+                                <ColumnDot column={column} />
                                 <span className="ml-auto flex items-center font-normal">
                                     <ColumnMenu column={column} />
                                     {data.canEdit && column.states && (

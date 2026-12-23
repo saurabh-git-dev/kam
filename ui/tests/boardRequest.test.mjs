@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { boardQuery, olderLeft, showOlder } from "../src/features/board/boardRequest.ts"
+import { boardQuery, moreOlder, olderLeft, showOlder } from "../src/features/board/boardRequest.ts"
 
 const none = {
     search: "",
@@ -56,4 +56,9 @@ test("show older adds a page only where work is left", () => {
         done: 100,
     })
     assert.equal(olderLeft(undefined, ["done"]), 0)
+})
+
+test("going to a card deep in older work asks for twice as much each time", () => {
+    assert.deepEqual(moreOlder({ other: 50 }, "done"), { other: 50, done: 50 })
+    assert.deepEqual(moreOlder({ done: 100 }, "done"), { done: 200 })
 })

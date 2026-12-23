@@ -15,6 +15,7 @@ import { Priority } from "../../../items/WorkUI"
 import type { Schedule } from "../../ScheduleItem"
 import { useBoard } from "../../hooks/useBoardContext"
 import { ItemFaces, OlderButton, SelectBox, useShows } from "./CardParts"
+import { ColumnUpdates } from "./ColumnUpdates"
 import { Lanes } from "./Lanes"
 import { ListView } from "./ListView"
 import { TableView } from "./TableView"
@@ -110,11 +111,17 @@ export function BoardSurface() {
                     )}
                 </Suspense>
             ) : layout === "table" ? (
-                <TableView />
+                <ColumnUpdates>
+                    <TableView />
+                </ColumnUpdates>
             ) : layout === "list" ? (
-                <ListView />
+                <ColumnUpdates>
+                    <ListView />
+                </ColumnUpdates>
             ) : (
-                <Lanes />
+                <ColumnUpdates>
+                    <Lanes />
+                </ColumnUpdates>
             )}
             {!loading &&
                 !view.byState &&

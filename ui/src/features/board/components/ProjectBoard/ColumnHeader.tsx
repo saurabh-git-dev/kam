@@ -4,6 +4,7 @@ import { WorkflowIcon } from "@kam/ui/workflow"
 import { sortNames, type Column } from "../../../items/boardDisplay"
 import { useBoard } from "../../hooks/useBoardContext"
 import { useColumnOlder } from "./CardParts"
+import { ColumnDot } from "./ColumnUpdates"
 
 const sortLabel = (sort: string) =>
     sort === "status" ? "status" : (sortNames[sort as keyof typeof sortNames] ?? sort).toLowerCase()
@@ -28,6 +29,7 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
                 <span className="text-xs font-normal text-muted">
                     {column.items.length + columnOlder(column)}
                 </span>
+                <ColumnDot column={column} />
                 {column.isNew && (
                     <span className="rounded-sm bg-primary/12 px-1 text-[10px] font-medium text-primary">
                         New

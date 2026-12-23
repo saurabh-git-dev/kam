@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type Ref } from "react"
 
 // Only a ring at the edge shows of what is inside: the inner box is cut out of the layer.
 const ring = {
@@ -9,7 +9,7 @@ const ring = {
 } as const
 
 /** Only the light's rotation animates, so the browser doesn't repaint the page. The parent needs `relative`. */
-export function Shimmer() {
+export function Shimmer({ ref }: { ref?: Ref<HTMLSpanElement> }) {
     const light = useRef<HTMLSpanElement>(null)
     useEffect(() => {
         const node = light.current
@@ -25,6 +25,7 @@ export function Shimmer() {
     }, [])
     return (
         <span
+            ref={ref}
             aria-hidden
             className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[color-mix(in_srgb,var(--primary)_7%,transparent)] ring-[1.5px] ring-[color-mix(in_srgb,var(--primary)_65%,transparent)] ring-inset motion-reduce:ring-2 motion-reduce:ring-primary"
         >

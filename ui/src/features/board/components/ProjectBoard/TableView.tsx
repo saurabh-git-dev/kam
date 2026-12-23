@@ -4,7 +4,6 @@ import { fieldText } from "../../../items/Fields"
 import { CopyKey, Priority } from "../../../items/WorkUI"
 import { propertyNames, type Item, type Property } from "../../../items/boardDisplay"
 import { cardLine } from "../../liveChanges"
-import { Shimmer } from "../../Shimmer"
 import {
     InlineAssignees,
     InlineDates,
@@ -14,6 +13,7 @@ import {
 } from "./InlinePickers"
 import { useBoard } from "../../hooks/useBoardContext"
 import { ChangeDot } from "./ChangeDot"
+import { ColumnDot, UpdateMark } from "./ColumnUpdates"
 import {
     ItemFaces,
     ItemTitle,
@@ -119,7 +119,8 @@ export function TableView() {
                                         {column.name}{" "}
                                         <span className="text-muted">
                                             {column.items.length + columnOlder(column)}
-                                        </span>
+                                        </span>{" "}
+                                        <ColumnDot column={column} />
                                     </th>
                                 </tr>
                             )}
@@ -137,7 +138,9 @@ export function TableView() {
                                     }
                                 >
                                     <td className="pr-3 whitespace-nowrap">
-                                        {live.highlights.has(item.id) && <Shimmer />}
+                                        {live.highlights.has(item.id) && (
+                                            <UpdateMark column={column} item={item} />
+                                        )}
                                         <SelectBox item={item} />{" "}
                                         <CopyKey itemKey={projectKey + "-" + item.number} />{" "}
                                         <ChangeDot item={item} />

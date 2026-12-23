@@ -3,10 +3,10 @@ import { fieldText } from "../../../items/Fields"
 import { Chip, CopyKey, Priority } from "../../../items/WorkUI"
 import type { Column, Item } from "../../../items/boardDisplay"
 import { cardLine } from "../../liveChanges"
-import { Shimmer } from "../../Shimmer"
 import { useBoard } from "../../hooks/useBoardContext"
 import { useLongPress } from "../../hooks/useBoardSelection"
 import { ChangeDot } from "./ChangeDot"
+import { UpdateMark } from "./ColumnUpdates"
 import { ItemFaces, ItemTitle, LabelChips, SelectBox, useShows } from "./CardParts"
 import {
     InlineAssignees,
@@ -186,7 +186,7 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
             {list && meta}
             {lit && (
                 <>
-                    <Shimmer />
+                    <UpdateMark column={column} item={item} />
                     <span
                         className={
                             "block text-xs font-medium text-accent" + (list ? " shrink-0" : "")

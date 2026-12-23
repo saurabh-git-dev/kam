@@ -5,11 +5,14 @@ import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { OlderButton } from "./CardParts"
 import { ColumnHeader } from "./ColumnHeader"
 import { ColumnMenu } from "./ColumnMenu"
+import { useDrawnToTarget } from "./ColumnUpdates"
 import { WorkCard } from "./WorkCard"
 
 export function ColumnCards({ column, list = false }: { column: Column; list?: boolean }) {
     const byStatus = column.sort === "status" && (column.states?.length ?? 0) > 1
-    const { drawn, end } = useDrawnCount(column.items.length)
+    const { drawn, end } = useDrawnCount(column.items.length, {
+        atLeast: useDrawnToTarget(column),
+    })
     return (
         <ul className={list ? "grid" : "grid gap-2"}>
             {column.items.slice(0, drawn).map((item, i) => {
