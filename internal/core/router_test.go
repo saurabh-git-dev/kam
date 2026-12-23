@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"kam/internal/core/app"
-	"kam/internal/platform/config"
-	"kam/internal/platform/objectstore"
 )
 
 func TestLoopbackRedirect(t *testing.T) {
@@ -26,30 +24,19 @@ func TestLoopbackRedirect(t *testing.T) {
 
 func TestContentPolicy(t *testing.T) {
 	const enforced, reported = "Content-Security-Policy", "Content-Security-Policy-Report-Only"
-	storage := config.Storage{Endpoint: "https://s3.example.test:9000", Bucket: "files", AccessKey: "k", SecretKey: "s"}
-	virtual := storage
-	virtual.Addressing = "virtual"
+	const want = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+		"media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
+		"form-action 'self'; frame-ancestors 'self'"
 	for _, test := range []struct {
 		name          string
-		storage       config.Storage
 		reportOnly    bool
 		header, other string
-		origin        string
 	}{
-		{"without storage", config.Storage{}, false, enforced, reported, ""},
-		{"with storage", storage, false, enforced, reported, " https://s3.example.test:9000"},
-		{"with the bucket in the host name", virtual, false, enforced, reported, " https://files.s3.example.test:9000"},
-		{"report only", storage, true, reported, enforced, " https://s3.example.test:9000"},
+		{"enforced", false, enforced, reported},
+		{"report only", true, reported, enforced},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			files, err := objectstore.New(test.storage)
-			if err != nil {
-				t.Fatal(err)
-			}
-			handler := Handler(app.App{Attachments: files, PolicyReportOnly: test.reportOnly})
-			want := "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:" + test.origin +
-				"; media-src 'self' blob:" + test.origin + "; frame-src 'self' blob:" + test.origin + "; connect-src 'self'" + test.origin +
-				"; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+			handler := Handler(app.App{PolicyReportOnly: test.reportOnly})
 			for _, address := range []string{"/", "/projects/ATL", "/kam-push.js", "/docs/problems", "/api/nothing"} {
 				answer := httptest.NewRecorder()
 				handler.ServeHTTP(answer, httptest.NewRequest("GET", address, nil))

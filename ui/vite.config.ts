@@ -65,5 +65,11 @@ export default defineConfig({
             },
         ],
     },
-    build: { outDir: "../internal/platform/web/dist", emptyOutDir: true, manifest: true },
+    build: {
+        outDir: "../internal/platform/web/dist",
+        emptyOutDir: true,
+        manifest: true,
+        // The Content-Security-Policy takes fonts only from files, so a small one is not written into the CSS.
+        assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined),
+    },
 })

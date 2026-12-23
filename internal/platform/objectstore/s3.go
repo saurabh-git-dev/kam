@@ -80,14 +80,6 @@ func open(c config.Storage, say words) (*S3, error) {
 // Where names the storage for people: its host and bucket, never its keys.
 func (s *S3) Where() string { return s.endpoint.Host + "/" + s.bucket }
 
-// Origin is the web origin its files are at, such as https://bucket.s3.example.org with virtual addressing.
-func (s *S3) Origin() string {
-	if s.virtualHost {
-		return s.endpoint.Scheme + "://" + s.bucket + "." + s.endpoint.Host
-	}
-	return s.endpoint.Scheme + "://" + s.endpoint.Host
-}
-
 var ErrMissing = errors.New("S3 does not have this file")
 
 const emptyPayloadHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
