@@ -6,6 +6,7 @@ import { useItemPanelScroll } from "./useItemPanelScroll"
 let hash = ""
 let resized = () => {}
 beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
     vi.stubGlobal(
         "ResizeObserver",
         class {
@@ -18,7 +19,10 @@ beforeEach(() => {
     )
     vi.stubGlobal("requestAnimationFrame", (run: () => void) => (run(), 0))
 })
-afterEach(() => document.body.replaceChildren())
+afterEach(() => {
+    vi.useRealTimers()
+    document.body.replaceChildren()
+})
 vi.mock("../../../shared/components/linked", () => ({ useHash: () => hash, markLinked: vi.fn() }))
 
 const view = 500
@@ -114,10 +118,11 @@ function tab(link: string, pages: number[][], heights: Record<number, number> = 
             heights[one] = to
             act(() => resized())
         },
-        scrollTo: (to: number) => {
+        scrollTo: (to: number, noticedAfter = 0) => {
             top = to
             act(() => {
                 area.dispatchEvent(new Event("wheel"))
+                vi.setSystemTime(Date.now() + noticedAfter)
                 area.dispatchEvent(new Event("scroll"))
             })
         },
@@ -251,7 +256,8 @@ describe("A comment that arrives", () => {
         const t = tab("", pages)
         t.render({ pending: false })
         t.scrollTo(300)
-        t.scrollTo(1500)
+        // A slow page notices it late.
+        t.scrollTo(1500, 1000)
         arrives(t, pages[0], 121)
         expect(t.below()).toBe(0)
     })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react"
 
-const movesFor = 300
+// Long, because a slow page notices a scroll well after the input for it.
+const movesFor = 1500
 const editable = "input,textarea,select,[contenteditable=true]"
 // Opens a part of the text, unlike the buttons of a menu.
 const fold = "[aria-expanded]:not([aria-haspopup])"
