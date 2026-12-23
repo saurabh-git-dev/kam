@@ -109,6 +109,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 			a.Model = reply.Model
 		}
 		if err != nil {
+			a.logEarly(ctx, reply, err)
 			if reply.Model == "" && !assistant.Unbilled(err) && ctx.Err() == nil {
 				held = estimate
 			}
@@ -118,6 +119,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 		if reply.Paused {
 			// The model stopped in the middle of reading pages. It goes on when it gets its own words back.
 			if pauses++; pauses > 5 {
+				a.logEarly(ctx, reply, assistant.ErrCutOff)
 				return reply.Text, 0, assistant.ErrCutOff
 			}
 			if err := a.save(ctx, nil, nil, spoken); err != nil {
@@ -177,6 +179,19 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 		}
 		a.History = append(a.History, spoken, found)
 	}
+}
+
+// logEarly says why a reply ended before it was finished, without any of its text. Pressing Stop is no reason to log.
+func (a *Answer) logEarly(ctx context.Context, reply assistant.Reply, err error) {
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return
+	}
+	feature := "chat"
+	if a.Research != "" {
+		feature = Research
+	}
+	log.Printf("Pilot's reply ended early (%s, %s): stop reason %q, %s %s, %d input and %d output tokens of at most %d",
+		feature, assistant.Reason(err), reply.Stop, reply.Usage.Provider, reply.Model, reply.Usage.Input, reply.Usage.Output, a.Providers.MaxTokens())
 }
 
 type prepared struct {

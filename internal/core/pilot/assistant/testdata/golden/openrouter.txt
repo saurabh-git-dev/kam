@@ -1651,6 +1651,7 @@ result: {
   "Text": "Let me look.",
   "Final": "Let me look.",
   "Paused": false,
+  "Stop": "tool_calls",
   "Read": 0,
   "Calls": [
     {
@@ -1690,6 +1691,7 @@ result: {
   "Text": "Done.",
   "Final": "Done.",
   "Paused": false,
+  "Stop": "stop",
   "Read": 0,
   "Calls": null,
   "Model": "maker/good-1",

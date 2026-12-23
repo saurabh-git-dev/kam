@@ -337,7 +337,7 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 		err = errors.New("the stream ended early")
 	}
 	reply.Text = strings.TrimSpace(text.String())
-	reply.Final = reply.Text
+	reply.Final, reply.Stop = reply.Text, finish
 	if reply.Usage = a.used(usage); !reported(usage) && reply.Model != "" {
 		// Without the real count, this is on the high side.
 		size := 0

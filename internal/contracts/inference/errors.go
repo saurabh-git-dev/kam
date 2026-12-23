@@ -105,6 +105,8 @@ func Reason(err error) string {
 		return "timed out"
 	case errors.Is(err, ErrCutOff):
 		return "cut off"
+	case errors.Is(err, ErrDeclined):
+		return "declined"
 	}
 	return "connection failed"
 }

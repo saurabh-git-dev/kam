@@ -75,13 +75,16 @@ func (p Providers) try(ctx context.Context, ask func(Provider) (begun bool, err 
 	return err
 }
 
+// MaxTokens is the most that one reply of a chat may use.
+func (p Providers) MaxTokens() int64 { return chatTokens }
+
 func (p Providers) ReserveChat(history []Message, web Web, offers []Offer) int64 {
 	size := len(instructed(chatRules, p.Instructions)) + 17000 + offerSize(offers) // The own tools are about that long.
 	for _, message := range history {
 		encoded, weight := mediaSize(message.Content)
 		size += len(message.Content) - encoded + weight
 	}
-	return int64(size)/3 + web.extra() + chatTokens
+	return int64(size)/3 + web.extra() + p.MaxTokens()
 }
 
 // Reserve is the most tokens that a call may use, to hold back before it. Three bytes per token is on the high side
@@ -99,7 +102,7 @@ func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers 
 		effort = "high"
 	}
 	turn := inference.Turn{Rules: instructed(chatRules, p.Instructions), History: history, Tools: tools, Offers: offerTurn(offers),
-		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Effort: effort, MaxTokens: chatTokens}
+		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Effort: effort, MaxTokens: p.MaxTokens()}
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		begun := false
 		turn.Said = func(text string) { begun = true; said(text) }

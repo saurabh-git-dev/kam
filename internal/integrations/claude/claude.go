@@ -222,7 +222,7 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 			done = true
 		}
 	}
-	reply := inference.Reply{Text: strings.TrimSpace(text.String()), Model: string(message.Model)}
+	reply := inference.Reply{Text: strings.TrimSpace(text.String()), Model: string(message.Model), Stop: string(message.StopReason)}
 	if failure == nil {
 		failure = stream.Err()
 	}

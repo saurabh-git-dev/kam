@@ -26,10 +26,12 @@ type Reply struct {
 	Final string
 	// Paused means that the model has more to do and only needs to be asked again.
 	Paused bool
-	Read   int
-	Calls  []Call
-	Model  string
-	Usage  Usage
+	// Stop is why the model ended, in the provider's own words. It is for the log, also when the reply ended early.
+	Stop  string
+	Read  int
+	Calls []Call
+	Model string
+	Usage Usage
 }
 
 type Request struct {

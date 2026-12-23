@@ -550,6 +550,10 @@ func TestPilotChat(t *testing.T) {
 		check(prompts[len(prompts)-1], true, `"encrypted_content":"c2VjcmV0"`)
 		web(`"webMode":"off","webSites":[]`, 204)
 	})
+	t.Run("long answers", func(t *testing.T) {
+		settings(100_000_000)
+		testLongAnswers(t, suggestionTest{db: db, number: number, call: call, start: start, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
+	})
 	t.Run("answers in comments", func(t *testing.T) {
 		settings(100_000_000)
 		testPilotReplies(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
