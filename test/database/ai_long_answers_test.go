@@ -85,6 +85,15 @@ func testLongAnswers(t *testing.T, s suggestionTest, reply func(...string), sent
 		}
 	})
 
+	t.Run("it says when the model thinks, never what", func(t *testing.T) {
+		chat := s.start("member", `{}`)
+		reply(strings.Replace(scripted("end_turn", block{"thinking", "sig-secret", ""}, block{"text", "Two items.", ""}),
+			`{"type":"signature_delta"`, `{"type":"thinking_delta","thinking":"My thoughts"}}`+"\n\nevent: content_block_delta\ndata: "+`{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta"`, 1))
+		said, _ := ask(t, chat, `{"text":"What is it waiting for?"}`)
+		s.check(said, true, `{"thinking":true}`+"\n"+`{"thinking":false}`+"\n"+`{"text":"Two items."}`)
+		s.check(said, false, "My thoughts", "sig-secret")
+	})
+
 	t.Run("why it ended early is logged, without its text", func(t *testing.T) {
 		chat := s.start("member", `{}`)
 		reply(scripted("refusal", block{"text", "Private words", ""}))

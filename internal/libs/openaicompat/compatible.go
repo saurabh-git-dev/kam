@@ -240,6 +240,10 @@ func tooManyTokens(err error) bool {
 		(strings.Contains(refusal.Text, "max_tokens") || strings.Contains(refusal.Text, "max_completion_tokens"))
 }
 
+func says(reasoning json.RawMessage) bool {
+	return len(reasoning) > 0 && string(reasoning) != "null" && string(reasoning) != `""`
+}
+
 // Chat asks for the next reply. This format has no web reading of its own, so the model is told so.
 func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.Turn) (inference.Reply, error) {
 	rules := turn.Rules
@@ -285,7 +289,15 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 	var text strings.Builder
 	var calls []chatCall
 	var usage json.RawMessage
-	finish, refused, done := "", false, false
+	finish, refused, done, thinking := "", false, false, false
+	thinks := func(now bool) {
+		if now != thinking {
+			thinking = now
+			turn.Thinks(now)
+		}
+	}
+	// Also when the reply ends early.
+	defer func() { thinks(false) }()
 	lines := bufio.NewScanner(res.Body)
 	lines.Buffer(nil, 4<<20)
 	for err == nil && !done && lines.Scan() {
@@ -306,6 +318,9 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 				Delta  struct {
 					Content, Refusal string
 					Calls            []chatCall `json:"tool_calls"`
+					// What a model thinks has no name in this format. OpenRouter and others use these two.
+					Reasoning        json.RawMessage
+					ReasoningContent json.RawMessage `json:"reasoning_content"`
 				}
 			}
 		}
@@ -327,6 +342,11 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 				finish = choice.Finish
 			}
 			refused = refused || choice.Delta.Refusal != ""
+			if says(choice.Delta.Reasoning) || says(choice.Delta.ReasoningContent) {
+				thinks(true)
+			} else if choice.Delta.Content != "" || len(choice.Delta.Calls) > 0 {
+				thinks(false)
+			}
 			if part := choice.Delta.Content; part != "" {
 				text.WriteString(part)
 				turn.Said(part)

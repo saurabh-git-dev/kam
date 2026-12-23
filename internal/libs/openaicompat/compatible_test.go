@@ -37,6 +37,9 @@ func ask(t *testing.T, a Adapter, turn inference.Turn) (inference.Reply, error) 
 	if turn.Said == nil {
 		turn.Said = func(string) {}
 	}
+	if turn.Thinks == nil {
+		turn.Thinks = func(bool) { t.Error("nothing was thought") }
+	}
 	return a.Chat(t.Context(), inference.Settings{Key: "k", Model: "m"}, turn)
 }
 
@@ -62,5 +65,21 @@ func TestKeepsWhatAReplyWroteBeforeItsLimit(t *testing.T) {
 	reply, err = ask(t, a, inference.Turn{MaxTokens: 100})
 	if !errors.Is(err, inference.ErrCutOff) || !reply.Full || reply.Content != nil {
 		t.Fatalf("%+v, %v", reply, err)
+	}
+}
+
+func TestSaysWhenTheModelThinks(t *testing.T) {
+	for name, field := range map[string]string{"OpenRouter": "reasoning", "others": "reasoning_content"} {
+		t.Run(name, func(t *testing.T) {
+			var limits []int64
+			chunk := func(delta string) string { return `data: {"model":"m","choices":[{"delta":{` + delta + `}}]}` + "\n\n" }
+			a := service(t, &limits, chunk(`"content":"","`+field+`":"First"`)+chunk(`"`+field+`":" then"`)+chunk(`"content":"Done.","`+field+`":null`)+
+				chunk(`"`+field+`":"Hm"`)+"data: [DONE]\n\n")
+			var heard []any
+			reply, err := ask(t, a, inference.Turn{MaxTokens: 100, Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { heard = append(heard, now) }})
+			if err != nil || reply.Text != "Done." || !slices.Equal(heard, []any{true, false, "Done.", true, false}) {
+				t.Fatalf("%v, %v", heard, err)
+			}
+		})
 	}
 }

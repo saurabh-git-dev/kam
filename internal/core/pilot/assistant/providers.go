@@ -98,20 +98,28 @@ func Reserve(r Request) int64 {
 	return int64(len(r.System)+len(r.Prompt))/3 + 200 + r.MaxTokens
 }
 
+// Hears is told what happens while a reply is written.
+type Hears struct {
+	Said func(text string)
+	// Thinks hears when the model starts to think and when it stops.
+	Thinks func(bool)
+	Looked func(step Step, running bool)
+}
+
 // Chat asks for the next reply and passes its text on as it arrives. With `last`, the model must answer without more lookups.
 // A reply that ended early still returns its text and its usage.
-func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers []Offer, last bool, said func(string), looked func(step Step, running bool)) (reply Reply, err error) {
+func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers []Offer, last bool, hears Hears) (reply Reply, err error) {
 	var before inference.Usage
 	effort := "medium"
 	if p.Deep {
 		effort = "high"
 	}
 	turn := inference.Turn{Rules: instructed(chatRules, p.Instructions), History: history, Tools: tools, Offers: offerTurn(offers),
-		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Effort: effort, MaxTokens: p.MaxTokens()}
+		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Effort: effort, MaxTokens: p.MaxTokens(), Thinks: hears.Thinks}
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		begun := false
-		turn.Said = func(text string) { begun = true; said(text) }
-		turn.Looked = func(step Step, running bool) { begun = true; looked(step, running) }
+		turn.Said = func(text string) { begun = true; hears.Said(text) }
+		turn.Looked = func(step Step, running bool) { begun = true; hears.Looked(step, running) }
 		var err error
 		reply, err = one.model().Chat(ctx, one.settings(p.HTTP), turn)
 		// What an earlier one used before it failed belongs to this reply too.

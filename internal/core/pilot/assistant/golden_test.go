@@ -162,15 +162,16 @@ func TestGoldenClaude(t *testing.T) {
 	}}
 	var heard []string
 	var steps []Step
+	var thought []bool
 	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden"}}, Instructions: "Be brief.", Deep: true}
 	reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
-		func(text string) { heard = append(heard, text) }, func(step Step, running bool) { steps = append(steps, step) })
+		Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Looked: func(step Step, running bool) { steps = append(steps, step) }})
 	p.Deep = false
-	last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, func(string) {}, func(Step, bool) {})
+	last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, Hears{Said: func(string) {}})
 	answer, answerErr := p.Complete(t.Context(), goldenRequest())
 	checkErr := p.Check(t.Context())
 	badErr := p.Check(t.Context())
-	golden(t, "claude", g, reply, err, heard, steps, last, lastErr, answer, answerErr, checkErr, badErr, Failure(badErr), errors.Is(badErr, ErrKey))
+	golden(t, "claude", g, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, checkErr, badErr, Failure(badErr), errors.Is(badErr, ErrKey))
 }
 
 func TestGoldenCompatible(t *testing.T) {
@@ -194,8 +195,8 @@ func TestGoldenCompatible(t *testing.T) {
 			p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{one}, Instructions: "Be brief."}
 			models, modelsErr := p.Models(t.Context(), one)
 			var heard []string
-			reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true}, goldenOffers, false, func(text string) { heard = append(heard, text) }, func(Step, bool) {})
-			last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, func(string) {}, func(Step, bool) {})
+			reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true}, goldenOffers, false, Hears{Said: func(text string) { heard = append(heard, text) }})
+			last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, Hears{Said: func(string) {}})
 			answer, answerErr := p.Complete(t.Context(), goldenRequest())
 			_, busyErr := p.Complete(t.Context(), goldenRequest())
 			golden(t, kind, g, models, modelsErr, reply, err, heard, last, lastErr, answer, answerErr, busyErr, Failure(busyErr), Explain(busyErr), Reason(busyErr))

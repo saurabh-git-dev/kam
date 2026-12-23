@@ -1,11 +1,11 @@
 import type { Entry } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { placeOf } from "../../hooks/usePilotChat"
 import { ChatStart } from "./ChatStart"
-import { Answer, Question } from "./Message"
+import { Answer, Question, Thinking } from "./Message"
 import { Scope } from "./Scope"
 
 describe("Pilot's chat screen", () => {
@@ -60,6 +60,19 @@ describe("Pilot's chat screen", () => {
         expect(answer.textContent).toContain("The release waits on ATL-3.")
         expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()
         expect(screen.getByRole("button", { name: "Copy answer" })).toBeTruthy()
+    })
+
+    it("says that Pilot is thinking and for how long", () => {
+        vi.useFakeTimers()
+        try {
+            render(<Thinking since={Date.now() - 4000} />)
+            expect(screen.getByRole("status").textContent).toBe("Thinking…")
+            expect(screen.getByText("4 s")).toBeTruthy()
+            act(() => vi.advanceTimersByTime(3000))
+            expect(screen.getByText("7 s")).toBeTruthy()
+        } finally {
+            vi.useRealTimers()
+        }
     })
 
     it("names the projects a chat may use on its button", () => {

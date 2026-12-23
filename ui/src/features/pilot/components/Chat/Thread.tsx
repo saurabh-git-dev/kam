@@ -4,7 +4,7 @@ import { LoadingRows } from "../../../../shared/components/Loading"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import { Research } from "../../Research"
 import { ChatStart } from "./ChatStart"
-import { Answer, AnswerBody, LiveAnswer, noteClass, Question, Thinking } from "./Message"
+import { Answer, AnswerBody, LiveAnswer, noteClass, Question, Thinking, Working } from "./Message"
 import { Scope } from "./Scope"
 
 export const columnClass = cn("mx-auto w-full max-w-195 p-5 max-md:p-3.5")
@@ -56,6 +56,14 @@ function Opening({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }
     return <ChatStart item={chat.item} enabled={ai.data?.enabled} busy={send.isPending} ask={ask} />
 }
 
+function Progress({ answer }: { answer: NonNullable<PilotChat["answer"]> }) {
+    // A lookup that runs shows that itself.
+    if (answer.parts.at(-1)?.step?.running) return null
+    if (answer.stopping) return <Working label="Stopping" />
+    if (answer.thinkingSince) return <Thinking since={answer.thinkingSince} />
+    return <Working label="Pilot is working" />
+}
+
 export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }) {
     const { workspace, answer, send } = chat
     const id = chat.place.id!
@@ -97,7 +105,7 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                 )}
                 {chat.working && (
                     <LiveAnswer>
-                        <Thinking label="Pilot is working" />
+                        <Working label="Pilot is working" />
                         <p className="text-xs text-muted">
                             Pilot is still working on this. You can close this page and come back
                             later.
@@ -113,9 +121,7 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                 {answer && (
                     <LiveAnswer>
                         <AnswerBody parts={answer.parts} workspace={workspace} chat={id} />
-                        {!answer.parts.at(-1)?.step?.running && (
-                            <Thinking label={answer.stopping ? "Stopping" : "Pilot is working"} />
-                        )}
+                        <Progress answer={answer} />
                     </LiveAnswer>
                 )}
             </div>

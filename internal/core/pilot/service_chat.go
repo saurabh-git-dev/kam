@@ -15,10 +15,14 @@ import (
 	"kam/internal/platform/product"
 )
 
-// The lines of an answer as it is written (application/x-ndjson): ChatQuiet, ChatText, ChatStep and last ChatEnd.
+// The lines of an answer as it is written (application/x-ndjson): ChatQuiet, ChatThinking, ChatText, ChatStep and last ChatEnd.
 type (
 	ChatQuiet struct{}
-	ChatText  struct {
+	// ChatThinking says that the model starts to think, or stops. What it thinks is never sent.
+	ChatThinking struct {
+		Thinking bool `json:"thinking"`
+	}
+	ChatText struct {
 		Text string `json:"text"`
 	}
 	ChatStep struct {
@@ -103,8 +107,11 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 			after++
 			last = after > moreRounds
 		}
-		reply, err := a.Providers.Chat(ctx, a.History, a.Web, a.Outside.Offers, last, func(text string) { a.Emit(ChatText{Text: text}) },
-			func(step assistant.Step, running bool) { a.Emit(ChatStep{Step: step, Running: running}) })
+		reply, err := a.Providers.Chat(ctx, a.History, a.Web, a.Outside.Offers, last, assistant.Hears{
+			Said:   func(text string) { a.Emit(ChatText{Text: text}) },
+			Thinks: func(now bool) { a.Emit(ChatThinking{Thinking: now}) },
+			Looked: func(step assistant.Step, running bool) { a.Emit(ChatStep{Step: step, Running: running}) },
+		})
 		read += reply.Read
 		a.Used = a.Used.Add(reply.Usage)
 		if reply.Model != "" {

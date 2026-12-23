@@ -1,5 +1,5 @@
 import type { ChatFile, Entry } from "@kam/api"
-import type { ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { buttonVariants, cn } from "@kam/ui"
 import { chatFileURL } from "../../../../shared/api/hooks/pilotFiles"
 import { CopyText } from "../../../../shared/components/linked"
@@ -93,13 +93,29 @@ export function AnswerBody({
     return blocks
 }
 
-export function Thinking({ label }: { label: string }) {
+const pulseClass = cn(
+    "before:block before:size-2.25 before:animate-pulse before:rounded-full before:bg-(--link) before:content-[''] motion-reduce:before:animate-none",
+)
+
+export function Working({ label }: { label: string }) {
     return (
-        <p
-            role="status"
-            className="before:block before:size-2.25 before:animate-pulse before:rounded-full before:bg-(--link) before:content-[''] motion-reduce:before:animate-none"
-        >
+        <p role="status" className={pulseClass}>
             <span className="sr-only">{label}</span>
+        </p>
+    )
+}
+
+/** Says that the model thinks and for how long, never what. */
+export function Thinking({ since }: { since: number }) {
+    const [now, setNow] = useState(Date.now)
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 1000)
+        return () => clearInterval(timer)
+    }, [])
+    return (
+        <p className={cn(pulseClass, noteClass, "flex items-center gap-2")}>
+            <span role="status">Thinking…</span>
+            <span className="tabular-nums">{Math.max(0, Math.floor((now - since) / 1000))} s</span>
         </p>
     )
 }

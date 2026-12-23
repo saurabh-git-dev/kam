@@ -1,4 +1,4 @@
-import type { ChatEnd, ChatStep, ChatText, Step } from "@kam/api"
+import type { ChatEnd, ChatStep, ChatText, ChatThinking, Step } from "@kam/api"
 import { useSyncExternalStore } from "react"
 import type { QueryClient } from "@tanstack/react-query"
 import type { Source } from "./usePointing"
@@ -12,6 +12,8 @@ type Answer = {
     question?: string
     before: number
     parts: Piece[]
+    /** When the model started to think, while it does. */
+    thinkingSince?: number
     stopping: boolean
     /** Longer work that goes on without this page. Other questions can be asked meanwhile. */
     research: boolean
@@ -48,8 +50,8 @@ export type Writing = {
     look?: boolean
 }
 
-/** One line of the answer as it is written: one of ChatQuiet, ChatText, ChatStep and, last, ChatEnd. */
-type Line = Partial<ChatText & ChatStep & ChatEnd>
+/** One line of the answer as it is written: one of ChatQuiet, ChatThinking, ChatText, ChatStep and, last, ChatEnd. */
+type Line = Partial<ChatThinking & ChatText & ChatStep & ChatEnd>
 
 function add(parts: Piece[], { text, step, running: busy }: Line): Piece[] {
     const last = parts[parts.length - 1]
@@ -124,14 +126,17 @@ export async function ask(
                 rest = lines.pop() ?? ""
                 const now = running.get(chat)
                 if (!now) break
-                let parts = now.parts
+                let { parts, thinkingSince } = now
                 for (const line of lines) {
                     if (!line) continue
                     const part: Line = JSON.parse(line)
                     ended ||= !!part.end
                     parts = add(parts, part)
+                    if (part.thinking !== undefined)
+                        thinkingSince = part.thinking ? Date.now() : undefined
                 }
-                if (parts !== now.parts) set(chat, { ...now, parts })
+                if (parts !== now.parts || thinkingSince !== now.thinkingSince)
+                    set(chat, { ...now, parts, thinkingSince })
             }
         } catch {
             // Stopped, or the connection was lost. What kam saved is loaded next.

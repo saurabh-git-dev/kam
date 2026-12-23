@@ -197,7 +197,15 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 	defer stream.Close()
 	var message anthropic.BetaMessage
 	var text strings.Builder
-	done := false
+	done, thinking := false, false
+	thinks := func(now bool) {
+		if now != thinking {
+			thinking = now
+			turn.Thinks(now)
+		}
+	}
+	// Also when the reply ends early.
+	defer func() { thinks(false) }()
 	var failure error
 	for failure == nil && stream.Next() {
 		event := stream.Current()
@@ -206,6 +214,8 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 		}
 		switch event.Type {
 		case "content_block_start":
+			// The block opens as soon as it thinks, also when its text is left out. Several can follow each other.
+			thinks(event.ContentBlock.Type == "thinking" || event.ContentBlock.Type == "redacted_thinking")
 			// Text around a lookup comes in separate blocks. Text with sources does too, but in the middle of a sentence.
 			if event.ContentBlock.Type == "text" && text.Len() > 0 && !afterText(message.Content, len(message.Content)-1) {
 				text.WriteString("\n\n")

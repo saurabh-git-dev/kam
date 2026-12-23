@@ -1703,6 +1703,10 @@ result: [
   "Found it."
 ]
 result: [
+  true,
+  false
+]
+result: [
   {
     "id": "srv_2",
     "text": "Searched the web for “kam docs”"
