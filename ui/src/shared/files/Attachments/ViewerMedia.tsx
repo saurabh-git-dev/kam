@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Pdf } from "../PdfPage"
-import { icons, lost, mediaDetails, pages, type Kind, type Shown } from "./kinds"
+import { SvgPicture } from "../SvgPicture"
+import { icons, isSvg, lost, mediaDetails, pages, type Kind, type Shown } from "./kinds"
 
 function PlainText({ src, onError }: { src: string; onError: () => void }) {
     const [text, setText] = useState("Loading…")
@@ -99,7 +100,21 @@ export function ViewerMedia({
                     onError={onError}
                 />
             )}
-            {shown === "image" && (
+            {shown === "image" && isSvg(file) && (
+                <SvgPicture
+                    file={file}
+                    src={src}
+                    alt={file.fileName}
+                    className="h-(--zoom) w-auto max-w-(--zoom) flex-none object-contain"
+                    report={report}
+                    onError={onError}
+                >
+                    <span role="status" className="text-white">
+                        Loading…
+                    </span>
+                </SvgPicture>
+            )}
+            {shown === "image" && !isSvg(file) && (
                 <img
                     alt={file.fileName}
                     src={src}

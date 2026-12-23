@@ -2,7 +2,8 @@ import { useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
 import { Download, Info, X } from "@kam/ui/icons"
 import { FileDetails } from "./FileDetails"
-import { icons, isLost, kind, type Shown } from "./kinds"
+import { SvgSource } from "../SvgSource"
+import { icons, isLost, isSvg, kind, type Shown } from "./kinds"
 import { DownloadTool, Tool } from "./Tool"
 import { ViewerControls } from "./ViewerControls"
 import { ViewerMedia } from "./ViewerMedia"
@@ -92,6 +93,7 @@ export function Viewer({
                             report={report}
                             onError={error}
                         />
+                        {isSvg(file) && !failed && <SvgSource file={file} src={src} />}
                         <ViewerControls
                             count={count}
                             move={move}

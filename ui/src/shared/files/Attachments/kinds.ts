@@ -50,8 +50,13 @@ export const kindColors: Partial<Record<Kind, string>> = {
     video: cn("text-[#9166df]"),
 }
 
+/** SVG files are recognised as text, because their type comes from their first bytes. */
+export const isSvg = (f: Pick<Attachment, "mediaType" | "fileName">) =>
+    /\.svg$/i.test(f.fileName) && /^(text\/|image\/svg\+xml$)/.test(f.mediaType)
+
 export function kind(f: Pick<Attachment, "mediaType" | "fileName">): Kind {
     const mime = f.mediaType
+    if (isSvg(f)) return "image"
     if (mime === "application/pdf") return "pdf"
     if (mime?.startsWith("image/")) return "image"
     if (mime?.startsWith("video/")) return "video"

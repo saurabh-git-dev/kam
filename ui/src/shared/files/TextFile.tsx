@@ -2,10 +2,11 @@ import { useEffect, useState, type MouseEvent } from "react"
 import { createPortal } from "react-dom"
 import { useQuery } from "@tanstack/react-query"
 import { Download, File as FileIcon, Play } from "@kam/ui/icons"
-import { bytes, kind, Thumb, VideoFrame, Viewer, type Attachment } from "./Attachments"
+import { bytes, isSvg, kind, Thumb, VideoFrame, Viewer, type Attachment } from "./Attachments"
 import { batchLoader, currentWorkspace } from "../lib/batch"
 import { wikiApi } from "../api/hooks/wiki"
 import { cn } from "@kam/ui"
+import { LazySvgPicture } from "./SvgPicture"
 
 type TextFileInfo = Omit<Attachment, "commentId">
 const load = batchLoader<TextFileInfo>(
@@ -89,13 +90,28 @@ export function TextFile({
                     title={file.fileName}
                     onClick={show}
                 >
-                    <img
-                        src={src}
-                        alt={name}
-                        loading="lazy"
-                        className={shown}
-                        onError={() => setFailed(true)}
-                    />
+                    {isSvg(file) ? (
+                        <LazySvgPicture
+                            file={file}
+                            src={src}
+                            alt={name}
+                            className={shown}
+                            report={setMeta}
+                            onError={() => setFailed(true)}
+                        >
+                            <span className={card}>
+                                <FileIcon size={16} /> <b className={title}>{file.fileName}</b>
+                            </span>
+                        </LazySvgPicture>
+                    ) : (
+                        <img
+                            src={src}
+                            alt={name}
+                            loading="lazy"
+                            className={shown}
+                            onError={() => setFailed(true)}
+                        />
+                    )}
                 </button>
             ) : type === "video" && playing ? (
                 // oxlint-disable-next-line jsx-a11y/media-has-caption -- attached files come without captions

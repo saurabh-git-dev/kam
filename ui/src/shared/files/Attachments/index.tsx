@@ -10,7 +10,7 @@ import { Tool } from "./Tool"
 import { Viewer } from "./Viewer"
 
 export { CommentFiles } from "./CommentFiles"
-export { bytes, kind, type Attachment } from "./kinds"
+export { bytes, isSvg, kind, type Attachment } from "./kinds"
 export { Thumb, VideoFrame } from "./Thumb"
 export { Viewer } from "./Viewer"
 

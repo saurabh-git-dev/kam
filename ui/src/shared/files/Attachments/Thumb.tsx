@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Play } from "@kam/ui/icons"
 import { Pdf } from "../PdfPage"
-import { icons, isLost, kind, lost, mediaDetails, pages, type Shown } from "./kinds"
+import { SvgPicture } from "../SvgPicture"
+import { icons, isLost, isSvg, kind, lost, mediaDetails, pages, type Shown } from "./kinds"
 import { cn } from "@kam/ui"
 
 export function VideoFrame({
@@ -129,7 +130,13 @@ export function Thumb({
                 onError={fail}
             />
         )
-    if (load && !failed && type === "image")
+    if (load && !failed && isSvg(file))
+        shown = (
+            <SvgPicture file={file} src={src} alt="" report={report} onError={fail}>
+                <Icon />
+            </SvgPicture>
+        )
+    else if (load && !failed && type === "image")
         shown = (
             <img
                 alt=""
