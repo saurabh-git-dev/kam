@@ -11,7 +11,7 @@ Authorization: Bearer sk-golden
 Content-Type: application/json
 
 {
-  "max_tokens": 16000,
+  "max_tokens": 32000,
   "messages": [
     {
       "role": "system",
@@ -785,7 +785,7 @@ Authorization: Bearer sk-golden
 Content-Type: application/json
 
 {
-  "max_tokens": 16000,
+  "max_tokens": 32000,
   "messages": [
     {
       "role": "system",

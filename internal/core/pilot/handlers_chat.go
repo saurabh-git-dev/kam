@@ -415,6 +415,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	_ = writer.SetReadDeadline(time.Now().Add(longest + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(longest + 15*time.Second))
 	if a.Providers, err = s.Service.Providers(ctx); err == nil {
+		a.Providers.Deep = chat.Research != ""
 		a.Usage, err = s.Service.ReserveAI(ctx, who, pgtype.UUID{}, feature, a.Providers.ReserveChat(a.History, a.Web, a.Outside.Offers))
 	}
 	if err != nil {

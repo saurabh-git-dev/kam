@@ -417,7 +417,7 @@ func TestPilotChat(t *testing.T) {
 	// The budget holds between the lookups of one answer. What was found stays.
 	exec("DELETE FROM pilot_usage")
 	// The first call fits, and the next one would not after it used 20,100 tokens.
-	settings(36_000)
+	settings(52_000)
 	chat = start("member", `{}`)
 	replies = []string{scripted("tool_use", block{"tool", "get_item", `{"key":"TST-1"}`})}
 	body = nil

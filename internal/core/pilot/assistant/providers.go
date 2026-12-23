@@ -76,7 +76,12 @@ func (p Providers) try(ctx context.Context, ask func(Provider) (begun bool, err 
 }
 
 // MaxTokens is the most that one reply of a chat may use.
-func (p Providers) MaxTokens() int64 { return chatTokens }
+func (p Providers) MaxTokens() int64 {
+	if p.Deep {
+		return deepTokens
+	}
+	return chatTokens
+}
 
 func (p Providers) ReserveChat(history []Message, web Web, offers []Offer) int64 {
 	size := len(instructed(chatRules, p.Instructions)) + 17000 + offerSize(offers) // The own tools are about that long.

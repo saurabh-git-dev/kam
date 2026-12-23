@@ -231,6 +231,15 @@ func (a Adapter) used(raw json.RawMessage) inference.Usage {
 	return used
 }
 
+// smallLimit is for models that can't write as much as Pilot allows. The service only says so when it is asked for more.
+const smallLimit = 16_000
+
+func tooManyTokens(err error) bool {
+	var refusal *inference.APIError
+	return errors.As(err, &refusal) && refusal.Status == 400 &&
+		(strings.Contains(refusal.Text, "max_tokens") || strings.Contains(refusal.Text, "max_completion_tokens"))
+}
+
 // Chat asks for the next reply. This format has no web reading of its own, so the model is told so.
 func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.Turn) (inference.Reply, error) {
 	rules := turn.Rules
@@ -263,6 +272,10 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 	}
 	started := time.Now()
 	res, err := a.send(ctx, s, "POST", "/chat/completions", body)
+	if tooManyTokens(err) && turn.MaxTokens > smallLimit {
+		a.Limit(body, smallLimit)
+		res, err = a.send(ctx, s, "POST", "/chat/completions", body)
+	}
 	if err != nil {
 		return inference.Reply{}, err
 	}

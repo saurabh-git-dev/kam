@@ -20,8 +20,9 @@ const (
 	// About 60,000 tokens.
 	MaxRead   = 180_000
 	maxResult = 40_000
-	// Thinking counts towards this too.
-	chatTokens = 16_000
+	// Thinking counts towards these too.
+	chatTokens = 32_000
+	deepTokens = 64_000
 	// MaxChat is the size of a whole conversation, in bytes.
 	MaxChat = 400_000
 )

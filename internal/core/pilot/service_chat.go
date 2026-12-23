@@ -82,7 +82,6 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 	mayLook, mayRead := assistant.MaxLookups, assistant.MaxRead
 	if a.Research != "" {
 		mayLook, mayRead = researchLookups, researchRead
-		a.Providers.Deep = true
 	}
 	full := func() bool {
 		return lookups >= mayLook || read >= mayRead || a.Research != "" && a.Used.Tokens() >= researchTokens
