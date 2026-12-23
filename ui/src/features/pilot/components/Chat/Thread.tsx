@@ -67,6 +67,7 @@ function Progress({ answer }: { answer: NonNullable<PilotChat["answer"]> }) {
 export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }) {
     const { workspace, answer, send } = chat
     const id = chat.place.id!
+    const latest = chat.entries.at(-1)
     const retry = (
         <button
             type="button"
@@ -99,7 +100,22 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                             entry={entry}
                             workspace={workspace}
                             chat={id}
-                            retry={i === chat.entries.length - 1 && !answer && retry}
+                            retry={entry === latest && !answer && retry}
+                            proceed={
+                                entry === latest &&
+                                !answer &&
+                                entry.ending === "cut_off" &&
+                                entry.parts.length > 0 && (
+                                    <button
+                                        type="button"
+                                        className="underline"
+                                        disabled={send.isPending}
+                                        onClick={() => send.mutate({ continue: true })}
+                                    >
+                                        Continue
+                                    </button>
+                                )
+                            }
                         />
                     ),
                 )}

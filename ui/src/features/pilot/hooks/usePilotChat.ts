@@ -59,7 +59,8 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         mutationFn: async (
             asked:
                 | { text: string; sources?: Source[]; repositories?: string[]; files?: File[] }
-                | { retry: true },
+                | { retry: true }
+                | { continue: true },
         ) => {
             const to =
                 id ??
@@ -89,6 +90,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
                         void client.invalidateQueries({ queryKey: chats })
                     },
                     !!(id ? chat.data?.research : research),
+                    "continue" in asked ? entries.at(-1)?.parts : [],
                 )
             } catch (problem) {
                 // Nothing was asked, so the new chat has no use. The question's own problem is the one to show.

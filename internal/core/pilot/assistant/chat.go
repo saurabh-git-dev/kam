@@ -469,6 +469,9 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 					entry.Files = filesOf(parts[2].Text)
 				}
 				shown = append(shown, entry)
+			} else if len(shown) > 0 && AsksToGoOn(message) {
+				// It is being written again.
+				shown[len(shown)-1].Ending = ""
 			}
 			continue
 		}

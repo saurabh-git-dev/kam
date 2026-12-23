@@ -133,18 +133,20 @@ export function Answer({
     workspace,
     chat,
     retry,
+    proceed,
 }: {
     entry: Entry
     workspace: string
     chat: string
     retry?: ReactNode
+    proceed?: ReactNode
 }) {
     return (
         <article className={answerClass} aria-label="Answer from Pilot">
             <AnswerBody parts={entry.parts} workspace={workspace} chat={chat} />
             {entry.ending && (
                 <p className={noteClass}>
-                    {endings[entry.ending]} {retry}
+                    {endings[entry.ending]} {proceed} {retry}
                 </p>
             )}
             {entry.parts.some((part) => part.text) && (

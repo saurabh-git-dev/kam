@@ -6,7 +6,7 @@ import type { Piece } from "./pilotAnswer"
 
 export const endings: Record<string, string> = {
     stopped: "You stopped this answer.",
-    cut_off: "This answer was too long and was cut off.",
+    cut_off: "This answer reached its length limit and stopped here.",
     declined: "Claude declined to answer this.",
     limit: "A limit was reached before this answer was finished.",
     failed: "Claude did not finish this answer.",

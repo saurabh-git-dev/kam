@@ -289,13 +289,20 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 }
 
 // ChatHistory returns the conversation to send, and who spoke last. A retry leaves out the answer that ended early,
-// whose first message is drop.
-func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry bool) (history []assistant.Message, last string, drop int64, err error) {
+// whose first message is drop. To go on with a cut-off answer, only a last part without any text is left out.
+func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool) (history []assistant.Message, last string, drop int64, err error) {
 	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat, Actor: person})
 	if err != nil {
 		return nil, "", 0, err
 	}
-	if n := len(rows) - 1; retry && n >= 0 && rows[n].Ending != "" {
+	if n := len(rows) - 1; goOn {
+		if n < 0 || rows[n].Ending != "cut_off" {
+			return nil, "", 0, Refusal{409, "There is nothing to continue."}
+		}
+		if string(rows[n].Content) == "[]" {
+			rows, drop = rows[:n], rows[n].ID
+		}
+	} else if retry && n >= 0 && rows[n].Ending != "" {
 		if rows[n].Ending == "cut_off" {
 			n = firstPart(rows)
 		}

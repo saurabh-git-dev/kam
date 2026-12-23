@@ -285,10 +285,14 @@ func (s Handlers) AskChat(c *gin.Context) {
 		return
 	}
 	input.Text = strings.TrimSpace(input.Text)
-	if input.Text == "" && !input.Retry {
+	again := input.Retry || input.Continue
+	if input.Text == "" && !again {
 		problems = append(problems, base.FieldError{Pointer: "#/text", Detail: "Write a question."})
-	} else if input.Text != "" && input.Retry {
-		problems = append(problems, base.FieldError{Pointer: "#/text", Detail: "Leave the text out to try again."})
+	} else if input.Text != "" && again {
+		problems = append(problems, base.FieldError{Pointer: "#/text", Detail: "Leave the text out to try again or continue."})
+	}
+	if input.Retry && input.Continue {
+		problems = append(problems, base.FieldError{Pointer: "#/continue", Detail: "Either try again or continue."})
 	}
 	pointed, ok := assistant.PointedTo(input.Sources)
 	if !ok {
@@ -364,16 +368,21 @@ func (s Handlers) AskChat(c *gin.Context) {
 	defer a.Outside.Close()
 	var last string
 	var drop int64
-	if a.History, last, drop, err = s.Service.ChatHistory(ctx, chat.ID, person.ID, input.Retry); err != nil {
+	if a.History, last, drop, err = s.Service.ChatHistory(ctx, chat.ID, person.ID, input.Retry, input.Continue); err != nil {
 		aiError(c, err)
 		return
 	}
-	if input.Retry {
+	switch {
+	case input.Retry:
 		if last != "user" {
 			aiError(c, Refusal{Status: 409, Message: "There is nothing to try again."})
 			return
 		}
-	} else {
+	case input.Continue:
+		if drop == 0 {
+			a.History = append(a.History, assistant.GoOn())
+		}
+	default:
 		if len(a.History) == 0 && chat.Research != "" && chat.Item != "" {
 			place += assistant.Researching(chat.Research, chat.Item, input.Repositories)
 		}
@@ -431,7 +440,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	settle := func() { s.Service.FinishAI(ctx, a.Usage, status, a.Model, a.Used, unsure) }
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		if input.Retry {
+		if input.Retry || drop != 0 {
 			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{ChatID: chat.ID, First: drop}); err != nil {
 				return err
 			}
@@ -618,9 +627,11 @@ type ChangeChatInput struct {
 }
 
 type AskChatInput struct {
-	Text  string `json:"text,omitempty" check:"max=10000" doc:"Needed unless retry, and left out with it."`
+	Text  string `json:"text,omitempty" check:"max=10000" doc:"Needed unless retry or continue, and left out with them."`
 	Retry bool   `json:"retry,omitempty"`
-	// Files were added to the chat for this question. Not with retry.
+	// Continue goes on with an answer that was cut off, and keeps what it has.
+	Continue bool `json:"continue,omitempty"`
+	// Files were added to the chat for this question. Not with retry or continue.
 	Files        []uuid.UUID        `json:"files,omitempty" check:"max=10"`
 	Sources      []assistant.Source `json:"sources,omitempty" check:"max=20"`
 	Repositories []string           `json:"repositories,omitempty" check:"max=20" doc:"Each of 1 to 300 bytes."`
