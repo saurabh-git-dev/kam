@@ -117,6 +117,14 @@ export const boardOptions = (workspace: string, key: string, query: string) =>
                 }),
     })
 
+/** Who can be mentioned in a project, as on its items. No item has the status asked for, so none are read. */
+export const projectPeopleOptions = (workspace: string, key: string) =>
+    queryOptions({
+        ...boardOptions(workspace, key, "state=none"),
+        select: (board) => board.people,
+        staleTime: 60_000,
+    })
+
 export const boardUsageOptions = (workspace: string, key: string) =>
     queryOptions({
         queryKey: projectKeys.board(workspace, key, "usage"),

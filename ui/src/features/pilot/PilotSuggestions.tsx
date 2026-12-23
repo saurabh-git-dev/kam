@@ -22,7 +22,7 @@ export function Suggestions({
     chat: string
     request: string
 }) {
-    const { all, rows, ticked, problems, decide, tick, decideOn, refresh } = useSuggestions(
+    const { all, rows, ticked, problems, decide, tick, decideOn } = useSuggestions(
         workspace,
         chat,
         request,
@@ -69,13 +69,13 @@ export function Suggestions({
                     <SuggestionRow
                         key={row.id}
                         suggestion={row}
+                        workspace={workspace}
                         chat={chat}
                         problem={problems[row.id]}
                         busy={decide.isPending}
                         ticked={ticked(row)}
                         tick={(index) => tick(row, index)}
                         decide={decideOn}
-                        refresh={refresh}
                     />
                 ))}
             </ul>

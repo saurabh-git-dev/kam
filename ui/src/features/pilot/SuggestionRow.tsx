@@ -26,22 +26,22 @@ function outcome({ new: isNew, status }: Suggestion) {
 
 export function SuggestionRow({
     suggestion,
+    workspace,
     chat,
     problem,
     busy,
     ticked,
     tick,
     decide,
-    refresh,
 }: {
     suggestion: Suggestion
+    workspace: string
     chat: string
     problem?: string
     busy: boolean
     ticked: number[]
     tick: (index: number) => void
     decide: (action: Action, ids: string[]) => void
-    refresh: () => void
 }) {
     const [editing, setEditing] = useState(false)
     const { fields, status } = suggestion
@@ -96,17 +96,16 @@ export function SuggestionRow({
                     </Button>
                 )}
             </div>
-            {editing && open && (
+            {/* Stays when the suggestion expires meanwhile, so the text is not lost. */}
+            {editing && (
                 <SuggestionEdit
                     suggestion={suggestion}
+                    workspace={workspace}
                     chat={chat}
-                    done={(saved) => {
-                        setEditing(false)
-                        if (saved) refresh()
-                    }}
+                    close={() => setEditing(false)}
                 />
             )}
-            {!(editing && open) && !gone && (
+            {!gone && (
                 <>
                     <ul className="grid gap-1 empty:hidden">
                         {fields
@@ -134,7 +133,7 @@ export function SuggestionRow({
                 </>
             )}
             {problem && <p role="alert">{problem}</p>}
-            {!editing && open && (
+            {open && (
                 <div className="flex flex-wrap gap-2">
                     <Button
                         size="sm"

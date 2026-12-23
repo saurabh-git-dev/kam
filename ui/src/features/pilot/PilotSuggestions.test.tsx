@@ -105,13 +105,16 @@ describe("Pilot's suggestions", () => {
         expect(boxes.map((box) => box.checked)).toEqual([true, false, true])
     })
 
-    it("opens the editor for a text and closes it on Cancel", async () => {
+    it("opens the editor in a dialog, and Cancel goes back to the card", async () => {
         show([suggestion({})])
         await userEvent.click(screen.getByRole("button", { name: "Edit: ATL-7" }))
-        expect((screen.getByLabelText("Description") as HTMLTextAreaElement).value).toBe(
-            "Read the logs.",
-        )
-        await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+        const dialog = screen.getByRole("dialog", { hidden: true })
+        expect(within(dialog).getByText("Edit suggestion for ATL-7")).toBeTruthy()
+        expect(
+            within(dialog).getByRole("textbox", { name: "Description", hidden: true }).textContent,
+        ).toBe("Read the logs.")
+        await userEvent.click(within(dialog).getByRole("button", { name: "Cancel", hidden: true }))
+        expect(screen.queryByRole("dialog", { hidden: true })).toBeNull()
         expect(screen.getByRole("button", { name: "Apply: ATL-7" })).toBeTruthy()
     })
 })

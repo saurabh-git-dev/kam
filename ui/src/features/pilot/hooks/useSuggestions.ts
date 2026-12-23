@@ -12,7 +12,6 @@ export type Action = DecideSuggestionsInput["action"]
 
 export function useSuggestions(workspace: string, chat: string, request: string) {
     const client = useQueryClient()
-    const queryKey = pilotKeys.suggestions(workspace, chat)
     const all = useQuery(listSuggestionsOptions(workspace, chat))
     const rows = all.data?.filter((row) => row.call === request) ?? []
     const missing = !!all.data && !rows.length
@@ -59,6 +58,5 @@ export function useSuggestions(workspace: string, chat: string, request: string)
                     }),
                 },
             }),
-        refresh: () => void client.invalidateQueries({ queryKey }),
     }
 }
