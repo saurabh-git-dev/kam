@@ -70,7 +70,7 @@ func (h handlers) Interaction(c *gin.Context) {
 		}
 		h.submitSlackItemModal(c, ctx, actor, payload)
 	case "block_suggestion":
-		if payload.BlockID == "pilot_card_status" && strings.HasPrefix(payload.ActionID, StatusActionPrefix) {
+		if payload.BlockID == cardStatusBlock && strings.HasPrefix(payload.ActionID, StatusActionPrefix) {
 			h.suggestSlackCardStatuses(c, ctx, actor, payload)
 			return
 		}
@@ -117,7 +117,7 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.web.Problem(c, http.StatusBadRequest, "")
 			return
 		}
-		if err := h.OpenItemModal(ctx, settings, actor, payload.Trigger, action, payload.Actions[0].Value, ThreadSource{}); err != nil {
+		if err := h.OpenItemModalWith(ctx, settings, actor, payload.Trigger, action, payload.Actions[0].Value, ThreadSource{}, FormStart{card: payload.card()}); err != nil {
 			h.ShortcutError(ctx, settings, payload.Trigger, err)
 		}
 		c.Status(http.StatusOK)
@@ -222,8 +222,13 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		return
 	}
 	result := key + "-" + strconv.FormatInt(number, 10)
-	title := map[string]string{"pilot_create": "Work item created", "pilot_link": "Thread linked", "pilot_comment": "Comment added"}[action]
-	message := map[string]string{"pilot_create": "Created ", "pilot_link": "Linked the thread to ", "pilot_comment": "Added a comment to "}[action] + result + "." + FilesNote(files)
+	if action == "pilot_comment" {
+		c.Status(http.StatusOK)
+		go h.redrawCard(context.WithoutCancel(ctx), account, metadata.Card, result, "Comment added")
+		return
+	}
+	title := map[string]string{"pilot_create": "Work item created", "pilot_link": "Thread linked"}[action]
+	message := map[string]string{"pilot_create": "Created ", "pilot_link": "Linked the thread to "}[action] + result + "." + FilesNote(files)
 	view := h.SavedView(ctx, actor, key, number, id, title, message)
 	c.JSON(http.StatusOK, support.H{"response_action": "update", "view": view})
 }

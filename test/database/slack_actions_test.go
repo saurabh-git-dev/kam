@@ -89,11 +89,19 @@ func TestSlackCollaboration(t *testing.T) {
 			t.Fatalf("want status %d and %q, got %d %s", status, fragment, res.Code, res.Body.String())
 		}
 	}
+	// closes checks that Slack closes the form: an empty answer.
+	closes := func(res *httptest.ResponseRecorder) {
+		t.Helper()
+		if res.Code != 200 || res.Body.Len() != 0 {
+			t.Fatalf("the form should close, got %d %s", res.Code, res.Body.String())
+		}
+	}
 	lookup := func(user, text string) *httptest.ResponseRecorder {
 		return request("commands", url.Values{"command": {"/pilot"}, "team_id": {"T123"}, "user_id": {user}, "text": {text}}.Encode(), true)
 	}
 	var modalCalls, mentions, directReplies, refreshed, cardRefreshes, statusChanges, listPages int
 	var blockedCard string
+	redrawn := make(chan string, 1)
 	oldClient := slackkit.Client
 	t.Cleanup(func() { slackkit.Client = oldClient })
 	slackkit.Client = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
@@ -119,10 +127,15 @@ func TestSlackCollaboration(t *testing.T) {
 				"view-details": {"Work item details", "Ready to review", "Module: Platform", "Description", "Release notes", "https://example.test/release", "test.txt", `"type":"rich_text_list"`, `"type":"rich_text_quote"`},
 				"edit-item":    {"pilot_update", "status_TST", "priority", "assignee_TST", "module_TST", "cycle_TST", "🗂️ Backlog", "Module: Platform", "*Assignee*  Casey", "Open in kam"},
 				"list-edit":    {"pilot_update", "TST-3", "Other fixture 3"},
+				"card-edit":    {"pilot_update", `\"card\":\"https://hooks.slack.com/actions/T123/123/redraw\"`},
+				"card-comment": {"pilot_comment", `\"card\":\"https://hooks.slack.com/actions/T123/123/redraw\"`},
 			}[view.Trigger] {
 				if !strings.Contains(string(view.View), expected) {
 					t.Fatalf("modal missing %q: %s", expected, view.View)
 				}
+			}
+			if view.Trigger == "not-a-card" && strings.Contains(string(view.View), "hooks.slack.com") {
+				t.Fatalf("a message that is not a card must not be replaced: %s", view.View)
 			}
 			if view.Trigger == "view-details" {
 				content := string(view.View)
@@ -155,6 +168,11 @@ func TestSlackCollaboration(t *testing.T) {
 			if req.URL.Host != "hooks.slack.com" || !strings.Contains(string(payload), `"replace_original":true`) || !strings.Contains(string(payload), "✅ Completed") || !strings.Contains(string(payload), "Status saved") {
 				t.Fatalf("status change did not replace the card with the new status: %s", payload)
 			}
+		case "/actions/T123/123/redraw":
+			redrawn <- string(payload)
+		case "/actions/T123/123/expired":
+			redrawn <- "expired"
+			return &http.Response{StatusCode: 404, Body: io.NopCloser(strings.NewReader("expired_url"))}, nil
 		case "/actions/T123/123/list-fixture":
 			listPages++
 			if !strings.Contains(string(payload), `"replace_original":true`) || !strings.Contains(string(payload), "Work items 6–10") ||
@@ -205,7 +223,7 @@ func TestSlackCollaboration(t *testing.T) {
 	check(request("commands", "command=%2Fpilot&team_id=T123&user_id=U123&text=comment+TST-1&trigger_id=small-picker", true), 200, "")
 	comment := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V124","callback_id":"pilot_comment","private_metadata":"{}","state":{"values":{"item":{"item":{"selected_option":{"value":"TST-1"}}},"comment":{"comment":{"value":"Ready to review"}}}}}}`
 	check(request("interactions", form(strings.ReplaceAll(comment, "U123", "U456")), true), 200, "errors")
-	check(request("interactions", form(comment), true), 200, "Added a comment to TST-1")
+	closes(request("interactions", form(comment), true))
 	shortcut := `{"type":"message_action","callback_id":"pilot_link_thread","trigger_id":"link-picker","team":{"id":"T123"},"user":{"id":"U123"},"channel":{"id":"C123"},"message":{"ts":"1234567890.000002","thread_ts":"1234567890.000001"}}`
 	check(request("interactions", form(shortcut), true), 200, "")
 	link := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V125","callback_id":"pilot_link","private_metadata":"{\"channel\":\"C123\",\"thread\":\"1234567890.000001\"}","state":{"values":{"item":{"item":{"selected_option":{"value":"TST-1"}}},"updates":{"updates":{"selected_options":[{"value":"on"}]}}}}}}`
@@ -254,8 +272,8 @@ func TestSlackCollaboration(t *testing.T) {
 	}
 	update := strings.ReplaceAll(`{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V127","callback_id":"pilot_update","private_metadata":"{\"project\":\"TST\",\"number\":1}","state":{"values":{
 	"status_TST":{"status_TST":{"selected_option":{"value":"STATE_ID"}}},"priority":{"priority":{"selected_option":{"value":"high"}}},"module_TST":{"module_TST":{"selected_option":{"value":"clear"}}}}}}}`, "STATE_ID", stateID.String())
-	check(request("interactions", form(strings.ReplaceAll(update, "U123", "U456")), true), 200, "errors")
-	check(request("interactions", form(update), true), 200, "Updated TST-1")
+	check(request("interactions", form(strings.ReplaceAll(update, "U123", "U456")), true), 200, `"errors":{"due":`)
+	closes(request("interactions", form(update), true))
 	check(request("interactions", form(update), true), 200, "")
 	var updated bool
 	if err := db.QueryRow(ctx, `SELECT state_id=$1 AND priority='high' AND module_id IS NULL AND cycle_id=$2 AND EXISTS(SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id=$3) FROM work_items w WHERE id=$4`, stateID, cycleID, owner, parentID).Scan(&updated); err != nil || !updated {
@@ -270,7 +288,7 @@ func TestSlackCollaboration(t *testing.T) {
 	check(lookup("U123", "notifications on"), 200, "Notifications are on")
 	noPicker := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V129","callback_id":"pilot_comment","private_metadata":"{\"channel\":\"\",\"thread\":\"\",\"item\":\"TST-2\"}","state":{"values":{"comment":{"comment":{"value":"From the card"}}}}}}`
 	check(request("interactions", form(strings.ReplaceAll(noPicker, "U123", "U456")), true), 200, "errors")
-	check(request("interactions", form(noPicker), true), 200, "Added a comment to TST-2")
+	closes(request("interactions", form(noPicker), true))
 	refresh := `{"type":"block_actions","team":{"id":"T123"},"user":{"id":"U123"},"channel":{"id":"C123"},"container":{"type":"message","is_ephemeral":true},"response_url":"https://hooks.slack.com/actions/T123/123/fixture","actions":[{"action_id":"pilot_refresh","value":"TST-1"}]}`
 	check(request("interactions", form(refresh), false), 401, "")
 	check(request("interactions", form(refresh), true), 200, "")
@@ -388,6 +406,43 @@ func TestSlackCollaboration(t *testing.T) {
 	if listPages != 1 {
 		t.Fatalf("expected one private list update, got %d", listPages)
 	}
+	fromCard := `{"type":"block_actions","team":{"id":"T123"},"user":{"id":"U123"},"trigger_id":"card-edit","channel":{"id":"C123"},"container":{"type":"message","is_ephemeral":true},"response_url":"https://hooks.slack.com/actions/T123/123/redraw","actions":[{"action_id":"pilot_update","block_id":"pilot_card_status","value":"TST-1"}]}`
+	check(request("interactions", form(fromCard), true), 200, "")
+	check(request("interactions", form(strings.NewReplacer("card-edit", "card-comment", "pilot_update", "pilot_comment").Replace(fromCard)), true), 200, "")
+	check(request("interactions", form(strings.NewReplacer("card-edit", "not-a-card", "pilot_card_status", "x1Y").Replace(fromCard)), true), 200, "")
+	check(request("interactions", form(strings.NewReplacer("card-edit", "not-a-card", `"is_ephemeral":true`, `"is_ephemeral":false`).Replace(fromCard)), true), 200, "")
+	submit := func(view, callback, metadata, values string) *httptest.ResponseRecorder {
+		t.Helper()
+		encoded, _ := json.Marshal(metadata)
+		return request("interactions", form(fmt.Sprintf(`{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":%q,"callback_id":%q,"private_metadata":%s,"state":{"values":%s}}}`, view, callback, encoded, values)), true)
+	}
+	redraws := func(want ...string) {
+		t.Helper()
+		select {
+		case card := <-redrawn:
+			for _, one := range want {
+				if !strings.Contains(card, one) {
+					t.Fatalf("the redrawn card has no %q: %s", one, card)
+				}
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("the card was not redrawn")
+		}
+	}
+	const editCard, commentCard = `{"project":"TST","number":1,"card":"https://hooks.slack.com/actions/T123/123/%s"}`, `{"item":"TST-1","card":"https://hooks.slack.com/actions/T123/123/%s"}`
+	lowPriority := `{"priority":{"priority":{"selected_option":{"value":"low"}}}}`
+	closes(submit("V201", "pilot_update", fmt.Sprintf(editCard, "redraw"), lowPriority))
+	redraws(`"replace_original":true`, "TST-1", "Low priority", "Changes saved")
+	closes(submit("V202", "pilot_comment", fmt.Sprintf(commentCard, "redraw"), `{"comment":{"comment":{"value":"Said on the card"}}}`))
+	redraws(`"replace_original":true`, "Said on the card", "Comment added")
+	// Slack no longer takes the card's address, and the change is saved all the same.
+	closes(submit("V203", "pilot_update", fmt.Sprintf(editCard, "expired"), strings.Replace(lowPriority, "low", "urgent", 1)))
+	redraws("expired")
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM work_items WHERE id=$1 AND priority='urgent'", parentID).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("an expired card address lost the change: %v", err)
+	}
+	check(submit("V204", "pilot_update", fmt.Sprintf(editCard, "redraw"), `{}`), 200, `"errors":{"due":"Choose at least one field`)
+	check(submit("V205", "pilot_update", fmt.Sprintf(editCard, "redraw"), `{"priority":{"priority":{"selected_option":{"value":"made-up"}}}}`), 200, `"errors":{"priority":`)
 	suggestion := `{"type":"block_suggestion","team":{"id":"T123"},"user":{"id":"U123"},"block_id":"item","action_id":"item","value":"Private","view":{"callback_id":"pilot_comment"}}`
 	matches := request("interactions", form(suggestion), true)
 	check(matches, 200, "TST-1")

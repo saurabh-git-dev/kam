@@ -70,8 +70,11 @@ func (h Hub) slackWorkItemCard(item chat.Card, refresh bool, states []chat.State
 			actions = append(actions, Button("pilot_refresh", key, "Refresh"))
 		}
 		actionBlock := support.H{"type": "actions", "elements": actions}
+		if refresh {
+			actionBlock["block_id"] = cardBlock
+		}
 		if len(states) > 1 && states[0].CanEdit {
-			actionBlock["block_id"] = "pilot_card_status"
+			actionBlock["block_id"] = cardStatusBlock
 			actionBlock["elements"] = append(actions, slackStatusSelect(key, states))
 		}
 		blocks = append(blocks, actionBlock)

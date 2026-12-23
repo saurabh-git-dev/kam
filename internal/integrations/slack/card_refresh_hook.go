@@ -25,18 +25,22 @@ func (h handlers) respondWithSlackCard(c *gin.Context, ctx context.Context, sett
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
-	text, blocks, err := h.Lookup(ctx, actor.TeamID, actor.SlackUserID, search)
+	text, blocks, err := h.freshCard(ctx, actor, search, activity)
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	if len(blocks) > 0 {
-		now := time.Now()
-		blocks = append(blocks, support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": fmt.Sprintf("%s <!date^%d^{time_secs}|%s>", activity, now.Unix(), now.UTC().Format("15:04:05 UTC"))}}})
-	} else {
-		blocks = []support.H{}
-	}
 	h.deliverSlackPrivateReply(c, ctx, settings, actor, payload, text, blocks)
+}
+
+// freshCard is the card as it is now, with when and why it was drawn again.
+func (h Hub) freshCard(ctx context.Context, actor slackAccount, search, activity string) (string, []support.H, error) {
+	text, blocks, err := h.Lookup(ctx, actor.TeamID, actor.SlackUserID, search)
+	if err != nil || len(blocks) == 0 {
+		return text, []support.H{}, err
+	}
+	now := time.Now()
+	return text, append(blocks, support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": fmt.Sprintf("%s <!date^%d^{time_secs}|%s>", activity, now.Unix(), now.UTC().Format("15:04:05 UTC"))}}}), nil
 }
 
 func (h handlers) deliverSlackPrivateReply(c *gin.Context, ctx context.Context, settings queries.GetSlackCommandSettingsRow, actor slackAccount, payload InteractionPayload, text string, blocks []support.H) {
@@ -48,9 +52,9 @@ func (h handlers) deliverSlackPrivateReply(c *gin.Context, ctx context.Context, 
 	if blocks == nil {
 		blocks = []support.H{}
 	}
-	message := support.H{"text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
+	message := privateCard(text, blocks)
 	responseURL := CardResponseURL(payload.ResponseURL, actor.TeamID)
-	if responseURL != nil && payload.Container.Type == "message" && (payload.Container.Ephemeral || kit.DMID.MatchString(channel)) {
+	if responseURL != nil && payload.replaceable() {
 		message["replace_original"] = true
 		if err := ReplaceCard(ctx, kit.Client, responseURL, message); err == nil {
 			c.Status(http.StatusOK)

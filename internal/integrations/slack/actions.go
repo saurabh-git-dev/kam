@@ -49,6 +49,7 @@ type ItemMetadata struct {
 	Item   string      `json:"item,omitempty"`
 	Origin slackOrigin `json:"origin,omitzero"`
 	Files  []string    `json:"files,omitempty"`
+	Card   string      `json:"card,omitempty"`
 }
 
 type InteractionPayload struct {
@@ -68,6 +69,7 @@ type InteractionPayload struct {
 	Channel struct{ ID string } `json:"channel"`
 	Actions []struct {
 		ID        string                 `json:"action_id"`
+		BlockID   string                 `json:"block_id"`
 		Value     string                 `json:"value"`
 		Timestamp string                 `json:"action_ts"`
 		Selected  struct{ Value string } `json:"selected_option"`
@@ -161,6 +163,7 @@ type FormStart struct {
 	values map[string]string
 	Files  []string
 	origin slackOrigin
+	card   string
 }
 
 func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource, start FormStart) error {
@@ -206,7 +209,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 		return kit.Call(ctx, kit.Client, string(token), http.MethodPost, "views.open", support.H{"trigger_id": trigger, "view": view}, nil)
 	}
 	if action == "update" || action == "details" {
-		view, err := h.ExistingItemView(ctx, actor, action, initial)
+		view, err := h.ExistingItemView(ctx, actor, action, initial, start.card)
 		if err != nil {
 			return err
 		}
@@ -214,7 +217,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	}
 	var title, submit string
 	var blocks []support.H
-	metadata := ItemMetadata{ThreadSource: source, Files: start.Files, Origin: start.origin}
+	metadata := ItemMetadata{ThreadSource: source, Files: start.Files, Origin: start.origin, Card: start.card}
 	switch action {
 	case "link":
 		title, submit = "Link thread to work", "Link"

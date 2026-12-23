@@ -664,7 +664,7 @@ func (h Hub) SavePilotClick(ctx context.Context, account slackAccount, timestamp
 
 func (h Hub) OpenPilotForm(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action string, choice PilotChoice) error {
 	if action == "comment" {
-		return h.OpenItemModalWith(ctx, settings, account, trigger, "comment", choice.Item, ThreadSource{}, FormStart{map[string]string{"comment": support.Cut(choice.Text, 2000)}, choice.Files, choice.origin()})
+		return h.OpenItemModalWith(ctx, settings, account, trigger, "comment", choice.Item, ThreadSource{}, FormStart{values: map[string]string{"comment": support.Cut(choice.Text, 2000)}, Files: choice.Files, origin: choice.origin()})
 	}
 	source := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}
 	if !source.Valid() {

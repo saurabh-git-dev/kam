@@ -27,7 +27,7 @@ func slackEscape(text string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(text)
 }
 
-func (h Hub) ExistingItemView(ctx context.Context, actor uuid.UUID, action, selection string) (support.H, error) {
+func (h Hub) ExistingItemView(ctx context.Context, actor uuid.UUID, action, selection, card string) (support.H, error) {
 	key, number := h.ParseWorkKey(selection)
 	if key == "" {
 		if action == "details" {
@@ -50,15 +50,16 @@ func (h Hub) ExistingItemView(ctx context.Context, actor uuid.UUID, action, sele
 	if !item.CanEdit {
 		return nil, ErrItemNotAvailable
 	}
-	return h.slackUpdateView(ctx, key, number, actor, item)
+	return h.slackUpdateView(ctx, key, number, actor, item, card)
 }
 
 type UpdateMetadata struct {
 	Project string `json:"project"`
 	Number  int64  `json:"number"`
+	Card    string `json:"card,omitempty"`
 }
 
-func (h Hub) slackUpdateView(ctx context.Context, key string, number int64, actor uuid.UUID, item chat.Item) (support.H, error) {
+func (h Hub) slackUpdateView(ctx context.Context, key string, number int64, actor uuid.UUID, item chat.Item, card string) (support.H, error) {
 	choices, err := h.core.Choices(ctx, nil, actor, key, "", "", slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err
@@ -81,7 +82,7 @@ func (h Hub) slackUpdateView(ctx context.Context, key string, number int64, acto
 		}
 	}
 	blocks = append(blocks, slackDateInput("Keep current due date"), h.slackOpenLink(key, item.ID))
-	encoded, err := json.Marshal(UpdateMetadata{Project: key, Number: number})
+	encoded, err := json.Marshal(UpdateMetadata{Project: key, Number: number, Card: card})
 	if err != nil {
 		return nil, err
 	}
