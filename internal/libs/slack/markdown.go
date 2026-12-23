@@ -211,7 +211,7 @@ func Markdown(text string) []support.H {
 		}
 		open, gap = append(open, elements...), false
 	}
-	lines := strings.Split(slackTables(text), "\n")
+	lines := strings.Split(boldLines(slackTables(text)), "\n")
 	var list support.H // The list being written, and how far its levels are indented.
 	var indents []int
 	for i := 0; i < len(lines); i++ {
@@ -294,7 +294,7 @@ func Markdown(text string) []support.H {
 func Quoted(text string, limit int) []support.H {
 	var out []support.H
 	fenced := false
-	for line := range strings.SplitSeq(support.Cut(strings.TrimSpace(slackTables(text)), limit), "\n") {
+	for line := range strings.SplitSeq(support.Cut(strings.TrimSpace(boldLines(slackTables(text))), limit), "\n") {
 		if markdownFence(line) {
 			fenced = !fenced
 			continue
@@ -330,7 +330,7 @@ func Quoted(text string, limit int) []support.H {
 func Preview(text string, limit int) string {
 	_, body := cutPageHeader(text)
 	var headings, words strings.Builder
-	for line := range strings.SplitSeq(slackTables(body), "\n") {
+	for line := range strings.SplitSeq(boldLines(slackTables(body)), "\n") {
 		if markdownRule.MatchString(line) || markdownFence(line) {
 			continue
 		}
@@ -342,12 +342,7 @@ func Preview(text string, limit int) string {
 			line = slackTask(match[3])
 		}
 		for _, element := range slackInline(line, nil) {
-			text := element["text"].(string)
-			if style, _ := element["style"].(support.H); style["code"] == nil {
-				// Bold text over two lines is not read as bold, so its stars are still here.
-				text = strings.ReplaceAll(text, "**", "")
-			}
-			into.WriteString(text)
+			into.WriteString(element["text"].(string))
 		}
 		into.WriteByte(' ')
 		if words.Len() > limit*utf8.UTFMax {
@@ -364,7 +359,7 @@ func Preview(text string, limit int) string {
 func Description(text string) []support.H {
 	const limit = 2700
 	header, body := cutPageHeader(text)
-	body = slackTables(body)
+	body = boldLines(slackTables(body))
 	note := ""
 	if header != "" {
 		note = "The page header is only shown in " + product.Name

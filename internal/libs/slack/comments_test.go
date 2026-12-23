@@ -18,6 +18,8 @@ func TestCutMarkdown(t *testing.T) {
 		{"one two three", 9, "one two…", true},
 		{"see **these words** now", 12, "see **these**…", true},
 		{"please ask [@Nora Diaz](person:00000000-0000-0000-0000-000000000000) now", 30, "please ask…", true},
+		{"**one two\nthree four** five", 16, "**one two**", true},
+		{"**one two\nthree four** five", 24, "**one two**\n**three**…", true},
 		{"ééééé ééééé", 8, "ééééé…", true},
 	} {
 		if got, cut := CutMarkdown(test.text, test.limit); got != test.want || cut != test.cut {

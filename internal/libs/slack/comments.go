@@ -18,7 +18,7 @@ func CutMarkdown(text string, limit int) (string, bool) {
 	if utf8.RuneCountInString(text) <= limit {
 		return text, false
 	}
-	start := string([]rune(text)[:limit])
+	start := string([]rune(boldLines(text))[:limit])
 	if line := strings.LastIndexByte(start, '\n'); line > len(start)/2 {
 		return strings.TrimSpace(start[:line]), true
 	}
