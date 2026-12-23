@@ -250,6 +250,7 @@ function historyFor(fixture: Fixture = {}, current: Value["current"]) {
         error: null,
         more: false,
         loadingMore: false,
+        fetching: false,
         loadMore: () => {},
     }
     return { ...read, reading } as ItemPanelHistory

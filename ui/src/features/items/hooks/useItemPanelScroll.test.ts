@@ -41,6 +41,7 @@ function tab(link: string, pages: number[][], heights: Record<number, number> = 
         added: 0,
         unread: [] as number[],
         unreadPending: false,
+        fetching: false,
         mine: [] as number[],
     }
     const drawn = () =>
@@ -91,6 +92,7 @@ function tab(link: string, pages: number[][], heights: Record<number, number> = 
             error: null,
             more: state.read < pages.length,
             loadingMore: false,
+            fetching: state.fetching,
             loadMore,
         },
         ready: true,
@@ -196,6 +198,27 @@ describe("Opening the comments", () => {
         t.readAll()
         expect(t.loadMore).toHaveBeenCalledTimes(1)
         expect(t.at(205)).toBe(8)
+    })
+
+    it("goes on looking for the first unread one when a comment arrives meanwhile", () => {
+        const pages = [range(301, 320), range(201, 220)]
+        const t = tab("", pages)
+        t.loadMore.mockImplementation(() => undefined)
+        t.render({ pending: false, unread: [205, 301] })
+        pages[0].push(321)
+        t.render()
+        t.render({ read: 2 })
+        expect(t.at(205)).toBe(8)
+    })
+
+    it("asks for the older page again when reading the comments again stopped it", () => {
+        const t = tab("", paged)
+        t.loadMore.mockImplementation(() => undefined)
+        t.render({ pending: false, unread: [205, 301] })
+        t.render({ fetching: true })
+        expect(t.loadMore).toHaveBeenCalledTimes(1)
+        t.render({ fetching: false })
+        expect(t.loadMore).toHaveBeenCalledTimes(2)
     })
 
     it("goes to the first unread one when what is unread is known later, unless the reader moved", () => {

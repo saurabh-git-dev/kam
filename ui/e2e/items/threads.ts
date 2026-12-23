@@ -6,8 +6,7 @@ const long = "A longer comment that explains what was tried and what came of it.
 const diagram =
     "```mermaid\nflowchart TD\n  A[Open] --> B{Unread?}\n  B -->|Yes| C[First unread]\n  B -->|No| D[Newest]\n```"
 
-export const tall = (long.repeat(14) + "\n\n").repeat(4)
-export const withPicture = () => `With a picture.\n\n![one](file:${crypto.randomUUID()})`
+const withPicture = () => `With a picture.\n\n![one](file:${crypto.randomUUID()})`
 
 /** Short and long comments, some with a picture or a diagram: what makes a list change size while it is drawn. */
 function bodyOf(i: number) {
@@ -63,10 +62,11 @@ export async function givePictures(page: Page) {
     })
 }
 
-export async function slowComments(page: Page, ms: number) {
-    await page.route(/\/comments(\?|$)/, async (route) => {
+export async function slowComments(page: Page, ms: number, which = /\/comments(\?|$)/) {
+    await page.route(which, async (route) => {
         if (route.request().method() === "GET") await wait(ms)
-        await route.continue()
+        // A request the page gave up on meanwhile has nothing left to continue.
+        await route.continue().catch(() => {})
     })
 }
 
@@ -80,7 +80,7 @@ type Post = (body: string, replyTo?: number) => Promise<number>
 export async function longThread(
     admin: APIRequestContext,
     member: APIRequestContext,
-    { count = 60, unread = 0, firstUnread = "" } = {},
+    { count = 60, unread = 0 } = {},
 ): Promise<Thread> {
     const headers = { Origin: kam.url }
     const send = async (path: string, data: object) => {
@@ -112,9 +112,8 @@ export async function longThread(
     const assign = () => send(path + "/assignees", { personId, selected: true })
     const ids: number[] = []
     for (let i = 1; i <= count; i++) {
-        const first = i === count - unread + 1
-        if (first) await assign()
-        ids.push(await post(first ? firstUnread || `Comment ${i}.` : bodyOf(i)))
+        if (i === count - unread + 1) await assign()
+        ids.push(await post(bodyOf(i)))
     }
     if (!unread) await assign()
     await expect

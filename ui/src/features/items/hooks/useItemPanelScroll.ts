@@ -101,14 +101,15 @@ export function useItemPanelScroll(props: Comments) {
     }, [view, linked, added, firstUnread, unreadPending, newest, oldest, comments.length])
 
     // A target on an older page is looked for page by page. One that is on none of them is let be.
-    const { more, loadingMore, error } = reading
+    const { more, fetching, error } = reading
     useEffect(() => {
         const at = targetRef.current
         if (!view || at?.at !== "comment" || comments.includes(at.id)) return
         if (!more) targetRef.current = { at: "newest" }
-        else if (!loadingMore && !error) reading.loadMore()
+        // Reading the comments again stops the older page on its way, so it is asked for after that.
+        else if (!fetching && !error) reading.loadMore()
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [view, linked, firstUnread, more, loadingMore, oldest, comments.length])
+    }, [view, linked, firstUnread, more, fetching, oldest, comments.length])
 
     const showArrived = () => {
         if (!arrived) return

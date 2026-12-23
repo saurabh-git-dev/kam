@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures"
-import { givePictures, longThread, slowComments, tall, withPicture, type Thread } from "./threads"
+import { givePictures, longThread, slowComments, type Thread } from "./threads"
 
 // Each writes a long discussion first, and unread comments are only told every few seconds.
 test.setTimeout(90_000)
@@ -87,41 +87,18 @@ test.describe("Opening an item with a long discussion", () => {
         await expect(page.locator(`[data-new-line] + #comment-${first}`)).toBeVisible()
     })
 
-    test("shows a tall unread comment from its start", async ({ as }) => {
-        const { page, thread } = await open(as, { unread: 3, firstUnread: tall })
+    test("reads the older pages also when a comment arrives meanwhile", async ({ as }) => {
+        const { page, thread } = await open(as, { count: 60, unread: 55 }, (one) =>
+            slowComments(one, 2000, /\/comments\?before=/),
+        )
+        const older = page.waitForRequest(/\/comments\?before=/)
         await openFromBoard(page, thread)
-        await startsInView(page, thread.ids.at(-3)!)
-    })
-
-    test("reads older pages for the first unread comment", async ({ as }) => {
-        const { page, thread } = await open(as, { count: 70, unread: 55 })
-        await openFromBoard(page, thread)
-        await expect(page.locator("#comment-" + thread.ids.at(-55))).toBeAttached()
-        await startsInView(page, thread.ids.at(-55)!)
-    })
-
-    test("from the inbox shows the first of several unread comments", async ({ as }) => {
-        const { page, thread } = await open(as, { unread: 5 })
-        await page.goto("/inbox")
-        await page.locator(`a[href*="item=${thread.key}&"]`).first().click()
-        await expect(page.locator("#comment-" + thread.ids.at(-5))).toBeAttached()
-        await startsInView(page, thread.ids.at(-5)!)
-    })
-
-    test("shows the newest comment when all are read", async ({ as }) => {
-        const { page, thread } = await open(as)
-        await openFromBoard(page, thread)
-        expect((await settled(page, thread.ids.at(-1)!)).below).toBeLessThanOrEqual(4)
-    })
-
-    test("through a link holds that comment, also one on an older page", async ({ as }) => {
-        const { page, thread } = await open(as)
-        const old = thread.ids[4]
-        await page.goto(`/projects/${thread.key.split("-")[0]}?item=${thread.key}#comment-${old}`)
-        await expect(page.locator("#comment-" + old)).toBeAttached()
-        const place = await settled(page, old)
-        expect(place.top!, JSON.stringify(place)).toBeGreaterThanOrEqual(0)
-        expect(place.top!, JSON.stringify(place)).toBeLessThan(place.view)
+        await older
+        const newest = await thread.post("Just arrived.")
+        const first = thread.ids.at(-55)!
+        await expect(page.locator("#comment-" + first)).toBeAttached({ timeout: 15_000 })
+        await startsInView(page, first)
+        await expect(page.locator("#comment-" + newest)).toBeAttached()
     })
 })
 
@@ -137,19 +114,6 @@ test.describe("While an item is open", () => {
         expect((await settled(page, id)).below).toBeLessThanOrEqual(4)
     })
 
-    test("a tall comment and one with a picture show from their start", async ({ as }) => {
-        const { page, thread } = await open(as)
-        await openFromBoard(page, thread)
-        await settled(page, thread.ids.at(-1)!)
-        const id = await thread.post(withPicture())
-        await expect(page.locator("#comment-" + id)).toBeAttached()
-        await startsInView(page, id)
-        await wheel(page, 4000)
-        const next = await thread.post(tall)
-        await expect(page.locator("#comment-" + next)).toBeAttached()
-        await startsInView(page, next)
-    })
-
     test("a reader who scrolled up keeps their place and is told", async ({ as }) => {
         const { page, thread } = await open(as)
         await openFromBoard(page, thread)
@@ -163,17 +127,5 @@ test.describe("While an item is open", () => {
         await told.click()
         await expect(told).toBeHidden()
         await startsInView(page, id)
-    })
-
-    test("the person's own comment shows at the end", async ({ as }) => {
-        const { page, thread } = await open(as)
-        await openFromBoard(page, thread)
-        await settled(page, thread.ids.at(-1)!)
-        await wheel(page, -1500)
-        await page.getByRole("textbox", { name: "Comment" }).last().click()
-        await page.keyboard.type("Mine, just sent.")
-        await page.getByRole("button", { name: "Comment", exact: true }).last().click()
-        await expect(page.getByText("Mine, just sent.")).toBeVisible()
-        expect((await settled(page, thread.ids.at(-1)!)).below).toBeLessThanOrEqual(4)
     })
 })

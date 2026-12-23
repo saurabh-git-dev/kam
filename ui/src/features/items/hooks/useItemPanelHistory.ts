@@ -71,6 +71,8 @@ export function useItemPanelHistory(url: string, current: ItemTab) {
             error: read.error,
             more: read.hasNextPage,
             loadingMore: read.isFetchingNextPage,
+            /** Older pages, or the read ones again. Asking for one of them stops the other. */
+            fetching: read.isFetching,
             loadMore: () => void read.fetchNextPage(),
         },
     }

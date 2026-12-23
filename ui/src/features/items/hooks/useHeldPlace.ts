@@ -19,9 +19,10 @@ export function useHeldPlace(feed: RefObject<HTMLDivElement | null>, active: boo
     function hold(area: HTMLElement) {
         const at = targetRef.current
         if (at) area.scrollTo({ top: placeOf(area, at) })
-        placeRef.current = { top: area.scrollTop, atEnd: isAtEnd(area) }
-        const line = at?.at === "comment" && at.mark && commentLine(at.id)
-        if (!line) return
+        const line = at?.at === "comment" ? commentLine(at.id) : undefined
+        // While its comment is looked for on older pages, the list only waits at the end.
+        placeRef.current = { top: area.scrollTop, atEnd: line !== null && isAtEnd(area) }
+        if (!line || at?.at !== "comment" || !at.mark) return
         at.mark = false
         markLinked(line)
     }
