@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	commentThreads = 20
+	commentThreads = 10
 	activityTools  = 50
 	maxComment     = 2000
 	itemComments   = 10
@@ -25,8 +25,9 @@ const (
 
 var before = map[string]any{"type": "integer", "description": "Read what came before this ID, from the last line of the previous call. Leave out for the newest"}
 
-var listComments = Tool{Name: "list_comments", Description: "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages.",
-	Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "before": before}, Required: []string{"key"}, run: readComments}
+var listComments = Tool{Name: "list_comments", Description: "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages. Use oldest_first for how a discussion started.",
+	Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "before": before, "oldest_first": flag("Read from the start of the discussion on, oldest threads first"),
+		"after": map[string]any{"type": "integer", "description": "With oldest_first: read what came after this ID, from the last line of the previous call. Leave out for the start"}}, Required: []string{"key"}, run: readComments}
 
 var getComment = Tool{Name: "get_comment", Description: "Read one comment of a work item in full, with the rest of its thread. Use it when another tool shortened a comment.",
 	Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "comment": map[string]any{"type": "integer", "description": "The comment ID, from list_comments or from where the comment was shortened"}},
@@ -52,15 +53,26 @@ func historyItem(ctx context.Context, t Tools, who Caller, key string) (string, 
 }
 
 func readComments(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
-	var input pageInput
+	var input struct {
+		Key           string
+		Before, After int64
+		OldestFirst   bool `json:"oldest_first"`
+	}
 	if err := decode(raw, &input); err != nil {
 		return "", err
+	}
+	if input.OldestFirst && input.Before != 0 || !input.OldestFirst && input.After != 0 {
+		return "", inputError("Use after with oldest_first, and before without it.")
 	}
 	project, item, err := historyItem(ctx, t, who, input.Key)
 	if err != nil {
 		return "", err
 	}
-	rows, next, err := items.CommentPage(ctx, t.DB, project, item, who.Person, input.Before, commentThreads)
+	read, from, more := items.CommentPage, input.Before, "[Earlier threads: call again with before %d]\n"
+	if input.OldestFirst {
+		read, from, more = items.OldestComments, input.After, "[Later threads: call again with oldest_first and after %d]\n"
+	}
+	rows, next, err := read(ctx, t.DB, project, item, who.Person, from, commentThreads)
 	if err != nil {
 		return "", err
 	}
@@ -76,7 +88,7 @@ func readComments(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 		fmt.Fprintf(&out, "%sComment %d, %s by %s: %s\n", indent, one.ID, one.At.Time.UTC().Format("2006-01-02 15:04"), line(one.Name), commentText(one.ID, one.NewValue))
 	}
 	if next != 0 {
-		fmt.Fprintf(&out, "[Earlier threads: call again with before %d]\n", next)
+		fmt.Fprintf(&out, more, next)
 	}
 	return out.String(), nil
 }
@@ -106,7 +118,7 @@ func newestComments(history []items.ItemHistoryRow) string {
 	var out strings.Builder
 	switch total := len(comments); {
 	case total > itemComments:
-		fmt.Fprintf(&out, "\nComments. Newest %d of %d, oldest first: list_comments reads the rest\n", itemComments, total)
+		fmt.Fprintf(&out, "\nComments. Newest %d of %d, oldest first: list_comments reads the rest, and with oldest_first how it started\n", itemComments, total)
 		comments = comments[total-itemComments:]
 	case total > 0:
 		out.WriteString("\nComments, oldest first:\n")

@@ -2,9 +2,11 @@ package items
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"kam/internal/core/items/queries"
 
@@ -142,15 +144,42 @@ func ItemHistory(ctx context.Context, db queries.DBTX, arg ItemHistoryParams) ([
 func CommentPage(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, before int64, threads int) (rows []ItemHistoryRow, next int64, err error) {
 	q := queries.New(db)
 	roots, err := q.CommentThreads(ctx, queries.CommentThreadsParams{ItemID: item, Key: key, Actor: actor, Before: before, Page: int32(threads + 1)})
-	if err != nil || len(roots) == 0 {
+	if err != nil {
 		return nil, 0, err
+	}
+	return threadRows(ctx, q, key, item, actor, roots, threads)
+}
+
+// OldestComments is CommentPage from the start of the discussion on: the threads after the one `after`, or 0 for the
+// first. next is what the following page is after, or 0 at the last thread.
+func OldestComments(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, after int64, threads int) (rows []ItemHistoryRow, next int64, err error) {
+	q := queries.New(db)
+	roots, err := q.OldestThreads(ctx, queries.OldestThreadsParams{ItemID: item, Key: key, Actor: actor, After: after, Page: int32(threads + 1)})
+	if err != nil {
+		return nil, 0, err
+	}
+	return threadRows(ctx, q, key, item, actor, roots, threads)
+}
+
+func threadRows(ctx context.Context, q *queries.Queries, key string, item, actor uuid.UUID, roots []int64, threads int) (rows []ItemHistoryRow, next int64, err error) {
+	if len(roots) == 0 {
+		return nil, 0, nil
 	}
 	if len(roots) > threads {
 		roots = roots[:threads]
 		next = roots[threads-1]
 	}
 	rows, err = q.ItemHistory(ctx, queries.ItemHistoryParams{Key: key, ItemID: item, Actor: actor, Part: "comments", Roots: roots})
+	// The log is in order of time, where a late reply comes after other threads.
+	slices.SortStableFunc(rows, func(a, b ItemHistoryRow) int { return cmp.Compare(threadOf(a), threadOf(b)) })
 	return rows, next, err
+}
+
+func threadOf(row ItemHistoryRow) int64 {
+	if row.ReplyTo != nil {
+		return *row.ReplyTo
+	}
+	return row.ID
 }
 
 // CommentThread reads the whole thread that the comment `id` of the item is in, oldest first. Deleted comments are in it

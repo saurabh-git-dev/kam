@@ -144,13 +144,61 @@ func (x longItem) newest() {
 	// Every kind of change counts, also one that has no words of its own.
 	x.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES ($1,$2,'description','a','b'),($1,$2,'estimate','1','2')", x.id, x.author)
 	got = read()
-	x.has(got, "Newest 10 of 12, oldest first: list_comments reads the rest", "\n3 changes: list_activities reads them\n", "note 02.", "note 11.")
+	x.has(got, "Newest 10 of 12, oldest first: list_comments reads the rest, and with oldest_first how it started", "\n3 changes: list_activities reads them\n", "note 02.", "note 11.")
 	x.hasNot(got, "note 01.", "Short talk", fmt.Sprintf("Comment %d, reply", last))
 	// A reply is one of the ten, and says which comment it answers.
 	x.has(got, fmt.Sprintf("Comment %d, reply to comment %d, ", reply, last))
 	if strings.Index(got, "note 02.") > strings.Index(got, "note 11.") {
 		x.t.Error("the newest comments are not oldest first")
 	}
+	x.exec("DELETE FROM item_activities WHERE item_id=$1", x.id)
+	x.exec("DELETE FROM item_comments WHERE item_id=$1", x.id)
+}
+
+// threads reads the comments in pages of 10 threads, each with all its replies.
+func (x longItem) threads() {
+	x.t.Helper()
+	var second int64
+	for i := range 11 {
+		id := x.comment(fmt.Sprintf("thread %02d.", i), 0)
+		if i == 1 {
+			second = id
+		}
+	}
+	x.comment("a late reply", second)
+	got := x.use(x.who, "list_comments", `{"key":"READ-1"}`, false)
+	x.has(got, "thread 01.", "a late reply", "thread 10.", fmt.Sprintf("[Earlier threads: call again with before %d]", second))
+	x.hasNot(got, "thread 00.")
+	got = x.use(x.who, "list_comments", fmt.Sprintf(`{"key":"READ-1","before":%d}`, second), false)
+	x.has(got, "thread 00.")
+	x.hasNot(got, "thread 01.", "a late reply", "Earlier threads")
+
+	// The first comment is one call away, however long the discussion is.
+	for i := 11; i < 160; i++ {
+		x.comment(fmt.Sprintf("thread %02d.", i), 0)
+	}
+	got = x.use(x.who, "list_comments", `{"key":"READ-1","oldest_first":true}`, false)
+	x.has(got, "thread 00.", "thread 09.")
+	x.hasNot(got, "thread 10.", "Earlier threads")
+	if strings.Index(got, "a late reply") > strings.Index(got, "thread 02.") {
+		x.t.Error("a late reply is not under its comment")
+	}
+	pages := 1
+	for ; strings.Contains(got, "[Later threads"); pages++ {
+		_, after, _ := strings.Cut(got, "oldest_first and after ")
+		after, _, _ = strings.Cut(after, "]")
+		got = x.use(x.who, "list_comments", `{"key":"READ-1","oldest_first":true,"after":`+after+`}`, false)
+	}
+	x.has(got, "thread 150.", "thread 159.")
+	x.hasNot(got, "thread 149.")
+	if pages != 16 {
+		x.t.Errorf("want 16 pages, got %d", pages)
+	}
+	x.use(x.who, "list_comments", `{"key":"READ-1","after":1}`, true)
+	x.use(x.who, "list_comments", `{"key":"READ-1","oldest_first":true,"before":1}`, true)
+	stranger := x.who
+	stranger.Person = uuid.New()
+	x.use(stranger, "list_comments", `{"key":"READ-1","oldest_first":true}`, true)
 	x.exec("DELETE FROM item_activities WHERE item_id=$1", x.id)
 	x.exec("DELETE FROM item_comments WHERE item_id=$1", x.id)
 }

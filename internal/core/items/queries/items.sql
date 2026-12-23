@@ -60,6 +60,13 @@ WHERE c.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND c.repl
  AND (sqlc.arg(before)::bigint=0 OR c.id<sqlc.arg(before)::bigint) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY c.id DESC LIMIT sqlc.arg(page)::int;
 
+-- name: OldestThreads :many
+-- As CommentThreads, from the start of the discussion on.
+SELECT c.id FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+WHERE c.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND c.reply_to IS NULL
+ AND c.id>sqlc.arg(after)::bigint AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ORDER BY c.id LIMIT sqlc.arg(page)::int;
+
 -- name: ItemCounts :one
 SELECT (SELECT count(*) FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL)::bigint AS comments,
  (SELECT count(*) FROM item_activities a WHERE a.item_id=w.id)::bigint AS activities

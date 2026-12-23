@@ -312,10 +312,14 @@ Content-Type: application/json
     },
     {
       "function": {
-        "description": "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages.",
+        "description": "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages. Use oldest_first for how a discussion started.",
         "name": "list_comments",
         "parameters": {
           "properties": {
+            "after": {
+              "description": "With oldest_first: read what came after this ID, from the last line of the previous call. Leave out for the start",
+              "type": "integer"
+            },
             "before": {
               "description": "Read what came before this ID, from the last line of the previous call. Leave out for the newest",
               "type": "integer"
@@ -323,6 +327,10 @@ Content-Type: application/json
             "key": {
               "description": "Work item key, such as ATL-42",
               "type": "string"
+            },
+            "oldest_first": {
+              "description": "Read from the start of the discussion on, oldest threads first",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1111,10 +1119,14 @@ Content-Type: application/json
     },
     {
       "function": {
-        "description": "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages.",
+        "description": "Read the comments of a work item, newest threads first, each thread with its replies. Long discussions come in pages. Use oldest_first for how a discussion started.",
         "name": "list_comments",
         "parameters": {
           "properties": {
+            "after": {
+              "description": "With oldest_first: read what came after this ID, from the last line of the previous call. Leave out for the start",
+              "type": "integer"
+            },
             "before": {
               "description": "Read what came before this ID, from the last line of the previous call. Leave out for the newest",
               "type": "integer"
@@ -1122,6 +1134,10 @@ Content-Type: application/json
             "key": {
               "description": "Work item key, such as ATL-42",
               "type": "string"
+            },
+            "oldest_first": {
+              "description": "Read from the start of the discussion on, oldest threads first",
+              "type": "boolean"
             }
           },
           "required": [
