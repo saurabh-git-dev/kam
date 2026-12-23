@@ -69,6 +69,8 @@ func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
 	integration.POST("/verify", h.VerifyWorkspace).Returns(204, nil).Problems(409, 422, 500, 502)
 	integration.POST("/name", h.SetAppName).Reads(SetAppNameInput{}).Returns(200, AppNameAnswer{}).Problems(400, 403, 409, 422, 424, 429, 502)
 	integration.POST("/update-app", h.UpdateApp).Returns(200, ManifestUpdateResult{}).Problems(409, 422, 424, 429, 502)
+	integration.GET("/app-icon", h.AppIcon).Raw(200, "image/png").Problems(500)
+	integration.POST("/app-icon/upload", h.UploadAppIcon).ReadsRaw("image/png").Returns(204, nil).Problems(400, 409, 413, 422, 424, 429, 500, 502)
 	integration.POST("/app-icon", h.SetAppIcon).Returns(204, nil).Problems(409, 422, 424, 429, 500, 502)
 	integration.GET("/app-settings", h.OpenAppSettings).Says("Sends the browser to the app's settings on Slack's site").Redirects(303)
 	integration.POST("/app", h.ConnectApp).Reads(ConnectAppInput{}).Returns(204, nil).Problems(400, 422, 502)

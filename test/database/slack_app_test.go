@@ -1,10 +1,15 @@
 package database
 
 import (
+	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -140,7 +145,7 @@ func TestSlackAppManagement(t *testing.T) {
 	}
 
 	exec("INSERT INTO workspace_logos(name,image,type) VALUES ('icon-512.png','the logo','image/png')")
-	for _, path := range []string{"/app", "/app/remove", "/install", "/update-app", "/app-icon"} {
+	for _, path := range []string{"/app", "/app/remove", "/install", "/update-app", "/app-icon", "/app-icon/upload"} {
 		want(send("member", "POST", path, `{"refreshToken":"xoxe-1"}`), 403, "")
 	}
 	want(send("admin", "POST", "/update-app", ""), 424, "refresh token")
@@ -193,6 +198,47 @@ func TestSlackAppManagement(t *testing.T) {
 			t.Fatal("a refusal must not expose the token")
 		}
 	}
+
+	// An uploaded picture is made a square of 512 pixels, and kept once Slack has it.
+	wide := image.NewNRGBA(image.Rect(0, 0, 300, 100))
+	for i := 0; i < len(wide.Pix); i += 4 {
+		wide.Pix[i], wide.Pix[i+3] = 0xff, 0xff
+	}
+	var asPNG, asJPEG bytes.Buffer
+	if err := errors.Join(png.Encode(&asPNG, wide), jpeg.Encode(&asJPEG, wide, nil)); err != nil {
+		t.Fatal(err)
+	}
+	iconAnswer = `{"ok":false,"error":"ratelimited"}`
+	want(send("admin", "POST", "/app-icon/upload", asPNG.String()), 429, "Wait a minute")
+	want(send("admin", "GET", "", ""), 200, `"ownIcon":false`)
+	want(send("admin", "GET", "/app-icon", ""), 200, "the logo")
+	want(send("member", "GET", "/app-icon", ""), 403, "")
+	iconAnswer, icons = `{"ok":true}`, nil
+	want(send("admin", "POST", "/app-icon/upload", "not a picture"), 422, "PNG or JPEG")
+	want(send("admin", "POST", "/app-icon/upload", "<svg xmlns='http://www.w3.org/2000/svg'/>"), 422, "PNG or JPEG")
+	want(send("admin", "POST", "/app-icon/upload", asPNG.String()[:60]), 422, "PNG or JPEG")
+	want(send("admin", "POST", "/app-icon/upload", strings.Repeat("x", 3<<20)), 413, "2 MB")
+	if len(icons) != 0 {
+		t.Fatal("Slack must not get a file that is not a picture")
+	}
+	for _, picture := range []string{asJPEG.String(), asPNG.String()} {
+		want(send("admin", "POST", "/app-icon/upload", picture), 204, "")
+		sentIcon, _ := strings.CutPrefix(icons[len(icons)-1], "A123 ")
+		made, err := png.DecodeConfig(strings.NewReader(sentIcon))
+		if err != nil || made.Width != 512 || made.Height != 512 {
+			t.Fatalf("Slack should get a square PNG, got %v %v", made, err)
+		}
+		if res := send("admin", "GET", "/app-icon", ""); res.Body.String() != sentIcon {
+			t.Fatal("kam should keep what Slack got")
+		}
+	}
+	want(send("admin", "GET", "", ""), 200, `"ownIcon":true`)
+	want(send("admin", "GET", "", ""), 200, `"appName":"Team Desk"`)
+	want(send("admin", "POST", "/app-icon", ""), 204, "")
+	want(send("admin", "GET", "", ""), 200, `"ownIcon":false`)
+	want(send("admin", "GET", "/app-icon", ""), 200, "the logo")
+	want(send("admin", "POST", "/app-icon/upload", asPNG.String()), 204, "")
+	own := icons[len(icons)-1]
 	icons = nil
 
 	exec("UPDATE slack_app_configurations SET expires_at=now()")
@@ -304,8 +350,8 @@ func TestSlackAppManagement(t *testing.T) {
 	// A new app gets its icon, and Slack refusing it does not undo the install.
 	iconAnswer = `{"ok":false,"error":"ratelimited"}`
 	want(send("admin", "GET", "/account/callback?code=good&state="+install(), ""), 303, "slackInstall=done&slackIcon=busy#slack-install")
-	if len(icons) != 1 || icons[0] != "A123 the logo" {
-		t.Fatalf("a new app should get the logo, got %q", icons)
+	if len(icons) != 1 || icons[0] != own {
+		t.Fatal("a new app should get the uploaded icon")
 	}
 	status = send("admin", "GET", "", "")
 	for _, expected := range []string{`"connected":true`, `"teamName":"Test"`, `"commandsConfigured":true`, `"signInClientId":"1.2"`, `"appConnected":true`} {

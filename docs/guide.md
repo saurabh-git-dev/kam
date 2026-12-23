@@ -169,10 +169,12 @@ apply new commands, permissions or addresses. **Reinstall** approves changed per
 app its owner manages; **Remove token** deletes it from kam. An app made when the command was `/pilot` still answers
 `/pilot` for one release; choose **Update Slack app** to add the command set in kam.
 
-**App icon.** When the refresh token is saved, kam gives the app its icon as you install it: this kam's logo, or kam's own
-icon when there is none. If Slack refuses, the install is still done and the page says why. **App icon**, folded away at
-the bottom of the page, has **Set icon** to do it again, such as after a new logo; Slack takes about one a minute. Without
-the token, it has the icon to download, a link to the app's settings in Slack and the steps to add it there.
+**App icon.** When the refresh token is saved, kam gives the app its icon as you install it: the picture you uploaded for
+it, or this kam's logo, or kam's own icon. If Slack refuses, the install is still done and the page says why. **App icon**,
+folded away at the bottom of the page, shows the icon and changes it: **Upload icon** takes a PNG or JPEG of up to 2 MB,
+which kam makes square and keeps with the app's name and command, and **Use kam's icon** goes back to the logo. Slack takes
+about one a minute. Without the token, the section has the icon to download, a link to the app's settings in Slack and the
+steps to add it there.
 
 For local standard OAuth, `deploy/compose.slack-callback.yaml` provides an optional Cloudflare HTTPS callback
 bridge. Start `slack-callback-bridge` and `slack-callback-tunnel` with the dev Compose files and read

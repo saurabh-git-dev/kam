@@ -86,6 +86,7 @@ erDiagram
 | name | text |  |  |
 | command | text | yes |  |
 | applied_command | text | yes |  |
+| icon | bytea | yes |  |
 
 - CHECK (one)
 - PRIMARY KEY (one)

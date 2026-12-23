@@ -413,6 +413,8 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/slack/verify` | `internal/integrations/slack/workspace.go` `VerifyWorkspace` |  | 204 |
 | POST `/api/v1/integrations/slack/name` | `internal/integrations/slack/manifest_update.go` `SetAppName` | slack.SetAppNameInput | 200 slack.AppNameAnswer |
 | POST `/api/v1/integrations/slack/update-app` | `internal/integrations/slack/manifest_update.go` `UpdateApp` |  | 200 slack.ManifestUpdateResult |
+| GET `/api/v1/integrations/slack/app-icon` | `internal/integrations/slack/app_icon.go` `AppIcon` |  | 200 image/png |
+| POST `/api/v1/integrations/slack/app-icon/upload` | `internal/integrations/slack/app_icon.go` `UploadAppIcon` | image/png | 204 |
 | POST `/api/v1/integrations/slack/app-icon` | `internal/integrations/slack/app_icon.go` `SetAppIcon` |  | 204 |
 | GET `/api/v1/integrations/slack/app-settings` | `internal/integrations/slack/app_icon.go` `OpenAppSettings` |  | 303 |
 | POST `/api/v1/integrations/slack/app` | `internal/integrations/slack/app.go` `ConnectApp` | slack.ConnectAppInput | 204 |

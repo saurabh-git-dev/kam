@@ -12,10 +12,19 @@ const slack = (change: Partial<WorkspaceStatusAnswer> = {}): WorkspaceStatusAnsw
     appName: "kam",
     appCommand: "/kam",
     connected: false,
+    ownIcon: false,
     createAppURL: "https://api.slack.com/apps?new_app=1",
     publicEndpoints: true,
     ...change,
 })
+
+const openIcon = async (change: Partial<WorkspaceStatusAnswer> = {}) => {
+    vi.spyOn(slackApi, "workspaceStatus").mockResolvedValue(
+        slack({ appConnected: true, appCreated: true, connected: true, ...change }),
+    )
+    renderPage(<SlackWorkspaceIntegration workspace="default" />)
+    await userEvent.click(await screen.findByRole("button", { name: "App icon" }))
+}
 
 beforeEach(() => {
     vi.spyOn(slackApi, "accountStatus").mockResolvedValue({ available: false })
@@ -90,7 +99,7 @@ describe("the Slack integration", () => {
         expect(screen.queryByRole("link", { name: "Download icon" })).toBeNull()
         await userEvent.click(fold)
         const icon = screen.getByRole("link", { name: "Download icon" })
-        expect(icon.getAttribute("href")).toBe("/icon-512.png")
+        expect(icon.getAttribute("href")).toBe("/api/v1/integrations/slack/app-icon")
         expect(icon.hasAttribute("download")).toBe(true)
         const settings = screen.getByRole("link", { name: "Open Slack’s app settings" })
         expect(settings.getAttribute("href")).toBe("/api/v1/integrations/slack/app-settings")
@@ -99,20 +108,46 @@ describe("the Slack integration", () => {
         expect(screen.queryByRole("button", { name: "Set icon" })).toBeNull()
     })
 
-    it("sets the icon with the token, and shows the steps by hand when Slack refuses", async () => {
-        vi.spyOn(slackApi, "workspaceStatus").mockResolvedValue(
-            slack({ appConnected: true, appCreated: true, connected: true, teamName: "Team" }),
-        )
-        const set = vi.spyOn(slackApi, "setAppIcon").mockResolvedValue()
-        renderPage(<SlackWorkspaceIntegration workspace="default" />)
-        await userEvent.click(await screen.findByRole("button", { name: "App icon" }))
-        expect(screen.queryByRole("link", { name: "Download icon" })).toBeNull()
-        await userEvent.click(screen.getByRole("button", { name: "Set icon" }))
-        expect(await screen.findByText("The app in Slack has the icon now.")).toBeTruthy()
-        set.mockRejectedValue(new Error("Slack takes a new icon about once a minute."))
-        await userEvent.click(screen.getByRole("button", { name: "Set icon" }))
-        expect((await screen.findByRole("alert")).textContent).toContain("once a minute")
-        expect(screen.getByRole("link", { name: "Download icon" })).toBeTruthy()
+    describe("with the app's settings token", () => {
+        const logo = new File(["png"], "team.png", { type: "image/png" })
+        beforeEach(() => {
+            URL.createObjectURL = vi.fn(() => "blob:team")
+            URL.revokeObjectURL = vi.fn()
+        })
+
+        it("shows the picked picture first, and sets it when asked", async () => {
+            const upload = vi.spyOn(slackApi, "uploadAppIcon").mockResolvedValue()
+            await openIcon()
+            expect(screen.getByText(/uses the logo of this/)).toBeTruthy()
+            await userEvent.upload(screen.getByLabelText("Upload icon"), logo)
+            const shown = screen.getByRole("img", { name: "Your new icon" })
+            Object.defineProperty(shown, "naturalWidth", { value: 100 })
+            fireEvent.load(shown)
+            expect(screen.getByText(/will look blurry/)).toBeTruthy()
+            expect(upload).not.toHaveBeenCalled()
+            await userEvent.click(screen.getByRole("button", { name: "Set icon" }))
+            expect(await screen.findByText("The app in Slack has the icon now.")).toBeTruthy()
+            expect(upload).toHaveBeenCalledWith({ body: logo })
+            expect(screen.queryByRole("button", { name: "Set icon" })).toBeNull()
+        })
+
+        it("keeps the picked picture when Slack asks to wait", async () => {
+            vi.spyOn(slackApi, "uploadAppIcon").mockRejectedValue(new Error("Wait a minute."))
+            await openIcon()
+            await userEvent.upload(screen.getByLabelText("Upload icon"), logo)
+            await userEvent.click(screen.getByRole("button", { name: "Set icon" }))
+            expect((await screen.findByRole("alert")).textContent).toContain("Wait a minute.")
+            expect(screen.getByRole("button", { name: "Set icon" })).toBeTruthy()
+        })
+
+        it("says that an uploaded picture is in use, and goes back to kam's", async () => {
+            const set = vi.spyOn(slackApi, "setAppIcon").mockResolvedValue()
+            await openIcon({ ownIcon: true })
+            expect(screen.getByText("The app uses the picture you uploaded.")).toBeTruthy()
+            await userEvent.click(screen.getByRole("button", { name: "Use kam’s icon" }))
+            expect(await screen.findByText("The app in Slack has the icon now.")).toBeTruthy()
+            expect(set).toHaveBeenCalled()
+        })
     })
 
     it("says after an install why the icon was not set", async () => {

@@ -38,8 +38,12 @@ export const discardAppOptions = () => mutationOptions({ mutationFn: () => slack
 
 export const updateAppOptions = () => mutationOptions({ mutationFn: () => slackApi.updateApp() })
 
-/** Gives the installed app in Slack the logo of this kam. */
-export const setAppIconOptions = () => mutationOptions({ mutationFn: () => slackApi.setAppIcon() })
+/** Gives the installed app in Slack a picture, which kam keeps, or without one the logo of this kam. */
+export const setAppIconOptions = () =>
+    mutationOptions({
+        mutationFn: (picture?: File) =>
+            picture ? slackApi.uploadAppIcon({ body: picture }) : slackApi.setAppIcon(),
+    })
 
 /** The app's name and slash command in Slack; it changes the installed app when kam may. */
 export const setAppNameOptions = () =>

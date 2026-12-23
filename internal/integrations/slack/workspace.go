@@ -54,7 +54,7 @@ func (s handlers) WorkspaceStatus(c *gin.Context) {
 			return
 		}
 		created := err == nil
-		c.JSON(http.StatusOK, WorkspaceStatusAnswer{AppConnected: appConnected, AppCreated: &created, AppCommand: slash, AppliedCommand: app.AppliedCommand, AppName: name, CreateAppURL: createAppURL, PublicEndpoints: public})
+		c.JSON(http.StatusOK, WorkspaceStatusAnswer{AppConnected: appConnected, AppCreated: &created, AppCommand: slash, AppliedCommand: app.AppliedCommand, AppName: name, OwnIcon: app.HasIcon, CreateAppURL: createAppURL, PublicEndpoints: public})
 		return
 	}
 	if err != nil {
@@ -67,7 +67,7 @@ func (s handlers) WorkspaceStatus(c *gin.Context) {
 		return
 	}
 	answer := WorkspaceStatusAnswer{
-		AppConnected: appConnected, AppCommand: slash, AppliedCommand: app.AppliedCommand, AppName: name, CommandURL: command, CommandsConfigured: connection.CommandsConfigured, Connected: true, CreateAppURL: createAppURL,
+		AppConnected: appConnected, AppCommand: slash, AppliedCommand: app.AppliedCommand, AppName: name, OwnIcon: app.HasIcon, CommandURL: command, CommandsConfigured: connection.CommandsConfigured, Connected: true, CreateAppURL: createAppURL,
 		EventsURL: events, InteractionURL: interactions, PublicEndpoints: public, SignInClientID: signIn.ClientID, SignInRedirectURL: redirect,
 		TeamID: connection.TeamID, TeamName: connection.TeamName,
 	}
@@ -160,6 +160,7 @@ type WorkspaceStatusAnswer struct {
 	AppCommand         string     `json:"appCommand" check:"required" doc:"The app's slash command with its /: the one Root chose, or the product's name."`
 	AppliedCommand     string     `json:"appliedCommand,omitempty" doc:"The command the app in Slack has until it is next updated, when that differs from appCommand. kam answers both."`
 	AppName            string     `json:"appName" check:"required" doc:"The name of the app in Slack: the one an admin chose, or the product's."`
+	OwnIcon            bool       `json:"ownIcon" doc:"The app has an uploaded icon, and not the logo of this kam."`
 	CommandURL         string     `json:"commandUrl,omitempty"`
 	CommandsConfigured bool       `json:"commandsConfigured,omitempty"`
 	Connected          bool       `json:"connected"`

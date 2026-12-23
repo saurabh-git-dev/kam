@@ -1,22 +1,19 @@
 /// <reference types="vite/client" />
 import type { WorkspaceStatusAnswer } from "@kam/api"
-import { Button, buttonVariants } from "@kam/ui"
+import { buttonVariants } from "@kam/ui"
 import { Download, ExternalLink } from "@kam/ui/icons"
-import { setAppIconOptions, slackKeys } from "../../../../shared/api/hooks/slack"
-import { useAction } from "../../../../shared/api/useAction"
-import { ErrorText } from "../../../../shared/components/ErrorText"
 import { productName } from "../../../../shared/lib/product"
-import { Advanced } from "../../../settings/SettingsParts"
+import { Advanced, More } from "../../../settings/SettingsParts"
 import displayInformation from "./displayInformation.png"
+import { iconAddress, SetIcon } from "./SetIcon"
 
 function ByHand() {
     return (
         <>
             <div className="flex flex-wrap gap-3">
-                {/* The server answers with this kam's logo, or the product's icon, in a size that Slack takes. */}
                 <a
                     className={buttonVariants({ variant: "outline" })}
-                    href={`${import.meta.env.BASE_URL}icon-512.png`}
+                    href={iconAddress}
                     download="slack-app-icon.png"
                 >
                     <Download aria-hidden />
@@ -53,34 +50,18 @@ function ByHand() {
     )
 }
 
-function SetIcon({ workspace }: { workspace: string }) {
-    const set = useAction(setAppIconOptions(), [slackKeys.workspace(workspace)])
-    return (
-        <>
-            <p className="text-sm text-muted">
-                {productName} sets the icon when the app is installed. Set it again after you change
-                the logo of this {productName}.
-            </p>
-            <Button
-                variant="outline"
-                className="w-fit"
-                disabled={set.isPending}
-                onClick={() => set.mutate()}
-            >
-                {set.isPending ? "Setting…" : "Set icon"}
-            </Button>
-            {set.isSuccess && <p role="status">The app in Slack has the icon now.</p>}
-            <ErrorText error={set.error} />
-            {set.isError && <ByHand />}
-        </>
-    )
-}
-
 /** The picture of the app in Slack. Setting it is optional, so it is folded away and is not one of the steps. */
 export function AppIcon({ slack, workspace }: { slack: WorkspaceStatusAnswer; workspace: string }) {
     return (
         <Advanced title="App icon" className="">
-            {slack.appConnected && slack.connected && <SetIcon workspace={workspace} />}
+            {slack.appConnected && slack.connected && (
+                <>
+                    <SetIcon slack={slack} workspace={workspace} />
+                    <More title="Add the icon by hand">
+                        <ByHand />
+                    </More>
+                </>
+            )}
             {slack.appConnected && !slack.connected && (
                 <p className="text-sm text-muted">
                     {productName} sets the icon when you install the app in step 2.

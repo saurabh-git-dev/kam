@@ -41,8 +41,16 @@ DELETE FROM slack_pending_apps;
 
 -- name: GetSlackApp :one
 SELECT coalesce(max(name),'')::text AS name,coalesce(max(command),'')::text AS command,
- coalesce(max(applied_command),'')::text AS applied_command
+ coalesce(max(applied_command),'')::text AS applied_command,coalesce(bool_or(icon IS NOT NULL),false)::boolean AS has_icon
 FROM slack_app_names;
+
+-- name: SlackAppIcon :one
+SELECT icon FROM slack_app_names WHERE icon IS NOT NULL;
+
+-- name: SaveSlackAppIcon :exec
+-- Without an icon it forgets the one that is kept. An empty name is as good as none, so an icon can come first.
+INSERT INTO slack_app_names(name,icon) VALUES ('',sqlc.narg(icon)::bytea)
+ON CONFLICT(one) DO UPDATE SET icon=excluded.icon;
 
 -- name: SaveSlackApp :exec
 -- The command the app in Slack has stays applied_command until the app is updated with the new one.
