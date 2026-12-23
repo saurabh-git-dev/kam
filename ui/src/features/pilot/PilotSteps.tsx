@@ -46,7 +46,7 @@ export function PilotFold({ title, children }: { title: string; children: ReactN
 
 export function Steps({ steps }: { steps: Step[] }) {
     const list = (
-        <ul className="grid gap-1.25 text-[13px] text-muted [&_a:not(.mention)]:text-accent">
+        <ul className="grid gap-1.25 text-[13px] text-muted [&_a:not(.mention)]:text-(--link)">
             {steps.map((step) => (
                 <li key={step.id} className="flex items-baseline gap-1.75">
                     <StepIcon step={step} />

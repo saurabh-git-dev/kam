@@ -176,7 +176,7 @@ export function WorkspaceShell({
                             </Suspense>
                             <div className="flex items-center gap-2 px-2 py-1">
                                 <AppLink
-                                    className="flex min-w-0 items-center gap-2 hover:text-accent"
+                                    className="flex min-w-0 items-center gap-2 hover:text-(--link)"
                                     title="Your settings"
                                     href={"/settings/notifications"}
                                 >
