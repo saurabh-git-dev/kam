@@ -12,9 +12,9 @@ import { TextFile } from "../files/TextFiles"
 import { Mention } from "./Mentions"
 import { AppLink } from "../components/AppLink"
 import { Callout, calloutNames } from "./blocks/Callout"
-import { CodeBlock } from "./blocks/CodeBlock"
-import { CodeOrDiagram, Diagram, isDiagram } from "./blocks/Diagram"
-import { PilotDiagram, unfinishedCode } from "./blocks/PilotDiagram"
+import { CodeOrDiagram } from "./blocks/Diagram"
+import { unfinishedCode } from "./blocks/PilotDiagram"
+import { ShownCode } from "./blocks/ShownCode"
 import { FileOrDrawing } from "./blocks/Drawing"
 import { Fold, FoldTitle } from "./blocks/Fold"
 import {
@@ -286,15 +286,14 @@ function render(node: JSONContent, key: number, pilot: boolean, shown: Shown): R
             )
         case "codeBlock": {
             const body = node.content?.map((part) => part.text).join("") ?? ""
-            const code = <CodeBlock key={key} body={body} language={attrs.language} />
-            if (!isDiagram(attrs.language) || node === shown.unfinished) return code
-            // Drawing what Pilot wrote is safe: the picture is an <img> in which nothing runs, links or loads. Pilot can
-            // still be steered into a misleading picture, so its label says where it is from and its source is a click away.
-            const Drawn = pilot ? PilotDiagram : Diagram
             return (
-                <Drawn key={key} source={body}>
-                    {code}
-                </Drawn>
+                <ShownCode
+                    key={key}
+                    body={body}
+                    language={attrs.language}
+                    pilot={pilot}
+                    unfinished={node === shown.unfinished}
+                />
             )
         }
         case "formula":

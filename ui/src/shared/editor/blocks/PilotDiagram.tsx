@@ -15,32 +15,33 @@ export function unfinishedCode(doc: JSONContent, text: string) {
     return /^[\s>]*(`{3,}|~{3,})\s*$/.test(line) ? undefined : last
 }
 
-/** A diagram that Pilot wrote: the picture, where it is from, and its source. */
-export function PilotDiagram({ source, children }: { source: string; children: ReactNode }) {
+/** Under a picture that Pilot wrote: where it is from, and its source, which `children` shows. */
+export function DrawnFrom({ source, children }: { source: string; children: ReactNode }) {
     const [open, setOpen] = useState(false)
     return (
-        <Diagram
-            source={source}
-            below={
-                <>
-                    <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted">
-                        <span className="mr-auto">Drawn from Pilot's answer</span>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            aria-expanded={open}
-                            onClick={() => setOpen(!open)}
-                        >
-                            {open ? "Hide source" : "Show source"}
-                        </Button>
-                        {/* The open source has a copy button of its own. */}
-                        {!open && <CopyText label="Copy source" text={() => source} />}
-                    </div>
-                    {open && children}
-                </>
-            }
-        >
+        <>
+            <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted">
+                <span className="mr-auto">Drawn from Pilot's answer</span>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-expanded={open}
+                    onClick={() => setOpen(!open)}
+                >
+                    {open ? "Hide source" : "Show source"}
+                </Button>
+                {/* The open source has a copy button of its own. */}
+                {!open && <CopyText label="Copy source" text={() => source} />}
+            </div>
+            {open && children}
+        </>
+    )
+}
+
+export function PilotDiagram({ source, children }: { source: string; children: ReactNode }) {
+    return (
+        <Diagram source={source} below={<DrawnFrom source={source}>{children}</DrawnFrom>}>
             {children}
         </Diagram>
     )
