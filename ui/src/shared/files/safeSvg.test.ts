@@ -185,6 +185,20 @@ describe("an ordinary SVG file", () => {
         expect(root.isEqualNode(before)).toBe(true)
     })
 
+    it("is kept from an editor, without what only the editor needs", () => {
+        const text = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+            <!-- Created with Inkscape (http://www.inkscape.org/) -->
+            <svg width="9mm" height="9mm" viewBox="0 0 9 9" version="1.1" id="svg5" inkscape:version="1.2"
+                xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+                xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+                xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg">
+            <sodipodi:namedview id="n" pagecolor="#fff"/><metadata><rdf:RDF xmlns:rdf="urn:rdf"/></metadata>
+            <g inkscape:label="Layer 1" id="layer1"><rect style="fill:#1b1b1b;stroke-width:0.26;-inkscape-stroke:none" width="9" height="9"/></g>
+            </svg>`
+        expect(left(text)).toEqual(["g", "rect"])
+        expect(clean(text).querySelector("rect")!.getAttribute("fill")).toBe("#1b1b1b")
+    })
+
     it("keeps old links inside the picture", () => {
         const use = clean(svg('<use xlink:href="#a"/>')).querySelector("use")!
         expect(use.getAttribute("href")).toBe("#a")

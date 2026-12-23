@@ -1,6 +1,9 @@
 import { checkCost } from "./svgCost"
 import { cssRules } from "./svgStyles"
 
+/** The file is refused. Any other error means that it could not be read. */
+export class UnsafeSvg extends Error {}
+
 export const maxSvg = 2 * 1024 * 1024
 const maxElements = 50_000
 const maxDepth = 100
@@ -71,9 +74,11 @@ function safeValue(value: string) {
 }
 
 function read(text: string) {
-    if (new TextEncoder().encode(text).length > maxSvg) throw Error("This picture is too large.")
+    if (new TextEncoder().encode(text).length > maxSvg)
+        throw new UnsafeSvg("This picture is too large.")
     // Entities can multiply a small text without end, and a type can name a file to load.
-    if (/<!(DOCTYPE|ENTITY)/i.test(text)) throw Error("A picture may not declare its own type.")
+    if (/<!(DOCTYPE|ENTITY)/i.test(text))
+        throw new UnsafeSvg("A picture may not declare its own type.")
     const doc = new DOMParser().parseFromString(text, "image/svg+xml")
     const root = doc.documentElement
     if (
@@ -82,7 +87,7 @@ function read(text: string) {
         root.namespaceURI !== svgSpace ||
         root.localName !== "svg"
     )
-        throw Error("This is not an SVG picture.")
+        throw new UnsafeSvg("This is not an SVG picture.")
     return doc
 }
 
@@ -102,14 +107,16 @@ function rebuild(doc: Document) {
 
     function write(to: Element, name: string, value: string) {
         written += name.length + value.length
-        if (written > maxWritten) throw Error("This picture is too large.")
+        if (written > maxWritten) throw new UnsafeSvg("This picture is too large.")
         to.setAttribute(name, value)
     }
 
     function fill(from: Element, to: Element, depth: number) {
-        if (++count > maxElements || depth > maxDepth) throw Error("This picture is too complex.")
+        if (++count > maxElements || depth > maxDepth)
+            throw new UnsafeSvg("This picture is too complex.")
         // Browsers take very long to go through very many.
-        if (from.attributes.length > maxAttributes) throw Error("This picture is too complex.")
+        if (from.attributes.length > maxAttributes)
+            throw new UnsafeSvg("This picture is too complex.")
         for (const { namespaceURI, localName, value } of from.attributes) {
             const known = attributes.has(localName) || properties.has(localName)
             if (namespaceURI === null && known && safeValue(value)) write(to, localName, value)
@@ -146,7 +153,11 @@ function rebuild(doc: Document) {
  */
 export function safeSvg(text: string): string {
     const picture = rebuild(read(text))
-    checkCost(picture)
+    try {
+        checkCost(picture)
+    } catch (error) {
+        throw new UnsafeSvg("This picture is too complex.", { cause: error })
+    }
     // Never a blob: address. It would belong to kam's own site, so the picture, opened in a tab, would act as kam.
     return (
         "data:image/svg+xml;charset=utf-8," +

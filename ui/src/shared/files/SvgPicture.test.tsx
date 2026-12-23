@@ -82,14 +82,16 @@ describe("an attached SVG file", () => {
         expect(fetched).toHaveBeenCalledTimes(1)
     })
 
-    it("keeps its icon when it is refused", async () => {
+    it("keeps its icon when it is refused, and says so", async () => {
+        const report = vi.fn()
         fetched.mockImplementation(async () => new Response("<!DOCTYPE svg>" + source))
-        show(<Thumb file={file} src={src} report={() => {}} layout="grid" />)
+        show(<Thumb file={file} src={src} report={report} layout="grid" />)
         see()
         // The second call asks whether the file is lost.
         await waitFor(() => expect(fetched).toHaveBeenCalledTimes(2))
         expect(pictures()).toEqual([])
         expect(document.querySelector("svg.lucide")).toBeTruthy()
+        expect(report.mock.calls).toEqual([["This SVG can’t be shown safely"]])
     })
 
     it("shows in a text once it is in view, and as a card when it is too large", async () => {
@@ -109,7 +111,35 @@ describe("an attached SVG file", () => {
         see()
         const link = await screen.findByRole("link", { name: "Download logo.svg" })
         expect(link.getAttribute("href")).toBe("/api/v1/files/s2")
+        expect(link.textContent).toContain("This SVG can’t be shown safely")
         expect(fetched).not.toHaveBeenCalled()
+        expect(pictures()).toEqual([])
+    })
+
+    it("does not call a file unsafe that could not be read", async () => {
+        const report = vi.fn()
+        fetched.mockImplementation(async () => new Response(null, { status: 502 }))
+        show(<Thumb file={file} src={src} report={report} layout="grid" />)
+        see()
+        await waitFor(() => expect(fetched).toHaveBeenCalledTimes(2))
+        expect(report).not.toHaveBeenCalled()
+    })
+
+    it("says in the preview that it is refused", async () => {
+        fetched.mockImplementation(async () => new Response("<!DOCTYPE svg>" + source))
+        show(
+            <Viewer
+                file={file}
+                src={src}
+                count={1}
+                index={0}
+                move={() => {}}
+                close={() => {}}
+                meta=""
+                report={() => {}}
+            />,
+        )
+        expect(await screen.findByText("This SVG can’t be shown safely")).toBeTruthy()
         expect(pictures()).toEqual([])
     })
 

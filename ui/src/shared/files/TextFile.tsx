@@ -176,7 +176,9 @@ export function TextFile({
                     aria-label={"Download " + file.fileName}
                 >
                     <FileIcon size={16} /> <b className={title}>{file.fileName}</b>{" "}
-                    <small className={note}>{bytes(file.sizeBytes)}</small>
+                    <small className={note}>
+                        {[bytes(file.sizeBytes), isSvg(file) && meta].filter(Boolean).join(" · ")}
+                    </small>
                     <Download size={14} />
                 </a>
             )}

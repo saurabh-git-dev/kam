@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Pdf } from "../PdfPage"
-import { SvgPicture } from "../SvgPicture"
+import { refusedSvg, SvgPicture } from "../SvgPicture"
 import { icons, isSvg, lost, mediaDetails, pages, type Kind, type Shown } from "./kinds"
 
 function PlainText({ src, onError }: { src: string; onError: () => void }) {
@@ -57,8 +57,11 @@ export function ViewerMedia({
     useEffect(() => {
         stage.current?.scrollTo(0, 0)
     }, [page])
+    const [refused, setRefused] = useState(false)
     const Icon = icons[type]
     const shown = failed || type === "file" ? "fallback" : type
+    const unshown = refused ? refusedSvg : "This file can’t be shown here"
+    const fallback = gone ? lost : unshown
     return (
         <div
             ref={stage}
@@ -71,7 +74,7 @@ export function ViewerMedia({
             {shown === "fallback" && (
                 <div className="grid justify-items-center gap-2.5 text-white [&_svg]:size-3.75">
                     <Icon />
-                    <b>{gone ? lost : "This file can’t be shown here"}</b>
+                    <b>{fallback}</b>
                     {gone ? (
                         <span>
                             The storage no longer has this file. Attach it again if you still have
@@ -106,7 +109,10 @@ export function ViewerMedia({
                     src={src}
                     alt={file.fileName}
                     className="h-(--zoom) w-auto max-w-(--zoom) flex-none object-contain"
-                    report={report}
+                    report={(text) => {
+                        setRefused(text === refusedSvg)
+                        report(text)
+                    }}
                     onError={onError}
                 >
                     <span role="status" className="text-white">

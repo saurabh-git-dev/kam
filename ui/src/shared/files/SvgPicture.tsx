@@ -2,14 +2,18 @@ import { cn } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { svgFileOptions } from "../api/hooks/files"
+import { UnsafeSvg } from "./safeSvg"
 import type { Shown } from "./Attachments/kinds"
+
+export const refusedSvg = "This SVG can’t be shown safely"
 
 type Props = {
     file: Pick<Shown, "sizeBytes">
     src: string
     alt: string
     className?: string
-    report: (size: string) => void
+    /** Hears the size of the picture, or that it is refused. */
+    report: (text: string) => void
     onError: () => void
     /** Shown until the picture is there. */
     children: ReactNode
@@ -18,12 +22,14 @@ type Props = {
 /** An attached SVG file. It only ever shows as a cleaned copy in an <img>, never as markup or from its address. */
 export function SvgPicture({ file, src, alt, className, report, onError, children }: Props) {
     const { data, error } = useQuery(svgFileOptions(src, file.sizeBytes))
-    const failed = useRef(onError)
+    const heard = useRef({ report, onError })
     useEffect(() => {
-        failed.current = onError
+        heard.current = { report, onError }
     })
     useEffect(() => {
-        if (error) failed.current()
+        if (!error) return
+        if (error instanceof UnsafeSvg) heard.current.report(refusedSvg)
+        heard.current.onError()
     }, [error])
     if (!data) return children
     return (
