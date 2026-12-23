@@ -34,7 +34,7 @@ export function SuggestionEdit({
     const id = useId()
     return (
         <form
-            className="grid gap-2.5"
+            className="grid grid-cols-[minmax(0,1fr)] gap-2.5"
             onSubmit={(event) => {
                 event.preventDefault()
                 save.mutate({
