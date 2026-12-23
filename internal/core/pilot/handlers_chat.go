@@ -461,7 +461,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 
 	c.Header("Content-Type", "application/x-ndjson")
-	c.Header("Cache-Control", "no-store")
+	// A proxy that compresses the answer could hold its lines back.
+	c.Header("Cache-Control", "no-store, no-transform")
 	c.Header("X-Accel-Buffering", "no")
 	c.Status(200)
 	var mu sync.Mutex

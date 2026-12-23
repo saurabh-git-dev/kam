@@ -72,6 +72,9 @@ from your own copy of the code, see [Build it yourself](#build-it-yourself).
    }
    ```
 
+   Pilot's answers arrive line by line. If they appear all at once, turn off response buffering in the proxy for
+   `/api/`.
+
 6. Check that it is up:
 
    ```sh
