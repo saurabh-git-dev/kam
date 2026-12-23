@@ -6,7 +6,7 @@ import {
     type ProjectSummaryAnswer,
 } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
-import { slow } from "../client"
+import { inParts, slow } from "../client"
 import { pilotApi } from "./pilot"
 import { pilotKeys } from "./pilotKeys"
 
@@ -24,7 +24,7 @@ export const itemSummaryOptions = (workspace: string, key: string, item: string,
 export const refreshItemSummaryOptions = (key: string, item: string) =>
     mutationOptions({
         mutationFn: async (again: boolean): Promise<ItemSummary> =>
-            pilotApi.refreshItemSummary({ key, item, body: { again } }, slow()),
+            pilotApi.refreshItemSummary({ key, item, body: { again } }, inParts()),
     })
 
 type ProjectSummary =

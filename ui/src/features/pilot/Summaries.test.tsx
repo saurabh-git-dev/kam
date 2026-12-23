@@ -74,6 +74,15 @@ describe("A summary", () => {
         expect(screen.queryByRole("heading", { name: "Blocked by" })).toBeNull()
     })
 
+    it("says from when it starts when the discussion was too long", () => {
+        const note = { now: "Ready.", blocking: [], next: [], decided: [] }
+        const { unmount } = withClient(<ItemNoteView note={note} work={work([])} />)
+        expect(screen.queryByText(/too much to read/)).toBeNull()
+        unmount()
+        withClient(<ItemNoteView note={{ ...note, since: "2026-03-05" }} work={work([])} />)
+        expect(screen.getByText(/leaves out the threads that started before .*5/)).toBeTruthy()
+    })
+
     it("shows three work items of a topic, and the rest on request", async () => {
         const items = [1, 2, 3, 4, 5].map((n) => item(n))
         withClient(

@@ -9,7 +9,7 @@ import {
     type Person,
     type State,
 } from "../items/boardDisplay"
-import { isClosed, isOverdue } from "../../shared/lib/dates"
+import { dayText, isClosed, isOverdue } from "../../shared/lib/dates"
 import { ItemPreview, PreviewLink } from "../items/PlanningPreview"
 import { Faces, Name } from "../../shared/components/People"
 import { cn } from "@kam/ui"
@@ -144,6 +144,12 @@ export function ItemNoteView({ note, work }: { note: ItemNote; work: Work }) {
                         <Line key={i} text={<Linked text={text} work={work} />} />
                     ))}
                 </Part>
+            )}
+            {note.since && (
+                <p className="m-0 text-xs text-muted">
+                    There was too much to read, so this leaves out the threads that started before{" "}
+                    {dayText(note.since)}.
+                </p>
             )}
         </div>
     )

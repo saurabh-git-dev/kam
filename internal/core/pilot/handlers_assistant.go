@@ -28,6 +28,8 @@ const aiTimeout = 90 * time.Second
 
 var claudeKey = regexp.MustCompile(`^[\x21-\x7e]{20,300}$`)
 
+var errTooLong = Refusal{Status: 502, Message: "This is too long for the AI to read."}
+
 var errUnreadable = Refusal{Status: 502, Message: "The answer could not be read. Try again."}
 
 func aiError(c *gin.Context, err error) {
@@ -254,6 +256,8 @@ func (s Handlers) askClaude(c *gin.Context, who assistant.Caller, project pgtype
 		return "", Refusal{Status: 502, Message: KeyProblem}
 	case errors.Is(failure, assistant.ErrDeclined):
 		return "", Refusal{Status: 422, Message: "The AI declined to answer this."}
+	case assistant.TooLong(failure):
+		return "", errTooLong
 	}
 	log.Printf("AI request failed (%s, %s)", feature, assistant.Reason(failure))
 	if assistant.Failure(failure) == "balance" {

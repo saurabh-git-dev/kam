@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"kam/internal/core/items"
 
@@ -175,7 +174,7 @@ func threadText(rows []items.ThreadCommentsRow, asked int64, long bool) string {
 		case long && one.ID != asked:
 			body = commentText(one.ID, one.Body)
 		default:
-			body = clean(one.Body, utf8.RuneCountInString(one.Body)+1000)
+			body = whole(one.Body)
 		}
 		fmt.Fprintf(&out, "%sComment %d, %s by %s: %s\n", indent, one.ID, one.CreatedAt.Time.UTC().Format("2006-01-02 15:04"), line(one.Author), body)
 	}

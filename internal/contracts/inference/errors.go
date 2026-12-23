@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -64,6 +65,18 @@ func Failure(err error) string {
 func Refused(err error) bool {
 	var refusal *APIError
 	return errors.As(err, &refusal)
+}
+
+// TooLong reports whether a request was refused because the model cannot read that much at once. The providers have
+// no common code for it, so it goes by their words.
+func TooLong(err error) bool {
+	var refusal *APIError
+	if !errors.As(err, &refusal) {
+		return false
+	}
+	text := strings.ToLower(refusal.Text)
+	return refusal.Status == 413 || slices.ContainsFunc([]string{"prompt is too long", "context limit", "context length", "context_length_exceeded", "context window"},
+		func(words string) bool { return strings.Contains(text, words) })
 }
 
 // Unbilled reports whether the API turned a request down before running it.

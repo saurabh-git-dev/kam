@@ -24,13 +24,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
-	maxRows     = 25
-	maxText     = 10000
-	maxComments = 50
+	maxRows = 25
+	maxText = 10000
 )
 
 // Caller is the signed-in person a tool runs for. It comes from the session and is never part of a tool's input.
@@ -233,6 +231,9 @@ func cleanCut(value string, limit int, marker string) string {
 	return string([]rune(value)[:limit]) + "\n" + marker
 }
 
+// whole is clean without a limit.
+func whole(value string) string { return clean(value, utf8.RuneCountInString(value)+1000) }
+
 func line(value string) string { return strings.Join(strings.Fields(clean(value, 300)), " ") }
 
 func searchItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (result string, err error) {
@@ -294,39 +295,53 @@ func getItem(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (str
 	if _, err := fmt.Sscanf(digits, "%d", &number); err != nil || !ok || number < 1 {
 		return "", inputError("Use a work item key such as ATL-42.")
 	}
-	return t.item(ctx, who, project, queries.AIItemParams{Number: &number}, false)
+	return t.item(ctx, who, project, queries.AIItemParams{Number: &number})
 }
 
-// Item describes a work item using only what every reader of its project can see.
-// Saved summaries are shared, so they must be built from this and not from get_item.
-func (t Tools) Item(ctx context.Context, who Caller, project string, id uuid.UUID) (string, error) {
-	return t.item(ctx, who, project, queries.AIItemParams{ItemID: pgtype.UUID{Bytes: id, Valid: true}}, true)
-}
-
-var historyFields = []string{"state", "priority", "assignee", "also assigned", "start date", "due date", "title", "cycle", "module"}
-
-func (t Tools) item(ctx context.Context, who Caller, project string, find queries.AIItemParams, shared bool) (string, error) {
-	if slices.Contains(who.Hidden, project) {
-		return "", onlyNamed(project)
-	}
-	if !who.allows(project) {
-		return "", ErrNotFound
-	}
-	find.Key, find.Actor = project, who.Person
-	item, err := t.Queries.AIItem(ctx, find)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrNotFound
-	}
-	if err != nil {
-		return "", err
-	}
-	relations, err := t.Queries.AIItemRelations(ctx, queries.AIItemRelationsParams{Key: project, ItemID: item.ID, Actor: who.Person})
+func (t Tools) item(ctx context.Context, who Caller, project string, find queries.AIItemParams) (string, error) {
+	item, about, err := t.aboutItem(ctx, who, project, find, false)
 	if err != nil {
 		return "", err
 	}
 	history, err := items.ItemHistory(ctx, t.DB, items.ItemHistoryParams{Key: project, ItemID: item.ID, Actor: who.Person})
 	if err != nil {
 		return "", err
+	}
+	more, err := t.sources(ctx, who, project, item.ID)
+	if err != nil {
+		return "", err
+	}
+	about += more + newestComments(history)
+	if !item.Archived && who.maySuggest(project) == nil {
+		n, err := t.names(ctx, who, project)
+		if err != nil {
+			return "", err
+		}
+		about += "\nNames you can use in suggestions:\n" + n.choices()
+	}
+	return about, nil
+}
+
+// aboutItem gives the fields, the description and the links of an item. Shared leaves out what some readers of the
+// project cannot see, and gives the whole description.
+func (t Tools) aboutItem(ctx context.Context, who Caller, project string, find queries.AIItemParams, shared bool) (item queries.AIItemRow, about string, err error) {
+	if slices.Contains(who.Hidden, project) {
+		return item, "", onlyNamed(project)
+	}
+	if !who.allows(project) {
+		return item, "", ErrNotFound
+	}
+	find.Key, find.Actor = project, who.Person
+	item, err = t.Queries.AIItem(ctx, find)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return item, "", ErrNotFound
+	}
+	if err != nil {
+		return item, "", err
+	}
+	relations, err := t.Queries.AIItemRelations(ctx, queries.AIItemRelationsParams{Key: project, ItemID: item.ID, Actor: who.Person})
+	if err != nil {
+		return item, "", err
 	}
 	who.saw(project)
 	var out strings.Builder
@@ -344,7 +359,11 @@ func (t Tools) item(ctx context.Context, who Caller, project string, find querie
 		out.WriteString("Archived: yes\n")
 	}
 	if item.Description != "" {
-		out.WriteString("\nDescription:\n" + clean(item.Description, maxText) + "\n")
+		description := clean(item.Description, maxText)
+		if shared {
+			description = whole(item.Description)
+		}
+		out.WriteString("\nDescription:\n" + description + "\n")
 	}
 	var links []string
 	for _, r := range relations {
@@ -368,54 +387,7 @@ func (t Tools) item(ctx context.Context, who Caller, project string, find querie
 			fmt.Fprintf(&out, "[%d more links not shown]\n", len(links)-maxRows)
 		}
 	}
-	if !shared {
-		more, err := t.sources(ctx, who, project, item.ID)
-		if err != nil {
-			return "", err
-		}
-		out.WriteString(more)
-	}
-	if shared {
-		out.WriteString(recentHistory(history))
-	} else {
-		out.WriteString(newestComments(history))
-	}
-	if !shared && !item.Archived && who.maySuggest(project) == nil {
-		n, err := t.names(ctx, who, project)
-		if err != nil {
-			return "", err
-		}
-		out.WriteString("\nNames you can use in suggestions:\n" + n.choices())
-	}
-	return out.String(), nil
-}
-
-func recentHistory(history []items.ItemHistoryRow) string {
-	var out strings.Builder
-	var comments, changes []string
-	for _, entry := range history {
-		when := entry.At.Time.UTC().Format("2006-01-02 15:04")
-		switch {
-		case entry.Field == "comment":
-			comments = append(comments, when+" "+line(entry.Name)+": "+commentText(entry.ID, entry.NewValue))
-		case slices.Contains(historyFields, entry.Field):
-			changes = append(changes, fmt.Sprintf("%s %s changed %s from %q to %q", when, line(entry.Name), entry.Field, line(entry.OldValue), line(entry.NewValue)))
-		}
-	}
-	recent := func(title string, entries []string, limit int) {
-		if len(entries) == 0 {
-			return
-		}
-		out.WriteString("\n" + title + ", oldest first:\n")
-		if hidden := len(entries) - limit; hidden > 0 {
-			fmt.Fprintf(&out, "[%d earlier entries not shown: %s reads them]\n", hidden, map[string]string{"Comments": "list_comments", "Changes": "list_activities"}[title])
-			entries = entries[hidden:]
-		}
-		out.WriteString(strings.Join(entries, "\n") + "\n")
-	}
-	recent("Comments", comments, maxComments)
-	recent("Changes", changes, 30)
-	return out.String()
+	return item, out.String(), nil
 }
 
 func relationLabel(kind string, outgoing bool) string {

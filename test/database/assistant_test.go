@@ -441,6 +441,17 @@ func TestAssistant(t *testing.T) {
 		t.Fatalf("slow answer: %d", res.StatusCode)
 	}
 
+	call("owner", "POST", "/integrations/ai", settings(""), 204)
+	long.summaries(summaryStub{call: call, asked: func() []string { return prompts }, answer: func(say func(string) (int, string)) {
+		during = func() {
+			var text string
+			if status, text = say(prompts[len(prompts)-1]); status == 200 {
+				text = answer("end_turn", text, "")
+			}
+			reply = text
+		}
+	}}, secret)
+
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":1,"monthlyTokens":1}`, 204)
 	call("owner", "POST", "/integrations/ai/providers/claude/remove", "{}", 204)
 	has(call("owner", "GET", "/integrations/ai", "", 200), `"hasProvider":false`)

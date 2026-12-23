@@ -29,6 +29,9 @@ func pack(parts ...part) json.RawMessage { return inference.Pack(parts...) }
 
 func Unbilled(err error) bool { return inference.Unbilled(err) }
 
+// TooLong reports whether a request was refused because the model cannot read that much at once.
+func TooLong(err error) bool { return inference.TooLong(err) }
+
 // Reason describes a failure for the log without any of the request or response text.
 func Reason(err error) string { return inference.Reason(err) }
 

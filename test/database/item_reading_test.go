@@ -202,3 +202,126 @@ func (x longItem) threads() {
 	x.exec("DELETE FROM item_activities WHERE item_id=$1", x.id)
 	x.exec("DELETE FROM item_comments WHERE item_id=$1", x.id)
 }
+
+// summaryStub answers as the model does, and keeps what it was asked. Answer gives the status and the text for a prompt.
+type summaryStub struct {
+	call   func(as, method, path, body string, want int) string
+	asked  func() []string
+	answer func(func(prompt string) (int, string))
+}
+
+const partNotes = `{"decided":[{"text":"Use the old queue","who":"Casey","date":"2026-12-01"}],"open":[],"promised":[]}`
+
+// summaries reads every comment: in one call when they fit, and in parts when they do not.
+func (x longItem) summaries(stub summaryStub, secret uuid.UUID) {
+	x.t.Helper()
+	path := "/projects/READ/items/" + x.id.String() + "/summary"
+	final := `{"now":"all read","decided":[],"blocking":[],"next":[]}`
+	ok := func(prompt string) (int, string) {
+		if strings.Contains(prompt, "Take notes for a colleague") {
+			return 200, partNotes
+		}
+		return 200, final
+	}
+	write := func(want int) (answer string, prompts []string) {
+		before := len(stub.asked())
+		answer = stub.call("member", "POST", path, `{"again":true}`, want)
+		return answer, stub.asked()[before:]
+	}
+	stub.answer(ok)
+	x.exec("UPDATE work_items SET description=$2 WHERE id=$1", x.id, strings.Repeat("d", 9000)+" description end")
+	x.exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,$2,'blocks' FROM work_items WHERE id=$1", secret, x.id)
+	root := x.comment("first of all "+strings.Repeat("a", 5000)+" first end", 0)
+	for i := range 60 {
+		x.comment(fmt.Sprintf("talk %02d.", i), 0)
+	}
+	reply := x.comment("late reply", root)
+	got, prompts := write(200)
+	x.has(got, "all read", `"changed":false`)
+	x.hasNot(got, "since")
+	if len(prompts) != 1 {
+		x.t.Fatalf("want one call, got %d", len(prompts))
+	}
+	x.has(prompts[0], "description end", "first end", "Reply, ", "talk 00.", "talk 59.")
+	x.hasNot(prompts[0], "Shortened", "SEC-1", "Confidential")
+	if strings.Index(prompts[0], "late reply") > strings.Index(prompts[0], "talk 00.") {
+		x.t.Error("the reply is not under its comment")
+	}
+	// An edit of an old comment, behind the first 2,000 characters, makes the summary out of date.
+	x.exec("UPDATE item_comments SET body=body||' more' WHERE id=$1", root)
+	x.has(stub.call("member", "GET", path, "", 200), "all read", `"changed":true`)
+	// A deleted comment is not read.
+	x.exec("UPDATE item_comments SET deleted_at=now(),deleted_by=$2 WHERE id=$1", reply, x.author)
+	x.exec("DELETE FROM item_activities WHERE comment_id=$1", reply)
+	_, prompts = write(200)
+	x.hasNot(prompts[0], "late reply")
+
+	// Refused as too long, it is read in parts. Here everything is one part, so there is nothing to divide.
+	refuse := func(string) (int, string) {
+		return 400, `{"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long"}}`
+	}
+	stub.answer(refuse)
+	got, prompts = write(502)
+	x.has(got, "too long for the AI")
+	if len(prompts) != 1 {
+		x.t.Errorf("want no second try, got %d calls", len(prompts))
+	}
+	for i := range 10 {
+		x.comment(fmt.Sprintf("large %02d. ", i)+strings.Repeat("b", 9000), 0)
+	}
+	stub.answer(func(prompt string) (int, string) {
+		if strings.Contains(prompt, "large 00.") && strings.Contains(prompt, "large 09.") {
+			return refuse(prompt)
+		}
+		return ok(prompt)
+	})
+	got, prompts = write(200)
+	x.has(got, "all read")
+	if len(prompts) != 3 {
+		x.t.Fatalf("want a refusal, notes and the summary, got %d calls", len(prompts))
+	}
+	x.has(prompts[1], "Part 1 of 2", "talk 00.", "large 00.")
+	x.has(prompts[2], "description end", "Decided, 2026-12-01, Casey: Use the old queue", "large 09.")
+	x.hasNot(prompts[2], "talk 00.")
+
+	// Over 180,000 characters it is read in parts at once, and a part that fails keeps the last summary.
+	for i := range 15 {
+		x.comment(fmt.Sprintf("huge %02d. ", i)+strings.Repeat("c", 9000), 0)
+	}
+	calls := 0
+	stub.answer(func(prompt string) (int, string) {
+		if calls++; calls == 2 {
+			return 200, "not JSON"
+		}
+		return ok(prompt)
+	})
+	_, prompts = write(502)
+	if len(prompts) != 2 {
+		x.t.Errorf("want to stop at the part that failed, got %d calls", len(prompts))
+	}
+	x.has(stub.call("member", "GET", path, "", 200), "all read", `"changed":true`)
+	stub.answer(ok)
+	count := func() (rows int) {
+		if err := x.db.QueryRow(x.t.Context(), "SELECT count(*) FROM pilot_usage WHERE feature='item_summary'").Scan(&rows); err != nil {
+			x.t.Fatal(err)
+		}
+		return rows
+	}
+	used := count()
+	got, prompts = write(200)
+	x.has(got, "all read", `"changed":false`)
+	x.hasNot(got, "since")
+	if len(prompts) < 4 || count()-used != len(prompts) {
+		x.t.Errorf("%d calls, %d counted", len(prompts), count()-used)
+	}
+
+	// Beyond ten parts the oldest threads are left out, and the summary says from when it starts.
+	x.exec(addComments("SELECT $1::uuid AS item_id,$2::uuid AS author,'flood '||repeat('e',9000) AS body,now()+n*interval '1 day' AS at FROM generate_series(1,80) n"), x.id, x.author)
+	got, prompts = write(200)
+	x.has(got, `"since":"`)
+	if len(prompts) != 10 {
+		x.t.Errorf("want ten calls, got %d", len(prompts))
+	}
+	x.has(prompts[9], "are left out")
+	x.has(stub.call("member", "GET", path, "", 200), `"since":"`, `"changed":false`)
+}

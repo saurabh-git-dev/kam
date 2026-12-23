@@ -60,7 +60,7 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	source, err := assistant.Tools{Queries: s.Queries, DB: s.DB}.Item(ctx, who, key, id)
+	source, err := assistant.Tools{Queries: s.Queries, DB: s.DB}.ItemSource(ctx, who, key, id)
 	if errors.Is(err, assistant.ErrNotFound) {
 		err = pgx.ErrNoRows
 	}
@@ -74,7 +74,7 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		return
 	}
 	full := key + "-" + strconv.FormatInt(item.Number, 10)
-	of := summaryOf{Key: key, Item: pgtype.UUID{Bytes: id, Valid: true}, ItemKey: full, Project: project, Mark: assistant.Fingerprint(source, settings.SummaryInstructions),
+	of := summaryOf{Key: key, Item: pgtype.UUID{Bytes: id, Valid: true}, ItemKey: full, Project: project, Mark: assistant.Fingerprint(source.Text(), settings.SummaryInstructions),
 		Title: "Summary of " + full + ": " + item.Title, Asked: "Summarize " + full + "."}
 	saved, note, found, err := lastSummary(s, c, of, assistant.ParseItemNote)
 	if err != nil {
@@ -90,16 +90,16 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: saved.CreatedAt, Changed: !current, Chat: saved.ID})
 		return
 	}
-	body, err := s.askClaude(c, who, project, "item_summary", assistant.ItemSummary(source, settings.SummaryInstructions, s.Service.Today(ctx, who.Person)))
-	if err != nil {
+	if note, err = s.writeItemNote(c, who, project, source, settings.SummaryInstructions); err != nil {
 		aiError(c, err)
 		return
 	}
-	if note, err = assistant.ParseItemNote(body); err != nil {
-		aiError(c, errUnreadable)
+	body, err := json.Marshal(note)
+	if err != nil {
+		base.ItemError(c, err)
 		return
 	}
-	chat, created, err := s.saveSummary(c, of, saved.ID, body, note.Markdown())
+	chat, created, err := s.saveSummary(c, of, saved.ID, string(body), note.Markdown())
 	if err != nil {
 		base.ItemError(c, err)
 		return

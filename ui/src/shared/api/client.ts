@@ -5,8 +5,9 @@ import { Configuration, type Middleware } from "@kam/api"
 import { Refused, refusal } from "../lib/request"
 import { productName } from "../lib/product"
 
-/** How long a call waits for kam, and how long Pilot's calls wait: longer than the server waits for the model. */
-const timeouts = { normal: 20_000, slow: 110_000 }
+/** How long a call waits for kam, and how long Pilot's calls wait: longer than the server waits for the model.
+ *  An item's summary can take up to ten calls of the model, one after the other. */
+const timeouts = { normal: 20_000, slow: 110_000, parts: 930_000 }
 
 /** Options for a call that may take long, such as Pilot's, keeping TanStack Query's own signal. */
 export function slow(signal?: AbortSignal): RequestInit {
@@ -14,6 +15,9 @@ export function slow(signal?: AbortSignal): RequestInit {
         signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeouts.slow)]),
     }
 }
+
+/** Options for the one call that may read a long discussion in parts. */
+export const inParts = (): RequestInit => ({ signal: AbortSignal.timeout(timeouts.parts) })
 
 const problems: Middleware = {
     async pre({ url, init }) {

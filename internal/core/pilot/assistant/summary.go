@@ -16,6 +16,9 @@ type ItemNote struct {
 	Decided  []string `json:"decided"`
 	Blocking []Point  `json:"blocking"`
 	Next     []Point  `json:"next"`
+	// Since is the day of the oldest comment that was read, when a discussion was too long to read all of it. It is
+	// set here and never by the model.
+	Since string `json:"since,omitempty" format:"date"`
 }
 
 type ProjectNote struct {
@@ -135,6 +138,9 @@ func (n ItemNote) Markdown() string {
 	section(&out, "Decided", n.Decided)
 	section(&out, "Blocking", pointsText(n.Blocking))
 	section(&out, "Next", pointsText(n.Next))
+	if n.Since != "" {
+		out.WriteString("\nThere was too much to read, so this leaves out the threads that started before " + n.Since + ".\n")
+	}
 	return strings.TrimSpace(out.String())
 }
 
