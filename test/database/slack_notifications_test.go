@@ -567,7 +567,7 @@ func TestSlackNotifications(t *testing.T) {
 		}
 		return ts
 	}
-	if got := tracked(); got != "1700000000.000011/1" {
+	if got := tracked(); got != "1700000000.000012/1" {
 		t.Fatal("the new message is tracked:", got)
 	}
 	// When Slack asks to slow down, the item waits a little and the attempt does not count.
@@ -581,8 +581,8 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	limited = false
 	due()
-	contains(run(1)[0], `"thread_ts":"1700000000.000011"`, "Slow")
-	if got := tracked(); got != "1700000000.000011/2" {
+	contains(run(1)[0], `"thread_ts":"1700000000.000012"`, "Slow")
+	if got := tracked(); got != "1700000000.000012/2" {
 		t.Fatal("edited again:", got)
 	}
 	track = false
