@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	threadsPage  = 50
+	threadsPage  = 25
 	activityPage = 100
 )
 

@@ -14,11 +14,26 @@ export function useHeldPlace(feed: RefObject<HTMLDivElement | null>, active: boo
     /** Nothing while the reader is on their own. */
     const targetRef = useRef<Target | null>(null)
     const placeRef = useRef({ top: 0, atEnd: false })
+    const firstRef = useRef({ id: "", top: 0 })
     const [arrived, setArrived] = useState<Arrived>()
+
+    function noteFirst(area: HTMLElement) {
+        const line = area.querySelector("[id^=comment-]")
+        if (line) firstRef.current = { id: line.id, top: line.getBoundingClientRect().top }
+    }
+    /** Keeps a reader where they were when older comments came in above. Browsers don't at the top of a list. */
+    function keepPlace() {
+        const area = feed.current
+        const line = document.getElementById(firstRef.current.id)
+        if (!area || !line || targetRef.current) return
+        const moved = line.getBoundingClientRect().top - firstRef.current.top
+        if (moved) area.scrollTo({ top: area.scrollTop + moved })
+    }
 
     function hold(area: HTMLElement) {
         const at = targetRef.current
         if (at) area.scrollTo({ top: placeOf(area, at) })
+        noteFirst(area)
         const line = at?.at === "comment" ? commentLine(at.id) : undefined
         // While its comment is looked for on older pages, the list only waits at the end.
         placeRef.current = { top: area.scrollTop, atEnd: line !== null && isAtEnd(area) }
@@ -48,7 +63,12 @@ export function useHeldPlace(feed: RefObject<HTMLDivElement | null>, active: boo
         if (!active || !area || typeof ResizeObserver === "undefined") return
         const sizes = new ResizeObserver(() => again.current())
         for (const part of [area, ...area.children]) sizes.observe(part)
-        return () => sizes.disconnect()
+        const moved = () => noteFirst(area)
+        area.addEventListener("scroll", moved, { passive: true })
+        return () => {
+            sizes.disconnect()
+            area.removeEventListener("scroll", moved)
+        }
     }, [active, feed])
 
     useReaderScroll(feed, active, {
@@ -60,5 +80,5 @@ export function useHeldPlace(feed: RefObject<HTMLDivElement | null>, active: boo
         },
         held: () => (targetRef.current = null),
     })
-    return { targetRef, placeRef, arrived, settle }
+    return { targetRef, placeRef, arrived, settle, keepPlace }
 }

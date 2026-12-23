@@ -28,12 +28,14 @@ func TestHistoryPages(t *testing.T) {
 		Next     *int64    `json:"next"`
 	}
 	people.Viewer.Get(t, item+"/comments").Want(200).JSON(&page)
-	if len(page.Comments) != 50 || page.Next == nil || *page.Comments[0].Body != "Thread 2" || *page.Comments[49].Body != "Thread 51" {
-		t.Fatalf("the newest 50 threads, oldest first, and where the next page starts: %d, next %v", len(page.Comments), page.Next)
+	if len(page.Comments) != 25 || page.Next == nil || *page.Comments[0].Body != "Thread 27" || *page.Comments[24].Body != "Thread 51" {
+		t.Fatalf("the newest 25 threads, oldest first, and where the next page starts: %d, next %v", len(page.Comments), page.Next)
 	}
-	next := *page.Next
-	page.Next = nil
-	people.Viewer.Get(t, item+"/comments?before="+strconv.FormatInt(next, 10)).Want(200).JSON(&page)
+	for range 2 {
+		next := *page.Next
+		page.Next = nil
+		people.Viewer.Get(t, item+"/comments?before="+strconv.FormatInt(next, 10)).Want(200).JSON(&page)
+	}
 	if len(page.Comments) != 2 || page.Next != nil || *page.Comments[1].Body != "Thread 1" {
 		t.Fatalf("the last page: %+v, next %v", page.Comments, page.Next)
 	}

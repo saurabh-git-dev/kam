@@ -32,7 +32,7 @@ export function useItemPanelScroll(props: Comments) {
     const linked = /^comment-\d+$/.exec(useHash())?.[0]
     const loaded = props.ready && !reading.pending && current === "Comments"
     const view = loaded ? "comments" + (split ? " split" : "") : ""
-    const { targetRef, placeRef, arrived, settle } = useHeldPlace(feed, loaded)
+    const { targetRef, placeRef, arrived, settle, keepPlace } = useHeldPlace(feed, loaded)
     const newest = Math.max(0, ...comments)
     const oldest = Math.min(newest, ...comments)
     const latest = useRef(comments)
@@ -40,7 +40,14 @@ export function useItemPanelScroll(props: Comments) {
         latest.current = comments
     })
     const [newFrom, setNewFrom] = useState(0)
-    const seen = useRef({ view: "", linked: "", added: 0, newest: 0, unreadPending: false })
+    const seen = useRef({
+        view: "",
+        linked: "",
+        added: 0,
+        newest: 0,
+        oldest: 0,
+        unreadPending: false,
+    })
 
     function aim(next: Target) {
         targetRef.current = next
@@ -59,6 +66,7 @@ export function useItemPanelScroll(props: Comments) {
             linked: linked ?? "",
             added,
             newest: Math.max(before.newest, newest),
+            oldest,
             unreadPending: unreadPending && (opened || before.unreadPending),
         }
         const atLink = at?.at === "comment" && "comment-" + at.id === linked
@@ -85,6 +93,7 @@ export function useItemPanelScroll(props: Comments) {
             seen.current.view = ""
             return
         }
+        if (oldest < seen.current.oldest) keepPlace()
         const fresh = aimAtNews()
         if (fresh.length && targetRef.current && placeRef.current.atEnd) {
             // A reply higher up doesn't take the reader away from the end.

@@ -234,7 +234,7 @@ function activityOf(row: Entry): Activity {
     }
 }
 
-function historyFor(fixture: Fixture = {}, current: Value["current"]) {
+export function historyFor(fixture: Fixture = {}, current: Value["current"]) {
     const all = fixture.history ?? []
     const revised = Array.isArray(fixture.revised) ? fixture.revised : []
     const read = historyOf(

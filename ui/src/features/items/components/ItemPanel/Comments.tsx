@@ -7,6 +7,7 @@ import { FileForm } from "../../../../shared/editor/FileForm"
 import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { PilotPrivateAnswer } from "../../../pilot/PilotReply"
 import { isEntry, type Thread } from "../../hooks/useItemPanelHistory"
+import { useOlderComments } from "../../hooks/useOlderComments"
 import { DeletedComment } from "./DeletedComment"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
@@ -36,9 +37,10 @@ export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
         fromEnd: true,
     })
     const { more, loadingMore, loadMore } = history.reading
+    const older = useOlderComments(feed, history.reading, drawn >= threads.length)
     return [
         (drawn < threads.length || more) && (
-            <li key="earlier" ref={drawn < threads.length ? end : undefined}>
+            <li key="earlier" ref={drawn < threads.length ? end : older}>
                 <button
                     className={foldLook}
                     disabled={loadingMore}

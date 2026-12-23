@@ -6,7 +6,7 @@ import { threadsOf } from "../../hooks/useItemPanelHistory"
 import { Comments } from "./Comments"
 import type { Entry } from "./context"
 import { Activities } from "./Feed"
-import { detailOf, panelDefaults, renderPanel } from "./testing"
+import { detailOf, historyFor, panelDefaults, renderPanel } from "./testing"
 
 let at = Date.parse("2026-12-10T09:00:00Z")
 const comment = (id: number, change: Partial<Entry> = {}) =>
@@ -213,6 +213,29 @@ describe("A long list of comments", () => {
         expect(button.textContent).toBe("Show earlier comments")
         await userEvent.click(button)
         expect(drawn()).toHaveLength(70)
+    })
+
+    it("reads older ones as the first of those read comes near, but not during another read", () => {
+        const loadMore = vi.fn()
+        const history = historyFor({ history: many.slice(0, 3) }, "Comments")
+        const showWith = (change: Partial<typeof history.reading>) => {
+            near = undefined
+            const reading = { ...history.reading, loadMore, more: true, ...change }
+            return renderPanel(
+                <ol>
+                    <Comments />
+                </ol>,
+                { history: { ...history, reading } },
+            ).unmount
+        }
+        for (const change of [{ fetching: true }, { error: new Error("no") }, { more: false }]) {
+            const leave = showWith(change)
+            expect(near).toBeUndefined()
+            leave()
+        }
+        showWith({})
+        act(() => near?.())
+        expect(loadMore).toHaveBeenCalledTimes(1)
     })
 
     it("draws an old comment a link points to, and those after it", () => {
