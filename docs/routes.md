@@ -226,6 +226,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/ai` | `internal/core/pilot/handlers_assistant.go` `AIStatus` |  | 200 pilot.AIStatusAnswer |
 | GET `/api/v1/ai/people` | `internal/core/pilot/handlers_chat.go` `People` |  | 200 base.Page[core/pilot/queries.AIPeopleRow] |
 | GET `/api/v1/ai/chats` | `internal/core/pilot/handlers_chat.go` `ListChats` | pilot.ListChatsQuery | 200 base.Page[core/pilot/queries.AIChatsRow] |
+| GET `/api/v1/ai/chat-news` | `internal/core/pilot/handlers_chat.go` `ChatNews` |  | 200 pilot.ChatNewsAnswer |
 | GET `/api/v1/ai/chat-filters` | `internal/core/pilot/handlers_chat.go` `ChatFilters` |  | 200 pilot.ChatFiltersAnswer |
 | POST `/api/v1/ai/chats` | `internal/core/pilot/handlers_chat.go` `NewChat` | pilot.NewChatInput | 201 pilot.NewChatAnswer |
 | GET `/api/v1/ai/chats/:chat` | `internal/core/pilot/handlers_chat.go` `ShowChat` |  | 200 pilot.ShowChatAnswer |

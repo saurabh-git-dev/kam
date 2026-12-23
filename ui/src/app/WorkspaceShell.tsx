@@ -23,7 +23,7 @@ import {
     X,
 } from "@kam/ui/icons"
 import { projectArea } from "../features/projects/projectArea"
-import { ReleaseDot, ThemeMenu } from "./pages"
+import { PilotDot, ReleaseDot, ThemeMenu } from "./pages"
 import { navLink, ProjectEntry, sectionURL, sections } from "./ProjectEntry"
 const links = [
     ["My work", "my-work", ListChecks],
@@ -135,6 +135,11 @@ export function WorkspaceShell({
                                 >
                                     <Icon size={16} />
                                     {title}
+                                    {path === "pilot" && (
+                                        <Suspense fallback={null}>
+                                            <PilotDot workspace={workspace} />
+                                        </Suspense>
+                                    )}
                                     {path === "inbox" && unread > 0 && (
                                         <span className="ml-auto rounded-sm bg-blue-500/10 px-1.5 text-xs font-medium text-accent">
                                             {unread > 99 ? "99+" : unread}
@@ -206,14 +211,24 @@ export function WorkspaceShell({
             )}
             <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
                 <header className="flex min-h-13 shrink-0 items-center gap-2 border-b border-line px-4.5 max-[721px]:gap-1 max-[721px]:px-2 max-[721px]:text-xs [&_kbd]:text-[11px]">
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Toggle navigation"
-                        onClick={() => setNav(!nav)}
-                    >
-                        <PanelLeft size={16} />
-                    </Button>
+                    <span className="relative inline-flex shrink-0">
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Toggle navigation"
+                            onClick={() => setNav(!nav)}
+                        >
+                            <PanelLeft size={16} />
+                        </Button>
+                        {!nav && (
+                            <Suspense fallback={null}>
+                                <PilotDot
+                                    workspace={workspace}
+                                    className="pointer-events-none absolute top-0.5 right-0.5"
+                                />
+                            </Suspense>
+                        )}
+                    </span>
                     {projectKey ? (
                         <>
                             <h1

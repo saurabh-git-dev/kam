@@ -362,6 +362,66 @@ func TestPilotChat(t *testing.T) {
 		t.Fatal("a refused question reached the model")
 	}
 
+	// The list marks an answer that came since its chat was opened. Opening it moves nothing in the list.
+	marked := func(chat, query string) bool {
+		t.Helper()
+		var page struct {
+			Items []struct {
+				ID              string
+				Working, Unread bool
+			}
+		}
+		if err := json.Unmarshal([]byte(call("member", "GET", "/ai/chats"+query, "", 200)), &page); err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range page.Items {
+			if "/ai/chats/"+row.ID == chat {
+				if row.Working {
+					t.Fatal("a chat without an answer in progress is working")
+				}
+				return row.Unread
+			}
+		}
+		t.Fatalf("%s is not listed", chat)
+		return false
+	}
+	// The dot in the sidebar stands for all chats in the list.
+	news := func(want bool) {
+		t.Helper()
+		check(call("member", "GET", "/ai/chat-news", "", 200), true, fmt.Sprintf(`{"working":false,"unread":%v}`, want))
+	}
+	exec("UPDATE pilot_chats SET seen_at=now() WHERE person_id=$1", member)
+	news(false)
+	chat = start("member", `{}`)
+	replies = []string{scripted("end_turn", block{"text", "News", ""})}
+	ask("member", chat, "Anything new?")
+	used = number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_chats WHERE '/ai/chats/'||id=$1", chat)
+	if !marked(chat, "") {
+		t.Fatal("a new answer is not marked")
+	}
+	news(true)
+	check(call("owner", "GET", "/ai/chat-news", "", 200), true, `"unread":false`)
+	call("member", "GET", chat, "", 200)
+	if marked(chat, "") {
+		t.Fatal("an answer is still marked after its chat was opened")
+	}
+	news(false)
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_chats WHERE '/ai/chats/'||id=$1", chat) != used {
+		t.Fatal("opening a chat moved it in the list")
+	}
+	// An archived chat has no mark, until its person asks more in it.
+	exec("UPDATE pilot_chats SET archived_at=now(),seen_at=now()-interval '1 day' WHERE '/ai/chats/'||id=$1", chat)
+	if marked(chat, "?archived=true") {
+		t.Fatal("an archived chat is marked")
+	}
+	news(false)
+	replies = []string{scripted("end_turn", block{"text", "More", ""})}
+	ask("member", chat, "And now?")
+	if !marked(chat, "") {
+		t.Fatal("a new answer in a restored chat is not marked")
+	}
+	call("member", "GET", chat, "", 200)
+
 	// Answers that end early keep what is safe to keep, and can be tried again.
 	chat = start("member", `{}`)
 	for _, end := range []struct{ reply, ending, kept string }{
@@ -376,6 +436,10 @@ func TestPilotChat(t *testing.T) {
 			out = call("member", "POST", chat+"/messages", `{"retry":true}`, 200)
 		}
 		check(out, true, `"ending":"`+end.ending+`"`)
+		if marked(chat, "") != (end.ending == "cut_off") {
+			t.Fatalf("the mark of an answer that ended with %s is wrong", end.ending)
+		}
+		news(end.ending == "cut_off")
 		if err := json.Unmarshal([]byte(call("member", "GET", chat, "", 200)), &view); err != nil {
 			t.Fatal(err)
 		}

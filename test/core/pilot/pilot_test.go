@@ -268,7 +268,7 @@ func TestOnlyWhenAsked(t *testing.T) {
 	t.Run("opening the board, an item, its summary, a chat and the AI status asks no model", func(t *testing.T) {
 		_, mark := outside.Since(0)
 		for _, path := range []string{project + "/board", project + "/items/" + item.ID, project + "/items/" + item.ID + "/summary",
-			project + "/summary", "/api/v1/ai/chat-filters", "/api/v1/ai", chats, chats + "/" + chat.ID, "/api/v1/projects", project + "/changes"} {
+			project + "/summary", "/api/v1/ai/chat-filters", "/api/v1/ai/chat-news", "/api/v1/ai", chats, chats + "/" + chat.ID, "/api/v1/projects", project + "/changes"} {
 			people.Member.Get(t, path).Want(200)
 		}
 		people.Admin.Get(t, ai).Want(200)

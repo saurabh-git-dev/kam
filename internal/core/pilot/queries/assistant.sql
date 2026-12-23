@@ -118,7 +118,8 @@ RETURNING created_at;
 
 -- name: OpenedAIChat :exec
 -- Opening an archived chat keeps it from being cleaned up. A chat in the list keeps its place.
-UPDATE pilot_chats SET used_at=now() WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid AND archived_at IS NOT NULL;
+UPDATE pilot_chats SET seen_at=now(),used_at=CASE WHEN archived_at IS NULL THEN used_at ELSE now() END
+WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: AIItem :one
 SELECT w.id,p.key AS project_key,w.number,w.title,w.description,w.priority,st.name AS state,st.state_group,
@@ -223,7 +224,13 @@ WHERE m.person_id=sqlc.arg(actor)::uuid
 RETURNING id;
 
 -- name: AIChats :many
-SELECT c.id,c.title,c.used_at,c.category,(c.archived_at IS NOT NULL)::boolean AS archived FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
+-- Unread is an answer since the chat was last opened. One that was stopped or failed is none, and an archived chat,
+-- such as a summary, was read where it was asked for.
+SELECT c.id,c.title,c.used_at,c.category,(c.archived_at IS NOT NULL)::boolean AS archived,
+ coalesce(c.working_until>now(),false)::boolean AS working,
+ (c.archived_at IS NULL AND coalesce(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at,false))::boolean AS unread
+FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
+LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.chat_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
 WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>''
  AND (c.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean
  AND (sqlc.narg(category)::text IS NULL OR c.category=sqlc.narg(category)::text)
@@ -232,6 +239,14 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>''
  AND (sqlc.narg(used_before)::timestamptz IS NULL OR c.used_at<sqlc.narg(used_before)::timestamptz
   OR c.used_at=sqlc.narg(used_before)::timestamptz AND c.id>sqlc.narg(after_id)::uuid)
 ORDER BY c.used_at DESC,c.id LIMIT 200;
+
+-- name: AIChatNews :one
+-- Whether any chat in the person's list is working or unread, by the rules of AIChats.
+SELECT coalesce(bool_or(c.working_until>now()),false)::boolean AS working,
+ coalesce(bool_or(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at),false)::boolean AS unread
+FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
+LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.chat_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
+WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>'' AND c.archived_at IS NULL;
 
 -- name: AIChatFilters :one
 -- What the person's chat list can be narrowed to: the categories their chats have, and whether any is archived.

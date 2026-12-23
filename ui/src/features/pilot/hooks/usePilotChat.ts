@@ -1,5 +1,5 @@
 import type { ChangeChatInput } from "@kam/api"
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import {
@@ -46,6 +46,12 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         enabled: !!id,
         refetchInterval: (query) => (query.state.data?.working ? 3000 : false),
     })
+    // Loading the chat marked it as seen, which the list shows once it is read again.
+    const { isFetchedAfterMount: opened } = chat
+    const busy = chat.data?.working
+    useEffect(() => {
+        if (opened) void client.invalidateQueries({ queryKey: pilotKeys.chats(workspace) })
+    }, [client, workspace, opened, busy])
     const answer = useAnswer(id)
     const answering = useAnswering()
     const projects = ai.data?.projects.filter((p) => p.mode !== "off") ?? []

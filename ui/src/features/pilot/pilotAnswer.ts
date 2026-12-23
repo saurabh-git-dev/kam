@@ -43,6 +43,8 @@ export const useAnswer = (chat?: string) =>
     useSyncExternalStore(watch, () => running.get(chat ?? ""))
 export const useAnswering = () =>
     useSyncExternalStore(watch, () => [...running.values()].some((answer) => !answer.research))
+/** Whether any answer is being written in this tab, longer work included. */
+export const useWorking = () => useSyncExternalStore(watch, () => running.size > 0)
 export function stopAnswers() {
     // Longer work goes on, so it can be opened again later.
     for (const answer of running.values()) if (!answer.research) answer.stop()
@@ -166,11 +168,16 @@ export async function ask(
     })()
 }
 
-/** Loads a chat again after an answer. After Stop or a lost connection, kam needs a moment to save what there was. */
+/**
+ * Loads a chat again after an answer. After Stop or a lost connection, kam needs a moment to save what there was.
+ * Loading marks the chat as seen, so one that is not on screen is only forgotten, and loads when it is opened.
+ */
 export async function reloadChat(client: QueryClient, chatKey: string[], interrupted: boolean) {
     for (let i = 0; i < (interrupted ? 8 : 1); i++) {
         if (interrupted) await new Promise((next) => setTimeout(next, 250))
-        await client.refetchQueries({ queryKey: chatKey, exact: true, type: "all" })
+        if (!client.getQueryCache().find({ queryKey: chatKey, exact: true })?.isActive())
+            return client.removeQueries({ queryKey: chatKey, exact: true })
+        await client.refetchQueries({ queryKey: chatKey, exact: true })
         const last = client
             .getQueryData<{ messages: { role: string; ending?: string }[] }>(chatKey)
             ?.messages.at(-1)

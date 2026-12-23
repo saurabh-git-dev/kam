@@ -71,6 +71,16 @@ func (s Handlers) ChatFilters(c *gin.Context) {
 	c.JSON(200, ChatFiltersAnswer{Categories: filters.Categories, Archived: filters.Archived})
 }
 
+// ChatNews says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
+func (s Handlers) ChatNews(c *gin.Context) {
+	news, err := s.Queries.AIChatNews(c.Request.Context(), base.Me(c).ID)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	c.JSON(200, ChatNewsAnswer{Working: news.Working, Unread: news.Unread})
+}
+
 // chatScope turns project keys into a scope. No keys means every project the person can read, also later ones.
 func (s Handlers) chatScope(c *gin.Context, keys []string) ([]uuid.UUID, error) {
 	if len(keys) == 0 {
@@ -609,6 +619,11 @@ type ListChatsQuery struct {
 type ChatFiltersAnswer struct {
 	Categories []string `json:"categories"`
 	Archived   bool     `json:"archived"`
+}
+
+type ChatNewsAnswer struct {
+	Working bool `json:"working"`
+	Unread  bool `json:"unread"`
 }
 
 type NewChatInput struct {

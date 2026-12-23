@@ -83,6 +83,7 @@ erDiagram
 | working_on | bigint | yes |  |
 | category | text |  | ''::text |
 | archived_at | timestamp with time zone | yes |  |
+| seen_at | timestamp with time zone |  | now() |
 
 - CHECK ((length(category) <= 60))
 - CHECK ((length(title) <= 120))

@@ -215,7 +215,7 @@ func TestAssistant(t *testing.T) {
 	has(call("member", "GET", "/ai/chats/"+summarized.Chat, "", 200), `"category":"Summaries"`, `"archived":true`, "in progress", "Summarize TST-")
 	call("viewer", "GET", "/ai/chats/"+summarized.Chat, "", 404)
 	hasNot(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
-	has(call("member", "GET", "/ai/chats?archived=true&category=Summaries", "", 200), summarized.Chat)
+	has(call("member", "GET", "/ai/chats?archived=true&category=Summaries", "", 200), summarized.Chat, `"unread":false`)
 	has(call("member", "GET", "/ai/chat-filters", "", 200), `"categories":["Summaries"]`, `"archived":true`)
 
 	// A new comment marks it out of date, and only asking again replaces it, in the same chat.

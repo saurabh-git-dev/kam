@@ -16,6 +16,9 @@ export const Search = lazy(() =>
 export const Pilot = lazy(() =>
     import("../features/pilot/Pilot").then((m) => ({ default: m.Pilot })),
 )
+export const PilotDot = lazy(() =>
+    import("../features/pilot/PilotDot").then((m) => ({ default: m.PilotDot })),
+)
 export const ReleaseDot = lazy(() =>
     import("../features/settings/components/Releases/ReleaseDot").then((m) => ({
         default: m.ReleaseDot,

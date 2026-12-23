@@ -12,6 +12,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/ai", s.AIStatus).Returns(200, AIStatusAnswer{})
 	scoped.GET("/ai/people", middleware.Need("ai.use"), s.People).Returns(200, base.Page[queries.AIPeopleRow]{})
 	scoped.GET("/ai/chats", s.ListChats).Query(ListChatsQuery{}).Returns(200, base.Page[queries.AIChatsRow]{}).Problems(400)
+	scoped.GET("/ai/chat-news", s.ChatNews).Returns(200, ChatNewsAnswer{})
 	scoped.GET("/ai/chat-filters", s.ChatFilters).Returns(200, ChatFiltersAnswer{})
 	scoped.POST("/ai/chats", middleware.Need("ai.use"), s.NewChat).Reads(NewChatInput{}).Returns(201, NewChatAnswer{}).Problems(400, 404, 409)
 	scoped.GET("/ai/chats/:chat", s.ShowChat).Returns(200, ShowChatAnswer{}).Problems(404)

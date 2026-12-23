@@ -1,3 +1,4 @@
+import type { AIChatsRow } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
@@ -8,6 +9,8 @@ import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingRows } from "../../../../shared/components/Loading"
 import { pilotHere } from "../../hooks/usePilotChat"
+import { useAnswer } from "../../pilotAnswer"
+import { AnswerDot } from "../../PilotDot"
 import { TipButton } from "../../TipButton"
 import { ChatFilterMenu, filterName } from "./ChatFilter"
 
@@ -25,7 +28,10 @@ export function ChatList({
     const router = useRouter()
     const [words, setWords] = useState("")
     const [filter, setFilter] = useState<ChatFilter>({})
-    const list = useQuery(listChatsOptions(workspace, undefined, filter))
+    const list = useQuery({
+        ...listChatsOptions(workspace, undefined, filter),
+        refetchInterval: (query) => (query.state.data?.some((row) => row.working) ? 3000 : false),
+    })
     const shown = words.trim().toLowerCase()
     const chats = list.data?.filter((row) => row.title.toLowerCase().includes(shown)) ?? []
     return (
@@ -78,13 +84,14 @@ export function ChatList({
                 {chats.map((row) => (
                     <AppLink
                         key={row.id}
-                        className="flex w-full items-center rounded-md p-2 text-[13px] font-medium transition-colors hover:bg-muted aria-[current=page]:bg-primary/12 aria-[current=page]:text-(--link)"
+                        className="flex w-full items-center gap-2 rounded-md p-2 text-[13px] font-medium transition-colors hover:bg-muted aria-[current=page]:bg-primary/12 aria-[current=page]:text-(--link)"
                         href={pilotHere + "?chat=" + row.id}
                         aria-current={row.id === id ? "page" : undefined}
                         title={row.title}
                         onClick={close}
                     >
-                        <span className="truncate">{row.title}</span>
+                        <span className="grow truncate">{row.title}</span>
+                        <ChatDot chat={row} open={row.id === id} />
                     </AppLink>
                 ))}
                 {list.data && !chats.length && (
@@ -97,6 +104,13 @@ export function ChatList({
             </p>
         </aside>
     )
+}
+
+function ChatDot({ chat, open }: { chat: AIChatsRow; open: boolean }) {
+    const working = !!useAnswer(chat.id) || chat.working
+    // An open chat shows its answer itself.
+    if (!working && (!chat.unread || open)) return null
+    return <AnswerDot working={working} />
 }
 
 function emptyText(shown: string, filter: ChatFilter) {

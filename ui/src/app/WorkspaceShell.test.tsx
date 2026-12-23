@@ -1,0 +1,90 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { act, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { WorkspaceShell } from "./WorkspaceShell"
+import { pilotApi, pilotKeys } from "../shared/api/hooks/pilot"
+import { ask } from "../features/pilot/pilotAnswer"
+
+vi.mock("@tanstack/react-router", async (original) => ({
+    ...(await original<typeof import("@tanstack/react-router")>()),
+    useRouter: () => ({ subscribe: () => () => {}, history: { push: vi.fn() } }),
+}))
+vi.mock("../shared/lib/readSync", () => ({ useReadSync: () => {} }))
+
+/** The app's frame with its side bar open, or closed as on a phone. */
+async function frame(news: { working: boolean; unread: boolean }, open = true) {
+    vi.stubGlobal("innerWidth", open ? 1280 : 400)
+    vi.stubGlobal("matchMedia", () => ({
+        matches: open,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    }))
+    const asked = vi.spyOn(pilotApi, "chatNews").mockImplementation(async () => news)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+        <QueryClientProvider client={client}>
+            <WorkspaceShell
+                name="kam"
+                projects={[]}
+                person="Jordan"
+                logout={vi.fn()}
+                heading="Wiki"
+                commands={null}
+                workspace="w"
+            >
+                <p>Page</p>
+            </WorkspaceShell>
+        </QueryClientProvider>,
+    )
+    await waitFor(() =>
+        expect(client.getQueryData([...pilotKeys.chats("w"), "news"])).toEqual(news),
+    )
+    return { client, asked }
+}
+const label = () => screen.queryByRole("img", { name: /Working|New answer/ })
+
+describe("the dot after Pilot in the side bar", () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+        vi.unstubAllGlobals()
+    })
+
+    it.each([
+        ["one or more chats at work", true, false, "Working"],
+        ["one at work and another to be seen", true, true, "Working"],
+        ["all finished, some to be seen", false, true, "New answer"],
+        ["all seen", false, false, undefined],
+    ])("%s", async (_, working, unread, wanted) => {
+        await frame({ working, unread })
+        await waitFor(() => expect(label()?.getAttribute("aria-label")).toBe(wanted))
+        expect(!!label()?.className.includes("animate-pulse")).toBe(working)
+        if (wanted)
+            expect(screen.getByRole("link", { name: /^Pilot/ }).contains(label())).toBe(true)
+    })
+
+    it("shows on the button that opens a closed side bar", async () => {
+        await frame({ working: false, unread: true }, false)
+        expect(screen.queryByRole("link", { name: /^Pilot/ })).toBeNull()
+        await waitFor(() => expect(label()).toBeTruthy())
+    })
+
+    it("pulses for an answer written in this tab, and is read again when it ends", async () => {
+        let send!: ReadableStreamDefaultController<Uint8Array>
+        const body = new ReadableStream<Uint8Array>({ start: (control) => void (send = control) })
+        const news = { working: false, unread: false }
+        const { client, asked } = await frame(news)
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => new Response(body)),
+        )
+        await act(() =>
+            ask("/x", "c1", { text: "Why?" }, 0, () =>
+                client.invalidateQueries({ queryKey: pilotKeys.chats("w") }),
+            ),
+        )
+        expect(label()?.getAttribute("aria-label")).toBe("Working")
+        asked.mockResolvedValue({ working: false, unread: true })
+        send.enqueue(new TextEncoder().encode('{"end":true}\n'))
+        await waitFor(() => expect(label()?.getAttribute("aria-label")).toBe("New answer"))
+    })
+})

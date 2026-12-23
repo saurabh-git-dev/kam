@@ -39,6 +39,13 @@ export const chatFiltersOptions = (workspace: string) =>
         queryFn: ({ signal }) => pilotApi.chatFilters({ signal }),
     })
 
+/** Whether any of the person's chats is working or has an answer they have not seen. */
+export const chatNewsOptions = (workspace: string) =>
+    queryOptions({
+        queryKey: [...pilotKeys.chats(workspace), "news"],
+        queryFn: ({ signal }) => pilotApi.chatNews({ signal }),
+    })
+
 export type ChatFilter = { archived?: boolean; category?: string }
 
 export const showChatOptions = (workspace: string, chat: string) =>
