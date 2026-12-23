@@ -7,7 +7,7 @@ import { ChatStart } from "./ChatStart"
 import { noteClass } from "./classes"
 import { Answer, AnswerBody, LiveAnswer, Question, Working } from "./Message"
 import { Scope } from "./Scope"
-import { Thinking } from "./Thoughts"
+import { Thinking, timeOf } from "./Thoughts"
 
 export const columnClass = cn("mx-auto w-full max-w-195 p-5 max-md:p-3.5")
 
@@ -61,15 +61,25 @@ function Opening({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }
 /** The summary of what the model thinks at this moment. Progress shows it, and it folds once the model goes on. */
 function thinkingNow({ parts, thinkingSince }: NonNullable<PilotChat["answer"]>) {
     const last = parts.at(-1)
-    return thinkingSince && last?.thought && last.seconds === undefined ? last : undefined
+    return thinkingSince && last?.thought && last.took === undefined ? last : undefined
 }
 
 function Progress({ answer }: { answer: NonNullable<PilotChat["answer"]> }) {
     // A lookup that runs shows that itself.
     if (answer.parts.at(-1)?.step?.running) return null
     if (answer.stopping) return <Working label="Stopping" />
-    if (answer.thinkingSince)
-        return <Thinking since={answer.thinkingSince} thought={thinkingNow(answer)?.thought} />
+    if (answer.thinkingSince) {
+        // Counts on after a lookup, as the fold does.
+        const earlier = timeOf(
+            answer.parts.slice(answer.parts.findLastIndex((part) => part.text) + 1),
+        )
+        return (
+            <Thinking
+                since={answer.thinkingSince - earlier}
+                thought={thinkingNow(answer)?.thought}
+            />
+        )
+    }
     return <Working label="Pilot is working" />
 }
 

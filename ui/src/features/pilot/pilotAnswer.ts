@@ -11,8 +11,8 @@ export type Piece = {
     step?: (Step & { running?: boolean }) | null
     /** A summary of what the model thought. */
     thought?: string
-    /** How long it thought, which only the live answer knows. */
-    seconds?: number
+    /** How many milliseconds it thought, which only the live answer knows. */
+    took?: number
 }
 /** `before` is how many questions the chat had, so saved parts of this answer are not shown twice. */
 type Answer = {
@@ -60,13 +60,10 @@ export type Writing = {
 /** One line of the answer as it is written: one of ChatQuiet, ChatThinking, ChatThought, ChatText, ChatStep and, last, ChatEnd. */
 type Line = Partial<ChatThinking & ChatThought & ChatText & ChatStep & ChatEnd>
 
-export const secondsSince = (since: number, now = Date.now()) =>
-    Math.max(0, Math.floor((now - since) / 1000))
-
 function add(parts: Piece[], { text, thought, step, running: busy }: Line): Piece[] {
     const last = parts[parts.length - 1]
     if (thought)
-        return last?.thought && last.seconds === undefined
+        return last?.thought && last.took === undefined
             ? [...parts.slice(0, -1), { thought: last.thought + thought }]
             : [...parts, { thought }]
     if (text)
@@ -154,7 +151,7 @@ export async function ask(
                     if (!part.thinking && thinkingSince && last?.thought)
                         parts = [
                             ...parts.slice(0, -1),
-                            { ...last, seconds: secondsSince(thinkingSince) },
+                            { ...last, took: Date.now() - thinkingSince },
                         ]
                     thinkingSince = part.thinking ? Date.now() : undefined
                 }

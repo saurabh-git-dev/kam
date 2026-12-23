@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kam/ui"
 import { Check, ChevronRight, CircleAlert, RefreshCw } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
@@ -28,9 +28,19 @@ function StepIcon({ step }: { step: Step }) {
     return <Icon size={13} className="relative top-0.5" aria-hidden />
 }
 
-export function PilotFold({ title, children }: { title: string; children: ReactNode }) {
+/** The preview shows only while it is closed. */
+export function PilotFold({
+    title,
+    preview,
+    children,
+}: {
+    title: string
+    preview?: string
+    children: ReactNode
+}) {
+    const [open, setOpen] = useState(false)
     return (
-        <Collapsible>
+        <Collapsible open={open} onOpenChange={setOpen} className="max-w-full">
             <CollapsibleTrigger className="group/steps flex items-center gap-1 text-[13px] font-medium text-muted">
                 <ChevronRight
                     size={13}
@@ -39,6 +49,9 @@ export function PilotFold({ title, children }: { title: string; children: ReactN
                 />
                 {title}
             </CollapsibleTrigger>
+            {preview && !open && (
+                <p className="mt-0.5 truncate pl-4.25 text-[13px] text-muted">{preview}</p>
+            )}
             <CollapsibleContent className="mt-1.5 pl-3">{children}</CollapsibleContent>
         </Collapsible>
     )

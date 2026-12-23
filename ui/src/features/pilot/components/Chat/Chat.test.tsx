@@ -146,11 +146,26 @@ describe("Pilot's chat screen", () => {
         expect(screen.queryByText(/Plan/)).toBeNull()
         expect(screen.queryByRole("button")).toBeNull()
 
-        rerender(live({ parts: [{ thought, seconds: 12 }, { text: "Two items." }] }))
-        expect(screen.queryByText(/Compare/)).toBeNull()
+        rerender(live({ parts: [{ thought, took: 11_800 }, { text: "Two items." }] }))
+        expect(screen.getByText(/^Compare/)).toBeTruthy()
+        expect(screen.queryByText(/Plan/)).toBeNull()
         await userEvent.click(screen.getByRole("button", { name: "Thought for 12 s" }))
-        expect(screen.getByText(/Plan\s+Compare/)).toBeTruthy()
+        expect(screen.getByText(/Compare/).textContent).toMatch(/^Plan\s+Compare/)
         expect(container.querySelector("a, img")).toBeNull()
+    })
+
+    it("counts on when it thinks again after a lookup, and shows no zero", () => {
+        const lookup = { step: { id: "a", text: "Read a" } }
+        const { rerender } = render(
+            live({
+                parts: [{ thought: "First", took: 1600 }, lookup],
+                thinkingSince: Date.now() - 1500,
+            }),
+        )
+        expect(screen.getByText("3 s")).toBeTruthy()
+        expect(screen.getByText("First")).toBeTruthy()
+        rerender(live({ parts: [{ thought: "First", took: 300 }, { text: "Done." }] }))
+        expect(screen.getByRole("button", { name: "Thought for 1 s" })).toBeTruthy()
     })
 
     it("folds a saved summary, and thinking between lookups into one", async () => {
@@ -197,7 +212,7 @@ describe("Pilot's chat screen", () => {
             line({ text: "Because." })
             await waitFor(() =>
                 expect(result.current?.parts).toEqual([
-                    { thought: "One, two", seconds: 0 },
+                    { thought: "One, two", took: expect.any(Number) },
                     { text: "Because." },
                 ]),
             )
