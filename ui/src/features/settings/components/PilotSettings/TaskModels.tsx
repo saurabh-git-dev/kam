@@ -5,8 +5,7 @@ import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Listed } from "../../SettingsParts"
 import { usePilotSettingsSave } from "../../hooks/usePilotSettingsSave"
-import { Picker } from "./Picker"
-import { nameOf } from "./providers"
+import { EffortSelect, ModelSelect } from "../../../../shared/components/ModelSelect"
 import { TaskList } from "./TaskList"
 
 const about = {
@@ -27,16 +26,8 @@ const about = {
 export type Saved = ChosenModelInput
 
 /** A model as it is chosen from: its name and provider. */
-export const modelLabel = (one: Available) => (one.name || one.model) + " · " + nameOf(one.provider)
-
 /** An effort level from a picker, where the empty one is the model's default. */
 export const level = (value: string) => (value || undefined) as Saved["effort"]
-
-/** The levels a model has, with "Default" first. */
-export const effortItems = (one?: Available) => [
-    { value: "", label: "Default effort" },
-    ...(one?.effortLevels ?? []).map((each) => ({ value: each, label: each })),
-]
 
 export const saved = (models: ChosenModel[]): Saved[] =>
     models.map(({ model, effort }) => ({ model, effort: effort || undefined }))
@@ -106,20 +97,19 @@ function ChatModel({
     const model = available.find((one) => one.id === chosen?.model)
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <Picker
+            <ModelSelect
                 label="Model for chats"
                 value={model ? model.id : ""}
-                placeholder="Choose a model"
                 disabled={busy}
-                items={available.map((one) => ({ value: one.id, label: modelLabel(one) }))}
+                models={available}
                 onChange={(id) => onChange([{ model: id }])}
             />
             {model && (model.effortLevels?.length ?? 0) > 0 && (
-                <Picker
+                <EffortSelect
                     label="Effort for chats"
-                    value={chosen.effort}
+                    value={chosen.effort ?? ""}
                     disabled={busy}
-                    items={effortItems(model)}
+                    levels={model.effortLevels ?? []}
                     onChange={(effort) => onChange([{ model: model.id, effort: level(effort) }])}
                 />
             )}

@@ -1,8 +1,8 @@
 import type { Available, TaskSetting } from "@kam/api"
 import { ArrowDown, ArrowUp, Trash2 } from "@kam/ui/icons"
 import { IconAction, List, Row, RowText } from "../../SettingsParts"
-import { Picker } from "./Picker"
-import { effortItems, level, modelLabel, saved, type Saved } from "./TaskModels"
+import { EffortSelect, ModelSelect, ProviderMark } from "../../../../shared/components/ModelSelect"
+import { level, saved, type Saved } from "./TaskModels"
 
 /** The models of a task in the order Pilot tries them. */
 export function TaskList({
@@ -30,22 +30,29 @@ export function TaskList({
                 <List label={"Models for " + task.task}>
                     {task.models.map((one, i) => {
                         const model = available.find((m) => m.id === one.model)
-                        const name = model ? modelLabel(model) : "A model that cannot answer now"
+                        const name = model
+                            ? model.name || model.model
+                            : "A model that cannot answer now"
                         return (
                             <Row key={one.model}>
                                 <span className="w-4 text-muted">{i + 1}</span>
                                 <RowText
-                                    title={name}
+                                    title={
+                                        <span className="flex min-w-0 items-center gap-2">
+                                            {model && <ProviderMark provider={model.provider} />}
+                                            <span className="truncate">{name}</span>
+                                        </span>
+                                    }
                                     about={
                                         one.available ? undefined : "Off, or no account may use it."
                                     }
                                 />
                                 {model && (model.effortLevels?.length ?? 0) > 0 && (
-                                    <Picker
+                                    <EffortSelect
                                         label={"Effort for " + name}
-                                        value={one.effort}
+                                        value={one.effort ?? ""}
                                         disabled={busy}
-                                        items={effortItems(model)}
+                                        levels={model.effortLevels ?? []}
                                         onChange={(effort) =>
                                             change(
                                                 list.map((m, at) =>
@@ -82,12 +89,12 @@ export function TaskList({
                 </List>
             )}
             {left.length > 0 && (
-                <Picker
+                <ModelSelect
                     label={"Add a model for " + task.task}
                     value=""
                     placeholder={list.length ? "Add a fallback model" : "Choose a model"}
                     disabled={busy}
-                    items={left.map((one) => ({ value: one.id, label: modelLabel(one) }))}
+                    models={left}
                     onChange={(id) => change([...list, { model: id }])}
                 />
             )}

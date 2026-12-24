@@ -127,7 +127,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                         submit()
                     }}
                 />
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Scope
                         value={chat.scope}
                         projects={chat.projects}
@@ -147,7 +147,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                             For <AppLink href={"/wiki?page=" + page.id}>{page.title}</AppLink>
                         </span>
                     )}
-                    <span className="ml-auto flex items-center gap-1">
+                    <span className="ml-auto flex min-w-0 items-center gap-1">
                         <ContextMeter
                             used={fill(chat).used}
                             estimated={!!chat.chat.data?.contextEstimated}
@@ -158,8 +158,8 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                             chosen={chat.chosen}
                             disabled={!enabled}
                         />
+                        <SendButton chat={chat} text={text} />
                     </span>
-                    <SendButton chat={chat} text={text} />
                 </div>
             </div>
             <small className="block text-center text-muted">

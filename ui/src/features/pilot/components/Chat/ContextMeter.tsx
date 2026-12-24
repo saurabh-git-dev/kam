@@ -39,7 +39,7 @@ export function ContextMeter({
                     className={part >= 0.8 ? "stroke-amber-500" : "stroke-primary"}
                 />
             </svg>
-            {Math.round(part * 100)}%
+            {part > 0 && part < 0.01 ? "<1" : Math.round(part * 100)}%
         </span>
     )
 }
