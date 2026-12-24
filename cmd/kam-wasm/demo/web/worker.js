@@ -1,6 +1,7 @@
 // The demo's server: PGlite and kam's Go API, compiled to wasm, in one module Worker. The page passes it
 // each /api request with a MessagePort to answer on.
 import { PGlite } from "./pglite/index.js"
+import { pg_trgm } from "./pglite/contrib/pg_trgm.js"
 import "./wasm_exec.js"
 
 const DEMO = { login: "admin@demo.test", password: "demo-password" }
@@ -66,7 +67,7 @@ const ready = (async () => {
             const request = indexedDB.deleteDatabase("/pglite/kam-demo")
             request.onsuccess = request.onerror = request.onblocked = resolve
         })
-    db = await PGlite.create({ dataDir: "idb://kam-demo", loadDataDir })
+    db = await PGlite.create({ dataDir: "idb://kam-demo", loadDataDir, extensions: { pg_trgm } })
     log(fresh ? "PGlite ready, demo database loaded" : "PGlite ready")
     globalThis.kamPg = (message) =>
         db.runExclusive(() => db.execProtocolRaw(message, { syncToFs: false }))

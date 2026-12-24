@@ -5,13 +5,14 @@ import { spawn } from "node:child_process"
 import { writeFile } from "node:fs/promises"
 import { gzipSync } from "node:zlib"
 import { PGlite } from "@electric-sql/pglite"
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm"
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket"
 
 const [binary, out] = process.argv.slice(2)
 const DEMO = { name: "Demo Admin", email: "admin@demo.test", password: "demo-password" }
 const port = 55441, apiPort = 18291, origin = `http://127.0.0.1:${apiPort}`
 
-const db = await PGlite.create()
+const db = await PGlite.create({ extensions: { pg_trgm } })
 const socket = new PGLiteSocketServer({ db, port, host: "127.0.0.1" })
 await socket.start()
 const kam = spawn(binary, [], {

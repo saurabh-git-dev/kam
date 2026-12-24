@@ -34,6 +34,8 @@ printf '{"stamp":"%s"}\n' "$stamp" >"$runtime/version.json"
 
 pglite="$demo/node_modules/@electric-sql/pglite/dist"
 cp "$pglite"/*.js "$pglite"/pglite.wasm "$pglite"/pglite.data "$pglite"/initdb.wasm "$runtime/pglite/"
+# Title search uses trigrams.
+mkdir -p "$runtime/pglite/contrib" && cp "$pglite"/contrib/pg_trgm.js "$runtime/pglite/contrib/" && cp "$pglite"/pg_trgm.tar.gz "$runtime/pglite/"
 cp "$demo/web/worker.js" "$demo/web/boot.js" "$runtime/"
 cp "$demo/web/sw.js" "$out/"
 
