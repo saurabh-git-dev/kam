@@ -410,7 +410,10 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 func (a Adapter) Complete(ctx context.Context, s inference.Settings, request inference.Request) (inference.Answer, error) {
 	// Some of these models think first, and that counts towards the limit too.
 	body := a.body(s, []chatMessage{{Role: "system", Content: request.System}, {Role: "user", Content: request.Prompt}}, request.MaxTokens)
-	body["response_format"] = map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "answer", "strict": true, "schema": request.Schema}}
+	// Plain text asks for no format.
+	if request.Schema != nil {
+		body["response_format"] = map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "answer", "strict": true, "schema": request.Schema}}
+	}
 	res, err := a.send(ctx, s, "POST", "/chat/completions", body)
 	if err != nil {
 		return inference.Answer{}, err

@@ -86,12 +86,17 @@ func refusal(err error) error {
 
 func (Provider) Complete(ctx context.Context, s inference.Settings, request inference.Request) (inference.Answer, error) {
 	client := client(s)
+	output := anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(request.Effort)}
+	// A format without a schema is refused, so plain text asks for none.
+	if request.Schema != nil {
+		output.Format = anthropic.BetaJSONOutputFormatParam{Schema: request.Schema}
+	}
 	message, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
 		Model:        model(s),
 		MaxTokens:    request.MaxTokens,
 		System:       []anthropic.BetaTextBlockParam{{Text: request.System}},
 		Messages:     []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(request.Prompt))},
-		OutputConfig: anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(request.Effort), Format: anthropic.BetaJSONOutputFormatParam{Schema: request.Schema}},
+		OutputConfig: output,
 		// Design §8.1: a declined request is retried on the server by a suitable model.
 		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
 		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
