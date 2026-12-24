@@ -56,7 +56,13 @@ const answer = (connections: Connection[]): ConnectionsAnswer => ({
 
 beforeEach(() => {
     vi.spyOn(settingsApi, "integrationErrors").mockResolvedValue({ items: [], next: "" })
-    vi.spyOn(pilotApi, "aIStatus").mockResolvedValue({ codeHosts: [], enabled: true, projects: [] })
+    vi.spyOn(pilotApi, "aIStatus").mockResolvedValue({
+        codeHosts: [],
+        enabled: true,
+        projects: [],
+        models: [],
+        chatDefault: null,
+    })
 })
 afterEach(() => vi.restoreAllMocks())
 

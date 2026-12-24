@@ -4,9 +4,11 @@ import (
 	"context"
 	"log"
 
+	"kam/internal/core/ai"
 	"kam/internal/core/pilot/assistant"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // ErrNoModel is the answer when a task has no model that can answer now.
@@ -28,6 +30,41 @@ func (s Service) Providers(ctx context.Context, task, effort string) (assistant.
 	if task == TaskChat && len(models) > 1 {
 		models = models[:1]
 	}
+	return s.providersFor(ctx, out, models, effort)
+}
+
+// ChatProviders asks the one model a chat uses. A chat has no fallback: a model that cannot answer now is no model.
+func (s Service) ChatProviders(ctx context.Context, model uuid.UUID, effort string) (assistant.Providers, error) {
+	out := assistant.Providers{HTTP: s.ClaudeHTTP}
+	settings, err := s.Queries.AISettings(ctx)
+	if err != nil {
+		return out, err
+	}
+	out.Instructions = settings.ChatInstructions
+	available, err := ai.AvailableModels(ctx, s.DB)
+	if err != nil {
+		return out, err
+	}
+	models := taskModels([]Chosen{{Model: model, Effort: effort}}, available)
+	return s.providersFor(ctx, out, models, "")
+}
+
+// ChatModel is the model a chat asks: its own, else the one set for chats, with how hard it thinks.
+func (s Service) ChatModel(ctx context.Context, own pgtype.UUID, effort string) (Chosen, error) {
+	if own.Valid {
+		return Chosen{Model: own.Bytes, Effort: effort}, nil
+	}
+	set, err := chosen(ctx, s.Queries)
+	if err != nil {
+		return Chosen{}, err
+	}
+	if len(set[TaskChat]) == 0 {
+		return Chosen{}, ErrNoModel
+	}
+	return set[TaskChat][0], nil
+}
+
+func (s Service) providersFor(ctx context.Context, out assistant.Providers, models []TaskModel, effort string) (assistant.Providers, error) {
 	failed := map[uuid.UUID]bool{}
 	for _, model := range models {
 		seats, err := s.AI.Seats(ctx, model.ID)

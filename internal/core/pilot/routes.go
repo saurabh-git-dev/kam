@@ -17,6 +17,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/ai/chats/:chat", s.ShowChat).Returns(200, ShowChatAnswer{}).Problems(404)
 	scoped.POST("/ai/chats/:chat", s.ChangeChat).Reads(ChangeChatInput{}).Returns(204, nil).Problems(400, 404)
 	scoped.POST("/ai/chats/:chat/remove", s.RemoveChat).Returns(204, nil).Problems(404)
+	scoped.POST("/ai/chats/:chat/compact", middleware.Need("ai.use"), s.CompactChat).Returns(204, nil).Problems(404, 409, 422, 429, 502)
 	scoped.POST("/ai/chats/:chat/stop", s.StopResearch).Returns(204, nil).Problems(404)
 	scoped.GET("/ai/repositories", middleware.Need("ai.use"), s.Repositories).Query(RepositoriesQuery{}).Returns(200, RepositoriesAnswer{}).Problems(409, 502)
 	scoped.POST("/ai/chats/:chat/messages", middleware.Need("ai.use"), s.AskChat).Reads(AskChatInput{}).Streams(200, "application/x-ndjson", ChatQuiet{}, ChatThinking{}, ChatThought{}, ChatText{}, ChatStep{}, ChatEnd{}).Problems(400, 404, 409, 422, 429, 502)

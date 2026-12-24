@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"kam/internal/core/ai"
 	"kam/internal/core/base"
 	"kam/internal/core/items"
 	"kam/internal/core/pilot/assistant"
@@ -186,6 +187,8 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		return
 	}
 	entries := []assistant.Entry{}
+	var filled int32
+	estimated := true
 	if !chat.Locked {
 		rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat.ID, Actor: person.ID})
 		if err != nil {
@@ -202,6 +205,11 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			base.ItemError(c, err)
 			return
 		}
+		used, err := s.Queries.ChatRequestUsage(ctx, chat.ID)
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
 		for i := range entries {
 			if entries[i].Role != "assistant" {
 				continue
@@ -210,7 +218,11 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			if entries[i].ID = row.ID; row.Good != nil {
 				entries[i].Rating = &assistant.Rating{Good: *row.Good, Reason: row.Reason, Note: row.Note}
 			}
+			if at := slices.IndexFunc(used, func(u queries.ChatRequestUsageRow) bool { return row.RequestID != nil && u.RequestID == *row.RequestID }); at >= 0 {
+				entries[i].Used = &assistant.Used{Tokens: used[at].Tokens, Cost: used[at].Cost, Model: used[at].Model}
+			}
 		}
+		filled, estimated = ContextOf(chat.ContextTokens, rows)
 	}
 	projects, err := s.Queries.AIProjects(ctx, person.ID)
 	if err != nil {
@@ -224,7 +236,49 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		}
 	}
 	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Working: chat.Working,
-		Category: chat.Category, Archived: chat.Archived})
+		Category: chat.Category, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
+		ContextEstimated: estimated})
+}
+
+func modelOf(id pgtype.UUID) *uuid.UUID {
+	if !id.Valid {
+		return nil
+	}
+	model := uuid.UUID(id.Bytes)
+	return &model
+}
+
+// CompactChat summarises the chat so far, so that the model reads the summary in place of the messages before it.
+func (s Handlers) CompactChat(c *gin.Context) {
+	chat, err := s.ownChat(c)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	if chat.Working {
+		aiError(c, Refusal{Status: 409, Message: "Pilot is still working on this. Wait until it finishes, or stop it."})
+		return
+	}
+	if chat.Locked {
+		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read. Start a new chat."})
+		return
+	}
+	who, _, err := s.aiProjects(c)
+	if err != nil {
+		aiError(c, err)
+		return
+	}
+	// It keeps going when the person closes the page, because the call is billed either way.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), aiTimeout)
+	defer cancel()
+	writer := http.NewResponseController(c.Writer)
+	_ = writer.SetReadDeadline(time.Now().Add(aiTimeout + 15*time.Second))
+	_ = writer.SetWriteDeadline(time.Now().Add(aiTimeout + 15*time.Second))
+	if err := s.Service.CompactChat(ctx, who, chat.ID); err != nil {
+		aiError(c, err)
+		return
+	}
+	c.Status(204)
 }
 
 func (s Handlers) ChangeChat(c *gin.Context) {
@@ -376,6 +430,33 @@ func (s Handlers) AskChat(c *gin.Context) {
 		return
 	}
 	defer a.Outside.Close()
+	own, effort := chat.ModelID, chat.Effort
+	if input.Model != nil {
+		own, effort = pgtype.UUID{Bytes: *input.Model, Valid: true}, input.Effort
+	}
+	choice, err := s.Service.ChatModel(ctx, own, effort)
+	if err != nil {
+		aiError(c, err)
+		return
+	}
+	// Research always thinks hard.
+	if chat.Research != "" {
+		choice.Effort = "high"
+	}
+	// A chat that fills most of its model's window is summarised before the next question.
+	if !again {
+		models, _, err := s.Service.ChatChoices(ctx)
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		if at := slices.IndexFunc(models, func(m ai.Available) bool { return m.ID == choice.Model }); at >= 0 && Full(chat.ContextTokens, models[at].ContextWindow) {
+			if err := s.Service.CompactChat(ctx, who, chat.ID); err != nil {
+				aiError(c, err)
+				return
+			}
+		}
+	}
 	var last string
 	var drop int64
 	if a.History, last, drop, err = s.Service.ChatHistory(ctx, chat.ID, person.ID, input.Retry, input.Continue); err != nil {
@@ -434,11 +515,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	writer := http.NewResponseController(c.Writer)
 	_ = writer.SetReadDeadline(time.Now().Add(longest + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(longest + 15*time.Second))
-	effort := ""
-	if chat.Research != "" {
-		effort = "high"
-	}
-	if a.Providers, err = s.Service.Providers(ctx, TaskChat, effort); err == nil {
+	if a.Providers, err = s.Service.ChatProviders(ctx, choice.Model, choice.Effort); err == nil {
 		a.Providers.Deep = chat.Research != ""
 		a.Asking, err = s.Service.Begin(ctx, &a.Providers, who, Request{Feature: feature, Task: TaskChat, Chat: chat.ID})
 	}
@@ -459,6 +536,11 @@ func (s Handlers) AskChat(c *gin.Context) {
 			}
 		} else if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content}); err != nil {
 			return err
+		}
+		if input.Model != nil {
+			if err := q.SetChatModel(ctx, queries.SetChatModelParams{ModelID: *input.Model, Effort: input.Effort, ID: chat.ID}); err != nil {
+				return err
+			}
 		}
 		if chat.Research != "" {
 			if err := q.StartResearch(ctx, queries.StartResearchParams{Usage: a.Asking.Number, ID: chat.ID}); err != nil {
@@ -660,6 +742,10 @@ type AskChatInput struct {
 	Repositories []string           `json:"repositories,omitempty" check:"max=20" doc:"Each of 1 to 300 bytes."`
 	// Writing asks for text for a wiki page. Without Look, Pilot only works with the text it gets.
 	Writing *AskChatWriting `json:"writing,omitempty"`
+	// Model is the model to ask from now on, which the chat keeps, with how hard it thinks. Left out, the chat's own
+	// model is asked, else the one set for chats.
+	Model  *uuid.UUID `json:"model,omitempty"`
+	Effort string     `json:"effort,omitempty" enum:",none,minimal,low,medium,high,xhigh,max" doc:"Empty is the model's own."`
 }
 
 type AskChatWriting struct {
@@ -714,4 +800,10 @@ type ShowChatAnswer struct {
 	// Category says what started the chat, such as a summary; empty for an ordinary chat.
 	Category string `json:"category"`
 	Archived bool   `json:"archived"`
+	// Model is the model the chat asks, null when it has none of its own yet.
+	Model  *uuid.UUID `json:"model" nullable:"true"`
+	Effort string     `json:"effort"`
+	// ContextTokens is how much of the model's window the chat fills; estimated before an answer counted it.
+	ContextTokens    int32 `json:"contextTokens"`
+	ContextEstimated bool  `json:"contextEstimated"`
 }

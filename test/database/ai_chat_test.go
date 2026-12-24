@@ -340,7 +340,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	shown := call("member", "GET", chat, "", 200)
 	check(shown, true, `"title":"My chat"`, `"everything":true`, "What is the state of this?", "TST-1 is in progress.", `"text":"Let me look."`)
-	check(shown, false, "context", "hunter2", "sig2", "THE END")
+	check(shown, false, "Today is", "Asked by:", "hunter2", "sig2", "THE END")
 	var view struct{ Messages []assistant.Entry }
 	if err := json.Unmarshal([]byte(shown), &view); err != nil || len(view.Messages) != 4 || len(view.Messages[1].Parts) != 5 {
 		t.Fatalf("unexpected messages: %v %s", err, shown)
@@ -663,6 +663,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	t.Run("questions from Slack", func(t *testing.T) {
 		settings(100)
 		testSlackAsk(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
+	})
+	t.Run("the model of a chat, and its summary", func(t *testing.T) {
+		settings(100)
+		testChatModels(t, suggestionTest{db: db, server: s, exec: exec, number: number, call: call, check: check})
 	})
 	t.Run("several providers", func(t *testing.T) {
 		settings(100)

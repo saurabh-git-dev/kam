@@ -10,6 +10,7 @@ import { PilotFile } from "../../PilotFile"
 import { endings, Steps } from "../../PilotSteps"
 import { Suggestions } from "../../PilotSuggestions"
 import { RateAnswer } from "../../RateAnswer"
+import { dollars, tokens } from "../../../settings/components/PilotSettings/providers"
 import { noteClass, pulseClass } from "./classes"
 import { Thoughts } from "./Thoughts"
 
@@ -160,8 +161,28 @@ export function Answer({
                             rating={entry.rating}
                         />
                     )}
+                    {entry.used && (
+                        <span className="ml-auto text-xs text-muted">
+                            {entry.used.model} · {tokens(entry.used.tokens)} ·{" "}
+                            {dollars(entry.used.cost)}
+                        </span>
+                    )}
                 </div>
             )}
         </article>
+    )
+}
+
+/** Where the chat was summarised: the model reads the summary in place of the messages above it. */
+export function SummaryMarker({ text }: { text?: string }) {
+    return (
+        <details className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted">
+            <summary className="cursor-pointer">
+                Summarised here. Pilot now reads this summary instead of the messages above.
+            </summary>
+            <div className="mt-2 text-foreground">
+                <Markdown text={text ?? ""} pilot />
+            </div>
+        </details>
     )
 }

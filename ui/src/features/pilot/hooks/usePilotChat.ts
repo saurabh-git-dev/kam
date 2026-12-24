@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import {
     changeChat,
+    compactChat,
     newChat,
     pilotKeys,
     removeChat,
@@ -15,6 +16,7 @@ import { useAction } from "../../../shared/api/useAction"
 import { ask, reloadChat, useAnswer, useAnswering } from "../pilotAnswer"
 import { kindOf } from "../Research"
 import { useAI } from "../useAI"
+import { useChatModel } from "./useChatModel"
 import type { Source } from "../usePointing"
 
 export const pilotHere = "/pilot"
@@ -56,6 +58,12 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const answering = useAnswering()
     const projects = ai.data?.projects.filter((p) => p.mode !== "off") ?? []
     const entries = chat.data?.messages ?? []
+    const chosen = useChatModel(
+        ai.data?.models ?? [],
+        ai.data?.chatDefault,
+        chat.data,
+        place.opened,
+    )
 
     // What a new chat may use. It starts with the project it was opened from.
     const [fresh, setFresh] = useState<string[] | null>(project ? [project] : null)
@@ -84,7 +92,11 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
                 const { files, ...rest } = "text" in asked ? asked : { ...asked, files: undefined }
                 const ids = []
                 for (const file of files ?? []) ids.push(await addChatFile(to, file))
-                const body = ids.length ? { ...rest, files: ids } : rest
+                const picked = chosen.choice && {
+                    model: chosen.choice.model,
+                    effort: chosen.choice.effort,
+                }
+                const body = { ...rest, ...picked, ...(ids.length ? { files: ids } : {}) }
                 const before = entries.filter((entry) => entry.role === "user").length
                 await ask(
                     "/api/v1/ai/chats/" + to,
@@ -116,6 +128,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         chats,
     ])
     const stop = useAction({ mutationFn: () => stopResearch(id!) }, [chatKey])
+    const compact = useAction({ mutationFn: () => compactChat(id!) }, [chatKey])
     const remove = useAction(
         {
             mutationFn: async () => {
@@ -182,7 +195,9 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         send,
         stop,
         remove,
-        problem: send.error ?? change.error ?? stop.error ?? remove.error,
+        chosen,
+        compact,
+        problem: send.error ?? change.error ?? stop.error ?? remove.error ?? compact.error,
         thread,
         follow: (node: HTMLElement) => {
             following.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60

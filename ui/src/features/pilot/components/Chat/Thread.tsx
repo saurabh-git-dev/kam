@@ -5,7 +5,7 @@ import type { PilotChat } from "../../hooks/usePilotChat"
 import { Research } from "../../Research"
 import { ChatStart } from "./ChatStart"
 import { noteClass } from "./classes"
-import { Answer, AnswerBody, LiveAnswer, Question, Working } from "./Message"
+import { Answer, AnswerBody, LiveAnswer, Question, SummaryMarker, Working } from "./Message"
 import { Scope } from "./Scope"
 import { Thinking, timeOf } from "./Thoughts"
 
@@ -106,7 +106,9 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
             <div className={columnClass + " grid grid-cols-[minmax(0,1fr)] gap-5"}>
                 <Opening chat={chat} ask={ask} />
                 {chat.visible.map((entry, i) =>
-                    entry.role === "user" ? (
+                    entry.role === "summary" ? (
+                        <SummaryMarker key={i} text={entry.parts[0]?.text} />
+                    ) : entry.role === "user" ? (
                         <Question
                             key={i}
                             text={entry.parts[0]?.text}

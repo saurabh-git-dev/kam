@@ -7,6 +7,7 @@ Made from the migrations of `internal/core/migrations/*_pilot_*.sql`. Written by
 
 ```mermaid
 erDiagram
+    ai_models }o--|| pilot_chats : "model_id"
     ai_models }o--|| pilot_task_models : "model_id"
     ai_usage }o--|| pilot_request_calls : "usage_id"
     files }o--|| pilot_chat_files : "id"
@@ -89,11 +90,16 @@ erDiagram
 | category | text |  | ''::text |
 | archived_at | timestamp with time zone | yes |  |
 | seen_at | timestamp with time zone |  | now() |
+| model_id | uuid | yes |  |
+| effort | text |  | ''::text |
+| context_tokens | integer | yes |  |
+| context_estimated | boolean |  | true |
 
 - CHECK ((length(category) <= 60))
 - CHECK ((length(title) <= 120))
 - CHECK ((research = ANY (ARRAY[''::text, 'cause'::text, 'plan'::text])))
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
+- FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE SET NULL
 - FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
@@ -228,9 +234,10 @@ erDiagram
 | summary | jsonb | yes |  |
 | source_hash | bytea | yes |  |
 | request_id | bigint | yes |  |
+| covers_id | bigint | yes |  |
 
 - CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
-- CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text])))
+- CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text, 'summary'::text])))
 - FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
 - FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
 - PRIMARY KEY (id)

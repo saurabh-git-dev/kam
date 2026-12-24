@@ -431,7 +431,8 @@ func Describe(call Call, result *Result) Step {
 }
 
 type Entry struct {
-	Role   string     `json:"role" enum:"user,assistant"`
+	// A summary stands for the messages before it, which the model no longer reads.
+	Role   string     `json:"role" enum:"user,assistant,summary"`
 	Parts  []Piece    `json:"parts"`
 	Files  []ChatFile `json:"files,omitempty"`
 	Last   int        `json:"-"`
@@ -439,6 +440,14 @@ type Entry struct {
 	Rating *Rating    `json:"rating,omitempty"`
 	Ending string     `json:"ending,omitempty" enum:"stopped,limit,declined,cut_off,failed"`
 	At     time.Time  `json:"at"`
+	// Used is what the request that wrote an answer used, all its calls together.
+	Used *Used `json:"used,omitempty"`
+}
+
+type Used struct {
+	Tokens int64   `json:"tokens"`
+	Cost   float64 `json:"cost" doc:"US dollars."`
+	Model  string  `json:"model" doc:"The model that wrote it, as its provider names it."`
 }
 
 type Rating struct {
@@ -465,6 +474,10 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 		}
 		if err := json.Unmarshal(message.Content, &parts); err != nil {
 			return nil, err
+		}
+		if message.Role == "summary" {
+			shown = append(shown, Entry{Role: "summary", At: times[i], Last: i, Parts: []Piece{{Text: summaryText(message.Content)}}})
+			continue
 		}
 		if message.Role == "user" {
 			if (len(parts) == 2 || len(parts) == 3 && parts[2].Type == "text") && parts[0].Type == "text" && parts[1].Type == "text" {

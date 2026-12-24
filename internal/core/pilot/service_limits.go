@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"math"
 	"time"
 
 	"kam/internal/core/ai"
@@ -72,12 +73,17 @@ type Asking struct {
 	person uuid.UUID
 	// Number names the request.
 	Number int64
+	// chat is the chat whose answers this request writes, which keeps how much of its model's window it fills.
+	chat uuid.UUID
 }
 
 // Begin lets a request start when AI is on, the person is not being answered already and their allowance is not
 // used up. Every call the providers make for it is then written down. End closes it.
 func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who assistant.Caller, asked Request) (*Asking, error) {
 	a := &Asking{s: s, person: who.Person}
+	if asked.Task == TaskChat {
+		a.chat = asked.Chat
+	}
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		limits, err := q.LockAISettings(ctx)
@@ -174,7 +180,14 @@ func (a *Asking) called(ctx context.Context, one assistant.Provider, model strin
 		if err != nil {
 			return err
 		}
-		return a.s.Queries.WithTx(tx).AddRequestCall(ctx, queries.AddRequestCallParams{UsageID: id, RequestID: a.Number})
+		q := a.s.Queries.WithTx(tx)
+		if a.chat != uuid.Nil && failure == nil && used.Input > 0 {
+			// The next call reads this prompt and this answer again.
+			if err := q.SetChatContext(ctx, queries.SetChatContextParams{Tokens: int32(min(used.Input+used.Output, math.MaxInt32)), ID: a.chat}); err != nil {
+				return err
+			}
+		}
+		return q.AddRequestCall(ctx, queries.AddRequestCallParams{UsageID: id, RequestID: a.Number})
 	})
 	if err != nil {
 		log.Print("AI usage could not be recorded")

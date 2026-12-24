@@ -241,7 +241,7 @@ FROM pilot_chats c WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>'';
 -- name: AIChat :one
 -- A chat belongs to one person. Nobody else can open it, admins included.
 -- It is locked when the person can no longer read a project whose content is in it.
-SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.research,c.category,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
+SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.research,c.category,c.model_id,c.effort,c.context_tokens,c.context_estimated,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
  EXISTS(SELECT 1 FROM pilot_chat_projects r WHERE r.chat_id=c.id
   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))::boolean AS locked,
  ARRAY(SELECT p.key FROM pilot_chat_projects r JOIN projects p ON p.id=r.project_id WHERE r.chat_id=c.id ORDER BY p.key)::text[] AS read_projects
@@ -263,7 +263,7 @@ WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
 DELETE FROM pilot_chats WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: AIMessages :many
-SELECT m.id,m.role,m.content,m.ending,m.created_at,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note
+SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note
 FROM pilot_messages m JOIN pilot_chats c ON c.id=m.chat_id LEFT JOIN pilot_ratings r ON r.message_id=m.id
 WHERE c.id=sqlc.arg(chat_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid ORDER BY m.id;
 
@@ -463,3 +463,23 @@ DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)
 -- name: PilotOffered :one
 SELECT (can(sqlc.arg(actor)::uuid,'ai.use') AND pilot_on(p.id))::boolean FROM projects p WHERE p.key=sqlc.arg(key)::text;
 
+-- name: SetChatModel :exec
+UPDATE pilot_chats SET model_id=sqlc.arg(model_id)::uuid,effort=sqlc.arg(effort)::text WHERE id=sqlc.arg(id)::uuid;
+
+-- name: SetChatContext :exec
+-- What the chat's last call read, as the provider counted it.
+UPDATE pilot_chats SET context_tokens=sqlc.arg(tokens)::integer,context_estimated=false WHERE id=sqlc.arg(id)::uuid;
+
+-- name: EstimateChatContext :exec
+UPDATE pilot_chats SET context_tokens=sqlc.arg(tokens)::integer,context_estimated=true WHERE id=sqlc.arg(id)::uuid;
+
+-- name: AddChatSummary :exec
+INSERT INTO pilot_messages(chat_id,role,content,covers_id,request_id)
+VALUES(sqlc.arg(chat_id)::uuid,'summary',sqlc.arg(content)::json,sqlc.arg(covers_id)::bigint,sqlc.narg(request_id)::bigint);
+
+-- name: ChatRequestUsage :many
+-- What each request of the chat used and cost, all its calls together, for the answers that it wrote.
+SELECT c.request_id,coalesce(sum(u.input_tokens+u.output_tokens),0)::bigint AS tokens,coalesce(sum(u.cost),0)::double precision AS cost,
+ (array_agg(u.model ORDER BY u.id DESC))[1]::text AS model
+FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id JOIN pilot_requests r ON r.id=c.request_id
+WHERE r.chat_id=sqlc.arg(chat_id)::uuid GROUP BY c.request_id;

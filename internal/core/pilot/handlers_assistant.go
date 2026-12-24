@@ -3,7 +3,6 @@ package pilot
 import (
 	"context"
 	"errors"
-	"log"
 	"net/http"
 	"regexp"
 	"slices"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"kam/internal/core/access"
+	"kam/internal/core/ai"
 	"kam/internal/core/backups"
 	"kam/internal/core/base"
 	"kam/internal/core/pilot/assistant"
@@ -62,7 +62,14 @@ func (s Handlers) AIStatus(c *gin.Context) {
 	for i, p := range projects {
 		shown[i] = AIProject(p)
 	}
-	c.JSON(200, AIStatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "ai.use"), Projects: shown, CodeHosts: hosts})
+	answer := AIStatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "ai.use"), Projects: shown, CodeHosts: hosts, Models: []ai.Available{}}
+	if answer.Enabled {
+		if answer.Models, answer.ChatDefault, err = s.Service.ChatChoices(c.Request.Context()); err != nil {
+			base.ItemError(c, err)
+			return
+		}
+	}
+	c.JSON(200, answer)
 }
 
 func (s Handlers) codeHostKinds(c *gin.Context) ([]string, error) {
@@ -246,21 +253,10 @@ func (s Handlers) askClaude(c *gin.Context, who assistant.Caller, project pgtype
 	}
 	answer, failure := providers.Complete(ctx, request)
 	asking.End(ctx, Ended(failure))
-	switch {
-	case failure == nil:
-		return answer.Text, nil
-	case errors.Is(failure, assistant.ErrKey):
-		return "", Refusal{Status: 502, Message: KeyProblem}
-	case errors.Is(failure, assistant.ErrDeclined):
-		return "", Refusal{Status: 422, Message: "The AI declined to answer this."}
-	case assistant.TooLong(failure):
-		return "", errTooLong
+	if failure != nil {
+		return "", completeProblem(feature, failure)
 	}
-	log.Printf("AI request failed (%s, %s)", feature, assistant.Reason(failure))
-	if assistant.Failure(failure) == "balance" {
-		return "", Refusal{Status: 502, Message: BalanceProblem}
-	}
-	return "", Refusal{Status: 502, Message: "The AI did not answer. Try again shortly."}
+	return answer.Text, nil
 }
 
 type SaveAISettingsInput struct {
@@ -302,6 +298,9 @@ type AIStatusAnswer struct {
 	Enabled   bool        `json:"enabled"`
 	Projects  []AIProject `json:"projects"`
 	CodeHosts []string    `json:"codeHosts"`
+	// Models are what a chat may ask; ChatDefault is what a new chat starts with, null when none is set.
+	Models      []ai.Available `json:"models"`
+	ChatDefault *ChatChoice    `json:"chatDefault" nullable:"true"`
 }
 
 type AISettingsAnswer struct {

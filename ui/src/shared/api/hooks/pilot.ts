@@ -61,6 +61,9 @@ export const changeChat = (chat: string, body: ChangeChatInput) =>
 
 export const stopResearch = (chat: string) => pilotApi.stopResearch({ chat }, slow())
 
+/** Summarises the chat so far into one message, which models read in place of what it covers. */
+export const compactChat = (chat: string) => pilotApi.compactChat({ chat }, slow())
+
 export const removeChat = (chat: string) => pilotApi.removeChat({ chat }, slow())
 
 export const rateAnswerOptions = () =>

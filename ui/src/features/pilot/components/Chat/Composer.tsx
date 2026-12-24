@@ -8,8 +8,22 @@ import type { PilotComposer } from "../../hooks/usePilotComposer"
 import { TipButton } from "../../TipButton"
 import { PointButtons } from "../../usePointing"
 import { AttachButton, PickedFiles } from "./ComposerFiles"
+import { CompactOffer, ContextMeter, offerAt } from "./ContextMeter"
+import { ModelPicker } from "./ModelPicker"
 import { Scope } from "./Scope"
 import { columnClass } from "./Thread"
+
+/** How full the chat is for the picked model: near its window, or over it. */
+export function fill(chat: PilotChat) {
+    const used = chat.chat.data?.contextTokens ?? 0
+    const window = chat.chosen.model?.contextWindow
+    return {
+        used,
+        window,
+        near: !!window && used > offerAt * window,
+        over: !!window && used > window,
+    }
+}
 
 function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
     const { answer, stop } = chat
@@ -18,7 +32,7 @@ function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
             <TipButton
                 label="Stop"
                 variant="default"
-                className="ml-auto rounded-[10px]"
+                className="rounded-[10px]"
                 disabled={answer ? answer.stopping : stop.isPending}
                 onClick={answer ? answer.stop : () => stop.mutate()}
             >
@@ -31,9 +45,14 @@ function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
             tip={chat.answering ? "Pilot is still answering in another chat" : "Send"}
             type="submit"
             variant="default"
-            className="ml-auto rounded-[10px]"
+            className="rounded-[10px]"
             disabled={
-                !text.trim() || chat.send.isPending || chat.answering || !chat.ai.data?.enabled
+                !text.trim() ||
+                chat.send.isPending ||
+                chat.answering ||
+                !chat.ai.data?.enabled ||
+                !chat.chosen.choice ||
+                fill(chat).over
             }
         >
             <ArrowUp />
@@ -59,6 +78,13 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
             }}
         >
             <ErrorText error={chat.problem} />
+            {chat.place.id && (fill(chat).over || (chat.chosen.changed && fill(chat).near)) && (
+                <CompactOffer
+                    over={fill(chat).over}
+                    busy={chat.compact.isPending}
+                    onCompact={() => chat.compact.mutate()}
+                />
+            )}
             <div className="relative mb-1.5 rounded-[14px] border border-input bg-card p-2 focus-within:border-(--link)">
                 {pointing.list && (
                     <div className="absolute inset-x-0 bottom-full z-10 mb-2">{pointing.list}</div>
@@ -121,6 +147,18 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                             For <AppLink href={"/wiki?page=" + page.id}>{page.title}</AppLink>
                         </span>
                     )}
+                    <span className="ml-auto flex items-center gap-1">
+                        <ContextMeter
+                            used={fill(chat).used}
+                            estimated={!!chat.chat.data?.contextEstimated}
+                            window={fill(chat).window}
+                        />
+                        <ModelPicker
+                            models={chat.ai.data?.models ?? []}
+                            chosen={chat.chosen}
+                            disabled={!enabled}
+                        />
+                    </span>
                     <SendButton chat={chat} text={text} />
                 </div>
             </div>
