@@ -133,14 +133,16 @@ func (x longItem) oneComment(otherItem int64) {
 func (x longItem) newest() {
 	x.t.Helper()
 	read := func() string { return x.use(x.who, "get_item", `{"key":"READ-1"}`, false) }
-	x.hasNot(read(), "Comments", "change")
+	got := read()
+	x.has(got, "\nNo comments.\n")
+	x.hasNot(got, "Comments", "change")
 	for i := range 10 {
 		x.comment(fmt.Sprintf("note %02d.", i), 0)
 	}
 	x.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES ($1,$2,'title','Short talk','Long talk')", x.id, x.author)
-	got := read()
+	got = read()
 	x.has(got, "Comments, oldest first:", "note 00.", "note 09.", "\n1 change: list_activities reads it\n")
-	x.hasNot(got, "Newest", "Short talk")
+	x.hasNot(got, "Newest", "Short talk", "No comments")
 	last := x.comment("note 10.", 0)
 	reply := x.comment("note 11.", last)
 	// Every kind of change counts, also one that has no words of its own.

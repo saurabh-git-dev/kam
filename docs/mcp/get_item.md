@@ -75,7 +75,7 @@ Labels: bug, auth, ui
 Members: Robin Diaz, Sam Lee
 ```
 
-With more than 10 comments the heading reads `Comments. Newest 10 of 37, oldest first: …`.
+With more than 10 comments the heading reads `Comments. Newest 10 of 37, oldest first: …`. An item without comments says `No comments.`, so there is nothing for list_comments to read.
 
 ## Errors
 

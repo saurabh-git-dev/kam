@@ -116,6 +116,8 @@ func newestComments(history []items.ItemHistoryRow) string {
 	changes := len(history) - len(comments)
 	var out strings.Builder
 	switch total := len(comments); {
+	case total == 0:
+		out.WriteString("\nNo comments.\n")
 	case total > itemComments:
 		fmt.Fprintf(&out, "\nComments. Newest %d of %d, oldest first: list_comments reads the rest, and with oldest_first how it started\n", itemComments, total)
 		comments = comments[total-itemComments:]
