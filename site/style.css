@@ -287,15 +287,16 @@ section .lead {
 /* Why kam: four numbered points on one strip. */
 .why ol {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: 0;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
     margin: 2.25rem 0 0;
     padding: 0;
     list-style: none;
     counter-reset: why;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--card);
+    /* The 1px gaps show this colour through, as the lines between the points. */
+    background: var(--border);
     box-shadow: var(--shadow);
     overflow: hidden;
 }
@@ -303,11 +304,7 @@ section .lead {
 .why li {
     counter-increment: why;
     padding: 1.6rem 1.5rem;
-    border-left: 1px solid var(--border);
-}
-
-.why li:first-child {
-    border-left: 0;
+    background: var(--card);
 }
 
 .why li::before {
@@ -329,13 +326,15 @@ section .lead {
     font-size: 0.95rem;
 }
 
-@media (max-width: 40rem) {
-    .why li {
-        border-left: 0;
-        border-top: 1px solid var(--border);
+@media (max-width: 56rem) {
+    .why ol {
+        grid-template-columns: repeat(2, 1fr);
     }
-    .why li:first-child {
-        border-top: 0;
+}
+
+@media (max-width: 36rem) {
+    .why ol {
+        grid-template-columns: 1fr;
     }
 }
 
