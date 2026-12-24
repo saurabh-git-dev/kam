@@ -182,8 +182,6 @@ erDiagram
 | name | text |  |  |
 | url | text |  |  |
 | sign_in | text |  |  |
-| header | text |  | 'Authorization'::text |
-| sealed_key | bytea | yes |  |
 | sealed_app | bytea | yes |  |
 | enabled | boolean |  | true |
 | for_everyone | boolean |  | false |

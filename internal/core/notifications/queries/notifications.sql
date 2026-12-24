@@ -288,8 +288,7 @@ UPDATE notification_providers SET hidden=true WHERE NOT hidden AND provider<>ALL
 
 -- name: ForgetChannel :exec
 -- A channel that starts afresh loses what people set and what waited in it.
-WITH waiting AS (DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text),
- preferences AS (DELETE FROM notification_preferences WHERE provider=sqlc.arg(provider)::text)
+WITH waiting AS (DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text)
 DELETE FROM notification_places WHERE provider=sqlc.arg(provider)::text;
 
 -- name: AddDefaultPlace :one

@@ -30,22 +30,21 @@ func TestRebase(t *testing.T) {
 		t.Fatal("a database on today's migrations moved:", moved, err)
 	}
 	// The old migrations made what the fold makes, without the migrations after it.
-	toFold := func() {
-		t.Helper()
-		for {
-			done, err := migration.Applied(ctx, db)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(done) <= 25 {
-				return
-			}
-			if err := migration.Run(ctx, db, true); err != nil {
-				t.Fatal(err)
-			}
+	for {
+		done, err := migration.Applied(ctx, db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(done) == 0 {
+			break
+		}
+		if err := migration.Run(ctx, db, true); err != nil {
+			t.Fatal(err)
 		}
 	}
-	toFold()
+	if err := migration.RunFold(ctx, db); err != nil {
+		t.Fatal(err)
+	}
 	folded, err := migration.Applied(ctx, db)
 	if err != nil {
 		t.Fatal(err)

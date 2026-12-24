@@ -37,7 +37,7 @@ SELECT connection_can(sqlc.arg(id)::uuid,sqlc.arg(actor)::uuid);
 -- A service keeps its address and its kind of sign-in, so a saved key can never go somewhere else.
 UPDATE pilot_connections SET name=sqlc.arg(name)::text,enabled=sqlc.arg(enabled)::boolean,for_everyone=sqlc.arg(for_everyone)::boolean AND sign_in NOT IN ('personal','own_key'),
  all_projects=sqlc.arg(all_projects)::boolean,
- sealed_key=CASE WHEN sqlc.narg(sealed_headers)::bytea IS NULL THEN sealed_key END,sealed_headers=coalesce(sqlc.narg(sealed_headers)::bytea,sealed_headers),
+ sealed_headers=coalesce(sqlc.narg(sealed_headers)::bytea,sealed_headers),
  sealed_app=coalesce(sqlc.narg(sealed_app)::bytea,sealed_app),scopes=sqlc.arg(scopes)::text
 WHERE id=sqlc.arg(id)::uuid;
 
@@ -87,7 +87,7 @@ INSERT INTO pilot_connection_tool_access(connection_id,tool,role)
 SELECT sqlc.arg(connection_id)::uuid,sqlc.arg(tool)::text,r.id FROM roles r WHERE r.kind='instance' AND r.id<>'root' AND r.id=ANY(sqlc.arg(roles)::text[]);
 
 -- name: SealedPilotConnections :many
-SELECT id,name,sealed_key,sealed_app,sealed_headers FROM pilot_connections ORDER BY name;
+SELECT id,name,sealed_app,sealed_headers FROM pilot_connections ORDER BY name;
 
 -- name: SealedPilotAccounts :many
 SELECT connection_id,person_id,sealed_token FROM pilot_connection_accounts;

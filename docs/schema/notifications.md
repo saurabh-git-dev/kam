@@ -16,14 +16,11 @@ erDiagram
     members }o--|| browser_notification_windows : "person_id"
     members }o--|| notification_deliveries : "person_id"
     members }o--|| notification_places : "person_id"
-    members }o--|| notification_preferences : "person_id"
     members }o--|| push_devices : "person_id"
     members }o--|| quiet_hours : "person_id"
     notification_places }o--|| notification_rules : "place_id"
     notification_providers }o--|| notification_deliveries : "provider"
     notification_providers }o--|| notification_places : "provider"
-    notification_providers }o--|| notification_preferences : "provider"
-    notification_types }o--|| notification_preferences : "kind"
     oauth_grants }o--|| push_devices : "grant_id"
     people }o--|| inbox_entries : "reacted_by"
     people }o--|| inbox_entries : "recipient"
@@ -146,20 +143,6 @@ erDiagram
 - PRIMARY KEY (id)
 - UNIQUE NULLS NOT DISTINCT (person_id, provider)
 
-## notification_preferences
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| person_id | uuid |  |  |
-| provider | text |  |  |
-| kind | text |  |  |
-| enabled | boolean |  |  |
-
-- FOREIGN KEY (kind) REFERENCES notification_types(kind)
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
-- FOREIGN KEY (provider) REFERENCES notification_providers(provider)
-- PRIMARY KEY (person_id, provider, kind)
-
 ## notification_providers
 
 | Column | Type | Null | Default |
@@ -209,16 +192,6 @@ erDiagram
 - CHECK ((events <> '{}'::text[]))
 - FOREIGN KEY (place_id) REFERENCES notification_places(id) ON DELETE CASCADE
 - PRIMARY KEY (place_id, "position")
-
-## notification_types
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| kind | text |  |  |
-| slack_default | boolean |  | false |
-| inbox_default | boolean |  | false |
-
-- PRIMARY KEY (kind)
 
 ## push_devices
 

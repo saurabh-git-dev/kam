@@ -69,6 +69,40 @@ func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
 	return true, tx.Commit(ctx)
 }
 
+// RunFold brings an empty database up to the fold's migrations alone, laid out as a database from before the fold:
+// taking back newer migrations cannot do that, since a column they dropped comes back at the end of its table.
+func RunFold(ctx context.Context, db *pgxpool.Pool) error {
+	all, err := owners()
+	if err != nil {
+		return err
+	}
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := prepare(ctx, tx); err != nil {
+		return err
+	}
+	done, err := history(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if len(done) > 0 {
+		return errors.New("the database is not empty")
+	}
+	var only []string
+	for _, f := range Order(all) {
+		if f.Number <= fold[f.Owner] {
+			only = append(only, f.ID())
+		}
+	}
+	if err := apply(ctx, tx, all, nil, only); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 // current says whether the history starts with the fold's migrations already.
 func current(files []File, done []applied) bool {
 	if len(done) < len(files) {
