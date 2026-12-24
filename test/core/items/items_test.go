@@ -337,25 +337,40 @@ func TestItems(t *testing.T) {
 		anyone.Post(t, item+"/comments", map[string]any{"body": "Hello?"}).Want(401)
 	})
 
-	t.Run("search finds the item for members and viewers, never for the outsider", func(t *testing.T) {
-		found := func(c *harness.Client) bool {
-			var answer struct {
-				Items []struct {
-					ID string `json:"id"`
-				} `json:"items"`
-			}
-			c.Get(t, "/api/v1/search?q="+url.QueryEscape("kestrel")).Want(200).JSON(&answer)
-			return slices.ContainsFunc(answer.Items, func(one struct {
+	found := func(c *harness.Client, search string) bool {
+		var answer struct {
+			Items []struct {
 				ID string `json:"id"`
-			}) bool {
-				return one.ID == id
-			})
+			} `json:"items"`
 		}
-		if !found(people.Member) || !found(people.Viewer) {
+		c.Get(t, "/api/v1/search?q="+url.QueryEscape(search)).Want(200).JSON(&answer)
+		return slices.ContainsFunc(answer.Items, func(one struct {
+			ID string `json:"id"`
+		}) bool {
+			return one.ID == id
+		})
+	}
+
+	t.Run("search finds the item for members and viewers, never for the outsider", func(t *testing.T) {
+		if !found(people.Member, "kestrel") || !found(people.Viewer, "kestrel") {
 			t.Error("a member of the project doesn't find the item")
 		}
-		if found(people.Outsider) {
+		if found(people.Outsider, "kestrel") {
 			t.Error("the outsider finds the item")
+		}
+	})
+
+	t.Run("search finds a title with a misspelled word, or with only some of the words", func(t *testing.T) {
+		for _, search := range []string{"kestral", "Kestral migraton", "kestrel wombat"} {
+			if !found(people.Member, search) {
+				t.Errorf("searching for %q doesn't find the item", search)
+			}
+			if found(people.Outsider, search) {
+				t.Errorf("the outsider finds the item searching for %q", search)
+			}
+		}
+		if found(people.Member, "kestrel -migration wombat") {
+			t.Error("a word left out with a minus still finds the item")
 		}
 	})
 

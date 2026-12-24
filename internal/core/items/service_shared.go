@@ -241,8 +241,25 @@ func PlanItem(ctx context.Context, db queries.DBTX, arg PlanItemParams) (uuid.UU
 	return queries.New(db).PlanItem(ctx, arg)
 }
 
+// SearchWorkItems reads in a transaction of its own, which lets titles with a misspelled word match. Given something
+// that can't start one, it finds only the closer misspellings.
 func SearchWorkItems(ctx context.Context, db queries.DBTX, arg SearchWorkItemsParams) ([]SearchWorkItemsRow, error) {
-	return queries.New(db).SearchWorkItems(ctx, arg)
+	starter, ok := db.(interface {
+		Begin(context.Context) (pgx.Tx, error)
+	})
+	if !ok {
+		return queries.New(db).SearchWorkItems(ctx, arg)
+	}
+	tx, err := starter.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	q := queries.New(tx)
+	if err := q.LoosenTitleTrigrams(ctx); err != nil {
+		return nil, err
+	}
+	return q.SearchWorkItems(ctx, arg)
 }
 
 func ToggleItemAssignee(ctx context.Context, db queries.DBTX, arg ToggleItemAssigneeParams) (uuid.UUID, error) {

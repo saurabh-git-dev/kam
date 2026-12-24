@@ -240,7 +240,7 @@ func (s Handlers) SearchItems(c *gin.Context) {
 		return
 	}
 	person := base.Me(c)
-	rows, err := s.Queries.SearchWorkItems(c.Request.Context(), queries.SearchWorkItemsParams{Actor: person.ID, Search: search})
+	rows, err := SearchWorkItems(c.Request.Context(), s.DB, SearchWorkItemsParams{Actor: person.ID, Search: search})
 	if err != nil {
 		base.ItemError(c, err)
 		return

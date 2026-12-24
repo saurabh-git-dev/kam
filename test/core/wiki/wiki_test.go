@@ -203,6 +203,12 @@ func TestWiki(t *testing.T) {
 		if !slices.Contains(found(t, people.Member, "quokkaberry"), secret) {
 			t.Errorf("the owner doesn't find their private page")
 		}
+		if !slices.Contains(found(t, people.Member, "slary"), secret) {
+			t.Errorf("the owner doesn't find their private page by a misspelled title")
+		}
+		if slices.Contains(found(t, people.Member, "slary+-quokkaberry"), secret) {
+			t.Errorf("a word left out with a minus still finds the page")
+		}
 		// Admin manages the wiki and still may not read someone's private page.
 		for _, c := range []*harness.Client{people.Viewer, people.Outsider, people.Admin} {
 			c.Get(t, secretPath).Want(404)
@@ -216,6 +222,9 @@ func TestWiki(t *testing.T) {
 			}
 			if got := found(t, c, "Salary"); slices.Contains(got, secret) {
 				t.Errorf("%s finds the private page by its title", c.Name)
+			}
+			if got := found(t, c, "slary"); slices.Contains(got, secret) {
+				t.Errorf("%s finds the private page by a misspelled title", c.Name)
 			}
 		}
 	})

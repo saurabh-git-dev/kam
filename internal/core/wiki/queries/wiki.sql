@@ -28,9 +28,14 @@ UPDATE wiki_pages w SET deleted_at=NULL,deleted_by=NULL,
  parent_id=(SELECT c.id FROM wiki_pages c WHERE c.id=w.parent_id AND c.deleted_at IS NULL AND c.private_to IS NOT DISTINCT FROM w.private_to FOR SHARE)
 FROM members m WHERE m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.write') AND w.id=sqlc.arg(id)::uuid AND w.deleted_at IS NOT NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid);
 
+-- name: LoosenTitleTrigrams :exec
+-- Until the transaction ends, a title is close to what was typed when it holds half of its trigrams in a row.
+-- pg_trgm's default of 0.6 misses one wrong letter in a word of six.
+SELECT set_config('pg_trgm.word_similarity_threshold','0.5',true);
+
 -- name: SearchWiki :many
 -- Shared pages are open to everyone who can read the wiki, private ones to one person. doc holds each page's words,
--- weighted title first.
+-- weighted title first. Titles close to what was typed, for a misspelled word, come after the pages with the words.
 SELECT w.id,w.title,(w.private_to IS NOT NULL)::boolean AS private,count(*) OVER()::bigint AS total,
  -- The excerpt is cut from the text without its Markdown (table rows, links, marks), so it never ends inside a mark.
  ts_headline('english'::regconfig,regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(plain_mentions(w.body),
@@ -39,9 +44,15 @@ SELECT w.id,w.title,(w.private_to IS NOT NULL)::boolean AS private,count(*) OVER
   '^[ \t]*(>[ \t]?)*(#{1,6}[ \t]+|([-*+]|[0-9]+[.)])[ \t]+(\[[ xX]\][ \t]+)?)?','','gn'),
   '!?\[([^]\n]*)\]\([^)\n]*\)','\1','g'),'\*+|~~|`+','','g'),asked.words,'StartSel="",StopSel="",MaxWords=35,MinWords=15')::text AS excerpt
 FROM wiki_pages w JOIN members m ON m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.read')
-CROSS JOIN (SELECT websearch_to_tsquery('english'::regconfig,sqlc.arg(search)::text) AS words,lower(btrim(sqlc.arg(search)::text)) AS plain) asked
-WHERE w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid) AND (w.doc @@ asked.words OR strpos(lower(w.title),asked.plain)>0)
-ORDER BY (strpos(lower(w.title),asked.plain)>0) DESC,ts_rank(w.doc,asked.words) DESC,w.updated_at DESC LIMIT sqlc.arg(max_rows)::int;
+CROSS JOIN (SELECT websearch_to_tsquery('english'::regconfig,sqlc.arg(search)::text) AS words,lower(btrim(sqlc.arg(search)::text)) AS plain,
+ -- What was typed without the words marked with a minus, and any of the words marked.
+ lower(btrim(regexp_replace(sqlc.arg(search)::text,'(^|\s)-\S+','','g'))) AS kept,
+ (SELECT string_agg(quote_literal(x.lexeme),' | ') FROM unnest(to_tsvector('english'::regconfig,
+  (SELECT string_agg(m[1],' ') FROM regexp_matches(sqlc.arg(search)::text,'(?:^|\s)-(\S+)','g') m))) x)::tsquery AS unwanted) asked
+WHERE w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid) AND (w.doc @@ asked.words OR strpos(lower(w.title),asked.plain)>0
+  OR (char_length(asked.kept)>=4 AND asked.kept <% lower(w.title) AND NOT coalesce(w.doc @@ asked.unwanted,false)))
+ORDER BY (strpos(lower(w.title),asked.plain)>0) DESC,(w.doc @@ asked.words) DESC,ts_rank(w.doc,asked.words) DESC,
+ word_similarity(asked.kept,lower(w.title)) DESC,w.updated_at DESC LIMIT sqlc.arg(max_rows)::int;
 
 -- name: WikiPage :one
 SELECT w.id,w.title,w.body,w.revision,w.updated_at,p.name AS editor,(w.private_to IS NOT NULL)::boolean AS private

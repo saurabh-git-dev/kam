@@ -624,18 +624,30 @@ SELECT note_blocked(x,sqlc.arg(actor)::uuid) FROM unnest(sqlc.arg(item_ids)::uui
 -- Only for use next to a change of the same link, which checks the rights.
 SELECT target_id FROM item_relations WHERE id=sqlc.arg(relation_id)::uuid;
 
+-- name: LoosenTitleTrigrams :exec
+-- Until the transaction ends, a title is close to what was typed when it holds half of its trigrams in a row.
+-- pg_trgm's default of 0.6 misses one wrong letter in a word of six.
+SELECT set_config('pg_trgm.word_similarity_threshold','0.5',true);
+
 -- name: SearchWorkItems :many
 -- The text indexes pick the candidates first: the newest 300 items whose words or title match, and the items of the
 -- newest 300 matching comments, in projects the caller can read. Ranking and excerpts then look at those only, so a
--- common word stays quick in a large kam.
+-- common word stays quick in a large kam. Titles close to what was typed, for a misspelled word, come after those, and
+-- when fewer than five items have all the words, items with any of them come too.
 WITH asked AS (
- SELECT websearch_to_tsquery('english'::regconfig,sqlc.arg(search)::text) AS words,lower(btrim(sqlc.arg(search)::text)) AS plain
+ SELECT websearch_to_tsquery('english'::regconfig,sqlc.arg(search)::text) AS words,lower(btrim(sqlc.arg(search)::text)) AS plain,
+  -- What was typed without the words marked with a minus, any of its words, and any of the words marked.
+  lower(btrim(regexp_replace(sqlc.arg(search)::text,'(^|\s)-\S+','','g'))) AS kept,
+  (SELECT string_agg(quote_literal(x.lexeme),' | ') FROM unnest(to_tsvector('english'::regconfig,
+   regexp_replace(sqlc.arg(search)::text,'(^|\s)-\S+','','g'))) x)::tsquery AS loose,
+  (SELECT string_agg(quote_literal(x.lexeme),' | ') FROM unnest(to_tsvector('english'::regconfig,
+   (SELECT string_agg(m[1],' ') FROM regexp_matches(sqlc.arg(search)::text,'(?:^|\s)-(\S+)','g') m))) x)::tsquery AS unwanted
 ), visible AS MATERIALIZED (
  SELECT p.id,p.key,p.name FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ), readable AS MATERIALIZED (
  -- Checked by hash: a common word is in tens of thousands of comments, far more than the planner expects.
  SELECT w.id FROM work_items w JOIN visible v ON v.id=w.project_id
-), candidates AS (
+), found AS (
  (SELECT w.id FROM asked,work_items w JOIN visible v ON v.id=w.project_id
   WHERE to_tsvector('english'::regconfig,w.title || ' ' || w.description) @@ asked.words ORDER BY w.updated_at DESC LIMIT 300)
  UNION
@@ -650,6 +662,15 @@ WITH asked AS (
  (SELECT c.item_id FROM asked,item_comments c
   WHERE c.deleted_at IS NULL AND to_tsvector('english'::regconfig,c.body) @@ asked.words AND c.item_id IN (SELECT id FROM readable)
   ORDER BY c.id DESC LIMIT 300)
+), candidates AS (
+ SELECT id FROM found
+ UNION
+ (SELECT w.id FROM asked,work_items w JOIN visible v ON v.id=w.project_id
+  WHERE char_length(asked.kept)>=4 AND asked.kept <% lower(w.title) ORDER BY w.updated_at DESC LIMIT 300)
+ UNION
+ (SELECT w.id FROM asked,work_items w JOIN visible v ON v.id=w.project_id
+  WHERE (SELECT count(*) FROM found)<5 AND to_tsvector('english'::regconfig,w.title || ' ' || w.description) @@ asked.loose
+  ORDER BY w.updated_at DESC LIMIT 300)
 )
 SELECT w.id,p.key AS project_key,p.name AS project_name,w.number,w.title,st.name AS state,st.state_group,w.priority,
  coalesce(w.due_date::text,'')::text AS due_date,(w.archived_at IS NOT NULL)::boolean AS archived,assignee_names(w.id)::text AS assignees,
@@ -665,14 +686,18 @@ SELECT w.id,p.key AS project_key,p.name AS project_name,w.number,w.title,st.name
 FROM asked CROSS JOIN visible p JOIN work_items w ON w.project_id=p.id JOIN candidates c ON c.id=w.id JOIN project_states st ON st.id=w.state_id
 CROSS JOIN LATERAL (SELECT (to_tsvector('english'::regconfig,w.title || ' ' || w.description) @@ asked.words OR strpos(lower(w.title),asked.plain)>0) AS written,
  (lower(p.key || '-' || w.number::text)=asked.plain OR EXISTS(SELECT 1 FROM item_former_keys f JOIN projects fp ON fp.id=f.project_id
-  WHERE f.item_id=w.id AND lower(fp.key || '-' || f.number::text)=asked.plain)) AS named) hit
+  WHERE f.item_id=w.id AND lower(fp.key || '-' || f.number::text)=asked.plain)) AS named,
+ coalesce(to_tsvector('english'::regconfig,w.title || ' ' || w.description) @@ asked.loose,false) AS loose,
+ (char_length(asked.kept)>=4 AND asked.kept <% lower(w.title)) AS near,
+ coalesce(to_tsvector('english'::regconfig,w.title || ' ' || w.description) @@ asked.unwanted,false) AS unwanted) hit
 LEFT JOIN LATERAL (
  SELECT c.body FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL AND NOT hit.written
  AND to_tsvector('english'::regconfig,c.body) @@ asked.words ORDER BY c.created_at DESC LIMIT 1
 ) said ON true
-WHERE asked.plain<>'' AND (hit.named OR hit.written OR said.body IS NOT NULL)
-ORDER BY hit.named DESC,(w.archived_at IS NOT NULL),(strpos(lower(w.title),asked.plain)>0) DESC,hit.written DESC,
- ts_rank(to_tsvector('english'::regconfig,w.title || ' ' || w.description),asked.words) DESC,w.updated_at DESC
+WHERE asked.plain<>'' AND (hit.named OR hit.written OR said.body IS NOT NULL OR ((hit.loose OR hit.near) AND NOT hit.unwanted))
+ORDER BY hit.named DESC,(w.archived_at IS NOT NULL),(strpos(lower(w.title),asked.plain)>0) DESC,hit.written DESC,(said.body IS NOT NULL) DESC,
+ ts_rank(to_tsvector('english'::regconfig,w.title || ' ' || w.description),asked.words) DESC,hit.loose DESC,
+ ts_rank(to_tsvector('english'::regconfig,w.title || ' ' || w.description),asked.loose) DESC,word_similarity(asked.kept,lower(w.title)) DESC,w.updated_at DESC
 LIMIT 51;
 
 -- name: ItemReferences :many
