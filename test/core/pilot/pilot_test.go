@@ -16,108 +16,114 @@ import (
 )
 
 const (
-	ai        = "/api/v1/integrations/ai"
-	providers = ai + "/providers"
-	chats     = "/api/v1/ai/chats"
-	project   = "/api/v1/projects/" + harness.Project
+	ai       = "/api/v1/integrations/ai"
+	accounts = ai + "/accounts"
+	registry = ai + "/registry"
+	chats    = "/api/v1/ai/chats"
+	project  = "/api/v1/projects/" + harness.Project
 )
 
 const fakeKey = "sk-ant-e2e-not-a-real-key-0000"
 
-func kinds(t *testing.T, c *harness.Client) []string {
+// kinds lists the accounts of Claude as provider:key hint, with the id of the first.
+func kinds(t *testing.T, c *harness.Client) (out []string, first string) {
 	t.Helper()
 	var page struct {
 		Items []struct {
-			Kind    string `json:"kind"`
-			KeyHint string `json:"keyHint"`
+			ID       string `json:"id"`
+			Provider string `json:"provider"`
+			KeyHint  string `json:"keyHint"`
 		} `json:"items"`
 	}
-	c.Get(t, providers).Want(200).JSON(&page)
-	var out []string
+	c.Get(t, accounts+"/claude").Want(200).JSON(&page)
 	for _, one := range page.Items {
-		out = append(out, one.Kind+":"+one.KeyHint)
+		out = append(out, one.Provider+":"+one.KeyHint)
 	}
-	return out
+	if len(page.Items) > 0 {
+		first = page.Items[0].ID
+	}
+	return out, first
 }
 
 func TestProviders(t *testing.T) {
 	env := harness.Start(t)
 	people := env.Seed(t)
 	anyone := env.NewClient("anyone")
+	account := func(key string) map[string]any {
+		return map[string]any{"name": "Default", "key": key, "allModels": true, "enabled": true}
+	}
 
-	t.Run("an admin reads the AI settings and the providers, which start empty", func(t *testing.T) {
+	t.Run("an admin reads the AI settings and the accounts, which start empty", func(t *testing.T) {
 		people.Admin.Get(t, ai).Want(200)
-		if got := kinds(t, people.Admin); len(got) != 0 {
-			t.Errorf("providers before any was added: %v", got)
+		if got, _ := kinds(t, people.Admin); len(got) != 0 {
+			t.Errorf("accounts before any was added: %v", got)
 		}
 	})
 
 	t.Run("only someone with ai.manage reads or changes them", func(t *testing.T) {
 		for _, c := range []*harness.Client{people.Member, people.Viewer, people.Outsider} {
 			c.Get(t, ai).Want(403)
-			c.Get(t, providers).Want(403)
-			c.Post(t, providers+"/claude", map[string]any{"key": fakeKey, "enabled": true}).Want(403)
-			c.Post(t, providers+"/claude/remove", nil).Want(403)
+			c.Get(t, accounts+"/claude").Want(403)
+			c.Get(t, registry+"/claude").Want(403)
+			c.Get(t, ai+"/task-models").Want(403)
+			c.Post(t, accounts+"/claude", account(fakeKey)).Want(403)
 			c.Post(t, ai, map[string]any{"enabled": true}).Want(403)
 		}
-		anyone.Get(t, providers).Want(401)
-		anyone.Post(t, providers+"/claude", map[string]any{"key": fakeKey}).Want(401)
+		anyone.Get(t, accounts+"/claude").Want(401)
+		anyone.Post(t, accounts+"/claude", account(fakeKey)).Want(401)
 	})
 
 	// The plan relies on the Go registry refusing kinds it doesn't know; the API must say so before reading anything.
 	t.Run("a provider kind kam doesn't know is refused", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		for _, kind := range []string{"gemini", "Claude", "claude%20", "anthropic"} {
-			people.Admin.Post(t, providers+"/"+kind, map[string]any{"key": fakeKey, "enabled": true}).Want(404)
-			people.Admin.Post(t, providers+"/"+kind+"/check", map[string]any{"key": fakeKey}).Want(404)
-			people.Admin.Post(t, providers+"/"+kind+"/models", map[string]any{"key": fakeKey}).Want(404)
+		for _, kind := range []string{"gemini", "Claude", "claude%20", "anthropic", "openrouter"} {
+			people.Admin.Post(t, accounts+"/"+kind, account(fakeKey)).Want(404)
+			people.Admin.Get(t, accounts+"/"+kind).Want(404)
+			people.Admin.Post(t, registry+"/"+kind+"/defaults", nil).Want(404)
 		}
 		if hosts, _ := outside.Since(mark); len(hosts) > 0 {
 			t.Errorf("an unknown kind still reached out to %v", hosts)
 		}
-		if got := kinds(t, people.Admin); len(got) != 0 {
-			t.Errorf("an unknown kind was saved: %v", got)
-		}
 	})
 
-	t.Run("a provider without a key, or with a key that has spaces, is refused before anyone is asked", func(t *testing.T) {
+	t.Run("an account without a key, or with a key that has spaces, is refused before anyone is asked", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		people.Admin.Post(t, providers+"/claude", map[string]any{"enabled": false}).Want(409)
-		people.Admin.Post(t, providers+"/claude", map[string]any{"key": "sk ant with spaces in it 000", "enabled": true}).Want(400, 422)
-		people.Admin.Post(t, providers+"/openai", map[string]any{"key": fakeKey, "enabled": true}).Want(400, 422) // No model.
+		people.Admin.Post(t, accounts+"/claude", map[string]any{"name": "Default", "enabled": false}).Want(400, 422)
+		people.Admin.Post(t, accounts+"/claude", account("sk ant with spaces in it 000")).Want(400, 422)
 		if hosts, _ := outside.Since(mark); len(hosts) > 0 {
-			t.Errorf("a refused provider still reached out to %v", hosts)
+			t.Errorf("a refused account still reached out to %v", hosts)
 		}
 	})
 
 	t.Run("a key that can't be checked is a clean 502 and isn't saved", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		people.Admin.Post(t, providers+"/claude", map[string]any{"key": fakeKey, "enabled": true}).Want(502)
+		people.Admin.Post(t, accounts+"/claude", account(fakeKey)).Want(502)
 		if hosts, _ := outside.Since(mark); !slices.ContainsFunc(hosts, func(h string) bool { return strings.HasPrefix(h, "api.anthropic.com") }) {
 			t.Errorf("the check went to %v, not to Anthropic (through the wall)", hosts)
 		}
-		if got := kinds(t, people.Admin); len(got) != 0 {
+		if got, _ := kinds(t, people.Admin); len(got) != 0 {
 			t.Errorf("an unchecked key was saved: %v", got)
 		}
 	})
 
-	t.Run("AI can't be turned on without a provider", func(t *testing.T) {
+	t.Run("AI can't be turned on without an account", func(t *testing.T) {
 		people.Admin.Post(t, ai, map[string]any{"enabled": true, "personDailyTokens": 1000000, "monthlyTokens": 1000000}).Want(409)
 	})
 
-	t.Run("a saved provider is listed by the last four characters of its key, and an admin removes it", func(t *testing.T) {
+	t.Run("a saved account is listed by the last four characters of its key, and an admin removes it", func(t *testing.T) {
 		saveProvider(t, env, false)
-		if got := kinds(t, people.Admin); !slices.Equal(got, []string{"claude:" + fakeKey[len(fakeKey)-4:]}) {
-			t.Fatalf("providers: %v", got)
+		got, id := kinds(t, people.Admin)
+		if !slices.Equal(got, []string{"claude:" + fakeKey[len(fakeKey)-4:]}) {
+			t.Fatalf("accounts: %v", got)
 		}
-		if strings.Contains(string(people.Admin.Get(t, providers).Body), fakeKey) {
+		if strings.Contains(string(people.Admin.Get(t, accounts+"/claude").Body), fakeKey) {
 			t.Error("the list shows the whole key")
 		}
-		people.Admin.Post(t, providers+"/claude/remove", nil).Want(204)
-		if got := kinds(t, people.Admin); len(got) != 0 {
+		people.Admin.Post(t, accounts+"/claude/"+id+"/remove", nil).Want(204)
+		if got, _ := kinds(t, people.Admin); len(got) != 0 {
 			t.Errorf("still listed after removing: %v", got)
 		}
-		people.Admin.Post(t, providers+"/claude/remove", nil).Want(404)
+		people.Admin.Post(t, accounts+"/claude/"+id+"/remove", nil).Want(404)
 	})
 }
 
@@ -274,7 +280,9 @@ func TestOnlyWhenAsked(t *testing.T) {
 			people.Member.Get(t, path).Want(200)
 		}
 		people.Admin.Get(t, ai).Want(200)
-		people.Admin.Get(t, providers).Want(200)
+		for _, path := range []string{accounts + "/claude", registry + "/claude", ai + "/task-models"} {
+			people.Admin.Get(t, path).Want(200)
+		}
 		if hosts, _ := outside.Since(mark); len(hosts) > 0 {
 			t.Errorf("opening pages reached out to %v", hosts)
 		}
