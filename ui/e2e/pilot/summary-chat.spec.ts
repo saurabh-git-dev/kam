@@ -11,6 +11,8 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
             json: {
                 enabled: true,
                 codeHosts: [],
+                models: [],
+                chatDefault: null,
                 projects: [
                     {
                         id: crypto.randomUUID(),
@@ -61,9 +63,9 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
                         parts: [{ text: "Checkout is late" }],
                     },
                 ],
-                research: "",
+                research: false,
                 working: false,
-                category: "Summaries",
+                category: "summary",
                 archived: true,
             },
         }),
@@ -80,5 +82,5 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
     await expect(
         page.getByRole("heading", { name: "Summary of project " + kam.project }),
     ).toBeVisible()
-    await expect(page.getByText("Summaries · Archived")).toBeVisible()
+    await expect(page.getByText("Archived", { exact: true })).toBeVisible()
 })

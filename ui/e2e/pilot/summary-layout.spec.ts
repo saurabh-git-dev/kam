@@ -12,6 +12,8 @@ test("a long project summary wraps inside its dialog", async ({ as }) => {
             json: {
                 enabled: true,
                 codeHosts: [],
+                models: [],
+                chatDefault: null,
                 projects: [
                     {
                         id: crypto.randomUUID(),
