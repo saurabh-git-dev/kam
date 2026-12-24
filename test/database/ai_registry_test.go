@@ -124,6 +124,7 @@ func testAIAccounts(t *testing.T, s suggestionTest, registry string) {
 	if failure != "" || hint != "1234" || enabled {
 		t.Fatalf("after the check the account has failure %q, hint %q, on=%v", failure, hint, enabled)
 	}
+	testTaskModels(t, s, first, second, claudeModel)
 	// A removed model leaves the accounts that could use it.
 	if _, err := s.db.Exec(t.Context(), "DELETE FROM ai_models WHERE id=$1", claudeModel); err != nil {
 		t.Fatal(err)
@@ -132,4 +133,35 @@ func testAIAccounts(t *testing.T, s suggestionTest, registry string) {
 	s.call("owner", "POST", accounts+"/claude/"+second+"/remove", "", 204)
 	s.call("owner", "POST", accounts+"/claude/"+second+"/remove", "", 404)
 	s.call("owner", "POST", accounts+"/claude/"+first+"/remove", "", 204)
+}
+
+// Pilot's models per task: only models that can answer now, a chat takes one, and an account that is off takes its
+// models out of what can be chosen.
+func testTaskModels(t *testing.T, s suggestionTest, first, second, limited string) {
+	const tasks, accounts = "/integrations/ai/task-models", "/integrations/ai/accounts/claude/"
+	s.call("member", "GET", tasks, "", 403)
+	s.call("member", "POST", tasks+"/chat", `{"models":[]}`, 403)
+	s.call("owner", "POST", tasks+"/nothing", `{"models":[]}`, 404)
+	// Only the second account is on, and it may use one model.
+	shown := s.call("owner", "GET", tasks, "", 200)
+	s.check(shown, true, `"task":"chat","models":[],"uses":[{"model":"`+limited+`"`, `"task":"general"`, `"available":[{"id":"`+limited+`"`)
+	var other string
+	if err := s.db.QueryRow(t.Context(), "SELECT id::text FROM ai_models WHERE provider='claude' AND id<>$1 AND enabled ORDER BY model LIMIT 1", limited).Scan(&other); err != nil {
+		t.Fatal(err)
+	}
+	s.check(shown, false, other)
+	s.check(s.call("owner", "POST", tasks+"/summary", `{"models":[{"model":"`+other+`"}]}`, 422), true, "turned on and that an account may use")
+	s.call("owner", "POST", accounts+first, `{"name":"Team one","allModels":true,"enabled":true}`, 204)
+	s.check(s.call("owner", "POST", tasks+"/chat", `{"models":[{"model":"`+other+`"},{"model":"`+limited+`"}]}`, 422), true, "A chat starts with one model.")
+	s.check(s.call("owner", "POST", tasks+"/summary", `{"models":[{"model":"`+other+`"},{"model":"`+other+`"}]}`, 422), true, "Choose each model once.")
+	s.call("owner", "POST", tasks+"/summary", `{"models":[{"model":"`+other+`","effort":"nothing"}]}`, 422)
+	s.call("owner", "POST", tasks+"/summary", `{"models":[{"model":"`+limited+`","effort":"low"},{"model":"`+other+`"}]}`, 204)
+	s.call("owner", "POST", tasks+"/summary", `{"models":[{"model":"`+other+`"},{"model":"`+limited+`","effort":"low"}]}`, 204)
+	s.check(s.call("owner", "GET", tasks, "", 200), true,
+		`"task":"summary","models":[{"model":"`+other+`","effort":"","available":true},{"model":"`+limited+`","effort":"low","available":true}]`)
+	// With the first account off again, the model only it could use stays set but is not used.
+	s.call("owner", "POST", accounts+first, `{"name":"Team one","allModels":true}`, 204)
+	s.check(s.call("owner", "GET", tasks, "", 200), true,
+		`{"model":"`+other+`","effort":"","available":false}`, `"uses":[{"model":"`+limited+`","effort":"low"}]`)
+	s.call("owner", "POST", tasks+"/summary", `{"models":[]}`, 204)
 }

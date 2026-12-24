@@ -7,6 +7,7 @@ Made from the migrations of `internal/core/migrations/*_pilot_*.sql`. Written by
 
 ```mermaid
 erDiagram
+    ai_models }o--|| pilot_task_models : "model_id"
     files }o--|| pilot_chat_files : "id"
     item_comments }o--|| pilot_replies : "answer_id"
     item_comments }o--|| pilot_replies : "question_id"
@@ -354,6 +355,20 @@ erDiagram
 - CREATE INDEX pilot_suggestions_chat ON pilot_suggestions (chat_id, created_at, call_id, "position")
 - CREATE INDEX pilot_suggestions_item ON pilot_suggestions (item_id)
 - CREATE INDEX pilot_suggestions_project ON pilot_suggestions (project_id)
+
+## pilot_task_models
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| task | text |  |  |
+| model_id | uuid |  |  |
+| effort | text |  | ''::text |
+| rank | integer |  |  |
+
+- CHECK ((length(effort) <= 20))
+- FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE CASCADE
+- PRIMARY KEY (task, model_id)
+- UNIQUE (task, rank)
 
 ## pilot_tool_calls
 

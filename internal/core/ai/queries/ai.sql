@@ -70,3 +70,10 @@ WHERE id=sqlc.arg(id)::uuid;
 
 -- name: SealedAIAccounts :many
 SELECT provider,name,sealed_key FROM ai_accounts ORDER BY provider,name;
+
+-- name: AvailableAIModels :many
+-- The models that can answer now: turned on, and with an account that is on and may use them.
+SELECT m.id,m.provider,m.model,m.name,m.context_window,m.max_input_tokens,m.max_output_tokens,m.effort_levels,m.tools,m.vision
+FROM ai_models m WHERE m.enabled AND EXISTS(SELECT 1 FROM ai_accounts a WHERE a.provider=m.provider AND a.enabled
+ AND (a.all_models OR EXISTS(SELECT 1 FROM ai_account_models x WHERE x.account_id=a.id AND x.model_id=m.id)))
+ORDER BY m.provider,lower(CASE WHEN m.name='' THEN m.model ELSE m.name END),m.model;
