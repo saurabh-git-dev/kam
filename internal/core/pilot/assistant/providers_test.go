@@ -2,9 +2,11 @@ package assistant
 
 import "testing"
 
-func TestTheLimitThatAReplyMayUse(t *testing.T) {
-	normal, deep := Providers{}, Providers{Deep: true}
-	if normal.MaxTokens() != 32_000 || deep.MaxTokens() != 64_000 {
-		t.Fatalf("a reply may use %d tokens, and %d for research", normal.MaxTokens(), deep.MaxTokens())
+func TestAReplyMayUseAllTheModelCanWrite(t *testing.T) {
+	if got := maxTokens(Provider{MaxOutput: 128_000}); got != 128_000 {
+		t.Fatalf("a reply may use %d tokens of the model's 128,000", got)
+	}
+	if got := maxTokens(Provider{}); got != unknownOutput {
+		t.Fatalf("a model with no limit in the registry may use %d tokens", got)
 	}
 }

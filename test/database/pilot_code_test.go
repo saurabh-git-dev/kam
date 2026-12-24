@@ -145,7 +145,8 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	script(scripted("tool_use", read), scripted("end_turn", block{"text", "It starts at 1.", ""}))
 	s.call("owner", "POST", chat+"/messages", `{"text":"Find the cause of TST-1","repositories":["example/shop"]}`, 200)
 	s.check(string(last().Messages[0]), true, "## Cause", "The person chose these repositories: example/shop.", "TST-1")
-	if effort := last().Output.Effort; effort != "high" {
+	// Research thinks as hard as the chat's model is set to, like any chat.
+	if effort := last().Output.Effort; effort != "medium" {
 		t.Fatalf("research had the effort %q", effort)
 	}
 	view := s.call("owner", "GET", chat, "", 200)

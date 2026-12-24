@@ -16,8 +16,7 @@ import (
 )
 
 const (
-	// A summary of more than MaxRead characters is written in parts of about this many, and of at most this many parts.
-	partSize = 60_000
+	// A summary too long for one call is written in parts, at most this many.
 	maxParts = 10
 )
 
@@ -96,12 +95,12 @@ func join(threads []thread) string {
 	return out.String()
 }
 
-// Short reports whether one call can read all of it.
-func (s ItemSource) Short() bool { return utf8.RuneCountInString(s.Text()) <= MaxRead }
+// Short reports whether one call that reads at most limit characters can read all of it.
+func (s ItemSource) Short(limit int) bool { return utf8.RuneCountInString(s.Text()) <= limit }
 
 // Split cuts the comments by time, from the newest back, so that the newest part is a full one. What is older than
 // the most parts is left out.
-func (s ItemSource) Split() Parts {
+func (s ItemSource) Split(partSize int) Parts {
 	split := Parts{about: s.about}
 	end := len(s.threads)
 	for end > 0 && len(split.parts) < maxParts {

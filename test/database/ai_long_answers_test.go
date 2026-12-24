@@ -50,7 +50,7 @@ func testLongAnswers(t *testing.T, s suggestionTest, reply func(...string), sent
 		}
 		answer(t, chat, "", "The release waits on two items.")
 		second := sent()[before+1]
-		s.check(second, true, `"signature":"sig-long"`, "The release ", "length limit", `"max_tokens":32000`)
+		s.check(second, true, `"signature":"sig-long"`, "The release ", "length limit", `"max_tokens":128000`)
 		// A call that was cut off can't be sent back.
 		s.check(second, false, "tool_use")
 	})

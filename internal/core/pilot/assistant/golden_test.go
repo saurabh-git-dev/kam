@@ -163,10 +163,10 @@ func TestGoldenClaude(t *testing.T) {
 	var heard []string
 	var steps []Step
 	var thought []bool
-	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "high"}}, Instructions: "Be brief.", Deep: true}
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "high", MaxOutput: 64_000}}, Instructions: "Be brief."}
 	reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
 		Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step Step, running bool) { steps = append(steps, step) }})
-	p.Deep, p.List[0].Effort = false, "medium"
+	p.List[0].MaxOutput, p.List[0].Effort = 0, "medium"
 	last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, Hears{Said: func(string) {}})
 	p.List[0].Effort = "low"
 	answer, answerErr := p.Complete(t.Context(), goldenRequest())

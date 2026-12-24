@@ -49,9 +49,6 @@ const (
 	Research        = "research"
 	ResearchTimeout = 20 * time.Minute
 	researchLookups = 60
-	researchRead    = 500_000
-	// researchTokens is input and output tokens. After that, Pilot finishes with what it has.
-	researchTokens = 2_000_000
 	// moreRounds is how often it may still prepare a card after a limit.
 	moreRounds = 3
 	// goesOn is how often an answer that reached the limit of a reply goes on in another one.
@@ -78,7 +75,7 @@ type Answer struct {
 	Thoughts bool
 	Emit     func(any)
 	Final    string
-	// Window is the context window of the chat's model, when known. Past most of it, the chat before this question is
+	// Window is the context window of the chat's model, in tokens, when known. Past most of it, the chat before this question is
 	// summarised once while the answer goes on.
 	Window    int32
 	compacted bool
@@ -88,12 +85,14 @@ type Answer struct {
 // An unfinished round returns its text.
 func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 	lookups, read, pauses, after := 0, 0, 0, 0
-	mayLook, mayRead := assistant.MaxLookups, assistant.MaxRead
+	mayLook := assistant.MaxLookups
 	if a.Research != "" {
-		mayLook, mayRead = researchLookups, researchRead
+		mayLook = researchLookups
 	}
+	// What one answer looks up may fill half the model's window; the question and the chat before it need the rest.
+	mayRead := int(a.Window) / 2 * bytesPerToken
 	full := func() bool {
-		return lookups >= mayLook || read >= mayRead || a.Research != "" && a.Used.Tokens() >= researchTokens
+		return lookups >= mayLook || mayRead > 0 && read >= mayRead
 	}
 	text := written{gap: "\n\n"}
 	for round := 0; ; round++ {
@@ -299,8 +298,8 @@ func (a *Answer) logEarly(ctx context.Context, reply assistant.Reply, err error)
 	if a.Research != "" {
 		feature = Research
 	}
-	log.Printf("Pilot's reply ended early (%s, %s): stop reason %q, %s %s, %d input and %d output tokens of at most %d",
-		feature, assistant.Reason(err), reply.Stop, reply.Usage.Provider, reply.Model, reply.Usage.Input, reply.Usage.Output, a.Providers.MaxTokens())
+	log.Printf("Pilot's reply ended early (%s, %s): stop reason %q, %s %s, %d input and %d output tokens",
+		feature, assistant.Reason(err), reply.Stop, reply.Usage.Provider, reply.Model, reply.Usage.Input, reply.Usage.Output)
 }
 
 type prepared struct {

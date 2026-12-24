@@ -62,7 +62,7 @@ func TestSplit(t *testing.T) {
 		"as many as fit are not a loss": {same(20, 30_000), []int{2, 2, 2, 2, 2, 2, 2, 2, 2, 2}, ""},
 	} {
 		s := source(test.sizes...)
-		split := s.Split()
+		split := s.Split(60_000)
 		if len(split.parts) != len(test.threads) || split.Since() != test.since {
 			t.Errorf("%s: %d parts since %q", name, len(split.parts), split.Since())
 			continue
@@ -82,16 +82,16 @@ func TestSplit(t *testing.T) {
 
 func TestShort(t *testing.T) {
 	// Characters count, not bytes.
-	if !source(same(8, 22_000)...).Short() {
+	if !source(same(8, 22_000)...).Short(180_000) {
 		t.Error("176,000 characters do not go in one call")
 	}
-	if source(same(9, 20_001)...).Short() {
-		t.Error("more than MaxRead goes in one call")
+	if source(same(9, 20_001)...).Short(180_000) {
+		t.Error("more than the limit goes in one call")
 	}
 }
 
 func TestPartsPrompts(t *testing.T) {
-	split := source(same(25, 30_000)...).Split()
+	split := source(same(25, 30_000)...).Split(60_000)
 	today := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
 	if len(split.Older()) != maxParts-1 {
 		t.Fatal(len(split.Older()))

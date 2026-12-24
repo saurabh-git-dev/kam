@@ -76,7 +76,11 @@ func (s Service) providersFor(ctx context.Context, out assistant.Providers, mode
 		}
 		for _, seat := range seats {
 			failed[seat.Account] = seat.Failed
-			out.List = append(out.List, assistant.Provider{Kind: seat.Provider, Key: seat.Key, Model: model.Model, Effort: model.Effort, Account: seat.Account, ModelID: model.ID})
+			one := assistant.Provider{Kind: seat.Provider, Key: seat.Key, Model: model.Model, Effort: model.Effort, Account: seat.Account, ModelID: model.ID}
+			if model.MaxOutputTokens != nil {
+				one.MaxOutput = int64(*model.MaxOutputTokens)
+			}
+			out.List = append(out.List, one)
 		}
 	}
 	if len(out.List) == 0 {

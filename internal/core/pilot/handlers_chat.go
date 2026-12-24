@@ -439,10 +439,6 @@ func (s Handlers) AskChat(c *gin.Context) {
 		aiError(c, err)
 		return
 	}
-	// Research always thinks hard.
-	if chat.Research != "" {
-		choice.Effort = "high"
-	}
 	models, _, err := s.Service.ChatChoices(ctx)
 	if err != nil {
 		base.ItemError(c, err)
@@ -508,7 +504,6 @@ func (s Handlers) AskChat(c *gin.Context) {
 	_ = writer.SetReadDeadline(time.Now().Add(longest + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(longest + 15*time.Second))
 	if a.Providers, err = s.Service.ChatProviders(ctx, choice.Model, choice.Effort); err == nil {
-		a.Providers.Deep = chat.Research != ""
 		a.Asking, err = s.Service.Begin(ctx, &a.Providers, who, Request{Feature: feature, Task: TaskChat, Chat: chat.ID})
 	}
 	if err != nil {

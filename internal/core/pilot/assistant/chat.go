@@ -17,12 +17,9 @@ import (
 
 const (
 	MaxLookups = 15
-	// About 60,000 tokens.
-	MaxRead   = 180_000
-	maxResult = 40_000
-	// Thinking counts towards these too.
-	chatTokens = 32_000
-	deepTokens = 64_000
+	maxResult  = 40_000
+	// unknownOutput is the longest reply of a model whose limit the registry does not have.
+	unknownOutput = 32_000
 )
 
 // A change here only costs older chats their saved reasoning. Their messages stay usable.

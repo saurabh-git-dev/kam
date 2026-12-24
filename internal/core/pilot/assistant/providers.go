@@ -21,6 +21,8 @@ type Provider struct {
 	Effort string
 	// Account and ModelID say whose key it is and which model of the registry, for what is written down of the call.
 	Account, ModelID uuid.UUID
+	// MaxOutput is the longest reply the model can write, from the registry; 0 when it does not say.
+	MaxOutput int64
 }
 
 func (p Provider) settings(client *http.Client) inference.Settings {
@@ -56,7 +58,6 @@ type Providers struct {
 	HTTP         *http.Client
 	List         []Provider
 	Instructions string
-	Deep         bool
 	// Report hears how each one did. The error is nil when it answered. The failure is empty when another one would not help.
 	Report func(one Provider, failure string, err error)
 	// Used hears of every call that was made, with the model that answered, what it used and how long it took, also
@@ -93,12 +94,13 @@ func (p Providers) used(ctx context.Context, one Provider, model string, used in
 	}
 }
 
-// MaxTokens is the most that one reply of a chat may use.
-func (p Providers) MaxTokens() int64 {
-	if p.Deep {
-		return deepTokens
+// maxTokens is the most that one reply of a chat may use: all the model can write, thinking included.
+func maxTokens(one Provider) int64 {
+	if one.MaxOutput > 0 {
+		return one.MaxOutput
 	}
-	return chatTokens
+	// A provider needs some limit, and the registry does not know this model's.
+	return unknownOutput
 }
 
 // Hears is told what happens while a reply is written.
@@ -116,13 +118,13 @@ type Hears struct {
 func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers []Offer, last bool, hears Hears) (reply Reply, err error) {
 	var before inference.Usage
 	turn := inference.Turn{Rules: instructed(chatRules, p.Instructions), History: history, Tools: tools, Offers: offerTurn(offers),
-		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, MaxTokens: p.MaxTokens(), Thinks: hears.Thinks, Thought: hears.Thought}
+		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Thinks: hears.Thinks, Thought: hears.Thought}
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		begun := false
 		turn.Said = func(text string) { begun = true; hears.Said(text) }
 		turn.Looked = func(step Step, running bool) { begun = true; hears.Looked(step, running) }
 		var err error
-		turn.Effort = one.Effort
+		turn.Effort, turn.MaxTokens = one.Effort, maxTokens(one)
 		began := time.Now()
 		reply, err = one.model().Chat(ctx, one.settings(p.HTTP), turn)
 		p.used(ctx, one, reply.Model, reply.Usage, began, err)

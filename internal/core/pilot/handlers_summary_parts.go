@@ -27,13 +27,18 @@ func (s Handlers) writeItemNote(c *gin.Context, who assistant.Caller, project pg
 		note.Since = ""
 		return note, nil
 	}
-	if source.Short() {
+	// One call reads what fits the summary models' windows; a longer discussion goes in parts of a third of that.
+	room, err := s.Service.summaryRoom(c.Request.Context())
+	if err != nil {
+		return note, err
+	}
+	if room == 0 || source.Short(room) {
 		note, err = summarize(assistant.ItemSummary(source.Text(), own, today))
 		if !errors.Is(err, errTooLong) {
 			return note, err
 		}
 	}
-	parts := source.Split()
+	parts := source.Split(max(room/3, 1))
 	older := parts.Older()
 	if err != nil && len(older) == 0 {
 		return note, err

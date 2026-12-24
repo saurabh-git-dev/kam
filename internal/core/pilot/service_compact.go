@@ -139,12 +139,15 @@ func (s Service) summaryRoom(ctx context.Context) (int, error) {
 	if smallest == 0 {
 		return 0, nil
 	}
-	// Two summaries and the instructions stay out of the part. Text runs at about three bytes a token or more.
-	return max(smallest-3*summaryTokens, smallest/4) * 3, nil
+	// Two summaries and the instructions stay out of the part.
+	return max(smallest-3*summaryTokens, smallest/4) * bytesPerToken, nil
 }
 
 // estimate guesses the tokens of a text from its length, at about four bytes a token.
 func estimate(bytes int) int32 { return int32(min(bytes/4, math.MaxInt32)) }
+
+// bytesPerToken is how much text a token holds at the least, to keep what is sent within a window.
+const bytesPerToken = 3
 
 // ContextOf is how much of a model's window a chat fills: what its last answer counted, else a guess from the
 // messages after its latest summary.
