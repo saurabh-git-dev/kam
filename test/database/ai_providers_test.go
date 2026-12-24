@@ -83,10 +83,10 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 
 	// Claude has the account of the tests before and a spare one. OpenAI has one.
 	var first, main, opus, other, otherName string
-	if err := s.db.QueryRow(t.Context(), "SELECT id::text,key_hint FROM ai_accounts WHERE provider='claude'").Scan(&first, &main); err != nil {
+	if err := s.db.QueryRow(t.Context(), "SELECT id::text,key_hint FROM ai_accounts WHERE provider='anthropic'").Scan(&first, &main); err != nil {
 		t.Fatal(err)
 	}
-	spare := id(s.call("owner", "POST", accounts+"/claude", `{"name":"Spare","allModels":true,"enabled":true,"key":"sk-ant-fixture-key-for-tests-5678"}`, 201))
+	spare := id(s.call("owner", "POST", accounts+"/anthropic", `{"name":"Spare","allModels":true,"enabled":true,"key":"sk-ant-fixture-key-for-tests-5678"}`, 201))
 	s.call("owner", "POST", "/integrations/ai/registry/openai/defaults", "", 200)
 	theirs := id(s.call("owner", "POST", accounts+"/openai", `{"name":"Main","allModels":true,"enabled":true,"key":"sk-fixture-key-for-tests-9999"}`, 201))
 	if err := s.db.QueryRow(t.Context(), `SELECT (SELECT id::text FROM ai_models WHERE model='claude-opus-5-5'),o.id::text,o.model FROM ai_models o
@@ -128,11 +128,11 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	s.check(ask("How is TST-1?"), true, "It is started.", `"ending":""`)
 	asked("anthropic.com "+main, "anthropic.com 5678")
 	s.check(requests[1].body, true, `"model":"claude-opus-5-5"`, "You are Pilot")
-	if got := used(); got != "claude claude-opus-5-5" {
+	if got := used(); got != "anthropic claude-opus-5-5" {
 		t.Fatal(got)
 	}
-	s.check(s.call("owner", "GET", accounts+"/claude", "", 200), true, `"failure":"balance"`)
-	last("claude", "Asking the model: Your credit balance is too low", "(status 400)")
+	s.check(s.call("owner", "GET", accounts+"/anthropic", "", 200), true, `"failure":"balance"`)
+	last("anthropic", "Asking the model: Your credit balance is too low", "(status 400)")
 
 	// For a while the account that failed is asked last. Once it answers again, its failure goes.
 	give(claude, 200, scripted("end_turn", block{"text", "Still started.", ""}))
@@ -142,9 +142,9 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	give(claude, 200, scripted("end_turn", block{"text", "First again.", ""}))
 	s.check(ask("Who are you?"), true, "First again.")
 	asked("anthropic.com " + main)
-	s.check(s.call("owner", "GET", accounts+"/claude", "", 200), false, `"failure":"balance"`)
+	s.check(s.call("owner", "GET", accounts+"/anthropic", "", 200), false, `"failure":"balance"`)
 	// What went wrong can still be read.
-	last("claude", "credit balance is too low")
+	last("anthropic", "credit balance is too low")
 
 	// A chat has one model. When none of its accounts can answer, no other model is asked.
 	for range 4 {
@@ -190,17 +190,17 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 
 	// With nobody else to ask, the person reads what is wrong, and not to try again.
 	s.call("owner", "POST", tasks+"/chat", `{"models":[{"model":"`+opus+`","effort":"medium"}]}`, 204)
-	s.call("owner", "POST", accounts+"/claude/"+spare, `{"name":"Spare","allModels":true}`, 204)
+	s.call("owner", "POST", accounts+"/anthropic/"+spare, `{"name":"Spare","allModels":true}`, 204)
 	give(claude, 400, spendingLimit)
 	s.check(ask("Anyone?"), true, `"ending":"failed"`, "spending limit is reached")
-	last("claude", "You have reached your specified API usage limits. (status 400)")
-	s.check(s.call("owner", "GET", accounts+"/claude", "", 200), true, `"failure":"balance"`)
+	last("anthropic", "You have reached your specified API usage limits. (status 400)")
+	s.check(s.call("owner", "GET", accounts+"/anthropic", "", 200), true, `"failure":"balance"`)
 
 	// Without an account that is on, AI is off.
-	s.call("owner", "POST", accounts+"/claude/"+first, `{"name":"Default","allModels":true}`, 204)
+	s.call("owner", "POST", accounts+"/anthropic/"+first, `{"name":"Default","allModels":true}`, 204)
 	s.check(s.call("member", "GET", "/ai", "", 200), true, `"enabled":false`)
 	s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"Hi"}`, 409)
-	for _, one := range []string{"/claude/" + first, "/claude/" + spare, "/openai/" + theirs} {
+	for _, one := range []string{"/anthropic/" + first, "/anthropic/" + spare, "/openai/" + theirs} {
 		s.call("owner", "POST", accounts+one+"/remove", "", 204)
 	}
 }

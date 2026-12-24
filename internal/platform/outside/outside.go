@@ -333,7 +333,7 @@ func schema(from any) (json.RawMessage, error) {
 	}
 	for name := range parsed.Properties {
 		if !propertyName.MatchString(name) {
-			return nil, errors.New("Claude does not accept the name of one of its fields.")
+			return nil, errors.New("AI models do not accept the name of one of its fields.")
 		}
 	}
 	return raw, nil

@@ -1751,7 +1751,7 @@ result: {
     "Output": 100,
     "CacheRead": 300,
     "CacheWrite": 200,
-    "Provider": "claude"
+    "Provider": "anthropic"
   }
 }
 error: <nil>
@@ -1795,7 +1795,7 @@ result: {
     "Output": 100,
     "CacheRead": 300,
     "CacheWrite": 200,
-    "Provider": "claude"
+    "Provider": "anthropic"
   }
 }
 error: <nil>
@@ -1807,7 +1807,7 @@ result: {
     "Output": 10,
     "CacheRead": 0,
     "CacheWrite": 0,
-    "Provider": "claude"
+    "Provider": "anthropic"
   }
 }
 error: <nil>

@@ -908,13 +908,13 @@ func TestSlackPilotMessages(t *testing.T) {
 
 	// With AI on, a mention the rules can't read goes to Pilot AI, and the answer follows in the same place; a short
 	// one, which is more often a typo, does not.
-	exec(`INSERT INTO ai_models(provider,model,name,input_price,output_price,enabled,origin) VALUES('claude','claude-opus-5-5','Claude Opus 5.5',5,25,true,'default')
+	exec(`INSERT INTO ai_models(provider,model,name,input_price,output_price,enabled,origin) VALUES('anthropic','claude-opus-5-5','Claude Opus 5.5',5,25,true,'default')
  ON CONFLICT (provider,model) DO NOTHING`)
-	exec(`INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,"position") VALUES('claude','Default',$1,'1234',1)`,
-		cipher.Seal(nil, nil, []byte("sk-ant-fixture-key-for-tests-1234"), ai.KeyScope("claude")))
+	exec(`INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,"position") VALUES('anthropic','Default',$1,'1234',1)`,
+		cipher.Seal(nil, nil, []byte("sk-ant-fixture-key-for-tests-1234"), ai.KeyScope("anthropic")))
 	exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank)
 SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
-WHERE m.provider='claude' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
+WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
 	exec("INSERT INTO pilot_settings(enabled) VALUES (true) ON CONFLICT(one) DO UPDATE SET enabled=true")
 	say("UOWNER", "hmm maybe", "I'm not sure what you'd like to do")
 	say("UOWNER", "how do our releases usually go out these days", "Pilot AI is looking into it")

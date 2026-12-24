@@ -9,6 +9,7 @@ import (
 	"kam/internal/contracts/inference"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/ai/queries"
+	"kam/internal/core/app"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -33,6 +34,50 @@ func ProviderName(kind string) string {
 
 // Priced says whether what a model costs is known, which it must be before it is turned on.
 func Priced(m inference.ModelInfo) bool { return m.InputPrice != nil && m.OutputPrice != nil }
+
+// TEMPORARY (claude renamed to anthropic, Dec 2026): remove once every kam has started on a version with this rename. With it go adopt,
+// inference.Renamed, the Formerly of the anthropic provider, the four queries after SealedKeysOf in ai.sql, the call in
+// internal/app/start.go and its test in test/database/ai_chat_test.go.
+// AdoptFormerKinds moves what was stored under a provider's former kinds to its own. A key is sealed with its kind, so
+// each is opened with the old one and sealed again with the new. It runs when kam starts, before the registry fills.
+func (s Service) AdoptFormerKinds(ctx context.Context) error {
+	for _, one := range inference.Models.All() {
+		model, _ := inference.Lookup(one.Kind)
+		renamed, ok := model.(inference.Renamed)
+		if !ok {
+			continue
+		}
+		for _, former := range renamed.Formerly() {
+			if err := s.adopt(ctx, former, one.Kind); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (s Service) adopt(ctx context.Context, former, kind string) error {
+	return s.Tx(ctx, func(tx pgx.Tx) error {
+		q := s.Queries.WithTx(tx)
+		keys, err := q.SealedKeysOf(ctx, former)
+		if err != nil {
+			return err
+		}
+		for _, one := range keys {
+			key, err := s.IntegrationCipher.Open(nil, nil, one.SealedKey, KeyScope(former))
+			if err != nil {
+				return app.ErrUnreadable
+			}
+			if err := q.MoveAIAccount(ctx, queries.MoveAIAccountParams{Provider: kind, SealedKey: s.seal(kind, string(key)), ID: one.ID}); err != nil {
+				return err
+			}
+		}
+		if err := q.MoveAIModels(ctx, queries.MoveAIModelsParams{Provider: kind, Former: former}); err != nil {
+			return err
+		}
+		return q.MoveAIUsage(ctx, queries.MoveAIUsageParams{Provider: kind, Former: former})
+	})
+}
 
 // FillRegistry gives every provider that has no model yet the ones it ships with. It runs when kam starts, so a
 // provider added to the build has its models without a migration.

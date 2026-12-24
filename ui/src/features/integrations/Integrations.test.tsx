@@ -52,7 +52,7 @@ describe("the integrations", () => {
         const slack = within(list).getByRole("link", { name: /Slack/ })
         expect(within(slack).getByRole("img", { name: "Inactive" })).toBeTruthy()
         for (const [name, kind] of [
-            ["Claude", "claude"],
+            ["Anthropic", "anthropic"],
             ["OpenAI", "openai"],
         ]) {
             const link = within(list).getByRole("link", { name: new RegExp(name) })
@@ -64,7 +64,7 @@ describe("the integrations", () => {
         vi.spyOn(inboxApi, "getDelivery").mockResolvedValue(delivery())
         renderPage(<Directory workspace="default" me={me([])} />)
         const list = await screen.findByRole("list", { name: "Integrations" })
-        expect(within(list).queryByRole("link", { name: /Claude|OpenAI/ })).toBeNull()
+        expect(within(list).queryByRole("link", { name: /Anthropic|OpenAI/ })).toBeNull()
     })
 })
 

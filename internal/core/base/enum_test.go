@@ -14,7 +14,7 @@ func TestEnumValues(t *testing.T) {
 		"@codehost":        {"gitlab", "gitea", "forgejo"},
 		"github,@codehost": {"github", "gitlab", "gitea", "forgejo"},
 		"@codehost-family": {"gitlab", "gitea", "forgejo"},
-		"@inference":       {"claude", "openai"},
+		"@inference":       {"anthropic", "openai"},
 		"@signin":          {"oidc", "google", "github"},
 	} {
 		if got := EnumValues(tag); !slices.Equal(got, want) {

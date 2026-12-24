@@ -146,6 +146,6 @@ result: {
 }
 error: <nil>
 result: [
-  "claude \"down\" status 529 down req_golden",
+  "anthropic \"down\" status 529 down req_golden",
   "openai \"\" connection failed"
 ]

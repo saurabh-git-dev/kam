@@ -89,7 +89,7 @@ func TestIntegrations(t *testing.T) {
 	})
 
 	t.Run("everyone who signed in sees which providers this kam has, in their order", func(t *testing.T) {
-		want := "gitlab GitLab codehost; gitea Gitea codehost; forgejo Forgejo codehost; github GitHub codehost; claude Claude inference; openai OpenAI inference; oidc OpenID Connect auth; google Google auth; github GitHub auth; slack Slack chat,notification"
+		want := "gitlab GitLab codehost; gitea Gitea codehost; forgejo Forgejo codehost; github GitHub codehost; anthropic Anthropic inference; openai OpenAI inference; oidc OpenID Connect auth; google Google auth; github GitHub auth; slack Slack chat,notification"
 		for _, c := range append([]*harness.Client{people.Admin}, others...) {
 			var got struct {
 				Items []struct {

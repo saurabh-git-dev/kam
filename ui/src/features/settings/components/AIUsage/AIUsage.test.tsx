@@ -36,7 +36,7 @@ const usage: UsageAnswer = {
     groups: [
         {
             kind: "model",
-            key: "claude/claude-opus-5-5",
+            key: "anthropic/claude-opus-5-5",
             label: "Claude Opus 5.5",
             calls: 10,
             failed: 1,
@@ -57,8 +57,8 @@ const usage: UsageAnswer = {
     ],
     calls: [],
     choices: [
-        { kind: "provider", key: "claude", label: "claude", provider: "claude" },
-        { kind: "model", key: "claude-opus-5-5", label: "claude-opus-5-5", provider: "claude" },
+        { kind: "provider", key: "anthropic", label: "anthropic", provider: "anthropic" },
+        { kind: "model", key: "claude-opus-5-5", label: "claude-opus-5-5", provider: "anthropic" },
     ],
 }
 
@@ -107,10 +107,10 @@ describe("AI usage", () => {
         await screen.findByRole("region", { name: "Totals" })
         await choose("Break down", "account")
         expect(screen.getByText("A removed account")).toBeTruthy()
-        await choose("Provider", "claude")
+        await choose("Provider", "anthropic")
         await waitFor(() =>
             expect(asked).toHaveBeenLastCalledWith(
-                { days: 30, provider: "claude" },
+                { days: 30, provider: "anthropic" },
                 expect.anything(),
             ),
         )

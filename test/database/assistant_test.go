@@ -164,19 +164,19 @@ func TestAssistant(t *testing.T) {
 	call("member", "GET", "/integrations/ai", "", 403)
 	call("member", "POST", "/integrations/ai", settings(""), 403)
 	call("owner", "POST", "/integrations/ai", settings(""), 409)
-	const accounts = "/integrations/ai/accounts/claude"
+	const accounts = "/integrations/ai/accounts/anthropic"
 	call("member", "GET", accounts, "", 403)
 	call("member", "POST", accounts, `{"name":"Default","enabled":true,"key":"`+key+`"}`, 403)
 	call("owner", "POST", accounts, `{"name":"Default","enabled":true}`, 422)
 	call("owner", "POST", "/integrations/ai/accounts/other", `{"name":"Default","enabled":true,"key":"`+key+`"}`, 404)
 	call("owner", "POST", accounts, `{"name":"Default","enabled":true,"key":"sk-ant-wrong-key-for-tests-0000"}`, 422)
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":-1,"teamMonthlyAllowance":1}`, 422)
-	call("owner", "POST", "/integrations/ai/registry/claude/defaults", "", 200)
+	call("owner", "POST", "/integrations/ai/registry/anthropic/defaults", "", 200)
 	call("owner", "POST", accounts, `{"name":"Default","allModels":true,"enabled":true,"key":"`+key+`"}`, 201)
 	call("owner", "POST", "/integrations/ai", settings(""), 204)
 	has(call("owner", "GET", "/integrations/ai", "", 200), `"hasProvider":true`)
 	saved := call("owner", "GET", accounts, "", 200)
-	has(saved, `"provider":"claude"`, `"name":"Default"`, `"keyHint":"1234"`)
+	has(saved, `"provider":"anthropic"`, `"name":"Default"`, `"keyHint":"1234"`)
 	hasNot(saved, key)
 	// Nothing is set for a task until someone chooses: then a summary has no model.
 	has(call("owner", "GET", "/integrations/ai/task-models", "", 200), `"task":"summary","models":[],"uses":[]`)
@@ -206,7 +206,7 @@ func TestAssistant(t *testing.T) {
 	}
 	// The cost is by the prices of the model: $4 and $20 for a million tokens.
 	var used string
-	if err := db.QueryRow(ctx, "SELECT concat_ws(' ',u.provider,u.model,r.feature,r.task,a.name,round(u.cost::numeric,6),u.input_price,u.output_price) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id JOIN ai_accounts a ON a.id=u.ai_account_id").Scan(&used); err != nil || used != "claude claude-opus-5-5 item_summary summary Default 0.006000 4 20" {
+	if err := db.QueryRow(ctx, "SELECT concat_ws(' ',u.provider,u.model,r.feature,r.task,a.name,round(u.cost::numeric,6),u.input_price,u.output_price) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id JOIN ai_accounts a ON a.id=u.ai_account_id").Scan(&used); err != nil || used != "anthropic claude-opus-5-5 item_summary summary Default 0.006000 4 20" {
 		t.Fatalf("the call was written down as %q %v", used, err)
 	}
 	has(call("member", "POST", summary, "{}", 200), "in progress")

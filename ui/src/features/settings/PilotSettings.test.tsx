@@ -38,7 +38,7 @@ const account = (change: Partial<Account> = {}): Account => ({
     keyHint: "abcd",
     models: [],
     name: "Main",
-    provider: "claude",
+    provider: "anthropic",
     ...change,
 })
 
@@ -109,9 +109,9 @@ describe("an AI provider's page", () => {
             items: [account({ failure: "balance" })],
             next: "",
         })
-        renderPage(<AIProvider kind="claude" />)
+        renderPage(<AIProvider kind="anthropic" />)
         const status = await screen.findByRole("region", { name: "Status" })
-        expect(status.textContent).toContain("No account of Claude works")
+        expect(status.textContent).toContain("No account of Anthropic works")
         expect(screen.getByRole("img", { name: "Has a problem" })).toBeTruthy()
     })
 })

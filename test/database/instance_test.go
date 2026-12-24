@@ -872,7 +872,7 @@ func TestInstance(t *testing.T) {
 	})
 	t.Run("the last error of an integration stays until someone who manages it clears it", func(t *testing.T) {
 		const path = instance + "/integration-errors"
-		s.NoteError(ctx, "claude", "Asking the model", errors.New("the limit is reached"))
+		s.NoteError(ctx, "anthropic", "Asking the model", errors.New("the limit is reached"))
 		s.NoteError(ctx, "sign-in:one", "Signing someone in", errors.New("the issuer is gone"))
 		see := func(b *browser, want ...string) {
 			t.Helper()
@@ -892,7 +892,7 @@ func TestInstance(t *testing.T) {
 		open().call(401, "GET", path, nil)
 		person.call(403, "POST", path+"/clear", object{"integration": "email"})
 		manager.call(403, "POST", path+"/clear", object{"integration": "sign-in:one"})
-		manager.call(204, "POST", path+"/clear", object{"integration": "claude"})
+		manager.call(204, "POST", path+"/clear", object{"integration": "anthropic"})
 		see(owner, "the relay refused it", "the issuer is gone")
 	})
 

@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"kam/internal/contracts/provider"
-	"kam/internal/integrations/claude"
+	"kam/internal/integrations/anthropic"
 	"kam/internal/integrations/forgejo"
 	"kam/internal/integrations/gitea"
 	githubcode "kam/internal/integrations/github"
@@ -24,7 +24,7 @@ import (
 // read for Forgejo.
 var All = []provider.Provider{
 	gitlab.New(), gitea.New(), forgejo.New(), githubcode.New(), // code hosts
-	claude.New(), openai.New(), // models for Pilot
+	anthropic.New(), openai.New(), // models for Pilot
 	oidc.New(), google.New(), githubsignin.New(), // sign-in: OpenID Connect is meant when none is named
 	slack.New(), // chat
 }

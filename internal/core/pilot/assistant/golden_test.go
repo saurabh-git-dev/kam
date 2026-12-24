@@ -163,7 +163,7 @@ func TestGoldenClaude(t *testing.T) {
 	var heard []string
 	var steps []Step
 	var thought []bool
-	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden", Effort: "high"}}, Instructions: "Be brief.", Deep: true}
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "high"}}, Instructions: "Be brief.", Deep: true}
 	reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
 		Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step Step, running bool) { steps = append(steps, step) }})
 	p.Deep, p.List[0].Effort = false, "medium"
@@ -173,7 +173,7 @@ func TestGoldenClaude(t *testing.T) {
 	one := p.List[0]
 	checkErr := one.model().Check(t.Context(), one.settings(p.HTTP))
 	badErr := one.model().Check(t.Context(), one.settings(p.HTTP))
-	golden(t, "claude", g, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, checkErr, badErr, Failure(badErr), errors.Is(badErr, ErrKey))
+	golden(t, "anthropic", g, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, checkErr, badErr, Failure(badErr), errors.Is(badErr, ErrKey))
 }
 
 func TestGoldenCompatible(t *testing.T) {
@@ -210,7 +210,7 @@ func TestGoldenFallback(t *testing.T) {
 		`{"model":"maker/good-1","choices":[{"message":{"content":"{\"summary\":\"S\"}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`,
 	}}
 	var reports []string
-	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden", Effort: "low"}, {Kind: "openai", Key: "sk-golden", Model: "maker/good"}},
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "low"}, {Kind: "openai", Key: "sk-golden", Model: "maker/good"}},
 		Report: func(one Provider, failure string, err error) {
 			reports = append(reports, fmt.Sprintf("%s %q %v", one.Kind, failure, Reason(err)))
 		}}

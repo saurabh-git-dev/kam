@@ -156,7 +156,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	want.Store("Bearer secret-key")
 	s.call("owner", "POST", docs+"/load", "{}", 204)
 	list := s.call("owner", "GET", admin, "", 200)
-	s.check(list, true, `"effect":"reads"`, `"effect":"changes"`, `"effect":"unknown"`, "Search the docs", "does not accept the name")
+	s.check(list, true, `"effect":"reads"`, `"effect":"changes"`, `"effect":"unknown"`, "Search the docs", "do not accept the name")
 	s.check(list, false, "secret-key", `"on":true`)
 
 	// Nothing is used until a tool is allowed. Tools that change something never are.

@@ -43,7 +43,7 @@ export function Websites({ mode, sites }: { mode: Mode; sites: string[] }) {
             <small className="text-muted">
                 {about[web]}
                 {web !== "off" &&
-                    " Pilot searches and reads pages by itself when a question needs it. Each search costs 1 cent, and the text of a page makes an answer cost a little more. Pages behind a sign-in do not work. This works only while Claude answers."}
+                    " Pilot searches and reads pages by itself when a question needs it. Each search costs 1 cent, and the text of a page makes an answer cost a little more. Pages behind a sign-in do not work. This works only while an Anthropic model answers."}
             </small>
         </fieldset>
     )

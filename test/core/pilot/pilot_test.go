@@ -25,7 +25,7 @@ const (
 
 const fakeKey = "sk-ant-e2e-not-a-real-key-0000"
 
-// kinds lists the accounts of Claude as provider:key hint, with the id of the first.
+// kinds lists the accounts of Anthropic as provider:key hint, with the id of the first.
 func kinds(t *testing.T, c *harness.Client) (out []string, first string) {
 	t.Helper()
 	var page struct {
@@ -35,7 +35,7 @@ func kinds(t *testing.T, c *harness.Client) (out []string, first string) {
 			KeyHint  string `json:"keyHint"`
 		} `json:"items"`
 	}
-	c.Get(t, accounts+"/claude").Want(200).JSON(&page)
+	c.Get(t, accounts+"/anthropic").Want(200).JSON(&page)
 	for _, one := range page.Items {
 		out = append(out, one.Provider+":"+one.KeyHint)
 	}
@@ -63,20 +63,20 @@ func TestProviders(t *testing.T) {
 	t.Run("only someone with ai.manage reads or changes them", func(t *testing.T) {
 		for _, c := range []*harness.Client{people.Member, people.Viewer, people.Outsider} {
 			c.Get(t, ai).Want(403)
-			c.Get(t, accounts+"/claude").Want(403)
-			c.Get(t, registry+"/claude").Want(403)
+			c.Get(t, accounts+"/anthropic").Want(403)
+			c.Get(t, registry+"/anthropic").Want(403)
 			c.Get(t, ai+"/task-models").Want(403)
-			c.Post(t, accounts+"/claude", account(fakeKey)).Want(403)
+			c.Post(t, accounts+"/anthropic", account(fakeKey)).Want(403)
 			c.Post(t, ai, map[string]any{"enabled": true}).Want(403)
 		}
-		anyone.Get(t, accounts+"/claude").Want(401)
-		anyone.Post(t, accounts+"/claude", account(fakeKey)).Want(401)
+		anyone.Get(t, accounts+"/anthropic").Want(401)
+		anyone.Post(t, accounts+"/anthropic", account(fakeKey)).Want(401)
 	})
 
 	// The plan relies on the Go registry refusing kinds it doesn't know; the API must say so before reading anything.
 	t.Run("a provider kind kam doesn't know is refused", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		for _, kind := range []string{"gemini", "Claude", "claude%20", "anthropic", "openrouter"} {
+		for _, kind := range []string{"gemini", "Anthropic", "anthropic%20", "claude", "openrouter"} {
 			people.Admin.Post(t, accounts+"/"+kind, account(fakeKey)).Want(404)
 			people.Admin.Get(t, accounts+"/"+kind).Want(404)
 			people.Admin.Post(t, registry+"/"+kind+"/defaults", nil).Want(404)
@@ -88,8 +88,8 @@ func TestProviders(t *testing.T) {
 
 	t.Run("an account without a key, or with a key that has spaces, is refused before anyone is asked", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		people.Admin.Post(t, accounts+"/claude", map[string]any{"name": "Default", "enabled": false}).Want(400, 422)
-		people.Admin.Post(t, accounts+"/claude", account("sk ant with spaces in it 000")).Want(400, 422)
+		people.Admin.Post(t, accounts+"/anthropic", map[string]any{"name": "Default", "enabled": false}).Want(400, 422)
+		people.Admin.Post(t, accounts+"/anthropic", account("sk ant with spaces in it 000")).Want(400, 422)
 		if hosts, _ := outside.Since(mark); len(hosts) > 0 {
 			t.Errorf("a refused account still reached out to %v", hosts)
 		}
@@ -97,7 +97,7 @@ func TestProviders(t *testing.T) {
 
 	t.Run("a key that can't be checked is a clean 502 and isn't saved", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		people.Admin.Post(t, accounts+"/claude", account(fakeKey)).Want(502)
+		people.Admin.Post(t, accounts+"/anthropic", account(fakeKey)).Want(502)
 		if hosts, _ := outside.Since(mark); !slices.ContainsFunc(hosts, func(h string) bool { return strings.HasPrefix(h, "api.anthropic.com") }) {
 			t.Errorf("the check went to %v, not to Anthropic (through the wall)", hosts)
 		}
@@ -113,17 +113,17 @@ func TestProviders(t *testing.T) {
 	t.Run("a saved account is listed by the last four characters of its key, and an admin removes it", func(t *testing.T) {
 		saveProvider(t, env, false)
 		got, id := kinds(t, people.Admin)
-		if !slices.Equal(got, []string{"claude:" + fakeKey[len(fakeKey)-4:]}) {
+		if !slices.Equal(got, []string{"anthropic:" + fakeKey[len(fakeKey)-4:]}) {
 			t.Fatalf("accounts: %v", got)
 		}
-		if strings.Contains(string(people.Admin.Get(t, accounts+"/claude").Body), fakeKey) {
+		if strings.Contains(string(people.Admin.Get(t, accounts+"/anthropic").Body), fakeKey) {
 			t.Error("the list shows the whole key")
 		}
-		people.Admin.Post(t, accounts+"/claude/"+id+"/remove", nil).Want(204)
+		people.Admin.Post(t, accounts+"/anthropic/"+id+"/remove", nil).Want(204)
 		if got, _ := kinds(t, people.Admin); len(got) != 0 {
 			t.Errorf("still listed after removing: %v", got)
 		}
-		people.Admin.Post(t, accounts+"/claude/"+id+"/remove", nil).Want(404)
+		people.Admin.Post(t, accounts+"/anthropic/"+id+"/remove", nil).Want(404)
 	})
 }
 
@@ -137,16 +137,16 @@ func saveProvider(t *testing.T, env *harness.Env, enabled bool) {
 	}
 	// The model Pilot starts with is in the registry and priced, as after kam's first start.
 	if _, err := env.DB.Exec(context.Background(), `WITH model AS (INSERT INTO ai_models(provider,model,name,input_price,output_price,enabled,origin)
- VALUES('claude','claude-opus-5-5','Claude Opus 5.5',5,25,true,'default') ON CONFLICT (provider,model) DO NOTHING)
-INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,enabled,"position") VALUES('claude','Default',$1,$2,$3,1)
+ VALUES('anthropic','claude-opus-5-5','Claude Opus 5.5',5,25,true,'default') ON CONFLICT (provider,model) DO NOTHING)
+INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,enabled,"position") VALUES('anthropic','Default',$1,$2,$3,1)
 ON CONFLICT (provider,name) DO UPDATE SET enabled=excluded.enabled`,
-		cipher.Seal(nil, nil, []byte(fakeKey), []byte("claude-key:"+app.SealScope)), fakeKey[len(fakeKey)-4:], enabled); err != nil {
+		cipher.Seal(nil, nil, []byte(fakeKey), []byte("anthropic-key:"+app.SealScope)), fakeKey[len(fakeKey)-4:], enabled); err != nil {
 		t.Fatal(err)
 	}
 	// Every task asks Claude Opus 5.5.
 	if _, err := env.DB.Exec(context.Background(), `INSERT INTO pilot_task_models(task,model_id,effort,rank)
 SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
-WHERE m.provider='claude' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`); err != nil {
+WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -286,7 +286,7 @@ func TestOnlyWhenAsked(t *testing.T) {
 			people.Member.Get(t, path).Want(200)
 		}
 		people.Admin.Get(t, ai).Want(200)
-		for _, path := range []string{accounts + "/claude", registry + "/claude", ai + "/task-models"} {
+		for _, path := range []string{accounts + "/anthropic", registry + "/anthropic", ai + "/task-models"} {
 			people.Admin.Get(t, path).Want(200)
 		}
 		if hosts, _ := outside.Since(mark); len(hosts) > 0 {

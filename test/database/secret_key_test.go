@@ -107,8 +107,8 @@ func TestSecretKey(t *testing.T) {
 	exec(`INSERT INTO people(email,name) VALUES('ada@example.test','Ada')`)
 	exec(`INSERT INTO webhooks(owner,name,url,events,sealed_secret) SELECT id,'Deploys','https://hook.example.test','{item.created}','no key opens this' FROM people WHERE name='Ada'`)
 	exec(`INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token) VALUES('T1','Team','B1',$1)`, []byte("nor this, which is long enough"))
-	exec(`INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,position) VALUES('claude','Default',$1,'fake',0)`,
-		ours.Seal(nil, nil, []byte("fake"), ai.KeyScope("claude")))
+	exec(`INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,position) VALUES('anthropic','Default',$1,'fake',0)`,
+		ours.Seal(nil, nil, []byte("fake"), ai.KeyScope("anthropic")))
 
 	t.Run("a database from before fingerprints has to have something that the key opens", func(t *testing.T) {
 		exec(`UPDATE instance_settings SET secret_key_fingerprint=''`)
@@ -133,7 +133,7 @@ func TestSecretKey(t *testing.T) {
 			t.Fatal(err)
 		}
 		notice := text(`SELECT body FROM admin_notices WHERE kind='secret-key' AND dismissed_at IS NULL`)
-		for _, want := range []string{"Claude", "Deploys", "bot token of the Slack app"} {
+		for _, want := range []string{"Anthropic", "Deploys", "bot token of the Slack app"} {
 			if !strings.Contains(notice, want) {
 				t.Errorf("the notice says nothing about %q: %s", want, notice)
 			}

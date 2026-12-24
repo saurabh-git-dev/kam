@@ -26,6 +26,13 @@ type Model interface {
 
 var Models = extension.Point[Model]{Name: "inference"}
 
+// TEMPORARY (claude renamed to anthropic, Dec 2026): remove once every kam has started on a version with this rename.
+// Renamed is served by a provider that kam knew by other kinds before. When kam starts, what it stored under those
+// kinds moves to the provider's own: its models, its accounts with their keys, and their usage.
+type Renamed interface {
+	Formerly() []string
+}
+
 func Lookup(kind string) (Model, bool) {
 	for _, one := range Models.All() {
 		if one.Kind == kind {

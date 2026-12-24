@@ -1,6 +1,6 @@
-// Package claude answers Pilot with the Claude API. It never reads credentials from the environment: kam uses the
+// Package anthropic answers Pilot with Anthropic's Claude API. It never reads credentials from the environment: kam uses the
 // key an admin set.
-package claude
+package anthropic
 
 import (
 	"cmp"
@@ -26,7 +26,7 @@ import (
 // before changing it.
 const Model = "claude-opus-5-5"
 
-const kind = "claude"
+const kind = "anthropic"
 
 type Provider struct{}
 
@@ -34,8 +34,12 @@ func New() Provider { return Provider{} }
 
 func (Provider) Kind() string { return kind }
 
+// TEMPORARY (claude renamed to anthropic, Dec 2026): remove once every kam has started on a version with this rename.
+// Formerly is the kind kam used for this provider before it was named for its vendor.
+func (Provider) Formerly() []string { return []string{"claude"} }
+
 func (Provider) About() provider.About {
-	return provider.About{Name: "Claude", Points: []string{inference.Models.Name}}
+	return provider.About{Name: "Anthropic", Points: []string{inference.Models.Name}}
 }
 
 func (p Provider) Register(*provider.Plug) error {
