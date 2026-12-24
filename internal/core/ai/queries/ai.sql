@@ -176,21 +176,3 @@ CROSS JOIN LATERAL (VALUES ('provider',u.provider,u.provider,u.provider),('model
  ('account',coalesce(u.ai_account_id::text,''),coalesce(a.name,''),u.provider)) AS g(kind,key,label,provider)
 WHERE g.key<>'' AND g.label<>''
 ORDER BY 1,4,3;
-
--- TEMPORARY (claude renamed to anthropic, Dec 2026): remove once every kam has started on a version with this rename.
--- name: SealedKeysOf :many
-SELECT id,sealed_key FROM ai_accounts WHERE provider=sqlc.arg(provider)::text;
-
--- name: MoveAIAccount :exec
-UPDATE ai_accounts SET provider=sqlc.arg(provider)::text,sealed_key=sqlc.arg(sealed_key)::bytea WHERE id=sqlc.arg(id)::uuid;
-
--- name: MoveAIModels :exec
--- A model the new kind has already stays; the old one goes, with what pointed to it.
-WITH moved AS (
- UPDATE ai_models o SET provider=sqlc.arg(provider)::text WHERE o.provider=sqlc.arg(former)::text
-  AND NOT EXISTS(SELECT 1 FROM ai_models n WHERE n.provider=sqlc.arg(provider)::text AND n.model=o.model)
- RETURNING o.id
-) DELETE FROM ai_models WHERE provider=sqlc.arg(former)::text AND id NOT IN (SELECT id FROM moved);
-
--- name: MoveAIUsage :exec
-UPDATE ai_usage SET provider=sqlc.arg(provider)::text WHERE provider=sqlc.arg(former)::text;

@@ -72,10 +72,6 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 	if err := notifications.NewService(&kam).SyncChannels(ctx); err != nil {
 		return nil, err
 	}
-	// TEMPORARY (claude renamed to anthropic, Dec 2026): remove once every kam has started on a version with this rename.
-	if err := ai.NewService(&kam).AdoptFormerKinds(ctx); err != nil {
-		return nil, err
-	}
 	if err := ai.NewService(&kam).FillRegistry(ctx); err != nil {
 		return nil, err
 	}

@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"kam/internal/core/ai"
-	aiq "kam/internal/core/ai/queries"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -683,36 +681,6 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	})
 	t.Run("the registry of models", func(t *testing.T) {
 		testAIRegistry(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})
-	})
-	// TEMPORARY (claude renamed to anthropic, Dec 2026): remove once every kam has started on a version with this rename.
-	t.Run("a provider's former kind moves to its own when kam starts", func(t *testing.T) {
-		// An account, a model the new kind has too, one it has not, and usage, all under the old name.
-		exec("INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,enabled,\"position\") VALUES('claude','Old',$1,'9999',false,99)",
-			cipher.Seal(nil, nil, []byte("sk-ant-old-key-9999"), ai.KeyScope("claude")))
-		exec("INSERT INTO ai_models(provider,model,name,origin) VALUES('claude','claude-opus-5-5','Twice','default'),('claude','claude-only-old','Only old','admin')")
-		exec("INSERT INTO ai_usage(provider,model,status) VALUES('claude','claude-only-old','done')")
-		service := ai.NewService(&s)
-		for range 2 { // Again changes nothing.
-			if err := service.AdoptFormerKinds(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if n := number("SELECT count(*) FROM ai_accounts WHERE provider='claude'") + number("SELECT count(*) FROM ai_models WHERE provider='claude'") +
-			number("SELECT count(*) FROM ai_usage WHERE provider='claude'"); n != 0 {
-			t.Fatalf("%d rows kept the old kind", n)
-		}
-		if n := number("SELECT count(*) FROM ai_models WHERE provider='anthropic' AND model IN ('claude-only-old','claude-opus-5-5') AND name<>'Twice'"); n != 2 {
-			t.Fatalf("%d models moved or stayed", n)
-		}
-		var id uuid.UUID
-		if err := db.QueryRow(ctx, "SELECT id FROM ai_accounts WHERE name='Old'").Scan(&id); err != nil {
-			t.Fatal(err)
-		}
-		if key, err := service.Key(t.Context(), aiq.New(db), "anthropic", id); err != nil || key != "sk-ant-old-key-9999" {
-			t.Fatalf("the key reads %q, %v", key, err)
-		}
-		exec("DELETE FROM ai_accounts WHERE name='Old'")
-		exec("DELETE FROM ai_models WHERE model='claude-only-old'")
 	})
 	t.Run("files and pull requests", func(t *testing.T) {
 		settings(100)

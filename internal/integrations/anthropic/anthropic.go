@@ -34,10 +34,6 @@ func New() Provider { return Provider{} }
 
 func (Provider) Kind() string { return kind }
 
-// TEMPORARY (claude renamed to anthropic, Dec 2026): remove once every kam has started on a version with this rename.
-// Formerly is the kind kam used for this provider before it was named for its vendor.
-func (Provider) Formerly() []string { return []string{"claude"} }
-
 func (Provider) About() provider.About {
 	return provider.About{Name: "Anthropic", Points: []string{inference.Models.Name}}
 }
