@@ -6,13 +6,19 @@ import (
 	"kam/internal/contracts/inference"
 	"net/http"
 	"slices"
+
+	"github.com/google/uuid"
 )
 
+// Provider is one way to ask: a model through one account of its provider.
 type Provider struct {
-	// Kind is the provider's kind in inference.Models, such as claude, openai or openrouter.
+	// Kind is the provider's kind in inference.Models, such as claude or openai.
 	Kind, Key string
-	// Model is set by an admin. A provider with a fixed model does not use it.
+	// Model is the name the provider knows the model by.
 	Model string
+	// Effort is how hard the model thinks, or empty when it has no such setting.
+	Effort  string
+	Account uuid.UUID
 }
 
 func (p Provider) settings(client *http.Client) inference.Settings {
@@ -41,16 +47,16 @@ func (unknown) Models(context.Context, inference.Settings) ([]inference.ModelInf
 	return nil, errUnknown
 }
 func (unknown) Defaults() []inference.ModelInfo { return nil }
-func (unknown) Fixed() string                   { return "" }
 
 // Providers are asked in order. The next one is asked only when one cannot answer at all, and never because of what it said.
+// The order is Pilot's: the models of the task, and for each the accounts that may run it.
 type Providers struct {
 	HTTP         *http.Client
 	List         []Provider
 	Instructions string
 	Deep         bool
 	// Report hears how each one did. The error is nil when it answered. The failure is empty when another one would not help.
-	Report func(kind, failure string, err error)
+	Report func(one Provider, failure string, err error)
 }
 
 // try asks one after the other until one answers. Ask returns whether the person has read something of the answer already.
@@ -63,13 +69,13 @@ func (p Providers) try(ctx context.Context, ask func(Provider) (begun bool, err 
 		}
 		failure := Failure(err)
 		if p.Report != nil && (err == nil || failure != "" || inference.Refused(err)) {
-			p.Report(one.Kind, failure, err)
+			p.Report(one, failure, err)
 		}
 		if failure == "" || begun {
 			return err
 		}
-		// An answer takes several calls. The next one does not wait for this provider again.
-		i := slices.IndexFunc(p.List, func(other Provider) bool { return other.Kind == one.Kind })
+		// An answer takes several calls. The next one does not wait for this one again.
+		i := slices.Index(p.List, one)
 		copy(p.List[i:], p.List[i+1:])
 		p.List[len(p.List)-1] = one
 	}
@@ -113,17 +119,14 @@ type Hears struct {
 // A reply that ended early still returns its text and its usage.
 func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers []Offer, last bool, hears Hears) (reply Reply, err error) {
 	var before inference.Usage
-	effort := "medium"
-	if p.Deep {
-		effort = "high"
-	}
 	turn := inference.Turn{Rules: instructed(chatRules, p.Instructions), History: history, Tools: tools, Offers: offerTurn(offers),
-		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Effort: effort, MaxTokens: p.MaxTokens(), Thinks: hears.Thinks, Thought: hears.Thought}
+		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, MaxTokens: p.MaxTokens(), Thinks: hears.Thinks, Thought: hears.Thought}
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		begun := false
 		turn.Said = func(text string) { begun = true; hears.Said(text) }
 		turn.Looked = func(step Step, running bool) { begun = true; hears.Looked(step, running) }
 		var err error
+		turn.Effort = one.Effort
 		reply, err = one.model().Chat(ctx, one.settings(p.HTTP), turn)
 		// What an earlier one used before it failed belongs to this reply too.
 		reply.Usage.Provider = one.Kind
@@ -139,6 +142,7 @@ func (p Providers) Complete(ctx context.Context, request Request) (answer Answer
 	var before inference.Usage
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		var err error
+		request.Effort = one.Effort
 		answer, err = one.model().Complete(ctx, one.settings(p.HTTP), request)
 		answer.Usage.Provider = one.Kind
 		before = before.Add(answer.Usage)
@@ -146,16 +150,4 @@ func (p Providers) Complete(ctx context.Context, request Request) (answer Answer
 		return false, err
 	})
 	return answer, err
-}
-
-// Check confirms that a key works and can use the model. It uses no tokens.
-func (p Providers) Check(ctx context.Context) error {
-	for _, one := range p.List {
-		return one.model().Check(ctx, one.settings(p.HTTP))
-	}
-	return nil
-}
-
-func (p Providers) Models(ctx context.Context, one Provider) ([]ModelInfo, error) {
-	return one.model().Models(ctx, one.settings(p.HTTP))
 }

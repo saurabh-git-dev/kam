@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"kam/internal/core/accounts"
+	"kam/internal/core/ai"
 	"kam/internal/core/app"
 	"kam/internal/core/codehosts"
 	"kam/internal/core/pilot/assistant"
@@ -17,10 +18,11 @@ type Service struct {
 	*app.App
 	Queries   *queries.Queries
 	CodeHosts codehosts.Service
+	AI        ai.Service
 }
 
 func NewService(a *app.App) Service {
-	return Service{App: a, Queries: queries.New(a.DB), CodeHosts: codehosts.NewService(a)}
+	return Service{App: a, Queries: queries.New(a.DB), CodeHosts: codehosts.NewService(a), AI: ai.NewService(a)}
 }
 
 func (s Service) Today(ctx context.Context, person uuid.UUID) time.Time {

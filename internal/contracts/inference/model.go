@@ -22,8 +22,6 @@ type Model interface {
 	Models(ctx context.Context, s Settings) ([]ModelInfo, error)
 	// Defaults are the models the provider ships with, which fill its registry the first time.
 	Defaults() []ModelInfo
-	// Fixed is the one model a provider answers with, or empty when an admin chooses it.
-	Fixed() string
 }
 
 var Models = extension.Point[Model]{Name: "inference"}

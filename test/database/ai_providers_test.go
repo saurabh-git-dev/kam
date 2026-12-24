@@ -11,8 +11,10 @@ import (
 	"kam/test/fakes"
 )
 
+// Which model is asked and through which account: a chat asks its one model through the accounts that may run it, one
+// after the other, and a summary goes down its list of models when none of an earlier one's accounts can answer.
 func testAIProviders(t *testing.T, s suggestionTest) {
-	type sent struct{ host, path, body string }
+	type sent struct{ host, key, body string }
 	var requests []sent
 	answers := map[string][]func() (int, string){}
 	old := s.server.ClaudeHTTP.Transport
@@ -20,20 +22,14 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	s.server.ClaudeHTTP.Transport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		kind, status, body := "application/json", 200, ""
 		switch {
-		case req.Method == "GET" && strings.HasSuffix(req.URL.Path, "/key"):
-			if status = 200; req.Header.Get("Authorization") != "Bearer sk-or-fixture-key-for-tests-5678" {
-				status = 401
-			}
-			body = `{"data":{}}`
-		case req.Method == "GET" && req.URL.Host == "openrouter.ai":
-			body = `{"data":[{"id":"maker/good","name":"Good","pricing":{"prompt":"0.000002","completion":"0.00001"},"supported_parameters":["tools"]},{"id":"maker/plain","name":"Plain","pricing":{"prompt":"0","completion":"0"},"supported_parameters":[]},{"id":"openrouter/auto","pricing":{"prompt":"-1","completion":"-1"},"supported_parameters":["tools"]}]}`
 		case req.Method == "GET" && req.URL.Host == "api.openai.com":
 			body = `{"data":[{"id":"fixture-model"}]}`
 		case req.Method == "GET":
 			body = `{"id":"claude-opus-5-5","type":"model"}`
 		default:
 			raw, _ := io.ReadAll(req.Body)
-			requests = append(requests, sent{req.URL.Host, req.URL.Path, string(raw)})
+			key := req.Header.Get("X-Api-Key") + req.Header.Get("Authorization")
+			requests = append(requests, sent{req.URL.Host, key[len(key)-4:], string(raw)})
 			next := answers[req.URL.Host]
 			if len(next) == 0 {
 				return nil, fmt.Errorf("no answer left for %s", req.URL.Host)
@@ -46,7 +42,7 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 		}
 		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {kind}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 	})
-	const claude, openai, openrouter = "api.anthropic.com", "api.openai.com", "openrouter.ai"
+	const claude, openai = "api.anthropic.com", "api.openai.com"
 	give := func(host string, status int, body string) {
 		answers[host] = append(answers[host], func() (int, string) { return status, body })
 	}
@@ -66,19 +62,37 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 		s.check(doing+": "+message, true, want...)
 		s.check(message, false, "TST-1", "Anyone?", "fixture-key")
 	}
+	id := func(body string) string {
+		t.Helper()
+		var got struct{ ID string }
+		if err := json.Unmarshal([]byte(body), &got); err != nil || got.ID == "" {
+			t.Fatal("no id in", body)
+		}
+		return got.ID
+	}
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := s.db.Exec(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const busy = `{"type":"error","error":{"type":"overloaded_error","message":"busy"}}`
 	const noBalance = `{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}`
 	const spendingLimit = `{"type":"error","error":{"type":"invalid_request_error","message":"You have reached your specified API usage limits."}}`
-	const providers = "/integrations/ai/providers"
+	const accounts, tasks = "/integrations/ai/accounts", "/integrations/ai/task-models"
 
-	s.call("owner", "POST", providers+"/openrouter/models", `{"key":"sk-or-wrong-key-for-tests-0000"}`, 422)
-	models := s.call("owner", "POST", providers+"/openrouter/models", `{"key":"sk-or-fixture-key-for-tests-5678"}`, 200)
-	s.check(models, true, `{"id":"maker/good","name":"Good"}`)
-	s.check(models, false, "plain", "auto")
-	s.call("owner", "POST", providers+"/openai", `{"enabled":true,"key":"sk-fixture-key-for-tests-9999"}`, 422)
-	s.call("owner", "POST", providers+"/openai", `{"enabled":true,"key":"sk-fixture-key-for-tests-9999","model":"missing"}`, 422)
-	s.call("owner", "POST", providers+"/openai", `{"enabled":true,"key":"sk-fixture-key-for-tests-9999","model":"fixture-model"}`, 204)
-	s.call("owner", "POST", providers+"/openrouter", `{"enabled":true,"key":"sk-or-fixture-key-for-tests-5678","model":"maker/good"}`, 204)
-	s.check(s.call("owner", "GET", providers, "", 200), false, "fixture-key")
+	// Claude has the account of the tests before and a spare one. OpenAI has one.
+	var first, main, opus, other, otherName string
+	if err := s.db.QueryRow(t.Context(), "SELECT id::text,key_hint FROM ai_accounts WHERE provider='claude'").Scan(&first, &main); err != nil {
+		t.Fatal(err)
+	}
+	spare := id(s.call("owner", "POST", accounts+"/claude", `{"name":"Spare","allModels":true,"enabled":true,"key":"sk-ant-fixture-key-for-tests-5678"}`, 201))
+	s.call("owner", "POST", "/integrations/ai/registry/openai/defaults", "", 200)
+	theirs := id(s.call("owner", "POST", accounts+"/openai", `{"name":"Main","allModels":true,"enabled":true,"key":"sk-fixture-key-for-tests-9999"}`, 201))
+	if err := s.db.QueryRow(t.Context(), `SELECT (SELECT id::text FROM ai_models WHERE model='claude-opus-5-5'),o.id::text,o.model FROM ai_models o
+ WHERE o.provider='openai' AND o.enabled ORDER BY o.model LIMIT 1`).Scan(&opus, &other, &otherName); err != nil {
+		t.Fatal(err)
+	}
 
 	var chat struct{ ID string }
 	if err := json.Unmarshal([]byte(s.call("member", "POST", "/ai/chats", "{}", 201)), &chat); err != nil {
@@ -89,105 +103,105 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 		requests = nil
 		return s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"`+text+`"}`, 200)
 	}
-	hosts := func(want ...string) {
+	asked := func(want ...string) {
 		t.Helper()
 		var got []string
 		for _, one := range requests {
-			got = append(got, one.host)
+			got = append(got, strings.TrimPrefix(one.host, "api.")+" "+one.key)
 		}
-		if strings.Join(got, " ") != strings.Join(want, " ") {
+		if strings.Join(got, ", ") != strings.Join(want, ", ") {
 			t.Fatalf("want %v, got %v", want, got)
 		}
 	}
 	used := func() string {
 		t.Helper()
-		var provider string
-		var tokens int64
-		var cost *float64
-		if err := s.db.QueryRow(t.Context(), "SELECT provider,input_tokens+output_tokens+reserved_tokens,total_cost FROM pilot_usage ORDER BY id DESC LIMIT 1").Scan(&provider, &tokens, &cost); err != nil {
+		var provider, model string
+		if err := s.db.QueryRow(t.Context(), "SELECT provider,model FROM pilot_usage ORDER BY id DESC LIMIT 1").Scan(&provider, &model); err != nil {
 			t.Fatal(err)
 		}
-		if cost == nil {
-			return fmt.Sprintf("%s %d", provider, tokens)
-		}
-		return fmt.Sprintf("%s %d %g", provider, tokens, *cost)
+		return provider + " " + model
 	}
 
-	// Claude has no balance, so OpenAI looks something up and answers.
+	// The first account has no balance, so the same model is asked through the spare one.
 	give(claude, 400, noBalance)
-	give(openai, 200, stream(`{"model":"fixture-model-1","choices":[{"delta":{"role":"assistant","content":null,"tool_calls":[{"index":0,"id":"abc","function":{"name":"get_item","arguments":""}}]}}]}`,
-		`{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"key\":"}}]}}]}`, `{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"TST-1\"}"}}]}}]}`,
-		`{"choices":[{"delta":{},"finish_reason":"tool_calls"}]}`, `{"choices":[],"usage":{"prompt_tokens":1000,"completion_tokens":100}}`))
-	give(openai, 200, stream(`{"model":"fixture-model-1","choices":[{"delta":{"content":"It is "}}]}`, `{"choices":[{"delta":{"content":"started."},"finish_reason":"stop"}]}`, `{"choices":[],"usage":{"prompt_tokens":2000,"completion_tokens":100}}`))
-	shown := ask("How is TST-1?")
-	hosts(claude, openai, openai)
-	s.check(shown, true, `"item":"TST-1"`, `"text":"It is "`, `"text":"started."`, `"ending":""`)
-	s.check(requests[1].body, true, `"model":"fixture-model"`, `"role":"system"`, "You are Pilot", `"name":"search_items"`, `"store":false`)
-	s.check(requests[2].body, true, `"role":"tool"`, `"tool_call_id":"call_`, "TST-1: My title")
-	if got := used(); got != "openai 3200" {
+	give(claude, 200, scripted("end_turn", block{"text", "It is started.", ""}))
+	s.check(ask("How is TST-1?"), true, "It is started.", `"ending":""`)
+	asked("anthropic.com "+main, "anthropic.com 5678")
+	s.check(requests[1].body, true, `"model":"claude-opus-5-5"`, "You are Pilot")
+	if got := used(); got != "claude claude-opus-5-5" {
 		t.Fatal(got)
 	}
-	s.check(s.call("owner", "GET", providers, "", 200), true, `"failure":"balance"`)
-
+	s.check(s.call("owner", "GET", accounts+"/claude", "", 200), true, `"failure":"balance"`)
 	last("claude", "Asking the model: Your credit balance is too low", "(status 400)")
 
-	// For a while Claude is asked last. Every provider gets the whole chat in its own format.
-	give(openai, 429, `{"error":{"code":"insufficient_quota"}}`)
-	give(openrouter, 200, stream(`{"model":"maker/good","choices":[{"delta":{"content":"Still started."},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5,"cost":0.0123}}`))
+	// For a while the account that failed is asked last. Once it answers again, its failure goes.
+	give(claude, 200, scripted("end_turn", block{"text", "Still started.", ""}))
 	s.check(ask("And now?"), true, "Still started.")
-	hosts(openai, openrouter)
-	s.check(requests[1].body, true, `"data_collection":"deny"`, "It is started.", "And now?")
-	if got := used(); got != "openrouter 15 0.0123" {
-		t.Fatal(got)
-	}
-	if _, err := s.db.Exec(t.Context(), "UPDATE pilot_providers SET failed_at=now()-interval '10 minutes' WHERE failure<>''"); err != nil {
-		t.Fatal(err)
-	}
-	give(claude, 200, scripted("end_turn", block{"text", "Claude again.", ""}))
-	s.check(ask("Who are you?"), true, "Claude again.")
-	hosts(claude)
-	s.check(requests[0].body, true, `"tool_use_id":"call_`, "Still started.")
-	s.check(s.call("owner", "GET", providers, "", 200), true, `"failure":""`)
-	// It works again, and what went wrong can still be read.
+	asked("anthropic.com 5678")
+	exec("UPDATE ai_accounts SET failed_at=now()-interval '10 minutes' WHERE failure<>''")
+	give(claude, 200, scripted("end_turn", block{"text", "First again.", ""}))
+	s.check(ask("Who are you?"), true, "First again.")
+	asked("anthropic.com " + main)
+	s.check(s.call("owner", "GET", accounts+"/claude", "", 200), false, `"failure":"balance"`)
+	// What went wrong can still be read.
 	last("claude", "credit balance is too low")
-	last("openai", "Asking the model: status 429")
-	// A refusal of the request itself can quote it, so only the status stays.
-	give(claude, 400, `{"type":"error","error":{"type":"invalid_request_error","message":"Not allowed: How is TST-1?"}}`)
-	s.check(ask("Anyone?"), true, `"ending":"failed"`)
-	last("claude", "Asking the model: status 400")
 
-	// Once the person has read a part, nobody else starts over. A declined answer stays declined.
-	s.call("owner", "POST", "/integrations/ai/provider-order", `{"kinds":["openai","claude","openrouter"]}`, 204)
-	s.call("owner", "POST", providers+"/openai/check", "{}", 204)
+	// A chat has one model. When none of its accounts can answer, no other model is asked.
+	for range 4 {
+		give(claude, 529, busy)
+	}
+	s.check(ask("Anyone?"), true, `"ending":"failed"`)
+	asked("anthropic.com "+main, "anthropic.com "+main, "anthropic.com 5678", "anthropic.com 5678")
+	exec("UPDATE ai_accounts SET failure='',failed_at=NULL")
+
+	// The model set for chats is asked at its own provider, with the whole chat in that provider's format. Once the
+	// person has read a part, nobody starts over, and a declined answer stays declined.
+	s.call("owner", "POST", tasks+"/chat", `{"models":[{"model":"`+other+`"}]}`, 204)
 	give(openai, 200, "data: {\"model\":\"x\",\"choices\":[{\"delta\":{\"content\":\"Half\"}}]}\n\n")
 	s.check(ask("Tell me more"), true, "Half", `"ending":"failed"`)
-	hosts(openai)
-	s.call("owner", "POST", providers+"/openai/check", "{}", 204)
+	asked("openai.com 9999")
+	s.check(requests[0].body, true, `"model":"`+otherName+`"`, `"role":"system"`, `"store":false`, "It is started.", "Tell me more")
+	exec("UPDATE ai_accounts SET failure='',failed_at=NULL")
 	give(openai, 200, stream(`{"model":"x","choices":[{"delta":{"refusal":"No"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}`))
 	s.check(ask("Something odd"), true, `"ending":"declined"`)
-	hosts(openai)
+	asked("openai.com 9999")
 
-	// Summaries use the same order.
-	give(openai, 503, "")
-	give(claude, 529, `{"type":"error","error":{"type":"overloaded_error","message":"busy"}}`)
-	give(claude, 529, `{"type":"error","error":{"type":"overloaded_error","message":"busy"}}`)
-	give(openrouter, 200, `{"model":"maker/good","choices":[{"finish_reason":"stop","message":{"content":"{\"headline\":\"All fine\",\"progress\":[],\"attention\":[]}"}}],"usage":{"prompt_tokens":10,"completion_tokens":5,"cost":0.001}}`)
+	// A summary goes down its list: the next model is asked when no account of the one before can answer.
+	s.call("owner", "POST", tasks+"/summary", `{"models":[{"model":"`+opus+`","effort":"low"},{"model":"`+other+`"}]}`, 204)
+	for range 4 {
+		give(claude, 529, busy)
+	}
+	give(openai, 200, `{"model":"`+otherName+`","choices":[{"finish_reason":"stop","message":{"content":"{\"headline\":\"All fine\",\"progress\":[],\"attention\":[]}"}}],"usage":{"prompt_tokens":10,"completion_tokens":5}}`)
 	requests = nil
 	s.check(s.call("member", "POST", "/projects/TST/summary", "{}", 200), true, "All fine")
-	if last := requests[len(requests)-1]; last.host != openrouter || !strings.Contains(last.body, "json_schema") {
-		t.Fatal(last)
+	if last := requests[len(requests)-1]; len(requests) != 5 || last.host != openai || !strings.Contains(last.body, "json_schema") {
+		t.Fatal(len(requests), last)
 	}
+	if got := used(); got != "openai "+otherName {
+		t.Fatal(got)
+	}
+	last("openai", "Asking the model")
+	exec("UPDATE ai_accounts SET failure='',failed_at=NULL")
 
-	// Off means not asked. Without any, AI is off.
-	s.call("owner", "POST", providers+"/openai/remove", "{}", 204)
-	s.call("owner", "POST", providers+"/openrouter", `{"enabled":false}`, 204)
+	// When the account of the chat's model is off, nothing can answer, and the person reads that.
+	s.call("owner", "POST", accounts+"/openai/"+theirs, `{"name":"Main","allModels":true}`, 204)
+	s.check(s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"Hi"}`, 409), true, "No model is available right now.")
+	s.check(s.call("owner", "GET", tasks, "", 200), true, `"task":"chat","models":[{"model":"`+other+`","effort":"","available":false}],"uses":[]`)
+
 	// With nobody else to ask, the person reads what is wrong, and not to try again.
+	s.call("owner", "POST", tasks+"/chat", `{"models":[]}`, 204)
+	s.call("owner", "POST", accounts+"/claude/"+spare, `{"name":"Spare","allModels":true}`, 204)
 	give(claude, 400, spendingLimit)
 	s.check(ask("Anyone?"), true, `"ending":"failed"`, "spending limit is reached")
 	last("claude", "You have reached your specified API usage limits. (status 400)")
-	s.check(s.call("owner", "GET", providers, "", 200), true, `"failure":"balance"`)
-	s.call("owner", "POST", providers+"/claude", `{"enabled":false}`, 204)
+	s.check(s.call("owner", "GET", accounts+"/claude", "", 200), true, `"failure":"balance"`)
+
+	// Without an account that is on, AI is off.
+	s.call("owner", "POST", accounts+"/claude/"+first, `{"name":"Default","allModels":true}`, 204)
 	s.check(s.call("member", "GET", "/ai", "", 200), true, `"enabled":false`)
 	s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"Hi"}`, 409)
-	s.call("owner", "POST", providers+"/openrouter/remove", "{}", 204)
+	s.call("owner", "POST", tasks+"/summary", `{"models":[]}`, 204)
+	for _, one := range []string{"/claude/" + first, "/claude/" + spare, "/openai/" + theirs} {
+		s.call("owner", "POST", accounts+one+"/remove", "", 204)
+	}
 }

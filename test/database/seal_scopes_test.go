@@ -6,8 +6,8 @@ import (
 	slackprovider "kam/internal/integrations/slack"
 	"testing"
 
+	"kam/internal/core/ai"
 	"kam/internal/core/notifications"
-	"kam/internal/core/pilot"
 
 	"github.com/google/uuid"
 )
@@ -27,7 +27,7 @@ func TestSealScopes(t *testing.T) {
 		{string(slackprovider.ConnectScope(app.SealScope)), "slack-connect:default"},
 		{string(slackprovider.AppAccessScope(app.SealScope)), "slack-app-access:default"},
 		{string(slackprovider.AppRefreshScope(app.SealScope)), "slack-app-refresh:default"},
-		{string(pilot.KeyScope("anthropic")), "anthropic-key:default"},
+		{string(ai.KeyScope("anthropic")), "anthropic-key:default"},
 		{string(notifications.PushKeyScope()), "push-key:default"},
 		{string(notifications.PushDeviceScope(person)), "push-device:default:" + person.String()},
 	} {

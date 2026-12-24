@@ -197,7 +197,10 @@ func TestPilotChat(t *testing.T) {
 	}
 	settings := func(day int) {
 		t.Helper()
-		call("owner", "POST", "/integrations/ai/providers/claude", fmt.Sprintf(`{"enabled":true,"key":%q}`, key), 204)
+		if number("SELECT count(*) FROM ai_accounts") == 0 {
+			call("owner", "POST", "/integrations/ai/registry/claude/defaults", "", 200)
+			call("owner", "POST", "/integrations/ai/accounts/claude", fmt.Sprintf(`{"name":"Default","allModels":true,"enabled":true,"key":%q}`, key), 201)
+		}
 		call("owner", "POST", "/integrations/ai", fmt.Sprintf(`{"enabled":true,"personDailyTokens":%d,"monthlyTokens":500000000}`, day), 204)
 	}
 

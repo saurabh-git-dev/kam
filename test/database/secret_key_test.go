@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	"kam/internal/core/ai"
 	"kam/internal/core/app"
-	"kam/internal/core/pilot"
 	"kam/internal/core/services"
 	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
@@ -107,8 +107,8 @@ func TestSecretKey(t *testing.T) {
 	exec(`INSERT INTO people(email,name) VALUES('ada@example.test','Ada')`)
 	exec(`INSERT INTO webhooks(owner,name,url,events,sealed_secret) SELECT id,'Deploys','https://hook.example.test','{item.created}','no key opens this' FROM people WHERE name='Ada'`)
 	exec(`INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token) VALUES('T1','Team','B1',$1)`, []byte("nor this, which is long enough"))
-	exec(`INSERT INTO pilot_providers(kind,sealed_key,key_hint,enabled,position) VALUES('claude',$1,'fake',true,0)`,
-		ours.Seal(nil, nil, []byte("fake"), pilot.KeyScope("claude")))
+	exec(`INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,position) VALUES('claude','Default',$1,'fake',0)`,
+		ours.Seal(nil, nil, []byte("fake"), ai.KeyScope("claude")))
 
 	t.Run("a database from before fingerprints has to have something that the key opens", func(t *testing.T) {
 		exec(`UPDATE instance_settings SET secret_key_fingerprint=''`)

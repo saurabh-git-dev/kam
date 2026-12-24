@@ -18,10 +18,9 @@ import (
 	"time"
 
 	itemsq "kam/internal/core/items/queries"
-	pilotq "kam/internal/core/pilot/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	pilotservice "kam/internal/core/pilot"
+	"kam/internal/core/ai"
 
 	"kam/internal/core"
 	"kam/internal/core/app"
@@ -914,10 +913,10 @@ func TestSlackPilotMessages(t *testing.T) {
 
 	// With AI on, a mention the rules can't read goes to Pilot AI, and the answer follows in the same place; a short
 	// one, which is more often a typo, does not.
-	if err := q.SaveAIProvider(ctx, pilotq.SaveAIProviderParams{Kind: "claude", SealedKey: cipher.Seal(nil, nil, []byte("sk-ant-fixture-key-for-tests-1234"), pilotservice.KeyScope("claude")),
-		KeyHint: "1234", Enabled: true}); err != nil {
-		t.Fatal(err)
-	}
+	exec(`INSERT INTO ai_models(provider,model,name,input_price,output_price,enabled,origin) VALUES('claude','claude-opus-5-5','Claude Opus 5.5',5,25,true,'default')
+ ON CONFLICT (provider,model) DO NOTHING`)
+	exec(`INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,"position") VALUES('claude','Default',$1,'1234',1)`,
+		cipher.Seal(nil, nil, []byte("sk-ant-fixture-key-for-tests-1234"), ai.KeyScope("claude")))
 	exec("UPDATE pilot_settings SET enabled=true")
 	say("UOWNER", "hmm maybe", "I'm not sure what you'd like to do")
 	say("UOWNER", "how do our releases usually go out these days", "Pilot AI is looking into it")

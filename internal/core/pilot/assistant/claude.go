@@ -39,10 +39,3 @@ func Reason(err error) string { return inference.Reason(err) }
 func Failure(err error) string { return inference.Failure(err) }
 
 func Explain(err error) error { return inference.Explain(err) }
-
-func FixedModel(kind string) string {
-	if model, ok := inference.Lookup(kind); ok {
-		return model.Fixed()
-	}
-	return ""
-}

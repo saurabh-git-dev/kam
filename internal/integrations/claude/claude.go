@@ -22,7 +22,8 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 )
 
-// Model is the one in design D10. Run the evals in design §11 before changing it.
+// Model is the one that is asked when a call names none. It is the one in design D10: run the evals in design §11
+// before changing it.
 const Model = "claude-opus-5-5"
 
 const kind = "claude"
@@ -42,7 +43,8 @@ func (p Provider) Register(*provider.Plug) error {
 	return nil
 }
 
-func (Provider) Fixed() string { return Model }
+// model is the one a call asks: the one it was given, or Model.
+func model(s inference.Settings) string { return cmp.Or(s.Model, Model) }
 
 //go:embed models.json
 var models []byte
@@ -59,7 +61,7 @@ func client(s inference.Settings) anthropic.Client {
 
 func (Provider) Check(ctx context.Context, s inference.Settings) error {
 	client := client(s)
-	_, err := client.Models.Get(ctx, Model, anthropic.ModelGetParams{})
+	_, err := client.Models.Get(ctx, model(s), anthropic.ModelGetParams{})
 	return refusal(err)
 }
 
@@ -81,7 +83,7 @@ func refusal(err error) error {
 func (Provider) Complete(ctx context.Context, s inference.Settings, request inference.Request) (inference.Answer, error) {
 	client := client(s)
 	message, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-		Model:        Model,
+		Model:        model(s),
 		MaxTokens:    request.MaxTokens,
 		System:       []anthropic.BetaTextBlockParam{{Text: request.System}},
 		Messages:     []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(request.Prompt))},
@@ -181,7 +183,7 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 		messages = append(messages, param.Override[anthropic.BetaMessageParam](json.RawMessage(raw)))
 	}
 	params := anthropic.BetaMessageNewParams{
-		Model:     Model,
+		Model:     model(s),
 		MaxTokens: turn.MaxTokens,
 		System:    []anthropic.BetaTextBlockParam{{Text: turn.Rules, CacheControl: anthropic.NewBetaCacheControlEphemeralParam()}},
 		Messages:  messages,

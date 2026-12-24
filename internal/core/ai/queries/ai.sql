@@ -77,3 +77,10 @@ SELECT m.id,m.provider,m.model,m.name,m.context_window,m.max_input_tokens,m.max_
 FROM ai_models m WHERE m.enabled AND EXISTS(SELECT 1 FROM ai_accounts a WHERE a.provider=m.provider AND a.enabled
  AND (a.all_models OR EXISTS(SELECT 1 FROM ai_account_models x WHERE x.account_id=a.id AND x.model_id=m.id)))
 ORDER BY m.provider,lower(CASE WHEN m.name='' THEN m.model ELSE m.name END),m.model;
+
+-- name: AIAccountsFor :many
+-- The accounts that may run a model, in their order. One that failed a moment ago comes last, so people do not wait
+-- for it each time.
+SELECT a.id,a.name,a.provider,a.sealed_key,a.failure FROM ai_accounts a JOIN ai_models m ON m.id=sqlc.arg(model)::uuid AND m.provider=a.provider
+WHERE a.enabled AND m.enabled AND (a.all_models OR EXISTS(SELECT 1 FROM ai_account_models x WHERE x.account_id=a.id AND x.model_id=m.id))
+ORDER BY (a.failed_at IS NOT NULL AND a.failed_at>now()-interval '5 minutes'),a."position",a.created_at,a.id;

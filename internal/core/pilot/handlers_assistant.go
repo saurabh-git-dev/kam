@@ -231,7 +231,7 @@ func (s Handlers) askClaude(c *gin.Context, who assistant.Caller, project pgtype
 	_ = writer.SetReadDeadline(time.Now().Add(aiTimeout + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(aiTimeout + 15*time.Second))
 
-	providers, err := s.Service.Providers(ctx)
+	providers, err := s.Service.Providers(ctx, TaskSummary, "")
 	if err != nil {
 		return "", err
 	}

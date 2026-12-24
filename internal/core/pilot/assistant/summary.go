@@ -121,7 +121,7 @@ func ProjectSummary(source, own string, today time.Time) Request {
 }
 
 func summary(rules string, schema map[string]any, source string, today time.Time) Request {
-	return Request{System: rules, Effort: "low", MaxTokens: summaryTokens, Schema: schema,
+	return Request{System: rules, MaxTokens: summaryTokens, Schema: schema,
 		Prompt: "Today is " + today.Format("2006-01-02") + ".\n\n<" + product.Name + ">\n" + source + "</" + product.Name + ">"}
 }
 

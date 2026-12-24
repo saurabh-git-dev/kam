@@ -195,7 +195,12 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 
 func (a *Answer) Once(ctx context.Context, feature string) (err error) {
 	q := a.Service.Queries
-	if a.Providers, err = a.Service.Providers(ctx); err != nil {
+	// A comment is answered like a chat. What other places ask is a general question.
+	task := TaskGeneral
+	if feature == "comment" {
+		task = TaskChat
+	}
+	if a.Providers, err = a.Service.Providers(ctx, task, ""); err != nil {
 		return err
 	}
 	if a.Usage, err = a.Service.ReserveAI(ctx, a.Who, pgtype.UUID{}, feature, a.Providers.ReserveChat(a.History, a.Web, a.Outside.Offers)); err != nil {

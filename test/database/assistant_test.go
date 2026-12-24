@@ -164,23 +164,27 @@ func TestAssistant(t *testing.T) {
 	call("member", "GET", "/integrations/ai", "", 403)
 	call("member", "POST", "/integrations/ai", settings(""), 403)
 	call("owner", "POST", "/integrations/ai", settings(""), 409)
-	call("member", "GET", "/integrations/ai/providers", "", 403)
-	call("member", "POST", "/integrations/ai/providers/claude", `{"enabled":true,"key":"`+key+`"}`, 403)
-	call("owner", "POST", "/integrations/ai/providers/claude", `{"enabled":true}`, 409)
-	call("owner", "POST", "/integrations/ai/providers/other", `{"enabled":true}`, 404)
-	call("owner", "POST", "/integrations/ai/providers/claude", `{"enabled":true,"key":"sk-ant-wrong-key-for-tests-0000"}`, 422)
+	const accounts = "/integrations/ai/accounts/claude"
+	call("member", "GET", accounts, "", 403)
+	call("member", "POST", accounts, `{"name":"Default","enabled":true,"key":"`+key+`"}`, 403)
+	call("owner", "POST", accounts, `{"name":"Default","enabled":true}`, 422)
+	call("owner", "POST", "/integrations/ai/accounts/other", `{"name":"Default","enabled":true,"key":"`+key+`"}`, 404)
+	call("owner", "POST", accounts, `{"name":"Default","enabled":true,"key":"sk-ant-wrong-key-for-tests-0000"}`, 422)
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":-1,"monthlyTokens":1}`, 422)
-	call("owner", "POST", "/integrations/ai/providers/claude", `{"enabled":true,"key":"`+key+`"}`, 204)
+	call("owner", "POST", "/integrations/ai/registry/claude/defaults", "", 200)
+	call("owner", "POST", accounts, `{"name":"Default","allModels":true,"enabled":true,"key":"`+key+`"}`, 201)
 	call("owner", "POST", "/integrations/ai", settings(""), 204)
 	has(call("owner", "GET", "/integrations/ai", "", 200), `"hasProvider":true`)
-	saved := call("owner", "GET", "/integrations/ai/providers", "", 200)
-	has(saved, `"kind":"claude"`, `"keyHint":"1234"`, "claude-opus-5-5")
+	saved := call("owner", "GET", accounts, "", 200)
+	has(saved, `"provider":"claude"`, `"name":"Default"`, `"keyHint":"1234"`)
 	hasNot(saved, key)
+	has(call("owner", "GET", "/integrations/ai/task-models", "", 200), `"model":"claude-opus-5-5"`)
 	var sealed []byte
-	if err := db.QueryRow(ctx, "SELECT sealed_key FROM pilot_providers").Scan(&sealed); err != nil || strings.Contains(string(sealed), key) {
+	var account string
+	if err := db.QueryRow(ctx, "SELECT sealed_key,id::text FROM ai_accounts").Scan(&sealed, &account); err != nil || strings.Contains(string(sealed), key) {
 		t.Fatalf("key is not sealed: %v", err)
 	}
-	call("owner", "POST", "/integrations/ai/providers/claude/check", "{}", 204)
+	call("owner", "POST", accounts+"/"+account+"/check", "", 204)
 	hasNot(call("member", "GET", "/ai", "", 200), "SEC", "1234", "Limit")
 	calls(0)
 
@@ -453,7 +457,7 @@ func TestAssistant(t *testing.T) {
 	}}, secret)
 
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":1,"monthlyTokens":1}`, 204)
-	call("owner", "POST", "/integrations/ai/providers/claude/remove", "{}", 204)
+	call("owner", "POST", accounts+"/"+account+"/remove", "", 204)
 	has(call("owner", "GET", "/integrations/ai", "", 200), `"hasProvider":false`)
 	has(call("owner", "GET", "/ai", "", 200), `"enabled":false`)
 	call("member", "POST", summary, "{}", 409)

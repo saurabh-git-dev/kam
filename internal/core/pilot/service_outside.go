@@ -1,7 +1,6 @@
 package pilot
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -199,14 +198,7 @@ func (p *pilotOutside) Close() {
 
 // Sealed are the saved secrets of Pilot: the keys of AI models, and of the services it may use.
 func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
-	models, err := s.Queries.AIProviders(ctx)
-	if err != nil {
-		return nil, err
-	}
 	var sealed []provider.Sealed
-	for _, row := range models {
-		sealed = append(sealed, provider.Sealed{What: "The API key of " + cmp.Or(ProviderName(row.Kind), row.Kind), Value: row.SealedKey, Scope: KeyScope(row.Kind)})
-	}
 	rows, err := s.Queries.SealedPilotConnections(ctx)
 	if err != nil {
 		return nil, err

@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	pilotq "kam/internal/core/pilot/queries"
-
 	"kam/internal/core/app"
 	"kam/test/harness"
 )
@@ -131,8 +129,12 @@ func saveProvider(t *testing.T, env *harness.Env, enabled bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := pilotq.New(env.DB).SaveAIProvider(context.Background(), pilotq.SaveAIProviderParams{Kind: "claude",
-		SealedKey: cipher.Seal(nil, nil, []byte(fakeKey), []byte("claude-key:"+app.SealScope)), KeyHint: fakeKey[len(fakeKey)-4:], Enabled: enabled}); err != nil {
+	// The model Pilot starts with is in the registry and priced, as after kam's first start.
+	if _, err := env.DB.Exec(context.Background(), `WITH model AS (INSERT INTO ai_models(provider,model,name,input_price,output_price,enabled,origin)
+ VALUES('claude','claude-opus-5-5','Claude Opus 5.5',5,25,true,'default') ON CONFLICT (provider,model) DO NOTHING)
+INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,enabled,"position") VALUES('claude','Default',$1,$2,$3,1)
+ON CONFLICT (provider,name) DO UPDATE SET enabled=excluded.enabled`,
+		cipher.Seal(nil, nil, []byte(fakeKey), []byte("claude-key:"+app.SealScope)), fakeKey[len(fakeKey)-4:], enabled); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -3,6 +3,8 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"log"
+	"time"
 
 	"kam/internal/contracts/inference"
 	"kam/internal/core/ai/queries"
@@ -46,4 +48,45 @@ func AvailableModels(ctx context.Context, db queries.DBTX) ([]Available, error) 
 		list = append(list, one)
 	}
 	return list, nil
+}
+
+// Seat is an account that may run a model, with its key opened.
+type Seat struct {
+	Account             uuid.UUID
+	Name, Provider, Key string
+	// Failed is whether it could not answer last time.
+	Failed bool
+}
+
+// Seats are the accounts to ask a model through, in the order to try them. An account whose saved key no longer
+// opens is marked and left out.
+func (s Service) Seats(ctx context.Context, model uuid.UUID) ([]Seat, error) {
+	rows, err := s.Queries.AIAccountsFor(ctx, model)
+	if err != nil {
+		return nil, err
+	}
+	var seats []Seat
+	for _, row := range rows {
+		key, err := s.IntegrationCipher.Open(nil, nil, row.SealedKey, KeyScope(row.Provider))
+		if err != nil {
+			log.Printf("The saved key of an AI account of %s could not be opened", row.Provider)
+			s.NoteError(ctx, row.Provider, "Opening the saved API key", err)
+			if row.Failure != "key" {
+				s.Report(ctx, row.ID, "key")
+			}
+			continue
+		}
+		seats = append(seats, Seat{Account: row.ID, Name: row.Name, Provider: row.Provider, Key: string(key), Failed: row.Failure != ""})
+	}
+	return seats, nil
+}
+
+// Report saves why an account could not answer, or with nothing that it answers again. It goes on when the request
+// was cancelled.
+func (s Service) Report(ctx context.Context, account uuid.UUID, failure string) {
+	save, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
+	if err := s.Queries.ReportAIAccount(save, queries.ReportAIAccountParams{ID: account, Failure: failure}); err != nil {
+		log.Print("The state of an AI account could not be saved")
+	}
 }

@@ -3,7 +3,6 @@ package pilot
 import (
 	"kam/internal/core/base"
 	"kam/internal/core/middleware"
-	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/core/spec"
 )
@@ -37,12 +36,6 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	ai.POST("/unclear/forget", s.ForgetUnclear).Returns(204, nil)
 	ai.GET("/task-models", s.TaskModels).Returns(200, TaskModelsAnswer{})
 	ai.POST("/task-models/:task", s.SaveTaskModels).Reads(SaveTaskModelsInput{}).Returns(204, nil).Problems(400, 404, 422)
-	ai.GET("/providers", s.ListAIProviders).Returns(200, base.Page[AIProvider]{})
-	ai.POST("/provider-order", s.OrderAIProviders).Reads(OrderAIProvidersInput{}).Returns(204, nil).Problems(400)
-	ai.POST("/providers/:kind", s.SaveAIProvider).Reads(ProviderInput{}).Returns(204, nil).Problems(400, 404, 409, 422, 502)
-	ai.POST("/providers/:kind/models", s.AIProviderModels).Reads(ProviderInput{}).Returns(200, base.Page[assistant.ModelInfo]{}).Problems(400, 404, 422, 502)
-	ai.POST("/providers/:kind/check", s.CheckAIProvider).Reads(ProviderInput{}).Returns(204, nil).Problems(400, 404, 422, 502)
-	ai.POST("/providers/:kind/remove", s.RemoveAIProvider).Returns(204, nil)
 	own := scoped.Group(ConnectionsPath, middleware.Need("ai.use"))
 	own.GET("", s.OwnConnections).Returns(200, base.Page[OwnConnection]{})
 	own.GET("/callback", s.FinishConnection).Query(FinishConnectionQuery{}).Redirects(303)

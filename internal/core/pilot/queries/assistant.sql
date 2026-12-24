@@ -1,5 +1,5 @@
 -- name: AISettings :one
-SELECT coalesce(a.enabled,false)::boolean AS enabled,EXISTS(SELECT 1 FROM pilot_providers v WHERE v.enabled)::boolean AS has_provider,
+SELECT coalesce(a.enabled,false)::boolean AS enabled,EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled)::boolean AS has_provider,
  coalesce(a.person_daily_tokens,2000000)::bigint AS person_daily_tokens,coalesce(a.monthly_tokens,50000000)::bigint AS monthly_tokens,
  coalesce(a.web_mode,'off')::text AS web_mode,coalesce(a.web_sites,'{}')::text[] AS web_sites,coalesce(a.keep_unclear,false)::boolean AS keep_unclear,
  coalesce(a.chat_instructions,'')::text AS chat_instructions,coalesce(a.summary_instructions,'')::text AS summary_instructions,
@@ -21,26 +21,6 @@ ON CONFLICT(one) DO UPDATE SET enabled=excluded.enabled,person_daily_tokens=excl
  web_mode=coalesce(sqlc.narg(web_mode)::text,pilot_settings.web_mode),web_sites=coalesce(sqlc.narg(web_sites)::text[],pilot_settings.web_sites),
  keep_unclear=coalesce(sqlc.narg(keep_unclear)::boolean,pilot_settings.keep_unclear),
  archived_days=coalesce(sqlc.narg(archived_days)::integer,pilot_settings.archived_days);
-
--- name: AIProviders :many
-SELECT * FROM pilot_providers ORDER BY position,kind;
-
--- name: SaveAIProvider :exec
-INSERT INTO pilot_providers(kind,sealed_key,key_hint,model,enabled,position)
-SELECT sqlc.arg(kind)::text,sqlc.arg(sealed_key)::bytea,sqlc.arg(key_hint)::text,sqlc.arg(model)::text,
- sqlc.arg(enabled)::boolean,coalesce(max(position),0)+1 FROM pilot_providers
-ON CONFLICT(kind) DO UPDATE SET sealed_key=excluded.sealed_key,key_hint=excluded.key_hint,model=excluded.model,
- enabled=excluded.enabled,failed_at=NULL,failure='';
-
--- name: RemoveAIProvider :execrows
-DELETE FROM pilot_providers WHERE kind=$1;
-
--- name: OrderAIProviders :exec
-UPDATE pilot_providers SET position=coalesce(array_position(sqlc.arg(kinds)::text[],kind),100);
-
--- name: ReportAIProvider :exec
-UPDATE pilot_providers SET failure=sqlc.arg(failure)::text,failed_at=CASE WHEN sqlc.arg(failure)::text='' THEN NULL ELSE now() END
-WHERE kind=sqlc.arg(kind)::text;
 
 -- name: AIProjects :many
 SELECT p.id,p.key,p.name,coalesce(a.mode,'propose')::text AS mode,
@@ -72,7 +52,7 @@ ON CONFLICT(project_id) DO UPDATE SET mode=coalesce(sqlc.narg(mode)::text,pilot_
 
 -- name: LockAISettings :one
 -- Serializes reservations, so requests at the same time cannot pass a limit together.
-SELECT person_daily_tokens,monthly_tokens FROM pilot_settings a WHERE a.enabled AND EXISTS(SELECT 1 FROM pilot_providers v WHERE v.enabled) FOR UPDATE OF a;
+SELECT person_daily_tokens,monthly_tokens FROM pilot_settings a WHERE a.enabled AND EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled) FOR UPDATE OF a;
 
 -- name: AISpend :one
 -- Limits count input and output tokens, with what is held for calls that are running.

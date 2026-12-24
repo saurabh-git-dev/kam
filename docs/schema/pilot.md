@@ -245,24 +245,6 @@ erDiagram
 - FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 - PRIMARY KEY (project_id)
 
-## pilot_providers
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| kind | text |  |  |
-| sealed_key | bytea |  |  |
-| key_hint | text |  |  |
-| model | text |  | ''::text |
-| enabled | boolean |  | true |
-| position | integer |  |  |
-| failed_at | timestamp with time zone | yes |  |
-| failure | text |  | ''::text |
-
-- CHECK ((failure = ANY (ARRAY[''::text, 'key'::text, 'balance'::text, 'busy'::text, 'model'::text, 'down'::text])))
-- CHECK ((length(model) <= 200))
-- CHECK ((sealed_key <> '\x'::bytea))
-- PRIMARY KEY (kind)
-
 ## pilot_ratings
 
 | Column | Type | Null | Default |

@@ -163,14 +163,16 @@ func TestGoldenClaude(t *testing.T) {
 	var heard []string
 	var steps []Step
 	var thought []bool
-	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden"}}, Instructions: "Be brief.", Deep: true}
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden", Effort: "high"}}, Instructions: "Be brief.", Deep: true}
 	reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
 		Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step Step, running bool) { steps = append(steps, step) }})
-	p.Deep = false
+	p.Deep, p.List[0].Effort = false, "medium"
 	last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, Hears{Said: func(string) {}})
+	p.List[0].Effort = "low"
 	answer, answerErr := p.Complete(t.Context(), goldenRequest())
-	checkErr := p.Check(t.Context())
-	badErr := p.Check(t.Context())
+	one := p.List[0]
+	checkErr := one.model().Check(t.Context(), one.settings(p.HTTP))
+	badErr := one.model().Check(t.Context(), one.settings(p.HTTP))
 	golden(t, "claude", g, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, checkErr, badErr, Failure(badErr), errors.Is(badErr, ErrKey))
 }
 
@@ -193,7 +195,7 @@ func TestGoldenCompatible(t *testing.T) {
 			)
 			one := Provider{Kind: kind, Key: "sk-golden", Model: "maker/good"}
 			p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{one}, Instructions: "Be brief."}
-			models, modelsErr := p.Models(t.Context(), one)
+			models, modelsErr := one.model().Models(t.Context(), one.settings(p.HTTP))
 			var heard []string
 			reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true}, goldenOffers, false, Hears{Said: func(text string) { heard = append(heard, text) }})
 			last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, Hears{Said: func(string) {}})
@@ -211,9 +213,9 @@ func TestGoldenFallback(t *testing.T) {
 		`{"model":"maker/good-1","choices":[{"message":{"content":"{\"summary\":\"S\"}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`,
 	}}
 	var reports []string
-	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden"}, {Kind: "openai", Key: "sk-golden", Model: "maker/good"}},
-		Report: func(kind, failure string, err error) {
-			reports = append(reports, fmt.Sprintf("%s %q %v", kind, failure, Reason(err)))
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "claude", Key: "sk-ant-golden", Effort: "low"}, {Kind: "openai", Key: "sk-golden", Model: "maker/good"}},
+		Report: func(one Provider, failure string, err error) {
+			reports = append(reports, fmt.Sprintf("%s %q %v", one.Kind, failure, Reason(err)))
 		}}
 	answer, err := p.Complete(t.Context(), goldenRequest())
 	golden(t, "fallback", g, answer, err, reports, Reserve(goldenRequest()), p.ReserveChat(goldenHistory, Web{On: true}, goldenOffers))
