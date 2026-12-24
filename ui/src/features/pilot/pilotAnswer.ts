@@ -2,7 +2,7 @@ import type { ChatEnd, ChatStep, ChatText, ChatThinking, ChatThought, Step } fro
 import { useSyncExternalStore } from "react"
 import type { QueryClient } from "@tanstack/react-query"
 import type { Source } from "./usePointing"
-import { stopResearch } from "../../shared/api/hooks/pilot"
+import { stopAnswer } from "../../shared/api/hooks/pilot"
 import { productName } from "../../shared/lib/product"
 
 export type { Step }
@@ -22,9 +22,11 @@ type Answer = {
     /** When the model started to think, while it does. */
     thinkingSince?: number
     stopping: boolean
-    /** Longer work that goes on without this page. Other questions can be asked meanwhile. */
+    /** In research mode, which may run while one other question is answered. */
     research: boolean
     stop: () => void
+    /** Stops reading the answer here; kam goes on writing it. */
+    leave: () => void
 }
 
 // Answers that are still being written. They live outside the page, so opening a source does not stop one.
@@ -43,11 +45,11 @@ export const useAnswer = (chat?: string) =>
     useSyncExternalStore(watch, () => running.get(chat ?? ""))
 export const useAnswering = () =>
     useSyncExternalStore(watch, () => [...running.values()].some((answer) => !answer.research))
-/** Whether any answer is being written in this tab, longer work included. */
+/** Whether any answer is being written in this tab, research included. */
 export const useWorking = () => useSyncExternalStore(watch, () => running.size > 0)
-export function stopAnswers() {
-    // Longer work goes on, so it can be opened again later.
-    for (const answer of running.values()) if (!answer.research) answer.stop()
+/** Stops reading every answer here, as on signing out. kam finishes them, and they show when a chat is opened again. */
+export function leaveAnswers() {
+    for (const answer of running.values()) answer.leave()
 }
 
 export type Writing = {
@@ -106,9 +108,8 @@ export async function ask(
     const stop = () => {
         const now = running.get(chat)
         if (now) set(chat, { ...now, stopping: true })
-        // kam ends longer work itself and sends what there is.
-        if (research) void stopResearch(chat).catch(() => {})
-        else abort.abort()
+        // An answer goes on without this page, so kam ends it and sends what there is.
+        void stopAnswer(chat).catch(() => abort.abort())
     }
     const response = await fetch(url + "/messages", {
         method: "POST",
@@ -130,6 +131,7 @@ export async function ask(
         stopping: false,
         research,
         stop,
+        leave: () => abort.abort(),
     })
     void (async () => {
         let rest = ""

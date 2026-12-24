@@ -23,7 +23,7 @@ function Chat({
         <section className="flex min-w-0 flex-1 flex-col" aria-label="Chat">
             <ChatHeader chat={chat} showList={showList} />
             <Thread chat={chat} ask={(idea) => chat.submit(idea, composer.pointing.sources)} />
-            {writable && !(!place.id && place.research) && (
+            {writable && !(!place.id && place.start) && (
                 <Composer chat={chat} composer={composer} />
             )}
         </section>

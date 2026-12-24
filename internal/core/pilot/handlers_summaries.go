@@ -18,9 +18,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// A summary is the person's own chat about an item or a project, archived until they go on in it. Writing again adds
-// an answer to the same chat. Its category is only shown in the chat list; nothing else depends on it.
-const SummaryCategory = "Summaries"
+// A summary is the person's own chat about an item or a project, archived until they go on in it. Writing again
+// starts a new one.
 
 // summaryOf is what a summary is written about: one item, or a whole project when Item is not valid.
 type summaryOf struct {
@@ -99,7 +98,7 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	chat, created, err := s.saveSummary(c, of, saved.ID, string(body), note.Markdown())
+	chat, created, err := s.saveSummary(c, of, string(body), note.Markdown())
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -159,7 +158,7 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 		aiError(c, errUnreadable)
 		return
 	}
-	chat, created, err := s.saveSummary(c, of, saved.ID, body, note.Markdown())
+	chat, created, err := s.saveSummary(c, of, body, note.Markdown())
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -172,7 +171,7 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 func lastSummary[Note any](s Handlers, c *gin.Context, of summaryOf, parse func(string) (Note, error)) (queries.SummaryChatRow, Note, bool, error) {
 	var note Note
 	ctx, person := c.Request.Context(), base.Me(c)
-	saved, err := s.Queries.SummaryChat(ctx, queries.SummaryChatParams{Actor: person.ID, Category: SummaryCategory, Key: of.Key, ItemID: of.Item})
+	saved, err := s.Queries.SummaryChat(ctx, queries.SummaryChatParams{Actor: person.ID, Key: of.Key, ItemID: of.Item})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return saved, note, false, nil
 	}
@@ -182,32 +181,26 @@ func lastSummary[Note any](s Handlers, c *gin.Context, of summaryOf, parse func(
 	if err := s.Queries.OpenedAIChat(ctx, queries.OpenedAIChatParams{ID: saved.ID, Actor: person.ID}); err != nil {
 		return saved, note, false, err
 	}
-	if saved.Summary == nil {
-		return saved, note, false, nil
-	}
 	note, err = parse(string(saved.Summary))
 	return saved, note, err == nil, nil
 }
 
-// saveSummary adds the question and the new summary to the person's summary chat, which it starts when there is none.
-func (s Handlers) saveSummary(c *gin.Context, of summaryOf, chat uuid.UUID, body, text string) (uuid.UUID, pgtype.Timestamptz, error) {
+// saveSummary starts a chat with the question and the new summary.
+func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (chat uuid.UUID, created pgtype.Timestamptz, err error) {
 	person := base.Me(c)
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), 5*time.Second)
 	defer cancel()
-	var created pgtype.Timestamptz
-	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
+	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
-		if chat == uuid.Nil {
-			start := queries.CreateAIChatParams{Actor: person.ID, ItemID: of.Item, Category: SummaryCategory, Archived: true}
-			if !of.Item.Valid {
-				start.Scope = []uuid.UUID{of.Project.Bytes}
-			}
-			if chat, err = q.CreateAIChat(ctx, start); err != nil {
-				return err
-			}
-			if err = q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat, Title: ChatTitle(of.Title)}); err != nil {
-				return err
-			}
+		start := queries.CreateAIChatParams{Actor: person.ID, ItemID: of.Item, Category: "summary", Archived: true}
+		if !of.Item.Valid {
+			start.Scope = []uuid.UUID{of.Project.Bytes}
+		}
+		if chat, err = q.CreateAIChat(ctx, start); err != nil {
+			return err
+		}
+		if err = q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat, Title: ChatTitle(of.Title)}); err != nil {
+			return err
 		}
 		asked := assistant.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, assistant.FromItem(of.ItemKey), nil)
 		if err = q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: chat, Role: "user", Content: asked.Content}); err != nil {

@@ -75,7 +75,7 @@ func testChatModels(t *testing.T, s suggestionTest) {
 	shown = s.call("member", "GET", path, "", 200)
 	s.check(shown, true, `"role":"summary","parts":[{"text":"TST-1 is started; Jordan works on it."}]`, "How is TST-1?")
 	s.check(s.call("member", "POST", path+"/compact", "", 409), true, "nothing new to summarise")
-	if n := s.number("SELECT count(*) FROM pilot_requests WHERE chat_id=$1 AND feature='compact' AND task='summary' AND status='done'", chat.ID); n != 1 {
+	if n := s.number("SELECT count(*) FROM pilot_requests WHERE chat_id=$1 AND kind='compact' AND category='chat' AND status='done'", chat.ID); n != 1 {
 		t.Fatal(n, "summary requests")
 	}
 	prompts, replies = nil, []string{scripted("end_turn", block{"text", "Nothing else.", ""})}

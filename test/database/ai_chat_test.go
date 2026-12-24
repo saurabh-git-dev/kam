@@ -328,7 +328,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	check(found, true, "TST-1", "OPS-1", "Release guide")
 	check(found, false, "SEC")
 	// One row for each call, each with what it cost and the answer it was made for.
-	if n := number("SELECT count(*) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id WHERE u.status='done' AND r.feature='chat' AND r.task='chat' AND r.status='done' AND u.ai_account_id=(SELECT id FROM ai_accounts WHERE name='Default') AND abs(u.cost-0.006)<1e-9"); n != 4 {
+	if n := number("SELECT count(*) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id WHERE u.status='done' AND r.category='chat' AND r.kind='answer' AND NOT r.research AND r.status='done' AND u.ai_account_id=(SELECT id FROM ai_accounts WHERE name='Default') AND abs(u.cost-0.006)<1e-9"); n != 4 {
 		t.Fatalf("want one usage row per call, got %d", n)
 	}
 	// Each message Pilot wrote names the request that wrote it, and through it the calls.
@@ -557,7 +557,16 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	// Only one answer at a time.
 	check(call("member", "POST", chat+"/messages", `{"text":"Hurry"}`, 409), true, "still working")
+	// Closing the page leaves the answer going; Stop ends it.
 	cancel()
+	time.Sleep(300 * time.Millisecond)
+	select {
+	case <-canceled:
+		t.Fatal("closing the page stopped the answer")
+	default:
+	}
+	check(call("member", "GET", chat, "", 200), true, `"working":true`)
+	call("member", "POST", chat+"/stop", "", 204)
 	select {
 	case <-canceled:
 	case <-time.After(5 * time.Second):
@@ -810,7 +819,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		call("member", "GET", "/integrations/ai/numbers", "", 403)
 		numbers := call("owner", "GET", "/integrations/ai/numbers", "", 200)
 		check(numbers, true, `{"good":false,"reason":"missing","count":1}`, `{"good":true,"reason":"","count":1}`, "The date.",
-			`"kind":"task","name":"chat"`, `"kind":"model","name":"claude-opus-5-5"`, `"priced":`)
+			`"kind":"category","name":"chat"`, `"kind":"mode","name":"normal"`, `"kind":"model","name":"claude-opus-5-5"`, `"priced":`)
 		check(numbers, false, "hunter2", "Jordan", "member@example.test")
 		// The use of each person has names, for those who manage AI only, and nothing of what was asked.
 		call("member", "GET", "/integrations/ai/numbers/people", "", 403)
@@ -819,8 +828,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		check(people, true, `"name":"Jordan","requests":`)
 		check(people, false, "member@example.test", "One", "Done.")
 		// Each filter narrows the requests; one that matches nothing leaves none.
-		check(call("owner", "GET", "/integrations/ai/numbers?task=chat&model=claude-opus-5-5&feature=chat", "", 200), true, `"kind":"task","name":"chat"`)
-		check(call("owner", "GET", "/integrations/ai/numbers?model=none", "", 200), false, `"kind":"task"`)
+		check(call("owner", "GET", "/integrations/ai/numbers?category=chat&model=claude-opus-5-5&kind=answer&mode=normal", "", 200), true,
+			`"kind":"category","name":"chat"`, `"kind":"kind","name":"answer"`, `"kind":"mode","name":"normal"`)
+		check(call("owner", "GET", "/integrations/ai/numbers?mode=research&kind=compact", "", 200), false, `"kind":"category"`)
+		check(call("owner", "GET", "/integrations/ai/numbers?model=none", "", 200), false, `"kind":"category"`)
 		check(call("owner", "GET", "/integrations/ai/numbers/people?person="+owner.String(), "", 200), false, `"name":"Jordan"`)
 		call("owner", "GET", "/integrations/ai/numbers?person=nobody", "", 400)
 
@@ -854,20 +865,20 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatal("messages were left behind")
 	}
 
-	// Archived chats with a category go after the days in Pilot's settings; other chats after 90 days.
+	// Archived chats go after the days in Pilot's settings; other chats after 90 days.
 	exec(`INSERT INTO pilot_chats(person_id,title,category,archived_at,used_at) VALUES
-		($1,'Kept summary','Summaries',now(),now()-interval '100 days'),
-		($1,'Old summary','Summaries',now(),now()-interval '200 days'),
-		($1,'Archived, no category','',now(),now()-interval '30 days')`, member)
+		($1,'Kept summary','summary',now(),now()-interval '100 days'),
+		($1,'Old summary','summary',now(),now()-interval '200 days'),
+		($1,'Archived chat','chat',now(),now()-interval '30 days')`, member)
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":150}`, 204)
 	check(call("owner", "GET", "/integrations/ai", "", 200), true, `"archivedDays":150`)
 	if n, err := q.DiscardArchivedChats(ctx); err != nil || n != 1 {
 		t.Fatalf("discarded %d archived chats: %v", n, err)
 	}
 	if n, err := q.DiscardOldChats(ctx); err != nil || n != 0 {
-		t.Fatalf("an archived chat with a category went after 90 days: %d %v", n, err)
+		t.Fatalf("an archived chat went after 90 days: %d %v", n, err)
 	}
-	if n := number("SELECT count(*) FROM pilot_chats WHERE title IN ('Kept summary','Archived, no category')"); n != 2 {
+	if n := number("SELECT count(*) FROM pilot_chats WHERE title IN ('Kept summary','Archived chat')"); n != 2 {
 		t.Fatalf("%d chats are left", n)
 	}
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)

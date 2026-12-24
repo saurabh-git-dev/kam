@@ -63,7 +63,7 @@ func (s Handlers) NumbersByPerson(c *gin.Context) {
 	if !ok {
 		return
 	}
-	people, err := s.Queries.AIRequestsByPerson(c.Request.Context(), queries.AIRequestsByPersonParams{Project: filter.Project, Days: filter.Days, Actor: filter.Actor, Feature: filter.Feature, Task: filter.Task, Person: filter.Person, Model: filter.Model})
+	people, err := s.Queries.AIRequestsByPerson(c.Request.Context(), queries.AIRequestsByPersonParams{Project: filter.Project, Days: filter.Days, Actor: filter.Actor, Kind: filter.Kind, Category: filter.Category, Mode: filter.Mode, Person: filter.Person, Model: filter.Model})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -74,7 +74,7 @@ func (s Handlers) NumbersByPerson(c *gin.Context) {
 // usageFilter reads which requests to count: those of the last so many days, narrowed by each filter that is given.
 func usageFilter(c *gin.Context) (queries.AIRequestsByDayParams, bool) {
 	days, err := strconv.Atoi(c.DefaultQuery("days", "30"))
-	filter := queries.AIRequestsByDayParams{Days: int32(days), Actor: base.Me(c).ID, Feature: c.Query("feature"), Task: c.Query("task"),
+	filter := queries.AIRequestsByDayParams{Days: int32(days), Actor: base.Me(c).ID, Kind: c.Query("kind"), Category: c.Query("category"), Mode: c.Query("mode"),
 		Model: c.Query("model"), Project: c.Query("project")}
 	if one := c.Query("person"); one != "" && err == nil {
 		var id uuid.UUID
@@ -88,10 +88,10 @@ func usageFilter(c *gin.Context) (queries.AIRequestsByDayParams, bool) {
 	return filter, true
 }
 
-// AIRequestsBy is the requests of one feature, provider, model or project. A project the reader cannot open has no
+// AIRequestsBy is the requests of one mode, category, kind, model or project. A project the reader cannot open has no
 // name. Cost is in US dollars: the sum of what providers reported, for the Priced requests only.
 type AIRequestsBy struct {
-	Kind         string  `json:"kind" enum:"feature,task,model,project"`
+	Kind         string  `json:"kind" enum:"mode,category,kind,model,project"`
 	Name         string  `json:"name"`
 	Requests     int64   `json:"requests"`
 	Failed       int64   `json:"failed"`
@@ -116,9 +116,13 @@ type NumbersAnswer struct {
 }
 
 type UsageFilter struct {
-	Days    int    `json:"days,omitempty" doc:"The last so many days, today included, from 1 to 366. 30 when left out."`
-	Feature string `json:"feature,omitempty" doc:"Where in kam it was asked, such as chat or item_summary."`
-	Task    string `json:"task,omitempty" enum:"chat,summary,general"`
+	Days int `json:"days,omitempty" doc:"The last so many days, today included, from 1 to 366. 30 when left out."`
+	// Mode is research for answers in research mode, else normal.
+	Mode string `json:"mode,omitempty" enum:"normal,research"`
+	// Category is how the chat of the request started, such as chat, summary, cause or slack.
+	Category string `json:"category,omitempty"`
+	// Kind is what the request did.
+	Kind    string `json:"kind,omitempty" enum:"answer,summary,compact"`
 	Model   string `json:"model,omitempty" doc:"The name the provider knows it by."`
 	Project string `json:"project,omitempty" doc:"The key of a project."`
 	Person  string `json:"person,omitempty" doc:"The id of a person."`

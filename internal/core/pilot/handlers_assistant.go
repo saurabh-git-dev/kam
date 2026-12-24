@@ -247,7 +247,7 @@ func (s Handlers) askClaude(c *gin.Context, who assistant.Caller, project pgtype
 	if err != nil {
 		return "", err
 	}
-	asking, err := s.Service.Begin(ctx, &providers, who, Request{Feature: feature, Task: TaskSummary, Project: project})
+	asking, err := s.Service.Begin(ctx, &providers, who, Request{Category: "summary", Kind: KindSummary, Project: project})
 	if err != nil {
 		return "", err
 	}

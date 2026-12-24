@@ -1,6 +1,7 @@
 package pilot
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -37,20 +38,12 @@ func (s Handlers) ListChats(c *gin.Context) {
 		base.Problem(c, base.BadRequest, "")
 		return
 	}
-	var category *string
-	if value, set := c.GetQuery("category"); set {
-		if utf8.RuneCountInString(value) > 60 || !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
-			base.Problem(c, base.BadRequest, "")
-			return
-		}
-		category = &value
-	}
 	usedBefore, after, ok := base.TimeCursor(c)
 	if !ok {
 		return
 	}
 	rows, err := s.Queries.AIChats(c.Request.Context(), queries.AIChatsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after,
-		Archived: c.Query("archived") == "true", Category: category})
+		Archived: c.Query("archived") == "true"})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -62,14 +55,14 @@ func (s Handlers) ListChats(c *gin.Context) {
 	base.List(c, rows, next)
 }
 
-// ChatFilters says what the person's chat list can be narrowed to: the categories their chats have, and Archived.
+// ChatFilters says what the person's chat list can be narrowed to: Archived, when any of their chats is.
 func (s Handlers) ChatFilters(c *gin.Context) {
 	filters, err := s.Queries.AIChatFilters(c.Request.Context(), base.Me(c).ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, ChatFiltersAnswer{Categories: filters.Categories, Archived: filters.Archived})
+	c.JSON(200, ChatFiltersAnswer{Archived: filters})
 }
 
 // ChatNews says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
@@ -120,8 +113,8 @@ func (s Handlers) NewChat(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if input.Research != "" && input.Item == "" {
-		problems = append(problems, base.FieldError{Pointer: "#/item", Detail: "Research needs a work item."})
+	if input.Start != "" && input.Item == "" {
+		problems = append(problems, base.FieldError{Pointer: "#/item", Detail: "A search for a cause or a plan needs a work item."})
 	}
 	if base.Refuse(c, problems...) {
 		return
@@ -150,7 +143,8 @@ func (s Handlers) NewChat(c *gin.Context) {
 	if input.Page != nil {
 		page = pgtype.UUID{Bytes: *input.Page, Valid: true}
 	}
-	id, err := s.Queries.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Scope: scope, ItemID: item, ReadOnly: input.ReadOnly, PageID: page, Research: input.Research})
+	id, err := s.Queries.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Scope: scope, ItemID: item, ReadOnly: input.ReadOnly, PageID: page,
+		Category: cmp.Or(input.Start, ChatCategory), Research: input.Start != ""})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -341,7 +335,7 @@ func (s Handlers) RemoveChat(c *gin.Context) {
 }
 
 // AskChat answers one message. The reply is a line of JSON for each piece of text and each lookup.
-// Closing the connection stops the answer.
+// The answer goes on when the connection closes, and ends when the person presses Stop.
 func (s Handlers) AskChat(c *gin.Context) {
 	var input AskChatInput
 	problems, ok := base.Read(c, &input, 65536)
@@ -385,6 +379,15 @@ func (s Handlers) AskChat(c *gin.Context) {
 		place = page
 		chat.ReadOnly = true
 	}
+	research := chat.Research
+	if input.Research != nil {
+		research = *input.Research
+	}
+	// A search for a cause or a plan is about the chat's item, and its first question says which.
+	start := ""
+	if chat.Category == "cause" || chat.Category == "plan" {
+		start = chat.Category
+	}
 	if chat.Working {
 		aiError(c, Refusal{Status: 409, Message: "Pilot is still working on this. Wait until it finishes, or stop it."})
 		return
@@ -420,7 +423,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		}
 		return false
 	})
-	a := Answer{Service: s.Service, Who: who, Chat: chat.ID, Research: chat.Research, Thoughts: input.Writing == nil, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
+	a := Answer{Service: s.Service, Who: who, Chat: chat.ID, Research: research, Thoughts: input.Writing == nil, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
 	if a.Web, err = s.Service.Web(ctx); err != nil {
 		base.ItemError(c, err)
 		return
@@ -471,8 +474,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 			a.History = append(a.History, assistant.GoOn())
 		}
 	default:
-		if len(a.History) == 0 && chat.Research != "" && chat.Item != "" {
-			place += assistant.Researching(chat.Research, chat.Item, input.Repositories)
+		if len(a.History) == 0 && start != "" && chat.Item != "" {
+			place += assistant.Researching(start, chat.Item, input.Repositories)
 		}
 		earlier, err := s.Service.EarlierSuggestions(ctx, chat.ID)
 		if err != nil {
@@ -496,23 +499,23 @@ func (s Handlers) AskChat(c *gin.Context) {
 		a.History = append(a.History, assistant.WithFiles(question, files))
 	}
 	// The server's normal deadlines are shorter than an answer. A passed read deadline would also cancel the request.
-	longest, feature := AnswerTimeout, "chat"
-	if chat.Research != "" {
-		longest, feature = ResearchTimeout, Research
+	longest := AnswerTimeout
+	if research {
+		longest = ResearchTimeout
 	}
 	writer := http.NewResponseController(c.Writer)
 	_ = writer.SetReadDeadline(time.Now().Add(longest + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(longest + 15*time.Second))
 	if a.Providers, err = s.Service.ChatProviders(ctx, choice.Model, choice.Effort); err == nil {
-		a.Asking, err = s.Service.Begin(ctx, &a.Providers, who, Request{Feature: feature, Task: TaskChat, Chat: chat.ID})
+		a.Asking, err = s.Service.Begin(ctx, &a.Providers, who, Request{Kind: KindAnswer, Research: research, Chat: chat.ID})
 	}
 	if err != nil {
 		aiError(c, err)
 		return
 	}
 	title := ChatTitle(input.Text)
-	if chat.Research != "" && chat.Item != "" {
-		title = assistant.ResearchTitle(chat.Research, chat.Item)
+	if start != "" && chat.Item != "" {
+		title = assistant.ResearchTitle(start, chat.Item)
 	}
 	settle := func(status string) { a.Asking.End(ctx, status) }
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
@@ -529,10 +532,13 @@ func (s Handlers) AskChat(c *gin.Context) {
 				return err
 			}
 		}
-		if chat.Research != "" {
-			if err := q.StartResearch(ctx, queries.StartResearchParams{Usage: a.Asking.Number, ID: chat.ID}); err != nil {
+		if research != chat.Research {
+			if err := q.SetChatResearch(ctx, queries.SetChatResearchParams{Research: research, ID: chat.ID}); err != nil {
 				return err
 			}
+		}
+		if err := q.StartWorking(ctx, queries.StartWorkingParams{Usage: a.Asking.Number, ID: chat.ID}); err != nil {
+			return err
 		}
 		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title, Restore: true})
 	})
@@ -557,19 +563,12 @@ func (s Handlers) AskChat(c *gin.Context) {
 			c.Writer.Flush()
 		}
 	}
-	work := ctx
-	if chat.Research != "" {
-		// It goes on when the person closes the page, and ends when they press Stop.
-		work = context.WithoutCancel(ctx)
-	}
-	work, stop := context.WithCancelCause(work)
+	// It goes on when the person closes the page, and ends when they press Stop.
+	work, stop := context.WithCancelCause(context.WithoutCancel(ctx))
 	defer stop(nil)
 	run, cancel := context.WithTimeout(work, longest)
 	defer cancel()
-	ended := func() {}
-	if chat.Research != "" {
-		ended = s.Service.KeepResearching(work, chat.ID, a.Asking.Number, func() { stop(ErrStopped) })
-	}
+	ended := s.Service.KeepWorking(work, chat.ID, a.Asking.Number, func() { stop(ErrStopped) })
 	// Empty pieces keep proxies from closing a quiet connection while the model thinks.
 	a.Emit(ChatQuiet{})
 	quiet := make(chan struct{})
@@ -608,9 +607,9 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 	var refusal Refusal
 	switch {
-	case chat.Research == "" && ctx.Err() != nil, errors.Is(context.Cause(work), ErrStopped):
+	case errors.Is(context.Cause(work), ErrStopped):
 		ending = "stopped"
-	case errors.Is(run.Err(), context.DeadlineExceeded) && chat.Research != "":
+	case errors.Is(run.Err(), context.DeadlineExceeded):
 		ending, message = "limit", "This took too long."
 	case errors.As(err, &refusal):
 		ending, message = "limit", refusal.Message
@@ -635,13 +634,13 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 }
 
-func (s Handlers) StopResearch(c *gin.Context) {
+func (s Handlers) StopAnswer(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("chat"))
 	if err != nil {
 		base.Problem(c, base.NotFound, "")
 		return
 	}
-	count, err := s.Queries.StopResearch(c.Request.Context(), queries.StopResearchParams{ID: id, Actor: base.Me(c).ID})
+	count, err := s.Queries.StopAnswer(c.Request.Context(), queries.StopAnswerParams{ID: id, Actor: base.Me(c).ID})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -688,13 +687,10 @@ type ListChatsQuery struct {
 	Q    string `json:"q,omitempty"`
 	// Archived lists only archived chats; without it, only the others.
 	Archived bool `json:"archived,omitempty"`
-	// Category lists only chats of this category; empty for ordinary chats.
-	Category *string `json:"category,omitempty" check:"max=240"`
 }
 
 type ChatFiltersAnswer struct {
-	Categories []string `json:"categories"`
-	Archived   bool     `json:"archived"`
+	Archived bool `json:"archived"`
 }
 
 type ChatNewsAnswer struct {
@@ -707,7 +703,8 @@ type NewChatInput struct {
 	Item     string     `json:"item,omitempty" check:"max=4000" doc:"The key of a work item."`
 	ReadOnly bool       `json:"readOnly,omitempty"`
 	Page     *uuid.UUID `json:"page,omitempty"`
-	Research string     `json:"research,omitempty" enum:"cause,plan" doc:"Needs an item."`
+	// Start begins the chat as a search for a cause or a plan for its item, in research mode.
+	Start string `json:"start,omitempty" enum:",cause,plan" doc:"Needs an item."`
 }
 
 type ChangeChatInput struct {
@@ -733,6 +730,9 @@ type AskChatInput struct {
 	// model is asked, else the one set for chats.
 	Model  *uuid.UUID `json:"model,omitempty"`
 	Effort string     `json:"effort,omitempty" enum:",none,minimal,low,medium,high,xhigh,max" doc:"Empty is the model's own."`
+	// Research looks up more, for longer, for this question, and the chat keeps the choice. Left out, the chat's
+	// last choice.
+	Research *bool `json:"research,omitempty"`
 }
 
 type AskChatWriting struct {
@@ -782,11 +782,12 @@ type ShowChatAnswer struct {
 	ReadOnly   bool              `json:"readOnly"`
 	Projects   []string          `json:"projects"`
 	Messages   []assistant.Entry `json:"messages"`
-	Research   string            `json:"research" enum:",cause,plan"`
-	Working    bool              `json:"working"`
-	// Category says what started the chat, such as a summary; empty for an ordinary chat.
-	Category string `json:"category"`
-	Archived bool   `json:"archived"`
+	// Category is how the chat started.
+	Category string `json:"category" doc:"Such as chat, summary, cause, plan, slack or comment."`
+	// Research is the chat's last choice of research mode, which its next message starts with.
+	Research bool `json:"research"`
+	Working  bool `json:"working"`
+	Archived bool `json:"archived"`
 	// Model is the model the chat asks, null when it has none of its own yet.
 	Model  *uuid.UUID `json:"model" nullable:"true"`
 	Effort string     `json:"effort"`

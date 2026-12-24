@@ -9,7 +9,7 @@ import { PilotNumbers } from "./PilotNumbers"
 const numbers = {
     by: [
         {
-            kind: "feature",
+            kind: "category",
             name: "chat",
             requests: 4,
             failed: 1,
@@ -81,7 +81,7 @@ describe("Pilot's numbers", () => {
         const cost = screen.getAllByText("Cost").find((one) => one.tagName === "DT")!
         expect(within(cost.parentElement!).getByText("$12.50")).toBeTruthy()
         expect(screen.getByText("By model")).toBeTruthy()
-        expect(screen.getByRole("cell", { name: "Private chats" })).toBeTruthy()
+        expect(screen.getByRole("cell", { name: "Chats" })).toBeTruthy()
         expect(screen.getByText("Add a comment")).toBeTruthy()
     })
 

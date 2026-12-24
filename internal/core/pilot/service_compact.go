@@ -16,9 +16,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Compact is the request feature of a chat's summary.
-const Compact = "compact"
-
 // compactAt is how full a chat's model window may get before the next question summarises the chat first.
 const compactAt = 0.8
 
@@ -65,7 +62,7 @@ func (s Service) CompactChat(ctx context.Context, who assistant.Caller, chat uui
 	if err != nil {
 		return err
 	}
-	asking, err := s.Begin(ctx, &providers, who, Request{Feature: Compact, Task: TaskSummary, Chat: chat})
+	asking, err := s.Begin(ctx, &providers, who, Request{Kind: KindCompact, Chat: chat})
 	if err != nil {
 		return err
 	}
@@ -96,7 +93,7 @@ func (s Service) summarise(ctx context.Context, providers *assistant.Providers, 
 		}
 		answer, failure := providers.Complete(ctx, assistant.Request{System: assistant.CompactSystem, Prompt: prompt, MaxTokens: summaryTokens})
 		if failure != nil {
-			return nil, completeProblem(Compact, failure)
+			return nil, completeProblem(KindCompact, failure)
 		}
 		summary = answer.Text
 	}

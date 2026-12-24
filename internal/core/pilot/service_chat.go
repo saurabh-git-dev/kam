@@ -46,9 +46,13 @@ type (
 const AnswerTimeout = 10 * time.Minute
 
 const (
-	Research        = "research"
-	ResearchTimeout = 20 * time.Minute
-	researchLookups = 60
+	// ResearchTimeout is an answer in research mode.
+	ResearchTimeout = 15 * time.Minute
+	// ChatCategory is an ordinary chat, which a person starts.
+	ChatCategory = "chat"
+	// CommentCategory is the chat behind an answer to @Pilot in a comment.
+	CommentCategory = "comment"
+	researchLookups = 40
 	// moreRounds is how often it may still prepare a card after a limit.
 	moreRounds = 3
 	// goesOn is how often an answer that reached the limit of a reply goes on in another one.
@@ -69,7 +73,7 @@ type Answer struct {
 	Sources   assistant.Sources
 	Outside   *pilotOutside
 	NoLookups bool
-	Research  string
+	Research  bool
 	// Thoughts asks for a summary of what the model thinks. It can quote anything Pilot read, so it is only for the
 	// private chat of the person who asked, never for a comment, a page or Slack.
 	Thoughts bool
@@ -86,7 +90,7 @@ type Answer struct {
 func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 	lookups, read, pauses, after := 0, 0, 0, 0
 	mayLook := assistant.MaxLookups
-	if a.Research != "" {
+	if a.Research {
 		mayLook = researchLookups
 	}
 	// What one answer looks up may fill half the model's window; the question and the chat before it need the rest.
@@ -102,7 +106,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			}
 		}
 		last := a.NoLookups || full()
-		if last && a.Research != "" {
+		if last && a.Research {
 			// A plan is worth little without its card, so that may still be prepared.
 			after++
 			last = after > moreRounds
@@ -173,7 +177,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			who.Show = func(one assistant.Media) { media = append(media, one) }
 			a.Emit(ChatStep{Step: assistant.Describe(call, nil), Running: true})
 			result := assistant.Result{Call: call, Failed: true, Text: "The limit for this question is reached. Answer with what you have, and say what you did not read."}
-			if !full() || a.Research != "" && strings.HasPrefix(call.Name, "suggest_") {
+			if !full() || a.Research && strings.HasPrefix(call.Name, "suggest_") {
 				var known bool
 				if result.Text, result.Failed, known = a.Outside.use(ctx, call); !known {
 					result.Text, result.Failed = assistant.Tools{Queries: a.Service.Queries, DB: a.Service.DB, Sources: a.Sources}.Run(ctx, who, call.Name, call.Input)
@@ -294,12 +298,12 @@ func (a *Answer) logEarly(ctx context.Context, reply assistant.Reply, err error)
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return
 	}
-	feature := "chat"
-	if a.Research != "" {
-		feature = Research
+	mode := "normal"
+	if a.Research {
+		mode = "research"
 	}
 	log.Printf("Pilot's reply ended early (%s, %s): stop reason %q, %s %s, %d input and %d output tokens",
-		feature, assistant.Reason(err), reply.Stop, reply.Usage.Provider, reply.Model, reply.Usage.Input, reply.Usage.Output)
+		mode, assistant.Reason(err), reply.Stop, reply.Usage.Provider, reply.Model, reply.Usage.Input, reply.Usage.Output)
 }
 
 type prepared struct {
@@ -400,9 +404,9 @@ func ChatTitle(question string) string {
 	return string(title)
 }
 
-// KeepResearching says that longer work is still going on, and calls stop when the person ended it. The returned function
+// KeepWorking says that an answer is still being written, and calls stop when the person ended it. The returned function
 // ends that.
-func (s Service) KeepResearching(ctx context.Context, chat uuid.UUID, usage int64, stop func()) func() {
+func (s Service) KeepWorking(ctx context.Context, chat uuid.UUID, usage int64, stop func()) func() {
 	over := make(chan struct{})
 	gone := make(chan struct{})
 	go func() {
@@ -416,7 +420,7 @@ func (s Service) KeepResearching(ctx context.Context, chat uuid.UUID, usage int6
 			case <-ticker.C:
 			}
 			look, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			count, err := s.Queries.KeepResearching(look, queries.KeepResearchingParams{ID: chat, Usage: usage})
+			count, err := s.Queries.KeepWorking(look, queries.KeepWorkingParams{ID: chat, Usage: usage})
 			cancel()
 			// When the database does not answer for a moment, the next look decides.
 			if err == nil && count == 0 {
@@ -430,8 +434,8 @@ func (s Service) KeepResearching(ctx context.Context, chat uuid.UUID, usage int6
 		<-gone
 		end, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		if err := s.Queries.EndResearch(end, queries.EndResearchParams{ID: chat, Usage: usage}); err != nil {
-			log.Printf("Research could not be ended: %v", err)
+		if err := s.Queries.EndWorking(end, queries.EndWorkingParams{ID: chat, Usage: usage}); err != nil {
+			log.Printf("An answer could not be ended: %v", err)
 		}
 	}
 }

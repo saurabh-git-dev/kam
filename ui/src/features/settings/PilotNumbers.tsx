@@ -7,18 +7,21 @@ import { dollars, tokens } from "./components/PilotSettings/providers"
 import { Bars } from "./components/PilotNumbers/Bars"
 import { People } from "./components/PilotNumbers/People"
 import { Ratings } from "./components/PilotNumbers/Ratings"
-import { Counts, Groups, names, share, Tiles } from "./components/PilotNumbers/Tables"
+import {
+    Counts,
+    groupName,
+    groupNames,
+    Groups,
+    names,
+    share,
+    Tiles,
+} from "./components/PilotNumbers/Tables"
 import { productName } from "../../shared/lib/product"
 import { Filter, periods } from "./components/PilotSettings/Filter"
 import { Picker } from "./components/PilotSettings/Picker"
 
-const taskNames: Record<string, string> = {
-    chat: "Chats",
-    summary: "Summaries",
-    general: "Other questions",
-}
-
-const features = ["chat", "research", "comment", "slack", "item_summary", "project_summary"]
+const choices = (named: Record<string, string> = {}) =>
+    Object.entries(named).map(([value, label]) => ({ value, label }))
 
 export function PilotNumbers() {
     const [filter, setFilter] = useState<NumbersRequest>({ days: 30 })
@@ -28,10 +31,10 @@ export function PilotNumbers() {
         placeholderData: keepPreviousData,
     })
     const set = (change: Partial<NumbersRequest>) => setFilter({ ...filter, ...change })
-    const of = (kind: string) =>
+    const of = (kind: "category" | "model" | "project") =>
         (numbers.data?.by ?? [])
             .filter((one) => one.kind === kind && one.name)
-            .map((one) => ({ value: one.name, label: one.name }))
+            .map((one) => ({ value: one.name, label: groupName(kind, one.name) }))
     return (
         <div className="space-y-8">
             <div role="group" aria-label="Filters" className="flex flex-wrap items-center gap-2">
@@ -42,18 +45,25 @@ export function PilotNumbers() {
                     onChange={(days) => set({ days: Number(days) })}
                 />
                 <Filter
-                    label="Where it was asked"
-                    every="Everywhere"
-                    value={filter.feature}
-                    items={features.map((one) => ({ value: one, label: names[one] }))}
-                    onChange={(feature) => set({ feature })}
+                    label="Mode"
+                    every="All modes"
+                    value={filter.mode}
+                    items={choices(groupNames.mode)}
+                    onChange={(mode) => set({ mode: mode as NumbersRequest["mode"] })}
                 />
                 <Filter
-                    label="Setting"
-                    every="All settings"
-                    value={filter.task}
-                    items={Object.entries(taskNames).map(([value, label]) => ({ value, label }))}
-                    onChange={(task) => set({ task: task as NumbersRequest["task"] })}
+                    label="Category"
+                    every="All categories"
+                    value={filter.category}
+                    items={of("category")}
+                    onChange={(category) => set({ category })}
+                />
+                <Filter
+                    label="Kind"
+                    every="All kinds"
+                    value={filter.kind}
+                    items={choices(groupNames.kind)}
+                    onChange={(kind) => set({ kind: kind as NumbersRequest["kind"] })}
                 />
                 <Filter
                     label="Model"
@@ -118,10 +128,12 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                         }))}
                     />
                 )}
+                <Groups title="By mode" rows={data.by.filter((one) => one.kind === "mode")} />
                 <Groups
-                    title="What it was used for"
-                    rows={data.by.filter((one) => one.kind === "feature")}
+                    title="By category"
+                    rows={data.by.filter((one) => one.kind === "category")}
                 />
+                <Groups title="By kind" rows={data.by.filter((one) => one.kind === "kind")} />
                 <Groups
                     title="By project"
                     rows={data.by
@@ -129,12 +141,6 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                         .map((one) => ({ ...one, name: one.name || "Chats and other projects" }))}
                 />
                 <People filter={filter} />
-                <Groups
-                    title="By setting"
-                    rows={data.by
-                        .filter((one) => one.kind === "task")
-                        .map((one) => ({ ...one, name: taskNames[one.name] ?? one.name }))}
-                />
                 <Groups title="By model" rows={models} />
             </section>
             <Ratings ratings={data.ratings} notes={data.notes} />

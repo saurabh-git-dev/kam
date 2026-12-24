@@ -9,7 +9,7 @@ import {
     pilotKeys,
     removeChat,
     showChatOptions,
-    stopResearch,
+    stopAnswer,
 } from "../../../shared/api/hooks/pilot"
 import { addChatFile } from "../../../shared/api/hooks/pilotFiles"
 import { useAction } from "../../../shared/api/useAction"
@@ -29,7 +29,8 @@ export function placeOf(search: string) {
         id,
         about,
         project: params.get("project") ?? (about ? about.split("-")[0] : ""),
-        research: about && kindOf(params.get("research")),
+        /** A search for a cause or a plan for the item, which starts in research mode. */
+        start: about && kindOf(params.get("start")),
         /** Changes when another chat is opened, so the screen starts again. */
         opened: id ?? search,
     }
@@ -37,7 +38,7 @@ export function placeOf(search: string) {
 export type Place = ReturnType<typeof placeOf>
 
 export function usePilotChat(workspace: string, place: Place, sent: () => void) {
-    const { id, about, research, project } = place
+    const { id, about, start, project } = place
     const router = useRouter()
     const client = useQueryClient()
     const ai = useAI(workspace)
@@ -65,6 +66,12 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         place.opened,
     )
 
+    // Research mode for the next message: the person's choice here, else the chat's last one.
+    const [picked, setPicked] = useState<{ opened: string; on: boolean }>()
+    const research =
+        picked?.opened === place.opened ? picked.on : id ? !!chat.data?.research : !!start
+    const setResearch = (on: boolean) => setPicked({ opened: place.opened, on })
+
     // What a new chat may use. It starts with the project it was opened from.
     const [fresh, setFresh] = useState<string[] | null>(project ? [project] : null)
     const [freshReadOnly, setFreshReadOnly] = useState(false)
@@ -83,7 +90,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
                         projects: fresh ?? [],
                         readOnly: freshReadOnly,
                         ...(about && { item: about }),
-                        ...(research && { research }),
+                        ...(start && { start }),
                     })
                 ).id
             const key = pilotKeys.chat(workspace, to)
@@ -92,11 +99,16 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
                 const { files, ...rest } = "text" in asked ? asked : { ...asked, files: undefined }
                 const ids = []
                 for (const file of files ?? []) ids.push(await addChatFile(to, file))
-                const picked = chosen.choice && {
+                const model = chosen.choice && {
                     model: chosen.choice.model,
                     effort: chosen.choice.effort,
                 }
-                const body = { ...rest, ...picked, ...(ids.length ? { files: ids } : {}) }
+                const body = {
+                    ...rest,
+                    ...model,
+                    research,
+                    ...(ids.length ? { files: ids } : {}),
+                }
                 const before = entries.filter((entry) => entry.role === "user").length
                 await ask(
                     "/api/v1/ai/chats/" + to,
@@ -107,7 +119,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
                         await reloadChat(client, key, interrupted)
                         void client.invalidateQueries({ queryKey: chats })
                     },
-                    !!(id ? chat.data?.research : research),
+                    research,
                     "continue" in asked ? entries.at(-1)?.parts : [],
                 )
             } catch (problem) {
@@ -127,7 +139,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         chatKey,
         chats,
     ])
-    const stop = useAction({ mutationFn: () => stopResearch(id!) }, [chatKey])
+    const stop = useAction({ mutationFn: () => stopAnswer(id!) }, [chatKey])
     const compact = useAction({ mutationFn: () => compactChat(id!) }, [chatKey])
     const remove = useAction(
         {
@@ -155,7 +167,6 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const working = !!chat.data?.working && !answer
     const latest = entries.at(-1)
     const interrupted =
-        !!chat.data?.research &&
         !working &&
         !answer &&
         !!latest &&
@@ -196,6 +207,8 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         stop,
         remove,
         chosen,
+        research,
+        setResearch,
         compact,
         problem: send.error ?? change.error ?? stop.error ?? remove.error ?? compact.error,
         thread,

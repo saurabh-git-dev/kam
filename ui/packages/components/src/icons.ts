@@ -1,5 +1,6 @@
 export {
     Bell,
+    Brain,
     Bug,
     Mail,
     Image,

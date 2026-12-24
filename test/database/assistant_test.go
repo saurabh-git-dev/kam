@@ -206,7 +206,7 @@ func TestAssistant(t *testing.T) {
 	}
 	// The cost is by the prices of the model: $4 and $20 for a million tokens.
 	var used string
-	if err := db.QueryRow(ctx, "SELECT concat_ws(' ',u.provider,u.model,r.feature,r.task,a.name,round(u.cost::numeric,6),u.input_price,u.output_price) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id JOIN ai_accounts a ON a.id=u.ai_account_id").Scan(&used); err != nil || used != "anthropic claude-opus-5-5 item_summary summary Default 0.006000 4 20" {
+	if err := db.QueryRow(ctx, "SELECT concat_ws(' ',u.provider,u.model,r.category,r.kind,a.name,round(u.cost::numeric,6),u.input_price,u.output_price) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id JOIN ai_accounts a ON a.id=u.ai_account_id").Scan(&used); err != nil || used != "anthropic claude-opus-5-5 summary summary Default 0.006000 4 20" {
 		t.Fatalf("the call was written down as %q %v", used, err)
 	}
 	has(call("member", "POST", summary, "{}", 200), "in progress")
@@ -223,13 +223,13 @@ func TestAssistant(t *testing.T) {
 	if err := json.Unmarshal([]byte(call("member", "GET", summary, "", 200)), &summarized); err != nil || summarized.Chat == "" {
 		t.Fatalf("a summary names its chat: %v", err)
 	}
-	has(call("member", "GET", "/ai/chats/"+summarized.Chat, "", 200), `"category":"Summaries"`, `"archived":true`, "in progress", "Summarize TST-")
+	has(call("member", "GET", "/ai/chats/"+summarized.Chat, "", 200), `"category":"summary"`, `"archived":true`, "in progress", "Summarize TST-")
 	call("viewer", "GET", "/ai/chats/"+summarized.Chat, "", 404)
 	hasNot(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
-	has(call("member", "GET", "/ai/chats?archived=true&category=Summaries", "", 200), summarized.Chat, `"unread":false`)
-	has(call("member", "GET", "/ai/chat-filters", "", 200), `"categories":["Summaries"]`, `"archived":true`)
+	has(call("member", "GET", "/ai/chats?archived=true", "", 200), summarized.Chat, `"unread":false`)
+	has(call("member", "GET", "/ai/chat-filters", "", 200), `"archived":true`)
 
-	// A new comment marks it out of date, and only asking again replaces it, in the same chat.
+	// A new comment marks it out of date, and only asking again replaces it, in a new chat.
 	comment("Fixed by the new release. password=hunter2hunter2")
 	has(call("viewer", "GET", summary, "", 200), "in progress", `"changed":true`)
 	calls(2)
@@ -266,8 +266,8 @@ func TestAssistant(t *testing.T) {
 	call("owner", "POST", "/integrations/ai/instructions", `{}`, 204)
 	has(call("viewer", "GET", summary, "", 200), `"changed":false`)
 	var rows, answers int
-	if err := db.QueryRow(ctx, "SELECT count(DISTINCT c.id),count(m.id) FROM pilot_chats c JOIN pilot_messages m ON m.chat_id=c.id AND m.summary IS NOT NULL WHERE c.category='Summaries' AND c.archived_at IS NOT NULL").Scan(&rows, &answers); err != nil || rows != 3 || answers != 5 {
-		t.Fatalf("want three archived summary chats with five answers, got %d %d %v", rows, answers, err)
+	if err := db.QueryRow(ctx, "SELECT count(DISTINCT c.id),count(m.id) FROM pilot_chats c JOIN pilot_messages m ON m.chat_id=c.id AND m.summary IS NOT NULL WHERE c.category='summary' AND c.archived_at IS NOT NULL").Scan(&rows, &answers); err != nil || rows != 5 || answers != 5 {
+		t.Fatalf("want five archived summary chats with an answer each, got %d %d %v", rows, answers, err)
 	}
 
 	// Writing in it restores it; archiving puts it away again.

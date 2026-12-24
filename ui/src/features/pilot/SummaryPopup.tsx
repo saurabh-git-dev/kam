@@ -45,11 +45,11 @@ export function PilotMenu({
                 </DropdownMenuItem>
                 {item && (
                     <>
-                        <DropdownMenuItem onClick={() => go("research=cause&")}>
+                        <DropdownMenuItem onClick={() => go("start=cause&")}>
                             <Bug />
                             Find the cause
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => go("research=plan&")}>
+                        <DropdownMenuItem onClick={() => go("start=plan&")}>
                             <ListChecks />
                             Make a plan
                         </DropdownMenuItem>

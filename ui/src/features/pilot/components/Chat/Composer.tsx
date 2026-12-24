@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { ArrowUp, Square } from "@kam/ui/icons"
+import { ArrowUp, Brain, Square } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { ItemKeyLink } from "../../../../shared/editor/ItemReferences"
@@ -25,6 +25,26 @@ export function fill(chat: PilotChat) {
     }
 }
 
+/** Research mode for the next message: Pilot looks further, for longer. The chat keeps the choice. */
+function ResearchButton({ chat, disabled }: { chat: PilotChat; disabled: boolean }) {
+    return (
+        <TipButton
+            label="Research"
+            tip={
+                chat.research
+                    ? "Research is on: Pilot looks further, for up to 15 minutes"
+                    : "Research: let Pilot look further before it answers"
+            }
+            aria-pressed={chat.research}
+            variant={chat.research ? "secondary" : "ghost"}
+            disabled={disabled}
+            onClick={() => chat.setResearch(!chat.research)}
+        >
+            <Brain />
+        </TipButton>
+    )
+}
+
 function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
     const { answer, stop } = chat
     if (answer || chat.working)
@@ -39,17 +59,19 @@ function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
                 <Square className="size-3.25" fill="currentColor" />
             </TipButton>
         )
+    // Research may run next to one other answer.
+    const waiting = chat.answering && !chat.research
     return (
         <TipButton
             label="Send"
-            tip={chat.answering ? "Pilot is still answering in another chat" : "Send"}
+            tip={waiting ? "Pilot is still answering in another chat" : "Send"}
             type="submit"
             variant="default"
             className="rounded-[10px]"
             disabled={
                 !text.trim() ||
                 chat.send.isPending ||
-                chat.answering ||
+                waiting ||
                 !chat.ai.data?.enabled ||
                 !chat.chosen.choice ||
                 fill(chat).over
@@ -137,6 +159,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                     />
                     <PointButtons start={pointing.start} disabled={!enabled} />
                     <AttachButton composer={composer} disabled={!enabled} />
+                    <ResearchButton chat={chat} disabled={!enabled} />
                     {chat.item && (
                         <span className="text-[13px] text-muted">
                             About <ItemKeyLink label={chat.item} />

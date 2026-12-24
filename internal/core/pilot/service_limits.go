@@ -59,11 +59,23 @@ func AllowProjects(who *assistant.Caller, projects []queries.AIProjectsRow) {
 	}
 }
 
-// Request is what a person asks Pilot: where in kam it was asked, and for which project and chat.
+// What a request does.
+const (
+	KindAnswer  = "answer"
+	KindSummary = "summary"
+	KindCompact = "compact"
+)
+
+// Request is what a person asks Pilot, for which project and chat. It is counted by the category of its chat.
 type Request struct {
-	Feature, Task string
-	Project       pgtype.UUID
-	Chat          uuid.UUID
+	// Category is given for a request that has no chat yet, such as a summary of an item.
+	Category string
+	// Kind is what it does: answer, summary or compact.
+	Kind string
+	// Research says it answers in research mode.
+	Research bool
+	Project  pgtype.UUID
+	Chat     uuid.UUID
 }
 
 // Asking is a request that is being answered. Each call the providers make for it is written down by the AI service
@@ -81,7 +93,7 @@ type Asking struct {
 // used up. Every call the providers make for it is then written down. End closes it.
 func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who assistant.Caller, asked Request) (*Asking, error) {
 	a := &Asking{s: s, person: who.Person}
-	if asked.Task == TaskChat {
+	if asked.Kind == KindAnswer {
 		a.chat = asked.Chat
 	}
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
@@ -100,9 +112,9 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 		for _, one := range running {
 			// Longer research runs next to other questions, but only one at a time.
 			switch {
-			case one.Feature == Research && asked.Feature == Research:
+			case one.Research && asked.Research:
 				return Refusal{409, "Pilot is still looking into something else for you. Wait until it finishes, or stop it."}
-			case one.Feature != Research && asked.Feature != Research && !one.Old:
+			case !one.Research && !asked.Research && !one.Old:
 				return Refusal{409, "Pilot is still working on your last request. Try again when it finishes."}
 			}
 		}
@@ -110,7 +122,7 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 			return err
 		}
 		a.Number, err = q.OpenRequest(ctx, queries.OpenRequestParams{PersonID: who.Person, ProjectID: asked.Project, ChatID: support.Maybe(asked.Chat),
-			Feature: asked.Feature, Task: asked.Task})
+			Category: asked.Category, Kind: asked.Kind, Research: asked.Research})
 		return err
 	})
 	if err != nil {

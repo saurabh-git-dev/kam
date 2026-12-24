@@ -139,9 +139,9 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.check(got, true, "example/tools", "https://github.com/example/tools/blob/"+commit+"/pay/total.go", "func Total(items", "Pilot can't read example/ops", "Pilot can't read example/nothing")
 	s.check(s.call("owner", "GET", wide, "", 200), true, `"repository":"example/tools"`, `"repository":"example/shop"`)
 
-	s.call("owner", "POST", "/ai/chats", `{"research":"cause"}`, 422)
-	s.call("owner", "POST", "/ai/chats", `{"research":"other","item":"TST-1"}`, 422)
-	chat := newChat("owner", `{"research":"cause","item":"TST-1"}`)
+	s.call("owner", "POST", "/ai/chats", `{"start":"cause"}`, 422)
+	s.call("owner", "POST", "/ai/chats", `{"start":"other","item":"TST-1"}`, 422)
+	chat := newChat("owner", `{"start":"cause","item":"TST-1"}`)
 	script(scripted("tool_use", read), scripted("end_turn", block{"text", "It starts at 1.", ""}))
 	s.call("owner", "POST", chat+"/messages", `{"text":"Find the cause of TST-1","repositories":["example/shop"]}`, 200)
 	s.check(string(last().Messages[0]), true, "## Cause", "The person chose these repositories: example/shop.", "TST-1")
@@ -150,11 +150,14 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 		t.Fatalf("research had the effort %q", effort)
 	}
 	view := s.call("owner", "GET", chat, "", 200)
-	s.check(view, true, `"research":"cause"`, `"working":false`, "It starts at 1.", `"text":"Find the cause of TST-1"`)
+	s.check(view, true, `"category":"cause"`, `"research":true`, `"working":false`, "It starts at 1.", `"text":"Find the cause of TST-1"`)
 	s.check(view, false, "## Cause")
+	if s.number("SELECT count(*) FROM pilot_requests WHERE category='cause' AND kind='answer' AND research") != 1 {
+		t.Fatal("the research answer was not counted as research")
+	}
 
 	// It goes on when the page is closed, other questions still work, and Stop ends it.
-	chat = newChat("owner", `{"research":"plan","item":"TST-1"}`)
+	chat = newChat("owner", `{"start":"plan","item":"TST-1"}`)
 	waiting := make(chan struct{})
 	stream(func(req *http.Request) io.ReadCloser {
 		from, to := io.Pipe()
@@ -177,10 +180,14 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.check(s.call("owner", "GET", "/ai/chat-news", "", 200), true, `"working":true`)
 	s.check(s.call("member", "GET", "/ai/chat-news", "", 200), true, `"working":false`)
 	s.call("owner", "POST", chat+"/messages", `{"text":"And?"}`, 409)
-	second := newChat("owner", `{"research":"cause","item":"TST-1"}`)
+	second := newChat("owner", `{"start":"cause","item":"TST-1"}`)
 	s.call("owner", "POST", second+"/messages", `{"text":"Find"}`, 409)
+	// Research mode is chosen for each message, and the chat keeps the last choice.
 	script(scripted("end_turn", block{"text", "Hello.", ""}))
-	s.call("owner", "POST", newChat("owner", `{}`)+"/messages", `{"text":"Hi"}`, 200)
+	plain := newChat("owner", `{}`)
+	s.call("owner", "POST", plain+"/messages", `{"text":"Hi"}`, 200)
+	s.call("owner", "POST", plain+"/messages", `{"text":"Look deeper","research":true}`, 409)
+	s.check(s.call("owner", "GET", plain, "", 200), true, `"category":"chat"`, `"research":false`)
 	s.call("member", "POST", chat+"/stop", "", 404)
 	s.call("owner", "POST", chat+"/stop", "", 204)
 	select {

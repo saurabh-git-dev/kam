@@ -149,7 +149,7 @@ func testLongAnswers(t *testing.T, s suggestionTest, reply func(...string), sent
 		chat := s.start("member", `{}`)
 		reply(scripted("refusal", block{"text", "Private words", ""}))
 		_, logged := ask(t, chat, `{"text":"Try this"}`)
-		s.check(logged, true, `(chat, declined)`, `stop reason "refusal"`, "claude-opus-5-5", "1000 input and 100 output tokens")
+		s.check(logged, true, `(normal, declined)`, `stop reason "refusal"`, "claude-opus-5-5", "1000 input and 100 output tokens")
 		s.check(logged, false, "Private words", "Try this")
 
 		reply(strings.Split(scripted("end_turn", block{"text", "Private words", ""}), "event: message_delta")[0])

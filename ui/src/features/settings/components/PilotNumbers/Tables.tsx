@@ -6,13 +6,26 @@ type Group = Omit<AIRequestsBy, "kind"> & {
     id?: string
 }
 
+/** The names of the groups of requests: by mode, by the category of their chat, and by what they did. */
+export const groupNames: Partial<Record<AIRequestsBy["kind"], Record<string, string>>> = {
+    mode: { normal: "Normal", research: "Research" },
+    category: {
+        chat: "Chats",
+        summary: "Summaries",
+        cause: "Causes",
+        plan: "Plans",
+        slack: "Slack",
+        comment: "Comments",
+    },
+    kind: { answer: "Answers", summary: "Summaries", compact: "Summarising long chats" },
+}
+
+/** The name of a group, or its own when kam has none for it. */
+export const groupName = (kind: Group["kind"], name: string) =>
+    (kind !== "person" && groupNames[kind]?.[name]) || name
+
+/** What people asked Pilot for in Slack. */
 export const names: Record<string, string> = {
-    chat: "Private chats",
-    research: "Causes and plans",
-    comment: "Answers in comments",
-    slack: "Questions from Slack",
-    item_summary: "Summaries of work items",
-    project_summary: "Summaries of projects",
     help: "Asked for help",
     secret: "Contained a password",
     show: "Show a work item",
@@ -94,9 +107,7 @@ export function Groups({ title, rows }: { title: string; rows: Group[] }) {
             <tbody>
                 {rows.map((one) => (
                     <tr key={one.id ?? one.name} className="border-b border-line">
-                        <td className="py-1 break-all">
-                            {(one.kind === "feature" && names[one.name]) || one.name}
-                        </td>
+                        <td className="py-1 break-all">{groupName(one.kind, one.name)}</td>
                         <td className="py-1 text-right tabular-nums">{one.requests}</td>
                         <td className="py-1 text-right tabular-nums">{one.failed}</td>
                         <td

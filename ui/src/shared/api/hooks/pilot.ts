@@ -27,12 +27,12 @@ export const listChatsOptions = (workspace: string, page?: string, filter: ChatF
     queryOptions({
         queryKey: page
             ? pilotKeys.pageChats(workspace, page)
-            : [...pilotKeys.chats(workspace), filter.archived ?? false, filter.category ?? null],
+            : [...pilotKeys.chats(workspace), filter.archived ?? false],
         queryFn: async ({ signal }) =>
             (await pilotApi.listChats({ page, ...filter }, { signal })).items,
     })
 
-/** What the person's chat list can be narrowed to: Archived, and the categories their chats have. */
+/** Whether the person has archived chats to show. */
 export const chatFiltersOptions = (workspace: string) =>
     queryOptions({
         queryKey: [...pilotKeys.chats(workspace), "filters"],
@@ -46,7 +46,7 @@ export const chatNewsOptions = (workspace: string) =>
         queryFn: ({ signal }) => pilotApi.chatNews({ signal }),
     })
 
-export type ChatFilter = { archived?: boolean; category?: string }
+export type ChatFilter = { archived?: boolean }
 
 export const showChatOptions = (workspace: string, chat: string) =>
     queryOptions({
@@ -59,7 +59,8 @@ export const newChat = (body: NewChatInput) => pilotApi.newChat({ body }, slow()
 export const changeChat = (chat: string, body: ChangeChatInput) =>
     pilotApi.changeChat({ chat, body }, slow())
 
-export const stopResearch = (chat: string) => pilotApi.stopResearch({ chat }, slow())
+/** Ends the answer the chat is writing, also one that went on after its page closed. */
+export const stopAnswer = (chat: string) => pilotApi.stopAnswer({ chat }, slow())
 
 /** Summarises the chat so far into one message, which models read in place of what it covers. */
 export const compactChat = (chat: string) => pilotApi.compactChat({ chat }, slow())

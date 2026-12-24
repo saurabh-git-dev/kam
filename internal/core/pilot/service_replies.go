@@ -37,7 +37,7 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 	started := false
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
-		reply.chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true}})
+		reply.chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true}, Category: CommentCategory})
 		if err != nil {
 			return err
 		}
@@ -183,7 +183,7 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 	defer a.Outside.Close()
 	place := assistant.InComment(item, r.person.Name) + assistant.PrivateIfRead(others, r.person.Name) + a.Web.Context() + a.Outside.Context()
 	a.History = []assistant.Message{assistant.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, who.Suggests, place, nil)}
-	if err := a.Once(ctx, "comment"); err != nil {
+	if err := a.Once(ctx, CommentCategory); err != nil {
 		return "", false, err
 	}
 	if chat, err = q.AIChat(ctx, queries.AIChatParams{ID: r.chat, Actor: r.person.ID}); err != nil {
@@ -193,17 +193,17 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 	return postable(a.Final), private, nil
 }
 
-func (a *Answer) Once(ctx context.Context, feature string) (err error) {
+func (a *Answer) Once(ctx context.Context, category string) (err error) {
 	q := a.Service.Queries
 	// A comment is answered like a chat. What other places ask is a general question.
 	task := TaskGeneral
-	if feature == "comment" {
+	if category == CommentCategory {
 		task = TaskChat
 	}
 	if a.Providers, err = a.Service.Providers(ctx, task, ""); err != nil {
 		return err
 	}
-	if a.Asking, err = a.Service.Begin(ctx, &a.Providers, a.Who, Request{Feature: feature, Task: task, Chat: a.Chat}); err != nil {
+	if a.Asking, err = a.Service.Begin(ctx, &a.Providers, a.Who, Request{Kind: KindAnswer, Chat: a.Chat}); err != nil {
 		return err
 	}
 	defer func() { a.Asking.End(ctx, Ended(err)) }()

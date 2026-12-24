@@ -42,15 +42,15 @@ const live = (answer: object) => (
 describe("Pilot's chat screen", () => {
     it("reads the chat, or what a new one is about, from the address", () => {
         expect(placeOf("?chat=c1")).toMatchObject({ id: "c1", opened: "c1" })
-        expect(placeOf("?item=atl-7&research=plan")).toMatchObject({
+        expect(placeOf("?item=atl-7&start=plan")).toMatchObject({
             id: undefined,
             about: "ATL-7",
             project: "ATL",
-            research: "plan",
-            opened: "?item=atl-7&research=plan",
+            start: "plan",
+            opened: "?item=atl-7&start=plan",
         })
-        expect(placeOf("?item=atl-7&research=other").research).toBe("")
-        expect(placeOf("?research=plan").research).toBe("")
+        expect(placeOf("?item=atl-7&start=other").start).toBe("")
+        expect(placeOf("?start=plan").start).toBe("")
     })
 
     it("starts a new chat with a ready-made question about the item", async () => {

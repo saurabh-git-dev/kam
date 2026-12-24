@@ -28,11 +28,7 @@ export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () =
             <h2 className="truncate text-sm font-semibold">
                 {id ? (data?.title ?? "") : "New chat"}
             </h2>
-            {id && data && (data.category || data.archived) && (
-                <span className="shrink-0 text-xs text-muted">
-                    {[data.category, data.archived && "Archived"].filter(Boolean).join(" · ")}
-                </span>
-            )}
+            {id && data?.archived && <span className="shrink-0 text-xs text-muted">Archived</span>}
             {id && data && (
                 <DropdownMenu>
                     <DropdownMenuTrigger

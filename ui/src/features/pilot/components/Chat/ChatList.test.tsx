@@ -16,7 +16,6 @@ const row = (id: string, more: Partial<AIChatsRow> = {}): AIChatsRow => ({
     id,
     title: "Chat " + id,
     usedAt: "2026-12-23T10:00:00Z",
-    category: "",
     archived: false,
     working: false,
     unread: false,
@@ -41,7 +40,7 @@ describe("the list of chats", () => {
     beforeEach(() => {
         client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
         vi.spyOn(pilotApi, "listChats").mockImplementation(async () => ({ items: rows, next: "" }))
-        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({ categories: [], archived: false })
+        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({ archived: false })
     })
     afterEach(() => vi.restoreAllMocks())
 
@@ -118,8 +117,7 @@ describe("the list of chats", () => {
         expect(await dot("a")).toBeNull()
         await waitFor(() =>
             expect(
-                client.getQueryData<AIChatsRow[]>([...pilotKeys.chats("w"), false, null])?.[0]
-                    .unread,
+                client.getQueryData<AIChatsRow[]>([...pilotKeys.chats("w"), false])?.[0].unread,
             ).toBe(false),
         )
         view.rerender(list(client))

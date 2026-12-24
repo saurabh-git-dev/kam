@@ -84,10 +84,10 @@ erDiagram
 | used_at | timestamp with time zone |  | now() |
 | read_only | boolean |  | false |
 | page_id | uuid | yes |  |
-| research | text |  | ''::text |
+| research | boolean |  | false |
 | working_until | timestamp with time zone | yes |  |
 | working_on | bigint | yes |  |
-| category | text |  | ''::text |
+| category | text |  | 'chat'::text |
 | archived_at | timestamp with time zone | yes |  |
 | seen_at | timestamp with time zone |  | now() |
 | model_id | uuid | yes |  |
@@ -97,13 +97,12 @@ erDiagram
 
 - CHECK ((length(category) <= 60))
 - CHECK ((length(title) <= 120))
-- CHECK ((research = ANY (ARRAY[''::text, 'cause'::text, 'plan'::text])))
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
 - FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE SET NULL
 - FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
-- CREATE INDEX pilot_chats_archived ON pilot_chats (used_at) WHERE ((archived_at IS NOT NULL) AND (category <> ''::text))
+- CREATE INDEX pilot_chats_archived ON pilot_chats (used_at) WHERE (archived_at IS NOT NULL)
 - CREATE INDEX pilot_chats_item ON pilot_chats (item_id) WHERE (item_id IS NOT NULL)
 - CREATE INDEX pilot_chats_owner ON pilot_chats (person_id, used_at DESC)
 - CREATE INDEX pilot_chats_used ON pilot_chats (used_at)
@@ -321,11 +320,12 @@ erDiagram
 | person_id | uuid |  |  |
 | project_id | uuid | yes |  |
 | chat_id | uuid | yes |  |
-| feature | text |  |  |
-| task | text |  |  |
 | status | text |  | 'running'::text |
 | created_at | timestamp with time zone |  | now() |
 | ended_at | timestamp with time zone | yes |  |
+| category | text |  |  |
+| kind | text |  |  |
+| research | boolean |  | false |
 
 - FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE SET NULL
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE

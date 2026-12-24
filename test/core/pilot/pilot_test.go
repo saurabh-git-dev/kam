@@ -226,7 +226,7 @@ func TestChats(t *testing.T) {
 	t.Run("someone outside the project can't start a chat that reads it", func(t *testing.T) {
 		people.Outsider.Post(t, chats, map[string]any{"projects": []string{harness.Project}}).Want(404)
 		people.Member.Post(t, chats, map[string]any{"projects": []string{"NOPE"}}).Want(404)
-		people.Member.Post(t, chats, map[string]any{"research": "cause"}).Want(400, 422) // Research needs an item.
+		people.Member.Post(t, chats, map[string]any{"start": "cause"}).Want(400, 422) // A search for a cause needs an item.
 	})
 
 	t.Run("its owner removes it, and then it is gone", func(t *testing.T) {
