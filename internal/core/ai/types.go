@@ -76,3 +76,32 @@ func modelOf(row queries.AiModel) Model {
 	_ = json.Unmarshal(row.PriceTiers, &m.PriceTiers)
 	return m
 }
+
+// Account is one key of a provider. The key itself is never sent back, only its last characters.
+type Account struct {
+	ID        uuid.UUID          `json:"id"`
+	Provider  string             `json:"provider" enum:"@inference"`
+	Name      string             `json:"name"`
+	KeyHint   string             `json:"keyHint"`
+	AllModels bool               `json:"allModels" doc:"Whether it may use every model of its provider, also those added later."`
+	Models    []uuid.UUID        `json:"models" doc:"The models it may use when not all of them."`
+	Enabled   bool               `json:"enabled"`
+	Failure   string             `json:"failure" enum:",key,balance,busy,model,down" doc:"Why it could not answer last time, or empty."`
+	FailedAt  pgtype.Timestamptz `json:"failedAt"`
+}
+
+type AccountInput struct {
+	Name      string      `json:"name" check:"max=200" doc:"Up to 40 characters once spaces are tidied."`
+	Key       string      `json:"key,omitempty" check:"max=400" doc:"20 to 300 characters without spaces. Needed for a new account; left out, the saved key stays."`
+	AllModels bool        `json:"allModels,omitempty"`
+	Models    []uuid.UUID `json:"models,omitempty" check:"max=1000"`
+	Enabled   bool        `json:"enabled,omitempty"`
+}
+
+type AddAccountAnswer struct {
+	ID uuid.UUID `json:"id"`
+}
+
+type OrderAccountsInput struct {
+	Accounts []uuid.UUID `json:"accounts,omitempty" check:"max=1000"`
+}

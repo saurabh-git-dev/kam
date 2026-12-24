@@ -16,6 +16,12 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/ai/registry/:kind/defaults` | `internal/core/ai/handlers_models.go` `LoadDefaultModels` |  | 200 ai.LoadDefaultsAnswer |
 | POST `/api/v1/integrations/ai/registry/:kind/models/:model` | `internal/core/ai/handlers_models.go` `ChangeModel` | ai.ModelInput | 204 |
 | POST `/api/v1/integrations/ai/registry/:kind/models/:model/remove` | `internal/core/ai/handlers_models.go` `RemoveModel` |  | 204 |
+| GET `/api/v1/integrations/ai/accounts/:kind` | `internal/core/ai/handlers_accounts.go` `ListAccounts` |  | 200 base.Page[core/ai.Account] |
+| POST `/api/v1/integrations/ai/accounts/:kind` | `internal/core/ai/handlers_accounts.go` `AddAccount` | ai.AccountInput | 201 ai.AddAccountAnswer |
+| POST `/api/v1/integrations/ai/accounts/:kind/order` | `internal/core/ai/handlers_accounts.go` `OrderAccounts` | ai.OrderAccountsInput | 204 |
+| POST `/api/v1/integrations/ai/accounts/:kind/:account` | `internal/core/ai/handlers_accounts.go` `ChangeAccount` | ai.AccountInput | 204 |
+| POST `/api/v1/integrations/ai/accounts/:kind/:account/check` | `internal/core/ai/handlers_accounts.go` `CheckAccount` |  | 204 |
+| POST `/api/v1/integrations/ai/accounts/:kind/:account/remove` | `internal/core/ai/handlers_accounts.go` `RemoveAccount` |  | 204 |
 
 ## auth
 

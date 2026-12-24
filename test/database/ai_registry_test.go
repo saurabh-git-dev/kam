@@ -2,7 +2,12 @@ package database
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
+
+	"kam/test/fakes"
 )
 
 // The registry of AI models: only who manages AI reaches it, a provider's defaults fill it once, and a model without a
@@ -52,4 +57,79 @@ func testAIRegistry(t *testing.T, s suggestionTest) {
 		t.Fatal(err)
 	}
 	s.check(s.call("owner", "POST", registry+"/claude/defaults", "", 200), true, `"added":1`)
+	testAIAccounts(t, s, registry)
+}
+
+// Accounts: several keys for one provider, each checked with the provider before it is saved, with the models it may
+// use taken from that provider's registry.
+func testAIAccounts(t *testing.T, s suggestionTest, registry string) {
+	const accounts, good = "/integrations/ai/accounts", "sk-ant-fixture-key-for-tests-1234"
+	old := s.server.ClaudeHTTP.Transport
+	defer func() { s.server.ClaudeHTTP.Transport = old }()
+	s.server.ClaudeHTTP.Transport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+		status, body := 200, `{"id":"claude-opus-5-5","type":"model","data":[{"id":"fixture-model"}]}`
+		if key := req.Header.Get("X-Api-Key") + strings.TrimPrefix(req.Header.Get("Authorization"), "Bearer "); !strings.HasSuffix(key, "1234") && !strings.HasSuffix(key, "5678") {
+			status, body = 401, `{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}`
+		}
+		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+	})
+	id := func(body string) string {
+		t.Helper()
+		var got struct{ ID string }
+		if err := json.Unmarshal([]byte(body), &got); err != nil || got.ID == "" {
+			t.Fatal("no id in", body)
+		}
+		return got.ID
+	}
+	var claudeModel, openaiModel string
+	s.call("owner", "POST", registry+"/openai/defaults", "", 200)
+	if err := s.db.QueryRow(t.Context(), "SELECT (SELECT id::text FROM ai_models WHERE provider='claude' ORDER BY model LIMIT 1),(SELECT id::text FROM ai_models WHERE provider='openai' ORDER BY model LIMIT 1)").Scan(&claudeModel, &openaiModel); err != nil {
+		t.Fatal(err)
+	}
+
+	s.call("member", "GET", accounts+"/claude", "", 403)
+	s.call("member", "POST", accounts+"/claude", `{"name":"Theirs","key":"`+good+`"}`, 403)
+	s.call("owner", "GET", accounts+"/nobody", "", 404)
+	s.call("owner", "POST", accounts+"/claude", `{"name":"No key"}`, 422)
+	s.check(s.call("owner", "POST", accounts+"/claude", `{"name":"Wrong","key":"sk-ant-wrong-key-for-tests-0000"}`, 422), true, "rejected this API key")
+	s.check(s.call("owner", "POST", accounts+"/claude", `{"name":"Other","key":"`+good+`","models":["`+openaiModel+`"]}`, 409), true, "Choose models of this provider.")
+	first := id(s.call("owner", "POST", accounts+"/claude", `{"name":"  Team   one ","key":"`+good+`","allModels":true,"enabled":true}`, 201))
+	s.call("owner", "POST", accounts+"/claude", `{"name":"Team one","key":"`+good+`"}`, 409)
+	second := id(s.call("owner", "POST", accounts+"/claude", `{"name":"Team two","key":"sk-ant-fixture-key-for-tests-5678","models":["`+claudeModel+`"],"enabled":true}`, 201))
+	list := s.call("owner", "GET", accounts+"/claude", "", 200)
+	s.check(list, true, `"name":"Team one"`, `"keyHint":"1234"`, `"keyHint":"5678"`, `"models":["`+claudeModel+`"]`)
+	s.check(list, false, good, "sealed")
+	if strings.Index(list, "Team one") > strings.Index(list, "Team two") {
+		t.Fatal("the accounts are not in the order they were added:", list)
+	}
+	s.call("owner", "POST", accounts+"/claude/order", `{"accounts":["`+second+`","`+first+`"]}`, 204)
+	if list = s.call("owner", "GET", accounts+"/claude", "", 200); strings.Index(list, "Team one") < strings.Index(list, "Team two") {
+		t.Fatal("the order was not saved:", list)
+	}
+	s.call("owner", "GET", accounts+"/openai", "", 200)
+	s.call("owner", "POST", accounts+"/openai/"+first, `{"name":"Not here"}`, 404)
+
+	// Without a key the saved one stays; a failure goes with a new key and with a check that passes.
+	s.call("owner", "POST", accounts+"/claude/"+first, `{"name":"Team one","allModels":true}`, 204)
+	if _, err := s.db.Exec(t.Context(), "UPDATE ai_accounts SET failure='balance',failed_at=now() WHERE id=$1", first); err != nil {
+		t.Fatal(err)
+	}
+	s.call("member", "POST", accounts+"/claude/"+first+"/check", "", 403)
+	s.call("owner", "POST", accounts+"/claude/"+first+"/check", "", 204)
+	var failure, hint string
+	var enabled bool
+	if err := s.db.QueryRow(t.Context(), "SELECT failure,key_hint,enabled FROM ai_accounts WHERE id=$1", first).Scan(&failure, &hint, &enabled); err != nil {
+		t.Fatal(err)
+	}
+	if failure != "" || hint != "1234" || enabled {
+		t.Fatalf("after the check the account has failure %q, hint %q, on=%v", failure, hint, enabled)
+	}
+	// A removed model leaves the accounts that could use it.
+	if _, err := s.db.Exec(t.Context(), "DELETE FROM ai_models WHERE id=$1", claudeModel); err != nil {
+		t.Fatal(err)
+	}
+	s.check(s.call("owner", "GET", accounts+"/claude", "", 200), false, claudeModel)
+	s.call("owner", "POST", accounts+"/claude/"+second+"/remove", "", 204)
+	s.call("owner", "POST", accounts+"/claude/"+second+"/remove", "", 404)
+	s.call("owner", "POST", accounts+"/claude/"+first+"/remove", "", 204)
 }

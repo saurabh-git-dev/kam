@@ -46,6 +46,10 @@ func (a Adapter) Check(ctx context.Context, s inference.Settings) error {
 	if err != nil {
 		return err
 	}
+	// Without a model, only the key is checked.
+	if s.Model == "" {
+		return nil
+	}
 	for _, model := range models {
 		if model.ID == s.Model {
 			return nil

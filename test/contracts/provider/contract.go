@@ -240,6 +240,49 @@ func model(t *testing.T, kind string) {
 	if len(way.sent) == 0 {
 		t.Errorf("%s: called nothing with the client it was given", kind)
 	}
+	defaults(t, kind, m.Defaults())
+}
+
+// defaults checks the models a provider ships with, which fill its registry: each named once, with limits and prices
+// that can be true, and price steps that rise.
+func defaults(t *testing.T, kind string, list []inference.ModelInfo) {
+	t.Helper()
+	efforts := []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
+	seen := map[string]bool{}
+	for _, m := range list {
+		if m.ID == "" || m.Name == "" || seen[m.ID] || strings.ContainsFunc(m.ID, func(r rune) bool { return r <= 32 || r > 126 }) {
+			t.Errorf("%s: the default model %q (%q) needs a name and an id of its own without spaces", kind, m.ID, m.Name)
+		}
+		seen[m.ID] = true
+		for what, n := range map[string]*int32{"context window": m.ContextWindow, "input limit": m.MaxInputTokens, "output limit": m.MaxOutputTokens} {
+			if n != nil && *n < 1 {
+				t.Errorf("%s: %s has a %s of %d", kind, m.ID, what, *n)
+			}
+		}
+		if m.ContextWindow != nil && m.MaxInputTokens != nil && *m.MaxInputTokens > *m.ContextWindow {
+			t.Errorf("%s: %s reads more than its context window", kind, m.ID)
+		}
+		for _, level := range m.EffortLevels {
+			if !slices.Contains(efforts, level) {
+				t.Errorf("%s: %s has the unknown effort %q", kind, m.ID, level)
+			}
+		}
+		if m.InputPrice == nil || m.OutputPrice == nil {
+			t.Errorf("%s: %s has no input or output price, so it could not be turned on", kind, m.ID)
+		}
+		for what, p := range map[string]*float64{"input": m.InputPrice, "output": m.OutputPrice, "cache read": m.CacheReadPrice, "cache write": m.CacheWritePrice} {
+			if p != nil && (*p < 0 || *p > 10_000) {
+				t.Errorf("%s: %s has a %s price of %v dollars per million tokens", kind, m.ID, what, *p)
+			}
+		}
+		last := int32(0)
+		for _, tier := range m.PriceTiers {
+			if tier.MinPromptTokens <= last || tier.Input < 0 || tier.Output < 0 {
+				t.Errorf("%s: the price steps of %s must rise and have prices: %+v", kind, m.ID, tier)
+			}
+			last = tier.MinPromptTokens
+		}
+	}
 }
 
 // signIn checks a family of sign-in providers: it settles what it decides itself, refuses places it cannot read, and

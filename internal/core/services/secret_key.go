@@ -86,7 +86,7 @@ func (c *Core) CheckSealed(ctx context.Context) (opened int, unreadable []string
 func (c *Core) sealed(ctx context.Context) ([]provider.Sealed, error) {
 	var all []provider.Sealed
 	for _, area := range []func(context.Context) ([]provider.Sealed, error){
-		c.Accounts.Sealed, c.Backups.Sealed, c.CodeHosts.Sealed, c.Notifications.Sealed, c.Pilot.Sealed, c.Webhooks.Sealed,
+		c.Accounts.Sealed, c.AI.Sealed, c.Backups.Sealed, c.CodeHosts.Sealed, c.Notifications.Sealed, c.Pilot.Sealed, c.Webhooks.Sealed,
 	} {
 		sealed, err := area(ctx)
 		if err != nil {

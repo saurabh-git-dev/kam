@@ -26,3 +26,47 @@ WHERE id=sqlc.arg(id)::uuid AND provider=sqlc.arg(provider)::text RETURNING mode
 
 -- name: RemoveAIModel :one
 DELETE FROM ai_models WHERE id=sqlc.arg(id)::uuid AND provider=sqlc.arg(provider)::text RETURNING model;
+
+-- name: AIAccounts :many
+SELECT a.id,a.provider,a.name,a.key_hint,a.all_models,a.enabled,a.failed_at,a.failure,
+ ARRAY(SELECT m.model_id FROM ai_account_models m WHERE m.account_id=a.id ORDER BY m.model_id)::uuid[] AS models
+FROM ai_accounts a WHERE a.provider=sqlc.arg(provider)::text ORDER BY a.position,a.created_at,a.id;
+
+-- name: AIAccountKey :one
+SELECT sealed_key FROM ai_accounts WHERE id=sqlc.arg(id)::uuid AND provider=sqlc.arg(provider)::text;
+
+-- name: AddAIAccount :one
+INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,all_models,enabled,position)
+SELECT sqlc.arg(provider)::text,sqlc.arg(name)::text,sqlc.arg(sealed_key)::bytea,sqlc.arg(key_hint)::text,sqlc.arg(all_models)::boolean,
+ sqlc.arg(enabled)::boolean,coalesce(max(position),0)+1 FROM ai_accounts WHERE provider=sqlc.arg(provider)::text
+RETURNING id;
+
+-- name: ChangeAIAccount :one
+-- A new key starts without the failure of the one before it.
+UPDATE ai_accounts SET name=sqlc.arg(name)::text,all_models=sqlc.arg(all_models)::boolean,enabled=sqlc.arg(enabled)::boolean,
+ sealed_key=coalesce(sqlc.narg(sealed_key)::bytea,sealed_key),key_hint=coalesce(sqlc.narg(key_hint)::text,key_hint),
+ failure=CASE WHEN sqlc.narg(sealed_key)::bytea IS NULL THEN failure ELSE '' END,
+ failed_at=CASE WHEN sqlc.narg(sealed_key)::bytea IS NULL THEN failed_at END
+WHERE id=sqlc.arg(id)::uuid AND provider=sqlc.arg(provider)::text RETURNING name;
+
+-- name: RemoveAIAccount :one
+DELETE FROM ai_accounts WHERE id=sqlc.arg(id)::uuid AND provider=sqlc.arg(provider)::text RETURNING name;
+
+-- name: ClearAIAccountModels :exec
+DELETE FROM ai_account_models WHERE account_id=sqlc.arg(id)::uuid;
+
+-- name: AddAIAccountModels :execrows
+-- Only models of the account's own provider.
+INSERT INTO ai_account_models(account_id,model_id)
+SELECT a.id,m.id FROM ai_accounts a JOIN ai_models m ON m.provider=a.provider AND m.id=ANY(sqlc.arg(models)::uuid[])
+WHERE a.id=sqlc.arg(id)::uuid;
+
+-- name: OrderAIAccounts :exec
+UPDATE ai_accounts SET position=coalesce(array_position(sqlc.arg(ids)::uuid[],id),1000) WHERE provider=sqlc.arg(provider)::text;
+
+-- name: ReportAIAccount :exec
+UPDATE ai_accounts SET failure=sqlc.arg(failure)::text,failed_at=CASE WHEN sqlc.arg(failure)::text='' THEN NULL ELSE now() END
+WHERE id=sqlc.arg(id)::uuid;
+
+-- name: SealedAIAccounts :many
+SELECT provider,name,sealed_key FROM ai_accounts ORDER BY provider,name;

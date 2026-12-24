@@ -5,6 +5,45 @@ An empty limit, ability or price is unknown, which is not the same as none. Pric
 Made from the migrations of `internal/core/migrations/*_ai_*.sql`. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.
 
+```mermaid
+erDiagram
+    ai_accounts }o--|| ai_account_models : "account_id"
+    ai_models }o--|| ai_account_models : "model_id"
+```
+
+## ai_account_models
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| account_id | uuid |  |  |
+| model_id | uuid |  |  |
+
+- FOREIGN KEY (account_id) REFERENCES ai_accounts(id) ON DELETE CASCADE
+- FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE CASCADE
+- PRIMARY KEY (account_id, model_id)
+- CREATE INDEX ai_account_models_model ON ai_account_models (model_id)
+
+## ai_accounts
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  | gen_random_uuid() |
+| provider | text |  |  |
+| name | text |  |  |
+| sealed_key | bytea |  |  |
+| key_hint | text |  |  |
+| all_models | boolean |  | true |
+| enabled | boolean |  | true |
+| position | integer |  |  |
+| failed_at | timestamp with time zone | yes |  |
+| failure | text |  | ''::text |
+| created_at | timestamp with time zone |  | now() |
+
+- CHECK (((char_length(name) >= 1) AND (char_length(name) <= 40)))
+- CHECK ((sealed_key <> '\x'::bytea))
+- PRIMARY KEY (id)
+- UNIQUE (provider, name)
+
 ## ai_models
 
 | Column | Type | Null | Default |

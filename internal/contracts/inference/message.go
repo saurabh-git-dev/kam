@@ -1,6 +1,7 @@
 package inference
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 )
@@ -81,7 +82,10 @@ type PriceTier struct {
 // ReadDefaults reads the list of models a provider ships with, from the file in its own folder.
 func ReadDefaults(file []byte) []ModelInfo {
 	var list []ModelInfo
-	if err := json.Unmarshal(file, &list); err != nil {
+	// A misspelled field must fail, or its value would be lost without a word.
+	read := json.NewDecoder(bytes.NewReader(file))
+	read.DisallowUnknownFields()
+	if err := read.Decode(&list); err != nil {
 		panic("inference: a provider's default models cannot be read: " + err.Error())
 	}
 	return list
