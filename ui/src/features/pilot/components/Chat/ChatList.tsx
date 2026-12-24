@@ -98,10 +98,6 @@ export function ChatList({
                     <p className="px-2 py-3 text-xs text-muted">{emptyText(shown, filter)}</p>
                 )}
             </nav>
-            <p className="px-2 text-xs text-muted">
-                Only you can see your chats. They are deleted after 90 days without use. Summaries
-                and answers from elsewhere start archived.
-            </p>
         </aside>
     )
 }
