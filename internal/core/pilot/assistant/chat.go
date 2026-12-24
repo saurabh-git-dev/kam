@@ -23,8 +23,6 @@ const (
 	// Thinking counts towards these too.
 	chatTokens = 32_000
 	deepTokens = 64_000
-	// MaxChat is the size of a whole conversation, in bytes.
-	MaxChat = 400_000
 )
 
 // A change here only costs older chats their saved reasoning. Their messages stay usable.
@@ -448,6 +446,8 @@ type Used struct {
 	Tokens int64   `json:"tokens"`
 	Cost   float64 `json:"cost" doc:"US dollars."`
 	Model  string  `json:"model" doc:"The model that wrote it, as its provider names it."`
+	// DurationMs is how long the answer took, from the question to its end, the lookups included.
+	DurationMs int64 `json:"durationMs"`
 }
 
 type Rating struct {

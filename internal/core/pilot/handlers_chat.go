@@ -219,7 +219,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 				entries[i].Rating = &assistant.Rating{Good: *row.Good, Reason: row.Reason, Note: row.Note}
 			}
 			if at := slices.IndexFunc(used, func(u queries.ChatRequestUsageRow) bool { return row.RequestID != nil && u.RequestID == *row.RequestID }); at >= 0 {
-				entries[i].Used = &assistant.Used{Tokens: used[at].Tokens, Cost: used[at].Cost, Model: used[at].Model}
+				entries[i].Used = &assistant.Used{Tokens: used[at].Tokens, Cost: used[at].Cost, Model: used[at].Model, DurationMs: used[at].DurationMs}
 			}
 		}
 		filled, estimated = ContextOf(chat.ContextTokens, rows)
@@ -443,18 +443,19 @@ func (s Handlers) AskChat(c *gin.Context) {
 	if chat.Research != "" {
 		choice.Effort = "high"
 	}
+	models, _, err := s.Service.ChatChoices(ctx)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	if at := slices.IndexFunc(models, func(m ai.Available) bool { return m.ID == choice.Model }); at >= 0 && models[at].ContextWindow != nil {
+		a.Window = *models[at].ContextWindow
+	}
 	// A chat that fills most of its model's window is summarised before the next question.
-	if !again {
-		models, _, err := s.Service.ChatChoices(ctx)
-		if err != nil {
-			base.ItemError(c, err)
+	if !again && Full(chat.ContextTokens, &a.Window) {
+		if err := s.Service.CompactChat(ctx, who, chat.ID); err != nil {
+			aiError(c, err)
 			return
-		}
-		if at := slices.IndexFunc(models, func(m ai.Available) bool { return m.ID == choice.Model }); at >= 0 && Full(chat.ContextTokens, models[at].ContextWindow) {
-			if err := s.Service.CompactChat(ctx, who, chat.ID); err != nil {
-				aiError(c, err)
-				return
-			}
 		}
 	}
 	var last string
@@ -498,15 +499,6 @@ func (s Handlers) AskChat(c *gin.Context) {
 		question := assistant.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, place+pointed+a.Web.Context()+a.Outside.Context(), earlier)
 		a.History = append(a.History, assistant.WithFiles(question, files))
 	}
-	size := 0
-	for _, message := range a.History {
-		size += len(message.Content)
-	}
-	if size > MaxChat(chat.Research) {
-		aiError(c, Refusal{Status: 409, Message: "This chat has become too long. Start a new one."})
-		return
-	}
-
 	// The server's normal deadlines are shorter than an answer. A passed read deadline would also cancel the request.
 	longest, feature := AnswerTimeout, "chat"
 	if chat.Research != "" {

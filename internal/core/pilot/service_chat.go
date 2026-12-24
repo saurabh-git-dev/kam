@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"slices"
 	"strings"
 	"time"
 
@@ -51,7 +52,6 @@ const (
 	researchRead    = 500_000
 	// researchTokens is input and output tokens. After that, Pilot finishes with what it has.
 	researchTokens = 2_000_000
-	researchChat   = 1_200_000
 	// moreRounds is how often it may still prepare a card after a limit.
 	moreRounds = 3
 	// goesOn is how often an answer that reached the limit of a reply goes on in another one.
@@ -59,13 +59,6 @@ const (
 )
 
 var ErrStopped = errors.New("stopped by the person")
-
-func MaxChat(research string) int {
-	if research != "" {
-		return researchChat
-	}
-	return assistant.MaxChat
-}
 
 type Answer struct {
 	Service   Service
@@ -85,6 +78,10 @@ type Answer struct {
 	Thoughts bool
 	Emit     func(any)
 	Final    string
+	// Window is the context window of the chat's model, when known. Past most of it, the chat before this question is
+	// summarised once while the answer goes on.
+	Window    int32
+	compacted bool
 }
 
 // Run goes back and forth with the model until it has answered. Each finished round is saved as it happens.
@@ -123,6 +120,14 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		reply, err := a.Providers.Chat(ctx, a.History, a.Web, a.Outside.Offers, last, hears)
 		read += reply.Read
 		a.Used = a.Used.Add(reply.Usage)
+		if err != nil && assistant.TooLong(err) && ctx.Err() == nil {
+			// The model could not read it all: the chat before this question is summarised, and it is asked again.
+			if done, cerr := a.compact(ctx); cerr != nil {
+				return reply.Text, cerr
+			} else if done {
+				continue
+			}
+		}
 		if err != nil {
 			a.logEarly(ctx, reply, err)
 			if reply.Full && ctx.Err() == nil {
@@ -203,7 +208,50 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			a.Emit(ChatStep{Step: step})
 		}
 		a.History = append(a.History, spoken, found)
+		if a.Window > 0 && float64(reply.Usage.Input+reply.Usage.Output) >= compactAt*float64(a.Window) {
+			if _, err := a.compact(ctx); err != nil {
+				return "", err
+			}
+		}
 	}
+}
+
+// compact summarises the chat before this question, once in an answer, so that its next rounds fit the model's
+// window. The question and the rounds of this answer stay as they are. It says whether there was anything to
+// summarise.
+func (a *Answer) compact(ctx context.Context) (bool, error) {
+	if a.compacted {
+		return false, nil
+	}
+	a.compacted = true
+	rows, err := a.Service.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: a.Chat, Actor: a.Who.Person})
+	if err != nil {
+		return false, err
+	}
+	// This answer's messages are the last ones; the question is saved right before them, or is the last message when
+	// nothing of the answer is saved yet.
+	ours := slices.IndexFunc(rows, func(r queries.AIMessagesRow) bool { return r.RequestID != nil && *r.RequestID == *a.Asking.Request() })
+	if ours < 0 {
+		ours = len(rows)
+	}
+	question := ours - 1
+	kept := len(rows) - question
+	if question < 1 || rows[question-1].Role == "summary" || kept > len(a.History) {
+		return false, nil
+	}
+	providers, err := a.Service.Providers(ctx, TaskSummary, "")
+	if err != nil {
+		return false, err
+	}
+	a.Asking.Track(&providers)
+	a.Emit(ChatStep{Step: assistant.Step{ID: "compact", Text: "Summarising the chat so far"}, Running: true})
+	summary, err := a.Service.summarise(ctx, &providers, a.Asking, a.Chat, rows, rows[question-1].ID)
+	if err != nil {
+		return false, err
+	}
+	a.Emit(ChatStep{Step: assistant.Step{ID: "compact", Text: "Summarised the chat so far"}})
+	a.History = append(assistant.FromSummary(summary), a.History[len(a.History)-kept:]...)
+	return true, nil
 }
 
 // written is the text of an answer that takes several replies.
@@ -316,6 +364,12 @@ func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry,
 		}
 		rows, drop = rows[:n], rows[n].ID
 	}
+	history, last = historyOf(rows)
+	return history, last, drop, nil
+}
+
+// historyOf is what a model reads of these messages: from the latest summary on, which stands for those before it.
+func historyOf(rows []queries.AIMessagesRow) (history []assistant.Message, last string) {
 	for _, row := range rows {
 		if row.Role == "summary" {
 			history, last = assistant.FromSummary(row.Content), "assistant"
@@ -327,7 +381,7 @@ func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry,
 			history = append(history, assistant.Message{Role: row.Role, Content: row.Content})
 		}
 	}
-	return history, last, drop, nil
+	return history, last
 }
 
 // firstPart finds where the last answer began when it went on after the limit of a reply.

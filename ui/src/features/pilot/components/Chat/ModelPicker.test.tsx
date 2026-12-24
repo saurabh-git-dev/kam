@@ -75,13 +75,13 @@ describe("the model of a chat", () => {
             role: "assistant",
             id: 7,
             parts: [{ text: "Done." }],
-            used: { model: "claude-opus-5-5", tokens: 1200, cost: 0.006 },
+            used: { model: "claude-opus-5-5", tokens: 1200, cost: 0.006, durationMs: 4100 },
         }
         render(
             <QueryClientProvider client={new QueryClient()}>
                 <Answer entry={entry} workspace="w" chat="c1" />
             </QueryClientProvider>,
         )
-        expect(screen.getByText(/claude-opus-5-5 · 1.2K tokens · \$0.0060/)).toBeTruthy()
+        expect(screen.getByText(/claude-opus-5-5 · 1.2K tokens · \$0.0060 · 4.1 s/)).toBeTruthy()
     })
 })

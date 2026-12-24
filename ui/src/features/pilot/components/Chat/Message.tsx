@@ -18,6 +18,13 @@ const answerClass = cn(
     "grid grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 text-sm [&_.kam-prose]:w-full",
 )
 
+/** How long an answer took, such as 4.1 s or 2 min 5 s. */
+const took = (ms: number) => {
+    const seconds = ms / 1000
+    if (seconds < 60) return seconds.toFixed(1) + " s"
+    return Math.floor(seconds / 60) + " min " + Math.round(seconds % 60) + " s"
+}
+
 export function Question({
     text,
     files,
@@ -164,7 +171,7 @@ export function Answer({
                     {entry.used && (
                         <span className="ml-auto text-xs text-muted">
                             {entry.used.model} · {tokens(entry.used.tokens)} ·{" "}
-                            {dollars(entry.used.cost)}
+                            {dollars(entry.used.cost)} · {took(entry.used.durationMs)}
                         </span>
                     )}
                 </div>

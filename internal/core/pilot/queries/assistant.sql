@@ -265,7 +265,9 @@ DELETE FROM pilot_chats WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor
 -- name: AIMessages :many
 SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note
 FROM pilot_messages m JOIN pilot_chats c ON c.id=m.chat_id LEFT JOIN pilot_ratings r ON r.message_id=m.id
-WHERE c.id=sqlc.arg(chat_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid ORDER BY m.id;
+WHERE c.id=sqlc.arg(chat_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
+-- A summary comes right after the last message it stands for, also when it was written later, during an answer.
+ORDER BY coalesce(m.covers_id,m.id),m.id;
 
 -- name: RateAnswer :execrows
 -- Only the person who asked can rate, and the rating does not say who that is.
@@ -478,8 +480,10 @@ INSERT INTO pilot_messages(chat_id,role,content,covers_id,request_id)
 VALUES(sqlc.arg(chat_id)::uuid,'summary',sqlc.arg(content)::json,sqlc.arg(covers_id)::bigint,sqlc.narg(request_id)::bigint);
 
 -- name: ChatRequestUsage :many
--- What each request of the chat used and cost, all its calls together, for the answers that it wrote.
+-- What each request of the chat used and cost, all its calls together, and how long it took, for the answers that it
+-- wrote.
 SELECT c.request_id,coalesce(sum(u.input_tokens+u.output_tokens),0)::bigint AS tokens,coalesce(sum(u.cost),0)::double precision AS cost,
- (array_agg(u.model ORDER BY u.id DESC))[1]::text AS model
+ (array_agg(u.model ORDER BY u.id DESC))[1]::text AS model,
+ (round(extract(epoch FROM coalesce(r.ended_at,r.created_at)-r.created_at)*1000))::bigint AS duration_ms
 FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id JOIN pilot_requests r ON r.id=c.request_id
-WHERE r.chat_id=sqlc.arg(chat_id)::uuid GROUP BY c.request_id;
+WHERE r.chat_id=sqlc.arg(chat_id)::uuid GROUP BY c.request_id,r.created_at,r.ended_at;

@@ -2,6 +2,7 @@ package pilot
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
 	"math"
@@ -60,14 +61,6 @@ func (s Service) CompactChat(ctx context.Context, who assistant.Caller, chat uui
 	if len(rows) == 0 || rows[len(rows)-1].Role == "summary" {
 		return Refusal{409, "There is nothing new to summarise."}
 	}
-	history, _, _, err := s.ChatHistory(ctx, chat, who.Person, false, false)
-	if err != nil {
-		return err
-	}
-	transcript := assistant.Transcript(history)
-	if transcript == "" {
-		return Refusal{409, "There is nothing new to summarise."}
-	}
 	providers, err := s.Providers(ctx, TaskSummary, "")
 	if err != nil {
 		return err
@@ -76,20 +69,78 @@ func (s Service) CompactChat(ctx context.Context, who assistant.Caller, chat uui
 	if err != nil {
 		return err
 	}
-	answer, failure := providers.Complete(ctx, assistant.Request{System: assistant.CompactSystem, Prompt: transcript, MaxTokens: 8000})
-	asking.End(ctx, Ended(failure))
-	if failure != nil {
-		return completeProblem(Compact, failure)
+	_, err = s.summarise(ctx, &providers, asking, chat, rows, rows[len(rows)-1].ID)
+	asking.End(ctx, Ended(err))
+	return err
+}
+
+// summarise writes the summary of a chat's messages up to and with upTo, for the request asking. A chat longer than
+// the summary models can read at once is summarised a part at a time, each part with the summary until then.
+func (s Service) summarise(ctx context.Context, providers *assistant.Providers, asking *Asking, chat uuid.UUID,
+	rows []queries.AIMessagesRow, upTo int64) (json.RawMessage, error) {
+	at := slices.IndexFunc(rows, func(r queries.AIMessagesRow) bool { return r.ID == upTo })
+	history, _ := historyOf(rows[:at+1])
+	transcript := assistant.Transcript(history)
+	if transcript == "" {
+		return nil, Refusal{409, "There is nothing new to summarise."}
 	}
-	return s.Tx(ctx, func(tx pgx.Tx) error {
+	room, err := s.summaryRoom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	summary := ""
+	for _, part := range assistant.Chunks(transcript, room) {
+		prompt := part
+		if summary != "" {
+			prompt = assistant.SoFar(summary, part)
+		}
+		answer, failure := providers.Complete(ctx, assistant.Request{System: assistant.CompactSystem, Prompt: prompt, MaxTokens: summaryTokens})
+		if failure != nil {
+			return nil, completeProblem(Compact, failure)
+		}
+		summary = answer.Text
+	}
+	content := assistant.Summary(summary)
+	// Until the next answer counts it, the chat is about as long as its summary and the messages after it.
+	after := 0
+	for _, row := range rows[at+1:] {
+		after += len(row.Content)
+	}
+	return content, s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		if err := q.AddChatSummary(ctx, queries.AddChatSummaryParams{ChatID: chat, Content: assistant.Summary(answer.Text),
-			CoversID: rows[len(rows)-1].ID, RequestID: asking.Request()}); err != nil {
+		if err := q.AddChatSummary(ctx, queries.AddChatSummaryParams{ChatID: chat, Content: content, CoversID: upTo, RequestID: asking.Request()}); err != nil {
 			return err
 		}
-		// Until the next answer counts it, the chat is about as long as its summary.
-		return q.EstimateChatContext(ctx, queries.EstimateChatContextParams{Tokens: estimate(len(answer.Text)), ID: chat})
+		return q.EstimateChatContext(ctx, queries.EstimateChatContextParams{Tokens: estimate(len(summary) + after), ID: chat})
 	})
+}
+
+// summaryTokens is the longest summary a model may write.
+const summaryTokens = 8000
+
+// summaryRoom is how much of a transcript, in bytes, the smallest window among the summary models takes in one
+// call, with room left for the instructions, the summary until then and the new one. 0 is no limit, when no window
+// is known.
+func (s Service) summaryRoom(ctx context.Context) (int, error) {
+	available, err := ai.AvailableModels(ctx, s.DB)
+	if err != nil {
+		return 0, err
+	}
+	set, err := chosen(ctx, s.Queries)
+	if err != nil {
+		return 0, err
+	}
+	smallest := 0
+	for _, m := range taskModels(set[TaskSummary], available) {
+		if w := m.ContextWindow; w != nil && *w > 0 && (smallest == 0 || int(*w) < smallest) {
+			smallest = int(*w)
+		}
+	}
+	if smallest == 0 {
+		return 0, nil
+	}
+	// Two summaries and the instructions stay out of the part. Text runs at about three bytes a token or more.
+	return max(smallest-3*summaryTokens, smallest/4) * 3, nil
 }
 
 // estimate guesses the tokens of a text from its length, at about four bytes a token.

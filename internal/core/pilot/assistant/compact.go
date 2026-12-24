@@ -3,6 +3,7 @@ package assistant
 import (
 	"encoding/json"
 	"strings"
+	"unicode/utf8"
 )
 
 // CompactSystem asks for a summary that can stand for the conversation so far.
@@ -67,4 +68,42 @@ func Transcript(history []Message) string {
 		}
 	}
 	return strings.TrimSpace(out.String())
+}
+
+// Chunks cuts a transcript into parts of at most size bytes, between its messages where it can, so that a model with
+// a small window can summarise a long chat one part at a time. A size of 0 or less keeps it whole.
+func Chunks(transcript string, size int) []string {
+	if size <= 0 || len(transcript) <= size {
+		return []string{transcript}
+	}
+	var parts []string
+	var current strings.Builder
+	flush := func() {
+		if current.Len() > 0 {
+			parts = append(parts, strings.TrimSpace(current.String()))
+			current.Reset()
+		}
+	}
+	for _, message := range strings.Split(transcript, "\n\n") {
+		if current.Len() > 0 && current.Len()+len(message)+2 > size {
+			flush()
+		}
+		// A message longer than a part is cut, at a character's start.
+		for len(message) > size {
+			cut := size
+			for cut > 0 && !utf8.RuneStart(message[cut]) {
+				cut--
+			}
+			parts = append(parts, message[:cut])
+			message = message[cut:]
+		}
+		current.WriteString(message + "\n\n")
+	}
+	flush()
+	return parts
+}
+
+// SoFar is what a model summarises after the first part of a long chat: its summary until now, then the next part.
+func SoFar(summary, part string) string {
+	return "Summary of what came before:\n" + summary + "\n\n" + part
 }

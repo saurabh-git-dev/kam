@@ -116,8 +116,18 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 	if err != nil {
 		return nil, err
 	}
-	providers.Used = a.called
+	providers.Used = a.recorder(a.chat)
 	return a, nil
+}
+
+// Track writes down the calls of other providers for the same request, such as the summary models while a chat is
+// answered. Their calls say nothing of how full the chat is.
+func (a *Asking) Track(providers *assistant.Providers) { providers.Used = a.recorder(uuid.Nil) }
+
+func (a *Asking) recorder(chat uuid.UUID) func(context.Context, assistant.Provider, string, assistant.Usage, time.Duration, error) {
+	return func(ctx context.Context, one assistant.Provider, model string, used assistant.Usage, took time.Duration, failure error) {
+		a.called(ctx, chat, one, model, used, took, failure)
+	}
 }
 
 // spent refuses when an allowance is used up. An allowance that is not set is no limit. The call that passes one is
@@ -164,7 +174,7 @@ func (a *Asking) Within(ctx context.Context) error {
 
 // called writes a call down and names it as one of this request's, at once. It goes on when the request was
 // cancelled, because the call was made either way.
-func (a *Asking) called(ctx context.Context, one assistant.Provider, model string, used assistant.Usage, took time.Duration, failure error) {
+func (a *Asking) called(ctx context.Context, chat uuid.UUID, one assistant.Provider, model string, used assistant.Usage, took time.Duration, failure error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	call := ai.Called{Account: one.Account, Provider: one.Kind, Model: one.ModelID, Answered: cmp.Or(model, one.Model), Effort: one.Effort,
@@ -184,9 +194,9 @@ func (a *Asking) called(ctx context.Context, one assistant.Provider, model strin
 			return err
 		}
 		q := a.s.Queries.WithTx(tx)
-		if a.chat != uuid.Nil && failure == nil && used.Input > 0 {
+		if chat != uuid.Nil && failure == nil && used.Input > 0 {
 			// The next call reads this prompt and this answer again.
-			if err := q.SetChatContext(ctx, queries.SetChatContextParams{Tokens: int32(min(used.Input+used.Output, math.MaxInt32)), ID: a.chat}); err != nil {
+			if err := q.SetChatContext(ctx, queries.SetChatContextParams{Tokens: int32(min(used.Input+used.Output, math.MaxInt32)), ID: chat}); err != nil {
 				return err
 			}
 		}

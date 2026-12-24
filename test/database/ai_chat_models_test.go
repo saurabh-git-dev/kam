@@ -26,6 +26,10 @@ func testChatModels(t *testing.T, s suggestionTest) {
 				return nil, fmt.Errorf("no reply left")
 			}
 			body, replies = replies[0], replies[1:]
+			if words, ok := strings.CutPrefix(body, "refused:"); ok {
+				return &http.Response{StatusCode: 400, Header: http.Header{"Content-Type": {"application/json"}},
+					Body: io.NopCloser(strings.NewReader(`{"type":"error","error":{"type":"invalid_request_error","message":"` + words + `"}}`)), Request: req}, nil
+			}
 			if strings.Contains(string(raw), `"stream":true`) {
 				kind = "text/event-stream"
 			}
@@ -88,6 +92,43 @@ func testChatModels(t *testing.T, s suggestionTest) {
 	}
 	s.check(prompts[1], true, "All is said.", "And now?")
 	s.check(prompts[1], false, "Anything else?")
+
+	// During an answer, a round that fills most of the model's window has the chat before the question summarised; the
+	// question and the rounds of this answer stay, and the summary sits before the question.
+	s.exec("UPDATE ai_models SET context_window=1100 WHERE id=$1", sonnet)
+	s.exec("UPDATE pilot_chats SET context_tokens=0 WHERE id=$1", chat.ID)
+	prompts, replies = nil, []string{
+		scripted("tool_use", block{"tool", "search_items", `{"query":"TST"}`}),
+		summary("The chat until the question."),
+		scripted("end_turn", block{"text", "Done looking.", ""}),
+	}
+	s.call("member", "POST", path+"/messages", `{"text":"Look it up"}`, 200)
+	if len(prompts) != 3 {
+		t.Fatal(len(prompts), "calls")
+	}
+	s.check(prompts[1], true, "Person: And now?", "Pilot: Fine.")
+	s.check(prompts[1], false, "Look it up")
+	s.check(prompts[2], true, "The chat until the question.", "Look it up", "search_items")
+	s.check(prompts[2], false, "And now?")
+	shown = s.call("member", "GET", path, "", 200)
+	if before, after := strings.Index(shown, "The chat until the question."), strings.Index(shown, "Look it up"); before < 0 || before > after {
+		t.Fatal("the summary is not shown before its question:", shown)
+	}
+
+	// A model that says the chat is too long for it has the chat summarised, and is asked again.
+	prompts, replies = nil, []string{
+		"refused:prompt is too long: 1200 tokens > 1100 maximum",
+		summary("Everything until now."),
+		scripted("end_turn", block{"text", "Short again.", ""}),
+	}
+	s.exec("UPDATE pilot_chats SET context_tokens=0 WHERE id=$1", chat.ID)
+	s.call("member", "POST", path+"/messages", `{"text":"Still there?"}`, 200)
+	if len(prompts) != 3 {
+		t.Fatal(len(prompts), "calls")
+	}
+	s.check(prompts[2], true, "Everything until now.", "Still there?")
+	s.check(prompts[2], false, "Look it up")
+	s.exec("UPDATE ai_models SET context_window=1000000 WHERE id=$1", sonnet)
 
 	// A model that cannot answer now is no model: a chat has no fallback.
 	s.exec("UPDATE ai_models SET enabled=false WHERE id=$1", sonnet)
