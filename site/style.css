@@ -292,7 +292,6 @@ section .lead {
     margin: 2.25rem 0 0;
     padding: 0;
     list-style: none;
-    counter-reset: why;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     /* The 1px gaps show this colour through, as the lines between the points. */
@@ -302,22 +301,8 @@ section .lead {
 }
 
 .why li {
-    counter-increment: why;
     padding: 1.6rem 1.5rem;
     background: var(--card);
-}
-
-.why li::before {
-    content: "0" counter(why);
-    display: block;
-    margin-bottom: 0.6rem;
-    font-size: 1.6rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    background: linear-gradient(135deg, var(--brand), var(--brand-soft));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
 }
 
 .why li p {
