@@ -37,7 +37,7 @@ func TestRebase(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(done) <= 24 {
+			if len(done) <= 25 {
 				return
 			}
 			if err := migration.Run(ctx, db, true); err != nil {
@@ -52,7 +52,7 @@ func TestRebase(t *testing.T) {
 	}
 	// As before the fold: the same tables, with changed files and later ones in the history.
 	if _, err := db.Exec(ctx, `UPDATE schema_history SET checksum='old', down='SELECT 1';
-INSERT INTO schema_history (owner, number, name, checksum, down) VALUES ('core', 21, '0021_accounts_bots.sql', 'old', 'SELECT 1'), ('core', 22, '0022_codehosts_bots.sql', 'old', 'SELECT 1');
+INSERT INTO schema_history (owner, number, name, checksum, down) VALUES ('core', 22, '0022_accounts_bots.sql', 'old', 'SELECT 1'), ('core', 23, '0023_codehosts_bots.sql', 'old', 'SELECT 1');
 CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM 'before the fold'; RETURN NULL; END $$;
 ALTER TABLE people ADD COLUMN not_today text`); err != nil {
 		t.Fatal(err)

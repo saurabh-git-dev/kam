@@ -1,6 +1,6 @@
 # Pilot
 
-Pilot: AI providers, chats, suggestions, replies, usage and outside connections.
+Pilot: chats, requests, the models for each task, suggestions, replies and outside connections.
 
 Made from the migrations of `internal/core/migrations/*_pilot_*.sql`. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.

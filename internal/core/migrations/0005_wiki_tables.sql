@@ -26,6 +26,7 @@ CREATE TABLE wiki_pages (
 );
 CREATE INDEX wiki_pages_doc ON wiki_pages USING gin (doc) WHERE (deleted_at IS NULL);
 CREATE INDEX wiki_pages_private ON wiki_pages (private_to) WHERE (private_to IS NOT NULL);
+CREATE INDEX wiki_pages_title_trigrams ON wiki_pages USING gin (lower(title) gin_trgm_ops) WHERE (deleted_at IS NULL);
 
 CREATE TABLE wiki_drafts (
     id uuid DEFAULT gen_random_uuid() NOT NULL,

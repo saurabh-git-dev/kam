@@ -1,6 +1,6 @@
 # Ai
 
-An empty limit, ability or price is unknown, which is not the same as none. Prices are US dollars per million tokens.
+The models each provider offers. An empty limit, ability or price is unknown, which is not the same as none. Prices
 
 Made from the migrations of `internal/core/migrations/*_ai_*.sql`. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.

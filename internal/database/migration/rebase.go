@@ -28,7 +28,7 @@ func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 
 // fold is the last migration of each owner that the fold made. A database is moved onto those, and migration up runs
 // the newer ones after.
-var fold = map[string]int{"core": 20, "github": 2, "slack": 2}
+var fold = map[string]int{"core": 21, "github": 2, "slack": 2}
 
 func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
 	files := slices.DeleteFunc(Order(all), func(f File) bool { return f.Number > fold[f.Owner] })
@@ -85,8 +85,9 @@ func current(files []File, done []applied) bool {
 // functions finds each function a migration makes, as pg_dump writes them: its body between $$ or $_$.
 var functions = regexp.MustCompile(`(?ms)^CREATE FUNCTION .*?(?:AS \$\$.*?\$\$|AS \$_\$.*?\$_\$);$`)
 
+// The copy is built with public behind it on the search path, where the extensions' types and operators are.
 func sameAsFresh(ctx context.Context, tx pgx.Tx, files []File) error {
-	if _, err := tx.Exec(ctx, "CREATE SCHEMA migration_rebase; SET LOCAL search_path = migration_rebase"); err != nil {
+	if _, err := tx.Exec(ctx, "CREATE SCHEMA migration_rebase; SET LOCAL search_path = migration_rebase, public"); err != nil {
 		return err
 	}
 	for _, f := range files {
@@ -127,7 +128,7 @@ func sameAsFresh(ctx context.Context, tx pgx.Tx, files []File) error {
 }
 
 // Describe lists what makes the tables of the first schema on the search path, as Postgres keeps it, without the
-// lists of migrations, without where the sequences are, and without the schema's name.
+// lists of migrations, without where the sequences are, without the schema's name, and without what an extension brings.
 func Describe(ctx context.Context, q interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }) ([]string, error) {
@@ -140,6 +141,7 @@ SELECT replace(replace(line, chr(13), ''), current_schema()||'.', '') FROM (
  UNION ALL SELECT 'constraint '||c.conrelid::regclass||' '||c.conname||' '||pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN t ON t.oid=c.conrelid
  UNION ALL SELECT 'index '||i.relname||' '||pg_get_indexdef(i.oid) FROM pg_index x JOIN t ON t.oid=x.indrelid JOIN pg_class i ON i.oid=x.indexrelid
  UNION ALL SELECT 'function '||p.oid::regprocedure||' '||pg_get_functiondef(p.oid) FROM pg_proc p, ns WHERE p.pronamespace=ns.oid
+  AND NOT EXISTS(SELECT 1 FROM pg_depend e WHERE e.classid='pg_proc'::regclass AND e.objid=p.oid AND e.deptype='e')
  UNION ALL SELECT 'trigger '||g.tgrelid::regclass||' '||pg_get_triggerdef(g.oid)||' enabled='||g.tgenabled::text FROM pg_trigger g JOIN t ON t.oid=g.tgrelid WHERE NOT g.tgisinternal
  UNION ALL SELECT 'view '||t.relname||' '||pg_get_viewdef(t.oid) FROM t JOIN pg_class c ON c.oid=t.oid AND c.relkind='v'
  UNION ALL SELECT 'sequence '||c.relname||' '||format_type(s.seqtypid,NULL)||' '||s.seqstart||' '||s.seqincrement FROM pg_sequence s JOIN pg_class c ON c.oid=s.seqrelid, ns WHERE c.relnamespace=ns.oid AND c.relname<>'schema_history_seq_seq'

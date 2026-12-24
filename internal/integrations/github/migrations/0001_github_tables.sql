@@ -1,5 +1,5 @@
 -- description: The tables of GitHub: its app, installation, accounts and deliveries
--- needs: core/0020_webhooks_functions
+-- needs: core/0021_webhooks_functions
 -- migrate: up
 -- GitHub: the app kam registers, its installation, accounts and deliveries.
 

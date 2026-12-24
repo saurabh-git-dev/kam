@@ -3,7 +3,7 @@
 CREATE FUNCTION pilot_on(project uuid) RETURNS boolean
     LANGUAGE sql STABLE
     AS $$
- SELECT EXISTS(SELECT 1 FROM projects p JOIN pilot_settings a ON a.enabled AND EXISTS(SELECT 1 FROM pilot_providers v WHERE v.enabled)
+ SELECT EXISTS(SELECT 1 FROM projects p JOIN pilot_settings a ON a.enabled AND EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled)
   LEFT JOIN pilot_project_settings s ON s.project_id=p.id WHERE p.id=project AND coalesce(s.mode,'propose')<>'off')
 $$;
 

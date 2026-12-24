@@ -11,7 +11,7 @@ here with the person's yes.
 Every change to the database is a migration, and every migration has an owner:
 
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
-  (accounts, apps, projects, items, wiki, notifications, pilot, codehosts, webhooks, imports, backups, health), so
+  (accounts, apps, projects, items, wiki, notifications, ai, pilot, codehosts, webhooks, imports, backups, health), so
   `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
   A table in a file of another area says its own on the line before it (`-- area: projects`).
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
@@ -20,7 +20,7 @@ Every change to the database is a migration, and every migration has an owner:
   integration, such as `notification_accounts`, `code_host_sites`, and the channel rows, places and rules of a
   notification channel it brings). Its queries in `queries/` use only its tables.
   Each of its migrations says, before `-- migrate: up`, which migration of core it runs after, by its full name:
-  `-- needs: core/0020_webhooks_functions`. Write the newest of core's when you write it.
+  `-- needs: core/0021_webhooks_functions`. Write the newest of core's when you write it.
 
 `go generate ./internal/database/migrations` checks them and copies them into the gitignored
 `internal/database/migrations` folder with a manifest. They run in one order: each of core's, then the integrations'

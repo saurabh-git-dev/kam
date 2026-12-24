@@ -1,5 +1,5 @@
 -- description: Slack's triggers: thread posts for item changes, deliveries of an unlinked account, live changes of tracked threads
--- needs: core/0020_webhooks_functions
+-- needs: core/0021_webhooks_functions
 -- migrate: up
 CREATE FUNCTION slack_drop_deliveries() RETURNS trigger
     LANGUAGE plpgsql

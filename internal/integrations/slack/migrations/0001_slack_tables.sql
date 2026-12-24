@@ -1,5 +1,5 @@
 -- description: The tables of Slack: the connection, accounts, tracked threads, files and messages
--- needs: core/0020_webhooks_functions
+-- needs: core/0021_webhooks_functions
 -- migrate: up
 -- Slack: the app, linked accounts, tracked threads and what kam posts.
 
@@ -19,6 +19,7 @@ CREATE TABLE slack_app_names (
     name text NOT NULL,
     command text,
     applied_command text,
+    icon bytea,
     CONSTRAINT slack_app_names_one_check CHECK (one),
     CONSTRAINT slack_app_names_pkey PRIMARY KEY (one)
 );

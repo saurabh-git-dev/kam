@@ -202,9 +202,22 @@ CREATE VIEW chat_notifications AS
   WHERE (provider = 'slack'::text)
   WITH LOCAL CHECK OPTION;
 
+-- Each change waits here until the notification job decides who hears of it. Recipients NULL is everyone the rules
+-- find; a list is only those people, such as whom an edit newly mentions.
+CREATE TABLE notification_queue (
+    id bigint GENERATED ALWAYS AS IDENTITY,
+    activity_id bigint NOT NULL,
+    recipients uuid[],
+    queued_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT notification_queue_pkey PRIMARY KEY (id),
+    CONSTRAINT notification_queue_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
+);
+CREATE INDEX notification_queue_activity ON notification_queue (activity_id);
+
 -- migrate: down
 DROP VIEW chat_notifications;
-DROP TABLE quiet_hours,
+DROP TABLE notification_queue,
+ quiet_hours,
  push_devices,
  notification_preferences,
  notification_types,

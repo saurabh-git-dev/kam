@@ -1,5 +1,8 @@
 -- description: The tables of work items, their activity, links, files and reminders
 -- migrate: up
+-- Trigrams find a title with a misspelled word.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- Work items, their activity, people, values and links.
 
 CREATE TABLE discarded_files (
@@ -122,6 +125,7 @@ CREATE TABLE work_items (
 CREATE INDEX work_items_board ON work_items (project_id, closed_at, state_id) WHERE (archived_at IS NULL);
 CREATE INDEX work_items_closed_page ON work_items (state_id, closed_at DESC, number DESC) WHERE ((archived_at IS NULL) AND (closed_at IS NOT NULL));
 CREATE INDEX work_items_rank ON work_items (project_id, rank);
+CREATE INDEX work_items_title_trigrams ON work_items USING gin (lower(title) gin_trgm_ops);
 CREATE INDEX work_items_words ON work_items USING gin (to_tsvector('english'::regconfig, ((title || ' '::text) || description)));
 
 CREATE TABLE item_assignees (
@@ -406,3 +410,4 @@ DROP TABLE seen_changes,
  item_templates,
  files,
  discarded_files;
+DROP EXTENSION pg_trgm;

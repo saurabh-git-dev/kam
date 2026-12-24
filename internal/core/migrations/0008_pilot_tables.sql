@@ -1,6 +1,6 @@
 -- description: The tables of Pilot's chats, settings, suggestions and other services
 -- migrate: up
--- Pilot: AI providers, chats, suggestions, replies, usage and outside connections.
+-- Pilot: chats, requests, the models for each task, suggestions, replies and outside connections.
 
 CREATE TABLE pilot_chats (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -12,18 +12,34 @@ CREATE TABLE pilot_chats (
     used_at timestamp with time zone DEFAULT now() NOT NULL,
     read_only boolean DEFAULT false NOT NULL,
     page_id uuid,
-    research text DEFAULT ''::text NOT NULL,
+    -- The last choice of research mode, for the chat's next message.
+    research boolean DEFAULT false NOT NULL,
     working_until timestamp with time zone,
     working_on bigint,
-    CONSTRAINT pilot_chats_research_check CHECK ((research = ANY (ARRAY[''::text, 'cause'::text, 'plan'::text]))),
+    -- How the chat started, such as chat, summary, cause, plan, slack or comment.
+    category text DEFAULT 'chat'::text NOT NULL,
+    archived_at timestamp with time zone,
+    -- When its person last opened it, so the list can mark a new answer.
+    seen_at timestamp with time zone DEFAULT now() NOT NULL,
+    -- The model goes when it is removed from the registry; the person then picks another.
+    model_id uuid,
+    effort text DEFAULT ''::text NOT NULL,
+    -- The prompt size of the chat's last call, as the provider counted it, or an estimate from the text before any answer.
+    context_tokens integer,
+    context_estimated boolean DEFAULT true NOT NULL,
+    CONSTRAINT pilot_chats_category_check CHECK ((length(category) <= 60)),
     CONSTRAINT pilot_chats_title_check CHECK ((length(title) <= 120)),
     CONSTRAINT pilot_chats_pkey PRIMARY KEY (id),
     CONSTRAINT pilot_chats_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL,
+    CONSTRAINT pilot_chats_model_id_fkey FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE SET NULL,
     CONSTRAINT pilot_chats_page_id_fkey FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL,
     CONSTRAINT pilot_chats_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
 CREATE INDEX pilot_chats_owner ON pilot_chats (person_id, used_at DESC);
 CREATE INDEX pilot_chats_used ON pilot_chats (used_at);
+-- Every archived chat goes after the days in Pilot's settings.
+CREATE INDEX pilot_chats_archived ON pilot_chats (used_at) WHERE archived_at IS NOT NULL;
+CREATE INDEX pilot_chats_item ON pilot_chats (item_id) WHERE item_id IS NOT NULL;
 
 CREATE TABLE pilot_chat_files (
     id uuid NOT NULL,
@@ -43,6 +59,39 @@ CREATE TABLE pilot_chat_projects (
     CONSTRAINT pilot_chat_projects_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
 );
 
+-- One row for each thing a person asks Pilot. A running request is being answered. It keeps the category of its chat,
+-- so usage keeps it after the chat is gone. Kind is what it did: answer, summary or compact. Research says it ran in
+-- research mode.
+CREATE TABLE pilot_requests (
+    id bigint GENERATED ALWAYS AS IDENTITY,
+    person_id uuid NOT NULL,
+    project_id uuid,
+    chat_id uuid,
+    status text DEFAULT 'running'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    ended_at timestamp with time zone,
+    category text NOT NULL,
+    kind text NOT NULL,
+    research boolean DEFAULT false NOT NULL,
+    CONSTRAINT pilot_requests_pkey PRIMARY KEY (id),
+    CONSTRAINT pilot_requests_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE SET NULL,
+    CONSTRAINT pilot_requests_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_requests_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+);
+CREATE INDEX pilot_requests_period ON pilot_requests (created_at);
+-- Whether someone is being answered right now.
+CREATE INDEX pilot_requests_running ON pilot_requests (person_id) WHERE status = 'running';
+
+-- A call to a provider belongs to the one request that made it.
+CREATE TABLE pilot_request_calls (
+    usage_id bigint NOT NULL,
+    request_id bigint NOT NULL,
+    CONSTRAINT pilot_request_calls_pkey PRIMARY KEY (usage_id),
+    CONSTRAINT pilot_request_calls_request_id_fkey FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_request_calls_usage_id_fkey FOREIGN KEY (usage_id) REFERENCES ai_usage(id) ON DELETE CASCADE
+);
+CREATE INDEX pilot_request_calls_request ON pilot_request_calls (request_id);
+
 CREATE TABLE pilot_messages (
     id bigint GENERATED ALWAYS AS IDENTITY,
     chat_id uuid NOT NULL,
@@ -50,10 +99,18 @@ CREATE TABLE pilot_messages (
     content json NOT NULL,
     ending text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    -- A summary answer keeps what it was written from.
+    summary jsonb,
+    source_hash bytea,
+    -- The request that wrote the message, for what its answer used.
+    request_id bigint,
+    -- A summary message stands for the messages up to covers_id: models read it in their place, people still see them.
+    covers_id bigint,
     CONSTRAINT pilot_messages_ending_check CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text]))),
-    CONSTRAINT pilot_messages_role_check CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text]))),
+    CONSTRAINT pilot_messages_role_check CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text, 'summary'::text]))),
     CONSTRAINT pilot_messages_pkey PRIMARY KEY (id),
-    CONSTRAINT pilot_messages_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
+    CONSTRAINT pilot_messages_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE,
+    CONSTRAINT pilot_messages_request_id_fkey FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
 );
 CREATE INDEX pilot_messages_chat ON pilot_messages (chat_id, id);
 
@@ -67,21 +124,6 @@ CREATE TABLE pilot_project_settings (
     CONSTRAINT pilot_project_settings_mode_check CHECK ((mode = ANY (ARRAY['off'::text, 'read'::text, 'propose'::text]))),
     CONSTRAINT pilot_project_settings_pkey PRIMARY KEY (project_id),
     CONSTRAINT pilot_project_settings_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-);
-
-CREATE TABLE pilot_providers (
-    kind text NOT NULL,
-    sealed_key bytea NOT NULL,
-    key_hint text NOT NULL,
-    model text DEFAULT ''::text NOT NULL,
-    enabled boolean DEFAULT true NOT NULL,
-    "position" integer NOT NULL,
-    failed_at timestamp with time zone,
-    failure text DEFAULT ''::text NOT NULL,
-    CONSTRAINT pilot_providers_failure_check CHECK ((failure = ANY (ARRAY[''::text, 'key'::text, 'balance'::text, 'busy'::text, 'model'::text, 'down'::text]))),
-    CONSTRAINT pilot_providers_model_check CHECK ((length(model) <= 200)),
-    CONSTRAINT pilot_providers_sealed_key_check CHECK ((sealed_key <> '\x'::bytea)),
-    CONSTRAINT pilot_providers_pkey PRIMARY KEY (kind)
 );
 
 CREATE TABLE pilot_ratings (
@@ -126,15 +168,17 @@ CREATE TABLE pilot_settings (
     enabled boolean DEFAULT false NOT NULL,
     web_mode text DEFAULT 'off'::text NOT NULL,
     web_sites text[] DEFAULT '{}'::text[] NOT NULL,
-    keep_unclear boolean DEFAULT false NOT NULL,
     chat_instructions text DEFAULT ''::text NOT NULL,
     summary_instructions text DEFAULT ''::text NOT NULL,
-    person_daily_tokens bigint DEFAULT 2000000 NOT NULL,
-    monthly_tokens bigint DEFAULT 50000000 NOT NULL,
+    archived_days integer DEFAULT 90 NOT NULL,
+    -- Allowances are in dollars, and an empty one is no limit.
+    person_daily_allowance double precision DEFAULT 2,
+    person_monthly_allowance double precision,
+    team_monthly_allowance double precision DEFAULT 50,
+    CONSTRAINT pilot_settings_allowances_check CHECK (((COALESCE(person_daily_allowance, 0) >= 0) AND (COALESCE(person_monthly_allowance, 0) >= 0) AND (COALESCE(team_monthly_allowance, 0) >= 0))),
+    CONSTRAINT pilot_settings_archived_days_check CHECK (((archived_days >= 1) AND (archived_days <= 3650))),
     CONSTRAINT pilot_settings_chat_instructions_check CHECK ((length(chat_instructions) <= 4000)),
-    CONSTRAINT pilot_settings_monthly_tokens_check CHECK ((monthly_tokens >= 0)),
     CONSTRAINT pilot_settings_one_check CHECK (one),
-    CONSTRAINT pilot_settings_person_daily_tokens_check CHECK ((person_daily_tokens >= 0)),
     CONSTRAINT pilot_settings_summary_instructions_check CHECK ((length(summary_instructions) <= 4000)),
     CONSTRAINT pilot_settings_web_mode_check CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text]))),
     CONSTRAINT pilot_settings_pkey PRIMARY KEY (one)
@@ -163,38 +207,18 @@ CREATE INDEX pilot_suggestions_chat ON pilot_suggestions (chat_id, created_at, c
 CREATE INDEX pilot_suggestions_item ON pilot_suggestions (item_id);
 CREATE INDEX pilot_suggestions_project ON pilot_suggestions (project_id);
 
-CREATE TABLE pilot_summaries (
-    item_id uuid NOT NULL,
-    body text NOT NULL,
-    source_hash bytea NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT pilot_summaries_pkey PRIMARY KEY (item_id),
-    CONSTRAINT pilot_summaries_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+-- Which models Pilot uses for each kind of task: chat, summary or general. For chat the one row is the model a new chat
+-- starts with; for the others the rows in rank order are the model and the ones tried after it.
+CREATE TABLE pilot_task_models (
+    task text NOT NULL,
+    model_id uuid NOT NULL,
+    effort text DEFAULT ''::text NOT NULL,
+    rank integer NOT NULL,
+    CONSTRAINT pilot_task_models_effort_check CHECK ((length(effort) <= 20)),
+    CONSTRAINT pilot_task_models_pkey PRIMARY KEY (task, model_id),
+    CONSTRAINT pilot_task_models_rank_key UNIQUE (task, rank),
+    CONSTRAINT pilot_task_models_model_id_fkey FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE CASCADE
 );
-
-CREATE TABLE pilot_usage (
-    id bigint GENERATED ALWAYS AS IDENTITY,
-    person_id uuid NOT NULL,
-    project_id uuid,
-    feature text NOT NULL,
-    status text DEFAULT 'running'::text NOT NULL,
-    model text DEFAULT ''::text NOT NULL,
-    input_tokens bigint DEFAULT 0 NOT NULL,
-    output_tokens bigint DEFAULT 0 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    provider text DEFAULT ''::text NOT NULL,
-    cache_read_tokens bigint DEFAULT 0 NOT NULL,
-    cache_write_tokens bigint DEFAULT 0 NOT NULL,
-    reserved_tokens bigint DEFAULT 0 NOT NULL,
-    input_cost double precision,
-    output_cost double precision,
-    total_cost double precision,
-    CONSTRAINT pilot_usage_status_check CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text]))),
-    CONSTRAINT pilot_usage_pkey PRIMARY KEY (id),
-    CONSTRAINT pilot_usage_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE,
-    CONSTRAINT pilot_usage_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
-);
-CREATE INDEX pilot_usage_period ON pilot_usage (created_at);
 
 CREATE TABLE pilot_connections (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -306,18 +330,8 @@ CREATE TABLE pilot_tool_calls (
 );
 CREATE INDEX pilot_tool_calls_connection ON pilot_tool_calls (connection_id, id DESC);
 
-CREATE TABLE pilot_unclear_questions (
-    id bigint GENERATED ALWAYS AS IDENTITY,
-    body text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT pilot_unclear_questions_body_check CHECK ((length(body) <= 1000)),
-    CONSTRAINT pilot_unclear_questions_pkey PRIMARY KEY (id)
-);
-CREATE INDEX pilot_unclear_questions_time ON pilot_unclear_questions (created_at);
-
 -- migrate: down
-DROP TABLE pilot_unclear_questions,
- pilot_tool_calls,
+DROP TABLE pilot_tool_calls,
  pilot_counts,
  pilot_connection_tool_access,
  pilot_connection_states,
@@ -325,15 +339,15 @@ DROP TABLE pilot_unclear_questions,
  pilot_connection_accounts,
  pilot_connection_access,
  pilot_connections,
- pilot_usage,
- pilot_summaries,
+ pilot_task_models,
  pilot_suggestions,
  pilot_settings,
  pilot_replies,
  pilot_ratings,
- pilot_providers,
  pilot_project_settings,
  pilot_messages,
+ pilot_request_calls,
+ pilot_requests,
  pilot_chat_projects,
  pilot_chat_files,
  pilot_chats;

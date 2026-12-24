@@ -1,5 +1,5 @@
 -- description: GitHub's triggers: the site and logins core reads, and forgetting a deleted person
--- needs: core/0020_webhooks_functions
+-- needs: core/0021_webhooks_functions
 -- migrate: up
 CREATE FUNCTION github_forget_person() RETURNS trigger
     LANGUAGE plpgsql
