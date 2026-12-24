@@ -31,7 +31,6 @@ type Adapter struct {
 
 func (a Adapter) Defaults() []inference.ModelInfo { return a.Catalog }
 
-
 func (a Adapter) Check(ctx context.Context, s inference.Settings) error {
 	models, err := a.Models(ctx, s)
 	if err != nil {

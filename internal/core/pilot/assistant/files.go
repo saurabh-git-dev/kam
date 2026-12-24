@@ -220,4 +220,3 @@ func mediaResult(result Result) map[string]any {
 	}
 	return map[string]any{"type": "tool_result", "tool_use_id": result.Call.ID, "content": content, "is_error": result.Failed}
 }
-
