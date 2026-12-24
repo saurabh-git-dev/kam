@@ -204,7 +204,7 @@ func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
 		return nil, err
 	}
 	for _, row := range rows {
-		for kind, value := range map[string][]byte{"headers": row.SealedHeaders, "key": row.SealedKey, "app": row.SealedApp} {
+		for kind, value := range map[string][]byte{"headers": row.SealedHeaders, "app": row.SealedApp} {
 			if len(value) > 0 {
 				sealed = append(sealed, provider.Sealed{What: "What Pilot signs in to " + row.Name + " with", Value: value, Scope: ConnectionScope(kind, row.ID)})
 			}
@@ -231,7 +231,7 @@ var renewing sync.Map
 func PerPerson(signIn string) bool { return signIn == "personal" || signIn == "own_key" }
 
 func ConnectionOf(c queries.PilotConnectionsRow) queries.PilotConnection {
-	return queries.PilotConnection{ID: c.ID, Url: c.Url, SignIn: c.SignIn, Header: c.Header, SealedKey: c.SealedKey, SealedApp: c.SealedApp, SealedHeaders: c.SealedHeaders,
+	return queries.PilotConnection{ID: c.ID, Url: c.Url, SignIn: c.SignIn, SealedApp: c.SealedApp, SealedHeaders: c.SealedHeaders,
 		Scopes: c.Scopes, AuthorizeUrl: c.AuthorizeUrl, TokenUrl: c.TokenUrl}
 }
 
@@ -242,17 +242,6 @@ func (s Service) ConnectionHeaders(c queries.PilotConnection) ([]outside.Header,
 		if err != nil || json.Unmarshal(raw, &headers) != nil {
 			return nil, errors.New("the saved headers could not be opened")
 		}
-	} else if len(c.SealedKey) > 0 {
-		// Saved before a service could have more than one header.
-		key, err := s.IntegrationCipher.Open(nil, nil, c.SealedKey, ConnectionScope("key", c.ID))
-		if err != nil {
-			return nil, errors.New("the saved key could not be opened")
-		}
-		value := string(key)
-		if strings.EqualFold(c.Header, "Authorization") && !strings.Contains(value, " ") {
-			value = "Bearer " + value
-		}
-		headers = []outside.Header{{Name: c.Header, Value: value}}
 	}
 	return headers, nil
 }

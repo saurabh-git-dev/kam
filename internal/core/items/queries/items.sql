@@ -27,7 +27,7 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
  (CASE WHEN a.field='description' THEN (SELECT count(*) FROM item_text_versions v WHERE v.item_id=w.id AND v.comment_id IS NULL AND v.edited_at<=a.at) ELSE 0 END)::int AS description_version,
  (CASE WHEN a.field='code' THEN coalesce((SELECT o.kind FROM code_host_objects o WHERE o.id=a.code_object_id),'')
   WHEN coalesce(a.old_value,'')='' THEN ''
-  WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.old_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.old_value AND t.project_id=ANY(f.projects)),'Deleted status')
+  WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.old_value),'Unknown person')
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.old_value AND x.project_id=ANY(f.projects)),'Deleted cycle')
@@ -38,7 +38,7 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
  (CASE WHEN a.field IN ('comment','description') AND sqlc.arg(part)::text='activity' THEN ''
   WHEN a.field='comment' THEN coalesce(c.body,'') WHEN a.field='comment deleted' THEN a.comment_id::text
   WHEN coalesce(a.new_value,'')='' THEN ''
-  WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),(SELECT t.name FROM retired_triage_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),(SELECT t.name FROM retired_workflow_states t WHERE t.id::text=a.new_value AND t.project_id=ANY(f.projects)),'Deleted status')
+  WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted cycle')

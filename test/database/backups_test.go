@@ -141,14 +141,17 @@ func TestBackups(t *testing.T) {
 	for i, odd := range []string{"", " ", "NULL", `\N`, `\.`, "before\n\\.\nafter", `"`, `""`, `a,b;c`, `"a","b"`, "one\ntwo\r\nthree\rfour\n", "tab\t",
 		"Zoë, 日本語 🚀", "=1+1", "\ufeffmark", `{"not":"parsed"}`, `C:\new\table`} {
 		exec(`INSERT INTO workspace_logos(name,image,type) VALUES($1,$2,$1)`, odd, []byte("\x00\xff\",\n\\"+odd))
-		exec(`INSERT INTO retired_workflow_states(id,name,state_group,aliases) VALUES(gen_random_uuid(),$1,NULL,$2)`, odd, []string{odd, "", "NULL"})
+		exec(`INSERT INTO labels(project_id,name,color,default_key) SELECT id,$1,'#000000',$2 FROM projects`, fmt.Sprint("odd-", i), odd)
+		exec(`INSERT INTO item_imports(project_id,started_by,source,label,phase,people_missing)
+ SELECT p.id,(SELECT id FROM people WHERE name='Ada'),'csv',$1,'done',$2 FROM projects p`, odd, []string{odd, "", "NULL"})
 		exec(`INSERT INTO saved_views(project_id,owner_id,name,layout,search,priority,only_mine,display,slug)
  SELECT p.id,(SELECT id FROM people WHERE name='Ada'),$1,'list',$2,'',false,jsonb_build_object($2::text,jsonb_build_array($2::text,NULL)),$1 FROM projects p`, fmt.Sprint(i), odd)
 	}
-	exec(`INSERT INTO retired_workflow_states(id,name,aliases) VALUES(gen_random_uuid(),NULL,NULL),(gen_random_uuid(),'','{}')`)
+	exec(`INSERT INTO labels(project_id,name,color,default_key) SELECT id,'odd-null','#000000',NULL FROM projects`)
 	odd := func() string {
 		return text(`SELECT (SELECT string_agg(encode(convert_to(name,'UTF8'),'hex')||w::text,'|' ORDER BY name) FROM workspace_logos w)
- ||(SELECT string_agg(r::text,'|' ORDER BY id) FROM retired_workflow_states r)||(SELECT string_agg(v::text,'|' ORDER BY id) FROM saved_views v)`)
+ ||(SELECT string_agg(l::text,'|' ORDER BY id) FROM labels l)||(SELECT string_agg(v::text,'|' ORDER BY id) FROM saved_views v)
+ ||(SELECT string_agg(i::text,'|' ORDER BY id) FROM item_imports i)`)
 	}
 	oddBefore := odd()
 
@@ -365,7 +368,7 @@ func TestBackups(t *testing.T) {
 	}
 	restore := func(service backups.Service, file []byte, passphrase string, choices backups.Choices) {
 		t.Helper()
-		exec(`DELETE FROM retired_workflow_states`)
+		exec(`DELETE FROM labels WHERE name LIKE 'odd-%'`)
 		exec(`UPDATE workspace_logos SET type='changed'`)
 		if err := service.Restore(ctx, bytes.NewReader(file), passphrase, choices); err != nil {
 			t.Fatal(err)

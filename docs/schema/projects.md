@@ -19,8 +19,6 @@ erDiagram
     projects }o--|| project_fields : "project_id"
     projects }o--|| project_members : "project_id"
     projects }o--|| project_states : "project_id"
-    projects }o--|| retired_triage_states : "project_id"
-    projects }o--|| retired_workflow_states : "project_id"
     roles }o--|| project_members : "role_kind, role"
 ```
 
@@ -178,36 +176,6 @@ erDiagram
 - PRIMARY KEY (id)
 - UNIQUE (key)
 
-## retired_triage_states
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | uuid |  |  |
-| project_id | uuid | yes |  |
-| name | text |  |  |
-| position | integer |  |  |
-| aliases | text[] | yes |  |
-
-- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-- PRIMARY KEY (id)
-
-## retired_workflow_states
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | uuid |  |  |
-| project_id | uuid | yes |  |
-| name | text | yes |  |
-| state_group | text | yes |  |
-| position | integer | yes |  |
-| aliases | text[] | yes |  |
-| is_duplicate | boolean | yes |  |
-| icon | text | yes |  |
-| color | text | yes |  |
-
-- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-- PRIMARY KEY (id)
-
 ## seen_changes
 
 | Column | Type | Null | Default |
@@ -222,12 +190,6 @@ erDiagram
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (person_id, activity_id)
 - CREATE INDEX seen_changes_at ON seen_changes (at)
-
-## unread_starts
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| at | timestamp with time zone |  | now() |
 
 ## workflow_label_defaults
 

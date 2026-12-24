@@ -71,7 +71,6 @@ erDiagram
 | id | uuid |  |  |
 | installation_id | bigint |  |  |
 | repository_id | bigint | yes |  |
-| project_key | text | yes |  |
 | event | text |  |  |
 | action | text |  |  |
 | subject_id | bigint | yes |  |
