@@ -103,8 +103,9 @@ type Called struct {
 	Model    uuid.UUID
 	Answered string
 	Effort   string
-	// Status is done, failed or stopped. Failure says why one failed, such as balance.
-	Status, Failure string
+	// Status is done, failed or stopped. Failure says why one failed, such as balance, and Detail what the provider
+	// said of it.
+	Status, Failure, Detail string
 	// Reported is false when the provider said nothing of the tokens.
 	Reported bool
 	Usage    inference.Usage
@@ -115,7 +116,7 @@ type Called struct {
 // may be the caller's transaction, so that what asked can name the call with it.
 func (s Service) Record(ctx context.Context, db DB, called Called) (int64, error) {
 	row := queries.RecordAIUsageParams{Provider: called.Provider, Model: called.Answered, AiAccountID: support.Maybe(called.Account),
-		Effort: called.Effort, Status: called.Status, Failure: called.Failure, DurationMs: called.Duration.Milliseconds()}
+		Effort: called.Effort, Status: called.Status, Failure: called.Failure, FailureDetail: called.Detail, DurationMs: called.Duration.Milliseconds()}
 	if called.Reported {
 		used := called.Usage
 		row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.CacheWriteTokens = &used.Input, &used.Output, &used.CacheRead, &used.CacheWrite

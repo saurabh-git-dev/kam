@@ -1,6 +1,9 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kam/ui"
+import type { ReactNode } from "react"
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@kam/ui"
 
-/** One value of a short list, such as a model or an effort level. */
+export type PickerItem = { value: string; label: string; icon?: ReactNode }
+
+/** One value of a short list, such as a period or a provider, each with an icon when it has one. */
 export function Picker({
     label,
     value,
@@ -11,11 +14,12 @@ export function Picker({
 }: {
     label: string
     value: string
-    items: { value: string; label: string }[]
+    items: PickerItem[]
     placeholder?: string
     disabled?: boolean
     onChange: (value: string) => void
 }) {
+    const chosen = items.find((one) => one.value === value)
     return (
         <Select
             items={items}
@@ -23,13 +27,21 @@ export function Picker({
             disabled={disabled}
             onValueChange={(next) => next != null && onChange(String(next))}
         >
-            <SelectTrigger aria-label={label} size="sm" className="min-w-40">
-                <SelectValue placeholder={placeholder} />
+            <SelectTrigger aria-label={label} size="sm" className="max-w-64 gap-1.5">
+                <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                    {chosen?.icon}
+                    <span className={chosen ? "truncate" : "truncate text-muted"}>
+                        {chosen?.label ?? placeholder}
+                    </span>
+                </span>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="w-auto">
                 {items.map((one) => (
                     <SelectItem key={one.value} value={one.value}>
-                        {one.label}
+                        <span className="flex items-center gap-2">
+                            {one.icon}
+                            {one.label}
+                        </span>
                     </SelectItem>
                 ))}
             </SelectContent>

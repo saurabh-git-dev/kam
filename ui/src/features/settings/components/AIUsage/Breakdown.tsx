@@ -1,7 +1,8 @@
 import type { UsageGroup } from "@kam/api"
 import { useState } from "react"
 import { Picker } from "../PilotSettings/Picker"
-import { dollars, nameOf, tokens } from "../PilotSettings/providers"
+import { ProviderMark } from "../../../../shared/components/ModelSelect"
+import { count, dollars, nameOf } from "../PilotSettings/providers"
 
 const kinds = [
     { value: "model", label: "By model" },
@@ -32,7 +33,10 @@ export function Breakdown({ groups, total }: { groups: UsageGroup[]; total: numb
                 <thead>
                     <tr className="border-b text-left text-muted">
                         <th className="py-1 font-normal">
-                            {kinds.find((one) => one.value === kind)!.label.slice(3)}
+                            {kinds
+                                .find((one) => one.value === kind)!
+                                .label.slice(3)
+                                .replace(/^./, (c) => c.toUpperCase())}
                         </th>
                         <th className="py-1 text-right font-normal">Calls</th>
                         <th className="py-1 text-right font-normal">Failed</th>
@@ -44,11 +48,16 @@ export function Breakdown({ groups, total }: { groups: UsageGroup[]; total: numb
                 <tbody>
                     {rows.map((one) => (
                         <tr key={one.key} className="border-b border-line">
-                            <td className="py-1 break-all">{label(one)}</td>
+                            <td className="py-1">
+                                <span className="flex items-center gap-2">
+                                    {one.provider && <ProviderMark provider={one.provider} />}
+                                    <span className="break-all">{label(one)}</span>
+                                </span>
+                            </td>
                             <td className="py-1 text-right tabular-nums">{one.calls}</td>
                             <td className="py-1 text-right tabular-nums">{one.failed}</td>
                             <td className="py-1 text-right tabular-nums">
-                                {tokens(one.inputTokens + one.outputTokens)}
+                                {count(one.inputTokens + one.outputTokens)}
                             </td>
                             <td className="py-1 text-right tabular-nums">{dollars(one.cost)}</td>
                             <td className="py-1 text-right tabular-nums">

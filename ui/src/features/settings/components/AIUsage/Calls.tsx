@@ -1,68 +1,148 @@
 import type { AIUsageCallsRow } from "@kam/api"
-import { fullText } from "../../../../shared/lib/dates"
-import { dollars, failures, nameOf, tokens } from "../PilotSettings/providers"
+import { useState } from "react"
+import { DialogDescription, DialogTitle, cn } from "@kam/ui"
+import { ProviderMark, effortName } from "../../../../shared/components/ModelSelect"
+import { dayOnly, fullText, timeText } from "../../../../shared/lib/dates"
+import { Popup } from "../Kit/Dialog"
+import { count, dollars, failures, nameOf } from "../PilotSettings/providers"
 
 const seconds = (ms: number | null) => (ms == null ? "–" : (ms / 1000).toFixed(1) + " s")
+const number = (n: number | null) => (n == null ? "–" : count(n))
 
-function outcome(call: AIUsageCallsRow) {
-    if (call.status === "stopped") return "Stopped"
-    if (call.status === "failed") return failures[call.failure as keyof typeof failures] || "Failed"
-    return "Done"
+const note = "block text-xs text-muted"
+
+const badge =
+    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+
+/** Done in green, stopped in grey, failed in red; a failure opens what is known of it. */
+function Outcome({ call, open }: { call: AIUsageCallsRow; open: () => void }) {
+    if (call.status === "done")
+        return (
+            <span className={cn(badge, "bg-green-500/10 text-green-700 dark:text-green-400")}>
+                Done
+            </span>
+        )
+    if (call.status === "stopped")
+        return <span className={cn(badge, "bg-muted text-muted")}>Stopped</span>
+    return (
+        <button
+            type="button"
+            onClick={open}
+            className={cn(
+                badge,
+                "bg-red-500/10 text-red-700 hover:bg-red-500/20 dark:text-red-400",
+            )}
+        >
+            Failed
+        </button>
+    )
+}
+
+function Failure({ call }: { call: AIUsageCallsRow }) {
+    const why = failures[call.failure as keyof typeof failures]
+    return (
+        <>
+            <DialogTitle>The call failed</DialogTitle>
+            <DialogDescription>
+                {call.modelName} through {call.account || "a removed account"} of{" "}
+                {nameOf(call.provider)}
+                {call.createdAt && ", " + fullText(call.createdAt)}.
+            </DialogDescription>
+            {why && <p>{why}</p>}
+            <div className="grid gap-1">
+                <strong className="font-medium">What the provider said</strong>
+                <p className="rounded-md bg-muted/50 px-3 py-2 font-mono text-xs wrap-anywhere">
+                    {call.failureDetail || "Nothing more is known."}
+                </p>
+                {!why && (
+                    <small>
+                        When a provider refuses the request itself, only its status and request
+                        number are kept, because its words can quote what someone wrote.
+                    </small>
+                )}
+            </div>
+        </>
+    )
 }
 
 /** The newest calls, one row each. */
 export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
+    const [shown, setShown] = useState<AIUsageCallsRow | null>(null)
     return (
         <section aria-labelledby="usage-calls" className="grid gap-2">
             <h3 id="usage-calls" className="font-semibold">
                 Newest calls
             </h3>
             <div className="overflow-x-auto">
-                <table className="w-full min-w-160">
+                <table className="w-full min-w-120 table-fixed">
+                    <colgroup>
+                        <col className="w-18" />
+                        <col />
+                        <col className="w-20" />
+                        <col className="w-28" />
+                        <col className="w-18" />
+                    </colgroup>
                     <thead>
                         <tr className="border-b text-left text-muted">
                             <th className="py-1 font-normal">When</th>
                             <th className="py-1 font-normal">Model</th>
-                            <th className="py-1 font-normal">Account</th>
                             <th className="py-1 font-normal">Outcome</th>
-                            <th className="py-1 text-right font-normal">In</th>
-                            <th className="py-1 text-right font-normal">Out</th>
+                            <th className="py-1 text-right font-normal">Tokens in → out</th>
                             <th className="py-1 text-right font-normal">Cost</th>
-                            <th className="py-1 text-right font-normal">Took</th>
                         </tr>
                     </thead>
                     <tbody>
                         {calls.map((one) => (
-                            <tr key={one.id} className="border-b border-line">
-                                <td className="py-1 whitespace-nowrap">
-                                    {one.createdAt && fullText(one.createdAt)}
+                            <tr key={one.id} className="border-b border-line align-top">
+                                <td
+                                    className="py-1.5"
+                                    title={one.createdAt ? fullText(one.createdAt) : undefined}
+                                >
+                                    {one.createdAt && (
+                                        <>
+                                            {timeText(one.createdAt)}
+                                            <small className={note}>{dayOnly(one.createdAt)}</small>
+                                        </>
+                                    )}
                                 </td>
-                                <td className="py-1">
-                                    {one.model}
-                                    <small className="block text-xs text-muted">
-                                        {nameOf(one.provider)}
-                                        {one.effort && " · " + one.effort}
+                                <td className="py-1.5 pr-3">
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        <ProviderMark provider={one.provider} />
+                                        <span className="truncate" title={one.model}>
+                                            {one.modelName}
+                                        </span>
+                                    </span>
+                                    <small className={cn(note, "truncate pl-5.5")}>
+                                        {[
+                                            one.account || "A removed account",
+                                            one.effort && effortName(one.effort),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" · ")}
                                     </small>
                                 </td>
-                                <td className="py-1">{one.account || "Removed"}</td>
-                                <td className="py-1">{outcome(one)}</td>
-                                <td className="py-1 text-right tabular-nums">
-                                    {one.inputTokens == null ? "–" : tokens(one.inputTokens)}
+                                <td className="py-1.5">
+                                    <Outcome call={one} open={() => setShown(one)} />
                                 </td>
-                                <td className="py-1 text-right tabular-nums">
-                                    {one.outputTokens == null ? "–" : tokens(one.outputTokens)}
+                                <td className="py-1.5 text-right tabular-nums">
+                                    {one.inputTokens == null && one.outputTokens == null
+                                        ? "–"
+                                        : number(one.inputTokens) +
+                                          " → " +
+                                          number(one.outputTokens)}
                                 </td>
-                                <td className="py-1 text-right tabular-nums">
+                                <td className="py-1.5 text-right tabular-nums">
                                     {one.cost == null ? "–" : dollars(one.cost)}
-                                </td>
-                                <td className="py-1 text-right tabular-nums">
-                                    {seconds(one.durationMs)}
+                                    <small className={note}>{seconds(one.durationMs)}</small>
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
+            <Popup value={shown} onClose={() => setShown(null)}>
+                {(call) => <Failure call={call} />}
+            </Popup>
         </section>
     )
 }

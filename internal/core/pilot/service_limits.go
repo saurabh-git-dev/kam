@@ -174,6 +174,9 @@ func (a *Asking) called(ctx context.Context, one assistant.Provider, model strin
 		call.Status = "stopped"
 	case failure != nil:
 		call.Status, call.Failure = "failed", assistant.Failure(failure)
+		if detail := assistant.Explain(failure); detail != nil {
+			call.Detail = support.Cut(detail.Error(), 1000)
+		}
 	}
 	err := a.s.Tx(ctx, func(tx pgx.Tx) error {
 		id, err := a.s.AI.Record(ctx, tx, call)

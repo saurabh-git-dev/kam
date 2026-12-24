@@ -194,6 +194,8 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	give(claude, 400, spendingLimit)
 	s.check(ask("Anyone?"), true, `"ending":"failed"`, "spending limit is reached")
 	last("anthropic", "You have reached your specified API usage limits. (status 400)")
+	// The call keeps what the provider said, for the AI usage page.
+	s.check(s.call("owner", "GET", "/integrations/ai/usage?days=1", "", 200), true, `"failure":"balance","failureDetail":"You have reached your specified API usage limits. (status 400)"`)
 	s.check(s.call("owner", "GET", accounts+"/anthropic", "", 200), true, `"failure":"balance"`)
 
 	// Without an account that is on, AI is off.

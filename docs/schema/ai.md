@@ -96,6 +96,7 @@ erDiagram
 | cost | double precision | yes |  |
 | duration_ms | bigint | yes |  |
 | created_at | timestamp with time zone |  | now() |
+| failure_detail | text |  | ''::text |
 
 - FOREIGN KEY (ai_account_id) REFERENCES ai_accounts(id) ON DELETE SET NULL
 - PRIMARY KEY (id)

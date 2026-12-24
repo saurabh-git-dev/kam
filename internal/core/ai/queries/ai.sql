@@ -86,10 +86,10 @@ WHERE a.enabled AND m.enabled AND (a.all_models OR EXISTS(SELECT 1 FROM ai_accou
 ORDER BY (a.failed_at IS NOT NULL AND a.failed_at>now()-interval '5 minutes'),a."position",a.created_at,a.id;
 
 -- name: RecordAIUsage :one
-INSERT INTO ai_usage(provider,model,ai_account_id,effort,status,failure,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,
+INSERT INTO ai_usage(provider,model,ai_account_id,effort,status,failure,failure_detail,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,
  input_price,output_price,cache_read_price,cache_write_price,cost,duration_ms)
 VALUES(sqlc.arg(provider)::text,sqlc.arg(model)::text,sqlc.narg(ai_account_id)::uuid,sqlc.arg(effort)::text,sqlc.arg(status)::text,
- sqlc.arg(failure)::text,sqlc.narg(input_tokens)::bigint,sqlc.narg(output_tokens)::bigint,sqlc.narg(cache_read_tokens)::bigint,
+ sqlc.arg(failure)::text,sqlc.arg(failure_detail)::text,sqlc.narg(input_tokens)::bigint,sqlc.narg(output_tokens)::bigint,sqlc.narg(cache_read_tokens)::bigint,
  sqlc.narg(cache_write_tokens)::bigint,sqlc.narg(input_price)::double precision,sqlc.narg(output_price)::double precision,
  sqlc.narg(cache_read_price)::double precision,sqlc.narg(cache_write_price)::double precision,sqlc.narg(cost)::double precision,
  sqlc.arg(duration_ms)::bigint)
@@ -139,25 +139,27 @@ GROUP BY d.day ORDER BY d.day;
 
 -- name: AIUsageGroups :many
 -- The same, by model, provider, account and effort. A removed account has no name.
-SELECT g.kind::text AS kind,g.key::text AS key,g.label::text AS label,count(*)::bigint AS calls,
+SELECT g.kind::text AS kind,g.key::text AS key,g.label::text AS label,g.provider::text AS provider,count(*)::bigint AS calls,
  (count(*) FILTER (WHERE u.status='failed'))::bigint AS failed,
  coalesce(sum(u.input_tokens),0)::bigint AS input_tokens,coalesce(sum(u.output_tokens),0)::bigint AS output_tokens,
  coalesce(sum(u.cost),0)::double precision AS cost
 FROM ai_usage u LEFT JOIN ai_accounts a ON a.id=u.ai_account_id
 LEFT JOIN ai_models m ON m.provider=u.provider AND m.model=u.model
-CROSS JOIN LATERAL (VALUES ('model',u.provider||'/'||u.model,coalesce(nullif(m.name,''),u.model)),('provider',u.provider,u.provider),
- ('account',coalesce(u.ai_account_id::text,''),coalesce(a.name,'')),('effort',u.effort,u.effort)) AS g(kind,key,label)
+CROSS JOIN LATERAL (VALUES ('model',u.provider||'/'||u.model,coalesce(nullif(m.name,''),u.model),u.provider),('provider',u.provider,u.provider,u.provider),
+ ('account',coalesce(u.ai_account_id::text,''),coalesce(a.name,''),u.provider),('effort',u.effort,u.effort,'')) AS g(kind,key,label,provider)
 WHERE u.created_at>=sqlc.arg(since)::timestamptz AND u.created_at<sqlc.arg(until)::timestamptz
  AND (sqlc.arg(provider)::text='' OR u.provider=sqlc.arg(provider)::text)
  AND (sqlc.narg(account)::uuid IS NULL OR u.ai_account_id=sqlc.narg(account)::uuid)
  AND (sqlc.arg(model)::text='' OR u.model=sqlc.arg(model)::text)
-GROUP BY g.kind,g.key,g.label ORDER BY g.kind,coalesce(sum(u.cost),0) DESC,count(*) DESC,g.label;
+GROUP BY g.kind,g.key,g.label,g.provider ORDER BY g.kind,coalesce(sum(u.cost),0) DESC,count(*) DESC,g.label;
 
 -- name: AIUsageCalls :many
 -- The newest calls of the same.
-SELECT u.id,u.created_at,u.provider,u.model,coalesce(a.name,'')::text AS account,u.effort,u.status,u.failure,
+SELECT u.id,u.created_at,u.provider,u.model,coalesce(nullif(m.name,''),u.model)::text AS model_name,
+ coalesce(a.name,'')::text AS account,u.effort,u.status,u.failure,u.failure_detail,
  u.input_tokens,u.output_tokens,u.cache_read_tokens,u.cache_write_tokens,u.cost,u.duration_ms
 FROM ai_usage u LEFT JOIN ai_accounts a ON a.id=u.ai_account_id
+LEFT JOIN ai_models m ON m.provider=u.provider AND m.model=u.model
 WHERE u.created_at>=sqlc.arg(since)::timestamptz AND u.created_at<sqlc.arg(until)::timestamptz
  AND (sqlc.arg(provider)::text='' OR u.provider=sqlc.arg(provider)::text)
  AND (sqlc.narg(account)::uuid IS NULL OR u.ai_account_id=sqlc.narg(account)::uuid)
@@ -165,10 +167,12 @@ WHERE u.created_at>=sqlc.arg(since)::timestamptz AND u.created_at<sqlc.arg(until
 ORDER BY u.id DESC LIMIT 100;
 
 -- name: AIUsageChoices :many
--- What usage can be narrowed to: every provider, account and model that was ever used, the account by its name now.
+-- What usage can be narrowed to: every provider, account and model that was ever used, the account and the model by
+-- their names now.
 SELECT DISTINCT g.kind::text AS kind,g.key::text AS key,g.label::text AS label,g.provider::text AS provider
 FROM ai_usage u LEFT JOIN ai_accounts a ON a.id=u.ai_account_id
-CROSS JOIN LATERAL (VALUES ('provider',u.provider,u.provider,u.provider),('model',u.model,u.model,u.provider),
+LEFT JOIN ai_models m ON m.provider=u.provider AND m.model=u.model
+CROSS JOIN LATERAL (VALUES ('provider',u.provider,u.provider,u.provider),('model',u.model,coalesce(nullif(m.name,''),u.model),u.provider),
  ('account',coalesce(u.ai_account_id::text,''),coalesce(a.name,''),u.provider)) AS g(kind,key,label,provider)
 WHERE g.key<>'' AND g.label<>''
 ORDER BY 1,4,3;

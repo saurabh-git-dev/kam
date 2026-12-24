@@ -6,6 +6,7 @@ import { Listed, Section } from "../../SettingsParts"
 import { Bars } from "../PilotNumbers/Bars"
 import { Filter, periods } from "../PilotSettings/Filter"
 import { Picker } from "../PilotSettings/Picker"
+import { ProviderMark } from "../../../../shared/components/ModelSelect"
 import { dollars, nameOf, tokens } from "../PilotSettings/providers"
 import { Breakdown } from "./Breakdown"
 import { Calls } from "./Calls"
@@ -41,6 +42,7 @@ export function AIUsage() {
             .map((one) => ({
                 value: one.key,
                 label: kind === "provider" ? nameOf(one.label) : one.label,
+                icon: <ProviderMark provider={kind === "provider" ? one.key : one.provider} />,
             }))
     return (
         <Section

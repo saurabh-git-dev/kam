@@ -1,5 +1,5 @@
 import type { AIUsageTotalsRow } from "@kam/api"
-import { dollars, tokens } from "../PilotSettings/providers"
+import { count, dollars } from "../PilotSettings/providers"
 
 /** How much more or less than the same time before, or nothing when there was nothing to compare with. */
 function change(now: number, before: number) {
@@ -21,12 +21,12 @@ export function Headline({
     days: number
 }) {
     const speed = now.timedMs
-        ? Math.round(now.timedOutput / (now.timedMs / 1000)) + " tokens/s"
+        ? count(Math.round(now.timedOutput / (now.timedMs / 1000))) + "/s"
         : "–"
     const tiles: [string, string, string | undefined][] = [
         ["Cost", dollars(now.cost), change(now.cost, before.cost)],
         ["Calls", now.calls.toLocaleString(), change(now.calls, before.calls)],
-        ["Tokens", tokens(all(now)), change(all(now), all(before))],
+        ["Tokens", count(all(now)), change(all(now), all(before))],
         ["Failed", now.calls ? Math.round((now.failed / now.calls) * 100) + "%" : "–", undefined],
         ["Saved by the cache", dollars(now.cacheSavings), undefined],
         ["Output speed", speed, undefined],

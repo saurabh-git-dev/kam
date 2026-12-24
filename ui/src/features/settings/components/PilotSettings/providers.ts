@@ -4,7 +4,10 @@ import { listAccountsOptions } from "../../../../shared/api/hooks/ai"
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })
 
-export const tokens = (count: number) => compact.format(count) + " tokens"
+/** A count in a few characters, such as 1.2K, for a table whose column says what it counts. */
+export const count = (n: number) => compact.format(n)
+
+export const tokens = (n: number) => count(n) + " tokens"
 
 export const dollars = (amount: number) => "$" + amount.toFixed(amount > 0 && amount < 0.01 ? 4 : 2)
 

@@ -1,6 +1,6 @@
 import { cn } from "@kam/ui"
 import type { AIUsageTotalsRow } from "@kam/api"
-import { dollars, tokens } from "../PilotSettings/providers"
+import { count as amount, dollars } from "../PilotSettings/providers"
 
 /** Where the tokens and the money went: fresh input, the cache and the output. */
 export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
@@ -36,7 +36,7 @@ export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
                                 <span aria-hidden className={cn("size-2 rounded-full", colour)} />
                                 {name}
                             </td>
-                            <td className="py-1 text-right tabular-nums">{tokens(count)}</td>
+                            <td className="py-1 text-right tabular-nums">{amount(count)}</td>
                             <td className="py-1 text-right tabular-nums">{dollars(cost)}</td>
                         </tr>
                     ))}

@@ -1,4 +1,4 @@
-import { Picker } from "./Picker"
+import { Picker, type PickerItem } from "./Picker"
 
 const all = "*"
 
@@ -14,7 +14,7 @@ export function Filter({
     /** The choice that is no filter, such as "All models". */
     every: string
     value?: string
-    items: { value: string; label: string }[]
+    items: PickerItem[]
     onChange: (value: string | undefined) => void
 }) {
     const listed =

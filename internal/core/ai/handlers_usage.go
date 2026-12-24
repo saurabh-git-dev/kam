@@ -31,9 +31,11 @@ type UsageAnswer struct {
 }
 
 type UsageGroup struct {
-	Kind         string  `json:"kind" enum:"model,provider,account,effort"`
-	Key          string  `json:"key"`
-	Label        string  `json:"label"`
+	Kind  string `json:"kind" enum:"model,provider,account,effort"`
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	// Provider is the provider of a model or an account; empty for an effort, which any provider has.
+	Provider     string  `json:"provider"`
 	Calls        int64   `json:"calls"`
 	Failed       int64   `json:"failed"`
 	InputTokens  int64   `json:"inputTokens"`

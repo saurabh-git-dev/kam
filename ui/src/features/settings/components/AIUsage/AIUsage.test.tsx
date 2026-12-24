@@ -36,6 +36,7 @@ const usage: UsageAnswer = {
     groups: [
         {
             kind: "model",
+            provider: "anthropic",
             key: "anthropic/claude-opus-5-5",
             label: "Claude Opus 5.5",
             calls: 10,
@@ -46,6 +47,7 @@ const usage: UsageAnswer = {
         },
         {
             kind: "account",
+            provider: "anthropic",
             key: "",
             label: "",
             calls: 10,
@@ -114,5 +116,45 @@ describe("AI usage", () => {
                 expect.anything(),
             ),
         )
+    })
+    it("marks each call's outcome, and opens what the provider said of a failure", async () => {
+        const call = {
+            id: 1,
+            createdAt: "2026-12-24T06:48:39Z",
+            provider: "anthropic",
+            model: "claude-haiku-4-5-20251001",
+            modelName: "Claude Haiku 4.5",
+            account: "Default",
+            effort: "",
+            failure: "",
+            inputTokens: null,
+            outputTokens: null,
+            cacheReadTokens: null,
+            cacheWriteTokens: null,
+            cost: null,
+            durationMs: 900,
+        }
+        vi.spyOn(aiApi, "usage").mockResolvedValue({
+            ...usage,
+            calls: [
+                { ...call, status: "failed", failureDetail: "status 400 req_011" },
+                {
+                    ...call,
+                    id: 2,
+                    status: "done",
+                    failureDetail: "",
+                    inputTokens: 28_233,
+                    cost: 0.001,
+                },
+            ],
+        })
+        renderPage(<AIUsage />)
+        const calls = await screen.findByRole("region", { name: "Newest calls" })
+        expect(calls.textContent).toContain("28.2K")
+        expect(calls.textContent).not.toContain("tokens")
+        expect(screen.getByText("Done")).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Failed" }))
+        const dialog = await screen.findByRole("dialog", { hidden: true })
+        expect(dialog.textContent).toContain("status 400 req_011")
     })
 })
