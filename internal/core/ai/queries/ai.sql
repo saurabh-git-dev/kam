@@ -84,3 +84,20 @@ ORDER BY m.provider,lower(CASE WHEN m.name='' THEN m.model ELSE m.name END),m.mo
 SELECT a.id,a.name,a.provider,a.sealed_key,a.failure FROM ai_accounts a JOIN ai_models m ON m.id=sqlc.arg(model)::uuid AND m.provider=a.provider
 WHERE a.enabled AND m.enabled AND (a.all_models OR EXISTS(SELECT 1 FROM ai_account_models x WHERE x.account_id=a.id AND x.model_id=m.id))
 ORDER BY (a.failed_at IS NOT NULL AND a.failed_at>now()-interval '5 minutes'),a."position",a.created_at,a.id;
+
+-- name: RecordAIUsage :one
+INSERT INTO ai_usage(provider,model,ai_account_id,effort,status,failure,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,
+ input_price,output_price,cache_read_price,cache_write_price,cost,duration_ms)
+VALUES(sqlc.arg(provider)::text,sqlc.arg(model)::text,sqlc.narg(ai_account_id)::uuid,sqlc.arg(effort)::text,sqlc.arg(status)::text,
+ sqlc.arg(failure)::text,sqlc.narg(input_tokens)::bigint,sqlc.narg(output_tokens)::bigint,sqlc.narg(cache_read_tokens)::bigint,
+ sqlc.narg(cache_write_tokens)::bigint,sqlc.narg(input_price)::double precision,sqlc.narg(output_price)::double precision,
+ sqlc.narg(cache_read_price)::double precision,sqlc.narg(cache_write_price)::double precision,sqlc.narg(cost)::double precision,
+ sqlc.arg(duration_ms)::bigint)
+RETURNING id;
+
+-- name: AISpentThisMonth :one
+-- What every call cost this month, in dollars. Months begin at midnight UTC.
+SELECT coalesce(sum(cost),0)::double precision FROM ai_usage WHERE created_at>=date_trunc('month',now(),'UTC');
+
+-- name: AIModelPrices :one
+SELECT input_price,output_price,cache_read_price,cache_write_price,price_tiers FROM ai_models WHERE id=sqlc.arg(id)::uuid;

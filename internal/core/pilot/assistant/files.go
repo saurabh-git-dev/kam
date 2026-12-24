@@ -221,36 +221,3 @@ func mediaResult(result Result) map[string]any {
 	return map[string]any{"type": "tool_result", "tool_use_id": result.Call.ID, "content": content, "is_error": result.Failed}
 }
 
-// mediaSize finds the encoded media in a message, which counts as about Weight and not as its own length.
-func mediaSize(content json.RawMessage) (encoded, weight int) {
-	if !bytes.Contains(content, []byte(`"base64"`)) {
-		return 0, 0
-	}
-	var blocks []struct {
-		Content json.RawMessage
-	}
-	if json.Unmarshal(content, &blocks) != nil {
-		return 0, 0
-	}
-	for _, block := range blocks {
-		var inner []struct {
-			Type   string
-			Source struct{ Data string }
-		}
-		if json.Unmarshal(block.Content, &inner) != nil {
-			continue
-		}
-		for _, one := range inner {
-			if one.Source.Data == "" {
-				continue
-			}
-			encoded += len(one.Source.Data)
-			if one.Type == "image" {
-				weight += 15_000
-			} else {
-				weight += len(one.Source.Data) / 20
-			}
-		}
-	}
-	return encoded, weight
-}

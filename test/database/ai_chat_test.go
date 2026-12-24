@@ -195,13 +195,17 @@ func TestPilotChat(t *testing.T) {
 		}
 		return out
 	}
-	settings := func(day int) {
+	settings := func(day float64) {
 		t.Helper()
 		if number("SELECT count(*) FROM ai_accounts") == 0 {
 			call("owner", "POST", "/integrations/ai/registry/claude/defaults", "", 200)
 			call("owner", "POST", "/integrations/ai/accounts/claude", fmt.Sprintf(`{"name":"Default","allModels":true,"enabled":true,"key":%q}`, key), 201)
 		}
-		call("owner", "POST", "/integrations/ai", fmt.Sprintf(`{"enabled":true,"personDailyTokens":%d,"monthlyTokens":500000000}`, day), 204)
+		// Every task asks Claude Opus 5.5, unless a test set another model.
+		exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank)
+SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
+WHERE m.provider='claude' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
+		call("owner", "POST", "/integrations/ai", fmt.Sprintf(`{"enabled":true,"personDailyAllowance":%g,"teamMonthlyAllowance":500}`, day), 204)
 	}
 
 	// A chat can only be about work its owner can read.
@@ -209,7 +213,7 @@ func TestPilotChat(t *testing.T) {
 	call("member", "POST", "/ai/chats", `{"item":"SEC-1"}`, 404)
 	chat := start("member", `{"projects":["TST"],"item":"TST-1"}`)
 	call("member", "POST", chat+"/messages", `{"text":"Hi"}`, 409)
-	settings(100_000_000)
+	settings(100)
 	for _, bad := range []string{`{}`, `{"text":"  "}`, `{"text":"a","retry":true}`, `{"text":"` + strings.Repeat("a", items.ItemTextLimit+1) + `"}`} {
 		call("member", "POST", chat+"/messages", bad, 422)
 	}
@@ -234,7 +238,7 @@ func TestPilotChat(t *testing.T) {
 	check(string(second.Messages[2]), false, "hunter2", "OPS checkout")
 
 	// Text for a wiki page: the place it goes to is sent along, and without Look nothing is read.
-	page, used := start("member", `{}`), number("SELECT max(id) FROM pilot_usage")
+	page, used := start("member", `{}`), number("SELECT max(id) FROM ai_usage")
 	replies = []string{scripted("end_turn", block{"text", "Better words.", ""})}
 	out = call("member", "POST", page+"/messages", `{"text":"Improve the wording","writing":{"title":"Plan","before":"api_key=hunter2hunter2","selected":"Some </selected> words"}}`, 200)
 	check(out, true, "Better words.")
@@ -292,7 +296,7 @@ func TestPilotChat(t *testing.T) {
 		t.Fatal("a refused text was sent to Claude")
 	}
 	call("member", "POST", page+"/remove", `{}`, 204)
-	exec("DELETE FROM pilot_usage WHERE id>$1", used)
+	exec("DELETE FROM ai_usage WHERE id>$1", used)
 	prompts = prompts[:2]
 
 	// The next question sends everything before it unchanged, also after the scope changed.
@@ -321,10 +325,15 @@ func TestPilotChat(t *testing.T) {
 	found := string(sent(3).Messages[len(sent(3).Messages)-1])
 	check(found, true, "TST-1", "OPS-1", "Release guide")
 	check(found, false, "SEC")
-	if n := number("SELECT count(*) FROM pilot_usage WHERE status='done' AND feature='chat'"); n != 2 {
-		t.Fatalf("want one usage row per answer, got %d", n)
+	// One row for each call, each with what it cost and the answer it was made for.
+	if n := number("SELECT count(*) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id WHERE u.status='done' AND r.feature='chat' AND r.task='chat' AND r.status='done' AND u.ai_account_id=(SELECT id FROM ai_accounts WHERE name='Default') AND abs(u.cost-0.006)<1e-9"); n != 4 {
+		t.Fatalf("want one usage row per call, got %d", n)
 	}
-	if n := number("SELECT sum(input_tokens+output_tokens+reserved_tokens) FROM pilot_usage"); n != 4*(1000+100) {
+	// Each message Pilot wrote names the request that wrote it, and through it the calls.
+	if n := number("SELECT count(DISTINCT m.request_id) FROM pilot_messages m JOIN pilot_requests r ON r.id=m.request_id AND r.chat_id=m.chat_id WHERE m.role='assistant' AND m.chat_id=$1", strings.TrimPrefix(chat, "/ai/chats/")); n != 2 {
+		t.Fatalf("the answers name %d requests, want 2", n)
+	}
+	if n := number("SELECT sum(input_tokens+output_tokens) FROM ai_usage"); n != 4*(1000+100) {
 		t.Fatalf("unexpected tokens %d", n)
 	}
 	shown := call("member", "GET", chat, "", 200)
@@ -485,9 +494,9 @@ func TestPilotChat(t *testing.T) {
 	}
 
 	// The budget holds between the lookups of one answer. What was found stays.
-	exec("DELETE FROM pilot_usage")
-	// The first call fits, and the next one would not after it used 20,100 tokens.
-	settings(52_000)
+	exec("DELETE FROM ai_usage")
+	// The first call is made, and after it cost 8.2 cents no other is.
+	settings(0.05)
 	chat = start("member", `{}`)
 	replies = []string{scripted("tool_use", block{"tool", "get_item", `{"key":"TST-1"}`})}
 	body = nil
@@ -495,10 +504,10 @@ func TestPilotChat(t *testing.T) {
 	out = ask("member", chat, "Cost")
 	check(out, true, `"ending":"limit"`, "AI limit was reached")
 	check(call("member", "GET", chat, "", 200), true, `"item":"TST-1"`, `"ending":"limit"`)
-	if n := number("SELECT sum(input_tokens+output_tokens+reserved_tokens) FROM pilot_usage"); n != 20000+100 {
+	if n := number("SELECT sum(input_tokens+output_tokens) FROM ai_usage"); n != 20000+100 {
 		t.Fatalf("unexpected tokens %d", n)
 	}
-	settings(100_000_000)
+	settings(100)
 
 	live := httptest.NewUnstartedServer(server)
 	live.Config.ReadTimeout, live.Config.WriteTimeout = 200*time.Millisecond, 200*time.Millisecond
@@ -553,14 +562,14 @@ func TestPilotChat(t *testing.T) {
 		t.Fatal("stopping did not cancel the model call")
 	}
 	for range 50 {
-		if number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 {
+		if number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
 	check(call("member", "GET", chat, "", 200), true, "Once upon", `"ending":"stopped"`)
 	// The output so far is estimated on the high side, since its count arrives only at the end.
-	if n := number("SELECT input_tokens+output_tokens+reserved_tokens FROM pilot_usage ORDER BY id DESC LIMIT 1"); n <= 1000 || n > 1000+1000 {
+	if n := number("SELECT input_tokens+output_tokens FROM ai_usage ORDER BY id DESC LIMIT 1"); n <= 1000 || n > 1000+1000 {
 		t.Fatalf("a stopped answer used %d tokens", n)
 	}
 	body, replies = nil, []string{scripted("end_turn", block{"text", "The end", ""})}
@@ -577,10 +586,10 @@ func TestPilotChat(t *testing.T) {
 	})
 
 	t.Run("web pages", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		web := func(body string, want int) string {
 			t.Helper()
-			return call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":100000000,"monthlyTokens":500000000,`+body+`}`, want)
+			return call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":100,"teamMonthlyAllowance":500,`+body+`}`, want)
 		}
 		chat := start("member", `{}`)
 		replies = []string{scripted("end_turn", block{"text", "Hello", ""})}
@@ -591,7 +600,7 @@ func TestPilotChat(t *testing.T) {
 		web(`"webMode":"everything","webSites":[]`, 422)
 		web(`"webMode":"list","webSites":["https://Docs.Example.org/start?x=1","*.example.com","docs.example.org"]`, 204)
 		check(call("owner", "GET", "/integrations/ai", "", 200), true, `"webSites":["docs.example.org","example.com"]`)
-		settings(100_000_000)
+		settings(100)
 		check(call("owner", "GET", "/integrations/ai", "", 200), true, `"webMode":"list"`)
 
 		page := `{"type":"web_fetch_result","url":"https://docs.example.org/limits","retrieved_at":"2026-12-14T00:00:00Z","content":{"type":"document","title":"Limits","citations":null,"source":{"type":"text","media_type":"text/plain","data":"The limit is 25 MB."}}}`
@@ -621,20 +630,20 @@ func TestPilotChat(t *testing.T) {
 		web(`"webMode":"off","webSites":[]`, 204)
 	})
 	t.Run("long answers", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		testLongAnswers(t, suggestionTest{db: db, number: number, call: call, start: start, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
 	})
 	t.Run("answers in comments", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		testPilotReplies(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
 			func(next ...string) { replies = next }, func() []string { return prompts })
 	})
 	t.Run("other services", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		testPilotConnections(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
 	})
 	t.Run("tools kept to roles", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		testPilotToolRoles(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
 	})
 	t.Run("archived projects", func(t *testing.T) {
@@ -650,18 +659,18 @@ func TestPilotChat(t *testing.T) {
 		testWebhooks(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check})
 	})
 	t.Run("questions from Slack", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		testSlackAsk(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
 	})
 	t.Run("several providers", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		testAIProviders(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})
 	})
 	t.Run("the registry of models", func(t *testing.T) {
 		testAIRegistry(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})
 	})
 	t.Run("files and pull requests", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		storage, files := newTestStorage(t)
 		s.Attachments = storage
 		old := server
@@ -697,14 +706,14 @@ func TestPilotChat(t *testing.T) {
 			files, func(next ...string) { replies = next }, func() []string { return prompts })
 	})
 	t.Run("code of repositories", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		exec("INSERT INTO github_accounts(person_id,github_user_id,login,encrypted_token) VALUES ($1,1,'casey',$2)", owner, cipher.Seal(nil, nil, []byte(`{"access_token":"casey"}`), github.UserTokenScope(app.SealScope, owner.String())))
 		testPilotCode(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
 			func(next ...string) { replies = next }, func() []string { return prompts }, func(next func(*http.Request) io.ReadCloser) { body = next })
 	})
 
 	t.Run("instructions and ratings", func(t *testing.T) {
-		settings(100_000_000)
+		settings(100)
 		path := "/integrations/ai/instructions"
 		call("member", "GET", path, "", 403)
 		call("member", "POST", path, `{"chats":"Mine"}`, 403)
@@ -715,7 +724,7 @@ func TestPilotChat(t *testing.T) {
 		if n := number("SELECT count(*) FROM instance_history WHERE action='Changed the instructions for Pilot' AND detail LIKE 'Chats: Call customers partners.%Summaries: Be short.'"); n != 1 {
 			t.Fatal("the history does not show the change")
 		}
-		settings(100_000_000)
+		settings(100)
 		check(call("owner", "GET", path, "", 200), true, `"chats":"Call customers partners."`)
 
 		// They come after the fixed rules, which stay whole.
@@ -765,7 +774,7 @@ func TestPilotChat(t *testing.T) {
 		call("member", "GET", "/integrations/ai/numbers", "", 403)
 		numbers := call("owner", "GET", "/integrations/ai/numbers", "", 200)
 		check(numbers, true, `{"good":false,"reason":"missing","count":1}`, `{"good":true,"reason":"","count":1}`, "The date.",
-			`"kind":"provider","name":"claude"`, `"cost":0,"priced":0`)
+			`"kind":"task","name":"chat"`, `"kind":"model","name":"claude-opus-5-5"`, `"priced":`)
 		check(numbers, false, "hunter2", "Jordan", "member@example.test")
 		// The use of each person has names, for those who manage AI only, and nothing of what was asked.
 		call("member", "GET", "/integrations/ai/numbers/people", "", 403)
@@ -800,7 +809,7 @@ func TestPilotChat(t *testing.T) {
 		($1,'Kept summary','Summaries',now(),now()-interval '100 days'),
 		($1,'Old summary','Summaries',now(),now()-interval '200 days'),
 		($1,'Archived, no category','',now(),now()-interval '30 days')`, member)
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":2000000,"monthlyTokens":50000000,"archivedDays":150}`, 204)
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":150}`, 204)
 	check(call("owner", "GET", "/integrations/ai", "", 200), true, `"archivedDays":150`)
 	if n, err := q.DiscardArchivedChats(ctx); err != nil || n != 1 {
 		t.Fatalf("discarded %d archived chats: %v", n, err)
@@ -811,5 +820,5 @@ func TestPilotChat(t *testing.T) {
 	if n := number("SELECT count(*) FROM pilot_chats WHERE title IN ('Kept summary','Archived, no category')"); n != 2 {
 		t.Fatalf("%d chats are left", n)
 	}
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":2000000,"monthlyTokens":50000000,"archivedDays":0}`, 422)
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)
 }

@@ -141,7 +141,6 @@ result: {
     "Output": 10,
     "CacheRead": 0,
     "CacheWrite": 0,
-    "Cost": null,
     "Provider": "openai"
   }
 }
@@ -150,5 +149,3 @@ result: [
   "claude \"down\" status 529 down req_golden",
   "openai \"\" connection failed"
 ]
-result: 704
-result: 84419

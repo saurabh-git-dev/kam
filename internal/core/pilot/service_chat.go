@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/pilot/queries"
-	"kam/internal/platform/product"
 )
 
 // The lines of an answer as it is written (application/x-ndjson): ChatQuiet, ChatThinking, ChatThought, ChatText, ChatStep and last ChatEnd.
@@ -73,9 +72,8 @@ type Answer struct {
 	Who       assistant.Caller
 	Chat      uuid.UUID
 	Providers assistant.Providers
-	Usage     int64
+	Asking    *Asking
 	Used      assistant.Usage
-	Model     string
 	History   []assistant.Message
 	Web       assistant.Web
 	Sources   assistant.Sources
@@ -90,8 +88,8 @@ type Answer struct {
 }
 
 // Run goes back and forth with the model until it has answered. Each finished round is saved as it happens.
-// An unfinished round returns its text, and the tokens to keep when it is unknown whether the call was billed.
-func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error) {
+// An unfinished round returns its text.
+func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 	lookups, read, pauses, after := 0, 0, 0, 0
 	mayLook, mayRead := assistant.MaxLookups, assistant.MaxRead
 	if a.Research != "" {
@@ -102,10 +100,9 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 	}
 	text := written{gap: "\n\n"}
 	for round := 0; ; round++ {
-		estimate := a.Providers.ReserveChat(a.History, a.Web, a.Outside.Offers)
 		if round > 0 {
-			if err := a.Service.growAI(ctx, a.Usage, a.Used.Tokens()+estimate); err != nil {
-				return "", 0, err
+			if err := a.Asking.Within(ctx); err != nil {
+				return "", err
 			}
 		}
 		last := a.NoLookups || full()
@@ -126,22 +123,16 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 		reply, err := a.Providers.Chat(ctx, a.History, a.Web, a.Outside.Offers, last, hears)
 		read += reply.Read
 		a.Used = a.Used.Add(reply.Usage)
-		if reply.Model != "" {
-			a.Model = reply.Model
-		}
 		if err != nil {
 			a.logEarly(ctx, reply, err)
 			if reply.Full && ctx.Err() == nil {
 				if another, err := a.goOn(ctx, reply, &text); err != nil {
-					return reply.Text, 0, err
+					return reply.Text, err
 				} else if another {
 					continue
 				}
 			}
-			if reply.Model == "" && !assistant.Unbilled(err) && ctx.Err() == nil {
-				held = estimate
-			}
-			return reply.Text, held, err
+			return reply.Text, err
 		}
 		text.tried = false
 		spoken := assistant.Message{Role: "assistant", Content: reply.Content}
@@ -149,10 +140,10 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 			// The model stopped in the middle of reading pages. It goes on when it gets its own words back.
 			if pauses++; pauses > 5 {
 				a.logEarly(ctx, reply, assistant.ErrCutOff)
-				return reply.Text, 0, assistant.ErrCutOff
+				return reply.Text, assistant.ErrCutOff
 			}
 			if err := a.save(ctx, nil, nil, spoken); err != nil {
-				return reply.Text, 0, err
+				return reply.Text, err
 			}
 			a.History = append(a.History, spoken)
 			text.add(reply.Final, "\n\n")
@@ -160,7 +151,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 		}
 		if len(reply.Calls) == 0 {
 			a.Final = strings.TrimSpace(text.said + text.gap + reply.Final)
-			return "", 0, a.save(ctx, nil, nil, spoken)
+			return "", a.save(ctx, nil, nil, spoken)
 		}
 		if text.gap == "" {
 			// The rest of that text came with these lookups, and only the text after them is the answer.
@@ -188,7 +179,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 			lookups++
 			read += len(result.Text) + assistant.Weight(result.Media)
 			if ctx.Err() != nil {
-				return reply.Text, 0, ctx.Err()
+				return reply.Text, ctx.Err()
 			}
 			if step := assistant.Describe(call, &result); step.Suggests {
 				// Its card can only be used once it is saved.
@@ -206,7 +197,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, held int64, err error
 		found, kept := assistant.Results(results)
 		// A request and its results are saved together, because the model refuses one without the other.
 		if err := a.save(ctx, projects, made, spoken, kept); err != nil {
-			return reply.Text, 0, err
+			return reply.Text, err
 		}
 		for _, step := range ready {
 			a.Emit(ChatStep{Step: step})
@@ -281,7 +272,11 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 			}
 		}
 		for _, message := range messages {
-			if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: a.Chat, Role: message.Role, Content: message.Content}); err != nil {
+			row := queries.AddAIMessageParams{ChatID: a.Chat, Role: message.Role, Content: message.Content}
+			if message.Role == "assistant" {
+				row.RequestID = a.Asking.Request()
+			}
+			if err := q.AddAIMessage(ctx, row); err != nil {
 				return err
 			}
 		}
@@ -345,22 +340,6 @@ func ChatTitle(question string) string {
 		return strings.TrimSpace(string(title[:79])) + "…"
 	}
 	return string(title)
-}
-
-func (s Service) growAI(ctx context.Context, usage, tokens int64) error {
-	return s.Tx(ctx, func(tx pgx.Tx) error {
-		q := s.Queries.WithTx(tx)
-		if _, err := q.LockAISettings(ctx); errors.Is(err, pgx.ErrNoRows) {
-			return Refusal{409, "AI was turned off in this " + product.Name + "."}
-		} else if err != nil {
-			return err
-		}
-		count, err := q.GrowAIUsage(ctx, queries.GrowAIUsageParams{ID: usage, Tokens: tokens})
-		if err == nil && count == 0 {
-			err = Refusal{429, "The AI limit was reached before this answer was finished. A workspace admin can raise it."}
-		}
-		return err
-	})
 }
 
 // KeepResearching says that longer work is still going on, and calls stop when the person ended it. The returned function

@@ -116,7 +116,7 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	used := func() string {
 		t.Helper()
 		var provider, model string
-		if err := s.db.QueryRow(t.Context(), "SELECT provider,model FROM pilot_usage ORDER BY id DESC LIMIT 1").Scan(&provider, &model); err != nil {
+		if err := s.db.QueryRow(t.Context(), "SELECT provider,model FROM ai_usage ORDER BY id DESC LIMIT 1").Scan(&provider, &model); err != nil {
 			t.Fatal(err)
 		}
 		return provider + " " + model
@@ -189,7 +189,7 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	s.check(s.call("owner", "GET", tasks, "", 200), true, `"task":"chat","models":[{"model":"`+other+`","effort":"","available":false}],"uses":[]`)
 
 	// With nobody else to ask, the person reads what is wrong, and not to try again.
-	s.call("owner", "POST", tasks+"/chat", `{"models":[]}`, 204)
+	s.call("owner", "POST", tasks+"/chat", `{"models":[{"model":"`+opus+`","effort":"medium"}]}`, 204)
 	s.call("owner", "POST", accounts+"/claude/"+spare, `{"name":"Spare","allModels":true}`, 204)
 	give(claude, 400, spendingLimit)
 	s.check(ask("Anyone?"), true, `"ending":"failed"`, "spending limit is reached")
@@ -200,7 +200,6 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	s.call("owner", "POST", accounts+"/claude/"+first, `{"name":"Default","allModels":true}`, 204)
 	s.check(s.call("member", "GET", "/ai", "", 200), true, `"enabled":false`)
 	s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"Hi"}`, 409)
-	s.call("owner", "POST", tasks+"/summary", `{"models":[]}`, 204)
 	for _, one := range []string{"/claude/" + first, "/claude/" + spare, "/openai/" + theirs} {
 		s.call("owner", "POST", accounts+one+"/remove", "", 204)
 	}

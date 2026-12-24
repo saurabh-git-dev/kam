@@ -1,16 +1,21 @@
 package pilot
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
+	"kam/internal/core/ai"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/product"
+	"kam/internal/platform/support"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const KeyProblem = "The AI provider rejected the API key of this workspace. Someone who manages AI needs to check it."
@@ -53,53 +58,153 @@ func AllowProjects(who *assistant.Caller, projects []queries.AIProjectsRow) {
 	}
 }
 
-// ReserveAI holds the most tokens that a call may use, when that stays within the limits. FinishAI settles it.
-func (s Service) ReserveAI(ctx context.Context, who assistant.Caller, project pgtype.UUID, feature string, tokens int64) (int64, error) {
-	tx, err := s.DB.Begin(ctx)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback(ctx)
-	q := s.Queries.WithTx(tx)
-	limits, err := q.LockAISettings(ctx)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, Refusal{409, "AI is turned off in this " + product.Name + "."}
-	}
-	if err != nil {
-		return 0, err
-	}
-	spend, err := q.AISpend(ctx, who.Person)
-	if err != nil {
-		return 0, err
-	}
-	switch {
-	case feature == Research && spend.Researching > 0:
-		return 0, Refusal{409, "Pilot is still looking into something else for you. Wait until it finishes, or stop it."}
-	case feature != Research && spend.Running > 0:
-		return 0, Refusal{409, "Pilot is still working on your last request. Try again when it finishes."}
-	case spend.PersonToday+tokens > limits.PersonDailyTokens:
-		return 0, Refusal{429, "You have reached today's AI limit. It resets at midnight UTC."}
-	case spend.KamMonth+tokens > limits.MonthlyTokens:
-		return 0, Refusal{429, "This " + product.Name + " has reached this month's AI limit. An admin can raise it."}
-	}
-	id, err := q.ReserveAIUsage(ctx, queries.ReserveAIUsageParams{PersonID: who.Person, ProjectID: project, Feature: feature, ReservedTokens: tokens})
-	if err != nil {
-		return 0, err
-	}
-	return id, tx.Commit(ctx)
+// Request is what a person asks Pilot: where in kam it was asked, and for which project and chat.
+type Request struct {
+	Feature, Task string
+	Project       pgtype.UUID
+	Chat          uuid.UUID
 }
 
-// FinishAI records what a call used. Held tokens keep counting against the limits, for a call that failed when it is
-// unknown whether it was billed. It goes on when the request was cancelled, because the call was made either way.
-func (s Service) FinishAI(ctx context.Context, usage int64, status, model string, used assistant.Usage, held int64) {
-	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-	defer cancel()
-	row := queries.FinishAIUsageParams{ID: usage, Status: status, Provider: used.Provider, Model: model, InputTokens: used.Input,
-		OutputTokens: used.Output, CacheReadTokens: used.CacheRead, CacheWriteTokens: used.CacheWrite, HeldTokens: held}
-	if used.Cost != nil {
-		row.InputCost, row.OutputCost, row.TotalCost = used.Cost.Input, used.Cost.Output, &used.Cost.Total
+// Asking is a request that is being answered. Each call the providers make for it is written down by the AI service
+// and named here.
+type Asking struct {
+	s      Service
+	person uuid.UUID
+	// Number names the request.
+	Number int64
+}
+
+// Begin lets a request start when AI is on, the person is not being answered already and their allowance is not
+// used up. Every call the providers make for it is then written down. End closes it.
+func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who assistant.Caller, asked Request) (*Asking, error) {
+	a := &Asking{s: s, person: who.Person}
+	err := s.Tx(ctx, func(tx pgx.Tx) error {
+		q := s.Queries.WithTx(tx)
+		limits, err := q.LockAISettings(ctx)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Refusal{409, "AI is turned off in this " + product.Name + "."}
+		}
+		if err != nil {
+			return err
+		}
+		running, err := q.RunningRequests(ctx, who.Person)
+		if err != nil {
+			return err
+		}
+		for _, one := range running {
+			// Longer research runs next to other questions, but only one at a time.
+			switch {
+			case one.Feature == Research && asked.Feature == Research:
+				return Refusal{409, "Pilot is still looking into something else for you. Wait until it finishes, or stop it."}
+			case one.Feature != Research && asked.Feature != Research && !one.Old:
+				return Refusal{409, "Pilot is still working on your last request. Try again when it finishes."}
+			}
+		}
+		if err := spent(ctx, tx, who.Person, limits.PersonDailyAllowance, limits.PersonMonthlyAllowance, limits.TeamMonthlyAllowance); err != nil {
+			return err
+		}
+		a.Number, err = q.OpenRequest(ctx, queries.OpenRequestParams{PersonID: who.Person, ProjectID: asked.Project, ChatID: support.Maybe(asked.Chat),
+			Feature: asked.Feature, Task: asked.Task})
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
-	if err := s.Queries.FinishAIUsage(finish, row); err != nil {
+	providers.Used = a.called
+	return a, nil
+}
+
+// spent refuses when an allowance is used up. An allowance that is not set is no limit. The call that passes one is
+// still answered, because what a call costs is only known after it.
+func spent(ctx context.Context, db pgx.Tx, person uuid.UUID, daily, monthly, team *float64) error {
+	mine, err := queries.New(db).PersonSpent(ctx, person)
+	var all float64
+	if err == nil {
+		all, err = ai.SpentThisMonth(ctx, db)
+	}
+	switch {
+	case err != nil:
+		return err
+	case daily != nil && mine.Today >= *daily:
+		return Refusal{429, "You have reached today's AI limit. It resets at midnight UTC."}
+	case monthly != nil && mine.Month >= *monthly:
+		return Refusal{429, "You have reached this month's AI limit. It resets when the month ends."}
+	case team != nil && all >= *team:
+		return Refusal{429, "This " + product.Name + " has reached this month's AI limit. An admin can raise it."}
+	}
+	return nil
+}
+
+// Within says whether the answer may go on with another call: AI is still on and no allowance is used up.
+func (a *Asking) Within(ctx context.Context) error {
+	limits, err := a.s.Queries.Allowances(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Refusal{409, "AI was turned off in this " + product.Name + "."}
+	}
+	if err != nil {
+		return err
+	}
+	var refusal Refusal
+	err = a.s.Tx(ctx, func(tx pgx.Tx) error {
+		return spent(ctx, tx, a.person, limits.PersonDailyAllowance, limits.PersonMonthlyAllowance, limits.TeamMonthlyAllowance)
+	})
+	if errors.As(err, &refusal) {
+		return Refusal{429, "The AI limit was reached before this answer was finished. A workspace admin can raise it."}
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
+// called writes a call down and names it as one of this request's, at once. It goes on when the request was
+// cancelled, because the call was made either way.
+func (a *Asking) called(ctx context.Context, one assistant.Provider, model string, used assistant.Usage, took time.Duration, failure error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	call := ai.Called{Account: one.Account, Provider: one.Kind, Model: one.ModelID, Answered: cmp.Or(model, one.Model), Effort: one.Effort,
+		Status: "done", Reported: used.Tokens() > 0 || used.CacheRead > 0 || used.CacheWrite > 0, Usage: used, Duration: took}
+	switch {
+	case errors.Is(failure, context.Canceled):
+		call.Status = "stopped"
+	case failure != nil:
+		call.Status, call.Failure = "failed", assistant.Failure(failure)
+	}
+	err := a.s.Tx(ctx, func(tx pgx.Tx) error {
+		id, err := a.s.AI.Record(ctx, tx, call)
+		if err != nil {
+			return err
+		}
+		return a.s.Queries.WithTx(tx).AddRequestCall(ctx, queries.AddRequestCallParams{UsageID: id, RequestID: a.Number})
+	})
+	if err != nil {
 		log.Print("AI usage could not be recorded")
 	}
+}
+
+// Ended says how a request ended: done when it answered, stopped when the person stopped it, else failed.
+func Ended(err error) string {
+	switch {
+	case err == nil:
+		return "done"
+	case errors.Is(err, context.Canceled) || errors.Is(err, ErrStopped):
+		return "stopped"
+	}
+	return "failed"
+}
+
+// End closes the request with how it ended. It goes on when the request was cancelled.
+func (a *Asking) End(ctx context.Context, status string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := a.s.Queries.EndRequest(ctx, queries.EndRequestParams{ID: a.Number, Status: status}); err != nil {
+		log.Print("the end of an AI request could not be recorded")
+	}
+}
+
+// Request is the request that wrote a message of Pilot.
+func (a *Asking) Request() *int64 {
+	if a == nil {
+		return nil
+	}
+	return &a.Number
 }

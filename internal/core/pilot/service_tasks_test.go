@@ -12,7 +12,7 @@ func TestTaskModels(t *testing.T) {
 	plain, opus, gone := uuid.New(), uuid.New(), uuid.New()
 	available := []ai.Available{
 		{ID: plain, Model: "plain", EffortLevels: []string{}},
-		{ID: opus, Model: startModel, EffortLevels: []string{"low", "medium", "high"}},
+		{ID: opus, Model: "opus", EffortLevels: []string{"low", "medium", "high"}},
 	}
 	names := func(list []TaskModel) (out string) {
 		for _, m := range list {
@@ -21,18 +21,16 @@ func TestTaskModels(t *testing.T) {
 		return out
 	}
 	for name, test := range map[string]struct {
-		task string
 		set  []Chosen
 		have []ai.Available
 		want string
 	}{
-		"nothing set uses the start model":       {TaskSummary, nil, available, startModel + ":low "},
-		"nothing set, start model cannot answer": {TaskChat, nil, available[:1], "plain: "},
-		"nothing can answer":                     {TaskChat, nil, nil, ""},
-		"the set order, without what is gone":    {TaskGeneral, []Chosen{{plain, "high"}, {gone, ""}, {opus, "high"}}, available, "plain: " + startModel + ":high "},
-		"what was set is gone, no other is used": {TaskGeneral, []Chosen{{gone, ""}}, available, ""},
+		"nothing set, nothing used":              {nil, available, ""},
+		"the set order, without what is gone":    {[]Chosen{{plain, "high"}, {gone, ""}, {opus, "high"}}, available, "plain: opus:high "},
+		"what was set is gone, no other is used": {[]Chosen{{gone, ""}}, available, ""},
+		"what was set cannot answer":             {[]Chosen{{opus, "low"}}, available[:1], ""},
 	} {
-		if got := names(taskModels(test.task, test.set, test.have)); got != test.want {
+		if got := names(taskModels(test.set, test.have)); got != test.want {
 			t.Errorf("%s: got %q, want %q", name, got, test.want)
 		}
 	}

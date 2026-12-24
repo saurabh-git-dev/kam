@@ -215,5 +215,5 @@ func TestGoldenFallback(t *testing.T) {
 			reports = append(reports, fmt.Sprintf("%s %q %v", one.Kind, failure, Reason(err)))
 		}}
 	answer, err := p.Complete(t.Context(), goldenRequest())
-	golden(t, "fallback", g, answer, err, reports, Reserve(goldenRequest()), p.ReserveChat(goldenHistory, Web{On: true}, goldenOffers))
+	golden(t, "fallback", g, answer, err, reports)
 }

@@ -203,17 +203,14 @@ func (a *Answer) Once(ctx context.Context, feature string) (err error) {
 	if a.Providers, err = a.Service.Providers(ctx, task, ""); err != nil {
 		return err
 	}
-	if a.Usage, err = a.Service.ReserveAI(ctx, a.Who, pgtype.UUID{}, feature, a.Providers.ReserveChat(a.History, a.Web, a.Outside.Offers)); err != nil {
+	if a.Asking, err = a.Service.Begin(ctx, &a.Providers, a.Who, Request{Feature: feature, Task: task, Chat: a.Chat}); err != nil {
 		return err
 	}
-	status, unsure := "failed", int64(0)
-	defer func() { a.Service.FinishAI(ctx, a.Usage, status, a.Model, a.Used, unsure) }()
+	defer func() { a.Asking.End(ctx, Ended(err)) }()
 	if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: a.Chat, Role: "user", Content: a.History[0].Content}); err != nil {
 		return err
 	}
-	if _, unsure, err = a.Run(ctx); err == nil {
-		status = "done"
-	}
+	_, err = a.Run(ctx)
 	return err
 }
 

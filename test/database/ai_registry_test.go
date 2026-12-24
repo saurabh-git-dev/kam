@@ -142,9 +142,12 @@ func testTaskModels(t *testing.T, s suggestionTest, first, second, limited strin
 	s.call("member", "GET", tasks, "", 403)
 	s.call("member", "POST", tasks+"/chat", `{"models":[]}`, 403)
 	s.call("owner", "POST", tasks+"/nothing", `{"models":[]}`, 404)
-	// Only the second account is on, and it may use one model.
+	// Only the second account is on, and it may use one model. A task nobody set a model for has none.
+	for _, task := range []string{"chat", "summary", "general"} {
+		s.call("owner", "POST", tasks+"/"+task, `{"models":[]}`, 204)
+	}
 	shown := s.call("owner", "GET", tasks, "", 200)
-	s.check(shown, true, `"task":"chat","models":[],"uses":[{"model":"`+limited+`"`, `"task":"general"`, `"available":[{"id":"`+limited+`"`)
+	s.check(shown, true, `"task":"chat","models":[],"uses":[]`, `"task":"general"`, `"available":[{"id":"`+limited+`"`)
 	var other string
 	if err := s.db.QueryRow(t.Context(), "SELECT id::text FROM ai_models WHERE provider='claude' AND id<>$1 AND enabled ORDER BY model LIMIT 1", limited).Scan(&other); err != nil {
 		t.Fatal(err)

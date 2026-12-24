@@ -229,7 +229,7 @@ func model(t *testing.T, kind string) {
 			t.Errorf("%s: %s with a wrong key gives %v, not the key failure", kind, what, err)
 		}
 	}
-	if reply.Usage.Cost != nil || answer.Usage.Cost != nil || reply.Usage.Tokens() != 0 || answer.Usage.Tokens() != 0 {
+	if reply.Usage.Tokens() != 0 || answer.Usage.Tokens() != 0 {
 		t.Errorf("%s: a refused call reported usage: %+v, %+v", kind, reply.Usage, answer.Usage)
 	}
 	for _, to := range way.sent {

@@ -39,7 +39,7 @@ func (s Service) Providers(ctx context.Context, task, effort string) (assistant.
 		}
 		for _, seat := range seats {
 			failed[seat.Account] = seat.Failed
-			out.List = append(out.List, assistant.Provider{Kind: seat.Provider, Key: seat.Key, Model: model.Model, Effort: model.Effort, Account: seat.Account})
+			out.List = append(out.List, assistant.Provider{Kind: seat.Provider, Key: seat.Key, Model: model.Model, Effort: model.Effort, Account: seat.Account, ModelID: model.ID})
 		}
 	}
 	if len(out.List) == 0 {

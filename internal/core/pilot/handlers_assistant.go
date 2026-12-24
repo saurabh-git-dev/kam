@@ -86,12 +86,16 @@ func (s Handlers) AISettings(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	usage, err := s.Queries.AIUsageByPerson(c.Request.Context())
+	if settings.Unsaved {
+		settings.PersonDailyAllowance, settings.TeamMonthlyAllowance = new(2.0), new(50.0)
+	}
+	usage, err := s.Queries.SpentByPerson(c.Request.Context())
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, AISettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, KeepUnclear: settings.KeepUnclear, PersonDailyTokens: settings.PersonDailyTokens, MonthlyTokens: settings.MonthlyTokens, Usage: usage, WebMode: settings.WebMode, WebSites: settings.WebSites, ArchivedDays: settings.ArchivedDays})
+	c.JSON(200, AISettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, KeepUnclear: settings.KeepUnclear, PersonDailyAllowance: settings.PersonDailyAllowance, PersonMonthlyAllowance: settings.PersonMonthlyAllowance,
+		TeamMonthlyAllowance: settings.TeamMonthlyAllowance, Usage: usage, WebMode: settings.WebMode, WebSites: settings.WebSites, ArchivedDays: settings.ArchivedDays})
 }
 
 func (s Handlers) SaveAISettings(c *gin.Context) {
@@ -127,7 +131,8 @@ func (s Handlers) SaveAISettings(c *gin.Context) {
 		aiError(c, Refusal{Status: 409, Message: "Add an AI provider under Integrations before turning AI on."})
 		return
 	}
-	params := queries.ConfigureAIParams{Enabled: input.Enabled, PersonDailyTokens: input.PersonDailyTokens, MonthlyTokens: input.MonthlyTokens, WebMode: input.WebMode, WebSites: input.WebSites, KeepUnclear: input.KeepUnclear, ArchivedDays: input.ArchivedDays}
+	params := queries.ConfigureAIParams{Enabled: input.Enabled, PersonDailyAllowance: input.PersonDailyAllowance, PersonMonthlyAllowance: input.PersonMonthlyAllowance,
+		TeamMonthlyAllowance: input.TeamMonthlyAllowance, WebMode: input.WebMode, WebSites: input.WebSites, KeepUnclear: input.KeepUnclear, ArchivedDays: input.ArchivedDays}
 	if err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if err := q.ConfigureAI(ctx, params); err != nil {
@@ -235,20 +240,12 @@ func (s Handlers) askClaude(c *gin.Context, who assistant.Caller, project pgtype
 	if err != nil {
 		return "", err
 	}
-	usage, err := s.Service.ReserveAI(ctx, who, project, feature, assistant.Reserve(request))
+	asking, err := s.Service.Begin(ctx, &providers, who, Request{Feature: feature, Task: TaskSummary, Project: project})
 	if err != nil {
 		return "", err
 	}
 	answer, failure := providers.Complete(ctx, request)
-	status, held := "done", int64(0)
-	if failure != nil {
-		status = "failed"
-		// A timeout or dropped connection may still be billed, so its reserved tokens stay.
-		if answer.Model == "" && !assistant.Unbilled(failure) {
-			held = assistant.Reserve(request)
-		}
-	}
-	s.Service.FinishAI(ctx, usage, status, answer.Model, answer.Usage, held)
+	asking.End(ctx, Ended(failure))
 	switch {
 	case failure == nil:
 		return answer.Text, nil
@@ -268,9 +265,11 @@ func (s Handlers) askClaude(c *gin.Context, who assistant.Caller, project pgtype
 
 type SaveAISettingsInput struct {
 	Enabled bool `json:"enabled,omitempty"`
-	// The limits count input and output tokens, up to 100 billion, which also catches a mistyped number.
-	PersonDailyTokens int64 `json:"personDailyTokens,omitempty" check:"min=0,max=100000000000"`
-	MonthlyTokens     int64 `json:"monthlyTokens,omitempty" check:"min=0,max=100000000000"`
+	// The allowances are in dollars: per person a day and a month, and for everyone a month. Left out, there is no
+	// such limit. A million also catches a mistyped number.
+	PersonDailyAllowance   *float64 `json:"personDailyAllowance,omitempty" check:"min=0,max=1000000"`
+	PersonMonthlyAllowance *float64 `json:"personMonthlyAllowance,omitempty" check:"min=0,max=1000000"`
+	TeamMonthlyAllowance   *float64 `json:"teamMonthlyAllowance,omitempty" check:"min=0,max=1000000"`
 	// Without these, what was saved stays.
 	WebMode     *string  `json:"webMode,omitempty" enum:"off,list,any"`
 	WebSites    []string `json:"webSites,omitempty" check:"max=1400" doc:"Up to 50 websites once repeats are left out."`
@@ -307,15 +306,18 @@ type AIStatusAnswer struct {
 }
 
 type AISettingsAnswer struct {
-	Enabled           bool                         `json:"enabled"`
-	HasProvider       bool                         `json:"hasProvider"`
-	KeepUnclear       bool                         `json:"keepUnclear"`
-	PersonDailyTokens int64                        `json:"personDailyTokens"`
-	MonthlyTokens     int64                        `json:"monthlyTokens"`
-	Usage             []queries.AIUsageByPersonRow `json:"usage"`
-	WebMode           string                       `json:"webMode" enum:"off,list,any"`
-	WebSites          []string                     `json:"webSites"`
-	ArchivedDays      int32                        `json:"archivedDays"`
+	Enabled     bool `json:"enabled"`
+	HasProvider bool `json:"hasProvider"`
+	KeepUnclear bool `json:"keepUnclear"`
+	// The allowances are in dollars. Null is no limit.
+	PersonDailyAllowance   *float64 `json:"personDailyAllowance" nullable:"true"`
+	PersonMonthlyAllowance *float64 `json:"personMonthlyAllowance" nullable:"true"`
+	TeamMonthlyAllowance   *float64 `json:"teamMonthlyAllowance" nullable:"true"`
+	// Usage is what each person used this month, the one who spent most first.
+	Usage        []queries.SpentByPersonRow `json:"usage"`
+	WebMode      string                     `json:"webMode" enum:"off,list,any"`
+	WebSites     []string                   `json:"webSites"`
+	ArchivedDays int32                      `json:"archivedDays"`
 }
 
 // tokenLimitsNotice asks an admin to set the limits in tokens; older versions had them in dollars.

@@ -79,11 +79,6 @@ func TooLong(err error) bool {
 		func(words string) bool { return strings.Contains(text, words) })
 }
 
-// Unbilled reports whether the API turned a request down before running it.
-func Unbilled(err error) bool {
-	return errors.Is(err, ErrKey) || Refused(err)
-}
-
 // Explain gives the words of the provider, for people who manage AI. A refusal of the request itself can quote what
 // someone wrote, so it gives only the status.
 func Explain(err error) error {

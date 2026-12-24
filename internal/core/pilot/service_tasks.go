@@ -20,11 +20,6 @@ const (
 
 var Tasks = []string{TaskChat, TaskSummary, TaskGeneral}
 
-// startModel is what a task uses until an admin chooses, when it can answer.
-const startModel = "claude-opus-5-5"
-
-var startEffort = map[string]string{TaskChat: "medium", TaskSummary: "low", TaskGeneral: "medium"}
-
 // TaskModel is a model a task may use, with how hard it thinks there.
 type TaskModel struct {
 	ai.Available
@@ -49,8 +44,8 @@ func chosen(ctx context.Context, q *queries.Queries) (map[string][]Chosen, error
 	return out, nil
 }
 
-// TaskModels are the models of a task that can answer now, in the order to try them. A task nobody set a model for
-// uses one model: the start model when it can answer, else the first that can.
+// TaskModels are the models set for a task that can answer now, in the order to try them. A task nobody set a model
+// for has none.
 func (s Service) TaskModels(ctx context.Context, task string) ([]TaskModel, error) {
 	available, err := ai.AvailableModels(ctx, s.DB)
 	if err != nil {
@@ -60,21 +55,17 @@ func (s Service) TaskModels(ctx context.Context, task string) ([]TaskModel, erro
 	if err != nil {
 		return nil, err
 	}
-	return taskModels(task, set[task], available), nil
+	return taskModels(set[task], available), nil
 }
 
-func taskModels(task string, set []Chosen, available []ai.Available) []TaskModel {
+func taskModels(set []Chosen, available []ai.Available) []TaskModel {
 	list := []TaskModel{}
 	for _, one := range set {
 		if i := slices.IndexFunc(available, func(m ai.Available) bool { return m.ID == one.Model }); i >= 0 {
 			list = append(list, TaskModel{Available: available[i], Effort: fitEffort(one.Effort, available[i])})
 		}
 	}
-	if len(set) > 0 || len(available) == 0 {
-		return list
-	}
-	first := available[max(0, slices.IndexFunc(available, func(m ai.Available) bool { return m.Model == startModel }))]
-	return []TaskModel{{Available: first, Effort: fitEffort(startEffort[task], first)}}
+	return list
 }
 
 // fitEffort is the effort to ask a model for: none when it has none, and as asked when its levels are not known.

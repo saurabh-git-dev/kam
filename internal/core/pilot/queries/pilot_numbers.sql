@@ -20,30 +20,43 @@ SELECT good,reason,note,created_at FROM pilot_ratings
 WHERE created_at>=now()-make_interval(days=>sqlc.arg(days)::integer) AND note<>'' ORDER BY created_at DESC,id DESC LIMIT 100;
 
 -- name: AIRequestsByDay :many
-SELECT d.day::date AS day,count(a.id)::bigint AS requests,(count(a.id) FILTER (WHERE a.status='failed'))::bigint AS failed,
- coalesce(sum(a.input_tokens+a.output_tokens),0)::bigint AS tokens
+-- A request is something a person asked Pilot; its tokens are those of every call it made.
+WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
+asked AS (
+ SELECT r.id,(r.created_at AT TIME ZONE 'UTC')::date AS day,r.status,
+  (SELECT coalesce(sum(u.input_tokens+u.output_tokens),0) FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=r.id) AS tokens
+ FROM pilot_requests r,since WHERE r.status<>'running' AND r.created_at>=since.t
+)
+SELECT d.day::date AS day,count(asked.id)::bigint AS requests,(count(asked.id) FILTER (WHERE asked.status='failed'))::bigint AS failed,
+ coalesce(sum(asked.tokens),0)::bigint AS tokens
 FROM generate_series((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1,(now() AT TIME ZONE 'UTC')::date,interval '1 day') AS d(day)
-LEFT JOIN pilot_usage a ON (a.created_at AT TIME ZONE 'UTC')::date=d.day::date
- AND a.created_at>=now()-make_interval(days=>sqlc.arg(days)::integer+1) GROUP BY d.day ORDER BY d.day;
+LEFT JOIN asked ON asked.day=d.day::date GROUP BY d.day ORDER BY d.day;
 
 -- name: AIRequestsBy :many
--- A project that the reader cannot open has no name here. A cost is the sum of those the providers reported, and priced
--- counts the requests with one.
-WITH used AS (
- SELECT a.feature,a.provider,a.model,a.status,a.input_tokens,a.output_tokens,a.total_cost,CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read') THEN p.key ELSE '' END AS project
- FROM pilot_usage a LEFT JOIN projects p ON p.id=a.project_id
- WHERE a.created_at>=((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC'
+-- Requests by what asked, the setting that chose the model, the model and the project. A request that used two models
+-- counts for each. A project that the reader cannot open has no name here. Priced counts the calls with a cost.
+WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
+used AS (
+ SELECT r.id,r.feature,r.task,r.status,u.model,u.input_tokens,u.output_tokens,u.cost,
+  CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read') THEN p.key ELSE '' END AS project
+ FROM pilot_requests r CROSS JOIN since LEFT JOIN projects p ON p.id=r.project_id
+ LEFT JOIN pilot_request_calls c ON c.request_id=r.id LEFT JOIN ai_usage u ON u.id=c.usage_id
+ WHERE r.status<>'running' AND r.created_at>=since.t
 )
-SELECT by.kind::text AS kind,by.name::text AS name,count(*)::bigint AS requests,(count(*) FILTER (WHERE used.status='failed'))::bigint AS failed,
- sum(used.input_tokens)::bigint AS input_tokens,sum(used.output_tokens)::bigint AS output_tokens,
- coalesce(sum(used.total_cost),0)::double precision AS cost,count(used.total_cost)::bigint AS priced
-FROM used CROSS JOIN LATERAL (VALUES ('feature',used.feature),('provider',used.provider),('model',used.model),('project',coalesce(used.project,''))) AS by(kind,name)
-GROUP BY by.kind,by.name ORDER BY by.kind,sum(used.input_tokens+used.output_tokens) DESC,by.name;
+SELECT by.kind::text AS kind,by.name::text AS name,count(DISTINCT used.id)::bigint AS requests,
+ (count(DISTINCT used.id) FILTER (WHERE used.status='failed'))::bigint AS failed,
+ coalesce(sum(used.input_tokens),0)::bigint AS input_tokens,coalesce(sum(used.output_tokens),0)::bigint AS output_tokens,
+ coalesce(sum(used.cost),0)::double precision AS cost,count(used.cost)::bigint AS priced
+FROM used CROSS JOIN LATERAL (VALUES ('feature',used.feature),('task',used.task),('model',coalesce(used.model,'')),('project',used.project)) AS by(kind,name)
+WHERE by.kind<>'model' OR by.name<>''
+GROUP BY by.kind,by.name ORDER BY by.kind,coalesce(sum(used.input_tokens+used.output_tokens),0) DESC,by.name;
 
 -- name: AIRequestsByPerson :many
-SELECT u.id,u.name,count(*)::bigint AS requests,(count(*) FILTER (WHERE a.status='failed'))::bigint AS failed,
- sum(a.input_tokens)::bigint AS input_tokens,sum(a.output_tokens)::bigint AS output_tokens,
- coalesce(sum(a.total_cost),0)::double precision AS cost,count(a.total_cost)::bigint AS priced
-FROM pilot_usage a JOIN people u ON u.id=a.person_id
-WHERE a.created_at>=((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC'
-GROUP BY u.id,u.name ORDER BY sum(a.input_tokens+a.output_tokens) DESC,count(*) DESC,u.name;
+WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t)
+SELECT p.id,p.name,count(DISTINCT r.id)::bigint AS requests,(count(DISTINCT r.id) FILTER (WHERE r.status='failed'))::bigint AS failed,
+ coalesce(sum(u.input_tokens),0)::bigint AS input_tokens,coalesce(sum(u.output_tokens),0)::bigint AS output_tokens,
+ coalesce(sum(u.cost),0)::double precision AS cost,count(u.cost)::bigint AS priced
+FROM pilot_requests r CROSS JOIN since JOIN people p ON p.id=r.person_id
+LEFT JOIN pilot_request_calls c ON c.request_id=r.id LEFT JOIN ai_usage u ON u.id=c.usage_id
+WHERE r.status<>'running' AND r.created_at>=since.t
+GROUP BY p.id,p.name ORDER BY coalesce(sum(u.input_tokens+u.output_tokens),0) DESC,count(DISTINCT r.id) DESC,p.name;

@@ -31,13 +31,6 @@ func offerTurn(offers []Offer) []inference.Offer {
 	return out
 }
 
-func offerSize(offers []Offer) (size int) {
-	for _, offer := range offers {
-		size += len(offer.Name) + len(offer.From) + len(offer.About) + len(offer.Schema) + 100
-	}
-	return size
-}
-
 func OffersContext(offers []Offer, missing []string) string {
 	var out strings.Builder
 	if len(offers) > 0 {

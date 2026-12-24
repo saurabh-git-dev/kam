@@ -1751,7 +1751,6 @@ result: {
     "Output": 100,
     "CacheRead": 300,
     "CacheWrite": 200,
-    "Cost": null,
     "Provider": "claude"
   }
 }
@@ -1796,7 +1795,6 @@ result: {
     "Output": 100,
     "CacheRead": 300,
     "CacheWrite": 200,
-    "Cost": null,
     "Provider": "claude"
   }
 }
@@ -1809,7 +1807,6 @@ result: {
     "Output": 10,
     "CacheRead": 0,
     "CacheWrite": 0,
-    "Cost": null,
     "Provider": "claude"
   }
 }

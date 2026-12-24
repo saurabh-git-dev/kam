@@ -1,6 +1,7 @@
 -- name: AISettings :one
 SELECT coalesce(a.enabled,false)::boolean AS enabled,EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled)::boolean AS has_provider,
- coalesce(a.person_daily_tokens,2000000)::bigint AS person_daily_tokens,coalesce(a.monthly_tokens,50000000)::bigint AS monthly_tokens,
+ -- An empty allowance is no limit. Unsaved says that nothing was saved yet, so a new row's allowances apply.
+ a.person_daily_allowance,a.person_monthly_allowance,a.team_monthly_allowance,(a.one IS NULL)::boolean AS unsaved,
  coalesce(a.web_mode,'off')::text AS web_mode,coalesce(a.web_sites,'{}')::text[] AS web_sites,coalesce(a.keep_unclear,false)::boolean AS keep_unclear,
  coalesce(a.chat_instructions,'')::text AS chat_instructions,coalesce(a.summary_instructions,'')::text AS summary_instructions,
  coalesce(a.archived_days,90)::integer AS archived_days
@@ -12,12 +13,13 @@ INSERT INTO pilot_settings(chat_instructions,summary_instructions) VALUES(sqlc.a
 ON CONFLICT(one) DO UPDATE SET chat_instructions=excluded.chat_instructions,summary_instructions=excluded.summary_instructions;
 
 -- name: ConfigureAI :exec
-INSERT INTO pilot_settings(enabled,person_daily_tokens,monthly_tokens,web_mode,web_sites,keep_unclear,archived_days)
-VALUES(sqlc.arg(enabled)::boolean,sqlc.arg(person_daily_tokens)::bigint,sqlc.arg(monthly_tokens)::bigint,
+INSERT INTO pilot_settings(enabled,person_daily_allowance,person_monthly_allowance,team_monthly_allowance,web_mode,web_sites,keep_unclear,archived_days)
+VALUES(sqlc.arg(enabled)::boolean,sqlc.narg(person_daily_allowance)::double precision,sqlc.narg(person_monthly_allowance)::double precision,
+ sqlc.narg(team_monthly_allowance)::double precision,
  coalesce(sqlc.narg(web_mode)::text,'off'),coalesce(sqlc.narg(web_sites)::text[],'{}'),coalesce(sqlc.narg(keep_unclear)::boolean,false),
  coalesce(sqlc.narg(archived_days)::integer,90))
-ON CONFLICT(one) DO UPDATE SET enabled=excluded.enabled,person_daily_tokens=excluded.person_daily_tokens,
- monthly_tokens=excluded.monthly_tokens,
+ON CONFLICT(one) DO UPDATE SET enabled=excluded.enabled,person_daily_allowance=excluded.person_daily_allowance,
+ person_monthly_allowance=excluded.person_monthly_allowance,team_monthly_allowance=excluded.team_monthly_allowance,
  web_mode=coalesce(sqlc.narg(web_mode)::text,pilot_settings.web_mode),web_sites=coalesce(sqlc.narg(web_sites)::text[],pilot_settings.web_sites),
  keep_unclear=coalesce(sqlc.narg(keep_unclear)::boolean,pilot_settings.keep_unclear),
  archived_days=coalesce(sqlc.narg(archived_days)::integer,pilot_settings.archived_days);
@@ -50,35 +52,47 @@ ON CONFLICT(project_id) DO UPDATE SET mode=coalesce(sqlc.narg(mode)::text,pilot_
  read_files=coalesce(sqlc.narg(read_files)::boolean,pilot_project_settings.read_files),read_code=coalesce(sqlc.narg(read_code)::boolean,pilot_project_settings.read_code),read_source=coalesce(sqlc.narg(read_source)::boolean,pilot_project_settings.read_source),
  in_comments=coalesce(sqlc.narg(in_comments)::boolean,pilot_project_settings.in_comments);
 
+-- name: OpenRequest :one
+-- A person asks Pilot something. It is running until it ends.
+INSERT INTO pilot_requests(person_id,project_id,chat_id,feature,task)
+VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(project_id)::uuid,sqlc.narg(chat_id)::uuid,sqlc.arg(feature)::text,sqlc.arg(task)::text) RETURNING id;
+
+-- name: AddRequestCall :exec
+INSERT INTO pilot_request_calls(usage_id,request_id) VALUES(sqlc.arg(usage_id)::bigint,sqlc.arg(request_id)::bigint);
+
+-- name: EndRequest :exec
+UPDATE pilot_requests SET status=sqlc.arg(status)::text,ended_at=now() WHERE id=sqlc.arg(id)::bigint AND status='running';
+
+-- name: RunningRequests :many
+-- The requests of a person that are being answered. Old says that it runs longer than a short answer may take. One
+-- that never finished stops counting after the longest any may take.
+SELECT feature,(created_at<now()-interval '12 minutes')::boolean AS old FROM pilot_requests
+WHERE person_id=sqlc.arg(person_id)::uuid AND status='running' AND created_at>now()-interval '22 minutes';
+
+-- name: PersonSpent :one
+-- What the calls of a person's requests cost, in dollars, today and this month. Days and months begin at midnight UTC.
+SELECT coalesce(sum(u.cost) FILTER (WHERE u.created_at>=date_trunc('day',now(),'UTC')),0)::double precision AS today,
+ coalesce(sum(u.cost),0)::double precision AS month
+FROM pilot_requests r JOIN pilot_request_calls c ON c.request_id=r.id JOIN ai_usage u ON u.id=c.usage_id
+WHERE r.person_id=sqlc.arg(person_id)::uuid AND u.created_at>=date_trunc('month',now(),'UTC');
+
+-- name: SpentByPerson :many
+-- What each person's requests used this month, the one who spent most first.
+SELECT p.name,count(u.id)::bigint AS calls,coalesce(sum(u.input_tokens+u.output_tokens),0)::bigint AS tokens,
+ coalesce(sum(u.cost),0)::double precision AS cost
+FROM pilot_requests r JOIN people p ON p.id=r.person_id JOIN pilot_request_calls c ON c.request_id=r.id JOIN ai_usage u ON u.id=c.usage_id
+WHERE u.created_at>=date_trunc('month',now(),'UTC')
+GROUP BY p.id,p.name ORDER BY coalesce(sum(u.cost),0) DESC,coalesce(sum(u.input_tokens+u.output_tokens),0) DESC,p.name;
+
 -- name: LockAISettings :one
--- Serializes reservations, so requests at the same time cannot pass a limit together.
-SELECT person_daily_tokens,monthly_tokens FROM pilot_settings a WHERE a.enabled AND EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled) FOR UPDATE OF a;
+-- Serializes the start of requests, so two at the same time cannot both pass a rule. Only while AI is on.
+SELECT person_daily_allowance,person_monthly_allowance,team_monthly_allowance FROM pilot_settings a
+WHERE a.enabled AND EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled) FOR UPDATE OF a;
 
--- name: AISpend :one
--- Limits count input and output tokens, with what is held for calls that are running.
-SELECT coalesce(sum(input_tokens+output_tokens+reserved_tokens) FILTER (WHERE person_id=sqlc.arg(person_id)::uuid AND created_at>=date_trunc('day',now(),'UTC')),0)::bigint AS person_today,
- coalesce(sum(input_tokens+output_tokens+reserved_tokens),0)::bigint AS kam_month,
- -- Longer than any answer may take, so one that never finished stops blocking.
- -- Longer research runs next to other questions, but only one at a time.
- (count(*) FILTER (WHERE person_id=sqlc.arg(person_id)::uuid AND status='running' AND feature<>'research' AND created_at>now()-interval '12 minutes'))::bigint AS running,
- (count(*) FILTER (WHERE person_id=sqlc.arg(person_id)::uuid AND status='running' AND feature='research' AND created_at>now()-interval '22 minutes'))::bigint AS researching
-FROM pilot_usage WHERE created_at>=date_trunc('month',now(),'UTC');
-
--- name: ReserveAIUsage :one
-INSERT INTO pilot_usage(person_id,project_id,feature,reserved_tokens) VALUES($1,$2,$3,$4) RETURNING id;
-
--- name: FinishAIUsage :exec
--- Held tokens stay only for a call that failed in a way that may have been billed. The costs are those the provider reported.
-UPDATE pilot_usage SET status=sqlc.arg(status)::text,provider=sqlc.arg(provider)::text,model=sqlc.arg(model)::text,
- input_tokens=sqlc.arg(input_tokens)::bigint,output_tokens=sqlc.arg(output_tokens)::bigint,
- cache_read_tokens=sqlc.arg(cache_read_tokens)::bigint,cache_write_tokens=sqlc.arg(cache_write_tokens)::bigint,
- reserved_tokens=sqlc.arg(held_tokens)::bigint,input_cost=sqlc.narg(input_cost)::double precision,
- output_cost=sqlc.narg(output_cost)::double precision,total_cost=sqlc.narg(total_cost)::double precision
-WHERE id=sqlc.arg(id)::bigint;
-
--- name: AIUsageByPerson :many
-SELECT u.name,count(*)::bigint AS calls,sum(a.input_tokens+a.output_tokens+a.reserved_tokens)::bigint AS tokens FROM pilot_usage a JOIN people u ON u.id=a.person_id
-WHERE a.created_at>=date_trunc('month',now(),'UTC') GROUP BY u.id,u.name ORDER BY sum(a.input_tokens+a.output_tokens+a.reserved_tokens) DESC,u.name;
+-- name: Allowances :one
+-- The same without waiting, for a check while an answer is written. No row means AI was turned off.
+SELECT person_daily_allowance,person_monthly_allowance,team_monthly_allowance FROM pilot_settings a
+WHERE a.enabled AND EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled);
 
 -- name: SummaryChat :one
 -- The person's own summary of an item or a project, with its last answer. Only while they can still read it.
@@ -180,15 +194,6 @@ WHERE a.field='state' AND a.at>now()-interval '7 days' AND w.archived_at IS NULL
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY a.at DESC,a.id DESC LIMIT 40;
 
--- name: GrowAIUsage :execrows
--- Holds the tokens of the finished calls and the next one of the same answer. Nothing changes when that would pass a limit.
-UPDATE pilot_usage u SET reserved_tokens=sqlc.arg(tokens)::bigint FROM pilot_settings a
-WHERE u.id=sqlc.arg(id)::bigint AND a.enabled
- AND sqlc.arg(tokens)::bigint-u.reserved_tokens+(SELECT coalesce(sum(o.input_tokens+o.output_tokens+o.reserved_tokens),0) FROM pilot_usage o
-  WHERE o.person_id=u.person_id AND o.created_at>=date_trunc('day',now(),'UTC'))<=a.person_daily_tokens
- AND sqlc.arg(tokens)::bigint-u.reserved_tokens+(SELECT coalesce(sum(o.input_tokens+o.output_tokens+o.reserved_tokens),0) FROM pilot_usage o
-  WHERE o.created_at>=date_trunc('month',now(),'UTC'))<=a.monthly_tokens;
-
 -- name: CreateAIChat :one
 -- Only projects the person can read can be in the scope, and only an item in one of them can be its subject.
 INSERT INTO pilot_chats(person_id,scope,item_id,read_only,page_id,research,category,archived_at)
@@ -275,7 +280,9 @@ DELETE FROM pilot_ratings r USING pilot_messages m,pilot_chats c
 WHERE r.message_id=m.id AND c.id=m.chat_id AND m.id=sqlc.arg(message)::bigint AND c.id=sqlc.arg(chat)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 
 -- name: AddAIMessage :exec
-INSERT INTO pilot_messages(chat_id,role,content,ending) VALUES(sqlc.arg(chat_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text);
+-- A message of Pilot names the request that wrote it.
+INSERT INTO pilot_messages(chat_id,role,content,ending,request_id)
+VALUES(sqlc.arg(chat_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint);
 
 -- name: StartResearch :exec
 UPDATE pilot_chats SET working_on=sqlc.arg(usage)::bigint,working_until=now()+interval '40 seconds' WHERE id=sqlc.arg(id)::uuid;

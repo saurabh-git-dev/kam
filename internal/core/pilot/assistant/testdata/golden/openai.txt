@@ -1713,7 +1713,6 @@ result: {
     "Output": 100,
     "CacheRead": 0,
     "CacheWrite": 0,
-    "Cost": null,
     "Provider": "openai"
   }
 }
@@ -1742,7 +1741,6 @@ result: {
     "Output": 5,
     "CacheRead": 0,
     "CacheWrite": 0,
-    "Cost": null,
     "Provider": "openai"
   }
 }
@@ -1755,7 +1753,6 @@ result: {
     "Output": 10,
     "CacheRead": 0,
     "CacheWrite": 0,
-    "Cost": null,
     "Provider": "openai"
   }
 }

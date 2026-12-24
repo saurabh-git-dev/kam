@@ -8,6 +8,7 @@ import (
 
 	"kam/internal/contracts/inference"
 	"kam/internal/core/ai/queries"
+	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
 )
@@ -89,4 +90,47 @@ func (s Service) Report(ctx context.Context, account uuid.UUID, failure string) 
 	if err := s.Queries.ReportAIAccount(save, queries.ReportAIAccountParams{ID: account, Failure: failure}); err != nil {
 		log.Print("The state of an AI account could not be saved")
 	}
+}
+
+// DB is the database or a transaction of the caller.
+type DB = queries.DBTX
+
+// Called is one call to a provider: through which account, which model, how hard it thought and what it used.
+type Called struct {
+	Account  uuid.UUID
+	Provider string
+	// Model is the model in the registry. Answered is the name the provider gave, or the one that was asked.
+	Model    uuid.UUID
+	Answered string
+	Effort   string
+	// Status is done, failed or stopped. Failure says why one failed, such as balance.
+	Status, Failure string
+	// Reported is false when the provider said nothing of the tokens.
+	Reported bool
+	Usage    inference.Usage
+	Duration time.Duration
+}
+
+// Record writes a call down, with what it cost by the model's prices of now, and returns its number. The database
+// may be the caller's transaction, so that what asked can name the call with it.
+func (s Service) Record(ctx context.Context, db DB, called Called) (int64, error) {
+	row := queries.RecordAIUsageParams{Provider: called.Provider, Model: called.Answered, AiAccountID: support.Maybe(called.Account),
+		Effort: called.Effort, Status: called.Status, Failure: called.Failure, DurationMs: called.Duration.Milliseconds()}
+	if called.Reported {
+		used := called.Usage
+		row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.CacheWriteTokens = &used.Input, &used.Output, &used.CacheRead, &used.CacheWrite
+		// A model that was removed meanwhile has no prices, and the cost of its call stays unknown.
+		if prices, err := queries.New(db).AIModelPrices(ctx, called.Model); err == nil {
+			if r := rates(prices, used); r != nil {
+				cost := r.Cost(used)
+				row.InputPrice, row.OutputPrice, row.CacheReadPrice, row.CacheWritePrice, row.Cost = &r.Input, &r.Output, &r.CacheRead, &r.CacheWrite, &cost
+			}
+		}
+	}
+	return queries.New(db).RecordAIUsage(ctx, row)
+}
+
+// SpentThisMonth is what every call cost this month, in dollars.
+func SpentThisMonth(ctx context.Context, db DB) (float64, error) {
+	return queries.New(db).AISpentThisMonth(ctx)
 }

@@ -8,6 +8,7 @@ Made from the migrations of `internal/core/migrations/*_ai_*.sql`. Written by
 ```mermaid
 erDiagram
     ai_accounts }o--|| ai_account_models : "account_id"
+    ai_accounts }o--|| ai_usage : "ai_account_id"
     ai_models }o--|| ai_account_models : "model_id"
 ```
 
@@ -72,3 +73,30 @@ erDiagram
 - CHECK (((NOT enabled) OR ((input_price IS NOT NULL) AND (output_price IS NOT NULL))))
 - PRIMARY KEY (id)
 - UNIQUE (provider, model)
+
+## ai_usage
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| provider | text |  |  |
+| model | text |  |  |
+| ai_account_id | uuid | yes |  |
+| effort | text |  | ''::text |
+| status | text |  |  |
+| failure | text |  | ''::text |
+| input_tokens | bigint | yes |  |
+| output_tokens | bigint | yes |  |
+| cache_read_tokens | bigint | yes |  |
+| cache_write_tokens | bigint | yes |  |
+| input_price | double precision | yes |  |
+| output_price | double precision | yes |  |
+| cache_read_price | double precision | yes |  |
+| cache_write_price | double precision | yes |  |
+| cost | double precision | yes |  |
+| duration_ms | bigint | yes |  |
+| created_at | timestamp with time zone |  | now() |
+
+- FOREIGN KEY (ai_account_id) REFERENCES ai_accounts(id) ON DELETE SET NULL
+- PRIMARY KEY (id)
+- CREATE INDEX ai_usage_period ON ai_usage (created_at)

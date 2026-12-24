@@ -8,6 +8,7 @@ Made from the migrations of `internal/core/migrations/*_pilot_*.sql`. Written by
 ```mermaid
 erDiagram
     ai_models }o--|| pilot_task_models : "model_id"
+    ai_usage }o--|| pilot_request_calls : "usage_id"
     files }o--|| pilot_chat_files : "id"
     item_comments }o--|| pilot_replies : "answer_id"
     item_comments }o--|| pilot_replies : "question_id"
@@ -16,12 +17,13 @@ erDiagram
     people }o--|| pilot_connection_accounts : "person_id"
     people }o--|| pilot_connection_states : "person_id"
     people }o--|| pilot_replies : "person_id"
+    people }o--|| pilot_requests : "person_id"
     people }o--|| pilot_tool_calls : "person_id"
-    people }o--|| pilot_usage : "person_id"
     pilot_chats }o--|| pilot_chat_files : "chat_id"
     pilot_chats }o--|| pilot_chat_projects : "chat_id"
     pilot_chats }o--|| pilot_messages : "chat_id"
     pilot_chats }o--|| pilot_replies : "chat_id"
+    pilot_chats }o--|| pilot_requests : "chat_id"
     pilot_chats }o--|| pilot_suggestions : "chat_id"
     pilot_connections }o--|| pilot_connection_access : "connection_id"
     pilot_connections }o--|| pilot_connection_accounts : "connection_id"
@@ -30,10 +32,12 @@ erDiagram
     pilot_connections }o--|| pilot_connection_tool_access : "connection_id"
     pilot_connections }o--|| pilot_tool_calls : "connection_id"
     pilot_messages }o--|| pilot_ratings : "message_id"
+    pilot_requests }o--|| pilot_messages : "request_id"
+    pilot_requests }o--|| pilot_request_calls : "request_id"
     projects }o--|| pilot_connection_projects : "project_id"
     projects }o--|| pilot_project_settings : "project_id"
+    projects }o--|| pilot_requests : "project_id"
     projects }o--|| pilot_suggestions : "project_id"
-    projects }o--|| pilot_usage : "project_id"
     roles }o--|| pilot_connection_access : "role_kind, role"
     roles }o--|| pilot_connection_tool_access : "role_kind, role"
     wiki_pages }o--|| pilot_chats : "page_id"
@@ -223,10 +227,12 @@ erDiagram
 | created_at | timestamp with time zone |  | now() |
 | summary | jsonb | yes |  |
 | source_hash | bytea | yes |  |
+| request_id | bigint | yes |  |
 
 - CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
 - CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text])))
 - FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
+- FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
 - CREATE INDEX pilot_messages_chat ON pilot_messages (chat_id, id)
 
@@ -288,6 +294,39 @@ erDiagram
 - CREATE INDEX pilot_replies_chat ON pilot_replies (chat_id)
 - CREATE INDEX pilot_replies_item ON pilot_replies (item_id)
 
+## pilot_request_calls
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| usage_id | bigint |  |  |
+| request_id | bigint |  |  |
+
+- FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE CASCADE
+- FOREIGN KEY (usage_id) REFERENCES ai_usage(id) ON DELETE CASCADE
+- PRIMARY KEY (usage_id)
+- CREATE INDEX pilot_request_calls_request ON pilot_request_calls (request_id)
+
+## pilot_requests
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| person_id | uuid |  |  |
+| project_id | uuid | yes |  |
+| chat_id | uuid | yes |  |
+| feature | text |  |  |
+| task | text |  |  |
+| status | text |  | 'running'::text |
+| created_at | timestamp with time zone |  | now() |
+| ended_at | timestamp with time zone | yes |  |
+
+- FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE SET NULL
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+- PRIMARY KEY (id)
+- CREATE INDEX pilot_requests_period ON pilot_requests (created_at)
+- CREATE INDEX pilot_requests_running ON pilot_requests (person_id) WHERE (status = 'running'::text)
+
 ## pilot_settings
 
 | Column | Type | Null | Default |
@@ -299,16 +338,16 @@ erDiagram
 | keep_unclear | boolean |  | false |
 | chat_instructions | text |  | ''::text |
 | summary_instructions | text |  | ''::text |
-| person_daily_tokens | bigint |  | 2000000 |
-| monthly_tokens | bigint |  | 50000000 |
 | archived_days | integer |  | 90 |
+| person_daily_allowance | double precision | yes | 2 |
+| person_monthly_allowance | double precision | yes |  |
+| team_monthly_allowance | double precision | yes | 50 |
 
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
+- CHECK (((COALESCE(person_daily_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(person_monthly_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(team_monthly_allowance, (0)::double precision) >= (0)::double precision)))
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))
-- CHECK ((monthly_tokens >= 0))
 - CHECK (one)
-- CHECK ((person_daily_tokens >= 0))
 - CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text])))
 - PRIMARY KEY (one)
 
@@ -384,30 +423,3 @@ erDiagram
 - CHECK ((length(body) <= 1000))
 - PRIMARY KEY (id)
 - CREATE INDEX pilot_unclear_questions_time ON pilot_unclear_questions (created_at)
-
-## pilot_usage
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | bigint |  | identity |
-| person_id | uuid |  |  |
-| project_id | uuid | yes |  |
-| feature | text |  |  |
-| status | text |  | 'running'::text |
-| model | text |  | ''::text |
-| input_tokens | bigint |  | 0 |
-| output_tokens | bigint |  | 0 |
-| created_at | timestamp with time zone |  | now() |
-| provider | text |  | ''::text |
-| cache_read_tokens | bigint |  | 0 |
-| cache_write_tokens | bigint |  | 0 |
-| reserved_tokens | bigint |  | 0 |
-| input_cost | double precision | yes |  |
-| output_cost | double precision | yes |  |
-| total_cost | double precision | yes |  |
-
-- CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text])))
-- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
-- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
-- PRIMARY KEY (id)
-- CREATE INDEX pilot_usage_period ON pilot_usage (created_at)

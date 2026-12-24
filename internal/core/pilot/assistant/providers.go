@@ -6,6 +6,7 @@ import (
 	"kam/internal/contracts/inference"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -17,8 +18,9 @@ type Provider struct {
 	// Model is the name the provider knows the model by.
 	Model string
 	// Effort is how hard the model thinks, or empty when it has no such setting.
-	Effort  string
-	Account uuid.UUID
+	Effort string
+	// Account and ModelID say whose key it is and which model of the registry, for what is written down of the call.
+	Account, ModelID uuid.UUID
 }
 
 func (p Provider) settings(client *http.Client) inference.Settings {
@@ -57,6 +59,9 @@ type Providers struct {
 	Deep         bool
 	// Report hears how each one did. The error is nil when it answered. The failure is empty when another one would not help.
 	Report func(one Provider, failure string, err error)
+	// Used hears of every call that was made, with the model that answered, what it used and how long it took, also
+	// when it failed.
+	Used func(ctx context.Context, one Provider, model string, used inference.Usage, took time.Duration, err error)
 }
 
 // try asks one after the other until one answers. Ask returns whether the person has read something of the answer already.
@@ -82,27 +87,18 @@ func (p Providers) try(ctx context.Context, ask func(Provider) (begun bool, err 
 	return err
 }
 
+func (p Providers) used(ctx context.Context, one Provider, model string, used inference.Usage, began time.Time, err error) {
+	if p.Used != nil {
+		p.Used(ctx, one, model, used, time.Since(began), err)
+	}
+}
+
 // MaxTokens is the most that one reply of a chat may use.
 func (p Providers) MaxTokens() int64 {
 	if p.Deep {
 		return deepTokens
 	}
 	return chatTokens
-}
-
-func (p Providers) ReserveChat(history []Message, web Web, offers []Offer) int64 {
-	size := len(instructed(chatRules, p.Instructions)) + 17000 + offerSize(offers) // The own tools are about that long.
-	for _, message := range history {
-		encoded, weight := mediaSize(message.Content)
-		size += len(message.Content) - encoded + weight
-	}
-	return int64(size)/3 + web.extra() + p.MaxTokens()
-}
-
-// Reserve is the most tokens that a call may use, to hold back before it. Three bytes per token is on the high side
-// for text.
-func Reserve(r Request) int64 {
-	return int64(len(r.System)+len(r.Prompt))/3 + 200 + r.MaxTokens
 }
 
 // Hears is told what happens while a reply is written.
@@ -127,7 +123,9 @@ func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers 
 		turn.Looked = func(step Step, running bool) { begun = true; hears.Looked(step, running) }
 		var err error
 		turn.Effort = one.Effort
+		began := time.Now()
 		reply, err = one.model().Chat(ctx, one.settings(p.HTTP), turn)
+		p.used(ctx, one, reply.Model, reply.Usage, began, err)
 		// What an earlier one used before it failed belongs to this reply too.
 		reply.Usage.Provider = one.Kind
 		before = before.Add(reply.Usage)
@@ -143,7 +141,9 @@ func (p Providers) Complete(ctx context.Context, request Request) (answer Answer
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		var err error
 		request.Effort = one.Effort
+		began := time.Now()
 		answer, err = one.model().Complete(ctx, one.settings(p.HTTP), request)
+		p.used(ctx, one, answer.Model, answer.Usage, began, err)
 		answer.Usage.Provider = one.Kind
 		before = before.Add(answer.Usage)
 		answer.Usage = before

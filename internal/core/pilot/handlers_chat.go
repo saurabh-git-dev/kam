@@ -440,7 +440,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 	if a.Providers, err = s.Service.Providers(ctx, TaskChat, effort); err == nil {
 		a.Providers.Deep = chat.Research != ""
-		a.Usage, err = s.Service.ReserveAI(ctx, who, pgtype.UUID{}, feature, a.Providers.ReserveChat(a.History, a.Web, a.Outside.Offers))
+		a.Asking, err = s.Service.Begin(ctx, &a.Providers, who, Request{Feature: feature, Task: TaskChat, Chat: chat.ID})
 	}
 	if err != nil {
 		aiError(c, err)
@@ -450,8 +450,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	if chat.Research != "" && chat.Item != "" {
 		title = assistant.ResearchTitle(chat.Research, chat.Item)
 	}
-	status, unsure := "failed", int64(0)
-	settle := func() { s.Service.FinishAI(ctx, a.Usage, status, a.Model, a.Used, unsure) }
+	settle := func(status string) { a.Asking.End(ctx, status) }
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if input.Retry || drop != 0 {
@@ -462,14 +461,14 @@ func (s Handlers) AskChat(c *gin.Context) {
 			return err
 		}
 		if chat.Research != "" {
-			if err := q.StartResearch(ctx, queries.StartResearchParams{Usage: a.Usage, ID: chat.ID}); err != nil {
+			if err := q.StartResearch(ctx, queries.StartResearchParams{Usage: a.Asking.Number, ID: chat.ID}); err != nil {
 				return err
 			}
 		}
 		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title, Restore: true})
 	})
 	if err != nil {
-		settle()
+		settle("failed")
 		base.ItemError(c, err)
 		return
 	}
@@ -500,7 +499,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	defer cancel()
 	ended := func() {}
 	if chat.Research != "" {
-		ended = s.Service.KeepResearching(work, chat.ID, a.Usage, func() { stop(ErrStopped) })
+		ended = s.Service.KeepResearching(work, chat.ID, a.Asking.Number, func() { stop(ErrStopped) })
 	}
 	// Empty pieces keep proxies from closing a quiet connection while the model thinks.
 	a.Emit(ChatQuiet{})
@@ -524,16 +523,20 @@ func (s Handlers) AskChat(c *gin.Context) {
 		pinging.Wait()
 		// Before the last line, because the next question may follow it at once.
 		ended()
-		settle()
+		// An answer that was cut off, declined or limited was still answered.
+		switch ending {
+		case "stopped", "failed":
+			settle(ending)
+		default:
+			settle("done")
+		}
 		a.Emit(ChatEnd{End: true, Ending: ending, Message: message})
 	}()
 
-	partial, held, err := a.Run(run)
+	partial, err := a.Run(run)
 	if err == nil {
-		status = "done"
 		return
 	}
-	unsure = held
 	var refusal Refusal
 	switch {
 	case chat.Research == "" && ctx.Err() != nil, errors.Is(context.Cause(work), ErrStopped):
@@ -558,7 +561,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	save, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer done()
 	// The chat may have been deleted meanwhile.
-	if err := s.Queries.AddAIMessage(save, queries.AddAIMessageParams{ChatID: chat.ID, Role: "assistant", Content: assistant.PartialAnswer(partial).Content, Ending: ending}); err != nil {
+	if err := s.Queries.AddAIMessage(save, queries.AddAIMessageParams{ChatID: chat.ID, Role: "assistant", Content: assistant.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
 		log.Print("A chat answer could not be saved")
 	}
 }

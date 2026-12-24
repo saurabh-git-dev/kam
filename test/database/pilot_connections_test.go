@@ -225,7 +225,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 		raw, _ := json.Marshal(map[string]string{"body": askPilotText + "what do the docs say?"})
 		s.call("owner", "POST", "/projects/TST/items/"+item+"/comments", string(raw), 201)
 		for range 100 {
-			if len(sent()) > before && s.number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 {
+			if len(sent()) > before && s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 {
 				break
 			}
 			time.Sleep(50 * time.Millisecond)

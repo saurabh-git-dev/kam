@@ -21,7 +21,7 @@ type TaskModelsAnswer struct {
 
 type TaskSetting struct {
 	Task   string        `json:"task" enum:"chat,summary,general"`
-	Models []ChosenModel `json:"models" doc:"What was set, in the order they are tried. Empty when Pilot chooses by itself."`
+	Models []ChosenModel `json:"models" doc:"What was set, in the order they are tried."`
 	Uses   []UsedModel   `json:"uses" doc:"What the task would use now. Empty when no model can answer."`
 }
 
@@ -64,7 +64,7 @@ func (s Handlers) TaskModels(c *gin.Context) {
 			one.Models = append(one.Models, ChosenModel{Model: m.Model, Effort: m.Effort,
 				Available: slices.ContainsFunc(available, func(a ai.Available) bool { return a.ID == m.Model })})
 		}
-		for _, m := range taskModels(task, set[task], available) {
+		for _, m := range taskModels(set[task], available) {
 			one.Uses = append(one.Uses, UsedModel{Model: m.ID, Effort: m.Effort})
 		}
 		answer.Tasks[i] = one

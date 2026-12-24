@@ -27,7 +27,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	answered := func() (string, string) {
 		t.Helper()
 		for range 100 {
-			if s.number("SELECT count(*) FROM pilot_replies WHERE status='running'")+s.number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 {
+			if s.number("SELECT count(*) FROM pilot_replies WHERE status='running'")+s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 {
 				break
 			}
 			time.Sleep(50 * time.Millisecond)
@@ -214,7 +214,7 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	raw, _ := json.Marshal(map[string]string{"body": askPilotText + "what do the changes do?"})
 	s.call("owner", "POST", "/projects/TST/items/"+item+"/comments", string(raw), 201)
 	for range 100 {
-		if s.number("SELECT count(*) FROM pilot_usage WHERE status='running'") == 0 && len(sent()) >= before+2 {
+		if s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 && len(sent()) >= before+2 {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)

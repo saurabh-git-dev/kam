@@ -149,14 +149,14 @@ func TestAssistant(t *testing.T) {
 	}
 	tokens := func() (total int64) {
 		t.Helper()
-		if err := db.QueryRow(ctx, "SELECT coalesce(sum(input_tokens+output_tokens+reserved_tokens),0) FROM pilot_usage").Scan(&total); err != nil {
+		if err := db.QueryRow(ctx, "SELECT coalesce(sum(input_tokens+output_tokens),0) FROM ai_usage").Scan(&total); err != nil {
 			t.Fatal(err)
 		}
 		return total
 	}
 	summary := "/projects/TST/items/" + item.String() + "/summary"
 	settings := func(extra string) string {
-		return `{"enabled":true,"personDailyTokens":2000000,"monthlyTokens":50000000` + extra + `}`
+		return `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50` + extra + `}`
 	}
 
 	// Off until a workspace admin adds a working key.
@@ -170,7 +170,7 @@ func TestAssistant(t *testing.T) {
 	call("owner", "POST", accounts, `{"name":"Default","enabled":true}`, 422)
 	call("owner", "POST", "/integrations/ai/accounts/other", `{"name":"Default","enabled":true,"key":"`+key+`"}`, 404)
 	call("owner", "POST", accounts, `{"name":"Default","enabled":true,"key":"sk-ant-wrong-key-for-tests-0000"}`, 422)
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":-1,"monthlyTokens":1}`, 422)
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":-1,"teamMonthlyAllowance":1}`, 422)
 	call("owner", "POST", "/integrations/ai/registry/claude/defaults", "", 200)
 	call("owner", "POST", accounts, `{"name":"Default","allModels":true,"enabled":true,"key":"`+key+`"}`, 201)
 	call("owner", "POST", "/integrations/ai", settings(""), 204)
@@ -178,7 +178,14 @@ func TestAssistant(t *testing.T) {
 	saved := call("owner", "GET", accounts, "", 200)
 	has(saved, `"provider":"claude"`, `"name":"Default"`, `"keyHint":"1234"`)
 	hasNot(saved, key)
-	has(call("owner", "GET", "/integrations/ai/task-models", "", 200), `"model":"claude-opus-5-5"`)
+	// Nothing is set for a task until someone chooses: then a summary has no model.
+	has(call("owner", "GET", "/integrations/ai/task-models", "", 200), `"task":"summary","models":[],"uses":[]`)
+	has(call("member", "POST", summary, "{}", 409), "No model is available right now.")
+	var opus string
+	if err := db.QueryRow(ctx, "SELECT id::text FROM ai_models WHERE model='claude-opus-5-5'").Scan(&opus); err != nil {
+		t.Fatal(err)
+	}
+	call("owner", "POST", "/integrations/ai/task-models/summary", `{"models":[{"model":"`+opus+`","effort":"low"}]}`, 204)
 	var sealed []byte
 	var account string
 	if err := db.QueryRow(ctx, "SELECT sealed_key,id::text FROM ai_accounts").Scan(&sealed, &account); err != nil || strings.Contains(string(sealed), key) {
@@ -197,10 +204,10 @@ func TestAssistant(t *testing.T) {
 	if got := tokens(); got != 1000+100 {
 		t.Fatalf("unexpected tokens %d", got)
 	}
-	var provider string
-	var total *float64
-	if err := db.QueryRow(ctx, "SELECT provider,total_cost FROM pilot_usage").Scan(&provider, &total); err != nil || provider != "claude" || total != nil {
-		t.Fatalf("Claude reports no cost: %q %v %v", provider, total, err)
+	// The cost is by the prices of the model: $4 and $20 for a million tokens.
+	var used string
+	if err := db.QueryRow(ctx, "SELECT concat_ws(' ',u.provider,u.model,r.feature,r.task,a.name,round(u.cost::numeric,6),u.input_price,u.output_price) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id JOIN ai_accounts a ON a.id=u.ai_account_id").Scan(&used); err != nil || used != "claude claude-opus-5-5 item_summary summary Default 0.006000 4 20" {
+		t.Fatalf("the call was written down as %q %v", used, err)
 	}
 	has(call("member", "POST", summary, "{}", 200), "in progress")
 	calls(1)
@@ -384,7 +391,7 @@ func TestAssistant(t *testing.T) {
 	calls(5)
 
 	// A failed call uses nothing. A declined or cut-off one counts what was used and keeps the saved summary.
-	exec("DELETE FROM pilot_usage")
+	exec("DELETE FROM ai_usage")
 	status, reply = 400, `{"type":"error","error":{"type":"invalid_request_error","message":"no"}}`
 	call("member", "POST", summary, `{"again":true}`, 502)
 	if tokens() != 0 {
@@ -401,7 +408,7 @@ func TestAssistant(t *testing.T) {
 	call("member", "POST", summary, `{"again":true}`, 502)
 	has(call("member", "GET", summary, "", 200), "in progress")
 	// Each attempt counts.
-	exec("DELETE FROM pilot_usage")
+	exec("DELETE FROM ai_usage")
 	reply = answer("end_turn", `{"now":"ok","decided":[],"blocking":[],"next":[]}`, `,"iterations":[{"type":"message","model":"claude-opus-5-5","input_tokens":1000,"output_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0},{"type":"fallback_message","model":"claude-opus-4-8","input_tokens":1000,"output_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}]`)
 	call("member", "POST", summary, `{"again":true}`, 200)
 	if got := tokens(); got != 1000+1000+100 {
@@ -416,10 +423,14 @@ func TestAssistant(t *testing.T) {
 	}
 	call("member", "POST", summary, `{"again":true}`, 200)
 	calls(before + 1)
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":100,"monthlyTokens":50000000}`, 204)
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":0.001,"teamMonthlyAllowance":50}`, 204)
 	has(call("member", "POST", summary, `{"again":true}`, 429), "today")
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":2000000,"monthlyTokens":100}`, 204)
-	has(call("member", "POST", summary, `{"again":true}`, 429), "month")
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personMonthlyAllowance":0.001}`, 204)
+	has(call("member", "POST", summary, `{"again":true}`, 429), "You have reached this month's AI limit")
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":0.001}`, 204)
+	has(call("member", "POST", summary, `{"again":true}`, 429), "has reached this month's AI limit")
+	// An allowance that is not set is no limit.
+	has(call("owner", "GET", "/integrations/ai", "", 200), `"personDailyAllowance":2`, `"personMonthlyAllowance":null`, `"teamMonthlyAllowance":0.001`)
 	calls(before + 1)
 
 	// A slow answer outlives the server's normal deadlines.
@@ -456,7 +467,7 @@ func TestAssistant(t *testing.T) {
 		}
 	}}, secret)
 
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyTokens":1,"monthlyTokens":1}`, 204)
+	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":1,"teamMonthlyAllowance":1}`, 204)
 	call("owner", "POST", accounts+"/"+account+"/remove", "", 204)
 	has(call("owner", "GET", "/integrations/ai", "", 200), `"hasProvider":false`)
 	has(call("owner", "GET", "/ai", "", 200), `"enabled":false`)

@@ -304,7 +304,7 @@ func (x longItem) summaries(stub summaryStub, secret uuid.UUID) {
 	x.has(stub.call("member", "GET", path, "", 200), "all read", `"changed":true`)
 	stub.answer(ok)
 	count := func() (rows int) {
-		if err := x.db.QueryRow(x.t.Context(), "SELECT count(*) FROM pilot_usage WHERE feature='item_summary'").Scan(&rows); err != nil {
+		if err := x.db.QueryRow(x.t.Context(), "SELECT count(*) FROM pilot_requests WHERE feature='item_summary'").Scan(&rows); err != nil {
 			x.t.Fatal(err)
 		}
 		return rows

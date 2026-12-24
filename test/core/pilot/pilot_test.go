@@ -107,7 +107,7 @@ func TestProviders(t *testing.T) {
 	})
 
 	t.Run("AI can't be turned on without an account", func(t *testing.T) {
-		people.Admin.Post(t, ai, map[string]any{"enabled": true, "personDailyTokens": 1000000, "monthlyTokens": 1000000}).Want(409)
+		people.Admin.Post(t, ai, map[string]any{"enabled": true, "personDailyAllowance": 2, "teamMonthlyAllowance": 50}).Want(409)
 	})
 
 	t.Run("a saved account is listed by the last four characters of its key, and an admin removes it", func(t *testing.T) {
@@ -141,6 +141,12 @@ func saveProvider(t *testing.T, env *harness.Env, enabled bool) {
 INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,enabled,"position") VALUES('claude','Default',$1,$2,$3,1)
 ON CONFLICT (provider,name) DO UPDATE SET enabled=excluded.enabled`,
 		cipher.Seal(nil, nil, []byte(fakeKey), []byte("claude-key:"+app.SealScope)), fakeKey[len(fakeKey)-4:], enabled); err != nil {
+		t.Fatal(err)
+	}
+	// Every task asks Claude Opus 5.5.
+	if _, err := env.DB.Exec(context.Background(), `INSERT INTO pilot_task_models(task,model_id,effort,rank)
+SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
+WHERE m.provider='claude' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -244,7 +250,7 @@ func TestOnlyWhenAsked(t *testing.T) {
 	env := harness.Start(t)
 	people := env.Seed(t)
 	saveProvider(t, env, true)
-	people.Admin.Post(t, ai, map[string]any{"enabled": true, "personDailyTokens": 100000000, "monthlyTokens": 1000000000}).Want(204)
+	people.Admin.Post(t, ai, map[string]any{"enabled": true, "personDailyAllowance": 100, "teamMonthlyAllowance": 1000}).Want(204)
 	people.Admin.Post(t, project+"/ai", map[string]any{"mode": "read"}).Want(204)
 
 	var status struct {

@@ -96,7 +96,7 @@ func (s Handlers) ForgetUnclear(c *gin.Context) {
 // AIRequestsBy is the requests of one feature, provider, model or project. A project the reader cannot open has no
 // name. Cost is in US dollars: the sum of what providers reported, for the Priced requests only.
 type AIRequestsBy struct {
-	Kind         string  `json:"kind" enum:"feature,provider,model,project"`
+	Kind         string  `json:"kind" enum:"feature,task,model,project"`
 	Name         string  `json:"name"`
 	Requests     int64   `json:"requests"`
 	Failed       int64   `json:"failed"`
