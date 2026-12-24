@@ -446,7 +446,7 @@ to items of other projects.
 
 A tool that may comment can also answer a comment in its thread. Changes are saved at once. History names the person and the app,
 such as "Robin with Claude Code". Agents cannot delete anything, and access that was approved for MCP does not open the rest of the
-API.
+API. [docs/mcp](mcp/README.md) describes the protocol and each tool's request and answer.
 
 #### Linked Slack threads
 

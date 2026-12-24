@@ -39,6 +39,6 @@ addresses are in its own folder under `internal/integrations`.
 | `test/core/<area>`, `test/integrations` | The end-to-end suites, one per area and one for the integrations, each with who may and who may not. `task e2e` runs them (`scripts/e2e.sh`), and `task e2e:ui` runs the browser tests in `ui/e2e`. [The add-test skill](../.claude/skills/add-test/SKILL.md) says how to add one |
 | `test/baseline.json` | Queries and times per route from the last accepted run. A run that makes more queries fails; `E2E_BASELINE=write` saves a new one |
 | `deploy/` | Docker Compose and the optional AWS CDK stack |
-| `docs/` | How the backend fits together ([architecture.md](architecture.md)), deployment notes, and the README's teaser video in `media/` |
+| `docs/` | How the backend fits together ([architecture.md](architecture.md)), deployment notes, each MCP tool's request and answer in [mcp/](mcp/README.md), and the README's teaser video in `media/` |
 
 
