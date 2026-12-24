@@ -312,13 +312,13 @@ func TestSlackNotifications(t *testing.T) {
 	place("web", `{"rules":[{"events":["state"]}]}`, 204)
 	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT $1,$2,'state',id::text,$3 FROM project_states WHERE project_id=$4 AND state_group='unstarted'", items[0], owner, done, project.ID)
 	webDue()
-	contains(preferences("POST", "/web", "{}", 200), `"actor":"Casey"`, `"field":"Changed status Todo → Completed"`)
+	contains(preferences("POST", "/web", "{}", 200), `"actorName":"Casey"`, `"field":"state"`)
 	due()
 	run(1)
 	place("web", `{"rules":[{"events":["state","assignment"]}]}`, 204)
 	change(items[0], owner, "assignee", worker.String())
 	webDue()
-	contains(preferences("POST", "/web?format=structured", "{}", 200), `"field":"assignee"`, `"newValue":"you"`, `"actorName":"Casey"`, `"actor":"Casey"`)
+	contains(preferences("POST", "/web", "{}", 200), `"field":"assignee"`, `"newValue":"you"`, `"actorName":"Casey"`)
 	due()
 	contains(run(1)[0], "assigned this to you")
 	place("web", `{"rules":[{"events":["state","assignment","comment"]}]}`, 204)
@@ -346,7 +346,7 @@ func TestSlackNotifications(t *testing.T) {
 	delta("priority", "low", "medium")
 	delta("priority", "medium", "high")
 	webDue()
-	merged := preferences("POST", "/web?format=structured", "{}", 200)
+	merged := preferences("POST", "/web", "{}", 200)
 	contains(merged, `"oldValue":"low"`, `"newValue":"high"`)
 	if strings.Contains(merged, "medium") {
 		t.Fatal("intermediate priority escaped")
@@ -382,8 +382,8 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatalf("missing inbox entry: %v", err)
 	}
 	webDue()
-	contains(preferences("POST", "/web?format=structured", "{}", 200), `"field":"comment"`, `"actorName":"Casey"`, `"newValue":"All channels"`)
-	if preferences("POST", "/web?format=structured", "{}", 200) != emptyList {
+	contains(preferences("POST", "/web", "{}", 200), `"field":"comment"`, `"actorName":"Casey"`, `"newValue":"All channels"`)
+	if preferences("POST", "/web", "{}", 200) != emptyList {
 		t.Fatal("web alert was delivered twice")
 	}
 	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
@@ -400,7 +400,7 @@ func TestSlackNotifications(t *testing.T) {
 	place("slack", `{"rules":[{"events":["mention watched","mention unwatched","assignment","reminder","unblocked","state"]}]}`, 204)
 	queued(0)
 	webDue()
-	contains(preferences("POST", "/web?format=structured", "{}", 200), `"field":"comment"`)
+	contains(preferences("POST", "/web", "{}", 200), `"field":"comment"`)
 	change(items[0], owner, "comment", "Muted on Slack")
 	queued(0)
 	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN item_activities a ON e.activity_id=a.id WHERE e.recipient=$1 AND coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value)='Muted on Slack')", worker).Scan(&found); err != nil || !found {

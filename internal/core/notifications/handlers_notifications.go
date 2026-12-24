@@ -216,17 +216,7 @@ func (s Handlers) WebNotifications(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	// Tabs opened before web alerts shared the inbox response still poll
-	// with the original actor and id field names.
-	alerts := make([]WebAlert, len(rows))
-	for i, row := range rows {
-		// The original client printed "actor · field" verbatim.
-		if c.Query("format") != "structured" {
-			row.Field = LegacyWebAction(row)
-		}
-		alerts[i] = WebAlert{Entry: row, Actor: row.ActorName, ID: row.ActivityID}
-	}
-	base.List(c, alerts, "")
+	base.List(c, rows, "")
 }
 
 func (s Handlers) LiveChanges(c *gin.Context) {
@@ -278,17 +268,6 @@ type PlaceSettings struct {
 type SnoozeNotificationsInput struct {
 	// The pauses of Snoozes; a test keeps them the same.
 	Until string `json:"until" check:"required" enum:"hour,tomorrow,monday,off"`
-}
-
-// WebAlert is an inbox entry with the field names of tabs opened before the names changed.
-type WebAlert struct {
-	inbox.Entry
-	Actor string `json:"actor"`
-	ID    int64  `json:"id"`
-}
-
-type WebNotificationsQuery struct {
-	Format string `json:"format,omitempty"`
 }
 
 type SetLiveChangesInput struct {

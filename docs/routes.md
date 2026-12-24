@@ -162,7 +162,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/notifications` | `internal/core/notifications/handlers_notifications.go` `NotificationPreferences` |  | 200 notifications.NotificationPreferencesAnswer |
 | PUT `/api/v1/notifications/places/:provider` | `internal/core/notifications/handlers_notifications.go` `SetNotificationPlace` | notifications.Place | 204 |
 | POST `/api/v1/notifications/places/:provider/reset` | `internal/core/notifications/handlers_notifications.go` `ResetNotificationPlace` |  | 204 |
-| POST `/api/v1/notifications/web` | `internal/core/notifications/handlers_notifications.go` `WebNotifications` | notifications.WebNotificationsQuery | 200 base.Page[core/inbox/queries.ListInboxRow] |
+| POST `/api/v1/notifications/web` | `internal/core/notifications/handlers_notifications.go` `WebNotifications` |  | 200 base.Page[core/inbox/queries.ListInboxRow] |
 | PUT `/api/v1/notifications/quiet` | `internal/core/notifications/handlers_notifications.go` `SetQuietHours` | notifications.Quiet | 204 |
 | POST `/api/v1/notifications/snooze` | `internal/core/notifications/handlers_notifications.go` `SnoozeNotifications` | notifications.SnoozeNotificationsInput | 204 |
 | GET `/api/v1/notifications/live` | `internal/core/notifications/handlers_notifications.go` `LiveChanges` |  | 200 queries.LiveChangeSettingsRow |
