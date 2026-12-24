@@ -20,6 +20,8 @@ type Model interface {
 	// Check confirms that a key works and can use the model. It uses no tokens.
 	Check(ctx context.Context, s Settings) error
 	Models(ctx context.Context, s Settings) ([]ModelInfo, error)
+	// Defaults are the models the provider ships with, which fill its registry the first time.
+	Defaults() []ModelInfo
 	// Fixed is the one model a provider answers with, or empty when an admin chooses it.
 	Fixed() string
 }

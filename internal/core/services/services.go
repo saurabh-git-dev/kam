@@ -8,6 +8,7 @@ import (
 	"kam/internal/core/access"
 	"kam/internal/core/accounts"
 	"kam/internal/core/accounts/oauth"
+	"kam/internal/core/ai"
 	"kam/internal/core/app"
 	"kam/internal/core/backups"
 	"kam/internal/core/board"
@@ -38,6 +39,7 @@ type Core struct {
 	Notifications notifications.Service
 	Inbox         inbox.Service
 	OAuth         oauth.Service
+	AI            ai.Service
 	Pilot         pilot.Service
 	Releases      *settings.Releases
 	StepUp        access.StepUp
@@ -60,6 +62,7 @@ func New(a *app.App) *Core {
 		Releases:      settings.NewReleases(a),
 		StepUp:        access.NewStepUp(a),
 		Webhooks:      webhooks.NewService(a),
+		AI:            ai.NewService(a),
 	}
 	c.Pilot = pilot.NewService(a)
 	c.Pilot.CodeHosts = c.CodeHosts

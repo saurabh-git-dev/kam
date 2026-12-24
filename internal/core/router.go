@@ -109,6 +109,7 @@ func (s controllers) workspaceRoutes(scoped *spec.Group) {
 	s.Items.SearchRoutes(scoped)
 	s.People.MarkedRoutes(scoped)
 	s.Pilot.Routes(scoped)
+	s.AI.Routes(scoped)
 	s.Webhooks.Routes(scoped)
 	s.Projects.ChangeRoutes(scoped)
 }

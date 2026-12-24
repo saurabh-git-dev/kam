@@ -50,9 +50,41 @@ type Answer struct {
 	Usage       Usage
 }
 
+// ModelInfo is what is known of a model. A limit, an ability or a price that is nil is unknown, which is not the same
+// as none. Prices are US dollars per million tokens.
 type ModelInfo struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	ContextWindow   *int32 `json:"contextWindow,omitempty"`
+	MaxInputTokens  *int32 `json:"maxInputTokens,omitempty"`
+	MaxOutputTokens *int32 `json:"maxOutputTokens,omitempty"`
+	// EffortLevels is nil when not known and empty when the model has none.
+	EffortLevels    []string    `json:"effortLevels,omitempty"`
+	Tools           *bool       `json:"tools,omitempty"`
+	Vision          *bool       `json:"vision,omitempty"`
+	InputPrice      *float64    `json:"inputPrice,omitempty"`
+	OutputPrice     *float64    `json:"outputPrice,omitempty"`
+	CacheReadPrice  *float64    `json:"cacheReadPrice,omitempty"`
+	CacheWritePrice *float64    `json:"cacheWritePrice,omitempty"`
+	PriceTiers      []PriceTier `json:"priceTiers,omitempty"`
+}
+
+// PriceTier is what a prompt of at least so many tokens costs instead.
+type PriceTier struct {
+	MinPromptTokens int32    `json:"minPromptTokens"`
+	Input           float64  `json:"input"`
+	Output          float64  `json:"output"`
+	CacheRead       *float64 `json:"cacheRead,omitempty"`
+	CacheWrite      *float64 `json:"cacheWrite,omitempty"`
+}
+
+// ReadDefaults reads the list of models a provider ships with, from the file in its own folder.
+func ReadDefaults(file []byte) []ModelInfo {
+	var list []ModelInfo
+	if err := json.Unmarshal(file, &list); err != nil {
+		panic("inference: a provider's default models cannot be read: " + err.Error())
+	}
+	return list
 }
 
 type Part struct {

@@ -5,6 +5,7 @@ package claude
 import (
 	"cmp"
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,6 +43,11 @@ func (p Provider) Register(*provider.Plug) error {
 }
 
 func (Provider) Fixed() string { return Model }
+
+//go:embed models.json
+var models []byte
+
+func (Provider) Defaults() []inference.ModelInfo { return inference.ReadDefaults(models) }
 
 func client(s inference.Settings) anthropic.Client {
 	way := s.HTTP

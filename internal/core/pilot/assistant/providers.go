@@ -40,7 +40,8 @@ func (unknown) Check(context.Context, inference.Settings) error { return errUnkn
 func (unknown) Models(context.Context, inference.Settings) ([]inference.ModelInfo, error) {
 	return nil, errUnknown
 }
-func (unknown) Fixed() string { return "" }
+func (unknown) Defaults() []inference.ModelInfo { return nil }
+func (unknown) Fixed() string                   { return "" }
 
 // Providers are asked in order. The next one is asked only when one cannot answer at all, and never because of what it said.
 type Providers struct {

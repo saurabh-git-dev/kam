@@ -3,6 +3,7 @@ package core
 import (
 	"kam/internal/contracts/provider"
 	"kam/internal/core/accounts"
+	"kam/internal/core/ai"
 	"kam/internal/core/apps"
 	"kam/internal/core/backups"
 	"kam/internal/core/base"
@@ -37,6 +38,7 @@ type controllers struct {
 	Items         items.Handlers
 	MCP           mcp.Handlers
 	Middleware    middleware.Middleware
+	AI            ai.Handlers
 	Pilot         pilot.Handlers
 	Projects      projects.Handlers
 	Imports       imports.Handlers
@@ -63,6 +65,7 @@ func newControllers(c *services.Core) controllers {
 		Items:         items.NewHandlers(b, c.Files, c.Items, c.Bots),
 		MCP:           mcp.NewHandlers(b, c.Pilot, c.Items, c.OAuth),
 		Middleware:    middleware.New(c.App),
+		AI:            ai.NewHandlers(b, c.AI),
 		Pilot:         pilot.NewHandlers(b, c.Pilot),
 		Projects:      projects.NewHandlers(b, c.Bots),
 		Settings:      settings.NewHandlers(b, c.Accounts, c.Chat, c.Releases),

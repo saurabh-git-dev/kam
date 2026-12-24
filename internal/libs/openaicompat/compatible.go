@@ -33,7 +33,11 @@ type Adapter struct {
 	// Cost reads what a call cost from the usage of an answer, for a service that reports it. Without it, or when it
 	// returns nil, the cost is unknown.
 	Cost func(usage json.RawMessage) *inference.Cost
+	// Catalog is the service's own list of default models, when it has one.
+	Catalog []inference.ModelInfo
 }
+
+func (a Adapter) Defaults() []inference.ModelInfo { return a.Catalog }
 
 func (Adapter) Fixed() string { return "" }
 

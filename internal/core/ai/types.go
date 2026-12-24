@@ -1,0 +1,78 @@
+package ai
+
+import (
+	"encoding/json"
+
+	"kam/internal/contracts/inference"
+	"kam/internal/core/ai/queries"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// Model is one model of a provider's registry. A limit, an ability or a price that is null is not known.
+type Model struct {
+	ID              uuid.UUID             `json:"id"`
+	Provider        string                `json:"provider" enum:"@inference"`
+	Model           string                `json:"model" doc:"The name the provider knows it by."`
+	Name            string                `json:"name"`
+	ContextWindow   *int32                `json:"contextWindow" nullable:"true"`
+	MaxInputTokens  *int32                `json:"maxInputTokens" nullable:"true"`
+	MaxOutputTokens *int32                `json:"maxOutputTokens" nullable:"true"`
+	EffortLevels    []string              `json:"effortLevels" nullable:"true" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Null when not known, empty when the model has none."`
+	Tools           *bool                 `json:"tools" nullable:"true"`
+	Vision          *bool                 `json:"vision" nullable:"true"`
+	InputPrice      *float64              `json:"inputPrice" nullable:"true" doc:"US dollars per million tokens, as every price here."`
+	OutputPrice     *float64              `json:"outputPrice" nullable:"true"`
+	CacheReadPrice  *float64              `json:"cacheReadPrice" nullable:"true"`
+	CacheWritePrice *float64              `json:"cacheWritePrice" nullable:"true"`
+	PriceTiers      []inference.PriceTier `json:"priceTiers"`
+	Enabled         bool                  `json:"enabled" doc:"Only a model with an input and an output price can be on."`
+	Origin          string                `json:"origin" enum:"default,provider,manual"`
+	UpdatedAt       pgtype.Timestamptz    `json:"updatedAt"`
+}
+
+type ModelInput struct {
+	Model           string                `json:"model,omitempty" check:"max=200" doc:"Only when adding one; it cannot change."`
+	Name            string                `json:"name,omitempty" check:"max=200"`
+	ContextWindow   *int32                `json:"contextWindow,omitempty" check:"min=1,max=100000000"`
+	MaxInputTokens  *int32                `json:"maxInputTokens,omitempty" check:"min=1,max=100000000"`
+	MaxOutputTokens *int32                `json:"maxOutputTokens,omitempty" check:"min=1,max=100000000"`
+	EffortLevels    []string              `json:"effortLevels,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" check:"max=7"`
+	Tools           *bool                 `json:"tools,omitempty"`
+	Vision          *bool                 `json:"vision,omitempty"`
+	InputPrice      *float64              `json:"inputPrice,omitempty" check:"min=0,max=100000"`
+	OutputPrice     *float64              `json:"outputPrice,omitempty" check:"min=0,max=100000"`
+	CacheReadPrice  *float64              `json:"cacheReadPrice,omitempty" check:"min=0,max=100000"`
+	CacheWritePrice *float64              `json:"cacheWritePrice,omitempty" check:"min=0,max=100000"`
+	PriceTiers      []inference.PriceTier `json:"priceTiers,omitempty" check:"max=10"`
+	Enabled         bool                  `json:"enabled,omitempty"`
+}
+
+func (in ModelInput) info() inference.ModelInfo {
+	return inference.ModelInfo{ID: in.Model, Name: in.Name, ContextWindow: in.ContextWindow, MaxInputTokens: in.MaxInputTokens,
+		MaxOutputTokens: in.MaxOutputTokens, EffortLevels: in.EffortLevels, Tools: in.Tools, Vision: in.Vision, InputPrice: in.InputPrice,
+		OutputPrice: in.OutputPrice, CacheReadPrice: in.CacheReadPrice, CacheWritePrice: in.CacheWritePrice, PriceTiers: in.PriceTiers}
+}
+
+type AddModelAnswer struct {
+	ID uuid.UUID `json:"id"`
+}
+
+type LoadDefaultsAnswer struct {
+	Added int `json:"added" doc:"How many models were missing and are there now."`
+}
+
+func modelOf(row queries.AiModel) Model {
+	m := Model{ID: row.ID, Provider: row.Provider, Model: row.Model, Name: row.Name, ContextWindow: row.ContextWindow,
+		MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, Tools: row.Tools, Vision: row.Vision, InputPrice: row.InputPrice,
+		OutputPrice: row.OutputPrice, CacheReadPrice: row.CacheReadPrice, CacheWritePrice: row.CacheWritePrice, PriceTiers: []inference.PriceTier{},
+		Enabled: row.Enabled, Origin: row.Origin, UpdatedAt: row.UpdatedAt}
+	// What is stored was written by kam, so it always reads. No levels at all stay null, which means not known.
+	if row.EffortLevels != nil {
+		m.EffortLevels = []string{}
+		_ = json.Unmarshal(row.EffortLevels, &m.EffortLevels)
+	}
+	_ = json.Unmarshal(row.PriceTiers, &m.PriceTiers)
+	return m
+}

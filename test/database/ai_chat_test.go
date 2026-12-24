@@ -654,6 +654,9 @@ func TestPilotChat(t *testing.T) {
 		settings(100_000_000)
 		testAIProviders(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})
 	})
+	t.Run("the registry of models", func(t *testing.T) {
+		testAIRegistry(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})
+	})
 	t.Run("files and pull requests", func(t *testing.T) {
 		settings(100_000_000)
 		storage, files := newTestStorage(t)

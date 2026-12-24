@@ -7,6 +7,16 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 `handlers*.go` → the service in `service*.go` → its SQL in `<area>.sql`. A route of an integration is in its own folder,
 `internal/integrations/<vendor>`, mounted by `internal/core/providers.go`.
 
+## ai
+
+| Route | Handler | Reads | Answers |
+| --- | --- | --- | --- |
+| GET `/api/v1/integrations/ai/registry/:kind` | `internal/core/ai/handlers_models.go` `ListModels` |  | 200 base.Page[core/ai.Model] |
+| POST `/api/v1/integrations/ai/registry/:kind` | `internal/core/ai/handlers_models.go` `AddModel` | ai.ModelInput | 201 ai.AddModelAnswer |
+| POST `/api/v1/integrations/ai/registry/:kind/defaults` | `internal/core/ai/handlers_models.go` `LoadDefaultModels` |  | 200 ai.LoadDefaultsAnswer |
+| POST `/api/v1/integrations/ai/registry/:kind/models/:model` | `internal/core/ai/handlers_models.go` `ChangeModel` | ai.ModelInput | 204 |
+| POST `/api/v1/integrations/ai/registry/:kind/models/:model/remove` | `internal/core/ai/handlers_models.go` `RemoveModel` |  | 204 |
+
 ## auth
 
 | Route | Handler | Reads | Answers |
