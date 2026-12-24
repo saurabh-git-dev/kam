@@ -14,7 +14,7 @@ vendor that is also an integration, such as GitHub. Code that talks to the vendo
    a code host and a chat service is one provider on both. Each point's contract defines what a provider implements
    there; core only lets a provider claim several. Today: `codehost` (implement `codehost.Family`, and `codehost.Host` and `codehost.Code` for
    what it opens) and `inference` (implement `inference.Model`). The existing providers of the point are the
-   examples: `integrations/gitlab`, `integrations/openrouter`. Sign-in is the point `auth` (implement
+   examples: `integrations/gitlab`, `integrations/openai`. Sign-in is the point `auth` (implement
    `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services are
    the point `chat` (implement `chat.Family`, as `integrations/slack` does). Notification channels are the point
    `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). A chat provider answers all that its

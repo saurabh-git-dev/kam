@@ -14,7 +14,6 @@ import (
 	githubcode "kam/internal/integrations/github"
 	"kam/internal/integrations/gitlab"
 	"kam/internal/integrations/openai"
-	"kam/internal/integrations/openrouter"
 	"kam/internal/integrations/slack"
 	githubsignin "kam/internal/signin/github"
 	"kam/internal/signin/google"
@@ -25,7 +24,7 @@ import (
 // read for Forgejo.
 var All = []provider.Provider{
 	gitlab.New(), gitea.New(), forgejo.New(), githubcode.New(), // code hosts
-	claude.New(), openai.New(), openrouter.New(), // models for Pilot
+	claude.New(), openai.New(), // models for Pilot
 	oidc.New(), google.New(), githubsignin.New(), // sign-in: OpenID Connect is meant when none is named
 	slack.New(), // chat
 }

@@ -177,12 +177,9 @@ func TestGoldenClaude(t *testing.T) {
 }
 
 func TestGoldenCompatible(t *testing.T) {
-	for _, kind := range []string{"openai", "openrouter"} {
+	for _, kind := range []string{"openai"} {
 		t.Run(kind, func(t *testing.T) {
 			g := &goldenTransport{t: t}
-			if kind == "openrouter" {
-				g.answers = append(g.answers, `{"data":{}}`)
-			}
 			g.answers = append(g.answers,
 				`{"data":[{"id":"maker/good","name":"Good","pricing":{"prompt":"0.000002","completion":"0.00001"},"supported_parameters":["tools"]},{"id":"maker/plain","name":"Plain","pricing":{"prompt":"0","completion":"0"},"supported_parameters":[]},{"id":"openrouter/auto","pricing":{"prompt":"-1","completion":"-1"},"supported_parameters":["tools"]}]}`,
 				chunks(`{"model":"maker/good-1","choices":[{"delta":{"role":"assistant","content":"Let me "}}]}`,

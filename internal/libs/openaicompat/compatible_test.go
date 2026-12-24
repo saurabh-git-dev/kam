@@ -70,7 +70,7 @@ func TestKeepsWhatAReplyWroteBeforeItsLimit(t *testing.T) {
 }
 
 func TestSaysWhenTheModelThinks(t *testing.T) {
-	for name, field := range map[string]string{"OpenRouter": "reasoning", "others": "reasoning_content"} {
+	for name, field := range map[string]string{"some": "reasoning", "others": "reasoning_content"} {
 		t.Run(name, func(t *testing.T) {
 			var limits []int64
 			chunk := func(delta string) string { return `data: {"model":"m","choices":[{"delta":{` + delta + `}}]}` + "\n\n" }

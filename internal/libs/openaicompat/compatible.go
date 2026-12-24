@@ -1,5 +1,5 @@
-// Package openaicompat speaks the Chat Completions format, which OpenAI, OpenRouter and many others share. It is no
-// provider itself: openai and openrouter use it with their own address and quirks. Chats are saved in Claude's
+// Package openaicompat speaks the Chat Completions format, which OpenAI and many others share. It is no
+// provider itself: a provider such as openai uses it with its own address and quirks. Chats are saved in Claude's
 // format, so a chat can go on with any provider.
 package openaicompat
 
@@ -13,7 +13,6 @@ import (
 	"io"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -24,15 +23,8 @@ import (
 
 type Adapter struct {
 	Address string
-	// KeyCheck is a path asked first when the model list alone does not show whether the key works.
-	KeyCheck string
-	// Usable leaves out models that Pilot cannot use, by what they support and their prices per token.
-	Usable func(can []string, input, output float64) bool
 	// Limit puts the most tokens of an answer, and anything else the service wants, in a request.
 	Limit func(body map[string]any, limit int64)
-	// Cost reads what a call cost from the usage of an answer, for a service that reports it. Without it, or when it
-	// returns nil, the cost is unknown.
-	Cost func(usage json.RawMessage) *inference.Cost
 	// Catalog is the service's own list of default models, when it has one.
 	Catalog []inference.ModelInfo
 }
@@ -110,13 +102,6 @@ func (a Adapter) send(ctx context.Context, s inference.Settings, method, path st
 }
 
 func (a Adapter) Models(ctx context.Context, s inference.Settings) ([]inference.ModelInfo, error) {
-	if a.KeyCheck != "" {
-		res, err := a.send(ctx, s, "GET", a.KeyCheck, nil)
-		if err != nil {
-			return nil, err
-		}
-		res.Body.Close()
-	}
 	res, err := a.send(ctx, s, "GET", "/models", nil)
 	if err != nil {
 		return nil, err
@@ -125,8 +110,6 @@ func (a Adapter) Models(ctx context.Context, s inference.Settings) ([]inference.
 	var got struct {
 		Data []struct {
 			ID, Name string
-			Pricing  struct{ Prompt, Completion string }
-			Can      []string `json:"supported_parameters"`
 		}
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&got); err != nil {
@@ -134,13 +117,7 @@ func (a Adapter) Models(ctx context.Context, s inference.Settings) ([]inference.
 	}
 	list := []inference.ModelInfo{}
 	for _, one := range got.Data {
-		info := inference.ModelInfo{ID: one.ID, Name: one.Name}
-		in, _ := strconv.ParseFloat(one.Pricing.Prompt, 64)
-		out, _ := strconv.ParseFloat(one.Pricing.Completion, 64)
-		if a.Usable != nil && !a.Usable(one.Can, in, out) {
-			continue
-		}
-		list = append(list, info)
+		list = append(list, inference.ModelInfo{ID: one.ID, Name: one.Name})
 	}
 	slices.SortFunc(list, func(x, y inference.ModelInfo) int { return strings.Compare(x.ID, y.ID) })
 	return list, nil
@@ -231,11 +208,7 @@ func (a Adapter) used(raw json.RawMessage) inference.Usage {
 	if !reported(raw) || json.Unmarshal(raw, &usage) != nil {
 		return inference.Usage{}
 	}
-	used := inference.Usage{Input: usage.Prompt, Output: usage.Completion, CacheRead: usage.Details.Cached, CacheWrite: usage.Details.Write}
-	if a.Cost != nil {
-		used.Cost = a.Cost(raw)
-	}
-	return used
+	return inference.Usage{Input: usage.Prompt, Output: usage.Completion, CacheRead: usage.Details.Cached, CacheWrite: usage.Details.Write}
 }
 
 // smallLimit is for models that can't write as much as Pilot allows. The service only says so when it is asked for more.
@@ -325,10 +298,10 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 				Delta  struct {
 					Content, Refusal string
 					Calls            []chatCall `json:"tool_calls"`
-					// What a model thinks has no name in this format. OpenRouter and others use these two.
+					// What a model thinks has no name in this format. Services use one of these two.
 					Reasoning        json.RawMessage
 					ReasoningContent json.RawMessage `json:"reasoning_content"`
-					// OpenRouter says here what is a summary. The two above can hold the reasoning itself.
+					// Some services say here what is a summary. The two above can hold the reasoning itself.
 					Details []struct{ Type, Summary string } `json:"reasoning_details"`
 				}
 			}

@@ -390,7 +390,7 @@ Cloudflare Tunnel, and keep the rest private. For GitHub, enter that public addr
 
 AI is off at first, and nothing runs AI on its own: only when someone asks.
 
-1. Under **Settings → Integrations**, add an API key for Claude. You can add OpenAI or OpenRouter too, as fallbacks.
+1. Under **Settings → Integrations**, add an API key for Claude. You can add OpenAI too, and several keys for one provider.
    Keys are stored sealed.
 2. Under **Settings → Pilot AI**, turn AI on. Set the spending limits: by default $2 per person per day and $50 per
    month for the whole kam.

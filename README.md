@@ -52,7 +52,7 @@ You run kam on your own server. Your data stays with you.
 
 **🤖 Pilot, the assistant**
 - Finds items, pages and threads without AI
-- With AI turned on, it can answer questions, plan work and write summaries using Claude, OpenAI or OpenRouter
+- With AI turned on, it can answer questions, plan work and write summaries using Claude or OpenAI
 - AI runs only when someone asks; keys are stored encrypted, and passwords or keys found in text are left out first
 
 **🔗 Connect your code**

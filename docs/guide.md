@@ -301,9 +301,9 @@ Integrations → Slack** for Slack.
 
 #### Pilot AI
 
-AI is off at first. Someone who manages AI adds an API key under **Settings → Integrations** for **Claude**, **OpenAI** or **OpenRouter**,
-then turns AI on under **Settings → Pilot AI**. Keys are stored encrypted. With several providers, Pilot asks the first one and goes on to
-the next when one is down, has no balance left or rejects its key. Pilot is written for and tested with Claude; with another model, try some
+AI is off at first. Someone who manages AI adds an API key under **Settings → Integrations** for **Claude** or **OpenAI**,
+then turns AI on under **Settings → Pilot AI**. Keys are stored encrypted. A provider can have several keys, each an account of its own:
+when one is down, has no balance left or rejects its key, Pilot asks the same model through the next. Pilot is written for and tested with Claude; with another model, try some
 questions first. Websites can only be read while Claude answers.
 
 When someone asks for a summary or asks Pilot a question, the work items and wiki pages it needs are sent to that provider, and at no other time. Text that looks like a password or key is left out first, but
