@@ -264,7 +264,6 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `SaveInstructions` | pilot.SaveInstructionsInput | 204 |
 | GET `/api/v1/integrations/ai/numbers` | `internal/core/pilot/handlers_numbers.go` `Numbers` | pilot.UsageFilter | 200 pilot.NumbersAnswer |
 | GET `/api/v1/integrations/ai/numbers/people` | `internal/core/pilot/handlers_numbers.go` `NumbersByPerson` | pilot.UsageFilter | 200 base.Page[core/pilot/queries.AIRequestsByPersonRow] |
-| POST `/api/v1/integrations/ai/unclear/forget` | `internal/core/pilot/handlers_numbers.go` `ForgetUnclear` |  | 204 |
 | GET `/api/v1/integrations/ai/task-models` | `internal/core/pilot/handlers_tasks.go` `TaskModels` |  | 200 pilot.TaskModelsAnswer |
 | POST `/api/v1/integrations/ai/task-models/:task` | `internal/core/pilot/handlers_tasks.go` `SaveTaskModels` | pilot.SaveTaskModelsInput | 204 |
 | GET `/api/v1/ai/connections` | `internal/core/pilot/handlers_connections.go` `OwnConnections` |  | 200 base.Page[core/pilot.OwnConnection] |

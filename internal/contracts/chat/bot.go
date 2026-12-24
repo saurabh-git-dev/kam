@@ -24,8 +24,6 @@ type Bot interface {
 	Assistant() assistant.Service
 	// CountUse counts what the bot was asked and how it went, for the numbers an admin sees.
 	CountUse(ctx context.Context, tx pgx.Tx, topics, names []string) error
-	// KeepUnclear keeps a message that the rules could not read, where an admin allowed it.
-	KeepUnclear(ctx context.Context, tx pgx.Tx, text string) error
 }
 
 // Rules are the bot's rules for reading a message, without AI, which need nothing but the text and what the sender

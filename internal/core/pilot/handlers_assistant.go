@@ -94,7 +94,7 @@ func (s Handlers) AISettings(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, AISettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, KeepUnclear: settings.KeepUnclear, PersonDailyAllowance: settings.PersonDailyAllowance, PersonMonthlyAllowance: settings.PersonMonthlyAllowance,
+	c.JSON(200, AISettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, PersonDailyAllowance: settings.PersonDailyAllowance, PersonMonthlyAllowance: settings.PersonMonthlyAllowance,
 		TeamMonthlyAllowance: settings.TeamMonthlyAllowance, Usage: usage, WebMode: settings.WebMode, WebSites: settings.WebSites, ArchivedDays: settings.ArchivedDays})
 }
 
@@ -132,7 +132,7 @@ func (s Handlers) SaveAISettings(c *gin.Context) {
 		return
 	}
 	params := queries.ConfigureAIParams{Enabled: input.Enabled, PersonDailyAllowance: input.PersonDailyAllowance, PersonMonthlyAllowance: input.PersonMonthlyAllowance,
-		TeamMonthlyAllowance: input.TeamMonthlyAllowance, WebMode: input.WebMode, WebSites: input.WebSites, KeepUnclear: input.KeepUnclear, ArchivedDays: input.ArchivedDays}
+		TeamMonthlyAllowance: input.TeamMonthlyAllowance, WebMode: input.WebMode, WebSites: input.WebSites, ArchivedDays: input.ArchivedDays}
 	if err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if err := q.ConfigureAI(ctx, params); err != nil {
@@ -271,9 +271,8 @@ type SaveAISettingsInput struct {
 	PersonMonthlyAllowance *float64 `json:"personMonthlyAllowance,omitempty" check:"min=0,max=1000000"`
 	TeamMonthlyAllowance   *float64 `json:"teamMonthlyAllowance,omitempty" check:"min=0,max=1000000"`
 	// Without these, what was saved stays.
-	WebMode     *string  `json:"webMode,omitempty" enum:"off,list,any"`
-	WebSites    []string `json:"webSites,omitempty" check:"max=1400" doc:"Up to 50 websites once repeats are left out."`
-	KeepUnclear *bool    `json:"keepUnclear,omitempty"`
+	WebMode  *string  `json:"webMode,omitempty" enum:"off,list,any"`
+	WebSites []string `json:"webSites,omitempty" check:"max=1400" doc:"Up to 50 websites once repeats are left out."`
 	// ArchivedDays is how long an archived chat with a category stays after it was last opened.
 	ArchivedDays *int32 `json:"archivedDays,omitempty" check:"min=1,max=3650"`
 }
@@ -308,7 +307,6 @@ type AIStatusAnswer struct {
 type AISettingsAnswer struct {
 	Enabled     bool `json:"enabled"`
 	HasProvider bool `json:"hasProvider"`
-	KeepUnclear bool `json:"keepUnclear"`
 	// The allowances are in dollars. Null is no limit.
 	PersonDailyAllowance   *float64 `json:"personDailyAllowance" nullable:"true"`
 	PersonMonthlyAllowance *float64 `json:"personMonthlyAllowance" nullable:"true"`

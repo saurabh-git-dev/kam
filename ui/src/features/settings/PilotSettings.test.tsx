@@ -13,7 +13,6 @@ const settings = (change: Partial<AISettingsAnswer> = {}) =>
         archivedDays: 90,
         enabled: true,
         hasProvider: true,
-        keepUnclear: false,
         personDailyAllowance: 2,
         personMonthlyAllowance: null,
         teamMonthlyAllowance: 50,

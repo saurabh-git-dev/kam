@@ -46,7 +46,3 @@ func DiscardOldChats(ctx context.Context, db queries.DBTX) (int64, error) {
 	archived, err := q.DiscardArchivedChats(ctx)
 	return old + archived, err
 }
-
-func DiscardUnclearMessages(ctx context.Context, db queries.DBTX) error {
-	return queries.New(db).DiscardUnclearMessages(ctx)
-}

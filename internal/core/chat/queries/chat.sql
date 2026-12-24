@@ -314,9 +314,6 @@ SELECT p.key,w.number FROM work_items w JOIN projects p ON p.id=w.project_id WHE
 INSERT INTO pilot_counts(topic,name) SELECT unnest(sqlc.arg(topics)::text[]),unnest(sqlc.arg(names)::text[])
 ON CONFLICT(day,topic,name) DO UPDATE SET count=pilot_counts.count+1;
 
--- name: KeepUnclearMessage :exec
-INSERT INTO pilot_unclear_questions(body) SELECT left(sqlc.arg(body)::text,1000) FROM pilot_settings a WHERE a.keep_unclear;
-
 -- name: ChatAsker :one
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
 FROM people p JOIN members m ON m.person_id=p.id

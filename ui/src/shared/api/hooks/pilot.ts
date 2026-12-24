@@ -184,9 +184,6 @@ export const numbersByPersonOptions = (filter: NumbersRequest) =>
         queryFn: async ({ signal }) => (await pilotApi.numbersByPerson(filter, slow(signal))).items,
     })
 
-export const forgetUnclearOptions = () =>
-    mutationOptions({ mutationFn: () => pilotApi.forgetUnclear(slow()) })
-
 export const taskModelsOptions = () =>
     queryOptions({
         queryKey: pilotSettingsKeys.taskModels(),

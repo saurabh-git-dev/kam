@@ -100,6 +100,6 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 		t.Fatal("an empty chat stayed")
 	}
 	numbers := s.call("owner", "GET", "/integrations/ai/numbers", "", 200)
-	s.check(numbers, true, `"kind":"feature","name":"slack"`, `"topic":"suggestion","name":"made"`, `"unclear":[]`)
+	s.check(numbers, true, `"kind":"feature","name":"slack"`, `"topic":"suggestion","name":"made"`)
 	s.call("member", "GET", "/integrations/ai/numbers", "", 403)
 }

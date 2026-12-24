@@ -335,7 +335,6 @@ erDiagram
 | enabled | boolean |  | false |
 | web_mode | text |  | 'off'::text |
 | web_sites | text[] |  | '{}'::text[] |
-| keep_unclear | boolean |  | false |
 | chat_instructions | text |  | ''::text |
 | summary_instructions | text |  | ''::text |
 | archived_days | integer |  | 90 |
@@ -411,15 +410,3 @@ erDiagram
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
 - CREATE INDEX pilot_tool_calls_connection ON pilot_tool_calls (connection_id, id DESC)
-
-## pilot_unclear_questions
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | bigint |  | identity |
-| body | text |  |  |
-| created_at | timestamp with time zone |  | now() |
-
-- CHECK ((length(body) <= 1000))
-- PRIMARY KEY (id)
-- CREATE INDEX pilot_unclear_questions_time ON pilot_unclear_questions (created_at)

@@ -673,7 +673,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		t.Fatal("the discussion's file is missing")
 	}
 
-	// The counts stay. The words of unclear messages are only kept once an admin wants that, and never with a password.
+	// A message is counted, never kept.
 	files, thread = nil, ""
 	count := func(topic, name string) string {
 		return query("SELECT coalesce(sum(count),0)::text FROM pilot_counts WHERE topic=$1 AND name=$2", topic, name)
@@ -683,13 +683,8 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	unclear := count("slack", "unsure")
 	say("UOWNER", "don't mark TST-1 as done <@UVIEWER>", "not sure what to do")
-	if count("slack", "unsure") == unclear || query("SELECT count(*)::text FROM pilot_unclear_questions") != "0" {
-		t.Fatal("an unclear message was not counted, or it was kept")
-	}
-	exec("INSERT INTO pilot_settings(keep_unclear) VALUES (true)")
-	say("UOWNER", "don't mark TST-1 as done <@UVIEWER>", "not sure what to do")
-	if got := query("SELECT string_agg(body,'|') FROM pilot_unclear_questions"); got != "don't mark TST-1 as done @…" {
-		t.Fatal(got)
+	if count("slack", "unsure") == unclear {
+		t.Fatal("an unclear message was not counted")
 	}
 	// With two projects and none named, the card asks for a project first and has no status to show yet.
 	if _, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TWO", Name: "Second", CreatorID: owner}); err != nil {
@@ -920,7 +915,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank)
 SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
 WHERE m.provider='claude' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
-	exec("UPDATE pilot_settings SET enabled=true")
+	exec("INSERT INTO pilot_settings(enabled) VALUES (true) ON CONFLICT(one) DO UPDATE SET enabled=true")
 	say("UOWNER", "hmm maybe", "I'm not sure what you'd like to do")
 	say("UOWNER", "how do our releases usually go out these days", "Pilot AI is looking into it")
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {

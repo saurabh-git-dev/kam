@@ -8,7 +8,6 @@ import { Bars } from "./components/PilotNumbers/Bars"
 import { People } from "./components/PilotNumbers/People"
 import { Ratings } from "./components/PilotNumbers/Ratings"
 import { Counts, Groups, names, share, Tiles } from "./components/PilotNumbers/Tables"
-import { Unclear } from "./components/PilotNumbers/Unclear"
 import { productName } from "../../shared/lib/product"
 import { Filter, periods } from "./components/PilotSettings/Filter"
 import { Picker } from "./components/PilotSettings/Picker"
@@ -179,7 +178,6 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                             ])}
                     />
                 )}
-                <Unclear messages={data.unclear} />
             </section>
         </>
     )

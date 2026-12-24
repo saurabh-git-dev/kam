@@ -2,7 +2,7 @@
 SELECT coalesce(a.enabled,false)::boolean AS enabled,EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled)::boolean AS has_provider,
  -- An empty allowance is no limit. Unsaved says that nothing was saved yet, so a new row's allowances apply.
  a.person_daily_allowance,a.person_monthly_allowance,a.team_monthly_allowance,(a.one IS NULL)::boolean AS unsaved,
- coalesce(a.web_mode,'off')::text AS web_mode,coalesce(a.web_sites,'{}')::text[] AS web_sites,coalesce(a.keep_unclear,false)::boolean AS keep_unclear,
+ coalesce(a.web_mode,'off')::text AS web_mode,coalesce(a.web_sites,'{}')::text[] AS web_sites,
  coalesce(a.chat_instructions,'')::text AS chat_instructions,coalesce(a.summary_instructions,'')::text AS summary_instructions,
  coalesce(a.archived_days,90)::integer AS archived_days
 -- instance_settings always has its one row, so there is an answer before anything is saved.
@@ -13,15 +13,14 @@ INSERT INTO pilot_settings(chat_instructions,summary_instructions) VALUES(sqlc.a
 ON CONFLICT(one) DO UPDATE SET chat_instructions=excluded.chat_instructions,summary_instructions=excluded.summary_instructions;
 
 -- name: ConfigureAI :exec
-INSERT INTO pilot_settings(enabled,person_daily_allowance,person_monthly_allowance,team_monthly_allowance,web_mode,web_sites,keep_unclear,archived_days)
+INSERT INTO pilot_settings(enabled,person_daily_allowance,person_monthly_allowance,team_monthly_allowance,web_mode,web_sites,archived_days)
 VALUES(sqlc.arg(enabled)::boolean,sqlc.narg(person_daily_allowance)::double precision,sqlc.narg(person_monthly_allowance)::double precision,
  sqlc.narg(team_monthly_allowance)::double precision,
- coalesce(sqlc.narg(web_mode)::text,'off'),coalesce(sqlc.narg(web_sites)::text[],'{}'),coalesce(sqlc.narg(keep_unclear)::boolean,false),
+ coalesce(sqlc.narg(web_mode)::text,'off'),coalesce(sqlc.narg(web_sites)::text[],'{}'),
  coalesce(sqlc.narg(archived_days)::integer,90))
 ON CONFLICT(one) DO UPDATE SET enabled=excluded.enabled,person_daily_allowance=excluded.person_daily_allowance,
  person_monthly_allowance=excluded.person_monthly_allowance,team_monthly_allowance=excluded.team_monthly_allowance,
  web_mode=coalesce(sqlc.narg(web_mode)::text,pilot_settings.web_mode),web_sites=coalesce(sqlc.narg(web_sites)::text[],pilot_settings.web_sites),
- keep_unclear=coalesce(sqlc.narg(keep_unclear)::boolean,pilot_settings.keep_unclear),
  archived_days=coalesce(sqlc.narg(archived_days)::integer,pilot_settings.archived_days);
 
 -- name: AIProjects :many
@@ -463,3 +462,4 @@ DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)
 
 -- name: PilotOffered :one
 SELECT (can(sqlc.arg(actor)::uuid,'ai.use') AND pilot_on(p.id))::boolean FROM projects p WHERE p.key=sqlc.arg(key)::text;
+

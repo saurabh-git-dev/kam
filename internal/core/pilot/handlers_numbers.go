@@ -1,7 +1,6 @@
 package pilot
 
 import (
-	"context"
 	"strconv"
 
 	"kam/internal/core/base"
@@ -9,7 +8,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -37,11 +35,6 @@ func (s Handlers) Numbers(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	unclear, err := s.Queries.UnclearMessages(ctx)
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
 	ratings, err := s.Queries.AnswerRatings(ctx, int32(days))
 	if err != nil {
 		base.ItemError(c, err)
@@ -60,7 +53,7 @@ func (s Handlers) Numbers(c *gin.Context) {
 	for i, row := range counts {
 		shown[i] = PilotCount(row)
 	}
-	c.JSON(200, NumbersAnswer{Daily: daily, By: groups, Counts: shown, Unclear: unclear, Ratings: ratings, Notes: notes})
+	c.JSON(200, NumbersAnswer{Daily: daily, By: groups, Counts: shown, Ratings: ratings, Notes: notes})
 }
 
 // The use of each person, kept apart from the numbers above so that those stay without names. It shows no more than the
@@ -95,15 +88,6 @@ func usageFilter(c *gin.Context) (queries.AIRequestsByDayParams, bool) {
 	return filter, true
 }
 
-func (s Handlers) ForgetUnclear(c *gin.Context) {
-	if s.SettingsChange(c, "Deleted the Slack messages that Pilot did not understand", func(ctx context.Context, tx pgx.Tx) (string, error) {
-		q := s.Queries.WithTx(tx)
-		return "", q.ForgetUnclearMessages(ctx)
-	}) {
-		c.Status(204)
-	}
-}
-
 // AIRequestsBy is the requests of one feature, provider, model or project. A project the reader cannot open has no
 // name. Cost is in US dollars: the sum of what providers reported, for the Priced requests only.
 type AIRequestsBy struct {
@@ -127,7 +111,6 @@ type NumbersAnswer struct {
 	Daily   []queries.AIRequestsByDayRow `json:"daily"`
 	By      []AIRequestsBy               `json:"by"`
 	Counts  []PilotCount                 `json:"counts"`
-	Unclear []queries.UnclearMessagesRow `json:"unclear"`
 	Ratings []queries.AnswerRatingsRow   `json:"ratings"`
 	Notes   []queries.RatingNotesRow     `json:"notes"`
 }

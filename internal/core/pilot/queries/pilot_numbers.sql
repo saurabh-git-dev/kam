@@ -1,12 +1,3 @@
--- name: DiscardUnclearMessages :exec
-DELETE FROM pilot_unclear_questions WHERE created_at<now()-interval '30 days';
-
--- name: ForgetUnclearMessages :exec
-DELETE FROM pilot_unclear_questions;
-
--- name: UnclearMessages :many
-SELECT body,created_at FROM pilot_unclear_questions WHERE created_at>=now()-interval '30 days' ORDER BY created_at DESC,id DESC LIMIT 100;
-
 -- name: PilotCounts :many
 SELECT topic,name,sum(count)::bigint AS count FROM pilot_counts
 WHERE day>(now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer GROUP BY topic,name ORDER BY topic,sum(count) DESC,name;

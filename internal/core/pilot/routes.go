@@ -33,7 +33,6 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	ai.POST("/instructions", s.SaveInstructions).Reads(SaveInstructionsInput{}).Returns(204, nil).Problems(400, 422)
 	ai.GET("/numbers", s.Numbers).Query(UsageFilter{}).Returns(200, NumbersAnswer{}).Problems(400)
 	ai.GET("/numbers/people", s.NumbersByPerson).Query(UsageFilter{}).Returns(200, base.Page[queries.AIRequestsByPersonRow]{}).Problems(400)
-	ai.POST("/unclear/forget", s.ForgetUnclear).Returns(204, nil)
 	ai.GET("/task-models", s.TaskModels).Returns(200, TaskModelsAnswer{})
 	ai.POST("/task-models/:task", s.SaveTaskModels).Reads(SaveTaskModelsInput{}).Returns(204, nil).Problems(400, 404, 422)
 	own := scoped.Group(ConnectionsPath, middleware.Need("ai.use"))

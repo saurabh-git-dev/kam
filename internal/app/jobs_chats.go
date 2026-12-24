@@ -20,10 +20,6 @@ func (s Jobs) chatCleanup(ctx context.Context) {
 			break
 		}
 	}
-	if err := pilot.DiscardUnclearMessages(ctx, s.DB); err != nil && ctx.Err() == nil {
-		log.Printf("Old Slack messages could not be deleted: %v", err)
-		problem = failed("Deleting old Slack messages", err)
-	}
 	if err := accounts.DiscardSignInLeftovers(ctx, s.DB); err != nil && ctx.Err() == nil {
 		log.Printf("Old sign-ins could not be deleted: %v", err)
 		problem = failed("Deleting old sign-ins", err)
