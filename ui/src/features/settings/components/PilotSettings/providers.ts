@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQueries } from "@tanstack/react-query"
 import { aiModels, type AIModel } from "../../../../providers/registry"
-import { listAIProvidersOptions } from "../../../../shared/api/hooks/pilot"
+import { listAccountsOptions } from "../../../../shared/api/hooks/ai"
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })
 
@@ -23,4 +23,15 @@ export const failures = {
 
 export const nameOf = (kind: string) => aiProviders.find((one) => one.id === kind)?.label ?? kind
 
-export const useAIProviders = (enabled = true) => useQuery({ ...listAIProvidersOptions(), enabled })
+/** Which AI providers have an account that is on, by kind. */
+export const useAIProvidersOn = (enabled = true) =>
+    useQueries({
+        queries: aiProviders.map((one) => ({ ...listAccountsOptions(one.id), enabled })),
+        combine: (results) =>
+            Object.fromEntries(
+                aiProviders.map((one, i) => [
+                    one.id,
+                    !!results[i].data?.some((account) => account.enabled),
+                ]),
+            ),
+    })

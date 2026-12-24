@@ -12,6 +12,8 @@ import { Email } from "./Email"
 import { General } from "./General"
 import { History } from "./History"
 import { PilotSettings } from "./PilotSettings"
+import { PilotUsage } from "./PilotUsage"
+import { AIUsage } from "./components/AIUsage"
 import { Bots } from "./components/Apps/Bots"
 import { ExternalApps } from "./components/Apps/ExternalApps"
 import { Machines } from "./components/Apps/Machines"
@@ -29,6 +31,8 @@ const pages: Partial<Record<SettingsSection, ComponentType>> = {
     machines: Machines,
     bots: Bots,
     pilot: PilotSettings,
+    "pilot-usage": PilotUsage,
+    "ai-usage": AIUsage,
     webhooks: Webhooks,
     channels: Channels,
     email: Email,

@@ -1,0 +1,118 @@
+import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import type { AIUsageTotalsRow, UsageAnswer } from "@kam/api"
+import { aiApi } from "../../../../shared/api/hooks/ai"
+import { renderPage } from "../../../integrations/components/testing"
+import { AIUsage } from "."
+
+const totals = (change: Partial<AIUsageTotalsRow> = {}): AIUsageTotalsRow => ({
+    cacheReadCost: 0.5,
+    cacheReadTokens: 1_000_000,
+    cacheSavings: 4.5,
+    cacheWriteCost: 0,
+    cacheWriteTokens: 0,
+    calls: 10,
+    cost: 20,
+    failed: 1,
+    freshCost: 9.5,
+    freshTokens: 1_900_000,
+    outputCost: 10,
+    outputTokens: 400_000,
+    timedMs: 10_000,
+    timedOutput: 500,
+    unpriced: 2,
+    unreported: 0,
+    ...change,
+})
+
+const usage: UsageAnswer = {
+    totals: totals(),
+    previous: totals({ cost: 10, calls: 5 }),
+    daily: [
+        { day: "2026-12-23", calls: 4, tokens: 1_000_000, cost: 8 },
+        { day: "2026-12-24", calls: 6, tokens: 2_300_000, cost: 12 },
+    ],
+    groups: [
+        {
+            kind: "model",
+            key: "claude/claude-opus-5-5",
+            label: "Claude Opus 5.5",
+            calls: 10,
+            failed: 1,
+            inputTokens: 2_900_000,
+            outputTokens: 400_000,
+            cost: 20,
+        },
+        {
+            kind: "account",
+            key: "",
+            label: "",
+            calls: 10,
+            failed: 1,
+            inputTokens: 2_900_000,
+            outputTokens: 400_000,
+            cost: 20,
+        },
+    ],
+    calls: [],
+    choices: [
+        { kind: "provider", key: "claude", label: "claude", provider: "claude" },
+        { kind: "model", key: "claude-opus-5-5", label: "claude-opus-5-5", provider: "claude" },
+    ],
+}
+
+// The shared picker does not open in the test browser; a plain list stands in for it.
+vi.mock("../PilotSettings/Picker", () => ({
+    Picker: ({
+        label,
+        value,
+        items,
+        onChange,
+    }: {
+        label: string
+        value: string
+        items: { value: string; label: string }[]
+        onChange: (value: string) => void
+    }) => (
+        <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+            {items.map((one) => (
+                <option key={one.value} value={one.value}>
+                    {one.label}
+                </option>
+            ))}
+        </select>
+    ),
+}))
+
+const choose = (label: string, value: string) =>
+    userEvent.selectOptions(screen.getByRole("combobox", { name: label }), value)
+
+afterEach(() => vi.restoreAllMocks())
+
+describe("AI usage", () => {
+    it("shows the totals against the time before, and calls without a price", async () => {
+        vi.spyOn(aiApi, "usage").mockResolvedValue(usage)
+        renderPage(<AIUsage />)
+        const totalsPart = await screen.findByRole("region", { name: "Totals" })
+        expect(totalsPart.textContent).toContain("$20.00")
+        expect(totalsPart.textContent).toContain("+100% on the 30 days before")
+        expect(totalsPart.textContent).toContain("2 calls had a model without a price")
+        expect(screen.getByText("Claude Opus 5.5")).toBeTruthy()
+    })
+
+    it("names a removed account, and asks again for one provider", async () => {
+        const asked = vi.spyOn(aiApi, "usage").mockResolvedValue(usage)
+        renderPage(<AIUsage />)
+        await screen.findByRole("region", { name: "Totals" })
+        await choose("Break down", "account")
+        expect(screen.getByText("A removed account")).toBeTruthy()
+        await choose("Provider", "claude")
+        await waitFor(() =>
+            expect(asked).toHaveBeenLastCalledWith(
+                { days: 30, provider: "claude" },
+                expect.anything(),
+            ),
+        )
+    })
+})

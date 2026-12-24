@@ -16,6 +16,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/ai/registry/:kind/defaults` | `internal/core/ai/handlers_models.go` `LoadDefaultModels` |  | 200 ai.LoadDefaultsAnswer |
 | POST `/api/v1/integrations/ai/registry/:kind/models/:model` | `internal/core/ai/handlers_models.go` `ChangeModel` | ai.ModelInput | 204 |
 | POST `/api/v1/integrations/ai/registry/:kind/models/:model/remove` | `internal/core/ai/handlers_models.go` `RemoveModel` |  | 204 |
+| GET `/api/v1/integrations/ai/usage` | `internal/core/ai/handlers_usage.go` `Usage` | ai.UsageQuery | 200 ai.UsageAnswer |
 | GET `/api/v1/integrations/ai/accounts/:kind` | `internal/core/ai/handlers_accounts.go` `ListAccounts` |  | 200 base.Page[core/ai.Account] |
 | POST `/api/v1/integrations/ai/accounts/:kind` | `internal/core/ai/handlers_accounts.go` `AddAccount` | ai.AccountInput | 201 ai.AddAccountAnswer |
 | POST `/api/v1/integrations/ai/accounts/:kind/order` | `internal/core/ai/handlers_accounts.go` `OrderAccounts` | ai.OrderAccountsInput | 204 |
@@ -261,8 +262,8 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/ai` | `internal/core/pilot/handlers_assistant.go` `SaveAISettings` | pilot.SaveAISettingsInput | 204 |
 | GET `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `Instructions` |  | 200 pilot.InstructionsAnswer |
 | POST `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `SaveInstructions` | pilot.SaveInstructionsInput | 204 |
-| GET `/api/v1/integrations/ai/numbers` | `internal/core/pilot/handlers_numbers.go` `Numbers` | pilot.DaysQuery | 200 pilot.NumbersAnswer |
-| GET `/api/v1/integrations/ai/numbers/people` | `internal/core/pilot/handlers_numbers.go` `NumbersByPerson` | pilot.DaysQuery | 200 base.Page[core/pilot/queries.AIRequestsByPersonRow] |
+| GET `/api/v1/integrations/ai/numbers` | `internal/core/pilot/handlers_numbers.go` `Numbers` | pilot.UsageFilter | 200 pilot.NumbersAnswer |
+| GET `/api/v1/integrations/ai/numbers/people` | `internal/core/pilot/handlers_numbers.go` `NumbersByPerson` | pilot.UsageFilter | 200 base.Page[core/pilot/queries.AIRequestsByPersonRow] |
 | POST `/api/v1/integrations/ai/unclear/forget` | `internal/core/pilot/handlers_numbers.go` `ForgetUnclear` |  | 204 |
 | GET `/api/v1/integrations/ai/task-models` | `internal/core/pilot/handlers_tasks.go` `TaskModels` |  | 200 pilot.TaskModelsAnswer |
 | POST `/api/v1/integrations/ai/task-models/:task` | `internal/core/pilot/handlers_tasks.go` `SaveTaskModels` | pilot.SaveTaskModelsInput | 204 |

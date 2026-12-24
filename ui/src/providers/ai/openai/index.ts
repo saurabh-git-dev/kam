@@ -9,5 +9,4 @@ export default {
     text: "Models of OpenAI.",
     keys: "Create a key on the OpenAI platform.",
     placeholder: "sk-…",
-    choosesModel: true,
 } satisfies AIModel

@@ -37,8 +37,9 @@ export function Unclear({ messages }: { messages: NumbersAnswer["unclear"] }) {
                         d &&
                         save.run(keep, {
                             enabled: d.enabled,
-                            personDailyTokens: d.personDailyTokens,
-                            monthlyTokens: d.monthlyTokens,
+                            personDailyAllowance: d.personDailyAllowance ?? undefined,
+                            personMonthlyAllowance: d.personMonthlyAllowance ?? undefined,
+                            teamMonthlyAllowance: d.teamMonthlyAllowance ?? undefined,
                             keepUnclear,
                         })
                     }

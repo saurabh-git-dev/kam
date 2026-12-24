@@ -1,21 +1,22 @@
 import type { AISettingsAnswer } from "@kam/api"
+import { useQuery } from "@tanstack/react-query"
+import { taskModelsOptions } from "../../../../shared/api/hooks/pilot"
 import { AppLink } from "../../../../shared/components/AppLink"
-import { aiProviders, failures, nameOf, tokens, useAIProviders } from "./providers"
+import { aiProviders, dollars } from "./providers"
 import { Step, Steps, Summary } from "../../SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
 const websites = { off: "none", list: "only the listed ones", any: "any" }
 
 export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
-    const providers = useAIProviders()
-    const first = providers.data?.find((one) => one.enabled)
-    const used = d.usage.reduce((sum, row) => sum + row.tokens, 0)
+    const tasks = useQuery(taskModelsOptions())
+    const spent = d.usage.reduce((sum, row) => sum + row.cost, 0)
     if (!d.hasProvider)
         return (
             <Steps label="Set up Pilot">
-                <Step number={1} title="Set up an AI provider">
+                <Step number={1} title="Add an account of an AI provider">
                     <p className="text-muted">
-                        Create a key at one of them and enter it on its page:{" "}
+                        Create a key at one of them and add it on its page:{" "}
                         {aiProviders.map((one, i) => (
                             <span key={one.id}>
                                 {i > 0 && (i === aiProviders.length - 1 ? " or " : ", ")}
@@ -30,21 +31,26 @@ export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
                         .
                     </p>
                 </Step>
-                <Step number={2} title={`Turn on AI in this ${productName}`}>
-                    <p className="text-muted">With the switch below, once a provider is set up.</p>
-                </Step>
-                <Step number={3} title="Set the limits">
+                <Step number={2} title="Choose the models">
                     <p className="text-muted">
-                        How many tokens Pilot may use per person and per month.
+                        Under Models: one for chats, and those for summaries and other questions.
                     </p>
+                </Step>
+                <Step number={3} title={`Turn on AI in this ${productName}`}>
+                    <p className="text-muted">With the switch below.</p>
                 </Step>
             </Steps>
         )
+    const team = d.teamMonthlyAllowance == null ? "" : " of " + dollars(d.teamMonthlyAllowance)
+    const person =
+        d.personDailyAllowance == null
+            ? "no daily limit per person"
+            : dollars(d.personDailyAllowance) + " per person a day"
     const facts = (
         <>
             <span>
-                {tokens(used)} of {tokens(d.monthlyTokens)} used this month ·{" "}
-                {tokens(d.personDailyTokens)} per person a day
+                {dollars(spent)}
+                {team} spent this month · {person}
             </span>
             <span>Websites Pilot may read: {websites[d.webMode]}</span>
         </>
@@ -55,20 +61,22 @@ export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
                 {facts}
             </Summary>
         )
-    if (first?.failure)
+    const unset = tasks.data?.tasks.filter((one) => one.uses.length === 0) ?? []
+    if (unset.length > 0)
         return (
-            <Summary tone="failed" title={nameOf(first.kind) + " has a problem"}>
-                <span>{failures[first.failure]} Pilot goes on to the next provider.</span>
+            <Summary tone="failed" title="Some questions have no model">
+                <span>
+                    No model can answer for {unset.map((one) => names[one.task]).join(" and ")}.
+                    Choose one under Models.
+                </span>
                 {facts}
             </Summary>
         )
     return (
-        <Summary
-            tone="ok"
-            title={first ? "Pilot answers with " + nameOf(first.kind) : "Pilot is on"}
-        >
-            {first && <span>Model {first.model}</span>}
+        <Summary tone="ok" title="Pilot is on">
             {facts}
         </Summary>
     )
 }
+
+export const names = { chat: "chats", summary: "summaries", general: "other questions" }

@@ -7,9 +7,8 @@ import { SlackMark } from "../../shared/components/PlatformMarks"
 import { can, type Me } from "../../shared/lib/me"
 import { productName } from "../../shared/lib/product"
 import { LastError } from "../settings/LastError"
-// Section and Listed of SettingsParts still use its classes; it goes when the settings pages no longer do.
-import { ProviderSettings } from "../settings/components/PilotSettings/ProviderSettings"
-import { aiProviders, useAIProviders } from "../settings/components/PilotSettings/providers"
+import { aiProviders, useAIProvidersOn } from "../settings/components/PilotSettings/providers"
+import { AIProvider } from "./components/AIProvider"
 import { codeHostFamilies, codeHostFamily, familyOf } from "../../providers/registry"
 import { CodeHosts, useCodeHostAccounts } from "./CodeHosts"
 import { GitHub } from "./GitHub"
@@ -34,7 +33,7 @@ function Page({ id, workspace, admin }: { id: string; workspace: string; admin: 
         ) : (
             <SlackPersonalAccount workspace={workspace} />
         )
-    return <ProviderSettings key={id} kind={id} />
+    return <AIProvider key={id} kind={id} />
 }
 
 export function Directory({
@@ -50,7 +49,7 @@ export function Directory({
     const aiAllowed = can(me, "ai.manage")
     const query = useDelivery(workspace)
     const channels = useQuery(channelsOptions(workspace))
-    const ai = useAIProviders(aiAllowed)
+    const aiOn = useAIProvidersOn(aiAllowed)
     const hosts = useCodeHostAccounts()
     if (!query.data || !channels.data)
         return query.error || channels.error ? (
@@ -87,14 +86,14 @@ export function Directory({
             ...one,
             href: base + "integrations/" + one.id,
         }))
-        // Each AI provider is an integration of its own; Pilot AI only orders them.
+        // Each AI provider is an integration of its own, with its accounts and models.
         if (aiAllowed)
             for (const one of aiProviders)
                 rows.push({
                     id: one.id,
                     label: one.label,
                     Icon: one.Icon,
-                    active: !!ai.data?.find((saved) => saved.kind === one.id)?.enabled,
+                    active: aiOn[one.id],
                     text: one.text,
                     errors: [],
                     href: base + "integrations/" + one.id,

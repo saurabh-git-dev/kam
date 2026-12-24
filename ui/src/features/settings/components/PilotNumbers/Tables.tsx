@@ -72,13 +72,9 @@ export function Counts({
 }
 
 function Cost({ group }: { group: Group }) {
+    // A model without a price has no cost.
     if (!group.priced) return <span className="text-muted">–</span>
-    if (group.priced === group.requests) return <>{dollars(group.cost)}</>
-    return (
-        <span title={`Reported for ${group.priced} of ${group.requests} requests`}>
-            {dollars(group.cost)}*
-        </span>
-    )
+    return <>{dollars(group.cost)}</>
 }
 
 export function Groups({ title, rows }: { title: string; rows: Group[] }) {
@@ -92,7 +88,7 @@ export function Groups({ title, rows }: { title: string; rows: Group[] }) {
                     <th className="py-1 text-right font-normal">Requests</th>
                     <th className="py-1 text-right font-normal">Failed</th>
                     <th className="py-1 text-right font-normal">Tokens</th>
-                    {priced && <th className="py-1 text-right font-normal">Reported cost</th>}
+                    {priced && <th className="py-1 text-right font-normal">Cost</th>}
                 </tr>
             </thead>
             <tbody>

@@ -122,16 +122,16 @@ export const setAIProjectOptions = (key: string) =>
         mutationFn: (body: SetAIProjectInput) => pilotApi.setAIProject({ key, body }, slow()),
     })
 
-// Pilot's settings: the workspace's settings, instructions, numbers, AI providers and other services (the settings
+// Pilot's settings: the workspace's settings, instructions, numbers, the models of its tasks and other services (the settings
 // pages). Their keys stay those that the pages invalidate: ["ai-settings", ...] and ["connections", ...].
 import type {
     AllowConnectionToolInput,
+    NumbersRequest,
     ConnectionInput,
     KeepConnectionToolInput,
-    OrderAIProvidersInput,
-    ProviderInput,
     SaveAISettingsInput,
     SaveInstructionsInput,
+    SaveTaskModelsInput,
     StartConnectionInput,
 } from "@kam/api"
 
@@ -139,10 +139,10 @@ export const pilotSettingsKeys = {
     all: ["ai-settings"] as const,
     basics: () => [...pilotSettingsKeys.all, "basics"] as const,
     instructions: () => [...pilotSettingsKeys.all, "instructions"] as const,
-    numbers: (days: number) => [...pilotSettingsKeys.all, "numbers", days] as const,
-    numbersByPerson: (days: number) =>
-        [...pilotSettingsKeys.all, "numbers", "people", days] as const,
-    providers: () => [...pilotSettingsKeys.all, "providers"] as const,
+    numbers: (filter: NumbersRequest) => [...pilotSettingsKeys.all, "numbers", filter] as const,
+    numbersByPerson: (filter: NumbersRequest) =>
+        [...pilotSettingsKeys.all, "numbers", "people", filter] as const,
+    taskModels: () => [...pilotSettingsKeys.all, "task-models"] as const,
     connections: ["connections"] as const,
     adminConnections: () => [...pilotSettingsKeys.connections, "admin"] as const,
     ownConnections: () => [...pilotSettingsKeys.connections, "own"] as const,
@@ -171,49 +171,32 @@ export const saveInstructionsOptions = () =>
         mutationFn: (body: SaveInstructionsInput) => pilotApi.saveInstructions({ body }, slow()),
     })
 
-export const numbersOptions = (days: number) =>
+/** Pilot's usage: the requests of the last so many days, narrowed by each filter that is set. */
+export const numbersOptions = (filter: NumbersRequest) =>
     queryOptions({
-        queryKey: pilotSettingsKeys.numbers(days),
-        queryFn: ({ signal }) => pilotApi.numbers({ days }, slow(signal)),
+        queryKey: pilotSettingsKeys.numbers(filter),
+        queryFn: ({ signal }) => pilotApi.numbers(filter, slow(signal)),
     })
 
-export const numbersByPersonOptions = (days: number) =>
+export const numbersByPersonOptions = (filter: NumbersRequest) =>
     queryOptions({
-        queryKey: pilotSettingsKeys.numbersByPerson(days),
-        queryFn: async ({ signal }) =>
-            (await pilotApi.numbersByPerson({ days }, slow(signal))).items,
+        queryKey: pilotSettingsKeys.numbersByPerson(filter),
+        queryFn: async ({ signal }) => (await pilotApi.numbersByPerson(filter, slow(signal))).items,
     })
 
 export const forgetUnclearOptions = () =>
     mutationOptions({ mutationFn: () => pilotApi.forgetUnclear(slow()) })
 
-export const listAIProvidersOptions = () =>
+export const taskModelsOptions = () =>
     queryOptions({
-        queryKey: pilotSettingsKeys.providers(),
-        queryFn: async ({ signal }) => (await pilotApi.listAIProviders(slow(signal))).items,
+        queryKey: pilotSettingsKeys.taskModels(),
+        queryFn: ({ signal }) => pilotApi.taskModels({ signal }),
     })
 
-export const orderAIProvidersOptions = () =>
+export const saveTaskModelsOptions = (task: string) =>
     mutationOptions({
-        mutationFn: (body: OrderAIProvidersInput) => pilotApi.orderAIProviders({ body }, slow()),
+        mutationFn: (body: SaveTaskModelsInput) => pilotApi.saveTaskModels({ task, body }),
     })
-
-export const saveAIProviderOptions = (kind: string) =>
-    mutationOptions({
-        mutationFn: (body: ProviderInput) => pilotApi.saveAIProvider({ kind, body }, slow()),
-    })
-
-export const aIProviderModelsOptions = (kind: string) =>
-    mutationOptions({
-        mutationFn: async (body: ProviderInput) =>
-            (await pilotApi.aIProviderModels({ kind, body }, slow())).items,
-    })
-
-export const checkAIProviderOptions = (kind: string) =>
-    mutationOptions({ mutationFn: () => pilotApi.checkAIProvider({ kind, body: {} }, slow()) })
-
-export const removeAIProviderOptions = (kind: string) =>
-    mutationOptions({ mutationFn: () => pilotApi.removeAIProvider({ kind }, slow()) })
 
 export const connectionsOptions = () =>
     queryOptions({

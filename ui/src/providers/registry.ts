@@ -72,8 +72,6 @@ export type AIModel = {
     text: string
     keys: string
     placeholder: string
-    choosesModel?: boolean
-    note?: string
 }
 
 const loaded = <T>(modules: Record<string, { default: T }>) =>

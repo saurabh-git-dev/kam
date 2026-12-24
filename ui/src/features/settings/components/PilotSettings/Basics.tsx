@@ -6,9 +6,8 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Advanced, Listed, SwitchRow } from "../../SettingsParts"
 import { usePilotSettingsSave } from "../../hooks/usePilotSettingsSave"
 import { BasicsSummary } from "./BasicsSummary"
-import { ProviderOrder } from "./ProviderOrder"
 import { Websites } from "./Websites"
-import { tokens } from "./providers"
+import { dollars } from "./providers"
 import { productName } from "../../../../shared/lib/product"
 
 export function Basics() {
@@ -29,16 +28,9 @@ export function Basics() {
                             }
                             checked={d.enabled && d.hasProvider}
                             disabled={save.isPending || !d.hasProvider}
-                            onChange={(enabled) =>
-                                save.mutate({
-                                    enabled,
-                                    personDailyTokens: d.personDailyTokens,
-                                    monthlyTokens: d.monthlyTokens,
-                                })
-                            }
+                            onChange={(enabled) => save.mutate({ ...allowances(d), enabled })}
                         />
                     </div>
-                    <ProviderOrder />
                     <Limits settings={d} save={save} />
                     <p className="text-muted">
                         {productName} sends the work items and wiki pages that an answer needs to
@@ -62,8 +54,9 @@ function Limits({
         <form
             className="grid gap-4"
             key={[
-                d.personDailyTokens,
-                d.monthlyTokens,
+                d.personDailyAllowance,
+                d.personMonthlyAllowance,
+                d.teamMonthlyAllowance,
                 d.webMode,
                 d.webSites,
                 d.archivedDays,
@@ -72,33 +65,44 @@ function Limits({
                 event.preventDefault()
                 const form = new FormData(event.currentTarget)
                 const count = (name: string) => Math.round(Number(form.get(name)))
+                // An empty allowance is no limit.
+                const money = (name: string) => {
+                    const text = String(form.get(name)).trim()
+                    return text === "" ? undefined : Number(text)
+                }
                 save.mutate({
                     enabled: d.enabled,
-                    personDailyTokens: count("person"),
-                    monthlyTokens: count("month"),
+                    personDailyAllowance: money("personDay"),
+                    personMonthlyAllowance: money("personMonth"),
+                    teamMonthlyAllowance: money("teamMonth"),
                     webMode: form.get("webMode") as SaveAISettingsInput["webMode"],
                     webSites: String(form.get("webSites") ?? d.webSites.join("\n")).split(/[\s,]+/),
                     archivedDays: count("archivedDays") || d.archivedDays,
                 })
             }}
         >
-            <h3 className="font-semibold">Limits</h3>
+            <h3 className="font-semibold">Allowances</h3>
             <div className="flex flex-wrap gap-4">
-                <Count
-                    name="person"
-                    label="Per person, per day (tokens)"
-                    value={d.personDailyTokens}
+                <Money
+                    name="personDay"
+                    label="Per person, per day"
+                    value={d.personDailyAllowance}
                 />
-                <Count
-                    name="month"
-                    label={`For this ${productName}, per month (tokens)`}
-                    value={d.monthlyTokens}
+                <Money
+                    name="personMonth"
+                    label="Per person, per month"
+                    value={d.personMonthlyAllowance}
+                />
+                <Money
+                    name="teamMonth"
+                    label={`For this ${productName}, per month`}
+                    value={d.teamMonthlyAllowance}
                 />
             </div>
             <p className="text-muted">
-                {tokens(d.usage.reduce((sum, row) => sum + row.tokens, 0))} used this month. The
-                limits count input and output tokens, cached input included. What they cost is on
-                your provider's bill.
+                {dollars(d.usage.reduce((sum, row) => sum + row.cost, 0))} spent this month. In US
+                dollars, by the prices in each provider's models registry. Leave one empty for no
+                limit. The call that passes an allowance is still answered.
             </p>
             <Advanced className="" title="Websites" keepMounted>
                 <Websites mode={d.webMode} sites={d.webSites} />
@@ -125,6 +129,29 @@ function Limits({
             <ErrorText error={save.error} />
             {save.isSuccess && <p role="status">Saved</p>}
         </form>
+    )
+}
+
+const allowances = (d: AISettingsAnswer) => ({
+    personDailyAllowance: d.personDailyAllowance ?? undefined,
+    personMonthlyAllowance: d.personMonthlyAllowance ?? undefined,
+    teamMonthlyAllowance: d.teamMonthlyAllowance ?? undefined,
+})
+
+function Money({ name, label, value }: { name: string; label: string; value: number | null }) {
+    return (
+        <label>
+            {label} ($)
+            <input
+                name={name}
+                type="number"
+                min={0}
+                max={1000000}
+                step="0.01"
+                placeholder="No limit"
+                defaultValue={value ?? ""}
+            />
+        </label>
     )
 }
 

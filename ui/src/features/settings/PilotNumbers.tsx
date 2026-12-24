@@ -1,7 +1,7 @@
-import type { NumbersAnswer } from "@kam/api"
+import type { NumbersAnswer, NumbersRequest } from "@kam/api"
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { numbersOptions } from "../../shared/api/hooks/pilot"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { numbersOptions, numbersByPersonOptions } from "../../shared/api/hooks/pilot"
 import { Listed } from "./SettingsParts"
 import { dollars, tokens } from "./components/PilotSettings/providers"
 import { Bars } from "./components/PilotNumbers/Bars"
@@ -10,31 +10,80 @@ import { Ratings } from "./components/PilotNumbers/Ratings"
 import { Counts, Groups, names, share, Tiles } from "./components/PilotNumbers/Tables"
 import { Unclear } from "./components/PilotNumbers/Unclear"
 import { productName } from "../../shared/lib/product"
+import { Filter, periods } from "./components/PilotSettings/Filter"
+import { Picker } from "./components/PilotSettings/Picker"
+
+const taskNames: Record<string, string> = {
+    chat: "Chats",
+    summary: "Summaries",
+    general: "Other questions",
+}
+
+const features = ["chat", "research", "comment", "slack", "item_summary", "project_summary"]
 
 export function PilotNumbers() {
-    const [days, setDays] = useState(30)
-    const numbers = useQuery(numbersOptions(days))
+    const [filter, setFilter] = useState<NumbersRequest>({ days: 30 })
+    const numbers = useQuery({ ...numbersOptions(filter), placeholderData: keepPreviousData })
+    const people = useQuery({
+        ...numbersByPersonOptions({ days: filter.days }),
+        placeholderData: keepPreviousData,
+    })
+    const set = (change: Partial<NumbersRequest>) => setFilter({ ...filter, ...change })
+    const of = (kind: string) =>
+        (numbers.data?.by ?? [])
+            .filter((one) => one.kind === kind && one.name)
+            .map((one) => ({ value: one.name, label: one.name }))
     return (
         <div className="space-y-8">
-            <label className="flex items-center gap-2">
-                <span className="shrink-0">Show the last</span>
-                <select
-                    className="w-auto!"
-                    value={days}
-                    onChange={(event) => setDays(Number(event.target.value))}
-                >
-                    <option value={7}>7 days</option>
-                    <option value={30}>30 days</option>
-                    <option value={90}>90 days</option>
-                    <option value={365}>year</option>
-                </select>
-            </label>
-            <Listed list={numbers}>{(data) => <Parts data={data} days={days} />}</Listed>
+            <div role="group" aria-label="Filters" className="flex flex-wrap items-center gap-2">
+                <Picker
+                    label="Period"
+                    value={String(filter.days)}
+                    items={periods}
+                    onChange={(days) => set({ days: Number(days) })}
+                />
+                <Filter
+                    label="Where it was asked"
+                    every="Everywhere"
+                    value={filter.feature}
+                    items={features.map((one) => ({ value: one, label: names[one] }))}
+                    onChange={(feature) => set({ feature })}
+                />
+                <Filter
+                    label="Setting"
+                    every="All settings"
+                    value={filter.task}
+                    items={Object.entries(taskNames).map(([value, label]) => ({ value, label }))}
+                    onChange={(task) => set({ task: task as NumbersRequest["task"] })}
+                />
+                <Filter
+                    label="Model"
+                    every="All models"
+                    value={filter.model}
+                    items={of("model")}
+                    onChange={(model) => set({ model })}
+                />
+                <Filter
+                    label="Project"
+                    every="All projects"
+                    value={filter.project}
+                    items={of("project")}
+                    onChange={(project) => set({ project })}
+                />
+                <Filter
+                    label="Person"
+                    every="Everyone"
+                    value={filter.person}
+                    items={(people.data ?? []).map((one) => ({ value: one.id, label: one.name }))}
+                    onChange={(person) => set({ person })}
+                />
+            </div>
+            <Listed list={numbers}>{(data) => <Parts data={data} filter={filter} />}</Listed>
         </div>
     )
 }
 
-function Parts({ data, days }: { data: NumbersAnswer; days: number }) {
+function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }) {
     const sum = (key: "requests" | "failed" | "tokens") =>
         data.daily.reduce((all, day) => all + day[key], 0)
     const count = (topic: string, name: string) =>
@@ -43,10 +92,9 @@ function Parts({ data, days }: { data: NumbersAnswer; days: number }) {
     const understood = count("slack", "understood")
     const messages = understood + count("slack", "unsure")
     const made = count("suggestion", "made")
-    // Only some providers report what a call cost.
-    const providers = data.by.filter((one) => one.kind === "provider")
-    const priced = providers.reduce((all, one) => all + one.priced, 0)
-    const cost = providers.reduce((all, one) => all + one.cost, 0)
+    // Every call of a request counts once under its model. A model without a price has no cost.
+    const models = data.by.filter((one) => one.kind === "model")
+    const cost = models.reduce((all, one) => all + one.cost, 0)
     return (
         <>
             <section className="space-y-4">
@@ -56,12 +104,21 @@ function Parts({ data, days }: { data: NumbersAnswer; days: number }) {
                         ["Requests", requests.toLocaleString()],
                         ["Tokens", tokens(sum("tokens"))],
                         ["Failed", share(sum("failed"), requests)],
-                        ...(priced > 0
-                            ? [["Reported cost", dollars(cost)] as [string, string]]
-                            : []),
+                        ["Cost", dollars(cost)],
                     ]}
                 />
-                {requests > 0 && <Bars days={data.daily} />}
+                {requests > 0 && (
+                    <Bars
+                        title="Tokens"
+                        format={tokens}
+                        counted={["request", "requests"]}
+                        days={data.daily.map((one) => ({
+                            day: one.day,
+                            value: one.tokens,
+                            count: one.requests,
+                        }))}
+                    />
+                )}
                 <Groups
                     title="What it was used for"
                     rows={data.by.filter((one) => one.kind === "feature")}
@@ -72,18 +129,14 @@ function Parts({ data, days }: { data: NumbersAnswer; days: number }) {
                         .filter((one) => one.kind === "project")
                         .map((one) => ({ ...one, name: one.name || "Chats and other projects" }))}
                 />
-                <People days={days} />
+                <People filter={filter} />
                 <Groups
-                    title="By provider"
-                    // Calls from before kam recorded the provider have none.
-                    rows={providers.map((one) => ({ ...one, name: one.name || "Not recorded" }))}
-                />
-                <Groups
-                    title="By model"
+                    title="By setting"
                     rows={data.by
-                        .filter((one) => one.kind === "model")
-                        .map((one) => ({ ...one, name: one.name || "No answer" }))}
+                        .filter((one) => one.kind === "task")
+                        .map((one) => ({ ...one, name: taskNames[one.name] ?? one.name }))}
                 />
+                <Groups title="By model" rows={models} />
             </section>
             <Ratings ratings={data.ratings} notes={data.notes} />
             <section className="space-y-4">

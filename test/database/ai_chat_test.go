@@ -782,6 +782,20 @@ WHERE m.provider='claude' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
 		people := call("owner", "GET", "/integrations/ai/numbers/people?days=7", "", 200)
 		check(people, true, `"name":"Jordan","requests":`)
 		check(people, false, "member@example.test", "One", "Done.")
+		// Each filter narrows the requests; one that matches nothing leaves none.
+		check(call("owner", "GET", "/integrations/ai/numbers?task=chat&model=claude-opus-5-5&feature=chat", "", 200), true, `"kind":"task","name":"chat"`)
+		check(call("owner", "GET", "/integrations/ai/numbers?model=none", "", 200), false, `"kind":"task"`)
+		check(call("owner", "GET", "/integrations/ai/numbers/people?person="+owner.String(), "", 200), false, `"name":"Jordan"`)
+		call("owner", "GET", "/integrations/ai/numbers?person=nobody", "", 400)
+
+		// The AI service's own usage knows calls, accounts and models, and nothing of who asked or why.
+		call("member", "GET", "/integrations/ai/usage", "", 403)
+		call("owner", "GET", "/integrations/ai/usage?days=400", "", 400)
+		call("owner", "GET", "/integrations/ai/usage?account=nobody", "", 400)
+		usage := call("owner", "GET", "/integrations/ai/usage?days=7", "", 200)
+		check(usage, true, `"kind":"model","key":"claude/claude-opus-5-5"`, `"kind":"provider","key":"claude"`, `"kind":"account"`, `"choices":`)
+		check(usage, false, "Jordan", "One", "Done.", `"feature"`, "hunter2")
+		check(call("owner", "GET", "/integrations/ai/usage?provider=openai", "", 200), true, `"calls":0,`)
 		rate("member", second, `{}`, 204)
 		look()
 		if view.Messages[3].Rating != nil {

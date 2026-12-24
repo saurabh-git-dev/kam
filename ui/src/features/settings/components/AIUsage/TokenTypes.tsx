@@ -1,0 +1,47 @@
+import { cn } from "@kam/ui"
+import type { AIUsageTotalsRow } from "@kam/api"
+import { dollars, tokens } from "../PilotSettings/providers"
+
+/** Where the tokens and the money went: fresh input, the cache and the output. */
+export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
+    const rows: [string, number, number, string][] = [
+        ["Input", t.freshTokens, t.freshCost, "bg-primary"],
+        ["Read from the cache", t.cacheReadTokens, t.cacheReadCost, "bg-emerald-500"],
+        ["Written to the cache", t.cacheWriteTokens, t.cacheWriteCost, "bg-amber-500"],
+        ["Output", t.outputTokens, t.outputCost, "bg-sky-500"],
+    ]
+    const all = rows.reduce((sum, [, count]) => sum + count, 0)
+    return (
+        <section aria-labelledby="token-types" className="grid gap-2">
+            <h3 id="token-types" className="font-semibold">
+                Token types
+            </h3>
+            <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-soft">
+                {rows.map(([name, count, , colour]) => (
+                    <span key={name} className={colour} style={{ flexGrow: count / (all || 1) }} />
+                ))}
+            </div>
+            <table className="w-full max-w-lg">
+                <thead>
+                    <tr className="border-b text-left text-muted">
+                        <th className="py-1 font-normal">Type</th>
+                        <th className="py-1 text-right font-normal">Tokens</th>
+                        <th className="py-1 text-right font-normal">Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map(([name, count, cost, colour]) => (
+                        <tr key={name} className="border-b border-line">
+                            <td className="flex items-center gap-2 py-1">
+                                <span aria-hidden className={cn("size-2 rounded-full", colour)} />
+                                {name}
+                            </td>
+                            <td className="py-1 text-right tabular-nums">{tokens(count)}</td>
+                            <td className="py-1 text-right tabular-nums">{dollars(cost)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </section>
+    )
+}

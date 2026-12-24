@@ -2,22 +2,22 @@ import { Tabs, TabsList, TabsTrigger } from "@kam/ui"
 import { useState, type ReactNode } from "react"
 import { PilotConnections } from "./PilotConnections"
 import { PilotInstructions } from "./PilotInstructions"
-import { PilotNumbers } from "./PilotNumbers"
 import { Section } from "./SettingsParts"
 import { Basics } from "./components/PilotSettings/Basics"
+import { TaskModels } from "./components/PilotSettings/TaskModels"
 import { productName } from "../../shared/lib/product"
 
 const views = [
     ["", "Settings"],
+    ["models", "Models"],
     ["instructions", "Instructions"],
     ["services", "Other services"],
-    ["numbers", "Analytics"],
 ] as const
 
 const parts: Record<string, () => ReactNode> = {
+    models: TaskModels,
     instructions: PilotInstructions,
     services: PilotConnections,
-    numbers: PilotNumbers,
 }
 
 export function PilotSettings() {
@@ -28,7 +28,7 @@ export function PilotSettings() {
     const Part = parts[view] ?? Basics
     return (
         <Section
-            title="Pilot AI"
+            title="Pilot settings"
             about={`The assistant of ${productName}. It uses AI only when someone asks.`}
         >
             <Tabs

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { DeliveryStatusRow } from "@kam/api"
 import { codehostsApi } from "../../shared/api/hooks/codehosts"
 import { inboxApi } from "../../shared/api/hooks/inbox"
-import { pilotApi } from "../../shared/api/hooks/pilot"
+import { aiApi } from "../../shared/api/hooks/ai"
 import { settingsApi } from "../../shared/api/hooks/settings"
 import type { Me } from "../../shared/lib/me"
 import { renderPage } from "./components/testing"
@@ -43,7 +43,7 @@ afterEach(() => vi.restoreAllMocks())
 describe("the integrations", () => {
     it("lists each one with whether it is active as an icon, and each AI provider on its own for those who manage AI", async () => {
         vi.spyOn(inboxApi, "getDelivery").mockResolvedValue(delivery())
-        vi.spyOn(pilotApi, "listAIProviders").mockResolvedValue({ items: [], next: "" })
+        vi.spyOn(aiApi, "listAccounts").mockResolvedValue({ items: [], next: "" })
         renderPage(<Directory workspace="default" me={me(["*"])} />)
         const list = await screen.findByRole("list", { name: "Integrations" })
         const github = within(list).getByRole("link", { name: /GitHub/ })
@@ -54,7 +54,6 @@ describe("the integrations", () => {
         for (const [name, kind] of [
             ["Claude", "claude"],
             ["OpenAI", "openai"],
-            ["OpenRouter", "openrouter"],
         ]) {
             const link = within(list).getByRole("link", { name: new RegExp(name) })
             expect(link.getAttribute("href")).toBe("/settings/integrations/" + kind)
@@ -65,7 +64,7 @@ describe("the integrations", () => {
         vi.spyOn(inboxApi, "getDelivery").mockResolvedValue(delivery())
         renderPage(<Directory workspace="default" me={me([])} />)
         const list = await screen.findByRole("list", { name: "Integrations" })
-        expect(within(list).queryByRole("link", { name: /Claude|OpenAI|OpenRouter/ })).toBeNull()
+        expect(within(list).queryByRole("link", { name: /Claude|OpenAI/ })).toBeNull()
     })
 })
 

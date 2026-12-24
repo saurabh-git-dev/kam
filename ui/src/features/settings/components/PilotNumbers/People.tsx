@@ -1,4 +1,4 @@
-import type { AIRequestsByPersonRow } from "@kam/api"
+import type { AIRequestsByPersonRow, NumbersRequest } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Button, DialogDescription, DialogTitle } from "@kam/ui"
@@ -10,9 +10,9 @@ type Person = AIRequestsByPersonRow
 
 const fewPeople = 5
 
-export function People({ days }: { days: number }) {
+export function People({ filter }: { filter: NumbersRequest }) {
     const [open, setOpen] = useState<Person[] | null>(null)
-    const list = useQuery(numbersByPersonOptions(days))
+    const list = useQuery(numbersByPersonOptions(filter))
     if (list.error)
         return <p role="alert">The use by person could not be loaded. {list.error.message}</p>
     const people = list.data ?? []

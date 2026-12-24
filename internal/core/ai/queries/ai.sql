@@ -101,3 +101,74 @@ SELECT coalesce(sum(cost),0)::double precision FROM ai_usage WHERE created_at>=d
 
 -- name: AIModelPrices :one
 SELECT input_price,output_price,cache_read_price,cache_write_price,price_tiers FROM ai_models WHERE id=sqlc.arg(id)::uuid;
+
+-- name: AIUsageTotals :one
+-- The calls between two times, narrowed to a provider, an account and a model when given. Fresh input is what was
+-- neither read from nor written to the cache. Savings is what reading and writing the cache saved against paying
+-- the input price for all of it; negative when writing cost more.
+SELECT count(*)::bigint AS calls,(count(*) FILTER (WHERE u.status='failed'))::bigint AS failed,
+ (count(*) FILTER (WHERE u.input_tokens IS NULL))::bigint AS unreported,
+ (count(*) FILTER (WHERE u.input_tokens IS NOT NULL AND u.cost IS NULL))::bigint AS unpriced,
+ coalesce(sum(u.input_tokens-u.cache_read_tokens-u.cache_write_tokens),0)::bigint AS fresh_tokens,
+ coalesce(sum(u.cache_read_tokens),0)::bigint AS cache_read_tokens,coalesce(sum(u.cache_write_tokens),0)::bigint AS cache_write_tokens,
+ coalesce(sum(u.output_tokens),0)::bigint AS output_tokens,coalesce(sum(u.cost),0)::double precision AS cost,
+ (coalesce(sum((u.input_tokens-u.cache_read_tokens-u.cache_write_tokens)*u.input_price),0)/1e6)::double precision AS fresh_cost,
+ (coalesce(sum(u.cache_read_tokens*u.cache_read_price),0)/1e6)::double precision AS cache_read_cost,
+ (coalesce(sum(u.cache_write_tokens*u.cache_write_price),0)/1e6)::double precision AS cache_write_cost,
+ (coalesce(sum(u.output_tokens*u.output_price),0)/1e6)::double precision AS output_cost,
+ (coalesce(sum(u.cache_read_tokens*(u.input_price-u.cache_read_price)+u.cache_write_tokens*(u.input_price-u.cache_write_price)),0)/1e6)::double precision AS cache_savings,
+ coalesce(sum(u.duration_ms) FILTER (WHERE u.output_tokens>0),0)::bigint AS timed_ms,
+ coalesce(sum(u.output_tokens) FILTER (WHERE u.duration_ms>0),0)::bigint AS timed_output
+FROM ai_usage u
+WHERE u.created_at>=sqlc.arg(since)::timestamptz AND u.created_at<sqlc.arg(until)::timestamptz
+ AND (sqlc.arg(provider)::text='' OR u.provider=sqlc.arg(provider)::text)
+ AND (sqlc.narg(account)::uuid IS NULL OR u.ai_account_id=sqlc.narg(account)::uuid)
+ AND (sqlc.arg(model)::text='' OR u.model=sqlc.arg(model)::text);
+
+-- name: AIUsageDaily :many
+-- The same, day by day in UTC, with every day of the time in it.
+SELECT d.day::date AS day,count(u.id)::bigint AS calls,coalesce(sum(u.input_tokens+u.output_tokens),0)::bigint AS tokens,
+ coalesce(sum(u.cost),0)::double precision AS cost
+FROM generate_series((sqlc.arg(since)::timestamptz AT TIME ZONE 'UTC')::date,((sqlc.arg(until)::timestamptz AT TIME ZONE 'UTC')-interval '1 second')::date,interval '1 day') AS d(day)
+LEFT JOIN ai_usage u ON (u.created_at AT TIME ZONE 'UTC')::date=d.day::date
+ AND u.created_at>=sqlc.arg(since)::timestamptz AND u.created_at<sqlc.arg(until)::timestamptz
+ AND (sqlc.arg(provider)::text='' OR u.provider=sqlc.arg(provider)::text)
+ AND (sqlc.narg(account)::uuid IS NULL OR u.ai_account_id=sqlc.narg(account)::uuid)
+ AND (sqlc.arg(model)::text='' OR u.model=sqlc.arg(model)::text)
+GROUP BY d.day ORDER BY d.day;
+
+-- name: AIUsageGroups :many
+-- The same, by model, provider, account and effort. A removed account has no name.
+SELECT g.kind::text AS kind,g.key::text AS key,g.label::text AS label,count(*)::bigint AS calls,
+ (count(*) FILTER (WHERE u.status='failed'))::bigint AS failed,
+ coalesce(sum(u.input_tokens),0)::bigint AS input_tokens,coalesce(sum(u.output_tokens),0)::bigint AS output_tokens,
+ coalesce(sum(u.cost),0)::double precision AS cost
+FROM ai_usage u LEFT JOIN ai_accounts a ON a.id=u.ai_account_id
+LEFT JOIN ai_models m ON m.provider=u.provider AND m.model=u.model
+CROSS JOIN LATERAL (VALUES ('model',u.provider||'/'||u.model,coalesce(nullif(m.name,''),u.model)),('provider',u.provider,u.provider),
+ ('account',coalesce(u.ai_account_id::text,''),coalesce(a.name,'')),('effort',u.effort,u.effort)) AS g(kind,key,label)
+WHERE u.created_at>=sqlc.arg(since)::timestamptz AND u.created_at<sqlc.arg(until)::timestamptz
+ AND (sqlc.arg(provider)::text='' OR u.provider=sqlc.arg(provider)::text)
+ AND (sqlc.narg(account)::uuid IS NULL OR u.ai_account_id=sqlc.narg(account)::uuid)
+ AND (sqlc.arg(model)::text='' OR u.model=sqlc.arg(model)::text)
+GROUP BY g.kind,g.key,g.label ORDER BY g.kind,coalesce(sum(u.cost),0) DESC,count(*) DESC,g.label;
+
+-- name: AIUsageCalls :many
+-- The newest calls of the same.
+SELECT u.id,u.created_at,u.provider,u.model,coalesce(a.name,'')::text AS account,u.effort,u.status,u.failure,
+ u.input_tokens,u.output_tokens,u.cache_read_tokens,u.cache_write_tokens,u.cost,u.duration_ms
+FROM ai_usage u LEFT JOIN ai_accounts a ON a.id=u.ai_account_id
+WHERE u.created_at>=sqlc.arg(since)::timestamptz AND u.created_at<sqlc.arg(until)::timestamptz
+ AND (sqlc.arg(provider)::text='' OR u.provider=sqlc.arg(provider)::text)
+ AND (sqlc.narg(account)::uuid IS NULL OR u.ai_account_id=sqlc.narg(account)::uuid)
+ AND (sqlc.arg(model)::text='' OR u.model=sqlc.arg(model)::text)
+ORDER BY u.id DESC LIMIT 100;
+
+-- name: AIUsageChoices :many
+-- What usage can be narrowed to: every provider, account and model that was ever used, the account by its name now.
+SELECT DISTINCT g.kind::text AS kind,g.key::text AS key,g.label::text AS label,g.provider::text AS provider
+FROM ai_usage u LEFT JOIN ai_accounts a ON a.id=u.ai_account_id
+CROSS JOIN LATERAL (VALUES ('provider',u.provider,u.provider,u.provider),('model',u.model,u.model,u.provider),
+ ('account',coalesce(u.ai_account_id::text,''),coalesce(a.name,''),u.provider)) AS g(kind,key,label,provider)
+WHERE g.key<>'' AND g.label<>''
+ORDER BY 1,4,3;

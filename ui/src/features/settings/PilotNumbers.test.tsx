@@ -15,28 +15,18 @@ const numbers = {
             failed: 1,
             inputTokens: 2_000_000,
             outputTokens: 500_000,
-            cost: 0,
-            priced: 0,
+            cost: 12.5,
+            priced: 5,
         },
         {
-            kind: "provider",
-            name: "openrouter",
-            requests: 1,
-            failed: 0,
-            inputTokens: 1_000,
-            outputTokens: 100,
-            cost: 0.0123,
-            priced: 1,
-        },
-        {
-            kind: "provider",
-            name: "claude",
-            requests: 3,
+            kind: "model",
+            name: "claude-opus-5-5",
+            requests: 4,
             failed: 1,
-            inputTokens: 1_999_000,
-            outputTokens: 499_900,
-            cost: 0,
-            priced: 0,
+            inputTokens: 2_000_000,
+            outputTokens: 500_000,
+            cost: 12.5,
+            priced: 5,
         },
     ],
     counts: [
@@ -58,12 +48,39 @@ const settings = {
     enabled: true,
     hasProvider: true,
     keepUnclear: false,
-    monthlyTokens: 50_000_000,
-    personDailyTokens: 2_000_000,
+    personDailyAllowance: 2,
+    personMonthlyAllowance: null,
+    teamMonthlyAllowance: 50,
     usage: [],
     webMode: "off",
     webSites: [],
 } as AISettingsAnswer
+
+// The shared picker does not open in the test browser; a plain list stands in for it.
+vi.mock("./components/PilotSettings/Picker", () => ({
+    Picker: ({
+        label,
+        value,
+        items,
+        onChange,
+    }: {
+        label: string
+        value: string
+        items: { value: string; label: string }[]
+        onChange: (value: string) => void
+    }) => (
+        <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+            {items.map((one) => (
+                <option key={one.value} value={one.value}>
+                    {one.label}
+                </option>
+            ))}
+        </select>
+    ),
+}))
+
+const choose = (label: string, value: string) =>
+    userEvent.selectOptions(screen.getByRole("combobox", { name: label }), value)
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -73,14 +90,29 @@ describe("Pilot's numbers", () => {
         vi.spyOn(pilotApi, "numbersByPerson").mockResolvedValue({ items: [], next: "" })
         vi.spyOn(pilotApi, "aISettings").mockResolvedValue(settings)
         renderPage(<PilotNumbers />)
-        await screen.findByText("Private chats")
+        await screen.findByText("By model")
         const tile = screen.getAllByText("Tokens").find((one) => one.tagName === "DT")!
         expect(within(tile.parentElement!).getByText("2.5M tokens")).toBeTruthy()
-        const cost = screen.getAllByText("Reported cost").find((one) => one.tagName === "DT")!
-        expect(within(cost.parentElement!).getByText("$0.01")).toBeTruthy()
-        expect(screen.getByText("By provider")).toBeTruthy()
-        expect(screen.getByText("Private chats")).toBeTruthy()
+        const cost = screen.getAllByText("Cost").find((one) => one.tagName === "DT")!
+        expect(within(cost.parentElement!).getByText("$12.50")).toBeTruthy()
+        expect(screen.getByText("By model")).toBeTruthy()
+        expect(screen.getByRole("cell", { name: "Private chats" })).toBeTruthy()
         expect(screen.getByText("Add a comment")).toBeTruthy()
+    })
+
+    it("asks again with each filter that is chosen", async () => {
+        const asked = vi.spyOn(pilotApi, "numbers").mockResolvedValue(numbers)
+        vi.spyOn(pilotApi, "numbersByPerson").mockResolvedValue({ items: [], next: "" })
+        vi.spyOn(pilotApi, "aISettings").mockResolvedValue(settings)
+        renderPage(<PilotNumbers />)
+        await screen.findByText("By model")
+        await choose("Model", "claude-opus-5-5")
+        await waitFor(() =>
+            expect(asked).toHaveBeenLastCalledWith(
+                { days: 30, model: "claude-opus-5-5" },
+                expect.anything(),
+            ),
+        )
     })
 
     it("keeps the messages it did not understand folded away, and keeps them when asked", async () => {
@@ -101,8 +133,9 @@ describe("Pilot's numbers", () => {
                 {
                     body: {
                         enabled: true,
-                        personDailyTokens: 2_000_000,
-                        monthlyTokens: 50_000_000,
+                        personDailyAllowance: 2,
+                        personMonthlyAllowance: undefined,
+                        teamMonthlyAllowance: 50,
                         keepUnclear: true,
                     },
                 },
