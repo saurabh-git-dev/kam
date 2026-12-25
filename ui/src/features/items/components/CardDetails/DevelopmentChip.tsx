@@ -5,6 +5,7 @@ import {
     kindIcons,
     stateTones,
     hostCounts,
+    short,
     type DevelopmentLink,
 } from "../Development"
 import { DetailChip, popupRow } from "./DetailChip"
@@ -32,8 +33,8 @@ export function DevelopmentChip({ links }: { links: DevelopmentLink[] }) {
                         <Icon size={15} className={stateTones[link.state]} />
                         <span>
                             <small>
-                                <HostMark kind={link.hostKind} size={12} /> {link.repository}#
-                                {Math.abs(link.number)} · {link.state}
+                                <HostMark kind={link.hostKind} size={12} /> {link.repository}
+                                {short(link)} · {link.state}
                             </small>
                             {link.title}
                         </span>

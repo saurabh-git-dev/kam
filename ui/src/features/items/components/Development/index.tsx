@@ -8,7 +8,7 @@ export { DevelopmentActivity, DevelopmentEventRef, MergedBy } from "./Activity"
 export { HostMark, HostStack, hostCounts } from "./Marks"
 export { DevelopmentSummary } from "./Summary"
 export { useDevelopment } from "./useDevelopment"
-export { kindIcons, stateTones } from "./words"
+export { kindIcons, short, stateTones } from "./words"
 
 export function DevelopmentLinks(props: LinksProps) {
     const { data, isPending, error } = useDevelopment(props.itemURL)

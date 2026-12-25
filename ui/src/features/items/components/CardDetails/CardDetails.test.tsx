@@ -102,6 +102,39 @@ describe("The chips of a card", () => {
         expect(screen.queryByRole("button", { name: "Comments · 4" })).toBeNull()
     })
 
+    it("writes a merge request in its popup as the family of its host does", async () => {
+        const one = item({})
+        const request = {
+            host: "h2",
+            hostKind: "gitlab",
+            repositoryId: 9,
+            repository: "acme/web",
+            number: -4,
+            kind: "pull_request",
+            title: "Fix it",
+            state: "open",
+            url: "https://gitlab.example/acme/web/-/merge_requests/4",
+        } as const
+        render(
+            <CardDetails
+                item={one}
+                restricted={[]}
+                items={[one]}
+                states={states}
+                projectKey="ATL"
+                byId={new Map()}
+                childrenByParent={new Map()}
+                links={[request]}
+                shows={() => true}
+                url=""
+                openItem={vi.fn()}
+                labels={null}
+            />,
+        )
+        await userEvent.click(screen.getByRole("button", { name: /^Development/ }))
+        expect(await screen.findByText(/acme\/web!4/)).toBeTruthy()
+    })
+
     it("says the dates of an item", () => {
         render(<CardDates item={item({ dueDate: "2026-01-02" })} />)
         expect(screen.getByRole("button", { name: /^Due / })).toBeTruthy()
