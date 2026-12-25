@@ -51,15 +51,16 @@ func LinkForEmail(ctx context.Context, db queries.DBTX, origin string, person uu
 // MinPassword and MaxPassword are the lengths a new password may have, in bytes.
 const MinPassword, MaxPassword = 12, 1024
 
-// ResetCheck is what a reset turns on besides the new password, for whoever runs it to agree to first.
+// ResetCheck says what stands in the way of the new password, for whoever runs a reset to know first.
 type ResetCheck struct {
-	// PasswordsOff: nobody signs in with a password on this kam.
+	// PasswordsOff: nobody signs in with a password on this kam. A reset leaves that as it is.
 	PasswordsOff bool
-	// AccountOff: this account may not have a password, such as one that signs in only through a provider.
+	// AccountOff: this account may not have a password, such as one that signs in only through a provider. A reset
+	// allows it one.
 	AccountOff bool
 }
 
-// CheckReset finds the account that ResetAccount would reset, and says what the reset would turn on. Changes nothing.
+// CheckReset finds the account that ResetAccount would reset, and says what stands in the way. Changes nothing.
 func CheckReset(ctx context.Context, db queries.DBTX, email string) (ResetCheck, error) {
 	q := queries.New(db)
 	person, err := resetTarget(ctx, q, email)
@@ -90,8 +91,8 @@ func resetTarget(ctx context.Context, q *queries.Queries, email string) (queries
 }
 
 // ResetAccount gives an existing account a new password and takes away its two-step sign-in, for someone who is locked
-// out. Only someone with access to the server can run it. Passwords are allowed again, or the new one would not work:
-// CheckReset says first whether that changes anything.
+// out. Only someone with access to the server can run it. The account may have a password again, or the new one
+// would not work; password sign-in for the whole kam stays as it is, and EnablePasswordLogin turns it on.
 func ResetAccount(ctx context.Context, db queries.DBTX, email, password string) error {
 	if len(password) < MinPassword || len(password) > MaxPassword {
 		return errors.New("use a password of at least 12 characters")
@@ -107,9 +108,6 @@ func ResetAccount(ctx context.Context, db queries.DBTX, email, password string) 
 	}
 	// The phone may be lost as well, and a broken provider may be the only other way in.
 	if _, err := q.RemoveTwoStep(ctx, person.ID); err != nil {
-		return err
-	}
-	if err := q.AllowPasswords(ctx); err != nil {
 		return err
 	}
 	if err := q.AllowPassword(ctx, queries.AllowPasswordParams{ID: person.ID, Allowed: true}); err != nil {
@@ -129,6 +127,20 @@ func ResetAccount(ctx context.Context, db queries.DBTX, email, password string) 
 		return err
 	}
 	return shared.New(db).AddHistory(ctx, shared.AddHistoryParams{Actor: "Server command", Action: "Reset someone's password and two-step sign-in", SubjectID: support.Maybe(person.ID)})
+}
+
+// EnablePasswordLogin turns password sign-in on for everyone, from the server, for when nobody can sign in to turn it
+// on in the settings. It tells whether it was off.
+func EnablePasswordLogin(ctx context.Context, db queries.DBTX) (bool, error) {
+	q := queries.New(db)
+	on, err := q.PasswordsAllowed(ctx)
+	if err != nil || on {
+		return false, err
+	}
+	if err := q.AllowPasswords(ctx); err != nil {
+		return false, err
+	}
+	return true, shared.New(db).AddHistory(ctx, shared.AddHistoryParams{Actor: "Server command", Action: "Turned password sign-in on"})
 }
 
 // passwordWork limits how many passwords are checked at once. Each check needs 64 MB.

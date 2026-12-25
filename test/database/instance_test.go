@@ -1555,7 +1555,7 @@ func TestInstance(t *testing.T) {
 				t.Fatal("reset a machine account:", machine)
 			}
 		}
-		// What the reset turns on is said first, so whoever runs it can stop.
+		// What stands in the way of the new password is said first.
 		exec("UPDATE instance_settings SET password_login=false")
 		exec("UPDATE people SET password_allowed=false,password_hash=NULL WHERE email='root@example.test'")
 		if check, err := accounts.CheckReset(ctx, s.DB, "root@example.test"); err != nil || !check.PasswordsOff || !check.AccountOff {
@@ -1567,8 +1567,20 @@ func TestInstance(t *testing.T) {
 		if err := accounts.ResetAccount(ctx, s.DB, "Root@example.test", "another long password"); err != nil {
 			t.Fatal(err)
 		}
-		if text("SELECT password_login::text FROM instance_settings") != "true" {
-			t.Fatal("passwords are still off")
+		// Password sign-in for everyone stays off until the other command turns it on.
+		if text("SELECT password_login::text||'/'||(SELECT password_allowed::text FROM people WHERE email='root@example.test') FROM instance_settings") != "false/true" {
+			t.Fatal("the reset changed password sign-in for everyone, or not for the account")
+		}
+		// While password sign-in is off, there is no password sign-in to answer.
+		open().call(404, "POST", "/api/auth/login", object{"login": "root@example.test", "password": "another long password"})
+		// The first time turns it on, the second finds it on.
+		for _, want := range []bool{true, false} {
+			if changed, err := accounts.EnablePasswordLogin(ctx, s.DB); err != nil || changed != want {
+				t.Fatal(want, changed, err)
+			}
+		}
+		if text("SELECT count(*)::text FROM instance_history WHERE action='Turned password sign-in on'") != "1" {
+			t.Fatal("turning password sign-in on is not in the history")
 		}
 		open().call(401, "POST", "/api/auth/login", object{"login": "root@example.test", "password": password})
 		// The command also forgets the lost phone, so Root sets up a second step again.

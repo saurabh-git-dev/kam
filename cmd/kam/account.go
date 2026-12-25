@@ -17,7 +17,8 @@ import (
 
 // resetAccount gives someone who is locked out a new password and takes away their two-step sign-in. Without
 // --password it asks for the password, hidden, at the terminal, or reads one line when its input is not a terminal.
-// When passwords are off for this kam or for the account, it says so and asks before turning them on; --yes agrees.
+// When the account may not have a password, it says so and asks first; --yes agrees. When password sign-in is off
+// for this kam, it says so at the end, since the new password works only once that is on.
 func resetAccount(ctx context.Context, db *pgxpool.Pool, email string, flags []string) error {
 	password, given, yes := "", false, false
 	for i := 0; i < len(flags); i++ {
@@ -56,25 +57,33 @@ func resetAccount(ctx context.Context, db *pgxpool.Pool, email string, flags []s
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	fmt.Println("The account has the new password, its two-step sign-in was reset, and passwords are allowed. Its sessions ended.")
+	fmt.Println("The account has the new password and may sign in with it, its two-step sign-in was reset, and its sessions ended.")
+	if check.PasswordsOff {
+		fmt.Fprintln(os.Stderr, "Warning: password sign-in is off for this "+product.Name+", so the new password works only once it is on. Run: kam enable password-login")
+	}
 	return nil
 }
 
-// agreeToReset names what the reset turns on besides the password, and asks whether to go on.
+// enablePasswordLogin turns password sign-in on for everyone.
+func enablePasswordLogin(ctx context.Context, db *pgxpool.Pool) error {
+	changed, err := accounts.EnablePasswordLogin(ctx, db)
+	if err != nil {
+		return err
+	}
+	if changed {
+		fmt.Println("Password sign-in is on for everyone who may have a password.")
+	} else {
+		fmt.Println("Password sign-in was on already. Nothing changed.")
+	}
+	return nil
+}
+
+// agreeToReset asks before an account that may not have a password is given one.
 func agreeToReset(check accounts.ResetCheck, yes bool) error {
-	var off []string
-	if check.PasswordsOff {
-		off = append(off, "Password sign-in is off for this "+product.Name+". The reset turns it on for everyone.")
-	}
-	if check.AccountOff {
-		off = append(off, "This account may not have a password, so it signs in only through a provider. The reset allows one.")
-	}
-	if len(off) == 0 || yes {
+	if !check.AccountOff || yes {
 		return nil
 	}
-	for _, line := range off {
-		fmt.Fprintln(os.Stderr, line)
-	}
+	fmt.Fprintln(os.Stderr, "This account may not have a password, so it signs in only through a provider. The reset allows one.")
 	if !term.IsTerminal(int(os.Stdin.Fd())) {
 		return errors.New("nothing changed: run again with --yes to reset all the same")
 	}

@@ -40,7 +40,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account reset EMAIL [--password PASSWORD] [--yes] | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
+	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account reset EMAIL [--password PASSWORD] [--yes] | enable password-login | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -95,6 +95,11 @@ func run(ctx context.Context, args []string) error {
 			return usage
 		}
 		return resetAccount(ctx, db, args[2], args[3:])
+	case "enable":
+		if len(args) != 2 || args[1] != "password-login" {
+			return usage
+		}
+		return enablePasswordLogin(ctx, db)
 	case "serve":
 		if len(args) != 1 {
 			return usage

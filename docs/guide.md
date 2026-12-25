@@ -527,9 +527,10 @@ A kam that has accounts, but nobody who can sign in as Root, stays closed. It wr
 start, and `/setup` asks for the newest one.
 
 `kam account reset EMAIL` on the server lets anyone who is locked out back in: it asks for a new password, or
-takes it with `--password`, resets two-step sign-in, turns password sign-in on and ends their sessions. It finds only
-people, not machine, bot or system accounts. When password sign-in is off for kam or for that account, it says so
-and asks first; `--yes` agrees without asking.
+takes it with `--password`, resets two-step sign-in, lets the account have a password and ends their sessions. It
+finds only people, not machine, bot or system accounts. When the account may not have a password, it says so and asks
+first; `--yes` agrees without asking. Password sign-in for everyone stays as it is: when it is off, the reset warns,
+and `kam enable password-login` turns it on.
 
 **People** adds accounts. A new person chooses a password through a link that works once, for three days. People sign in with their
 username or email address. Changes in the settings are written to **History**.

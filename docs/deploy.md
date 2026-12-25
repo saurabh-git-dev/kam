@@ -245,9 +245,14 @@ To let anyone who is locked out back in, Root included, give their account a new
 docker compose --env-file .env -f deploy/compose.yaml exec kam kam account reset admin@example.org
 ```
 
-It asks for the new password twice, or takes it with `--password`. It also resets their two-step sign-in, turns password
-sign-in on and ends their sessions. It resets only people, not machine, bot or system accounts. When password sign-in
-is off for kam or for that account, it says so and asks first; `--yes` agrees without asking.
+It asks for the new password twice, or takes it with `--password`. It also resets their two-step sign-in, lets the
+account have a password and ends their sessions. It resets only people, not machine, bot or system accounts. When the
+account may not have a password, it says so and asks first; `--yes` agrees without asking. When password sign-in is off
+for everyone, the reset warns, and this turns it on:
+
+```sh
+docker compose --env-file .env -f deploy/compose.yaml exec kam kam enable password-login
+```
 
 People sign in with a password by default. Add Google, GitHub or any OpenID Connect provider under
 **Settings → Sign-in methods**. The return address the form shows is under `KAM_ORIGIN`.
