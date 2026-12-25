@@ -16,6 +16,7 @@ import (
 
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/importer"
 	"kam/internal/integrations/all"
 	"kam/internal/platform/product"
 )
@@ -168,6 +169,16 @@ func TestMisplaced(t *testing.T) {
 		{"core/notifications/service_channels.go", "kam/internal/core/pilot", true},
 		{"contracts/notify/notify.go", "kam/internal/contracts/assistant", true},
 		{"integrations/slack/send_notifications.go", "kam/internal/contracts/notify", false},
+		{"imports/jira/jira.go", "kam/internal/contracts/importer", false},
+		{"imports/jira/jira.go", "kam/internal/platform/outside", false},
+		{"imports/jira/jira.go", "kam/internal/core/imports", true},
+		{"imports/jira/jira.go", "kam/internal/core/store", true},
+		{"imports/jira/jira.go", "kam/internal/contracts/codehost", true},
+		{"imports/jira/jira.go", "kam/internal/imports/linear", true},
+		{"imports/github/github.go", "kam/internal/integrations/github", true},
+		{"integrations/github/hub.go", "kam/internal/imports/github", true},
+		{"core/imports/service.go", "kam/internal/imports/csv", true},
+		{"integrations/all/all.go", "kam/internal/imports/csv", false},
 		{"integrations/slack/send_notifications.go", "kam/internal/contracts/assistant", true},
 	} {
 		if got := misplaced(one.name, []string{one.used}); (len(got) > 0) != one.wrong {
@@ -232,8 +243,9 @@ func isArea(dir string) bool {
 	return found && !strings.Contains(rest, "/") && !slices.Contains([]string{"app", "base", "middleware", "spec", "services"}, rest)
 }
 
-// providerOf tells whether a folder is part of an integration, internal/integrations/<vendor>, or of a sign-in
-// provider, signin/<vendor>, and which. openid is shared by the sign-in providers and is none itself.
+// providerOf tells whether a folder is part of an integration, internal/integrations/<vendor>, of a sign-in provider,
+// signin/<vendor>, or of an importer, imports/<name>, and which. openid is shared by the sign-in providers and is none
+// itself.
 func providerOf(dir string) (owner, point string, shared, ok bool) {
 	if rest, found := strings.CutPrefix(dir, "integrations/"); found && dir != "integrations/all" {
 		vendor, _, _ := strings.Cut(rest, "/")
@@ -243,10 +255,14 @@ func providerOf(dir string) (owner, point string, shared, ok bool) {
 		vendor, _, _ := strings.Cut(rest, "/")
 		return "signin/" + vendor, "contracts/auth", vendor == "openid", true
 	}
+	if rest, found := strings.CutPrefix(dir, "imports/"); found {
+		name, _, _ := strings.Cut(rest, "/")
+		return "imports/" + name, "contracts/importer", false, true
+	}
 	return "", "", false, false
 }
 
-var points = []string{"contracts/auth", "contracts/chat", "contracts/codehost", "contracts/inference", "contracts/notify"}
+var points = []string{"contracts/auth", "contracts/chat", "contracts/codehost", "contracts/importer", "contracts/inference", "contracts/notify"}
 
 // providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,
 // the app or another point's providers; only integrations/all lists providers; the inference point knows no Pilot.
@@ -506,9 +522,8 @@ func TestGeneratedNames(t *testing.T) {
 }
 
 // vendorsInCore are the places in core that name a code-host vendor for something else than its code host: kam's own
-// releases, the import of a tracker, the sign-in providers and the shapes of tokens to scrub.
+// releases, the sign-in providers and the shapes of tokens to scrub.
 var vendorsInCore = []string{
-	"core/imports/",
 	"core/settings/handlers_releases.go",
 	"core/settings/service_releases.go",
 	"core/settings/routes.go",
@@ -577,8 +592,30 @@ func TestCoreNamesNoChatService(t *testing.T) {
 	for _, family := range chat.Families.All() {
 		kinds = append(kinds, family.Kind)
 	}
+	coreNamesNone(t, "chat service", "chat.Families", kinds, nil)
+}
+
+// importersInCore are the places in core that name an importer's tracker for something else than its import: a vendor
+// of code hosts (vendorsInCore), and CSV as the format of backups and a kind of text file.
+var importersInCore = append(slices.Clone(vendorsInCore), "core/backups/", "core/pilot/assistant/sources.go")
+
+// TestCoreNamesNoImporter keeps the importers out of core, which knows them only through contracts/importer, by the
+// rules of TestCoreNamesNoChatService: neither their kinds nor the names of their trackers.
+func TestCoreNamesNoImporter(t *testing.T) {
+	all.MustRegister()
+	var words []string
+	for _, one := range importer.Importers.All() {
+		words = append(words, one.Kind, strings.ToLower(one.Impl.Name))
+	}
+	coreNamesNone(t, "importer", "importer.Importers", words, importersInCore)
+}
+
+// coreNamesNone fails when a name in core, a string outside a test or a query outside its comments says one of the
+// kinds of a point, outside the files and folders allowed. The migrations keep the history as it was.
+func coreNamesNone(t *testing.T, what, registry string, kinds, allowed []string) {
+	t.Helper()
 	if len(kinds) == 0 {
-		t.Fatal("no chat service is registered")
+		t.Fatalf("no %s is registered", what)
 	}
 	named := func(text string) string {
 		text = strings.ToLower(text)
@@ -591,7 +628,8 @@ func TestCoreNamesNoChatService(t *testing.T) {
 	}
 	err := filepath.WalkDir("core", func(file string, entry fs.DirEntry, err error) error {
 		name := filepath.ToSlash(file)
-		if err != nil || entry.IsDir() || strings.HasPrefix(name, "core/migrations/") || strings.HasSuffix(name, ".gen.go") {
+		if err != nil || entry.IsDir() || strings.HasPrefix(name, "core/migrations/") || strings.HasSuffix(name, ".gen.go") ||
+			slices.ContainsFunc(allowed, func(place string) bool { return strings.HasPrefix(name, place) }) {
 			return err
 		}
 		switch {
@@ -603,7 +641,7 @@ func TestCoreNamesNoChatService(t *testing.T) {
 			for i, line := range strings.Split(string(text), "\n") {
 				code, _, _ := strings.Cut(line, "--")
 				if kind := named(code); kind != "" {
-					t.Errorf("%s:%d names the chat service %s", name, i+1, kind)
+					t.Errorf("%s:%d names the %s %s", name, i+1, what, kind)
 				}
 			}
 		case strings.HasSuffix(name, ".go"):
@@ -612,18 +650,22 @@ func TestCoreNamesNoChatService(t *testing.T) {
 				return err
 			}
 			test := strings.HasSuffix(name, "_test.go")
+			skip := map[*ast.BasicLit]bool{}
+			for _, one := range parsed.Imports {
+				skip[one.Path] = true
+			}
 			ast.Inspect(parsed, func(n ast.Node) bool {
 				var text string
 				switch one := n.(type) {
 				case *ast.BasicLit:
-					if one.Kind == token.STRING && !test {
+					if one.Kind == token.STRING && !test && !skip[one] {
 						text = one.Value
 					}
 				case *ast.Ident:
 					text = one.Name
 				}
 				if kind := named(text); kind != "" {
-					t.Errorf("%s: %s names the chat service %s; ask the registry of chat.Families instead", name, text, kind)
+					t.Errorf("%s: %s names the %s %s; ask the registry of %s instead", name, text, what, kind, registry)
 				}
 				return true
 			})

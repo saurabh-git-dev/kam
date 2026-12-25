@@ -38,7 +38,8 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
 - **Integrations are providers.** Each vendor lives in `internal/integrations/<vendor>`, serves the extension points
   it needs, registers in `internal/integrations/all` and uses only what it is handed: never the database, nor another
   integration ([add-provider](.claude/skills/add-provider/SKILL.md)). Sign-in providers are in
-  `internal/signin`, separate from integrations even for the same vendor. Helpers for one outside service that
+  `internal/signin/<vendor>` and importers of work items from another tracker in `internal/imports/<name>`, each
+  separate from integrations even for the same vendor, and they too use only what they are handed. Helpers for one outside service that
   know nothing of kam go in `internal/libs/<name>`.
 - **No `switch` or `if` on a provider kind outside its own folder.** Ask the registry of its extension point.
 - **UI:** a file holds at most 300 lines; data comes only through the hooks in `shared/api/hooks`, and changes go

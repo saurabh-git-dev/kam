@@ -1,13 +1,14 @@
 ---
 name: add-provider
-description: How to add an integration to kam on the provider mechanism, such as a code host or an AI model. Use before adding a vendor under internal/integrations or internal/signin, or touching internal/contracts/provider.
+description: How to add an integration to kam on the provider mechanism, such as a code host or an AI model. Use before adding a vendor under internal/integrations, internal/signin or internal/imports, or touching internal/contracts/provider.
 ---
 
 # Add a provider
 
 An integration is one vendor, `internal/integrations/<vendor>`, on every extension point it serves: Slack is chat,
 notifications and kam's Slack bot in one. Sign-in providers are apart, in `internal/signin/<vendor>`, even for a
-vendor that is also an integration, such as GitHub. Code that talks to the vendor and knows nothing of kam goes in
+vendor that is also an integration, such as GitHub, and so are importers of work items, in `internal/imports/<name>`.
+Code that talks to the vendor and knows nothing of kam goes in
 `internal/libs/<name>`, which two integrations can share (`libs/gitea` for Gitea and Forgejo).
 
 1. **Pick the points.** A provider serves every point it names in `About().Points`, one or several: a vendor that is
@@ -16,7 +17,10 @@ vendor that is also an integration, such as GitHub. Code that talks to the vendo
    what it opens) and `inference` (implement `inference.Model`). The existing providers of the point are the
    examples: `integrations/gitlab`, `integrations/openai`. Sign-in is the point `auth` (implement
    `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services are
-   the point `chat` (implement `chat.Family`, as `integrations/slack` does). Notification channels are the point
+   the point `chat` (implement `chat.Family`, as `integrations/slack` does). Importers are the point `importer`
+   (implement `importer.Importer`, as `imports/jira` does): its `Open` checks the fields it needs and gives a source that
+   only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
+   that host's kind in `Accounts`. Notification channels are the point
    `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). A chat provider answers all that its
    service sends, its bot's messages included, and asks `chat.Core` for the rest: the rules that read a message,
    Pilot AI as a service, and the work items, never an area of `internal/core`.
