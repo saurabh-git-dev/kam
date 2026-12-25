@@ -8,7 +8,6 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
-	"net/mail"
 	"os"
 	"os/signal"
 	"strings"
@@ -21,8 +20,6 @@ import (
 	// The server image has no zoneinfo files. Pilot reads each person's time zone with it.
 
 	"kam/internal/app"
-	"kam/internal/contracts/auth"
-	"kam/internal/core/accounts"
 	coreapp "kam/internal/core/app"
 	"kam/internal/core/backups"
 	"kam/internal/core/services"
@@ -44,7 +41,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account add EMAIL NAME ROLE [SUBJECT [PROVIDER]] | account root EMAIL | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
+	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account reset EMAIL [--password PASSWORD] | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -95,13 +92,10 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 	case "account":
-		if len(args) == 3 && args[1] == "root" {
-			return rootAccount(ctx, db, settings, args[2])
-		}
-		if len(args) < 5 || len(args) > 7 || args[1] != "add" {
+		if len(args) < 3 || args[1] != "reset" {
 			return usage
 		}
-		return addAccount(ctx, db, settings.AccountPassword, args[2:])
+		return resetAccount(ctx, db, args[2], args[3:])
 	case "serve":
 		if len(args) != 1 {
 			return usage
@@ -138,74 +132,6 @@ func dropIntegration(ctx context.Context, db *pgxpool.Pool, owner string) error 
 	}
 	fmt.Println("Dropped", owner+". Its rows are in", name)
 	return nil
-}
-
-// rootAccount is all or nothing, so a failure never leaves someone without a way to sign in.
-func rootAccount(ctx context.Context, db *pgxpool.Pool, settings config.Config, email string) error {
-	tx, err := db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	link, err := accounts.RootAccount(ctx, tx, settings.Origin, email)
-	if err != nil {
-		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return err
-	}
-	fmt.Println("This account now has the Root role. Its two-step sign-in was reset, and passwords are allowed.\nThe password it has keeps working. To choose another one, open this link within an hour:\n" + link)
-	return nil
-}
-
-func addAccount(ctx context.Context, db *pgxpool.Pool, password string, args []string) error {
-	email, name, role := strings.ToLower(strings.TrimSpace(args[0])), strings.TrimSpace(args[1]), args[2]
-	parsed, err := mail.ParseAddress(email)
-	if err != nil || parsed.Address != email || name == "" || role == "root" {
-		return errors.New("provide an email address, a name and the ID of a role, such as admin or member. For Root, add the account first and then use account root")
-	}
-	subject, issuer := "", ""
-	if len(args) >= 4 {
-		if subject = strings.TrimSpace(args[3]); subject == "" {
-			return errors.New("give the subject of the account at the sign-in provider")
-		}
-		name := ""
-		if len(args) == 5 {
-			name = strings.TrimSpace(args[4])
-		}
-		if issuer, err = accounts.ProviderIssuer(ctx, db, name); err != nil {
-			return err
-		}
-	}
-	var hash *string
-	if password != "" {
-		value, err := auth.HashPassword(password)
-		if err != nil {
-			return err
-		}
-		hash = &value
-	}
-	if hash == nil && subject == "" {
-		return errors.New("provide KAM_ACCOUNT_PASSWORD or a sign-in subject")
-	}
-	tx, err := db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if err := accounts.InvitePerson(ctx, tx, accounts.InvitePersonParams{Email: email, Name: name, Role: role, PasswordHash: hash}); err != nil {
-		return err
-	}
-	if subject != "" {
-		person, err := accounts.PersonByEmail(ctx, tx, email)
-		if err != nil {
-			return err
-		}
-		if err := accounts.AddSignInIdentity(ctx, tx, accounts.AddSignInIdentityParams{Issuer: issuer, Subject: subject, PersonID: person.ID}); err != nil {
-			return err
-		}
-	}
-	return tx.Commit(ctx)
 }
 
 func serve(ctx context.Context, db *pgxpool.Pool, settings config.Config) error {

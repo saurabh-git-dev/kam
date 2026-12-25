@@ -11,11 +11,10 @@ reserved characters percent-encoded.
 
 ```powershell
 docker compose -f deploy/compose.yaml up -d
-docker compose -f deploy/compose.yaml run --rm -e KAM_ACCOUNT_PASSWORD kam account add admin@example.org "kam Admin" admin
 ```
 
-Set `KAM_ACCOUNT_PASSWORD` in your shell before running the account command and clear it afterward.
-Open [kam locally](http://localhost:8080). A signed-in user sees the Projects page.
+Within 30 minutes, open [kam's setup page](http://localhost:8080/setup): the first account made there gets the Root role.
+A signed-in user sees the Projects page.
 
 For development against a separate Postgres instance, set `DATABASE_URL` and a `KAM_SECRET_KEY` of your own, and run `go generate ./...` first: it writes the Go code of the
 queries (`*.gen.go`, not in git) with the sqlc pinned in `go.mod`, which needs cgo and a C compiler. Then run
@@ -527,9 +526,8 @@ Everything is under **Settings**, and everyone sees only the pages that their ro
 A kam that has accounts, but nobody who can sign in as Root, stays closed. It writes a setup code to its log at every
 start, and `/setup` asks for the newest one.
 
-`kam account root EMAIL` on the server makes an existing account Root. It also helps a Root who is locked out: it turns password
-sign-in on, resets two-step sign-in and prints a link to choose a password, which works once, for an hour. The command
-`kam account add EMAIL NAME admin|member` still works for scripts.
+`kam account reset EMAIL` on the server lets anyone who is locked out back in: it asks for a new password, or
+takes it with `--password`, resets two-step sign-in, turns password sign-in on and ends their sessions.
 
 **People** adds accounts. A new person chooses a password through a link that works once, for three days. People sign in with their
 username or email address. Changes in the settings are written to **History**.
@@ -694,7 +692,7 @@ at their next sign-in. People who sign in through a provider are not asked, beca
 A change to the second steps asks for proof again: the password before the first one, and a second step after that.
 
 Someone without any second step and recovery codes needs a person who manages people, who can **Reset two-step sign-in** on their account.
-For the only Root, run `kam account root EMAIL` on the server. The same helps when `KAM_SECRET_KEY` was lost, because codes from
+When nobody else can, as for the only Root, run `kam account reset EMAIL` on the server. The same helps when `KAM_SECRET_KEY` was lost, because codes from
 apps can't be checked then.
 
 #### Single sign-on
@@ -785,9 +783,6 @@ Checked with two other providers:
 | Issuer | `https://HOST/realms/REALM` | `https://HOST/dex` |
 | Where the roles are | `realm_access.roles`. Add the realm role mapper to the ID token | `groups`, if the connector gives groups |
 | Extra scope | none | `groups` |
-
-`kam account add EMAIL NAME ROLE SUBJECT` links the new account to its subject at the provider that is turned on. With
-several, name it after the subject.
 
 #### Connected apps, machine accounts and bots
 

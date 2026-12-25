@@ -9,7 +9,6 @@ import (
 	shared "kam/internal/core/app/queries"
 
 	"kam/internal/contracts/auth"
-	"kam/internal/core/access"
 	"kam/internal/core/accounts/queries"
 	"kam/internal/platform/email"
 	"kam/internal/platform/product"
@@ -49,34 +48,54 @@ func LinkForEmail(ctx context.Context, db queries.DBTX, origin string, person uu
 	return origin + "/password#" + token, nil
 }
 
-// RootAccount gives an existing account the Root role and makes a link to sign in with. It is for the first Root, and for one
-// who is locked out. Only someone with access to the server can run it.
-func RootAccount(ctx context.Context, db queries.DBTX, origin, email string) (string, error) {
+// MinPassword and MaxPassword are the lengths a new password may have, in bytes.
+const MinPassword, MaxPassword = 12, 1024
+
+// ResetAccount gives an existing account a new password and takes away its two-step sign-in, for someone who is locked
+// out. Only someone with access to the server can run it. Passwords are allowed again, or the new one would not work.
+func ResetAccount(ctx context.Context, db queries.DBTX, email, password string) error {
+	if len(password) < MinPassword || len(password) > MaxPassword {
+		return errors.New("use a password of at least 12 characters")
+	}
 	q := queries.New(db)
 	person, err := q.PersonByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", errors.New("there is no account with that email address")
+		return errors.New("there is no account with that email address")
 	}
 	if err != nil {
-		return "", err
+		return err
 	}
 	if !person.Active {
-		return "", errors.New("that account is deactivated")
+		return errors.New("that account is deactivated")
 	}
-	if _, err := q.SetRole(ctx, queries.SetRoleParams{PersonID: person.ID, Role: access.RootRole}); err != nil {
-		return "", err
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return err
 	}
 	// The phone may be lost as well, and a broken provider may be the only other way in.
 	if _, err := q.RemoveTwoStep(ctx, person.ID); err != nil {
-		return "", err
+		return err
 	}
 	if err := q.AllowPasswords(ctx); err != nil {
-		return "", err
+		return err
 	}
-	if err := shared.New(db).AddHistory(ctx, shared.AddHistoryParams{Actor: "Server command", Action: "Made someone Root and reset their sign-in", SubjectID: support.Maybe(person.ID)}); err != nil {
-		return "", err
+	if err := q.AllowPassword(ctx, queries.AllowPasswordParams{ID: person.ID, Allowed: true}); err != nil {
+		return err
 	}
-	return PasswordLink(ctx, db, origin, person.ID, time.Hour)
+	if err := q.DropPasswordLinks(ctx, person.ID); err != nil {
+		return err
+	}
+	// Nobody may finish a sign-in that began with the old password, and every session ends.
+	if err := q.DropSignInSteps(ctx, person.ID); err != nil {
+		return err
+	}
+	if err := q.SetPersonPassword(ctx, queries.SetPersonPasswordParams{ID: person.ID, PasswordHash: hash}); err != nil {
+		return err
+	}
+	if _, err := q.SignOutPerson(ctx, person.ID); err != nil {
+		return err
+	}
+	return shared.New(db).AddHistory(ctx, shared.AddHistoryParams{Actor: "Server command", Action: "Reset someone's password and two-step sign-in", SubjectID: support.Maybe(person.ID)})
 }
 
 // passwordWork limits how many passwords are checked at once. Each check needs 64 MB.

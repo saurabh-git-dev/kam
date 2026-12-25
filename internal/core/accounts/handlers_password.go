@@ -76,7 +76,7 @@ func (s Handlers) UsePasswordLink(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if len(input.Password) < 12 || len(input.Password) > 1024 {
+	if len(input.Password) < MinPassword || len(input.Password) > MaxPassword {
 		problems = append(problems, base.FieldError{Pointer: "#/password", Detail: "Use at least 12 characters."})
 	}
 	if base.Refuse(c, problems...) {

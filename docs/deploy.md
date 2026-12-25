@@ -130,7 +130,8 @@ docker compose --env-file .env -f deploy/compose.yaml up -d
   Forgejo host and connect it again. For a webhook, make a new secret.
 - kam still asks people with an authenticator app for their second step, but can't check the app's codes. They sign in
   with a recovery code or another second step, and set up the app again. Someone who manages people can also choose
-  **Reset two-step sign-in** on their account. For Root, run `kam account root` as under [The first admin](#the-first-admin).
+  **Reset two-step sign-in** on their account, and `kam account reset` on the server lets anyone back in, as under
+  [The first admin](#the-first-admin).
 
 ### Move over from integration.key
 
@@ -207,7 +208,6 @@ Without these, attachments are off. Create the bucket first; kam never creates b
 
 | Variable | What it does |
 |---|---|
-| `KAM_ACCOUNT_PASSWORD` | Password for `kam account add`. Set it only for that command |
 | `KAM_DEV_GITHUB_RELAY_URL` | Development: a relay address for GitHub webhooks |
 | `KAM_SLACK_SIGN_IN_CALLBACK_ORIGIN`, `KAM_SLACK_COMMAND_RELAY_ENABLED`, `KAM_SLACK_INTERACTION_RELAY_ENABLED` | Development: a tunnel for Slack when kam runs on `localhost`. A deployment with a public HTTPS name does not need them |
 
@@ -239,13 +239,14 @@ code to its log at every start, and `/setup` asks for the newest one:
 docker compose --env-file .env -f deploy/compose.yaml logs kam | grep "setup code"
 ```
 
-To make an existing account Root from the server, or to let a locked-out Root back in:
+To let anyone who is locked out back in, Root included, give their account a new password from the server:
 
 ```sh
-docker compose --env-file .env -f deploy/compose.yaml exec kam kam account root admin@example.org
+docker compose --env-file .env -f deploy/compose.yaml exec kam kam account reset admin@example.org
 ```
 
-It prints a link to choose a password, which works once, for an hour.
+It asks for the new password twice, or takes it with `--password`. It also resets their two-step sign-in, turns password
+sign-in on and ends their sessions.
 
 People sign in with a password by default. Add Google, GitHub or any OpenID Connect provider under
 **Settings → Sign-in methods**. The return address the form shows is under `KAM_ORIGIN`.

@@ -153,13 +153,15 @@ func TestAuth(t *testing.T) {
 		}
 		c.Post(t, "/api/auth/step/setup", nil).Want(409)
 		c.Get(t, "/api/me").Want(401)
-		if _, err := accounts.RootAccount(ctx, env.DB, env.URL, "owner@example.test"); err != nil {
+		if err := accounts.ResetAccount(ctx, env.DB, "owner@example.test", harness.Password); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := env.DB.Exec(ctx, "UPDATE instance_settings SET root_two_step=true"); err != nil {
 			t.Fatal(err)
 		}
-		env.SignIn(t, "owner-reset", "owner@example.test").Get(t, "/api/me").Want(200)
+		// The reset ended the owner's sessions, so the owner signs in again for the tests after this one.
+		people.Owner = env.SignIn(t, "owner-reset", "owner@example.test")
+		people.Owner.Get(t, "/api/me").Want(200)
 	})
 
 	t.Run("a second step can't be taken without the password first", func(t *testing.T) {

@@ -38,7 +38,7 @@ func needsTwoStep(settings shared.InstanceSettingsRow, role string) bool {
 // errUnreadableApp stops at the second step: an app whose secret can't be read still counts as one, so the password alone
 // never lets anyone in.
 const errUnreadableApp = support.Kept(product.Name + " can't check codes from your authenticator app any more, because the KAM_SECRET_KEY of this server was changed. " +
-	"Use a recovery code or another second step, or ask someone who manages people to reset your two-step sign-in. For Root, the server command account root does that.")
+	"Use a recovery code or another second step, or ask someone who manages people to reset your two-step sign-in. The server command account reset also does that.")
 
 type Steps struct {
 	queries.SecondStepsRow

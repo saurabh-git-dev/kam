@@ -50,7 +50,7 @@ func (s Service) offerSetup(ctx context.Context) error {
 	if err := s.Queries.SetSetupCode(ctx, support.Digest(code)); err != nil {
 		return err
 	}
-	log.Printf("Nobody can sign in with the Root role yet. Give it to an account with the command \""+product.Name+" account root EMAIL\", or make a new account at %s/setup with this setup code: %s", s.Origin, code)
+	log.Printf("Nobody can sign in with the Root role yet. Make a new account at %s/setup with this setup code: %s", s.Origin, code)
 	return nil
 }
 

@@ -28,10 +28,7 @@ type Actors struct {
 
 func (e *Env) Seed(t *testing.T) Actors {
 	t.Helper()
-	e.person(t, "owner@example.test", "Olive Owner", "admin")
-	if _, err := accounts.RootAccount(context.Background(), e.DB, e.URL, "owner@example.test"); err != nil {
-		t.Fatalf("make the owner root: %v", err)
-	}
+	e.person(t, "owner@example.test", "Olive Owner", "root")
 	e.person(t, "admin@example.test", "Ada Admin", "admin")
 	e.person(t, "member@example.test", "Max Member", "member")
 	e.person(t, "viewer@example.test", "Vic Viewer", "viewer")

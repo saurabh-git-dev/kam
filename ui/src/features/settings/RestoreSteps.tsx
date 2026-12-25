@@ -75,8 +75,8 @@ function KeyCheck({ checked, otherKey, onOtherKey }: { checked: Checked } & Othe
                         Without that key they are lost: Slack, code hosts, AI, sign-in providers and
                         webhooks need theirs entered again. Codes from authenticator apps stop
                         working too. People then need a recovery code, or someone resets their
-                        two-step sign-in. For Root, <code>{productName} account root EMAIL</code> on
-                        the server does that.
+                        two-step sign-in. <code>{productName} account reset EMAIL</code> on the
+                        server lets anyone back in.
                     </span>
                 </div>
             </div>

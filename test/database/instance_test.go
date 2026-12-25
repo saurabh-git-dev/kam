@@ -1542,27 +1542,22 @@ func TestInstance(t *testing.T) {
 		attacker.call(429, "POST", "/api/auth/login", object{"login": "someone-else", "password": "wrong password"})
 	})
 
-	t.Run("a server command helps when nobody can sign in as Root", func(t *testing.T) {
-		if _, err := accounts.RootAccount(ctx, s.DB, s.Origin, "nobody@example.test.invalid"); err == nil {
-			t.Fatal("made a link for nobody")
+	t.Run("a server command lets someone who is locked out back in", func(t *testing.T) {
+		if err := accounts.ResetAccount(ctx, s.DB, "nobody@example.test.invalid", "another long password"); err == nil {
+			t.Fatal("reset nobody")
 		}
-		link, err := accounts.RootAccount(ctx, s.DB, s.Origin, "Casey@example.test")
-		if err != nil {
+		if err := accounts.ResetAccount(ctx, s.DB, "root@example.test", "short"); err == nil {
+			t.Fatal("took a short password")
+		}
+		if err := accounts.ResetAccount(ctx, s.DB, "Root@example.test", "another long password"); err != nil {
 			t.Fatal(err)
 		}
-		if role("casey@example.test") != "root" || text("SELECT password_login::text FROM instance_settings") != "true" {
-			t.Fatal("not Root, or passwords are still off")
+		if text("SELECT password_login::text FROM instance_settings") != "true" {
+			t.Fatal("passwords are still off")
 		}
-		if _, err = accounts.RootAccount(ctx, s.DB, s.Origin, "root@example.test"); err != nil {
-			t.Fatal(err)
-		}
-		// The command also forgets the lost phone.
-		_, after, _ := strings.Cut(link, "#")
-		open().call(204, "POST", "/api/auth/password", object{"token": after, "password": "another long password"})
-		if next := field(t, open().call(200, "POST", "/api/auth/login", object{"login": "casey", "password": "another long password"}), "next"); next != "setup" {
-			t.Fatal(next)
-		}
-		if next := field(t, open().call(200, "POST", "/api/auth/login", object{"login": "root@example.test", "password": password}), "next"); next != "setup" {
+		open().call(401, "POST", "/api/auth/login", object{"login": "root@example.test", "password": password})
+		// The command also forgets the lost phone, so Root sets up a second step again.
+		if next := field(t, open().call(200, "POST", "/api/auth/login", object{"login": "root@example.test", "password": "another long password"}), "next"); next != "setup" {
 			t.Fatal(next)
 		}
 	})

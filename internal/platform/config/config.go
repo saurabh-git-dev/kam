@@ -13,8 +13,6 @@ import (
 
 type Config struct {
 	DatabaseURL string
-	// AccountPassword is for the command that adds an account.
-	AccountPassword string
 
 	Origin string
 	Listen string
@@ -55,7 +53,6 @@ const (
 func FromEnv() Config {
 	c := Config{
 		DatabaseURL:     os.Getenv("DATABASE_URL"),
-		AccountPassword: env("KAM_ACCOUNT_PASSWORD"),
 		Origin:          strings.TrimRight(env("KAM_ORIGIN"), "/"),
 		Listen:          or(env("KAM_LISTEN"), "127.0.0.1:8080"),
 		SecretKey:       env("KAM_SECRET_KEY"),
