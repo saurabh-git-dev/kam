@@ -6,7 +6,7 @@ import { ItemKeyLink } from "../../../../shared/editor/ItemReferences"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import type { PilotComposer } from "../../hooks/usePilotComposer"
 import { TipButton } from "../../TipButton"
-import { NoWebNote, WebButton } from "./ChatWeb"
+import { NoWebNote, switchedOn, WebButton } from "./ChatWeb"
 import { AttachButton, PickedFiles } from "./ComposerFiles"
 import { CompactOffer, ContextMeter, offerAt } from "./ContextMeter"
 import { ModelPicker } from "./ModelPicker"
@@ -36,7 +36,7 @@ function ResearchButton({ chat, disabled }: { chat: PilotChat; disabled: boolean
                     : "Research: let Pilot look further before it answers"
             }
             aria-pressed={chat.research}
-            variant={chat.research ? "secondary" : "ghost"}
+            className={switchedOn}
             disabled={disabled}
             onClick={() => chat.setResearch(!chat.research)}
         >
