@@ -58,6 +58,12 @@ func trackerName(kind string) string {
 	return one.Name
 }
 
+// accounts is the kind of code host whose linked accounts match the logins of an importer's people, or "".
+func accounts(kind string) string {
+	one, _ := importer.Lookup(kind)
+	return one.Accounts
+}
+
 // Begin records a run and starts it in the background. The source holds the token; it stays in this process only.
 // done, when given, is called when the run has ended (tests wait for it).
 func (s Service) Begin(ctx context.Context, key string, actor uuid.UUID, src importer.Source, inputs Inputs, done func()) (uuid.UUID, error) {
@@ -205,7 +211,7 @@ func (r *run) carry(ctx context.Context) error {
 	if len(states) == 0 {
 		return importer.Problem("You may no longer manage this project, or it has no statuses.")
 	}
-	people, err := q.ImportPeople(ctx, queries.ImportPeopleParams{ProjectID: r.project, Actor: r.actor})
+	people, err := q.ImportPeople(ctx, queries.ImportPeopleParams{ProjectID: r.project, Actor: r.actor, Accounts: accounts(r.source.Name())})
 	if err != nil {
 		return err
 	}
@@ -317,8 +323,8 @@ func matcher(people []queries.ImportPeopleRow) func(importer.Person) (uuid.UUID,
 	byEmail, byLogin := map[string]uuid.UUID{}, map[string]uuid.UUID{}
 	for _, p := range people {
 		byEmail[strings.ToLower(p.Email)] = p.ID
-		if p.GithubLogin != "" {
-			byLogin[strings.ToLower(p.GithubLogin)] = p.ID
+		if p.Login != "" {
+			byLogin[strings.ToLower(p.Login)] = p.ID
 		}
 	}
 	return func(p importer.Person) (uuid.UUID, bool) {
