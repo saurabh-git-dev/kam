@@ -60,8 +60,10 @@ func Kind(c Change, person uuid.UUID) string {
 		return "assignee"
 	case c.Field == "blocked":
 		return "unblocked"
+	case c.Field == "reminder" && c.New == "overdue":
+		return "overdue_reminder"
 	case c.Field == "reminder":
-		return "reminder"
+		return "due_reminder"
 	case slices.Contains(plainKinds, c.Field):
 		return c.Field
 	}

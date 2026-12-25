@@ -202,7 +202,7 @@ CREATE INDEX slack_thread_posts_due ON slack_thread_posts (due_at) WHERE (sent_a
 INSERT INTO notification_providers(provider,needs_account,gather_seconds,bundle) VALUES ('slack',true,30,'item');
 INSERT INTO notification_places(person_id,provider) VALUES (NULL,'slack');
 INSERT INTO notification_rules(place_id,position,schedule,minutes,events)
-SELECT id,0,'every_minute',0,'{assignment,comment,"mention unwatched","mention watched",reminder,state,unblocked,reply}' FROM notification_places
+SELECT id,0,'every_minute',0,'{assignment,comment,"mention unwatched","mention watched",due_reminder,overdue_reminder,state,unblocked,reply}' FROM notification_places
 WHERE person_id IS NULL AND provider='slack';
 
 -- migrate: down

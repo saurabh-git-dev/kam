@@ -126,10 +126,10 @@ CREATE TABLE notification_rules (
     CONSTRAINT notification_rules_pkey PRIMARY KEY (place_id, "position"),
     CONSTRAINT notification_rules_place_id_fkey FOREIGN KEY (place_id) REFERENCES notification_places(id) ON DELETE CASCADE
 );
-INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (1, 0, 0, '{assignee,assignment,comment,"due date","mention unwatched","mention watched",reminder,state,unblocked,reply,reaction,other}', '{}');
+INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (1, 0, 0, '{assignee,assignment,comment,"due date","mention unwatched","mention watched",due_reminder,overdue_reminder,state,unblocked,reply,reaction,other}', '{}');
 INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (3, 0, 60, '{"mention watched","mention unwatched",assignment,unblocked,comment,state,"due date",priority}', '{assigned}');
-INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (3, 1, 15, '{reminder}', '{}');
-INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (4, 0, 0, '{"mention watched",reminder,"due date"}', '{}');
+INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (3, 1, 15, '{due_reminder,overdue_reminder}', '{}');
+INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (4, 0, 0, '{"mention watched",due_reminder,overdue_reminder,"due date"}', '{}');
 
 CREATE TABLE push_devices (
     person_id uuid NOT NULL,

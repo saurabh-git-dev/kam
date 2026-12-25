@@ -16,7 +16,8 @@ export const eventGroups: [string, [Event, string][]][] = [
             ["reply", "Replies to my comments"],
             ["reaction", "Reactions to my comments"],
             ["assignment", "Assigned to me"],
-            ["reminder", "Reminders"],
+            ["due_reminder", "Due soon"],
+            ["overdue_reminder", "Overdue"],
             ["unblocked", "No longer blocked"],
         ],
     ],
@@ -160,7 +161,9 @@ export function ruleFilter(rule: Rule) {
     if (rule.events.length === 1)
         parts.push((eventNames[rule.events[0]] ?? rule.events[0]).toLowerCase())
     else if (rule.events.length) {
-        const mentions = rule.events.every((e) => e.startsWith("mention") || e === "reminder")
+        const mentions = rule.events.every(
+            (e) => e.startsWith("mention") || e.endsWith("_reminder"),
+        )
         parts.push(mentions ? "mentions" : `${rule.events.length} events`)
     }
     if (rule.relations.length)

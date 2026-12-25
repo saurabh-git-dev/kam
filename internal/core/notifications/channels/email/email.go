@@ -35,7 +35,7 @@ var Channel = notify.Channel{Name: "Email",
 		Digests: []string{notify.EveryDay, notify.EveryWeek, notify.EveryMonth}},
 	Defaults: []notify.Rule{
 		{Minutes: 60, Events: []string{"mention watched", "mention unwatched", "assignment", "unblocked", "comment", "state", "due date", "priority"}, Relations: []string{"assigned"}},
-		{Minutes: 15, Events: []string{"reminder"}},
+		{Minutes: 15, Events: []string{"due_reminder", "overdue_reminder"}},
 	},
 	Ready: func(p *provider.Plug) func(context.Context) (bool, error) { return provider.CoreOf[Mail](p).EmailReady },
 	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {

@@ -397,7 +397,7 @@ func TestSlackNotifications(t *testing.T) {
 	if preferences("POST", "/web", "{}", 200) != emptyList {
 		t.Fatal("browser cooldown ignored")
 	}
-	place("slack", `{"rules":[{"events":["mention watched","mention unwatched","assignment","reminder","unblocked","state"]}]}`, 204)
+	place("slack", `{"rules":[{"events":["mention watched","mention unwatched","assignment","due_reminder","overdue_reminder","unblocked","state"]}]}`, 204)
 	queued(0)
 	webDue()
 	contains(preferences("POST", "/web", "{}", 200), `"field":"comment"`)
@@ -409,7 +409,7 @@ func TestSlackNotifications(t *testing.T) {
 	change(items[0], worker, "comment", "Owner still receives this")
 	due()
 	contains(run(1)[0], `"channel":"D123"`)
-	place("slack", `{"rules":[{"events":["mention watched","mention unwatched","assignment","reminder","unblocked","state","priority"]}]}`, 204)
+	place("slack", `{"rules":[{"events":["mention watched","mention unwatched","assignment","due_reminder","overdue_reminder","unblocked","state","priority"]}]}`, 204)
 	change(items[0], owner, "priority", "low")
 	arrive()
 	queued(1)

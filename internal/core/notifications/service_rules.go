@@ -16,7 +16,7 @@ import (
 // Events are what a place can count. A mention is split by whether the person watches the item. A reply is in a thread
 // where the person wrote, and a reaction is to their comment: both reach them whether or not they watch the item.
 var Events = []string{
-	"mention watched", "mention unwatched", "reply", "reaction", "assignment", "reminder", "unblocked",
+	"mention watched", "mention unwatched", "reply", "reaction", "assignment", "due_reminder", "overdue_reminder", "unblocked",
 	"state", "comment", "assignee", "due date", "archive", "other",
 	"title", "description", "label", "priority", "start date", "cycle", "module", "snooze",
 }
@@ -37,7 +37,7 @@ type Rule struct {
 	Day      *int16 `json:"day,omitempty" doc:"For every_week the weekday, 0 Sunday to 6 Saturday; for every_month the day, 1 to 31, past the month's end its last."`
 	At       string `json:"at,omitempty" check:"max=5" doc:"For a digest, the time of day as HH:MM in the person's time zone."`
 
-	Events     []string    `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze" check:"max=21"`
+	Events     []string    `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,due_reminder,overdue_reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze" check:"max=22"`
 	Priorities []string    `json:"priorities" enum:"urgent,high,medium,low,none" check:"max=5"`
 	Relations  []string    `json:"relations" enum:"assigned,watching,mentioned,created" check:"max=4"`
 	Projects   []uuid.UUID `json:"projects" check:"max=100"`

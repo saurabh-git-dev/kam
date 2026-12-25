@@ -278,7 +278,7 @@ type SetLiveChangesInput struct {
 
 type NotificationPreferencesAnswer struct {
 	Places []PlaceSettings `json:"places"`
-	Events []string        `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze"`
+	Events []string        `json:"events" enum:"mention watched,mention unwatched,reply,reaction,assignment,due_reminder,overdue_reminder,unblocked,state,comment,assignee,due date,archive,other,title,description,label,priority,start date,cycle,module,snooze"`
 	Quiet  QuietHoursRow   `json:"quiet"`
 }
 
