@@ -117,7 +117,7 @@ erDiagram
 - FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
 - FOREIGN KEY (provider) REFERENCES notification_providers(provider)
 - PRIMARY KEY (person_id, provider, activity_id)
-- CREATE INDEX chat_notifications_due ON notification_deliveries (due_at)
+- CREATE INDEX notification_deliveries_due ON notification_deliveries (due_at)
 - CREATE INDEX notification_deliveries_entry ON notification_deliveries (person_id, activity_id)
 - CREATE INDEX notification_due ON notification_deliveries (provider, due_at)
 

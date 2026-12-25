@@ -73,8 +73,8 @@ CREATE TABLE item_code_links (
     source text NOT NULL,
     dismissed boolean DEFAULT false NOT NULL,
     at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT item_code_links_pkey1 PRIMARY KEY (item_id, object_id),
-    CONSTRAINT item_code_links_item_id_fkey1 FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
+    CONSTRAINT item_code_links_pkey PRIMARY KEY (item_id, object_id),
+    CONSTRAINT item_code_links_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
     CONSTRAINT item_code_links_object_id_fkey FOREIGN KEY (object_id) REFERENCES code_host_objects(id) ON DELETE CASCADE
 );
 CREATE INDEX item_code_links_object ON item_code_links (object_id);

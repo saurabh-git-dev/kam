@@ -101,11 +101,11 @@ CREATE TABLE notification_deliveries (
     day smallint,
     at time without time zone,
     CONSTRAINT notification_deliveries_pkey PRIMARY KEY (person_id, provider, activity_id),
-    CONSTRAINT chat_notifications_person_id_activity_id_fkey FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient, activity_id) ON DELETE CASCADE,
+    CONSTRAINT notification_deliveries_person_id_activity_id_fkey FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient, activity_id) ON DELETE CASCADE,
     CONSTRAINT notification_deliveries_person_id_fkey FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE,
     CONSTRAINT notification_deliveries_provider_fkey FOREIGN KEY (provider) REFERENCES notification_providers(provider)
 );
-CREATE INDEX chat_notifications_due ON notification_deliveries (due_at);
+CREATE INDEX notification_deliveries_due ON notification_deliveries (due_at);
 CREATE INDEX notification_deliveries_entry ON notification_deliveries (person_id, activity_id);
 CREATE INDEX notification_due ON notification_deliveries (provider, due_at);
 
