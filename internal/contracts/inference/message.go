@@ -3,12 +3,10 @@ package inference
 import (
 	"bytes"
 	"encoding/json"
-	"strings"
 )
 
-// Message is one entry of a conversation. Its content is a list of typed blocks (text, tool_use, tool_result and the
-// web blocks below), the same for every provider, so a chat can go on with any of them; each provider maps them to
-// its own API.
+// Message is one entry of a conversation. Its content is a list of kam's Blocks, the same for every provider, so a
+// chat can go on with any of them; each provider maps them to its own API.
 type Message struct {
 	Role    string
 	Content json.RawMessage
@@ -102,25 +100,6 @@ func ReadDefaults(file []byte) []ModelInfo {
 	return list
 }
 
-type Part struct {
-	Type      string          `json:"type"`
-	Text      string          `json:"text,omitempty"`
-	ID        string          `json:"id,omitempty"`
-	Name      string          `json:"name,omitempty"`
-	Input     json.RawMessage `json:"input,omitempty"`
-	ToolUseID string          `json:"tool_use_id,omitempty"`
-	Content   string          `json:"content,omitempty"`
-	IsError   bool            `json:"is_error,omitempty"`
-}
-
-func PackParts(parts ...Part) json.RawMessage {
-	raw, err := json.Marshal(parts)
-	if err != nil {
-		panic(err) // Strings always encode.
-	}
-	return raw
-}
-
 type Step struct {
 	ID     string `json:"id"`
 	Text   string `json:"text"`
@@ -146,56 +125,3 @@ const (
 	WebSearches     = 3
 	WebResultTokens = 5_000
 )
-
-type WebBlock struct {
-	Type, ID, Name string
-	Input          struct{ URL, Query string }
-	ToolUseID      string `json:"tool_use_id"`
-	Content        json.RawMessage
-}
-
-type WebResult struct {
-	Type    string
-	Content struct{ Title string }
-}
-
-func (b WebBlock) Step(result *WebResult) Step {
-	if b.Name == WebSearch {
-		query := []rune(b.Input.Query)
-		if len(query) > 80 {
-			query = append(query[:80], '…')
-		}
-		return Step{ID: b.ID, Text: "Searched the web for “" + string(query) + "”", Failed: result != nil && result.Type != "", Web: true}
-	}
-	address := b.Input.URL
-	step := Step{ID: b.ID, Text: "Read", Web: true}
-	// Anything else would be a link that runs something.
-	if strings.HasPrefix(address, "https://") || strings.HasPrefix(address, "http://") {
-		step.URL = address
-	} else {
-		step.Text = "Tried to read a web page"
-	}
-	if result != nil {
-		step.Failed = result.Type != "web_fetch_result"
-		step.Title = result.Content.Title
-	}
-	return step
-}
-
-// Note says in a few words what a lookup on the web did. A provider sends back only the web lookups it ran itself,
-// and those of another provider as this note, so that a chat can go on with any of them.
-func (b WebBlock) Note() string {
-	if b.Name == WebFetch {
-		return "(Read " + b.Input.URL + ")"
-	}
-	return "(Searched the web for “" + b.Input.Query + "”)"
-}
-
-func (b WebBlock) OnWeb() bool {
-	return b.Type == "server_tool_use" && (b.Name == WebFetch || b.Name == WebSearch)
-}
-
-// Search results are a list, and only an error has a type.
-func AnswersWeb(kind string) bool {
-	return kind == "web_fetch_tool_result" || kind == "web_search_tool_result"
-}

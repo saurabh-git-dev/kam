@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"encoding/json"
+	"kam/internal/contracts/inference"
 	"strings"
 	"unicode/utf8"
 )
@@ -15,23 +16,23 @@ const CompactSystem = "You summarise a conversation between a person and Pilot, 
 const summaryIntro = "The conversation so far was summarised to leave room. Go on from this summary:"
 
 // Summary is the saved form of a summary message.
-func Summary(text string) json.RawMessage { return pack(part{Type: "text", Text: text}) }
+func Summary(text string) json.RawMessage { return pack(inference.TextBlock(text)) }
 
 // FromSummary is what a model reads in place of the messages a summary stands for: the summary, and that it was read.
 func FromSummary(content json.RawMessage) []Message {
 	return []Message{
-		{Role: "user", Content: pack(part{Type: "text", Text: summaryIntro}, part{Type: "text", Text: summaryText(content)})},
-		{Role: "assistant", Content: pack(part{Type: "text", Text: "Understood."})},
+		{Role: "user", Content: pack(inference.TextBlock(summaryIntro), inference.TextBlock(summaryText(content)))},
+		{Role: "assistant", Content: pack(inference.TextBlock("Understood."))},
 	}
 }
 
 func summaryText(content json.RawMessage) string {
-	var parts []struct{ Type, Text string }
-	_ = json.Unmarshal(content, &parts)
-	texts := make([]string, 0, len(parts))
-	for _, p := range parts {
-		if p.Type == "text" {
-			texts = append(texts, p.Text)
+	// A row that can't be read is an empty summary rather than a chat that fails.
+	blocks, _ := inference.Unpack(content)
+	var texts []string
+	for _, b := range blocks {
+		if b.Kind == inference.KindText {
+			texts = append(texts, b.Text)
 		}
 	}
 	return strings.Join(texts, "\n\n")
@@ -42,20 +43,20 @@ func summaryText(content json.RawMessage) string {
 func Transcript(history []Message) string {
 	var out strings.Builder
 	for _, message := range history {
-		var parts []struct{ Type, Text string }
-		if json.Unmarshal(message.Content, &parts) != nil {
+		parts, err := inference.Unpack(message.Content)
+		if err != nil {
 			continue
 		}
 		var text string
 		switch {
 		case message.Role == "user" && len(parts) >= 2 && parts[0].Text == summaryIntro:
 			text = "Summary of what came before:\n" + parts[1].Text
-		case message.Role == "user" && len(parts) >= 2 && parts[0].Type == "text" && parts[1].Type == "text":
+		case message.Role == "user" && len(parts) >= 2 && parts[0].Kind == inference.KindText && parts[1].Kind == inference.KindText:
 			text = "Person: " + parts[1].Text
 		case message.Role == "assistant":
 			var said []string
 			for _, p := range parts {
-				if p.Type == "text" && strings.TrimSpace(p.Text) != "" {
+				if p.Kind == inference.KindText && strings.TrimSpace(p.Text) != "" {
 					said = append(said, p.Text)
 				}
 			}

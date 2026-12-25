@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"kam/internal/contracts/inference"
 	"strings"
 	"testing"
 	"time"
@@ -8,8 +9,8 @@ import (
 )
 
 func TestASummaryStandsForWhatCameBefore(t *testing.T) {
-	question := Message{Role: "user", Content: pack(part{Type: "text", Text: "<context>today</context>"}, part{Type: "text", Text: "How is TST-1?"})}
-	answer := Message{Role: "assistant", Content: pack(part{Type: "thinking", Text: ""}, part{Type: "text", Text: "It is started."})}
+	question := Message{Role: "user", Content: pack(inference.TextBlock("<context>today</context>"), inference.TextBlock("How is TST-1?"))}
+	answer := Message{Role: "assistant", Content: pack(inference.Block{Kind: inference.KindThought}, inference.TextBlock("It is started."))}
 	got := Transcript([]Message{question, answer})
 	if got != "Person: How is TST-1?\n\nPilot: It is started." || strings.Contains(got, "today") {
 		t.Fatalf("%q", got)

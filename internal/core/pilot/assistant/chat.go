@@ -231,7 +231,7 @@ func Question(text string, today time.Time, name string, projects, suggests []st
 	}
 	context.WriteString(place)
 	context.WriteString("</context>")
-	return Message{Role: "user", Content: pack(part{Type: "text", Text: context.String()}, part{Type: "text", Text: text})}
+	return Message{Role: "user", Content: pack(inference.TextBlock(context.String()), inference.TextBlock(text))}
 }
 
 const goOn = "Your answer reached its length limit and stopped there. Go on exactly where it stopped, also in the middle of a sentence or a word: " +
@@ -239,20 +239,20 @@ const goOn = "Your answer reached its length limit and stopped there. Go on exac
 
 // GoOn asks for the rest of an answer that reached its limit. The person does not see it.
 func GoOn() Message {
-	return Message{Role: "user", Content: pack(part{Type: "text", Text: goOn})}
+	return Message{Role: "user", Content: pack(inference.TextBlock(goOn))}
 }
 
 // AsksToGoOn reports whether a message is one of GoOn. A question always has its context block too.
 func AsksToGoOn(message Message) bool {
-	var parts []struct{ Type string }
-	return message.Role == "user" && json.Unmarshal(message.Content, &parts) == nil && len(parts) == 1 && parts[0].Type == "text"
+	var blocks []struct{ Kind string }
+	return message.Role == "user" && json.Unmarshal(message.Content, &blocks) == nil && len(blocks) == 1 && blocks[0].Kind == inference.KindText
 }
 
 func PartialAnswer(text string) Message {
 	if strings.TrimSpace(text) == "" {
 		return Message{Role: "assistant", Content: json.RawMessage("[]")}
 	}
-	return Message{Role: "assistant", Content: pack(part{Type: "text", Text: text})}
+	return Message{Role: "assistant", Content: pack(inference.TextBlock(text))}
 }
 
 type Result struct {
@@ -268,22 +268,18 @@ const shownBefore = "\n[It was shown to you while you wrote an earlier answer. R
 // Results goes back to the model. Every request needs one, in the same message. send has the images and PDFs that
 // were read; keep, for later answers, says that they were.
 func Results(results []Result) (send, keep Message) {
-	sent := make([]any, 0, len(results))
-	kept := make([]part, 0, len(results))
+	sent := make([]inference.Block, 0, len(results))
+	kept := make([]inference.Block, 0, len(results))
 	for _, result := range results {
-		text := result.Text
+		block := inference.Block{Kind: inference.KindResult, ID: result.Call.ID, Text: result.Text, Failed: result.Failed}
+		sent = append(sent, block)
 		if len(result.Media) > 0 {
-			sent, text = append(sent, mediaResult(result)), text+shownBefore
-		} else {
-			sent = append(sent, part{Type: "tool_result", ToolUseID: result.Call.ID, Content: text, IsError: result.Failed})
+			sent[len(sent)-1].Attached = attached(result.Media)
+			block.Text += shownBefore
 		}
-		kept = append(kept, part{Type: "tool_result", ToolUseID: result.Call.ID, Content: text, IsError: result.Failed})
+		kept = append(kept, block)
 	}
-	raw, err := json.Marshal(sent)
-	if err != nil {
-		panic(err) // Strings and bytes always encode.
-	}
-	return Message{Role: "user", Content: raw}, Message{Role: "user", Content: pack(kept...)}
+	return Message{Role: "user", Content: pack(sent...)}, Message{Role: "user", Content: pack(kept...)}
 }
 
 func Clip(text string) string {
@@ -463,13 +459,9 @@ type Piece struct {
 // Show turns a saved conversation into what its owner reads. Lookup results and the added context are left out.
 func Show(messages []Message, endings []string, times []time.Time) ([]Entry, error) {
 	shown := []Entry{}
-	pages := webResults(messages)
 	for i, message := range messages {
-		var parts []struct {
-			Type, Text, Thinking, ID, Name string
-			Input                          json.RawMessage
-		}
-		if err := json.Unmarshal(message.Content, &parts); err != nil {
+		parts, err := inference.Unpack(message.Content)
+		if err != nil {
 			return nil, err
 		}
 		if message.Role == "summary" {
@@ -477,7 +469,7 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 			continue
 		}
 		if message.Role == "user" {
-			if (len(parts) == 2 || len(parts) == 3 && parts[2].Type == "text") && parts[0].Type == "text" && parts[1].Type == "text" {
+			if (len(parts) == 2 || len(parts) == 3 && parts[2].Kind == inference.KindText) && parts[0].Kind == inference.KindText && parts[1].Kind == inference.KindText {
 				entry := Entry{Role: "user", At: times[i], Parts: []Piece{{Text: parts[1].Text}}}
 				if len(parts) == 3 {
 					entry.Files = filesOf(parts[2].Text)
@@ -497,40 +489,39 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 		answer.At, answer.Ending, answer.Last = times[i], endings[i], i
 		// The rest of a text that was cut off belongs to the same sentence.
 		rest := i > 0 && AsksToGoOn(messages[i-1]) && len(answer.Parts) > 0 && answer.Parts[len(answer.Parts)-1].Step == nil
-		var results []part
+		var results []inference.Block
 		if i+1 < len(messages) && messages[i+1].Role == "user" {
-			// A question has other fields, which are simply empty here.
-			_ = json.Unmarshal(messages[i+1].Content, &results)
+			var err error
+			if results, err = inference.Unpack(messages[i+1].Content); err != nil {
+				return nil, err
+			}
 		}
 		for at, p := range parts {
-			switch p.Type {
-			case "thinking":
-				if p.Thinking == "" {
+			switch p.Kind {
+			case inference.KindThought:
+				if p.Text == "" {
 					continue
 				}
 				if n := len(answer.Parts); n > 0 && answer.Parts[n-1].Thought != "" {
-					answer.Parts[n-1].Thought += "\n\n" + p.Thinking
+					answer.Parts[n-1].Thought += "\n\n" + p.Text
 				} else {
-					answer.Parts = append(answer.Parts, Piece{Thought: p.Thinking})
+					answer.Parts = append(answer.Parts, Piece{Thought: p.Text})
 				}
-			case "text":
-				if rest || at > 0 && parts[at-1].Type == "text" {
+			case inference.KindText:
+				if rest || at > 0 && parts[at-1].Kind == inference.KindText {
 					rest = false
 					answer.Parts[len(answer.Parts)-1].Text += p.Text
 					continue
 				}
 				answer.Parts = append(answer.Parts, Piece{Text: p.Text})
-			case "server_tool_use":
-				if asked := (inference.WebBlock{Type: p.Type, ID: p.ID, Name: p.Name}); asked.OnWeb() {
-					_ = json.Unmarshal(p.Input, &asked.Input)
-					step := asked.Step(pages[p.ID])
-					answer.Parts = append(answer.Parts, Piece{Step: &step})
-				}
-			case "tool_use":
+			case inference.KindSearch, inference.KindPage:
+				step := p.Step()
+				answer.Parts = append(answer.Parts, Piece{Step: &step})
+			case inference.KindCall:
 				call := Call{ID: p.ID, Name: p.Name, Input: p.Input}
 				var result *Result
-				if at := slices.IndexFunc(results, func(r part) bool { return r.ToolUseID == p.ID }); at >= 0 {
-					result = &Result{Call: call, Text: results[at].Content, Failed: results[at].IsError}
+				if at := slices.IndexFunc(results, func(r inference.Block) bool { return r.Kind == inference.KindResult && r.ID == p.ID }); at >= 0 {
+					result = &Result{Call: call, Text: results[at].Text, Failed: results[at].Failed}
 				}
 				step := Describe(call, result)
 				answer.Parts = append(answer.Parts, Piece{Step: &step})

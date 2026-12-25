@@ -1,7 +1,6 @@
 package assistant
 
 import (
-	"encoding/json"
 	"kam/internal/contracts/inference"
 	"kam/internal/platform/product"
 	"slices"
@@ -42,25 +41,4 @@ func (w Web) can() string {
 		can = append(can, "read pages with "+inference.WebFetch)
 	}
 	return strings.Join(can, " and ")
-}
-
-func webResults(messages []Message) map[string]*inference.WebResult {
-	found := map[string]*inference.WebResult{}
-	for _, message := range messages {
-		if message.Role != "assistant" {
-			continue
-		}
-		var blocks []json.RawMessage
-		_ = json.Unmarshal(message.Content, &blocks)
-		for _, raw := range blocks {
-			var block inference.WebBlock
-			if json.Unmarshal(raw, &block) != nil || !inference.AnswersWeb(block.Type) {
-				continue
-			}
-			result := &inference.WebResult{}
-			_ = json.Unmarshal(block.Content, result)
-			found[block.ToolUseID] = result
-		}
-	}
-	return found
 }

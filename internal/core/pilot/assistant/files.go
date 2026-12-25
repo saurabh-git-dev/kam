@@ -3,7 +3,6 @@ package assistant
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"kam/internal/contracts/inference"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -40,7 +40,7 @@ type Media struct {
 func Weight(media []Media) int {
 	sum := 0
 	for _, one := range media {
-		if one.Kind == "image" {
+		if one.Kind == inference.KindImage {
 			sum += 15_000
 		} else {
 			sum += max(1, one.Pages) * 9_000
@@ -65,12 +65,12 @@ func look(name, kind string, data []byte) (Media, error) {
 		if pages > maxPages {
 			return Media{}, inputError(fmt.Sprintf("Only PDFs of up to %d pages can be read.", maxPages))
 		}
-		return Media{Kind: "document", MediaType: kind, Name: name, Data: data, Pages: pages}, nil
+		return Media{Kind: inference.KindFile, MediaType: kind, Name: name, Data: data, Pages: pages}, nil
 	}
 	if http.DetectContentType(data) != kind {
 		return Media{}, inputError("This image can't be read.")
 	}
-	return Media{Kind: "image", MediaType: kind, Name: name, Data: data}, nil
+	return Media{Kind: inference.KindImage, MediaType: kind, Name: name, Data: data}, nil
 }
 
 type aFile struct {
@@ -119,8 +119,8 @@ func WithFiles(question Message, files []ChatFile) Message {
 	if len(files) == 0 {
 		return question
 	}
-	var parts []part
-	_ = json.Unmarshal(question.Content, &parts)
+	var blocks []inference.Block
+	_ = json.Unmarshal(question.Content, &blocks)
 	var out strings.Builder
 	out.WriteString(filesTag + "The person added these files to the question. Open them with read_file when the question needs them, and attach them to work by their IDs in a suggestion when asked:\n")
 	for _, file := range files {
@@ -131,7 +131,7 @@ func WithFiles(question Message, files []ChatFile) Message {
 		fmt.Fprintf(&out, "- ID %s · %s · %s · %d bytes\n", file.ID, file.Name, kind, file.Size)
 	}
 	out.WriteString("</files>")
-	return Message{Role: question.Role, Content: pack(append(parts, part{Type: "text", Text: out.String()})...)}
+	return Message{Role: question.Role, Content: pack(append(blocks, inference.TextBlock(out.String()))...)}
 }
 
 func filesOf(text string) []ChatFile {
@@ -209,14 +209,11 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 	return fields, nil
 }
 
-func mediaResult(result Result) map[string]any {
-	content := []any{map[string]any{"type": "text", "text": result.Text}}
-	for _, one := range result.Media {
-		block := map[string]any{"type": one.Kind, "source": map[string]any{"type": "base64", "media_type": one.MediaType, "data": base64.StdEncoding.EncodeToString(one.Data)}}
-		if one.Kind == "document" {
-			block["title"] = one.Name
-		}
-		content = append(content, block)
+// attached are the images and PDFs that a result shows the model beside its text.
+func attached(media []Media) []inference.Block {
+	blocks := make([]inference.Block, 0, len(media))
+	for _, one := range media {
+		blocks = append(blocks, inference.Block{Kind: one.Kind, MediaType: one.MediaType, Title: one.Name, Data: one.Data})
 	}
-	return map[string]any{"type": "tool_result", "tool_use_id": result.Call.ID, "content": content, "is_error": result.Failed}
+	return blocks
 }

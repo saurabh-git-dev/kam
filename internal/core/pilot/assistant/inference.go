@@ -15,7 +15,6 @@ type (
 	Step      = inference.Step
 	ModelInfo = inference.ModelInfo
 	Usage     = inference.Usage
-	part      = inference.Part
 )
 
 var (
@@ -25,7 +24,7 @@ var (
 	ErrModel    = inference.ErrModel
 )
 
-func pack(parts ...part) json.RawMessage { return inference.PackParts(parts...) }
+func pack(blocks ...inference.Block) json.RawMessage { return inference.Pack(blocks...) }
 
 // TooLong reports whether a request was refused because the model cannot read that much at once.
 func TooLong(err error) bool { return inference.TooLong(err) }

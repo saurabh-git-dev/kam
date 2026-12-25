@@ -69,6 +69,9 @@ func (b Block) OwnFor(provider string) json.RawMessage {
 	return b.Own.Data
 }
 
+// TextBlock is a block that says this.
+func TextBlock(text string) Block { return Block{Kind: KindText, Text: text} }
+
 func Pack(blocks ...Block) json.RawMessage {
 	raw, err := json.Marshal(blocks)
 	if err != nil {
@@ -81,17 +84,6 @@ func Unpack(content json.RawMessage) ([]Block, error) {
 	var blocks []Block
 	err := json.Unmarshal(content, &blocks)
 	return blocks, err
-}
-
-// Texts joins what the text blocks say, each after the one before.
-func Texts(blocks []Block, between string) string {
-	var said []string
-	for _, b := range blocks {
-		if b.Kind == KindText {
-			said = append(said, b.Text)
-		}
-	}
-	return strings.Join(said, between)
 }
 
 // Step is how a lookup on the web is shown.

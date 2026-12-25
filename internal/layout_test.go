@@ -566,3 +566,36 @@ func TestCoreNamesNoCodeHost(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// aiBlockNames are names of the message formats of AI providers. Core and the contracts speak kam's own blocks, which
+// each provider maps to its API.
+var aiBlockNames = []string{"tool_use", "tool_result", "tool_use_id", "is_error", "server_tool_use", "web_search_tool_result",
+	"web_fetch_tool_result", "web_fetch_result", "redacted_thinking", "function_call", "function_call_output", "web_search_call", "srvtoolu_"}
+
+// TestCoreNamesNoAIBlock keeps the formats of AI providers out of core and the contracts, tests included: a string there
+// may not name one of their blocks or fields.
+func TestCoreNamesNoAIBlock(t *testing.T) {
+	err := walkGo(func(name, file string) error {
+		if !strings.HasPrefix(name, "core/") && !strings.HasPrefix(name, "contracts/") {
+			return nil
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			if one, ok := n.(*ast.BasicLit); ok && one.Kind == token.STRING {
+				for _, block := range aiBlockNames {
+					if strings.Contains(one.Value, block) {
+						t.Errorf("%s: %s names the block %s of an AI provider; use kam's blocks of contracts/inference", name, one.Value, block)
+					}
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
