@@ -14,6 +14,7 @@ export const inputOf = (m: Model): ModelInput => ({
     cacheReadPrice: m.cacheReadPrice ?? undefined,
     cacheWritePrice: m.cacheWritePrice ?? undefined,
     priceTiers: m.priceTiers,
+    builtinTools: m.builtinTools ?? undefined,
     enabled: m.enabled,
 })
 
@@ -30,5 +31,9 @@ export function aboutModel(m: Model) {
     const parts = [m.model]
     if (m.contextWindow) parts.push(compact.format(m.contextWindow) + " window")
     parts.push(priced(m) ? "$" + m.inputPrice + " in · $" + m.outputPrice + " out" : "No price")
+    const web = (m.builtinTools ?? []).map((one) =>
+        one.name === "web_search" ? "search" : "fetch",
+    )
+    if (web.length > 0) parts.push("Web " + web.join(" and "))
     return parts.join(" · ")
 }

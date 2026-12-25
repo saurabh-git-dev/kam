@@ -60,6 +60,13 @@ func (s Handlers) input(c *gin.Context, adding bool) (in ModelInput, ok bool) {
 			problems = append(problems, base.FieldError{Pointer: "#/priceTiers/" + strconv.Itoa(i), Detail: "A price step needs a number of tokens above zero and prices that are not below zero."})
 		}
 	}
+	seen := map[string]bool{}
+	for i, tool := range in.BuiltinTools {
+		if seen[tool.Name] {
+			problems = append(problems, base.FieldError{Pointer: "#/builtinTools/" + strconv.Itoa(i), Detail: "Each tool is listed once."})
+		}
+		seen[tool.Name] = true
+	}
 	return in, !base.Refuse(c, problems...)
 }
 

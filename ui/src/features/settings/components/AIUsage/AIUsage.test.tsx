@@ -19,6 +19,7 @@ const totals = (change: Partial<AIUsageTotalsRow> = {}): AIUsageTotalsRow => ({
     freshTokens: 1_900_000,
     outputCost: 10,
     outputTokens: 400_000,
+    toolCost: 0,
     timedMs: 10_000,
     timedOutput: 500,
     unpriced: 2,
@@ -133,6 +134,8 @@ describe("AI usage", () => {
             cacheWriteTokens: null,
             cost: null,
             durationMs: 900,
+            webSearches: 0,
+            webFetches: 0,
         }
         vi.spyOn(aiApi, "usage").mockResolvedValue({
             ...usage,

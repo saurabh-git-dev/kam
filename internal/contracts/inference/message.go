@@ -68,6 +68,16 @@ type ModelInfo struct {
 	CacheReadPrice  *float64    `json:"cacheReadPrice,omitempty"`
 	CacheWritePrice *float64    `json:"cacheWritePrice,omitempty"`
 	PriceTiers      []PriceTier `json:"priceTiers,omitempty"`
+	// BuiltinTools are the tools the provider runs itself, such as WebSearch. Nil is not known.
+	BuiltinTools []BuiltinTool `json:"builtinTools,omitempty"`
+}
+
+// BuiltinTool is a tool a provider runs on its side, with what each call costs on top of the tokens. A price that is
+// nil is none: the provider counts only the tokens of what the tool read.
+type BuiltinTool struct {
+	Name string `json:"name"`
+	// Price is in US dollars for 1,000 calls.
+	Price *float64 `json:"price,omitempty"`
 }
 
 // PriceTier is what a prompt of at least so many tokens costs instead.

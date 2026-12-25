@@ -134,6 +134,8 @@ func usage(message *anthropic.BetaMessage) inference.Usage {
 	if len(message.Usage.Iterations) == 0 {
 		add(message.Usage.InputTokens, message.Usage.OutputTokens, message.Usage.CacheReadInputTokens, message.Usage.CacheCreationInputTokens)
 	}
+	used.Count(inference.WebSearch, message.Usage.ServerToolUse.WebSearchRequests)
+	used.Count(inference.WebFetch, message.Usage.ServerToolUse.WebFetchRequests)
 	return used
 }
 

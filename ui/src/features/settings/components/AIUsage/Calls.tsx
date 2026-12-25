@@ -130,6 +130,7 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
                                         : number(one.inputTokens) +
                                           " → " +
                                           number(one.outputTokens)}
+                                    <small className={note}>{webCalls(one)}</small>
                                 </td>
                                 <td className="py-1.5 text-right tabular-nums">
                                     {one.cost == null ? "–" : dollars(one.cost)}
@@ -145,4 +146,14 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
             </Popup>
         </section>
     )
+}
+
+/** The searches and pages the provider ran on the web for a call, which cost on top of its tokens. */
+function webCalls(call: { webSearches: number; webFetches: number }) {
+    const parts = []
+    if (call.webSearches > 0)
+        parts.push(call.webSearches + (call.webSearches === 1 ? " search" : " searches"))
+    if (call.webFetches > 0)
+        parts.push(call.webFetches + (call.webFetches === 1 ? " page" : " pages"))
+    return parts.join(" · ")
 }

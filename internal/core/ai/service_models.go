@@ -42,11 +42,20 @@ func (s Service) FillRegistry(ctx context.Context) error {
 		return err
 	}
 	for _, one := range inference.Models.All() {
-		if slices.Contains(have, one.Kind) {
-			continue
+		if !slices.Contains(have, one.Kind) {
+			if _, err := LoadDefaults(ctx, s.Queries, one.Kind); err != nil {
+				return err
+			}
 		}
-		if _, err := LoadDefaults(ctx, s.Queries, one.Kind); err != nil {
-			return err
+		// Models saved before kam knew built-in tools learn them from the defaults of the same name.
+		for _, m := range one.Impl.Defaults() {
+			if m.BuiltinTools == nil {
+				continue
+			}
+			err := s.Queries.FillAIModelTools(ctx, queries.FillAIModelToolsParams{Provider: one.Kind, Model: m.ID, BuiltinTools: builtinTools(m.BuiltinTools)})
+			if err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -75,7 +84,16 @@ func LoadDefaults(ctx context.Context, q *queries.Queries, kind string) (int, er
 func addParams(kind string, m inference.ModelInfo, origin string) queries.AddAIModelParams {
 	return queries.AddAIModelParams{Provider: kind, Model: m.ID, Name: m.Name, ContextWindow: m.ContextWindow, MaxInputTokens: m.MaxInputTokens,
 		MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Vision: m.Vision, InputPrice: m.InputPrice,
-		OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice, PriceTiers: tiers(m.PriceTiers), Origin: origin}
+		OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice, PriceTiers: tiers(m.PriceTiers), Origin: origin,
+		BuiltinTools: builtinTools(m.BuiltinTools)}
+}
+
+// builtinTools keeps "not known" apart from "none", as efforts does.
+func builtinTools(list []inference.BuiltinTool) []byte {
+	if list == nil {
+		return nil
+	}
+	return encode(list, "[]")
 }
 
 // efforts keeps "not known" apart from "none": the first is no value at all.
@@ -118,5 +136,5 @@ func Change(ctx context.Context, q *queries.Queries, kind string, id uuid.UUID, 
 	return q.ChangeAIModel(ctx, queries.ChangeAIModelParams{ID: id, Provider: kind, Name: m.Name, ContextWindow: m.ContextWindow,
 		MaxInputTokens: m.MaxInputTokens, MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Vision: m.Vision,
 		InputPrice: m.InputPrice, OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice,
-		PriceTiers: tiers(m.PriceTiers), Enabled: enabled && Priced(m)})
+		PriceTiers: tiers(m.PriceTiers), BuiltinTools: builtinTools(m.BuiltinTools), Enabled: enabled && Priced(m)})
 }

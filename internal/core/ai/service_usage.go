@@ -16,6 +16,18 @@ func (r Rates) Cost(used inference.Usage) float64 {
 	return (float64(fresh)*r.Input + float64(used.CacheRead)*r.CacheRead + float64(used.CacheWrite)*r.CacheWrite + float64(used.Output)*r.Output) / 1_000_000
 }
 
+// toolCost is what the calls of built-in tools cost, in dollars, by the model's prices for 1,000 calls. A tool without
+// a price costs only its tokens.
+func toolCost(stored []byte, calls map[string]int64) float64 {
+	cost := 0.0
+	for _, tool := range readBuiltins(stored) {
+		if tool.Price != nil {
+			cost += float64(calls[tool.Name]) * *tool.Price / 1000
+		}
+	}
+	return cost
+}
+
 // rates are the prices of a model for one call. The prices of the highest step that the prompt reaches count for the
 // whole call. A cached token without a price of its own costs what any other input token does. Without an input and
 // an output price there are none.

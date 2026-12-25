@@ -26,6 +26,8 @@ type Available struct {
 	EffortLevels    []string  `json:"effortLevels" nullable:"true" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Null when not known, empty when the model has none."`
 	Tools           *bool     `json:"tools" nullable:"true"`
 	Vision          *bool     `json:"vision" nullable:"true"`
+	// Web lists the web tools the provider runs for it, such as web_search. Empty when it has none or they are not known.
+	Web []string `json:"web" enum:"web_search,web_fetch"`
 }
 
 // AvailableModels lists the models that are turned on and that an account which is on may use, of the providers this
@@ -41,7 +43,12 @@ func AvailableModels(ctx context.Context, db queries.DBTX) ([]Available, error) 
 			continue
 		}
 		one := Available{ID: row.ID, Provider: row.Provider, Model: row.Model, Name: row.Name, ContextWindow: row.ContextWindow,
-			MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, Tools: row.Tools, Vision: row.Vision}
+			MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, Tools: row.Tools, Vision: row.Vision, Web: []string{}}
+		for _, tool := range readBuiltins(row.BuiltinTools) {
+			if tool.Name == inference.WebSearch || tool.Name == inference.WebFetch {
+				one.Web = append(one.Web, tool.Name)
+			}
+		}
 		if row.EffortLevels != nil {
 			one.EffortLevels = []string{}
 			_ = json.Unmarshal(row.EffortLevels, &one.EffortLevels)
@@ -120,11 +127,18 @@ func (s Service) Record(ctx context.Context, db DB, called Called) (int64, error
 	if called.Reported {
 		used := called.Usage
 		row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.CacheWriteTokens = &used.Input, &used.Output, &used.CacheRead, &used.CacheWrite
+		if len(used.Calls) > 0 {
+			row.ToolCalls, _ = json.Marshal(used.Calls)
+		}
 		// A model that was removed meanwhile has no prices, and the cost of its call stays unknown.
 		if prices, err := queries.New(db).AIModelPrices(ctx, called.Model); err == nil {
 			if r := rates(prices, used); r != nil {
-				cost := r.Cost(used)
+				tools := toolCost(prices.BuiltinTools, used.Calls)
+				cost := r.Cost(used) + tools
 				row.InputPrice, row.OutputPrice, row.CacheReadPrice, row.CacheWritePrice, row.Cost = &r.Input, &r.Output, &r.CacheRead, &r.CacheWrite, &cost
+				if len(used.Calls) > 0 {
+					row.ToolCost = &tools
+				}
 			}
 		}
 	}

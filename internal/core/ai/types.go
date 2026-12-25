@@ -27,6 +27,7 @@ type Model struct {
 	CacheReadPrice  *float64              `json:"cacheReadPrice" nullable:"true"`
 	CacheWritePrice *float64              `json:"cacheWritePrice" nullable:"true"`
 	PriceTiers      []inference.PriceTier `json:"priceTiers"`
+	BuiltinTools    []BuiltinTool         `json:"builtinTools" nullable:"true" doc:"The tools the provider runs itself. Null when not known."`
 	Enabled         bool                  `json:"enabled" doc:"Only a model with an input and an output price can be on."`
 	Origin          string                `json:"origin" enum:"default,provider,manual"`
 	UpdatedAt       pgtype.Timestamptz    `json:"updatedAt"`
@@ -46,13 +47,42 @@ type ModelInput struct {
 	CacheReadPrice  *float64              `json:"cacheReadPrice,omitempty" check:"min=0,max=100000"`
 	CacheWritePrice *float64              `json:"cacheWritePrice,omitempty" check:"min=0,max=100000"`
 	PriceTiers      []inference.PriceTier `json:"priceTiers,omitempty" check:"max=10"`
+	BuiltinTools    []BuiltinTool         `json:"builtinTools,omitempty" check:"max=10" doc:"Left out, they are not known."`
 	Enabled         bool                  `json:"enabled,omitempty"`
+}
+
+// BuiltinTool is a tool the provider runs itself, with what 1,000 calls of it cost on top of the tokens.
+type BuiltinTool struct {
+	Name  string   `json:"name" enum:"web_search,web_fetch"`
+	Price *float64 `json:"price,omitempty" nullable:"true" check:"min=0,max=100000" doc:"US dollars per 1,000 calls. None when the provider counts only tokens."`
+}
+
+func builtins(list []BuiltinTool) []inference.BuiltinTool {
+	if list == nil {
+		return nil
+	}
+	out := make([]inference.BuiltinTool, len(list))
+	for i, one := range list {
+		out[i] = inference.BuiltinTool{Name: one.Name, Price: one.Price}
+	}
+	return out
+}
+
+// readBuiltins reads the stored tools of a model, nil when they are not known.
+func readBuiltins(raw []byte) []BuiltinTool {
+	if raw == nil {
+		return nil
+	}
+	list := []BuiltinTool{}
+	_ = json.Unmarshal(raw, &list)
+	return list
 }
 
 func (in ModelInput) info() inference.ModelInfo {
 	return inference.ModelInfo{ID: in.Model, Name: in.Name, ContextWindow: in.ContextWindow, MaxInputTokens: in.MaxInputTokens,
 		MaxOutputTokens: in.MaxOutputTokens, EffortLevels: in.EffortLevels, Tools: in.Tools, Vision: in.Vision, InputPrice: in.InputPrice,
-		OutputPrice: in.OutputPrice, CacheReadPrice: in.CacheReadPrice, CacheWritePrice: in.CacheWritePrice, PriceTiers: in.PriceTiers}
+		OutputPrice: in.OutputPrice, CacheReadPrice: in.CacheReadPrice, CacheWritePrice: in.CacheWritePrice, PriceTiers: in.PriceTiers,
+		BuiltinTools: builtins(in.BuiltinTools)}
 }
 
 type AddModelAnswer struct {
@@ -74,6 +104,7 @@ func modelOf(row queries.AiModel) Model {
 		_ = json.Unmarshal(row.EffortLevels, &m.EffortLevels)
 	}
 	_ = json.Unmarshal(row.PriceTiers, &m.PriceTiers)
+	m.BuiltinTools = readBuiltins(row.BuiltinTools)
 	return m
 }
 

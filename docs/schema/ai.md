@@ -67,6 +67,7 @@ erDiagram
 | enabled | boolean |  | false |
 | origin | text |  | 'manual'::text |
 | updated_at | timestamp with time zone |  | now() |
+| builtin_tools | jsonb | yes |  |
 
 - CHECK (((length(model) >= 1) AND (length(model) <= 200)))
 - CHECK ((length(name) <= 200))
@@ -97,6 +98,8 @@ erDiagram
 | duration_ms | bigint | yes |  |
 | created_at | timestamp with time zone |  | now() |
 | failure_detail | text |  | ''::text |
+| tool_calls | jsonb | yes |  |
+| tool_cost | double precision | yes |  |
 
 - FOREIGN KEY (ai_account_id) REFERENCES ai_accounts(id) ON DELETE SET NULL
 - PRIMARY KEY (id)

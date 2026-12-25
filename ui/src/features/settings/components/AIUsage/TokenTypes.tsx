@@ -2,7 +2,7 @@ import { cn } from "@kam/ui"
 import type { AIUsageTotalsRow } from "@kam/api"
 import { count as amount, dollars } from "../PilotSettings/providers"
 
-/** Where the tokens and the money went: fresh input, the cache and the output. */
+/** Where the tokens and the money went: fresh input, the cache, the output and the tools the provider ran. */
 export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
     const rows: [string, number, number, string][] = [
         ["Input", t.freshTokens, t.freshCost, "bg-primary"],
@@ -42,6 +42,11 @@ export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
                     ))}
                 </tbody>
             </table>
+            {t.toolCost > 0 && (
+                <p className="text-muted">
+                    Web searches and pages cost {dollars(t.toolCost)} more, on top of the tokens.
+                </p>
+            )}
         </section>
     )
 }

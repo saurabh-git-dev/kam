@@ -35,3 +35,21 @@ func TestRates(t *testing.T) {
 		}
 	}
 }
+
+func TestToolCost(t *testing.T) {
+	stored := []byte(`[{"name":"web_search","price":10},{"name":"web_fetch"}]`)
+	for name, test := range map[string]struct {
+		stored []byte
+		calls  map[string]int64
+		cost   float64
+	}{
+		"priced by the thousand":         {stored, map[string]int64{"web_search": 3}, 0.03},
+		"a tool without a price is free": {stored, map[string]int64{"web_fetch": 5}, 0},
+		"a tool the model does not list": {stored, map[string]int64{"code_execution": 2}, 0},
+		"not known":                      {nil, map[string]int64{"web_search": 3}, 0},
+	} {
+		if got := toolCost(test.stored, test.calls); math.Abs(got-test.cost) > 1e-12 {
+			t.Errorf("%s: got %v, want %v", name, got, test.cost)
+		}
+	}
+}

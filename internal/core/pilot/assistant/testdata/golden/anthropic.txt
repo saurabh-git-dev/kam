@@ -1751,6 +1751,9 @@ result: {
     "Output": 100,
     "CacheRead": 300,
     "CacheWrite": 200,
+    "Calls": {
+      "web_search": 1
+    },
     "Provider": "anthropic"
   }
 }
@@ -1795,6 +1798,9 @@ result: {
     "Output": 100,
     "CacheRead": 300,
     "CacheWrite": 200,
+    "Calls": {
+      "web_search": 1
+    },
     "Provider": "anthropic"
   }
 }
@@ -1807,6 +1813,7 @@ result: {
     "Output": 10,
     "CacheRead": 0,
     "CacheWrite": 0,
+    "Calls": null,
     "Provider": "anthropic"
   }
 }

@@ -141,6 +141,7 @@ result: {
     "Output": 10,
     "CacheRead": 0,
     "CacheWrite": 0,
+    "Calls": null,
     "Provider": "openai"
   }
 }

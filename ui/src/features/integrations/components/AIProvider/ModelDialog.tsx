@@ -1,4 +1,4 @@
-import type { Model, ModelInput, PriceTier } from "@kam/api"
+import type { BuiltinTool, Model, ModelInput, PriceTier } from "@kam/api"
 import { useState } from "react"
 import { Button, DialogTitle, ToggleGroup, ToggleGroupItem } from "@kam/ui"
 import { addModelOptions, changeModelOptions } from "../../../../shared/api/hooks/ai"
@@ -8,6 +8,7 @@ import { usePilotSettingsSave } from "../../../settings/hooks/usePilotSettingsSa
 import { Fields, More, Popup, SwitchRow } from "../../../settings/SettingsParts"
 import { Switches } from "../../../settings/components/Kit/Lists"
 import type { AIProviderPage } from "../../../settings/components/PilotSettings/providers"
+import { BuiltinTools } from "./BuiltinTools"
 import { noPrice, priced } from "./model"
 import { PriceTiers } from "./PriceTiers"
 
@@ -66,6 +67,10 @@ function ModelForm({
     const [tools, setTools] = useState(model?.tools ?? true)
     const [vision, setVision] = useState(model?.vision ?? false)
     const [tiers, setTiers] = useState<PriceTier[]>(model?.priceTiers ?? [])
+    // Null is not known, and stays so until the tools are changed.
+    const [builtin, setBuiltin] = useState<BuiltinTool[] | null>(
+        model ? (model.builtinTools ?? null) : [],
+    )
     const [enabled, setEnabled] = useState(model?.enabled ?? false)
     const add = usePilotSettingsSave(addModelOptions(about.id), onDone)
     const change = usePilotSettingsSave(changeModelOptions(about.id), onDone)
@@ -83,6 +88,7 @@ function ModelForm({
                     tools,
                     vision,
                     priceTiers: tiers,
+                    builtinTools: builtin ?? undefined,
                     // Taking a price away turns the model off.
                     enabled: enabled && canBeOn,
                 }
@@ -177,6 +183,7 @@ function ModelForm({
                         onChange={setEnabled}
                     />
                 </Switches>
+                <BuiltinTools tools={builtin ?? []} onChange={setBuiltin} />
                 <More title="Prices for long prompts" defaultOpen={tiers.length > 0}>
                     <PriceTiers tiers={tiers} onChange={setTiers} />
                 </More>
