@@ -38,7 +38,7 @@ var examples = []struct{ message, want string }{
 	{"complete ATL-42", "change! status=done"}, {"finish ATL-42", "change! status=done"}, {"resolve ATL-42", "change! status=done"}, {"cancel ATL-42", "change! status=cancelled"},
 	{"reopen ATL-42", "change! status=todo"}, {"mark ATL-42 as wontfix", "change! status=cancelled"}, {"mark ATL-42 as open", "change! status=progress"},
 	{"ATL-42 mark as done", "change! status=done"}, {"would you mark ATL-42 as done", "change! status=done"}, {"mark ATL-42 as done and assign it to me", "change! status=done assignee=me"},
-	{"set ATL-42 as in progress and assign to @U123", "change! status=progress member=U123"},
+	{"set ATL-42 as in progress and assign to @member:U123", "change! status=progress member=U123"},
 	{"close ATL-42", "change options=done,cancelled"}, {"start ATL-42", "change options=progress,review"}, {"mark ATL-42 as closed", "change options=done,cancelled"},
 
 	{"set ATL-42 to urgent", "change! priority=urgent"}, {"make ATL-42 high priority", "change! priority=high"}, {"set priority of ATL-42 to low", "change! priority=low"},
@@ -46,8 +46,8 @@ var examples = []struct{ message, want string }{
 	{"set ATL-42 priority to none", "change! priority=none"}, {"make ATL-42 a bug", "change! type=bug"}, {"change ATL-42 type to story", "change! type=story"},
 	{"turn ATL-42 into an epic", "change! type=epic"}, {"mark ATL-42 as a bug", "change! type=bug"}, {"mark ATL-42 as done and urgent", "change! status=done priority=urgent"},
 	{"set ATL-42 to in progress, high priority", "change! status=progress priority=high"},
-	{"assign ATL-42 to @U123", "change! member=U123"}, {"assign @U123 to ATL-42", "change! member=U123"}, {"assign ATL-42 to me", "change! assignee=me"},
-	{"assign me to ATL-42", "change! assignee=me"}, {"give ATL-42 to @U123", "change! member=U123"}, {"reassign ATL-42 to Sam Lee", "change! assignee=p-sam"},
+	{"assign ATL-42 to @member:U123", "change! member=U123"}, {"assign ATL-42 to @member:aB12", "change! member=aB12"}, {"assign @member:U123 to ATL-42", "change! member=U123"}, {"assign ATL-42 to me", "change! assignee=me"},
+	{"assign me to ATL-42", "change! assignee=me"}, {"give ATL-42 to @member:U123", "change! member=U123"}, {"reassign ATL-42 to Sam Lee", "change! assignee=p-sam"},
 	{"assign ATL-42 to sam", "change! assignee=p-sam"}, {"unassign ATL-42", "change! assignee=none"}, {"remove the assignee from ATL-42", "change! assignee=none"},
 	{"assign ATL-42 to alex", "unsure"}, {"assign ATL-42 to someone", "unsure"}, {"assign ATL-42", "unsure"},
 
@@ -72,11 +72,11 @@ var examples = []struct{ message, want string }{
 	{"mark ATL-42 as shipped", "unsure"}, {"mark ATL-42 as done but not urgent", "unsure"}, {"set ATL-42 priority to done", "unsure"}, {"mark ATL-42", "unsure"},
 	{"set ATL-42 to done and done", "unsure"}, {"delete ATL-42", "unsure"}, {"archive ATL-42", "unsure"}, {"remind me about ATL-42 tomorrow", "unsure"},
 	{"merge ATL-42", "unsure"}, {"rename ATL-42 to Login", "unsure"}, {"move ATL-42 to the next cycle", "unsure"}, {"ATL-42 might be flaky on CI", "unsure"},
-	{"are you able to close ATL-42", "show"}, {"you broke ATL-42 again", "unsure"}, {"tell @U123 about ATL-42", "unsure"}, {"ATL-42 nice", "unsure"},
+	{"are you able to close ATL-42", "show"}, {"you broke ATL-42 again", "unsure"}, {"tell @member:U123 about ATL-42", "unsure"}, {"ATL-42 nice", "unsure"},
 	{"mark everything except ATL-42 as done", "unsure"}, {"undo ATL-42", "unsure"}, {"ATL-42 should work now", "unsure"}, {"if ATL-42 is done we can ship", "unsure"},
 
 	{"mark ATL-42 as not done", "unsure"}, {"mark ATL-42 as done, not really", "unsure"}, {"I will mark ATL-42 as done", "unsure"}, {"Sam said mark ATL-42 as done", "unsure"},
-	{"@U123 please mark ATL-42 as done", "unsure"}, {"@U123 can you review ATL-42", "unsure"}, {"assign ATL-42 to @U123 and @U456", "unsure"}, {"ATL-42 update the docs", "unsure"},
+	{"@member:U123 please mark ATL-42 as done", "unsure"}, {"@member:U123 can you review ATL-42", "unsure"}, {"assign ATL-42 to @member:U123 and @member:U456", "unsure"}, {"ATL-42 update the docs", "unsure"},
 	{"add tests to ATL-42", "unsure"}, {"add ATL-42 to the sprint", "unsure"}, {"write a comment on ATL-42", "unsure"},
 
 	{"we closed ATL-42 yesterday", "comment! text=we closed ATL-42 yesterday"}, {"nobody is working on ATL-42", "comment!"}, {"need more info on ATL-42", "comment!"},
@@ -94,7 +94,7 @@ var examples = []struct{ message, want string }{
 	{"we reviewing the last changes done in the ui for ATL-42", "comment! text=we reviewing the last changes done in the ui"}, {"we shipped the new export (ATL-42)", "comment! text=we shipped the new export"},
 	{"the client approved the design, ATL-42", "comment! text=the client approved the design"}, {"for ATL-42 the client approved the design", "comment! text=the client approved the design"}, {"more logs attached for the bug ATL-42.", "comment! text=more logs attached"},
 	{"everyone here is working on ATL-42", "comment! text=everyone here is working on ATL-42"}, {"the launch still depends on ATL-42", "comment! text=the launch still depends on ATL-42"},
-	{"@U123 we reviewing the last changes done in the ui for ATL-42", "comment! text=@U123 we reviewing the last changes done in the ui"}, {"@U123 mark ATL-42 as done", "unsure"}, {"@U123 can you check ATL-42", "unsure"}, {"@U123 close ATL-42", "unsure"},
+	{"@member:U123 we reviewing the last changes done in the ui for ATL-42", "comment! text=@member:U123 we reviewing the last changes done in the ui"}, {"@member:U123 mark ATL-42 as done", "unsure"}, {"@member:U123 can you check ATL-42", "unsure"}, {"@member:U123 close ATL-42", "unsure"},
 	{"we reviewing ATL-42 the last changes done in the ui", "comment! text=we reviewing the last changes done in the ui"}, {"we are testing ATL-42 last changes on staging", "comment! text=we are testing last changes on staging"},
 	{"we finished the review for ATL-42 and shipped it", "comment! text=we finished the review and shipped it"}, {"the new build (ATL-42) went out to testers", "comment! text=the new build went out to testers"},
 	{"[ATL-42] the client sent new logs", "comment! text=the client sent new logs"}, {"we are reviewing, ATL-42, the last changes", "comment! text=we are reviewing the last changes"},
@@ -111,8 +111,8 @@ var examples = []struct{ message, want string }{
 	{"create a bug from this thread", "create type=bug text="}, {"create a task to support UTF-8", "create type=task text=Support UTF-8"}, {"create a task to follow up on ATL-42", "create type=task text=Follow up on ATL-42"},
 	{"open a ticket about slow search", "create type=task text=Slow search"}, {"create a task in XYZ to test", "create type=task project="},
 
-	{"create an ATL todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @U123",
-		"create! project=ATL word=todo group=unstarted labels=Need_Information who=@U123 type=task text=Slack emojis(status, labels etc are bigger than the texts)"},
+	{"create an ATL todo item - slack emojis(status, labels etc are bigger than the texts)? add a Need Information label. and assign to @member:U123",
+		"create! project=ATL word=todo group=unstarted labels=Need_Information who=@member:U123 type=task text=Slack emojis(status, labels etc are bigger than the texts)"},
 	{"create an ATL task to fix the login page", "create! project=ATL text=Fix the login page"}, {"create an atl task to fix the login page", "create! project=ATL text=Fix the login page"},
 	{"create a new ATL backlog bug: export fails", "create! project=ATL word=backlog type=bug text=Export fails"},
 	{"create an ATL item to tidy the docs, label it Docs and Needs Review and give it to Sam Lee", "create! project=ATL labels=Docs,Needs_Review who=Sam_Lee text=Tidy the docs"},
@@ -160,6 +160,7 @@ var examples = []struct{ message, want string }{
 	{"read our discussion and create task", "create from=thread text="}, {"summarize this thread and create a bug", "create from=thread type=bug text="}, {"use the messages in this thread to create a task", "create from=thread text="},
 	{"create a task from this discussion: Fix the lane tablet", "create from=thread text=Fix the lane tablet"}, {"create a task from this thread called lane tablet", "create from=thread text=Lane tablet"},
 	{"create a task from this discussion in ATL and mark it urgent", "create from=thread project=ATL priority=urgent text="}, {"create a task from this discussion and assign it to me", "create from=thread text="},
+	{"create a task from the whole slack thread", "create from=thread text="}, {"turn this Slack thread into a task", "create from=thread text="},
 	{"create a task for this thread pool leak", "create from= text=This thread pool leak"}, {"create a task about thread safety", "create from= text=Thread safety"}, {"create a task", "create from= text="},
 	{"thread|create a task from this discussion", "create from=thread text="}, {"thread|turn this thread into a bug", "create from=thread type=bug"}, {"thread|turn this into a bug", "change! type=bug"},
 
@@ -172,7 +173,7 @@ var examples = []struct{ message, want string }{
 
 	{"the export button crashes on Safari", "report type=bug text=The export button crashes on Safari"}, {"login page is not working for new users", "report type=bug"},
 	{"customers want a dark theme", "report type=task"}, {"invoices are missing the tax line", "report type=bug"}, {"mark it as done", "unsure"}, {"mark ATL-999 as done", "unsure"},
-	{"ATL-999 the fix works on staging", "unsure"}, {"close the login task", "unsure"}, {"assign this to @U123", "unsure"}, {"Safari crash", "unsure"},
+	{"ATL-999 the fix works on staging", "unsure"}, {"close the login task", "unsure"}, {"assign this to @member:U123", "unsure"}, {"Safari crash", "unsure"},
 	{"thanks!", "ignore"}, {"thank you so much", "ignore"}, {"nice work", "ignore"}, {"ok", "ignore"}, {"hello", "ignore"}, {"help", "help"}, {"", "help"}, {"what can you do?", "help"},
 
 	// Two items never guess which one is meant.
@@ -183,7 +184,7 @@ var examples = []struct{ message, want string }{
 
 	// In a thread linked to one item, that item is meant unless the message names another.
 	{"thread|mark as done", "change! status=done"}, {"thread|mark this as done", "change! status=done"}, {"thread|mark this task as done", "change! status=done"}, {"thread|set it to urgent", "change! priority=urgent"},
-	{"thread|assign this to @U123", "change! member=U123"}, {"thread|close this", "change options=done,cancelled"}, {"thread|make it a bug", "change! type=bug"}, {"thread|resolve", "change! status=done"},
+	{"thread|assign this to @member:U123", "change! member=U123"}, {"thread|close this", "change options=done,cancelled"}, {"thread|make it a bug", "change! type=bug"}, {"thread|resolve", "change! status=done"},
 	{"thread|done", "change status=done"}, {"thread|this is done", "change status=done"}, {"thread|the fix works on staging", "comment! text=the fix works on staging"},
 	{"thread|is this done?", "show"}, {"thread|mark ATL-999 as done", "unsure"}, {"thread|ATL-999 works on staging today", "comment"}, {"thread|thanks", "ignore"},
 	{"thread|you are doing great", "unsure"}, {"thread|create a task to add tests", "create text=Add tests"}, {"thread|comment: shipped to beta", "comment! text=shipped to beta"},
@@ -207,7 +208,7 @@ func checkExamples(t *testing.T, list []struct{ message, want string }) {
 	for _, example := range list {
 		message, threaded := strings.CutPrefix(example.message, "thread|")
 		message = TidyKeys(message, []string{"ATL"})
-		known := Context{Statuses: statuses, Projects: []string{"ATL"}, Today: time.Date(2026, 12, 12, 23, 0, 0, 0, time.UTC), People: []Person{{"p-sam", "Sam Lee"}, {"p-alex1", "Alex Kim"}, {"p-alex2", "Alex Roy"}}}
+		known := Context{Service: "Slack", Statuses: statuses, Projects: []string{"ATL"}, Today: time.Date(2026, 12, 12, 23, 0, 0, 0, time.UTC), People: []Person{{"p-sam", "Sam Lee"}, {"p-alex1", "Alex Kim"}, {"p-alex2", "Alex Roy"}}}
 		for _, key := range Keys(message) {
 			if key == "ATL-42" || key == "ATL-43" {
 				known.Items = append(known.Items, key)
@@ -249,7 +250,7 @@ func TestKeysAndPeople(t *testing.T) {
 	if keys := Keys("ATL-42 and atl-42, https://example.test/ATL-9 `ATL-8`\n&gt; ATL-7\nOPS-3"); !slices.Equal(keys, []string{"ATL-42", "OPS-3"}) {
 		t.Errorf("unexpected keys %v", keys)
 	}
-	if text := NamePeople("ask @U123 and @U999", map[string]string{"U123": "@Sam"}); text != "ask @Sam and @someone" {
+	if text := NamePeople("ask @member:U123 and @member:U999", map[string]string{"U123": "@Sam"}); text != "ask @Sam and @someone" {
 		t.Errorf("unexpected names %q", text)
 	}
 }
@@ -280,7 +281,7 @@ func TestDiscuss(t *testing.T) {
 		say("Alex", "let's see"),
 		say("Alex", "Does it affect the older panels?"),
 	}
-	got := Discuss(Intent{Type: "task"}, messages, 3000)
+	got := Discuss(Intent{Type: "task"}, messages, 3000, "Slack")
 	if got.Intent.Text != "Golf touchscreen is not responding in newer versions. It's critical for the launch" && got.Intent.Text != "Golf touchscreen is not responding in newer versions" || got.Intent.Type != "bug" || got.Intent.Changes.Priority != "urgent" || got.Intent.Group != "unstarted" {
 		t.Errorf("unexpected draft %+v", got.Intent)
 	}
@@ -298,22 +299,22 @@ func TestDiscuss(t *testing.T) {
 	if strings.Contains(got.Details, "hunter22") || strings.Contains(got.Details, "hi team") {
 		t.Errorf("description has too much:\n%s", got.Details)
 	}
-	if calmer := Discuss(Intent{Type: "task"}, append(messages, say("Sam", "Checked again, this is not urgent")), 3000); calmer.Intent.Changes.Priority != "low" {
+	if calmer := Discuss(Intent{Type: "task"}, append(messages, say("Sam", "Checked again, this is not urgent")), 3000, "Slack"); calmer.Intent.Changes.Priority != "low" {
 		t.Errorf("the latest word on urgency should win: %+v", calmer.Intent)
 	}
-	if asked := Discuss(Intent{Type: "story", Text: "Panels", Command: "create a low priority story", Changes: Changes{Priority: "low"}}, messages, 3000); asked.Intent.Text != "Panels" || asked.Intent.Type != "story" || asked.Intent.Changes.Priority != "low" || asked.Intent.Group != "backlog" {
+	if asked := Discuss(Intent{Type: "story", Text: "Panels", Command: "create a low priority story", Changes: Changes{Priority: "low"}}, messages, 3000, "Slack"); asked.Intent.Text != "Panels" || asked.Intent.Type != "story" || asked.Intent.Changes.Priority != "low" || asked.Intent.Group != "backlog" {
 		t.Errorf("the request should win: %+v", asked.Intent)
 	}
 	for range 60 {
 		messages = append(messages, say("Sam", strings.Repeat("we should check é ", 40)))
 	}
 	for _, limit := range []int{500, 3000} {
-		long := Discuss(Intent{Type: "task"}, messages, limit)
+		long := Discuss(Intent{Type: "task"}, messages, limit, "Slack")
 		if size := utf8.RuneCountInString(long.Details); size > limit || long.Included >= long.Messages || !strings.Contains(long.Details, "more in the linked Slack thread") {
 			t.Errorf("limit %d: %d characters, %d of %d messages", limit, size, long.Included, long.Messages)
 		}
 	}
-	if empty := Discuss(Intent{Type: "task"}, []Message{say("Sam", "thanks!"), say("Sam", ":+1: 👍")}, 3000); empty.Messages != 0 || empty.Details != "" {
+	if empty := Discuss(Intent{Type: "task"}, []Message{say("Sam", "thanks!"), say("Sam", ":partyparrot: 👍")}, 3000, "Slack"); empty.Messages != 0 || empty.Details != "" {
 		t.Errorf("nothing was said: %+v", empty)
 	}
 }
@@ -360,7 +361,7 @@ func TestBareNumber(t *testing.T) {
 }
 
 func TestMatchNamed(t *testing.T) {
-	choices := Choices{Project: "ATL", Statuses: statuses, Me: "p-me",
+	choices := Choices{Project: "ATL", Statuses: statuses, Me: "p-me", Service: "Slack",
 		Labels:  []Label{{"l-info", "Needs Information"}, {"l-bug", "Bug"}, {"l-a", "Review"}, {"l-b", "review"}},
 		People:  []Person{{"p-me", "Casey Roe"}, {"p-nora", "Nora Diaz"}, {"p-alex1", "Alex Kim"}, {"p-alex2", "Alex Roy"}},
 		Members: nil}
@@ -370,13 +371,13 @@ func TestMatchNamed(t *testing.T) {
 	for _, name := range []string{"Blocked", "Bug", "Duplicate", "Features", "Improvements", "On Hold", "Review", "Triage"} {
 		shah.Labels = append(shah.Labels, Label{"l-" + strings.ToLower(strings.ReplaceAll(name, " ", "-")), name})
 	}
-	choices = Choices{Project: "ATL", Statuses: statuses, Me: "p-me", Labels: choices.Labels, People: choices.People,
+	choices = Choices{Project: "ATL", Statuses: statuses, Me: "p-me", Service: "Slack", Labels: choices.Labels, People: choices.People,
 		Members: map[string]Person{"UNORA": {"p-nora", "Nora Diaz"}, "UOUT": {"p-out", "Robin"}}}
 	for _, example := range []struct {
 		named Named
 		want  string
 	}{
-		{Named{Status: "todo", Labels: []string{"Need Information"}, Assignee: "@UNORA"}, "status=todo labels=l-info assignee=p-nora guesses=“Need Information” as Needs Information"},
+		{Named{Status: "todo", Labels: []string{"Need Information"}, Assignee: "@member:UNORA"}, "status=todo labels=l-info assignee=p-nora guesses=“Need Information” as Needs Information"},
 		{Named{Status: "in progress", Labels: []string{"bugs", "BUG"}, Assignee: "me"}, "status=progress labels=l-bug assignee=p-me guesses=“bugs” as Bug"},
 		{Named{Assignee: "nora"}, "assignee=p-nora guesses=“nora” as Nora Diaz"}, {Named{Assignee: "Alex Roy"}, "assignee=p-alex2"},
 		{Named{Status: "started"}, "missing=“started”, which fits In Progress and In Review"},
@@ -384,8 +385,8 @@ func TestMatchNamed(t *testing.T) {
 		{Named{Labels: []string{"Docs"}}, "missing=the label “Docs” in ATL"},
 		{Named{Labels: []string{"Reviews"}}, "missing=“Reviews”, which fits Review and review"},
 		{Named{Assignee: "alex"}, "missing=“alex”, which fits Alex Kim and Alex Roy"},
-		{Named{Assignee: "@UOUT"}, "missing=Robin, who can't be assigned in ATL"},
-		{Named{Assignee: "@UNONE"}, "missing=@UNONE, who hasn't connected Slack to kam yet"},
+		{Named{Assignee: "@member:UOUT"}, "missing=Robin, who can't be assigned in ATL"},
+		{Named{Assignee: "@member:UNONE"}, "missing=@member:UNONE, who hasn't connected Slack to kam yet"},
 		{Named{Assignee: "sam"}, "missing=“sam”, because no one by that name can be assigned in ATL"},
 		{Named{Unclear: []string{"two assignees"}}, "missing=two assignees"},
 		// As on dev: the label's own name is plural, and the person is found by first name only.
@@ -393,8 +394,8 @@ func TestMatchNamed(t *testing.T) {
 		{Named{Labels: []string{"need info"}, Assignee: "@Nor"}, "labels=l-info assignee=p-shah guesses=“need info” as Needs Information; “Nor” as Nora Shah"},
 		{Named{Labels: []string{"Neds Informaton"}, Assignee: "Norah"}, "labels=l-info assignee=p-shah guesses=“Neds Informaton” as Needs Information; “Norah” as Nora Shah"},
 		{Named{Labels: []string{"blocking", "feature"}}, "labels=l-blocked,l-features guesses=“blocking” as Blocked; “feature” as Features"},
-		{Named{Assignee: "@UNORA2"}, "assignee=p-shah guesses=“UNORA2” as Nora Shah"},
-		{Named{Assignee: "@UNOONE"}, "missing=@UNOONE, who hasn't connected Slack to kam, and no one called Sam Lee can be assigned in ATL"},
+		{Named{Assignee: "@member:UNORA2"}, "assignee=p-shah guesses=“UNORA2” as Nora Shah"},
+		{Named{Assignee: "@member:UNOONE"}, "missing=@member:UNOONE, who hasn't connected Slack to kam, and no one called Sam Lee can be assigned in ATL"},
 		{Named{Labels: []string{"Info"}, Assignee: "Nx"}, "missing=the label “Info” in ATL; “Nx”, because no one by that name can be assigned in ATL"},
 		{Named{Labels: []string{"Hold"}}, "missing=the label “Hold” in ATL"},
 	} {

@@ -9,6 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"kam/internal/contracts/chat"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 )
@@ -45,6 +46,7 @@ type Context struct {
 	People     []Person
 	Projects   []string
 	Today      time.Time // Where the sender is. Without it, dates are not understood.
+	Service    string    // The name of the chat service, as people call it in a message.
 }
 
 // Changes holds at most one value per field. Due is a day such as 2026-12-31, or "none". An assignee is a person's ID, "me"
@@ -83,7 +85,7 @@ type Intent struct {
 type Named struct {
 	Status   string   // The words used, such as "todo" or "in review".
 	Labels   []string // As written, such as "Need Information".
-	Assignee string   // "me", a member of the chat service such as @U123, or a name.
+	Assignee string   // "me", a member of the chat service such as @member:U123, or a name.
 	Project  string   // A key that is none of the sender's writable projects. The bot never says whether it exists.
 	Unclear  []string // Things the message names twice, such as two statuses.
 }
@@ -100,6 +102,7 @@ type Choices struct {
 	Labels   []Label
 	People   []Person          // Who may be assigned in the project.
 	Me       string            // The sender.
+	Service  string            // The name of the chat service, for the texts.
 	Members  map[string]Person // Members of the chat service who connected their kam account.
 	// The names in the service of members who didn't, so "@Nora" can still find Nora Shah by name.
 	Names map[string]string
@@ -185,7 +188,7 @@ func MatchNamed(named Named, choices Choices) Matched {
 		} else {
 			found.Assignee = &person
 			if guess {
-				found.Guesses = append(found.Guesses, "“"+strings.TrimPrefix(who, "@")+"” as "+person.Name)
+				found.Guesses = append(found.Guesses, "“"+strings.TrimPrefix(strings.TrimPrefix(who, chat.MemberMark), "@")+"” as "+person.Name)
 			}
 		}
 	}
@@ -202,7 +205,8 @@ func (choices Choices) person(who string) (Person, bool, string) {
 		}
 		return Person{}, false, "you, because you can't be assigned in " + choices.Project
 	}
-	if member := strings.ToUpper(strings.TrimPrefix(who, "@")); strings.HasPrefix(who, "@") && personMark.MatchString(who) {
+	if match := personMark.FindStringSubmatch(who); strings.HasPrefix(who, "@") && match != nil {
+		member := match[1]
 		if linked, ok := choices.Members[member]; ok {
 			for _, person := range choices.People {
 				if person.ID == linked.ID {
@@ -213,11 +217,11 @@ func (choices Choices) person(who string) (Person, bool, string) {
 		}
 		name := choices.Names[member]
 		if name == "" {
-			return Person{}, false, who + ", who hasn't connected Slack to " + product.Name + " yet"
+			return Person{}, false, who + ", who hasn't connected " + choices.Service + " to " + product.Name + " yet"
 		}
 		people, _ := closest(choices.People, personNames, name, true)
 		if len(people) != 1 {
-			return Person{}, false, who + ", who hasn't connected Slack to " + product.Name + ", and no one called " + name + " can be assigned in " + choices.Project
+			return Person{}, false, who + ", who hasn't connected " + choices.Service + " to " + product.Name + ", and no one called " + name + " can be assigned in " + choices.Project
 		}
 		return people[0], true, ""
 	}
@@ -340,7 +344,7 @@ func rule(pattern string) *regexp.Regexp { return regexp.MustCompile(`(?is)^(?:`
 var (
 	polite     = regexp.MustCompile(`(?i)^(?:hey|hi|hello|ok|okay|pilot|@pilot|please|pls|plz|kindly|thanks|(?:can|could|would|will) (?:you|u)|i want you to|i'd like you to|i need you to|go ahead and|let's|lets)\b[\s,:;!.-]*`)
 	politeTail = regexp.MustCompile(`(?i)[\s,]+(?:please|pls|plz|thanks|thank you|thx|ty|for me|now|asap|right away)$`)
-	// "👍" or ":+1:", which Slack sends for an emoji, says nothing to act on.
+	// An emoji alone, such as "👍" or a workspace's own written :name:, says nothing to act on.
 	onlyEmoji = regexp.MustCompile(`^(?:[^\p{L}\p{N}§]|:[a-z0-9_+'-]+:)+$`)
 	helpText  = rule(`help|commands|usage|what can you do|how do you work|how does this work`)
 	chatter   = rule(`(?:thanks?|thank you|thx|ty|cool|nice|great|good (?:job|work|bot|morning)|well done|awesome|perfect|yes|no|yep|nope|ok|okay|hi|hello|hey|lol|got it|never ?mind|sounds good|nice work|cheers)(?: (?:so much|a lot|all|everyone|pilot|again|bot|very much))*`)
@@ -458,6 +462,16 @@ type parser struct {
 	fromThread bool
 }
 
+// member is a member's ID as the message wrote it, which the rules may have lowered.
+func (p parser) member(id string) string {
+	for _, one := range People(p.said) {
+		if strings.EqualFold(one, id) {
+			return one
+		}
+	}
+	return id
+}
+
 // normalize lowers the text and replaces known work items with §, so each rule is written once.
 func (p parser) normalize(text string) string {
 	text = itemKey.ReplaceAllStringFunc(visible(text), func(key string) string {
@@ -564,7 +578,8 @@ func (p parser) withoutItem(asked bool) Intent {
 func (p parser) long() bool { return len(strings.Fields(p.low)) > 40 }
 
 func (p parser) create() (Intent, bool) {
-	body, discussed := aboutDiscussion(p.body, len(p.items) > 0)
+	talk := rulesOfTalk(p.Service)
+	body, discussed := talk.aboutDiscussion(p.body, len(p.items) > 0)
 	kind, priority, title, afterTalk := "", "", "", false
 	project, status, unknown := "", "", ""
 	if match := createTag.FindStringSubmatch(body); match != nil {
@@ -588,7 +603,7 @@ func (p parser) create() (Intent, bool) {
 		return Intent{}, false
 	}
 	// "File bug ATL-42" names existing work, and "open the task" asks to see one.
-	if rest := p.normalize(title); !discussed && !fromTalk.MatchString(title) && (strings.HasPrefix(rest, "§") || rest == "" && len(p.items) > 0 && !strings.Contains(strings.ToLower(body), "new") && !strings.HasPrefix(strings.ToLower(body), "create")) {
+	if rest := p.normalize(title); !discussed && !talk.fromTalk.MatchString(title) && (strings.HasPrefix(rest, "§") || rest == "" && len(p.items) > 0 && !strings.Contains(strings.ToLower(body), "new") && !strings.HasPrefix(strings.ToLower(body), "create")) {
 		return Intent{}, false
 	}
 	intent := Intent{Action: Create, Type: "task", Changes: Changes{Priority: priority}, Project: project, Named: Named{Project: unknown}, Rule: "create"}
@@ -609,7 +624,7 @@ func (p parser) create() (Intent, bool) {
 			title = title[len(match[0]):]
 			continue
 		}
-		if at := fromTalk.FindStringIndex(title); at != nil {
+		if at := talk.fromTalk.FindStringIndex(title); at != nil {
 			title, discussed, afterTalk = title[talkStop(title, at):], true, true
 			continue
 		}
@@ -702,7 +717,7 @@ var (
 	}
 	assignClause = []*regexp.Regexp{
 		rule(`(?:assign|reassign|give|hand)(?: (?:it|this))?(?: over)? to (.+)`),
-		rule(`assign (@[UW][A-Z0-9]{3,31}|me|myself)`),
+		rule(`assign (` + member + `|me|myself)`),
 		rule(`(?:assigned to|assignee(?: is)?:?|owner(?: is)?:?|owned by) (.+)`),
 	}
 	statusClause = []*regexp.Regexp{
@@ -715,14 +730,14 @@ var (
 	namedProject     = rule(`project:? ((?-i:[A-Z]{2,6}))`)
 	priorityClause   = rule(`(?:(?:make|set|mark)(?: it)?(?: (?:to|as))?(?: the)?(?: priority)?(?: to)?|priority(?: is)?:?|with)(?: an?)? (low|medium|high|urgent|critical)(?: priority)?|(low|medium|high|urgent|critical) priority`)
 	shortValue       = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} &/'_.-]{0,40}$`)
-	personValue      = regexp.MustCompile(`(?i)^(?:@[UW][A-Z0-9]{3,31}|@?[\p{L}][\p{L}'.-]*(?: [\p{L}][\p{L}'.-]*)?)$`)
+	personValue      = regexp.MustCompile(`(?i)^(?:` + member + `|@?[\p{L}][\p{L}'.-]*(?: [\p{L}][\p{L}'.-]*)?)$`)
 	instructionWords = regexp.MustCompile(`(?i)\b(?:(?:re|un)?assign(?:ed)?|labell?ed|label|tag|assignee)\b`)
 	looksInstruction = regexp.MustCompile(`(?i)^(?:(?:re|un)?assign(?:ed)?\b|(?:give|hand) (?:it|this) to\b|label(?:led|ed)?\b|tag(?:ged)?\b|(?:add|apply|put|attach|set|use|with)\b.*\b(?:labels?|tags?|status|state|assignee|owner)\b|(?:set|move|put|mark) (?:it|this)\b|(?:status|state|assignee|owner)\b)`)
 	trailingProject  = regexp.MustCompile(`(?i)\s+(?:in|on|under|for|to)(?: the)?(?: project)? ([a-z]{2,6})(?: project)?[\s.!,;]*$`)
 	listBreak        = regexp.MustCompile(`\s*,\s*|\s+and\s+`)
 )
 
-// instructions takes "add a Needs Information label" and "assign to @U123" off the end of the title's first line.
+// instructions takes "add a Needs Information label" and "assign to @member:U123" off the end of the title's first line.
 // Only a whole clause that is understood is taken, so the title never loses words by accident.
 func (p parser) instructions(title string, intent *Intent) (string, bool) {
 	line, rest, multi := strings.Cut(title, "\n")
@@ -813,7 +828,7 @@ func (p parser) instruction(clause string, intent *Intent) bool {
 			if !personValue.MatchString(who) {
 				continue
 			}
-			// "@Nora" typed as plain text, not picked as a Slack member, is a name.
+			// "@Nora" typed as plain text, not picked as a member of the service, is a name.
 			if strings.HasPrefix(who, "@") && personMark.FindString(who) != who {
 				who = who[1:]
 			}
@@ -1088,8 +1103,8 @@ func (p parser) assignee(changes *Changes, value string) bool {
 		changes.Assignee = "none"
 		return true
 	}
-	if match := personMark.FindStringSubmatch(strings.ToUpper(value)); match != nil && len(match[0]) == len(value) {
-		changes.Member = match[1]
+	if match := personMark.FindStringSubmatch(value); match != nil && len(match[0]) == len(value) {
+		changes.Member = p.member(match[1])
 		return true
 	}
 	var full, first []Person

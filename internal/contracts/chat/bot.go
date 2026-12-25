@@ -27,8 +27,15 @@ type Bot interface {
 	CountUse(ctx context.Context, tx pgx.Tx, outcome string, action Action) error
 }
 
+// MemberMark comes before a member's ID in the text that a provider hands the rules, in place of its own markup for a
+// mention, such as Slack's <@U123>: Member("U123") is @member:U123. The rules give back the ID as it was written. An
+// emoji is its characters, or :name: for one that has none, such as a workspace's own.
+const MemberMark = "@member:"
+
+func Member(id string) string { return MemberMark + id }
+
 // Rules are the bot's rules for reading a message, without AI, which need nothing but the text and what the sender
-// can use. Each is the function of the same name in internal/core/chat/intent; Read is intent.Parse.
+// can use. The text is plain, written as MemberMark says. Texts for people name the service by its Kind.Name. Each is the function of the same name in internal/core/chat/intent; Read is intent.Parse.
 type Rules interface {
 	Keys(text string) []string
 	// TidyKeys writes keys of the projects the way they are written, such as atl 42 as ATL-42.

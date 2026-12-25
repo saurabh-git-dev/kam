@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"kam/internal/contracts/chat"
 )
 
 var (
@@ -13,7 +15,9 @@ var (
 	codeText   = regexp.MustCompile("(?s)```.*?```|`[^`]*`")
 	quotedLine = regexp.MustCompile(`(?m)^\s*(?:>|&gt;).*$`)
 	webAddress = regexp.MustCompile(`https?://\S+`)
-	personMark = regexp.MustCompile(`@([UW][A-Z0-9]{3,31})\b`)
+	// A member of the chat service, as the provider writes one for the rules.
+	personMark = regexp.MustCompile(member + `\b`)
+	member     = regexp.QuoteMeta(chat.MemberMark) + `([A-Za-z0-9_]{1,64})`
 )
 
 // visible hides code, quotes and web addresses, which say nothing about what the sender wants.
@@ -48,7 +52,7 @@ func People(text string) []string {
 // NamePeople puts in place of each person what marks holds for them, such as "@Sam" or a mention of kam.
 func NamePeople(text string, marks map[string]string) string {
 	return personMark.ReplaceAllStringFunc(text, func(mark string) string {
-		if named := marks[mark[1:]]; named != "" {
+		if named := marks[personMark.FindStringSubmatch(mark)[1]]; named != "" {
 			return named
 		}
 		return "@someone"

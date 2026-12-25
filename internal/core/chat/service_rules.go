@@ -23,9 +23,18 @@ func (chatCore) NameNumber(text string, at []int, key string) string {
 
 func (chatCore) NeedsToday(text string) bool { return intent.NeedsToday(text) }
 
-func (chatCore) Read(text string, known chat.Known) chat.Intent {
+// service is the name of the chat service, which the rules use in their texts and find in a message.
+func (c chatCore) service() string {
+	if family, ok := chat.Lookup(c.kind); ok && family.Kind.Name != "" {
+		return family.Kind.Name
+	}
+	return c.kind
+}
+
+func (c chatCore) Read(text string, known chat.Known) chat.Intent {
 	return fromIntent(intent.Parse(text, intent.Context{Items: known.Items, Unknown: known.Unknown, ThreadItem: known.ThreadItem,
-		Statuses: each(known.Statuses, toStatus), People: each(known.People, toPerson), Projects: known.Projects, Today: known.Today}))
+		Statuses: each(known.Statuses, toStatus), People: each(known.People, toPerson), Projects: known.Projects, Today: known.Today,
+		Service: c.service()}))
 }
 
 func (chatCore) People(text string) []string { return intent.People(text) }
@@ -34,7 +43,7 @@ func (chatCore) NamePeople(text string, marks map[string]string) string {
 	return intent.NamePeople(text, marks)
 }
 
-func (chatCore) MatchNamed(named chat.Named, choices chat.Choices) chat.Matched {
+func (c chatCore) MatchNamed(named chat.Named, choices chat.Choices) chat.Matched {
 	var members map[string]intent.Person
 	if choices.Members != nil {
 		members = make(map[string]intent.Person, len(choices.Members))
@@ -43,7 +52,8 @@ func (chatCore) MatchNamed(named chat.Named, choices chat.Choices) chat.Matched 
 		}
 	}
 	matched := intent.MatchNamed(intent.Named(named), intent.Choices{Project: choices.Project, Statuses: each(choices.Statuses, toStatus),
-		Labels: each(choices.Labels, toLabel), People: each(choices.People, toPerson), Me: choices.Me, Members: members, Names: choices.Names})
+		Labels: each(choices.Labels, toLabel), People: each(choices.People, toPerson), Me: choices.Me, Service: c.service(), Members: members,
+		Names: choices.Names})
 	found := chat.Matched{Labels: each(matched.Labels, fromLabel), Missing: matched.Missing, Guesses: matched.Guesses,
 		Close: chat.Close{Status: matched.Close.Status, Assignee: matched.Close.Assignee, Statuses: each(matched.Close.Statuses, fromStatus),
 			Labels: each(matched.Close.Labels, func(one intent.LabelChoice) chat.LabelChoice {
@@ -62,8 +72,9 @@ func (chatCore) MatchNamed(named chat.Named, choices chat.Choices) chat.Matched 
 
 func (chatCore) NameWork(text string) (string, string) { return intent.NameWork(text) }
 
-func (chatCore) Discuss(request chat.Intent, messages []chat.Message, limit int) chat.Discussion {
-	found := intent.Discuss(toIntent(request), each(messages, func(one chat.Message) intent.Message { return intent.Message(one) }), limit)
+func (c chatCore) Discuss(request chat.Intent, messages []chat.Message, limit int) chat.Discussion {
+	found := intent.Discuss(toIntent(request), each(messages, func(one chat.Message) intent.Message { return intent.Message(one) }), limit,
+		c.service())
 	return chat.Discussion{Intent: fromIntent(found.Intent), Points: each(found.Points, fromQuote), Questions: each(found.Questions, fromQuote),
 		Messages: found.Messages, Included: found.Included, Details: found.Details}
 }

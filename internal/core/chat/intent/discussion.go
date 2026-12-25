@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -44,25 +45,46 @@ var (
 	musing  = regexp.MustCompile(`(?i)\blet['’]?s (?:see|check|wait|hope|talk|discuss|sync|say)\b`)
 	links   = regexp.MustCompile(`https?://[^\s<>|]+`)
 
-	determiner = `(?:(?:all|everything|the|this|that|these|those|our|my|whole|entire|full|above|previous|last|slack|of|in) )*`
-	talk       = `(?:discussions?|threads?|conversations?|messages|chats?|convo)(?: (?:above|here|(?:in|from|of) (?:this|the|our) (?:thread|discussion|conversation|channel)))?`
-	talkNoun   = regexp.MustCompile(`(?i)` + talk)
-	talkLast   = regexp.MustCompile(`(?i)` + talk + `$`)
+	determiners = `all|everything|the|this|that|these|those|our|my|whole|entire|full|above|previous|last|of|in`
+	talk        = `(?:discussions?|threads?|conversations?|messages|chats?|convo)(?: (?:above|here|(?:in|from|of) (?:this|the|our) (?:thread|discussion|conversation|channel)))?`
+	talkNoun    = regexp.MustCompile(`(?i)` + talk)
+	talkLast    = regexp.MustCompile(`(?i)` + talk + `$`)
 	// Nothing else may follow the noun, so "a task for this thread pool leak" keeps its title.
-	talkEnd   = `(?:$|\s*[,.:;–—-]|\s+(?:in|on|under|called|titled|named|about|for|to|with|and|as|please|now|then|it|is|should)\b)`
-	fromTalk  = regexp.MustCompile(`(?is)^(?:(?:by )?(?:(?:based |depending )?on|from|using|out of|with|covering|including|summari[sz]ing|reading) ` + determiner + talk + `|(?:for|about|to cover|of) (?:all |the |this |that |these |our )+` + determiner + talk + `)` + talkEnd)
-	talkFirst = regexp.MustCompile(`(?is)^(?:read|summari[sz]e|use|take|go through|look at|look through|check|review) ` + determiner + talk + `[\s,]*(?:and|then|to|&)?\s+(?:then |directly )?(.+)$`)
-	turnInto  = regexp.MustCompile(`(?is)^(?:turn|convert|make|summari[sz]e|capture|log|save|file|track|put)(?: up)? (` + determiner + talk + `|this|that|it|all this|all of this)(?: (?:into|to|as|in)(?: an?| the)?| an?)(?: new)?(?: (low|medium|high|urgent)(?:[ -]priority)?)? (work item|task|to-?do|card|ticket|issue|bug(?: report)?|feature(?: request)?|user story|story|epic)\b(.*)$`)
+	talkEnd = `(?:$|\s*[,.:;–—-]|\s+(?:in|on|under|called|titled|named|about|for|to|with|and|as|please|now|then|it|is|should)\b)`
 )
+
+// talkRules find a thread named in a message, as in "from this discussion". The thread may be named by its service, as
+// in "this <service> thread", so each service has its own, made once.
+type talkRules struct{ fromTalk, talkFirst, turnInto *regexp.Regexp }
+
+var talkRulesOf sync.Map
+
+func rulesOfTalk(service string) *talkRules {
+	if rules, ok := talkRulesOf.Load(service); ok {
+		return rules.(*talkRules)
+	}
+	words := determiners
+	if service != "" {
+		words += "|" + regexp.QuoteMeta(service)
+	}
+	determiner := `(?:(?:` + words + `) )*`
+	rules := &talkRules{
+		fromTalk:  regexp.MustCompile(`(?is)^(?:(?:by )?(?:(?:based |depending )?on|from|using|out of|with|covering|including|summari[sz]ing|reading) ` + determiner + talk + `|(?:for|about|to cover|of) (?:all |the |this |that |these |our )+` + determiner + talk + `)` + talkEnd),
+		talkFirst: regexp.MustCompile(`(?is)^(?:read|summari[sz]e|use|take|go through|look at|look through|check|review) ` + determiner + talk + `[\s,]*(?:and|then|to|&)?\s+(?:then |directly )?(.+)$`),
+		turnInto:  regexp.MustCompile(`(?is)^(?:turn|convert|make|summari[sz]e|capture|log|save|file|track|put)(?: up)? (` + determiner + talk + `|this|that|it|all this|all of this)(?: (?:into|to|as|in)(?: an?| the)?| an?)(?: new)?(?: (low|medium|high|urgent)(?:[ -]priority)?)? (work item|task|to-?do|card|ticket|issue|bug(?: report)?|feature(?: request)?|user story|story|epic)\b(.*)$`),
+	}
+	talkRulesOf.Store(service, rules)
+	return rules
+}
 
 // aboutDiscussion rewrites the ways to ask for a task from a thread as a plain "create a task" and reports whether
 // the thread itself was named. "Turn this into a bug" in a linked thread is about the linked item instead.
-func aboutDiscussion(body string, hasItem bool) (string, bool) {
-	if match := talkFirst.FindStringSubmatch(body); match != nil && (createRule.MatchString(match[1]) || turnInto.MatchString(match[1])) {
-		body, _ = aboutDiscussion(match[1], false)
+func (rules *talkRules) aboutDiscussion(body string, hasItem bool) (string, bool) {
+	if match := rules.talkFirst.FindStringSubmatch(body); match != nil && (createRule.MatchString(match[1]) || rules.turnInto.MatchString(match[1])) {
+		body, _ = rules.aboutDiscussion(match[1], false)
 		return body, true
 	}
-	match := turnInto.FindStringSubmatch(body)
+	match := rules.turnInto.FindStringSubmatch(body)
 	if match == nil {
 		return body, false
 	}
@@ -73,8 +95,9 @@ func aboutDiscussion(body string, hasItem bool) (string, bool) {
 	return strings.Join(strings.Fields("create a "+match[2]+" "+match[3]), " ") + match[4], true
 }
 
-// Discuss builds new work from a thread. What the request already says, such as a title or priority, wins.
-func Discuss(request Intent, messages []Message, limit int) Discussion {
+// Discuss builds new work from a thread of the chat service. What the request already says, such as a title or
+// priority, wins.
+func Discuss(request Intent, messages []Message, limit int, service string) Discussion {
 	result := Discussion{Intent: request}
 	intent := &result.Intent
 	var kept []Message
@@ -117,7 +140,7 @@ func Discuss(request Intent, messages []Message, limit int) Discussion {
 			}
 		}
 	}
-	result.Details = result.describe(kept, limit)
+	result.Details = result.describe(kept, limit, service)
 	return result
 }
 
@@ -180,7 +203,7 @@ func (d *Discussion) sort(command string, messages []Message, subject int) {
 }
 
 // describe writes the description within limit characters. Messages that do not fit stay in the linked thread.
-func (d *Discussion) describe(messages []Message, limit int) string {
+func (d *Discussion) describe(messages []Message, limit int, service string) string {
 	var out strings.Builder
 	list := func(heading string, lines []string) {
 		if len(lines) == 0 {
@@ -230,7 +253,7 @@ func (d *Discussion) describe(messages []Message, limit int) string {
 	}
 	d.Included = len(lines)
 	if left := len(messages) - len(lines); left > 0 {
-		body += fmt.Sprintf("\n\n%d more in the linked Slack thread.", left)
+		body += fmt.Sprintf("\n\n%d more in the linked %s thread.", left, service)
 	}
 	return strings.TrimSpace(body)
 }
