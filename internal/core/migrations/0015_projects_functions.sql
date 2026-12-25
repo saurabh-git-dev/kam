@@ -40,14 +40,6 @@ CREATE FUNCTION project_can(project uuid, actor uuid, wanted text) RETURNS boole
   WHERE b.person_id=actor AND b.enabled AND b.retired_at IS NULL)
 $$;
 
-CREATE FUNCTION project_changed() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
- PERFORM announce_project(CASE WHEN TG_OP='DELETE' THEN OLD.project_id ELSE NEW.project_id END);
- RETURN NULL;
-END $$;
-
 CREATE FUNCTION projects_changed() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -162,7 +154,6 @@ DROP FUNCTION announce_project(uuid),
  default_state_aliases(text),
  project_allows(uuid, uuid, text),
  project_can(uuid, uuid, text),
- project_changed(),
  projects_changed(),
  seed_labels(uuid),
  seed_state_aliases();

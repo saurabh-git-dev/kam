@@ -35,7 +35,7 @@ CREATE TABLE item_imports (
     inputs jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT item_imports_label_check CHECK ((length(label) <= 300)),
     CONSTRAINT item_imports_phase_check CHECK ((phase = ANY (ARRAY['fetching'::text, 'mapping'::text, 'importing'::text, 'done'::text, 'failed'::text, 'stopped'::text]))),
-    CONSTRAINT item_imports_source_check CHECK ((source = ANY (ARRAY['linear'::text, 'jira'::text, 'github'::text, 'csv'::text]))),
+    CONSTRAINT item_imports_source_check CHECK ((source ~ '^[a-z0-9]{1,40}$'::text)),
     CONSTRAINT item_imports_pkey PRIMARY KEY (id),
     CONSTRAINT item_imports_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
     CONSTRAINT item_imports_started_by_fkey FOREIGN KEY (started_by) REFERENCES people(id)
@@ -49,10 +49,7 @@ CREATE TABLE imported_items (
     site text NOT NULL,
     source_key text NOT NULL,
     item_id uuid NOT NULL,
-    source_url text DEFAULT ''::text NOT NULL,
-    import_id uuid,
     CONSTRAINT imported_items_pkey PRIMARY KEY (project_id, source, site, source_key),
-    CONSTRAINT imported_items_import_id_fkey FOREIGN KEY (import_id) REFERENCES item_imports(id) ON DELETE SET NULL,
     CONSTRAINT imported_items_project_id_item_id_fkey FOREIGN KEY (project_id, item_id) REFERENCES work_items(project_id, id) ON DELETE CASCADE
 );
 CREATE INDEX imported_items_item ON imported_items (item_id);

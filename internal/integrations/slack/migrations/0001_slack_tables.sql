@@ -133,7 +133,6 @@ CREATE TABLE slack_item_action_receipts (
     one boolean DEFAULT true NOT NULL,
     team_id text NOT NULL,
     view_id text NOT NULL,
-    received_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT slack_item_action_receipts_one_check CHECK (one),
     CONSTRAINT slack_item_action_receipts_pkey PRIMARY KEY (team_id, view_id),
     CONSTRAINT slack_item_action_receipts_one_fkey FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE
@@ -208,7 +207,6 @@ WHERE person_id IS NULL AND provider='slack';
 
 -- migrate: down
 DELETE FROM notification_deliveries WHERE provider='slack';
-DELETE FROM notification_preferences WHERE provider='slack';
 DELETE FROM notification_places WHERE provider='slack';
 DELETE FROM notification_providers WHERE provider='slack';
 DROP TABLE slack_thread_posts,

@@ -27,6 +27,8 @@ CREATE TABLE pilot_chats (
     -- The prompt size of the chat's last call, as the provider counted it, or an estimate from the text before any answer.
     context_tokens integer,
     context_estimated boolean DEFAULT true NOT NULL,
+    -- Whether the chat may read the web, where the workspace allows it. Off until the person turns it on.
+    web boolean DEFAULT false NOT NULL,
     CONSTRAINT pilot_chats_category_check CHECK ((length(category) <= 60)),
     CONSTRAINT pilot_chats_title_check CHECK ((length(title) <= 120)),
     CONSTRAINT pilot_chats_pkey PRIMARY KEY (id),
@@ -44,12 +46,10 @@ CREATE INDEX pilot_chats_item ON pilot_chats (item_id) WHERE item_id IS NOT NULL
 CREATE TABLE pilot_chat_files (
     id uuid NOT NULL,
     chat_id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT pilot_chat_files_pkey PRIMARY KEY (chat_id, id),
     CONSTRAINT pilot_chat_files_chat_id_fkey FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE,
     CONSTRAINT pilot_chat_files_id_fkey FOREIGN KEY (id) REFERENCES files(id)
 );
-CREATE INDEX pilot_chat_files_chat ON pilot_chat_files (chat_id);
 CREATE INDEX pilot_chat_files_file ON pilot_chat_files (id);
 
 CREATE TABLE pilot_chat_projects (
@@ -225,8 +225,6 @@ CREATE TABLE pilot_connections (
     name text NOT NULL,
     url text NOT NULL,
     sign_in text NOT NULL,
-    header text DEFAULT 'Authorization'::text NOT NULL,
-    sealed_key bytea,
     sealed_app bytea,
     enabled boolean DEFAULT true NOT NULL,
     for_everyone boolean DEFAULT false NOT NULL,
@@ -308,7 +306,7 @@ CREATE TABLE pilot_counts (
     name text NOT NULL,
     count bigint DEFAULT 1 NOT NULL,
     CONSTRAINT pilot_counts_name_check CHECK ((length(name) <= 40)),
-    CONSTRAINT pilot_counts_topic_check CHECK ((topic = ANY (ARRAY['slack'::text, 'request'::text, 'suggestion'::text]))),
+    CONSTRAINT pilot_counts_topic_check CHECK (((topic = ANY (ARRAY['request'::text, 'suggestion'::text])) OR (topic ~~ 'chat:_%'::text))),
     CONSTRAINT pilot_counts_pkey PRIMARY KEY (day, topic, name)
 );
 

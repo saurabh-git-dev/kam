@@ -35,13 +35,6 @@ BEGIN
  RETURN bot;
 END $$;
 
-CREATE FUNCTION host_on(which text) RETURNS boolean
-    LANGUAGE sql STABLE
-    AS $$
- SELECT EXISTS(SELECT 1 FROM code_hosts h WHERE h.id::text=which
-  AND (NOT h.app OR EXISTS(SELECT 1 FROM code_host_sites s WHERE s.kind=h.kind AND s.installation_id IS NOT NULL)))
-$$;
-
 CREATE FUNCTION keep_app_host() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -82,7 +75,6 @@ DROP TRIGGER keep_app_host ON code_host_sites;
 DROP TRIGGER retire_app_host_bot ON code_host_sites;
 DROP FUNCTION forget_code_host(),
  host_bot(text),
- host_on(text),
  keep_app_host(),
  retire_app_host_bot(),
  retire_host_bot(text);

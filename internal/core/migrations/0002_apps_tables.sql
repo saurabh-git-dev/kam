@@ -9,7 +9,6 @@ CREATE TABLE oauth_apps (
     redirects text[] DEFAULT '{}'::text[] NOT NULL,
     machine_id uuid,
     ends_at timestamp with time zone,
-    created_by text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     rights text[] DEFAULT '{}'::text[] NOT NULL,
     owner uuid,
@@ -21,7 +20,7 @@ CREATE TABLE oauth_apps (
     CONSTRAINT oauth_apps_owner_fkey FOREIGN KEY (owner) REFERENCES people(id) ON DELETE CASCADE
 );
 CREATE INDEX oauth_apps_owner ON oauth_apps (owner);
-INSERT INTO oauth_apps (id, kind, name, redirects, machine_id, ends_at, created_by, created_at, rights, owner) VALUES ('web', 'web', 'Web app', '{}', NULL, NULL, '', now(), '{}', NULL);
+INSERT INTO oauth_apps (id, kind, name, redirects, machine_id, ends_at, created_at, rights, owner) VALUES ('web', 'web', 'Web app', '{}', NULL, NULL, now(), '{}', NULL);
 
 CREATE TABLE oauth_grants (
     id uuid DEFAULT gen_random_uuid() NOT NULL,

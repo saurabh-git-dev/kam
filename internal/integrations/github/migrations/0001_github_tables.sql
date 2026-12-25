@@ -20,16 +20,9 @@ CREATE TABLE github_app_registration_states (
 CREATE TABLE github_deliveries (
     id uuid NOT NULL,
     installation_id bigint NOT NULL,
-    repository_id bigint,
-    project_key text,
     event text NOT NULL,
-    action text NOT NULL,
-    subject_id bigint,
-    subject_number bigint,
     received_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT github_deliveries_event_check CHECK ((event ~ '^[a-z0-9_]{1,64}$'::text)),
-    CONSTRAINT github_deliveries_subject_id_check CHECK ((subject_id > 0)),
-    CONSTRAINT github_deliveries_subject_number_check CHECK ((subject_number > 0)),
     CONSTRAINT github_deliveries_pkey PRIMARY KEY (id)
 );
 CREATE INDEX github_deliveries_received ON github_deliveries (received_at DESC);

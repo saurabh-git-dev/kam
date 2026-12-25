@@ -103,14 +103,14 @@ CREATE TABLE instance_history (
     CONSTRAINT instance_history_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES people(id)
 );
 
-CREATE TABLE oidc_identities (
+CREATE TABLE sign_in_identities (
     issuer text NOT NULL,
     subject text NOT NULL,
     person_id uuid NOT NULL,
     account text DEFAULT ''::text NOT NULL,
-    CONSTRAINT oidc_identities_issuer_person_id_key UNIQUE (issuer, person_id),
-    CONSTRAINT oidc_identities_pkey PRIMARY KEY (issuer, subject),
-    CONSTRAINT oidc_identities_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+    CONSTRAINT sign_in_identities_issuer_person_id_key UNIQUE (issuer, person_id),
+    CONSTRAINT sign_in_identities_pkey PRIMARY KEY (issuer, subject),
+    CONSTRAINT sign_in_identities_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
 
 CREATE TABLE passkeys (
@@ -227,7 +227,6 @@ CREATE TABLE sign_in_providers (
     roles_path text DEFAULT ''::text NOT NULL,
     enabled boolean DEFAULT false NOT NULL,
     create_people boolean DEFAULT false NOT NULL,
-    changed_at timestamp with time zone DEFAULT now() NOT NULL,
     only_from text DEFAULT ''::text NOT NULL,
     sync_roles boolean DEFAULT true NOT NULL,
     sync_name boolean DEFAULT false NOT NULL,
@@ -346,7 +345,7 @@ DROP TABLE workspace_logos,
  roles,
  password_links,
  passkeys,
- oidc_identities,
+ sign_in_identities,
  instance_history,
  calendar_links,
  bots,

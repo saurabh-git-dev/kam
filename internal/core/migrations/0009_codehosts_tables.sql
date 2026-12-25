@@ -62,7 +62,6 @@ CREATE TABLE code_host_repositories (
     hook_id bigint NOT NULL,
     last_event text,
     last_event_at timestamp with time zone,
-    own_secret boolean DEFAULT true NOT NULL,
     CONSTRAINT code_host_repositories_repository_id_check CHECK ((repository_id > 0)),
     CONSTRAINT code_host_repositories_pkey PRIMARY KEY (host_id, repository_id),
     CONSTRAINT code_host_repositories_host_id_fkey FOREIGN KEY (host_id) REFERENCES code_hosts(id) ON DELETE CASCADE
@@ -73,10 +72,8 @@ CREATE TABLE item_code_links (
     object_id bigint NOT NULL,
     source text NOT NULL,
     dismissed boolean DEFAULT false NOT NULL,
-    changed_by uuid,
     at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT item_code_links_pkey1 PRIMARY KEY (item_id, object_id),
-    CONSTRAINT item_code_links_changed_by_fkey1 FOREIGN KEY (changed_by) REFERENCES people(id) ON DELETE SET NULL,
     CONSTRAINT item_code_links_item_id_fkey1 FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
     CONSTRAINT item_code_links_object_id_fkey FOREIGN KEY (object_id) REFERENCES code_host_objects(id) ON DELETE CASCADE
 );
@@ -89,7 +86,6 @@ CREATE TABLE project_repositories (
     name text DEFAULT ''::text NOT NULL,
     installation_id bigint,
     unreachable_at timestamp with time zone,
-    added_by uuid,
     added_at timestamp with time zone DEFAULT now() NOT NULL,
     host_id uuid GENERATED ALWAYS AS (
 CASE
@@ -104,7 +100,6 @@ END) STORED,
     CONSTRAINT project_repositories_reach_check CHECK (((host ~ '^[0-9a-f]{8}-[0-9a-f]{4}-'::text) AND ((installation_id IS NOT NULL) OR (unreachable_at IS NULL)))),
     CONSTRAINT project_repositories_repository_id_check CHECK ((repository_id > 0)),
     CONSTRAINT project_repositories_pkey PRIMARY KEY (project_id, host, repository_id),
-    CONSTRAINT project_repositories_added_by_fkey FOREIGN KEY (added_by) REFERENCES people(id) ON DELETE SET NULL,
     CONSTRAINT project_repositories_hook_fkey FOREIGN KEY (host_id, repository_id) REFERENCES code_host_repositories(host_id, repository_id) ON DELETE CASCADE,
     CONSTRAINT project_repositories_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 );

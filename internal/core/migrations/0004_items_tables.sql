@@ -48,7 +48,6 @@ CREATE TABLE item_templates (
 
 CREATE TABLE missing_files (
     id uuid NOT NULL,
-    found_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT missing_files_pkey PRIMARY KEY (id)
 );
 
@@ -183,17 +182,14 @@ CREATE TABLE item_attachments (
     comment_id bigint,
     draft boolean DEFAULT false NOT NULL,
     deleted_at timestamp with time zone,
-    deleted_by uuid,
     CONSTRAINT item_attachments_pkey PRIMARY KEY (item_id, id),
     CONSTRAINT item_attachments_comment_id_fkey FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE SET NULL,
-    CONSTRAINT item_attachments_deleted_by_fkey FOREIGN KEY (deleted_by) REFERENCES people(id) ON DELETE SET NULL,
     CONSTRAINT item_attachments_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
     CONSTRAINT item_attachments_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES people(id),
     CONSTRAINT item_attachments_id_fkey FOREIGN KEY (id) REFERENCES files(id)
 );
 CREATE INDEX item_attachments_comment ON item_attachments (comment_id) WHERE (comment_id IS NOT NULL);
 CREATE INDEX item_attachments_draft ON item_attachments (created_at) WHERE draft;
-CREATE INDEX item_attachments_item ON item_attachments (item_id);
 CREATE INDEX item_attachments_file ON item_attachments (id);
 
 CREATE TABLE item_field_values (
@@ -212,7 +208,6 @@ CREATE TABLE item_former_keys (
     project_id uuid NOT NULL,
     number bigint NOT NULL,
     item_id uuid NOT NULL,
-    moved_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT item_former_keys_pkey PRIMARY KEY (project_id, number),
     CONSTRAINT item_former_keys_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
     CONSTRAINT item_former_keys_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -279,7 +274,6 @@ CREATE TABLE item_reminders (
     item_id uuid NOT NULL,
     kind text NOT NULL,
     due_on date NOT NULL,
-    sent_at timestamp with time zone DEFAULT now() NOT NULL,
     person_id uuid NOT NULL,
     CONSTRAINT item_reminders_kind_check CHECK ((kind = ANY (ARRAY['due soon'::text, 'overdue'::text]))),
     CONSTRAINT item_reminders_pkey PRIMARY KEY (item_id, person_id, kind, due_on),
@@ -358,7 +352,7 @@ CREATE TABLE item_activities (
     comment_id bigint,
     code_object_id bigint,
     CONSTRAINT item_activities_comment_row CHECK (((field <> 'comment'::text) OR (comment_id IS NOT NULL))),
-    CONSTRAINT item_activities_via_check CHECK (((via = ANY (ARRAY[''::text, 'slack'::text, 'pilot'::text, 'merge'::text, 'import'::text, 'mention'::text, 'restore'::text])) OR (via ~~ 'app:_%'::text))),
+    CONSTRAINT item_activities_via_check CHECK (((via = ANY (ARRAY[''::text, 'pilot'::text, 'merge'::text, 'import'::text, 'mention'::text, 'restore'::text])) OR (via ~~ 'app:_%'::text) OR (via ~~ 'chat:_%'::text))),
     CONSTRAINT item_activities_pkey PRIMARY KEY (id),
     CONSTRAINT item_activities_actor_fkey FOREIGN KEY (actor) REFERENCES people(id),
     CONSTRAINT item_activities_code_object_id_fkey FOREIGN KEY (code_object_id) REFERENCES code_host_objects(id) ON DELETE SET NULL,
@@ -376,9 +370,7 @@ CREATE INDEX item_activities_latest ON item_activities (item_id, at DESC, id DES
 CREATE TABLE seen_changes (
     person_id uuid NOT NULL,
     activity_id bigint NOT NULL,
-    place text NOT NULL,
     at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT seen_changes_place_check CHECK ((place = ANY (ARRAY['item'::text, 'read'::text]))),
     CONSTRAINT seen_changes_pkey PRIMARY KEY (person_id, activity_id),
     CONSTRAINT seen_changes_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE,
     CONSTRAINT seen_changes_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE

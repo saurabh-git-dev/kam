@@ -126,35 +126,6 @@ CREATE TABLE project_states (
     CONSTRAINT project_states_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 
-CREATE TABLE retired_triage_states (
-    id uuid NOT NULL,
-    project_id uuid,
-    name text NOT NULL,
-    "position" integer NOT NULL,
-    aliases text[],
-    CONSTRAINT retired_triage_states_pkey PRIMARY KEY (id),
-    CONSTRAINT retired_triage_states_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-);
-
-CREATE TABLE retired_workflow_states (
-    id uuid NOT NULL,
-    project_id uuid,
-    name text,
-    state_group text,
-    "position" integer,
-    aliases text[],
-    is_duplicate boolean,
-    icon text,
-    color text,
-    CONSTRAINT retired_workflow_states_pkey PRIMARY KEY (id),
-    CONSTRAINT retired_workflow_states_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-);
-
-CREATE TABLE unread_starts (
-    at timestamp with time zone DEFAULT now() NOT NULL
-);
-INSERT INTO unread_starts (at) VALUES (now());
-
 CREATE TABLE workflow_label_defaults (
     default_key text NOT NULL,
     name text NOT NULL,
@@ -175,9 +146,6 @@ INSERT INTO workflow_label_defaults (default_key, name, color, icon, "position")
 
 -- migrate: down
 DROP TABLE workflow_label_defaults,
- unread_starts,
- retired_workflow_states,
- retired_triage_states,
  project_states,
  project_members,
  project_field_options,

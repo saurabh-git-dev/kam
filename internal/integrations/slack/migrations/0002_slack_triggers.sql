@@ -5,7 +5,7 @@ CREATE FUNCTION slack_drop_deliveries() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
- DELETE FROM chat_notifications WHERE person_id=OLD.person_id;
+ DELETE FROM notification_deliveries WHERE person_id=OLD.person_id AND provider='slack';
  RETURN OLD;
 END $$;
 

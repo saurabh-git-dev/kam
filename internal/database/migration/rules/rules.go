@@ -118,10 +118,6 @@ func Names(sql string) []string {
 var Shared = []string{"notification_accounts", "notification_providers", "notification_places", "notification_rules",
 	"notification_deliveries", "code_host_sites", "code_host_people"}
 
-// Dropped were in Shared until core dropped them. Migrations of integrations that ran before still name them, and
-// an applied migration never changes.
-var Dropped = []string{"notification_preferences"}
-
 // CheckProvider checks the SQL of an integration's migration: everything it makes, changes, removes or writes carries
 // its prefix. A trigger may be on a table of core's, as long as the trigger carries the prefix.
 func CheckProvider(owner, name, sql string) error {
@@ -136,7 +132,7 @@ func CheckProvider(owner, name, sql string) error {
 		if strings.HasPrefix(strings.ToLower(m[0]), "update") && !strings.HasSuffix(strings.ToLower(m[0]), "set") {
 			continue // AFTER UPDATE ON a table: a trigger, not a write
 		}
-		if t := strings.ToLower(m[1]); !strings.HasPrefix(t, prefix) && !slices.Contains(Shared, t) && !slices.Contains(Dropped, t) {
+		if t := strings.ToLower(m[1]); !strings.HasPrefix(t, prefix) && !slices.Contains(Shared, t) {
 			return fmt.Errorf("%s/%s: writes to %s, which is not its own (%s…)", owner, name, t, prefix)
 		}
 	}

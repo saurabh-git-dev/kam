@@ -21,6 +21,9 @@ CREATE TABLE ai_models (
     enabled boolean DEFAULT false NOT NULL,
     origin text DEFAULT 'manual'::text NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    -- The tools the model runs on the provider's side. Null is not known: kam fills it from what the provider ships
+    -- with when it starts. Each tool's price is in US dollars per 1,000 calls (pricePer1kCalls).
+    builtin_tools jsonb,
     CONSTRAINT ai_models_model_check CHECK (((length(model) >= 1) AND (length(model) <= 200))),
     CONSTRAINT ai_models_name_check CHECK ((length(name) <= 200)),
     -- What a model costs is the only limit on its use, so one without a price stays off.
@@ -84,6 +87,9 @@ CREATE TABLE ai_usage (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     -- What the provider said when the call failed.
     failure_detail text DEFAULT ''::text NOT NULL,
+    -- The calls of each built-in tool by its name, and what they cost on top of the tokens, which cost holds too.
+    tool_calls jsonb,
+    tool_cost double precision,
     CONSTRAINT ai_usage_pkey PRIMARY KEY (id),
     CONSTRAINT ai_usage_ai_account_id_fkey FOREIGN KEY (ai_account_id) REFERENCES ai_accounts(id) ON DELETE SET NULL
 );

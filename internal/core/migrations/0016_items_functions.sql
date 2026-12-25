@@ -113,14 +113,6 @@ CREATE FUNCTION item_by_key(project_key text, item_number bigint) RETURNS uuid
   (SELECT f.item_id FROM item_former_keys f JOIN projects p ON p.id=f.project_id WHERE p.key=project_key AND f.number=item_number))
 $$;
 
-CREATE FUNCTION item_changed() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
- PERFORM announce_project((SELECT w.project_id FROM work_items w WHERE w.id=CASE WHEN TG_OP='DELETE' THEN OLD.item_id ELSE NEW.item_id END));
- RETURN NULL;
-END $$;
-
 CREATE FUNCTION item_closed_at() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -431,7 +423,6 @@ DROP FUNCTION assignee_names(uuid),
  find_mentions(),
  is_blocked(uuid),
  item_by_key(text, bigint),
- item_changed(),
  item_closed_at(),
  item_followers(uuid),
  items_changed(),

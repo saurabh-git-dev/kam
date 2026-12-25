@@ -131,43 +131,6 @@ INSERT INTO notification_rules (place_id, "position", minutes, events, relations
 INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (3, 1, 15, '{reminder}', '{}');
 INSERT INTO notification_rules (place_id, "position", minutes, events, relations) VALUES (4, 0, 0, '{"mention watched",reminder,"due date"}', '{}');
 
-CREATE TABLE notification_types (
-    kind text NOT NULL,
-    slack_default boolean DEFAULT false NOT NULL,
-    inbox_default boolean DEFAULT false NOT NULL,
-    CONSTRAINT notification_types_pkey PRIMARY KEY (kind)
-);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('priority', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('start date', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('label', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('title', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('description', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('cycle', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('module', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('archive', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('snooze', false, false);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('assignment', true, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('comment', true, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('state', true, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('assignee', false, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('due date', false, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('other', false, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('mention', true, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('unblocked', true, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('reminder', true, true);
-INSERT INTO notification_types (kind, slack_default, inbox_default) VALUES ('reaction', false, true);
-
-CREATE TABLE notification_preferences (
-    person_id uuid NOT NULL,
-    provider text NOT NULL,
-    kind text NOT NULL,
-    enabled boolean NOT NULL,
-    CONSTRAINT notification_preferences_pkey PRIMARY KEY (person_id, provider, kind),
-    CONSTRAINT notification_preferences_kind_fkey FOREIGN KEY (kind) REFERENCES notification_types(kind),
-    CONSTRAINT notification_preferences_person_id_fkey FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE,
-    CONSTRAINT notification_preferences_provider_fkey FOREIGN KEY (provider) REFERENCES notification_providers(provider)
-);
-
 CREATE TABLE push_devices (
     person_id uuid NOT NULL,
     endpoint_hash bytea NOT NULL,
@@ -193,34 +156,21 @@ CREATE TABLE quiet_hours (
     CONSTRAINT quiet_hours_person_id_fkey FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
 );
 
-CREATE VIEW chat_notifications AS
- SELECT person_id,
-    activity_id,
-    due_at,
-    attempts
-   FROM notification_deliveries
-  WHERE (provider = 'slack'::text)
-  WITH LOCAL CHECK OPTION;
-
 -- Each change waits here until the notification job decides who hears of it. Recipients NULL is everyone the rules
 -- find; a list is only those people, such as whom an edit newly mentions.
 CREATE TABLE notification_queue (
     id bigint GENERATED ALWAYS AS IDENTITY,
     activity_id bigint NOT NULL,
     recipients uuid[],
-    queued_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT notification_queue_pkey PRIMARY KEY (id),
     CONSTRAINT notification_queue_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 );
 CREATE INDEX notification_queue_activity ON notification_queue (activity_id);
 
 -- migrate: down
-DROP VIEW chat_notifications;
 DROP TABLE notification_queue,
  quiet_hours,
  push_devices,
- notification_preferences,
- notification_types,
  notification_rules,
  notification_deliveries,
  notification_places,
