@@ -157,12 +157,12 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	// The model set for chats is asked at its own provider, with the whole chat in that provider's format. Once the
 	// person has read a part, nobody starts over, and a declined answer stays declined.
 	s.call("owner", "POST", tasks+"/chat", `{"models":[{"model":"`+other+`"}]}`, 204)
-	give(openai, 200, "data: {\"model\":\"x\",\"choices\":[{\"delta\":{\"content\":\"Half\"}}]}\n\n")
+	give(openai, 200, "data: {\"type\":\"response.output_text.delta\",\"delta\":\"Half\"}\n\n")
 	s.check(ask("Tell me more"), true, "Half", `"ending":"failed"`)
 	asked("openai.com 9999")
-	s.check(requests[0].body, true, `"model":"`+otherName+`"`, `"role":"system"`, `"store":false`, "It is started.", "Tell me more")
+	s.check(requests[0].body, true, `"model":"`+otherName+`"`, `"instructions":`, `"store":false`, "It is started.", "Tell me more")
 	exec("UPDATE ai_accounts SET failure='',failed_at=NULL")
-	give(openai, 200, stream(`{"model":"x","choices":[{"delta":{"refusal":"No"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}`))
+	give(openai, 200, stream(`{"type":"response.completed","response":{"model":"x","status":"completed","output":[{"type":"message","content":[{"type":"refusal","refusal":"No"}]}],"usage":{"input_tokens":1,"output_tokens":1}}}`))
 	s.check(ask("Something odd"), true, `"ending":"declined"`)
 	asked("openai.com 9999")
 
@@ -171,7 +171,7 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	for range 4 {
 		give(claude, 529, busy)
 	}
-	give(openai, 200, `{"model":"`+otherName+`","choices":[{"finish_reason":"stop","message":{"content":"{\"headline\":\"All fine\",\"progress\":[],\"attention\":[]}"}}],"usage":{"prompt_tokens":10,"completion_tokens":5}}`)
+	give(openai, 200, `{"model":"`+otherName+`","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{\"headline\":\"All fine\",\"progress\":[],\"attention\":[]}"}]}],"usage":{"input_tokens":10,"output_tokens":5}}`)
 	requests = nil
 	s.check(s.call("member", "POST", "/projects/TST/summary", "{}", 200), true, "All fine")
 	if last := requests[len(requests)-1]; len(requests) != 5 || last.host != openai || !strings.Contains(last.body, "json_schema") {

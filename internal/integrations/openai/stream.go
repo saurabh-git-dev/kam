@@ -60,7 +60,7 @@ func (p Provider) Chat(ctx context.Context, s inference.Settings, turn inference
 	lines.Buffer(nil, 16<<20)
 	for err == nil && final == nil && lines.Scan() {
 		data, ok := strings.CutPrefix(lines.Text(), "data:")
-		if data = strings.TrimSpace(data); !ok || data == "" {
+		if data = strings.TrimSpace(data); !ok || data == "" || data == "[DONE]" {
 			continue
 		}
 		var e event
