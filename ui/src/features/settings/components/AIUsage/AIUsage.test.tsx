@@ -161,8 +161,9 @@ describe("AI usage", () => {
         const calls = await screen.findByRole("region", { name: "Newest calls" })
         expect(calls.textContent).toContain("28.2K")
         expect(calls.textContent).not.toContain("tokens")
-        // The account and the effort say what each of them is.
-        expect(calls.textContent).toContain("Default account · Medium effort")
+        // An icon marks the account and the effort, and a screen reader hears what each is.
+        expect(calls.textContent).toContain("Account: Default")
+        expect(calls.textContent).toContain("Effort: Medium")
         // The tools column counts them, and names each one for a screen reader and on hover.
         expect(within(calls).getByLabelText("Web search: 2, Web page read: 1").textContent).toBe(
             "3",

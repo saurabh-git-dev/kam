@@ -21,7 +21,12 @@ export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
                     <span key={name} className={colour} style={{ flexGrow: count / (all || 1) }} />
                 ))}
             </div>
-            <table className="w-full max-w-lg">
+            <table className="w-full table-fixed">
+                <colgroup>
+                    <col />
+                    <col className="w-32" />
+                    <col className="w-32" />
+                </colgroup>
                 <thead>
                     <tr className="border-b text-left text-muted">
                         <th className="py-1 font-normal">Type</th>
@@ -55,7 +60,12 @@ function ToolCalls({ totals: t }: { totals: AIUsageTotalsRow }) {
     ]
     if (!t.webSearches && !t.webFetches && !t.toolCost) return null
     return (
-        <table aria-label="Tool calls" className="mt-2 w-full max-w-lg">
+        <table aria-label="Tool calls" className="mt-2 w-full table-fixed">
+            <colgroup>
+                <col />
+                <col className="w-32" />
+                <col className="w-32" />
+            </colgroup>
             <thead>
                 <tr className="border-b text-left text-muted">
                     <th className="py-1 font-normal">Tool</th>

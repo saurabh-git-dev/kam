@@ -8,7 +8,8 @@ import {
     TooltipTrigger,
     cn,
 } from "@kam/ui"
-import { ProviderMark, effortName } from "../../../../shared/components/ModelSelect"
+import { KeyRound } from "@kam/ui/icons"
+import { EffortIcon, ProviderMark, effortName } from "../../../../shared/components/ModelSelect"
 import { dayOnly, fullText, timeText } from "../../../../shared/lib/dates"
 import { Popup } from "../Kit/Dialog"
 import { count, dollars, failures, nameOf } from "../PilotSettings/providers"
@@ -121,15 +122,19 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
                                             {one.modelName}
                                         </span>
                                     </span>
-                                    <small className={cn(note, "truncate pl-5.5")}>
-                                        {[
-                                            one.account
-                                                ? one.account + " account"
-                                                : "A removed account",
-                                            one.effort && effortLabel(one.effort),
-                                        ]
-                                            .filter(Boolean)
-                                            .join(" · ")}
+                                    <small className={cn(note, "flex flex-wrap gap-x-2 pl-5.5")}>
+                                        <span className="inline-flex items-center gap-1">
+                                            <KeyRound aria-hidden className="size-3 shrink-0" />
+                                            <span className="sr-only">Account: </span>
+                                            {one.account || "A removed account"}
+                                        </span>
+                                        {one.effort && (
+                                            <span className="inline-flex items-center gap-1">
+                                                <EffortIcon level={one.effort} />
+                                                <span className="sr-only">Effort: </span>
+                                                {effortName(one.effort)}
+                                            </span>
+                                        )}
                                     </small>
                                 </td>
                                 <td className="py-1.5">
@@ -161,10 +166,6 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
     )
 }
 
-/** An effort level as the call list names it, such as "Medium effort". */
-const effortLabel = (level: string) =>
-    level === "none" ? effortName(level) : effortName(level) + " effort"
-
 /** How many tools the provider ran for a call, such as web searches; pointing at the number names them. */
 function ToolCalls({ call }: { call: { webSearches: number; webFetches: number } }) {
     const used: [string, number][] = (
@@ -188,9 +189,9 @@ function ToolCalls({ call }: { call: { webSearches: number; webFetches: number }
             >
                 {used.reduce((sum, [, calls]) => sum + calls, 0)}
             </TooltipTrigger>
-            <TooltipContent>
+            <TooltipContent className="flex-col items-start gap-0.5">
                 {used.map(([name, calls]) => (
-                    <span key={name} className="block">
+                    <span key={name}>
                         {name}: {calls}
                     </span>
                 ))}
