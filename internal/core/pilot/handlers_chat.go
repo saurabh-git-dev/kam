@@ -457,6 +457,9 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 	// A model without web tools answers without the web. The chat says so beside its web button.
 	a.Web.On = a.Web.On && at >= 0 && len(models[at].Web) > 0
+	if a.Web.On {
+		a.Web.Tools = models[at].Web
+	}
 	// A chat that fills most of its model's window is summarised before the next question.
 	if !again && Full(chat.ContextTokens, &a.Window) {
 		if err := s.Service.CompactChat(ctx, who, chat.ID); err != nil {
