@@ -125,6 +125,8 @@ SELECT count(*)::bigint AS calls,(count(*) FILTER (WHERE u.status='failed'))::bi
  (coalesce(sum(u.cache_write_tokens*u.cache_write_price),0)/1e6)::double precision AS cache_write_cost,
  (coalesce(sum(u.output_tokens*u.output_price),0)/1e6)::double precision AS output_cost,
  coalesce(sum(u.tool_cost),0)::double precision AS tool_cost,
+ coalesce(sum((u.tool_calls->>'web_search')::bigint),0)::bigint AS web_searches,
+ coalesce(sum((u.tool_calls->>'web_fetch')::bigint),0)::bigint AS web_fetches,
  (coalesce(sum(u.cache_read_tokens*(u.input_price-u.cache_read_price)+u.cache_write_tokens*(u.input_price-u.cache_write_price)),0)/1e6)::double precision AS cache_savings,
  coalesce(sum(u.duration_ms) FILTER (WHERE u.output_tokens>0),0)::bigint AS timed_ms,
  coalesce(sum(u.output_tokens) FILTER (WHERE u.duration_ms>0),0)::bigint AS timed_output

@@ -1,10 +1,11 @@
-import { screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { AIUsageTotalsRow, UsageAnswer } from "@kam/api"
 import { aiApi } from "../../../../shared/api/hooks/ai"
 import { renderPage } from "../../../integrations/components/testing"
 import { AIUsage } from "."
+import { TokenTypes } from "./TokenTypes"
 
 const totals = (change: Partial<AIUsageTotalsRow> = {}): AIUsageTotalsRow => ({
     cacheReadCost: 0.5,
@@ -20,6 +21,8 @@ const totals = (change: Partial<AIUsageTotalsRow> = {}): AIUsageTotalsRow => ({
     outputCost: 10,
     outputTokens: 400_000,
     toolCost: 0,
+    webSearches: 0,
+    webFetches: 0,
     timedMs: 10_000,
     timedOutput: 500,
     unpriced: 2,
@@ -148,6 +151,7 @@ describe("AI usage", () => {
                     failureDetail: "",
                     inputTokens: 28_233,
                     cost: 0.001,
+                    effort: "medium",
                 },
             ],
         })
@@ -155,9 +159,22 @@ describe("AI usage", () => {
         const calls = await screen.findByRole("region", { name: "Newest calls" })
         expect(calls.textContent).toContain("28.2K")
         expect(calls.textContent).not.toContain("tokens")
+        // The account and the effort say what each of them is.
+        expect(calls.textContent).toContain("Default account · Medium effort")
         expect(screen.getByText("Done")).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Failed" }))
         const dialog = await screen.findByRole("dialog", { hidden: true })
         expect(dialog.textContent).toContain("status 400 req_011")
+    })
+
+    it("lists the web searches and pages with their cost, only when there were some", () => {
+        const { unmount } = render(<TokenTypes totals={totals()} />)
+        expect(screen.queryByRole("table", { name: "Tool calls" })).toBeNull()
+        unmount()
+        render(<TokenTypes totals={totals({ webSearches: 2, webFetches: 1, toolCost: 0.02 })} />)
+        const tools = screen.getByRole("table", { name: "Tool calls" })
+        expect(within(tools).getByRole("row", { name: /Web searches 2/ })).toBeTruthy()
+        expect(within(tools).getByRole("row", { name: /Web pages read 1/ })).toBeTruthy()
+        expect(tools.textContent).toContain("$0.02")
     })
 })

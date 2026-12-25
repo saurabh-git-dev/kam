@@ -42,11 +42,43 @@ export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
                     ))}
                 </tbody>
             </table>
-            {t.toolCost > 0 && (
-                <p className="text-muted">
-                    Web searches and pages cost {dollars(t.toolCost)} more, on top of the tokens.
-                </p>
-            )}
+            <ToolCalls totals={t} />
         </section>
+    )
+}
+
+/** The tools the provider ran, such as web search, which are counted by the call and priced on top of the tokens. */
+function ToolCalls({ totals: t }: { totals: AIUsageTotalsRow }) {
+    const rows: [string, number][] = [
+        ["Web searches", t.webSearches],
+        ["Web pages read", t.webFetches],
+    ]
+    if (!t.webSearches && !t.webFetches && !t.toolCost) return null
+    return (
+        <table aria-label="Tool calls" className="mt-2 w-full max-w-lg">
+            <thead>
+                <tr className="border-b text-left text-muted">
+                    <th className="py-1 font-normal">Tool</th>
+                    <th className="py-1 text-right font-normal">Calls</th>
+                    <th className="py-1 text-right font-normal">Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map(([name, calls], at) => (
+                    <tr key={name} className="border-b border-line">
+                        <td className="py-1">{name}</td>
+                        <td className="py-1 text-right tabular-nums">{amount(calls)}</td>
+                        {at === 0 && (
+                            <td
+                                rowSpan={rows.length}
+                                className="py-1 text-right align-middle tabular-nums"
+                            >
+                                {dollars(t.toolCost)}
+                            </td>
+                        )}
+                    </tr>
+                ))}
+            </tbody>
+        </table>
     )
 }
