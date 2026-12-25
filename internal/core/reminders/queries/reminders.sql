@@ -29,11 +29,6 @@ WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at 
 UPDATE reminders SET deleted_at=NULL,failures=0,next_at=sqlc.narg(next_at)::timestamptz,updated_at=now()
 WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at>now()-interval '90 days';
 
--- name: ActivePilotReminders :one
--- The person's Pilot reminders that still run, besides the one being saved.
-SELECT count(*)::int FROM reminders
-WHERE person_id=sqlc.arg(person)::uuid AND kind='pilot' AND deleted_at IS NULL AND NOT paused AND next_at IS NOT NULL AND id<>sqlc.arg(skip)::uuid;
-
 -- name: Reminders :many
 -- The person's reminders, or those removed in the last 90 days, each with its last run. Of the project scope only the
 -- projects the owner may still read are named.

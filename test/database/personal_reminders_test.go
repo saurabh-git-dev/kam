@@ -140,13 +140,6 @@ func TestPersonalReminders(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT count(*) FROM reminders WHERE id=$1", gone.ID).Scan(&left); err != nil || left != 0 {
 		t.Errorf("a reminder removed 91 days ago is kept: %d %v", left, err)
 	}
-
-	// A Pilot reminder past the cap is refused.
-	s.PilotCap = func(context.Context) int { return 0 }
-	var refusal reminders.Refusal
-	if _, err := s.Create(ctx, owner, reminders.Input{Kind: reminders.Pilot, Title: "Today", Body: "My tasks due today", Schedule: schedule}); !errors.As(err, &refusal) {
-		t.Error("a Pilot reminder past the cap was made:", err)
-	}
 }
 
 // TestReminderDeliveries checks where a run goes: the person's default reminder channels unless the reminder names

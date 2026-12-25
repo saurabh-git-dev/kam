@@ -3,7 +3,6 @@ package pilot
 import (
 	"context"
 	"errors"
-	"log"
 	"slices"
 	"strings"
 	"time"
@@ -127,14 +126,4 @@ func summary(text string) string {
 		text = strings.TrimSpace(string(runes[:599])) + "…"
 	}
 	return text
-}
-
-// ReminderCap is how many Pilot reminders each person may have running, as Pilot's settings say.
-func (s Service) ReminderCap(ctx context.Context) int {
-	settings, err := s.Queries.AISettings(ctx)
-	if err != nil {
-		log.Printf("Pilot's settings could not be read: %v", err)
-		return reminders.DefaultPilotCap
-	}
-	return int(settings.ReminderCap)
 }

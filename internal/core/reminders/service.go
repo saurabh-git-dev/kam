@@ -22,8 +22,6 @@ import (
 const (
 	Note  = "note"
 	Pilot = "pilot"
-	// DefaultPilotCap is how many Pilot reminders a person may have running when Pilot's settings say nothing else.
-	DefaultPilotCap = 10
 	// KeptDays is how long a removed reminder can be restored, and how long runs are kept.
 	KeptDays = 90
 )
@@ -39,8 +37,6 @@ func (r Refusal) Error() string { return r.Field + ": " + r.Detail }
 type Service struct {
 	*app.App
 	Queries *queries.Queries
-	// PilotCap is how many Pilot reminders a person may have running.
-	PilotCap func(ctx context.Context) int
 	// Pilot answers a Pilot reminder's run; services.New hands Pilot's own.
 	Pilot func(ctx context.Context, turn PilotTurn) (PilotAnswer, error)
 	// Send sends a note through a channel; services.New hands the notifications' own.
@@ -49,9 +45,8 @@ type Service struct {
 
 func NewService(a *app.App) Service {
 	return Service{
-		App:      a,
-		Queries:  queries.New(a.DB),
-		PilotCap: func(context.Context) int { return DefaultPilotCap },
+		App:     a,
+		Queries: queries.New(a.DB),
 		Pilot: func(context.Context, PilotTurn) (PilotAnswer, error) {
 			return PilotAnswer{}, Skipped{Reason: "Pilot is not available."}
 		},
@@ -91,7 +86,7 @@ func (s Service) Create(ctx context.Context, person uuid.UUID, in Input) (Remind
 	if in.Kind != Note && in.Kind != Pilot {
 		return Reminder{}, Refusal{"kind", `kind must be "note" or "pilot"`}
 	}
-	saved, err := s.check(ctx, person, uuid.Nil, in)
+	saved, err := s.check(ctx, person, in)
 	if err != nil {
 		return Reminder{}, err
 	}
@@ -120,7 +115,7 @@ func (s Service) Edit(ctx context.Context, person, id uuid.UUID, ch Change) (Rem
 	apply(&in.EndsOn, ch.EndsOn)
 	apply(&in.Channels, ch.Channels)
 	apply(&in.Paused, ch.Paused)
-	saved, err := s.check(ctx, person, id, in)
+	saved, err := s.check(ctx, person, in)
 	if err != nil {
 		return Reminder{}, err
 	}
@@ -163,7 +158,7 @@ func (s Service) Restore(ctx context.Context, person, id uuid.UUID) (Reminder, e
 	if !r.DeletedAt.Valid {
 		return r, nil
 	}
-	saved, err := s.check(ctx, person, id, r.input())
+	saved, err := s.check(ctx, person, r.input())
 	if err != nil {
 		return Reminder{}, err
 	}
@@ -270,9 +265,8 @@ type checked struct {
 	next        pgtype.Timestamptz
 }
 
-// check holds a reminder to the rules before it is saved, and works out its next run from now. skip is the reminder
-// itself when it exists, so the cap on Pilot reminders does not count it twice.
-func (s Service) check(ctx context.Context, person, skip uuid.UUID, in Input) (checked, error) {
+// check holds a reminder to the rules before it is saved, and works out its next run from now.
+func (s Service) check(ctx context.Context, person uuid.UUID, in Input) (checked, error) {
 	var out checked
 	if in.Kind == Pilot {
 		if may, err := s.May(ctx, person, "ai.use"); err != nil || !may {
@@ -324,15 +318,6 @@ func (s Service) check(ctx context.Context, person, skip uuid.UUID, in Input) (c
 	}
 	if next, ok := in.Schedule.Next(time.Now(), zone, ends); ok && !in.Paused {
 		out.next = pgtype.Timestamptz{Time: next, Valid: true}
-	}
-	if in.Kind == Pilot && out.next.Valid {
-		running, err := s.Queries.ActivePilotReminders(ctx, queries.ActivePilotRemindersParams{Person: person, Skip: skip})
-		if err != nil {
-			return out, err
-		}
-		if limit := s.PilotCap(ctx); int(running) >= limit {
-			return out, Refusal{"kind", "You have the most Pilot reminders that may run at once. Pause or delete one first."}
-		}
 	}
 	return out, nil
 }

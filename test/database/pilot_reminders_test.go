@@ -104,12 +104,9 @@ SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summa
 WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
 	allowance(100)
 
-	// A person may only scope a reminder to projects they can open, and may have as many running as the cap says.
+	// A person may only scope a reminder to projects they can open.
 	daily := `"schedule":{"kind":"day","at":"08:00"}`
 	call("rem-member", "POST", "/reminders", `{"kind":"pilot","title":"Morning","body":"What moved?","projects":["HID"],`+daily+`}`, 422)
-	call("rem-owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":100,"teamMonthlyAllowance":500,"reminderCap":0}`, 204)
-	call("rem-member", "POST", "/reminders", `{"kind":"pilot","title":"Morning","body":"What moved?",`+daily+`}`, 422)
-	call("rem-owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":100,"teamMonthlyAllowance":500,"reminderCap":10}`, 204)
 	// In a chat, Pilot makes the person's own reminders at once.
 	var chatID struct{ ID string }
 	if err := json.Unmarshal([]byte(call("rem-member", "POST", "/ai/chats", `{}`, 201)), &chatID); err != nil {

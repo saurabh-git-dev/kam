@@ -345,14 +345,12 @@ erDiagram
 | person_daily_allowance | double precision | yes | 2 |
 | person_monthly_allowance | double precision | yes |  |
 | team_monthly_allowance | double precision | yes | 50 |
-| reminder_cap | integer |  | 10 |
 
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
 - CHECK (((COALESCE(person_daily_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(person_monthly_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(team_monthly_allowance, (0)::double precision) >= (0)::double precision)))
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))
 - CHECK (one)
-- CHECK (((reminder_cap >= 0) AND (reminder_cap <= 100)))
 - CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text])))
 - PRIMARY KEY (one)
 

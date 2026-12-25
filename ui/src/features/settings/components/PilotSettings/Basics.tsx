@@ -60,7 +60,6 @@ function Limits({
                 d.webMode,
                 d.webSites,
                 d.archivedDays,
-                d.reminderCap,
             ].join()}
             onSubmit={(event) => {
                 event.preventDefault()
@@ -79,7 +78,6 @@ function Limits({
                     webMode: form.get("webMode") as SaveAISettingsInput["webMode"],
                     webSites: String(form.get("webSites") ?? d.webSites.join("\n")).split(/[\s,]+/),
                     archivedDays: count("archivedDays") || d.archivedDays,
-                    reminderCap: count("reminderCap"),
                 })
             }}
         >
@@ -122,20 +120,6 @@ function Limits({
                         Summaries and answers given elsewhere, such as in Slack, are kept as each
                         person's archived chats. Those that someone continued are kept like any
                         other chat.
-                    </p>
-                </div>
-            </Advanced>
-            <Advanced className="" title="Reminders" keepMounted>
-                <div className="grid gap-2">
-                    <Count
-                        name="reminderCap"
-                        label="Pilot reminders each person may have on"
-                        value={d.reminderCap}
-                        max={100}
-                    />
-                    <p className="text-muted">
-                        Each run of a Pilot reminder asks the AI and counts against its owner's
-                        allowance. Note reminders have no limit.
                     </p>
                 </div>
             </Advanced>
