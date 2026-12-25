@@ -158,7 +158,7 @@ type SaveOwnAppInput struct {
 	ID        string   `json:"id,omitempty" check:"max=4000" doc:"Only when changing one."`
 	Name      string   `json:"name,omitempty" check:"required,max=120"`
 	Redirects []string `json:"redirects,omitempty" check:"required,max=20" doc:"Full addresses; http only for an app on the person’s own computer."`
-	Rights    []string `json:"rights,omitempty" check:"required,max=6" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use" doc:"Each at most once."`
+	Rights    []string `json:"rights,omitempty" check:"required,max=8" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use,reminders.read,reminders.write" doc:"Each at most once."`
 	Secret    bool     `json:"secret,omitempty"`
 }
 

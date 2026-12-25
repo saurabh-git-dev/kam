@@ -180,11 +180,11 @@ func (s Handlers) DisconnectApp(c *gin.Context) {
 type ApproveAppInput struct {
 	Query  string   `json:"query,omitempty" check:"max=16000" doc:"The query of the address that asked for approval."`
 	Allow  bool     `json:"allow,omitempty"`
-	Rights []string `json:"rights,omitempty" check:"max=6" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use" doc:"At least one when allowing, each once, of what the app can ask for."`
+	Rights []string `json:"rights,omitempty" check:"max=8" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use,reminders.read,reminders.write" doc:"At least one when allowing, each once, of what the app can ask for."`
 }
 
 type ChangeConnectedAppInput struct {
-	Rights []string `json:"rights,omitempty" check:"required,max=6" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use" doc:"Each once, of what the app can do."`
+	Rights []string `json:"rights,omitempty" check:"required,max=8" enum:"project.read,items.write,comments.write,wiki.read,wiki.write,mcp.use,reminders.read,reminders.write" doc:"Each once, of what the app can do."`
 }
 
 type RedirectAnswer struct {

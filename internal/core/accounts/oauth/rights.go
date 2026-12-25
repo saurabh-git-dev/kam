@@ -26,13 +26,17 @@ const (
 	ReadWiki      = "wiki.read"
 	WriteWiki     = "wiki.write"
 	UseMCP        = "mcp.use"
+	// Someone's own reminders. Every person has these, whatever their role.
+	ReadReminders  = "reminders.read"
+	WriteReminders = "reminders.write"
 	// CreateApps is what a role has to allow for someone to make apps of their own. No app is given it.
 	CreateApps = "apps.create"
 )
 
 var (
-	MCPRights = []string{ReadProject, WriteItems, WriteComments, ReadWiki}
-	reads     = []string{ReadProject, ReadWiki}
+	MCPRights = []string{ReadProject, WriteItems, WriteComments, ReadWiki, ReadReminders, WriteReminders}
+	reads     = []string{ReadProject, ReadWiki, ReadReminders}
+	own       = []string{ReadReminders, WriteReminders}
 )
 
 func only(rights []string, keep func(string) bool) []string {
@@ -60,14 +64,14 @@ func ValidRights(chosen, from []string) bool {
 // Offered are the permissions of the list that may be given to an app of someone who has these anywhere: kam-wide,
 // or in at least one project.
 func Offered(list, has []string) []string {
-	return only(Both(list, access.OAuthGrantable), func(one string) bool { return access.Can(has, one) })
+	return only(Both(list, access.OAuthGrantable), func(one string) bool { return access.Can(has, one) || slices.Contains(own, one) })
 }
 
 // Counts are the rights that an app has at this moment: those on the allow-list that its person's role allows now.
 // A project permission is checked in each project, so it counts here.
 func Counts(rights, permissions []string) []string {
 	return only(Both(rights, access.OAuthGrantable), func(one string) bool {
-		return slices.Contains(access.ProjectPermissions, one) || access.Can(permissions, one)
+		return slices.Contains(access.ProjectPermissions, one) || access.Can(permissions, one) || slices.Contains(own, one)
 	})
 }
 
@@ -109,6 +113,8 @@ func Needed(method, path string, commenting bool) (rights []string, open bool) {
 		return []string{ReadProject, ReadWiki}, read
 	case "wiki", "wiki-files":
 		return choose(ReadWiki, WriteWiki)
+	case "reminders":
+		return choose(ReadReminders, WriteReminders)
 	case "inbox", "my-work":
 		// Someone's own; any app that acts for them may use it.
 		return nil, true

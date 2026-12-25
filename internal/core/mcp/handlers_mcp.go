@@ -43,6 +43,9 @@ const mcpAbout = product.Name + ` is where this team keeps its projects, work it
 const mcpChanges = `
 - Some tools change work items. They save at once, in the name of the connected person, and everyone on the project sees it. Use them only for what the person asked for. They cannot delete anything.`
 
+const mcpReminders = `
+- The reminder tools act on the connected person's own reminders only. Removing a reminder can be undone for 90 days.`
+
 const mcpUploads = `
 - To attach a file from the person's computer, call upload_file, send the file with the command it gives, and put the ID from the answer in files of another tool.`
 
@@ -101,7 +104,7 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 		}
 	}
 	var allowed []assistant.Change
-	for _, one := range assistant.Changes {
+	for _, one := range assistant.AgentChanges {
 		if slices.Contains(rights, one.Right) {
 			allowed = append(allowed, one)
 		}
@@ -153,6 +156,9 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 		if slices.Contains(rights, oauth.WriteItems) {
 			about += mcpUploads
 		}
+		if slices.Contains(rights, oauth.ReadReminders) {
+			about += mcpReminders
+		}
 		answer(gin.H{"protocolVersion": params.ProtocolVersion, "capabilities": gin.H{"tools": gin.H{}}, "serverInfo": gin.H{"name": product.Name, "title": product.Name, "version": "1"}, "instructions": about})
 	case "ping":
 		answer(gin.H{})
@@ -174,7 +180,7 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 		change := slices.IndexFunc(allowed, func(one assistant.Change) bool { return one.Name == params.Name })
 		named := func(one assistant.Tool) bool { return one.Name == params.Name }
 		if wrong || change < 0 && !slices.ContainsFunc(lookups, named) {
-			if slices.ContainsFunc(assistant.Lookups, named) || slices.ContainsFunc(assistant.Changes, func(one assistant.Change) bool { return named(one.Tool) }) {
+			if slices.ContainsFunc(assistant.Lookups, named) || slices.ContainsFunc(assistant.AgentChanges, func(one assistant.Change) bool { return named(one.Tool) }) {
 				fail(200, request.ID, -32602, "This connection may not do that. The person can allow it under Linked Apps in their "+product.Name+" settings, if their role does.")
 				return
 			}
@@ -190,7 +196,10 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 			fail(200, request.ID, -32603, product.Name+" could not complete this request.")
 			return
 		}
-		tools := assistant.Tools{Queries: s.Pilot.Queries, DB: s.DB, Sources: &pilot.Sources{Service: s.Pilot, Person: base.Me(c)}}
+		tools := assistant.Tools{Queries: s.Pilot.Queries, DB: s.DB, Sources: &pilot.Sources{Service: s.Pilot, Person: base.Me(c)}, Reminders: s.Pilot.Reminders}
+		if app := base.Me(c).App; app != "" {
+			who.Via = "app:" + app
+		}
 		var text string
 		var failed bool
 		var media []assistant.Media

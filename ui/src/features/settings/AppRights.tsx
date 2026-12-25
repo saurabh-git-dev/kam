@@ -3,15 +3,30 @@ import { kamPermissions, projectPermissions } from "./components/Roles/permissio
 
 // What an app may do is named with the permissions of roles, with the same words as the roles. The server
 // offers only those its person has, of the few that an app may ever be given.
-const rights = [...projectPermissions, ...kamPermissions]
+// Reminders are each person's own, so every person may give them, whatever their role.
+const rights = [
+    ...projectPermissions,
+    ...kamPermissions,
+    {
+        id: "reminders.read",
+        name: "Read your reminders",
+        about: "Lists them, with their schedules.",
+    },
+    {
+        id: "reminders.write",
+        name: "Change your reminders",
+        about: "Creates, edits and removes them. Removing can be undone for 90 days.",
+    },
+]
 
-export const readRights = ["project.read", "wiki.read"]
+export const readRights = ["project.read", "wiki.read", "reminders.read"]
 
 const verbs: Record<string, string> = {
     "items.write": "works on items",
     "comments.write": "comments",
     "wiki.write": "writes in the wiki",
     "mcp.use": "uses MCP",
+    "reminders.write": "sets reminders",
 }
 
 export function rightsText(chosen: string[]) {

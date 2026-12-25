@@ -167,6 +167,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		}
 		seen := map[string]bool{}
 		who := a.Who
+		who.Via = "pilot"
 		who.Seen = func(project string) { seen[project] = true }
 		var results []assistant.Result
 		var made []prepared
@@ -180,7 +181,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			if !full() || a.Research && strings.HasPrefix(call.Name, "suggest_") {
 				var known bool
 				if result.Text, result.Failed, known = a.Outside.use(ctx, call); !known {
-					result.Text, result.Failed = assistant.Tools{Queries: a.Service.Queries, DB: a.Service.DB, Sources: a.Sources}.Run(ctx, who, call.Name, call.Input)
+					result.Text, result.Failed = assistant.Tools{Queries: a.Service.Queries, DB: a.Service.DB, Sources: a.Sources, Reminders: a.Service.Reminders}.Run(ctx, who, call.Name, call.Input)
 				}
 				result.Text, result.Media = assistant.Clip(result.Text), media
 			}

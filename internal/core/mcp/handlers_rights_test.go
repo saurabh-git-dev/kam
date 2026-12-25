@@ -14,7 +14,7 @@ func TestEveryToolHasAPermission(t *testing.T) {
 	for _, one := range assistant.Lookups {
 		used[assistant.LookupRight(one)] = true
 	}
-	for _, one := range assistant.Changes {
+	for _, one := range assistant.AgentChanges {
 		used[one.Right] = true
 	}
 	for right := range used {

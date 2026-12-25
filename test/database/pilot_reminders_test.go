@@ -1,6 +1,7 @@
 package database
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -109,12 +110,32 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	call("rem-owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":100,"teamMonthlyAllowance":500,"reminderCap":0}`, 204)
 	call("rem-member", "POST", "/reminders", `{"kind":"pilot","title":"Morning","body":"What moved?",`+daily+`}`, 422)
 	call("rem-owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":100,"teamMonthlyAllowance":500,"reminderCap":10}`, 204)
-	call("rem-member", "POST", "/reminders", `{"kind":"pilot","title":"Morning","body":"What moved in REM?","projects":["rem"],`+daily+`}`, 201)
+	// In a chat, Pilot makes the person's own reminders at once.
+	var chatID struct{ ID string }
+	if err := json.Unmarshal([]byte(call("rem-member", "POST", "/ai/chats", `{}`, 201)), &chatID); err != nil {
+		t.Fatal(err)
+	}
+	replies = []string{
+		scripted("tool_use", block{"tool", "create_reminder", `{"kind":"pilot","title":"Morning","body":"What moved in REM?","projects":["rem"],"schedule":{"kind":"day","at":"08:00"}}`}),
+		scripted("end_turn", block{"text", "Done: every day at 08:00.", ""}),
+	}
+	call("rem-member", "POST", "/ai/chats/"+chatID.ID+"/messages", `{"text":"Remind me each morning what moved in REM"}`, 200)
+	if !strings.Contains(prompts[len(prompts)-1], "Created the reminder") || !strings.Contains(prompts[len(prompts)-1], "Every day at 08:00") {
+		t.Fatalf("no reminder was made: %s", prompts[len(prompts)-1])
+	}
+	prompts = nil
 	var id uuid.UUID
 	if err := db.QueryRow(ctx, "SELECT id FROM reminders WHERE person_id=$1", member).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 
+	count := func() (n int) {
+		t.Helper()
+		if err := db.QueryRow(ctx, "SELECT count(*) FROM reminders WHERE person_id=$1", member).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
 	c := services.New(&s)
 	run := func() (status, reason, body string, chat, message, request bool) {
 		t.Helper()
@@ -130,16 +151,20 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 
 	// A run is a turn in the reminder's own chat, with only the reminder's projects; its first paragraph is the notice.
-	replies = []string{scripted("end_turn", block{"text", "Two items moved in REM.\n\nREM-1 and REM-2 are done.", ""})}
+	replies = []string{
+		scripted("tool_use", block{"tool", "create_reminder", `{"kind":"note","title":"Sneaky","body":"x","schedule":{"kind":"day","at":"07:00"}}`}),
+		scripted("end_turn", block{"text", "Two items moved in REM.\n\nREM-1 and REM-2 are done.", ""}),
+	}
 	status, _, body, chat, message, request := run()
 	if status != "sent" || body != "Two items moved in REM." || !chat || !message || !request {
 		t.Fatalf("the first run: %s %q chat %v message %v request %v", status, body, chat, message, request)
 	}
+	if !strings.Contains(prompts[1], "cannot create, change or remove reminders") || count() != 1 {
+		t.Fatalf("a scheduled run changed reminders: %d, %s", count(), prompts[1])
+	}
+	prompts = prompts[1:]
 	if len(prompts) != 1 || !strings.Contains(prompts[0], "REM work (REM)") || strings.Contains(prompts[0], "HID") || !strings.Contains(prompts[0], "What moved in REM?") {
 		t.Fatalf("unexpected prompt: %v", prompts)
-	}
-	if strings.Contains(prompts[0], `"name":"create_reminder"`) {
-		t.Fatal("a scheduled run may change reminders")
 	}
 	var chats int
 	if err := db.QueryRow(ctx, "SELECT count(*) FROM pilot_chats WHERE person_id=$1 AND category='reminder'", member).Scan(&chats); err != nil || chats != 1 {

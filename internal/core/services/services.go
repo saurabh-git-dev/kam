@@ -68,7 +68,7 @@ func New(a *app.App) *Core {
 		AI:            ai.NewService(a),
 	}
 	c.Pilot = pilot.NewService(a)
-	c.Pilot.CodeHosts = c.CodeHosts
+	c.Pilot.CodeHosts, c.Pilot.Reminders = c.CodeHosts, &c.Reminders
 	c.Bots = bots.NewService(a, c.Pilot.Bot())
 	c.Board.Bots = c.Bots
 	c.Chat = chat.NewService(a)

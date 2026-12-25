@@ -18,12 +18,14 @@ import (
 	"kam/internal/core/board"
 	"kam/internal/core/items"
 	"kam/internal/core/pilot/queries"
+	"kam/internal/core/reminders"
 	"kam/internal/core/wiki"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
@@ -66,6 +68,8 @@ type Caller struct {
 	// Scheduled is a run of the person's own Pilot reminder while they are away: it may read and suggest, and change
 	// nothing, its reminders included.
 	Scheduled bool
+	// Via says where a reminder that a tool makes came from: pilot, or app:<id> for an agent.
+	Via string
 }
 
 func (c Caller) allows(key string) bool { return slices.Contains(c.Projects, key) }
@@ -96,6 +100,8 @@ type Tools struct {
 	DB      queries.DBTX
 	// Sources may be nil. Files and linked work are then left out.
 	Sources Sources
+	// Reminders may be nil, where no reminder tool is offered.
+	Reminders *reminders.Service
 }
 
 // inputError is safe to show to the model, so it can correct its request.
@@ -123,15 +129,16 @@ var lookups = []Tool{
 		Properties: map[string]any{"key": text("Work item key, such as ATL-42")}, Required: []string{"key"}, run: getItem},
 	{Name: "list_items", Description: "List work items by status, due date, blockers or assignment. Use this for questions such as what is overdue, blocked or unassigned.",
 		Properties: map[string]any{
-			"project":    text("Project key, such as ATL. Leave out for every available project"),
-			"status":     choice("Defaults to open, which is everything not completed or cancelled", "open", "backlog", "unstarted", "started", "completed", "cancelled", "any"),
-			"due":        choice("Defaults to any", "any", "overdue", "next_7_days"),
-			"blocked":    flag("Only blocked items"),
-			"unassigned": flag("Only items without an assignee"),
-			"mine":       flag("Only items assigned to the person asking"),
-			"assignee":   text("Only items assigned to this person: the ID, or the whole name as it appears"),
-			"module":     text("Only items in the module with this name, from list_modules"),
-			"cycle":      text("Only items in the cycle with this name, from list_cycles, or current for the cycle running now"),
+			"project":       text("Project key, such as ATL. Leave out for every available project"),
+			"status":        choice("Defaults to open, which is everything not completed or cancelled", "open", "backlog", "unstarted", "started", "completed", "cancelled", "any"),
+			"due":           choice("Defaults to any", "any", "overdue", "next_7_days"),
+			"blocked":       flag("Only blocked items"),
+			"unassigned":    flag("Only items without an assignee"),
+			"mine":          flag("Only items assigned to the person asking"),
+			"changed_since": text("Only items changed after this date and time, such as 2027-01-10T09:00:00Z"),
+			"assignee":      text("Only items assigned to this person: the ID, or the whole name as it appears"),
+			"module":        text("Only items in the module with this name, from list_modules"),
+			"cycle":         text("Only items in the cycle with this name, from list_cycles, or current for the cycle running now"),
 		}, run: listItems},
 	{Name: "project_overview", Description: "Counts by status for a project, with overdue, blocked and unassigned work and status changes from the last 7 days.",
 		Properties: map[string]any{"project": text("Project key, such as ATL")}, Required: []string{"project"}, run: projectOverview},
@@ -154,14 +161,17 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool})
+var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges)
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
-var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions})
+var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders})
 
 func LookupRight(tool Tool) string {
-	if tool.Name == "search_wiki" || tool.Name == "get_wiki_page" {
+	switch tool.Name {
+	case "search_wiki", "get_wiki_page":
 		return "wiki.read"
+	case "list_reminders":
+		return "reminders.read"
 	}
 	return "project.read"
 }
@@ -459,6 +469,7 @@ func listItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (s
 	input := struct {
 		Project, Status, Due, Assignee, Module, Cycle string
 		Blocked, Unassigned, Mine                     bool
+		ChangedSince                                  string `json:"changed_since"`
 	}{Status: "open", Due: "any"}
 	if err := decode(raw, &input); err != nil {
 		return "", err
@@ -466,6 +477,14 @@ func listItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (s
 	if !slices.Contains([]string{"open", "backlog", "unstarted", "started", "completed", "cancelled", "any"}, input.Status) ||
 		!slices.Contains([]string{"any", "overdue", "next_7_days"}, input.Due) {
 		return "", inputError("The input does not match this tool's fields.")
+	}
+	var since pgtype.Timestamptz
+	if input.ChangedSince != "" {
+		at, err := time.Parse(time.RFC3339, strings.TrimSpace(input.ChangedSince))
+		if err != nil {
+			return "", inputError("changed_since is a date and time such as 2027-01-10T09:00:00Z.")
+		}
+		since = pgtype.Timestamptz{Time: at, Valid: true}
 	}
 	keys := who.Projects
 	if input.Project != "" {
@@ -476,7 +495,7 @@ func listItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (s
 		keys = []string{key}
 	}
 	result, _, err := t.list(ctx, who, queries.AIListItemsParams{Keys: keys, StateGroup: input.Status, Due: input.Due, Blocked: input.Blocked, Unassigned: input.Unassigned, Mine: input.Mine, Assignee: strings.TrimSpace(input.Assignee),
-		Module: strings.TrimSpace(input.Module), Cycle: strings.TrimSpace(input.Cycle)})
+		Module: strings.TrimSpace(input.Module), Cycle: strings.TrimSpace(input.Cycle), ChangedSince: since})
 	return result, err
 }
 

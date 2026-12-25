@@ -165,6 +165,7 @@ WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND w.archived_at IS NULL
   OR EXISTS(SELECT 1 FROM item_labels il JOIN labels l ON l.id=il.label_id WHERE il.item_id=w.id AND l.default_key='blocked')
   OR EXISTS(SELECT 1 FROM item_relations r JOIN work_items b ON b.id=r.source_id JOIN project_states bs ON bs.id=b.state_id
    WHERE r.target_id=w.id AND r.kind='blocks' AND b.archived_at IS NULL AND bs.state_group NOT IN ('completed','cancelled')))
+ AND (sqlc.narg(changed_since)::timestamptz IS NULL OR w.updated_at>sqlc.narg(changed_since)::timestamptz)
 ORDER BY w.due_date NULLS LAST,array_position(ARRAY['urgent','high','medium','low','none'],w.priority),p.key,w.number
 LIMIT sqlc.arg(max_rows)::int;
 
