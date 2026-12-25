@@ -95,7 +95,7 @@ FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
 ON CONFLICT(person_id) DO UPDATE SET snoozed_until=excluded.snoozed_until;
 
 -- name: DeliveryStatus :one
-SELECT EXISTS(SELECT FROM code_host_sites WHERE installation_id IS NOT NULL) AS github,
+SELECT
  -- Push: web push is on and has its keys, so it, not the open pages, shows what comes.
  (coalesce(d.public_key,'')<>'' AND EXISTS(SELECT FROM notification_providers c WHERE c.provider='web' AND c.enabled AND NOT c.hidden))::boolean AS push,
  coalesce(d.contact,'')::text AS contact, coalesce(d.public_key,'')::text AS public_key,

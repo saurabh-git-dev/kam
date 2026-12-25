@@ -15,6 +15,7 @@ export const codehostsApi = /* @__PURE__ */ new CodehostsApi(configuration)
 export const codeHostKeys = {
     all: ["code-hosts"] as const,
     accounts: () => [...codeHostKeys.all, "accounts"] as const,
+    apps: () => [...codeHostKeys.all, "apps"] as const,
     list: () => [...codeHostKeys.all, "list"] as const,
     project: (key: string) => [...codeHostKeys.all, "project", key] as const,
     choices: (key: string, host: string) =>
@@ -34,6 +35,13 @@ export const listCodeHostAccountsOptions = () =>
     queryOptions({
         queryKey: codeHostKeys.accounts(),
         queryFn: async ({ signal }) => (await codehostsApi.listCodeHostAccounts({ signal })).items,
+    })
+
+/** Each kind of host reached through an app, and whether its app is installed. */
+export const listAppInstallsOptions = () =>
+    queryOptions({
+        queryKey: codeHostKeys.apps(),
+        queryFn: async ({ signal }) => (await codehostsApi.listAppInstalls({ signal })).items,
     })
 
 export const listCodeHostsOptions = () =>

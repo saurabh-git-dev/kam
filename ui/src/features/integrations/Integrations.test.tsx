@@ -13,7 +13,6 @@ import { Directory, PushDevice, WebPush } from "./Integrations"
 const delivery = (change: Partial<DeliveryStatusRow> = {}) => ({
     settings: {
         contact: "admin@example.com",
-        github: true,
         publicKey: "key",
         push: true,
         registered: false,
@@ -36,13 +35,16 @@ const me = (permissions: string[]): Me => ({
 beforeEach(() => {
     vi.spyOn(settingsApi, "integrationErrors").mockResolvedValue({ items: [], next: "" })
     vi.spyOn(codehostsApi, "listCodeHostAccounts").mockResolvedValue({ items: [], next: "" })
+    vi.spyOn(codehostsApi, "listAppInstalls").mockResolvedValue({
+        items: [{ kind: "github", installed: true }],
+        next: "",
+    })
     vi.spyOn(inboxApi, "channels").mockResolvedValue({ items: [], next: "" })
 })
 afterEach(() => vi.restoreAllMocks())
 
 describe("the integrations", () => {
     it("lists each one with whether it is active as an icon, and each AI provider on its own for those who manage AI", async () => {
-        vi.spyOn(inboxApi, "getDelivery").mockResolvedValue(delivery())
         vi.spyOn(aiApi, "listAccounts").mockResolvedValue({ items: [], next: "" })
         renderPage(<Directory workspace="default" me={me(["*"])} />)
         const list = await screen.findByRole("list", { name: "Integrations" })
@@ -61,7 +63,6 @@ describe("the integrations", () => {
     })
 
     it("leaves AI providers out for someone who may not manage AI", async () => {
-        vi.spyOn(inboxApi, "getDelivery").mockResolvedValue(delivery())
         renderPage(<Directory workspace="default" me={me([])} />)
         const list = await screen.findByRole("list", { name: "Integrations" })
         expect(within(list).queryByRole("link", { name: /Anthropic|OpenAI/ })).toBeNull()

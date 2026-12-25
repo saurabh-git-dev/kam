@@ -306,6 +306,25 @@ func (s Handlers) ListCodeHostAccounts(c *gin.Context) {
 	base.List(c, list, "")
 }
 
+// AppInstall says whether the app of a kind of host reached through an app is installed.
+type AppInstall struct {
+	Kind      string `json:"kind"`
+	Installed bool   `json:"installed"`
+}
+
+func (s Handlers) ListAppInstalls(c *gin.Context) {
+	rows, err := s.Queries.AppInstalls(c.Request.Context())
+	if err != nil {
+		base.SettingsError(c, err)
+		return
+	}
+	list := make([]AppInstall, len(rows))
+	for i, one := range rows {
+		list[i] = AppInstall{Kind: one.Kind, Installed: one.Installed}
+	}
+	base.List(c, list, "")
+}
+
 func (s Handlers) LinkCodeHostAccount(c *gin.Context) {
 	row, ok := s.codeHost(c)
 	if !ok {

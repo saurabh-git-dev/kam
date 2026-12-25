@@ -145,6 +145,10 @@ DELETE FROM code_host_objects o WHERE NOT EXISTS(SELECT 1 FROM item_code_links l
 -- name: AppHost :one
 SELECT id FROM code_hosts WHERE app AND kind=$1;
 
+-- name: AppInstalls :many
+-- Each kind of host reached through an app, and whether its app is installed.
+SELECT kind,(installation_id IS NOT NULL)::boolean AS installed FROM code_host_sites ORDER BY kind;
+
 -- name: AnyCodeHost :one
 -- A host reached through an app counts once the app is installed somewhere.
 SELECT EXISTS(SELECT 1 FROM code_hosts h WHERE NOT h.app

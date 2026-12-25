@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { listAppInstallsOptions } from "../../shared/api/hooks/codehosts"
 import { channelsOptions } from "../../shared/api/hooks/inbox"
 import { AppLink } from "../../shared/components/AppLink"
 import { ErrorText } from "../../shared/components/ErrorText"
@@ -13,7 +14,6 @@ import { codeHostFamilies, codeHostFamily, familyOf } from "../../providers/regi
 import { CodeHosts, useCodeHostAccounts } from "./CodeHosts"
 import { GitHub } from "./GitHub"
 import { IntegrationList, type Integration } from "./components/IntegrationList"
-import { useDelivery } from "./hooks/usePushDevice"
 import { SlackPersonalAccount } from "./SlackPersonalAccount"
 import { SlackWorkspaceIntegration } from "./SlackWorkspaceIntegration"
 
@@ -47,26 +47,27 @@ export function Directory({
 }) {
     const admin = can(me, "integrations.manage")
     const aiAllowed = can(me, "ai.manage")
-    const query = useDelivery(workspace)
     const channels = useQuery(channelsOptions(workspace))
     const aiOn = useAIProvidersOn(aiAllowed)
     const hosts = useCodeHostAccounts()
-    if (!query.data || !channels.data)
-        return query.error || channels.error ? (
-            <ErrorText error={query.error ?? channels.error} />
+    const apps = useQuery(listAppInstallsOptions())
+    if (!channels.data || !apps.data)
+        return channels.error || apps.error ? (
+            <ErrorText error={channels.error ?? apps.error} />
         ) : (
             <LoadingRows label="Loading integrations" />
         )
-    const { settings } = query.data
     const hostsOf = (family: string) =>
         (hosts.data ?? []).filter((one) => familyOf(one.kind)?.id === family)
+    const installed = (family: string) =>
+        apps.data.some((one) => one.installed && familyOf(one.kind)?.id === family)
     // A family connected with an app has its errors; one connected with tokens has those of each host.
     const options = [
         ...codeHostFamilies.map((one) => ({
             id: one.id,
             label: one.name,
             Icon: one.Mark,
-            active: one.app ? settings.github : hostsOf(one.id).length > 0,
+            active: one.app ? installed(one.id) : hostsOf(one.id).length > 0,
             text: one.about,
             errors: one.app ? [one.id] : hostsOf(one.id).map((host) => "host:" + host.id),
         })),

@@ -15,6 +15,7 @@ func (s Handlers) WebhookRoutes(router *spec.Group) {
 func (s Handlers) Routes(scoped *spec.Group) {
 	// Anyone signed in: a link in a text shows what the caller's own account at its host may see.
 	scoped.POST("/code-preview", s.PreviewCode).Says("What a link to code, an issue or a pull request shows").Reads(PreviewCodeInput{}).Returns(200, CodePreviewAnswer{}).Problems(400, 422)
+	scoped.GET("/integrations/code-host-apps", s.ListAppInstalls).Says("Each kind of host reached through an app, and whether its app is installed").Returns(200, base.Page[AppInstall]{})
 	people := scoped.Group("/integrations/code-host-accounts")
 	people.GET("", s.ListCodeHostAccounts).Returns(200, base.Page[CodeHostLogin]{})
 	people.POST("/:host", s.LinkCodeHostAccount).Reads(TokenInput{}).Returns(204, nil).Problems(400, 404, 409, 422, 502)

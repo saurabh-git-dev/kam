@@ -132,6 +132,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/integrations/github/registration/callback` | `internal/integrations/github/registration.go` `FinishGitHubRegistration` | github.CallbackQuery | 303 |
 | GET `/api/v1/integrations/github/installed-repositories` | `internal/integrations/github/installation.go` `GitHubInstallationRepositories` |  | 200 github.Page[integrations/github.GitHubRepositoryName] |
 | POST `/api/v1/code-preview` | `internal/core/codehosts/handlers_preview.go` `PreviewCode` | codehosts.PreviewCodeInput | 200 codehosts.CodePreviewAnswer |
+| GET `/api/v1/integrations/code-host-apps` | `internal/core/codehosts/handlers_hosts.go` `ListAppInstalls` |  | 200 base.Page[core/codehosts.AppInstall] |
 | GET `/api/v1/integrations/code-host-accounts` | `internal/core/codehosts/handlers_hosts.go` `ListCodeHostAccounts` |  | 200 base.Page[core/codehosts.CodeHostLogin] |
 | POST `/api/v1/integrations/code-host-accounts/:host` | `internal/core/codehosts/handlers_hosts.go` `LinkCodeHostAccount` | codehosts.TokenInput | 204 |
 | POST `/api/v1/integrations/code-host-accounts/:host/remove` | `internal/core/codehosts/handlers_hosts.go` `UnlinkCodeHostAccount` |  | 204 |
