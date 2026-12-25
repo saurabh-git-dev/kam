@@ -36,7 +36,7 @@ vendor that is also an integration, such as GitHub. Code that talks to the vendo
 6. **Test it.** `contract.Run(t, New())` (from `test/contracts/provider`) in its `contract_test.go` checks what
    kam relies on for every provider of each point it names; `internal/layout_test.go` fails without that file. Its end-to-end
    tests go in `test/integrations`, against a fake in `test/fakes`. Test the vendor's own answers with `httptest`
-   beside it. An AI provider's requests are pinned by golden files in `internal/core/pilot/assistant/testdata/golden`:
+   beside it. An AI provider's requests are pinned by golden files in `test/contracts/inference/testdata/golden`:
    a change to them needs a reason, and a change of model needs the evals of design §11.
 7. **Its own tables** are migrations in its `migrations` folder, every name starting with its kind and `_`
    ([add-migration](../add-migration/SKILL.md)). Core keeps kinds as text; the provider checks its own values in Go.

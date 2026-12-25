@@ -102,7 +102,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
 - **AI models** (`inference.Models`): Claude and OpenAI, each an integration;
   `internal/libs/openaicompat` is the Chat Completions adapter the last two share. Pilot (`internal/core/pilot/assistant`) builds a turn and
   asks the providers in the admin's order; it imports `inference` only, and a provider sees only what Pilot sends.
-  Golden files in `internal/core/pilot/assistant/testdata/golden` pin every request they send. The database keeps the kind as
+  Golden files in `test/contracts/inference/testdata/golden` pin every request they send. The database keeps the kind as
   text (0066).
 - **Sign-in** (`auth.Families`): OpenID Connect, Google and GitHub, in `internal/signin`; `openid` is the
   OpenID Connect adapter the first two share. A family opens a provider, settles what it decides itself (issuer,

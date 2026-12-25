@@ -130,7 +130,6 @@ func TestMisplaced(t *testing.T) {
 		{"core/pilot/assistant/providers.go", "kam/internal/integrations/anthropic", true},
 		{"core/pilot/assistant/providers.go", "kam/internal/contracts/inference", false},
 		{"integrations/all/all.go", "kam/internal/integrations/anthropic", false},
-		{"core/pilot/assistant/golden_test.go", "kam/internal/integrations/all", false},
 		{"integrations/mycustom/mycustom.go", "kam/internal/contracts/codehost", false},
 		{"integrations/mycustom/mycustom.go", "kam/internal/core/app", true},
 		{"integrations/mycustom/store/db.go", "kam/internal/core/store", true},
@@ -332,6 +331,58 @@ func TestProviderContracts(t *testing.T) {
 				t.Errorf("%s has no contract_test.go that runs contract.Run(t, New()) from test/contracts/provider", dir)
 			}
 		}
+	}
+}
+
+// TestCoreKnowsNoAIProvider keeps core's own tests to the inference contract: they may not register the providers
+// or reach into an AI provider. A test of what a provider sends goes in test/contracts/inference.
+func TestCoreKnowsNoAIProvider(t *testing.T) {
+	speaks := map[string]bool{}
+	readsInference := func(dir string) bool {
+		if known, seen := speaks[dir]; seen {
+			return known
+		}
+		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
+			if err != nil {
+				continue
+			}
+			for _, one := range parsed.Imports {
+				if used, _ := strconv.Unquote(one.Path.Value); used == "kam/internal/contracts/inference" {
+					speaks[dir] = true
+					return true
+				}
+			}
+		}
+		speaks[dir] = false
+		return false
+	}
+	err := filepath.WalkDir("core", func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || !strings.HasSuffix(file, "_test.go") {
+			return err
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, one := range parsed.Imports {
+			used, _ := strconv.Unquote(one.Path.Value)
+			inner, ours := strings.CutPrefix(used, "kam/internal/")
+			if !ours || !strings.HasPrefix(inner, "integrations/") {
+				continue
+			}
+			if inner == "integrations/all" || readsInference(inner) {
+				t.Errorf("%s: a test of core uses %s; test an AI provider in test/contracts/inference", filepath.ToSlash(file), used)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

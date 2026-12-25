@@ -1,9 +1,11 @@
-package base
+// Package registry checks that the kinds every provider registers reach the enum lists of the API.
+package registry
 
 import (
 	"slices"
 	"testing"
 
+	"kam/internal/core/base"
 	"kam/internal/integrations/all"
 )
 
@@ -17,7 +19,7 @@ func TestEnumValues(t *testing.T) {
 		"@inference":       {"anthropic", "openai"},
 		"@signin":          {"oidc", "google", "github"},
 	} {
-		if got := EnumValues(tag); !slices.Equal(got, want) {
+		if got := base.EnumValues(tag); !slices.Equal(got, want) {
 			t.Errorf("%s gives %v, want %v", tag, got, want)
 		}
 	}
@@ -26,5 +28,5 @@ func TestEnumValues(t *testing.T) {
 			t.Error("a list without a name passed")
 		}
 	}()
-	EnumValues("@nothing")
+	base.EnumValues("@nothing")
 }
