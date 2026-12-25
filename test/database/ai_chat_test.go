@@ -117,7 +117,7 @@ func TestPilotChat(t *testing.T) {
 	}
 	join()
 	var guide uuid.UUID
-	if err := db.QueryRow(ctx, "INSERT INTO wiki_pages(title,body,updated_by) VALUES('Release guide',$1,$2) RETURNING id", strings.Repeat("release words ", 1000)+"THE END", owner).Scan(&guide); err != nil {
+	if err := db.QueryRow(ctx, "INSERT INTO wiki_pages(title,body,updated_by,created_by) VALUES('Release guide',$1,$2,$2) RETURNING id", strings.Repeat("release words ", 1000)+"THE END", owner).Scan(&guide); err != nil {
 		t.Fatal(err)
 	}
 
@@ -270,7 +270,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	// A chat that writes for a wiki page names it, and the page lists it. A page nobody else may open stays out.
 	call("member", "POST", "/ai/chats", `{"page":"`+uuid.NewString()+`"}`, 404)
 	var hidden uuid.UUID
-	if err := db.QueryRow(ctx, "INSERT INTO wiki_pages(title,body,updated_by,private_to) VALUES('Mine','x',$1,$1) RETURNING id", owner).Scan(&hidden); err != nil {
+	if err := db.QueryRow(ctx, "INSERT INTO wiki_pages(title,body,updated_by,created_by,private_to) VALUES('Mine','x',$1,$1,$1) RETURNING id", owner).Scan(&hidden); err != nil {
 		t.Fatal(err)
 	}
 	call("member", "POST", "/ai/chats", `{"page":"`+hidden.String()+`"}`, 404)

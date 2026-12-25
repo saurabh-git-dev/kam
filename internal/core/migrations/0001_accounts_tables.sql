@@ -37,7 +37,7 @@ CREATE TABLE people (
     kind text DEFAULT 'person'::text NOT NULL,
     password_allowed boolean DEFAULT true NOT NULL,
     time_zone text DEFAULT ''::text NOT NULL,
-    created_at timestamp with time zone DEFAULT now(),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT deleted_is_off CHECK (((deleted_at IS NULL) OR (NOT active))),
     CONSTRAINT machine_without_password CHECK (((NOT machine) OR (password_hash IS NULL))),
     CONSTRAINT people_email_check CHECK ((email = lower(email))),

@@ -97,7 +97,7 @@ erDiagram
 | deleted_at | timestamp with time zone | yes |  |
 | deleted_by | uuid | yes |  |
 | private_to | uuid | yes |  |
-| created_by | uuid | yes |  |
+| created_by | uuid |  |  |
 | doc | tsvector | yes | (setweight(to_tsvector('english'::regconfig, title), 'A'::"char") \|\| to_tsvector('english'::regconfig, body)) |
 
 - CHECK ((length(body) <= 500000))

@@ -2,7 +2,7 @@
 -- name: WikiIndex :many
 SELECT w.id,w.parent_id,w.title,(w.private_to IS NOT NULL)::boolean AS private,
  -- A shared page can only be taken away from everyone by who made it, or by someone who manages the wiki.
- (w.private_to IS NOT NULL OR can(m.person_id,'wiki.manage') OR can(m.person_id,'wiki.write') AND coalesce(w.created_by=m.person_id,false))::boolean AS can_hide FROM wiki_pages w
+ (w.private_to IS NOT NULL OR can(m.person_id,'wiki.manage') OR can(m.person_id,'wiki.write') AND (w.created_by=m.person_id))::boolean AS can_hide FROM wiki_pages w
 CROSS JOIN members m
 WHERE m.person_id=$1 AND can(m.person_id,'wiki.read') AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id) ORDER BY lower(w.title),w.id;
 
@@ -88,14 +88,14 @@ UPDATE wiki_pages w SET parent_id=sqlc.narg(parent_id)::uuid,
 FROM members m WHERE m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.write') AND w.id=sqlc.arg(id)::uuid AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id)
  AND (sqlc.narg(parent_id)::uuid IS NULL OR EXISTS(SELECT 1 FROM wiki_pages x WHERE x.id=sqlc.narg(parent_id)::uuid AND x.deleted_at IS NULL
   AND (x.private_to IS NULL OR x.private_to=m.person_id) FOR SHARE))
-RETURNING (w.private_to IS NOT NULL)::boolean AS private,coalesce(w.created_by=m.person_id,false)::boolean AS mine,can(m.person_id,'wiki.manage')::boolean AS by_manager;
+RETURNING (w.private_to IS NOT NULL)::boolean AS private,(w.created_by=m.person_id)::boolean AS mine,can(m.person_id,'wiki.manage')::boolean AS by_manager;
 
 -- name: MoveWikiPagesUnder :many
 -- One level at a time: pages that someone adds meanwhile are found in the next round. Deleted pages stay as they are.
 UPDATE wiki_pages w SET private_to=p.private_to FROM wiki_pages p
 WHERE p.id=w.parent_id AND p.deleted_at IS NULL AND w.deleted_at IS NULL
  AND w.private_to IS DISTINCT FROM p.private_to
-RETURNING coalesce(w.created_by=sqlc.arg(actor)::uuid,false)::boolean AS mine;
+RETURNING (w.created_by=sqlc.arg(actor)::uuid)::boolean AS mine;
 
 -- name: EditWikiPage :one
 UPDATE wiki_pages w SET title=$1,body=$2,revision=w.revision+1,updated_at=now(),updated_by=m.person_id

@@ -9,6 +9,7 @@ import (
 	"kam/internal/core/codehosts"
 	"kam/internal/core/inbox"
 	itemsq "kam/internal/core/items/queries"
+	peopleq "kam/internal/core/people/queries"
 	"kam/internal/core/pilot"
 	pilotq "kam/internal/core/pilot/queries"
 	projectsq "kam/internal/core/projects/queries"
@@ -51,4 +52,5 @@ func present(registry *spec.Registry) {
 	registry.Present(accounts.Passkey{}, "createdAt")
 	registry.Present(accounts.Session{}, "createdAt", "usedAt")
 	registry.Present(calendar.CalendarLinkDates{}, "createdAt")
+	registry.Present(peopleq.InstancePeopleRow{}, "createdAt")
 }

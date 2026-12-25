@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"log"
-	"strings"
 	"sync"
 	"time"
 
@@ -130,12 +129,7 @@ func (s *App) hearChanges(ctx context.Context) error {
 			continue
 		}
 		if err == nil {
-			// A copy of kam from when it had workspaces still names the workspace first, as default/KEY.
-			key := message.Payload
-			if _, after, ok := strings.Cut(key, "/"); ok {
-				key = after
-			}
-			s.Events.publish(ProjectChannel{key})
+			s.Events.publish(ProjectChannel{message.Payload})
 			continue
 		}
 		if !quiet {

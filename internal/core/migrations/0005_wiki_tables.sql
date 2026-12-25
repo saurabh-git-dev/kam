@@ -13,7 +13,7 @@ CREATE TABLE wiki_pages (
     deleted_at timestamp with time zone,
     deleted_by uuid,
     private_to uuid,
-    created_by uuid,
+    created_by uuid NOT NULL,
     doc tsvector GENERATED ALWAYS AS ((setweight(to_tsvector('english'::regconfig, title), 'A'::"char") || to_tsvector('english'::regconfig, body))) STORED,
     CONSTRAINT wiki_pages_body_check CHECK ((length(body) <= 500000)),
     CONSTRAINT wiki_pages_title_check CHECK (((length(TRIM(BOTH FROM title)) >= 1) AND (length(TRIM(BOTH FROM title)) <= 200))),

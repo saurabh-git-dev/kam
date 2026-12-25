@@ -31,7 +31,7 @@ const personOf = (change: Partial<ListedPerson> = {}) =>
         ...change,
     }) as ListedPerson
 
-const dialogOf = (createdAt: string | null) =>
+const dialogOf = (createdAt: string) =>
     renderSettings(
         inPopup(<EditPerson person={personOf({ createdAt })} others={[]} onClose={vi.fn()} />),
     )
@@ -153,12 +153,9 @@ describe("People", () => {
         expect(screen.getByText(/Email is not set up/)).toBeTruthy()
     })
 
-    it("says when the account was made, if kam knows", () => {
-        const { unmount } = dialogOf("2026-11-20T10:00:00Z")
+    it("says when the account was made", () => {
+        dialogOf("2026-11-20T10:00:00Z")
         expect(screen.getByText(/^Created .*20.* · Active /)).toBeTruthy()
-        unmount()
-        dialogOf(null)
-        expect(screen.getByText(/^Active /)).toBeTruthy()
     })
 
     it("asks before deactivating, and hands open items over", async () => {

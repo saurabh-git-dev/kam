@@ -268,8 +268,8 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		if got := query("SELECT (parent_id IS NULL)::text FROM wiki_pages WHERE id=$1", others); got != "true" {
 			t.Fatal("a shared page came back under a private one")
 		}
-		// Pages from before their maker was recorded are still listed, and only an admin can hide them.
-		if _, err := db.Exec(ctx, "UPDATE wiki_pages SET created_by=NULL WHERE id=$1", others); err != nil {
+		// A page that someone else made: only its maker or an admin can hide it.
+		if _, err := db.Exec(ctx, "UPDATE wiki_pages SET created_by=$2 WHERE id=$1", others, people["member"]); err != nil {
 			t.Fatal(err)
 		}
 		for _, who := range []string{"owner", "outsider", "member"} {

@@ -21,11 +21,10 @@ BEGIN
   RETURN bot;
  END IF;
  IF bot IS NULL THEN
-  -- A bot from before a way back keeps its history. Its address was made when kam still had a workspace,
-  -- named default, so the same text finds it.
-  UPDATE people SET active=true,name=named WHERE email='host-'||md5('default/'||which)||'@bot.invalid' AND kind='bot' RETURNING id INTO bot;
+  -- The bot of a host that comes back keeps its history: its address finds it.
+  UPDATE people SET active=true,name=named WHERE email='host-'||which||'@bot.invalid' AND kind='bot' RETURNING id INTO bot;
   IF bot IS NULL THEN
-   INSERT INTO people(id,email,name,machine,kind) VALUES (gen_random_uuid(),'host-'||md5('default/'||which)||'@bot.invalid',named,true,'bot')
+   INSERT INTO people(id,email,name,machine,kind) VALUES (gen_random_uuid(),'host-'||which||'@bot.invalid',named,true,'bot')
    RETURNING id INTO bot;
   END IF;
   INSERT INTO bots(key,connection,person_id) VALUES (sort,which,bot);

@@ -22,7 +22,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	}
 	item := one("SELECT w.id::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1")
 	s.exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member') ON CONFLICT DO NOTHING", s.projects["TST"], s.member)
-	secret := one("INSERT INTO wiki_pages(title,body,updated_by,private_to) VALUES('Salary checkout plan','numbers nobody sees',$1,$1) RETURNING id::text", s.owner)
+	secret := one("INSERT INTO wiki_pages(title,body,updated_by,created_by,private_to) VALUES('Salary checkout plan','numbers nobody sees',$1,$1,$1) RETURNING id::text", s.owner)
 	details := "/projects/TST/items/" + item
 	answered := func() (string, string) {
 		t.Helper()

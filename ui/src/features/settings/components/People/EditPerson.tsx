@@ -26,8 +26,7 @@ function about(person: Person, strong: boolean) {
     if (strong) return "This account can do things that you can’t, so you can’t change it."
     if (!person.active) return "Deactivated. They can’t sign in, and their work stays."
     const seen = person.seenAt ? "Active " + dayOnly(person.seenAt) : "Hasn’t signed in yet"
-    // Accounts from before kam kept the day have none.
-    return person.createdAt ? "Created " + dayOnly(person.createdAt) + " · " + seen : seen
+    return "Created " + dayOnly(person.createdAt) + " · " + seen
 }
 
 export function EditPerson({
