@@ -148,6 +148,7 @@ func (r *route) ReadsRaw(string) provider.Route  { return r }
 func (r *route) Query(any) provider.Route        { return r }
 func (r *route) Problems(...int) provider.Route  { return r }
 func (r *route) Named(string) provider.Route     { return r }
+func (r *route) Comments() provider.Route        { return r }
 func (r *route) Returns(int, any) provider.Route { r.answers = true; return r }
 func (r *route) Redirects(int) provider.Route    { r.answers = true; return r }
 func (r *route) Raw(int, string) provider.Route  { r.answers = true; return r }

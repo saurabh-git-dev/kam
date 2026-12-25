@@ -47,6 +47,9 @@ type Route interface {
 	Problems(statuses ...int) Route
 	// Named names the operation, for a handler whose name does not say it.
 	Named(name string) Route
+	// Comments says that the route changes the work item only by posting a comment, as sharing one does. An app
+	// with the right to write comments may then use it.
+	Comments() Route
 }
 
 type Web interface {

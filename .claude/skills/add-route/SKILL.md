@@ -26,6 +26,8 @@ description: How to add or change an address of the kam API in an area of intern
    - `base.BeforeLinking`: it works before a required sign-in provider is linked;
    - `base.AnyOrigin`: programs outside a browser call it (OAuth, MCP);
    - `base.Signed`: another service calls it and the handler checks its signature.
+   - `base.Commenting`: it changes a work item only by posting a comment, so an app with the right to write comments
+     may use it. A provider marks its route with `.Comments()`.
 
    `internal/core/flags_test.go` lists the routes of each flag: add yours there.
 4. Run `KAM_UPDATE_ROUTES=1 go test ./internal/core -run TestRoutesDocument`, then read `docs/routes.md` to see it in

@@ -16,8 +16,7 @@ func TestNeeded(t *testing.T) {
 		{"POST", at + "projects/:key/items/:item", WriteItems},
 		{"POST", at + "projects/:key/bulk-move", WriteItems},
 		{"POST", at + "projects/:key/items/:item/comments/:comment/remove", WriteComments},
-		{"POST", at + "projects/:key/items/:item/slack-threads/:thread/share", WriteComments},
-		{"POST", at + "projects/:key/items/:item/slack-threads/:thread", WriteItems},
+		{"POST", at + "projects/:key/items/:item/chat-threads/:thread/share", WriteItems},
 		{"POST", at + "projects/:key/labels", "project.manage"},
 		{"POST", at + "projects/:key/modules/:module", "project.manage"},
 		{"POST", at + "projects/:key/modules/:module/items", WriteItems},
@@ -39,7 +38,7 @@ func TestNeeded(t *testing.T) {
 		{"POST", "/api/connected-apps/:app", "no"},
 		{"GET", "/api/settings/machines", "no"},
 	} {
-		rights, open := Needed(one.method, one.path)
+		rights, open := Needed(one.method, one.path, false)
 		got := strings.Join(rights, " ")
 		if !open {
 			got = "no"
@@ -47,6 +46,21 @@ func TestNeeded(t *testing.T) {
 		if got != one.want {
 			t.Errorf("%s %s: got %q, want %q", one.method, one.path, got, one.want)
 		}
+	}
+}
+
+// A route about an item that only posts a comment, such as a provider's that shares one in a chat thread, says so with
+// its flag, whatever its path.
+func TestNeededCommenting(t *testing.T) {
+	const share = "/api/v1/projects/:key/items/:item/chat-threads/:thread/share"
+	if rights, open := Needed("POST", share, true); !open || strings.Join(rights, " ") != WriteComments {
+		t.Errorf("a commenting route: %v %v", rights, open)
+	}
+	if rights, open := Needed("GET", share, true); !open || strings.Join(rights, " ") != ReadProject {
+		t.Errorf("reading a commenting route: %v %v", rights, open)
+	}
+	if _, open := Needed("POST", "/api/v1/webhooks", true); open {
+		t.Error("the flag opens only project routes")
 	}
 }
 

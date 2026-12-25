@@ -86,8 +86,8 @@ func MCPProblem(on bool, permissions []string) string {
 }
 
 // Needed are the rights for an address of the API. Apps never reach settings, accounts, Pilot or anything new until it is added
-// here.
-func Needed(method, path string) (rights []string, open bool) {
+// here. Commenting is the route's flag base.Commenting: in a project it needs only the right to write comments.
+func Needed(method, path string, commenting bool) (rights []string, open bool) {
 	read := method == http.MethodGet
 	if read && path == "/api/me" {
 		return nil, true
@@ -115,6 +115,9 @@ func Needed(method, path string) (rights []string, open bool) {
 	case "search", "item-references":
 		return choose(ReadProject, "")
 	case "projects":
+		if commenting {
+			return choose(ReadProject, WriteComments)
+		}
 		return choose(ReadProject, projectRight(below))
 	}
 	return nil, false
@@ -130,8 +133,7 @@ func projectRight(path string) string {
 		return ""
 	case path == "items" || item == "/children":
 		return WriteItems
-	case strings.HasPrefix(item, "/comments"), strings.HasPrefix(item, "/slack-threads") && strings.HasSuffix(item, "/share"):
-		// Sharing posts a comment in Slack.
+	case strings.HasPrefix(item, "/comments"):
 		return WriteComments
 	case inItem, strings.HasPrefix(path, "bulk-"), path == "archive", path == "cycle-items", path == "modules/:module/items":
 		return WriteItems

@@ -119,6 +119,7 @@ func (r route) Raw(status int, contentType string) provider.Route {
 func (r route) Redirects(status int) provider.Route     { r.r.Redirects(status); return r }
 func (r route) Problems(statuses ...int) provider.Route { r.r.Problems(statuses...); return r }
 func (r route) Named(name string) provider.Route        { r.r.Named(name); return r }
+func (r route) Comments() provider.Route                { r.r.Is(base.Commenting); return r }
 
 type helpers struct{}
 

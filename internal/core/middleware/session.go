@@ -82,7 +82,7 @@ func (s Middleware) RequireSession(c *gin.Context) {
 		} else if person.OnlyMcp {
 			refuse("This access is only for MCP.")
 			return
-		} else if rights, open := oauth.Needed(c.Request.Method, c.FullPath()); !open {
+		} else if rights, open := oauth.Needed(c.Request.Method, c.FullPath(), base.Flagged(c, base.Commenting)); !open {
 			refuse("Apps cannot use this part of " + product.Name + ".")
 			return
 		} else if missing := slices.IndexFunc(rights, func(one string) bool { return !slices.Contains(person.Rights, one) }); missing >= 0 {
@@ -133,7 +133,7 @@ func (s Middleware) keySession(c *gin.Context, key string) {
 			base.Problem(c, base.Forbidden, problem)
 			return
 		}
-	} else if _, open := oauth.Needed(c.Request.Method, c.FullPath()); !open {
+	} else if _, open := oauth.Needed(c.Request.Method, c.FullPath(), base.Flagged(c, base.Commenting)); !open {
 		base.Problem(c, base.Forbidden, "Apps cannot use this part of "+product.Name+".")
 		return
 	}

@@ -18,6 +18,9 @@ const (
 	AnyOrigin
 	// Signed routes are called by another service, and its signature proves the request instead of the Origin.
 	Signed
+	// Commenting routes change a work item only by posting a comment, so an app may use them with the right to write
+	// comments.
+	Commenting
 )
 
 const flagsKey = "routeFlags"
