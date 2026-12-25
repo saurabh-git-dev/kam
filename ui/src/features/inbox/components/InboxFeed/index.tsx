@@ -32,7 +32,7 @@ function Tools({ inbox, reminders }: { inbox: Inbox; reminders: ReminderInbox })
                         {label}
                         {label === "Unread" && (
                             <span className="rounded-sm bg-blue-500/10 px-1 text-accent">
-                                {inbox.unread}
+                                {inbox.unread + reminders.unread}
                             </span>
                         )}
                     </button>

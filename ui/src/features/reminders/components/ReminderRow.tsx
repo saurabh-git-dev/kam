@@ -1,16 +1,28 @@
 import type { Reminder } from "@kam/api"
 import { Button, Switch } from "@kam/ui"
-import { MessageSquare, Pencil, Play, RotateCcw, Sparkles, StickyNote, Trash2 } from "@kam/ui/icons"
+import {
+    Copy,
+    MessageSquare,
+    Pencil,
+    Play,
+    RotateCcw,
+    Sparkles,
+    StickyNote,
+    Trash2,
+} from "@kam/ui/icons"
 import { useState } from "react"
 import { AppLink } from "../../../shared/components/AppLink"
-import { agoText, dateText, dayOnly } from "../../../shared/lib/dates"
+import { agoText, dateText, dayOnly, today } from "../../../shared/lib/dates"
 import { IconAction, StatusIcon } from "../../settings/SettingsParts"
 import type { Reminders } from "../hooks/useReminders"
 import { dollars, RunHistory, tones } from "./RunHistory"
 
 const kept = 90 * 24 * 60 * 60 * 1000
 
+const ended = (r: Reminder) => !r.nextAt && !!r.endsOn && r.endsOn < today()
+
 function when(r: Reminder) {
+    if (ended(r)) return "Ended on " + dayOnly(r.endsOn)
     if (r.paused) return "Paused"
     if (!r.nextAt) return "No more runs"
     return "Next " + dateText(r.nextAt)
@@ -19,7 +31,7 @@ function when(r: Reminder) {
 function Facts({ r }: { r: Reminder }) {
     const facts = [r.scheduleWords, when(r)]
     if (r.timeZone) facts.push(r.timeZone.replaceAll("_", " "))
-    if (r.endsOn) facts.push("until " + dayOnly(r.endsOn))
+    if (r.endsOn && !ended(r)) facts.push("until " + dayOnly(r.endsOn))
     if (r.channels.length) facts.push("to " + r.channels.join(", "))
     if (r.projects.length) facts.push(r.projects.join(", "))
     return <span className="block text-xs text-muted">{facts.join(" · ")}</span>
@@ -93,6 +105,9 @@ export function ReminderRow({
                         />
                         <IconAction label="Edit" onClick={() => page.edit(r)}>
                             <Pencil size={15} />
+                        </IconAction>
+                        <IconAction label="Duplicate" onClick={() => page.duplicate(r)}>
+                            <Copy size={15} />
                         </IconAction>
                         <IconAction
                             label="Delete"

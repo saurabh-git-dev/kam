@@ -69,8 +69,10 @@ export function dateText(at: Moment) {
     })
 }
 
-export const fullText = (at: Moment) =>
-    valid(at) ? write(at, { day: "numeric", month: "short", year: "numeric", ...clock }) : ""
+export const fullText = (at: Moment, timeZone?: string) =>
+    valid(at)
+        ? write(at, { day: "numeric", month: "short", year: "numeric", ...clock }, timeZone || zone)
+        : ""
 
 export const dayOnly = (at: Moment) => (valid(at) ? dayText(dayOf(at)) : "")
 

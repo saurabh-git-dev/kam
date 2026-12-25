@@ -4,6 +4,7 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Pill } from "../../../account/components/Notifications/Choices"
 import { Picker } from "../../../settings/components/PilotSettings/Picker"
 import type { Repeat, ReminderForm } from "../../hooks/useReminderForm"
+import { Zone } from "./Zone"
 
 const repeats: [Repeat, string, string][] = [
     ["once", "Once", ""],
@@ -12,7 +13,7 @@ const repeats: [Repeat, string, string][] = [
     ["month", "Monthly", "months"],
 ]
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const field = "rounded-md border border-line bg-canvas px-2 py-1"
+const field = "w-40 max-w-full rounded-md border border-line bg-canvas px-2 py-1"
 
 function toggle(list: number[], one: number) {
     return list.includes(one)
@@ -140,7 +141,7 @@ export function When({ form }: { form: ReminderForm }) {
                 </div>
             )}
             <Label className="flex items-center gap-2 font-normal">
-                At
+                <span className="shrink-0">At</span>
                 <input
                     type="time"
                     className={field}
@@ -148,6 +149,19 @@ export function When({ form }: { form: ReminderForm }) {
                     onChange={(e) => e.target.value && change({ at: e.target.value })}
                 />
             </Label>
+            {draft.repeat !== "once" && (
+                <Label className="flex flex-wrap items-center gap-2 font-normal">
+                    <span className="shrink-0">Until</span>
+                    <input
+                        type="date"
+                        className={field}
+                        value={draft.endsOn}
+                        onChange={(e) => change({ endsOn: e.target.value })}
+                    />
+                    <span className="text-xs text-muted">Leave empty to keep it going.</span>
+                </Label>
+            )}
+            <Zone form={form} shown={preview.data?.zone ?? ""} />
             <div
                 className="rounded-lg border border-line bg-soft px-3 py-2 text-sm"
                 aria-live="polite"
@@ -155,13 +169,11 @@ export function When({ form }: { form: ReminderForm }) {
                 {preview.isSuccess && (
                     <>
                         <strong>{preview.data.words}</strong>
-                        <span className="text-muted">
-                            {" "}
-                            · {preview.data.zone.replaceAll("_", " ")}
-                        </span>
                         <ul className="mt-1 text-xs text-muted">
                             {preview.data.next.length ? (
-                                preview.data.next.map((at) => <li key={at}>{fullText(at)}</li>)
+                                preview.data.next.map((at) => (
+                                    <li key={at}>{fullText(at, preview.data.zone)}</li>
+                                ))
                             ) : (
                                 <li>It would not run again.</li>
                             )}

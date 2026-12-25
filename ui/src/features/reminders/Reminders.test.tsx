@@ -70,13 +70,21 @@ afterEach(() => vi.restoreAllMocks())
 describe("The Reminders page", () => {
     it("shows each reminder with its schedule, and the deleted ones with Restore", async () => {
         lists(
-            [reminder()],
+            [
+                reminder(),
+                reminder({ id: "r3", title: "Sprint", nextAt: null, endsOn: "2026-01-31" }),
+            ],
             [reminder({ id: "r2", title: "Old one", deletedAt: new Date().toISOString() })],
         )
         const restore = vi.spyOn(remindersApi, "restoreReminder").mockResolvedValue(reminder())
         show(<Reminders workspace="acme" />)
         expect(await screen.findByText("Stand-up notes")).toBeTruthy()
         expect(screen.getByText(/Weekdays at 09:00 · Next/)).toBeTruthy()
+        expect(screen.getByText(/Weekdays at 09:00 · Ended on/)).toBeTruthy()
+        await userEvent.click(screen.getAllByRole("button", { name: "Duplicate" })[0])
+        expect(screen.getByText("New reminder", { selector: "h2" })).toBeTruthy()
+        expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Stand-up notes")
+        fireEvent.click(screen.getByRole("button", { name: "Close", hidden: true }))
         await userEvent.click(screen.getByRole("button", { name: "Deleted" }))
         expect(await screen.findByText(/gone for good on/)).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Restore" }))
@@ -93,7 +101,7 @@ describe("The Reminders page", () => {
 
     it("makes a weekly note in three steps, going to the default channels", async () => {
         lists([])
-        vi.spyOn(remindersApi, "previewReminder").mockResolvedValue({
+        const preview = vi.spyOn(remindersApi, "previewReminder").mockResolvedValue({
             words: "Weekdays at 09:00",
             zone: "Europe/Berlin",
             next: [new Date().toISOString()],
@@ -109,6 +117,17 @@ describe("The Reminders page", () => {
         fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Write them down" } })
         fireEvent.click(screen.getByRole("button", { name: "Next", hidden: true }))
         expect(await screen.findByText("Weekdays at 09:00")).toBeTruthy()
+        expect(screen.getByText(/In your time zone, Europe\/Berlin\./)).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", { name: "Use another", hidden: true }))
+        fireEvent.change(screen.getByLabelText("Time zone"), {
+            target: { value: "America/New York" },
+        })
+        await waitFor(() =>
+            expect(preview.mock.lastCall?.[0]).toEqual({
+                body: expect.objectContaining({ timeZone: "America/New_York" }),
+            }),
+        )
+        fireEvent.click(screen.getByRole("button", { name: "Use my default", hidden: true }))
         await waitFor(() =>
             expect(screen.getByRole("button", { name: "Next", hidden: true })).toHaveProperty(
                 "disabled",
@@ -125,6 +144,7 @@ describe("The Reminders page", () => {
                     title: "Stand-up notes",
                     schedule: { kind: "week", at: "09:00", days: [1, 2, 3, 4, 5] },
                     channels: [],
+                    timeZone: "",
                 }),
             }),
         )

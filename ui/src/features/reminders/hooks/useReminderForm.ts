@@ -80,7 +80,7 @@ export const inputOf = (d: Draft): ReminderInput => ({
     body: d.body.trim(),
     schedule: scheduleOf(d),
     timeZone: d.timeZone,
-    endsOn: d.endsOn,
+    endsOn: d.repeat === "once" ? "" : d.endsOn,
     projects: d.kind === "pilot" ? d.projects : [],
     channels: d.channels ?? [],
 })
@@ -93,7 +93,7 @@ export function useReminderForm(start: Draft) {
     const asked = useDeferredValue({
         schedule: scheduleOf(draft),
         timeZone: draft.timeZone,
-        endsOn: draft.endsOn,
+        endsOn: draft.repeat === "once" ? "" : draft.endsOn,
     })
     const preview = useQuery({ ...reminderPreviewOptions(asked), enabled: step > 0 })
     const ready = [

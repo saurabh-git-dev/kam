@@ -34,6 +34,7 @@ export function useReminders(workspace: string) {
         close: () => setDialog(null),
         create: (start: Partial<Draft> = {}) => setDialog({ start: blank(start) }),
         edit: (r: Reminder) => setDialog({ start: draftOf(r), editing: r.id }),
+        duplicate: (r: Reminder) => setDialog({ start: draftOf(r) }),
         pause: (r: Reminder, paused: boolean) =>
             change.mutate({ reminder: r.id, body: { paused } }),
         remove: (r: Reminder) =>
