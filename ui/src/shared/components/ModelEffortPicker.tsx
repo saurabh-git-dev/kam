@@ -85,10 +85,10 @@ export function ModelEffortPicker({
                 aria-label={label}
                 align="end"
                 className={cn(
-                    "z-60 flex max-h-[min(380px,65dvh,var(--available-height,65dvh))] w-auto max-w-[calc(100vw-24px)] p-0 shadow-[0_8px_26px_#0002,0_0_0_1px_var(--border)]",
+                    "z-60 flex max-h-[min(380px,65dvh,var(--available-height,65dvh))] w-auto max-w-[calc(100vw-24px)] flex-row gap-0 overflow-hidden p-0 shadow-[0_8px_26px_#0002,0_0_0_1px_var(--border)]",
                 )}
             >
-                <div className="flex w-60 min-w-0 flex-col p-1.25">
+                <div className="flex min-h-0 w-60 min-w-0 flex-col p-1.25">
                     <label className="flex items-center gap-1.5 border-b border-line px-1.75 pb-1.25 text-muted focus-within:border-primary">
                         <Search size={14} />
                         <input
@@ -126,7 +126,7 @@ export function ModelEffortPicker({
                     <div
                         role="group"
                         aria-label={"Effort of " + name(shown)}
-                        className="flex w-44 flex-col border-l border-line p-1.25"
+                        className="flex min-h-0 w-44 flex-col overflow-auto border-l border-line p-1.25"
                     >
                         <p className={caption}>
                             Effort <span className="truncate">{name(shown)}</span>
