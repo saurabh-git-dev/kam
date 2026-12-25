@@ -145,9 +145,9 @@ func (p Provider) Chat(ctx context.Context, s inference.Settings, turn inference
 	return compose(reply, output, final)
 }
 
-// compose fills in what the reply says and asks for, and how it is saved, in Claude's format.
+// compose fills in what the reply says and asks for, and how it is saved.
 func compose(reply inference.Reply, output []json.RawMessage, final *response) (inference.Reply, error) {
-	var blocks []any
+	var blocks []inference.Block
 	refused := false
 	titles := cited(output)
 	for _, raw := range output {
@@ -169,12 +169,12 @@ func compose(reply inference.Reply, output []json.RawMessage, final *response) (
 				reply.Final += "\n\n"
 			}
 			reply.Final += said.String()
-			blocks = append(blocks, inference.Part{Type: "text", Text: said.String()})
+			blocks = append(blocks, inference.Block{Kind: inference.KindText, Text: said.String()})
 		case "web_search_call":
 			var call webCall
 			_ = json.Unmarshal(raw, &call)
 			reply.Final = ""
-			blocks = append(blocks, call.saved(titles)...)
+			blocks = append(blocks, call.block(titles))
 		case "function_call":
 			if one.Arguments == "" {
 				one.Arguments = "{}"
@@ -185,7 +185,7 @@ func compose(reply inference.Reply, output []json.RawMessage, final *response) (
 			}
 			call := inference.Call{ID: one.CallID, Name: one.Name, Input: json.RawMessage(one.Arguments)}
 			reply.Calls = append(reply.Calls, call)
-			blocks = append(blocks, inference.Part{Type: "tool_use", ID: call.ID, Name: call.Name, Input: call.Input})
+			blocks = append(blocks, inference.Block{Kind: inference.KindCall, ID: call.ID, Name: call.Name, Input: call.Input})
 		}
 	}
 	if refused {
@@ -199,28 +199,20 @@ func compose(reply inference.Reply, output []json.RawMessage, final *response) (
 		reply.Full, reply.Calls = true, nil
 		kept := blocks[:0]
 		for _, one := range blocks {
-			if part, ok := one.(inference.Part); !ok || part.Type != "tool_use" {
+			if one.Kind != inference.KindCall {
 				kept = append(kept, one)
 			}
 		}
 		if len(kept) > 0 {
-			reply.Content = pack(kept)
+			reply.Content = inference.Pack(kept...)
 		}
 		return reply, inference.ErrCutOff
 	}
 	if len(blocks) == 0 || len(reply.Calls) == 0 && strings.TrimSpace(reply.Text) == "" {
 		return reply, inference.ErrCutOff
 	}
-	reply.Content = pack(blocks)
+	reply.Content = inference.Pack(blocks...)
 	return reply, nil
-}
-
-func pack(blocks []any) json.RawMessage {
-	raw, err := json.Marshal(blocks)
-	if err != nil {
-		panic(err) // Strings and maps of them always encode.
-	}
-	return raw
 }
 
 // cited are the titles of the pages that the answer cites, by their addresses.

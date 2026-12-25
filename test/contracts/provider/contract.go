@@ -220,7 +220,7 @@ func model(t *testing.T, kind string) {
 	m, _ := inference.Lookup(kind)
 	way := &refusing{}
 	s := inference.Settings{HTTP: &http.Client{Transport: way}, Key: "wrong-key-for-tests", Model: "some-model"}
-	turn := inference.Turn{Rules: "Rules", History: []inference.Message{{Role: "user", Content: inference.PackParts(inference.Part{Type: "text", Text: "Hi"})}},
+	turn := inference.Turn{Rules: "Rules", History: []inference.Message{{Role: "user", Content: inference.Pack(inference.Block{Kind: inference.KindText, Text: "Hi"})}},
 		MaxTokens: 100, Effort: "medium", Said: func(string) {}, Looked: func(inference.Step, bool) {}}
 	reply, chat := m.Chat(t.Context(), s, turn)
 	answer, complete := m.Complete(t.Context(), s, inference.Request{System: "S", Prompt: "P", MaxTokens: 100, Schema: map[string]any{"type": "object"}})

@@ -1674,46 +1674,27 @@ error: <nil>
 result: {
   "Content": [
     {
+      "kind": "search",
       "id": "ws_1",
-      "input": {
-        "query": "kam docs"
-      },
-      "name": "web_search",
-      "type": "server_tool_use"
-    },
-    {
-      "content": [
+      "query": "kam docs",
+      "found": [
         {
-          "title": "Docs",
-          "type": "web_search_result",
-          "url": "https://docs.example.com"
+          "url": "https://docs.example.com",
+          "title": "Docs"
         }
-      ],
-      "tool_use_id": "ws_1",
-      "type": "web_search_tool_result"
+      ]
     },
     {
+      "kind": "page",
       "id": "ws_2",
-      "input": {
-        "url": "https://docs.example.com/a"
-      },
-      "name": "web_fetch",
-      "type": "server_tool_use"
+      "url": "https://docs.example.com/a"
     },
     {
-      "content": {
-        "type": "web_fetch_result",
-        "url": "https://docs.example.com/a"
-      },
-      "tool_use_id": "ws_2",
-      "type": "web_fetch_tool_result"
-    },
-    {
-      "type": "text",
+      "kind": "text",
       "text": "Found it."
     },
     {
-      "type": "tool_use",
+      "kind": "call",
       "id": "call_2",
       "name": "get_item",
       "input": {
@@ -1784,7 +1765,7 @@ result: [
 result: {
   "Content": [
     {
-      "type": "text",
+      "kind": "text",
       "text": "Done, but"
     }
   ],

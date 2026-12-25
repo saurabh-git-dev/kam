@@ -123,37 +123,28 @@ func (a Adapter) Models(ctx context.Context, s inference.Settings) ([]inference.
 	return list, nil
 }
 
-// otherFormat turns a saved conversation into this format. Claude's reasoning and the web pages it read stay behind.
+// otherFormat turns a saved conversation into this format. Thinking and the web pages read stay behind.
 func otherFormat(system string, history []inference.Message) ([]chatMessage, error) {
 	out := []chatMessage{{Role: "system", Content: system}}
 	for _, message := range history {
-		var blocks []struct {
-			Type, Text, ID, Name string
-			Input                json.RawMessage
-			ToolUseID            string `json:"tool_use_id"`
-			Content              json.RawMessage
-		}
-		if err := json.Unmarshal(message.Content, &blocks); err != nil {
+		blocks, err := inference.Unpack(message.Content)
+		if err != nil {
 			return nil, err
 		}
 		one := chatMessage{Role: message.Role}
 		for i, block := range blocks {
-			switch block.Type {
-			case "text":
-				if one.Content != "" && (message.Role == "user" || blocks[i-1].Type != "text") {
+			switch block.Kind {
+			case inference.KindText:
+				if one.Content != "" && (message.Role == "user" || blocks[i-1].Kind != inference.KindText) {
 					one.Content += "\n\n"
 				}
 				one.Content += block.Text
-			case "tool_use":
+			case inference.KindCall:
 				call := chatCall{ID: block.ID, Type: "function"}
 				call.Function.Name, call.Function.Arguments = block.Name, string(block.Input)
 				one.Calls = append(one.Calls, call)
-			case "tool_result":
-				text, err := ResultText(block.Content)
-				if err != nil {
-					return nil, err
-				}
-				out = append(out, chatMessage{Role: "tool", CallID: block.ToolUseID, Content: text})
+			case inference.KindResult:
+				out = append(out, chatMessage{Role: "tool", CallID: block.ID, Content: ResultText(block)})
 			}
 		}
 		if one.Content != "" || len(one.Calls) > 0 {
@@ -165,24 +156,15 @@ func otherFormat(system string, history []inference.Message) ([]chatMessage, err
 
 // ResultText is the text of a tool's result. An image or a PDF beside it is left out, because a tool's answer is only
 // text in this format.
-func ResultText(content json.RawMessage) (string, error) {
-	var text string
-	if json.Unmarshal(content, &text) == nil {
-		return text, nil
+func ResultText(result inference.Block) string {
+	if len(result.Attached) == 0 {
+		return result.Text
 	}
-	var blocks []struct{ Type, Text string }
-	if err := json.Unmarshal(content, &blocks); err != nil {
-		return "", err
+	out := []string{result.Text}
+	for range result.Attached {
+		out = append(out, "[An image or a PDF was here, but this model can only read text. Tell the person.]")
 	}
-	var out []string
-	for _, block := range blocks {
-		if block.Type == "text" {
-			out = append(out, block.Text)
-		} else {
-			out = append(out, "[An image or a PDF was here, but this model can only read text. Tell the person.]")
-		}
-	}
-	return strings.Join(out, "\n"), nil
+	return strings.Join(out, "\n")
 }
 
 func (a Adapter) body(s inference.Settings, messages []chatMessage, limit int64) map[string]any {
@@ -374,13 +356,13 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 	case refused || finish == "content_filter":
 		return reply, inference.ErrDeclined
 	}
-	var parts []inference.Part
+	var parts []inference.Block
 	if strings.TrimSpace(reply.Text) != "" {
-		parts = append(parts, inference.Part{Type: "text", Text: reply.Text})
+		parts = append(parts, inference.Block{Kind: inference.KindText, Text: reply.Text})
 	}
 	if finish == "length" {
 		if reply.Full = true; len(parts) > 0 {
-			reply.Content = inference.PackParts(parts...)
+			reply.Content = inference.Pack(parts...)
 		}
 		return reply, inference.ErrCutOff
 	}
@@ -398,12 +380,12 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 		// An own ID, because not every provider accepts those of another.
 		call := inference.Call{ID: "call_" + strings.ReplaceAll(uuid.NewString(), "-", ""), Name: one.Function.Name, Input: json.RawMessage(one.Function.Arguments)}
 		reply.Calls = append(reply.Calls, call)
-		parts = append(parts, inference.Part{Type: "tool_use", ID: call.ID, Name: call.Name, Input: call.Input})
+		parts = append(parts, inference.Block{Kind: inference.KindCall, ID: call.ID, Name: call.Name, Input: call.Input})
 	}
 	if len(parts) == 0 {
 		return reply, inference.ErrCutOff
 	}
-	reply.Content = inference.PackParts(parts...)
+	reply.Content = inference.Pack(parts...)
 	return reply, nil
 }
 

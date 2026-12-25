@@ -143,11 +143,11 @@ func chunks(list ...string) string {
 }
 
 var goldenHistory = []assistant.Message{
-	{Role: "user", Content: json.RawMessage(`[{"type":"text","text":"<context>today</context>"},{"type":"text","text":"What is TST-1?"}]`)},
-	{Role: "assistant", Content: json.RawMessage(`[{"type":"thinking","thinking":"","signature":"sig"},{"type":"text","text":"Looking."},{"type":"tool_use","id":"toolu_1","name":"get_item","input":{"key":"TST-1"}}]`)},
-	{Role: "user", Content: json.RawMessage(`[{"type":"tool_result","tool_use_id":"toolu_1","content":"TST-1: Start"}]`)},
-	{Role: "assistant", Content: json.RawMessage(`[{"type":"server_tool_use","id":"srvtoolu_1","name":"web_fetch","input":{"url":"https://docs.example.com/a"}},{"type":"web_fetch_tool_result","tool_use_id":"srvtoolu_1","content":{"type":"web_fetch_result","url":"https://docs.example.com/a","content":{"type":"document","source":{"type":"text","media_type":"text/plain","data":"A"},"title":"Docs"}}},{"type":"text","text":"It is started."}]`)},
-	{Role: "user", Content: json.RawMessage(`[{"type":"text","text":"And now?"}]`)},
+	{Role: "user", Content: json.RawMessage(`[{"kind":"text","text":"<context>today</context>"},{"kind":"text","text":"What is TST-1?"}]`)},
+	{Role: "assistant", Content: json.RawMessage(`[{"kind":"thought","own":{"provider":"anthropic","data":{"signature":"sig"}}},{"kind":"text","text":"Looking."},{"kind":"call","id":"toolu_1","name":"get_item","input":{"key":"TST-1"}}]`)},
+	{Role: "user", Content: json.RawMessage(`[{"kind":"result","id":"toolu_1","text":"TST-1: Start"}]`)},
+	{Role: "assistant", Content: json.RawMessage(`[{"kind":"page","id":"srvtoolu_1","url":"https://docs.example.com/a","title":"Docs","own":{"provider":"anthropic","data":{"type":"server_tool_use","id":"srvtoolu_1","name":"web_fetch","input":{"url":"https://docs.example.com/a"}}}},{"kind":"opaque","own":{"provider":"anthropic","data":{"type":"web_fetch_tool_result","tool_use_id":"srvtoolu_1","content":{"type":"web_fetch_result","url":"https://docs.example.com/a","content":{"type":"document","source":{"type":"text","media_type":"text/plain","data":"A"},"title":"Docs"}}}}},{"kind":"text","text":"It is started."}]`)},
+	{Role: "user", Content: json.RawMessage(`[{"kind":"text","text":"And now?"}]`)},
 }
 
 var goldenOffers = []assistant.Offer{{Name: assistant.OfferPrefix + "tickets_find", From: "Tickets", About: "Find a ticket.",
@@ -237,8 +237,8 @@ func TestGoldenOpenAI(t *testing.T) {
 		`{"model":"gpt-6.2-sol-2026-11-01","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"refusal","refusal":"No."}]}],"usage":{"input_tokens":50,"output_tokens":3}}`,
 		`429 {"error":{"message":"Slow down"}}`,
 	}}
-	history := append(slices.Clone(goldenHistory), assistant.Message{Role: "assistant", Content: json.RawMessage(`[{"type":"server_tool_use","id":"ws_0","name":"web_search","input":{"query":"kam"}},{"type":"web_search_tool_result","tool_use_id":"ws_0","content":[{"type":"web_search_result","url":"https://kam.example.com","title":""}]},{"type":"text","text":"It is kam."}]`)},
-		assistant.Message{Role: "user", Content: json.RawMessage(`[{"type":"text","text":"Thanks."}]`)})
+	history := append(slices.Clone(goldenHistory), assistant.Message{Role: "assistant", Content: json.RawMessage(`[{"kind":"search","id":"ws_0","query":"kam","found":[{"url":"https://kam.example.com"}]},{"kind":"text","text":"It is kam."}]`)},
+		assistant.Message{Role: "user", Content: json.RawMessage(`[{"kind":"text","text":"Thanks."}]`)})
 	one := assistant.Provider{Kind: "openai", Key: "sk-golden", Model: "gpt-6.2-sol", Effort: "high", MaxOutput: 64_000}
 	p := assistant.Providers{HTTP: &http.Client{Transport: g}, List: []assistant.Provider{one}, Instructions: "Be brief."}
 	models, modelsErr := model(one).Models(t.Context(), settings(one, p.HTTP))

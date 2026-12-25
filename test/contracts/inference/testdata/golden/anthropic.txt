@@ -1688,46 +1688,71 @@ Authorization: Bearer sk-ant-golden
 result: {
   "Content": [
     {
-      "signature": "sig2",
-      "thinking": "Which item?",
-      "type": "thinking"
+      "kind": "thought",
+      "text": "Which item?",
+      "own": {
+        "provider": "anthropic",
+        "data": {
+          "signature": "sig2"
+        }
+      }
     },
     {
-      "text": "Let me look.",
-      "type": "text"
+      "kind": "text",
+      "text": "Let me look."
     },
     {
+      "kind": "search",
       "id": "srvtoolu_2",
-      "input": {
-        "query": "kam docs"
-      },
-      "name": "web_search",
-      "type": "server_tool_use"
-    },
-    {
-      "content": [
+      "query": "kam docs",
+      "found": [
         {
-          "encrypted_content": "x",
-          "title": "Docs",
           "url": "https://docs.example.com",
-          "page_age": null,
-          "type": "web_search_result"
+          "title": "Docs"
         }
       ],
-      "tool_use_id": "srvtoolu_2",
-      "type": "web_search_tool_result"
+      "own": {
+        "provider": "anthropic",
+        "data": {
+          "id": "srvtoolu_2",
+          "input": {
+            "query": "kam docs"
+          },
+          "name": "web_search",
+          "type": "server_tool_use"
+        }
+      }
     },
     {
-      "text": "Found it.",
-      "type": "text"
+      "kind": "opaque",
+      "own": {
+        "provider": "anthropic",
+        "data": {
+          "content": [
+            {
+              "encrypted_content": "x",
+              "title": "Docs",
+              "url": "https://docs.example.com",
+              "page_age": null,
+              "type": "web_search_result"
+            }
+          ],
+          "tool_use_id": "srvtoolu_2",
+          "type": "web_search_tool_result"
+        }
+      }
     },
     {
+      "kind": "text",
+      "text": "Found it."
+    },
+    {
+      "kind": "call",
       "id": "toolu_2",
+      "name": "get_item",
       "input": {
         "key": "TST-2"
-      },
-      "name": "get_item",
-      "type": "tool_use"
+      }
     }
   ],
   "Text": "Let me look.\n\nFound it.",
@@ -1783,8 +1808,8 @@ result: [
 result: {
   "Content": [
     {
-      "text": "Done.",
-      "type": "text"
+      "kind": "text",
+      "text": "Done."
     }
   ],
   "Text": "Done.",

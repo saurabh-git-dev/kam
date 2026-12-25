@@ -8,7 +8,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -186,12 +185,12 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 	client := client(s)
 	messages := make([]anthropic.BetaMessageParam, 0, len(turn.History))
 	for _, message := range turn.History {
-		content, err := ownWeb(message.Content)
+		content, err := toClaude(message.Content)
 		if err != nil {
 			return inference.Reply{}, err
 		}
-		raw := fmt.Sprintf(`{"role":%q,"content":%s}`, message.Role, content)
-		messages = append(messages, param.Override[anthropic.BetaMessageParam](json.RawMessage(raw)))
+		raw := object("role", message.Role, "content", content)
+		messages = append(messages, param.Override[anthropic.BetaMessageParam](raw))
 	}
 	params := anthropic.BetaMessageNewParams{
 		Model:     model(s),
@@ -306,7 +305,7 @@ func unfinished(content []anthropic.BetaContentBlockUnion) []anthropic.BetaConte
 	content = slices.DeleteFunc(slices.Clone(content), func(block anthropic.BetaContentBlockUnion) bool { return block.Type == "tool_use" })
 	for n := len(content); n > 0; n-- {
 		last := content[n-1]
-		if last.Type == "text" && strings.TrimSpace(last.Text) != "" || inference.AnswersWeb(last.Type) {
+		if last.Type == "text" && strings.TrimSpace(last.Text) != "" || answersWeb(last.Type) {
 			return content[:n]
 		}
 	}
@@ -314,7 +313,7 @@ func unfinished(content []anthropic.BetaContentBlockUnion) []anthropic.BetaConte
 }
 
 // compose fills in what the reply says and asks for, and how it is sent back.
-func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) (err error) {
+func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) error {
 	// When another model took over halfway, only text from before that point may be sent back.
 	switched := -1
 	for i, block := range content {
@@ -322,7 +321,7 @@ func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) 
 			switched = i
 		}
 	}
-	blocks := make([]anthropic.BetaContentBlockParamUnion, 0, len(content))
+	blocks := make([]json.RawMessage, 0, len(content))
 	for i, block := range content {
 		if i < switched && block.Type != "text" && block.Type != "fallback" || block.Type == "text" && block.Text == "" {
 			continue
@@ -344,40 +343,48 @@ func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) 
 			reply.Final = ""
 			reply.Read += len(block.RawJSON())
 		}
-		blocks = append(blocks, block.ToParam())
+		raw, err := json.Marshal(block.ToParam())
+		if err != nil {
+			return err
+		}
+		blocks = append(blocks, raw)
 	}
 	if len(reply.Calls) == 0 && strings.TrimSpace(reply.Text) == "" && !reply.Paused && !reply.Full {
 		return inference.ErrCutOff
 	}
-	reply.Content, err = json.Marshal(blocks)
-	return err
+	kept, err := fromClaude(blocks)
+	if err != nil {
+		return err
+	}
+	reply.Content = inference.Pack(kept...)
+	return nil
 }
 
 func afterText(content []anthropic.BetaContentBlockUnion, at int) bool {
 	return at > 0 && at <= len(content) && content[at-1].Type == "text"
 }
 
+// webProgress is the step of a web lookup whose block just ended: running when it was asked, done with its result.
 func webProgress(message *anthropic.BetaMessage, index int) (step inference.Step, running, ok bool) {
 	if index < 0 || index >= len(message.Content) {
 		return step, false, false
 	}
-	read := func(i int) (block inference.WebBlock) {
-		raw, err := json.Marshal(message.Content[i].ToParam())
-		if err == nil {
-			_ = json.Unmarshal(raw, &block)
-		}
-		return block
+	raw := func(i int) json.RawMessage {
+		raw, _ := json.Marshal(message.Content[i].ToParam())
+		return raw
 	}
-	block := read(index)
+	block := message.Content[index]
 	switch {
-	case block.OnWeb():
-		return block.Step(nil), true, true
-	case inference.AnswersWeb(block.Type):
-		result := &inference.WebResult{}
-		_ = json.Unmarshal(block.Content, result)
+	case block.Type == "server_tool_use" && (block.Name == inference.WebSearch || block.Name == inference.WebFetch):
+		if asked, err := lookup(raw(index), nil); err == nil {
+			return asked.Step(), true, true
+		}
+	case answersWeb(block.Type):
 		for i := range index {
-			if asked := read(i); asked.OnWeb() && asked.ID == block.ToolUseID {
-				return asked.Step(result), false, true
+			if asked := message.Content[i]; asked.Type == "server_tool_use" && asked.ID == block.ToolUseID {
+				if done, err := lookup(raw(i), raw(index)); err == nil {
+					return done.Step(), false, true
+				}
 			}
 		}
 	}
