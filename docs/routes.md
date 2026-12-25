@@ -349,6 +349,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/reminders` | `internal/core/reminders/handlers.go` `ListReminders` | reminders.ListQuery | 200 base.Page[core/reminders.Reminder] |
 | POST `/api/v1/reminders` | `internal/core/reminders/handlers.go` `AddReminder` | reminders.ReminderInput | 201 reminders.Reminder |
 | GET `/api/v1/reminders/channels` | `internal/core/reminders/handlers.go` `ReminderChannels` |  | 200 base.Page[core/reminders.Channel] |
+| POST `/api/v1/reminders/runs/:run/snooze` | `internal/core/reminders/handlers.go` `SnoozeRun` | reminders.SnoozeInput | 200 reminders.Snoozed |
 | POST `/api/v1/reminders/preview` | `internal/core/reminders/handlers.go` `PreviewReminder` | reminders.PreviewInput | 200 reminders.Preview |
 | GET `/api/v1/reminders/:reminder` | `internal/core/reminders/handlers.go` `ShowReminder` |  | 200 reminders.Reminder |
 | POST `/api/v1/reminders/:reminder` | `internal/core/reminders/handlers.go` `ChangeReminder` | reminders.ReminderChange | 200 reminders.Reminder |

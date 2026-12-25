@@ -85,10 +85,10 @@ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY (s.state_group IN ('completed','cancelled')),w.due_date NULLS LAST,p.key,w.number;
 
 -- name: ReminderEntries :many
--- The runs of the caller's own reminders, newest first, 100 to a page.
-SELECT x.id,x.reminder_id,r.kind,r.title,x.body,x.status,x.reason,x.created_at,(x.read_at IS NOT NULL)::boolean AS seen,r.chat_id,x.message_id
+-- The runs of the caller's own reminders, newest first, 100 to a page. A snoozed run shows again when its time comes.
+SELECT x.id,x.reminder_id,r.kind,r.title,x.body,x.status,x.reason,x.created_at,greatest(x.created_at,coalesce(x.deliver_at,x.created_at))::timestamptz AS shown_at,(x.read_at IS NOT NULL)::boolean AS seen,r.chat_id,x.message_id
 FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id
-WHERE x.person_id=sqlc.arg(actor)::uuid AND x.status<>'running'
+WHERE x.person_id=sqlc.arg(actor)::uuid AND x.status<>'running' AND (x.deliver_at IS NULL OR x.deliver_at<=now())
  AND (sqlc.narg(before)::bigint IS NULL OR x.id<sqlc.narg(before)::bigint)
  AND (NOT sqlc.arg(unread)::boolean OR x.read_at IS NULL)
 ORDER BY x.id DESC LIMIT 100;
@@ -98,4 +98,5 @@ UPDATE reminder_runs SET read_at=CASE WHEN sqlc.arg(seen)::boolean THEN coalesce
 WHERE person_id=sqlc.arg(actor)::uuid AND id=ANY(sqlc.arg(ids)::bigint[]);
 
 -- name: ReadAllReminderEntries :exec
-UPDATE reminder_runs SET read_at=now() WHERE person_id=sqlc.arg(actor)::uuid AND read_at IS NULL AND status<>'running';
+UPDATE reminder_runs SET read_at=now() WHERE person_id=sqlc.arg(actor)::uuid AND read_at IS NULL AND status<>'running'
+ AND (deliver_at IS NULL OR deliver_at<=now());

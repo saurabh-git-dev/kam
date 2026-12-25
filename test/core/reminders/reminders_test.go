@@ -6,6 +6,7 @@ package reminders
 
 import (
 	"slices"
+	"strconv"
 	"testing"
 
 	"kam/test/harness"
@@ -87,12 +88,29 @@ func TestReminders(t *testing.T) {
 		t.Fatalf("inbox %+v", inbox.Items)
 	}
 	people.Admin.Post(t, "/api/v1/inbox/reminders/seen", map[string]any{"ids": []int64{inbox.Items[0].ID}, "seen": true}).Want(404)
-	me.Post(t, "/api/v1/inbox/reminders/seen", map[string]any{"ids": []int64{inbox.Items[0].ID}, "seen": true}).Want(204)
+	runID := inbox.Items[0].ID
+	me.Post(t, "/api/v1/inbox/reminders/seen", map[string]any{"ids": []int64{runID}, "seen": true}).Want(204)
 	me.Get(t, "/api/v1/inbox/reminders?unread=1").Want(200).JSON(&inbox)
 	if len(inbox.Items) != 0 {
 		t.Fatalf("still unread %+v", inbox.Items)
 	}
 	me.Post(t, "/api/v1/inbox/reminders/read-all", nil).Want(204)
+
+	// A snoozed run leaves the inbox until its time; only its owner can snooze it.
+	run := "/api/v1/reminders/runs/" + strconv.FormatInt(runID, 10)
+	people.Admin.Post(t, run+"/snooze", map[string]any{"for": "1h"}).Want(404)
+	me.Post(t, run+"/snooze", map[string]any{"for": "next year"}).Want(422)
+	var snoozed struct {
+		Until string `json:"until"`
+	}
+	me.Post(t, run+"/snooze", map[string]any{"for": "tomorrow"}).Want(200).JSON(&snoozed)
+	if snoozed.Until == "" {
+		t.Fatal("no time to come back")
+	}
+	me.Get(t, "/api/v1/inbox/reminders").Want(200).JSON(&inbox)
+	if len(inbox.Items) != 0 {
+		t.Fatalf("a snoozed run shows %+v", inbox.Items)
+	}
 
 	// Deleted, it is listed apart and can be restored.
 	var removed reminder

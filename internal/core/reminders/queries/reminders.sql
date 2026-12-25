@@ -100,3 +100,14 @@ FOR UPDATE OF x SKIP LOCKED;
 -- name: FinishDelivery :exec
 UPDATE reminder_runs SET pending=sqlc.arg(pending)::text[],attempts=sqlc.arg(attempts),deliver_at=sqlc.narg(deliver_at)::timestamptz
 WHERE id=sqlc.arg(id)::bigint;
+
+-- name: RunOf :one
+-- One of the person's runs, with what a snooze needs of its reminder.
+SELECT x.id,x.reminder_id,r.channels,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone
+FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id JOIN people o ON o.id=r.person_id
+WHERE x.id=sqlc.arg(id)::bigint AND x.person_id=sqlc.arg(person)::uuid AND x.status<>'running';
+
+-- name: SnoozeRun :execrows
+-- The run leaves the inbox until then, unread, and goes to its channels again.
+UPDATE reminder_runs SET deliver_at=sqlc.arg(until)::timestamptz,pending=sqlc.arg(pending)::text[],read_at=NULL,attempts=0
+WHERE id=sqlc.arg(id)::bigint AND person_id=sqlc.arg(person)::uuid;

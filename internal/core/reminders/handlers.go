@@ -2,6 +2,8 @@ package reminders
 
 import (
 	"errors"
+	"strconv"
+	"time"
 
 	"kam/internal/core/app"
 	"kam/internal/core/base"
@@ -74,6 +76,33 @@ func (s Handlers) ReminderChannels(c *gin.Context) {
 		return
 	}
 	base.List(c, list, "")
+}
+
+type SnoozeInput struct {
+	For string `json:"for" enum:"10m,1h,3h,tomorrow" doc:"How long: 10 minutes, 1 or 3 hours, or until 09:00 tomorrow in the reminder's time zone."`
+}
+
+type Snoozed struct {
+	Until time.Time `json:"until"`
+}
+
+// SnoozeRun takes one of the person's reminder runs out of the inbox until later, when it comes back unread.
+func (s Handlers) SnoozeRun(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("run"), 10, 64)
+	if err != nil {
+		base.Problem(c, base.NotFound, "")
+		return
+	}
+	var in SnoozeInput
+	if problems, ok := base.Read(c, &in, 1024); !ok || base.Refuse(c, problems...) {
+		return
+	}
+	me := base.Me(c).ID
+	until, err := s.Service.SnoozeRun(c.Request.Context(), me, id, in.For)
+	if !answered(c, err) {
+		s.Announce(c.Request.Context(), app.PersonChannel(me))
+		c.JSON(200, Snoozed{Until: until})
+	}
 }
 
 func (s Handlers) AddReminder(c *gin.Context) {
