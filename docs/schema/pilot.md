@@ -216,7 +216,7 @@ erDiagram
 | count | bigint |  | 1 |
 
 - CHECK ((length(name) <= 40))
-- CHECK ((topic = ANY (ARRAY['slack'::text, 'request'::text, 'suggestion'::text])))
+- CHECK (((topic = ANY (ARRAY['request'::text, 'suggestion'::text])) OR (topic ~~ 'chat:_%'::text)))
 - PRIMARY KEY (day, topic, name)
 
 ## pilot_messages

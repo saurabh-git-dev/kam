@@ -22,8 +22,9 @@ type Bot interface {
 	Asker(ctx context.Context, person uuid.UUID) (assistant.Asker, error)
 	// Assistant is Pilot AI, as a service the bot asks.
 	Assistant() assistant.Service
-	// CountUse counts what the bot was asked and how it went, for the numbers an admin sees.
-	CountUse(ctx context.Context, tx pgx.Tx, topics, names []string) error
+	// CountUse counts how a message to the bot went, for the numbers an admin sees: the outcome, such as understood,
+	// unsure or undone, under the service's kind, and the action the bot took, if any, among the requests.
+	CountUse(ctx context.Context, tx pgx.Tx, outcome string, action Action) error
 }
 
 // Rules are the bot's rules for reading a message, without AI, which need nothing but the text and what the sender

@@ -486,7 +486,7 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	if err := saving.q().CancelUndoneThreadPosts(ctx, queries.CancelUndoneThreadPostsParams{Undone: choice.Activity, Reverted: reverted}); err != nil {
 		return pilotReply{}, err
 	}
-	if err := saving.core.CountUse(ctx, saving.tx, []string{"slack"}, []string{"undone"}); err != nil {
+	if err := saving.core.CountUse(ctx, saving.tx, "undone", ""); err != nil {
 		return pilotReply{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -615,7 +615,7 @@ func (chat PilotChat) deleteCreated(ctx context.Context, selection string) (pilo
 		}
 		return chat.savedReply(ctx, selection, "I left "+selection+" as it is. Only the person who created it can undo that, and only until something else changes it.", "", nil)
 	}
-	if err := chat.core.CountUse(ctx, chat.tx, []string{"slack"}, []string{"undone"}); err != nil {
+	if err := chat.core.CountUse(ctx, chat.tx, "undone", ""); err != nil {
 		return pilotReply{}, err
 	}
 	text := "Undone. " + selection + " was deleted."

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"kam/internal/contracts/assistant"
+	"kam/internal/contracts/chat"
 	"kam/internal/core/access"
 	"kam/internal/core/chat/queries"
 
@@ -19,6 +20,10 @@ func (c chatCore) Asker(ctx context.Context, id uuid.UUID) (assistant.Asker, err
 
 func (c chatCore) Assistant() assistant.Service { return c.s.Pilot }
 
-func (c chatCore) CountUse(ctx context.Context, tx pgx.Tx, topics, names []string) error {
+func (c chatCore) CountUse(ctx context.Context, tx pgx.Tx, outcome string, action chat.Action) error {
+	topics, names := []string{"chat:" + c.kind}, []string{outcome}
+	if action != "" {
+		topics, names = append(topics, "request"), append(names, string(action))
+	}
 	return c.queries(tx).CountPilot(ctx, queries.CountPilotParams{Topics: topics, Names: names})
 }

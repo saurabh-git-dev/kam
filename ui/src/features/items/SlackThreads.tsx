@@ -5,11 +5,8 @@ import { Link2Off, ArrowUpRight } from "@kam/ui/icons"
 import { Button } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
 import type { ItemThread } from "@kam/api"
-import {
-    listCommentMessagesOptions,
-    listItemThreadsOptions,
-    slackApi,
-} from "../../shared/api/hooks/slack"
+import { listItemThreadsOptions, slackApi } from "../../shared/api/hooks/slack"
+import { useSlackMessages } from "../../providers/chat/slack/Source"
 import { itemAt } from "../../shared/api/hooks/items"
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
@@ -28,23 +25,6 @@ function useSlackThreads(itemURL: string) {
 }
 
 /** The Slack message a comment came from, or its shared copies. Empty for people who are not in the channel. */
-export function useSlackMessages(itemURL: string, commentId: number, expected = false) {
-    const messages = useQuery({
-        ...listCommentMessagesOptions(itemURL, itemAt(itemURL)),
-        retry: false,
-        staleTime: 60_000,
-        enabled: commentId > 0,
-        // A shared comment reaches Slack a few seconds later. Look for its link a few times, then stop.
-        refetchInterval: (query) =>
-            expected &&
-            query.state.dataUpdateCount < 6 &&
-            !query.state.data?.some((message) => message.commentId === commentId)
-                ? 5_000
-                : false,
-    })
-    return (messages.data ?? []).filter((message) => message.commentId === commentId)
-}
-
 const threadName = (threads: ItemThread[], index: number) =>
     (threads[index].channel ? "#" + threads[index].channel : "Slack thread") +
     (threads.length > 1 ? " (" + (index + 1) + ")" : "")

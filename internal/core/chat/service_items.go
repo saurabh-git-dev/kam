@@ -264,7 +264,7 @@ func (c chatCore) ListItems(ctx context.Context, person uuid.UUID, query chat.Li
 }
 
 func (c chatCore) MarkChange(ctx context.Context, tx pgx.Tx) error {
-	return c.queries(tx).MarkSlackSource(ctx)
+	return c.queries(tx).MarkChatSource(ctx, c.kind)
 }
 
 func (c chatCore) AddItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, item chat.NewItem) (uuid.UUID, int64, error) {

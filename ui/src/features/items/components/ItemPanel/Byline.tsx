@@ -5,7 +5,7 @@ import { safeLink } from "../../../../shared/lib/safeLink"
 import { DevelopmentEventRef, MergedBy } from "../../DevelopmentLinks"
 import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import { mergeComment } from "../../mergedEntries"
-import { SlackSource } from "../../SlackSource"
+import { chatSource } from "../../../../providers/registry"
 import { usePanel, type Entry } from "./context"
 
 export function Byline({ entry: h }: { entry: Entry }) {
@@ -23,9 +23,7 @@ export function Byline({ entry: h }: { entry: Entry }) {
                     asked by <Name id={asked.personId} name={asked.person} />
                 </span>
             )}
-            {h.via === "slack" && (
-                <SlackSource itemURL={url} commentId={h.field === "comment" ? h.id : 0} />
-            )}
+            <ChatSource via={h.via} itemURL={url} commentId={h.field === "comment" ? h.id : 0} />
             {h.via === "pilot" && <span className="text-muted"> with Pilot</span>}
             {h.via === "merge" && h.field === "state" && (
                 <span>
@@ -93,4 +91,11 @@ export function Answers({ one, all, always }: { one: Entry; all: Entry[]; always
             {words && ": " + words.slice(0, 90)}
         </p>
     )
+}
+
+function ChatSource({ via, ...at }: { via: string; itemURL: string; commentId: number }) {
+    const chat = chatSource(via)
+    if (!chat) return null
+    if (chat.Source) return <chat.Source {...at} />
+    return <span className="text-muted"> via {chat.name ?? chat.kind}</span>
 }

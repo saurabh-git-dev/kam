@@ -102,7 +102,7 @@ type AIRequestsBy struct {
 }
 
 type PilotCount struct {
-	Topic string `json:"topic" enum:"slack,request,suggestion"`
+	Topic string `json:"topic" doc:"request, suggestion, or chat: and the kind of a chat service for how its bot understood messages."`
 	Name  string `json:"name"`
 	Count int64  `json:"count"`
 }

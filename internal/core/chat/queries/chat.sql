@@ -98,8 +98,8 @@ ORDER BY CASE
  p.key,w.number DESC
 LIMIT sqlc.arg(max_items)::int;
 
--- name: MarkSlackSource :exec
-SELECT set_config('app.via','slack',true);
+-- name: MarkChatSource :exec
+SELECT set_config('app.via','chat:'||sqlc.arg(kind)::text,true);
 
 -- name: ItemsByNumber :many
 SELECT p.key AS project_key,w.number,w.id,w.title,s.name AS state,s.icon AS state_icon

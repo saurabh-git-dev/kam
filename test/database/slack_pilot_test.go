@@ -526,7 +526,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	sent = "1700000000.000001"
 
 	// Everything so far was saved from Slack, and changes made elsewhere are not marked.
-	if got := query("SELECT count(*)::text FROM item_activities WHERE via<>'slack'"); got != "0" {
+	if got := query("SELECT count(*)::text FROM item_activities WHERE via<>'chat:slack'"); got != "0" {
 		t.Fatalf("%s changes miss their source", got)
 	}
 	exec("INSERT INTO item_activities(item_id,actor,field,new_value) SELECT id,$1,'title','x' FROM work_items WHERE number=1", owner)
@@ -680,12 +680,12 @@ func TestSlackPilotMessages(t *testing.T) {
 	count := func(topic, name string) string {
 		return query("SELECT coalesce(sum(count),0)::text FROM pilot_counts WHERE topic=$1 AND name=$2", topic, name)
 	}
-	if count("slack", "understood") == "0" || count("slack", "undone") == "0" || count("request", "create") == "0" {
-		t.Fatal("messages were not counted", count("slack", "understood"), count("slack", "undone"), count("request", "create"))
+	if count("chat:slack", "understood") == "0" || count("chat:slack", "undone") == "0" || count("request", "create") == "0" {
+		t.Fatal("messages were not counted", count("chat:slack", "understood"), count("chat:slack", "undone"), count("request", "create"))
 	}
-	unclear := count("slack", "unsure")
+	unclear := count("chat:slack", "unsure")
 	say("UOWNER", "don't mark TST-1 as done <@UVIEWER>", "not sure what to do")
-	if count("slack", "unsure") == unclear {
+	if count("chat:slack", "unsure") == unclear {
 		t.Fatal("an unclear message was not counted")
 	}
 	// With two projects and none named, the card asks for a project first and has no status to show yet.

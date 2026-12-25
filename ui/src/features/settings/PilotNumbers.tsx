@@ -17,6 +17,7 @@ import {
     Tiles,
 } from "./components/PilotNumbers/Tables"
 import { productName } from "../../shared/lib/product"
+import { chatServices, chatSource } from "../../providers/registry"
 import { Filter, periods } from "./components/PilotSettings/Filter"
 import { Picker } from "./components/PilotSettings/Picker"
 
@@ -98,8 +99,13 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
     const count = (topic: string, name: string) =>
         data.counts.find((one) => one.topic === topic && one.name === name)?.count ?? 0
     const requests = sum("requests")
-    const understood = count("slack", "understood")
-    const messages = understood + count("slack", "unsure")
+    // Each chat service counts its own; the page adds them up.
+    const chat = (name: string) =>
+        data.counts
+            .filter((one) => one.name === name && chatSource(one.topic))
+            .reduce((all, one) => all + one.count, 0)
+    const understood = chat("understood")
+    const messages = understood + chat("unsure")
     const made = count("suggestion", "made")
     // Every call of a request counts once under its model. A model without a price has no cost.
     const models = data.by.filter((one) => one.kind === "model")
@@ -157,7 +163,9 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
             </section>
             <section className="space-y-4">
                 <div>
-                    <h3 className="font-semibold">Messages to Pilot in Slack</h3>
+                    <h3 className="font-semibold">
+                        Messages to Pilot in {chatServices.map((one) => one.name).join(" and ")}
+                    </h3>
                     <p className="text-muted">
                         {productName} understands these by rules, without AI. Counted since this
                         page exists.
@@ -167,8 +175,8 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                     rows={[
                         ["Messages", messages.toLocaleString()],
                         ["Understood", share(understood, messages)],
-                        ["Not understood", share(count("slack", "unsure"), messages)],
-                        ["Undone afterwards", count("slack", "undone").toLocaleString()],
+                        ["Not understood", share(chat("unsure"), messages)],
+                        ["Undone afterwards", chat("undone").toLocaleString()],
                     ]}
                 />
                 {messages > 0 && (

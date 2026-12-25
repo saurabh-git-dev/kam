@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { createElement, type ReactNode } from "react"
+import { createElement, type ComponentType, type ReactNode } from "react"
 import { MarkPair, type Mark } from "../shared/components/PlatformMarks"
 
 // The vendors the web app knows, one folder each in providers/<point>/<vendor>, as the server has them in
@@ -66,6 +66,14 @@ export type SignIn = {
     tested?: string
 }
 
+export type ChatService = {
+    kind: string
+    name: string
+    Mark: Mark
+    /** Where a change made from the service came from, after the name of who made it. */
+    Source?: ComponentType<{ itemURL: string; commentId: number }>
+}
+
 export type AIModel = {
     id: string
     Icon: Mark
@@ -89,6 +97,18 @@ export const signIns = loaded(
 export const aiModels = loaded(
     import.meta.glob<{ default: AIModel }>("./ai/*/index.ts", { eager: true }),
 ).toSorted((a, b) => a.rank - b.rank)
+
+export const chatServices = loaded(
+    import.meta.glob<{ default: ChatService }>("./chat/*/index.ts", { eager: true }),
+)
+
+export const chatService = (kind?: string) => chatServices.find((one) => one.kind === kind)
+
+/** The chat service that a source such as chat:slack names, as changes and counts carry it. */
+export const chatSource = (source: string) =>
+    source.startsWith("chat:")
+        ? { kind: source.slice(5), ...chatService(source.slice(5)) }
+        : undefined
 
 export const codeHost = (kind?: string) => codeHosts.find((one) => one.kind === kind)
 

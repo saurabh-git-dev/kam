@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { codeHost, codeHostFamilies, familyOf, signIn, signInMark, signIns } from "./registry"
+import {
+    chatSource,
+    codeHost,
+    codeHostFamilies,
+    familyOf,
+    signIn,
+    signInMark,
+    signIns,
+} from "./registry"
 
 describe("the provider registry", () => {
     it("knows every kind of code host the server has", () => {
@@ -29,5 +37,12 @@ describe("the provider registry", () => {
         expect(signIn("oidc")?.open).toBe(true)
         expect(signInMark("keycloak")).toBe(signIn("oidc")?.Mark)
         expect(signInMark("google")).toBe(signIn("google")?.Mark)
+    })
+
+    it("names the chat service of a change or count by its source", () => {
+        expect(chatSource("chat:slack")?.name).toBe("Slack")
+        expect(chatSource("chat:matrix")).toEqual({ kind: "matrix" })
+        expect(chatSource("app:Zapier")).toBeUndefined()
+        expect(chatSource("pilot")).toBeUndefined()
     })
 })

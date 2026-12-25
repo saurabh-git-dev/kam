@@ -30,8 +30,8 @@ const numbers = {
         },
     ],
     counts: [
-        { topic: "slack", name: "understood", count: 3 },
-        { topic: "slack", name: "unsure", count: 1 },
+        { topic: "chat:slack", name: "understood", count: 3 },
+        { topic: "chat:slack", name: "unsure", count: 1 },
         { topic: "request", name: "comment", count: 2 },
     ],
     daily: [
