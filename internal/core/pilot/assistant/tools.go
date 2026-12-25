@@ -322,11 +322,15 @@ func (t Tools) item(ctx context.Context, who Caller, project string, find querie
 	if err != nil {
 		return "", err
 	}
-	more, err := t.sources(ctx, who, project, item.ID)
+	files, err := t.itemFiles(ctx, who, project, item.ID)
 	if err != nil {
 		return "", err
 	}
-	about += more + newestComments(history)
+	more, err := t.sources(ctx, who, project, item.ID, files[0])
+	if err != nil {
+		return "", err
+	}
+	about += more + newestComments(history, who, project, files)
 	if !item.Archived && who.maySuggest(project) == nil {
 		n, err := t.names(ctx, who, project)
 		if err != nil {

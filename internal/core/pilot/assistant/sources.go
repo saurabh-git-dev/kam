@@ -90,39 +90,58 @@ func readable(name, kind string, size int64) bool {
 	return !holdsKeys(name) && size > 0 && size <= maxFile && (strings.HasPrefix(kind, "text/") || slices.ContainsFunc(textKinds, func(end string) bool { return strings.HasSuffix(name, end) }) || kind == "application/json" || kind == "application/xml")
 }
 
-func (t Tools) sources(ctx context.Context, who Caller, project string, item uuid.UUID) (string, error) {
-	var out strings.Builder
-	// Every file can be attached as a copy. Only where the project allows it can it be read.
-	if t.Sources != nil {
-		mayRead := slices.Contains(who.Files, project)
-		files, err := items.ListAttachments(ctx, t.DB, items.ListAttachmentsParams{ItemID: item, Key: project, Actor: who.Person})
-		if err != nil {
-			return "", err
+// itemFiles are the files of a work item by the comment they are on, 0 for the item itself. It is nil without Sources.
+func (t Tools) itemFiles(ctx context.Context, who Caller, project string, item uuid.UUID) (map[int64][]items.ListAttachmentsRow, error) {
+	if t.Sources == nil {
+		return nil, nil
+	}
+	files, err := items.ListAttachments(ctx, t.DB, items.ListAttachmentsParams{ItemID: item, Key: project, Actor: who.Person})
+	if err != nil {
+		return nil, err
+	}
+	byComment := map[int64][]items.ListAttachmentsRow{}
+	for _, file := range files {
+		byComment[file.CommentID] = append(byComment[file.CommentID], file)
+	}
+	return byComment, nil
+}
+
+// fileLines lists files with what read_file does with each, every line after indent. Every file can be attached as a
+// copy. Only where the project allows it can it be read.
+func fileLines(out *strings.Builder, who Caller, project, indent string, files []items.ListAttachmentsRow) {
+	mayRead := slices.Contains(who.Files, project)
+	for i, file := range files {
+		if i == 0 {
+			out.WriteString(indent + "Files:\n")
 		}
-		for i, file := range files {
-			if i == 0 {
-				out.WriteString("\nFiles:\n")
-			}
-			if i == maxRows {
-				fmt.Fprintf(&out, "[%d more files not shown]\n", len(files)-maxRows)
-				break
-			}
-			fmt.Fprintf(&out, "%s · %s · ID %s", line(file.FileName), fileSize(file.SizeBytes), file.ID)
-			switch {
-			case mayRead && readable(file.FileName, file.MediaType, file.SizeBytes):
-				out.WriteString(" · read_file reads it\n")
-			case mayRead && who.Download != nil && !holdsKeys(file.FileName):
-				if inline(file.MediaType, file.SizeBytes) {
-					out.WriteString(" · read_file shows it\n")
-				} else {
-					out.WriteString(" · read_file gives an address to save it\n")
-				}
-			case mayRead && who.Download == nil && viewable(file.MediaType, file.SizeBytes):
+		if i == maxRows {
+			fmt.Fprintf(out, "%s[%d more files not shown]\n", indent, len(files)-maxRows)
+			break
+		}
+		fmt.Fprintf(out, "%s%s · %s · ID %s", indent, line(file.FileName), fileSize(file.SizeBytes), file.ID)
+		switch {
+		case mayRead && readable(file.FileName, file.MediaType, file.SizeBytes):
+			out.WriteString(" · read_file reads it\n")
+		case mayRead && who.Download != nil && !holdsKeys(file.FileName):
+			if inline(file.MediaType, file.SizeBytes) {
 				out.WriteString(" · read_file shows it\n")
-			default:
-				out.WriteString(" · can be attached, but not read\n")
+			} else {
+				out.WriteString(" · read_file gives an address to save it\n")
 			}
+		case mayRead && who.Download == nil && viewable(file.MediaType, file.SizeBytes):
+			out.WriteString(" · read_file shows it\n")
+		default:
+			out.WriteString(" · can be attached, but not read\n")
 		}
+	}
+}
+
+// sources are the item's own files and its linked code. The files of comments are under the comments.
+func (t Tools) sources(ctx context.Context, who Caller, project string, item uuid.UUID, files []items.ListAttachmentsRow) (string, error) {
+	var out strings.Builder
+	if len(files) > 0 {
+		out.WriteString("\n")
+		fileLines(&out, who, project, "", files)
 	}
 	if t.Sources != nil && slices.Contains(who.Code, project) {
 		found, err := t.Sources.Code(ctx, who, project, item)

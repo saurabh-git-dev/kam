@@ -78,6 +78,11 @@ func readComments(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	if len(rows) == 0 {
 		return "No comments.", nil
 	}
+	files, err := t.itemFiles(ctx, who, project, item)
+	if err != nil {
+		return "", err
+	}
+	on := commentFiles{who, project, files}
 	var out strings.Builder
 	for _, one := range rows {
 		indent := ""
@@ -85,11 +90,23 @@ func readComments(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 			indent = "  "
 		}
 		fmt.Fprintf(&out, "%sComment %d, %s by %s: %s\n", indent, one.ID, one.At.Time.UTC().Format("2006-01-02 15:04"), line(one.Name), commentText(one.ID, one.NewValue))
+		on.write(&out, indent, one.ID)
 	}
 	if next != 0 {
 		fmt.Fprintf(&out, more, next)
 	}
 	return out.String(), nil
+}
+
+// commentFiles are the files attached to the comments of one item, written under the comment they are on.
+type commentFiles struct {
+	who       Caller
+	project   string
+	byComment map[int64][]items.ListAttachmentsRow
+}
+
+func (c commentFiles) write(out *strings.Builder, indent string, comment int64) {
+	fileLines(out, c.who, c.project, indent+"  ", c.byComment[comment])
 }
 
 func commentText(id int64, body string) string {
@@ -106,7 +123,8 @@ func commentLine(one items.ItemHistoryRow) string {
 }
 
 // newestComments is what get_item says of an item's log. The other tools read the rest.
-func newestComments(history []items.ItemHistoryRow) string {
+func newestComments(history []items.ItemHistoryRow, who Caller, project string, files map[int64][]items.ListAttachmentsRow) string {
+	on := commentFiles{who, project, files}
 	var comments []items.ItemHistoryRow
 	for _, entry := range history {
 		if entry.Field == "comment" {
@@ -126,6 +144,7 @@ func newestComments(history []items.ItemHistoryRow) string {
 	}
 	for _, one := range comments {
 		out.WriteString(commentLine(one))
+		on.write(&out, "", one.ID)
 	}
 	switch changes {
 	case 0:
@@ -156,14 +175,19 @@ func readComment(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 	if err != nil {
 		return "", err
 	}
-	if whole := threadText(rows, input.Comment, false); len(whole) <= maxResult {
+	files, err := t.itemFiles(ctx, who, project, item)
+	if err != nil {
+		return "", err
+	}
+	on := commentFiles{who, project, files}
+	if whole := threadText(rows, on, input.Comment, false); len(whole) <= maxResult {
 		return whole, nil
 	}
-	return threadText(rows, input.Comment, true), nil
+	return threadText(rows, on, input.Comment, true), nil
 }
 
 // threadText writes a thread. When it is too long as a whole, only the comment that was asked for is given in full.
-func threadText(rows []items.ThreadCommentsRow, asked int64, long bool) string {
+func threadText(rows []items.ThreadCommentsRow, on commentFiles, asked int64, long bool) string {
 	var out strings.Builder
 	for _, one := range rows {
 		indent := ""
@@ -179,6 +203,9 @@ func threadText(rows []items.ThreadCommentsRow, asked int64, long bool) string {
 			body = whole(one.Body)
 		}
 		fmt.Fprintf(&out, "%sComment %d, %s by %s: %s\n", indent, one.ID, one.CreatedAt.Time.UTC().Format("2006-01-02 15:04"), line(one.Author), body)
+		if !one.DeletedAt.Valid {
+			on.write(&out, indent, one.ID)
+		}
 	}
 	return out.String()
 }
