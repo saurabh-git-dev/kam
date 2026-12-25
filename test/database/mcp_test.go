@@ -104,7 +104,14 @@ func testMCP(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, or
 			}
 		}
 	}
-	if err := json.Unmarshal(send(200, "POST", robins, list, "MCP-Protocol-Version", "2025-06-18").Body.Bytes(), &tools); err != nil || len(tools.Result.Tools) != len(assistant.Lookups) {
+	// Robin's token reads projects and the wiki, not reminders.
+	readable := 0
+	for _, one := range assistant.Lookups {
+		if assistant.LookupRight(one) != "reminders.read" {
+			readable++
+		}
+	}
+	if err := json.Unmarshal(send(200, "POST", robins, list, "MCP-Protocol-Version", "2025-06-18").Body.Bytes(), &tools); err != nil || len(tools.Result.Tools) != readable {
 		t.Fatal(err, tools)
 	}
 	for _, tool := range tools.Result.Tools {

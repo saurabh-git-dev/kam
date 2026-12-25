@@ -97,8 +97,15 @@ func TestPilotReminders(t *testing.T) {
 		t.Helper()
 		call("rem-owner", "POST", "/integrations/ai", fmt.Sprintf(`{"enabled":true,"personDailyAllowance":%g,"teamMonthlyAllowance":500}`, day), 204)
 	}
-	call("rem-owner", "POST", "/integrations/ai/registry/anthropic/defaults", "", 200)
-	call("rem-owner", "POST", "/integrations/ai/accounts/anthropic", `{"name":"Default","allModels":true,"enabled":true,"key":"sk-ant-fixture-key-for-tests-1234"}`, 201)
+	// The tests share this database: another may have added the account already.
+	var accounts int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM ai_accounts").Scan(&accounts); err != nil {
+		t.Fatal(err)
+	}
+	if accounts == 0 {
+		call("rem-owner", "POST", "/integrations/ai/registry/anthropic/defaults", "", 200)
+		call("rem-owner", "POST", "/integrations/ai/accounts/anthropic", `{"name":"Default","allModels":true,"enabled":true,"key":"sk-ant-fixture-key-for-tests-1234"}`, 201)
+	}
 	exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank)
 SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
 WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
