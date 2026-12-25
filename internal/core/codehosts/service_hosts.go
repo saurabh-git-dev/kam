@@ -5,7 +5,6 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -84,63 +83,4 @@ func CodeHostAccount(ctx context.Context, kind, address, token string) (codehost
 func Unwatch(ctx context.Context, host codehost.Host, id, hook int64) bool {
 	repo, err := host.Repository(ctx, id) // It may have another name now.
 	return err == nil && host.Unwatch(ctx, repo.Path, hook) == nil
-}
-
-// MoveSharedHooks gives each webhook that still shares the secret of its host one of its own. The new webhook
-// is added before the old one is taken away, so no message is lost. A repository that cannot be moved now, for example
-// because the admin token may no longer add webhooks, keeps its old webhook and is tried again later.
-func (s Service) MoveSharedHooks(ctx context.Context) (moved int, err error) {
-	rows, err := s.Queries.SharedSecretCodeHostRepositories(ctx)
-	if err != nil {
-		return 0, err
-	}
-	hosts := map[uuid.UUID]queries.CodeHost{}
-	var failures []error
-	for _, one := range rows {
-		row, ok := hosts[one.HostID]
-		if !ok {
-			if row, err = s.Queries.CodeHost(ctx, one.HostID); err != nil {
-				failures = append(failures, err)
-				continue
-			}
-			hosts[one.HostID] = row
-		}
-		if err := s.moveSharedHook(ctx, row, one); err != nil {
-			s.NoteError(ctx, "host:"+row.ID.String(), "Giving a webhook a secret of its own", err)
-			failures = append(failures, err)
-			continue
-		}
-		moved++
-	}
-	return moved, errors.Join(failures...)
-}
-
-func (s Service) moveSharedHook(ctx context.Context, row queries.CodeHost, one queries.SharedSecretCodeHostRepositoriesRow) error {
-	ctx, cancel := CodeHostContext(ctx)
-	defer cancel()
-	host, err := s.OpenCodeHost(row)
-	if err != nil {
-		return err
-	}
-	secret, err := s.IntegrationCipher.Open(nil, nil, row.EncryptedSecret, CodeHostSecretScope(row.ID))
-	if err != nil {
-		return err
-	}
-	repo, err := host.Repository(ctx, one.RepositoryID)
-	if err != nil {
-		return err
-	}
-	hook, err := host.Watch(ctx, repo.Path, HookAddress(s.Origin, row.ID, one.RepositoryID), RepositorySecret(secret, one.RepositoryID))
-	if err != nil {
-		return err
-	}
-	count, err := s.Queries.MoveCodeHostHook(ctx, queries.MoveCodeHostHookParams{HostID: row.ID, RepositoryID: one.RepositoryID, NewHookID: hook, OldHookID: one.HookID})
-	if err != nil || count == 0 {
-		// Removed or moved by someone else meanwhile.
-		_ = host.Unwatch(ctx, repo.Path, hook)
-		return err
-	}
-	// The old address refuses this repository from now on, so an old webhook that stays only fails.
-	_ = host.Unwatch(ctx, repo.Path, one.HookID)
-	return nil
 }

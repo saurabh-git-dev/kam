@@ -119,7 +119,6 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | Route | Handler | Reads | Answers |
 | --- | --- | --- | --- |
 | POST `/api/webhooks/github` | `internal/integrations/github/intake.go` `GitHubWebhook` | application/json | 202, 204 |
-| POST `/api/webhooks/code/:host` | `internal/core/codehosts/handlers_links.go` `CodeHostWebhook` | application/json | 200, 202, 204 |
 | POST `/api/webhooks/code/:host/:repository` | `internal/core/codehosts/handlers_links.go` `CodeHostRepositoryWebhook` | application/json | 200, 202, 204 |
 | GET `/api/v1/integrations/github/account` | `internal/integrations/github/accounts.go` `GitHubAccountStatus` |  | 200 github.GitHubAccountStatusAnswer |
 | POST `/api/v1/integrations/github/account/authorize` | `internal/integrations/github/accounts.go` `StartGitHubAccount` | provider.LinkInput | 200 provider.AuthorizeAnswer |

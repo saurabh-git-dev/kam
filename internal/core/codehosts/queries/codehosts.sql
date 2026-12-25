@@ -32,14 +32,7 @@ SELECT r.host_id,r.repository_id,r.hook_id,r.name,r.last_event,r.last_event_at,
 FROM code_host_repositories r JOIN code_hosts h ON h.id=r.host_id ORDER BY lower(r.name),r.repository_id;
 
 -- name: CodeHostRepository :one
-SELECT repository_id,name,hook_id,own_secret FROM code_host_repositories WHERE host_id=$1 AND repository_id=$2;
-
--- name: SharedSecretCodeHostRepositories :many
-SELECT host_id,repository_id,hook_id FROM code_host_repositories WHERE NOT own_secret ORDER BY host_id,repository_id LIMIT 200;
-
--- name: MoveCodeHostHook :execrows
-UPDATE code_host_repositories SET hook_id=sqlc.arg(new_hook_id)::bigint,own_secret=true
-WHERE host_id=$1 AND repository_id=$2 AND hook_id=sqlc.arg(old_hook_id)::bigint AND NOT own_secret;
+SELECT repository_id,name,hook_id FROM code_host_repositories WHERE host_id=$1 AND repository_id=$2;
 
 -- A delivery that was read before gives no row.
 -- name: RecordCodeHostDelivery :execrows

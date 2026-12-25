@@ -8,7 +8,6 @@ import (
 
 // WebhookRoutes are called by the hosts themselves. The providers of code hosts add their own hooks first.
 func (s Handlers) WebhookRoutes(router *spec.Group) {
-	router.POST(CodeHostWebhookPath, s.CodeHostWebhook).Says("An event, sent by a connected code host").ReadsRaw("application/json").Returns(200, nil).Returns(202, nil).Returns(204, nil).Problems(400, 401, 404, 413, 500).Is(base.Signed)
 	router.POST(CodeHostRepositoryWebhookPath, s.CodeHostRepositoryWebhook).Says("An event of one repository, sent by a connected code host").ReadsRaw("application/json").Returns(200, nil).Returns(202, nil).Returns(204, nil).Problems(400, 401, 404, 413, 500).Is(base.Signed)
 }
 

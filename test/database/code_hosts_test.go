@@ -16,7 +16,6 @@ import (
 	"github.com/google/uuid"
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/app"
-	"kam/internal/core/codehosts"
 	"kam/test/fakes"
 )
 
@@ -259,46 +258,6 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	}
 	exec("DELETE FROM code_host_objects WHERE host=$1 AND repository_id=70 AND number=11", host70)
 
-	// Webhooks from before share the secret of their host and send to its address. They keep working until kam has
-	// moved them to a webhook of their own, and then the old address refuses them.
-	var sealed []byte
-	if err := db.QueryRow(ctx, "SELECT encrypted_secret FROM code_hosts WHERE id=$1", host70).Scan(&sealed); err != nil {
-		t.Fatal(err)
-	}
-	shared, err := s.IntegrationCipher.Open(nil, nil, sealed, codehosts.CodeHostSecretScope(uuid.MustParse(host70)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	exec("UPDATE code_host_repositories SET own_secret=false WHERE host_id=$1", host70)
-	own := secret
-	send(401, "pull_request", eleven("Not yet moved", soon(5)))
-	secret, hook = string(shared), "/api/webhooks/code/"+host70
-	send(202, "pull_request", eleven("Old hook", soon(5)))
-	if got := title(); got != "Old hook" {
-		t.Fatalf("title %q", got)
-	}
-	var unhooked int
-	set(func() { fake.Hook, unhooked = nil, fake.Unhooked })
-	if moved, err := codehosts.NewService(&s).MoveSharedHooks(ctx); moved != 1 || err != nil {
-		t.Fatalf("moved %d: %v", moved, err)
-	}
-	config, _ = fake.Hook["config"].(map[string]any)
-	if config["url"] != "https://kam.example.test/api/webhooks/code/"+host70+"/70" || config["secret"] != own || fake.Unhooked != unhooked+1 {
-		t.Fatalf("moved to %v, %d removed", fake.Hook, fake.Unhooked-unhooked)
-	}
-	if n := count("SELECT count(*) FROM code_host_repositories WHERE host_id=$1 AND own_secret AND hook_id=900", host70); n != 1 {
-		t.Fatal("the webhook was not moved")
-	}
-	if moved, err := codehosts.NewService(&s).MoveSharedHooks(ctx); moved != 0 || err != nil {
-		t.Fatalf("moved %d again: %v", moved, err)
-	}
-	send(401, "pull_request", eleven("Forged", soon(6)))
-	secret, hook = own, "/api/webhooks/code/"+host70+"/70"
-	send(202, "pull_request", eleven("New hook", soon(6)))
-	if got := title(); got != "New hook" {
-		t.Fatalf("title %q", got)
-	}
-	set(func() { fake.Unhooked = unhooked })
 	exec("DELETE FROM code_host_objects WHERE host=$1 AND repository_id=70 AND number=11", host70)
 	good := secret
 	secret = "wrong"

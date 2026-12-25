@@ -90,7 +90,6 @@ END |
 | hook_id | bigint |  |  |
 | last_event | text | yes |  |
 | last_event_at | timestamp with time zone | yes |  |
-| own_secret | boolean |  | true |
 
 - CHECK ((repository_id > 0))
 - FOREIGN KEY (host_id) REFERENCES code_hosts(id) ON DELETE CASCADE

@@ -21,7 +21,7 @@ func TestFlags(t *testing.T) {
 		base.Personal:         {"/api/v1/projects/:key/views", "/api/v1/projects/:key/views/:id", "/api/v1/projects/:key/views/:id/remove", "/api/v1/projects/:key/views/chosen", "/api/v1/projects/:key/items/:item/viewed"},
 		base.BeforeLinking:    {"/api/me", "/api/sign-in-providers", "/api/sign-in-providers/:provider/link"},
 		base.AnyOrigin:        {oauth.OAuthPath + "/token", oauth.OAuthPath + "/revoke", oauth.MCPPath, mcp.UploadPath + ":token", mcp.DownloadPath + ":token"},
-		base.Signed:           {codehosts.CodeHostWebhookPath, codehosts.CodeHostRepositoryWebhookPath},
+		base.Signed:           {codehosts.CodeHostRepositoryWebhookPath},
 	}
 	all := Describe().Routes
 	// The providers' webhooks, and their routes about an item that only post a comment, as each declares them.

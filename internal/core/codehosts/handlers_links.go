@@ -19,12 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// CodeHostWebhookPath takes messages from the webhooks that were added before each repository had its own,
-// until kam has moved them. CodeHostRepositoryWebhookPath takes messages from one repository.
-const (
-	CodeHostWebhookPath           = "/api/webhooks/code/:host"
-	CodeHostRepositoryWebhookPath = "/api/webhooks/code/:host/:repository"
-)
+// CodeHostRepositoryWebhookPath takes messages from the webhook of one repository.
+const CodeHostRepositoryWebhookPath = "/api/webhooks/code/:host/:repository"
 
 // CodeHostRepositoryWebhook takes messages from the webhook of one repository that an admin connected. Each has its own
 // secret, and a message about another repository is refused.
@@ -37,13 +33,7 @@ func (s Handlers) CodeHostRepositoryWebhook(c *gin.Context) {
 	s.codeHostWebhook(c, id)
 }
 
-// CodeHostWebhook takes messages signed with the secret of the host, only for repositories whose webhook was not moved.
-func (s Handlers) CodeHostWebhook(c *gin.Context) { s.codeHostWebhook(c, 0) }
-
-var errWrongHook = errors.New("the message is about a repository that this webhook is not for")
-
-// codeHostWebhook reads a message of the webhook of one repository, or with repo 0 one of the webhooks that share the
-// secret of their host.
+// codeHostWebhook reads a message of the webhook of one repository.
 func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 	id, err := uuid.Parse(c.Param("host"))
 	if err != nil {
@@ -78,11 +68,8 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 		}
 		base.Problem(c, base.Unauthorized, "")
 	}
-	if repo != 0 {
-		secret = []byte(RepositorySecret(secret, repo))
-	}
-	event, err := host.Event(c.Request.Header, body, string(secret))
-	if errors.Is(err, codehost.ErrSignature) || err == nil && repo != 0 && event.Repository.ID != repo {
+	event, err := host.Event(c.Request.Header, body, RepositorySecret(secret, repo))
+	if errors.Is(err, codehost.ErrSignature) || err == nil && event.Repository.ID != repo {
 		reject()
 		return
 	}
@@ -97,12 +84,8 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 		if _, err := q.HoldCodeHost(ctx, row.ID); err != nil {
 			return err
 		}
-		source, err := q.CodeHostRepository(ctx, queries.CodeHostRepositoryParams{HostID: row.ID, RepositoryID: event.Repository.ID})
-		if err != nil {
+		if _, err := q.CodeHostRepository(ctx, queries.CodeHostRepositoryParams{HostID: row.ID, RepositoryID: event.Repository.ID}); err != nil {
 			return err
-		}
-		if source.OwnSecret != (repo != 0) {
-			return errWrongHook
 		}
 		if event.Delivery != "" {
 			count, err := q.RecordCodeHostDelivery(ctx, queries.RecordCodeHostDeliveryParams{HostID: row.ID, Delivery: event.Delivery})
@@ -117,9 +100,6 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 		return err
 	})
 	switch {
-	case errors.Is(err, errWrongHook):
-		reject()
-		return
 	case errors.Is(err, pgx.ErrNoRows):
 		// Not connected, or not any more.
 		c.Status(http.StatusNoContent)
