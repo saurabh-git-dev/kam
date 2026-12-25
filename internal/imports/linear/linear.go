@@ -1,4 +1,4 @@
-package imports
+package linear
 
 import (
 	"bytes"
@@ -27,7 +27,7 @@ func NewLinear(apiKey, teamKey string, o importer.Options) importer.Source {
 	return &linear{api: "https://api.linear.app/graphql", key: apiKey, team: strings.TrimSpace(teamKey), o: o}
 }
 
-func (l *linear) Name() string { return "linear" }
+func (l *linear) Name() string { return Kind }
 
 const linearTeamQuery = `query Team($key: String!) {
   teams(filter: {key: {eq: $key}}) { nodes { id key name } }

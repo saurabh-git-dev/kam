@@ -27,7 +27,7 @@ func NewHandlers(b base.Controller, service Service) Handlers {
 	return Handlers{Controller: b, Queries: queries.New(b.DB), Service: service}
 }
 
-const mostCSV = 20 << 20
+const mostFile = 20 << 20
 
 func (s Handlers) ListImports(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -80,24 +80,26 @@ func raw(value []byte, empty string) json.RawMessage {
 	return value
 }
 
-// StartImport reads what the admin typed, or the CSV file, and starts the import in the background. The token is used
+// StartImport reads what the admin typed, or the file, and starts the import in the background. The token is used
 // by this process for this run only; it is not stored or logged.
 func (s Handlers) StartImport(c *gin.Context) {
 	var input Request
 	if strings.HasPrefix(c.ContentType(), "multipart/") {
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, mostCSV+1<<20)
+		kind, name := fileImporter()
+		tooBig := "Choose a " + name + " file of at most 20 MB."
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, mostFile+1<<20)
 		file, header, err := c.Request.FormFile("file")
 		if err != nil {
-			base.Problem(c, base.BadRequest, "Choose a CSV file of at most 20 MB.")
+			base.Problem(c, base.BadRequest, tooBig)
 			return
 		}
 		defer file.Close()
-		data, err := io.ReadAll(io.LimitReader(file, mostCSV+1))
-		if err != nil || len(data) > mostCSV {
-			base.Problem(c, base.BadRequest, "Choose a CSV file of at most 20 MB.")
+		data, err := io.ReadAll(io.LimitReader(file, mostFile+1))
+		if err != nil || len(data) > mostFile {
+			base.Problem(c, base.BadRequest, tooBig)
 			return
 		}
-		input = Request{Source: "csv", FileName: header.Filename, File: data,
+		input = Request{Source: kind, FileName: header.Filename, File: data,
 			OnlyOpen: c.PostForm("onlyOpen") == "true", NoComments: true}
 	} else if !base.BindUpTo(c, &input, 65536) {
 		return

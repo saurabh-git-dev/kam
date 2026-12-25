@@ -1,4 +1,4 @@
-package imports
+package csv
 
 import (
 	"context"
@@ -6,14 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"kam/internal/contracts/importer"
-	"kam/internal/core/imports/queries"
 )
 
 func readCSV(t *testing.T, o importer.Options) (importer.Batch, importer.Columns) {
 	t.Helper()
-	data, err := os.ReadFile("testdata/csv/work.csv")
+	data, err := os.ReadFile("testdata/work.csv")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,52 +70,5 @@ func TestCSVNeedsTitle(t *testing.T) {
 	batch, err := NewCSV("x.csv", []byte("\xef\xbb\xbfTitle;Status\nOne;Done\n"), importer.Options{}).Fetch(context.Background(), func(int) {})
 	if err != nil || len(batch.Items) != 1 || batch.Items[0].Key != "title:one" {
 		t.Fatal(err, batch)
-	}
-}
-
-func TestCleanText(t *testing.T) {
-	batch, _ := readCSV(t, importer.Options{})
-	got := cleanText(batch.Items[0].Description, "")
-	if strings.Contains(got, "abcdefgh12345678") {
-		t.Fatalf("a secret was kept: %q", got)
-	}
-	title := cleanTitle(batch.Items[2].Title)
-	if got := cleanText(title, ""); strings.Contains(got, "](person:") {
-		t.Fatalf("a mention was made: %q", got)
-	}
-	long := cleanText(strings.Repeat("a", 20000), "https://tracker.example.com/1")
-	if len([]rune(long)) != 10000 || !strings.HasSuffix(long, "https://tracker.example.com/1.") {
-		t.Fatalf("%d %q", len([]rune(long)), long[len(long)-60:])
-	}
-	if cleanTitle("  ") != "(no title)" || sourceLink("javascript:alert(1)") != "" {
-		t.Fatal("bad title or link kept")
-	}
-}
-
-func TestSuggest(t *testing.T) {
-	todo, doing, done, dropped := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-	states := []queries.ImportStatesRow{
-		{ID: todo, Name: "Todo", StateGroup: "unstarted"},
-		{ID: doing, Name: "In Progress", StateGroup: "started", Aliases: []string{"Doing", "open"}},
-		{ID: done, Name: "Done", StateGroup: "completed"},
-		{ID: dropped, Name: "Cancelled", StateGroup: "cancelled"},
-	}
-	found := []importer.Item{
-		{Status: importer.Status{Name: "doing", Kind: "started"}},
-		{Status: importer.Status{Name: "Shipped", Kind: "completed"}},
-		{Status: importer.Status{Name: "Shipped", Kind: "completed"}},
-		{Status: importer.Status{Name: "Icebox", Kind: "backlog"}},
-		{Status: importer.Status{Name: "Won't do", Kind: "cancelled"}},
-		{Status: importer.Status{Name: "Open", Kind: "unstarted"}},
-	}
-	got := Suggest(found, states)
-	want := map[string]uuid.UUID{"doing": doing, "Shipped": done, "Icebox": todo, "Won't do": dropped, "Open": todo}
-	for _, c := range got {
-		if c.State != want[c.Name].String() {
-			t.Errorf("%s → %s", c.Name, c.State)
-		}
-	}
-	if len(got) != 5 || got[1].Count != 2 {
-		t.Fatalf("%+v", got)
 	}
 }

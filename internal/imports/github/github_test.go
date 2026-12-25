@@ -1,10 +1,11 @@
-package imports
+package github
 
 import (
 	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -38,7 +39,7 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	dir := filepath.Join("testdata", "github")
+	dir := "testdata"
 	switch r.URL.Path {
 	case "/repos/example-org/web-app/issues":
 		if q.Get("per_page") != "100" {
@@ -176,7 +177,7 @@ func TestGitHubNoSubIssues(t *testing.T) {
 	f := &fakeGitHub{answer: func(w http.ResponseWriter, r *http.Request) bool {
 		if strings.HasSuffix(r.URL.Path, "/sub_issues") {
 			w.WriteHeader(http.StatusNotFound)
-			serveRecordedJSON(t, w, filepath.Join("testdata", "github", "not_found.json"))
+			serveRecordedJSON(t, w, filepath.Join("testdata", "not_found.json"))
 			return true
 		}
 		return false
@@ -200,11 +201,11 @@ func TestGitHubErrors(t *testing.T) {
 	}{
 		{"bad token", func(w http.ResponseWriter) {
 			w.WriteHeader(http.StatusUnauthorized)
-			serveRecordedJSON(t, w, filepath.Join("testdata", "github", "bad_credentials.json"))
+			serveRecordedJSON(t, w, filepath.Join("testdata", "bad_credentials.json"))
 		}, "GitHub refused the token. Check it and that it can read example-org/web-app."},
 		{"no repository", func(w http.ResponseWriter) {
 			w.WriteHeader(http.StatusNotFound)
-			serveRecordedJSON(t, w, filepath.Join("testdata", "github", "not_found.json"))
+			serveRecordedJSON(t, w, filepath.Join("testdata", "not_found.json"))
 		}, "GitHub has no repository example-org/web-app that this token can read."},
 		{"rate limit", func(w http.ResponseWriter) {
 			w.Header().Set("X-RateLimit-Remaining", "0")
@@ -274,7 +275,18 @@ func TestGitHubWithoutToken(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "without a token") {
 		t.Fatal(err)
 	}
-	if _, err := Open(Request{Source: "github", Repository: "example-org/public"}); err != nil {
+	if _, err := open(importer.Request{Repository: "example-org/public"}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func serveRecordedJSON(t *testing.T, w http.ResponseWriter, name string) {
+	b, err := os.ReadFile(name)
+	if err != nil {
+		t.Errorf("read %s: %v", name, err)
+		http.Error(w, "missing", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
 }

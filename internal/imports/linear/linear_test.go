@@ -1,4 +1,4 @@
-package imports
+package linear
 
 import (
 	"context"
@@ -67,7 +67,7 @@ func (f *fakeLinear) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.t.Errorf("unexpected cursor %v", req.Variables["after"])
 		}
 	}
-	serveRecordedJSON(f.t, w, filepath.Join("testdata", "linear", file))
+	serveRecordedJSON(f.t, w, filepath.Join("testdata", file))
 }
 
 func serveRecordedJSON(t *testing.T, w http.ResponseWriter, name string) {
@@ -208,7 +208,7 @@ func TestLinearErrors(t *testing.T) {
 	}{
 		{"graphql auth", func(w http.ResponseWriter) {
 			w.WriteHeader(http.StatusBadRequest)
-			b, _ := os.ReadFile(filepath.Join("testdata", "linear", "auth_error.json"))
+			b, _ := os.ReadFile(filepath.Join("testdata", "auth_error.json"))
 			_, _ = w.Write(b)
 		}, "Linear refused the API key. Check it and that it can read team ENG."},
 		{"http 401", func(w http.ResponseWriter) {
@@ -216,7 +216,7 @@ func TestLinearErrors(t *testing.T) {
 		}, "Linear refused the API key. Check it and that it can read team ENG."},
 		{"rate limited", func(w http.ResponseWriter) {
 			w.WriteHeader(http.StatusBadRequest)
-			b, _ := os.ReadFile(filepath.Join("testdata", "linear", "ratelimited.json"))
+			b, _ := os.ReadFile(filepath.Join("testdata", "ratelimited.json"))
 			_, _ = w.Write(b)
 		}, "Linear asks to wait; try again in a few minutes."},
 		{"http 429", func(w http.ResponseWriter) {

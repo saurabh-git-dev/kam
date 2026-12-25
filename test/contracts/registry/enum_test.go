@@ -17,6 +17,7 @@ func TestEnumValues(t *testing.T) {
 		"@codehost-family": {"gitlab", "gitea", "forgejo"},
 		"@inference":       {"anthropic", "openai"},
 		"@signin":          {"oidc", "google", "github"},
+		"@importer":        {"linear", "jira", "github"},
 	} {
 		if got := base.EnumValues(tag); !slices.Equal(got, want) {
 			t.Errorf("%s gives %v, want %v", tag, got, want)

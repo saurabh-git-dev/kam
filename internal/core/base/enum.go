@@ -7,6 +7,7 @@ import (
 	"kam/internal/contracts/auth"
 	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/importer"
 	"kam/internal/contracts/inference"
 )
 
@@ -23,6 +24,16 @@ var lists = map[string]func() []string{
 	},
 	"icon":   icon.Names,
 	"signin": auth.Kinds,
+	// The importers whose fields come in a request; one that reads a file gets it as a form.
+	"importer": func() []string {
+		var kinds []string
+		for _, one := range importer.Importers.All() {
+			if !one.Impl.File {
+				kinds = append(kinds, one.Kind)
+			}
+		}
+		return kinds
+	},
 	// The families of those hosts, which is what the pages of Integrations show.
 	"codehost-family": func() []string {
 		var names []string

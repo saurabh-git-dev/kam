@@ -1,4 +1,4 @@
-package imports
+package jira
 
 import (
 	"context"
@@ -64,7 +64,7 @@ func (f *fakeJira) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := os.ReadFile(filepath.Join("testdata", "jira", file))
+	data, err := os.ReadFile(filepath.Join("testdata", file))
 	if err != nil {
 		f.t.Fatal(err)
 	}

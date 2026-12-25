@@ -1,4 +1,4 @@
-package imports
+package jira
 
 import (
 	"context"
@@ -51,7 +51,7 @@ func jiraBase(site string) string {
 	return "https://" + strings.ToLower(u.Host)
 }
 
-func (j *jira) Name() string { return "jira" }
+func (j *jira) Name() string { return Kind }
 
 func (j *jira) Fetch(ctx context.Context, found func(int)) (importer.Batch, error) {
 	b := importer.Batch{Site: j.site(), Label: "Jira " + j.project}

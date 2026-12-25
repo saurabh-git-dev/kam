@@ -52,7 +52,11 @@ var (
 // their own.
 var ImportedAuthor = uuid.MustParse("00000000-0000-4000-8000-000000000002")
 
-var Trackers = map[string]string{"linear": "Linear", "jira": "Jira", "github": "GitHub", "csv": "CSV"}
+// trackerName is what people call the tracker of an importer, such as Jira.
+func trackerName(kind string) string {
+	one, _ := importer.Lookup(kind)
+	return one.Name
+}
 
 // Begin records a run and starts it in the background. The source holds the token; it stays in this process only.
 // done, when given, is called when the run has ended (tests wait for it).
@@ -68,7 +72,7 @@ func (s Service) Begin(ctx context.Context, key string, actor uuid.UUID, src imp
 		return uuid.Nil, err
 	}
 	typed, _ := json.Marshal(inputs)
-	id, err := s.queries.StartImport(ctx, queries.StartImportParams{ProjectID: project.ID, Actor: actor, Source: src.Name(), Label: Trackers[src.Name()], Inputs: typed})
+	id, err := s.queries.StartImport(ctx, queries.StartImportParams{ProjectID: project.ID, Actor: actor, Source: src.Name(), Label: trackerName(src.Name()), Inputs: typed})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
 		return uuid.Nil, ErrRunning
@@ -338,7 +342,7 @@ var labelColors = []string{"#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed"
 func (r *run) write(ctx context.Context, batch importer.Batch, mapping map[string]uuid.UUID, states []queries.ImportStatesRow, match func(importer.Person) (uuid.UUID, bool)) error {
 	q := r.queries
 	source := r.source.Name()
-	tracker := Trackers[source]
+	tracker := trackerName(source)
 	known := map[string]uuid.UUID{}
 	rows, err := q.ImportedItems(ctx, queries.ImportedItemsParams{ProjectID: r.project, Source: source, Site: batch.Site, Actor: r.actor})
 	if err != nil {

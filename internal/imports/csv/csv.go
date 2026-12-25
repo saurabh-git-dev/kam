@@ -1,4 +1,4 @@
-package imports
+package csv
 
 import (
 	"bytes"
@@ -45,7 +45,7 @@ func NewCSV(fileName string, data []byte, o importer.Options) importer.Source {
 	return &csvSource{name: fileName, data: data, options: o}
 }
 
-func (s *csvSource) Name() string { return "csv" }
+func (s *csvSource) Name() string { return Kind }
 
 // Columns is known once Fetch has run.
 func (s *csvSource) Columns() importer.Columns { return s.columns }

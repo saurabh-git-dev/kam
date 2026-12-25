@@ -1,4 +1,4 @@
-package imports
+package github
 
 import (
 	"context"
@@ -35,7 +35,7 @@ func NewGitHub(apiBase, token, repo string, o importer.Options) importer.Source 
 	return &github{api: apiBase, token: token, repo: strings.Trim(strings.TrimSpace(repo), "/"), o: o}
 }
 
-func (g *github) Name() string { return "github" }
+func (g *github) Name() string { return Kind }
 
 var githubRepoName = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
 

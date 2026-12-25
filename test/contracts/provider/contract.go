@@ -18,6 +18,7 @@ import (
 	"kam/internal/contracts/auth"
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/importer"
 	"kam/internal/contracts/inference"
 	"kam/internal/contracts/notify"
 	"kam/internal/contracts/provider"
@@ -38,11 +39,12 @@ func found[T any](lookup func(string) (T, bool)) func(string) bool {
 }
 
 var points = map[string]point{
-	codehost.Families.Name: {found(codehost.Lookup), codeHost},
-	inference.Models.Name:  {found(inference.Lookup), model},
-	auth.Families.Name:     {found(auth.Lookup), signIn},
-	chat.Families.Name:     {found(chat.Lookup), chatService},
-	notify.Channels.Name:   {found(notify.Lookup), channel},
+	codehost.Families.Name:  {found(codehost.Lookup), codeHost},
+	inference.Models.Name:   {found(inference.Lookup), model},
+	auth.Families.Name:      {found(auth.Lookup), signIn},
+	chat.Families.Name:      {found(chat.Lookup), chatService},
+	notify.Channels.Name:    {found(notify.Lookup), channel},
+	importer.Importers.Name: {found(importer.Lookup), importerCheck},
 }
 
 // Run checks a provider on each point it names, after registering it if none of them has it yet.
@@ -382,5 +384,23 @@ func channel(t *testing.T, kind string) {
 		if len(rule.Events) == 0 {
 			t.Errorf("%s: a default rule without events", kind)
 		}
+	}
+}
+
+// importerCheck checks an importer: it names its tracker, and refuses a request without the fields it needs in words
+// for the admin, without calling anyone.
+func importerCheck(t *testing.T, kind string) {
+	t.Helper()
+	one, _ := importer.Lookup(kind)
+	if one.Name == "" || one.Open == nil {
+		t.Fatalf("%s: an importer needs its name and Open", kind)
+	}
+	if one.Accounts != "" && !kindShape.MatchString(one.Accounts) {
+		t.Errorf("%s: matches logins at %q, which is no kind of code host", kind, one.Accounts)
+	}
+	source, err := one.Open(importer.Request{})
+	var problem importer.Problem
+	if source != nil || !errors.As(err, &problem) || problem == "" {
+		t.Errorf("%s: opened an empty request (%v), or refused it without a Problem", kind, err)
 	}
 }
