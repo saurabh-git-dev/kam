@@ -16,6 +16,7 @@ export const groupNames: Partial<Record<AIRequestsBy["kind"], Record<string, str
         plan: "Plans",
         slack: "Slack",
         comment: "Comments",
+        reminder: "Reminders",
     },
 }
 

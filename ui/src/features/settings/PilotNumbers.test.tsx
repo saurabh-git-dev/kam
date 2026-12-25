@@ -19,6 +19,16 @@ const numbers = {
             priced: 5,
         },
         {
+            kind: "category",
+            name: "reminder",
+            requests: 1,
+            failed: 0,
+            inputTokens: 1000,
+            outputTokens: 100,
+            cost: 0.1,
+            priced: 1,
+        },
+        {
             kind: "model",
             name: "claude-opus-5-5",
             requests: 4,
@@ -82,6 +92,7 @@ describe("Pilot's numbers", () => {
         expect(within(cost.parentElement!).getByText("$12.50")).toBeTruthy()
         expect(screen.getByText("By model")).toBeTruthy()
         expect(screen.getByRole("cell", { name: "Chats" })).toBeTruthy()
+        expect(screen.getByRole("cell", { name: "Reminders" })).toBeTruthy()
         expect(screen.getByText("Add a comment")).toBeTruthy()
     })
 
