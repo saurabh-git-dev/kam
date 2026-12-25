@@ -25,6 +25,12 @@ const (
 	csvWithHeader = "FORMAT csv, ENCODING 'UTF8', HEADER"
 )
 
+const (
+	notABackup = support.Kept("This is not a backup of " + product.Name + ".")
+	errDamaged = support.Kept("The backup file is damaged. Choose another one.")
+	errCut     = support.Kept("The backup file is cut off or damaged: it ends too early. Choose another one.")
+)
+
 const errChanged = support.Kept("This backup is not as " + product.Name + " made it: files in it are missing, come twice or don't belong there. Choose another one.")
 
 func tableFile(table string) string { return "tables/" + table + ".csv" }
@@ -32,7 +38,7 @@ func tableFile(table string) string { return "tables/" + table + ".csv" }
 // opened is a backup file whose manifest was read.
 type opened struct {
 	Manifest
-	// rows gives those of one table. Older files have them only in the order of the manifest.
+	// rows gives those of one table.
 	rows        func(Table) (io.Reader, error)
 	copyOptions string
 }
@@ -48,22 +54,20 @@ func (m Manifest) unknown(what string) support.Kept {
 }
 
 // Inspect reads only the manifest.
-func Inspect(file io.ReaderAt, size int64, passphrase string) (Manifest, error) {
-	b, err := openFile(file, size, passphrase)
+func Inspect(file io.ReaderAt, size int64) (Manifest, error) {
+	b, err := openFile(file, size)
 	return b.Manifest, err
 }
 
-func openFile(file io.ReaderAt, size int64, passphrase string) (opened, error) {
+func openFile(file io.ReaderAt, size int64) (opened, error) {
 	zipped, err := isZip(file)
 	if err != nil {
 		return opened{}, err
 	}
-	var b opened
-	if zipped {
-		b, err = openZip(file, size)
-	} else {
-		b, err = openOlder(io.NewSectionReader(file, 0, size), passphrase)
+	if !zipped {
+		return opened{}, notABackup
 	}
+	b, err := openZip(file, size)
 	if err == nil && b.KeyFingerprint == "" {
 		err = support.Kept("The backup file is damaged: it doesn't say which KAM_SECRET_KEY it belongs to.")
 	}
@@ -163,7 +167,7 @@ func zipError(err error) error {
 
 // whole copies a backup to a file of this server and reads it to its end, so that a damaged one is found before
 // anything is replaced, and what is restored is what was checked. The caller closes and removes the file.
-func whole(in io.Reader, passphrase string) (*os.File, opened, error) {
+func whole(in io.Reader) (*os.File, opened, error) {
 	file, err := os.CreateTemp("", product.Name+"-restore-*")
 	if err != nil {
 		return nil, opened{}, err
@@ -173,10 +177,10 @@ func whole(in io.Reader, passphrase string) (*os.File, opened, error) {
 		if err != nil {
 			return opened{}, err
 		}
-		if err := check(file, size, passphrase); err != nil {
+		if err := check(file, size); err != nil {
 			return opened{}, err
 		}
-		return openFile(file, size, passphrase)
+		return openFile(file, size)
 	}()
 	if err != nil {
 		return nil, opened{}, errors.Join(err, discard(file))
@@ -184,11 +188,11 @@ func whole(in io.Reader, passphrase string) (*os.File, opened, error) {
 	return file, b, nil
 }
 
-func check(file io.ReaderAt, size int64, passphrase string) error {
+func check(file io.ReaderAt, size int64) error {
 	if zipped, err := isZip(file); err != nil {
 		return err
 	} else if !zipped {
-		return checkOlder(io.NewSectionReader(file, 0, size), passphrase)
+		return notABackup
 	}
 	b, err := openZip(file, size)
 	if err != nil {

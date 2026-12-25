@@ -19,7 +19,6 @@ type SetupRestoreInput struct {
 	Code       string               `json:"code,omitempty" check:"max=4000"`
 	Storage    backups.StorageInput `json:"storage"`
 	Key        string               `json:"key,omitempty" check:"max=4000"`
-	Passphrase string               `json:"passphrase,omitempty" check:"max=4000" doc:"Only for a backup of an older version, which was encrypted."`
 	TurnOff    backups.TurnOff      `json:"turnOff"`
 	OtherKey   bool                 `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
 }
@@ -81,7 +80,7 @@ func (s Handlers) setupManifest(c *gin.Context, step string) (SetupRestoreInput,
 		base.Refuse(c, base.FieldError{Pointer: "#/key", Detail: "Choose one of the listed backups."})
 		return input, nil, backups.Manifest{}, false
 	}
-	manifest, err := backups.Read(c.Request.Context(), bucket, input.Key, input.Passphrase)
+	manifest, err := backups.Read(c.Request.Context(), bucket, input.Key)
 	if err != nil {
 		backups.BackupFailure(c, err)
 		return input, nil, manifest, false
@@ -113,7 +112,7 @@ func (s Handlers) SetupRestore(c *gin.Context) {
 		base.SettingsRefusal(c, backups.ErrOtherKey.Error())
 		return
 	}
-	if err := s.Backups.Start(source, input.Passphrase, backups.Choices{TurnOff: input.TurnOff, OtherKey: input.OtherKey}, false); err != nil {
+	if err := s.Backups.Start(source, backups.Choices{TurnOff: input.TurnOff, OtherKey: input.OtherKey}, false); err != nil {
 		base.SettingsError(c, err)
 		return
 	}

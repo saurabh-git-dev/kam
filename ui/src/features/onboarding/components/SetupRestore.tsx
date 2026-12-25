@@ -11,7 +11,6 @@ import { quiet } from "../../sign-in/AuthPage"
 import { StorageFields, emptyStorage, type Storage } from "../../settings/Backups"
 import {
     KeyRule,
-    PassphraseField,
     RestoreCheck,
     RestoreProgress,
     mayRestore,
@@ -21,7 +20,7 @@ import {
 } from "../../settings/RestoreSteps"
 import { CodeField } from "./CodeField"
 
-const noChoice = { backup: null as Backup | null, passphrase: "", otherKey: false }
+const noChoice = { backup: null as Backup | null, otherKey: false }
 
 const submit = (work: () => void) => (event: FormEvent) => {
     event.preventDefault()
@@ -32,11 +31,10 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
     const [code, setCode] = useState("")
     const [storage, setStorage] = useState<Storage>(emptyStorage)
     const [choice, setChoice] = useState(noChoice)
-    const { backup: chosen, passphrase, otherKey } = choice
+    const { backup: chosen, otherKey } = choice
     const [started, setStarted] = useState(false)
     // Nothing is turned off on a new server: turnOff stays out, as before.
-    const body = () =>
-        ({ code, storage, key: chosen?.key, passphrase, otherKey }) as SetupRestoreInput
+    const body = () => ({ code, storage, key: chosen?.key, otherKey }) as SetupRestoreInput
     const find = useMutation(setupBackupsOptions())
     const check = useMutation(setupCheckOptions())
     const restore = useMutation({ ...setupRestoreOptions(), onSuccess: () => setStarted(true) })
@@ -112,11 +110,6 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
                         ))}
                     </fieldset>
                 )}
-                <PassphraseField
-                    error={check.error}
-                    value={passphrase}
-                    onChange={(typed) => setChoice({ ...choice, passphrase: typed })}
-                />
                 <KeyRule />
                 {check.error && <p role="alert">{check.error.message}</p>}
                 <Button type="submit" size="lg" disabled={check.isPending || !chosen}>

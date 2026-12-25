@@ -244,21 +244,11 @@ func TestBackups(t *testing.T) {
 	var kam string
 	t.Run("checking a backup needs a listed key, and changes nothing", func(t *testing.T) {
 		root.Post(t, settings+"/check", map[string]any{"key": "elsewhere/" + made}).Want(400, 422)
-		// Files of older versions are encrypted, and only they ask for a passphrase.
-		older := "e2e/kam-20250101-000000.kam-backup"
-		store.put(older, []byte("KAMBK1 and a salt, then what a passphrase opens"))
-		var refused struct {
-			Errors []struct {
-				Pointer string `json:"pointer"`
-			} `json:"errors"`
-		}
-		root.Post(t, settings+"/check", map[string]any{"key": older}).Want(422).JSON(&refused)
-		if len(refused.Errors) != 1 || refused.Errors[0].Pointer != "#/passphrase" {
-			t.Errorf("an encrypted backup without a passphrase: %+v", refused)
-		}
-		store.put(older, []byte("KAMBK2 but damaged after that"))
-		root.Post(t, settings+"/check", map[string]any{"key": older}).Want(409)
-		store.put(older, nil)
+		// A file that is no ZIP is no backup.
+		other := "e2e/kam-20250101-000000.zip"
+		store.put(other, []byte("KAMBK2, the chunks of an older kam"))
+		root.Post(t, settings+"/check", map[string]any{"key": other}).Want(409)
+		store.put(other, nil)
 		// A cut file is found without reading all of it.
 		file := store.file(made)
 		cut := "e2e/kam-20250101-000000.zip"

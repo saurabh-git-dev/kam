@@ -160,7 +160,6 @@ func TestBackups(t *testing.T) {
 	old := &app.App{DB: db, IntegrationCipher: oldKeys, Origin: "https://old.example.test", Attachments: files.store(t)}
 	service := backups.NewService(old)
 	storage := &backups.StorageInput{Endpoint: backupBucket.url, Bucket: "bucket", Prefix: "/kam/", AccessKey: "key", SecretKey: "secret"}
-	const passphrase = "correct horse battery"
 	settings := backups.SettingsInput{DatabaseOn: true, DatabaseEveryHours: 12, KeepBy: "count", KeepDays: 14, KeepCount: 2,
 		FilesOn: true, FilesEveryHours: 12, FilesSameStorage: true, Database: storage}
 	save := func(in backups.SettingsInput) error {
@@ -198,7 +197,6 @@ func TestBackups(t *testing.T) {
 		t.Fatal(made, backupBucket.keys())
 	}
 	archive := backupBucket.files[made.Key]
-	plain, older := olderFiles(t, db, archive, passphrase, "only for tests, never a real key")
 	before := text(`SELECT string_agg(name,',' ORDER BY name) FROM people`)
 
 	files.files["11111111-1111-1111-1111-111111111111"] = []byte("one")
@@ -229,7 +227,7 @@ func TestBackups(t *testing.T) {
 	newKeys := newSecretKey(t, otherSecretKey)
 	fresh := &app.App{DB: db, IntegrationCipher: newKeys, Origin: "https://new.example.test", Attachments: files.store(t)}
 	restorer := services.New(fresh).Backups
-	manifest, err := backups.Read(ctx, backupBucket.store(t), made.Key, "")
+	manifest, err := backups.Read(ctx, backupBucket.store(t), made.Key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -297,8 +295,6 @@ func TestBackups(t *testing.T) {
 	// A byte of a table's data, not of the zip's headers, some of which nothing reads.
 	flipped := bytes.Clone(archive)
 	flipped[largestData(t, archive)] ^= 1
-	oldFlipped := bytes.Clone(plain)
-	oldFlipped[len(oldFlipped)/2] ^= 1
 	const damaged, cut, changed = "The backup file is damaged", "The backup file is cut off", "This backup is not as kam made it"
 	refused := map[string]struct {
 		file []byte
@@ -307,8 +303,6 @@ func TestBackups(t *testing.T) {
 		"a changed byte":                {flipped, damaged},
 		"a file that is cut":            {archive[:len(archive)-10], cut},
 		"a file that is cut in half":    {archive[:len(archive)/2], cut},
-		"an older file, a changed byte": {oldFlipped, damaged},
-		"an older file that is cut":     {plain[:len(plain)-10], cut},
 		"a table with SQL in its name":  {renamed(`people" (name) FROM STDIN; DROP TABLE people; --`), "does not make"},
 		"a table outside of the folder": {renamed("../../people"), "does not make"},
 		"a table of Postgres":           {renamed("pg_authid"), "does not make"},
@@ -348,7 +342,7 @@ func TestBackups(t *testing.T) {
 		t.Fatal(now)
 	}
 	for name, one := range refused {
-		if err := restorer.Restore(ctx, bytes.NewReader(one.file), "", continued); err == nil || !strings.Contains(err.Error(), one.want) {
+		if err := restorer.Restore(ctx, bytes.NewReader(one.file), continued); err == nil || !strings.Contains(err.Error(), one.want) {
 			t.Errorf("%s: %v", name, err)
 		}
 		if names() != now || odd() != oddNow {
@@ -360,17 +354,17 @@ func TestBackups(t *testing.T) {
 	if restorer.SameKey(manifest) || !same.SameKey(manifest) {
 		t.Fatal("the fingerprint in the backup is not the one of its server")
 	}
-	if err := restorer.Restore(ctx, bytes.NewReader(archive), "", backups.Choices{}); !errors.Is(err, backups.ErrOtherKey) {
+	if err := restorer.Restore(ctx, bytes.NewReader(archive), backups.Choices{}); !errors.Is(err, backups.ErrOtherKey) {
 		t.Fatal("restored with another key:", err)
 	}
 	if names() != now {
 		t.Fatal("a stopped restore changed the data:", names())
 	}
-	restore := func(service backups.Service, file []byte, passphrase string, choices backups.Choices) {
+	restore := func(service backups.Service, file []byte, choices backups.Choices) {
 		t.Helper()
 		exec(`DELETE FROM labels WHERE name LIKE 'odd-%'`)
 		exec(`UPDATE workspace_logos SET type='changed'`)
-		if err := service.Restore(ctx, bytes.NewReader(file), passphrase, choices); err != nil {
+		if err := service.Restore(ctx, bytes.NewReader(file), choices); err != nil {
 			t.Fatal(err)
 		}
 		if odd() != oddBefore {
@@ -378,7 +372,7 @@ func TestBackups(t *testing.T) {
 		}
 	}
 	fingerprint := func() string { return text(`SELECT secret_key_fingerprint FROM instance_settings`) }
-	restore(restorer, archive, "", continued)
+	restore(restorer, archive, continued)
 	if fingerprint() != newKeys.Fingerprint() {
 		t.Fatal("the database does not go with the key of this server after the restore")
 	}
@@ -390,35 +384,7 @@ func TestBackups(t *testing.T) {
 	}
 
 	atNewAddress := services.New(&app.App{DB: db, IntegrationCipher: oldKeys, Origin: fresh.Origin, Attachments: files.store(t)}).Backups
-	// A backup from before KAM_SECRET_KEY is encrypted, and holds the key. The key is only compared.
-	inspect := func(file []byte, passphrase string) (backups.Manifest, error) {
-		return backups.Inspect(bytes.NewReader(file), int64(len(file)), passphrase)
-	}
-	if m, err := inspect(older, passphrase); err != nil || !same.SameKey(m) || restorer.SameKey(m) {
-		t.Fatal("the key in an older backup is not compared:", err)
-	}
-	for typed, want := range map[string]error{"": backups.ErrNeedsPassphrase, "wrong passphrase": backups.ErrPassphrase} {
-		if _, err := inspect(older, typed); !errors.Is(err, want) {
-			t.Fatalf("an encrypted backup with the passphrase %q: %v", typed, err)
-		}
-		if err := atNewAddress.Restore(ctx, bytes.NewReader(older), typed, backups.Choices{}); !errors.Is(err, want) {
-			t.Fatalf("restoring an encrypted backup with the passphrase %q: %v", typed, err)
-		}
-	}
-	if err := restorer.Restore(ctx, bytes.NewReader(older), passphrase, backups.Choices{}); !errors.Is(err, backups.ErrOtherKey) {
-		t.Fatal("an older backup was restored with another key:", err)
-	}
-	restore(restorer, older, passphrase, continued)
-	if fingerprint() != newKeys.Fingerprint() {
-		t.Fatal("the key of the older backup was taken over")
-	}
-	restore(atNewAddress, older, passphrase, backups.Choices{})
-	// One of kam 0.1.0 names no version.
-	if m, err := inspect(plain, ""); err != nil || m.Version != "" || !same.SameKey(m) || m.Summary != manifest.Summary {
-		t.Fatalf("%+v %v", m, err)
-	}
-	restore(atNewAddress, plain, "", backups.Choices{})
-	restore(atNewAddress, archive, "", backups.Choices{})
+	restore(atNewAddress, archive, backups.Choices{})
 	if fingerprint() != oldKeys.Fingerprint() {
 		t.Fatal("wrong fingerprint after a restore with the same key")
 	}
@@ -461,11 +427,7 @@ func TestBackups(t *testing.T) {
 		t.Fatal(got)
 	}
 
-	// Only the newest backups stay, also when an older version made them. Names are by the second.
-	backupBucket.files["kam/kam-20250102-030405.kam-backup"] = plain
-	if list, err := restorer.List(ctx); err != nil || len(list) != 2 || list[1].Name != "kam-20250102-030405.kam-backup" {
-		t.Fatal(list, err)
-	}
+	// Only the newest backups stay. Names are by the second.
 	time.Sleep(1100 * time.Millisecond)
 	if _, err := restorer.BackUp(ctx); err != nil {
 		t.Fatal(err)
@@ -476,7 +438,7 @@ func TestBackups(t *testing.T) {
 		t.Fatal(err)
 	}
 	list, err := restorer.List(ctx)
-	if err != nil || len(list) != 2 || list[0].Key != last.Key || strings.Contains(backupBucket.keys(), made.Key) || strings.Contains(backupBucket.keys(), ".kam-backup") {
+	if err != nil || len(list) != 2 || list[0].Key != last.Key || strings.Contains(backupBucket.keys(), made.Key) {
 		t.Fatal(list, err, backupBucket.keys())
 	}
 

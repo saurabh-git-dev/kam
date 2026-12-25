@@ -612,10 +612,10 @@ finds the list of what to enter again in the inbox. [deploy.md](deploy.md#if-the
 changes nothing. The checksums do not protect against someone who changes the file on purpose: whoever can write to the storage
 can change what a restore brings back.
 
-**Versions.** The check names the kam that made the backup, such as “with kam 0.2.0”. One you built yourself calls itself `dev`,
-and backups of 0.1.0 name no version. A backup can be restored by the version that made it and by newer ones, which bring its
-data up to date. An older kam refuses it when the database has changed since. Backups of 0.1.0 and before end in `.kam-backup`
-and still work. The oldest are encrypted with a passphrase, and kam asks for it. kam 0.1.0 can't read the ZIP files.
+**Versions.** The check names the kam that made the backup, such as “with kam 0.2.0”. One you built yourself calls itself `dev`.
+A backup can be restored by the version that made it and by newer ones, which bring its data up to date. An older kam
+refuses it when the database has changed since. The database changes were started again on 25 December 2026, so a backup
+made before that can't be restored: make a new one after updating.
 
 **Restore.** On a new server, the setup page offers to restore instead of starting new, while setup is open. It asks for
 the S3 settings and lists the database backups there. On a running kam, Root chooses a backup under Settings → Backups;
@@ -632,7 +632,7 @@ Files are not copied back: point `KAM_S3_*` at the storage that has them, such a
 For a backup too large for the browser, copy the file to the server, stop kam, and run `kam restore FILE`. It
 prints the check, and changes nothing without `--yes`. `--turn-off providers,passkeys,two-step`
 turns these off as well, on top of what the check turns off. `--without-saved-keys` goes on with another
-`KAM_SECRET_KEY`. For an encrypted backup of an older version it reads the passphrase from its input. Start kam again afterwards.
+`KAM_SECRET_KEY`. Start kam again afterwards.
 
 **S3 permissions for backups.** The key given under Settings → Backups needs only these calls, inside the bucket and
 folder it is given: write a file (`PutObject`), read one (`GetObject`), list the folder (`ListObjectsV2`, which IAM calls

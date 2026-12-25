@@ -206,17 +206,17 @@ func FromStore(store *objectstore.S3, key string) Source {
 }
 
 // Read reads the manifest of a backup on S3, without the rest of the file.
-func Read(ctx context.Context, store *objectstore.S3, key, passphrase string) (Manifest, error) {
+func Read(ctx context.Context, store *objectstore.S3, key string) (Manifest, error) {
 	file, err := store.Parts(ctx, key)
 	if err != nil {
 		return Manifest{}, err
 	}
-	return Inspect(file, file.Size, passphrase)
+	return Inspect(file, file.Size)
 }
 
 // Start runs a restore in the background, since it can take longer than a request may. With backUpFirst, the data
 // that is here now is backed up first, and nothing changes when that fails.
-func (s Service) Start(open Source, passphrase string, choices Choices, backUpFirst bool) error {
+func (s Service) Start(open Source, choices Choices, backUpFirst bool) error {
 	restoring.Lock()
 	if restoring.Running {
 		restoring.Unlock()
@@ -227,7 +227,7 @@ func (s Service) Start(open Source, passphrase string, choices Choices, backUpFi
 	restoring.Unlock()
 	go func() {
 		ctx := context.Background()
-		err := s.restore(ctx, open, passphrase, choices, backUpFirst)
+		err := s.restore(ctx, open, choices, backUpFirst)
 		restoring.Lock()
 		defer restoring.Unlock()
 		restoring.Running = false
@@ -241,7 +241,7 @@ func (s Service) Start(open Source, passphrase string, choices Choices, backUpFi
 	return nil
 }
 
-func (s Service) restore(ctx context.Context, open Source, passphrase string, choices Choices, backUpFirst bool) error {
+func (s Service) restore(ctx context.Context, open Source, choices Choices, backUpFirst bool) error {
 	if backUpFirst {
 		step("Backing up the current data")
 		// Nothing is removed here: the backup to restore may be one that is no longer kept.
@@ -259,7 +259,7 @@ func (s Service) restore(ctx context.Context, open Source, passphrase string, ch
 		return err
 	}
 	defer in.Close()
-	return s.Restore(ctx, in, passphrase, choices)
+	return s.Restore(ctx, in, choices)
 }
 
 // Choices are what the person who restores decides about.
@@ -279,8 +279,8 @@ func (s Service) SameKey(m Manifest) bool {
 
 // Restore replaces all data with the backup. Sign-in methods that can't work on this server are turned off for now, and
 // so is what the choices name.
-func (s Service) Restore(ctx context.Context, in io.Reader, passphrase string, choices Choices) error {
-	file, b, err := whole(in, passphrase)
+func (s Service) Restore(ctx context.Context, in io.Reader, choices Choices) error {
+	file, b, err := whole(in)
 	if err != nil {
 		return err
 	}

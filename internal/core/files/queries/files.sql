@@ -1,5 +1,5 @@
 -- name: DiscardDrafts :one
--- Links that wait for a save end: an item's drafts from before the files table after a week, the wiki's after a month.
+-- Links that wait for a save end: an item's drafts after a week, the wiki's after a month.
 WITH items AS (
  DELETE FROM item_attachments WHERE draft AND created_at<now()-interval '7 days' RETURNING id
 ), pages AS (

@@ -184,51 +184,22 @@ func columnsOf(ctx context.Context, tx pgx.Tx) (map[string][]string, error) {
 	return known, err
 }
 
-// removedColumns are columns of older backups that the migrations of today no longer make. What is in them is dropped.
-var removedColumns = map[string][]string{"backup_settings": {"sealed_passphrase"}}
-
 func fillTable(ctx context.Context, tx pgx.Tx, rows io.Reader, options string, t Table, columns []string) (pgconn.CommandTag, error) {
 	var none pgconn.CommandTag
 	if len(t.Columns) == 0 {
 		return none, fmt.Errorf("the backup is damaged: %s has no columns", t.Name)
 	}
-	var kept, removed []string
 	for i, c := range t.Columns {
 		switch {
 		case slices.Contains(t.Columns[:i], c):
 			return none, fmt.Errorf("the backup is damaged: %s has the column %q twice", t.Name, c)
-		case slices.Contains(columns, c):
-			kept = append(kept, c)
-		case slices.Contains(removedColumns[t.Name], c):
-			removed = append(removed, c)
-		default:
+		case !slices.Contains(columns, c):
 			return none, fmt.Errorf("the backup has a column %q in %s that its version of "+product.Name+" does not make", c, t.Name)
 		}
 	}
-	table := pgx.Identifier{t.Name}.Sanitize()
-	into := table
-	if len(removed) > 0 {
-		into = "pg_temp.restored_rows"
-		sql := "CREATE TEMP TABLE restored_rows ON COMMIT DROP AS SELECT " + columnList(kept)
-		for _, c := range removed {
-			sql += ",NULL::text AS " + pgx.Identifier{c}.Sanitize()
-		}
-		if _, err := tx.Exec(ctx, sql+" FROM "+table+" LIMIT 0"); err != nil {
-			return none, err
-		}
-	}
-	done, err := tx.Conn().PgConn().CopyFrom(ctx, rows, fmt.Sprintf("COPY %s (%s) FROM STDIN%s", into, columnList(t.Columns), options))
+	done, err := tx.Conn().PgConn().CopyFrom(ctx, rows, fmt.Sprintf("COPY %s (%s) FROM STDIN%s", pgx.Identifier{t.Name}.Sanitize(), columnList(t.Columns), options))
 	if err != nil {
 		return none, fmt.Errorf("restore %s: %w", t.Name, err)
-	}
-	if len(removed) > 0 {
-		sql := fmt.Sprintf("INSERT INTO %s (%s) SELECT %s FROM %s", table, columnList(kept), columnList(kept), into)
-		if _, err := tx.Exec(ctx, sql); err != nil {
-			return none, fmt.Errorf("restore %s: %w", t.Name, err)
-		}
-		if _, err := tx.Exec(ctx, "DROP TABLE "+into); err != nil {
-			return none, err
-		}
 	}
 	return done, nil
 }

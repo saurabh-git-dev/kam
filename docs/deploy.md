@@ -275,7 +275,6 @@ private and turn on its server-side encryption. Saved keys and tokens in the bac
 The backup does not contain `KAM_SECRET_KEY`. Keep it apart from the backups: to read the saved keys and tokens after a
 restore, the new server needs the same key. kam says whether it fits before it restores.
 
-Backups of 0.1.0 and before end in `.kam-backup`. kam still restores them, and asks for the passphrase of those that have one.
 [Versions](guide.md#backups-and-restore) says which kam can restore which backup.
 
 ### Open a backup

@@ -315,8 +315,7 @@ type Backup struct {
 	At   time.Time `json:"at"`
 }
 
-// Backups of kam 0.1.0 end in .kam-backup.
-var backupName = regexp.MustCompile(`^` + product.Name + `-(\d{8}-\d{6})\.(zip|` + product.Name + `-backup)$`)
+var backupName = regexp.MustCompile(`^` + product.Name + `-(\d{8}-\d{6})\.zip$`)
 
 func ListIn(ctx context.Context, bucket *objectstore.S3, prefix string) ([]Backup, error) {
 	objects, err := bucket.List(ctx, prefix+product.Name+"-")

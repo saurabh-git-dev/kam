@@ -92,12 +92,10 @@ func (s Handlers) ListBackups(c *gin.Context) {
 	base.List(c, list, "")
 }
 
-// BackupFailure points at the passphrase when it is what is missing, so the web app can ask for it.
+// BackupFailure tells a backup that can't be used from storage that did not answer.
 func BackupFailure(c *gin.Context, err error) {
 	var kept support.Kept
 	switch {
-	case errors.Is(err, ErrPassphrase), errors.Is(err, ErrNeedsPassphrase):
-		base.Refuse(c, base.FieldError{Pointer: "#/passphrase", Detail: err.Error()})
 	case errors.As(err, &kept):
 		base.SettingsError(c, err)
 	default:
@@ -108,7 +106,6 @@ func BackupFailure(c *gin.Context, err error) {
 // Restore also needs the workspace's name typed as Confirm.
 type RestoreInput struct {
 	Key        string  `json:"key,omitempty" check:"max=4000"`
-	Passphrase string  `json:"passphrase,omitempty" check:"max=4000" doc:"Only for a backup of an older version, which was encrypted."`
 	TurnOff    TurnOff `json:"turnOff,omitzero"`
 	OtherKey   bool    `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
 	Confirm    string  `json:"confirm,omitempty" check:"max=4000"`
@@ -130,7 +127,7 @@ func (s Handlers) CheckRestore(c *gin.Context) {
 		base.Refuse(c, base.FieldError{Pointer: "#/key", Detail: "Choose one of the listed backups."})
 		return
 	}
-	manifest, err := Read(ctx, bucket, input.Key, input.Passphrase)
+	manifest, err := Read(ctx, bucket, input.Key)
 	if err != nil {
 		BackupFailure(c, err)
 		return
@@ -168,7 +165,7 @@ func (s Handlers) Restore(c *gin.Context) {
 		base.Refuse(c, base.FieldError{Pointer: "#/key", Detail: "Choose one of the listed backups."})
 		return
 	}
-	manifest, err := Read(ctx, bucket, input.Key, input.Passphrase)
+	manifest, err := Read(ctx, bucket, input.Key)
 	if err != nil {
 		BackupFailure(c, err)
 		return
@@ -187,7 +184,7 @@ func (s Handlers) Restore(c *gin.Context) {
 	if !s.SettingsChange(c, "Restored a backup", func(context.Context, pgx.Tx) (string, error) { return input.Key, nil }) {
 		return
 	}
-	if err := s.Service.Start(FromStore(bucket, input.Key), input.Passphrase, Choices{input.TurnOff, input.OtherKey}, true); err != nil {
+	if err := s.Service.Start(FromStore(bucket, input.Key), Choices{input.TurnOff, input.OtherKey}, true); err != nil {
 		base.SettingsError(c, err)
 		return
 	}

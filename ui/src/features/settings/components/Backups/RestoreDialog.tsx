@@ -6,7 +6,6 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import {
     KeyRule,
     mayRestore,
-    PassphraseField,
     RestoreCheck,
     RestoreProgress,
     when,
@@ -16,7 +15,6 @@ import {
 import { productName } from "../../../../shared/lib/product"
 
 export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: () => void }) {
-    const [passphrase, setPassphrase] = useState("")
     const [typed, setTyped] = useState("")
     const [otherKey, setOtherKey] = useState(false)
     const [started, setStarted] = useState(false)
@@ -43,7 +41,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
             <form
                 onSubmit={(event) => {
                     event.preventDefault()
-                    check.mutate({ key: backup.key, passphrase })
+                    check.mutate({ key: backup.key })
                 }}
             >
                 <DialogTitle className="pr-8 leading-snug">
@@ -54,7 +52,6 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                     changes yet.
                 </p>
                 <KeyRule />
-                <PassphraseField error={check.error} value={passphrase} onChange={setPassphrase} />
                 <ErrorText error={check.error} />
                 <footer>
                     <Button type="button" variant="outline" onClick={onClose}>
@@ -70,7 +67,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
         <form
             onSubmit={(event) => {
                 event.preventDefault()
-                restore.mutate({ key: backup.key, passphrase, confirm: typed, otherKey })
+                restore.mutate({ key: backup.key, confirm: typed, otherKey })
             }}
         >
             <DialogTitle className="pr-8 leading-snug">

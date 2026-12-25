@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -199,9 +198,8 @@ func acceptSecretKey(ctx context.Context, db *pgxpool.Pool, settings config.Conf
 	return nil
 }
 
-// restore brings back a backup file on the server, for one too large to choose in the browser. An encrypted one
-// from an older version asks for its passphrase, on the first line of the input. Without --yes it only checks the backup. Stop kam first, and start it again
-// after.
+// restore brings back a backup file on the server, for one too large to choose in the browser. Without --yes it only
+// checks the backup. Stop kam first, and start it again after.
 func restore(ctx context.Context, db *pgxpool.Pool, settings config.Config, path string, flags []string) error {
 	var choices backups.Choices
 	yes := false
@@ -246,18 +244,7 @@ func restore(ctx context.Context, db *pgxpool.Pool, settings config.Config, path
 	if err != nil {
 		return err
 	}
-	passphrase := ""
-	manifest, err := backups.Inspect(file, info.Size(), passphrase)
-	if errors.Is(err, backups.ErrNeedsPassphrase) {
-		fmt.Fprintln(os.Stderr, err)
-		fmt.Fprint(os.Stderr, "Passphrase of the backup: ")
-		line, readErr := bufio.NewReader(os.Stdin).ReadString('\n')
-		if readErr != nil && line == "" {
-			return errors.New("type the passphrase of the backup, or give it on the first line of the input")
-		}
-		passphrase = strings.TrimRight(line, "\r\n")
-		manifest, err = backups.Inspect(file, info.Size(), passphrase)
-	}
+	manifest, err := backups.Inspect(file, info.Size())
 	if err != nil {
 		return err
 	}
@@ -293,7 +280,7 @@ func restore(ctx context.Context, db *pgxpool.Pool, settings config.Config, path
 		fmt.Println("Nothing changed. Run again with --yes to replace all data of this " + product.Name + " with the backup.")
 		return nil
 	}
-	if err := service.Restore(ctx, file, passphrase, choices); err != nil {
+	if err := service.Restore(ctx, file, choices); err != nil {
 		return err
 	}
 	fmt.Println("Restored. Start " + product.Name + " again.")

@@ -1,4 +1,4 @@
-import type { BackupRun, Problem, Settings, ShowBackupsAnswer } from "@kam/api"
+import type { BackupRun, Settings, ShowBackupsAnswer } from "@kam/api"
 import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -7,7 +7,6 @@ import {
     settingsApi,
     showBackupsOptions,
 } from "../../../../shared/api/hooks/settings"
-import { Refused } from "../../../../shared/lib/request"
 import { inPopup, renderSettings } from "../../testing"
 import { Backups } from "."
 import { RestoreDialog } from "./RestoreDialog"
@@ -103,27 +102,6 @@ describe("Restoring a backup", () => {
         await userEvent.click(go)
         await waitFor(() => expect(restore).toHaveBeenCalled())
         expect(restore.mock.calls[0]![0]).toMatchObject({ body: { otherKey: true } })
-    })
-})
-
-describe("A backup of an older version", () => {
-    it("asks for its passphrase once the server says that it is encrypted", async () => {
-        const check = vi.spyOn(settingsApi, "checkRestore").mockRejectedValue(
-            new Refused(422, "Type the passphrase it was made with.", {
-                errors: [{ pointer: "#/passphrase", detail: "Type it." }],
-            } as Problem),
-        )
-        renderSettings(inPopup(<RestoreDialog backup={backup} onClose={() => {}} />))
-        expect(screen.queryByLabelText(/Passphrase/)).toBeNull()
-        await press("Check backup")
-        fireEvent.change(await screen.findByLabelText(/Passphrase/), {
-            target: { value: "a long passphrase" },
-        })
-        await press("Check backup")
-        await waitFor(() => expect(check).toHaveBeenCalledTimes(2))
-        expect(check.mock.calls[1]![0]).toMatchObject({
-            body: { key: "a", passphrase: "a long passphrase" },
-        })
     })
 })
 

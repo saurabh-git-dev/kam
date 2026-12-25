@@ -60,7 +60,7 @@ func TestOnlyWholeZipsAreRestored(t *testing.T) {
 		"a newer kind of file": {zipOf(t, manifest, newer, "rows/1", rows), "This backup was made with " + product.Name +
 			" 0.2.0 and has a file format that this kam (dev) doesn't know. Update this kam first, then restore."},
 	} {
-		copied, _, err := whole(bytes.NewReader(one.file), "")
+		copied, _, err := whole(bytes.NewReader(one.file))
 		if err == nil || !strings.Contains(err.Error(), one.want) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -68,7 +68,7 @@ func TestOnlyWholeZipsAreRestored(t *testing.T) {
 			_ = discard(copied)
 		}
 	}
-	copied, b, err := whole(bytes.NewReader(file), "")
+	copied, b, err := whole(bytes.NewReader(file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ var errNoStorage = errors.New("the storage does not answer")
 func (noStorage) ReadAt([]byte, int64) (int, error) { return 0, errNoStorage }
 
 func TestStorageThatFailsIsNoDamagedBackup(t *testing.T) {
-	if _, err := Inspect(noStorage{}, 1000, ""); !errors.Is(err, errNoStorage) {
+	if _, err := Inspect(noStorage{}, 1000); !errors.Is(err, errNoStorage) {
 		t.Error(err)
 	}
 }
@@ -100,7 +100,7 @@ func TestStorageThatFailsIsNoDamagedBackup(t *testing.T) {
 func TestBackupNames(t *testing.T) {
 	for name, want := range map[string]bool{
 		"kam-20260102-030405.zip":        true,
-		"kam-20260102-030405.kam-backup": true,
+		"kam-20260102-030405.kam-backup": false,
 		"kam-20260102-030405.zip.part":   false,
 		"kam-holiday.zip":                false,
 	} {
