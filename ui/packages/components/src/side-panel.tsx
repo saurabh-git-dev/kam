@@ -1,0 +1,49 @@
+import type { ReactNode } from "react"
+import { cn } from "./lib/utils"
+
+/**
+ * A list beside the page, such as Pilot's chats or the sections of Settings. On a small screen it is a panel over the
+ * page that `open` slides in, with a shade behind it that closes it. Its parent is `relative`.
+ */
+export function SidePanel({
+    label,
+    open,
+    close,
+    closeLabel,
+    className,
+    children,
+}: {
+    label: string
+    open: boolean
+    close: () => void
+    closeLabel: string
+    className?: string
+    children: ReactNode
+}) {
+    return (
+        <>
+            {open && (
+                <button
+                    type="button"
+                    className="absolute inset-0 z-10 bg-[#070b1366] md:hidden"
+                    aria-label={closeLabel}
+                    onClick={close}
+                />
+            )}
+            <aside
+                aria-label={label}
+                data-open={open || undefined}
+                className={cn(
+                    "flex w-65 shrink-0 flex-col gap-2.5 border-r border-line bg-sidebar p-3 max-md:invisible max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:w-[min(300px,86vw)] max-md:-translate-x-full max-md:transition-[translate,visibility] max-md:duration-150 max-md:data-open:visible max-md:data-open:translate-x-0",
+                    className,
+                )}
+            >
+                {children}
+            </aside>
+        </>
+    )
+}
+
+/** A link in a `SidePanel`, marked while its page is open. */
+export const sidePanelLink =
+    "flex w-full items-center gap-2 rounded-md p-2 text-[13px] font-medium transition-colors hover:bg-muted aria-[current=page]:bg-primary/12 aria-[current=page]:text-(--link)"

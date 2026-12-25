@@ -41,14 +41,6 @@ export function Pilot({ workspace }: { workspace: string }) {
     }
     return (
         <div className="relative flex min-h-0 flex-1">
-            {listed && (
-                <button
-                    type="button"
-                    className="absolute inset-0 z-10 bg-[#070b1366] md:hidden"
-                    aria-label="Close chats"
-                    onClick={() => setListed(false)}
-                />
-            )}
             <ChatList
                 workspace={workspace}
                 id={place.id}

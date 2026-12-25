@@ -6,7 +6,7 @@ import { Inbox, ListChecks } from "@kam/ui/icons"
 import { projectArea } from "../features/projects/projectArea"
 import { useShownArchived } from "../features/projects/archived"
 import { useProjects } from "../features/projects/useProjects"
-import { settingsMenu } from "../features/settings/settingsMenu"
+import { SettingsFrame } from "../features/settings/components/SettingsFrame"
 import {
     isSettingsSection,
     openSections,
@@ -17,7 +17,6 @@ import {
 import { AppLink } from "../shared/components/AppLink"
 import { CommandMenu, type ProjectCommand } from "../shared/components/CommandMenu"
 import { LoadingRows, LoadingWorkspace } from "../shared/components/Loading"
-import { WithSideMenu } from "../shared/components/SideMenu"
 import { forgetDrafts } from "../shared/lib/drafts"
 import { useBrowserTimeZone, useMe } from "../shared/lib/me"
 import { useMutation } from "@tanstack/react-query"
@@ -223,32 +222,30 @@ export function Workspace({
                     />
                 </Suspense>
             ) : settings ? (
-                <div className="min-h-0 flex-1 overflow-auto">
-                    <WithSideMenu label="Settings" groups={settingsMenu(me)} current={settings}>
-                        <Suspense fallback={<LoadingRows label="Loading settings" />}>
-                            {settings === "notifications" ||
-                            settings === "security" ||
-                            settings === "accounts" ||
-                            settings === "linked-apps" ? (
-                                <PersonalSettings
-                                    key={settings}
-                                    section={settings}
-                                    workspace={workspace}
-                                    me={me}
-                                />
-                            ) : settings === "integrations" ? (
-                                <Directory
-                                    key={workspace + provider}
-                                    provider={provider}
-                                    workspace={workspace}
-                                    me={me}
-                                />
-                            ) : (
-                                <SettingsPage key={settings} section={settings} />
-                            )}
-                        </Suspense>
-                    </WithSideMenu>
-                </div>
+                <SettingsFrame me={me} current={settings}>
+                    <Suspense fallback={<LoadingRows label="Loading settings" />}>
+                        {settings === "notifications" ||
+                        settings === "security" ||
+                        settings === "accounts" ||
+                        settings === "linked-apps" ? (
+                            <PersonalSettings
+                                key={settings}
+                                section={settings}
+                                workspace={workspace}
+                                me={me}
+                            />
+                        ) : settings === "integrations" ? (
+                            <Directory
+                                key={workspace + provider}
+                                provider={provider}
+                                workspace={workspace}
+                                me={me}
+                            />
+                        ) : (
+                            <SettingsPage key={settings} section={settings} />
+                        )}
+                    </Suspense>
+                </SettingsFrame>
             ) : docs ? (
                 <Suspense fallback={<LoadingRows label="Loading developer docs" className="p-6" />}>
                     <ApiDocs />

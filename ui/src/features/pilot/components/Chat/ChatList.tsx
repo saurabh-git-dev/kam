@@ -2,7 +2,7 @@ import type { AIChatsRow } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
-import { Button, Input } from "@kam/ui"
+import { Button, Input, SidePanel, sidePanelLink } from "@kam/ui"
 import { Plus, Search, X } from "@kam/ui/icons"
 import { listChatsOptions, type ChatFilter } from "../../../../shared/api/hooks/pilot"
 import { AppLink } from "../../../../shared/components/AppLink"
@@ -35,11 +35,7 @@ export function ChatList({
     const shown = words.trim().toLowerCase()
     const chats = list.data?.filter((row) => row.title.toLowerCase().includes(shown)) ?? []
     return (
-        <aside
-            aria-label="Your chats"
-            data-open={open || undefined}
-            className="flex w-65 shrink-0 flex-col gap-2.5 border-r border-line bg-sidebar p-3 max-md:invisible max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:w-[min(300px,86vw)] max-md:-translate-x-full max-md:transition-[translate,visibility] max-md:duration-150 max-md:data-open:visible max-md:data-open:translate-x-0"
-        >
+        <SidePanel label="Your chats" open={open} close={close} closeLabel="Close chats">
             <div className="flex gap-2">
                 <Button
                     size="sm"
@@ -84,7 +80,7 @@ export function ChatList({
                 {chats.map((row) => (
                     <AppLink
                         key={row.id}
-                        className="flex w-full items-center gap-2 rounded-md p-2 text-[13px] font-medium transition-colors hover:bg-muted aria-[current=page]:bg-primary/12 aria-[current=page]:text-(--link)"
+                        className={sidePanelLink}
                         href={pilotHere + "?chat=" + row.id}
                         aria-current={row.id === id ? "page" : undefined}
                         title={row.title}
@@ -98,7 +94,7 @@ export function ChatList({
                     <p className="px-2 py-3 text-xs text-muted">{emptyText(shown, filter)}</p>
                 )}
             </nav>
-        </aside>
+        </SidePanel>
     )
 }
 

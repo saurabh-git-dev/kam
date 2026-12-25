@@ -14,7 +14,6 @@ const larger = new Map([
     ["src/shared/editor/EditorTools.tsx", 336],
     ["src/shared/editor/Markdown.tsx", 378],
     ["packages/components/src/work.tsx", 356],
-    ["src/app/Workspace.tsx", 302],
 ])
 
 function lines(folder) {

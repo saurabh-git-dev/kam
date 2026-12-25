@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { liveChangesOptions } from "../shared/api/hooks/inbox"
 import { projectChangeCountsOptions } from "../shared/api/hooks/projects"
+import { ShowNavigation } from "../shared/lib/navigation"
 import { useReadSync } from "../shared/lib/readSync"
 import {
     BookOpen,
@@ -282,7 +283,7 @@ export function WorkspaceShell({
                         {commands}
                     </div>
                 </header>
-                {children}
+                <ShowNavigation value={() => setNav(true)}>{children}</ShowNavigation>
             </main>
         </div>
     )
