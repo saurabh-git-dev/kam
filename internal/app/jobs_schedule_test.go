@@ -17,6 +17,7 @@ func TestSchedule(t *testing.T) {
 		"attachment work":         {0, 5 * time.Second},
 		"chat cleanup":            {0, time.Hour},
 		"reminders":               {0, 5 * time.Minute},
+		"personal reminders":      {0, time.Minute},
 		"backups":                 {0, 30 * time.Second},
 		"code-host hooks":         {30 * time.Second, time.Hour},
 	}

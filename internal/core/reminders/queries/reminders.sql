@@ -58,3 +58,23 @@ FROM reminder_runs x
 WHERE x.reminder_id=sqlc.arg(reminder)::uuid AND x.person_id=sqlc.arg(person)::uuid
  AND (sqlc.narg(before)::bigint IS NULL OR x.id<sqlc.narg(before)::bigint)
 ORDER BY x.id DESC LIMIT 50;
+
+-- name: ClaimDue :many
+-- Reminders whose time has come. Several kam processes may run the round: each takes reminders no other holds.
+SELECT r.id,r.person_id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone,r.ends_on,r.channels,
+ r.ignore_quiet,r.next_at::timestamptz AS due_at
+FROM reminders r JOIN people o ON o.id=r.person_id
+WHERE r.next_at<=now() AND r.deleted_at IS NULL AND NOT r.paused AND r.kind=ANY(sqlc.arg(kinds)::text[])
+ORDER BY r.next_at LIMIT 50
+FOR UPDATE OF r SKIP LOCKED;
+
+-- name: MoveNext :exec
+UPDATE reminders SET next_at=sqlc.narg(next_at)::timestamptz WHERE id=sqlc.arg(id)::uuid;
+
+-- name: AddRun :one
+-- A run that exists for that time already is not made again.
+INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,pending,deliver_at)
+VALUES(sqlc.arg(reminder)::uuid,sqlc.arg(person)::uuid,sqlc.arg(due_at)::timestamptz,sqlc.arg(status),sqlc.arg(body),
+ sqlc.arg(pending)::text[],sqlc.narg(deliver_at)::timestamptz)
+ON CONFLICT (reminder_id,due_at) DO NOTHING
+RETURNING id;

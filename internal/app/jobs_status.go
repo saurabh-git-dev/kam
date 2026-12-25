@@ -20,6 +20,7 @@ const (
 	workCleanup   = "cleanup"
 	workReminders = "reminders"
 	workBackups   = "backups"
+	workPersonal  = "personal reminders"
 )
 
 // done is written at most this often while work keeps going well, so a loop every few seconds does not write every time.

@@ -18,7 +18,7 @@ const day = 24 * time.Hour
 type Schedule struct {
 	Kind string `json:"kind" enum:"once,day,week,month" doc:"once, day, week or month."`
 	// Every N days, weeks or months, counted from Start.
-	Every int `json:"every" doc:"Every N days, weeks or months; 1 when left out. More than 1 needs start."`
+	Every int `json:"every,omitempty" doc:"Every N days, weeks or months; 1 when left out. More than 1 needs start."`
 	// Week days (0 is Sunday) or month days: 1 to 31 from the start, -1 to -31 from the end, -1 is the last day.
 	Days []int `json:"days,omitempty" check:"max=31" doc:"week: 0-6, 0 is Sunday. month: 1 to 31, or -1 to -31 counted back from the month's end; -1 is the last day."`
 	// HH:MM, or for once a local date and time such as 2027-01-10T09:00.
@@ -34,23 +34,31 @@ const (
 	maxEvery = 366
 )
 
-// ParseSchedule reads and checks a schedule; every defaults to 1.
+// ParseSchedule reads and checks a schedule.
 func ParseSchedule(raw []byte) (Schedule, error) {
-	var in struct {
-		Kind  string `json:"kind"`
-		Every *int   `json:"every"`
-		Days  []int  `json:"days"`
-		At    string `json:"at"`
-		Start string `json:"start"`
-	}
-	if err := json.Unmarshal(raw, &in); err != nil {
+	var s Schedule
+	if err := json.Unmarshal(raw, &s); err != nil {
 		return Schedule{}, errors.New("the schedule is not valid JSON")
 	}
-	s := Schedule{Kind: in.Kind, Every: 1, Days: in.Days, At: in.At, Start: in.Start}
+	return s, s.Check()
+}
+
+// UnmarshalJSON reads a schedule, with every 1 when it is left out.
+func (s *Schedule) UnmarshalJSON(raw []byte) error {
+	type plain Schedule
+	in := struct {
+		plain
+		Every *int `json:"every"`
+	}{}
+	if err := json.Unmarshal(raw, &in); err != nil {
+		return err
+	}
+	*s = Schedule(in.plain)
+	s.Every = 1
 	if in.Every != nil {
 		s.Every = *in.Every
 	}
-	return s, s.Check()
+	return nil
 }
 
 // Check says what is wrong with the schedule, in words for the person or the model that wrote it.

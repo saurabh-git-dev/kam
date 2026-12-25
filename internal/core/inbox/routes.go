@@ -12,5 +12,8 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.POST("/inbox/:id/read", s.ReadInbox).Returns(204, nil).Problems(400, 404)
 	scoped.POST("/inbox/read-all", s.ReadAllInbox).Returns(204, nil)
 	scoped.POST("/inbox/seen", s.SetInboxSeen).Reads(SetInboxSeenInput{}).Returns(204, nil).Problems(400, 404)
+	scoped.GET("/inbox/reminders", s.ReminderInbox).Query(InboxQuery{}).Returns(200, base.Page[queries.ReminderEntriesRow]{})
+	scoped.POST("/inbox/reminders/seen", s.SetReminderSeen).Reads(SetInboxSeenInput{}).Returns(204, nil).Problems(400, 404)
+	scoped.POST("/inbox/reminders/read-all", s.ReadAllReminders).Returns(204, nil)
 	scoped.GET("/my-work", s.MyWork).Returns(200, base.Page[queries.MyWorkRow]{})
 }

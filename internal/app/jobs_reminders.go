@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"kam/internal/core/app"
 	"kam/internal/core/notifications"
 )
 
@@ -15,4 +16,16 @@ func (s Jobs) reminderRound(ctx context.Context) {
 		log.Printf("Reminders could not be sent: %v", err)
 	}
 	s.note(ctx, workReminders, failed("Sending reminders", err))
+}
+
+// personalReminderRound runs the reminders people set for themselves whose time has come.
+func (s Jobs) personalReminderRound(ctx context.Context) {
+	people, err := s.Reminders.RunDue(ctx)
+	if err != nil && ctx.Err() == nil {
+		log.Printf("Personal reminders could not run: %v", err)
+	}
+	for _, person := range people {
+		s.Announce(ctx, app.PersonChannel(person))
+	}
+	s.note(ctx, workPersonal, failed("Running personal reminders", err))
 }

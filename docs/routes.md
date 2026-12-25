@@ -175,6 +175,9 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/inbox/:id/read` | `internal/core/inbox/handlers_inbox.go` `ReadInbox` |  | 204 |
 | POST `/api/v1/inbox/read-all` | `internal/core/inbox/handlers_inbox.go` `ReadAllInbox` |  | 204 |
 | POST `/api/v1/inbox/seen` | `internal/core/inbox/handlers_inbox.go` `SetInboxSeen` | inbox.SetInboxSeenInput | 204 |
+| GET `/api/v1/inbox/reminders` | `internal/core/inbox/handlers_reminders.go` `ReminderInbox` | inbox.InboxQuery | 200 base.Page[core/inbox/queries.ReminderEntriesRow] |
+| POST `/api/v1/inbox/reminders/seen` | `internal/core/inbox/handlers_reminders.go` `SetReminderSeen` | inbox.SetInboxSeenInput | 204 |
+| POST `/api/v1/inbox/reminders/read-all` | `internal/core/inbox/handlers_reminders.go` `ReadAllReminders` |  | 204 |
 | GET `/api/v1/my-work` | `internal/core/inbox/handlers_inbox.go` `MyWork` |  | 200 base.Page[core/inbox/queries.MyWorkRow] |
 
 ## items
@@ -349,6 +352,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/reminders/:reminder` | `internal/core/reminders/handlers.go` `ChangeReminder` | reminders.ReminderChange | 200 reminders.Reminder |
 | POST `/api/v1/reminders/:reminder/remove` | `internal/core/reminders/handlers.go` `RemoveReminder` |  | 200 reminders.Reminder |
 | POST `/api/v1/reminders/:reminder/restore` | `internal/core/reminders/handlers.go` `RestoreReminder` |  | 200 reminders.Reminder |
+| POST `/api/v1/reminders/:reminder/run` | `internal/core/reminders/handlers.go` `RunReminder` |  | 200 reminders.Reminder |
 | GET `/api/v1/reminders/:reminder/runs` | `internal/core/reminders/handlers.go` `ReminderRuns` | reminders.RunsQuery | 200 base.Page[core/reminders.Run] |
 
 ## settings

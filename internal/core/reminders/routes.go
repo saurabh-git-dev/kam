@@ -14,5 +14,6 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	own.POST("/:reminder", s.ChangeReminder).Reads(ReminderChange{}).Returns(200, Reminder{}).Problems(400, 404, 422)
 	own.POST("/:reminder/remove", s.RemoveReminder).Returns(200, Reminder{}).Problems(404)
 	own.POST("/:reminder/restore", s.RestoreReminder).Returns(200, Reminder{}).Problems(404, 422)
+	own.POST("/:reminder/run", s.RunReminder).Returns(200, Reminder{}).Problems(404, 422)
 	own.GET("/:reminder/runs", s.ReminderRuns).Query(RunsQuery{}).Returns(200, base.Page[Run]{}).Problems(400, 404)
 }

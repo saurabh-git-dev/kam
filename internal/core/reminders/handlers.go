@@ -3,6 +3,7 @@ package reminders
 import (
 	"errors"
 
+	"kam/internal/core/app"
 	"kam/internal/core/base"
 
 	"github.com/gin-gonic/gin"
@@ -130,6 +131,18 @@ func (s Handlers) RestoreReminder(c *gin.Context) {
 	}
 	r, err := s.Service.Restore(c.Request.Context(), base.Me(c).ID, id)
 	if !answered(c, err) {
+		c.JSON(200, r)
+	}
+}
+
+func (s Handlers) RunReminder(c *gin.Context) {
+	id, ok := reminderID(c)
+	if !ok {
+		return
+	}
+	r, err := s.Service.RunNow(c.Request.Context(), base.Me(c).ID, id)
+	if !answered(c, err) {
+		s.Announce(c.Request.Context(), app.PersonChannel(base.Me(c).ID))
 		c.JSON(200, r)
 	}
 }
