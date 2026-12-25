@@ -114,8 +114,10 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
                                     </span>
                                     <small className={cn(note, "truncate pl-5.5")}>
                                         {[
-                                            one.account || "A removed account",
-                                            one.effort && effortName(one.effort),
+                                            one.account
+                                                ? one.account + " account"
+                                                : "A removed account",
+                                            one.effort && effortLabel(one.effort),
                                         ]
                                             .filter(Boolean)
                                             .join(" · ")}
@@ -147,6 +149,10 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
         </section>
     )
 }
+
+/** An effort level as the call list names it, such as "Medium effort". */
+const effortLabel = (level: string) =>
+    level === "none" ? effortName(level) : effortName(level) + " effort"
 
 /** The searches and pages the provider ran on the web for a call, which cost on top of its tokens. */
 function webCalls(call: { webSearches: number; webFetches: number }) {
