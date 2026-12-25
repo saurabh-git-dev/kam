@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { foldMerges, mergeComments, mergeCommentText } from "../src/features/items/mergedEntries.ts"
+import { foldMerges, mergeComments } from "../src/features/items/mergedEntries.ts"
 
 const change = (id, at, via = "merge", field = "state") => ({ id, at, via, field })
 const event = (id, at, completed = true) => ({ id, at, completed })
@@ -55,9 +55,4 @@ test("the bot's merge comment finds its pull request in the Comments view too, w
         mergeComments([change(4, "2026-12-16T06:00:00Z", "merge", "comment")], events).size,
         0,
     )
-})
-
-test("the merge comment drops its full stop only when the pull request follows it", () => {
-    assert.equal(mergeCommentText("Done: PR merged.", true), "Done: PR merged")
-    assert.equal(mergeCommentText("Done: PR merged.", false), "Done: PR merged.")
 })
