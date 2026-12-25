@@ -9,6 +9,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { inboxApi } from "../../../../shared/api/hooks/inbox"
+import { projectsApi } from "../../../../shared/api/hooks/projects"
 import { InboxFeed } from "."
 
 vi.mock("../../RootNotices", () => ({ RootNotices: () => null }))
@@ -31,8 +32,11 @@ const notice = (id: string, field: string, extra: object = {}) => ({
     ...extra,
 })
 
-function show(rows: object[]) {
-    vi.spyOn(inboxApi, "inbox").mockResolvedValue({ items: rows } as never)
+function show(rows: object[], next = "", unread = 1) {
+    vi.spyOn(inboxApi, "inbox").mockResolvedValue({ items: rows, next } as never)
+    vi.spyOn(projectsApi, "unreadCounts").mockResolvedValue({
+        projects: [{ key: "ATL", unread }],
+    } as never)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const router = createRouter({
         routeTree: createRootRoute({ component: () => <InboxFeed workspace="acme" /> }),
@@ -48,25 +52,61 @@ function show(rows: object[]) {
 afterEach(() => vi.restoreAllMocks())
 
 describe("The inbox", () => {
-    it("filters notices and says when none match", async () => {
-        show([
-            notice("1", "comment", { newValue: "Looks good", mentioned: true }),
-            notice("2", "assignee", { newValue: "Ada", seen: true }),
-        ])
+    it("has an All and an Unread tab, and the Unread one asks for unread entries only", async () => {
+        show([notice("1", "comment", { newValue: "Looks good" })], "", 7)
         expect(await screen.findByText("Item 1")).toBeTruthy()
-        expect(screen.getByText("Item 2")).toBeTruthy()
-        await userEvent.click(screen.getByRole("button", { name: "Mentions" }))
-        expect(screen.queryByText("Item 2")).toBeNull()
+        expect(screen.getByRole("button", { name: "All" })).toBeTruthy()
+        for (const gone of ["Mentions", "Assignments", "Comments"])
+            expect(screen.queryByRole("button", { name: gone })).toBeNull()
+        expect(await screen.findByText("7")).toBeTruthy()
+        const inbox = vi.mocked(inboxApi.inbox)
+        await userEvent.click(screen.getByRole("button", { name: /Unread/ }))
+        await waitFor(() =>
+            expect(inbox).toHaveBeenLastCalledWith({ unread: "1" }, expect.anything()),
+        )
+    })
+
+    it("says when the search matches nothing", async () => {
+        show([notice("1", "comment"), notice("2", "assignee", { newValue: "Ada", seen: true })])
+        expect(await screen.findByText("Item 2")).toBeTruthy()
         fireEvent.change(screen.getByLabelText("Search inbox"), { target: { value: "nothing" } })
         expect(screen.getByText("No matching notifications")).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Show all notifications" }))
         expect(screen.getByText("Item 2")).toBeTruthy()
     })
 
-    it("marks what shows as read", async () => {
-        const seen = vi.spyOn(inboxApi, "setInboxSeen").mockResolvedValue(undefined as never)
+    it("loads older notifications", async () => {
+        show([notice("9", "comment")], "older")
+        await screen.findByText("Item 9")
+        const inbox = vi.mocked(inboxApi.inbox)
+        inbox.mockResolvedValueOnce({ items: [notice("3", "comment")], next: "" } as never)
+        await userEvent.click(screen.getByRole("button", { name: "Load older notifications" }))
+        expect(await screen.findByText("Item 3")).toBeTruthy()
+        expect(inbox).toHaveBeenCalledWith({ cursor: "older" }, expect.anything())
+        expect(screen.queryByRole("button", { name: "Load older notifications" })).toBeNull()
+    })
+
+    it("marks all as read, also what is not loaded", async () => {
+        const all = vi.spyOn(inboxApi, "readAllInbox").mockResolvedValue(undefined as never)
         show([notice("1", "comment", { newValue: "Hi" })])
         await screen.findByText("Item 1")
+        await waitFor(() =>
+            expect(
+                screen.getByRole("button", { name: /Mark all as read/ }).hasAttribute("disabled"),
+            ).toBe(false),
+        )
+        await userEvent.click(screen.getByRole("button", { name: /Mark all as read/ }))
+        await waitFor(() => expect(all).toHaveBeenCalled())
+    })
+
+    it("marks what a search shows as read", async () => {
+        const seen = vi.spyOn(inboxApi, "setInboxSeen").mockResolvedValue(undefined as never)
+        show([
+            notice("1", "comment", { newValue: "Hi" }),
+            notice("2", "comment", { newValue: "Bye" }),
+        ])
+        await screen.findByText("Item 1")
+        fireEvent.change(screen.getByLabelText("Search inbox"), { target: { value: "Item 1" } })
         await userEvent.click(screen.getByRole("button", { name: /Mark visible as read/ }))
         await waitFor(() =>
             expect(seen.mock.calls[0][0]).toEqual({ body: { ids: ["1"], seen: true } }),
