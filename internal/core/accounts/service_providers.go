@@ -180,7 +180,7 @@ func (s Service) LinkPending(ctx context.Context, token string, person uuid.UUID
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if err := q.AddOIDCIdentity(ctx, queries.AddOIDCIdentityParams{Issuer: pending.Issuer, Subject: pending.Subject, PersonID: person, Account: pending.Account}); err != nil {
+		if err := q.AddSignInIdentity(ctx, queries.AddSignInIdentityParams{Issuer: pending.Issuer, Subject: pending.Subject, PersonID: person, Account: pending.Account}); err != nil {
 			return err
 		}
 		linked = provider.ID
@@ -329,7 +329,7 @@ func (s Service) LinkProvider(ctx context.Context, id uuid.UUID, code string, fl
 		case !errors.Is(err, pgx.ErrNoRows):
 			return err
 		}
-		if err := q.AddOIDCIdentity(ctx, queries.AddOIDCIdentityParams{Issuer: who.Issuer, Subject: who.Subject, PersonID: person, Account: who.Account}); err != nil {
+		if err := q.AddSignInIdentity(ctx, queries.AddSignInIdentityParams{Issuer: who.Issuer, Subject: who.Subject, PersonID: person, Account: who.Account}); err != nil {
 			return err
 		}
 		return s.Shared().WithTx(tx).AddHistory(ctx, shared.AddHistoryParams{ActorID: support.Maybe(person), Action: "Linked a sign-in provider", SubjectID: support.Maybe(person)})
@@ -465,7 +465,7 @@ func join(ctx context.Context, q *queries.Queries, provider queries.SignInProvid
 			return uuid.Nil, "", err
 		}
 	}
-	return person, "", q.AddOIDCIdentity(ctx, queries.AddOIDCIdentityParams{Issuer: who.Issuer, Subject: who.Subject, PersonID: person, Account: who.Account})
+	return person, "", q.AddSignInIdentity(ctx, queries.AddSignInIdentityParams{Issuer: who.Issuer, Subject: who.Subject, PersonID: person, Account: who.Account})
 }
 
 // roleFor reads the role table from the top. The first row that matches counts, and an empty value matches everyone.

@@ -492,7 +492,7 @@ func TestInstance(t *testing.T) {
 		exec("UPDATE wiki_pages SET body='Nobody now',revision=revision+1 WHERE id=$1", earlier.ID)
 		exec(`INSERT INTO wiki_drafts(page_id,revision) SELECT id,revision FROM wiki_pages WHERE id IN ($1,$2)`, earlier.ID, current.ID)
 		exec(`INSERT INTO wiki_draft_steps(draft,author,data) SELECT d.id,$2,convert_to(CASE WHEN d.page_id=$1 THEN 'Ask '||$3 ELSE 'Nobody' END,'UTF8') FROM wiki_drafts d WHERE d.page_id IN ($1,$4)`, current.ID, casey, id, earlier.ID)
-		exec("INSERT INTO oidc_identities(issuer,subject,person_id) VALUES('https://old.example.test','gone',$1)", id)
+		exec("INSERT INTO sign_in_identities(issuer,subject,person_id) VALUES('https://old.example.test','gone',$1)", id)
 		owner.call(409, "POST", instance+"/people/"+id+"/delete", object{})
 		if got := field(t, owner.call(200, "POST", instance+"/people/"+id+"/deactivate", object{"handTo": casey}), "moved"); got != "1" {
 			t.Fatal("moved", got)
@@ -511,7 +511,7 @@ func TestInstance(t *testing.T) {
 			owner.call(409, "POST", instance+"/people/"+id+action, object{})
 		}
 		owner.call(409, "POST", instance+"/people/"+id+"/role", object{"role": "member"})
-		if got := text("SELECT name||' '||username||' '||(password_hash IS NULL)||' '||(SELECT count(*) FROM oidc_identities WHERE person_id=p.id)||(SELECT count(*) FROM project_members WHERE person_id=p.id)||(SELECT count(*) FROM members WHERE person_id=p.id)||(SELECT count(*) FROM inbox_entries WHERE recipient=p.id) FROM people p WHERE id=$1", id); got != "leaving leaver true 0000" {
+		if got := text("SELECT name||' '||username||' '||(password_hash IS NULL)||' '||(SELECT count(*) FROM sign_in_identities WHERE person_id=p.id)||(SELECT count(*) FROM project_members WHERE person_id=p.id)||(SELECT count(*) FROM members WHERE person_id=p.id)||(SELECT count(*) FROM inbox_entries WHERE recipient=p.id) FROM people p WHERE id=$1", id); got != "leaving leaver true 0000" {
 			t.Fatal(got)
 		}
 		if got := owner.call(200, "GET", instance+"/people", nil) + owner.call(200, "GET", instance+"/history", nil); strings.Contains(got, email) || strings.Contains(got, "deleted.invalid") {
@@ -809,7 +809,7 @@ func TestInstance(t *testing.T) {
 		exec("UPDATE people SET password_hash=$1 WHERE id=$2", hash, casey)
 		// Someone who only uses a provider gets no password this way.
 		exec("INSERT INTO people(email,name,password_allowed) VALUES('only@example.test','Only provider',false)")
-		exec("INSERT INTO oidc_identities(issuer,subject,person_id) SELECT 'https://id.example.test','x',id FROM people WHERE email='only@example.test'")
+		exec("INSERT INTO sign_in_identities(issuer,subject,person_id) SELECT 'https://id.example.test','x',id FROM people WHERE email='only@example.test'")
 		for _, login := range []string{"only@example.test", "nobody@example.test"} {
 			if err := accounts.NewService(&s).SendReset(ctx, login); err != nil {
 				t.Fatal(err)
@@ -1028,7 +1028,7 @@ func TestInstance(t *testing.T) {
 		}
 		// The same address only offers to link: nothing is linked until that account signs in.
 		linked := func() string {
-			return text("SELECT count(*)::text FROM oidc_identities WHERE subject='2'")
+			return text("SELECT count(*)::text FROM sign_in_identities WHERE subject='2'")
 		}
 		b = expect("/link-account", "2", "casey@example.test", "staff")
 		if got := b.call(200, "GET", "/api/auth/pending-link", nil); !strings.Contains(got, `"name":"Casey"`) || !strings.Contains(got, `"password":true`) || strings.Contains(got, "casey@example.test") {
@@ -1055,7 +1055,7 @@ func TestInstance(t *testing.T) {
 		// The account's own sign-in links it once, and says so in the history.
 		b = expect("/link-account", "2", "casey@example.test", "staff")
 		b.call(204, "POST", "/api/auth/login", object{"login": "casey", "password": password})
-		if text("SELECT person_id::text FROM oidc_identities WHERE subject='2'") != casey {
+		if text("SELECT person_id::text FROM sign_in_identities WHERE subject='2'") != casey {
 			t.Fatal("not linked to the account")
 		}
 		if text("SELECT count(*)::text FROM instance_history WHERE subject_id=$1 AND action='Linked Test provider after verifying the account'", casey) != "1" {
@@ -1361,7 +1361,7 @@ func TestInstance(t *testing.T) {
 		kim := text("SELECT id::text FROM people WHERE email='kim@example.test'")
 		owner.call(204, "POST", instance+"/people/"+kim+"/providers/"+providerID+"/remove", nil)
 		owner.call(404, "POST", instance+"/people/"+kim+"/providers/"+providerID+"/remove", nil)
-		if role("kim@example.test") != "member" || text("SELECT count(*)::text FROM oidc_identities WHERE subject='10'") != "0" {
+		if role("kim@example.test") != "member" || text("SELECT count(*)::text FROM sign_in_identities WHERE subject='10'") != "0" {
 			t.Fatal("not unlinked, or the role went")
 		}
 	})

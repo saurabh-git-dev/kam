@@ -319,8 +319,8 @@ type RenameKamInput struct {
 }
 
 type SaveProviderInput struct {
-	Kind      string `json:"kind,omitempty" check:"max=65536" doc:"oidc (when empty), google or github. A change keeps the kind."`
-	OnlyFrom  string `json:"onlyFrom,omitempty" check:"max=65536" doc:"Up to 50 domains (Google) or organizations (GitHub), separated by spaces."`
+	Kind      string `json:"kind,omitempty" check:"max=65536" doc:"A sign-in kind; when empty, the first one kam has. A change keeps the kind."`
+	OnlyFrom  string `json:"onlyFrom,omitempty" check:"max=65536" doc:"Up to 50 values, separated by spaces, that the kind limits sign-in to, such as domains or organizations."`
 	Name      string `json:"name,omitempty" check:"required,max=60" doc:"Up to 60 bytes once trimmed."`
 	Issuer    string `json:"issuer,omitempty" check:"max=65536"`
 	ClientID  string `json:"clientId,omitempty" check:"required,max=65536"`

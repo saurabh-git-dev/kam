@@ -54,7 +54,7 @@ UPDATE people SET deleted_at=now(),email=id::text||'@deleted.invalid',password_h
 
 -- name: ForgetSignIn :exec
 -- The person's accounts at chat services their providers forget in the same transaction (chat.Family.Forget).
-WITH a AS (DELETE FROM oidc_identities WHERE person_id=sqlc.arg(id)::uuid),
+WITH a AS (DELETE FROM sign_in_identities WHERE person_id=sqlc.arg(id)::uuid),
  b AS (DELETE FROM two_steps WHERE person_id=sqlc.arg(id)::uuid),
  k AS (DELETE FROM passkeys WHERE person_id=sqlc.arg(id)::uuid),
  l AS (DELETE FROM two_step_challenges WHERE person_id=sqlc.arg(id)::uuid),
@@ -110,9 +110,9 @@ FROM people u LEFT JOIN bots b ON b.person_id=u.id AND b.connection IS NOT NULL 
 -- name: InstancePeople :many
 SELECT p.id,p.name,(CASE WHEN p.deleted_at IS NULL THEN p.email ELSE '' END)::text AS email,coalesce(p.username,'')::text AS username,p.active,(p.deleted_at IS NOT NULL)::boolean AS deleted,
  (p.password_hash IS NOT NULL)::boolean AS has_password,p.password_allowed,
- EXISTS(SELECT 1 FROM oidc_identities i WHERE i.person_id=p.id) AS has_provider,
+ EXISTS(SELECT 1 FROM sign_in_identities i WHERE i.person_id=p.id) AS has_provider,
  -- The providers someone signs in with. One that syncs roles sets them again at the next sign-in.
- coalesce((SELECT jsonb_agg(jsonb_build_object('id',o.id,'name',o.name,'kind',o.kind,'account',i.account,'syncs',o.sync_roles AND EXISTS(SELECT 1 FROM sign_in_roles r WHERE r.provider_id=o.id)) ORDER BY lower(o.name)) FROM oidc_identities i JOIN sign_in_providers o ON o.issuer=i.issuer WHERE i.person_id=p.id),'[]')::jsonb AS providers,(EXISTS(SELECT 1 FROM two_steps t WHERE t.person_id=p.id AND (t.confirmed OR t.email)) OR EXISTS(SELECT 1 FROM passkeys k WHERE k.person_id=p.id))::boolean AS two_step,
+ coalesce((SELECT jsonb_agg(jsonb_build_object('id',o.id,'name',o.name,'kind',o.kind,'account',i.account,'syncs',o.sync_roles AND EXISTS(SELECT 1 FROM sign_in_roles r WHERE r.provider_id=o.id)) ORDER BY lower(o.name)) FROM sign_in_identities i JOIN sign_in_providers o ON o.issuer=i.issuer WHERE i.person_id=p.id),'[]')::jsonb AS providers,(EXISTS(SELECT 1 FROM two_steps t WHERE t.person_id=p.id AND (t.confirmed OR t.email)) OR EXISTS(SELECT 1 FROM passkeys k WHERE k.person_id=p.id))::boolean AS two_step,
  (SELECT max(s.idle_until)-interval '4 days' FROM oauth_grants s WHERE s.person_id=p.id AND s.app_id='web')::timestamptz AS seen_at,
  p.created_at,
  coalesce(m.role,'')::text AS role,(m.provider_id IS NOT NULL)::boolean AS from_provider,
@@ -124,4 +124,4 @@ UPDATE people SET name=sqlc.arg(name)::text,email=sqlc.arg(email)::text,username
 WHERE id=sqlc.arg(id)::uuid AND NOT machine AND deleted_at IS NULL RETURNING email;
 
 -- name: HasEnabledProvider :one
-SELECT EXISTS(SELECT 1 FROM oidc_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled WHERE i.person_id=sqlc.arg(id)::uuid)::boolean;
+SELECT EXISTS(SELECT 1 FROM sign_in_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled WHERE i.person_id=sqlc.arg(id)::uuid)::boolean;

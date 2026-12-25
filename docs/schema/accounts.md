@@ -13,10 +13,10 @@ erDiagram
     people }o--|| instance_history : "actor_id"
     people }o--|| instance_history : "subject_id"
     people }o--|| members : "person_id"
-    people }o--|| oidc_identities : "person_id"
     people }o--|| passkeys : "person_id"
     people }o--|| password_links : "person_id"
     people }o--|| pending_sign_in_links : "person_id"
+    people }o--|| sign_in_identities : "person_id"
     people }o--|| sign_in_pauses : "person_id"
     people }o--|| sign_in_steps : "person_id"
     people }o--|| two_step_challenges : "person_id"
@@ -132,19 +132,6 @@ erDiagram
 - PRIMARY KEY (person_id)
 - CREATE UNIQUE INDEX members_machine_role ON members (role) WHERE (role_kind = 'machine'::text)
 
-## oidc_identities
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| issuer | text |  |  |
-| subject | text |  |  |
-| person_id | uuid |  |  |
-| account | text |  | ''::text |
-
-- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
-- PRIMARY KEY (issuer, subject)
-- UNIQUE (issuer, person_id)
-
 ## passkeys
 
 | Column | Type | Null | Default |
@@ -258,6 +245,19 @@ erDiagram
 | until | timestamp with time zone |  |  |
 
 - PRIMARY KEY (key)
+
+## sign_in_identities
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| issuer | text |  |  |
+| subject | text |  |  |
+| person_id | uuid |  |  |
+| account | text |  | ''::text |
+
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- PRIMARY KEY (issuer, subject)
+- UNIQUE (issuer, person_id)
 
 ## sign_in_pauses
 

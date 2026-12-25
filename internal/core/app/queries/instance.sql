@@ -2,7 +2,7 @@
 -- Root counts only while that person has a way to sign in.
 SELECT s.password_login,s.two_step_required,s.root_two_step,s.step_app,s.step_passkey,s.step_email,s.mcp,s.own_apps,s.calendar_links,EXISTS(
  SELECT 1 FROM members m JOIN people p ON p.id=m.person_id AND p.active WHERE m.role='root'
- AND (s.password_login AND p.password_hash IS NOT NULL OR EXISTS(SELECT 1 FROM oidc_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled WHERE i.person_id=p.id)))::boolean AS has_root
+ AND (s.password_login AND p.password_hash IS NOT NULL OR EXISTS(SELECT 1 FROM sign_in_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled WHERE i.person_id=p.id)))::boolean AS has_root
 FROM instance_settings s;
 
 -- name: LockInstance :exec
@@ -70,7 +70,7 @@ SELECT p.id,p.email,p.name,coalesce(m.role,'')::text AS role,coalesce((SELECT ar
   JOIN role_permissions r ON r.kind='instance' AND r.role=w.role AND r.permission IN ('*','apps.create') WHERE o.id=a.owner AND o.active) ELSE false END)::boolean AS stopped,
  -- The providers that the role has to link come before anything else.
  EXISTS(SELECT 1 FROM sign_in_providers o WHERE must_link(o.id,p.id)
-  AND NOT EXISTS(SELECT 1 FROM oidc_identities i WHERE i.issuer=o.issuer AND i.person_id=p.id))::boolean AS must_link
+  AND NOT EXISTS(SELECT 1 FROM sign_in_identities i WHERE i.issuer=o.issuer AND i.person_id=p.id))::boolean AS must_link
 FROM oauth_grants g JOIN oauth_apps a ON a.id=g.app_id JOIN people p ON p.id=g.person_id
 LEFT JOIN members m ON m.person_id=p.id
 WHERE g.id=coalesce(sqlc.narg(grant_id)::uuid,(SELECT t.grant_id FROM oauth_tokens t WHERE t.token_hash=sqlc.arg(token_hash)::bytea AND NOT t.refresh AND t.expires_at>now()))

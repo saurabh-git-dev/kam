@@ -13,24 +13,24 @@ import (
 )
 
 type (
-	AddOIDCIdentityParams = queries.AddOIDCIdentityParams
-	AddProviderRoleParams = queries.AddProviderRoleParams
-	AllowPasswordParams   = queries.AllowPasswordParams
-	ChangeAppParams       = queries.ChangeAppParams
-	ChangeProviderParams  = queries.ChangeProviderParams
-	CreateAppParams       = queries.CreateAppParams
-	CreatePersonParams    = queries.CreatePersonParams
-	CreateProviderParams  = queries.CreateProviderParams
-	InvitePersonParams    = queries.InvitePersonParams
-	Person                = queries.Person
-	RemoveAppParams       = queries.RemoveAppParams
-	SetRoleParams         = queries.SetRoleParams
-	SignInProvider        = queries.SignInProvider
-	UnlinkProviderParams  = queries.UnlinkProviderParams
+	AddProviderRoleParams   = queries.AddProviderRoleParams
+	AddSignInIdentityParams = queries.AddSignInIdentityParams
+	AllowPasswordParams     = queries.AllowPasswordParams
+	ChangeAppParams         = queries.ChangeAppParams
+	ChangeProviderParams    = queries.ChangeProviderParams
+	CreateAppParams         = queries.CreateAppParams
+	CreatePersonParams      = queries.CreatePersonParams
+	CreateProviderParams    = queries.CreateProviderParams
+	InvitePersonParams      = queries.InvitePersonParams
+	Person                  = queries.Person
+	RemoveAppParams         = queries.RemoveAppParams
+	SetRoleParams           = queries.SetRoleParams
+	SignInProvider          = queries.SignInProvider
+	UnlinkProviderParams    = queries.UnlinkProviderParams
 )
 
-func AddOIDCIdentity(ctx context.Context, db queries.DBTX, arg AddOIDCIdentityParams) error {
-	return queries.New(db).AddOIDCIdentity(ctx, arg)
+func AddSignInIdentity(ctx context.Context, db queries.DBTX, arg AddSignInIdentityParams) error {
+	return queries.New(db).AddSignInIdentity(ctx, arg)
 }
 
 func AddProviderRole(ctx context.Context, db queries.DBTX, arg AddProviderRoleParams) error {

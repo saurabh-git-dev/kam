@@ -44,7 +44,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account add EMAIL NAME ROLE [OIDC_SUBJECT [PROVIDER]] | account root EMAIL | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
+	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account add EMAIL NAME ROLE [SUBJECT [PROVIDER]] | account root EMAIL | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -186,7 +186,7 @@ func addAccount(ctx context.Context, db *pgxpool.Pool, password string, args []s
 		hash = &value
 	}
 	if hash == nil && subject == "" {
-		return errors.New("provide KAM_ACCOUNT_PASSWORD or an OIDC subject")
+		return errors.New("provide KAM_ACCOUNT_PASSWORD or a sign-in subject")
 	}
 	tx, err := db.Begin(ctx)
 	if err != nil {
@@ -201,7 +201,7 @@ func addAccount(ctx context.Context, db *pgxpool.Pool, password string, args []s
 		if err != nil {
 			return err
 		}
-		if err := accounts.AddOIDCIdentity(ctx, tx, accounts.AddOIDCIdentityParams{Issuer: issuer, Subject: subject, PersonID: person.ID}); err != nil {
+		if err := accounts.AddSignInIdentity(ctx, tx, accounts.AddSignInIdentityParams{Issuer: issuer, Subject: subject, PersonID: person.ID}); err != nil {
 			return err
 		}
 	}

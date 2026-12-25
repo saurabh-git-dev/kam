@@ -83,7 +83,7 @@ SELECT name FROM p;
 DELETE FROM roles WHERE kind='machine' AND id=sqlc.arg(id)::uuid::text;
 
 -- name: SignInProviders :many
-SELECT p.id,p.kind,p.only_from,p.name,p.issuer,p.client_id,(p.sealed_secret IS NOT NULL)::boolean AS has_secret,p.scopes,p.roles_path,p.enabled,p.create_people,p.sync_roles,p.sync_name,p.sign_out_there,p.follow_session,p.required_roles,(SELECT count(*) FROM oidc_identities i WHERE i.issuer=p.issuer)::int AS people,
+SELECT p.id,p.kind,p.only_from,p.name,p.issuer,p.client_id,(p.sealed_secret IS NOT NULL)::boolean AS has_secret,p.scopes,p.roles_path,p.enabled,p.create_people,p.sync_roles,p.sync_name,p.sign_out_there,p.follow_session,p.required_roles,(SELECT count(*) FROM sign_in_identities i WHERE i.issuer=p.issuer)::int AS people,
  coalesce((SELECT jsonb_agg(jsonb_build_object('value',r.value,'role',r.role) ORDER BY r.position,r.value) FROM sign_in_roles r WHERE r.provider_id=p.id),'[]')::jsonb AS roles
 FROM sign_in_providers p ORDER BY lower(p.name),p.id;
 

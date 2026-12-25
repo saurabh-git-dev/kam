@@ -143,7 +143,7 @@ SELECT p.id,p.name FROM oauth_grants g JOIN sign_in_providers p ON p.id=g.provid
 -- The provider signed someone out: by its session, or else all of the person's sessions from it.
 DELETE FROM oauth_grants g WHERE g.provider_id=sqlc.arg(provider_id)::uuid AND
  (CASE WHEN sqlc.arg(provider_session)::text<>'' THEN g.provider_session=sqlc.arg(provider_session)::text
-  ELSE g.person_id=(SELECT i.person_id FROM oidc_identities i JOIN sign_in_providers p ON p.issuer=i.issuer WHERE p.id=sqlc.arg(provider_id)::uuid AND i.subject=sqlc.arg(subject)::text) END);
+  ELSE g.person_id=(SELECT i.person_id FROM sign_in_identities i JOIN sign_in_providers p ON p.issuer=i.issuer WHERE p.id=sqlc.arg(provider_id)::uuid AND i.subject=sqlc.arg(subject)::text) END);
 
 -- name: AddOAuthToken :exec
 INSERT INTO oauth_tokens(token_hash,grant_id,refresh,expires_at)
@@ -244,15 +244,15 @@ SELECT name,issuer FROM sign_in_providers WHERE enabled AND issuer<>'' ORDER BY 
 -- name: PersonByEmail :one
 SELECT * FROM people WHERE email = $1 AND NOT machine;
 
--- name: AddOIDCIdentity :exec
-INSERT INTO oidc_identities (issuer, subject, person_id, account) VALUES ($1, $2, $3, sqlc.arg(account)::text);
+-- name: AddSignInIdentity :exec
+INSERT INTO sign_in_identities (issuer, subject, person_id, account) VALUES ($1, $2, $3, sqlc.arg(account)::text);
 
 -- name: SyncPersonName :exec
 UPDATE people SET name=sqlc.arg(name)::text WHERE id=sqlc.arg(id)::uuid AND name<>sqlc.arg(name)::text;
 
 -- name: NoteIdentityAccount :exec
 -- The name can change at the provider, so it is kept up to date at each sign-in.
-UPDATE oidc_identities SET account=sqlc.arg(account)::text WHERE issuer=sqlc.arg(issuer)::text AND subject=sqlc.arg(subject)::text AND account<>sqlc.arg(account)::text;
+UPDATE sign_in_identities SET account=sqlc.arg(account)::text WHERE issuer=sqlc.arg(issuer)::text AND subject=sqlc.arg(subject)::text AND account<>sqlc.arg(account)::text;
 
 -- name: SetSetupCode :exec
 UPDATE instance_settings SET setup_code=sqlc.arg(code)::bytea,setup_open_until=NULL;
@@ -299,20 +299,20 @@ WITH c AS (DELETE FROM oauth_codes WHERE person_id=sqlc.arg(id)::uuid),
 DELETE FROM oauth_grants WHERE person_id=sqlc.arg(id)::uuid;
 
 -- name: MyProviders :many
-SELECT o.id,o.name,o.kind,o.enabled,must_link(o.id,i.person_id) AS required,i.account FROM oidc_identities i JOIN sign_in_providers o ON o.issuer=i.issuer WHERE i.person_id=sqlc.arg(person_id)::uuid ORDER BY lower(o.name);
+SELECT o.id,o.name,o.kind,o.enabled,must_link(o.id,i.person_id) AS required,i.account FROM sign_in_identities i JOIN sign_in_providers o ON o.issuer=i.issuer WHERE i.person_id=sqlc.arg(person_id)::uuid ORDER BY lower(o.name);
 
 -- name: ProvidersFor :many
 SELECT o.id,o.name,o.kind,must_link(o.id,sqlc.arg(person_id)::uuid) AS required FROM sign_in_providers o WHERE o.enabled ORDER BY lower(o.name),o.id;
 
 -- name: UnlinkProvider :one
 -- The role stays, as one from kam.
-WITH gone AS (DELETE FROM oidc_identities i USING sign_in_providers o WHERE o.issuer=i.issuer AND o.id=sqlc.arg(provider_id)::uuid AND i.person_id=sqlc.arg(person_id)::uuid RETURNING i.person_id),
+WITH gone AS (DELETE FROM sign_in_identities i USING sign_in_providers o WHERE o.issuer=i.issuer AND o.id=sqlc.arg(provider_id)::uuid AND i.person_id=sqlc.arg(person_id)::uuid RETURNING i.person_id),
  kept AS (UPDATE members m SET provider_id=NULL WHERE m.person_id=sqlc.arg(person_id)::uuid AND m.provider_id=sqlc.arg(provider_id)::uuid)
 SELECT count(*)::int FROM gone;
 
 -- name: OtherWaysIn :one
 -- Whether someone can still sign in without this provider: a password while passwords are on, or another provider that is on.
-SELECT (s.password_login AND p.password_hash IS NOT NULL OR EXISTS(SELECT 1 FROM oidc_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled AND o.id<>sqlc.arg(provider_id)::uuid WHERE i.person_id=p.id))::boolean
+SELECT (s.password_login AND p.password_hash IS NOT NULL OR EXISTS(SELECT 1 FROM sign_in_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled AND o.id<>sqlc.arg(provider_id)::uuid WHERE i.person_id=p.id))::boolean
 FROM people p, instance_settings s WHERE p.id=sqlc.arg(person_id)::uuid;
 
 -- name: SignInProvider :one
@@ -360,7 +360,7 @@ DELETE FROM members WHERE person_id=sqlc.arg(person_id)::uuid AND provider_id=sq
 SELECT coalesce((SELECT role FROM members WHERE person_id=sqlc.arg(person_id)::uuid),'')::text;
 
 -- name: PersonByIdentity :one
-SELECT p.id,p.active FROM people p JOIN oidc_identities i ON i.person_id=p.id WHERE i.issuer=sqlc.arg(issuer)::text AND i.subject=sqlc.arg(subject)::text;
+SELECT p.id,p.active FROM people p JOIN sign_in_identities i ON i.person_id=p.id WHERE i.issuer=sqlc.arg(issuer)::text AND i.subject=sqlc.arg(subject)::text;
 
 -- name: CountAttempt :one
 -- Counts before the password is checked, so many attempts at once do not get past the limit.

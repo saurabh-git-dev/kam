@@ -112,7 +112,7 @@ func testGoogleAndGitHub(t *testing.T, owner *browser, open func() *browser, goo
 	owner.call(200, "POST", providers+"/"+id, settings)
 	want(person("g4", "harper@example.test", ""), "/login?error=account")
 	want(person("g4", "harper@example.test", "example.test"), "/link-account")
-	want(text("SELECT count(*)::text FROM oidc_identities WHERE subject='g4'"), "0")
+	want(text("SELECT count(*)::text FROM sign_in_identities WHERE subject='g4'"), "0")
 	// What it is cannot change.
 	settings["kind"] = "oidc"
 	owner.call(200, "POST", providers+"/"+id, settings)
@@ -154,7 +154,7 @@ func testGoogleAndGitHub(t *testing.T, owner *browser, open func() *browser, goo
 	// GitHub does not sync roles unless switched on, so the first role stays.
 	want(role("hana@example.test"), "admin")
 	// The login shows which GitHub account is linked, and follows a new name.
-	want(text("SELECT account FROM oidc_identities i JOIN people p ON p.id=i.person_id WHERE p.email='hana@example.test' AND i.issuer='https://github.com'"), "hana-new")
+	want(text("SELECT account FROM sign_in_identities i JOIN people p ON p.id=i.person_id WHERE p.email='hana@example.test' AND i.issuer='https://github.com'"), "hana-new")
 	want(text("SELECT count(*)::text FROM people WHERE email='other@example.test'"), "0")
 	want(coder(2, "hana", "two@example.test", false, "acme", ""), "/login?error=email")
 	want(coder(3, "ivo", "ivo@example.test", true, "elsewhere", ""), "/login?error=from")
@@ -169,7 +169,7 @@ func testGoogleAndGitHub(t *testing.T, owner *browser, open func() *browser, goo
 	hub["/user"] = `{"id":9,"login":"casey"}`
 	hub["/user/emails"] = `[{"email":"casey@example.test","primary":true,"verified":true}]`
 	want(signIn("github", id, func(*url.URL) {}), "/link-account")
-	want(text("SELECT count(*)::text FROM oidc_identities WHERE subject='9' AND issuer=(SELECT issuer FROM sign_in_providers WHERE id=$1)", id), "0")
+	want(text("SELECT count(*)::text FROM sign_in_identities WHERE subject='9' AND issuer=(SELECT issuer FROM sign_in_providers WHERE id=$1)", id), "0")
 	if got := text("SELECT string_agg(encode(sealed_secret,'escape'),' ') FROM sign_in_providers"); strings.Contains(got, "hub secret") {
 		t.Fatal("a secret is readable in the database")
 	}
