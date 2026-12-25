@@ -66,7 +66,11 @@ export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
                         {event.completed ? mergedWord(mergeRequestsAt(event.hostKind)) : said}
                     </span>
                     <DevelopmentEventRef event={event} />
-                    {event.title && <span className="min-w-0 truncate">{event.title}</span>}
+                    {event.title && (
+                        <span className="line-clamp-2 min-w-0 wrap-break-word" title={event.title}>
+                            {event.title}
+                        </span>
+                    )}
                     {event.automatic && !event.completed && (
                         <span className="text-xs text-muted">via mention</span>
                     )}
