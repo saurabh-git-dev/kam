@@ -49,7 +49,7 @@ test("the status row says what each place does", () => {
     assert.equal(
         placeSummary("web", {
             rules: [
-                { ...emptyRule(), events: ["mention watched", "reminder"] },
+                { ...emptyRule(), events: ["mention watched", "due_reminder"] },
                 { ...emptyRule(), relations: ["watching"] },
             ],
         }),
@@ -63,18 +63,21 @@ test("each rule has its own events, and a new one starts from the defaults", () 
         customized: true,
         rules: [{ ...emptyRule(), events: ["label"] }],
         defaultRules: [
-            emptyRule(0, ["reminder", "mention watched"]),
-            emptyRule(0, ["state", "reminder"]),
+            emptyRule(0, ["due_reminder", "mention watched"]),
+            emptyRule(0, ["state", "due_reminder"]),
         ],
     }
-    assert.deepEqual(defaultEvents(settings), ["mention watched", "reminder", "state"])
+    assert.deepEqual(defaultEvents(settings), ["mention watched", "due_reminder", "state"])
     const added = newRule({ leastMinutes: 0 }, settings)
-    assert.deepEqual([added.minutes, added.events], [60, ["mention watched", "reminder", "state"]])
+    assert.deepEqual(
+        [added.minutes, added.events],
+        [60, ["mention watched", "due_reminder", "state"]],
+    )
     assert.deepEqual(newRule({ leastMinutes: 15 }, { ...settings, rules: [] }).minutes, 60)
     assert.deepEqual(newRule({ leastMinutes: 0 }, { ...settings, rules: [] }).minutes, 0)
     added.events.push("comment")
     assert.deepEqual(settings.rules[0].events, ["label"])
-    assert.deepEqual(defaultEvents(settings), ["mention watched", "reminder", "state"])
+    assert.deepEqual(defaultEvents(settings), ["mention watched", "due_reminder", "state"])
     assert.equal(eventSummary(allEvents), "All events")
     assert.equal(eventSummary(["comment", "state"]), "Comments, Status")
     assert.equal(eventSummary(["comment", "state", "label", "title"]), "4 events")
