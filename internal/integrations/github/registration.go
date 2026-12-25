@@ -155,7 +155,7 @@ func (h handlers) StartGitHubRegistration(c *gin.Context) {
 	typed := strings.TrimSpace(input.WebhookURL)
 	hook := typed
 	if hook == "" {
-		hook = h.plug.Relay
+		hook = h.plug.Setting(relaySetting)
 	}
 	if hook == "" {
 		hook = h.plug.Origin + WebhookPath

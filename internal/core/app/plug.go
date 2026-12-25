@@ -41,8 +41,13 @@ func (s *App) plug(kind string) *provider.Plug {
 	if s.ProviderDB != nil {
 		db = s.ProviderDB
 	}
+	env := func(string) string { return "" }
+	if s.ProviderEnv != nil {
+		env = s.ProviderEnv(kind)
+	}
 	return &provider.Plug{
-		Kind: kind, DB: db, Secrets: secrets{s.IntegrationCipher}, SealScope: SealScope, Origin: s.Origin, Relay: s.DevRelayURL,
+		Kind: kind, DB: db, Secrets: secrets{s.IntegrationCipher}, SealScope: SealScope, Origin: s.Origin,
+		Env:      env,
 		Note:     func(ctx context.Context, doing string, err error) { s.NoteError(ctx, kind, doing, err) },
 		Announce: func(ctx context.Context, project string) { s.Announce(ctx, ProjectChannel{Key: project}) },
 	}

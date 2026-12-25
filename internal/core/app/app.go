@@ -20,9 +20,10 @@ type App struct {
 	// AIHTTP is the client every AI provider calls through; nil gives each a plain one. Tests put a fake here.
 	AIHTTP *http.Client
 	// Email is nil when the server has no email set up.
-	Email                        email.Sender
-	IntegrationCipher            *SecretKey
-	DevRelayURL                  string
+	Email             email.Sender
+	IntegrationCipher *SecretKey
+	// ProviderEnv gives a provider the reader of its own settings in the environment; nil reads none.
+	ProviderEnv                  func(kind string) func(name string) string
 	SlackSignInCallbackOrigin    string
 	SlackCommandRelayEnabled     bool
 	SlackInteractionRelayEnabled bool

@@ -199,7 +199,7 @@ func (h handlers) SaveGitHubIntegration(c *gin.Context) {
 
 func (h handlers) GitHubIntegration(c *gin.Context) {
 	app, err := h.store.GetRegisteredGitHubApp(c.Request.Context())
-	result := GitHubIntegrationAnswer{Address: DefaultAddress, LocalRelay: h.plug.Relay != "", ObservedRepositoryIDs: []int64{}}
+	result := GitHubIntegrationAnswer{Address: DefaultAddress, LocalRelay: h.plug.Setting(relaySetting) != "", ObservedRepositoryIDs: []int64{}}
 	if err == nil {
 		at := placeOf(app.Address)
 		result.Address = at.web

@@ -51,7 +51,7 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 		IntegrationCipher:            secretKey,
 		Origin:                       settings.Origin,
 		TrustedProxies:               settings.TrustedProxies,
-		DevRelayURL:                  settings.GitHub.RelayURL,
+		ProviderEnv:                  config.ProviderEnv,
 		SlackSignInCallbackOrigin:    settings.Slack.CallbackOrigin,
 		SlackCommandRelayEnabled:     settings.Slack.CommandRelay,
 		SlackInteractionRelayEnabled: settings.Slack.InteractionRelay,

@@ -52,3 +52,18 @@ func TestContentPolicy(t *testing.T) {
 		t.Errorf("off: %v", err)
 	}
 }
+
+func TestProviderEnv(t *testing.T) {
+	t.Setenv("KAM_DEV_GITHUB_RELAY_URL", "https://relay.example/x")
+	t.Setenv("KAM_SECRET_KEY", "secret")
+	github := ProviderEnv("github")
+	if got := github("KAM_DEV_GITHUB_RELAY_URL"); got != "https://relay.example/x" {
+		t.Fatalf("its own setting: %q", got)
+	}
+	if got := ProviderEnv("gitlab")("KAM_DEV_GITHUB_RELAY_URL"); got != "" {
+		t.Fatalf("another provider's setting: %q", got)
+	}
+	if got := github("KAM_SECRET_KEY"); got != "" {
+		t.Fatalf("kam's own setting: %q", got)
+	}
+}

@@ -22,6 +22,8 @@ const (
 	hooksPath    = "/api/webhooks"
 	WebhookPath  = hooksPath + "/github"
 	settingsPage = "/settings/integrations/github"
+	// relaySetting is the address that forwards GitHub's webhooks to a kam in development, such as a Smee channel.
+	relaySetting = "KAM_DEV_GITHUB_RELAY_URL"
 )
 
 type Hub struct {

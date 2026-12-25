@@ -22,8 +22,9 @@ type Plug struct {
 	SealScope string
 	// Origin is the address of this kam, such as https://kam.example.com.
 	Origin string
-	// Relay is the address that forwards webhooks to an kam in development, or "".
-	Relay string
+	// Env reads a setting of this provider from the environment, such as KAM_DEV_GITHUB_RELAY_URL: only the names
+	// of its own kind, after KAM_ or KAM_DEV_. Any other name, or a Plug without it, gives "".
+	Env func(name string) string
 	// Note keeps the last error of the provider for its settings page. Doing says what kam tried.
 	Note func(ctx context.Context, doing string, err error)
 	// Announce tells open boards that a project changed.
@@ -35,6 +36,14 @@ type Plug struct {
 	// Worked tells how a round of background work went, for Settings → Background work: under the kind of work it
 	// is, what kam was doing, and an error, or nil when it went well. Only the Plug of the provider's jobs has it.
 	Worked func(ctx context.Context, work, doing string, err error)
+}
+
+// Setting is Env(name), or "" when the Plug has no Env, as in the conformance test.
+func (p *Plug) Setting(name string) string {
+	if p.Env == nil {
+		return ""
+	}
+	return p.Env(name)
 }
 
 // CoreOf is the core of the point that declares the type C, such as chat.Core, among those the Plug hands. A Plug

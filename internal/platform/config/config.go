@@ -33,7 +33,6 @@ type Config struct {
 
 	Email   Email
 	Storage Storage
-	GitHub  GitHub
 	Slack   Slack
 }
 
@@ -46,8 +45,6 @@ type Email struct {
 type Storage struct {
 	Endpoint, Bucket, AccessKey, SecretKey, SessionToken, Addressing, Region string
 }
-
-type GitHub struct{ RelayURL string }
 
 type Slack struct {
 	CallbackOrigin   string
@@ -82,9 +79,6 @@ func FromEnv() Config {
 			Addressing:   env("KAM_S3_ADDRESSING"),
 			Region:       env("KAM_S3_REGION"),
 		},
-		GitHub: GitHub{
-			RelayURL: env("KAM_DEV_GITHUB_RELAY_URL"),
-		},
 		Slack: Slack{
 			CallbackOrigin:   strings.TrimRight(env("KAM_SLACK_SIGN_IN_CALLBACK_ORIGIN"), "/"),
 			CommandRelay:     env("KAM_SLACK_COMMAND_RELAY_ENABLED") == "true",
@@ -108,6 +102,19 @@ func FromEnv() Config {
 // oldPrefix is what the settings were called before the product was renamed. They are read for one release
 // more, with a warning, so a server's environment keeps working while it is renamed.
 const oldPrefix = "ATLAS_"
+
+// ProviderEnv reads the settings of one provider, such as KAM_DEV_GITHUB_RELAY_URL for github: only names that start
+// with KAM_ or KAM_DEV_ and then its kind. Any other name gives "", so a provider reads neither another's settings
+// nor kam's own.
+func ProviderEnv(kind string) func(name string) string {
+	own := strings.ToUpper(strings.ReplaceAll(kind, "-", "_")) + "_"
+	return func(name string) string {
+		if !strings.HasPrefix(name, "KAM_"+own) && !strings.HasPrefix(name, "KAM_DEV_"+own) {
+			return ""
+		}
+		return env(name)
+	}
+}
 
 func env(name string) string {
 	if value, ok := os.LookupEnv(name); ok {
