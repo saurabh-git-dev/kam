@@ -33,7 +33,7 @@ export function useItemPanelReads({
     current: ItemTab
     unread: LiveChange[]
     quiet?: boolean
-    markRead?: (changes: LiveChange[], place: "item" | "read") => void
+    markRead?: (changes: LiveChange[]) => void
     feed: RefObject<HTMLDivElement | null>
 }) {
     const engaged = useEngagement()
@@ -53,12 +53,12 @@ export function useItemPanelReads({
     const others = viewed ? unread.filter((change) => !inComments(change)) : []
     // Each is sent once: one that could not be marked would otherwise be sent again every second.
     const sent = useRef(new Set<string>())
-    const mark = useRef((_: LiveChange[], _place: "item" | "read") => {})
+    const mark = useRef((_: LiveChange[]) => {})
     useEffect(() => {
-        mark.current = (changes, place) => {
+        mark.current = (changes) => {
             const fresh = changes.filter((change) => !sent.current.has(changeKey(change)))
             for (const change of fresh) sent.current.add(changeKey(change))
-            if (fresh.length) markRead?.(fresh, place)
+            if (fresh.length) markRead?.(fresh)
         }
     })
 
@@ -69,10 +69,7 @@ export function useItemPanelReads({
     const othersKey = others.map(changeKey).join()
     useEffect(() => {
         if (!engaged || !opened || !othersKey) return
-        const timer = window.setTimeout(
-            () => mark.current(latest.current.others, "item"),
-            changeReadFor,
-        )
+        const timer = window.setTimeout(() => mark.current(latest.current.others), changeReadFor)
         return () => window.clearTimeout(timer)
     }, [engaged, opened, othersKey])
 
@@ -91,10 +88,7 @@ export function useItemPanelReads({
                     : []
             })
             const read = readByNow(shown, onScreen, lookEvery)
-            mark.current(
-                waiting.filter((change) => read.includes(change.id)),
-                "read",
-            )
+            mark.current(waiting.filter((change) => read.includes(change.id)))
         }, lookEvery)
         return () => window.clearInterval(timer)
     }, [reading, feed])
@@ -116,11 +110,7 @@ export function useItemPanelReads({
         notices,
         dismiss: () => setDismissed((old) => [...old, ...notices.map(changeKey)]),
         /** Reads the told changes at once, except comments, which are read where they are written. */
-        readNotices: () =>
-            mark.current(
-                notices.filter((change) => !inComments(change)),
-                "item",
-            ),
+        readNotices: () => mark.current(notices.filter((change) => !inComments(change))),
         error: view.error,
     }
 }

@@ -68,7 +68,7 @@ describe("What an open item marks as read", () => {
         await pass(700)
         expect(markRead).not.toHaveBeenCalled()
         await pass(600)
-        expect(markRead.mock.calls).toEqual([[[comment], "read"]])
+        expect(markRead.mock.calls).toEqual([[[comment]]])
     })
 
     it("leaves a comment unread in another tab, off screen, or in a window behind", async () => {
@@ -96,7 +96,7 @@ describe("What an open item marks as read", () => {
         await pass(1_500)
         expect(markRead).not.toHaveBeenCalled()
         await pass(1_000)
-        expect(markRead.mock.calls).toEqual([[[status], "item"]])
+        expect(markRead.mock.calls).toEqual([[[status]]])
     })
 
     it("puts a notice away without reading its comment, and tells none when they are off", async () => {

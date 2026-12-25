@@ -118,8 +118,8 @@ WITH target AS (
   coalesce(sqlc.narg(created_at)::timestamptz,now()),CASE WHEN t.state_group='completed' THEN now() END
  FROM target t JOIN counter c USING(project_id) RETURNING *
 ), remembered AS (
- INSERT INTO imported_items(project_id,source,site,source_key,item_id,source_url,import_id)
- SELECT project_id,sqlc.arg(source)::text,sqlc.arg(site)::text,sqlc.arg(source_key)::text,id,sqlc.arg(source_url)::text,sqlc.arg(import_id)::uuid FROM added
+ INSERT INTO imported_items(project_id,source,site,source_key,item_id)
+ SELECT project_id,sqlc.arg(source)::text,sqlc.arg(site)::text,sqlc.arg(source_key)::text,id FROM added
 ), activity AS (
  INSERT INTO item_activities(item_id,actor,field,new_value) SELECT id,created_by,'created',title FROM added
 )

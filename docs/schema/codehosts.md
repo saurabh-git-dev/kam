@@ -15,8 +15,6 @@ erDiagram
     code_hosts }o--|| code_host_repositories : "host_id"
     people }o--|| code_host_accounts : "person_id"
     people }o--|| code_host_people : "person_id"
-    people }o--|| item_code_links : "changed_by"
-    people }o--|| project_repositories : "added_by"
     projects }o--|| project_repositories : "project_id"
     work_items }o--|| item_code_links : "item_id"
 ```
@@ -136,10 +134,8 @@ END |
 | object_id | bigint |  |  |
 | source | text |  |  |
 | dismissed | boolean |  | false |
-| changed_by | uuid | yes |  |
 | at | timestamp with time zone |  | now() |
 
-- FOREIGN KEY (changed_by) REFERENCES people(id) ON DELETE SET NULL
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (object_id) REFERENCES code_host_objects(id) ON DELETE CASCADE
 - PRIMARY KEY (item_id, object_id)
@@ -155,7 +151,6 @@ END |
 | name | text |  | ''::text |
 | installation_id | bigint | yes |  |
 | unreachable_at | timestamp with time zone | yes |  |
-| added_by | uuid | yes |  |
 | added_at | timestamp with time zone |  | now() |
 | host_id | uuid | yes | 
 CASE
@@ -170,7 +165,6 @@ END |
 - CHECK (((host ~ '^[0-9a-f]{8}-[0-9a-f]{4}-'::text) AND ((installation_id IS NOT NULL) OR (unreachable_at IS NULL))))
 - CHECK ((installation_id > 0))
 - CHECK ((repository_id > 0))
-- FOREIGN KEY (added_by) REFERENCES people(id) ON DELETE SET NULL
 - FOREIGN KEY (host_id, repository_id) REFERENCES code_host_repositories(host_id, repository_id) ON DELETE CASCADE
 - FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 - PRIMARY KEY (project_id, host, repository_id)

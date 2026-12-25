@@ -70,16 +70,10 @@ erDiagram
 |---|---|---|---|
 | id | uuid |  |  |
 | installation_id | bigint |  |  |
-| repository_id | bigint | yes |  |
 | event | text |  |  |
-| action | text |  |  |
-| subject_id | bigint | yes |  |
-| subject_number | bigint | yes |  |
 | received_at | timestamp with time zone |  | now() |
 
 - CHECK ((event ~ '^[a-z0-9_]{1,64}$'::text))
-- CHECK ((subject_id > 0))
-- CHECK ((subject_number > 0))
 - PRIMARY KEY (id)
 - CREATE INDEX github_deliveries_received ON github_deliveries (received_at DESC)
 

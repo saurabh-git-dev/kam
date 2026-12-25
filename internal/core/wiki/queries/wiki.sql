@@ -185,7 +185,7 @@ WHERE w.id=sqlc.arg(page_id)::uuid AND w.revision=sqlc.arg(revision)::int AND w.
 ON CONFLICT(page_id) DO NOTHING RETURNING id;
 
 -- name: AddWikiDraftStep :one
-INSERT INTO wiki_draft_steps(draft,author,data) VALUES(sqlc.arg(draft)::uuid,sqlc.arg(author)::uuid,sqlc.arg(data)::bytea) RETURNING id;
+INSERT INTO wiki_draft_steps(draft,data) VALUES(sqlc.arg(draft)::uuid,sqlc.arg(data)::bytea) RETURNING id;
 
 -- name: WikiDraftSteps :many
 SELECT id,data FROM wiki_draft_steps WHERE draft=sqlc.arg(draft)::uuid AND id>sqlc.arg(after)::bigint ORDER BY id;

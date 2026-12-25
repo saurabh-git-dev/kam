@@ -76,7 +76,9 @@ func (s Handlers) RemoveAttachment(c *gin.Context) {
 		base.Problem(c, base.Unavailable, "")
 		return
 	}
-	if _, err := s.Queries.RemoveAttachment(c.Request.Context(), queries.RemoveAttachmentParams(scope)); err != nil {
+	if _, err := s.Queries.RemoveAttachment(c.Request.Context(), queries.RemoveAttachmentParams{
+		Actor: scope.Actor, AttachmentID: scope.AttachmentID, ItemID: scope.ItemID, Key: scope.Key,
+	}); err != nil {
 		base.ItemError(c, err)
 		return
 	}

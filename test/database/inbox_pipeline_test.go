@@ -273,7 +273,7 @@ func TestInboxPipeline(t *testing.T) {
 	seen := func(why, want string) {
 		t.Helper()
 		var got string
-		if err := db.QueryRow(ctx, "SELECT coalesce(string_agg(a.field||'@'||s.place,' ' ORDER BY a.id),'') FROM seen_changes s JOIN item_activities a ON a.id=s.activity_id WHERE a.id IN ($1,$2)", stateID, commentID).Scan(&got); err != nil {
+		if err := db.QueryRow(ctx, "SELECT coalesce(string_agg(a.field,' ' ORDER BY a.id),'') FROM seen_changes s JOIN item_activities a ON a.id=s.activity_id WHERE a.id IN ($1,$2)", stateID, commentID).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		if got != want {
@@ -286,21 +286,21 @@ func TestInboxPipeline(t *testing.T) {
 	if got := unread(worker); got != "comment by Casey" {
 		t.Fatalf("after opening the item: %q", got)
 	}
-	read := func(who uuid.UUID, place string, ids ...int64) {
+	read := func(who uuid.UUID, ids ...int64) {
 		t.Helper()
-		if err := q.ReadChanges(ctx, projectsq.ReadChangesParams{Key: "TST", Actor: who, Ids: ids, Place: place}); err != nil {
+		if err := q.ReadChanges(ctx, projectsq.ReadChangesParams{Key: "TST", Actor: who, Ids: ids}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	read(outsider, "read", commentID)
+	read(outsider, commentID)
 	if got := unread(worker); got != "comment by Casey" {
 		t.Fatalf("someone else read it: %q", got)
 	}
 	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_queue WHERE recipient=$1", worker).Scan(&waiting); err != nil || waiting != 1 {
 		t.Fatalf("%d waiting after opening, want the comment only %v", waiting, err)
 	}
-	read(worker, "read", commentID)
-	seen("opened, then the comment read", "state@item comment@read")
+	read(worker, commentID)
+	seen("opened, then the comment read", "state comment")
 	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_queue WHERE recipient=$1", worker).Scan(&waiting); err != nil || waiting != 0 {
 		t.Fatalf("%d waiting after reading %v", waiting, err)
 	}

@@ -96,7 +96,7 @@ SELECT p.email FROM members m JOIN people p ON p.id=m.person_id
 WHERE m.role='root' AND p.active AND NOT p.machine ORDER BY p.email;
 
 -- name: PauseProviders :exec
-WITH off AS (UPDATE sign_in_providers SET enabled=false,changed_at=now() WHERE enabled RETURNING id)
+WITH off AS (UPDATE sign_in_providers SET enabled=false WHERE enabled RETURNING id)
 INSERT INTO sign_in_pauses(kind,provider_id) SELECT 'provider',id FROM off;
 
 -- name: PausePasskeys :exec
@@ -122,7 +122,7 @@ DELETE FROM sign_in_pauses WHERE kind=sqlc.arg(kind)::text AND (sqlc.narg(id)::b
 RETURNING kind,provider_id,data;
 
 -- name: ResumeProvider :exec
-UPDATE sign_in_providers SET enabled=true,changed_at=now() WHERE id=$1;
+UPDATE sign_in_providers SET enabled=true WHERE id=$1;
 
 -- name: ResumePasskey :exec
 INSERT INTO passkeys SELECT (jsonb_populate_record(NULL::passkeys,sqlc.arg(data)::jsonb)).* ON CONFLICT DO NOTHING;

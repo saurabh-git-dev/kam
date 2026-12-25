@@ -175,8 +175,8 @@ WHERE c.code_hash=sqlc.arg(code_hash)::bytea AND c.app_id=sqlc.arg(app_id)::text
 UPDATE oauth_codes SET used=true,grant_id=sqlc.narg(grant_id)::uuid WHERE code_hash=sqlc.arg(code_hash)::bytea;
 
 -- name: CreateApp :exec
-INSERT INTO oauth_apps(id,kind,name,redirects,rights,machine_id,ends_at,created_by,owner)
-VALUES(sqlc.arg(id)::text,sqlc.arg(kind)::text,sqlc.arg(name)::text,sqlc.arg(redirects)::text[],sqlc.arg(rights)::text[],sqlc.narg(machine_id)::uuid,sqlc.narg(ends_at)::timestamptz,sqlc.arg(created_by)::text,sqlc.narg(owner)::uuid);
+INSERT INTO oauth_apps(id,kind,name,redirects,rights,machine_id,ends_at,owner)
+VALUES(sqlc.arg(id)::text,sqlc.arg(kind)::text,sqlc.arg(name)::text,sqlc.arg(redirects)::text[],sqlc.arg(rights)::text[],sqlc.narg(machine_id)::uuid,sqlc.narg(ends_at)::timestamptz,sqlc.narg(owner)::uuid);
 
 -- name: ChangeApp :one
 WITH a AS (UPDATE oauth_apps SET name=sqlc.arg(name)::text,redirects=sqlc.arg(redirects)::text[],rights=sqlc.arg(rights)::text[],ends_at=sqlc.narg(ends_at)::timestamptz
@@ -338,7 +338,7 @@ VALUES(sqlc.arg(kind)::text,sqlc.arg(name)::text,sqlc.arg(issuer)::text,sqlc.arg
 -- name: ChangeProvider :execrows
 -- Without a new secret the stored one stays.
 UPDATE sign_in_providers SET name=sqlc.arg(name)::text,issuer=sqlc.arg(issuer)::text,client_id=sqlc.arg(client_id)::text,sealed_secret=coalesce(sqlc.narg(sealed_secret)::bytea,sealed_secret),
- scopes=sqlc.arg(scopes)::text,roles_path=sqlc.arg(roles_path)::text,enabled=sqlc.arg(enabled)::boolean,create_people=sqlc.arg(create_people)::boolean,only_from=sqlc.arg(only_from)::text,sync_roles=sqlc.arg(sync_roles)::boolean,sync_name=sqlc.arg(sync_name)::boolean,sign_out_there=sqlc.arg(sign_out_there)::boolean,follow_session=sqlc.arg(follow_session)::boolean,required_roles=sqlc.arg(required_roles)::text[],changed_at=now()
+ scopes=sqlc.arg(scopes)::text,roles_path=sqlc.arg(roles_path)::text,enabled=sqlc.arg(enabled)::boolean,create_people=sqlc.arg(create_people)::boolean,only_from=sqlc.arg(only_from)::text,sync_roles=sqlc.arg(sync_roles)::boolean,sync_name=sqlc.arg(sync_name)::boolean,sign_out_there=sqlc.arg(sign_out_there)::boolean,follow_session=sqlc.arg(follow_session)::boolean,required_roles=sqlc.arg(required_roles)::text[]
 WHERE id=sqlc.arg(id)::uuid;
 
 -- name: AddProviderRole :exec

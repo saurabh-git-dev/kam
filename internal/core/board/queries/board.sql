@@ -176,12 +176,6 @@ WITH target AS (
 )
 SELECT t.in_use,t.last_backlog,(removed.id IS NOT NULL)::boolean AS removed FROM target t LEFT JOIN removed USING(id);
 
--- name: LockWorkflowProject :one
-SELECT p.id FROM projects p
-WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
-FOR NO KEY UPDATE OF p;
-
 -- name: EditLabel :one
 UPDATE labels a SET name=sqlc.arg(name)::text,color=coalesce(nullif(sqlc.arg(color)::text,''),a.color),icon=coalesce(nullif(sqlc.arg(icon)::text,''),a.icon),position=sqlc.arg(position)::int FROM projects p WHERE p.id=a.project_id AND a.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage') RETURNING a.id;
 

@@ -139,8 +139,7 @@ func (h handlers) GitHubWebhook(c *gin.Context) {
 	defer tx.Rollback(ctx)
 	count, err := h.store.WithTx(tx).RecordGitHubDelivery(ctx, queries.RecordGitHubDeliveryParams{
 		InstallationID: settings.InstallationID, RepositoryID: positiveID(payload.Repository.ID),
-		SettingsRevision: settings.Revision, DeliveryID: delivery, Event: event, Action: payload.Action,
-		SubjectID: positiveID(item.ID), SubjectNumber: positiveID(item.Number),
+		SettingsRevision: settings.Revision, DeliveryID: delivery, Event: event,
 	})
 	if err != nil {
 		h.web.Problem(c, http.StatusInternalServerError, "")

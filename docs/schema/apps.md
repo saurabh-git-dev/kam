@@ -29,7 +29,6 @@ erDiagram
 | redirects | text[] |  | '{}'::text[] |
 | machine_id | uuid | yes |  |
 | ends_at | timestamp with time zone | yes |  |
-| created_by | text |  | ''::text |
 | created_at | timestamp with time zone |  | now() |
 | rights | text[] |  | '{}'::text[] |
 | owner | uuid | yes |  |

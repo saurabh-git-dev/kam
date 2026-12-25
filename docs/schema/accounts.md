@@ -289,7 +289,6 @@ erDiagram
 | roles_path | text |  | ''::text |
 | enabled | boolean |  | false |
 | create_people | boolean |  | false |
-| changed_at | timestamp with time zone |  | now() |
 | only_from | text |  | ''::text |
 | sync_roles | boolean |  | true |
 | sync_name | boolean |  | false |

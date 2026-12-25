@@ -210,7 +210,7 @@ WITH changes AS (
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND (a.field<>'comment' OR NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NULL))
 ), saved AS (
- INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,changes.id,'item' FROM changes
+ INSERT INTO seen_changes(person_id,activity_id) SELECT sqlc.arg(actor)::uuid,changes.id FROM changes
  WHERE changes.actor<>sqlc.arg(actor)::uuid AND changes.at>now()-interval '30 days' ON CONFLICT DO NOTHING
 ), waiting AS (
  DELETE FROM inbox_queue q USING changes WHERE q.activity_id=changes.id AND q.recipient=sqlc.arg(actor)::uuid
@@ -488,14 +488,14 @@ WHERE a.deleted_at IS NULL AND (NOT a.draft OR a.uploaded_by=sqlc.arg(actor)::uu
 
 -- name: RemoveAttachment :one
 -- Marks a file deleted, keeping what is stored so it can be restored. Its uploader may, or whoever manages the project.
-UPDATE item_attachments a SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid FROM work_items w JOIN projects p ON p.id=w.project_id
+UPDATE item_attachments a SET deleted_at=now() FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND a.deleted_at IS NULL
  AND ((a.uploaded_by=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')) OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
 RETURNING a.id;
 
 -- name: RestoreAttachment :one
 -- Its uploader may, or whoever manages the project.
-UPDATE item_attachments a SET deleted_at=NULL,deleted_by=NULL FROM work_items w JOIN projects p ON p.id=w.project_id
+UPDATE item_attachments a SET deleted_at=NULL FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE a.item_id=w.id AND a.id=sqlc.arg(attachment_id)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND a.deleted_at IS NOT NULL
  AND ((a.uploaded_by=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')) OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
 RETURNING a.id;

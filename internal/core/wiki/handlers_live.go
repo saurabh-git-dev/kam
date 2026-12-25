@@ -149,7 +149,7 @@ func (s Handlers) SyncWikiDraft(c *gin.Context) {
 			if err != nil {
 				return err
 			}
-			first, err := q.AddWikiDraftStep(ctx, queries.AddWikiDraftStepParams{Draft: id, Author: actor, Data: input.Seed})
+			first, err := q.AddWikiDraftStep(ctx, queries.AddWikiDraftStepParams{Draft: id, Data: input.Seed})
 			if err != nil {
 				return err
 			}
@@ -177,7 +177,7 @@ func (s Handlers) SyncWikiDraft(c *gin.Context) {
 			if len(step) == 0 {
 				continue
 			}
-			if draft.LastStep, err = q.AddWikiDraftStep(ctx, queries.AddWikiDraftStepParams{Draft: draft.ID, Author: actor, Data: step}); err != nil {
+			if draft.LastStep, err = q.AddWikiDraftStep(ctx, queries.AddWikiDraftStepParams{Draft: draft.ID, Data: step}); err != nil {
 				return err
 			}
 			changed = true

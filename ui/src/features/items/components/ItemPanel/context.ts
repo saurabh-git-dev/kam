@@ -59,7 +59,7 @@ export type ItemPanelProps = {
     /** What is unread is still being asked for. */
     unreadPending?: boolean
     quiet?: boolean
-    markRead?: (changes: LiveChange[], place: "item" | "read") => void
+    markRead?: (changes: LiveChange[]) => void
     readError?: Error | null
     workspace: string
     fields: Field[]

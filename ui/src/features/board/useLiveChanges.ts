@@ -152,8 +152,8 @@ export function useLiveChanges({
     )
     const { mutate } = see
     const markRead = useCallback(
-        (changes: LiveChange[], place: "item" | "read") => {
-            if (changes.length) mutate({ ids: changes.map((change) => change.id), place })
+        (changes: LiveChange[]) => {
+            if (changes.length) mutate({ ids: changes.map((change) => change.id) })
         },
         [mutate],
     )

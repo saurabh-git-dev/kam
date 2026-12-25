@@ -23,7 +23,6 @@ erDiagram
     people }o--|| item_activities : "actor"
     people }o--|| item_activities : "on_behalf_of"
     people }o--|| item_assignees : "person_id"
-    people }o--|| item_attachments : "deleted_by"
     people }o--|| item_attachments : "uploaded_by"
     people }o--|| item_comments : "author"
     people }o--|| item_comments : "deleted_by"
@@ -158,10 +157,8 @@ erDiagram
 | comment_id | bigint | yes |  |
 | draft | boolean |  | false |
 | deleted_at | timestamp with time zone | yes |  |
-| deleted_by | uuid | yes |  |
 
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE SET NULL
-- FOREIGN KEY (deleted_by) REFERENCES people(id) ON DELETE SET NULL
 - FOREIGN KEY (id) REFERENCES files(id)
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (uploaded_by) REFERENCES people(id)
@@ -169,7 +166,6 @@ erDiagram
 - CREATE INDEX item_attachments_comment ON item_attachments (comment_id) WHERE (comment_id IS NOT NULL)
 - CREATE INDEX item_attachments_draft ON item_attachments (created_at) WHERE draft
 - CREATE INDEX item_attachments_file ON item_attachments (id)
-- CREATE INDEX item_attachments_item ON item_attachments (item_id)
 
 ## item_comments
 
@@ -223,7 +219,6 @@ erDiagram
 | project_id | uuid |  |  |
 | number | bigint |  |  |
 | item_id | uuid |  |  |
-| moved_at | timestamp with time zone |  | now() |
 
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
@@ -305,7 +300,6 @@ erDiagram
 | item_id | uuid |  |  |
 | kind | text |  |  |
 | due_on | date |  |  |
-| sent_at | timestamp with time zone |  | now() |
 | person_id | uuid |  |  |
 
 - CHECK ((kind = ANY (ARRAY['due soon'::text, 'overdue'::text])))
@@ -382,7 +376,6 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | id | uuid |  |  |
-| found_at | timestamp with time zone |  | now() |
 
 - PRIMARY KEY (id)
 

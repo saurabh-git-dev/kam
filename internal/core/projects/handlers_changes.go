@@ -65,7 +65,7 @@ func (s Handlers) SeeChanges(c *gin.Context) {
 	}
 	p := base.Me(c)
 	err := s.Queries.ReadChanges(c.Request.Context(), queries.ReadChangesParams{
-		Key: c.Param("key"), Actor: p.ID, Ids: input.IDs, Place: input.Place,
+		Key: c.Param("key"), Actor: p.ID, Ids: input.IDs,
 	})
 	if err != nil {
 		base.ItemError(c, err)
@@ -76,8 +76,7 @@ func (s Handlers) SeeChanges(c *gin.Context) {
 }
 
 type SeeChangesInput struct {
-	IDs   []int64 `json:"ids" check:"required,max=500"`
-	Place string  `json:"place" check:"required" enum:"item,read"`
+	IDs []int64 `json:"ids" check:"required,max=500"`
 }
 
 type ProjectChangesAnswer struct {

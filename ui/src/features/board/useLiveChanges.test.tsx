@@ -89,8 +89,8 @@ it("stops showing what is read at once", async () => {
     const { hook, seen, hears } = await board()
     await hears({ unread: [change(3, "b")] })
     await waitFor(() => expect(hook.result.current.highlights.size).toBe(1))
-    await act(async () => hook.result.current.markRead([change(3, "b")], "read"))
-    expect(seen).toHaveBeenCalledWith({ key: "ATL", body: { ids: [3], place: "read" } })
+    await act(async () => hook.result.current.markRead([change(3, "b")]))
+    expect(seen).toHaveBeenCalledWith({ key: "ATL", body: { ids: [3] } })
     expect(hook.result.current.highlights.size).toBe(0)
 })
 

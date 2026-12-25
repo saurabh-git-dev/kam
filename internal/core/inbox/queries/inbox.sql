@@ -50,7 +50,7 @@ WITH cleared AS (
  WHERE e.recipient=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[])
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ), marked AS (
- INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,held.id,'read' FROM held WHERE sqlc.arg(seen)::boolean
+ INSERT INTO seen_changes(person_id,activity_id) SELECT sqlc.arg(actor)::uuid,held.id FROM held WHERE sqlc.arg(seen)::boolean
  ON CONFLICT DO NOTHING
 ), unmarked AS (
  DELETE FROM seen_changes s USING held WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=held.id AND NOT sqlc.arg(seen)::boolean
@@ -70,7 +70,7 @@ WITH allowed AS MATERIALIZED (
 ), cleared AS (
  DELETE FROM notification_deliveries d USING picked WHERE d.person_id=sqlc.arg(actor)::uuid AND d.activity_id=picked.activity_id
 ), marked AS (
- INSERT INTO seen_changes(person_id,activity_id,place) SELECT DISTINCT sqlc.arg(actor)::uuid,x.id,'read' FROM picked
+ INSERT INTO seen_changes(person_id,activity_id) SELECT DISTINCT sqlc.arg(actor)::uuid,x.id FROM picked
  JOIN item_activities x ON x.item_id=picked.item_id AND x.id BETWEEN picked.first_id AND picked.activity_id AND x.actor<>sqlc.arg(actor)::uuid
  ON CONFLICT DO NOTHING
 )

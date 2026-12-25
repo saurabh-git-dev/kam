@@ -499,7 +499,7 @@ func (r *run) one(ctx context.Context, tx pgx.Tx, q *queries.Queries, item impor
 		}
 		made, err := q.CreateImportedItem(ctx, queries.CreateImportedItemParams{ProjectID: r.project, StateID: state, Actor: r.actor,
 			Title: title, Description: description, Priority: priority, StartDate: start, DueDate: due, CycleID: cycle, ModuleID: module,
-			CreatedAt: created, Source: r.source.Name(), Site: site, SourceKey: item.Key, SourceUrl: item.URL, ImportID: r.id})
+			CreatedAt: created, Source: r.source.Name(), Site: site, SourceKey: item.Key})
 		if err != nil {
 			return err
 		}

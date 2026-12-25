@@ -182,10 +182,8 @@ erDiagram
 |---|---|---|---|
 | person_id | uuid |  |  |
 | activity_id | bigint |  |  |
-| place | text |  |  |
 | at | timestamp with time zone |  | now() |
 
-- CHECK ((place = ANY (ARRAY['item'::text, 'read'::text])))
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (person_id, activity_id)

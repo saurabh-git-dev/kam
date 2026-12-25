@@ -188,14 +188,14 @@ WHERE a.id>sqlc.arg(after)::bigint AND p.key=sqlc.arg(key)::text AND project_can
 ORDER BY a.id DESC LIMIT 200;
 
 -- name: ReadChanges :exec
--- Changes the caller opened ('item') or read one by one ('read'): they leave the inbox, and no other place sends them.
+-- Changes the caller opened or read one by one: they leave the inbox, and no other place sends them.
 -- A note of a reaction goes the same way, though the comment it is about is the caller's own.
 WITH changes AS (
  SELECT a.id,a.actor FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE a.id=ANY(sqlc.arg(ids)::bigint[]) AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ), saved AS (
- INSERT INTO seen_changes(person_id,activity_id,place) SELECT sqlc.arg(actor)::uuid,changes.id,sqlc.arg(place)::text FROM changes
+ INSERT INTO seen_changes(person_id,activity_id) SELECT sqlc.arg(actor)::uuid,changes.id FROM changes
  WHERE changes.actor<>sqlc.arg(actor)::uuid ON CONFLICT DO NOTHING
 ), waiting AS (
  DELETE FROM inbox_queue q USING changes WHERE q.activity_id=changes.id AND q.recipient=sqlc.arg(actor)::uuid

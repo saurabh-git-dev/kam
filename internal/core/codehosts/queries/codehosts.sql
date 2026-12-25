@@ -128,7 +128,7 @@ ON CONFLICT DO NOTHING;
 DELETE FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND kind='branch' AND ref=$3;
 
 -- name: DismissCodeRef :one
-UPDATE item_code_links l SET dismissed=true,changed_by=sqlc.arg(actor)::uuid
+UPDATE item_code_links l SET dismissed=true
 FROM work_items w JOIN projects p ON p.id=w.project_id,code_host_objects r
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND l.item_id=w.id AND r.id=l.object_id
@@ -188,8 +188,8 @@ SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text
 
 -- name: AddProjectRepository :execrows
 -- Adds a repository to a project, or connects it again. For another host, its webhook must be saved first.
-INSERT INTO project_repositories(project_id,host,repository_id,name,installation_id,added_by)
-SELECT p.id,sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(name)::text,sqlc.narg(installation_id)::bigint,sqlc.arg(actor)::uuid
+INSERT INTO project_repositories(project_id,host,repository_id,name,installation_id)
+SELECT p.id,sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(name)::text,sqlc.narg(installation_id)::bigint
 FROM projects p WHERE p.id=sqlc.arg(project_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage')
 ON CONFLICT(project_id,host,repository_id) DO UPDATE SET name=excluded.name,installation_id=excluded.installation_id,
  unreachable_at=NULL;
@@ -212,9 +212,6 @@ WITH removed AS (
 SELECT (SELECT count(*) FROM removed)::bigint AS removed,
  (SELECT count(*) FROM project_repositories r WHERE r.host=sqlc.arg(host)::text AND r.repository_id=sqlc.arg(repository_id)::bigint
   AND r.project_id<>sqlc.arg(project_id)::uuid)::bigint AS elsewhere;
-
--- name: CodeHostRepositoryInProjects :one
-SELECT count(*) FROM project_repositories WHERE host_id=$1 AND repository_id=$2;
 
 -- name: RepositoriesToFollow :one
 -- Whether some repositories of projects at a host reached through an app are listed under another installation of
@@ -303,9 +300,9 @@ WITH target AS (
 ), was AS (
  SELECT l.dismissed FROM item_code_links l JOIN target t USING(item_id,object_id)
 )
-INSERT INTO item_code_links(item_id,object_id,source,changed_by)
-SELECT item_id,object_id,'manual',sqlc.arg(actor)::uuid FROM target
-ON CONFLICT(item_id,object_id) DO UPDATE SET source='manual',dismissed=false,changed_by=excluded.changed_by
+INSERT INTO item_code_links(item_id,object_id,source)
+SELECT item_id,object_id,'manual' FROM target
+ON CONFLICT(item_id,object_id) DO UPDATE SET source='manual',dismissed=false
 RETURNING item_id,object_id,coalesce((SELECT dismissed FROM was),true)::boolean AS changed;
 
 -- name: DismissItemCodeLink :one
@@ -316,7 +313,7 @@ WITH was AS (
   AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
   AND o.host=sqlc.arg(host)::text AND o.repository_id=sqlc.arg(repository_id)::bigint AND o.number=sqlc.arg(number)::bigint
 )
-UPDATE item_code_links l SET dismissed=true,changed_by=sqlc.arg(actor)::uuid FROM was
+UPDATE item_code_links l SET dismissed=true FROM was
 WHERE l.item_id=was.item_id AND l.object_id=was.object_id
 RETURNING l.item_id,l.object_id,(NOT was.dismissed)::boolean AS changed;
 

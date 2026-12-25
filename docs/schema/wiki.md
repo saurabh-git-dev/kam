@@ -9,7 +9,6 @@ Made from the migrations of `internal/core/migrations/*_wiki_*.sql`. Written by
 erDiagram
     files }o--|| wiki_files : "id"
     people }o--|| wiki_draft_people : "person"
-    people }o--|| wiki_draft_steps : "author"
     people }o--|| wiki_files : "uploaded_by"
     people }o--|| wiki_pages : "created_by"
     people }o--|| wiki_pages : "deleted_by"
@@ -45,11 +44,8 @@ erDiagram
 |---|---|---|---|
 | id | bigint |  | identity |
 | draft | uuid |  |  |
-| author | uuid |  |  |
 | data | bytea |  |  |
-| at | timestamp with time zone |  | now() |
 
-- FOREIGN KEY (author) REFERENCES people(id)
 - FOREIGN KEY (draft) REFERENCES wiki_drafts(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - CREATE INDEX wiki_draft_steps_draft ON wiki_draft_steps (draft, id)
@@ -62,7 +58,6 @@ erDiagram
 | page_id | uuid |  |  |
 | revision | integer |  |  |
 | published | bigint |  | 0 |
-| started_at | timestamp with time zone |  | now() |
 
 - FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE CASCADE
 - PRIMARY KEY (id)

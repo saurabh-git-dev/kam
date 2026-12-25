@@ -13,9 +13,8 @@ WITH current_installation AS (
  WHERE sqlc.narg(repository_id)::bigint IS NOT NULL
  ON CONFLICT DO NOTHING
 )
-INSERT INTO github_deliveries(id,installation_id,repository_id,event,action,subject_id,subject_number)
-SELECT sqlc.arg(delivery_id)::uuid,s.installation_id,sqlc.narg(repository_id)::bigint,
- sqlc.arg(event)::text,sqlc.arg(action)::text,sqlc.narg(subject_id)::bigint,sqlc.narg(subject_number)::bigint
+INSERT INTO github_deliveries(id,installation_id,event)
+SELECT sqlc.arg(delivery_id)::uuid,s.installation_id,sqlc.arg(event)::text
 FROM current_installation s
 ON CONFLICT(id) DO NOTHING;
 

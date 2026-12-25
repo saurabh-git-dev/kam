@@ -53,12 +53,10 @@ erDiagram
 |---|---|---|---|
 | id | uuid |  |  |
 | chat_id | uuid |  |  |
-| created_at | timestamp with time zone |  | now() |
 
 - FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
 - FOREIGN KEY (id) REFERENCES files(id)
 - PRIMARY KEY (chat_id, id)
-- CREATE INDEX pilot_chat_files_chat ON pilot_chat_files (chat_id)
 - CREATE INDEX pilot_chat_files_file ON pilot_chat_files (id)
 
 ## pilot_chat_projects

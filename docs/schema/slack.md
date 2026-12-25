@@ -149,7 +149,6 @@ erDiagram
 | one | boolean |  | true |
 | team_id | text |  |  |
 | view_id | text |  |  |
-| received_at | timestamp with time zone |  | now() |
 
 - CHECK (one)
 - FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE

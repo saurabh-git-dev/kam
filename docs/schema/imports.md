@@ -8,7 +8,6 @@ Made from the migrations of `internal/core/migrations/*_imports_*.sql`. Written 
 ```mermaid
 erDiagram
     item_comments }o--|| imported_comments : "comment_id"
-    item_imports }o--|| imported_items : "import_id"
     people }o--|| item_imports : "started_by"
     projects }o--|| item_imports : "project_id"
     work_items }o--|| imported_comments : "item_id"
@@ -36,10 +35,7 @@ erDiagram
 | site | text |  |  |
 | source_key | text |  |  |
 | item_id | uuid |  |  |
-| source_url | text |  | ''::text |
-| import_id | uuid | yes |  |
 
-- FOREIGN KEY (import_id) REFERENCES item_imports(id) ON DELETE SET NULL
 - FOREIGN KEY (project_id, item_id) REFERENCES work_items(project_id, id) ON DELETE CASCADE
 - PRIMARY KEY (project_id, source, site, source_key)
 - CREATE INDEX imported_items_item ON imported_items (item_id)

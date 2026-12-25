@@ -157,7 +157,6 @@ erDiagram
 | id | bigint |  | identity |
 | activity_id | bigint |  |  |
 | recipients | uuid[] | yes |  |
-| queued_at | timestamp with time zone |  | now() |
 
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - PRIMARY KEY (id)

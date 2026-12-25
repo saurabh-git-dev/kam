@@ -254,7 +254,7 @@ func TestNotificationRules(t *testing.T) {
 			states = append(states, id)
 		}
 	}
-	if err := q.ReadChanges(ctx, projectsq.ReadChangesParams{Key: "TST", Actor: worker, Ids: states, Place: "read"}); err != nil {
+	if err := q.ReadChanges(ctx, projectsq.ReadChangesParams{Key: "TST", Actor: worker, Ids: states}); err != nil {
 		t.Fatal(err)
 	}
 	if got := text("SELECT count(*)::text FROM inbox_queue WHERE recipient=$1", worker); got != "0" {
@@ -270,7 +270,7 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "state", "done")
 	last := text("SELECT max(id)::text FROM item_activities")
 	exec("DELETE FROM inbox_entries WHERE activity_id=$1::bigint", last)
-	exec("INSERT INTO seen_changes(person_id,activity_id,place) VALUES($1,$2::bigint,'item')", worker, last)
+	exec("INSERT INTO seen_changes(person_id,activity_id) VALUES($1,$2::bigint)", worker, last)
 	if _, err := notifications.AddEntry(ctx, db, notifications.Entry{Recipient: worker, Activity: mustInt(t, last)}); err != nil {
 		t.Fatal(err)
 	}

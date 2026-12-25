@@ -491,7 +491,7 @@ func TestInstance(t *testing.T) {
 		}
 		exec("UPDATE wiki_pages SET body='Nobody now',revision=revision+1 WHERE id=$1", earlier.ID)
 		exec(`INSERT INTO wiki_drafts(page_id,revision) SELECT id,revision FROM wiki_pages WHERE id IN ($1,$2)`, earlier.ID, current.ID)
-		exec(`INSERT INTO wiki_draft_steps(draft,author,data) SELECT d.id,$2,convert_to(CASE WHEN d.page_id=$1 THEN 'Ask '||$3 ELSE 'Nobody' END,'UTF8') FROM wiki_drafts d WHERE d.page_id IN ($1,$4)`, current.ID, casey, id, earlier.ID)
+		exec(`INSERT INTO wiki_draft_steps(draft,data) SELECT d.id,convert_to(CASE WHEN d.page_id=$1 THEN 'Ask '||$2 ELSE 'Nobody' END,'UTF8') FROM wiki_drafts d WHERE d.page_id IN ($1,$3)`, current.ID, id, earlier.ID)
 		exec("INSERT INTO sign_in_identities(issuer,subject,person_id) VALUES('https://old.example.test','gone',$1)", id)
 		owner.call(409, "POST", instance+"/people/"+id+"/delete", object{})
 		if got := field(t, owner.call(200, "POST", instance+"/people/"+id+"/deactivate", object{"handTo": casey}), "moved"); got != "1" {

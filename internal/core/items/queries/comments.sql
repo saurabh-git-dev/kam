@@ -69,7 +69,7 @@ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL;
 WITH marked AS (
  UPDATE item_comments SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid WHERE id=sqlc.arg(id)::bigint AND deleted_at IS NULL RETURNING id,item_id
 ), files AS (
- UPDATE item_attachments f SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid FROM marked WHERE f.comment_id=marked.id AND f.deleted_at IS NULL
+ UPDATE item_attachments f SET deleted_at=now() FROM marked WHERE f.comment_id=marked.id AND f.deleted_at IS NULL
 ), gone AS (
  DELETE FROM item_activities a USING marked WHERE a.comment_id=marked.id AND a.field='comment'
 ), logged AS (
@@ -89,7 +89,7 @@ WITH was AS (
  UPDATE item_comments c SET deleted_at=NULL,deleted_by=NULL FROM was WHERE c.id=was.id
  RETURNING c.id,c.item_id,c.author,c.mentions,c.on_behalf_of,c.created_at
 ), files AS (
- UPDATE item_attachments f SET deleted_at=NULL,deleted_by=NULL FROM was WHERE f.comment_id=was.id AND f.deleted_at=was.deleted_at
+ UPDATE item_attachments f SET deleted_at=NULL FROM was WHERE f.comment_id=was.id AND f.deleted_at=was.deleted_at
 ), gone AS (
  DELETE FROM item_activities a USING restored r WHERE a.comment_id=r.id AND a.field='comment deleted'
 ), logged AS (
@@ -124,7 +124,7 @@ WHERE c.id=sqlc.arg(comment_id)::bigint AND c.deleted_at IS NULL AND a.item_id=c
 
 -- name: DeleteCommentFiles :execrows
 -- Its author takes files off their comment. They are marked deleted, so they can be restored.
-UPDATE item_attachments a SET deleted_at=now(),deleted_by=c.author FROM item_comments c
+UPDATE item_attachments a SET deleted_at=now() FROM item_comments c
 WHERE c.id=a.comment_id AND a.comment_id=sqlc.arg(comment_id)::bigint AND a.id=ANY(sqlc.arg(files)::uuid[]) AND a.deleted_at IS NULL;
 
 -- name: CountCommentFiles :one
