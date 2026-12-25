@@ -53,7 +53,7 @@ func (s Handlers) ListProviders(c *gin.Context) {
 	for i, p := range rows {
 		providers[i] = SignInProvider{ID: p.ID, Kind: p.Kind, OnlyFrom: p.OnlyFrom, Name: p.Name, Issuer: p.Issuer, ClientID: p.ClientID, HasSecret: p.HasSecret, Scopes: p.Scopes, RolesPath: p.RolesPath, Enabled: p.Enabled, SyncRoles: p.SyncRoles, SyncName: p.SyncName, SignOutThere: p.SignOutThere, FollowSession: p.FollowSession, RequiredRoles: p.RequiredRoles, CreatePeople: p.CreatePeople, People: p.People, Roles: base.Raw[[]ProviderRole](p.Roles)}
 		if family, _ := auth.Lookup(p.Kind); family.OpenID {
-			providers[i].BackChannelURL = s.Accounts.BackChannelURL(p.ID)
+			providers[i].BackChannelURL = s.Accounts.BackChannelURL(p.Kind, p.ID)
 		}
 	}
 	back := map[string]string{}

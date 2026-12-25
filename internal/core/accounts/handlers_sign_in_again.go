@@ -57,7 +57,7 @@ func (s Handlers) SignInAgain(c *gin.Context) {
 			return
 		}
 		flow := auth.Flow{Provider: id.String(), State: support.Token(), Nonce: support.Token(), Verifier: oauth2.GenerateVerifier(), Prove: who.String()}
-		s.cookie(c, product.Name+"_oidc", flow.Encode(), SignInPath(row.Kind), 600)
+		s.cookie(c, product.Name+signInCookie, flow.Encode(), SignInPath(row.Kind), 600)
 		c.JSON(200, LinkMyProviderAnswer{To: again.BeginAgain(flow.State, flow.Nonce, flow.Verifier)})
 	})
 }

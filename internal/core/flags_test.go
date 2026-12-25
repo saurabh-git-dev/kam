@@ -1,6 +1,7 @@
 package core
 
 import (
+	"kam/internal/contracts/auth"
 	"kam/internal/core/base"
 	"slices"
 	"testing"
@@ -19,9 +20,15 @@ func TestFlags(t *testing.T) {
 		base.Personal:         {"/api/v1/projects/:key/views", "/api/v1/projects/:key/views/:id", "/api/v1/projects/:key/views/:id/remove", "/api/v1/projects/:key/views/chosen", "/api/v1/projects/:key/items/:item/viewed"},
 		base.BeforeLinking:    {"/api/me", "/api/sign-in-providers", "/api/sign-in-providers/:provider/link"},
 		base.AnyOrigin:        {oauth.OAuthPath + "/token", oauth.OAuthPath + "/revoke", oauth.MCPPath, mcp.UploadPath + ":token", mcp.DownloadPath + ":token"},
-		base.Signed:           {github.WebhookPath, codehosts.CodeHostWebhookPath, codehosts.CodeHostRepositoryWebhookPath, slackprovider.CommandPath, slackprovider.InteractionPath, slackprovider.EventsPath, accounts.BackChannelPath},
+		base.Signed:           {github.WebhookPath, codehosts.CodeHostWebhookPath, codehosts.CodeHostRepositoryWebhookPath, slackprovider.CommandPath, slackprovider.InteractionPath, slackprovider.EventsPath},
 	}
 	all := Describe().Routes
+	// The families of sign-in are known once Describe registered the providers.
+	for _, kind := range auth.Kinds() {
+		if family, _ := auth.Lookup(kind); family.OpenID {
+			want[base.Signed] = append(want[base.Signed], accounts.BackChannelPath(kind))
+		}
+	}
 	for flag, paths := range want {
 		var got []string
 		for _, route := range all {

@@ -26,6 +26,9 @@ import (
 	"kam/internal/platform/product"
 )
 
+// signInCookie holds a sign-in on its way through any provider, below the addresses of its kind.
+const signInCookie = "_signin"
+
 func (s Handlers) cookie(c *gin.Context, name, value, path string, age int) {
 	http.SetCookie(c.Writer, &http.Cookie{Name: name, Value: value, Path: path, MaxAge: age, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(s.Origin, "https://")})
 }
@@ -151,7 +154,7 @@ func (s Handlers) startSignIn(c *gin.Context, kind string) {
 		return
 	}
 	flow := auth.Flow{Provider: id.String(), State: support.Token(), Nonce: support.Token(), Verifier: oauth2.GenerateVerifier()}
-	s.cookie(c, product.Name+"_oidc", flow.Encode(), SignInPath(kind), 600)
+	s.cookie(c, product.Name+signInCookie, flow.Encode(), SignInPath(kind), 600)
 	c.Redirect(302, method.Begin(flow.State, flow.Nonce, flow.Verifier))
 }
 
@@ -162,8 +165,8 @@ func (s Handlers) FinishSignIn(kind string) gin.HandlerFunc {
 }
 
 func (s Handlers) finishSignIn(c *gin.Context, kind string) {
-	value, _ := c.Cookie(product.Name + "_oidc")
-	s.cookie(c, product.Name+"_oidc", "", SignInPath(kind), -1)
+	value, _ := c.Cookie(product.Name + signInCookie)
+	s.cookie(c, product.Name+signInCookie, "", SignInPath(kind), -1)
 	flow, ok := auth.DecodeFlow(value)
 	id, err := uuid.Parse(flow.Provider)
 	if !ok || err != nil || subtle.ConstantTimeCompare([]byte(c.Query("state")), []byte(flow.State)) != 1 || c.Query("code") == "" {
@@ -210,7 +213,7 @@ func (s Handlers) LinkMyProvider(c *gin.Context) {
 		return
 	}
 	flow := auth.Flow{Provider: id.String(), State: support.Token(), Nonce: support.Token(), Verifier: oauth2.GenerateVerifier(), Link: base.Me(c).ID.String()}
-	s.cookie(c, product.Name+"_oidc", flow.Encode(), SignInPath(row.Kind), 600)
+	s.cookie(c, product.Name+signInCookie, flow.Encode(), SignInPath(row.Kind), 600)
 	c.JSON(200, LinkMyProviderAnswer{To: method.Begin(flow.State, flow.Nonce, flow.Verifier)})
 }
 

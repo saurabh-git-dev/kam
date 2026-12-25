@@ -63,8 +63,10 @@ func (s Handlers) PublicRoutes(router *spec.Group) {
 	for _, kind := range signin.Kinds() {
 		router.GET(SignInPath(kind)+"/start/:provider", s.StartSignIn(kind)).Redirects(302).Redirects(303).Problems(404).Named("start" + signInName(kind))
 		router.GET(SignInPath(kind)+"/callback", s.FinishSignIn(kind)).Redirects(303).Named("finish" + signInName(kind))
+		if family, _ := signin.Lookup(kind); family.OpenID {
+			router.POST(BackChannelPath(kind), s.BackChannelLogout).Returns(200, nil).Problems(400).Is(base.Signed).Named("endSessionsAt" + family.Word)
+		}
 	}
-	router.POST(BackChannelPath, s.BackChannelLogout).Returns(200, nil).Problems(400).Is(base.Signed)
 	router.GET("/.well-known/oauth-authorization-server", s.DescribeSignIn).Returns(200, DescribeSignInAnswer{})
 	router.GET(oauth.ResourcePath, s.DescribeResource("", "read", "write")).Returns(200, DescribeResourceAnswer{})
 	router.GET(oauth.ResourcePath+oauth.MCPPath, s.DescribeResource(oauth.MCPPath, "read", "write")).Returns(200, DescribeResourceAnswer{}).Named("describeMCPResource")

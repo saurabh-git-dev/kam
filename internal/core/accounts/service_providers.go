@@ -43,12 +43,12 @@ func KeepsSignIn(ctx context.Context, tx pgx.Tx) error {
 
 func SignInPath(kind string) string { return "/api/auth/" + kind }
 
-// BackChannelPath is where a provider of OpenID Connect tells that someone signed out there. Admins gave it to their
-// providers, so it stays at the address of the family oidc.
-var BackChannelPath = SignInPath("oidc") + "/logout/:provider"
+// BackChannelPath is where a provider of an OpenID Connect family tells that someone signed out there, below the
+// addresses of its kind. Admins give it to their providers, so it must not move.
+func BackChannelPath(kind string) string { return SignInPath(kind) + "/logout/:provider" }
 
-func (s Service) BackChannelURL(provider uuid.UUID) string {
-	return s.Origin + SignInPath("oidc") + "/logout/" + provider.String()
+func (s Service) BackChannelURL(kind string, provider uuid.UUID) string {
+	return s.Origin + SignInPath(kind) + "/logout/" + provider.String()
 }
 
 func SecretScope(provider uuid.UUID) []byte { return []byte("sign-in provider " + provider.String()) }

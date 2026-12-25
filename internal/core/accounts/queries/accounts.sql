@@ -123,13 +123,13 @@ VALUES(sqlc.arg(app_id)::text,sqlc.arg(person_id)::uuid,sqlc.arg(provider_id)::u
 -- name: EndWebGrant :one
 -- Ends the web session and tells which provider it came from, if that provider signs out there as well.
 DELETE FROM oauth_grants g USING oauth_tokens t WHERE t.grant_id=g.id AND t.token_hash=sqlc.arg(token_hash)::bytea AND g.app_id=sqlc.arg(app_id)::text
-RETURNING coalesce((SELECT p.id FROM sign_in_providers p WHERE p.id=g.provider_id AND p.enabled AND p.sign_out_there AND p.kind='oidc'),'00000000-0000-0000-0000-000000000000')::uuid AS provider_id,g.sealed_id_token;
+RETURNING coalesce((SELECT p.id FROM sign_in_providers p WHERE p.id=g.provider_id AND p.enabled AND p.sign_out_there),'00000000-0000-0000-0000-000000000000')::uuid AS provider_id,g.sealed_id_token;
 
 -- name: ClaimProviderCheck :one
 -- Takes the turn to ask the provider about a web session that follows its session. One renewal at a time does, so a refresh
 -- token that the provider replaces is never used twice.
 UPDATE oauth_grants g SET provider_checked_at=now() FROM sign_in_providers p
-WHERE g.id=sqlc.arg(id)::uuid AND p.id=g.provider_id AND p.enabled AND p.follow_session AND p.kind='oidc' AND g.sealed_refresh_token IS NOT NULL
+WHERE g.id=sqlc.arg(id)::uuid AND p.id=g.provider_id AND p.enabled AND p.follow_session AND g.sealed_refresh_token IS NOT NULL
  AND (g.provider_checked_at IS NULL OR g.provider_checked_at<now()-interval '1 minute')
 RETURNING g.provider_id::uuid AS provider_id,g.person_id,g.sealed_refresh_token;
 
@@ -137,7 +137,7 @@ RETURNING g.provider_id::uuid AS provider_id,g.person_id,g.sealed_refresh_token;
 UPDATE oauth_grants SET sealed_refresh_token=coalesce(sqlc.narg(sealed_refresh_token)::bytea,sealed_refresh_token),sealed_id_token=coalesce(sqlc.narg(sealed_id_token)::bytea,sealed_id_token) WHERE id=sqlc.arg(id)::uuid;
 
 -- name: GrantSignOut :one
-SELECT p.id,p.name FROM oauth_grants g JOIN sign_in_providers p ON p.id=g.provider_id WHERE g.id=sqlc.arg(id)::uuid AND p.enabled AND p.sign_out_there AND p.kind='oidc';
+SELECT p.id,p.name FROM oauth_grants g JOIN sign_in_providers p ON p.id=g.provider_id WHERE g.id=sqlc.arg(id)::uuid AND p.enabled AND p.sign_out_there;
 
 -- name: EndProviderSessions :execrows
 -- The provider signed someone out: by its session, or else all of the person's sessions from it.

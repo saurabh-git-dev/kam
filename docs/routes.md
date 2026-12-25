@@ -50,11 +50,11 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/auth/step/passkey/add` | `internal/core/accounts/handlers_two_step.go` `StepAddPasskey` | accounts.AddPasskeyInput | 200 accounts.RecoveryCodes |
 | GET `/api/auth/oidc/start/:provider` | `internal/core/accounts/handlers_sign_in.go` `StartSignIn` |  | 302, 303 |
 | GET `/api/auth/oidc/callback` | `internal/core/accounts/handlers_sign_in.go` `FinishSignIn` |  | 303 |
+| POST `/api/auth/oidc/logout/:provider` | `internal/core/accounts/handlers_oauth.go` `BackChannelLogout` |  | 200 |
 | GET `/api/auth/google/start/:provider` | `internal/core/accounts/handlers_sign_in.go` `StartSignIn` |  | 302, 303 |
 | GET `/api/auth/google/callback` | `internal/core/accounts/handlers_sign_in.go` `FinishSignIn` |  | 303 |
 | GET `/api/auth/github/start/:provider` | `internal/core/accounts/handlers_sign_in.go` `StartSignIn` |  | 302, 303 |
 | GET `/api/auth/github/callback` | `internal/core/accounts/handlers_sign_in.go` `FinishSignIn` |  | 303 |
-| POST `/api/auth/oidc/logout/:provider` | `internal/core/accounts/handlers_oauth.go` `BackChannelLogout` |  | 200 |
 | GET `/.well-known/oauth-authorization-server` | `internal/core/accounts/handlers_oauth.go` `DescribeSignIn` |  | 200 accounts.DescribeSignInAnswer |
 | GET `/.well-known/oauth-protected-resource` | `internal/core/accounts/handlers_oauth.go` `DescribeResource` |  | 200 accounts.DescribeResourceAnswer |
 | GET `/.well-known/oauth-protected-resource/mcp` | `internal/core/accounts/handlers_oauth.go` `DescribeResource` |  | 200 accounts.DescribeResourceAnswer |
