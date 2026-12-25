@@ -235,7 +235,9 @@ independently. Reading the entry before delivery suppresses pending alerts. Rest
 workspace's rules again and preserves the Slack account mute.
 
 Inbox groups updates by work item immediately. Expand a group to see earlier changes. Opening the item marks
-the visible updates in that group as read. Pending alerts combine repeated field edits and skip changes
+the visible updates in that group as read. **All** lists every update and **Unread** only those you have not
+read; **Load older notifications** reaches further back, and **Mark all as read** clears every unread update,
+older ones too. Pending alerts combine repeated field edits and skip changes
 that return to the original value. Browser and Slack batches wait for ten seconds of quiet, up to one minute
 from the first change.
 

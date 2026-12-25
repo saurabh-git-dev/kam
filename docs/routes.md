@@ -171,8 +171,9 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/delivery` | `internal/core/notifications/handlers_delivery.go` `SetDelivery` | notifications.SetDeliveryInput | 204 |
 | POST `/api/v1/integrations/delivery/push` | `internal/core/notifications/handlers_delivery.go` `SetPush` | notifications.SetPushInput | 204 |
 | GET `/api/v1/notifications/read/events` | `internal/core/inbox/handlers_read_stream.go` `ReadStream` |  | 200 text/event-stream |
-| GET `/api/v1/inbox` | `internal/core/inbox/handlers_inbox.go` `Inbox` | base.Paging | 200 base.Page[core/inbox/queries.ListInboxRow] |
+| GET `/api/v1/inbox` | `internal/core/inbox/handlers_inbox.go` `Inbox` | inbox.InboxQuery | 200 base.Page[core/inbox/queries.ListInboxRow] |
 | POST `/api/v1/inbox/:id/read` | `internal/core/inbox/handlers_inbox.go` `ReadInbox` |  | 204 |
+| POST `/api/v1/inbox/read-all` | `internal/core/inbox/handlers_inbox.go` `ReadAllInbox` |  | 204 |
 | POST `/api/v1/inbox/seen` | `internal/core/inbox/handlers_inbox.go` `SetInboxSeen` | inbox.SetInboxSeenInput | 204 |
 | GET `/api/v1/my-work` | `internal/core/inbox/handlers_inbox.go` `MyWork` |  | 200 base.Page[core/inbox/queries.MyWorkRow] |
 

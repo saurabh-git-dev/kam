@@ -345,4 +345,59 @@ func TestInboxPipeline(t *testing.T) {
 	if n, err := q.SetLiveChangeSettings(ctx, notificationsq.SetLiveChangeSettingsParams{PersonID: worker, ShowOnBoard: false, Sound: true, SoundMinutes: 15}); err != nil || n != 1 {
 		t.Fatalf("saving settings: %d %v", n, err)
 	}
+
+	// Older entries are read page by page, unread ones on their own too, and all of them can be marked read at once.
+	exec("DELETE FROM inbox_entries")
+	exec("DELETE FROM seen_changes")
+	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT $1,$2,'priority','low','high' FROM generate_series(1,150) RETURNING id)
+		INSERT INTO inbox_entries(activity_id,recipient,shown_at,read_at) SELECT id,$3,now(),CASE WHEN id%3=0 THEN now() END FROM a`, item, owner, worker)
+	hidden, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "HID", Name: "Hidden", CreatorID: owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := uuid.New()
+	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Hidden',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", elsewhere, hidden.ID, owner)
+	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,'priority','low','high') RETURNING id)
+		INSERT INTO inbox_entries(activity_id,recipient,shown_at) SELECT id,$3,now() FROM a`, elsewhere, owner, worker)
+	pages := func(unreadOnly bool) (all, unseen int) {
+		t.Helper()
+		var before *int64
+		for {
+			rows, err := q.ListInbox(ctx, inboxq.ListInboxParams{Actor: worker, Before: before, Unread: unreadOnly})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, row := range rows {
+				all++
+				if !row.Seen {
+					unseen++
+				}
+				if before == nil || row.ActivityID < *before {
+					before = &row.ActivityID
+				}
+			}
+			if len(rows) < 100 {
+				return all, unseen
+			}
+		}
+	}
+	if all, unseen := pages(false); all != 150 || unseen != 100 {
+		t.Fatalf("every page: %d entries, %d unread, want 150 and 100", all, unseen)
+	}
+	if all, unseen := pages(true); all != 100 || unseen != 100 {
+		t.Fatalf("unread pages: %d entries, %d unread, want 100 unread only", all, unseen)
+	}
+	if n, err := q.ReadAllInbox(ctx, worker); err != nil || n != 100 {
+		t.Fatalf("marking all read: %d %v, want 100", n, err)
+	}
+	if all, _ := pages(true); all != 0 {
+		t.Fatalf("%d entries unread after marking all read", all)
+	}
+	var left int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries WHERE recipient=$1 AND read_at IS NULL", worker).Scan(&left); err != nil || left != 1 {
+		t.Fatalf("%d entries unread, want the one about a project the worker can't read %v", left, err)
+	}
+	if got := unread(worker); got != "" {
+		t.Fatalf("marked all read, the board still has %q", got)
+	}
 }

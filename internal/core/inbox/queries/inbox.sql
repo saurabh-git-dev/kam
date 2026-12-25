@@ -9,6 +9,7 @@ WITH allowed AS MATERIALIZED (
   AND (NOT sqlc.arg(web_only)::boolean AND e.shown_at<=now() OR sqlc.arg(web_only)::boolean AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL)
   AND EXISTS(SELECT 1 FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE a.id=e.activity_id AND w.project_id IN (SELECT id FROM allowed))
   AND (sqlc.narg(before)::bigint IS NULL OR e.activity_id<sqlc.narg(before)::bigint)
+  AND (NOT sqlc.arg(unread)::boolean OR e.read_at IS NULL)
  ORDER BY e.activity_id DESC LIMIT 100
 )
 -- A note of a reaction is about the author's own comment: who reacted, and when, stand in for the comment's.
@@ -56,6 +57,24 @@ WITH cleared AS (
 )
 UPDATE inbox_entries e SET read_at=CASE WHEN sqlc.arg(seen)::boolean THEN coalesce(e.read_at,now()) ELSE NULL END FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 WHERE a.id=e.activity_id AND e.recipient=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+
+-- name: ReadAllInbox :execrows
+-- Every unread entry the caller's inbox shows counts as read, as ReadInbox does for the ones it is given, older
+-- pages too. Entries about projects the caller can't read any more stay as they are.
+WITH allowed AS MATERIALIZED (
+ SELECT p.id FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+), picked AS MATERIALIZED (
+ SELECT e.activity_id,coalesce(e.first_activity_id,e.activity_id) AS first_id,a.item_id FROM inbox_entries e
+ JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id
+ WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND w.project_id IN (SELECT id FROM allowed)
+), cleared AS (
+ DELETE FROM notification_deliveries d USING picked WHERE d.person_id=sqlc.arg(actor)::uuid AND d.activity_id=picked.activity_id
+), marked AS (
+ INSERT INTO seen_changes(person_id,activity_id,place) SELECT DISTINCT sqlc.arg(actor)::uuid,x.id,'read' FROM picked
+ JOIN item_activities x ON x.item_id=picked.item_id AND x.id BETWEEN picked.first_id AND picked.activity_id AND x.actor<>sqlc.arg(actor)::uuid
+ ON CONFLICT DO NOTHING
+)
+UPDATE inbox_entries e SET read_at=now() FROM picked WHERE e.recipient=sqlc.arg(actor)::uuid AND e.activity_id=picked.activity_id;
 
 -- name: MyWork :many
 SELECT p.key AS project_key,p.name AS project_name,w.id,w.number,w.title,s.name AS state,s.state_group,w.priority,coalesce(w.due_date::text,'')::text AS due_date

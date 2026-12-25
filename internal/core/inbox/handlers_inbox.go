@@ -16,7 +16,7 @@ func (s Handlers) Inbox(c *gin.Context) {
 	if !ok {
 		return
 	}
-	rows, err := s.Queries.ListInbox(c.Request.Context(), queries.ListInboxParams{Actor: p.ID, Before: before})
+	rows, err := s.Queries.ListInbox(c.Request.Context(), queries.ListInboxParams{Actor: p.ID, Before: before, Unread: c.Query("unread") == "1"})
 	if err != nil {
 		base.Fail(c, err)
 		return
@@ -39,6 +39,17 @@ func (s Handlers) ReadInbox(c *gin.Context) {
 		return
 	}
 	s.updateSeen(c, p, []int64{id}, true)
+}
+
+// ReadAllInbox marks every unread entry as read, also those on pages the web app has not loaded.
+func (s Handlers) ReadAllInbox(c *gin.Context) {
+	p := base.Me(c)
+	if _, err := s.Queries.ReadAllInbox(c.Request.Context(), p.ID); err != nil {
+		base.Problem(c, base.Internal, "")
+		return
+	}
+	s.Announce(c.Request.Context(), app.PersonChannel(p.ID))
+	c.Status(204)
 }
 
 func (s Handlers) SetInboxSeen(c *gin.Context) {
@@ -71,6 +82,11 @@ func (s Handlers) MyWork(c *gin.Context) {
 		return
 	}
 	base.List(c, rows, "")
+}
+
+type InboxQuery struct {
+	base.Paging
+	Unread string `json:"unread,omitempty" enum:"1" doc:"1 for unread entries only."`
 }
 
 type SetInboxSeenInput struct {

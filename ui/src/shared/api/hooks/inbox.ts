@@ -6,7 +6,7 @@ import {
     type SetLiveChangesInput,
     type SnoozeNotificationsInput,
 } from "@kam/api"
-import { mutationOptions, queryOptions } from "@tanstack/react-query"
+import { infiniteQueryOptions, mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
 
 export const inboxApi = /* @__PURE__ */ new InboxApi(configuration)
@@ -20,11 +20,22 @@ export const inboxKeys = {
     channels: (workspace: string) => ["notification-channels", workspace] as const,
 }
 
-export const inboxOptions = (workspace: string) =>
-    queryOptions({
-        queryKey: inboxKeys.inbox(workspace),
-        queryFn: async ({ signal }) => (await inboxApi.inbox({}, { signal })).items,
+/** The inbox a page at a time from the newest, all of it or the unread entries only. */
+export const inboxOptions = (workspace: string, unread: boolean) =>
+    infiniteQueryOptions({
+        queryKey: [...inboxKeys.inbox(workspace), unread ? "unread" : "all"] as const,
+        queryFn: ({ signal, pageParam }) =>
+            inboxApi.inbox(
+                { cursor: pageParam || undefined, unread: unread ? "1" : undefined },
+                { signal },
+            ),
+        initialPageParam: "",
+        getNextPageParam: (last) => last.next || undefined,
     })
+
+/** Marks every unread entry read, also those on pages not loaded. */
+export const readAllInboxOptions = () =>
+    mutationOptions({ mutationFn: () => inboxApi.readAllInbox() })
 
 export const setInboxSeenOptions = () =>
     mutationOptions({ mutationFn: (body: SetInboxSeenInput) => inboxApi.setInboxSeen({ body }) })

@@ -15,7 +15,7 @@ function day(at: string) {
 }
 
 function Tools({ inbox }: { inbox: Inbox }) {
-    const { filter, update, pending } = inbox
+    const { filter, update, readAll, pending } = inbox
     return (
         <div className="flex flex-wrap items-center gap-3 text-xs">
             <div className="flex max-w-full items-center overflow-auto rounded-lg border border-line bg-soft p-1">
@@ -47,14 +47,43 @@ function Tools({ inbox }: { inbox: Inbox }) {
                     onChange={(e) => inbox.setQuery(e.target.value)}
                 />
             </div>
+            {inbox.query.trim() ? (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pending.length || update.isPending}
+                    onClick={() => update.mutate({ ids: pending, seen: true })}
+                >
+                    <ListChecks size={15} />
+                    Mark visible as read
+                </Button>
+            ) : (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!inbox.unread || readAll.isPending}
+                    onClick={() => readAll.mutate()}
+                >
+                    <ListChecks size={15} />
+                    Mark all as read
+                </Button>
+            )}
+        </div>
+    )
+}
+
+function Older({ inbox }: { inbox: Inbox }) {
+    const { notices } = inbox
+    if (!notices.hasNextPage) return null
+    return (
+        <div className="mt-4 flex justify-center">
             <Button
                 variant="outline"
                 size="sm"
-                disabled={!pending.length || update.isPending}
-                onClick={() => update.mutate({ ids: pending, seen: true })}
+                disabled={notices.isFetchingNextPage}
+                onClick={() => void notices.fetchNextPage()}
             >
-                <ListChecks size={15} />
-                Mark visible as read
+                {notices.isFetchingNextPage ? "Loading…" : "Load older notifications"}
             </Button>
         </div>
     )
@@ -63,12 +92,13 @@ function Tools({ inbox }: { inbox: Inbox }) {
 export function InboxFeed({ workspace }: { workspace: string }) {
     const inbox = useInbox(workspace)
     const { notices } = inbox
-    // An error hides what was there before it.
-    const groups = notices.error ? [] : inbox.groups
+    // An error hides what was there before it, unless it only failed to load older pages.
+    const groups = notices.error && !notices.isFetchNextPageError ? [] : inbox.groups
     return (
         <div>
             <Tools inbox={inbox} />
             <ErrorText error={inbox.update.error} className="mt-3 text-red-500" />
+            <ErrorText error={inbox.readAll.error} className="mt-3 text-red-500" />
             <RootNotices />
             {notices.error && <p role="alert">{notices.error.message}</p>}
             {notices.isPending && <LoadingRows label="Loading inbox" rows={6} />}
@@ -83,9 +113,7 @@ export function InboxFeed({ workspace }: { workspace: string }) {
                     <NoticeGroup group={group} update={inbox.update} />
                 </div>
             ))}
-            {inbox.rows.length === 100 && (
-                <p className="mt-3 text-xs text-muted">Showing the latest 100 notifications.</p>
-            )}
+            <Older inbox={inbox} />
         </div>
     )
 }
