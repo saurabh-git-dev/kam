@@ -6,7 +6,7 @@ type Group = Omit<AIRequestsBy, "kind"> & {
     id?: string
 }
 
-/** The names of the groups of requests: by mode, by the category of their chat, and by what they did. */
+/** The names of the groups of requests: by mode and by the category of their chat. */
 export const groupNames: Partial<Record<AIRequestsBy["kind"], Record<string, string>>> = {
     mode: { normal: "Normal", research: "Research" },
     category: {
@@ -17,7 +17,6 @@ export const groupNames: Partial<Record<AIRequestsBy["kind"], Record<string, str
         slack: "Slack",
         comment: "Comments",
     },
-    kind: { answer: "Answers", summary: "Summaries", compact: "Summarising long chats" },
 }
 
 /** The name of a group, or its own when kam has none for it. */

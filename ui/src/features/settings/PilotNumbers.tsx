@@ -60,13 +60,6 @@ export function PilotNumbers() {
                     onChange={(category) => set({ category })}
                 />
                 <Filter
-                    label="Kind"
-                    every="All kinds"
-                    value={filter.kind}
-                    items={choices(groupNames.kind)}
-                    onChange={(kind) => set({ kind: kind as NumbersRequest["kind"] })}
-                />
-                <Filter
                     label="Model"
                     every="All models"
                     value={filter.model}
@@ -139,7 +132,6 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                     title="By category"
                     rows={data.by.filter((one) => one.kind === "category")}
                 />
-                <Groups title="By kind" rows={data.by.filter((one) => one.kind === "kind")} />
                 <Groups
                     title="By project"
                     rows={data.by
