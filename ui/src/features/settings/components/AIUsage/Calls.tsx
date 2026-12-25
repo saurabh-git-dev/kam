@@ -1,6 +1,13 @@
 import type { AIUsageCallsRow } from "@kam/api"
 import { useState } from "react"
-import { DialogDescription, DialogTitle, cn } from "@kam/ui"
+import {
+    DialogDescription,
+    DialogTitle,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+    cn,
+} from "@kam/ui"
 import { ProviderMark, effortName } from "../../../../shared/components/ModelSelect"
 import { dayOnly, fullText, timeText } from "../../../../shared/lib/dates"
 import { Popup } from "../Kit/Dialog"
@@ -74,12 +81,13 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
                 Newest calls
             </h3>
             <div className="overflow-x-auto">
-                <table className="w-full min-w-120 table-fixed">
+                <table className="w-full min-w-134 table-fixed">
                     <colgroup>
                         <col className="w-18" />
                         <col />
                         <col className="w-20" />
                         <col className="w-28" />
+                        <col className="w-14" />
                         <col className="w-18" />
                     </colgroup>
                     <thead>
@@ -88,6 +96,7 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
                             <th className="py-1 font-normal">Model</th>
                             <th className="py-1 font-normal">Outcome</th>
                             <th className="py-1 text-right font-normal">Tokens in → out</th>
+                            <th className="py-1 text-right font-normal">Tools</th>
                             <th className="py-1 text-right font-normal">Cost</th>
                         </tr>
                     </thead>
@@ -132,7 +141,9 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
                                         : number(one.inputTokens) +
                                           " → " +
                                           number(one.outputTokens)}
-                                    <small className={note}>{webCalls(one)}</small>
+                                </td>
+                                <td className="py-1.5 text-right tabular-nums">
+                                    <ToolCalls call={one} />
                                 </td>
                                 <td className="py-1.5 text-right tabular-nums">
                                     {one.cost == null ? "–" : dollars(one.cost)}
@@ -154,12 +165,36 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
 const effortLabel = (level: string) =>
     level === "none" ? effortName(level) : effortName(level) + " effort"
 
-/** The searches and pages the provider ran on the web for a call, which cost on top of its tokens. */
-function webCalls(call: { webSearches: number; webFetches: number }) {
-    const parts = []
-    if (call.webSearches > 0)
-        parts.push(call.webSearches + (call.webSearches === 1 ? " search" : " searches"))
-    if (call.webFetches > 0)
-        parts.push(call.webFetches + (call.webFetches === 1 ? " page" : " pages"))
-    return parts.join(" · ")
+/** How many tools the provider ran for a call, such as web searches; pointing at the number names them. */
+function ToolCalls({ call }: { call: { webSearches: number; webFetches: number } }) {
+    const used: [string, number][] = (
+        [
+            ["Web search", call.webSearches],
+            ["Web page read", call.webFetches],
+        ] as [string, number][]
+    ).filter(([, calls]) => calls > 0)
+    if (!used.length) return <span className="text-muted">–</span>
+    const all = used.map(([name, calls]) => name + ": " + calls).join(", ")
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <button
+                        type="button"
+                        aria-label={all}
+                        className="cursor-default tabular-nums underline decoration-dotted underline-offset-2"
+                    />
+                }
+            >
+                {used.reduce((sum, [, calls]) => sum + calls, 0)}
+            </TooltipTrigger>
+            <TooltipContent>
+                {used.map(([name, calls]) => (
+                    <span key={name} className="block">
+                        {name}: {calls}
+                    </span>
+                ))}
+            </TooltipContent>
+        </Tooltip>
+    )
 }

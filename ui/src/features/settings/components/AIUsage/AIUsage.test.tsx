@@ -152,6 +152,8 @@ describe("AI usage", () => {
                     inputTokens: 28_233,
                     cost: 0.001,
                     effort: "medium",
+                    webSearches: 2,
+                    webFetches: 1,
                 },
             ],
         })
@@ -161,6 +163,10 @@ describe("AI usage", () => {
         expect(calls.textContent).not.toContain("tokens")
         // The account and the effort say what each of them is.
         expect(calls.textContent).toContain("Default account · Medium effort")
+        // The tools column counts them, and names each one for a screen reader and on hover.
+        expect(within(calls).getByLabelText("Web search: 2, Web page read: 1").textContent).toBe(
+            "3",
+        )
         expect(screen.getByText("Done")).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Failed" }))
         const dialog = await screen.findByRole("dialog", { hidden: true })
