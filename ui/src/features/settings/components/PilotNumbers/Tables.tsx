@@ -1,5 +1,5 @@
 import type { AIRequestsBy } from "@kam/api"
-import { dollars, tokens } from "../PilotSettings/providers"
+import { count as tokens, dollars } from "../PilotSettings/providers"
 
 type Group = Omit<AIRequestsBy, "kind"> & {
     kind: AIRequestsBy["kind"] | "person"

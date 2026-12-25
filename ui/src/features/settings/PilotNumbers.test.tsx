@@ -77,7 +77,7 @@ describe("Pilot's numbers", () => {
         renderPage(<PilotNumbers />)
         await screen.findByText("By model")
         const tile = screen.getAllByText("Tokens").find((one) => one.tagName === "DT")!
-        expect(within(tile.parentElement!).getByText("2.5M tokens")).toBeTruthy()
+        expect(within(tile.parentElement!).getByText("2.5M")).toBeTruthy()
         const cost = screen.getAllByText("Cost").find((one) => one.tagName === "DT")!
         expect(within(cost.parentElement!).getByText("$12.50")).toBeTruthy()
         expect(screen.getByText("By model")).toBeTruthy()
