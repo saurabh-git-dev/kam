@@ -128,6 +128,7 @@ erDiagram
 | id | bigint |  | identity |
 | person_id | uuid | yes |  |
 | provider | text |  |  |
+| reminders | boolean |  | false |
 
 - FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
 - FOREIGN KEY (provider) REFERENCES notification_providers(provider)
