@@ -1,4 +1,4 @@
--- name: SlackWritableProjects :many
+-- name: WritableProjects :many
 SELECT p.key,p.name,s.id AS state_id
 FROM projects p
 JOIN LATERAL (
@@ -9,7 +9,7 @@ WHERE (sqlc.arg(project_key)::text='' OR p.key=sqlc.arg(project_key)::text)
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 ORDER BY p.name,p.key;
 
--- name: SlackCreateChoices :many
+-- name: CreateChoices :many
 WITH target AS (
  SELECT p.id,p.key FROM projects p WHERE p.key=sqlc.arg(project_key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
@@ -33,19 +33,19 @@ WITH target AS (
 )
 SELECT field,id,name FROM ranked WHERE position<=sqlc.arg(max_options)::int ORDER BY field,position;
 
--- name: SlackCreateAssigneeEmail :one
+-- name: CreateAssigneeEmail :one
 SELECT u.email FROM projects p JOIN project_members pm ON pm.project_id=p.id
 JOIN people u ON u.id=pm.person_id AND u.active AND NOT u.machine
 WHERE p.key=sqlc.arg(project_key)::text AND u.id=sqlc.arg(assignee)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
 
--- name: SlackWritableItem :one
+-- name: WritableItem :one
 SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=item_by_key(sqlc.arg(project_key)::text,sqlc.arg(item_number)::bigint)
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 FOR UPDATE OF w;
 
--- name: SlackItemContext :one
+-- name: ItemContext :one
 SELECT w.id,w.created_at,w.title,w.description,ARRAY(SELECT l.icon||':'||l.name FROM labels l JOIN item_labels il ON il.label_id=l.id
  WHERE il.item_id=w.id ORDER BY l.position,l.name)::text[] AS labels,w.priority,w.state_id,w.module_id,w.cycle_id,
  s.name AS state,s.state_group,s.icon AS state_icon,assignee_names(w.id)::text AS assignee,coalesce(w.due_date::text,'')::text AS due_date,(w.archived_at IS NOT NULL)::boolean AS archived,coalesce(m.name,'')::text AS module,coalesce(c.name,'')::text AS cycle,
@@ -58,7 +58,7 @@ LEFT JOIN work_items parent ON parent.id=hierarchy.target_id AND parent.project_
 WHERE w.id=item_by_key(sqlc.arg(project_key)::text,sqlc.arg(item_number)::bigint)
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
--- name: SlackChildItems :many
+-- name: ChildItems :many
 SELECT child.id,child.number,child.title,st.name AS state,st.state_group,st.icon AS state_icon,count(*) OVER ()::int AS total
 FROM work_items parent JOIN projects p ON p.id=parent.project_id
 JOIN item_relations hierarchy ON hierarchy.target_id=parent.id AND hierarchy.kind='parent'
@@ -68,7 +68,7 @@ WHERE parent.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY child.number LIMIT 10;
 
--- name: SlackRecentItemActivity :many
+-- name: RecentItemActivity :many
 SELECT h.field,h.at,u.name,
  CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce(c.body,'')),361) ELSE '' END::text AS comment,
  coalesce(st.name,'')::text AS changed_state,coalesce(st.icon,'')::text AS changed_icon,
@@ -81,7 +81,7 @@ WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY h.at DESC,h.id DESC LIMIT 5;
 
--- name: SearchSlackWritableItems :many
+-- name: SearchWritableItems :many
 SELECT p.key AS project_key,w.number,w.title,s.name AS state
 FROM projects p JOIN work_items w ON w.project_id=p.id
 JOIN project_states s ON s.project_id=p.id AND s.id=w.state_id
@@ -101,7 +101,7 @@ LIMIT sqlc.arg(max_items)::int;
 -- name: MarkSlackSource :exec
 SELECT set_config('app.via','slack',true);
 
--- name: SlackItemsByNumber :many
+-- name: ItemsByNumber :many
 SELECT p.key AS project_key,w.number,w.id,w.title,s.name AS state,s.icon AS state_icon
 FROM projects p JOIN work_items w ON w.project_id=p.id JOIN project_states s ON s.project_id=p.id AND s.id=w.state_id
 WHERE w.number=sqlc.arg(item_number)::bigint AND w.archived_at IS NULL
@@ -176,7 +176,7 @@ WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND pro
 
 -- name: ChatItemComment :one
 SELECT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=sqlc.arg(activity_id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.deleted_at IS NULL)::boolean;
--- name: SlackListFilterNames :many
+-- name: ListFilterNames :many
 WITH readable_projects AS (
  SELECT id FROM projects WHERE project_can(id,sqlc.arg(actor)::uuid,'project.read')
 ), names AS (
@@ -190,7 +190,7 @@ WITH readable_projects AS (
 )
 SELECT DISTINCT kind,name FROM names WHERE name=ANY(sqlc.arg(candidates)::text[]);
 
--- name: SlackListWorkItems :many
+-- name: ListWorkItems :many
 SELECT w.id,p.key AS project_key,w.number,w.title,st.name AS status,st.state_group,st.icon AS state_icon,
  coalesce(m.name,'')::text AS module,coalesce(c.name,'')::text AS cycle,
  project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit

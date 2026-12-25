@@ -71,7 +71,7 @@ func (c chatCore) Names(ctx context.Context, people []uuid.UUID) ([]chat.PersonN
 }
 
 func (c chatCore) Item(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (chat.Item, error) {
-	row, err := c.queries(tx).SlackItemContext(ctx, queries.SlackItemContextParams{ProjectKey: key, ItemNumber: number, Actor: person})
+	row, err := c.queries(tx).ItemContext(ctx, queries.ItemContextParams{ProjectKey: key, ItemNumber: number, Actor: person})
 	return chat.Item{ID: row.ID, CreatedAt: row.CreatedAt.Time, Title: row.Title, Description: row.Description, Labels: row.Labels, Priority: row.Priority, StateID: row.StateID,
 		ModuleID: row.ModuleID, CycleID: row.CycleID, State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Assignee: row.Assignee, DueDate: row.DueDate,
 		Archived: row.Archived, Module: row.Module, Cycle: row.Cycle, ParentNumber: row.ParentNumber, ParentID: row.ParentID, CanEdit: row.CanEdit}, err
@@ -92,7 +92,7 @@ func (c chatCore) ReadableItems(ctx context.Context, tx pgx.Tx, person uuid.UUID
 }
 
 func (c chatCore) ItemsByNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, number int64) ([]chat.Found, error) {
-	rows, err := c.queries(tx).SlackItemsByNumber(ctx, queries.SlackItemsByNumberParams{ItemNumber: number, Actor: person})
+	rows, err := c.queries(tx).ItemsByNumber(ctx, queries.ItemsByNumberParams{ItemNumber: number, Actor: person})
 	found := make([]chat.Found, len(rows))
 	for i, row := range rows {
 		found[i] = chat.Found{ID: row.ID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, State: row.State, StateIcon: row.StateIcon}
@@ -110,7 +110,7 @@ func (c chatCore) SimilarItems(ctx context.Context, tx pgx.Tx, person uuid.UUID,
 }
 
 func (c chatCore) WritableItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (uuid.UUID, error) {
-	return c.queries(tx).SlackWritableItem(ctx, queries.SlackWritableItemParams{ProjectKey: key, ItemNumber: number, Actor: person})
+	return c.queries(tx).WritableItem(ctx, queries.WritableItemParams{ProjectKey: key, ItemNumber: number, Actor: person})
 }
 
 func (c chatCore) CanEdit(ctx context.Context, tx pgx.Tx, person, item uuid.UUID) (bool, error) {
@@ -135,7 +135,7 @@ func (c chatCore) IsComment(ctx context.Context, item uuid.UUID, activity int64)
 }
 
 func (c chatCore) WritableItems(ctx context.Context, person uuid.UUID, search string, filter bool, limit int32) ([]chat.ItemChoice, error) {
-	rows, err := c.s.Queries.SearchSlackWritableItems(ctx, queries.SearchSlackWritableItemsParams{Actor: person, Search: search, Filter: filter, MaxItems: limit})
+	rows, err := c.s.Queries.SearchWritableItems(ctx, queries.SearchWritableItemsParams{Actor: person, Search: search, Filter: filter, MaxItems: limit})
 	found := make([]chat.ItemChoice, len(rows))
 	for i, row := range rows {
 		found[i] = chat.ItemChoice{ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, State: row.State}
@@ -170,11 +170,11 @@ func (c chatCore) Details(ctx context.Context, person uuid.UUID, key string, ite
 	if err != nil {
 		return details, err
 	}
-	children, err := c.s.Queries.SlackChildItems(ctx, queries.SlackChildItemsParams{ProjectKey: key, ItemID: item, Actor: person})
+	children, err := c.s.Queries.ChildItems(ctx, queries.ChildItemsParams{ProjectKey: key, ItemID: item, Actor: person})
 	if err != nil {
 		return details, err
 	}
-	history, err := c.s.Queries.SlackRecentItemActivity(ctx, queries.SlackRecentItemActivityParams{ProjectKey: key, ItemID: item, Actor: person})
+	history, err := c.s.Queries.RecentItemActivity(ctx, queries.RecentItemActivityParams{ProjectKey: key, ItemID: item, Actor: person})
 	if err != nil {
 		return details, err
 	}
@@ -222,7 +222,7 @@ func (c chatCore) Labels(ctx context.Context, tx pgx.Tx, person uuid.UUID, key s
 }
 
 func (c chatCore) WritableProjects(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]chat.Project, error) {
-	rows, err := c.queries(tx).SlackWritableProjects(ctx, queries.SlackWritableProjectsParams{Actor: person, ProjectKey: key})
+	rows, err := c.queries(tx).WritableProjects(ctx, queries.WritableProjectsParams{Actor: person, ProjectKey: key})
 	projects := make([]chat.Project, len(rows))
 	for i, row := range rows {
 		projects[i] = chat.Project{Key: row.Key, Name: row.Name, StateID: row.StateID}
@@ -231,7 +231,7 @@ func (c chatCore) WritableProjects(ctx context.Context, tx pgx.Tx, person uuid.U
 }
 
 func (c chatCore) Choices(ctx context.Context, tx pgx.Tx, person uuid.UUID, key, field, search string, limit int32) ([]chat.Choice, error) {
-	rows, err := c.queries(tx).SlackCreateChoices(ctx, queries.SlackCreateChoicesParams{ProjectKey: key, Actor: person, Field: field, Search: search, MaxOptions: limit})
+	rows, err := c.queries(tx).CreateChoices(ctx, queries.CreateChoicesParams{ProjectKey: key, Actor: person, Field: field, Search: search, MaxOptions: limit})
 	choices := make([]chat.Choice, len(rows))
 	for i, row := range rows {
 		choices[i] = chat.Choice{Field: row.Field, ID: row.ID, Name: row.Name}
@@ -240,11 +240,11 @@ func (c chatCore) Choices(ctx context.Context, tx pgx.Tx, person uuid.UUID, key,
 }
 
 func (c chatCore) AssigneeEmail(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, assignee uuid.UUID) (string, error) {
-	return c.queries(tx).SlackCreateAssigneeEmail(ctx, queries.SlackCreateAssigneeEmailParams{ProjectKey: key, Actor: person, Assignee: assignee})
+	return c.queries(tx).CreateAssigneeEmail(ctx, queries.CreateAssigneeEmailParams{ProjectKey: key, Actor: person, Assignee: assignee})
 }
 
 func (c chatCore) ListNames(ctx context.Context, person uuid.UUID, candidates []string) ([]chat.Name, error) {
-	rows, err := c.s.Queries.SlackListFilterNames(ctx, queries.SlackListFilterNamesParams{Actor: person, Candidates: candidates})
+	rows, err := c.s.Queries.ListFilterNames(ctx, queries.ListFilterNamesParams{Actor: person, Candidates: candidates})
 	names := make([]chat.Name, len(rows))
 	for i, row := range rows {
 		names[i] = chat.Name{Kind: row.Kind, Name: row.Name}
@@ -253,7 +253,7 @@ func (c chatCore) ListNames(ctx context.Context, person uuid.UUID, candidates []
 }
 
 func (c chatCore) ListItems(ctx context.Context, person uuid.UUID, query chat.ListQuery) ([]chat.ListItem, error) {
-	rows, err := c.s.Queries.SlackListWorkItems(ctx, queries.SlackListWorkItemsParams{Actor: person, Status: query.Status,
+	rows, err := c.s.Queries.ListWorkItems(ctx, queries.ListWorkItemsParams{Actor: person, Status: query.Status,
 		Module: query.Module, Cycle: query.Cycle, Hints: query.Hints, PageOffset: query.Offset})
 	found := make([]chat.ListItem, len(rows))
 	for i, row := range rows {

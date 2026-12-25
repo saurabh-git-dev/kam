@@ -152,7 +152,7 @@ func (s Handlers) Icons(c *gin.Context) {
 
 type IconInfo struct {
 	Name  string `json:"name" enum:"@icon"`
-	Emoji string `json:"emoji" doc:"What Slack shows in its place."`
+	Emoji string `json:"emoji" doc:"What chat services show in its place."`
 	Group string `json:"group" doc:"Where the picker shows it."`
 	Words string `json:"words" doc:"Everyday words the picker finds it by."`
 }

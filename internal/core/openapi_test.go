@@ -171,7 +171,7 @@ var notCreates = map[string]string{
 	"newCalendarLink": "replaces the person's calendar link",
 	"newOwnSecret":    "replaces the secret of an app",
 	"newMachineKey":   "replaces the key of a machine account",
-	"createApp":       "makes the Slack app at Slack",
+	"createApp":       "makes a chat app at its service",
 	"createView":      "a view has no address of its own: the board lists it",
 	// Links a repository to the project by its host and id: the link has no address, the project's list shows it.
 	"addProjectRepository": "links a repository to a project",

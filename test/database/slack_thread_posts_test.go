@@ -258,7 +258,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	if err != nil || len(found) != 1 || found[0].ActivityField != "comment" || found[0].ActivityAuthor != "Casey" {
 		t.Fatalf("the latest activity is the comment before the reminder: %v %+v", err, found)
 	}
-	listed, err := q.SlackListWorkItems(ctx, chatq.SlackListWorkItemsParams{Actor: owner})
+	listed, err := q.ListWorkItems(ctx, chatq.ListWorkItemsParams{Actor: owner})
 	if err != nil || len(listed) < 2 || listed[0].Number != 2 {
 		t.Fatalf("a reminder does not move an item up: %v %+v", err, listed)
 	}

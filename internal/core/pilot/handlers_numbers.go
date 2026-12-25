@@ -119,7 +119,7 @@ type UsageFilter struct {
 	Days int `json:"days,omitempty" doc:"The last so many days, today included, from 1 to 366. 30 when left out."`
 	// Mode is research for answers in research mode, else normal.
 	Mode string `json:"mode,omitempty" enum:"normal,research"`
-	// Category is how the chat of the request started, such as chat, summary, cause or slack.
+	// Category is how the chat of the request started, such as chat, summary or cause.
 	Category string `json:"category,omitempty"`
 	// Kind is what the request did.
 	Kind    string `json:"kind,omitempty" enum:"answer,summary,compact"`

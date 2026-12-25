@@ -9,7 +9,7 @@ import (
 )
 
 func TestPlaceValidate(t *testing.T) {
-	timing := map[string]notify.Timing{"inbox": {}, "slack": {Bundle: notify.Item, Digests: []string{notify.EveryDay, notify.EveryWeek}}, "web": {Bundle: notify.All},
+	timing := map[string]notify.Timing{"inbox": {}, "chat": {Bundle: notify.Item, Digests: []string{notify.EveryDay, notify.EveryWeek}}, "web": {Bundle: notify.All},
 		"email": {LeastMinutes: 15, Bundle: notify.All, Digests: []string{notify.EveryDay, notify.EveryWeek, notify.EveryMonth}}}
 	ok := func(provider string, p Place) {
 		t.Helper()
@@ -27,17 +27,17 @@ func TestPlaceValidate(t *testing.T) {
 	minutes := func(m int32) *int32 { return &m }
 	day := func(d int16) *int16 { return &d }
 	ok("inbox", Place{Rules: []Rule{{Events: st}}})
-	ok("slack", Place{Rules: []Rule{{Minutes: minutes(30), Events: []string{"mention watched"}, Priorities: []string{"urgent", "high"}, Relations: []string{"watching"}}}})
+	ok("chat", Place{Rules: []Rule{{Minutes: minutes(30), Events: []string{"mention watched"}, Priorities: []string{"urgent", "high"}, Relations: []string{"watching"}}}})
 	ok("web", Place{Rules: nil})
 	ok("email", Place{Rules: []Rule{}})
 	ok("email", Place{Rules: []Rule{{Minutes: minutes(15), Events: []string{"comment"}, Priorities: []string{"urgent"}}, {Schedule: "every_day", At: "08:00", Events: st}}})
 	ok("email", Place{Rules: []Rule{{Schedule: "every_week", Day: day(0), At: "17:30", Events: st}, {Schedule: "every_month", Day: day(31), At: "09:00", Events: st}}})
-	ok("slack", Place{Rules: []Rule{{Schedule: "every_week", Day: day(6), At: "23:59", Events: st}}})
+	ok("chat", Place{Rules: []Rule{{Schedule: "every_week", Day: day(6), At: "23:59", Events: st}}})
 	bad("email", Place{Rules: []Rule{{Minutes: minutes(0), Events: st}}})
 	bad("email", Place{Rules: []Rule{{Events: st}}})
 	bad("email", Place{Rules: []Rule{{Minutes: minutes(5), Events: st}}})
 	bad("email", Place{Rules: []Rule{{Minutes: minutes(1440), Events: st}}})
-	bad("slack", Place{Rules: []Rule{{Schedule: "every_month", Day: day(1), At: "08:00", Events: st}}})
+	bad("chat", Place{Rules: []Rule{{Schedule: "every_month", Day: day(1), At: "08:00", Events: st}}})
 	bad("web", Place{Rules: []Rule{{Schedule: "every_day", At: "08:00", Events: st}}})
 	bad("email", Place{Rules: []Rule{{Schedule: "every_day", Events: st}}})
 	bad("email", Place{Rules: []Rule{{Schedule: "every_day", At: "24:00", Events: st}}})
@@ -51,8 +51,8 @@ func TestPlaceValidate(t *testing.T) {
 	if r := digest.Rules[0]; r.Minutes != nil || r.Day != nil {
 		t.Errorf("a daily digest kept %+v", r)
 	}
-	bad("slack", Place{Rules: []Rule{{Events: []string{"mention"}}}})
-	bad("slack", Place{Rules: []Rule{{Events: []string{"state", "state"}}}})
+	bad("chat", Place{Rules: []Rule{{Events: []string{"mention"}}}})
+	bad("chat", Place{Rules: []Rule{{Events: []string{"state", "state"}}}})
 	bad("inbox", Place{Rules: []Rule{{}}})
 	bad("inbox", Place{Rules: []Rule{{Events: st, Scope: "some"}}})
 	off := false

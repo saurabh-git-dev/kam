@@ -202,7 +202,7 @@ WITH prior AS (
 SELECT count(*)::int FROM changed;
 
 -- name: ViewItem :exec
--- Someone who opened the item has seen its changes so far: nothing that waits has to reach the inbox, Slack or email.
+-- Someone who opened the item has seen its changes so far: nothing that waits has to reach the inbox or another notification channel.
 -- Comments are the exception: each counts once it was read in the open item (ReadChanges), unless it is deleted.
 WITH changes AS (
  SELECT a.id,a.actor,a.at FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
@@ -525,7 +525,7 @@ SELECT r.id,r.kind,(coalesce(r.duplicate_item_id,r.source_id)=sqlc.arg(item_id):
  project_can(other.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit_other
 FROM item_relations r JOIN work_items anchor ON anchor.id=sqlc.arg(item_id)::uuid JOIN projects p ON p.id=anchor.project_id
 JOIN work_items w ON w.id=CASE WHEN r.source_id=sqlc.arg(item_id)::uuid THEN r.target_id ELSE r.source_id END
--- Hierarchy is already projected in BoardItems and SlackChildItems.
+-- Hierarchy is already projected in BoardItems and ChildItems.
 JOIN projects other ON other.id=w.project_id
 WHERE project_can(other.id,sqlc.arg(actor)::uuid,'project.read')
  AND r.kind <> 'parent' AND sqlc.arg(item_id)::uuid IN (r.source_id,r.target_id) AND p.key=sqlc.arg(key)::text

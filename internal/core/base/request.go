@@ -32,7 +32,6 @@ func DetailScope(c *gin.Context) (ItemScope, bool) {
 // The pages that another service sends people back to. Each integration comes back to its own page, and
 // linking a personal account to the page it started on.
 const (
-	SlackPath    = "/settings/integrations/slack"
 	AccountsPath = "/settings/accounts"
 )
 

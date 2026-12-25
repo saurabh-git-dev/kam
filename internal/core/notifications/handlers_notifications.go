@@ -69,7 +69,7 @@ func (s Handlers) SetQuietHours(c *gin.Context) {
 	})
 }
 
-// SnoozeNotifications pauses Slack, email and Web Push once: for an hour, until tomorrow or until Monday, or no more.
+// SnoozeNotifications pauses every notification channel but the inbox once: for an hour, until tomorrow or until Monday, or no more.
 func (s Handlers) SnoozeNotifications(c *gin.Context) {
 	var input SnoozeNotificationsInput
 	if !base.Bind(c, &input) {

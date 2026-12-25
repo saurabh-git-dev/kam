@@ -801,7 +801,7 @@ type ShowChatAnswer struct {
 	Projects   []string          `json:"projects"`
 	Messages   []assistant.Entry `json:"messages"`
 	// Category is how the chat started.
-	Category string `json:"category" doc:"Such as chat, summary, cause, plan, slack or comment."`
+	Category string `json:"category" doc:"Such as chat, summary, cause, plan or comment."`
 	// Research is the chat's last choice of research mode, which its next message starts with.
 	Research bool `json:"research"`
 	// Web is whether the chat may read the web, where the workspace allows it.

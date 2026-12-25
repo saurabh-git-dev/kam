@@ -20,7 +20,7 @@ func ValidPriority(value string) bool {
 	return slices.Contains([]string{"none", "low", "medium", "high", "urgent"}, value)
 }
 
-// CommentFilesText stands in for a comment with only files, because notifications and Slack show the text.
+// CommentFilesText stands in for a comment with only files, because notifications and chat services show the text.
 func CommentFilesText(files int) string {
 	if files == 0 {
 		return ""

@@ -75,7 +75,7 @@ type Answer struct {
 	NoLookups bool
 	Research  bool
 	// Thoughts asks for a summary of what the model thinks. It can quote anything Pilot read, so it is only for the
-	// private chat of the person who asked, never for a comment, a page or Slack.
+	// private chat of the person who asked, never for a comment, a page or a chat service.
 	Thoughts bool
 	Emit     func(any)
 	Final    string

@@ -81,7 +81,7 @@ func (events *ProjectEvents) Hears() bool {
 }
 
 // StartLiveUpdates hears about changes to projects from the database until the context ends. The changes can come from
-// any copy of kam, and from Slack, GitHub or background work. Call it before the jobs start and before Handler.
+// any copy of kam, from integrations or from background work. Call it before the jobs start and before Handler.
 func (s *App) StartLiveUpdates(ctx context.Context) {
 	s.Events = NewProjectEvents()
 	if s.Keys == nil {

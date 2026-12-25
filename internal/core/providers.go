@@ -16,7 +16,7 @@ import (
 
 // The addresses that providers add with provider.Addressed, each provider's once whatever the number of its points, in
 // the order of integrations/all. Each is in the area of the first of its points with controllers in core, such as
-// codehosts, or of the provider itself where none has, such as slack on the chat point. Each is declared like every
+// codehosts, or of the provider itself where none has, such as a chat service on the chat point. Each is declared like every
 // other route.
 
 // areas are the areas of the routes of a point's providers, for the points that have controllers in core.
