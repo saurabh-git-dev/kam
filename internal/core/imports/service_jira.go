@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"kam/internal/contracts/importer"
 )
 
 // jiraSprintSchema is the custom field type of the sprint field that Jira Software adds.
@@ -24,10 +26,10 @@ type jira struct {
 	email   string
 	token   string
 	project string
-	o       Options
+	o       importer.Options
 }
 
-func NewJira(site, email, token, projectKey string, o Options) Source {
+func NewJira(site, email, token, projectKey string, o importer.Options) importer.Source {
 	return &jira{
 		base:    jiraBase(site),
 		email:   strings.TrimSpace(email),
@@ -51,12 +53,12 @@ func jiraBase(site string) string {
 
 func (j *jira) Name() string { return "jira" }
 
-func (j *jira) Fetch(ctx context.Context, found func(int)) (Batch, error) {
-	b := Batch{Site: j.site(), Label: "Jira " + j.project}
+func (j *jira) Fetch(ctx context.Context, found func(int)) (importer.Batch, error) {
+	b := importer.Batch{Site: j.site(), Label: "Jira " + j.project}
 
 	sprintField, err := j.sprintField(ctx)
 	if err != nil {
-		return Batch{}, err
+		return importer.Batch{}, err
 	}
 
 	fields := "summary,description,status,priority,labels,assignee,duedate,parent,fixVersions,created,comment,issuetype"
@@ -71,19 +73,19 @@ func (j *jira) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 	token := ""
 	for {
 		if err := ctx.Err(); err != nil {
-			return Batch{}, err
+			return importer.Batch{}, err
 		}
 		if token != "" {
 			q.Set("nextPageToken", token)
 		}
 		var page jiraSearchPage
 		if err := j.get(ctx, "/rest/api/3/search/jql", q, &page, true); err != nil {
-			return Batch{}, err
+			return importer.Batch{}, err
 		}
 		for _, raw := range page.Issues {
 			item, err := j.item(ctx, raw, sprintField)
 			if err != nil {
-				return Batch{}, err
+				return importer.Batch{}, err
 			}
 			b.Items = append(b.Items, item)
 		}
@@ -145,11 +147,11 @@ type jiraUser struct {
 	EmailAddress string `json:"emailAddress"`
 }
 
-func (u *jiraUser) person() Person {
+func (u *jiraUser) person() importer.Person {
 	if u == nil {
-		return Person{}
+		return importer.Person{}
 	}
-	return Person{Name: u.DisplayName, Email: u.EmailAddress}
+	return importer.Person{Name: u.DisplayName, Email: u.EmailAddress}
 }
 
 type jiraComment struct {
@@ -199,13 +201,13 @@ type jiraSprint struct {
 	EndDate   string `json:"endDate"`
 }
 
-func (j *jira) item(ctx context.Context, raw json.RawMessage, sprintField string) (Item, error) {
+func (j *jira) item(ctx context.Context, raw json.RawMessage, sprintField string) (importer.Item, error) {
 	var is jiraIssue
 	if err := json.Unmarshal(raw, &is); err != nil {
-		return Item{}, fmt.Errorf("Jira sent an issue that could not be read: %w", err)
+		return importer.Item{}, fmt.Errorf("Jira sent an issue that could not be read: %w", err)
 	}
 	f := is.Fields
-	it := Item{
+	it := importer.Item{
 		Key:         is.Key,
 		URL:         j.base + "/browse/" + is.Key,
 		Title:       f.Summary,
@@ -216,13 +218,13 @@ func (j *jira) item(ctx context.Context, raw json.RawMessage, sprintField string
 		Priority:    "none",
 	}
 	if f.Status != nil {
-		it.Status = Status{Name: f.Status.Name, Kind: jiraStatusKind(f.Status.StatusCategory.Key, f.Status.Name)}
+		it.Status = importer.Status{Name: f.Status.Name, Kind: jiraStatusKind(f.Status.StatusCategory.Key, f.Status.Name)}
 	}
 	if f.Priority != nil {
 		it.Priority = jiraPriority(f.Priority.Name)
 	}
 	if f.Assignee != nil {
-		it.Assignees = []Person{f.Assignee.person()}
+		it.Assignees = []importer.Person{f.Assignee.person()}
 	}
 	if f.Parent != nil {
 		it.ParentKey = f.Parent.Key
@@ -243,12 +245,12 @@ func (j *jira) item(ctx context.Context, raw json.RawMessage, sprintField string
 		if f.Comment.Total > len(comments) {
 			more, err := j.moreComments(ctx, is.Key, len(comments), f.Comment.Total)
 			if err != nil {
-				return Item{}, err
+				return importer.Item{}, err
 			}
 			comments = append(comments, more...)
 		}
 		for _, c := range comments {
-			it.Comments = append(it.Comments, Comment{
+			it.Comments = append(it.Comments, importer.Comment{
 				ID:     c.ID,
 				Author: c.Author.person(),
 				At:     jiraTime(c.Created),
@@ -285,7 +287,7 @@ func (j *jira) moreComments(ctx context.Context, key string, startAt, total int)
 }
 
 // jiraCycle picks the sprint of an issue: the active one, else the one that started last.
-func jiraCycle(raw json.RawMessage) *Plan {
+func jiraCycle(raw json.RawMessage) *importer.Plan {
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil
 	}
@@ -310,7 +312,7 @@ func jiraCycle(raw json.RawMessage) *Plan {
 		}
 	}
 	s := sprints[pick]
-	return &Plan{Name: s.Name, StartsOn: jiraDate(s.StartDate), EndsOn: jiraDate(s.EndDate)}
+	return &importer.Plan{Name: s.Name, StartsOn: jiraDate(s.StartDate), EndsOn: jiraDate(s.EndDate)}
 }
 
 var jiraCancelled = regexp.MustCompile(`(?i)won['’]?t\s*(do|fix)|cancel+ed|declined|duplicate`)

@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"kam/internal/contracts/importer"
 )
 
 const testGitHubToken = "ghp_test0123456789abcdefABCDEF"
@@ -62,7 +64,7 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func newTestGitHub(t *testing.T, f *fakeGitHub, repo string, o Options) Source {
+func newTestGitHub(t *testing.T, f *fakeGitHub, repo string, o importer.Options) importer.Source {
 	t.Helper()
 	f.t = t
 	f.srv = httptest.NewServer(f)
@@ -72,7 +74,7 @@ func newTestGitHub(t *testing.T, f *fakeGitHub, repo string, o Options) Source {
 
 func TestGitHubFetch(t *testing.T) {
 	f := &fakeGitHub{}
-	s := newTestGitHub(t, f, "example-org/web-app", Options{})
+	s := newTestGitHub(t, f, "example-org/web-app", importer.Options{})
 	if s.Name() != "github" {
 		t.Fatalf("Name = %q", s.Name())
 	}
@@ -92,7 +94,7 @@ func TestGitHubFetch(t *testing.T) {
 		t.Fatalf("first request = %s", f.paths[0])
 	}
 	var keys []string
-	byKey := map[string]Item{}
+	byKey := map[string]importer.Item{}
 	for _, it := range b.Items {
 		keys = append(keys, it.Key)
 		byKey[it.Key] = it
@@ -106,13 +108,13 @@ func TestGitHubFetch(t *testing.T) {
 		!strings.HasPrefix(one.Description, "Follow the system setting.") {
 		t.Fatalf("#1 = %+v", one)
 	}
-	if one.Status != (Status{Name: "Open", Kind: "unstarted"}) || one.Priority != "none" {
+	if one.Status != (importer.Status{Name: "Open", Kind: "unstarted"}) || one.Priority != "none" {
 		t.Fatalf("#1 status, priority = %+v, %q", one.Status, one.Priority)
 	}
 	if strings.Join(one.Labels, ",") != "enhancement,ui" || one.Module != "v2.0" || one.DueDate != "" || one.Cycle != nil {
 		t.Fatalf("#1 labels, module, due, cycle = %v, %q, %q, %v", one.Labels, one.Module, one.DueDate, one.Cycle)
 	}
-	if len(one.Assignees) != 2 || one.Assignees[1] != (Person{Name: "octo-sam", Login: "octo-sam"}) {
+	if len(one.Assignees) != 2 || one.Assignees[1] != (importer.Person{Name: "octo-sam", Login: "octo-sam"}) {
 		t.Fatalf("#1 assignees = %+v", one.Assignees)
 	}
 	if !one.CreatedAt.Equal(time.Date(2026, 10, 1, 9, 15, 0, 0, time.UTC)) {
@@ -122,15 +124,15 @@ func TestGitHubFetch(t *testing.T) {
 		t.Fatalf("#1 comments = %+v", one.Comments)
 	}
 	c := one.Comments[0]
-	if c.ID != "9000000001" || c.Author != (Person{Name: "octo-sam", Login: "octo-sam"}) ||
+	if c.ID != "9000000001" || c.Author != (importer.Person{Name: "octo-sam", Login: "octo-sam"}) ||
 		!c.At.Equal(time.Date(2026, 10, 2, 10, 0, 0, 0, time.UTC)) || c.Body != "The profile page needs it too." {
 		t.Fatalf("#1 first comment = %+v", c)
 	}
 
-	if three := byKey["#3"]; three.Status != (Status{Name: "Closed", Kind: "completed"}) || three.ParentKey != "#1" || len(three.Comments) != 1 {
+	if three := byKey["#3"]; three.Status != (importer.Status{Name: "Closed", Kind: "completed"}) || three.ParentKey != "#1" || len(three.Comments) != 1 {
 		t.Fatalf("#3 = %+v", three)
 	}
-	if four := byKey["#4"]; four.Status != (Status{Name: "Closed as not planned", Kind: "cancelled"}) || four.ParentKey != "" {
+	if four := byKey["#4"]; four.Status != (importer.Status{Name: "Closed as not planned", Kind: "cancelled"}) || four.ParentKey != "" {
 		t.Fatalf("#4 = %+v", four)
 	}
 	if five := byKey["#5"]; five.ParentKey != "#1" || five.Module != "v2.0" {
@@ -149,7 +151,7 @@ func TestGitHubOnlyOpenNoComments(t *testing.T) {
 		}
 		return false
 	}}
-	b, err := newTestGitHub(t, f, "example-org/web-app", Options{OnlyOpen: true, NoComments: true}).Fetch(context.Background(), nil)
+	b, err := newTestGitHub(t, f, "example-org/web-app", importer.Options{OnlyOpen: true, NoComments: true}).Fetch(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +181,7 @@ func TestGitHubNoSubIssues(t *testing.T) {
 		}
 		return false
 	}}
-	b, err := newTestGitHub(t, f, "example-org/web-app", Options{NoComments: true}).Fetch(context.Background(), nil)
+	b, err := newTestGitHub(t, f, "example-org/web-app", importer.Options{NoComments: true}).Fetch(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +214,7 @@ func TestGitHubErrors(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeGitHub{answer: func(w http.ResponseWriter, _ *http.Request) bool { tc.answer(w); return true }}
-			_, err := newTestGitHub(t, f, "example-org/web-app", Options{}).Fetch(context.Background(), nil)
+			_, err := newTestGitHub(t, f, "example-org/web-app", importer.Options{}).Fetch(context.Background(), nil)
 			if err == nil || err.Error() != tc.want {
 				t.Fatalf("err = %v, want %q", err, tc.want)
 			}
@@ -225,7 +227,7 @@ func TestGitHubErrors(t *testing.T) {
 
 func TestGitHubBadRepo(t *testing.T) {
 	for _, repo := range []string{"", "web-app", "a/b/c", "../x"} {
-		_, err := NewGitHub("", testGitHubToken, repo, Options{}).Fetch(context.Background(), nil)
+		_, err := NewGitHub("", testGitHubToken, repo, importer.Options{}).Fetch(context.Background(), nil)
 		if err == nil || !strings.Contains(err.Error(), "owner/name") {
 			t.Fatalf("%q: err = %v", repo, err)
 		}
@@ -233,7 +235,7 @@ func TestGitHubBadRepo(t *testing.T) {
 }
 
 func TestGitHubNextLinkStaysOnServer(t *testing.T) {
-	g := NewGitHub("", testGitHubToken, "example-org/web-app", Options{}).(*github)
+	g := NewGitHub("", testGitHubToken, "example-org/web-app", importer.Options{}).(*github)
 	if got := g.nextPage(`<https://elsewhere.example/repos/x/y/issues?page=2>; rel="next"`); got != "" {
 		t.Fatalf("followed a link to another server: %q", got)
 	}
@@ -260,15 +262,15 @@ func TestGitHubWithoutToken(t *testing.T) {
 		}
 	}))
 	t.Cleanup(srv.Close)
-	batch, err := NewGitHub(srv.URL, "", "example-org/public", Options{}).Fetch(context.Background(), func(int) {})
+	batch, err := NewGitHub(srv.URL, "", "example-org/public", importer.Options{}).Fetch(context.Background(), func(int) {})
 	if err != nil || len(batch.Items) != 1 || strings.Join(auth, "") != "" {
 		t.Fatal(err, batch.Items, auth)
 	}
-	_, err = NewGitHub(srv.URL, "", "example-org/private", Options{}).Fetch(context.Background(), func(int) {})
+	_, err = NewGitHub(srv.URL, "", "example-org/private", importer.Options{}).Fetch(context.Background(), func(int) {})
 	if err == nil || !strings.Contains(err.Error(), "no public repository") {
 		t.Fatal(err)
 	}
-	_, err = NewGitHub(srv.URL, "", "example-org/busy", Options{}).Fetch(context.Background(), func(int) {})
+	_, err = NewGitHub(srv.URL, "", "example-org/busy", importer.Options{}).Fetch(context.Background(), func(int) {})
 	if err == nil || !strings.Contains(err.Error(), "without a token") {
 		t.Fatal(err)
 	}

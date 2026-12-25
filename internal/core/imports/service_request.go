@@ -1,11 +1,10 @@
 package imports
 
 import (
-	"context"
-	"net/http"
 	"net/url"
 	"strings"
 
+	"kam/internal/contracts/importer"
 	"kam/internal/platform/outside"
 )
 
@@ -40,33 +39,18 @@ func (r Request) Remembered() Inputs {
 	return Inputs{Site: trim(r.Site), Team: trim(r.Team), Project: trim(r.Project), Repository: trim(r.Repository), API: trim(r.API)}
 }
 
-const most = 64 << 20
-
-// client keeps the rules for addresses an admin typed, sends to that address only and follows no redirect.
-func client(address string) *http.Client {
-	return outside.Service{URL: address}.Large(context.Background(), most)
-}
-
-func Open(r Request) (Source, error) {
-	o := Options{OnlyOpen: r.OnlyOpen, NoComments: r.NoComments}
-	need := func(values ...string) bool {
-		for _, v := range values {
-			if strings.TrimSpace(v) == "" {
-				return false
-			}
-		}
-		return true
-	}
+func Open(r Request) (importer.Source, error) {
+	o := importer.Options{OnlyOpen: r.OnlyOpen, NoComments: r.NoComments}
 	switch r.Source {
 	case "linear":
-		if !need(r.Token, r.Team) {
-			return nil, Problem("Enter a Linear API key and the key of the team, such as ENG.")
+		if !importer.Filled(r.Token, r.Team) {
+			return nil, importer.Problem("Enter a Linear API key and the key of the team, such as ENG.")
 		}
-		o.HTTP = client("https://api.linear.app/graphql")
+		o.HTTP = importer.Client("https://api.linear.app/graphql")
 		return NewLinear(strings.TrimSpace(r.Token), strings.TrimSpace(r.Team), o), nil
 	case "jira":
-		if !need(r.Token, r.Email, r.Site, r.Project) {
-			return nil, Problem("Enter the Jira site, your email, an API token and the project key.")
+		if !importer.Filled(r.Token, r.Email, r.Site, r.Project) {
+			return nil, importer.Problem("Enter the Jira site, your email, an API token and the project key.")
 		}
 		site := strings.TrimSpace(r.Site)
 		if !strings.Contains(site, "://") {
@@ -74,30 +58,30 @@ func Open(r Request) (Source, error) {
 		}
 		u, err := url.Parse(site)
 		if err != nil || u.Hostname() == "" {
-			return nil, Problem("Enter the Jira site as it is in your browser, such as example.atlassian.net.")
+			return nil, importer.Problem("Enter the Jira site as it is in your browser, such as example.atlassian.net.")
 		}
-		o.HTTP = client("https://" + strings.ToLower(u.Host))
+		o.HTTP = importer.Client("https://" + strings.ToLower(u.Host))
 		return NewJira(u.Host, strings.TrimSpace(r.Email), strings.TrimSpace(r.Token), strings.TrimSpace(r.Project), o), nil
 	case "github":
 		// The token may be left out for a public repository.
-		if !need(r.Repository) {
-			return nil, Problem("Enter the repository as owner/name.")
+		if !importer.Filled(r.Repository) {
+			return nil, importer.Problem("Enter the repository as owner/name.")
 		}
 		api := "https://api.github.com"
 		if strings.TrimSpace(r.API) != "" {
 			base, err := outside.BaseAddress(r.API)
 			if err != nil {
-				return nil, Problem("Enter the GitHub API address in full, such as https://github.example.com/api/v3.")
+				return nil, importer.Problem("Enter the GitHub API address in full, such as https://github.example.com/api/v3.")
 			}
 			api = base
 		}
-		o.HTTP = client(api)
+		o.HTTP = importer.Client(api)
 		return NewGitHub(api, strings.TrimSpace(r.Token), strings.TrimSpace(r.Repository), o), nil
 	case "csv":
 		if len(r.File) == 0 {
-			return nil, Problem("Choose a CSV file.")
+			return nil, importer.Problem("Choose a CSV file.")
 		}
 		return NewCSV(r.FileName, r.File, o), nil
 	}
-	return nil, Problem("Choose where to import from: Linear, Jira, GitHub or a CSV file.")
+	return nil, importer.Problem("Choose where to import from: Linear, Jira, GitHub or a CSV file.")
 }

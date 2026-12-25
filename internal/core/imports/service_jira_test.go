@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"kam/internal/contracts/importer"
 )
 
 const (
@@ -78,14 +80,14 @@ func newFakeJira(t *testing.T, fields string) (*fakeJira, *httptest.Server) {
 	return f, srv
 }
 
-func testJira(srv *httptest.Server, token string, o Options) *jira {
+func testJira(srv *httptest.Server, token string, o importer.Options) *jira {
 	o.HTTP = srv.Client()
 	j := NewJira("acme.atlassian.net", jiraTestEmail, token, "proj", o).(*jira)
 	j.base = srv.URL
 	return j
 }
 
-func fetchJira(t *testing.T, j *jira) (Batch, []int) {
+func fetchJira(t *testing.T, j *jira) (importer.Batch, []int) {
 	t.Helper()
 	var counts []int
 	b, err := j.Fetch(context.Background(), func(n int) { counts = append(counts, n) })
@@ -95,7 +97,7 @@ func fetchJira(t *testing.T, j *jira) (Batch, []int) {
 	return b, counts
 }
 
-func jiraItem(t *testing.T, b Batch, key string) Item {
+func jiraItem(t *testing.T, b importer.Batch, key string) importer.Item {
 	t.Helper()
 	for _, it := range b.Items {
 		if it.Key == key {
@@ -103,12 +105,12 @@ func jiraItem(t *testing.T, b Batch, key string) Item {
 		}
 	}
 	t.Fatalf("no item %s", key)
-	return Item{}
+	return importer.Item{}
 }
 
 func TestJiraFetch(t *testing.T) {
 	f, srv := newFakeJira(t, "fields.json")
-	j := testJira(srv, jiraTestToken, Options{})
+	j := testJira(srv, jiraTestToken, importer.Options{})
 	b, counts := fetchJira(t, j)
 
 	if j.Name() != "jira" {
@@ -143,19 +145,19 @@ func TestJiraFetch(t *testing.T) {
 	if want := "The page needs **two** fields:\n\n- email\n- password"; one.Description != want {
 		t.Errorf("description = %q, want %q", one.Description, want)
 	}
-	if one.Status != (Status{Name: "In Progress", Kind: "started"}) || one.Priority != "high" {
+	if one.Status != (importer.Status{Name: "In Progress", Kind: "started"}) || one.Priority != "high" {
 		t.Errorf("status %+v priority %q", one.Status, one.Priority)
 	}
 	if strings.Join(one.Labels, ",") != "backend,api" {
 		t.Errorf("labels = %v", one.Labels)
 	}
-	if len(one.Assignees) != 1 || one.Assignees[0] != (Person{Name: "Jane Doe"}) {
+	if len(one.Assignees) != 1 || one.Assignees[0] != (importer.Person{Name: "Jane Doe"}) {
 		t.Errorf("assignees = %+v", one.Assignees)
 	}
 	if one.DueDate != "2024-03-01" || one.Module != "v1.2" {
 		t.Errorf("due %q module %q", one.DueDate, one.Module)
 	}
-	if one.Cycle == nil || *one.Cycle != (Plan{Name: "Sprint 2", StartsOn: "2024-01-15", EndsOn: "2024-01-28"}) {
+	if one.Cycle == nil || *one.Cycle != (importer.Plan{Name: "Sprint 2", StartsOn: "2024-01-15", EndsOn: "2024-01-28"}) {
 		t.Errorf("cycle = %+v", one.Cycle)
 	}
 	if !one.CreatedAt.Equal(time.Date(2024, 1, 15, 10, 30, 0, 0, time.UTC)) {
@@ -168,7 +170,7 @@ func TestJiraFetch(t *testing.T) {
 		t.Errorf("comment pages = %v", f.comments)
 	}
 	c0, c1, c2 := one.Comments[0], one.Comments[1], one.Comments[2]
-	if c0.ID != "100" || c0.Author != (Person{Name: "Jane Doe", Email: "jane@example.com"}) || c0.Body != "Started on this." ||
+	if c0.ID != "100" || c0.Author != (importer.Person{Name: "Jane Doe", Email: "jane@example.com"}) || c0.Body != "Started on this." ||
 		!c0.At.Equal(time.Date(2024, 1, 16, 8, 0, 0, 0, time.UTC)) {
 		t.Errorf("comment 0 = %+v", c0)
 	}
@@ -191,7 +193,7 @@ func TestJiraFetch(t *testing.T) {
 	if three.Status.Kind != "completed" || three.Priority != "urgent" {
 		t.Errorf("PROJ-3 status %+v priority %q", three.Status, three.Priority)
 	}
-	if three.Cycle == nil || *three.Cycle != (Plan{Name: "Sprint 3", StartsOn: "2024-02-01", EndsOn: "2024-02-14"}) {
+	if three.Cycle == nil || *three.Cycle != (importer.Plan{Name: "Sprint 3", StartsOn: "2024-02-01", EndsOn: "2024-02-14"}) {
 		t.Errorf("PROJ-3 cycle = %+v", three.Cycle)
 	}
 
@@ -199,14 +201,14 @@ func TestJiraFetch(t *testing.T) {
 	if four.Status.Kind != "unstarted" || four.Priority != "medium" || !four.Open() {
 		t.Errorf("PROJ-4 status %+v priority %q", four.Status, four.Priority)
 	}
-	if four.Cycle == nil || *four.Cycle != (Plan{Name: "Later"}) {
+	if four.Cycle == nil || *four.Cycle != (importer.Plan{Name: "Later"}) {
 		t.Errorf("PROJ-4 cycle = %+v", four.Cycle)
 	}
 }
 
 func TestJiraWithoutSprintField(t *testing.T) {
 	f, srv := newFakeJira(t, "fields_nosprint.json")
-	b, _ := fetchJira(t, testJira(srv, jiraTestToken, Options{}))
+	b, _ := fetchJira(t, testJira(srv, jiraTestToken, importer.Options{}))
 	if strings.Contains(f.fieldSet[0], "customfield") {
 		t.Errorf("fields = %q", f.fieldSet[0])
 	}
@@ -219,7 +221,7 @@ func TestJiraWithoutSprintField(t *testing.T) {
 
 func TestJiraOnlyOpen(t *testing.T) {
 	f, srv := newFakeJira(t, "fields.json")
-	fetchJira(t, testJira(srv, jiraTestToken, Options{OnlyOpen: true}))
+	fetchJira(t, testJira(srv, jiraTestToken, importer.Options{OnlyOpen: true}))
 	if want := `project="PROJ" AND statusCategory != Done ORDER BY created ASC`; f.searches[0] != want {
 		t.Errorf("jql = %q, want %q", f.searches[0], want)
 	}
@@ -227,7 +229,7 @@ func TestJiraOnlyOpen(t *testing.T) {
 
 func TestJiraNoComments(t *testing.T) {
 	f, srv := newFakeJira(t, "fields.json")
-	b, _ := fetchJira(t, testJira(srv, jiraTestToken, Options{NoComments: true}))
+	b, _ := fetchJira(t, testJira(srv, jiraTestToken, importer.Options{NoComments: true}))
 	for _, it := range b.Items {
 		if len(it.Comments) != 0 {
 			t.Errorf("%s has %d comments", it.Key, len(it.Comments))
@@ -252,7 +254,7 @@ func TestJiraErrors(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			_, srv := newFakeJira(t, "fields.json")
-			j := testJira(srv, c.token, Options{})
+			j := testJira(srv, c.token, importer.Options{})
 			if c.status != 0 {
 				// The field list answers, so the error comes from the search.
 				j.o.HTTP = &http.Client{Transport: statusAfterFields{status: c.status, next: srv.Client().Transport}}
@@ -289,7 +291,7 @@ func TestJiraCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, srv := newFakeJira(t, "fields.json")
-	if _, err := testJira(srv, jiraTestToken, Options{}).Fetch(ctx, nil); err == nil {
+	if _, err := testJira(srv, jiraTestToken, importer.Options{}).Fetch(ctx, nil); err == nil {
 		t.Fatal("no error on a cancelled context")
 	}
 }

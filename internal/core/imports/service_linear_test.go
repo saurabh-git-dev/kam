@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"kam/internal/contracts/importer"
 )
 
 const testLinearKey = "lin_api_test_0123456789abcdef"
@@ -79,7 +81,7 @@ func serveRecordedJSON(t *testing.T, w http.ResponseWriter, name string) {
 	_, _ = w.Write(b)
 }
 
-func newTestLinear(t *testing.T, f *fakeLinear, team string, o Options) Source {
+func newTestLinear(t *testing.T, f *fakeLinear, team string, o importer.Options) importer.Source {
 	t.Helper()
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
@@ -90,7 +92,7 @@ func newTestLinear(t *testing.T, f *fakeLinear, team string, o Options) Source {
 
 func TestLinearFetch(t *testing.T) {
 	f := &fakeLinear{t: t}
-	s := newTestLinear(t, f, "ENG", Options{})
+	s := newTestLinear(t, f, "ENG", importer.Options{})
 	if s.Name() != "linear" {
 		t.Fatalf("Name = %q", s.Name())
 	}
@@ -113,13 +115,13 @@ func TestLinearFetch(t *testing.T) {
 	if len(b.Items) != 5 {
 		t.Fatalf("got %d items", len(b.Items))
 	}
-	byKey := map[string]Item{}
+	byKey := map[string]importer.Item{}
 	for _, it := range b.Items {
 		byKey[it.Key] = it
 	}
 
 	one := byKey["ENG-1"]
-	if one.Priority != "urgent" || one.Status != (Status{Name: "In Progress", Kind: "started"}) {
+	if one.Priority != "urgent" || one.Status != (importer.Status{Name: "In Progress", Kind: "started"}) {
 		t.Fatalf("ENG-1 priority, status = %q, %+v", one.Priority, one.Status)
 	}
 	if one.URL != "https://linear.app/example/issue/ENG-1/sign-in-fails-on-slow-networks" || !strings.Contains(one.Description, "**5 seconds**") {
@@ -128,13 +130,13 @@ func TestLinearFetch(t *testing.T) {
 	if strings.Join(one.Labels, ",") != "Bug,Backend" {
 		t.Fatalf("ENG-1 labels = %v", one.Labels)
 	}
-	if len(one.Assignees) != 1 || one.Assignees[0] != (Person{Name: "Alex Rivera", Email: "alex@example.com"}) {
+	if len(one.Assignees) != 1 || one.Assignees[0] != (importer.Person{Name: "Alex Rivera", Email: "alex@example.com"}) {
 		t.Fatalf("ENG-1 assignees = %+v", one.Assignees)
 	}
 	if one.DueDate != "2026-11-20" || one.Module != "Website" {
 		t.Fatalf("ENG-1 due, module = %q, %q", one.DueDate, one.Module)
 	}
-	if one.Cycle == nil || *one.Cycle != (Plan{Name: "Cycle 4", StartsOn: "2026-11-02", EndsOn: "2026-11-16"}) {
+	if one.Cycle == nil || *one.Cycle != (importer.Plan{Name: "Cycle 4", StartsOn: "2026-11-02", EndsOn: "2026-11-16"}) {
 		t.Fatalf("ENG-1 cycle = %+v", one.Cycle)
 	}
 	if !one.CreatedAt.Equal(time.Date(2026, 10, 1, 9, 15, 0, 0, time.UTC)) {
@@ -144,7 +146,7 @@ func TestLinearFetch(t *testing.T) {
 		t.Fatalf("ENG-1 comments = %+v", one.Comments)
 	}
 	c := one.Comments[1]
-	if c.ID != "c-2" || c.Author != (Person{Name: "Alex Rivera", Email: "alex@example.com"}) ||
+	if c.ID != "c-2" || c.Author != (importer.Person{Name: "Alex Rivera", Email: "alex@example.com"}) ||
 		!c.At.Equal(time.Date(2026, 10, 4, 16, 30, 0, 0, time.UTC)) || !strings.HasPrefix(c.Body, "Fixed by") {
 		t.Fatalf("second comment = %+v", c)
 	}
@@ -155,7 +157,7 @@ func TestLinearFetch(t *testing.T) {
 	}
 	three := byKey["ENG-3"]
 	if three.Priority != "medium" || three.Status.Kind != "completed" ||
-		*three.Cycle != (Plan{Name: "Sprint Alpha", StartsOn: "2026-10-19", EndsOn: "2026-11-02"}) {
+		*three.Cycle != (importer.Plan{Name: "Sprint Alpha", StartsOn: "2026-10-19", EndsOn: "2026-11-02"}) {
 		t.Fatalf("ENG-3 = %+v", three)
 	}
 	if four := byKey["ENG-4"]; four.Priority != "low" || four.Status.Kind != "cancelled" {
@@ -168,7 +170,7 @@ func TestLinearFetch(t *testing.T) {
 
 func TestLinearOnlyOpenNoComments(t *testing.T) {
 	f := &fakeLinear{t: t}
-	s := newTestLinear(t, f, "ENG", Options{OnlyOpen: true, NoComments: true})
+	s := newTestLinear(t, f, "ENG", importer.Options{OnlyOpen: true, NoComments: true})
 	b, err := s.Fetch(context.Background(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -191,7 +193,7 @@ func TestLinearOnlyOpenNoComments(t *testing.T) {
 }
 
 func TestLinearUnknownTeam(t *testing.T) {
-	s := newTestLinear(t, &fakeLinear{t: t}, "OPS", Options{})
+	s := newTestLinear(t, &fakeLinear{t: t}, "OPS", importer.Options{})
 	_, err := s.Fetch(context.Background(), nil)
 	if err == nil || err.Error() != "Linear has no team with the key OPS that this API key can read." {
 		t.Fatalf("err = %v", err)
@@ -224,7 +226,7 @@ func TestLinearErrors(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeLinear{t: t, answer: func(w http.ResponseWriter, _ string) bool { tc.answer(w); return true }}
-			_, err := newTestLinear(t, f, "ENG", Options{}).Fetch(context.Background(), nil)
+			_, err := newTestLinear(t, f, "ENG", importer.Options{}).Fetch(context.Background(), nil)
 			if err == nil || err.Error() != tc.want {
 				t.Fatalf("err = %v, want %q", err, tc.want)
 			}
@@ -238,7 +240,7 @@ func TestLinearErrors(t *testing.T) {
 func TestLinearCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := newTestLinear(t, &fakeLinear{t: t}, "ENG", Options{}).Fetch(ctx, nil)
+	_, err := newTestLinear(t, &fakeLinear{t: t}, "ENG", importer.Options{}).Fetch(ctx, nil)
 	if err == nil {
 		t.Fatal("no error after the context ended")
 	}

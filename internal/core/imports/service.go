@@ -1,3 +1,5 @@
+// Package imports brings work items from another tracker into a project. An importer of internal/imports reads the
+// tracker; this area runs the import: statuses, people, creating and updating the items, and its progress.
 package imports
 
 import (
@@ -15,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"kam/internal/contracts/importer"
 	"kam/internal/core/app"
 	"kam/internal/core/imports/queries"
 	"kam/internal/core/items"
@@ -53,7 +56,7 @@ var Trackers = map[string]string{"linear": "Linear", "jira": "Jira", "github": "
 
 // Begin records a run and starts it in the background. The source holds the token; it stays in this process only.
 // done, when given, is called when the run has ended (tests wait for it).
-func (s Service) Begin(ctx context.Context, key string, actor uuid.UUID, src Source, inputs Inputs, done func()) (uuid.UUID, error) {
+func (s Service) Begin(ctx context.Context, key string, actor uuid.UUID, src importer.Source, inputs Inputs, done func()) (uuid.UUID, error) {
 	project, err := s.queries.ImportProject(ctx, queries.ImportProjectParams{Key: key, Actor: actor})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrNotAllowed
@@ -76,7 +79,7 @@ func (s Service) Begin(ctx context.Context, key string, actor uuid.UUID, src Sou
 	if err != nil {
 		return uuid.Nil, err
 	}
-	r := &run{Service: s, id: id, project: project.ID, actor: actor, source: src, skipped: []Skip{}}
+	r := &run{Service: s, id: id, project: project.ID, actor: actor, source: src, skipped: []importer.Skip{}}
 	go func() {
 		if done != nil {
 			defer done()
@@ -89,11 +92,11 @@ func (s Service) Begin(ctx context.Context, key string, actor uuid.UUID, src Sou
 type run struct {
 	Service
 	id, project, actor uuid.UUID
-	source             Source
+	source             importer.Source
 	found, done        atomic.Int32
 	created, updated   atomic.Int32
 	mu                 sync.Mutex
-	skipped            []Skip
+	skipped            []importer.Skip
 	undated            map[string]int
 	stop               context.CancelFunc
 	mapping            chan map[string]uuid.UUID
@@ -103,7 +106,7 @@ func (r *run) skip(key, reason string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if len(r.skipped) < 1000 {
-		r.skipped = append(r.skipped, Skip{Key: key, Reason: reason})
+		r.skipped = append(r.skipped, importer.Skip{Key: key, Reason: reason})
 	}
 }
 
@@ -126,7 +129,7 @@ func (r *run) work() {
 	phase, message := "done", ""
 	if err := r.carry(ctx); err != nil {
 		phase, message = "failed", err.Error()
-		var p Problem
+		var p importer.Problem
 		switch {
 		case ctx.Err() != nil:
 			phase, message = "stopped", "Stopped. Items brought over before that stay, and running it again goes on from them."
@@ -146,11 +149,6 @@ func (r *run) work() {
 		log.Printf("Import %s could not be finished: %v", r.id, err)
 	}
 }
-
-// Problem is an error that is said to the admin as it is.
-type Problem string
-
-func (p Problem) Error() string { return string(p) }
 
 func (r *run) heartbeat(ctx context.Context, end chan struct{}) {
 	tick := time.NewTicker(r.Beat)
@@ -191,7 +189,7 @@ func (r *run) carry(ctx context.Context) error {
 			return ctx.Err()
 		}
 		// The sources write their errors for the admin and never put the token in them.
-		return Problem(err.Error())
+		return importer.Problem(err.Error())
 	}
 	r.found.Store(int32(len(batch.Items)))
 	r.skipped = append(r.skipped, batch.Skipped...)
@@ -201,7 +199,7 @@ func (r *run) carry(ctx context.Context) error {
 		return err
 	}
 	if len(states) == 0 {
-		return Problem("You may no longer manage this project, or it has no statuses.")
+		return importer.Problem("You may no longer manage this project, or it has no statuses.")
 	}
 	people, err := q.ImportPeople(ctx, queries.ImportPeopleParams{ProjectID: r.project, Actor: r.actor})
 	if err != nil {
@@ -212,7 +210,7 @@ func (r *run) carry(ctx context.Context) error {
 	for _, item := range batch.Items {
 		for _, p := range item.Assignees {
 			if _, ok := match(p); !ok {
-				missing[p.label()] = true
+				missing[label(p)] = true
 			}
 		}
 	}
@@ -222,7 +220,7 @@ func (r *run) carry(ctx context.Context) error {
 	skipped, _ := json.Marshal(r.skipped)
 	r.mu.Unlock()
 	var columns []byte
-	if c, ok := r.source.(interface{ Columns() CSVColumns }); ok {
+	if c, ok := r.source.(importer.Columned); ok {
 		columns, _ = json.Marshal(c.Columns())
 	}
 	missingNames := make([]string, 0, len(missing))
@@ -243,14 +241,14 @@ func (r *run) carry(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-time.After(r.Wait):
-		return Problem("Nobody confirmed the statuses in time, so nothing was brought over. Start it again when you are ready.")
+		return importer.Problem("Nobody confirmed the statuses in time, so nothing was brought over. Start it again when you are ready.")
 	}
 	return r.write(ctx, batch, mapping, states, match)
 }
 
 // Suggest picks a project status for each status of the source: the one with the same name or alias, else the first
 // of the same kind, else the first not started one.
-func Suggest(found []Item, states []queries.ImportStatesRow) []StatusChoice {
+func Suggest(found []importer.Item, states []queries.ImportStatesRow) []StatusChoice {
 	var out []StatusChoice
 	at := map[string]int{}
 	for _, item := range found {
@@ -264,7 +262,7 @@ func Suggest(found []Item, states []queries.ImportStatesRow) []StatusChoice {
 	return out
 }
 
-func suggestState(st Status, states []queries.ImportStatesRow) uuid.UUID {
+func suggestState(st importer.Status, states []queries.ImportStatesRow) uuid.UUID {
 	name := strings.ToLower(strings.TrimSpace(st.Name))
 	alias := func(s queries.ImportStatesRow) bool {
 		return slices.ContainsFunc(s.Aliases, func(a string) bool { return strings.ToLower(a) == name })
@@ -298,7 +296,7 @@ func suggestState(st Status, states []queries.ImportStatesRow) uuid.UUID {
 	return states[0].ID
 }
 
-func (p Person) label() string {
+func label(p importer.Person) string {
 	switch {
 	case p.Name != "" && p.Email != "" && p.Name != p.Email:
 		return p.Name + " <" + p.Email + ">"
@@ -311,7 +309,7 @@ func (p Person) label() string {
 	}
 }
 
-func matcher(people []queries.ImportPeopleRow) func(Person) (uuid.UUID, bool) {
+func matcher(people []queries.ImportPeopleRow) func(importer.Person) (uuid.UUID, bool) {
 	byEmail, byLogin := map[string]uuid.UUID{}, map[string]uuid.UUID{}
 	for _, p := range people {
 		byEmail[strings.ToLower(p.Email)] = p.ID
@@ -319,7 +317,7 @@ func matcher(people []queries.ImportPeopleRow) func(Person) (uuid.UUID, bool) {
 			byLogin[strings.ToLower(p.GithubLogin)] = p.ID
 		}
 	}
-	return func(p Person) (uuid.UUID, bool) {
+	return func(p importer.Person) (uuid.UUID, bool) {
 		if p.Email != "" {
 			if id, ok := byEmail[strings.ToLower(strings.TrimSpace(p.Email))]; ok {
 				return id, true
@@ -337,7 +335,7 @@ func matcher(people []queries.ImportPeopleRow) func(Person) (uuid.UUID, bool) {
 var labelColors = []string{"#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#64748b"}
 
 // write brings the items in, each in its own transaction, then links parents once every item exists.
-func (r *run) write(ctx context.Context, batch Batch, mapping map[string]uuid.UUID, states []queries.ImportStatesRow, match func(Person) (uuid.UUID, bool)) error {
+func (r *run) write(ctx context.Context, batch importer.Batch, mapping map[string]uuid.UUID, states []queries.ImportStatesRow, match func(importer.Person) (uuid.UUID, bool)) error {
 	q := r.queries
 	source := r.source.Name()
 	tracker := Trackers[source]
@@ -358,7 +356,7 @@ func (r *run) write(ctx context.Context, batch Batch, mapping map[string]uuid.UU
 		}
 	}()
 	// Oldest first, so the numbers in kam follow the order of the source. GitHub lists the newest first.
-	slices.SortStableFunc(batch.Items, func(a, b Item) int {
+	slices.SortStableFunc(batch.Items, func(a, b importer.Item) int {
 		if a.CreatedAt.IsZero() || b.CreatedAt.IsZero() {
 			return 0
 		}
@@ -382,7 +380,7 @@ func (r *run) write(ctx context.Context, batch Batch, mapping map[string]uuid.UU
 		r.done.Add(1)
 		if err != nil {
 			log.Printf("Import %s could not save %s: %v", r.id, item.Key, err)
-			r.skip(displayKey(item.Key), "could not be saved")
+			r.skip(importer.ShownKey(item.Key), "could not be saved")
 		}
 	}
 	for _, item := range batch.Items {
@@ -394,14 +392,14 @@ func (r *run) write(ctx context.Context, batch Batch, mapping map[string]uuid.UU
 			continue
 		}
 		if parent == uuid.Nil {
-			r.skip(displayKey(item.Key), "its parent "+item.ParentKey+" was not brought over, so it has no parent")
+			r.skip(importer.ShownKey(item.Key), "its parent "+item.ParentKey+" was not brought over, so it has no parent")
 			continue
 		}
 		if _, err := q.SetImportedParent(ctx, queries.SetImportedParentParams{Child: child, Parent: parent, Actor: r.actor}); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			r.skip(displayKey(item.Key), "its parent "+item.ParentKey+" would make a loop, so it has no parent")
+			r.skip(importer.ShownKey(item.Key), "its parent "+item.ParentKey+" would make a loop, so it has no parent")
 		}
 	}
 	return nil
@@ -415,12 +413,12 @@ func day(v string) pgtype.Date {
 	return pgtype.Date{Time: t, Valid: true}
 }
 
-func (r *run) one(ctx context.Context, tx pgx.Tx, q *queries.Queries, item Item, site, tracker string, state uuid.UUID, known, labels, modules map[string]uuid.UUID,
-	cycles map[string]pgtype.UUID, match func(Person) (uuid.UUID, bool)) (failed error) {
+func (r *run) one(ctx context.Context, tx pgx.Tx, q *queries.Queries, item importer.Item, site, tracker string, state uuid.UUID, known, labels, modules map[string]uuid.UUID,
+	cycles map[string]pgtype.UUID, match func(importer.Person) (uuid.UUID, bool)) (failed error) {
 	if err := q.MarkImportSource(ctx); err != nil {
 		return err
 	}
-	key := displayKey(item.Key)
+	key := importer.ShownKey(item.Key)
 	var module, cycle pgtype.UUID
 	if name := limitName(item.Module); name != "" {
 		id, ok := modules[strings.ToLower(name)]
@@ -559,7 +557,7 @@ func (r *run) one(ctx context.Context, tx pgx.Tx, q *queries.Queries, item Item,
 	return nil
 }
 
-func (r *run) comments(ctx context.Context, tx pgx.Tx, q *queries.Queries, item uuid.UUID, from Item, tracker string, match func(Person) (uuid.UUID, bool)) error {
+func (r *run) comments(ctx context.Context, tx pgx.Tx, q *queries.Queries, item uuid.UUID, from importer.Item, tracker string, match func(importer.Person) (uuid.UUID, bool)) error {
 	if len(from.Comments) == 0 {
 		return nil
 	}
@@ -579,7 +577,7 @@ func (r *run) comments(ctx context.Context, tx pgx.Tx, q *queries.Queries, item 
 		body := cleanText(c.Body, from.URL)
 		if !ok {
 			author = ImportedAuthor
-			body = "**" + escapeMarkdown(orName(c.Author.label())) + "** wrote in " + tracker + ":\n\n" + body
+			body = "**" + escapeMarkdown(orName(label(c.Author))) + "** wrote in " + tracker + ":\n\n" + body
 		}
 		body = limitText(body, from.URL)
 		if strings.TrimSpace(c.Body) == "" {

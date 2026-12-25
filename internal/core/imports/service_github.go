@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"kam/internal/contracts/importer"
 	"kam/internal/platform/product"
 )
 
@@ -21,12 +22,12 @@ type github struct {
 	api   string
 	token string
 	repo  string
-	o     Options
+	o     importer.Options
 }
 
 // NewGitHub reads the issues of repo, written as owner/name. apiBase is "" for github.com, or the API address of a
 // GitHub Enterprise server, such as https://git.example.com/api/v3.
-func NewGitHub(apiBase, token, repo string, o Options) Source {
+func NewGitHub(apiBase, token, repo string, o importer.Options) importer.Source {
 	apiBase = strings.TrimRight(strings.TrimSpace(apiBase), "/")
 	if apiBase == "" {
 		apiBase = "https://api.github.com"
@@ -72,18 +73,18 @@ type githubComment struct {
 	User      githubUser `json:"user"`
 }
 
-func (g *github) Fetch(ctx context.Context, found func(int)) (Batch, error) {
+func (g *github) Fetch(ctx context.Context, found func(int)) (importer.Batch, error) {
 	if found == nil {
 		found = func(int) {}
 	}
 	if !githubRepoName.MatchString(g.repo) || strings.HasPrefix(g.repo, ".") || strings.Contains(g.repo, "/.") {
-		return Batch{}, errors.New("Write the GitHub repository as owner/name, such as acme/web.")
+		return importer.Batch{}, errors.New("Write the GitHub repository as owner/name, such as acme/web.")
 	}
 	base, err := url.Parse(g.api)
 	if err != nil || base.Host == "" || (base.Scheme != "https" && base.Scheme != "http") {
-		return Batch{}, errors.New("The GitHub API address is not valid.")
+		return importer.Batch{}, errors.New("The GitHub API address is not valid.")
 	}
-	batch := Batch{
+	batch := importer.Batch{
 		Site:  strings.ToLower(base.Host + "/" + g.repo),
 		Label: "GitHub " + g.repo,
 	}
@@ -100,7 +101,7 @@ func (g *github) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 		var page []githubIssue
 		next, err = g.get(ctx, next, &page, true)
 		if err != nil {
-			return Batch{}, err
+			return importer.Batch{}, err
 		}
 		for _, is := range page {
 			if len(is.PullRequest) > 0 && string(is.PullRequest) != "null" {
@@ -130,7 +131,7 @@ parentLoop:
 				break parentLoop // older GitHub Enterprise has no sub-issues
 			}
 			if err != nil {
-				return Batch{}, err
+				return importer.Batch{}, err
 			}
 			for _, c := range children {
 				if !g.sameRepo(c.RepositoryURL) {
@@ -138,7 +139,7 @@ parentLoop:
 					if key == "" {
 						key = "#" + strconv.Itoa(c.Number)
 					}
-					batch.Skipped = append(batch.Skipped, Skip{
+					batch.Skipped = append(batch.Skipped, importer.Skip{
 						Key:    key,
 						Reason: fmt.Sprintf("a sub-issue of #%d in another repository", n),
 					})
@@ -157,7 +158,7 @@ parentLoop:
 			var page []githubComment
 			next, err = g.get(ctx, next, &page, true)
 			if err != nil {
-				return Batch{}, err
+				return importer.Batch{}, err
 			}
 			for _, c := range page {
 				n, err := strconv.Atoi(path.Base(c.IssueURL))
@@ -168,9 +169,9 @@ parentLoop:
 				if !ok {
 					continue // a pull request, or an issue left out
 				}
-				batch.Items[i].Comments = append(batch.Items[i].Comments, Comment{
+				batch.Items[i].Comments = append(batch.Items[i].Comments, importer.Comment{
 					ID:     strconv.FormatInt(c.ID, 10),
-					Author: Person{Name: c.User.Login, Login: c.User.Login},
+					Author: importer.Person{Name: c.User.Login, Login: c.User.Login},
 					At:     c.CreatedAt,
 					Body:   c.Body,
 				})
@@ -180,8 +181,8 @@ parentLoop:
 	return batch, nil
 }
 
-func githubItem(is githubIssue) Item {
-	item := Item{
+func githubItem(is githubIssue) importer.Item {
+	item := importer.Item{
 		Key:         "#" + strconv.Itoa(is.Number),
 		URL:         is.HTMLURL,
 		Title:       is.Title,
@@ -194,7 +195,7 @@ func githubItem(is githubIssue) Item {
 		item.Labels = append(item.Labels, l.Name)
 	}
 	for _, a := range is.Assignees {
-		item.Assignees = append(item.Assignees, Person{Name: a.Login, Login: a.Login})
+		item.Assignees = append(item.Assignees, importer.Person{Name: a.Login, Login: a.Login})
 	}
 	if is.Milestone != nil {
 		item.Module = is.Milestone.Title
@@ -202,17 +203,17 @@ func githubItem(is githubIssue) Item {
 	return item
 }
 
-func githubStatus(state, reason string) Status {
+func githubStatus(state, reason string) importer.Status {
 	if state != "closed" {
-		return Status{Name: "Open", Kind: "unstarted"}
+		return importer.Status{Name: "Open", Kind: "unstarted"}
 	}
 	switch reason {
 	case "not_planned":
-		return Status{Name: "Closed as not planned", Kind: "cancelled"}
+		return importer.Status{Name: "Closed as not planned", Kind: "cancelled"}
 	case "duplicate":
-		return Status{Name: "Closed as duplicate", Kind: "cancelled"}
+		return importer.Status{Name: "Closed as duplicate", Kind: "cancelled"}
 	}
-	return Status{Name: "Closed", Kind: "completed"}
+	return importer.Status{Name: "Closed", Kind: "completed"}
 }
 
 func (g *github) sameRepo(repositoryURL string) bool {

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"kam/internal/contracts/importer"
 	"kam/internal/platform/product"
 )
 
@@ -19,10 +20,10 @@ type linear struct {
 	api  string
 	key  string
 	team string
-	o    Options
+	o    importer.Options
 }
 
-func NewLinear(apiKey, teamKey string, o Options) Source {
+func NewLinear(apiKey, teamKey string, o importer.Options) importer.Source {
 	return &linear{api: "https://api.linear.app/graphql", key: apiKey, team: strings.TrimSpace(teamKey), o: o}
 }
 
@@ -125,12 +126,12 @@ type linearIssue struct {
 	Comments linearCommentList `json:"comments"`
 }
 
-func (l *linear) Fetch(ctx context.Context, found func(int)) (Batch, error) {
+func (l *linear) Fetch(ctx context.Context, found func(int)) (importer.Batch, error) {
 	if found == nil {
 		found = func(int) {}
 	}
 	if l.team == "" {
-		return Batch{}, errors.New("Give the key of the Linear team, such as ENG.")
+		return importer.Batch{}, errors.New("Give the key of the Linear team, such as ENG.")
 	}
 	var teams struct {
 		Teams struct {
@@ -141,13 +142,13 @@ func (l *linear) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 		} `json:"teams"`
 	}
 	if err := l.query(ctx, linearTeamQuery, map[string]any{"key": l.team}, &teams); err != nil {
-		return Batch{}, err
+		return importer.Batch{}, err
 	}
 	if len(teams.Teams.Nodes) == 0 {
-		return Batch{}, fmt.Errorf("Linear has no team with the key %s that this API key can read.", l.team)
+		return importer.Batch{}, fmt.Errorf("Linear has no team with the key %s that this API key can read.", l.team)
 	}
 	teamID := teams.Teams.Nodes[0].ID
-	batch := Batch{Site: "linear:" + teamID, Label: "Linear " + l.team}
+	batch := importer.Batch{Site: "linear:" + teamID, Label: "Linear " + l.team}
 
 	query := linearIssuesQuery
 	if l.o.NoComments {
@@ -165,10 +166,10 @@ func (l *linear) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 			} `json:"team"`
 		}
 		if err := l.query(ctx, query, map[string]any{"team": teamID, "after": after}, &page); err != nil {
-			return Batch{}, err
+			return importer.Batch{}, err
 		}
 		if page.Team == nil {
-			return Batch{}, fmt.Errorf("Linear has no team with the key %s that this API key can read.", l.team)
+			return importer.Batch{}, fmt.Errorf("Linear has no team with the key %s that this API key can read.", l.team)
 		}
 		for _, is := range page.Team.Issues.Nodes {
 			read++
@@ -187,10 +188,10 @@ func (l *linear) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 					}
 					vars := map[string]any{"issue": is.ID, "after": comments.PageInfo.EndCursor}
 					if err := l.query(ctx, linearCommentsQuery, vars, &more); err != nil {
-						return Batch{}, err
+						return importer.Batch{}, err
 					}
 					if more.Issue == nil {
-						batch.Skipped = append(batch.Skipped, Skip{Key: is.Identifier, Reason: "some comments could not be read"})
+						batch.Skipped = append(batch.Skipped, importer.Skip{Key: is.Identifier, Reason: "some comments could not be read"})
 						break
 					}
 					comments = more.Issue.Comments
@@ -212,8 +213,8 @@ func (l *linear) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 	return batch, nil
 }
 
-func linearItem(is linearIssue) Item {
-	item := Item{
+func linearItem(is linearIssue) importer.Item {
+	item := importer.Item{
 		Key:         is.Identifier,
 		URL:         is.URL,
 		Title:       is.Title,
@@ -223,13 +224,13 @@ func linearItem(is linearIssue) Item {
 		CreatedAt:   is.CreatedAt,
 	}
 	if is.State != nil {
-		item.Status = Status{Name: is.State.Name, Kind: linearKind(is.State.Type)}
+		item.Status = importer.Status{Name: is.State.Name, Kind: linearKind(is.State.Type)}
 	}
 	for _, lb := range is.Labels.Nodes {
 		item.Labels = append(item.Labels, lb.Name)
 	}
 	if is.Assignee != nil {
-		item.Assignees = []Person{{Name: is.Assignee.Name, Email: is.Assignee.Email}}
+		item.Assignees = []importer.Person{{Name: is.Assignee.Name, Email: is.Assignee.Email}}
 	}
 	if is.Parent != nil {
 		item.ParentKey = is.Parent.Identifier
@@ -239,7 +240,7 @@ func linearItem(is linearIssue) Item {
 		if name == "" {
 			name = "Cycle " + strconv.Itoa(is.Cycle.Number)
 		}
-		item.Cycle = &Plan{Name: name, StartsOn: linearDay(is.Cycle.StartsAt), EndsOn: linearDay(is.Cycle.EndsAt)}
+		item.Cycle = &importer.Plan{Name: name, StartsOn: linearDay(is.Cycle.StartsAt), EndsOn: linearDay(is.Cycle.EndsAt)}
 	}
 	if is.Project != nil {
 		item.Module = is.Project.Name
@@ -247,10 +248,10 @@ func linearItem(is linearIssue) Item {
 	return item
 }
 
-func linearCommentOf(c linearComment) Comment {
-	out := Comment{ID: c.ID, At: c.CreatedAt, Body: c.Body}
+func linearCommentOf(c linearComment) importer.Comment {
+	out := importer.Comment{ID: c.ID, At: c.CreatedAt, Body: c.Body}
 	if c.User != nil {
-		out.Author = Person{Name: c.User.Name, Email: c.User.Email}
+		out.Author = importer.Person{Name: c.User.Name, Email: c.User.Email}
 	}
 	return out
 }
@@ -366,7 +367,7 @@ func (l *linear) query(ctx context.Context, q string, vars map[string]any, out a
 	return nil
 }
 
-func linearClient(o Options) *http.Client {
+func linearClient(o importer.Options) *http.Client {
 	if o.HTTP != nil {
 		return o.HTTP
 	}

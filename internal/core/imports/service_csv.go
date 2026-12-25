@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"kam/internal/contracts/importer"
 )
 
 // csvColumns are the names a column may have, written without spaces, dashes or underscores, in lower case.
@@ -30,28 +32,23 @@ var csvColumns = map[string][]string{
 	"created":     {"created", "createdat", "createddate", "createdon"},
 }
 
-type CSVColumns struct {
-	Used   map[string]string `json:"used"` // kam field → the file's column name
-	Unused []string          `json:"unused"`
-}
-
 type csvSource struct {
 	name    string
 	data    []byte
-	options Options
-	columns CSVColumns
+	options importer.Options
+	columns importer.Columns
 }
 
 // NewCSV reads a CSV file with a header row. Columns are matched by their names (see csvColumns); a title column is
 // needed. Without a key column, the title is the key, so a later run finds the item again only by its title.
-func NewCSV(fileName string, data []byte, o Options) Source {
+func NewCSV(fileName string, data []byte, o importer.Options) importer.Source {
 	return &csvSource{name: fileName, data: data, options: o}
 }
 
 func (s *csvSource) Name() string { return "csv" }
 
 // Columns is known once Fetch has run.
-func (s *csvSource) Columns() CSVColumns { return s.columns }
+func (s *csvSource) Columns() importer.Columns { return s.columns }
 
 func csvName(header string) string {
 	return strings.Map(func(r rune) rune {
@@ -62,7 +59,7 @@ func csvName(header string) string {
 	}, header)
 }
 
-func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
+func (s *csvSource) Fetch(ctx context.Context, found func(int)) (importer.Batch, error) {
 	data := bytes.TrimPrefix(s.data, []byte("\xef\xbb\xbf"))
 	r := csv.NewReader(bytes.NewReader(data))
 	r.FieldsPerRecord = -1
@@ -72,13 +69,13 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 	}
 	header, err := r.Read()
 	if errors.Is(err, io.EOF) {
-		return Batch{}, errors.New("The file is empty. It needs a header row and one row for each item.")
+		return importer.Batch{}, errors.New("The file is empty. It needs a header row and one row for each item.")
 	}
 	if err != nil {
-		return Batch{}, fmt.Errorf("The file could not be read as CSV: %v", err)
+		return importer.Batch{}, fmt.Errorf("The file could not be read as CSV: %v", err)
 	}
 	at := map[string]int{}
-	s.columns = CSVColumns{Used: map[string]string{}}
+	s.columns = importer.Columns{Used: map[string]string{}}
 	for i, h := range header {
 		name := csvName(h)
 		matched := ""
@@ -99,16 +96,16 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 		s.columns.Used[matched] = strings.TrimSpace(h)
 	}
 	if _, ok := at["title"]; !ok {
-		return Batch{}, errors.New("The file has no title column. Name one of its columns Title or Summary.")
+		return importer.Batch{}, errors.New("The file has no title column. Name one of its columns Title or Summary.")
 	}
 	label := "CSV " + s.name
 	// Every CSV file of a project shares one site: a later export has another name, and its keys still name the same items.
-	batch := Batch{Site: "csv", Label: strings.TrimSpace(label)}
+	batch := importer.Batch{Site: "csv", Label: strings.TrimSpace(label)}
 	seen := map[string]bool{}
 	row := 1
 	for {
 		if err := ctx.Err(); err != nil {
-			return Batch{}, err
+			return importer.Batch{}, err
 		}
 		record, err := r.Read()
 		if errors.Is(err, io.EOF) {
@@ -116,7 +113,7 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 		}
 		row++
 		if err != nil {
-			batch.Skipped = append(batch.Skipped, Skip{Key: fmt.Sprintf("row %d", row), Reason: "could not be read: " + err.Error()})
+			batch.Skipped = append(batch.Skipped, importer.Skip{Key: fmt.Sprintf("row %d", row), Reason: "could not be read: " + err.Error()})
 			continue
 		}
 		cell := func(field string) string {
@@ -129,7 +126,7 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 		title := cell("title")
 		if title == "" {
 			if strings.TrimSpace(strings.Join(record, "")) != "" {
-				batch.Skipped = append(batch.Skipped, Skip{Key: fmt.Sprintf("row %d", row), Reason: "has no title"})
+				batch.Skipped = append(batch.Skipped, importer.Skip{Key: fmt.Sprintf("row %d", row), Reason: "has no title"})
 			}
 			continue
 		}
@@ -138,17 +135,17 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 		}
 		key := cell("key")
 		if key == "" {
-			key = "title:" + strings.ToLower(title)
+			key = importer.TitleKey + strings.ToLower(title)
 		}
 		if seen[key] {
-			batch.Skipped = append(batch.Skipped, Skip{Key: fmt.Sprintf("row %d", row), Reason: "has the same key as an earlier row: " + strings.TrimPrefix(key, "title:")})
+			batch.Skipped = append(batch.Skipped, importer.Skip{Key: fmt.Sprintf("row %d", row), Reason: "has the same key as an earlier row: " + importer.ShownKey(key)})
 			continue
 		}
 		seen[key] = true
 		status := cell("status")
-		item := Item{
+		item := importer.Item{
 			Key: key, URL: cell("url"), Title: title, Description: cell("description"),
-			Status:    Status{Name: status, Kind: csvKind(status)},
+			Status:    importer.Status{Name: status, Kind: csvKind(status)},
 			Priority:  csvPriority(cell("priority")),
 			ParentKey: cell("parent"), Module: cell("module"),
 		}
@@ -163,9 +160,9 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 		}
 		for _, a := range splitList(cell("assignees")) {
 			if strings.Contains(a, "@") {
-				item.Assignees = append(item.Assignees, Person{Name: a, Email: a})
+				item.Assignees = append(item.Assignees, importer.Person{Name: a, Email: a})
 			} else {
-				item.Assignees = append(item.Assignees, Person{Name: a})
+				item.Assignees = append(item.Assignees, importer.Person{Name: a})
 			}
 		}
 		for field, into := range map[string]*string{"due": &item.DueDate, "start": &item.StartDate} {
@@ -173,12 +170,12 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 				if day, ok := csvDay(v); ok {
 					*into = day
 				} else {
-					batch.Skipped = append(batch.Skipped, Skip{Key: displayKey(key), Reason: fmt.Sprintf("the date %q is not understood, so it was left out", v)})
+					batch.Skipped = append(batch.Skipped, importer.Skip{Key: importer.ShownKey(key), Reason: fmt.Sprintf("the date %q is not understood, so it was left out", v)})
 				}
 			}
 		}
 		if c := cell("cycle"); c != "" {
-			item.Cycle = &Plan{Name: c}
+			item.Cycle = &importer.Plan{Name: c}
 		}
 		if v := cell("created"); v != "" {
 			if t, ok := csvTime(v); ok {
@@ -193,8 +190,6 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (Batch, error) {
 	found(len(batch.Items))
 	return batch, nil
 }
-
-func displayKey(key string) string { return strings.TrimPrefix(key, "title:") }
 
 func splitList(v string) []string {
 	var out []string

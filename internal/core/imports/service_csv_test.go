@@ -7,10 +7,11 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"kam/internal/contracts/importer"
 	"kam/internal/core/imports/queries"
 )
 
-func readCSV(t *testing.T, o Options) (Batch, CSVColumns) {
+func readCSV(t *testing.T, o importer.Options) (importer.Batch, importer.Columns) {
 	t.Helper()
 	data, err := os.ReadFile("testdata/csv/work.csv")
 	if err != nil {
@@ -25,7 +26,7 @@ func readCSV(t *testing.T, o Options) (Batch, CSVColumns) {
 }
 
 func TestCSV(t *testing.T) {
-	batch, columns := readCSV(t, Options{})
+	batch, columns := readCSV(t, importer.Options{})
 	if len(batch.Items) != 3 {
 		t.Fatalf("%d items: %+v", len(batch.Items), batch.Items)
 	}
@@ -54,28 +55,28 @@ func TestCSV(t *testing.T) {
 	if columns.Used["cycle"] != "Sprint" || len(columns.Unused) != 1 || columns.Unused[0] != "Notes" {
 		t.Fatalf("%+v", columns)
 	}
-	open, _ := readCSV(t, Options{OnlyOpen: true})
+	open, _ := readCSV(t, importer.Options{OnlyOpen: true})
 	if len(open.Items) != 1 || open.Items[0].Key != "WEB-1" {
 		t.Fatalf("%+v", open.Items)
 	}
 }
 
 func TestCSVNeedsTitle(t *testing.T) {
-	_, err := NewCSV("x.csv", []byte("Key,Status\nA,Done\n"), Options{}).Fetch(context.Background(), func(int) {})
+	_, err := NewCSV("x.csv", []byte("Key,Status\nA,Done\n"), importer.Options{}).Fetch(context.Background(), func(int) {})
 	if err == nil || !strings.Contains(err.Error(), "no title column") {
 		t.Fatal(err)
 	}
-	if _, err := NewCSV("x.csv", nil, Options{}).Fetch(context.Background(), func(int) {}); err == nil {
+	if _, err := NewCSV("x.csv", nil, importer.Options{}).Fetch(context.Background(), func(int) {}); err == nil {
 		t.Fatal("an empty file was read")
 	}
-	batch, err := NewCSV("x.csv", []byte("\xef\xbb\xbfTitle;Status\nOne;Done\n"), Options{}).Fetch(context.Background(), func(int) {})
+	batch, err := NewCSV("x.csv", []byte("\xef\xbb\xbfTitle;Status\nOne;Done\n"), importer.Options{}).Fetch(context.Background(), func(int) {})
 	if err != nil || len(batch.Items) != 1 || batch.Items[0].Key != "title:one" {
 		t.Fatal(err, batch)
 	}
 }
 
 func TestCleanText(t *testing.T) {
-	batch, _ := readCSV(t, Options{})
+	batch, _ := readCSV(t, importer.Options{})
 	got := cleanText(batch.Items[0].Description, "")
 	if strings.Contains(got, "abcdefgh12345678") {
 		t.Fatalf("a secret was kept: %q", got)
@@ -101,13 +102,13 @@ func TestSuggest(t *testing.T) {
 		{ID: done, Name: "Done", StateGroup: "completed"},
 		{ID: dropped, Name: "Cancelled", StateGroup: "cancelled"},
 	}
-	found := []Item{
-		{Status: Status{Name: "doing", Kind: "started"}},
-		{Status: Status{Name: "Shipped", Kind: "completed"}},
-		{Status: Status{Name: "Shipped", Kind: "completed"}},
-		{Status: Status{Name: "Icebox", Kind: "backlog"}},
-		{Status: Status{Name: "Won't do", Kind: "cancelled"}},
-		{Status: Status{Name: "Open", Kind: "unstarted"}},
+	found := []importer.Item{
+		{Status: importer.Status{Name: "doing", Kind: "started"}},
+		{Status: importer.Status{Name: "Shipped", Kind: "completed"}},
+		{Status: importer.Status{Name: "Shipped", Kind: "completed"}},
+		{Status: importer.Status{Name: "Icebox", Kind: "backlog"}},
+		{Status: importer.Status{Name: "Won't do", Kind: "cancelled"}},
+		{Status: importer.Status{Name: "Open", Kind: "unstarted"}},
 	}
 	got := Suggest(found, states)
 	want := map[string]uuid.UUID{"doing": doing, "Shipped": done, "Icebox": todo, "Won't do": dropped, "Open": todo}
