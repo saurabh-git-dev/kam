@@ -38,15 +38,6 @@ erDiagram
 - FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
 - PRIMARY KEY (person_id)
 
-## chat_notifications
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| person_id | uuid | yes |  |
-| activity_id | bigint | yes |  |
-| due_at | timestamp with time zone | yes |  |
-| attempts | integer | yes |  |
-
 ## delivery_settings
 
 | Column | Type | Null | Default |

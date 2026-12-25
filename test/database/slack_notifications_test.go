@@ -91,7 +91,7 @@ func TestSlackNotifications(t *testing.T) {
 		exec("INSERT INTO item_activities(item_id,actor,field,new_value) VALUES ($1,$2,$3,$4)", item, actor, field, value)
 	}
 	arrive := func() { notifyNow(t, db); exec("UPDATE inbox_queue SET ready_at=now()"); notifyNow(t, db) }
-	due := func() { arrive(); exec("UPDATE chat_notifications SET due_at=now()") }
+	due := func() { arrive(); exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='slack'") }
 
 	var messages, updates []string
 	fail, editFail := "", ""
@@ -148,7 +148,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Helper()
 		notifyNow(t, db)
 		var count int
-		if err := db.QueryRow(ctx, "SELECT count(*) FROM chat_notifications").Scan(&count); err != nil || count != want {
+		if err := db.QueryRow(ctx, "SELECT count(*) FROM notification_deliveries WHERE provider='slack'").Scan(&count); err != nil || count != want {
 			t.Fatalf("want %d queued, got %d %v", want, count, err)
 		}
 	}
@@ -378,7 +378,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("early email", err)
 	}
 	var found bool
-	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN chat_notifications n ON n.person_id=e.recipient AND n.activity_id=e.activity_id)").Scan(&found); err != nil || !found {
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN notification_deliveries n ON n.person_id=e.recipient AND n.activity_id=e.activity_id AND n.provider='slack')").Scan(&found); err != nil || !found {
 		t.Fatalf("missing inbox entry: %v", err)
 	}
 	webDue()
@@ -576,7 +576,7 @@ func TestSlackNotifications(t *testing.T) {
 	due()
 	run(0)
 	var waits string
-	if err := db.QueryRow(ctx, "SELECT string_agg(attempts||':'||(due_at>now()),',') FROM chat_notifications WHERE person_id=$1", owner).Scan(&waits); err != nil || waits != "0:true" {
+	if err := db.QueryRow(ctx, "SELECT string_agg(attempts||':'||(due_at>now()),',') FROM notification_deliveries WHERE person_id=$1 AND provider='slack'", owner).Scan(&waits); err != nil || waits != "0:true" {
 		t.Fatal("rate limited:", waits, err)
 	}
 	limited = false

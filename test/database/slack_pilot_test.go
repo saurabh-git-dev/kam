@@ -266,7 +266,9 @@ func TestSlackPilotMessages(t *testing.T) {
 	if done.path != "/api/chat.postEphemeral" || done.body["user"] != "UOWNER" || status(1) != "Completed" {
 		t.Fatalf("change was not saved privately: %s %s", status(1), done.raw)
 	}
-	waiting := func() string { return query("SELECT count(*)::text FROM chat_notifications") }
+	waiting := func() string {
+		return query("SELECT count(*)::text FROM notification_deliveries WHERE provider='slack'")
+	}
 	notifyNow(t, db)
 	query("WITH x AS (UPDATE inbox_queue SET ready_at=now() RETURNING 1) SELECT count(*)::text FROM x")
 	notifyNow(t, db)
