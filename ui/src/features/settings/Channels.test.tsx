@@ -15,6 +15,7 @@ const channel = (key: string, name: string, change: Partial<ChannelInfo> = {}): 
     ready: true,
     enabled: true,
     needsAccount: false,
+    notes: true,
     leastMinutes: 0,
     bundle: "all",
     digests: [],

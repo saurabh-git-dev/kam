@@ -43,6 +43,7 @@ const channel = (key: string, name: string, change: Partial<ChannelInfo> = {}): 
     ready: true,
     enabled: true,
     needsAccount: false,
+    notes: true,
     leastMinutes: 0,
     bundle: "all",
     digests: [],
@@ -61,6 +62,8 @@ const answer: NotificationPreferencesAnswer = {
         rules: provider === "inbox" ? [rule] : [],
         defaultRules: [rule],
         customized: false,
+        reminders: provider === "email",
+        reachable: provider !== "slack",
     })),
     quiet: {
         days: [1, 2, 3, 4, 5],
@@ -146,6 +149,16 @@ describe("The notification settings", () => {
         expect(within(card).getByRole("combobox", { name: "Weekday" })).toBeTruthy()
         expect(within(card).getByLabelText("Time of day")).toHaveProperty("value", "08:00")
         channels[0] = channel("inbox", "Inbox", { alwaysOn: true })
+    })
+
+    it("keep the inbox on for reminders, and offer the switch only where messages can arrive", async () => {
+        show()
+        const inbox = await screen.findByRole("switch", { name: /Default reminder channel/ })
+        expect(inbox.getAttribute("aria-checked")).toBe("true")
+        expect(inbox.hasAttribute("disabled")).toBe(true)
+        await userEvent.click(screen.getByRole("tab", { name: "Slack" }))
+        await screen.findByRole("list", { name: "Get Slack messages" })
+        expect(screen.queryByRole("switch", { name: /Default reminder channel/ })).toBeNull()
     })
 
     it("show a rule with its actions as icons and its filters folded away", async () => {

@@ -7,6 +7,7 @@ import { confirm } from "../../../../shared/lib/confirm"
 import type { NotificationsState } from "../../hooks/useNotifications"
 import { newRule, type Place } from "../../notificationRules"
 import { EmailSetup, SlackSetup, WebSetup } from "./PlaceSetup"
+import { ReminderDefault } from "./ReminderDefault"
 import { RuleCard } from "./RuleCard"
 import { Advanced } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
@@ -59,6 +60,7 @@ export function PlacePanel({
             {provider === "slack" && <SlackSetup state={state} />}
             {provider === "email" && <EmailSetup problem={setup.email} email={email} />}
             {provider === "web" && <WebSetup workspace={workspace} />}
+            <ReminderDefault place={place} channel={channel} workspace={workspace} />
             {rules.map((rule, i) => (
                 <RuleCard
                     key={i}

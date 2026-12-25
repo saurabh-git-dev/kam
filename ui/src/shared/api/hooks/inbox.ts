@@ -55,6 +55,12 @@ export const setNotificationPlaceOptions = () =>
                 : inboxApi.resetNotificationPlace({ provider }),
     })
 
+export const setPlaceRemindersOptions = () =>
+    mutationOptions({
+        mutationFn: ({ provider, reminders }: { provider: string; reminders: boolean }) =>
+            inboxApi.setPlaceReminders({ provider, body: { reminders } }),
+    })
+
 export const setQuietHoursOptions = () =>
     mutationOptions({ mutationFn: (body: Quiet) => inboxApi.setQuietHours({ body }) })
 
