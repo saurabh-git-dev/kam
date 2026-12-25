@@ -16,11 +16,11 @@ import (
 // On a new server, before the first account, whoever may set it up may restore a backup from S3 instead.
 
 type SetupRestoreInput struct {
-	Code       string               `json:"code,omitempty" check:"max=4000"`
-	Storage    backups.StorageInput `json:"storage"`
-	Key        string               `json:"key,omitempty" check:"max=4000"`
-	TurnOff    backups.TurnOff      `json:"turnOff"`
-	OtherKey   bool                 `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
+	Code     string               `json:"code,omitempty" check:"max=4000"`
+	Storage  backups.StorageInput `json:"storage"`
+	Key      string               `json:"key,omitempty" check:"max=4000"`
+	TurnOff  backups.TurnOff      `json:"turnOff"`
+	OtherKey bool                 `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
 }
 
 func (s Handlers) setupStore(c *gin.Context, step string) (SetupRestoreInput, *objectstore.S3, string, bool) {

@@ -105,10 +105,10 @@ func BackupFailure(c *gin.Context, err error) {
 
 // Restore also needs the workspace's name typed as Confirm.
 type RestoreInput struct {
-	Key        string  `json:"key,omitempty" check:"max=4000"`
-	TurnOff    TurnOff `json:"turnOff,omitzero"`
-	OtherKey   bool    `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
-	Confirm    string  `json:"confirm,omitempty" check:"max=4000"`
+	Key      string  `json:"key,omitempty" check:"max=4000"`
+	TurnOff  TurnOff `json:"turnOff,omitzero"`
+	OtherKey bool    `json:"otherKey,omitempty" doc:"Go on although the backup belongs to another KAM_SECRET_KEY, so its saved keys and tokens are lost."`
+	Confirm  string  `json:"confirm,omitempty" check:"max=4000"`
 }
 
 // CheckRestore reads the manifest of a backup and says what may not work after restoring it. Nothing changes.
