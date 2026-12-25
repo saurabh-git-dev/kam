@@ -7,6 +7,11 @@ export const InboxFeed = lazy(() =>
 export const Reminders = lazy(() =>
     import("../features/reminders/Reminders").then((m) => ({ default: m.Reminders })),
 )
+export const SettingsFrame = lazy(() =>
+    import("../features/settings/components/SettingsFrame").then((m) => ({
+        default: m.SettingsFrame,
+    })),
+)
 export const PersonalSettings = lazy(() =>
     import("../features/account/PersonalSettings").then((m) => ({ default: m.PersonalSettings })),
 )

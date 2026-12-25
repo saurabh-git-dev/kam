@@ -5,7 +5,6 @@ import { BellRing, Inbox, ListChecks } from "@kam/ui/icons"
 import { projectArea } from "../features/projects/projectArea"
 import { useShownArchived } from "../features/projects/archived"
 import { useProjects } from "../features/projects/useProjects"
-import { SettingsFrame } from "../features/settings/components/SettingsFrame"
 import {
     isSettingsSection,
     openSections,
@@ -38,6 +37,7 @@ import {
     FormerMentions,
     ApiDocs,
     Reminders,
+    SettingsFrame,
 } from "./pages"
 import { productName } from "../shared/lib/product"
 
@@ -197,30 +197,32 @@ export function Workspace({
                     />
                 </Suspense>
             ) : settings ? (
-                <SettingsFrame me={me} current={settings}>
-                    <Suspense fallback={<LoadingRows label="Loading settings" />}>
-                        {settings === "notifications" ||
-                        settings === "security" ||
-                        settings === "accounts" ||
-                        settings === "linked-apps" ? (
-                            <PersonalSettings
-                                key={settings}
-                                section={settings}
-                                workspace={workspace}
-                                me={me}
-                            />
-                        ) : settings === "integrations" ? (
-                            <Directory
-                                key={workspace + provider}
-                                provider={provider}
-                                workspace={workspace}
-                                me={me}
-                            />
-                        ) : (
-                            <SettingsPage key={settings} section={settings} />
-                        )}
-                    </Suspense>
-                </SettingsFrame>
+                <Suspense fallback={<LoadingRows label="Loading settings" />}>
+                    <SettingsFrame me={me} current={settings}>
+                        <Suspense fallback={<LoadingRows label="Loading settings" />}>
+                            {settings === "notifications" ||
+                            settings === "security" ||
+                            settings === "accounts" ||
+                            settings === "linked-apps" ? (
+                                <PersonalSettings
+                                    key={settings}
+                                    section={settings}
+                                    workspace={workspace}
+                                    me={me}
+                                />
+                            ) : settings === "integrations" ? (
+                                <Directory
+                                    key={workspace + provider}
+                                    provider={provider}
+                                    workspace={workspace}
+                                    me={me}
+                                />
+                            ) : (
+                                <SettingsPage key={settings} section={settings} />
+                            )}
+                        </Suspense>
+                    </SettingsFrame>
+                </Suspense>
             ) : docs ? (
                 <Suspense fallback={<LoadingRows label="Loading developer docs" className="p-6" />}>
                     <ApiDocs />
