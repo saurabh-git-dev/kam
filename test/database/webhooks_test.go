@@ -71,9 +71,9 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	if body := s.call("owner", "POST", "/webhooks", `{"name":"A","url":"https://a.example","events":["other"],"allProjects":true}`, 422); !strings.Contains(body, `"pointer":"#/events"`) {
 		t.Errorf("an unknown event: %s", body)
 	}
-	// Every wrong field comes back in one answer, and the old error member still says something.
+	// Every wrong field comes back in one answer.
 	if body := s.call("owner", "POST", "/webhooks", `{"url":"","events":["nope"]}`, 422); !strings.Contains(body, `"pointer":"#/events"`) ||
-		!strings.Contains(body, `"pointer":"#/url"`) || !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/projects"`) || !strings.Contains(body, `"error":`) {
+		!strings.Contains(body, `"pointer":"#/url"`) || !strings.Contains(body, `"pointer":"#/name"`) || !strings.Contains(body, `"pointer":"#/projects"`) || strings.Contains(body, `"error":`) {
 		t.Errorf("not every wrong field: %s", body)
 	}
 	var made struct{ ID, Secret string }

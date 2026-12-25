@@ -41,16 +41,15 @@ func TestProblem(t *testing.T) {
 		t.Fatalf("status %d, type %q, id %q", w.Code, w.Header().Get("Content-Type"), id)
 	}
 	want := map[string]any{"type": "https://kam.example.test/docs/problems/not-found", "title": "Not found", "status": 404.0,
-		"detail": "That item was deleted.", "instance": "/x", "code": "not_found", "requestId": id, "error": "That item was deleted."}
+		"detail": "That item was deleted.", "instance": "/x", "code": "not_found", "requestId": id}
 	for k, v := range want {
 		if body[k] != v {
 			t.Errorf("%s = %v, want %v", k, body[k], v)
 		}
 	}
 
-	// Without a detail, the old error member still says something, for clients from before problems.
 	_, body = answer(func(c *gin.Context) { Fields(c, "", FieldError{Pointer: "#/url", Detail: "Give this."}) }, "")
-	if body["error"] != Invalid.Detail || body["detail"] != nil {
+	if _, old := body["error"]; old || body["detail"] != nil {
 		t.Fatalf("a problem without a detail: %v", body)
 	}
 
@@ -108,8 +107,6 @@ func TestProblemPages(t *testing.T) {
 var ownFormat = map[string]bool{
 	"accounts/handlers_oauth.go:oauthError": true, "accounts/handlers_oauth.go:renewWeb": true, "apps/handlers_apps.go:authorizationError": true,
 	"mcp/handlers_mcp.go:Handle": true, "base/files.go:videoRange": true,
-	// The schema of the problem itself, which describes the old error member.
-	"spec/document.go:problemSchema": true,
 }
 
 // TestErrorsAreProblems fails when a controller answers an error in any other way than with Problem.

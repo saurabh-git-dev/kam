@@ -94,12 +94,8 @@ func Problem(c *gin.Context, k Kind, detail string, extras ...Extra) {
 		"type": problemType(c, k), "title": k.Title, "status": k.Status,
 		"instance": c.Request.URL.Path, "code": k.Code, "requestId": RequestID(c),
 	})
-	// The answer from before problems, kept on every problem for one release so older clients (scripts, chat apps,
-	// MCP) still read a sentence: the detail, or the kind's own.
-	body["error"] = k.Detail
 	if detail != "" {
 		body["detail"] = detail
-		body["error"] = detail
 	}
 	if (k.Status == 429 || k.Status == 503) && c.Writer.Header().Get("Retry-After") == "" {
 		c.Header("Retry-After", strconv.Itoa(retryAfter(k)))

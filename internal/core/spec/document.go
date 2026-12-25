@@ -184,7 +184,6 @@ func problemSchema(codes ProblemCodes) Schema {
 		"code":      Schema{"type": "string", "enum": enum},
 		"requestId": Schema{"type": "string", "description": "Also in the X-Request-Id header and the server log."},
 		"errors":    Schema{"type": "array", "items": Schema{"$ref": "#/components/schemas/FieldError"}},
-		"error":     Schema{"type": "string", "deprecated": true, "description": "The detail, or the general sentence of the problem when there is none, for older clients."},
 	}, "additionalProperties": true}
 }
 

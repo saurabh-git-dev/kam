@@ -42,8 +42,8 @@ export class Refused extends Error {
 }
 
 function problemText(problem: unknown, fallback: string): string {
-    const p = problem as (Problem & { error?: string; message?: string }) | null
-    return (typeof p?.detail === "string" && p.detail) || p?.error || p?.message || fallback
+    const p = problem as (Problem & { message?: string }) | null
+    return (typeof p?.detail === "string" && p.detail) || p?.message || fallback
 }
 
 /** Turns an answer that was not ok into a Refused: the generated client does (shared/api/client.ts), and code that calls fetch itself. */
