@@ -71,7 +71,7 @@ type Sealer interface {
 	Sealed(ctx context.Context, p *Plug) ([]Sealed, error)
 }
 
-// Sealed is one saved secret as it is in the database. What names it for people, such as "The API key of Claude".
+// Sealed is one saved secret as it is in the database. What names it for people, such as "The API key of an AI account".
 type Sealed struct {
 	What         string
 	Value, Scope []byte

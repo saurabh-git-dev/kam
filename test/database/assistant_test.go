@@ -97,7 +97,7 @@ func TestAssistant(t *testing.T) {
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	defer allOpen(t, &s)
 	during := func() {}
-	s.ClaudeHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+	s.AIHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		if req.URL.Host != "api.anthropic.com" || req.Header.Get("Authorization") != "Bearer "+key {
 			return &http.Response{StatusCode: 401, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"type":"error","error":{"type":"authentication_error","message":"no"}}`)), Request: req}, nil
 		}

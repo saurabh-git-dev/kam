@@ -15,9 +15,9 @@ import (
 // each answer used, and can be summarised so that the model reads the summary in place of what came before.
 func testChatModels(t *testing.T, s suggestionTest) {
 	var prompts, replies []string
-	old := s.server.ClaudeHTTP.Transport
-	defer func() { s.server.ClaudeHTTP.Transport = old }()
-	s.server.ClaudeHTTP.Transport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+	old := s.server.AIHTTP.Transport
+	defer func() { s.server.AIHTTP.Transport = old }()
+	s.server.AIHTTP.Transport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		kind, body := "application/json", `{"id":"claude-opus-5-5","type":"model"}`
 		if req.Method == http.MethodPost {
 			raw, _ := io.ReadAll(req.Body)

@@ -14,7 +14,7 @@ import (
 func (s Handlers) writeItemNote(c *gin.Context, who assistant.Caller, project pgtype.UUID, source assistant.ItemSource, own string) (note assistant.ItemNote, err error) {
 	today := s.Service.Today(c.Request.Context(), who.Person)
 	ask := func(request assistant.Request) (string, error) {
-		return s.askClaude(c, who, project, "item_summary", request)
+		return s.askModel(c, who, project, "item_summary", request)
 	}
 	summarize := func(request assistant.Request) (note assistant.ItemNote, err error) {
 		body, err := ask(request)

@@ -52,7 +52,7 @@ func (s Service) CheckKey(ctx context.Context, kind, key string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
-	err := model.Check(ctx, inference.Settings{HTTP: s.ClaudeHTTP, Key: key})
+	err := model.Check(ctx, inference.Settings{HTTP: s.AIHTTP, Key: key})
 	if err == nil {
 		return nil
 	}

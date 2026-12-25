@@ -17,7 +17,7 @@ var ErrNoModel = Refusal{409, "No model is available right now."}
 // Providers are the ways to ask for a task, in the order to try them: its models, and for each the accounts that may
 // run it. A chat asks one model only. With an effort, each model thinks that hard when it can.
 func (s Service) Providers(ctx context.Context, task, effort string) (assistant.Providers, error) {
-	out := assistant.Providers{HTTP: s.ClaudeHTTP}
+	out := assistant.Providers{HTTP: s.AIHTTP}
 	settings, err := s.Queries.AISettings(ctx)
 	if err != nil {
 		return out, err
@@ -35,7 +35,7 @@ func (s Service) Providers(ctx context.Context, task, effort string) (assistant.
 
 // ChatProviders asks the one model a chat uses. A chat has no fallback: a model that cannot answer now is no model.
 func (s Service) ChatProviders(ctx context.Context, model uuid.UUID, effort string) (assistant.Providers, error) {
-	out := assistant.Providers{HTTP: s.ClaudeHTTP}
+	out := assistant.Providers{HTTP: s.AIHTTP}
 	settings, err := s.Queries.AISettings(ctx)
 	if err != nil {
 		return out, err

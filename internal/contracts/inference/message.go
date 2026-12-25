@@ -6,8 +6,9 @@ import (
 	"strings"
 )
 
-// Message is one entry of a conversation, exactly as sent to or returned by the model. Conversations are kept in
-// Claude's format, so a chat can go on with any provider.
+// Message is one entry of a conversation. Its content is a list of typed blocks (text, tool_use, tool_result and the
+// web blocks below), the same for every provider, so a chat can go on with any of them; each provider maps them to
+// its own API.
 type Message struct {
 	Role    string
 	Content json.RawMessage

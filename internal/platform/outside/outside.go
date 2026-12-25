@@ -308,7 +308,8 @@ func (s *Session) Tools(ctx context.Context) ([]Tool, error) {
 
 var propertyName = regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,64}$`)
 
-// schema keeps what Claude accepts. One bad schema would make Claude refuse every question, so it is checked here.
+// schema keeps the part of an outside tool's JSON Schema that every model accepts. One bad schema would make the
+// model refuse every question, so it is checked here.
 func schema(from any) (json.RawMessage, error) {
 	raw, err := json.Marshal(from)
 	var whole map[string]json.RawMessage

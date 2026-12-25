@@ -126,7 +126,7 @@ func TestPilotChat(t *testing.T) {
 	var replies []string
 	var body func(*http.Request) io.ReadCloser
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
-	s.ClaudeHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+	s.AIHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		if req.Method != http.MethodPost {
 			return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"id":"claude-opus-5-5","type":"model"}`)), Request: req}, nil
 		}

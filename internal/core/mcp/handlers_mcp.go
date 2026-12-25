@@ -229,7 +229,7 @@ func shown(tool assistant.Tool, hints gin.H) gin.H {
 }
 
 // mcpCaller finds what the connected person may look up. A project where AI is off stays closed to agents too, but the
-// workspace's own Claude key is not needed, because the agent brings its own model.
+// workspace's own AI account is not needed, because the agent brings its own model.
 func (s Handlers) mcpCaller(ctx context.Context, person uuid.UUID) (assistant.Caller, error) {
 	who := assistant.Caller{Person: person}
 	who.Address = s.Origin

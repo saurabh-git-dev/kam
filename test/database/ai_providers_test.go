@@ -17,9 +17,9 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	type sent struct{ host, key, body string }
 	var requests []sent
 	answers := map[string][]func() (int, string){}
-	old := s.server.ClaudeHTTP.Transport
-	defer func() { s.server.ClaudeHTTP.Transport = old }()
-	s.server.ClaudeHTTP.Transport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+	old := s.server.AIHTTP.Transport
+	defer func() { s.server.AIHTTP.Transport = old }()
+	s.server.AIHTTP.Transport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		kind, status, body := "application/json", 200, ""
 		switch {
 		case req.Method == "GET" && req.URL.Host == "api.openai.com":

@@ -17,7 +17,8 @@ import (
 
 type App struct {
 	PushTransport http.RoundTripper
-	ClaudeHTTP    *http.Client
+	// AIHTTP is the client every AI provider calls through; nil gives each a plain one. Tests put a fake here.
+	AIHTTP *http.Client
 	// Email is nil when the server has no email set up.
 	Email                        email.Sender
 	IntegrationCipher            *SecretKey

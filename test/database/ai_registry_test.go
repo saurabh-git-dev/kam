@@ -64,9 +64,9 @@ func testAIRegistry(t *testing.T, s suggestionTest) {
 // use taken from that provider's registry.
 func testAIAccounts(t *testing.T, s suggestionTest, registry string) {
 	const accounts, good = "/integrations/ai/accounts", "sk-ant-fixture-key-for-tests-1234"
-	old := s.server.ClaudeHTTP.Transport
-	defer func() { s.server.ClaudeHTTP.Transport = old }()
-	s.server.ClaudeHTTP.Transport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+	old := s.server.AIHTTP.Transport
+	defer func() { s.server.AIHTTP.Transport = old }()
+	s.server.AIHTTP.Transport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		status, body := 200, `{"id":"claude-opus-5-5","type":"model","data":[{"id":"fixture-model"}]}`
 		if key := req.Header.Get("X-Api-Key") + strings.TrimPrefix(req.Header.Get("Authorization"), "Bearer "); !strings.HasSuffix(key, "1234") && !strings.HasSuffix(key, "5678") {
 			status, body = 401, `{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}`

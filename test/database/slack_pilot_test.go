@@ -163,7 +163,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	defer allOpen(t, &s)
 	var modelCalls int
-	s.ClaudeHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
+	s.AIHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		body, kind := `{"id":"claude-opus-5-5","type":"model"}`, "application/json"
 		if req.Method == http.MethodPost {
 			callsLock.Lock()

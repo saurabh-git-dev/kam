@@ -26,8 +26,6 @@ import (
 
 const aiTimeout = 90 * time.Second
 
-var claudeKey = regexp.MustCompile(`^[\x21-\x7e]{20,300}$`)
-
 var errTooLong = Refusal{Status: 502, Message: "This is too long for the AI to read."}
 
 var errUnreadable = Refusal{Status: 502, Message: "The answer could not be read. Try again."}
@@ -239,9 +237,9 @@ func (s Handlers) aiCaller(c *gin.Context) (assistant.Caller, pgtype.UUID, error
 	return who, pgtype.UUID{}, pgx.ErrNoRows
 }
 
-// askClaude makes one model call within the workspace's limits and records what it cost.
+// askModel makes one model call within the workspace's limits and records what it cost.
 // It keeps going when the person closes the page, because the call is billed either way.
-func (s Handlers) askClaude(c *gin.Context, who assistant.Caller, project pgtype.UUID, feature string, request assistant.Request) (string, error) {
+func (s Handlers) askModel(c *gin.Context, who assistant.Caller, project pgtype.UUID, feature string, request assistant.Request) (string, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), aiTimeout)
 	defer cancel()
 	// The server's normal deadlines are shorter than a model call.

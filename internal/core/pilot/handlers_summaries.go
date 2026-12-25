@@ -32,7 +32,7 @@ type summaryOf struct {
 	Asked   string
 }
 
-// ItemSummary shows the person's last summary and whether the item changed since. It never calls Claude.
+// ItemSummary shows the person's last summary and whether the item changed since. It never calls a model.
 func (s Handlers) ItemSummary(c *gin.Context) { s.summarizeItem(c, false) }
 
 // RefreshItemSummary writes a new summary only when the item changed, unless the person asks to write it again.
@@ -149,7 +149,7 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 		c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: saved.CreatedAt, Changed: !current, Chat: saved.ID})
 		return
 	}
-	body, err := s.askClaude(c, who, project, "project_summary", assistant.ProjectSummary(source, settings.SummaryInstructions, s.Service.Today(ctx, who.Person)))
+	body, err := s.askModel(c, who, project, "project_summary", assistant.ProjectSummary(source, settings.SummaryInstructions, s.Service.Today(ctx, who.Person)))
 	if err != nil {
 		aiError(c, err)
 		return

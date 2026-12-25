@@ -13,7 +13,7 @@ import (
 
 // Provider is one way to ask: a model through one account of its provider.
 type Provider struct {
-	// Kind is the provider's kind in inference.Models, such as claude or openai.
+	// Kind is the provider's kind in inference.Models, as its provider registered it.
 	Kind, Key string
 	// Model is the name the provider knows the model by.
 	Model string
