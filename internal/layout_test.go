@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
 	"kam/internal/integrations/all"
 	"kam/internal/platform/product"
@@ -560,6 +561,73 @@ func TestCoreNamesNoCodeHost(t *testing.T) {
 			}
 			return true
 		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestCoreNamesNoChatService keeps the chat services out of core, which knows them only through contracts/chat: no
+// name there, nor a string outside a test, says the kind of a registered chat service, and no query does outside its
+// comments. A test may still write one in a sample message. The migrations keep the history as it was.
+func TestCoreNamesNoChatService(t *testing.T) {
+	all.MustRegister()
+	var kinds []string
+	for _, family := range chat.Families.All() {
+		kinds = append(kinds, family.Kind)
+	}
+	if len(kinds) == 0 {
+		t.Fatal("no chat service is registered")
+	}
+	named := func(text string) string {
+		text = strings.ToLower(text)
+		for _, kind := range kinds {
+			if strings.Contains(text, kind) {
+				return kind
+			}
+		}
+		return ""
+	}
+	err := filepath.WalkDir("core", func(file string, entry fs.DirEntry, err error) error {
+		name := filepath.ToSlash(file)
+		if err != nil || entry.IsDir() || strings.HasPrefix(name, "core/migrations/") || strings.HasSuffix(name, ".gen.go") {
+			return err
+		}
+		switch {
+		case strings.HasSuffix(name, ".sql"):
+			text, err := os.ReadFile(file)
+			if err != nil {
+				return err
+			}
+			for i, line := range strings.Split(string(text), "\n") {
+				code, _, _ := strings.Cut(line, "--")
+				if kind := named(code); kind != "" {
+					t.Errorf("%s:%d names the chat service %s", name, i+1, kind)
+				}
+			}
+		case strings.HasSuffix(name, ".go"):
+			parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+			if err != nil {
+				return err
+			}
+			test := strings.HasSuffix(name, "_test.go")
+			ast.Inspect(parsed, func(n ast.Node) bool {
+				var text string
+				switch one := n.(type) {
+				case *ast.BasicLit:
+					if one.Kind == token.STRING && !test {
+						text = one.Value
+					}
+				case *ast.Ident:
+					text = one.Name
+				}
+				if kind := named(text); kind != "" {
+					t.Errorf("%s: %s names the chat service %s; ask the registry of chat.Families instead", name, text, kind)
+				}
+				return true
+			})
+		}
 		return nil
 	})
 	if err != nil {
