@@ -1,15 +1,14 @@
 import { useState, type ReactNode } from "react"
-import { Button, SidePanel } from "@kam/ui"
-import { ChevronLeft, List } from "@kam/ui/icons"
+import { SidePanel } from "@kam/ui"
+import { List, X } from "@kam/ui/icons"
 import type { Me } from "../../../shared/lib/me"
-import { useShowNavigation } from "../../../shared/lib/navigation"
 import { TipButton } from "../../pilot/TipButton"
 import { settingsMenu } from "../settingsMenu"
 import { SettingsGroup } from "./SettingsGroup"
 
 /**
  * Settings with its sections in a list beside the page, as Pilot lists its chats. On a small screen the list starts
- * open over the page, and Back leads to the workspace menu.
+ * open over the page, and closing it shows the page.
  */
 export function SettingsFrame({
     me,
@@ -20,7 +19,6 @@ export function SettingsFrame({
     current: string
     children: ReactNode
 }) {
-    const showNavigation = useShowNavigation()
     const [open, setOpen] = useState(() => !window.matchMedia("(min-width: 768px)").matches)
     // Choosing a section closes the list on a phone.
     const [shown, setShown] = useState(current)
@@ -38,18 +36,13 @@ export function SettingsFrame({
                 close={() => setOpen(false)}
                 closeLabel="Close settings sections"
             >
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="self-start md:hidden"
-                    onClick={() => {
-                        setOpen(false)
-                        showNavigation()
-                    }}
+                <TipButton
+                    label="Close settings sections"
+                    className="self-end md:hidden"
+                    onClick={() => setOpen(false)}
                 >
-                    <ChevronLeft />
-                    Back
-                </Button>
+                    <X />
+                </TipButton>
                 <nav aria-label="Settings" className="min-h-0 grow overflow-y-auto">
                     {groups.map((group) => (
                         <SettingsGroup
