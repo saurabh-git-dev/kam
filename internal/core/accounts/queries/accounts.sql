@@ -397,6 +397,9 @@ WITH a AS (DELETE FROM sign_in_attempts WHERE until<now()),
  x AS (DELETE FROM oauth_secrets WHERE expires_at<now())
 DELETE FROM oauth_grants WHERE expires_at<now() OR idle_until<now();
 
+-- name: PasswordsAllowed :one
+SELECT password_login FROM instance_settings;
+
 -- name: AllowPasswords :exec
 UPDATE instance_settings SET password_login=true;
 

@@ -1546,6 +1546,21 @@ func TestInstance(t *testing.T) {
 		if err := accounts.ResetAccount(ctx, s.DB, "nobody@example.test.invalid", "another long password"); err == nil {
 			t.Fatal("reset nobody")
 		}
+		// Machine, bot and system accounts sign in without a password, so they are not found.
+		for _, machine := range []string{"pilot@bot.invalid"} {
+			if _, err := accounts.CheckReset(ctx, s.DB, machine); err == nil {
+				t.Fatal("found a machine account:", machine)
+			}
+			if err := accounts.ResetAccount(ctx, s.DB, machine, "another long password"); err == nil {
+				t.Fatal("reset a machine account:", machine)
+			}
+		}
+		// What the reset turns on is said first, so whoever runs it can stop.
+		exec("UPDATE instance_settings SET password_login=false")
+		exec("UPDATE people SET password_allowed=false,password_hash=NULL WHERE email='root@example.test'")
+		if check, err := accounts.CheckReset(ctx, s.DB, "root@example.test"); err != nil || !check.PasswordsOff || !check.AccountOff {
+			t.Fatalf("%+v %v", check, err)
+		}
 		if err := accounts.ResetAccount(ctx, s.DB, "root@example.test", "short"); err == nil {
 			t.Fatal("took a short password")
 		}

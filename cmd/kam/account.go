@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"kam/internal/core/accounts"
+	"kam/internal/platform/product"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/term"
@@ -16,8 +17,9 @@ import (
 
 // resetAccount gives someone who is locked out a new password and takes away their two-step sign-in. Without
 // --password it asks for the password, hidden, at the terminal, or reads one line when its input is not a terminal.
+// When passwords are off for this kam or for the account, it says so and asks before turning them on; --yes agrees.
 func resetAccount(ctx context.Context, db *pgxpool.Pool, email string, flags []string) error {
-	password, given := "", false
+	password, given, yes := "", false, false
 	for i := 0; i < len(flags); i++ {
 		switch {
 		case flags[i] == "--password" && i+1 < len(flags):
@@ -25,12 +27,20 @@ func resetAccount(ctx context.Context, db *pgxpool.Pool, email string, flags []s
 			i++
 		case strings.HasPrefix(flags[i], "--password="):
 			password, given = strings.TrimPrefix(flags[i], "--password="), true
+		case flags[i] == "--yes":
+			yes = true
 		default:
-			return errors.New("usage: kam account reset EMAIL [--password PASSWORD]")
+			return errors.New("usage: kam account reset EMAIL [--password PASSWORD] [--yes]")
 		}
 	}
+	check, err := accounts.CheckReset(ctx, db, email)
+	if err != nil {
+		return err
+	}
+	if err := agreeToReset(check, yes); err != nil {
+		return err
+	}
 	if !given {
-		var err error
 		if password, err = askPassword(); err != nil {
 			return err
 		}
@@ -47,6 +57,32 @@ func resetAccount(ctx context.Context, db *pgxpool.Pool, email string, flags []s
 		return err
 	}
 	fmt.Println("The account has the new password, its two-step sign-in was reset, and passwords are allowed. Its sessions ended.")
+	return nil
+}
+
+// agreeToReset names what the reset turns on besides the password, and asks whether to go on.
+func agreeToReset(check accounts.ResetCheck, yes bool) error {
+	var off []string
+	if check.PasswordsOff {
+		off = append(off, "Password sign-in is off for this "+product.Name+". The reset turns it on for everyone.")
+	}
+	if check.AccountOff {
+		off = append(off, "This account may not have a password, so it signs in only through a provider. The reset allows one.")
+	}
+	if len(off) == 0 || yes {
+		return nil
+	}
+	for _, line := range off {
+		fmt.Fprintln(os.Stderr, line)
+	}
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		return errors.New("nothing changed: run again with --yes to reset all the same")
+	}
+	fmt.Fprint(os.Stderr, "Reset all the same? [y/N] ")
+	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+	if answer := strings.ToLower(strings.TrimSpace(line)); answer != "y" && answer != "yes" {
+		return errors.New("nothing changed")
+	}
 	return nil
 }
 

@@ -51,22 +51,55 @@ func LinkForEmail(ctx context.Context, db queries.DBTX, origin string, person uu
 // MinPassword and MaxPassword are the lengths a new password may have, in bytes.
 const MinPassword, MaxPassword = 12, 1024
 
+// ResetCheck is what a reset turns on besides the new password, for whoever runs it to agree to first.
+type ResetCheck struct {
+	// PasswordsOff: nobody signs in with a password on this kam.
+	PasswordsOff bool
+	// AccountOff: this account may not have a password, such as one that signs in only through a provider.
+	AccountOff bool
+}
+
+// CheckReset finds the account that ResetAccount would reset, and says what the reset would turn on. Changes nothing.
+func CheckReset(ctx context.Context, db queries.DBTX, email string) (ResetCheck, error) {
+	q := queries.New(db)
+	person, err := resetTarget(ctx, q, email)
+	if err != nil {
+		return ResetCheck{}, err
+	}
+	on, err := q.PasswordsAllowed(ctx)
+	if err != nil {
+		return ResetCheck{}, err
+	}
+	return ResetCheck{PasswordsOff: !on, AccountOff: !person.PasswordAllowed}, nil
+}
+
+// resetTarget is the active person with this email. Machine, bot and system accounts sign in without a password, so
+// they are not found.
+func resetTarget(ctx context.Context, q *queries.Queries, email string) (queries.Person, error) {
+	person, err := q.PersonByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return person, errors.New("there is no person with that email address")
+	}
+	if err != nil {
+		return person, err
+	}
+	if !person.Active {
+		return person, errors.New("that account is deactivated")
+	}
+	return person, nil
+}
+
 // ResetAccount gives an existing account a new password and takes away its two-step sign-in, for someone who is locked
-// out. Only someone with access to the server can run it. Passwords are allowed again, or the new one would not work.
+// out. Only someone with access to the server can run it. Passwords are allowed again, or the new one would not work:
+// CheckReset says first whether that changes anything.
 func ResetAccount(ctx context.Context, db queries.DBTX, email, password string) error {
 	if len(password) < MinPassword || len(password) > MaxPassword {
 		return errors.New("use a password of at least 12 characters")
 	}
 	q := queries.New(db)
-	person, err := q.PersonByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return errors.New("there is no account with that email address")
-	}
+	person, err := resetTarget(ctx, q, email)
 	if err != nil {
 		return err
-	}
-	if !person.Active {
-		return errors.New("that account is deactivated")
 	}
 	hash, err := auth.HashPassword(password)
 	if err != nil {
