@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react"
-import { Button, SidePanel, sidePanelLink } from "@kam/ui"
+import { Button, SidePanel } from "@kam/ui"
 import { ChevronLeft, List } from "@kam/ui/icons"
-import { AppLink } from "../../../shared/components/AppLink"
 import type { Me } from "../../../shared/lib/me"
 import { useShowNavigation } from "../../../shared/lib/navigation"
 import { TipButton } from "../../pilot/TipButton"
 import { settingsMenu } from "../settingsMenu"
+import { SettingsGroup } from "./SettingsGroup"
 
 /**
  * Settings with its sections in a list beside the page, as Pilot lists its chats. On a small screen the list starts
@@ -51,29 +51,13 @@ export function SettingsFrame({
                     Back
                 </Button>
                 <nav aria-label="Settings" className="min-h-0 grow overflow-y-auto">
-                    {groups.map(({ title, entries }) => (
-                        <div key={title ?? ""} role="group" aria-label={title} className="mb-3">
-                            {title && (
-                                <span
-                                    aria-hidden
-                                    className="block px-2 py-1 text-[11px] font-semibold tracking-wider text-muted uppercase"
-                                >
-                                    {title}
-                                </span>
-                            )}
-                            {entries.map(({ id, label, Icon, href }) => (
-                                <AppLink
-                                    key={id}
-                                    href={href}
-                                    className={sidePanelLink}
-                                    aria-current={id === current ? "page" : undefined}
-                                    onClick={() => setOpen(false)}
-                                >
-                                    <Icon size={16} />
-                                    <span className="truncate">{label}</span>
-                                </AppLink>
-                            ))}
-                        </div>
+                    {groups.map((group) => (
+                        <SettingsGroup
+                            key={group.title ?? ""}
+                            group={group}
+                            current={current}
+                            choose={() => setOpen(false)}
+                        />
                     ))}
                 </nav>
             </SidePanel>
