@@ -89,6 +89,28 @@ func (s Service) DeliverDevice(ctx context.Context, client *http.Client, scope q
 	return status, err
 }
 
+// PushNote pushes one message to each of the person's browsers, and says whether any took it.
+func (s Service) PushNote(ctx context.Context, client *http.Client, user uuid.UUID, body []byte) (bool, error) {
+	scope := queries.PushDevicesParams{PersonID: user}
+	devices, err := s.Queries.PushDevices(ctx, scope)
+	if err != nil {
+		return false, err
+	}
+	taken, last := false, error(nil)
+	for _, d := range devices {
+		status, err := s.DeliverDevice(ctx, client, scope, d, body)
+		switch {
+		case err != nil:
+			last = err
+		case status/100 == 2:
+			taken = true
+		case status == 429 || status >= 500:
+			last = fmt.Errorf("the push service answered with status %d", status)
+		}
+	}
+	return taken, last
+}
+
 // PushTo pushes to the person's browsers what is due for them and the open page has not shown, worded by message.
 func (s Service) PushTo(ctx context.Context, client *http.Client, user uuid.UUID, message func([]notify.Notice) []byte) error {
 	scope := queries.PushDevicesParams{PersonID: user}

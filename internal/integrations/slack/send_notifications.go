@@ -41,6 +41,9 @@ var Channel = notify.Channel{Name: "Slack", NeedsAccount: true,
 	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {
 		return Bind(p).SendNotifications
 	},
+	SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notify.Note) notify.Outcome {
+		return Bind(p).SendNote
+	},
 }
 
 // SendNotifications sends one batch of core's: the changes of one item. Retries are Slack's to decide.

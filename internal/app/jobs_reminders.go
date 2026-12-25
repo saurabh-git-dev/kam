@@ -27,5 +27,13 @@ func (s Jobs) personalReminderRound(ctx context.Context) {
 	for _, person := range people {
 		s.Announce(ctx, app.PersonChannel(person))
 	}
-	s.note(ctx, workPersonal, failed("Running personal reminders", err))
+	if err != nil {
+		s.note(ctx, workPersonal, failed("Running personal reminders", err))
+		return
+	}
+	err = s.Reminders.Deliver(ctx)
+	if err != nil && ctx.Err() == nil {
+		log.Printf("Personal reminders could not be sent: %v", err)
+	}
+	s.note(ctx, workPersonal, failed("Sending personal reminders", err))
 }

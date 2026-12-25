@@ -25,7 +25,12 @@ type Push interface {
 	PushReady(ctx context.Context) (bool, error)
 	DuePush(ctx context.Context) ([]uuid.UUID, error)
 	Push(ctx context.Context, person uuid.UUID, message func([]notify.Notice) []byte) error
+	// PushNote pushes one message to every browser of the person, and says whether any took it.
+	PushNote(ctx context.Context, person uuid.UUID, body []byte) (bool, error)
 }
+
+// noteAttempts is how often a note is pushed before it is dropped.
+const noteAttempts = 3
 
 var Channel = notify.Channel{Name: "Web push",
 	Timing:   notify.Timing{Gather: 10 * time.Second, Bundle: notify.All, Expire: 2 * time.Minute},
@@ -36,6 +41,28 @@ var Channel = notify.Channel{Name: "Web push",
 	Deliver: func(p *provider.Plug) func(context.Context) error {
 		return func(ctx context.Context) error { return deliver(ctx, provider.CoreOf[Push](p)) }
 	},
+	SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notify.Note) notify.Outcome {
+		push := provider.CoreOf[Push](p)
+		return func(ctx context.Context, person uuid.UUID, note notify.Note) notify.Outcome {
+			taken, err := push.PushNote(ctx, person, NoteMessage(note))
+			switch {
+			case taken:
+				return notify.Sent()
+			case err != nil && note.Attempts < noteAttempts:
+				return notify.Later(0, err)
+			}
+			// No browser takes it: nothing to wait for.
+			return notify.Failed(err)
+		}
+	},
+}
+
+// NoteMessage is a note's title and the start of its text, opening its path.
+func NoteMessage(note notify.Note) []byte {
+	// A map of strings always marshals.
+	body, _ := json.Marshal(map[string]string{"title": say.Cut(note.Title, 90), "body": say.Cut(note.Markdown, 120), "path": note.Path,
+		"tag": product.Name + "-note-" + note.Path})
+	return body
 }
 
 func deliver(ctx context.Context, push Push) error {

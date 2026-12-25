@@ -74,13 +74,33 @@ func (s Service) run(ctx context.Context, q *queries.Queries, r queries.ClaimDue
 	if err := q.MoveNext(ctx, queries.MoveNextParams{ID: r.ID, NextAt: next}); err != nil {
 		return err
 	}
-	return s.sendNote(ctx, q, r.ID, r.PersonID, r.DueAt.Time, r.Body, r.Channels)
+	return s.sendNote(ctx, q, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels, zone: zone, ignoreQuiet: r.IgnoreQuiet})
 }
 
-// sendNote records a note's run: the inbox shows it at once and the channels get it as the delivery round sends it.
-func (s Service) sendNote(ctx context.Context, q *queries.Queries, id, person uuid.UUID, due time.Time, body string, channels []string) error {
-	_, err := q.AddRun(ctx, queries.AddRunParams{Reminder: id, Person: person, DueAt: pgtype.Timestamptz{Time: due, Valid: true},
-		Status: "sent", Body: body, Pending: nonNil(channels), DeliverAt: pgtype.Timestamptz{Time: due, Valid: true}})
+// sending is a run about to be recorded.
+type sending struct {
+	id, person  uuid.UUID
+	due         time.Time
+	body        string
+	channels    []string
+	zone        *time.Location
+	ignoreQuiet bool
+}
+
+// sendNote records a note's run: the inbox shows it at once, and the channels get it from the delivery round, after
+// the person's quiet hours unless the reminder ignores them. The channels are read now, so a change to the person's
+// defaults counts for every reminder that names none.
+func (s Service) sendNote(ctx context.Context, q *queries.Queries, run sending) error {
+	channels, err := s.Usable(ctx, q, run.person, run.channels)
+	if err != nil {
+		return err
+	}
+	at, err := deliverAt(ctx, q, run.person, time.Now(), run.zone, run.ignoreQuiet)
+	if err != nil {
+		return err
+	}
+	_, err = q.AddRun(ctx, queries.AddRunParams{Reminder: run.id, Person: run.person, DueAt: pgtype.Timestamptz{Time: run.due, Valid: true},
+		Status: "sent", Body: run.body, Pending: nonNil(channels), DeliverAt: pgtype.Timestamptz{Time: at, Valid: true}})
 	if err == pgx.ErrNoRows {
 		return nil
 	}
@@ -99,7 +119,13 @@ func (s Service) RunNow(ctx context.Context, person, id uuid.UUID) (Reminder, er
 	if r.Kind != Note {
 		return Reminder{}, Refusal{"kind", "Pilot reminders can't run yet."}
 	}
-	if err := s.sendNote(ctx, s.Queries, r.ID, person, time.Now(), r.Body, r.Channels); err != nil {
+	zone, err := s.zone(ctx, person, r.TimeZone)
+	if err != nil {
+		return Reminder{}, err
+	}
+	// Run now is asked for while the person is there: it does not wait for quiet hours.
+	run := sending{id: r.ID, person: person, due: time.Now(), body: r.Body, channels: r.Channels, zone: zone, ignoreQuiet: true}
+	if err := s.sendNote(ctx, s.Queries, run); err != nil {
 		return Reminder{}, err
 	}
 	return s.Get(ctx, person, id)

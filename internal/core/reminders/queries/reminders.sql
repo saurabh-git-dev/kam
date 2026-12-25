@@ -78,3 +78,29 @@ VALUES(sqlc.arg(reminder)::uuid,sqlc.arg(person)::uuid,sqlc.arg(due_at)::timesta
  sqlc.arg(pending)::text[],sqlc.narg(deliver_at)::timestamptz)
 ON CONFLICT (reminder_id,due_at) DO NOTHING
 RETURNING id;
+
+-- name: UsableChannels :many
+-- Of these channels, those the person can get messages in now: switched on, and with their account where the channel
+-- needs one. With none named, their default reminder channels: their own place's choice, else everyone's.
+SELECT c.provider FROM notification_providers c
+LEFT JOIN LATERAL (SELECT p.reminders FROM notification_places p WHERE p.provider=c.provider
+ AND (p.person_id=sqlc.arg(person)::uuid OR p.person_id IS NULL) ORDER BY p.person_id NULLS LAST LIMIT 1) pl ON true
+WHERE c.enabled AND NOT c.hidden AND NOT c.keeps AND c.provider=ANY(sqlc.arg(kinds)::text[])
+ AND (NOT c.needs_account OR EXISTS(SELECT 1 FROM notification_accounts a WHERE a.person_id=sqlc.arg(person)::uuid AND a.provider=c.provider))
+ AND (NOT sqlc.arg(defaults)::boolean OR coalesce(pl.reminders,false))
+ORDER BY c.provider;
+
+-- name: QuietHours :one
+SELECT enabled,days,(extract(epoch FROM start_time)/60)::int AS start_minutes,(extract(epoch FROM end_time)/60)::int AS end_minutes,snoozed_until
+FROM quiet_hours WHERE person_id=sqlc.arg(person)::uuid;
+
+-- name: ClaimDeliveries :many
+-- Runs that still go to some channels and whose time has come, each held by one kam process.
+SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.created_at,r.title,r.kind,r.chat_id FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id
+WHERE x.pending<>'{}' AND x.deliver_at<=now()
+ORDER BY x.deliver_at LIMIT 20
+FOR UPDATE OF x SKIP LOCKED;
+
+-- name: FinishDelivery :exec
+UPDATE reminder_runs SET pending=sqlc.arg(pending)::text[],attempts=sqlc.arg(attempts),deliver_at=sqlc.narg(deliver_at)::timestamptz
+WHERE id=sqlc.arg(id)::bigint;

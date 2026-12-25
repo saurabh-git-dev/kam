@@ -34,6 +34,19 @@ type Channel struct {
 	// Deliver, when set, is a round of a channel that claims what is due itself, such as web push, which shares its
 	// notices with the open page. It runs on core's schedule.
 	Deliver func(p *provider.Plug) func(ctx context.Context) error
+	// SendNote, when set, sends a person a note of their own, such as a reminder they set. A channel without it gets
+	// no reminders.
+	SendNote func(p *provider.Plug) func(ctx context.Context, person uuid.UUID, note Note) Outcome
+}
+
+// Note is a message of a person's own, such as a reminder: a title, Markdown, and the path in kam it leads to.
+type Note struct {
+	Title    string
+	Markdown string
+	// Path is where it leads in the web app, such as /reminders; the channel puts the origin before it.
+	Path string
+	// Attempts counts this one.
+	Attempts int32
 }
 
 // Timing are the boundaries of a channel, which core copies to its row at start-up for the database to read.

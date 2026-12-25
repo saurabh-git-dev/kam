@@ -41,6 +41,31 @@ var Channel = notify.Channel{Name: "Email",
 	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {
 		return sender{provider.CoreOf[Mail](p), p.Origin}.send
 	},
+	SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notify.Note) notify.Outcome {
+		return sender{provider.CoreOf[Mail](p), p.Origin}.note
+	},
+}
+
+// note mails a note as it was written, with a link to it.
+func (s sender) note(ctx context.Context, person uuid.UUID, note notify.Note) notify.Outcome {
+	to, err := s.mail.Address(ctx, person)
+	if err == nil && to == "" {
+		return notify.Failed(nil)
+	}
+	if err == nil {
+		err = s.mail.SendEmail(ctx, email.Message{To: to, Subject: say.Cut(note.Title, 120), Text: note.Markdown + "\n\n" + s.origin + note.Path})
+	}
+	return s.outcome(err, note.Attempts)
+}
+
+func (s sender) outcome(err error, tried int32) notify.Outcome {
+	switch {
+	case err == nil:
+		return notify.Sent()
+	case tried < attempts:
+		return notify.Later(0, err)
+	}
+	return notify.Failed(err)
 }
 
 type sender struct {
@@ -56,13 +81,7 @@ func (s sender) send(ctx context.Context, batch notify.Batch) notify.Outcome {
 	if err == nil {
 		err = s.mail.SendEmail(ctx, email.Message{To: to, Subject: subject(batch.Notices), Text: body(batch.Notices, s.origin)})
 	}
-	switch {
-	case err == nil:
-		return notify.Sent()
-	case batch.Attempts < attempts:
-		return notify.Later(0, err)
-	}
-	return notify.Failed(err)
+	return s.outcome(err, batch.Attempts)
 }
 
 // shown is how many updates an email lists; the inbox has the rest.

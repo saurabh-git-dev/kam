@@ -6,7 +6,9 @@ import (
 	"os"
 	"testing"
 
+	"kam/internal/contracts/notify"
 	"kam/internal/core/app"
+	"kam/internal/core/notifications/channels"
 	"kam/internal/core/reminders"
 	"kam/internal/database/migration"
 
@@ -122,5 +124,117 @@ func TestPersonalReminders(t *testing.T) {
 	var refusal reminders.Refusal
 	if _, err := s.Create(ctx, owner, reminders.Input{Kind: reminders.Pilot, Title: "Today", Body: "My tasks due today", Schedule: schedule}); !errors.As(err, &refusal) {
 		t.Error("a Pilot reminder past the cap was made:", err)
+	}
+}
+
+// TestReminderDeliveries checks where a run goes: the person's default reminder channels unless the reminder names
+// its own, after their quiet hours, and again while a channel asks to wait.
+func TestReminderDeliveries(t *testing.T) {
+	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
+	}
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	if err := migration.Run(ctx, db, false); err != nil {
+		t.Fatal(err)
+	}
+	channels.Register()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	person := uuid.New()
+	exec(`WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'pd@example.test','Pat')) INSERT INTO members(person_id,role) VALUES ($1,'member')`, person)
+	s := reminders.NewService(&app.App{DB: db})
+	var sent []string
+	answer := notify.Later(0, errors.New("try later"))
+	s.Send = func(_ context.Context, kind string, to uuid.UUID, note notify.Note) notify.Outcome {
+		// Runs of other tests in this database go too.
+		if to != person {
+			return notify.Sent()
+		}
+		sent = append(sent, kind+":"+note.Title+":"+note.Path)
+		return answer
+	}
+	schedule, _ := reminders.ParseSchedule([]byte(`{"kind":"day","at":"09:00"}`))
+	pending := func(id uuid.UUID) (string, bool) {
+		t.Helper()
+		var got string
+		var held bool
+		if err := db.QueryRow(ctx, `SELECT array_to_string(pending,','),coalesce(deliver_at>now()+interval '30 seconds',false) FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, id).Scan(&got, &held); err != nil {
+			t.Fatal(err)
+		}
+		return got, held
+	}
+
+	// The team's defaults: email, not web push.
+	r, err := s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "Stretch", Body: "Stand up", Schedule: schedule})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := pending(r.ID); got != "email" {
+		t.Fatalf("defaults went to %q", got)
+	}
+	// Its own channels win, and only channels that can be used are taken.
+	if _, err := s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "X", Body: "x", Schedule: schedule, Channels: []string{"slack"}}); err == nil {
+		t.Error("a channel the person has no account in was taken")
+	}
+	webOnly := []string{"web"}
+	if _, err := s.Edit(ctx, person, r.ID, reminders.Change{Channels: &webOnly}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := pending(r.ID); got != "web" {
+		t.Fatalf("own channels went to %q", got)
+	}
+
+	// A channel that asks to wait is tried again later; one that takes it is done.
+	exec("UPDATE reminder_runs SET pending='{}' WHERE reminder_id=$1 AND 'email'=ANY(pending)", r.ID)
+	if err := s.Deliver(ctx); err == nil || len(sent) != 1 || sent[0] != "web:Stretch:/reminders" {
+		t.Fatalf("sent %v: %v", sent, err)
+	}
+	if got, held := pending(r.ID); got != "web" || !held {
+		t.Fatalf("after a failed try: %q, held %v", got, held)
+	}
+	exec("UPDATE reminder_runs SET deliver_at=now() WHERE reminder_id=$1", r.ID)
+	answer = notify.Sent()
+	if err := s.Deliver(ctx); err != nil || len(sent) != 2 {
+		t.Fatalf("sent %v: %v", sent, err)
+	}
+	if got, _ := pending(r.ID); got != "" {
+		t.Fatalf("still pending %q", got)
+	}
+
+	// Quiet hours all day hold the channels, unless the reminder ignores them; the inbox has it at once.
+	exec(`INSERT INTO quiet_hours(person_id,enabled,start_time,end_time) VALUES ($1,true,'00:00','23:59')`, person)
+	exec("UPDATE reminders SET next_at=now()-interval '1 minute' WHERE id=$1", r.ID)
+	if _, err := s.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, held := pending(r.ID); got != "web" || !held {
+		t.Fatalf("in quiet hours: %q, held %v", got, held)
+	}
+	ignore := true
+	if _, err := s.Edit(ctx, person, r.ID, reminders.Change{IgnoreQuiet: &ignore}); err != nil {
+		t.Fatal(err)
+	}
+	exec("UPDATE reminders SET next_at=now()-interval '2 minutes' WHERE id=$1", r.ID)
+	if _, err := s.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, held := pending(r.ID); held {
+		t.Fatal("a reminder that ignores quiet hours was held")
 	}
 }

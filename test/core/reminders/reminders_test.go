@@ -5,6 +5,7 @@
 package reminders
 
 import (
+	"slices"
 	"testing"
 
 	"kam/test/harness"
@@ -119,5 +120,31 @@ func TestReminders(t *testing.T) {
 	me.Get(t, "/api/v1/reminders/"+r.ID+"/runs").Want(200).JSON(&runs)
 	if len(runs.Items) != 1 {
 		t.Fatalf("runs %+v", runs.Items)
+	}
+
+	// The default reminder channels: email is on for everyone until the person turns it off. The inbox has no switch.
+	type channel struct {
+		Key     string `json:"key"`
+		Default bool   `json:"default"`
+	}
+	var channels struct {
+		Items []channel `json:"items"`
+	}
+	me.Get(t, "/api/v1/reminders/channels").Want(200).JSON(&channels)
+	if !slices.Contains(channels.Items, channel{"email", true}) {
+		t.Fatalf("channels %+v", channels.Items)
+	}
+	me.Do(t, "PUT", "/api/v1/notifications/places/email/reminders", map[string]any{"reminders": false}).Want(204)
+	me.Do(t, "PUT", "/api/v1/notifications/places/inbox/reminders", map[string]any{"reminders": false}).Want(400)
+	me.Get(t, "/api/v1/reminders/channels").Want(200).JSON(&channels)
+	if !slices.Contains(channels.Items, channel{"email", false}) {
+		t.Fatalf("after turning email off %+v", channels.Items)
+	}
+	var others struct {
+		Items []channel `json:"items"`
+	}
+	people.Admin.Get(t, "/api/v1/reminders/channels").Want(200).JSON(&others)
+	if !slices.Contains(others.Items, channel{"email", true}) {
+		t.Fatalf("another person's defaults changed %+v", others.Items)
 	}
 }

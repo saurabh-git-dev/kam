@@ -75,6 +75,7 @@ func New(a *app.App) *Core {
 	c.Chat.Files, c.Chat.Pilot = c.Files, c.Pilot
 	c.Items.Sync = c.Chat
 	c.Backups.Secrets = c
+	c.Reminders.Send = c.Notifications.SendNote
 	a.Cores = map[string]func(kind string) any{chatpoint.Families.Name: c.Chat.Core, codehost.Families.Name: c.CodeHosts.Core,
 		notify.Channels.Name: c.Notifications.Core}
 	return c

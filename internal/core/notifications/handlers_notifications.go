@@ -25,7 +25,7 @@ func (s Handlers) NotificationPreferences(c *gin.Context) {
 	}
 	places := make([]PlaceSettings, len(rows))
 	for i, r := range rows {
-		places[i] = PlaceSettings{r.Provider, r.Customized, base.Raw[[]Rule](r.Rules), base.Raw[[]Rule](r.DefaultRules)}
+		places[i] = PlaceSettings{r.Provider, r.Customized, base.Raw[[]Rule](r.Rules), base.Raw[[]Rule](r.DefaultRules), r.Reminders, r.Reachable}
 	}
 	quiet, err := s.quietHours(c.Request.Context(), actor.ID)
 	if err != nil {
@@ -263,6 +263,31 @@ type PlaceSettings struct {
 	Customized   bool             `json:"customized"`
 	Rules        base.Raw[[]Rule] `json:"rules"`
 	DefaultRules base.Raw[[]Rule] `json:"defaultRules"`
+	Reminders    bool             `json:"reminders" doc:"Whether reminders that name no channels go here. The inbox always gets them."`
+	Reachable    bool             `json:"reachable" doc:"Whether the person can get messages here, with their own account where it needs one."`
+}
+
+type SetPlaceRemindersInput struct {
+	Reminders *bool `json:"reminders" check:"required"`
+}
+
+// SetPlaceReminders chooses whether the person's reminders that name no channels of their own go to this channel.
+func (s Handlers) SetPlaceReminders(c *gin.Context) {
+	var input SetPlaceRemindersInput
+	if !base.Bind(c, &input) {
+		return
+	}
+	provider := c.Param("provider")
+	channel, found := notify.Lookup(provider)
+	if !found || channel.Keeps || channel.SendNote == nil {
+		base.Problem(c, base.BadRequest, "Reminders can't go to that channel.")
+		return
+	}
+	if _, err := s.Queries.SetPlaceReminders(c.Request.Context(), queries.SetPlaceRemindersParams{PersonID: base.Me(c).ID, Provider: provider, Reminders: *input.Reminders}); err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	c.Status(204)
 }
 
 type SnoozeNotificationsInput struct {

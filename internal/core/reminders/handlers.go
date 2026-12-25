@@ -69,6 +69,15 @@ func (s Handlers) ListReminders(c *gin.Context) {
 	base.List(c, list, "")
 }
 
+func (s Handlers) ReminderChannels(c *gin.Context) {
+	list, err := s.Service.Channels(c.Request.Context(), base.Me(c).ID)
+	if err != nil {
+		base.Fail(c, err)
+		return
+	}
+	base.List(c, list, "")
+}
+
 func (s Handlers) AddReminder(c *gin.Context) {
 	var in ReminderInput
 	if problems, ok := base.Read(c, &in, 64<<10); !ok || base.Refuse(c, problems...) {

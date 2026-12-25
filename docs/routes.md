@@ -161,6 +161,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/notifications/device/test` | `internal/core/notifications/handlers_delivery.go` `TestPush` |  | 204 |
 | GET `/api/v1/notifications` | `internal/core/notifications/handlers_notifications.go` `NotificationPreferences` |  | 200 notifications.NotificationPreferencesAnswer |
 | PUT `/api/v1/notifications/places/:provider` | `internal/core/notifications/handlers_notifications.go` `SetNotificationPlace` | notifications.Place | 204 |
+| PUT `/api/v1/notifications/places/:provider/reminders` | `internal/core/notifications/handlers_notifications.go` `SetPlaceReminders` | notifications.SetPlaceRemindersInput | 204 |
 | POST `/api/v1/notifications/places/:provider/reset` | `internal/core/notifications/handlers_notifications.go` `ResetNotificationPlace` |  | 204 |
 | POST `/api/v1/notifications/web` | `internal/core/notifications/handlers_notifications.go` `WebNotifications` |  | 200 base.Page[core/inbox/queries.ListInboxRow] |
 | PUT `/api/v1/notifications/quiet` | `internal/core/notifications/handlers_notifications.go` `SetQuietHours` | notifications.Quiet | 204 |
@@ -347,6 +348,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | --- | --- | --- | --- |
 | GET `/api/v1/reminders` | `internal/core/reminders/handlers.go` `ListReminders` | reminders.ListQuery | 200 base.Page[core/reminders.Reminder] |
 | POST `/api/v1/reminders` | `internal/core/reminders/handlers.go` `AddReminder` | reminders.ReminderInput | 201 reminders.Reminder |
+| GET `/api/v1/reminders/channels` | `internal/core/reminders/handlers.go` `ReminderChannels` |  | 200 base.Page[core/reminders.Channel] |
 | POST `/api/v1/reminders/preview` | `internal/core/reminders/handlers.go` `PreviewReminder` | reminders.PreviewInput | 200 reminders.Preview |
 | GET `/api/v1/reminders/:reminder` | `internal/core/reminders/handlers.go` `ShowReminder` |  | 200 reminders.Reminder |
 | POST `/api/v1/reminders/:reminder` | `internal/core/reminders/handlers.go` `ChangeReminder` | reminders.ReminderChange | 200 reminders.Reminder |

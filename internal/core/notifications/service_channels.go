@@ -28,6 +28,7 @@ type ChannelInfo struct {
 	Ready        bool `json:"ready" doc:"Whether it is set up in this kam."`
 	Enabled      bool `json:"enabled" doc:"Whether Root turned it on."`
 	NeedsAccount bool `json:"needsAccount"`
+	Notes        bool `json:"notes" doc:"Whether it can send reminders."`
 	// LeastMinutes is the shortest bundle a rule may ask for; 0 lets a rule send right away.
 	LeastMinutes int      `json:"leastMinutes"`
 	Bundle       string   `json:"bundle" doc:"What goes out together when sent right away: each item apart, or all."`
@@ -58,7 +59,7 @@ func (s Service) ChannelList(ctx context.Context) ([]ChannelInfo, error) {
 		}
 		t := one.Impl.Timing
 		list = append(list, ChannelInfo{Key: one.Kind, Name: one.Impl.Name, AlwaysOn: one.Impl.Keeps, Ready: ready, Enabled: on,
-			NeedsAccount: one.Impl.NeedsAccount, LeastMinutes: t.LeastMinutes, Bundle: t.Bundle, Digests: orEmpty(t.Digests)})
+			NeedsAccount: one.Impl.NeedsAccount, Notes: one.Impl.SendNote != nil, LeastMinutes: t.LeastMinutes, Bundle: t.Bundle, Digests: orEmpty(t.Digests)})
 	}
 	slices.SortStableFunc(list, func(a, b ChannelInfo) int {
 		if a.AlwaysOn != b.AlwaysOn && a.AlwaysOn {
@@ -86,6 +87,15 @@ func (s Service) Ready(ctx context.Context, kind string, channel notify.Channel)
 }
 
 // Core is what notify.Core answers the channel of kind.
+// SendNote sends a person's own note through a channel that can.
+func (s Service) SendNote(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome {
+	channel, ok := notify.Lookup(kind)
+	if !ok || channel.SendNote == nil {
+		return notify.Failed(nil)
+	}
+	return channel.SendNote(s.ChannelPlug(kind))(ctx, person, note)
+}
+
 func (s Service) Core(kind string) any { return channelCore{s, kind} }
 
 type channelCore struct {
@@ -126,6 +136,10 @@ func (c channelCore) DuePush(ctx context.Context) ([]uuid.UUID, error) {
 
 func (c channelCore) Push(ctx context.Context, person uuid.UUID, message func([]notify.Notice) []byte) error {
 	return c.s.PushTo(ctx, c.s.PushClient(), person, message)
+}
+
+func (c channelCore) PushNote(ctx context.Context, person uuid.UUID, body []byte) (bool, error) {
+	return c.s.PushNote(ctx, c.s.PushClient(), person, body)
 }
 
 func (c channelCore) Notices(ctx context.Context, person uuid.UUID, activities []int64) ([]notify.Notice, error) {

@@ -1,6 +1,8 @@
 -- name: NotificationPlaces :many
--- Each place of a person, with their own settings or the defaults, and the defaults beside them.
-SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,
+-- Each place of a person, with their own settings or the defaults, and the defaults beside them. Reachable: the person
+-- can get messages there, with their own account where the channel needs one.
+SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,pl.reminders,
+ (NOT c.needs_account OR EXISTS(SELECT 1 FROM notification_accounts a WHERE a.person_id=m.person_id AND a.provider=c.provider))::boolean AS reachable,
  coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('schedule',r.schedule,'minutes',r.minutes,'day',r.day,
   'at',to_char(r.at,'HH24:MI'),'events',r.events,'priorities',r.priorities,'relations',r.relations,'projects',r.projects,
   'scope',r.scope,'enabled',r.enabled)) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=pl.id),'[]')::jsonb AS rules,
@@ -8,7 +10,7 @@ SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,
   'at',to_char(r.at,'HH24:MI'),'events',r.events,'priorities',r.priorities,'relations',r.relations,'projects',r.projects,
   'scope',r.scope,'enabled',r.enabled)) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=d.id),'[]')::jsonb AS default_rules
 FROM members m JOIN notification_providers c ON NOT c.hidden
-CROSS JOIN LATERAL (SELECT p.id,p.person_id FROM notification_places p WHERE p.provider=c.provider
+CROSS JOIN LATERAL (SELECT p.id,p.person_id,p.reminders FROM notification_places p WHERE p.provider=c.provider
  AND (p.person_id=m.person_id OR p.person_id IS NULL) ORDER BY p.person_id NULLS LAST LIMIT 1) pl
 JOIN notification_places d ON d.person_id IS NULL AND d.provider=c.provider
 WHERE m.person_id=sqlc.arg(person_id)::uuid
@@ -30,6 +32,22 @@ INSERT INTO notification_rules(place_id,position,schedule,minutes,day,at,events,
 VALUES(sqlc.arg(place_id)::bigint,sqlc.arg(position)::int,sqlc.arg(schedule)::text,sqlc.narg(minutes)::int,
  sqlc.narg(day)::smallint,sqlc.narg(at)::time,sqlc.arg(events)::text[],sqlc.arg(priorities)::text[],sqlc.arg(relations)::text[],
  sqlc.arg(projects)::uuid[],sqlc.arg(scope)::text,sqlc.arg(enabled)::boolean);
+
+-- name: SetPlaceReminders :execrows
+-- Whether the person's reminders that name no channels go to this place. A person who had no place of their own gets
+-- one with everyone's rules, so their other notifications stay as they were.
+WITH team AS (
+ SELECT id FROM notification_places WHERE person_id IS NULL AND provider=sqlc.arg(provider)::text
+), place AS (
+ INSERT INTO notification_places(person_id,provider,reminders)
+ SELECT m.person_id,sqlc.arg(provider)::text,sqlc.arg(reminders)::boolean FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+ ON CONFLICT(person_id,provider) DO UPDATE SET reminders=excluded.reminders RETURNING id,(xmax=0) AS fresh
+), copied AS (
+ INSERT INTO notification_rules(place_id,position,minutes,events,priorities,relations,projects,scope,enabled,schedule,day,at)
+ SELECT place.id,r.position,r.minutes,r.events,r.priorities,r.relations,r.projects,r.scope,r.enabled,r.schedule,r.day,r.at
+ FROM place CROSS JOIN team JOIN notification_rules r ON r.place_id=team.id WHERE place.fresh
+)
+SELECT 1 FROM place;
 
 -- name: ResetNotificationPlace :exec
 DELETE FROM notification_places WHERE person_id=sqlc.arg(person_id)::uuid AND provider=sqlc.arg(provider)::text;

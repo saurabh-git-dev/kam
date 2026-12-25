@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"kam/internal/contracts/notify"
 	"kam/internal/core/app"
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/reminders/queries"
@@ -40,8 +41,8 @@ type Service struct {
 	Queries *queries.Queries
 	// PilotCap is how many Pilot reminders a person may have running.
 	PilotCap func(ctx context.Context) int
-	// Channels are the channels besides the inbox that the person may send reminders to.
-	Channels func(ctx context.Context, person uuid.UUID) []string
+	// Send sends a note through a channel; services.New hands the notifications' own.
+	Send func(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome
 }
 
 func NewService(a *app.App) Service {
@@ -49,7 +50,9 @@ func NewService(a *app.App) Service {
 		App:      a,
 		Queries:  queries.New(a.DB),
 		PilotCap: func(context.Context) int { return DefaultPilotCap },
-		Channels: func(context.Context, uuid.UUID) []string { return nil },
+		Send: func(context.Context, string, uuid.UUID, notify.Note) notify.Outcome {
+			return notify.Failed(errors.New("no channel sends notes"))
+		},
 	}
 }
 
@@ -356,7 +359,10 @@ func (s Service) channels(ctx context.Context, person uuid.UUID, chosen []string
 	if len(chosen) == 0 {
 		return out, nil
 	}
-	may := s.Channels(ctx, person)
+	may, err := s.Usable(ctx, s.Queries, person, chosen)
+	if err != nil {
+		return nil, err
+	}
 	for _, one := range chosen {
 		if !slices.Contains(may, one) {
 			return nil, Refusal{"channels", "You can't send reminders to " + one + ". Connect it in your notification settings first."}
