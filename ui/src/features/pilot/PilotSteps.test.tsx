@@ -2,10 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import { Steps } from "./PilotSteps"
 import { RateAnswer } from "./RateAnswer"
-import { PointButtons } from "./usePointing"
 
 const step = (id: string, change = {}) => ({ id, text: "Read " + id, ...change }) as never
 
@@ -50,17 +49,5 @@ describe("Rating an answer", () => {
         expect(
             screen.getByRole("button", { name: "Bad answer" }).getAttribute("aria-pressed"),
         ).toBe("false")
-    })
-})
-
-describe("The buttons that point to sources", () => {
-    it("start a # or an @ in the text", async () => {
-        const start = vi.fn()
-        render(<PointButtons start={start} />)
-        await userEvent.click(screen.getByRole("button", { name: "Point to a work item or page" }))
-        await userEvent.click(
-            screen.getByRole("button", { name: "Point to a person, who is not told" }),
-        )
-        expect(start.mock.calls).toEqual([["#"], ["@"]])
     })
 })

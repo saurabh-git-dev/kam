@@ -6,7 +6,6 @@ import { ItemKeyLink } from "../../../../shared/editor/ItemReferences"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import type { PilotComposer } from "../../hooks/usePilotComposer"
 import { TipButton } from "../../TipButton"
-import { PointButtons } from "../../usePointing"
 import { NoWebNote, WebButton } from "./ChatWeb"
 import { AttachButton, PickedFiles } from "./ComposerFiles"
 import { CompactOffer, ContextMeter, offerAt } from "./ContextMeter"
@@ -119,14 +118,14 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                     aria-label="Message to Pilot"
                     placeholder={
                         chat.item
-                            ? "Ask about " + chat.item + "…"
-                            : "Ask about work items, projects or the wiki…"
+                            ? "Ask about " + chat.item + "… # for an item or page, @ for a person"
+                            : "Ask about work items, projects or the wiki… # for an item or page, @ for a person"
                     }
-                    rows={1}
+                    rows={2}
                     maxLength={10000}
                     value={text}
                     disabled={!enabled}
-                    className="m-0 block w-full resize-none border-0 bg-transparent px-1.75 py-1.25 text-sm/normal outline-none focus-visible:outline-none max-md:text-base"
+                    className="m-0 block field-sizing-content max-h-[40dvh] min-h-13 w-full resize-none overflow-auto border-0 bg-transparent px-1.75 py-1.25 text-sm/normal outline-none focus-visible:outline-none max-md:text-base"
                     {...pointing.aria}
                     onChange={(event) => {
                         type(event.target.value)
@@ -159,7 +158,6 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                         setReadOnly={chat.setReadOnly}
                         change={chat.setScope}
                     />
-                    <PointButtons start={pointing.start} disabled={!enabled} />
                     <AttachButton composer={composer} disabled={!enabled} />
                     <ResearchButton chat={chat} disabled={!enabled} />
                     <WebButton chat={chat} disabled={!enabled} />

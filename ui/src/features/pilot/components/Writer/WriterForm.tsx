@@ -2,7 +2,6 @@ import { useEffect } from "react"
 import { Button, Textarea } from "@kam/ui"
 import { ArrowUp, Square } from "@kam/ui/icons"
 import type { WriterChat } from "../../hooks/usePilotWriterChat"
-import { PointButtons } from "../../usePointing"
 
 function placeholder({ changing, place }: WriterChat) {
     if (changing) return "What should be different?"
@@ -49,9 +48,6 @@ export function WriterForm({ writer: w, close }: { writer: WriterChat; close: ()
             />
             {pointing.list}
             <footer className="flex flex-wrap justify-end gap-2">
-                <span className="mr-auto flex gap-1">
-                    <PointButtons start={pointing.start} disabled={busy} />
-                </span>
                 {busy ? (
                     <Button
                         type="button"

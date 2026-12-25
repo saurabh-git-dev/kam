@@ -7,7 +7,6 @@ import { useFoundItems } from "../../shared/editor/ItemReferences"
 import { currentWorkspace } from "../../shared/lib/batch"
 import { peopleOptions } from "../../shared/api/hooks/pilot"
 import { wikiIndexOptions } from "../../shared/api/hooks/wiki"
-import { TipButton } from "./TipButton"
 
 export type Source = { kind: "item" | "page" | "person"; id: string; name: string }
 
@@ -119,13 +118,6 @@ export function usePointing(value: string, change: (text: string) => void) {
             event.preventDefault()
             return true
         },
-        start: (sign: "#" | "@") => {
-            const at = box.current?.selectionStart ?? value.length
-            const text = (at && !/\s/.test(value[at - 1]) ? " " : "") + sign
-            put(value.slice(0, at) + text + value.slice(at), at + text.length)
-            setAsked({ sign, words: "" })
-            setActive(0)
-        },
         aria: {
             "aria-autocomplete": "list",
             "aria-controls": listed ? "pilot-sources" : undefined,
@@ -162,29 +154,4 @@ export function usePointing(value: string, change: (text: string) => void) {
             </div>
         ),
     }
-}
-
-export function PointButtons({
-    start,
-    disabled,
-}: {
-    start: (sign: "#" | "@") => void
-    disabled?: boolean
-}) {
-    return (["#", "@"] as const).map((sign) => {
-        const label =
-            sign === "#" ? "Point to a work item or page" : "Point to a person, who is not told"
-        return (
-            <TipButton
-                key={sign}
-                label={label}
-                tip={label + " (" + sign + ")"}
-                className="text-sm"
-                disabled={disabled}
-                onClick={() => start(sign)}
-            >
-                {sign}
-            </TipButton>
-        )
-    })
 }
