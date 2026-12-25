@@ -29,7 +29,8 @@ type PilotAnswer struct {
 	Chat    uuid.UUID
 	Message *int64
 	Request *int64
-	Summary string
+	// Notice is the answer as the run's notice shows it.
+	Notice string
 }
 
 // Skipped is a run Pilot did not answer though nothing went wrong in kam: AI is off, the allowance is used up, the key
@@ -59,7 +60,7 @@ func (s Service) runPilot(ctx context.Context, p pilotRun) error {
 		turn.LastRun = &r.LastAt.Time
 	}
 	answer, err := s.Pilot(ctx, turn)
-	status, reason, body := "sent", "", answer.Summary
+	status, reason, body := "sent", "", answer.Notice
 	var skipped Skipped
 	switch {
 	case errors.As(err, &skipped):

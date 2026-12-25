@@ -12,7 +12,7 @@ export const templates: Template[] = [
         draft: {
             kind: "pilot",
             title: "Today's tasks",
-            body: "List the work items assigned to me that are due today or overdue, the most urgent first.",
+            body: "List my open tasks due today, the most urgent first.",
             repeat: "week",
             weekDays: weekdays,
             at: "08:30",
@@ -20,11 +20,11 @@ export const templates: Template[] = [
     },
     {
         name: "Overdue",
-        about: "Each weekday, open work past its due date.",
+        about: "Each weekday, your work past its due date.",
         draft: {
             kind: "pilot",
             title: "Overdue work",
-            body: "List the open work items in my projects that are past their due date, with who has each.",
+            body: "What is overdue for me?",
             repeat: "week",
             weekDays: weekdays,
             at: "09:00",
@@ -36,7 +36,7 @@ export const templates: Template[] = [
         draft: {
             kind: "pilot",
             title: "Weekly report",
-            body: "Write a short report of this week by project: what was completed, what started and what is blocked.",
+            body: "Weekly report of what changed in my projects: what was done, what started and what is blocked.",
             repeat: "week",
             weekDays: [5],
             at: "16:00",
@@ -48,7 +48,7 @@ export const templates: Template[] = [
         draft: {
             kind: "pilot",
             title: "What changed",
-            body: "List the work items that changed since the last run, grouped by project, with what changed.",
+            body: "What changed since the last run?",
             repeat: "week",
             weekDays: weekdays,
             at: "09:00",

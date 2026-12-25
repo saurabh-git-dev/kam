@@ -82,7 +82,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	if err != nil {
 		return answer, reminderFailure(err)
 	}
-	answer.Summary = summary(a.Final)
+	answer.Notice = notice(a.Final)
 	return answer, nil
 }
 
@@ -100,11 +100,21 @@ func (s Service) noOutside(person uuid.UUID) *pilotOutside {
 	return &pilotOutside{s: s, person: person, tools: map[string]outsideTool{}, open: map[uuid.UUID]*outside.Session{}, failed: map[uuid.UUID]string{}}
 }
 
+// reminderFormat is how a reminder's answer reads: short enough for a notice, unless the prompt asks for another
+// form. The team's instructions for Pilot still apply on top.
+const reminderFormat = `Answer in this form, which their notice shows whole. If the prompt asks for a form or a length of its own, such as one line, a table or a full report, do as the prompt says instead.
+- One short headline line first.
+- Then bullet points, one line each and about 7 at most. Give each work item its key and its link.
+- When the answer is not a list, two or three short sentences instead of the bullets.
+- No greeting, no "here is your reminder", no closing offer, and no headings or tables unless the prompt asks for them.
+- When there is nothing to report, say so in one line, such as "Nothing due today."
+`
+
 func reminderPlace(turn reminders.PilotTurn, scope []string) string {
 	var b strings.Builder
-	b.WriteString("This is the person's own reminder \"" + turn.Title + "\", which runs on a schedule while they are away. ")
-	b.WriteString("Start with a short summary of a few lines, which their notice shows; details can follow. ")
-	b.WriteString("Suggest changes to work items only where the prompt asks for them; the person applies or dismisses them later. ")
+	b.WriteString("This is the person's own reminder \"" + turn.Title + "\", which runs on a schedule while they are away.\n")
+	b.WriteString(reminderFormat)
+	b.WriteString("Suggest changes to work items only when the prompt asks for them; they show as cards, so don't repeat them in the text, and the person applies or dismisses them later. ")
 	if turn.LastRun != nil {
 		b.WriteString("It last ran at " + turn.LastRun.UTC().Format(time.RFC3339) + "; for what changed since, list items changed since then. ")
 	} else {
@@ -116,14 +126,20 @@ func reminderPlace(turn reminders.PilotTurn, scope []string) string {
 	return b.String() + "\n"
 }
 
-// summary is the start of the answer, for the notice: its first paragraph, cut short.
-func summary(text string) string {
+// noticeLength is about as much as the channels show well. A longer answer is cut at a line and points to the chat,
+// which each channel links to.
+const noticeLength = 1000
+
+// notice is the answer as its notice shows it: whole, unless it is unusually long.
+func notice(text string) string {
 	text = strings.TrimSpace(postable(text))
-	if first, _, found := strings.Cut(text, "\n\n"); found {
-		text = first
+	runes := []rune(text)
+	if len(runes) <= noticeLength {
+		return text
 	}
-	if runes := []rune(text); len(runes) > 600 {
-		text = strings.TrimSpace(string(runes[:599])) + "…"
+	cut := string(runes[:noticeLength])
+	if line := strings.LastIndex(cut, "\n"); line > noticeLength/2 {
+		cut = cut[:line]
 	}
-	return text
+	return strings.TrimSpace(cut) + "\n\n… _The rest is in the chat._"
 }

@@ -147,13 +147,13 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		return
 	}
 
-	// A run is a turn in the reminder's own chat, with only the reminder's projects; its first paragraph is the notice.
+	// A run is a turn in the reminder's own chat, with only the reminder's projects; its whole answer is the notice.
 	replies = []string{
 		scripted("tool_use", block{"tool", "create_reminder", `{"kind":"note","title":"Sneaky","body":"x","schedule":{"kind":"day","at":"07:00"}}`}),
 		scripted("end_turn", block{"text", "Two items moved in REM.\n\nREM-1 and REM-2 are done.", ""}),
 	}
 	status, _, body, chat, message, request := run()
-	if status != "sent" || body != "Two items moved in REM." || !chat || !message || !request {
+	if status != "sent" || body != "Two items moved in REM.\n\nREM-1 and REM-2 are done." || !chat || !message || !request {
 		t.Fatalf("the first run: %s %q chat %v message %v request %v", status, body, chat, message, request)
 	}
 	if !strings.Contains(prompts[1], "cannot create, change or remove reminders") || count() != 1 {
