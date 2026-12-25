@@ -88,6 +88,11 @@ const inboxRoute = createRoute({
     path: "/inbox",
     component: () => <Workspace inbox />,
 })
+const remindersRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/reminders",
+    component: () => <Workspace reminders />,
+})
 const searchRoute = createRoute({
     getParentRoute: () => root,
     path: "/search",
@@ -166,6 +171,7 @@ export const router = createRouter({
         wsBoard,
         myWork,
         inboxRoute,
+        remindersRoute,
         searchRoute,
         settingsHome,
         settingsRoute,

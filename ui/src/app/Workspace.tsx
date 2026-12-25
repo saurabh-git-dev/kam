@@ -1,8 +1,7 @@
 import { Button } from "@kam/ui"
-import { confirm } from "../shared/lib/confirm"
-import { Suspense, useState } from "react"
-import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
-import { Inbox, ListChecks } from "@kam/ui/icons"
+import { Suspense } from "react"
+import { useLocation, useRouter } from "@tanstack/react-router"
+import { BellRing, Inbox, ListChecks } from "@kam/ui/icons"
 import { projectArea } from "../features/projects/projectArea"
 import { useShownArchived } from "../features/projects/archived"
 import { useProjects } from "../features/projects/useProjects"
@@ -17,12 +16,9 @@ import {
 import { AppLink } from "../shared/components/AppLink"
 import { CommandMenu, type ProjectCommand } from "../shared/components/CommandMenu"
 import { LoadingRows, LoadingWorkspace } from "../shared/components/Loading"
-import { forgetDrafts } from "../shared/lib/drafts"
-import { useBrowserTimeZone, useMe } from "../shared/lib/me"
-import { useMutation } from "@tanstack/react-query"
-import { logoutOptions } from "../shared/api/hooks/auth"
+import { can, useBrowserTimeZone, useMe } from "../shared/lib/me"
 import { Refused } from "../shared/lib/request"
-import { client } from "./client"
+import { useSignOut } from "./useSignOut"
 import { Login } from "./Login"
 import { WorkspaceShell } from "./WorkspaceShell"
 import { Gate } from "./Gate"
@@ -41,6 +37,7 @@ import {
     ArchivedNotice,
     FormerMentions,
     ApiDocs,
+    Reminders,
 } from "./pages"
 import { productName } from "../shared/lib/product"
 
@@ -52,6 +49,7 @@ export function Workspace({
     workspace = "default",
     mine = false,
     inbox = false,
+    reminders = false,
     section,
     provider,
     search = false,
@@ -64,6 +62,7 @@ export function Workspace({
     workspace?: string
     mine?: boolean
     inbox?: boolean
+    reminders?: boolean
     section?: string
     provider?: string
 }) {
@@ -78,36 +77,7 @@ export function Workspace({
     const open = projects.data?.find((project) => project.key === projectKey)
     // A project that isn't in the person's list can't be opened: it gets no tabs, whether or not it exists.
     const shownKey = projects.data && !open ? undefined : projectKey
-    const navigate = useNavigate()
-    const [logoutError, setLogoutError] = useState(false)
-    const logoutCall = useMutation(logoutOptions())
-    // Signed in through a provider that kam can sign out at as well, the person chooses.
-    function logout() {
-        const at = person.data?.signOutAt
-        if (!at) return signOut(false)
-        confirm(
-            {
-                title: "Sign out of " + at + " too?",
-                about: `You signed in with ${at}. ${productName} can sign you out there as well.`,
-                action: "Sign out of both",
-                other: { action: `${productName} only`, go: () => signOut(false) },
-            },
-            () => signOut(true),
-        )
-    }
-    async function signOut(atProvider: boolean) {
-        setLogoutError(false)
-        try {
-            const answer = await logoutCall.mutateAsync({ provider: atProvider })
-            client.clear()
-            forgetDrafts()
-            void import("../features/pilot/pilotAnswer").then((m) => m.leaveAnswers())
-            if (answer?.to) location.assign(answer.to)
-            else await navigate({ to: "/login", replace: true })
-        } catch {
-            setLogoutError(true)
-        }
-    }
+    const { logout, failed: logoutError } = useSignOut(person.data?.signOutAt)
     if (person.isError && (person.error as Refused).status === 401) return <Login />
     if (person.isError)
         return (
@@ -145,6 +115,9 @@ export function Workspace({
         { label: "Inbox", path: "/inbox", current: inbox },
         { label: "Wiki", path: "/wiki", current: wiki },
         { label: "Pilot", path: "/pilot", current: pilot },
+        ...(can(me, "reminders.read")
+            ? [{ label: "Reminders", path: "/reminders", current: reminders }]
+            : []),
         { label: "Search", path: "/search", current: search },
         { label: "Settings", path: "/settings/notifications", current: !!settings },
     ]
@@ -173,8 +146,10 @@ export function Workspace({
               ? "Search"
               : settings
                 ? "Settings"
-                : inbox
-                  ? "Inbox"
+                : inbox || reminders
+                  ? inbox
+                      ? "Inbox"
+                      : "Reminders"
                   : mine
                     ? "My work"
                     : shownKey
@@ -262,7 +237,13 @@ export function Workspace({
                 <div className="min-h-0 flex-1 overflow-auto">
                     <section className="mx-auto max-w-275 px-[clamp(16px,4vw,52px)] py-8 wrap-anywhere **:[.kam-editor]:text-sm">
                         <h2 className="mb-6 flex items-center gap-3 text-xl font-semibold tracking-tight">
-                            {inbox ? <Inbox /> : mine ? <ListChecks /> : null}
+                            {inbox ? (
+                                <Inbox />
+                            ) : reminders ? (
+                                <BellRing />
+                            ) : mine ? (
+                                <ListChecks />
+                            ) : null}
                             {heading}
                             {inbox && (
                                 <AppLink
@@ -277,9 +258,13 @@ export function Workspace({
                             <Suspense fallback={<LoadingRows label="Loading search" />}>
                                 <Search workspace={workspace} />
                             </Suspense>
-                        ) : inbox ? (
-                            <Suspense fallback={<LoadingRows label="Loading inbox" />}>
-                                <InboxFeed key={workspace} workspace={workspace} />
+                        ) : inbox || reminders ? (
+                            <Suspense fallback={<LoadingRows label={"Loading " + heading} />}>
+                                {inbox ? (
+                                    <InboxFeed key={workspace} workspace={workspace} />
+                                ) : (
+                                    <Reminders workspace={workspace} />
+                                )}
                             </Suspense>
                         ) : (
                             <Suspense fallback={<LoadingRows label="Loading" />}>

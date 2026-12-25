@@ -38,7 +38,7 @@ type Channel struct {
 	Key  string `json:"key"`
 	Name string `json:"name"`
 	// Default: reminders that name no channels go there.
-	Default bool `json:"default" doc:"Whether reminders that name no channels go here."`
+	Default bool `json:"byDefault" doc:"Whether reminders that name no channels go here."`
 }
 
 // Channels are the channels besides the inbox that the person can send reminders to now.

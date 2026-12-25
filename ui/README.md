@@ -20,7 +20,7 @@ Tailwind. The generated `packages/api` is never formatted or linted.
 | Folder | What belongs there |
 | --- | --- |
 | `src/app` | Start, addresses (`routes.tsx`), the frame with the menu (`Workspace.tsx`, `WorkspaceShell.tsx`), colours and the old base styles (`style.css`) |
-| `src/features/<name>` | One part of kam with its pages, components, requests and styles: `account`, `board`, `inbox`, `integrations`, `items`, `onboarding`, `pilot`, `projects`, `search`, `settings`, `sign-in`, `wiki` |
+| `src/features/<name>` | One part of kam with its pages, components, requests and styles: `account`, `board`, `inbox`, `integrations`, `items`, `onboarding`, `pilot`, `projects`, `reminders`, `search`, `settings`, `sign-in`, `wiki` |
 | `src/features/<name>/components/<Screen>` | A screen of many parts: `index.tsx` and one file per part (the open item, the board) |
 | `src/features/<name>/hooks` | The state of those screens, `use<Screen>*.ts` |
 | `src/shared/components` | Components that several features use and that know about kam: people, links, logos, side menu |

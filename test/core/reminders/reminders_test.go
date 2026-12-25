@@ -147,7 +147,7 @@ func TestReminders(t *testing.T) {
 	// The default reminder channels: email is on for everyone until the person turns it off. The inbox has no switch.
 	type channel struct {
 		Key     string `json:"key"`
-		Default bool   `json:"default"`
+		Default bool   `json:"byDefault"`
 	}
 	var channels struct {
 		Items []channel `json:"items"`

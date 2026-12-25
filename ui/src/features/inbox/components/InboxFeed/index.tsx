@@ -4,9 +4,11 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingRows } from "../../../../shared/components/Loading"
 import { dayOf, dayOnly, today } from "../../../../shared/lib/dates"
 import { filters, useInbox, type Inbox } from "../../hooks/useInbox"
+import { shownAt, useReminderInbox, type ReminderInbox } from "../../hooks/useReminderInbox"
 import { RootNotices } from "../../RootNotices"
 import { InboxEmpty } from "./InboxEmpty"
 import { NoticeGroup } from "./NoticeGroup"
+import { ReminderEntryRow } from "./ReminderEntry"
 
 function day(at: string) {
     const date = dayOf(at)
@@ -14,7 +16,7 @@ function day(at: string) {
     return date === dayOf(Date.now() - 24 * 60 * 60 * 1000) ? "Yesterday" : dayOnly(at)
 }
 
-function Tools({ inbox }: { inbox: Inbox }) {
+function Tools({ inbox, reminders }: { inbox: Inbox; reminders: ReminderInbox }) {
     const { filter, update, readAll, pending } = inbox
     return (
         <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -61,8 +63,11 @@ function Tools({ inbox }: { inbox: Inbox }) {
                 <Button
                     variant="outline"
                     size="sm"
-                    disabled={!inbox.unread || readAll.isPending}
-                    onClick={() => readAll.mutate()}
+                    disabled={(!inbox.unread && !reminders.unread) || readAll.isPending}
+                    onClick={() => {
+                        readAll.mutate()
+                        if (reminders.unread) reminders.readAll.mutate()
+                    }}
                 >
                     <ListChecks size={15} />
                     Mark all as read
@@ -94,23 +99,37 @@ export function InboxFeed({ workspace }: { workspace: string }) {
     const { notices } = inbox
     // An error hides what was there before it, unless it only failed to load older pages.
     const groups = notices.error && !notices.isFetchNextPageError ? [] : inbox.groups
+    const reminders = useReminderInbox(workspace, inbox.filter === "Unread", inbox.query)
+    // Reminder runs older than the notices loaded so far wait for the older pages, so the days stay in order.
+    const oldest = notices.hasNextPage ? Date.parse(groups.at(-1)?.[0].at ?? "") : 0
+    const entries = [
+        ...groups.map((group) => ({ at: group[0].at, group, run: undefined })),
+        ...reminders.visible
+            .filter((run) => !(Date.parse(shownAt(run)) < oldest))
+            .map((run) => ({ at: shownAt(run), group: undefined, run })),
+    ].toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at))
     return (
         <div>
-            <Tools inbox={inbox} />
+            <Tools inbox={inbox} reminders={reminders} />
             <ErrorText error={inbox.update.error} className="mt-3 text-red-500" />
             <ErrorText error={inbox.readAll.error} className="mt-3 text-red-500" />
+            <ErrorText error={reminders.error} className="mt-3 text-red-500" />
             <RootNotices />
             {notices.error && <p role="alert">{notices.error.message}</p>}
             {notices.isPending && <LoadingRows label="Loading inbox" rows={6} />}
-            {notices.isSuccess && !groups.length && <InboxEmpty inbox={inbox} />}
-            {groups.map((group, i) => (
-                <div key={group[0].itemId}>
-                    {(!i || day(groups[i - 1][0].at) !== day(group[0].at)) && (
+            {notices.isSuccess && !entries.length && <InboxEmpty inbox={inbox} />}
+            {entries.map((entry, i) => (
+                <div key={entry.run ? "run-" + entry.run.id : entry.group[0].itemId}>
+                    {(!i || day(entries[i - 1].at) !== day(entry.at)) && (
                         <h3 className="mt-6 mb-2 text-xs font-semibold text-muted">
-                            {day(group[0].at)}
+                            {day(entry.at)}
                         </h3>
                     )}
-                    <NoticeGroup group={group} update={inbox.update} />
+                    {entry.run ? (
+                        <ReminderEntryRow entry={entry.run} inbox={reminders} />
+                    ) : (
+                        <NoticeGroup group={entry.group} update={inbox.update} />
+                    )}
                 </div>
             ))}
             <Older inbox={inbox} />

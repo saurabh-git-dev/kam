@@ -1,0 +1,169 @@
+import type { Reminder } from "@kam/api"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+    createMemoryHistory,
+    createRootRoute,
+    createRouter,
+    RouterProvider,
+} from "@tanstack/react-router"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import type { ReactNode } from "react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { authKeys } from "../../shared/api/hooks/auth"
+import { inboxApi } from "../../shared/api/hooks/inbox"
+import { projectsApi } from "../../shared/api/hooks/projects"
+import { remindersApi } from "../../shared/api/hooks/reminders"
+import { InboxFeed } from "../inbox/components/InboxFeed"
+import { meOf } from "../settings/testing"
+import { Reminders } from "./Reminders"
+
+vi.mock("../inbox/RootNotices", () => ({ RootNotices: () => null }))
+
+const reminder = (change: Partial<Reminder> = {}): Reminder => ({
+    id: "r1",
+    kind: "note",
+    title: "Stand-up notes",
+    body: "Write them down",
+    projects: [],
+    schedule: { kind: "week", days: [1, 2, 3, 4, 5], at: "09:00" },
+    scheduleWords: "Weekdays at 09:00",
+    timeZone: "",
+    zone: "Europe/Berlin",
+    endsOn: "",
+    channels: [],
+    paused: false,
+    nextAt: new Date(Date.now() + 3600_000).toISOString(),
+    chatId: null,
+    createdAt: new Date().toISOString(),
+    deletedAt: null,
+    lastAt: null,
+    lastStatus: "",
+    lastReason: "",
+    lastCost: 0,
+    ...change,
+})
+
+function show(page: ReactNode) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(authKeys.me(), meOf(["reminders.read", "reminders.write"]))
+    const router = createRouter({
+        routeTree: createRootRoute({ component: () => page }),
+        history: createMemoryHistory(),
+    })
+    render(
+        <QueryClientProvider client={client}>
+            <RouterProvider router={router} />
+        </QueryClientProvider>,
+    )
+}
+
+function lists(active: Reminder[], deleted: Reminder[] = []) {
+    return vi.spyOn(remindersApi, "listReminders").mockImplementation(async (query) => ({
+        items: query?.removed ? deleted : active,
+        next: "",
+    }))
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe("The Reminders page", () => {
+    it("shows each reminder with its schedule, and the deleted ones with Restore", async () => {
+        lists(
+            [reminder()],
+            [reminder({ id: "r2", title: "Old one", deletedAt: new Date().toISOString() })],
+        )
+        const restore = vi.spyOn(remindersApi, "restoreReminder").mockResolvedValue(reminder())
+        show(<Reminders workspace="acme" />)
+        expect(await screen.findByText("Stand-up notes")).toBeTruthy()
+        expect(screen.getByText(/Weekdays at 09:00 · Next/)).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Deleted" }))
+        expect(await screen.findByText(/gone for good on/)).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Restore" }))
+        await waitFor(() => expect(restore).toHaveBeenCalledWith({ reminder: "r2" }))
+    })
+
+    it("starts empty with templates, and a template fills the dialog", async () => {
+        lists([])
+        show(<Reminders workspace="acme" />)
+        await userEvent.click(await screen.findByRole("button", { name: /Weekly report/ }))
+        expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Weekly report")
+        expect(screen.getByLabelText("What Pilot should do")).toBeTruthy()
+    })
+
+    it("makes a weekly note in three steps, going to the default channels", async () => {
+        lists([])
+        vi.spyOn(remindersApi, "previewReminder").mockResolvedValue({
+            words: "Weekdays at 09:00",
+            zone: "Europe/Berlin",
+            next: [new Date().toISOString()],
+        })
+        vi.spyOn(remindersApi, "reminderChannels").mockResolvedValue({
+            items: [{ key: "email", name: "Email", byDefault: true }],
+            next: "",
+        } as never)
+        const add = vi.spyOn(remindersApi, "addReminder").mockResolvedValue(reminder())
+        show(<Reminders workspace="acme" />)
+        await userEvent.click(await screen.findByRole("button", { name: "New reminder" }))
+        fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Stand-up notes" } })
+        fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Write them down" } })
+        fireEvent.click(screen.getByRole("button", { name: "Next", hidden: true }))
+        expect(await screen.findByText("Weekdays at 09:00")).toBeTruthy()
+        await waitFor(() =>
+            expect(screen.getByRole("button", { name: "Next", hidden: true })).toHaveProperty(
+                "disabled",
+                false,
+            ),
+        )
+        fireEvent.click(screen.getByRole("button", { name: "Next", hidden: true }))
+        expect(await screen.findByText(/and Email, your default reminder channels/)).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", { name: "Create reminder", hidden: true }))
+        await waitFor(() =>
+            expect(add).toHaveBeenCalledWith({
+                body: expect.objectContaining({
+                    kind: "note",
+                    title: "Stand-up notes",
+                    schedule: { kind: "week", at: "09:00", days: [1, 2, 3, 4, 5] },
+                    channels: [],
+                }),
+            }),
+        )
+    })
+})
+
+describe("A reminder in the inbox", () => {
+    it("shows its text and can be snoozed", async () => {
+        vi.spyOn(inboxApi, "inbox").mockResolvedValue({ items: [], next: "" } as never)
+        vi.spyOn(projectsApi, "unreadCounts").mockResolvedValue({ projects: [] } as never)
+        vi.spyOn(inboxApi, "reminderInbox").mockResolvedValue({
+            items: [
+                {
+                    id: 7,
+                    reminderId: "r1",
+                    kind: "pilot",
+                    title: "Overdue work",
+                    body: "Two items are overdue.",
+                    status: "sent",
+                    reason: "",
+                    seen: false,
+                    chatId: "c1",
+                    messageId: 3,
+                    createdAt: new Date().toISOString(),
+                    shownAt: null,
+                },
+            ],
+            next: "",
+        } as never)
+        const snooze = vi.spyOn(remindersApi, "snoozeRun").mockResolvedValue({ until: "" } as never)
+        show(<InboxFeed workspace="acme" />)
+        expect(await screen.findByText("Two items are overdue.")).toBeTruthy()
+        expect(screen.getByRole("link", { name: /Open chat/ }).getAttribute("href")).toContain(
+            "chat=c1",
+        )
+        await userEvent.click(screen.getByRole("button", { name: "Snooze · Overdue work" }))
+        await userEvent.click(
+            await screen.findByRole("menuitem", { name: "In 1 hour", hidden: true }),
+        )
+        await waitFor(() => expect(snooze).toHaveBeenCalledWith({ run: "7", body: { _for: "1h" } }))
+    })
+})

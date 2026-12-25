@@ -1,0 +1,140 @@
+import type { Reminder } from "@kam/api"
+import { Button, Switch } from "@kam/ui"
+import { MessageSquare, Pencil, Play, RotateCcw, Sparkles, StickyNote, Trash2 } from "@kam/ui/icons"
+import { useState } from "react"
+import { AppLink } from "../../../shared/components/AppLink"
+import { agoText, dateText, dayOnly } from "../../../shared/lib/dates"
+import { IconAction, StatusIcon } from "../../settings/SettingsParts"
+import type { Reminders } from "../hooks/useReminders"
+import { dollars, RunHistory, tones } from "./RunHistory"
+
+const kept = 90 * 24 * 60 * 60 * 1000
+
+function when(r: Reminder) {
+    if (r.paused) return "Paused"
+    if (!r.nextAt) return "No more runs"
+    return "Next " + dateText(r.nextAt)
+}
+
+function Facts({ r }: { r: Reminder }) {
+    const facts = [r.scheduleWords, when(r)]
+    if (r.timeZone) facts.push(r.timeZone.replaceAll("_", " "))
+    if (r.endsOn) facts.push("until " + dayOnly(r.endsOn))
+    if (r.channels.length) facts.push("to " + r.channels.join(", "))
+    if (r.projects.length) facts.push(r.projects.join(", "))
+    return <span className="block text-xs text-muted">{facts.join(" · ")}</span>
+}
+
+function LastRun({ r }: { r: Reminder }) {
+    if (!r.lastAt || !r.lastStatus) return null
+    const [tone, label] = tones[r.lastStatus]
+    return (
+        <span className="flex items-center gap-1.5 text-xs text-muted">
+            <StatusIcon tone={tone} label={label} size={13} />
+            Last run {agoText(r.lastAt)}
+            {r.kind === "pilot" && r.lastCost > 0 && " · " + dollars(r.lastCost)}
+            {r.lastReason && <span className="truncate">· {r.lastReason}</span>}
+        </span>
+    )
+}
+
+/** One reminder, with everything about it on the row; opened, its runs. */
+export function ReminderRow({
+    r,
+    page,
+    workspace,
+}: {
+    r: Reminder
+    page: Reminders
+    workspace: string
+}) {
+    const Icon = r.kind === "pilot" ? Sparkles : StickyNote
+    const deleted = !!r.deletedAt
+    // The runs are read only once the row is opened.
+    const [open, setOpen] = useState(false)
+    return (
+        <li className="border-b border-line">
+            <div className="flex items-start gap-3 px-2 py-3 sm:px-4">
+                <span className="mt-0.5 shrink-0 rounded-full bg-soft p-1.5 text-accent">
+                    <Icon size={15} aria-label={r.kind === "pilot" ? "Pilot" : "Note"} />
+                </span>
+                <div className="grid min-w-0 flex-1 gap-0.5">
+                    <span className="truncate text-sm font-semibold">{r.title}</span>
+                    <span className="line-clamp-1 text-sm text-muted">{r.body}</span>
+                    {deleted ? (
+                        <span className="text-xs text-muted">
+                            Deleted {dayOnly(r.deletedAt ?? "")} · gone for good on{" "}
+                            {dayOnly(new Date(Date.parse(r.deletedAt ?? "") + kept).toISOString())}
+                        </span>
+                    ) : (
+                        <>
+                            <Facts r={r} />
+                            <LastRun r={r} />
+                        </>
+                    )}
+                </div>
+                {deleted ? (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={page.busy}
+                        onClick={() => page.restore(r)}
+                    >
+                        <RotateCcw size={14} />
+                        Restore
+                    </Button>
+                ) : (
+                    <div className="flex shrink-0 items-center gap-1">
+                        <Switch
+                            aria-label={(r.paused ? "Turn on " : "Pause ") + r.title}
+                            checked={!r.paused}
+                            disabled={page.busy}
+                            onCheckedChange={(on) => page.pause(r, !on)}
+                        />
+                        <IconAction label="Edit" onClick={() => page.edit(r)}>
+                            <Pencil size={15} />
+                        </IconAction>
+                        <IconAction
+                            label="Delete"
+                            disabled={page.busy}
+                            onClick={() => page.remove(r)}
+                        >
+                            <Trash2 size={15} />
+                        </IconAction>
+                    </div>
+                )}
+            </div>
+            {!deleted && (
+                <details
+                    className="pr-4 pb-3 pl-13"
+                    onToggle={(e) => setOpen(e.currentTarget.open)}
+                >
+                    <summary className="w-fit cursor-pointer text-xs font-medium text-accent">
+                        History
+                    </summary>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={page.busy || r.paused}
+                            onClick={() => page.run(r)}
+                        >
+                            <Play size={14} />
+                            Run now
+                        </Button>
+                        {r.chatId && (
+                            <AppLink
+                                className="inline-flex items-center gap-1.5 px-2 text-sm font-medium text-accent"
+                                href={"/pilot?chat=" + r.chatId}
+                            >
+                                <MessageSquare size={14} />
+                                Open chat
+                            </AppLink>
+                        )}
+                    </div>
+                    {open && <RunHistory workspace={workspace} reminder={r.id} />}
+                </details>
+            )}
+        </li>
+    )
+}

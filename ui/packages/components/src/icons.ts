@@ -1,5 +1,7 @@
 export {
     Bell,
+    BellRing,
+    StickyNote,
     Brain,
     Bug,
     Mail,

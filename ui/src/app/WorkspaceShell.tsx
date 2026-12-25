@@ -9,7 +9,9 @@ import { liveChangesOptions } from "../shared/api/hooks/inbox"
 import { projectChangeCountsOptions } from "../shared/api/hooks/projects"
 import { ShowNavigation } from "../shared/lib/navigation"
 import { useReadSync } from "../shared/lib/readSync"
+import { can, useMe } from "../shared/lib/me"
 import {
+    BellRing,
     BookOpen,
     ChevronRight,
     FolderKanban,
@@ -32,6 +34,7 @@ const links = [
     ["Search", "search", Search],
     ["Wiki", "wiki", BookOpen],
     ["Pilot", "pilot", Sparkles],
+    ["Reminders", "reminders", BellRing],
 ] as const
 
 /** How many notices in the inbox are unread, in all and by project. One answer gives both, so they always agree. */
@@ -72,6 +75,7 @@ export function WorkspaceShell({
     workspace?: string
 }) {
     const router = useRouter()
+    const me = useMe().data
     const [nav, setNav] = useState(window.innerWidth >= 1024)
     useEffect(() => {
         const wide = window.matchMedia("(min-width: 1024px)")
@@ -127,28 +131,32 @@ export function WorkspaceShell({
                             </button>
                         </div>
                         <nav aria-label="Workspace">
-                            {links.map(([title, path, Icon]) => (
-                                <AppLink
-                                    className={navLink}
-                                    aria-current={heading === title ? "page" : undefined}
-                                    key={path}
-                                    href={"/" + path}
-                                >
-                                    <Icon size={16} />
-                                    {title}
-                                    {path === "pilot" && (
-                                        <Suspense fallback={null}>
-                                            <PilotDot workspace={workspace} />
-                                        </Suspense>
-                                    )}
-                                    {path === "inbox" && unread > 0 && (
-                                        <span className="ml-auto rounded-sm bg-blue-500/10 px-1.5 text-xs font-medium text-accent">
-                                            {unread > 99 ? "99+" : unread}
-                                            <span className="sr-only"> unread</span>
-                                        </span>
-                                    )}
-                                </AppLink>
-                            ))}
+                            {links
+                                .filter(
+                                    ([, path]) => path !== "reminders" || can(me, "reminders.read"),
+                                )
+                                .map(([title, path, Icon]) => (
+                                    <AppLink
+                                        className={navLink}
+                                        aria-current={heading === title ? "page" : undefined}
+                                        key={path}
+                                        href={"/" + path}
+                                    >
+                                        <Icon size={16} />
+                                        {title}
+                                        {path === "pilot" && (
+                                            <Suspense fallback={null}>
+                                                <PilotDot workspace={workspace} />
+                                            </Suspense>
+                                        )}
+                                        {path === "inbox" && unread > 0 && (
+                                            <span className="ml-auto rounded-sm bg-blue-500/10 px-1.5 text-xs font-medium text-accent">
+                                                {unread > 99 ? "99+" : unread}
+                                                <span className="sr-only"> unread</span>
+                                            </span>
+                                        )}
+                                    </AppLink>
+                                ))}
                         </nav>
                         <AppLink
                             href={"/projects"}

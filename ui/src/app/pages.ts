@@ -4,6 +4,9 @@ import { lazy } from "react"
 export const InboxFeed = lazy(() =>
     import("../features/inbox/InboxFeed").then((m) => ({ default: m.InboxFeed })),
 )
+export const Reminders = lazy(() =>
+    import("../features/reminders/Reminders").then((m) => ({ default: m.Reminders })),
+)
 export const PersonalSettings = lazy(() =>
     import("../features/account/PersonalSettings").then((m) => ({ default: m.PersonalSettings })),
 )
