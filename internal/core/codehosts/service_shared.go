@@ -4,8 +4,6 @@ import (
 	"context"
 
 	"kam/internal/core/codehosts/queries"
-
-	"github.com/google/uuid"
 )
 
 type (
@@ -13,12 +11,6 @@ type (
 	ItemCodeLinksParams = queries.ItemCodeLinksParams
 	ItemCodeLinksRow    = queries.ItemCodeLinksRow
 )
-
-// Keeps a host from being removed while something is saved for it.
-// The host of this kind that is reached through an app.
-func HostOfApp(ctx context.Context, db queries.DBTX, kind string) (uuid.UUID, error) {
-	return queries.New(db).AppHost(ctx, kind)
-}
 
 func CodeHosts(ctx context.Context, db queries.DBTX) ([]CodeHost, error) {
 	return queries.New(db).CodeHosts(ctx)
