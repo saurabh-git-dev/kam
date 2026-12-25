@@ -124,16 +124,16 @@ func (p InteractionPayload) Input(field string) string {
 
 // interactionURL is where Slack sends buttons, menus and forms. Cards offer them only once it is https://.
 func (h Hub) interactionURL() string {
-	return h.core.Addresses().InteractionOrigin + InteractionPath
+	return h.addresses().interaction + InteractionPath
 }
 
 func (h Hub) commandURL() string {
-	return h.core.Addresses().CommandOrigin + CommandPath
+	return h.addresses().command + CommandPath
 }
 
 // eventsURL is where Slack sends its events. They go the way of the interactions.
 func (h Hub) eventsURL() string {
-	return h.core.Addresses().InteractionOrigin + EventsPath
+	return h.addresses().interaction + EventsPath
 }
 
 func (h Hub) slackWorkItemURL(key string, id uuid.UUID) string {

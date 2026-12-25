@@ -23,13 +23,10 @@ type App struct {
 	Email             email.Sender
 	IntegrationCipher *SecretKey
 	// ProviderEnv gives a provider the reader of its own settings in the environment; nil reads none.
-	ProviderEnv                  func(kind string) func(name string) string
-	SlackSignInCallbackOrigin    string
-	SlackCommandRelayEnabled     bool
-	SlackInteractionRelayEnabled bool
-	DB                           *pgxpool.Pool
-	Attachments                  *objectstore.S3
-	Events                       *ProjectEvents
+	ProviderEnv func(kind string) func(name string) string
+	DB          *pgxpool.Pool
+	Attachments *objectstore.S3
+	Events      *ProjectEvents
 	// Keys are the API keys checked a moment ago. StartLiveUpdates clears them when the database says a key changed.
 	Keys *KeyCache
 	// SharedDB is the database that Shared reads. Nil uses DB; a test hands its own.

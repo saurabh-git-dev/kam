@@ -50,7 +50,6 @@ func Lookup(kind string) (Family, bool) {
 // provider.CoreOf[chat.Core]. Who a person is in the service, the provider knows from its own store; core is asked
 // about the person of kam.
 type Core interface {
-	Addresses() Addresses
 	// Can says whether a person has a right of the workspace, such as integrations.manage.
 	Can(ctx context.Context, person uuid.UUID, permission string) (bool, error)
 
@@ -219,12 +218,4 @@ type Attachment struct {
 	Name              string
 	Size              int64
 	MediaType, Digest string
-}
-
-// Addresses are where the service reaches this kam, below each of which the provider has its own addresses: the
-// origin that sign-in and installing come back to, the origin of its commands, and the origin of its interactions and
-// events. Each is the origin of this kam, or of the relay that forwards to it in development, and is https:// once
-// the service can reach it.
-type Addresses struct {
-	CallbackOrigin, CommandOrigin, InteractionOrigin string
 }

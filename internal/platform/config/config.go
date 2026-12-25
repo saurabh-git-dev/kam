@@ -33,7 +33,6 @@ type Config struct {
 
 	Email   Email
 	Storage Storage
-	Slack   Slack
 }
 
 type Email struct {
@@ -44,12 +43,6 @@ type Email struct {
 
 type Storage struct {
 	Endpoint, Bucket, AccessKey, SecretKey, SessionToken, Addressing, Region string
-}
-
-type Slack struct {
-	CallbackOrigin   string
-	CommandRelay     bool
-	InteractionRelay bool
 }
 
 // What KAM_CONTENT_SECURITY_POLICY can say.
@@ -78,11 +71,6 @@ func FromEnv() Config {
 			SessionToken: env("KAM_S3_SESSION_TOKEN"),
 			Addressing:   env("KAM_S3_ADDRESSING"),
 			Region:       env("KAM_S3_REGION"),
-		},
-		Slack: Slack{
-			CallbackOrigin:   strings.TrimRight(env("KAM_SLACK_SIGN_IN_CALLBACK_ORIGIN"), "/"),
-			CommandRelay:     env("KAM_SLACK_COMMAND_RELAY_ENABLED") == "true",
-			InteractionRelay: env("KAM_SLACK_INTERACTION_RELAY_ENABLED") == "true",
 		},
 	}
 	c.Email.Provider = env("KAM_EMAIL_PROVIDER")
@@ -173,16 +161,6 @@ func (c *Config) CheckServer() error {
 	host := u.Hostname()
 	if u.Scheme != "https" && !(u.Scheme == "http" && (host == "localhost" || host == "127.0.0.1" || host == "::1")) {
 		return errors.New("KAM_ORIGIN requires HTTPS except on loopback")
-	}
-	if c.Slack.CallbackOrigin != "" {
-		callback, err := url.Parse(c.Slack.CallbackOrigin)
-		if err != nil || callback.Scheme != "https" || callback.Hostname() == "" || callback.Path != "" ||
-			callback.RawQuery != "" || callback.ForceQuery || callback.Fragment != "" || callback.User != nil {
-			return errors.New("KAM_SLACK_SIGN_IN_CALLBACK_ORIGIN must be an HTTPS origin")
-		}
-	}
-	if c.Slack.CommandRelay && c.Slack.CallbackOrigin == "" {
-		return errors.New("Slack command relay requires KAM_SLACK_SIGN_IN_CALLBACK_ORIGIN")
 	}
 	return nil
 }

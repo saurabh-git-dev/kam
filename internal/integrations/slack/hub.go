@@ -105,7 +105,7 @@ func (h Hub) open(sealed []byte, scope func(string) []byte) ([]byte, error) {
 }
 
 func (h Hub) SignInRedirect() string {
-	return h.core.Addresses().CallbackOrigin + callbackPath
+	return h.addresses().callback + callbackPath
 }
 
 func (h handlers) itemError(c *gin.Context, err error) {

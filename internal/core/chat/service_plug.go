@@ -49,22 +49,6 @@ type chatCore struct {
 	kind string
 }
 
-// Addresses are where the service reaches this kam. Sign-in and installing come back to the callback origin when one
-// is set, and commands, interactions and events go through it when they are relayed.
-func (c chatCore) Addresses() chat.Addresses {
-	at := chat.Addresses{CallbackOrigin: c.s.SlackSignInCallbackOrigin, CommandOrigin: c.s.Origin, InteractionOrigin: c.s.Origin}
-	if at.CallbackOrigin == "" {
-		at.CallbackOrigin = c.s.Origin
-	}
-	if c.s.SlackCommandRelayEnabled && c.s.SlackSignInCallbackOrigin != "" {
-		at.CommandOrigin = c.s.SlackSignInCallbackOrigin
-	}
-	if c.s.SlackInteractionRelayEnabled && c.s.SlackCommandRelayEnabled {
-		at.InteractionOrigin = c.s.SlackSignInCallbackOrigin
-	}
-	return at
-}
-
 func (c chatCore) Can(ctx context.Context, person uuid.UUID, permission string) (bool, error) {
 	return c.s.Shared().Can(ctx, shared.CanParams{PersonID: person, Permission: permission})
 }
