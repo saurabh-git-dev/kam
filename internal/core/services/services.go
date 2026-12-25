@@ -21,6 +21,7 @@ import (
 	"kam/internal/core/items"
 	"kam/internal/core/notifications"
 	"kam/internal/core/pilot"
+	"kam/internal/core/reminders"
 	"kam/internal/core/settings"
 	"kam/internal/core/webhooks"
 )
@@ -42,6 +43,7 @@ type Core struct {
 	AI            ai.Service
 	Pilot         pilot.Service
 	Releases      *settings.Releases
+	Reminders     reminders.Service
 	StepUp        access.StepUp
 	Webhooks      webhooks.Service
 }
@@ -60,6 +62,7 @@ func New(a *app.App) *Core {
 		Inbox:         inbox.NewService(a),
 		OAuth:         oauth.New(a),
 		Releases:      settings.NewReleases(a),
+		Reminders:     reminders.NewService(a),
 		StepUp:        access.NewStepUp(a),
 		Webhooks:      webhooks.NewService(a),
 		AI:            ai.NewService(a),

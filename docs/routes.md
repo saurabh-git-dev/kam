@@ -338,6 +338,19 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/projects/:key/modules/:module/remove` | `internal/core/board/handlers_modules.go` `DeletePlan` |  | 204 |
 | POST `/api/v1/projects/:key/modules/:module/items` | `internal/core/board/handlers_modules.go` `SetModuleItems` | board.SetModuleItemsInput | 204 |
 
+## reminders
+
+| Route | Handler | Reads | Answers |
+| --- | --- | --- | --- |
+| GET `/api/v1/reminders` | `internal/core/reminders/handlers.go` `ListReminders` | reminders.ListQuery | 200 base.Page[core/reminders.Reminder] |
+| POST `/api/v1/reminders` | `internal/core/reminders/handlers.go` `AddReminder` | reminders.ReminderInput | 201 reminders.Reminder |
+| POST `/api/v1/reminders/preview` | `internal/core/reminders/handlers.go` `PreviewReminder` | reminders.PreviewInput | 200 reminders.Preview |
+| GET `/api/v1/reminders/:reminder` | `internal/core/reminders/handlers.go` `ShowReminder` |  | 200 reminders.Reminder |
+| POST `/api/v1/reminders/:reminder` | `internal/core/reminders/handlers.go` `ChangeReminder` | reminders.ReminderChange | 200 reminders.Reminder |
+| POST `/api/v1/reminders/:reminder/remove` | `internal/core/reminders/handlers.go` `RemoveReminder` |  | 200 reminders.Reminder |
+| POST `/api/v1/reminders/:reminder/restore` | `internal/core/reminders/handlers.go` `RestoreReminder` |  | 200 reminders.Reminder |
+| GET `/api/v1/reminders/:reminder/runs` | `internal/core/reminders/handlers.go` `ReminderRuns` | reminders.RunsQuery | 200 base.Page[core/reminders.Run] |
+
 ## settings
 
 | Route | Handler | Reads | Answers |

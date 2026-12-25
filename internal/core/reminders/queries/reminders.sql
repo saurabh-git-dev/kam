@@ -1,0 +1,60 @@
+-- Every query takes the owner: a reminder is only ever read or changed by the person who made it.
+
+-- name: OwnerZone :one
+SELECT time_zone FROM people WHERE id=sqlc.arg(person)::uuid;
+
+-- name: ReadableProjects :many
+-- The projects of these keys the person may read; the rest are left out.
+SELECT p.id,p.key FROM projects p WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND project_can(p.id,sqlc.arg(person)::uuid,'project.read');
+
+-- name: AddReminder :one
+INSERT INTO reminders(person_id,kind,title,body,projects,schedule,time_zone,ends_on,channels,ignore_quiet,paused,next_at,created_via)
+VALUES(sqlc.arg(person)::uuid,sqlc.arg(kind),sqlc.arg(title),sqlc.arg(body),sqlc.arg(projects)::uuid[],sqlc.arg(schedule)::jsonb,
+ sqlc.arg(time_zone),sqlc.narg(ends_on)::date,sqlc.arg(channels)::text[],sqlc.arg(ignore_quiet),sqlc.arg(paused),sqlc.narg(next_at)::timestamptz,sqlc.arg(created_via))
+RETURNING id;
+
+-- name: ChangeReminder :execrows
+-- A change starts the count of failed runs again.
+UPDATE reminders SET title=sqlc.arg(title),body=sqlc.arg(body),projects=sqlc.arg(projects)::uuid[],schedule=sqlc.arg(schedule)::jsonb,
+ time_zone=sqlc.arg(time_zone),ends_on=sqlc.narg(ends_on)::date,channels=sqlc.arg(channels)::text[],ignore_quiet=sqlc.arg(ignore_quiet),
+ paused=sqlc.arg(paused),failures=0,next_at=sqlc.narg(next_at)::timestamptz,updated_at=now()
+WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at IS NULL;
+
+-- name: RemoveReminder :execrows
+UPDATE reminders SET deleted_at=now(),next_at=NULL,updated_at=now()
+WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at IS NULL;
+
+-- name: RestoreReminder :execrows
+-- Only within the 90 days a removed reminder is kept.
+UPDATE reminders SET deleted_at=NULL,failures=0,next_at=sqlc.narg(next_at)::timestamptz,updated_at=now()
+WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at>now()-interval '90 days';
+
+-- name: ActivePilotReminders :one
+-- The person's Pilot reminders that still run, besides the one being saved.
+SELECT count(*)::int FROM reminders
+WHERE person_id=sqlc.arg(person)::uuid AND kind='pilot' AND deleted_at IS NULL AND NOT paused AND next_at IS NOT NULL AND id<>sqlc.arg(skip)::uuid;
+
+-- name: Reminders :many
+-- The person's reminders, or those removed in the last 90 days, each with its last run. Of the project scope only the
+-- projects the owner may still read are named.
+SELECT r.id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone,r.ends_on,r.channels,r.ignore_quiet,r.paused,
+ r.failures,r.next_at,r.chat_id,r.created_via,r.created_at,r.updated_at,r.deleted_at,
+ ARRAY(SELECT p.key FROM projects p WHERE p.id=ANY(r.projects) AND project_can(p.id,r.person_id,'project.read') ORDER BY p.key)::text[] AS project_keys,
+ last.due_at AS last_at,coalesce(last.status,'')::text AS last_status,coalesce(last.reason,'')::text AS last_reason,
+ coalesce((SELECT sum(u.cost) FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=last.request_id),0)::float8 AS last_cost
+FROM reminders r JOIN people o ON o.id=r.person_id
+LEFT JOIN LATERAL (SELECT x.due_at,x.status,x.reason,x.request_id FROM reminder_runs x WHERE x.reminder_id=r.id ORDER BY x.due_at DESC LIMIT 1) last ON true
+WHERE r.person_id=sqlc.arg(person)::uuid
+ AND (sqlc.narg(id)::uuid IS NULL OR r.id=sqlc.narg(id)::uuid)
+ AND (sqlc.narg(removed)::boolean IS NULL OR (r.deleted_at IS NOT NULL)=sqlc.narg(removed)::boolean)
+ AND (r.deleted_at IS NULL OR r.deleted_at>now()-interval '90 days')
+ORDER BY r.created_at,r.id;
+
+-- name: ReminderRuns :many
+-- The history of one of the person's reminders, newest first.
+SELECT x.id,x.due_at,x.status,x.reason,x.body,x.message_id,x.read_at,x.created_at,
+ coalesce((SELECT sum(u.cost) FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=x.request_id),0)::float8 AS cost
+FROM reminder_runs x
+WHERE x.reminder_id=sqlc.arg(reminder)::uuid AND x.person_id=sqlc.arg(person)::uuid
+ AND (sqlc.narg(before)::bigint IS NULL OR x.id<sqlc.narg(before)::bigint)
+ORDER BY x.id DESC LIMIT 50;

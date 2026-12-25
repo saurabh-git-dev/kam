@@ -260,3 +260,9 @@ func minTime(a, b time.Time) time.Time {
 	}
 	return b
 }
+
+// WallClock is the person's clock time at now, kept in UTC, as the rules read it.
+func WallClock(now time.Time, zone *time.Location) time.Time { return wallClock(now, zone) }
+
+// InZone is the moment of a clock time in the zone, as the rules read it.
+func InZone(wall time.Time, zone *time.Location) time.Time { return inZone(wall, zone) }

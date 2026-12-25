@@ -20,6 +20,7 @@ import (
 	"kam/internal/core/people"
 	"kam/internal/core/pilot"
 	"kam/internal/core/projects"
+	"kam/internal/core/reminders"
 	"kam/internal/core/services"
 	"kam/internal/core/settings"
 	"kam/internal/core/webhooks"
@@ -41,6 +42,7 @@ type controllers struct {
 	AI            ai.Handlers
 	Pilot         pilot.Handlers
 	Projects      projects.Handlers
+	Reminders     reminders.Handlers
 	Imports       imports.Handlers
 	Settings      settings.Handlers
 	People        people.Handlers
@@ -68,6 +70,7 @@ func newControllers(c *services.Core) controllers {
 		AI:            ai.NewHandlers(b, c.AI),
 		Pilot:         pilot.NewHandlers(b, c.Pilot),
 		Projects:      projects.NewHandlers(b, c.Bots),
+		Reminders:     reminders.NewHandlers(b, c.Reminders),
 		Settings:      settings.NewHandlers(b, c.Accounts, c.Chat, c.Releases),
 		People:        people.NewHandlers(b, c.Accounts, c.Chat),
 		Backups:       backups.NewHandlers(b, c.Backups),
