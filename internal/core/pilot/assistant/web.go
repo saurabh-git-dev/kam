@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Web says which websites Pilot may read. Anthropic fetches the pages, so nothing inside this network can be reached, and only
+// Web says which websites Pilot may read. The provider fetches the pages, so nothing inside this network can be reached, and only
 // addresses that someone gave, that a search found or that were read before are opened. A page can therefore not make up an address to send data to.
 type Web struct {
 	On bool

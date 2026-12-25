@@ -94,25 +94,23 @@ Content-Type: application/json
   ]
 }
 
-POST https://api.openai.com/v1/chat/completions
+POST https://api.openai.com/v1/responses
 Authorization: Bearer sk-golden
 Content-Type: application/json
 
 {
-  "max_completion_tokens": 500,
-  "messages": [
+  "input": [
     {
-      "role": "system",
-      "content": "Summarize."
-    },
-    {
-      "role": "user",
-      "content": "Text"
+      "content": "Text",
+      "role": "user"
     }
   ],
-  "model": "maker/good",
-  "response_format": {
-    "json_schema": {
+  "instructions": "Summarize.",
+  "max_output_tokens": 500,
+  "model": "gpt-6.2-sol",
+  "store": false,
+  "text": {
+    "format": {
       "name": "answer",
       "schema": {
         "additionalProperties": false,
@@ -126,16 +124,15 @@ Content-Type: application/json
         ],
         "type": "object"
       },
-      "strict": true
-    },
-    "type": "json_schema"
-  },
-  "store": false
+      "strict": true,
+      "type": "json_schema"
+    }
+  }
 }
 
 result: {
   "Text": "{\"summary\":\"S\"}",
-  "Model": "maker/good-1",
+  "Model": "gpt-6.2-sol-2026-11-01",
   "Usage": {
     "Input": 50,
     "Output": 10,

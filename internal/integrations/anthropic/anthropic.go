@@ -186,7 +186,11 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 	client := client(s)
 	messages := make([]anthropic.BetaMessageParam, 0, len(turn.History))
 	for _, message := range turn.History {
-		raw := fmt.Sprintf(`{"role":%q,"content":%s}`, message.Role, message.Content)
+		content, err := ownWeb(message.Content)
+		if err != nil {
+			return inference.Reply{}, err
+		}
+		raw := fmt.Sprintf(`{"role":%q,"content":%s}`, message.Role, content)
 		messages = append(messages, param.Override[anthropic.BetaMessageParam](json.RawMessage(raw)))
 	}
 	params := anthropic.BetaMessageNewParams{

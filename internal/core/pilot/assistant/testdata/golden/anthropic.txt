@@ -58,7 +58,7 @@ Content-Type: application/json
       "content": [
         {
           "type": "server_tool_use",
-          "id": "srv_1",
+          "id": "srvtoolu_1",
           "name": "web_fetch",
           "input": {
             "url": "https://docs.example.com/a"
@@ -66,7 +66,7 @@ Content-Type: application/json
         },
         {
           "type": "web_fetch_tool_result",
-          "tool_use_id": "srv_1",
+          "tool_use_id": "srvtoolu_1",
           "content": {
             "type": "web_fetch_result",
             "url": "https://docs.example.com/a",
@@ -891,7 +891,7 @@ Content-Type: application/json
       "content": [
         {
           "type": "server_tool_use",
-          "id": "srv_1",
+          "id": "srvtoolu_1",
           "name": "web_fetch",
           "input": {
             "url": "https://docs.example.com/a"
@@ -899,7 +899,7 @@ Content-Type: application/json
         },
         {
           "type": "web_fetch_tool_result",
-          "tool_use_id": "srv_1",
+          "tool_use_id": "srvtoolu_1",
           "content": {
             "type": "web_fetch_result",
             "url": "https://docs.example.com/a",
@@ -1697,7 +1697,7 @@ result: {
       "type": "text"
     },
     {
-      "id": "srv_2",
+      "id": "srvtoolu_2",
       "input": {
         "query": "kam docs"
       },
@@ -1714,7 +1714,7 @@ result: {
           "type": "web_search_result"
         }
       ],
-      "tool_use_id": "srv_2",
+      "tool_use_id": "srvtoolu_2",
       "type": "web_search_tool_result"
     },
     {
@@ -1735,7 +1735,7 @@ result: {
   "Paused": false,
   "Full": false,
   "Stop": "tool_use",
-  "Read": 184,
+  "Read": 189,
   "Calls": [
     {
       "ID": "toolu_2",
@@ -1770,11 +1770,11 @@ result: [
 ]
 result: [
   {
-    "id": "srv_2",
+    "id": "srvtoolu_2",
     "text": "Searched the web for “kam docs”"
   },
   {
-    "id": "srv_2",
+    "id": "srvtoolu_2",
     "text": "Searched the web for “kam docs”"
   }
 ]

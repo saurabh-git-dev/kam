@@ -65,7 +65,8 @@ type chatCall struct {
 	} `json:"function"`
 }
 
-func (a Adapter) send(ctx context.Context, s inference.Settings, method, path string, body any) (*http.Response, error) {
+// Send makes a request with the key, and turns an answer other than 200 into an error.
+func (a Adapter) Send(ctx context.Context, s inference.Settings, method, path string, body any) (*http.Response, error) {
 	var raw io.Reader
 	if body != nil {
 		text, err := json.Marshal(body)
@@ -101,7 +102,7 @@ func (a Adapter) send(ctx context.Context, s inference.Settings, method, path st
 }
 
 func (a Adapter) Models(ctx context.Context, s inference.Settings) ([]inference.ModelInfo, error) {
-	res, err := a.send(ctx, s, "GET", "/models", nil)
+	res, err := a.Send(ctx, s, "GET", "/models", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -148,7 +149,7 @@ func otherFormat(system string, history []inference.Message) ([]chatMessage, err
 				call.Function.Name, call.Function.Arguments = block.Name, string(block.Input)
 				one.Calls = append(one.Calls, call)
 			case "tool_result":
-				text, err := resultText(block.Content)
+				text, err := ResultText(block.Content)
 				if err != nil {
 					return nil, err
 				}
@@ -162,9 +163,9 @@ func otherFormat(system string, history []inference.Message) ([]chatMessage, err
 	return out, nil
 }
 
-// resultText is the text of a tool's result. An image or a PDF beside it is left out, because a tool's answer is only
+// ResultText is the text of a tool's result. An image or a PDF beside it is left out, because a tool's answer is only
 // text in this format.
-func resultText(content json.RawMessage) (string, error) {
+func ResultText(content json.RawMessage) (string, error) {
 	var text string
 	if json.Unmarshal(content, &text) == nil {
 		return text, nil
@@ -210,13 +211,13 @@ func (a Adapter) used(raw json.RawMessage) inference.Usage {
 	return inference.Usage{Input: usage.Prompt, Output: usage.Completion, CacheRead: usage.Details.Cached, CacheWrite: usage.Details.Write}
 }
 
-// smallLimit is for models that can't write as much as Pilot allows. The service only says so when it is asked for more.
-const smallLimit = 16_000
+// SmallLimit is for models that can't write as much as Pilot allows. The service only says so when it is asked for more.
+const SmallLimit = 16_000
 
-func tooManyTokens(err error) bool {
+func TooManyTokens(err error) bool {
 	var refusal *inference.APIError
 	return errors.As(err, &refusal) && refusal.Status == 400 &&
-		(strings.Contains(refusal.Text, "max_tokens") || strings.Contains(refusal.Text, "max_completion_tokens"))
+		(strings.Contains(refusal.Text, "max_tokens") || strings.Contains(refusal.Text, "max_completion_tokens") || strings.Contains(refusal.Text, "max_output_tokens"))
 }
 
 func says(reasoning json.RawMessage) bool {
@@ -254,10 +255,10 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 		body["tool_choice"] = "none"
 	}
 	started := time.Now()
-	res, err := a.send(ctx, s, "POST", "/chat/completions", body)
-	if tooManyTokens(err) && turn.MaxTokens > smallLimit {
-		a.Limit(body, smallLimit)
-		res, err = a.send(ctx, s, "POST", "/chat/completions", body)
+	res, err := a.Send(ctx, s, "POST", "/chat/completions", body)
+	if TooManyTokens(err) && turn.MaxTokens > SmallLimit {
+		a.Limit(body, SmallLimit)
+		res, err = a.Send(ctx, s, "POST", "/chat/completions", body)
 	}
 	if err != nil {
 		return inference.Reply{}, err
@@ -413,7 +414,7 @@ func (a Adapter) Complete(ctx context.Context, s inference.Settings, request inf
 	if request.Schema != nil {
 		body["response_format"] = map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "answer", "strict": true, "schema": request.Schema}}
 	}
-	res, err := a.send(ctx, s, "POST", "/chat/completions", body)
+	res, err := a.Send(ctx, s, "POST", "/chat/completions", body)
 	if err != nil {
 		return inference.Answer{}, err
 	}

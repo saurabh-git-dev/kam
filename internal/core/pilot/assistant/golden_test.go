@@ -134,7 +134,7 @@ var goldenHistory = []Message{
 	{Role: "user", Content: json.RawMessage(`[{"type":"text","text":"<context>today</context>"},{"type":"text","text":"What is TST-1?"}]`)},
 	{Role: "assistant", Content: json.RawMessage(`[{"type":"thinking","thinking":"","signature":"sig"},{"type":"text","text":"Looking."},{"type":"tool_use","id":"toolu_1","name":"get_item","input":{"key":"TST-1"}}]`)},
 	{Role: "user", Content: json.RawMessage(`[{"type":"tool_result","tool_use_id":"toolu_1","content":"TST-1: Start"}]`)},
-	{Role: "assistant", Content: json.RawMessage(`[{"type":"server_tool_use","id":"srv_1","name":"web_fetch","input":{"url":"https://docs.example.com/a"}},{"type":"web_fetch_tool_result","tool_use_id":"srv_1","content":{"type":"web_fetch_result","url":"https://docs.example.com/a","content":{"type":"document","source":{"type":"text","media_type":"text/plain","data":"A"},"title":"Docs"}}},{"type":"text","text":"It is started."}]`)},
+	{Role: "assistant", Content: json.RawMessage(`[{"type":"server_tool_use","id":"srvtoolu_1","name":"web_fetch","input":{"url":"https://docs.example.com/a"}},{"type":"web_fetch_tool_result","tool_use_id":"srvtoolu_1","content":{"type":"web_fetch_result","url":"https://docs.example.com/a","content":{"type":"document","source":{"type":"text","media_type":"text/plain","data":"A"},"title":"Docs"}}},{"type":"text","text":"It is started."}]`)},
 	{Role: "user", Content: json.RawMessage(`[{"type":"text","text":"And now?"}]`)},
 }
 
@@ -151,8 +151,8 @@ func TestGoldenClaude(t *testing.T) {
 		claudeStream("tool_use",
 			`{"type":"thinking","thinking":"","signature":"sig2"}`, `{"type":"thinking_delta","thinking":"Which item?"}`,
 			`{"type":"text","text":""}`, `{"type":"text_delta","text":"Let me look."}`,
-			`{"type":"server_tool_use","id":"srv_2","name":"web_search","input":{}}`, `{"type":"input_json_delta","partial_json":"{\"query\":\"kam docs\"}"}`,
-			`{"type":"web_search_tool_result","tool_use_id":"srv_2","content":[{"type":"web_search_result","url":"https://docs.example.com","title":"Docs","encrypted_content":"x","page_age":null}]}`, ``,
+			`{"type":"server_tool_use","id":"srvtoolu_2","name":"web_search","input":{}}`, `{"type":"input_json_delta","partial_json":"{\"query\":\"kam docs\"}"}`,
+			`{"type":"web_search_tool_result","tool_use_id":"srvtoolu_2","content":[{"type":"web_search_result","url":"https://docs.example.com","title":"Docs","encrypted_content":"x","page_age":null}]}`, ``,
 			`{"type":"text","text":""}`, `{"type":"text_delta","text":"Found it."}`,
 			`{"type":"tool_use","id":"toolu_2","name":"get_item","input":{}}`, `{"type":"input_json_delta","partial_json":"{\"key\":\"TST-2\"}"}`),
 		claudeStream("end_turn", `{"type":"text","text":""}`, `{"type":"text_delta","text":"Done."}`),
@@ -176,41 +176,82 @@ func TestGoldenClaude(t *testing.T) {
 	golden(t, "anthropic", g, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, checkErr, badErr, Failure(badErr), errors.Is(badErr, ErrKey))
 }
 
-func TestGoldenCompatible(t *testing.T) {
-	for _, kind := range []string{"openai"} {
-		t.Run(kind, func(t *testing.T) {
-			g := &goldenTransport{t: t}
-			g.answers = append(g.answers,
-				`{"data":[{"id":"maker/good","name":"Good","pricing":{"prompt":"0.000002","completion":"0.00001"},"supported_parameters":["tools"]},{"id":"maker/plain","name":"Plain","pricing":{"prompt":"0","completion":"0"},"supported_parameters":[]},{"id":"openrouter/auto","pricing":{"prompt":"-1","completion":"-1"},"supported_parameters":["tools"]}]}`,
-				chunks(`{"model":"maker/good-1","choices":[{"delta":{"role":"assistant","content":"Let me "}}]}`,
-					`{"choices":[{"delta":{"content":"look.","tool_calls":[{"index":0,"id":"call_1","function":{"name":"get_item","arguments":""}}]}}]}`,
-					`{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"key\":\"TST-2\"}"}}]}}]}`,
-					`{"choices":[{"delta":{},"finish_reason":"tool_calls"}]}`, `{"choices":[],"usage":{"prompt_tokens":1000,"completion_tokens":100,"cost":0.0123}}`),
-				chunks(`{"model":"maker/good-1","choices":[{"delta":{"content":"Done."},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5}}`),
-				`{"model":"maker/good-1","choices":[{"message":{"content":"{\"summary\":\"S\"}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`,
-				`429 {"error":{"message":"Slow down"}}`,
-			)
-			one := Provider{Kind: kind, Key: "sk-golden", Model: "maker/good"}
-			p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{one}, Instructions: "Be brief."}
-			models, modelsErr := one.model().Models(t.Context(), one.settings(p.HTTP))
-			var heard []string
-			reply, err := p.Chat(t.Context(), goldenHistory, Web{On: true}, goldenOffers, false, Hears{Said: func(text string) { heard = append(heard, text) }})
-			last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, Hears{Said: func(string) {}})
-			answer, answerErr := p.Complete(t.Context(), goldenRequest())
-			_, busyErr := p.Complete(t.Context(), goldenRequest())
-			golden(t, kind, g, models, modelsErr, reply, err, heard, last, lastErr, answer, answerErr, busyErr, Failure(busyErr), Explain(busyErr), Reason(busyErr))
-		})
+func responsesStream(events ...string) string {
+	var out strings.Builder
+	for _, one := range events {
+		var kind struct{ Type string }
+		_ = json.Unmarshal([]byte(one), &kind)
+		fmt.Fprintf(&out, "event: %s\ndata: %s\n\n", kind.Type, one)
 	}
+	return out.String()
+}
+
+const openAIUsage = `"usage":{"input_tokens":1000,"input_tokens_details":{"cached_tokens":300},"output_tokens":100,"output_tokens_details":{"reasoning_tokens":40}}`
+
+func TestGoldenOpenAI(t *testing.T) {
+	search := `{"type":"web_search_call","id":"ws_1","status":"completed","action":{"type":"search","query":"kam docs","sources":[{"type":"url","url":"https://docs.example.com"}]}}`
+	page := `{"type":"web_search_call","id":"ws_2","status":"completed","action":{"type":"open_page","url":"https://docs.example.com/a"}}`
+	said := `{"type":"message","id":"msg_1","status":"completed","role":"assistant","content":[{"type":"output_text","text":"Found it.","annotations":[{"type":"url_citation","start_index":0,"end_index":5,"url":"https://docs.example.com","title":"Docs"}]}]}`
+	call := `{"type":"function_call","id":"fc_1","status":"completed","call_id":"call_2","name":"get_item","arguments":"{\"key\":\"TST-2\"}"}`
+	g := &goldenTransport{t: t, answers: []string{
+		`{"data":[{"id":"gpt-6.2-sol"},{"id":"gpt-6-luna"}]}`,
+		responsesStream(
+			`{"type":"response.created","response":{"model":"gpt-6.2-sol","status":"in_progress","output":[]}}`,
+			`{"type":"response.output_item.added","output_index":0,"item":{"type":"reasoning","id":"rs_1","summary":[]}}`,
+			`{"type":"response.reasoning_summary_part.added","output_index":0,"summary_index":0}`,
+			`{"type":"response.reasoning_summary_text.delta","output_index":0,"summary_index":0,"delta":"Which item?"}`,
+			`{"type":"response.output_item.done","output_index":0,"item":{"type":"reasoning","id":"rs_1","summary":[{"type":"summary_text","text":"Which item?"}]}}`,
+			`{"type":"response.output_item.added","output_index":1,"item":{"type":"web_search_call","id":"ws_1","status":"in_progress"}}`,
+			`{"type":"response.web_search_call.completed","output_index":1,"item_id":"ws_1"}`,
+			`{"type":"response.output_item.done","output_index":1,"item":`+search+`}`,
+			`{"type":"response.output_item.added","output_index":2,"item":{"type":"web_search_call","id":"ws_2","status":"in_progress"}}`,
+			`{"type":"response.output_item.done","output_index":2,"item":`+page+`}`,
+			`{"type":"response.output_item.added","output_index":3,"item":{"type":"message","id":"msg_1","role":"assistant","content":[]}}`,
+			`{"type":"response.output_text.delta","output_index":3,"content_index":0,"delta":"Found "}`,
+			`{"type":"response.output_text.delta","output_index":3,"content_index":0,"delta":"it."}`,
+			`{"type":"response.output_item.done","output_index":3,"item":`+said+`}`,
+			`{"type":"response.output_item.added","output_index":4,"item":{"type":"function_call","id":"fc_1","call_id":"call_2","name":"get_item","arguments":""}}`,
+			`{"type":"response.function_call_arguments.delta","output_index":4,"delta":"{\"key\":\"TST-2\"}"}`,
+			`{"type":"response.output_item.done","output_index":4,"item":`+call+`}`,
+			`{"type":"response.completed","response":{"model":"gpt-6.2-sol-2026-11-01","status":"completed","output":[{"type":"reasoning","id":"rs_1","summary":[]},`+search+`,`+page+`,`+said+`,`+call+`],`+openAIUsage+`}}`,
+		),
+		responsesStream(
+			`{"type":"response.created","response":{"model":"gpt-6.2-sol","status":"in_progress","output":[]}}`,
+			`{"type":"response.output_item.added","output_index":0,"item":{"type":"message","id":"msg_2","role":"assistant","content":[]}}`,
+			`{"type":"response.output_text.delta","output_index":0,"content_index":0,"delta":"Done, but"}`,
+			`{"type":"response.incomplete","response":{"model":"gpt-6.2-sol-2026-11-01","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[{"type":"message","id":"msg_2","status":"incomplete","role":"assistant","content":[{"type":"output_text","text":"Done, but"}]}],`+openAIUsage+`}}`,
+		),
+		`{"model":"gpt-6.2-sol-2026-11-01","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"summary\":\"S\"}"}]}],"usage":{"input_tokens":50,"output_tokens":10}}`,
+		`{"model":"gpt-6.2-sol-2026-11-01","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"refusal","refusal":"No."}]}],"usage":{"input_tokens":50,"output_tokens":3}}`,
+		`429 {"error":{"message":"Slow down"}}`,
+	}}
+	history := append(slices.Clone(goldenHistory), Message{Role: "assistant", Content: json.RawMessage(`[{"type":"server_tool_use","id":"ws_0","name":"web_search","input":{"query":"kam"}},{"type":"web_search_tool_result","tool_use_id":"ws_0","content":[{"type":"web_search_result","url":"https://kam.example.com","title":""}]},{"type":"text","text":"It is kam."}]`)},
+		Message{Role: "user", Content: json.RawMessage(`[{"type":"text","text":"Thanks."}]`)})
+	one := Provider{Kind: "openai", Key: "sk-golden", Model: "gpt-6.2-sol", Effort: "high", MaxOutput: 64_000}
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{one}, Instructions: "Be brief."}
+	models, modelsErr := one.model().Models(t.Context(), one.settings(p.HTTP))
+	var heard []string
+	var steps []Step
+	var thought []bool
+	reply, err := p.Chat(t.Context(), history, Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
+		Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step Step, running bool) { steps = append(steps, step) }})
+	p.List[0].Effort = ""
+	last, lastErr := p.Chat(t.Context(), goldenHistory, Web{}, nil, true, Hears{Said: func(string) {}})
+	p.List[0].Effort = "low"
+	answer, answerErr := p.Complete(t.Context(), goldenRequest())
+	declined, declinedErr := p.Complete(t.Context(), goldenRequest())
+	_, busyErr := p.Complete(t.Context(), goldenRequest())
+	golden(t, "openai", g, models, modelsErr, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, declined, declinedErr, busyErr, Failure(busyErr), Explain(busyErr), Reason(busyErr))
 }
 
 func TestGoldenFallback(t *testing.T) {
 	g := &goldenTransport{t: t, answers: []string{
 		`529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`,
 		`529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}`,
-		`{"model":"maker/good-1","choices":[{"message":{"content":"{\"summary\":\"S\"}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`,
+		`{"model":"gpt-6.2-sol-2026-11-01","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"summary\":\"S\"}"}]}],"usage":{"input_tokens":50,"output_tokens":10}}`,
 	}}
 	var reports []string
-	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "low"}, {Kind: "openai", Key: "sk-golden", Model: "maker/good"}},
+	p := Providers{HTTP: &http.Client{Transport: g}, List: []Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "low"}, {Kind: "openai", Key: "sk-golden", Model: "gpt-6.2-sol"}},
 		Report: func(one Provider, failure string, err error) {
 			reports = append(reports, fmt.Sprintf("%s %q %v", one.Kind, failure, Reason(err)))
 		}}

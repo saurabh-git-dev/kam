@@ -49,7 +49,7 @@ func TestAsksForLessWhenTheModelCannotWriteAsMuch(t *testing.T) {
 	a := service(t, &limits, `{"error":{"message":"max_tokens is too large: 32000. This model supports at most 16384."}}`,
 		"data: {\"model\":\"m\",\"choices\":[{\"delta\":{\"content\":\"Done.\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
 	reply, err := ask(t, a, inference.Turn{MaxTokens: 32_000})
-	if err != nil || reply.Text != "Done." || !slices.Equal(limits, []int64{32_000, smallLimit}) {
+	if err != nil || reply.Text != "Done." || !slices.Equal(limits, []int64{32_000, SmallLimit}) {
 		t.Fatalf("%+v, %v, asked for %v", reply, err, limits)
 	}
 }

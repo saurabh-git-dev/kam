@@ -1,4 +1,5 @@
-// Package openai answers Pilot with the API of OpenAI, in the Chat Completions format.
+// Package openai answers Pilot with the Responses API of OpenAI, which has its web search. It lists models and checks
+// keys as other services of the Chat Completions format do.
 package openai
 
 import (
@@ -17,10 +18,7 @@ var models []byte
 type Provider struct{ openaicompat.Adapter }
 
 func New() Provider {
-	return Provider{openaicompat.Adapter{Address: "https://api.openai.com/v1", Limit: func(body map[string]any, limit int64) {
-		// It keeps nothing of the request.
-		body["max_completion_tokens"], body["store"] = limit, false
-	}, Catalog: inference.ReadDefaults(models)}}
+	return Provider{openaicompat.Adapter{Address: "https://api.openai.com/v1", Catalog: inference.ReadDefaults(models)}}
 }
 
 func (Provider) Kind() string { return kind }

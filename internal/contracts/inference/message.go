@@ -179,6 +179,15 @@ func (b WebBlock) Step(result *WebResult) Step {
 	return step
 }
 
+// Note says in a few words what a lookup on the web did. A provider sends back only the web lookups it ran itself,
+// and those of another provider as this note, so that a chat can go on with any of them.
+func (b WebBlock) Note() string {
+	if b.Name == WebFetch {
+		return "(Read " + b.Input.URL + ")"
+	}
+	return "(Searched the web for “" + b.Input.Query + "”)"
+}
+
 func (b WebBlock) OnWeb() bool {
 	return b.Type == "server_tool_use" && (b.Name == WebFetch || b.Name == WebSearch)
 }
