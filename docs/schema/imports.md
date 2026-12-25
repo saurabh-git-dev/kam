@@ -72,7 +72,7 @@ erDiagram
 
 - CHECK ((length(label) <= 300))
 - CHECK ((phase = ANY (ARRAY['fetching'::text, 'mapping'::text, 'importing'::text, 'done'::text, 'failed'::text, 'stopped'::text])))
-- CHECK ((source = ANY (ARRAY['linear'::text, 'jira'::text, 'github'::text, 'csv'::text])))
+- CHECK ((source ~ '^[a-z0-9]{1,40}$'::text))
 - FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 - FOREIGN KEY (started_by) REFERENCES people(id)
 - PRIMARY KEY (id)
