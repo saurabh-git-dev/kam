@@ -28,5 +28,9 @@ func (s Jobs) chatCleanup(ctx context.Context) {
 		log.Printf("Old errors of integrations could not be deleted: %v", err)
 		problem = failed("Deleting old integration errors", err)
 	}
+	if err := s.Reminders.DiscardOld(ctx); err != nil && ctx.Err() == nil {
+		log.Printf("Old reminders could not be deleted: %v", err)
+		problem = failed("Deleting old reminders", err)
+	}
 	s.note(ctx, workCleanup, problem)
 }

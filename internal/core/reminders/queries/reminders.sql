@@ -135,3 +135,10 @@ UPDATE reminders SET next_at=now() WHERE id=sqlc.arg(id)::uuid AND person_id=sql
 
 -- name: May :one
 SELECT can(sqlc.arg(person)::uuid,sqlc.arg(permission)::text)::boolean;
+
+-- name: DiscardOldRuns :execrows
+DELETE FROM reminder_runs WHERE id IN (SELECT id FROM reminder_runs WHERE created_at<now()-interval '90 days' LIMIT 500);
+
+-- name: DiscardRemovedReminders :execrows
+-- Their runs go with them.
+DELETE FROM reminders WHERE id IN (SELECT id FROM reminders WHERE deleted_at<now()-interval '90 days' LIMIT 100);

@@ -119,6 +119,28 @@ func TestPersonalReminders(t *testing.T) {
 		t.Fatalf("restored and on again: %+v %v", back, err)
 	}
 
+	// After 90 days its old runs go, and so does a reminder removed that long ago, with its runs.
+	if _, err := db.Exec(ctx, "UPDATE reminder_runs SET created_at=now()-interval '91 days' WHERE reminder_id=$1", r.ID); err != nil {
+		t.Fatal(err)
+	}
+	gone, err := s.Create(ctx, owner, reminders.Input{Kind: reminders.Note, Title: "Old", Body: "Old", Schedule: schedule})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "UPDATE reminders SET deleted_at=now()-interval '91 days' WHERE id=$1", gone.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DiscardOld(ctx); err != nil || runs() != 0 {
+		t.Fatalf("old runs kept: %d %v", runs(), err)
+	}
+	if _, err := s.Get(ctx, owner, r.ID); err != nil {
+		t.Error("a reminder in use was deleted:", err)
+	}
+	var left int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM reminders WHERE id=$1", gone.ID).Scan(&left); err != nil || left != 0 {
+		t.Errorf("a reminder removed 91 days ago is kept: %d %v", left, err)
+	}
+
 	// A Pilot reminder past the cap is refused.
 	s.PilotCap = func(context.Context) int { return 0 }
 	var refusal reminders.Refusal
