@@ -14,13 +14,19 @@ RUN mkdir -p internal/platform/web/dist && touch internal/platform/web/dist/.git
 
 FROM node:22-bookworm-slim AS web
 # openapi-generator, which writes the API client, runs on Java.
-RUN apt-get update && apt-get install -y --no-install-recommends default-jre-headless && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends default-jre-headless curl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src/ui
 RUN npm install --global pnpm@11.2.2
 COPY ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml ./
 COPY ui/packages/components/package.json ./packages/components/
-COPY ui/packages/api/package.json ./packages/api/
+COPY ui/packages/api/package.json ui/packages/api/openapitools.json ./packages/api/
 RUN pnpm install --frozen-lockfile
+# The generator's jar, which its wrapper looks for in the storageDir of openapitools.json. The wrapper fetches it once
+# and does not try again, so it is fetched here with retries, as in CI.
+RUN version="$(node -p "require('./packages/api/openapitools.json')['generator-cli'].version")" \
+    && mkdir -p /root/.cache/openapi-generator \
+    && curl -fsSL --retry 5 --retry-all-errors -o "/root/.cache/openapi-generator/$version.jar" \
+        "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar"
 COPY ui/ ./
 COPY --from=go /openapi.json /src/docs/openapi.json
 RUN node packages/api/scripts/generate.mjs --without-go
