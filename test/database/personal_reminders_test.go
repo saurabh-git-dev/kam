@@ -128,7 +128,7 @@ func TestPersonalReminders(t *testing.T) {
 }
 
 // TestReminderDeliveries checks where a run goes: the person's default reminder channels unless the reminder names
-// its own, after their quiet hours, and again while a channel asks to wait.
+// its own, whatever their quiet hours, and again while a channel asks to wait.
 func TestReminderDeliveries(t *testing.T) {
 	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
 	if dsn == "" {
@@ -217,24 +217,13 @@ func TestReminderDeliveries(t *testing.T) {
 		t.Fatalf("still pending %q", got)
 	}
 
-	// Quiet hours all day hold the channels, unless the reminder ignores them; the inbox has it at once.
-	exec(`INSERT INTO quiet_hours(person_id,enabled,start_time,end_time) VALUES ($1,true,'00:00','23:59')`, person)
+	// Quiet hours and a snooze of everything do not hold a reminder: the person asked for it at that time.
+	exec(`INSERT INTO quiet_hours(person_id,enabled,start_time,end_time,snoozed_until) VALUES ($1,true,'00:00','23:59',now()+interval '1 day')`, person)
 	exec("UPDATE reminders SET next_at=now()-interval '1 minute' WHERE id=$1", r.ID)
 	if _, err := s.RunDue(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if got, held := pending(r.ID); got != "web" || !held {
+	if got, held := pending(r.ID); got != "web" || held {
 		t.Fatalf("in quiet hours: %q, held %v", got, held)
-	}
-	ignore := true
-	if _, err := s.Edit(ctx, person, r.ID, reminders.Change{IgnoreQuiet: &ignore}); err != nil {
-		t.Fatal(err)
-	}
-	exec("UPDATE reminders SET next_at=now()-interval '2 minutes' WHERE id=$1", r.ID)
-	if _, err := s.RunDue(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if _, held := pending(r.ID); held {
-		t.Fatal("a reminder that ignores quiet hours was held")
 	}
 }

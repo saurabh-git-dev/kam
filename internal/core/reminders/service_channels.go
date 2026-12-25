@@ -6,11 +6,9 @@ import (
 	"time"
 
 	"kam/internal/contracts/notify"
-	"kam/internal/core/notifications/decide"
 	"kam/internal/core/reminders/queries"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -59,31 +57,6 @@ func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, err
 		list[i] = Channel{Key: kind, Name: channel.Name, Default: slices.Contains(defaults, kind)}
 	}
 	return list, nil
-}
-
-// deliverAt is when a run goes to the channels: at once, or when the person's quiet hours end.
-func deliverAt(ctx context.Context, q *queries.Queries, person uuid.UUID, at time.Time, zone *time.Location, ignoreQuiet bool) (time.Time, error) {
-	if ignoreQuiet {
-		return at, nil
-	}
-	row, err := q.QuietHours(ctx, person)
-	if err == pgx.ErrNoRows {
-		return at, nil
-	}
-	if err != nil {
-		return at, err
-	}
-	quiet := decide.Quiet{Enabled: row.Enabled, Start: time.Duration(row.StartMinutes) * time.Minute, End: time.Duration(row.EndMinutes) * time.Minute}
-	for _, d := range row.Days {
-		quiet.Days = append(quiet.Days, int(d))
-	}
-	if row.SnoozedUntil.Valid {
-		quiet.SnoozedUntil = &row.SnoozedUntil.Time
-	}
-	if until, ok := decide.QuietUntil(&quiet, "", at, zone); ok {
-		return until, nil
-	}
-	return at, nil
 }
 
 // retryAfter is the wait before a run is sent again to the channels that asked for it.

@@ -23,7 +23,6 @@ type Reminder struct {
 	Zone          string    `json:"zone" doc:"The time zone it runs in now."`
 	EndsOn        string    `json:"endsOn" doc:"The last date it runs, or empty."`
 	Channels      []string  `json:"channels" doc:"Where it goes besides the inbox."`
-	IgnoreQuiet   bool      `json:"ignoreQuiet" doc:"Whether it goes out during your quiet hours."`
 	Paused        bool      `json:"paused"`
 	// NextAt is null when it is paused, ended or deleted.
 	NextAt     pgtype.Timestamptz `json:"nextAt" doc:"The next run, or null when it is paused, ended or deleted."`
@@ -72,14 +71,14 @@ func reminderOf(row queries.RemindersRow) Reminder {
 	}
 	return Reminder{ID: row.ID, Kind: row.Kind, Title: row.Title, Body: row.Body, Projects: nonNil(row.ProjectKeys), Schedule: schedule,
 		ScheduleWords: schedule.Words(), TimeZone: row.TimeZone, Zone: zone, EndsOn: ends, Channels: nonNil(row.Channels),
-		IgnoreQuiet: row.IgnoreQuiet, Paused: row.Paused, NextAt: row.NextAt, ChatID: row.ChatID, CreatedAt: row.CreatedAt.Time,
+		Paused: row.Paused, NextAt: row.NextAt, ChatID: row.ChatID, CreatedAt: row.CreatedAt.Time,
 		DeletedAt: row.DeletedAt, LastAt: row.LastAt, LastStatus: row.LastStatus, LastReason: row.LastReason, LastCost: row.LastCost}
 }
 
 // input is the reminder as it is now, to change or check again.
 func (r Reminder) input() Input {
 	return Input{Kind: r.Kind, Title: r.Title, Body: r.Body, Projects: r.Projects, Schedule: r.Schedule, TimeZone: r.TimeZone,
-		EndsOn: r.EndsOn, Channels: r.Channels, IgnoreQuiet: r.IgnoreQuiet, Paused: r.Paused}
+		EndsOn: r.EndsOn, Channels: r.Channels, Paused: r.Paused}
 }
 
 func runOf(row queries.ReminderRunsRow) Run {

@@ -29,29 +29,27 @@ type RunsQuery struct {
 
 // ReminderInput is a new reminder.
 type ReminderInput struct {
-	Kind        string   `json:"kind" enum:"note,pilot"`
-	Title       string   `json:"title" check:"max=400"`
-	Body        string   `json:"body" check:"max=20000" doc:"The note's Markdown, or what Pilot should do."`
-	Projects    []string `json:"projects,omitempty" check:"max=100" doc:"Keys of the projects a Pilot reminder looks at; none is every project you can open."`
-	Schedule    Schedule `json:"schedule"`
-	TimeZone    string   `json:"timeZone,omitempty" check:"max=64" doc:"Its own time zone; leave it out to follow yours."`
-	EndsOn      string   `json:"endsOn,omitempty" check:"max=10" doc:"The last date it runs."`
-	Channels    []string `json:"channels,omitempty" check:"max=20" doc:"Where it goes besides the inbox."`
-	IgnoreQuiet bool     `json:"ignoreQuiet,omitempty"`
-	Paused      bool     `json:"paused,omitempty"`
+	Kind     string   `json:"kind" enum:"note,pilot"`
+	Title    string   `json:"title" check:"max=400"`
+	Body     string   `json:"body" check:"max=20000" doc:"The note's Markdown, or what Pilot should do."`
+	Projects []string `json:"projects,omitempty" check:"max=100" doc:"Keys of the projects a Pilot reminder looks at; none is every project you can open."`
+	Schedule Schedule `json:"schedule"`
+	TimeZone string   `json:"timeZone,omitempty" check:"max=64" doc:"Its own time zone; leave it out to follow yours."`
+	EndsOn   string   `json:"endsOn,omitempty" check:"max=10" doc:"The last date it runs."`
+	Channels []string `json:"channels,omitempty" check:"max=20" doc:"Where it goes besides the inbox."`
+	Paused   bool     `json:"paused,omitempty"`
 }
 
 // ReminderChange changes a reminder; a field left out stays as it is.
 type ReminderChange struct {
-	Title       *string   `json:"title,omitempty" check:"max=400"`
-	Body        *string   `json:"body,omitempty" check:"max=20000"`
-	Projects    *[]string `json:"projects,omitempty" check:"max=100"`
-	Schedule    *Schedule `json:"schedule,omitempty"`
-	TimeZone    *string   `json:"timeZone,omitempty" check:"max=64"`
-	EndsOn      *string   `json:"endsOn,omitempty" check:"max=10" doc:"Empty for none."`
-	Channels    *[]string `json:"channels,omitempty" check:"max=20"`
-	IgnoreQuiet *bool     `json:"ignoreQuiet,omitempty"`
-	Paused      *bool     `json:"paused,omitempty"`
+	Title    *string   `json:"title,omitempty" check:"max=400"`
+	Body     *string   `json:"body,omitempty" check:"max=20000"`
+	Projects *[]string `json:"projects,omitempty" check:"max=100"`
+	Schedule *Schedule `json:"schedule,omitempty"`
+	TimeZone *string   `json:"timeZone,omitempty" check:"max=64"`
+	EndsOn   *string   `json:"endsOn,omitempty" check:"max=10" doc:"Empty for none."`
+	Channels *[]string `json:"channels,omitempty" check:"max=20"`
+	Paused   *bool     `json:"paused,omitempty"`
 }
 
 type PreviewInput struct {
@@ -88,7 +86,7 @@ func (s Handlers) AddReminder(c *gin.Context) {
 		via = "app:" + app
 	}
 	r, err := s.Service.Create(c.Request.Context(), base.Me(c).ID, Input{Kind: in.Kind, Title: in.Title, Body: in.Body, Projects: in.Projects,
-		Schedule: in.Schedule, TimeZone: in.TimeZone, EndsOn: in.EndsOn, Channels: in.Channels, IgnoreQuiet: in.IgnoreQuiet, Paused: in.Paused, Via: via})
+		Schedule: in.Schedule, TimeZone: in.TimeZone, EndsOn: in.EndsOn, Channels: in.Channels, Paused: in.Paused, Via: via})
 	if answered(c, err) {
 		return
 	}
@@ -116,7 +114,7 @@ func (s Handlers) ChangeReminder(c *gin.Context) {
 		return
 	}
 	r, err := s.Service.Edit(c.Request.Context(), base.Me(c).ID, id, Change{Title: in.Title, Body: in.Body, Projects: in.Projects,
-		Schedule: in.Schedule, TimeZone: in.TimeZone, EndsOn: in.EndsOn, Channels: in.Channels, IgnoreQuiet: in.IgnoreQuiet, Paused: in.Paused})
+		Schedule: in.Schedule, TimeZone: in.TimeZone, EndsOn: in.EndsOn, Channels: in.Channels, Paused: in.Paused})
 	if !answered(c, err) {
 		c.JSON(200, r)
 	}

@@ -64,10 +64,9 @@ type Input struct {
 	Schedule Schedule
 	TimeZone string
 	// EndsOn is a date, or empty for none.
-	EndsOn      string
-	Channels    []string
-	IgnoreQuiet bool
-	Paused      bool
+	EndsOn   string
+	Channels []string
+	Paused   bool
 	// Via is how it was made: empty in the web app, pilot, or app:<id>.
 	Via string
 }
@@ -80,7 +79,6 @@ type Change struct {
 	TimeZone    *string
 	EndsOn      *string
 	Channels    *[]string
-	IgnoreQuiet *bool
 	Paused      *bool
 }
 
@@ -93,8 +91,7 @@ func (s Service) Create(ctx context.Context, person uuid.UUID, in Input) (Remind
 		return Reminder{}, err
 	}
 	id, err := s.Queries.AddReminder(ctx, queries.AddReminderParams{Person: person, Kind: in.Kind, Title: saved.title, Body: saved.body,
-		Projects: saved.projects, Schedule: saved.schedule, TimeZone: in.TimeZone, EndsOn: saved.endsOn, Channels: saved.channels,
-		IgnoreQuiet: in.IgnoreQuiet, Paused: in.Paused, NextAt: saved.next, CreatedVia: in.Via})
+		Projects: saved.projects, Schedule: saved.schedule, TimeZone: in.TimeZone, EndsOn: saved.endsOn, Channels: saved.channels, Paused: in.Paused, NextAt: saved.next, CreatedVia: in.Via})
 	if err != nil {
 		return Reminder{}, err
 	}
@@ -117,15 +114,13 @@ func (s Service) Edit(ctx context.Context, person, id uuid.UUID, ch Change) (Rem
 	apply(&in.TimeZone, ch.TimeZone)
 	apply(&in.EndsOn, ch.EndsOn)
 	apply(&in.Channels, ch.Channels)
-	apply(&in.IgnoreQuiet, ch.IgnoreQuiet)
 	apply(&in.Paused, ch.Paused)
 	saved, err := s.check(ctx, person, id, in)
 	if err != nil {
 		return Reminder{}, err
 	}
 	n, err := s.Queries.ChangeReminder(ctx, queries.ChangeReminderParams{ID: id, Person: person, Title: saved.title, Body: saved.body,
-		Projects: saved.projects, Schedule: saved.schedule, TimeZone: in.TimeZone, EndsOn: saved.endsOn, Channels: saved.channels,
-		IgnoreQuiet: in.IgnoreQuiet, Paused: in.Paused, NextAt: saved.next})
+		Projects: saved.projects, Schedule: saved.schedule, TimeZone: in.TimeZone, EndsOn: saved.endsOn, Channels: saved.channels, Paused: in.Paused, NextAt: saved.next})
 	if err != nil {
 		return Reminder{}, err
 	}
