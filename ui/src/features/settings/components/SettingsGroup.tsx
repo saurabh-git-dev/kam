@@ -4,10 +4,8 @@ import { ChevronRight } from "@kam/ui/icons"
 import { AppLink } from "../../../shared/components/AppLink"
 import type { MenuGroup } from "../../../shared/components/SideMenu"
 
-// Groups that are rarely needed start folded, unless the open section is in one.
+// Every group folds. Those rarely needed start folded, unless the open section is in one.
 const folded = new Set(["Connections", "Delivery", "Records"])
-
-const titleClass = "px-2 py-1 text-[11px] font-semibold tracking-wider text-muted uppercase"
 
 /** One group of the Settings sections. */
 export function SettingsGroup({
@@ -21,7 +19,7 @@ export function SettingsGroup({
 }) {
     const holds = entries.some((one) => one.id === current)
     const [open, setOpen] = useState(!folded.has(title ?? "") || holds)
-    // Moving to a section of a folded group opens it.
+    // Moving to a section of a closed group opens it.
     const [shown, setShown] = useState(holds)
     if (shown !== holds) {
         setShown(holds)
@@ -39,25 +37,10 @@ export function SettingsGroup({
             <span className="truncate">{label}</span>
         </AppLink>
     ))
-    if (!title || !folded.has(title))
-        return (
-            <div role="group" aria-label={title} className="mb-3">
-                {title && (
-                    <span aria-hidden className={"block " + titleClass}>
-                        {title}
-                    </span>
-                )}
-                {links}
-            </div>
-        )
+    if (!title) return <div className="mb-3">{links}</div>
     return (
         <Collapsible open={open} onOpenChange={setOpen} className="mb-3">
-            <CollapsibleTrigger
-                className={
-                    "group flex w-full items-center justify-between rounded-md hover:text-foreground " +
-                    titleClass
-                }
-            >
+            <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-semibold tracking-wider text-muted uppercase hover:text-foreground">
                 {title}
                 <ChevronRight
                     size={14}
