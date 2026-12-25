@@ -62,9 +62,10 @@ ORDER BY x.id DESC LIMIT 50;
 -- name: ClaimDue :many
 -- Reminders whose time has come. Several kam processes may run the round: each takes reminders no other holds.
 SELECT r.id,r.person_id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone,r.ends_on,r.channels,
- r.next_at::timestamptz AS due_at
+ r.next_at::timestamptz AS due_at,r.projects,r.chat_id,o.name AS owner_name,
+ (SELECT max(x.due_at) FROM reminder_runs x WHERE x.reminder_id=r.id)::timestamptz AS last_at
 FROM reminders r JOIN people o ON o.id=r.person_id
-WHERE r.next_at<=now() AND r.deleted_at IS NULL AND NOT r.paused AND r.kind=ANY(sqlc.arg(kinds)::text[])
+WHERE r.next_at<=now() AND r.deleted_at IS NULL AND NOT r.paused AND o.active AND r.kind=ANY(sqlc.arg(kinds)::text[])
 ORDER BY r.next_at LIMIT 50
 FOR UPDATE OF r SKIP LOCKED;
 
@@ -72,7 +73,7 @@ FOR UPDATE OF r SKIP LOCKED;
 UPDATE reminders SET next_at=sqlc.narg(next_at)::timestamptz WHERE id=sqlc.arg(id)::uuid;
 
 -- name: AddRun :one
--- A run that exists for that time already is not made again.
+-- A run that exists for that time already is not made again. A Pilot run starts as running, with no channels yet.
 INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,pending,deliver_at)
 VALUES(sqlc.arg(reminder)::uuid,sqlc.arg(person)::uuid,sqlc.arg(due_at)::timestamptz,sqlc.arg(status),sqlc.arg(body),
  sqlc.arg(pending)::text[],sqlc.narg(deliver_at)::timestamptz)
@@ -111,3 +112,21 @@ WHERE x.id=sqlc.arg(id)::bigint AND x.person_id=sqlc.arg(person)::uuid AND x.sta
 -- The run leaves the inbox until then, unread, and goes to its channels again.
 UPDATE reminder_runs SET deliver_at=sqlc.arg(until)::timestamptz,pending=sqlc.arg(pending)::text[],read_at=NULL,attempts=0
 WHERE id=sqlc.arg(id)::bigint AND person_id=sqlc.arg(person)::uuid;
+
+-- name: AfterPilotRun :one
+-- Keeps the reminder's chat, and counts the runs that did not happen in a row: so many pause it.
+UPDATE reminders SET chat_id=coalesce(chat_id,sqlc.narg(chat)::uuid),
+ failures=CASE WHEN sqlc.arg(failed)::boolean THEN failures+1 ELSE 0 END,
+ paused=paused OR (sqlc.arg(failed)::boolean AND failures+1>=sqlc.arg(paused_after)::int),
+ next_at=CASE WHEN sqlc.arg(failed)::boolean AND failures+1>=sqlc.arg(paused_after)::int THEN NULL ELSE next_at END
+WHERE id=sqlc.arg(id)::uuid
+RETURNING paused;
+
+-- name: FinishRun :exec
+UPDATE reminder_runs SET status=sqlc.arg(status),reason=sqlc.arg(reason),body=sqlc.arg(body),message_id=sqlc.narg(message_id)::bigint,
+ request_id=sqlc.narg(request_id)::bigint,pending=sqlc.arg(pending)::text[],deliver_at=sqlc.arg(deliver_at)::timestamptz
+WHERE id=sqlc.arg(id)::bigint;
+
+-- name: StartNow :execrows
+-- Run now of a Pilot reminder: the round runs it within a minute, as if it were due.
+UPDATE reminders SET next_at=now() WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at IS NULL AND NOT paused;

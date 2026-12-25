@@ -41,6 +41,8 @@ type Service struct {
 	Queries *queries.Queries
 	// PilotCap is how many Pilot reminders a person may have running.
 	PilotCap func(ctx context.Context) int
+	// Pilot answers a Pilot reminder's run; services.New hands Pilot's own.
+	Pilot func(ctx context.Context, turn PilotTurn) (PilotAnswer, error)
 	// Send sends a note through a channel; services.New hands the notifications' own.
 	Send func(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome
 }
@@ -50,6 +52,9 @@ func NewService(a *app.App) Service {
 		App:      a,
 		Queries:  queries.New(a.DB),
 		PilotCap: func(context.Context) int { return DefaultPilotCap },
+		Pilot: func(context.Context, PilotTurn) (PilotAnswer, error) {
+			return PilotAnswer{}, Skipped{Reason: "Pilot is not available."}
+		},
 		Send: func(context.Context, string, uuid.UUID, notify.Note) notify.Outcome {
 			return notify.Failed(errors.New("no channel sends notes"))
 		},

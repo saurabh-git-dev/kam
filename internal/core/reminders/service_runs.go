@@ -16,14 +16,20 @@ import (
 
 // RunDue runs the reminders whose time has come, and says whose they were. Each claim, its run and the move to the next
 // time are one transaction, so a reminder runs once for each time even with several kam processes. Missed times are
-// not caught up: the next run is the first one after now.
+// not caught up: the next run is the first one after now. Pilot answers its reminders after their claim is committed,
+// one at a time.
 func (s Service) RunDue(ctx context.Context) ([]uuid.UUID, error) {
 	var people []uuid.UUID
 	for {
-		ran, err := s.runBatch(ctx)
+		ran, pilot, err := s.runBatch(ctx)
 		for _, one := range ran {
 			if !slices.Contains(people, one) {
 				people = append(people, one)
+			}
+		}
+		for _, p := range pilot {
+			if err := s.runPilot(ctx, p); err != nil {
+				return people, err
 			}
 		}
 		if err != nil || len(ran) == 0 {
@@ -32,32 +38,39 @@ func (s Service) RunDue(ctx context.Context) ([]uuid.UUID, error) {
 	}
 }
 
-func (s Service) runBatch(ctx context.Context) ([]uuid.UUID, error) {
+func (s Service) runBatch(ctx context.Context) ([]uuid.UUID, []pilotRun, error) {
 	tx, err := s.DB.Begin(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer tx.Rollback(ctx)
 	q := s.Queries.WithTx(tx)
-	due, err := q.ClaimDue(ctx, []string{Note})
+	due, err := q.ClaimDue(ctx, []string{Note, Pilot})
 	if err != nil || len(due) == 0 {
-		return nil, err
+		return nil, nil, err
 	}
 	now := time.Now()
 	people := make([]uuid.UUID, len(due))
+	var pilot []pilotRun
 	for i, r := range due {
-		if err := s.run(ctx, q, r, now); err != nil {
-			return nil, err
+		run, err := s.run(ctx, q, r, now)
+		if err != nil {
+			return nil, nil, err
+		}
+		if run != 0 {
+			pilot = append(pilot, pilotRun{run: run, row: r})
 		}
 		people[i] = r.PersonID
 	}
-	return people, tx.Commit(ctx)
+	return people, pilot, tx.Commit(ctx)
 }
 
-func (s Service) run(ctx context.Context, q *queries.Queries, r queries.ClaimDueRow, now time.Time) error {
+// run moves the reminder on to its next time and records this one. A Pilot run starts as running, and its number is
+// returned to be answered after the claim; 0 is none.
+func (s Service) run(ctx context.Context, q *queries.Queries, r queries.ClaimDueRow, now time.Time) (int64, error) {
 	var schedule Schedule
 	if err := json.Unmarshal(r.Schedule, &schedule); err != nil {
-		return err
+		return 0, err
 	}
 	zone := decide.Zone(r.OwnerZone)
 	if r.TimeZone != "" {
@@ -72,9 +85,16 @@ func (s Service) run(ctx context.Context, q *queries.Queries, r queries.ClaimDue
 		next = pgtype.Timestamptz{Time: at, Valid: true}
 	}
 	if err := q.MoveNext(ctx, queries.MoveNextParams{ID: r.ID, NextAt: next}); err != nil {
-		return err
+		return 0, err
 	}
-	return s.sendNote(ctx, q, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels})
+	if r.Kind == Pilot {
+		id, err := q.AddRun(ctx, queries.AddRunParams{Reminder: r.ID, Person: r.PersonID, DueAt: r.DueAt, Status: "running", Pending: []string{}})
+		if err == pgx.ErrNoRows {
+			return 0, nil
+		}
+		return id, err
+	}
+	return 0, s.sendNote(ctx, q, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels})
 }
 
 // sending is a run about to be recorded.
@@ -111,8 +131,16 @@ func (s Service) RunNow(ctx context.Context, person, id uuid.UUID) (Reminder, er
 	if r.DeletedAt.Valid {
 		return Reminder{}, Refusal{"id", "That reminder is deleted. Restore it first."}
 	}
-	if r.Kind != Note {
-		return Reminder{}, Refusal{"kind", "Pilot reminders can't run yet."}
+	if r.Kind == Pilot {
+		// Pilot answers in the background round, as at the reminder's own time.
+		n, err := s.Queries.StartNow(ctx, queries.StartNowParams{ID: id, Person: person})
+		if err == nil && n == 0 {
+			err = Refusal{"paused", "Turn the reminder on first."}
+		}
+		if err != nil {
+			return Reminder{}, err
+		}
+		return s.Get(ctx, person, id)
 	}
 	run := sending{id: r.ID, person: person, due: time.Now(), body: r.Body, channels: r.Channels}
 	if err := s.sendNote(ctx, s.Queries, run); err != nil {

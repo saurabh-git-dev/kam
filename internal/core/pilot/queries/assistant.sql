@@ -4,7 +4,7 @@ SELECT coalesce(a.enabled,false)::boolean AS enabled,EXISTS(SELECT 1 FROM ai_acc
  a.person_daily_allowance,a.person_monthly_allowance,a.team_monthly_allowance,(a.one IS NULL)::boolean AS unsaved,
  coalesce(a.web_mode,'off')::text AS web_mode,coalesce(a.web_sites,'{}')::text[] AS web_sites,
  coalesce(a.chat_instructions,'')::text AS chat_instructions,coalesce(a.summary_instructions,'')::text AS summary_instructions,
- coalesce(a.archived_days,90)::integer AS archived_days
+ coalesce(a.archived_days,90)::integer AS archived_days,coalesce(a.reminder_cap,10)::integer AS reminder_cap
 -- instance_settings always has its one row, so there is an answer before anything is saved.
 FROM instance_settings i LEFT JOIN pilot_settings a ON true;
 
@@ -13,15 +13,16 @@ INSERT INTO pilot_settings(chat_instructions,summary_instructions) VALUES(sqlc.a
 ON CONFLICT(one) DO UPDATE SET chat_instructions=excluded.chat_instructions,summary_instructions=excluded.summary_instructions;
 
 -- name: ConfigureAI :exec
-INSERT INTO pilot_settings(enabled,person_daily_allowance,person_monthly_allowance,team_monthly_allowance,web_mode,web_sites,archived_days)
+INSERT INTO pilot_settings(enabled,person_daily_allowance,person_monthly_allowance,team_monthly_allowance,web_mode,web_sites,archived_days,reminder_cap)
 VALUES(sqlc.arg(enabled)::boolean,sqlc.narg(person_daily_allowance)::double precision,sqlc.narg(person_monthly_allowance)::double precision,
  sqlc.narg(team_monthly_allowance)::double precision,
  coalesce(sqlc.narg(web_mode)::text,'off'),coalesce(sqlc.narg(web_sites)::text[],'{}'),
- coalesce(sqlc.narg(archived_days)::integer,90))
+ coalesce(sqlc.narg(archived_days)::integer,90),coalesce(sqlc.narg(reminder_cap)::integer,10))
 ON CONFLICT(one) DO UPDATE SET enabled=excluded.enabled,person_daily_allowance=excluded.person_daily_allowance,
  person_monthly_allowance=excluded.person_monthly_allowance,team_monthly_allowance=excluded.team_monthly_allowance,
  web_mode=coalesce(sqlc.narg(web_mode)::text,pilot_settings.web_mode),web_sites=coalesce(sqlc.narg(web_sites)::text[],pilot_settings.web_sites),
- archived_days=coalesce(sqlc.narg(archived_days)::integer,pilot_settings.archived_days);
+ archived_days=coalesce(sqlc.narg(archived_days)::integer,pilot_settings.archived_days),
+ reminder_cap=coalesce(sqlc.narg(reminder_cap)::integer,pilot_settings.reminder_cap);
 
 -- name: AIProjects :many
 SELECT p.id,p.key,p.name,coalesce(a.mode,'propose')::text AS mode,
@@ -497,3 +498,11 @@ SELECT c.request_id,coalesce(sum(u.input_tokens+u.output_tokens),0)::bigint AS t
  (round(extract(epoch FROM coalesce(r.ended_at,r.created_at)-r.created_at)*1000))::bigint AS duration_ms
 FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id JOIN pilot_requests r ON r.id=c.request_id
 WHERE r.chat_id=sqlc.arg(chat_id)::uuid GROUP BY c.request_id,r.created_at,r.ended_at;
+
+-- name: DismissOpenSuggestions :exec
+-- A new run of a reminder replaces what earlier runs suggested and nobody decided.
+UPDATE pilot_suggestions SET status='dismissed' WHERE chat_id=sqlc.arg(chat_id)::uuid AND status='open';
+
+-- name: RequestAnswer :one
+-- The last message Pilot wrote for a request.
+SELECT coalesce(max(id),0)::bigint FROM pilot_messages WHERE chat_id=sqlc.arg(chat_id)::uuid AND request_id=sqlc.arg(request_id)::bigint AND role='assistant';

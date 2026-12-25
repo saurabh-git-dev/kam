@@ -63,6 +63,9 @@ type Caller struct {
 	// Download makes the address where an agent fetches one stored file by itself. Pilot never has this: it cannot run
 	// a command.
 	Download func(file uuid.UUID) (address string, err error)
+	// Scheduled is a run of the person's own Pilot reminder while they are away: it may read and suggest, and change
+	// nothing, its reminders included.
+	Scheduled bool
 }
 
 func (c Caller) allows(key string) bool { return slices.Contains(c.Projects, key) }

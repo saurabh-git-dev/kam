@@ -106,7 +106,8 @@ func (s Handlers) AISettings(c *gin.Context) {
 		return
 	}
 	c.JSON(200, AISettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, PersonDailyAllowance: settings.PersonDailyAllowance, PersonMonthlyAllowance: settings.PersonMonthlyAllowance,
-		TeamMonthlyAllowance: settings.TeamMonthlyAllowance, Usage: usage, WebMode: settings.WebMode, WebSites: settings.WebSites, ArchivedDays: settings.ArchivedDays})
+		TeamMonthlyAllowance: settings.TeamMonthlyAllowance, Usage: usage, WebMode: settings.WebMode, WebSites: settings.WebSites, ArchivedDays: settings.ArchivedDays,
+		ReminderCap: settings.ReminderCap})
 }
 
 func (s Handlers) SaveAISettings(c *gin.Context) {
@@ -143,7 +144,8 @@ func (s Handlers) SaveAISettings(c *gin.Context) {
 		return
 	}
 	params := queries.ConfigureAIParams{Enabled: input.Enabled, PersonDailyAllowance: input.PersonDailyAllowance, PersonMonthlyAllowance: input.PersonMonthlyAllowance,
-		TeamMonthlyAllowance: input.TeamMonthlyAllowance, WebMode: input.WebMode, WebSites: input.WebSites, ArchivedDays: input.ArchivedDays}
+		TeamMonthlyAllowance: input.TeamMonthlyAllowance, WebMode: input.WebMode, WebSites: input.WebSites, ArchivedDays: input.ArchivedDays,
+		ReminderCap: input.ReminderCap}
 	if err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if err := q.ConfigureAI(ctx, params); err != nil {
@@ -275,6 +277,8 @@ type SaveAISettingsInput struct {
 	WebSites []string `json:"webSites,omitempty" check:"max=1400" doc:"Up to 50 websites once repeats are left out."`
 	// ArchivedDays is how long an archived chat with a category stays after it was last opened.
 	ArchivedDays *int32 `json:"archivedDays,omitempty" check:"min=1,max=3650"`
+	// ReminderCap is how many Pilot reminders each person may have running at once.
+	ReminderCap *int32 `json:"reminderCap,omitempty" check:"min=0,max=100"`
 }
 
 type SetAIProjectInput struct {
@@ -321,6 +325,7 @@ type AISettingsAnswer struct {
 	WebMode      string                     `json:"webMode" enum:"off,list,any"`
 	WebSites     []string                   `json:"webSites"`
 	ArchivedDays int32                      `json:"archivedDays"`
+	ReminderCap  int32                      `json:"reminderCap" doc:"How many Pilot reminders each person may have running at once."`
 }
 
 // tokenLimitsNotice asks an admin to set the limits in tokens; older versions had them in dollars.
