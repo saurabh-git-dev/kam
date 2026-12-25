@@ -31,7 +31,9 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
 - **Visibility travels with the data.** Anything ingested keeps the visibility of its source (private channel members,
   repo access). Never drop it, never widen it.
 - **AI only when asked.** Nothing that runs per message or per event calls Claude; only explicit commands, Pilot
-  chats, the Summarize buttons and the weekly decision drafts do (design D14). Opening a page never does.
+  chats, the Summarize buttons and the weekly decision drafts do (design D14). Opening a page never does. A person's
+  own saved Pilot reminder counts as asked for: a job may run the model for it, as that person, at the time they set.
+  Never one started per event or by someone else's action.
 - **The decisions repo owns decision records.** kam drafts them as pull requests in that repo's own format; it does
   not keep its own copy as the source.
 - **No secrets in the store.** Ingestion scrubs credentials and skips excluded paths before storing or embedding.
