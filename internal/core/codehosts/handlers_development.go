@@ -14,61 +14,43 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Resolve all cards together, checking each repository once per viewer.
-// No metadata or counts of the host reached through an app go in the project-readable board payload.
+// BoardDevelopment gives the links of each card, checking each repository once per viewer. Branches and commits are
+// left out.
 func (s Handlers) BoardDevelopment(c *gin.Context) {
-	person := base.Me(c)
-	ctx, cancel := CodeHostContext(c.Request.Context())
-	defer cancel()
 	result := BoardDevelopmentAnswer{}
-	app, ok, err := s.Service.AppHost(ctx)
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	if !ok {
-		s.answerBoardDevelopment(c, result)
-		return
-	}
-	rows, err := s.Queries.BoardGitHubLinks(ctx, queries.BoardGitHubLinksParams{Host: app.Key(), Key: c.Param("key"), Actor: person.ID})
+	rows, err := s.Queries.BoardCodeLinks(c.Request.Context(), queries.BoardCodeLinksParams{Key: c.Param("key"), Actor: base.Me(c).ID})
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
 	if len(rows) == 0 {
-		s.answerBoardDevelopment(c, result)
+		c.JSON(http.StatusOK, result)
 		return
 	}
-	_, err = app.Reach.Installation(ctx)
-	if errors.Is(err, codehost.ErrNotInstalled) {
-		s.answerBoardDevelopment(c, result)
-		return
+	wanted := map[uuid.UUID][]CodeThing{}
+	for _, one := range rows {
+		wanted[one.HostID] = append(wanted[one.HostID], CodeThing{RepositoryID: one.RepositoryID, Number: one.Number, Kind: one.Kind})
 	}
+	views, err := s.viewCodeHosts(c, wanted, false)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	account, err := app.Reach.As(ctx, person.ID)
-	if err != nil {
-		s.answerBoardDevelopment(c, result)
-		return
-	}
-	ids := make([]int64, 0, len(rows))
-	for _, row := range rows {
-		ids = append(ids, row.RepositoryID)
-	}
-	names, _ := account.Names(ctx, ids)
-	for _, row := range rows {
-		if name := names[row.RepositoryID]; name != "" {
-			id := row.ItemID.String()
-			result[id] = append(result[id], DevelopmentLink{RepositoryID: row.RepositoryID, Repository: name, Number: row.Number, Kind: row.Kind, Title: row.Title, State: row.State, URL: app.Pages.SubjectURL(name, row.Kind, row.Number)})
+	for _, view := range views {
+		for _, row := range rows {
+			if row.HostID != view.ID {
+				continue
+			}
+			if link, ok := view.Link(row.RepositoryID, row.Number, row.Kind, row.Title, row.State); ok {
+				result[row.ItemID.String()] = append(result[row.ItemID.String()], link)
+			}
 		}
 	}
-	s.answerBoardDevelopment(c, result)
+	c.JSON(http.StatusOK, result)
 }
 
-// ItemDevelopment lists the work on an item at the host reached through an app, then at the other hosts. Each repository
-// is checked with the viewer's own account, so project access alone never reveals it.
+// ItemDevelopment lists the work on an item at every host. Each repository is checked with the viewer's own account, so
+// project access alone never reveals it.
 func (s Handlers) ItemDevelopment(c *gin.Context) {
 	scope, ok := base.DetailScope(c)
 	if !ok {
@@ -83,85 +65,6 @@ func (s Handlers) ItemDevelopment(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	app, ok, err := s.Service.AppHost(c.Request.Context())
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	if !ok {
-		s.answerDevelopment(c, items.ItemDetailsParams(scope), result)
-		return
-	}
-	rows, err := s.Queries.ListItemGitHubLinks(c.Request.Context(), queries.ListItemGitHubLinksParams{Host: app.Key(), Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	_, err = app.Reach.Installation(c.Request.Context())
-	if errors.Is(err, codehost.ErrNotInstalled) {
-		s.answerDevelopment(c, items.ItemDetailsParams(scope), result)
-		return
-	}
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	ctx, cancel := CodeHostContext(c.Request.Context())
-	defer cancel()
-	account, err := app.Reach.As(ctx, base.Me(c).ID)
-	if err != nil {
-		result.Status = "reconnect"
-		if errors.Is(err, codehost.ErrUnlinked) {
-			result.Status = "unlinked"
-		}
-		hidden := make([]HiddenLink, len(rows))
-		for i, row := range rows {
-			hidden[i] = HiddenLink{Kind: row.Kind, Why: result.Status}
-		}
-		result.Hidden = hidden
-		s.answerDevelopment(c, items.ItemDetailsParams(scope), result)
-		return
-	}
-	events, err := s.Queries.ListItemGitHubActivity(ctx, queries.ListItemGitHubActivityParams{Host: app.Key(), Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	ids := make([]int64, 0, len(rows)+len(events))
-	for _, event := range events {
-		ids = append(ids, event.RepositoryID)
-	}
-	for _, row := range rows {
-		ids = append(ids, row.RepositoryID)
-	}
-	names, verified := account.Names(ctx, ids)
-	links := make([]DevelopmentLink, 0, len(rows))
-	hidden := []HiddenLink{}
-	for _, row := range rows {
-		name := names[row.RepositoryID]
-		if name == "" {
-			hidden = append(hidden, HiddenLink{Kind: row.Kind, Why: why("ready", !verified)})
-			continue
-		}
-		links = append(links, DevelopmentLink{
-			RepositoryID: row.RepositoryID, Repository: name, Number: row.Number, Kind: row.Kind, Title: row.Title, State: row.State,
-			URL: app.Pages.SubjectURL(name, row.Kind, row.Number),
-		})
-	}
-	activity := make([]DevelopmentEvent, 0, len(events))
-	for _, event := range events {
-		if name := names[event.RepositoryID]; name != "" {
-			activity = append(activity, DevelopmentEvent{ListItemGitHubActivityRow: event, Kind: event.Kind, Repository: name, URL: app.Pages.SubjectURL(name, event.Kind, event.Number)})
-		}
-	}
-	AddProgress(ctx, links, func(host string) codehost.Reviewed {
-		if host != "" {
-			return nil
-		}
-		return account
-	})
-	result.Activity = activity
-	result.Status, result.Links, result.Hidden, result.Unverified = "ready", links, hidden, !verified
 	s.answerDevelopment(c, items.ItemDetailsParams(scope), result)
 }
 

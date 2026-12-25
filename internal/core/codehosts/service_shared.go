@@ -9,11 +9,9 @@ import (
 )
 
 type (
-	CodeHost                  = queries.CodeHost
-	ItemCodeLinksParams       = queries.ItemCodeLinksParams
-	ItemCodeLinksRow          = queries.ItemCodeLinksRow
-	ListItemGitHubLinksParams = queries.ListItemGitHubLinksParams
-	ListItemGitHubLinksRow    = queries.ListItemGitHubLinksRow
+	CodeHost            = queries.CodeHost
+	ItemCodeLinksParams = queries.ItemCodeLinksParams
+	ItemCodeLinksRow    = queries.ItemCodeLinksRow
 )
 
 // Keeps a host from being removed while something is saved for it.
@@ -39,12 +37,8 @@ func SweepCodeObjects(ctx context.Context, db queries.DBTX) (int64, error) {
 	return queries.New(db).SweepCodeObjects(ctx)
 }
 
-// The caller must still check each repository with the account of the person who looks. Hosts reached through an
-// app are read apart.
+// ItemCodeLinks are the links of an item at every host. The caller must still check each repository with the account
+// of the person who looks.
 func ItemCodeLinks(ctx context.Context, db queries.DBTX, arg ItemCodeLinksParams) ([]ItemCodeLinksRow, error) {
 	return queries.New(db).ItemCodeLinks(ctx, arg)
-}
-
-func ListItemGitHubLinks(ctx context.Context, db queries.DBTX, arg ListItemGitHubLinksParams) ([]ListItemGitHubLinksRow, error) {
-	return queries.New(db).ListItemGitHubLinks(ctx, arg)
 }

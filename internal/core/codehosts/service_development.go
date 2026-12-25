@@ -94,8 +94,19 @@ type HiddenLink struct {
 	Why string `json:"why" enum:"unlinked,reconnect,denied,unverified"`
 }
 
+// DevelopmentEvent is a change to the links of an item: linked, unlinked or completed by a merge.
 type DevelopmentEvent struct {
-	queries.ListItemGitHubActivityRow
+	ID           int64              `json:"id"`
+	At           pgtype.Timestamptz `json:"at"`
+	Linked       bool               `json:"linked"`
+	Automatic    bool               `json:"automatic"`
+	Completed    bool               `json:"completed"`
+	RepositoryID int64              `json:"repositoryId"`
+	Number       int64              `json:"number"`
+	Title        string             `json:"title"`
+	// Name is who did it: a person, or the host for what it did by itself.
+	Name       string `json:"name"`
+	Person     string `json:"person"`
 	Kind       string `json:"kind" enum:"issue,pull_request,branch,commit"`
 	Repository string `json:"repository"`
 	URL        string `json:"url"`

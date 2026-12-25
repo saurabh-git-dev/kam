@@ -6,7 +6,7 @@ import (
 	backupsq "kam/internal/core/backups/queries"
 	boardq "kam/internal/core/board/queries"
 	"kam/internal/core/calendar"
-	codehostsq "kam/internal/core/codehosts/queries"
+	"kam/internal/core/codehosts"
 	"kam/internal/core/inbox"
 	itemsq "kam/internal/core/items/queries"
 	"kam/internal/core/pilot"
@@ -36,7 +36,7 @@ func present(registry *spec.Registry) {
 	registry.Present(boardq.BoardItemsRow{}, "createdAt", "updatedAt")
 	registry.Present(projectsq.UnreadProjectChangesRow{}, "at")
 	registry.Present(projectsq.RecentProjectChangesRow{}, "at")
-	registry.Present(codehostsq.ListItemGitHubActivityRow{}, "at")
+	registry.Present(codehosts.DevelopmentEvent{}, "at")
 	registry.Present(settingsq.AdminNoticesRow{}, "at")
 	registry.Present(settingsq.IntegrationError{}, "at")
 	registry.Present(settingsq.InstanceHistoryRow{}, "at")

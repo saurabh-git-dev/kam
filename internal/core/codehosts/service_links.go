@@ -113,13 +113,15 @@ func SaveCodeSubject(ctx context.Context, q *queries.Queries, row queries.CodeHo
 }
 
 type CodeHostView struct {
-	ID         uuid.UUID     `json:"id"`
-	Kind       string        `json:"kind" enum:"@codehost"`
-	Name       string        `json:"name"`
-	Status     string        `json:"status" enum:"unlinked,reconnect,ready"`
-	Unverified bool          `json:"unverified"`
-	Host       codehost.Host `json:"-"`
-	names      map[int64]string
+	ID         uuid.UUID `json:"id"`
+	Kind       string    `json:"kind" enum:"@codehost"`
+	Name       string    `json:"name"`
+	Status     string    `json:"status" enum:"unlinked,reconnect,ready"`
+	Unverified bool      `json:"unverified"`
+	account    Account
+	// first marks the host whose results still go first in the answer, apart from hosts.
+	first bool
+	names map[int64]string
 	// read has what the account can read, because the repository alone does not tell.
 	read map[CodeThing]codehost.Subject
 }
@@ -147,13 +149,13 @@ func (view *CodeHostView) Look(ctx context.Context, wanted []CodeThing) {
 		ids[i] = one.RepositoryID
 	}
 	names, verified := codehost.Visible(ids, func(id int64) (string, bool) {
-		repo, err := view.Host.Repository(ctx, id)
+		repo, err := view.account.Repository(ctx, id)
 		note(err)
 		return repo.Path, err == nil || errors.Is(err, codehost.ErrHidden)
 	})
 	read, all := map[CodeThing]codehost.Subject{}, true
 	if !ended {
-		read, all = readable(ctx, view.Host, names, wanted, note)
+		read, all = readable(ctx, view.account, names, wanted, note)
 	}
 	if ended {
 		view.Status = "reconnect"
@@ -163,7 +165,7 @@ func (view *CodeHostView) Look(ctx context.Context, wanted []CodeThing) {
 }
 
 // readable asks about each kind of thing in each repository, a few at a time. all is false when a question had no answer.
-func readable(ctx context.Context, host codehost.Host, names map[int64]string, wanted []CodeThing, note func(error)) (read map[CodeThing]codehost.Subject, all bool) {
+func readable(ctx context.Context, host Account, names map[int64]string, wanted []CodeThing, note func(error)) (read map[CodeThing]codehost.Subject, all bool) {
 	groups, asked := map[CodeThing][]int64{}, map[CodeThing]bool{}
 	for _, one := range wanted {
 		if names[one.RepositoryID] != "" && !asked[one] {
@@ -204,6 +206,14 @@ func readable(ctx context.Context, host codehost.Host, names map[int64]string, w
 	return read, all
 }
 
+// key names the host in links and activity. It is empty for the host whose results go first.
+func (view *CodeHostView) key() string {
+	if view.first {
+		return ""
+	}
+	return view.ID.String()
+}
+
 func (view *CodeHostView) Path(thing CodeThing) string {
 	if _, ok := view.read[thing]; !ok {
 		return ""
@@ -220,6 +230,6 @@ func (view *CodeHostView) Link(repositoryID, number int64, kind, title, state st
 	if now := view.read[thing]; now.Title != "" {
 		title, state = storedTitle(now.Title), now.State
 	}
-	return DevelopmentLink{Host: view.ID.String(), RepositoryID: repositoryID, Repository: path, Number: number, Kind: kind, Title: title, State: state,
-		URL: view.Host.SubjectURL(path, kind, number)}, true
+	return DevelopmentLink{Host: view.key(), RepositoryID: repositoryID, Repository: path, Number: number, Kind: kind, Title: title, State: state,
+		URL: view.account.SubjectURL(path, kind, number)}, true
 }

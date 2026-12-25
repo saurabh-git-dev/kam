@@ -141,38 +141,34 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 }
 
 // viewCodeHosts asks each host which of the repositories the account of this person can open. What a host does not
-// confirm stays hidden.
-func (s Handlers) viewCodeHosts(c *gin.Context, wanted map[uuid.UUID][]CodeThing) ([]*CodeHostView, error) {
-	ctx, person := c.Request.Context(), base.Me(c).ID
-	hosts, err := s.Queries.CodeHosts(ctx)
-	if err != nil || len(hosts) == 0 {
-		return nil, err
-	}
-	accounts, err := s.Queries.CodeHostAccounts(ctx, person)
-	if err != nil {
+// confirm stays hidden. With every, it also opens the hosts that nothing is wanted from, to tell the person's status
+// there.
+func (s Handlers) viewCodeHosts(c *gin.Context, wanted map[uuid.UUID][]CodeThing, every bool) ([]*CodeHostView, error) {
+	ctx, person := c.Request.Context(), base.Me(c)
+	places, err := s.Service.AllPlaces(ctx)
+	if err != nil || len(places) == 0 {
 		return nil, err
 	}
 	ctx, cancel := CodeHostContext(ctx)
 	defer cancel()
-	views := make([]*CodeHostView, len(hosts))
+	var views []*CodeHostView
 	var wait sync.WaitGroup
-	for i, row := range hosts {
-		view := &CodeHostView{ID: row.ID, Kind: row.Kind, Name: row.Name, Status: "unlinked"}
-		views[i] = view
-		for _, account := range accounts {
-			if account.HostID != row.ID {
-				continue
-			}
+	for _, place := range places {
+		if !every && len(wanted[place.ID()]) == 0 {
+			continue
+		}
+		view := &CodeHostView{ID: place.ID(), Kind: place.Kind(), Name: place.Name(), Status: "unlinked", first: place.throughApp()}
+		views = append(views, view)
+		account, err := place.As(ctx, person)
+		switch {
+		case errors.Is(err, ErrNotInstalled):
+			view.Status = "unavailable"
+		case errors.Is(err, ErrNoAccount):
+		case err != nil:
 			view.Status = "reconnect"
-			token, err := s.IntegrationCipher.Open(nil, nil, account.EncryptedToken, CodeHostAccountScope(row.ID, person))
-			if err != nil {
-				continue
-			}
-			if view.Host, err = codehost.Open(row.Kind, row.Address, string(token)); err != nil {
-				continue
-			}
-			view.Status = "ready"
-			wait.Go(func() { view.Look(ctx, wanted[row.ID]) })
+		default:
+			view.Status, view.account = "ready", account
+			wait.Go(func() { view.Look(ctx, wanted[view.ID]) })
 		}
 	}
 	wait.Wait()
@@ -211,17 +207,25 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 	for _, one := range refs {
 		wanted[one.HostID] = append(wanted[one.HostID], CodeOf(one.RepositoryID))
 	}
-	views, err := s.viewCodeHosts(c, wanted)
+	views, err := s.viewCodeHosts(c, wanted, true)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	if len(views) == 0 {
-		c.JSON(http.StatusOK, result)
-		return
-	}
 	links, hidden, activity := result.Links, result.Hidden, result.Activity
+	ready := map[string]codehost.Reviewed{}
 	for _, view := range views {
+		if view.first {
+			result.Status, result.Unverified = view.Status, view.Unverified
+		} else {
+			result.Hosts = append(result.Hosts, *view)
+		}
+		if view.Status == "unavailable" {
+			continue
+		}
+		if view.Status == "ready" {
+			ready[view.key()] = view.account
+		}
 		for _, row := range rows {
 			if row.HostID != view.ID {
 				continue
@@ -229,7 +233,7 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 			if link, ok := view.Link(row.RepositoryID, row.Number, row.Kind, row.Title, row.State); ok {
 				links = append(links, link)
 			} else {
-				hidden = append(hidden, HiddenLink{Host: view.ID.String(), Kind: row.Kind, Why: why(view.Status, view.Unverified)})
+				hidden = append(hidden, HiddenLink{Host: view.key(), Kind: row.Kind, Why: why(view.Status, view.Unverified)})
 			}
 		}
 		for _, row := range events {
@@ -237,8 +241,9 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 			if row.HostID != view.ID || path == "" {
 				continue
 			}
-			activity = append(activity, DevelopmentEvent{ListItemGitHubActivityRow: queries.ListItemGitHubActivityRow{ID: row.ID, At: row.At, Linked: row.Linked, Automatic: row.Automatic, Completed: row.Completed,
-				RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind, Title: row.Title, Name: row.Name, Person: row.Person}, Kind: row.Kind, Repository: path, URL: view.Host.SubjectURL(path, row.Kind, row.Number), Host: view.ID.String()})
+			activity = append(activity, DevelopmentEvent{ID: row.ID, At: row.At, Linked: row.Linked, Automatic: row.Automatic, Completed: row.Completed,
+				RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind, Title: row.Title, Name: row.Name, Person: row.Person,
+				Repository: path, URL: view.account.SubjectURL(path, row.Kind, row.Number), Host: view.key()})
 		}
 		for i, row := range refs {
 			if row.HostID != view.ID {
@@ -246,26 +251,17 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 			}
 			path := view.Path(CodeOf(row.RepositoryID))
 			if path == "" {
-				hidden = append(hidden, HiddenLink{Host: view.ID.String(), Kind: row.Kind, Why: why(view.Status, view.Unverified)})
+				hidden = append(hidden, HiddenLink{Host: view.key(), Kind: row.Kind, Why: why(view.Status, view.Unverified)})
 				continue
 			}
-			address := view.Host.RefURL(path, row.Kind, row.Ref)
-			links = append(links, DevelopmentLink{Host: view.ID.String(), RepositoryID: row.RepositoryID, Repository: path, Kind: row.Kind, Ref: row.Ref, Title: row.Title, State: "open", URL: address})
+			address := view.account.RefURL(path, row.Kind, row.Ref)
+			links = append(links, DevelopmentLink{Host: view.key(), RepositoryID: row.RepositoryID, Repository: path, Kind: row.Kind, Ref: row.Ref, Title: row.Title, State: "open", URL: address})
 			// They have no history of their own, so the ID is only for the page.
-			activity = append(activity, DevelopmentEvent{ListItemGitHubActivityRow: queries.ListItemGitHubActivityRow{ID: int64(-1 - i), At: row.At, Linked: true, Automatic: true,
-				RepositoryID: row.RepositoryID, Kind: row.Kind, Title: row.Title, Name: view.Name}, Kind: row.Kind, Repository: path, URL: address, Host: view.ID.String(), Ref: row.Ref})
-		}
-	}
-	ready := map[string]codehost.Reviewed{}
-	for _, view := range views {
-		if view.Status == "ready" && view.Host != nil {
-			ready[view.ID.String()] = view.Host
+			activity = append(activity, DevelopmentEvent{ID: int64(-1 - i), At: row.At, Linked: true, Automatic: true,
+				RepositoryID: row.RepositoryID, Kind: row.Kind, Title: row.Title, Name: view.Name, Repository: path, URL: address, Host: view.key(), Ref: row.Ref})
 		}
 	}
 	AddProgress(ctx, links, func(host string) codehost.Reviewed { return ready[host] })
-	for _, view := range views {
-		result.Hosts = append(result.Hosts, *view)
-	}
 	result.Links, result.Hidden, result.Activity = links, hidden, activity
 	c.JSON(http.StatusOK, result)
 }
@@ -278,38 +274,6 @@ func why(status string, unverified bool) string {
 		return "unverified"
 	}
 	return "denied"
-}
-
-func (s Handlers) answerBoardDevelopment(c *gin.Context, result BoardDevelopmentAnswer) {
-	rows, err := s.Queries.BoardCodeLinks(c.Request.Context(), queries.BoardCodeLinksParams{Key: c.Param("key"), Actor: base.Me(c).ID})
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	if len(rows) == 0 {
-		c.JSON(http.StatusOK, result)
-		return
-	}
-	wanted := map[uuid.UUID][]CodeThing{}
-	for _, one := range rows {
-		wanted[one.HostID] = append(wanted[one.HostID], CodeThing{RepositoryID: one.RepositoryID, Number: one.Number, Kind: one.Kind})
-	}
-	views, err := s.viewCodeHosts(c, wanted)
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	for _, view := range views {
-		for _, row := range rows {
-			if row.HostID != view.ID {
-				continue
-			}
-			if link, ok := view.Link(row.RepositoryID, row.Number, row.Kind, row.Title, row.State); ok {
-				result[row.ItemID.String()] = append(result[row.ItemID.String()], link)
-			}
-		}
-	}
-	c.JSON(http.StatusOK, result)
 }
 
 func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsParams, typed string) {

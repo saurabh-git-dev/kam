@@ -31,12 +31,35 @@ type Place interface {
 	Repositories(ctx context.Context, person app.Person, addable bool) ([]RepositoryChoice, error)
 	// Reader reads code as the person, or is nil when they have no account that works here.
 	Reader(ctx context.Context, person app.Person) (codehost.Code, error)
+	// As opens the place with the person's own account: ErrNoAccount when they linked none, ErrNotInstalled when the
+	// place's app is not installed, another error when the account no longer works.
+	As(ctx context.Context, person app.Person) (Account, error)
+	// throughApp says that the place's results go first in the answers that still single out its host.
+	throughApp() bool
 	add(ctx context.Context, params queries.AddProjectRepositoryParams, choice RepositoryChoice) error
 	// dropped tidies up after the last project let go of a repository. hookLeft says that the host kept its webhook.
 	dropped(ctx context.Context, id int64) (hookLeft bool, err error)
 }
 
-func (s Service) Places(ctx context.Context) ([]Place, error) {
+// Account is a person's own account at a place, as the pages that show linked work read it.
+type Account interface {
+	codehost.Reviewed
+	Repository(ctx context.Context, id int64) (codehost.Repository, error)
+	// Readable gives those of the numbers that the account may read; see codehost.Host.
+	Readable(ctx context.Context, from codehost.Repository, kind string, numbers []int64) ([]codehost.Subject, error)
+	ReadsCode(ctx context.Context, from codehost.Repository) (bool, error)
+	SubjectURL(path, kind string, number int64) string
+	RefURL(path, kind, ref string) string
+}
+
+// Places are the hosts of the workspace that people can use: a host reached through an app counts once it is installed.
+func (s Service) Places(ctx context.Context) ([]Place, error) { return s.places(ctx, false) }
+
+// AllPlaces are the hosts of the workspace, also those reached through an app that is not installed. Their As gives
+// ErrNotInstalled.
+func (s Service) AllPlaces(ctx context.Context) ([]Place, error) { return s.places(ctx, true) }
+
+func (s Service) places(ctx context.Context, uninstalled bool) ([]Place, error) {
 	var found []Place
 	apps, err := s.Queries.AppHosts(ctx)
 	if err != nil {
@@ -47,6 +70,9 @@ func (s Service) Places(ctx context.Context) ([]Place, error) {
 		switch {
 		case err == nil:
 			found = append(found, place)
+		case uninstalled && errors.Is(err, ErrNotInstalled):
+			host, _ := s.appHost(row)
+			found = append(found, appPlace{s: s, host: host, uninstalled: true})
 		case !errors.Is(err, ErrNotInstalled) && !errors.Is(err, pgx.ErrNoRows):
 			return nil, err
 		}
@@ -115,7 +141,7 @@ func (s Service) appPlace(ctx context.Context, row queries.CodeHost) (Place, err
 	if err != nil {
 		return nil, err
 	}
-	return appPlace{s, host, installation}, nil
+	return appPlace{s: s, host: host, installation: installation}, nil
 }
 
 // appPlace is a host reached through the workspace's app: people read with their own account what the app's active
@@ -124,6 +150,7 @@ type appPlace struct {
 	s            Service
 	host         AppHost
 	installation int64
+	uninstalled  bool
 }
 
 func (p appPlace) Key() string      { return p.host.Key() }
@@ -175,6 +202,22 @@ func (p appPlace) Reader(ctx context.Context, person app.Person) (codehost.Code,
 	return account, nil
 }
 
+func (p appPlace) As(ctx context.Context, person app.Person) (Account, error) {
+	if p.uninstalled {
+		return nil, ErrNotInstalled
+	}
+	account, err := p.host.Reach.As(ctx, person.ID)
+	if errors.Is(err, codehost.ErrUnlinked) {
+		return nil, ErrNoAccount
+	}
+	if err != nil {
+		return nil, err
+	}
+	return appAccount{account, p.host.Pages}, nil
+}
+
+func (appPlace) throughApp() bool { return true }
+
 func (p appPlace) add(ctx context.Context, params queries.AddProjectRepositoryParams, _ RepositoryChoice) error {
 	params.InstallationID = &p.installation
 	_, err := p.s.Queries.AddProjectRepository(ctx, params)
@@ -221,6 +264,24 @@ func (c connectedPlace) Reader(ctx context.Context, person app.Person) (codehost
 	return own.(codehost.Code), nil
 }
 
+func (c connectedPlace) As(ctx context.Context, person app.Person) (Account, error) {
+	accounts, err := c.s.Queries.CodeHostAccounts(ctx, person.ID)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(accounts, func(one queries.CodeHostAccountsRow) bool { return one.HostID == c.row.ID })
+	if i < 0 {
+		return nil, ErrNoAccount
+	}
+	token, err := c.s.IntegrationCipher.Open(nil, nil, accounts[i].EncryptedToken, CodeHostAccountScope(c.row.ID, person.ID))
+	if err != nil {
+		return nil, err
+	}
+	return codehost.Open(c.row.Kind, c.row.Address, string(token))
+}
+
+func (connectedPlace) throughApp() bool { return false }
+
 func (c connectedPlace) add(ctx context.Context, params queries.AddProjectRepositoryParams, choice RepositoryChoice) error {
 	return c.s.addConnectedRepository(ctx, params, c.row, choice)
 }
@@ -228,3 +289,33 @@ func (c connectedPlace) add(ctx context.Context, params queries.AddProjectReposi
 func (c connectedPlace) dropped(ctx context.Context, id int64) (bool, error) {
 	return c.s.ForgetCodeHostRepository(ctx, c.row.ID, id)
 }
+
+// appAccount reads through an app: a person who can open a repository there may read everything linked in it, as the
+// app's installation reaches it.
+type appAccount struct {
+	codehost.Personal
+	pages codehost.Host
+}
+
+func (a appAccount) Repository(ctx context.Context, id int64) (codehost.Repository, error) {
+	names, verified := a.Names(ctx, []int64{id})
+	switch {
+	case names[id] != "":
+		return codehost.Repository{ID: id, Path: names[id]}, nil
+	case !verified:
+		return codehost.Repository{}, errors.New("the host did not answer")
+	}
+	return codehost.Repository{}, codehost.ErrHidden
+}
+
+func (appAccount) Readable(_ context.Context, _ codehost.Repository, kind string, numbers []int64) ([]codehost.Subject, error) {
+	found := make([]codehost.Subject, len(numbers))
+	for i, number := range numbers {
+		found[i] = codehost.Subject{Kind: kind, Number: number}
+	}
+	return found, nil
+}
+
+func (appAccount) ReadsCode(context.Context, codehost.Repository) (bool, error) { return true, nil }
+
+func (a appAccount) RefURL(path, kind, ref string) string { return a.pages.RefURL(path, kind, ref) }

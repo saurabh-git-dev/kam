@@ -16,7 +16,6 @@ import (
 	"kam/internal/core/pilot/assistant"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 type Sources struct {
@@ -57,50 +56,27 @@ type linkedRow struct {
 
 func (p *Sources) Code(ctx context.Context, who assistant.Caller, project string, item uuid.UUID) (assistant.CodeLinks, error) {
 	var found assistant.CodeLinks
-	var rows []linkedRow
-	names := map[uuid.UUID]string{}
-	app, ok, err := p.Service.CodeHosts.AppHost(ctx)
+	linked, err := codehosts.ItemCodeLinks(ctx, p.Service.DB, codehosts.ItemCodeLinksParams{Key: project, ItemID: item, Actor: who.Person})
+	if err != nil || len(linked) == 0 {
+		return found, err
+	}
+	// A host reached through an app only counts while its app is installed, as in the web app.
+	places, err := p.Service.CodeHosts.Places(ctx)
 	if err != nil {
 		return found, err
 	}
-	var throughApp []codehosts.ListItemGitHubLinksRow
-	if ok {
-		throughApp, err = codehosts.ListItemGitHubLinks(ctx, p.Service.DB, codehosts.ListItemGitHubLinksParams{Host: app.Key(), Key: project, ItemID: item, Actor: who.Person})
-		if err != nil {
-			return found, err
-		}
-	}
-	if len(throughApp) > 0 {
-		// The host only counts while its app is installed, as in the web app.
-		place, err := p.Service.CodeHosts.Place(ctx, app.Key())
-		if err != nil && !errors.Is(err, codehosts.ErrNotInstalled) && !errors.Is(err, pgx.ErrNoRows) {
-			return found, err
-		}
-		if err == nil {
-			names[place.ID()] = place.Name()
-			for _, row := range throughApp {
-				rows = append(rows, linkedRow{place.ID(), row.RepositoryID, row.Number, row.Kind, row.Title, row.State})
+	names := map[uuid.UUID]string{}
+	var rows []linkedRow
+	for _, place := range places {
+		names[place.ID()] = place.Name()
+		for _, row := range linked {
+			if row.HostID == place.ID() {
+				rows = append(rows, linkedRow{row.HostID, row.RepositoryID, row.Number, row.Kind, row.Title, row.State})
 			}
 		}
 	}
-	others, err := codehosts.ItemCodeLinks(ctx, p.Service.DB, codehosts.ItemCodeLinksParams{Key: project, ItemID: item, Actor: who.Person})
-	if err != nil {
-		return found, err
-	}
-	for _, row := range others {
-		rows = append(rows, linkedRow{row.HostID, row.RepositoryID, row.Number, row.Kind, row.Title, row.State})
-	}
 	if len(rows) == 0 {
 		return found, nil
-	}
-	if len(others) > 0 {
-		hosts, err := codehosts.CodeHosts(ctx, p.Service.DB)
-		if err != nil {
-			return found, err
-		}
-		for _, host := range hosts {
-			names[host.ID] = host.Name
-		}
 	}
 	if p.repositories == nil {
 		p.repositories = map[repositoryKey]lookedUp{}
