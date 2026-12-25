@@ -64,6 +64,12 @@ func (s Handlers) AIStatus(c *gin.Context) {
 	}
 	answer := AIStatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "ai.use"), Projects: shown, CodeHosts: hosts, Models: []ai.Available{}}
 	if answer.Enabled {
+		web, err := s.Service.Web(c.Request.Context())
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		answer.Web = web.On
 		if answer.Models, answer.ChatDefault, err = s.Service.ChatChoices(c.Request.Context()); err != nil {
 			base.ItemError(c, err)
 			return
@@ -301,6 +307,8 @@ type AIStatusAnswer struct {
 	// Models are what a chat may ask; ChatDefault is what a new chat starts with, null when none is set.
 	Models      []ai.Available `json:"models"`
 	ChatDefault *ChatChoice    `json:"chatDefault" nullable:"true"`
+	// Web is whether a chat may be let read the web. Only models with web tools then use it.
+	Web bool `json:"web"`
 }
 
 type AISettingsAnswer struct {

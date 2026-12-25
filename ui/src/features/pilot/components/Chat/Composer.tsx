@@ -7,6 +7,7 @@ import type { PilotChat } from "../../hooks/usePilotChat"
 import type { PilotComposer } from "../../hooks/usePilotComposer"
 import { TipButton } from "../../TipButton"
 import { PointButtons } from "../../usePointing"
+import { NoWebNote, WebButton } from "./ChatWeb"
 import { AttachButton, PickedFiles } from "./ComposerFiles"
 import { CompactOffer, ContextMeter, offerAt } from "./ContextMeter"
 import { ModelPicker } from "./ModelPicker"
@@ -111,6 +112,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                 {pointing.list && (
                     <div className="absolute inset-x-0 bottom-full z-10 mb-2">{pointing.list}</div>
                 )}
+                <NoWebNote chat={chat} />
                 <PickedFiles composer={composer} />
                 <textarea
                     ref={box}
@@ -160,6 +162,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                     <PointButtons start={pointing.start} disabled={!enabled} />
                     <AttachButton composer={composer} disabled={!enabled} />
                     <ResearchButton chat={chat} disabled={!enabled} />
+                    <WebButton chat={chat} disabled={!enabled} />
                     {chat.item && (
                         <span className="text-[13px] text-muted">
                             About <ItemKeyLink label={chat.item} />

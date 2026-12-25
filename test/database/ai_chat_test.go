@@ -611,17 +611,22 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		check(call("owner", "GET", "/integrations/ai", "", 200), true, `"webSites":["docs.example.org","example.com"]`)
 		settings(100)
 		check(call("owner", "GET", "/integrations/ai", "", 200), true, `"webMode":"list"`)
+		// A chat reads the web only once the person turns it on, and keeps the choice.
+		check(call("member", "GET", "/ai", "", 200), true, `"web":true`)
+		replies = []string{scripted("end_turn", block{"text", "Not on the web.", ""})}
+		ask("member", chat, "Without the web?")
+		check(prompts[len(prompts)-1], false, "web_fetch")
 
 		page := `{"type":"web_fetch_result","url":"https://docs.example.org/limits","retrieved_at":"2026-12-14T00:00:00Z","content":{"type":"document","title":"Limits","citations":null,"source":{"type":"text","media_type":"text/plain","data":"The limit is 25 MB."}}}`
 		replies = []string{
 			scripted("pause_turn", block{"text", "Let me read it.", ""}, block{"web", "srvtoolu_1", "https://docs.example.org/limits"}, block{"page", "srvtoolu_1", page}),
 			scripted("end_turn", block{"web", "srvtoolu_2", "https://docs.example.org/gone"}, block{"page", "srvtoolu_2", `{"type":"web_fetch_tool_result_error","error_code":"url_not_accessible"}`}, block{"text", "It is 25 MB.", ""})}
-		said := ask("member", chat, "What does https://docs.example.org/limits say?")
+		said := call("member", "POST", chat+"/messages", `{"text":"What does https://docs.example.org/limits say?","web":true}`, 200)
 		check(said, true, `"url":"https://docs.example.org/limits"`, `"title":"Limits"`, `"running":true`, `"failed":true`, "It is 25 MB.")
 		check(prompts[len(prompts)-2], true, `"web_fetch_20260318"`, `"allowed_domains":["docs.example.org","example.com"]`, "these websites only: docs.example.org, example.com")
 		// The page goes back as it came, so the model can go on.
 		check(prompts[len(prompts)-1], true, "The limit is 25 MB.", "srvtoolu_1", `"retrieved_at":"2026-12-14T00:00:00Z"`)
-		check(call("member", "GET", chat, "", 200), true, `"url":"https://docs.example.org/limits"`, `"title":"Limits"`, `"url":"https://docs.example.org/gone"`, "It is 25 MB.")
+		check(call("member", "GET", chat, "", 200), true, `"url":"https://docs.example.org/limits"`, `"title":"Limits"`, `"url":"https://docs.example.org/gone"`, "It is 25 MB.", `"web":true`)
 		check(call("member", "GET", chat, "", 200), false, "The limit is 25 MB.")
 		web(`"webMode":"any","webSites":[]`, 204)
 		replies = []string{strings.Replace(scripted("end_turn", block{"text", "Let me search.", ""}, block{"search", "srvtoolu_3", "github sign-in oauth"},

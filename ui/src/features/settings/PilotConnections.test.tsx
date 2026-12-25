@@ -62,6 +62,7 @@ beforeEach(() => {
         projects: [],
         models: [],
         chatDefault: null,
+        web: false,
     })
 })
 afterEach(() => vi.restoreAllMocks())

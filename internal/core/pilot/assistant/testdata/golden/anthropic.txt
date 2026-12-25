@@ -1771,11 +1771,13 @@ result: [
 result: [
   {
     "id": "srvtoolu_2",
-    "text": "Searched the web for “kam docs”"
+    "text": "Searched the web for “kam docs”",
+    "web": true
   },
   {
     "id": "srvtoolu_2",
-    "text": "Searched the web for “kam docs”"
+    "text": "Searched the web for “kam docs”",
+    "web": true
   }
 ]
 result: {

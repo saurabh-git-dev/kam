@@ -94,6 +94,7 @@ erDiagram
 | effort | text |  | ''::text |
 | context_tokens | integer | yes |  |
 | context_estimated | boolean |  | true |
+| web | boolean |  | false |
 
 - CHECK ((length(category) <= 60))
 - CHECK ((length(title) <= 120))

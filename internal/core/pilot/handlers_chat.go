@@ -229,7 +229,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			scope = append(scope, p.Key)
 		}
 	}
-	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Working: chat.Working,
+	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working,
 		Category: chat.Category, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
 		ContextEstimated: estimated})
 }
@@ -379,9 +379,12 @@ func (s Handlers) AskChat(c *gin.Context) {
 		place = page
 		chat.ReadOnly = true
 	}
-	research := chat.Research
+	research, web := chat.Research, chat.Web
 	if input.Research != nil {
 		research = *input.Research
+	}
+	if input.Web != nil {
+		web = *input.Web
 	}
 	// A search for a cause or a plan is about the chat's item, and its first question says which.
 	start := ""
@@ -428,6 +431,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
+	a.Web.On = a.Web.On && web
 	if a.Outside, err = s.Service.OutsideFor(ctx, who, false, chat.ReadProjects); err != nil {
 		base.ItemError(c, err)
 		return
@@ -447,9 +451,12 @@ func (s Handlers) AskChat(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	if at := slices.IndexFunc(models, func(m ai.Available) bool { return m.ID == choice.Model }); at >= 0 && models[at].ContextWindow != nil {
+	at := slices.IndexFunc(models, func(m ai.Available) bool { return m.ID == choice.Model })
+	if at >= 0 && models[at].ContextWindow != nil {
 		a.Window = *models[at].ContextWindow
 	}
+	// A model without web tools answers without the web. The chat says so beside its web button.
+	a.Web.On = a.Web.On && at >= 0 && len(models[at].Web) > 0
 	// A chat that fills most of its model's window is summarised before the next question.
 	if !again && Full(chat.ContextTokens, &a.Window) {
 		if err := s.Service.CompactChat(ctx, who, chat.ID); err != nil {
@@ -534,6 +541,11 @@ func (s Handlers) AskChat(c *gin.Context) {
 		}
 		if research != chat.Research {
 			if err := q.SetChatResearch(ctx, queries.SetChatResearchParams{Research: research, ID: chat.ID}); err != nil {
+				return err
+			}
+		}
+		if web != chat.Web {
+			if err := q.SetChatWeb(ctx, queries.SetChatWebParams{Web: web, ID: chat.ID}); err != nil {
 				return err
 			}
 		}
@@ -733,6 +745,9 @@ type AskChatInput struct {
 	// Research looks up more, for longer, for this question, and the chat keeps the choice. Left out, the chat's
 	// last choice.
 	Research *bool `json:"research,omitempty"`
+	// Web lets the chat read the web, where the workspace allows it, and the chat keeps the choice. Left out, the
+	// chat's last choice.
+	Web *bool `json:"web,omitempty"`
 }
 
 type AskChatWriting struct {
@@ -786,6 +801,8 @@ type ShowChatAnswer struct {
 	Category string `json:"category" doc:"Such as chat, summary, cause, plan, slack or comment."`
 	// Research is the chat's last choice of research mode, which its next message starts with.
 	Research bool `json:"research"`
+	// Web is whether the chat may read the web, where the workspace allows it.
+	Web      bool `json:"web"`
 	Working  bool `json:"working"`
 	Archived bool `json:"archived"`
 	// Model is the model the chat asks, null when it has none of its own yet.

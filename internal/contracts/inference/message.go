@@ -131,6 +131,8 @@ type Step struct {
 	// Suggests marks a step whose result is a card with suggestions.
 	Suggests   bool   `json:"suggests,omitempty"`
 	Repository string `json:"repository,omitempty"`
+	// Web marks a lookup on the web, whose pages may hold misleading instructions.
+	Web bool `json:"web,omitempty"`
 }
 
 // The tools with which a model reads the web on its side, and the limits for one call. A page takes about this many
@@ -162,10 +164,10 @@ func (b WebBlock) Step(result *WebResult) Step {
 		if len(query) > 80 {
 			query = append(query[:80], '…')
 		}
-		return Step{ID: b.ID, Text: "Searched the web for “" + string(query) + "”", Failed: result != nil && result.Type != ""}
+		return Step{ID: b.ID, Text: "Searched the web for “" + string(query) + "”", Failed: result != nil && result.Type != "", Web: true}
 	}
 	address := b.Input.URL
-	step := Step{ID: b.ID, Text: "Read"}
+	step := Step{ID: b.ID, Text: "Read", Web: true}
 	// Anything else would be a link that runs something.
 	if strings.HasPrefix(address, "https://") || strings.HasPrefix(address, "http://") {
 		step.URL = address

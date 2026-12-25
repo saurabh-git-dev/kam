@@ -71,6 +71,12 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const research =
         picked?.opened === place.opened ? picked.on : id ? !!chat.data?.research : !!start
     const setResearch = (on: boolean) => setPicked({ opened: place.opened, on })
+    // The web, the same way: off until the person turns it on, and only where the workspace allows it.
+    const [webPicked, setWebPicked] = useState<{ opened: string; on: boolean }>()
+    const web =
+        !!ai.data?.web &&
+        (webPicked?.opened === place.opened ? webPicked.on : !!id && !!chat.data?.web)
+    const setWeb = (on: boolean) => setWebPicked({ opened: place.opened, on })
 
     // What a new chat may use. It starts with the project it was opened from.
     const [fresh, setFresh] = useState<string[] | null>(project ? [project] : null)
@@ -107,6 +113,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
                     ...rest,
                     ...model,
                     research,
+                    ...(ai.data?.web ? { web } : {}),
                     ...(ids.length ? { files: ids } : {}),
                 }
                 const before = entries.filter((entry) => entry.role === "user").length
@@ -209,6 +216,8 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         chosen,
         research,
         setResearch,
+        web,
+        setWeb,
         compact,
         problem: send.error ?? change.error ?? stop.error ?? remove.error ?? compact.error,
         thread,

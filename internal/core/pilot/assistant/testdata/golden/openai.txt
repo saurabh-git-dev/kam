@@ -1761,20 +1761,24 @@ result: [
 result: [
   {
     "id": "ws_1",
-    "text": "Searching the web"
+    "text": "Searching the web",
+    "web": true
   },
   {
     "id": "ws_1",
-    "text": "Searched the web for “kam docs”"
+    "text": "Searched the web for “kam docs”",
+    "web": true
   },
   {
     "id": "ws_2",
-    "text": "Searching the web"
+    "text": "Searching the web",
+    "web": true
   },
   {
     "id": "ws_2",
     "text": "Read",
-    "url": "https://docs.example.com/a"
+    "url": "https://docs.example.com/a",
+    "web": true
   }
 ]
 result: {

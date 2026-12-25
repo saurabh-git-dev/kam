@@ -13,6 +13,7 @@ import { RateAnswer } from "../../RateAnswer"
 import { dollars, tokens } from "../../../settings/components/PilotSettings/providers"
 import { noteClass, pulseClass } from "./classes"
 import { Thoughts } from "./Thoughts"
+import { WebSources } from "./WebSources"
 
 const answerClass = cn(
     "grid grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 text-sm [&_.kam-prose]:w-full",
@@ -106,6 +107,7 @@ export function AnswerBody({
                 Read code in {read.join(", ")}
             </p>,
         )
+    blocks.push(<WebSources key="web" parts={parts} />)
     return blocks
 }
 

@@ -244,7 +244,7 @@ FROM pilot_chats c WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>'';
 -- A chat belongs to one person. Nobody else can open it, admins included.
 -- It is locked when the person can no longer read a project whose content is in it.
 SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.category,c.research,c.model_id,c.effort,c.context_tokens,c.context_estimated,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
- EXISTS(SELECT 1 FROM pilot_chat_projects r WHERE r.chat_id=c.id
+ c.web,EXISTS(SELECT 1 FROM pilot_chat_projects r WHERE r.chat_id=c.id
   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))::boolean AS locked,
  ARRAY(SELECT p.key FROM pilot_chat_projects r JOIN projects p ON p.id=r.project_id WHERE r.chat_id=c.id ORDER BY p.key)::text[] AS read_projects
 FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
@@ -473,6 +473,10 @@ UPDATE pilot_chats SET model_id=sqlc.arg(model_id)::uuid,effort=sqlc.arg(effort)
 -- name: SetChatResearch :exec
 -- The last choice of research mode, which the chat's next message starts with.
 UPDATE pilot_chats SET research=sqlc.arg(research)::boolean WHERE id=sqlc.arg(id)::uuid;
+
+-- name: SetChatWeb :exec
+-- Whether the chat may read the web from its next message on.
+UPDATE pilot_chats SET web=sqlc.arg(web)::boolean WHERE id=sqlc.arg(id)::uuid;
 
 -- name: SetChatContext :exec
 -- What the chat's last call read, as the provider counted it.
