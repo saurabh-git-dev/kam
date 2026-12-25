@@ -73,10 +73,7 @@ func result(b inference.Block) json.RawMessage {
 func fromClaude(content []json.RawMessage) ([]inference.Block, error) {
 	out := make([]inference.Block, 0, len(content))
 	for _, raw := range content {
-		var head struct {
-			Type, ID, Name string
-			ToolUseID      string `json:"tool_use_id"`
-		}
+		var head struct{ Type, ID, Name string }
 		if err := json.Unmarshal(raw, &head); err != nil {
 			return nil, err
 		}
