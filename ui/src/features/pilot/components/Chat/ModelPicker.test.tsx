@@ -1,6 +1,6 @@
 import type { Available, Entry, ShowChatAnswer } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, renderHook, screen } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { useChatModel } from "../../hooks/useChatModel"
 import { ContextMeter } from "./ContextMeter"
@@ -41,18 +41,35 @@ describe("the model of a chat", () => {
         ).toBeNull()
     })
 
-    it("shows the provider's mark with the model, and the effort with its bars", () => {
+    it("shows the model and its effort in one button, and the levels of the model pointed at", async () => {
+        const picks: unknown[] = []
         const chosen = {
             choice: { model: "opus", effort: "high" },
             model: opus,
             changed: false,
-            pick: () => {},
+            pick: (next: unknown) => picks.push(next),
         }
         render(<ModelPicker models={[opus, gpt]} chosen={chosen} />)
-        const picked = screen.getByRole("combobox", { name: "Model" })
-        expect(picked.textContent).toContain("Claude Opus")
-        expect(picked.querySelector("svg")).toBeTruthy()
-        expect(screen.getByRole("combobox", { name: "Effort" }).textContent).toContain("High")
+        const button = screen.getByRole("button", { name: "Model" })
+        expect(button.textContent).toContain("Claude Opus")
+        expect(button.textContent).toContain("High")
+        expect(button.querySelector("svg")).toBeTruthy()
+
+        fireEvent.click(button)
+        const levels = await screen.findByRole("group", {
+            name: "Effort of Claude Opus",
+            hidden: true,
+        })
+        fireEvent.click(within(levels).getByRole("button", { name: /Low/, hidden: true }))
+        expect(picks).toEqual([{ model: "opus", effort: "low" }])
+
+        // A model without levels has no effort side, and leaves the effort empty.
+        fireEvent.click(button)
+        const other = await screen.findByRole("button", { name: /GPT/, hidden: true })
+        fireEvent.mouseEnter(other)
+        expect(screen.queryByRole("group", { name: /Effort of/, hidden: true })).toBeNull()
+        fireEvent.click(other)
+        expect(picks[1]).toEqual({ model: "gpt", effort: "" })
     })
 
     it("shows how full the chat is, and where it was summarised", () => {

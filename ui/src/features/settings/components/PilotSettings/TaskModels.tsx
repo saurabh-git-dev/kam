@@ -5,7 +5,7 @@ import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Listed } from "../../SettingsParts"
 import { usePilotSettingsSave } from "../../hooks/usePilotSettingsSave"
-import { EffortSelect, ModelSelect } from "../../../../shared/components/ModelSelect"
+import { ModelEffortPicker } from "../../../../shared/components/ModelEffortPicker"
 import { TaskList } from "./TaskList"
 
 const about = {
@@ -97,22 +97,13 @@ function ChatModel({
     const model = available.find((one) => one.id === chosen?.model)
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <ModelSelect
+            <ModelEffortPicker
                 label="Model for chats"
-                value={model ? model.id : ""}
+                value={model ? { model: model.id, effort: chosen.effort ?? "" } : null}
                 disabled={busy}
                 models={available}
-                onChange={(id) => onChange([{ model: id }])}
+                onChange={(next) => onChange([{ model: next.model, effort: level(next.effort) }])}
             />
-            {model && (model.effortLevels?.length ?? 0) > 0 && (
-                <EffortSelect
-                    label="Effort for chats"
-                    value={chosen.effort ?? ""}
-                    disabled={busy}
-                    levels={model.effortLevels ?? []}
-                    onChange={(effort) => onChange([{ model: model.id, effort: level(effort) }])}
-                />
-            )}
             {chosen && !model && (
                 <span className="text-muted">The chosen model cannot answer now.</span>
             )}

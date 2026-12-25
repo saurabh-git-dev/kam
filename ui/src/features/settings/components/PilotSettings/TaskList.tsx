@@ -1,7 +1,7 @@
 import type { Available, TaskSetting } from "@kam/api"
 import { ArrowDown, ArrowUp, Trash2 } from "@kam/ui/icons"
 import { IconAction, List, Row, RowText } from "../../SettingsParts"
-import { EffortSelect, ModelSelect, ProviderMark } from "../../../../shared/components/ModelSelect"
+import { ModelEffortPicker } from "../../../../shared/components/ModelEffortPicker"
 import { level, saved, type Saved } from "./TaskModels"
 
 /** The models of a task in the order Pilot tries them. */
@@ -38,30 +38,36 @@ export function TaskList({
                                 <span className="w-4 text-muted">{i + 1}</span>
                                 <RowText
                                     title={
-                                        <span className="flex min-w-0 items-center gap-2">
-                                            {model && <ProviderMark provider={model.provider} />}
-                                            <span className="truncate">{name}</span>
-                                        </span>
+                                        model ? (
+                                            <ModelEffortPicker
+                                                label={"Model " + (i + 1) + " for " + task.task}
+                                                models={[model, ...left]}
+                                                value={{
+                                                    model: model.id,
+                                                    effort: one.effort ?? "",
+                                                }}
+                                                disabled={busy}
+                                                onChange={(next) =>
+                                                    change(
+                                                        list.map((m, at) =>
+                                                            at === i
+                                                                ? {
+                                                                      model: next.model,
+                                                                      effort: level(next.effort),
+                                                                  }
+                                                                : m,
+                                                        ),
+                                                    )
+                                                }
+                                            />
+                                        ) : (
+                                            name
+                                        )
                                     }
                                     about={
                                         one.available ? undefined : "Off, or no account may use it."
                                     }
                                 />
-                                {model && (model.effortLevels?.length ?? 0) > 0 && (
-                                    <EffortSelect
-                                        label={"Effort for " + name}
-                                        value={one.effort ?? ""}
-                                        disabled={busy}
-                                        levels={model.effortLevels ?? []}
-                                        onChange={(effort) =>
-                                            change(
-                                                list.map((m, at) =>
-                                                    at === i ? { ...m, effort: level(effort) } : m,
-                                                ),
-                                            )
-                                        }
-                                    />
-                                )}
                                 <IconAction
                                     label={"Move " + name + " up"}
                                     disabled={i === 0 || busy}
@@ -89,13 +95,15 @@ export function TaskList({
                 </List>
             )}
             {left.length > 0 && (
-                <ModelSelect
+                <ModelEffortPicker
                     label={"Add a model for " + task.task}
-                    value=""
+                    value={null}
                     placeholder={list.length ? "Add a fallback model" : "Choose a model"}
                     disabled={busy}
                     models={left}
-                    onChange={(id) => change([...list, { model: id }])}
+                    onChange={(next) =>
+                        change([...list, { model: next.model, effort: level(next.effort) }])
+                    }
                 />
             )}
         </>
