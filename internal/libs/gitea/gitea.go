@@ -20,6 +20,12 @@ import (
 	"kam/internal/platform/outside"
 )
 
+// The kinds of host that speak this API.
+const (
+	Gitea   = "gitea"
+	Forgejo = "forgejo"
+)
+
 func Family(kind codehost.Kind) codehost.Family {
 	return codehost.Family{
 		Kinds: []codehost.Kind{kind},
@@ -49,9 +55,9 @@ func Family(kind codehost.Kind) codehost.Family {
 				return "", nil
 			// Forgejo names the Gitea version that its API is equal to, such as 11.0.1+gitea-1.22.0.
 			case strings.Contains(version, "+gitea-") || strings.Contains(strings.ToLower(version), "forgejo"):
-				return codehost.Forgejo, nil
+				return Forgejo, nil
 			}
-			return codehost.Gitea, nil
+			return Gitea, nil
 		},
 		FilePath: func(rest string) (path, commit, file string, ok bool) {
 			match := giteaFilePath.FindStringSubmatch(rest)

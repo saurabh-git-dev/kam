@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// ReachableRepository is a repository at one of the workspace's hosts. Host is uuid.Nil for GitHub.
+// ReachableRepository is a repository at one of the workspace's hosts, with the ID of its host.
 type ReachableRepository struct {
 	Host uuid.UUID
 	ID   int64

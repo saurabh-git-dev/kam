@@ -49,13 +49,13 @@ func SaveCodeEvent(ctx context.Context, tx pgx.Tx, row queries.CodeHost, event c
 	}
 	if one := event.Subject; one != nil {
 		if event.Removed {
-			return nil, q.DeleteGitHubItem(ctx, queries.DeleteGitHubItemParams{Host: row.ID.String(), RepositoryID: source.RepositoryID, Number: one.Number})
+			return nil, q.DeleteCodeObject(ctx, queries.DeleteCodeObjectParams{Host: row.ID.String(), RepositoryID: source.RepositoryID, Number: one.Number})
 		}
 		if one.Title == "" || one.UpdatedAt.IsZero() {
 			return nil, nil
 		}
 		refs, numbers := itemMentions(one.Title + "\n" + one.Body + "\n" + strings.ReplaceAll(one.Branch, "_", " "))
-		return saveSubject(ctx, tx, queries.LinkGitHubMentionsParams{Host: row.ID.String(), RepositoryID: source.RepositoryID, Number: one.Number,
+		return saveSubject(ctx, tx, queries.LinkCodeMentionsParams{Host: row.ID.String(), RepositoryID: source.RepositoryID, Number: one.Number,
 			Refs: refs, Numbers: numbers}, one.Kind, one.State, func() (int64, error) {
 			return SaveCodeSubject(ctx, q, row, source.RepositoryID, *one)
 		})
@@ -108,7 +108,7 @@ func SaveCodeSubject(ctx context.Context, q *queries.Queries, row queries.CodeHo
 		// The host is asked for its title for each person, so it is not kept.
 		title = "Confidential issue"
 	}
-	return q.SaveGitHubItem(ctx, queries.SaveGitHubItemParams{Host: row.ID.String(), RepositoryID: repositoryID, Number: one.Number, Kind: one.Kind,
+	return q.SaveCodeObject(ctx, queries.SaveCodeObjectParams{Host: row.ID.String(), RepositoryID: repositoryID, Number: one.Number, Kind: one.Kind,
 		Title: title, State: one.State, SourceUpdatedAt: pgtype.Timestamptz{Time: sourceTime(one.UpdatedAt, time.Now()), Valid: true}})
 }
 

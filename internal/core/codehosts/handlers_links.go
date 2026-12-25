@@ -382,7 +382,7 @@ func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsPar
 		if _, err := SaveCodeSubject(ctx, q, row, source.ID, subject); err != nil {
 			return err
 		}
-		return linkByHand(ctx, tx, queries.SaveItemGitHubLinkParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor,
+		return linkByHand(ctx, tx, queries.SaveItemCodeLinkParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor,
 			Host: row.ID.String(), RepositoryID: source.ID, Number: number})
 	})
 	if err != nil {

@@ -1,6 +1,6 @@
 # read_linked
 
-Read an issue, pull request or merge request that is linked to a work item, on GitHub, GitLab, Gitea or Forgejo: description, comments, reviews and changed code. Long ones come in parts. get_item gives the addresses.
+Read an issue, pull request or merge request on a code host that is linked to a work item: description, comments, reviews and changed code. Long ones come in parts. get_item gives the addresses.
 
 | | |
 | --- | --- |

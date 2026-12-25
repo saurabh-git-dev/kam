@@ -3,7 +3,6 @@ package codehosts
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 
 	"kam/internal/contracts/codehost"
@@ -17,7 +16,7 @@ import (
 // saveSubject keeps what a host says about an issue or pull request and links it to the items it names. An item that
 // waits for this pull request is completed when it is merged now. Later news about it does not do that again.
 // tx is the transaction of the change, which the rules for merged pull requests take part in.
-func saveSubject(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentionsParams, kind, state string, save func() (int64, error)) ([]string, error) {
+func saveSubject(ctx context.Context, tx pgx.Tx, one queries.LinkCodeMentionsParams, kind, state string, save func() (int64, error)) ([]string, error) {
 	q := queries.New(tx)
 	before, err := q.CodeSubjectState(ctx, queries.CodeSubjectStateParams{Host: one.Host, RepositoryID: one.RepositoryID, Number: one.Number})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -26,7 +25,7 @@ func saveSubject(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentionsP
 	if saved, err := save(); err != nil || saved == 0 {
 		return nil, err
 	}
-	rows, err := q.LinkGitHubMentions(ctx, one)
+	rows, err := q.LinkCodeMentions(ctx, one)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +36,7 @@ func saveSubject(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentionsP
 	return projects, completeMerged(ctx, tx, one)
 }
 
-func noteMentionLinks(ctx context.Context, tx pgx.Tx, host string, rows []queries.LinkGitHubMentionsRow) ([]string, error) {
+func noteMentionLinks(ctx context.Context, tx pgx.Tx, host string, rows []queries.LinkCodeMentionsRow) ([]string, error) {
 	var projects []string
 	change := items.CodeChange{Via: "mention"}
 	for _, row := range rows {
@@ -63,7 +62,7 @@ func noteMentionLinks(ctx context.Context, tx pgx.Tx, host string, rows []querie
 // completeMerged says on every item linked to the merged pull request that it was merged, where the host's bot may
 // comment, and then completes those whose person asked for it: when no other pull request of theirs is still open and
 // the move is allowed. Otherwise their status stays.
-func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentionsParams) error {
+func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkCodeMentionsParams) error {
 	q := queries.New(tx)
 	bot, err := q.HostBot(ctx, one.Host)
 	if err != nil {
@@ -116,7 +115,7 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentio
 
 // commentMerged says on each item linked to the pull request, as the host's bot, that it was merged, with a link to it
 // when the host gives its address. Everyone who reads the item sees the link, and so which repository it is in.
-func commentMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMentionsParams, bot uuid.UUID) error {
+func commentMerged(ctx context.Context, tx pgx.Tx, one queries.LinkCodeMentionsParams, bot uuid.UUID) error {
 	q := queries.New(tx)
 	linked, err := q.MergedItems(ctx, queries.MergedItemsParams{Host: one.Host, RepositoryID: one.RepositoryID, Number: one.Number, Bot: bot})
 	if err != nil || !slices.ContainsFunc(linked, func(r queries.MergedItemsRow) bool { return r.Comments }) {
@@ -132,7 +131,7 @@ func commentMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMention
 			address = host.SubjectURL(repository.Path, codehost.PullRequest, one.Number)
 		}
 	}
-	body := mergedText(one.Number, address)
+	body := mergedText(repository.Kind, one.Number, address)
 	for _, item := range linked {
 		if !item.Comments {
 			continue
@@ -144,29 +143,27 @@ func commentMerged(ctx context.Context, tx pgx.Tx, one queries.LinkGitHubMention
 	return nil
 }
 
-// mergedText is the comment on a merge: "PR merged: [#12](address)", or for GitLab's merge requests, which have
-// negative numbers here, "MR merged: [!12](address)". Without an address the number has no link.
-func mergedText(number int64, address string) string {
-	words, ref := "PR merged", fmt.Sprintf("#%d", number)
-	if number < 0 {
-		words, ref = "MR merged", fmt.Sprintf("!%d", -number)
-	}
+// mergedText is the comment on a merge, as the family of the host writes it: "PR merged: [#12](address)" by default.
+// Without an address the number has no link.
+func mergedText(hostKind string, number int64, address string) string {
+	word, ref := codehost.Reference(hostKind, codehost.PullRequest, number)
+	words := word + " merged"
 	if address == "" {
 		return words + ": " + ref
 	}
 	return words + ": [" + ref + "](" + address + ")"
 }
 
-func linkByHand(ctx context.Context, tx pgx.Tx, arg queries.SaveItemGitHubLinkParams) error {
-	row, err := queries.New(tx).SaveItemGitHubLink(ctx, arg)
+func linkByHand(ctx context.Context, tx pgx.Tx, arg queries.SaveItemCodeLinkParams) error {
+	row, err := queries.New(tx).SaveItemCodeLink(ctx, arg)
 	if err != nil || !row.Changed {
 		return err
 	}
 	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"linked"}})
 }
 
-func unlinkByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissItemGitHubLinkParams) error {
-	row, err := queries.New(tx).DismissItemGitHubLink(ctx, arg)
+func unlinkByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissItemCodeLinkParams) error {
+	row, err := queries.New(tx).DismissItemCodeLink(ctx, arg)
 	if err != nil || !row.Changed {
 		return err
 	}

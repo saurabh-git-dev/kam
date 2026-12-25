@@ -13,6 +13,8 @@ import (
 
 	"kam/internal/contracts/codehost"
 	"kam/internal/integrations/all"
+	"kam/internal/integrations/gitlab"
+	"kam/internal/libs/gitea"
 )
 
 const gitHub = "github"
@@ -27,13 +29,13 @@ func TestCode(t *testing.T) {
 		archive string
 		page    string
 	}{
-		codehost.Gitea: {map[string]string{
+		gitea.Gitea: {map[string]string{
 			"/api/v1/repositories/7":                   `{"id":7,"full_name":"team/shop","default_branch":"main/v2","private":false,"internal":true}`,
 			"/api/v1/repos/team/shop/branches/main/v2": `{"commit":{"id":"` + commit + `"}}`,
 			"/api/v1/repos/team/shop/commits":          `[{"sha":"abc","commit":{"message":"Fix it","author":{"name":"Nora","date":"2026-12-01T00:00:00Z"}}}]`,
 			"/api/v1/repositories/8":                   `{"id":8,"full_name":"team/new","default_branch":"main","empty":true}`,
 		}, "/api/v1/repos/team/shop/archive/" + commit + ".tar.gz", "/team/shop/src/commit/" + commit + "/a%20b/pay.go#L3"},
-		codehost.GitLab: {map[string]string{
+		gitlab.Kind: {map[string]string{
 			"/api/v4/projects/7":                             `{"id":7,"path_with_namespace":"team/shop","default_branch":"main/v2","visibility":"internal"}`,
 			"/api/v4/projects/7/repository/branches/main/v2": `{"commit":{"id":"` + commit + `"}}`,
 			"/api/v4/projects/7/repository/commits":          `[{"id":"abc","message":"Fix it","author_name":"Nora","created_at":"2026-12-01T00:00:00Z"}]`,
@@ -105,14 +107,14 @@ func TestReadLink(t *testing.T) {
 		{gitHub, "https://github.example.com", "https://github.example.com/team/shop/pull/12", codehost.Link{Path: "team/shop", Kind: codehost.PullRequest, Number: 12}, true},
 		{gitHub, "https://github.example.com", "https://github.example.com/team/shop/blob/" + codehost.SomeCommit + "/a.go#L2", codehost.Link{Path: "team/shop", Kind: codehost.Lines, Commit: codehost.SomeCommit, File: "a.go", First: 2, Last: 2}, true},
 		{gitHub, "https://github.example.com", "https://github.com/team/shop/issues/3", codehost.Link{}, false},
-		{codehost.GitLab, "https://git.example.com", "https://git.example.com/group/sub/app/-/blob/" + codehost.SomeCommit + "/main.go#L9-12",
+		{gitlab.Kind, "https://git.example.com", "https://git.example.com/group/sub/app/-/blob/" + codehost.SomeCommit + "/main.go#L9-12",
 			codehost.Link{Path: "group/sub/app", Kind: codehost.Lines, Commit: codehost.SomeCommit, File: "main.go", First: 9, Last: 12}, true},
-		{codehost.GitLab, "https://git.example.com", "https://git.example.com/group/app/-/merge_requests/4", codehost.Link{Path: "group/app", Kind: codehost.PullRequest, Number: 4}, true},
-		{codehost.GitLab, "https://git.example.com", "https://other.example.com/group/app/-/issues/4", codehost.Link{}, false},
-		{codehost.Forgejo, "https://code.example.com", "https://code.example.com/team/shop/src/commit/" + codehost.SomeCommit + "/pay.go#L20-L10",
+		{gitlab.Kind, "https://git.example.com", "https://git.example.com/group/app/-/merge_requests/4", codehost.Link{Path: "group/app", Kind: codehost.PullRequest, Number: 4}, true},
+		{gitlab.Kind, "https://git.example.com", "https://other.example.com/group/app/-/issues/4", codehost.Link{}, false},
+		{gitea.Forgejo, "https://code.example.com", "https://code.example.com/team/shop/src/commit/" + codehost.SomeCommit + "/pay.go#L20-L10",
 			codehost.Link{Path: "team/shop", Kind: codehost.Lines, Commit: codehost.SomeCommit, File: "pay.go", First: 10, Last: 20}, true},
-		{codehost.Gitea, "https://code.example.com", "https://code.example.com/team/shop/pulls/8", codehost.Link{Path: "team/shop", Kind: codehost.PullRequest, Number: 8}, true},
-		{codehost.Gitea, "https://code.example.com", "https://code.example.com/team/shop/src/branch/main/pay.go#L2", codehost.Link{}, false},
+		{gitea.Gitea, "https://code.example.com", "https://code.example.com/team/shop/pulls/8", codehost.Link{Path: "team/shop", Kind: codehost.PullRequest, Number: 8}, true},
+		{gitea.Gitea, "https://code.example.com", "https://code.example.com/team/shop/src/branch/main/pay.go#L2", codehost.Link{}, false},
 	} {
 		got, ok := codehost.ReadLink(test.kind, test.address, test.typed)
 		if ok != test.ok || got != test.want {
@@ -124,12 +126,12 @@ func TestReadLink(t *testing.T) {
 func TestPreviewReads(t *testing.T) {
 	file := "package pay\n\nfunc Pay() {}\n"
 	for kind, answers := range map[string]map[string]string{
-		codehost.Gitea: {
+		gitea.Gitea: {
 			"/api/v1/repos/team/shop/raw/src/pay.go": file,
 			"/api/v1/repos/team/shop/pulls/8":        `{"number":8,"title":"Pay faster","state":"closed","merged":true,"user":{"login":"lee"}}`,
 			"/api/v1/repos/team/shop/raw/logo.png":   "\x89PNG\x00",
 		},
-		codehost.GitLab: {
+		gitlab.Kind: {
 			"/api/v4/projects/team%2Fshop/repository/files/src%2Fpay.go/raw": file,
 			"/api/v4/projects/team%2Fshop/merge_requests/8":                  `{"iid":8,"title":"Pay faster","state":"merged","author":{"username":"lee"}}`,
 			"/api/v4/projects/team%2Fshop/repository/files/logo.png/raw":     "\x89PNG\x00",
@@ -199,7 +201,7 @@ func TestGiteaProgress(t *testing.T) {
 			"/api/v1/repos/team/shop/pulls/4/reviews":    test.reviews,
 			"/api/v1/repos/team/shop/commits/abc/status": test.status,
 		})
-		for _, kind := range []string{codehost.Gitea, codehost.Forgejo} {
+		for _, kind := range []string{gitea.Gitea, gitea.Forgejo} {
 			host, _ := codehost.Open(kind, server.URL, "token")
 			got, err := host.Progress(t.Context(), codehost.Repository{ID: 7, Path: "team/shop"}, 4)
 			if err != nil || got != test.want {
@@ -208,7 +210,7 @@ func TestGiteaProgress(t *testing.T) {
 		}
 	}
 	server := fake(t, nil)
-	host, _ := codehost.Open(codehost.Gitea, server.URL, "token")
+	host, _ := codehost.Open(gitea.Gitea, server.URL, "token")
 	if _, err := host.Progress(t.Context(), codehost.Repository{ID: 7, Path: "team/shop"}, 4); err != codehost.ErrHidden {
 		t.Error("a pull request the account may not read:", err)
 	}
@@ -239,7 +241,7 @@ func TestGitLabProgress(t *testing.T) {
 			"/api/v4/projects/7/merge_requests/4/approvals": test.approvals,
 			"/api/v4/projects/7/merge_requests/4/reviewers": test.reviewers,
 		})
-		host, _ := codehost.Open(codehost.GitLab, server.URL, "token")
+		host, _ := codehost.Open(gitlab.Kind, server.URL, "token")
 		// kam keeps a merge request below zero.
 		got, err := host.Progress(t.Context(), codehost.Repository{ID: 7, Path: "team/shop"}, -4)
 		if err != nil || got != test.want {
@@ -247,7 +249,7 @@ func TestGitLabProgress(t *testing.T) {
 		}
 	}
 	server := fake(t, map[string]string{"/api/v4/projects/7/merge_requests/4": `{"iid":4,"project_id":8}`})
-	host, _ := codehost.Open(codehost.GitLab, server.URL, "token")
+	host, _ := codehost.Open(gitlab.Kind, server.URL, "token")
 	if _, err := host.Progress(t.Context(), codehost.Repository{ID: 7, Path: "team/shop"}, -4); err == nil {
 		t.Error("a merge request of another project was read")
 	}
@@ -263,11 +265,11 @@ func TestFind(t *testing.T) {
 		kind    string
 		told    bool // The token may be sent.
 	}{
-		"gitea":          {"/api/v1/version", 200, `{"version":"1.22.0"}`, "", codehost.Gitea, false},
-		"forgejo":        {"/api/v1/version", 200, `{"version":"11.0.1+gitea-1.22.0"}`, "", codehost.Forgejo, false},
-		"closed gitea":   {"/api/v1/version", 403, signIn, `{"version":"1.22.0"}`, codehost.Gitea, true},
-		"closed forgejo": {"/api/v1/version", 403, signIn, `{"version":"11.0.1+gitea-1.22.0"}`, codehost.Forgejo, true},
-		"gitlab":         {"/api/v4/version", 401, `{"message":"401 Unauthorized"}`, "", codehost.GitLab, false},
+		"gitea":          {"/api/v1/version", 200, `{"version":"1.22.0"}`, "", gitea.Gitea, false},
+		"forgejo":        {"/api/v1/version", 200, `{"version":"11.0.1+gitea-1.22.0"}`, "", gitea.Forgejo, false},
+		"closed gitea":   {"/api/v1/version", 403, signIn, `{"version":"1.22.0"}`, gitea.Gitea, true},
+		"closed forgejo": {"/api/v1/version", 403, signIn, `{"version":"11.0.1+gitea-1.22.0"}`, gitea.Forgejo, true},
+		"gitlab":         {"/api/v4/version", 401, `{"message":"401 Unauthorized"}`, "", gitlab.Kind, false},
 		"other 403":      {"/api/v1/version", 403, `{"message":"Forbidden"}`, `{"version":"1.22.0"}`, "", false},
 		"other 401":      {"/api/v1/version", 401, signIn, `{"version":"1.22.0"}`, "", false},
 		"login page":     {"/api/v1/version", 200, `<html>`, `{"version":"1.22.0"}`, "", false},
@@ -322,14 +324,14 @@ func TestDiscussion(t *testing.T) {
 		answers map[string]string
 		number  int64
 	}{
-		codehost.Gitea: {map[string]string{
+		gitea.Gitea: {map[string]string{
 			"/api/v1/repositories/7":                    `{"id":7,"full_name":"team/shop","private":true}`,
 			"/api/v1/repos/team/shop/pulls/4":           `{"number":4,"title":"Raise the limit","body":"Why","state":"open","head":{"ref":"atl-1"},"user":{"login":"nora"},"updated_at":"2026-12-01T00:00:00Z"}`,
 			"/api/v1/repos/team/shop/issues/4/comments": `[{"body":"Looks fine","user":{"login":"sam"},"created_at":"2026-12-02T00:00:00Z"},{"body":"","user":{"login":"x"},"created_at":"2026-12-02T00:00:00Z"}]`,
 			"/api/v1/repos/team/shop/pulls/4/reviews":   `[{"body":"Too small","state":"REQUEST_CHANGES","user":{"login":"lee"},"submitted_at":"2026-12-01T12:00:00Z"}]`,
 			"/api/v1/repos/team/shop/pulls/4.diff":      diff,
 		}, 4},
-		codehost.GitLab: {map[string]string{
+		gitlab.Kind: {map[string]string{
 			"/api/v4/projects/7":                        `{"id":7,"path_with_namespace":"team/shop","visibility":"private"}`,
 			"/api/v4/projects/7/merge_requests/4":       `{"iid":4,"project_id":7,"title":"Raise the limit","description":"Why","state":"opened","source_branch":"atl-1","author":{"username":"nora"},"updated_at":"2026-12-01T00:00:00Z"}`,
 			"/api/v4/projects/7/merge_requests/4/notes": `[{"body":"Too small","author":{"username":"lee"},"created_at":"2026-12-01T12:00:00Z","position":{"new_path":"pay.go"}},{"body":"changed the description","system":true,"author":{"username":"nora"},"created_at":"2026-12-01T13:00:00Z"},{"body":"Looks fine","author":{"username":"sam"},"created_at":"2026-12-02T00:00:00Z"}]`,
@@ -374,7 +376,7 @@ sam 02T00: Looks fine
 pay.go modified +1 -1 "@@ -1,2 +1,2 @@\n package pay\n-const limit = 10\n+const limit = 25"
 notes.md added +1 -0 "@@ -0,0 +1 @@\n+Hello"
 `
-		if kind == codehost.GitLab { // A note of GitLab is not a review with a decision.
+		if kind == gitlab.Kind { // A note of GitLab is not a review with a decision.
 			want = strings.Replace(want, "Asked for changes. ", "", 1)
 		}
 		if got.String() != want {
@@ -392,7 +394,7 @@ notes.md added +1 -0 "@@ -0,0 +1 @@\n+Hello"
 
 // The order of the families is the order Find asks them and the API lists their kinds.
 func TestFamilies(t *testing.T) {
-	if got := codehost.Kinds(); !slices.Equal(got, []string{codehost.GitLab, codehost.Gitea, codehost.Forgejo}) {
+	if got := codehost.Kinds(); !slices.Equal(got, []string{gitlab.Kind, gitea.Gitea, gitea.Forgejo}) {
 		t.Error("kinds", got)
 	}
 	var names []string
@@ -402,7 +404,7 @@ func TestFamilies(t *testing.T) {
 	if !slices.Equal(names, []string{"gitlab=gitlab", "gitea=gitea", "forgejo=forgejo", "github=github"}) {
 		t.Error("families", names)
 	}
-	if f, ok := codehost.Lookup(codehost.Forgejo); !ok || f.Name() != codehost.Forgejo || codehost.Name(codehost.Forgejo) != "Forgejo" {
+	if f, ok := codehost.Lookup(gitea.Forgejo); !ok || f.Name() != gitea.Forgejo || codehost.Name(gitea.Forgejo) != "Forgejo" {
 		t.Error("Forgejo is a family of its own", f.Name(), ok)
 	}
 	// GitHub is reached through its App: no admin connects it, so it is no kind to connect, and its hosts read their own
@@ -416,12 +418,12 @@ func TestFamilies(t *testing.T) {
 	if _, err := codehost.Open("nothing", "https://example.test", ""); err != codehost.ErrUnknown {
 		t.Error("an unknown kind opens", err)
 	}
-	gitea, _ := codehost.Lookup(codehost.Gitea)
-	gitlab, _ := codehost.Lookup(codehost.GitLab)
-	if got := gitea.Names("or"); got != "Gitea" {
+	giteaFamily, _ := codehost.Lookup(gitea.Gitea)
+	gitlabFamily, _ := codehost.Lookup(gitlab.Kind)
+	if got := giteaFamily.Names("or"); got != "Gitea" {
 		t.Error(got)
 	}
-	if got := gitlab.Names("and"); got != "GitLab" {
+	if got := gitlabFamily.Names("and"); got != "GitLab" {
 		t.Error(got)
 	}
 }

@@ -21,12 +21,6 @@ import (
 )
 
 const (
-	Gitea   = "gitea"
-	Forgejo = "forgejo"
-	GitLab  = "gitlab"
-)
-
-const (
 	Issue       = "issue"
 	PullRequest = "pull_request"
 	Branch      = "branch"
@@ -39,7 +33,8 @@ var (
 	ErrHidden    = errors.New("not there, or not for this account")
 	ErrSignature = errors.New("the signature is not right")
 	ErrUnknown   = errors.New("no supported host is at this address")
-	// ErrAddress means that the host may not send messages to the address of kam.
+	// ErrAddress means that the host may not send messages to the address of kam. A host may join an outside.Problem
+	// to it that says what to change there.
 	ErrAddress = errors.New("the host does not accept the address of the webhook")
 )
 

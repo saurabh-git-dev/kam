@@ -29,7 +29,7 @@ const (
 var loading = make(chan struct{}, 2)
 
 type repositoryKey struct {
-	host uuid.UUID // Zero for GitHub.
+	host uuid.UUID
 	id   int64
 }
 

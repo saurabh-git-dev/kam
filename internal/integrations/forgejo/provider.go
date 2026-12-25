@@ -11,13 +11,13 @@ type Provider struct{}
 
 func New() Provider { return Provider{} }
 
-func (Provider) Kind() string { return codehost.Forgejo }
+func (Provider) Kind() string { return gitea.Forgejo }
 
 func (Provider) About() provider.About {
 	return provider.About{Name: "Forgejo", Points: []string{codehost.Families.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {
-	codehost.Implement(codehost.Forgejo, gitea.Family(codehost.Kind{ID: codehost.Forgejo, Name: "Forgejo"}))
+	codehost.Implement(gitea.Forgejo, gitea.Family(codehost.Kind{ID: gitea.Forgejo, Name: "Forgejo"}))
 	return nil
 }

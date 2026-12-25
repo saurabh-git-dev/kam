@@ -18,10 +18,13 @@ import (
 
 	"kam/internal/contracts/codehost"
 	"kam/internal/platform/outside"
+	"kam/internal/platform/product"
 )
 
+const Kind = "gitlab"
+
 var Family = codehost.Family{
-	Kinds: []codehost.Kind{{ID: codehost.GitLab, Name: "GitLab"}},
+	Kinds: []codehost.Kind{{ID: Kind, Name: "GitLab"}},
 	Open: func(_, address, token string) (codehost.Host, error) {
 		var headers []outside.Header
 		if token != "" {
@@ -36,7 +39,7 @@ var Family = codehost.Family{
 		if found, err := (gitlab{outside.Service{URL: address}}).here(ctx); err != nil || !found {
 			return "", err
 		}
-		return codehost.GitLab, nil
+		return Kind, nil
 	},
 	FilePath: func(rest string) (path, commit, file string, ok bool) {
 		match := gitlabFilePath.FindStringSubmatch(rest)
@@ -44,6 +47,13 @@ var Family = codehost.Family{
 			return "", "", "", false
 		}
 		return match[1], match[2], match[3], true
+	},
+	// A merge request has its own numbers, which kam keeps below zero.
+	Reference: func(kind string, number int64) (word, ref string) {
+		if kind == codehost.PullRequest {
+			return "MR", fmt.Sprintf("!%d", -number)
+		}
+		return "issue", fmt.Sprintf("#%d", number)
 	},
 }
 
@@ -271,7 +281,9 @@ func (g gitlab) Watch(ctx context.Context, path, address, secret string) (int64,
 	var made struct{ ID int64 }
 	status, err := g.do(ctx, http.MethodPost, "/projects/"+url.PathEscape(path)+"/hooks", hook, &made)
 	if status == http.StatusUnprocessableEntity {
-		err = codehost.ErrAddress
+		err = fmt.Errorf("%w: %w", codehost.ErrAddress, outside.Problem("GitLab did not accept the address of "+product.Name+
+			". If "+product.Name+" is in your own network, an administrator of GitLab has to allow webhooks to the local network, "+
+			"under Admin, Settings, Network, Outbound requests."))
 	}
 	return made.ID, err
 }

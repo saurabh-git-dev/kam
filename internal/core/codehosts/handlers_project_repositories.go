@@ -185,7 +185,7 @@ func repositoryError(c *gin.Context, err error) {
 	case errors.Is(err, ErrNotVisible):
 		base.Problem(c, base.NotFound, "Your account at the host can't open this repository.")
 	case errors.Is(err, ErrNoWebhook):
-		base.SettingsRefusal(c, product.Name+" could not add a webhook to this repository. The account that connected the host must be an admin of it (a Maintainer on GitLab), and its token needs the right to add webhooks.")
+		base.SettingsRefusal(c, product.Name+" could not add a webhook to this repository. The account that connected the host must be allowed to manage its webhooks, and its token needs the right to add webhooks.")
 	case errors.Is(err, pgx.ErrNoRows):
 		base.ItemError(c, err)
 	default:

@@ -249,7 +249,7 @@ func (s Handlers) LinkItemDevelopment(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	err = linkByHand(ctx, tx, queries.SaveItemGitHubLinkParams{
+	err = linkByHand(ctx, tx, queries.SaveItemCodeLinkParams{
 		ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor,
 		Host: app.Key(), RepositoryID: repositoryID, Number: number,
 	})
@@ -309,7 +309,7 @@ func (s Handlers) UnlinkItemDevelopment(c *gin.Context) {
 		return
 	}
 	err = s.Tx(c.Request.Context(), func(tx pgx.Tx) error {
-		return unlinkByHand(c.Request.Context(), tx, queries.DismissItemGitHubLinkParams{
+		return unlinkByHand(c.Request.Context(), tx, queries.DismissItemCodeLinkParams{
 			ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor,
 			Host: input.Host, RepositoryID: input.RepositoryID, Number: input.Number,
 		})

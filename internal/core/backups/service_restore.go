@@ -44,7 +44,7 @@ func (s Service) Check(ctx context.Context, m Manifest) []Warning {
 	}
 	warnings = append(warnings, s.signIn(m)...)
 	if oldOrigin, newOrigin := origin(m.Origin), origin(s.Origin); oldOrigin != "" && oldOrigin != newOrigin {
-		add(Warning{Kind: "connections", Text: fmt.Sprintf("The Slack app, the GitHub App and webhooks still send to %s. Change their addresses to %s after the restore.", oldOrigin, newOrigin)})
+		add(Warning{Kind: "connections", Text: fmt.Sprintf("Integrations with webhooks still send to %s. Change their addresses to %s after the restore.", oldOrigin, newOrigin)})
 	}
 	if s.Email == nil && m.SignIn.EmailSetUp {
 		add(Warning{Kind: "email", Text: "The old server sent email, this one can't. Notifications and password links by email stop until email is set up."})

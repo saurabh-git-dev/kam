@@ -18,7 +18,7 @@ func TestCodeHostRights(t *testing.T) {
 	see := func(kind, token string) (seen string, view *CodeHostView) {
 		t.Helper()
 		address, id, request := one.URL+"/git", int64(70), int64(7)
-		if kind == codehost.GitLab {
+		if kind == "gitlab" {
 			address, id, request = two.URL+"/gitlab", 80, -7
 		}
 		host, err := codehost.Open(kind, address, token)
@@ -37,13 +37,13 @@ func TestCodeHostRights(t *testing.T) {
 		return strings.Join(words, " "), view
 	}
 	for _, test := range []struct{ kind, token, want string }{
-		{codehost.Forgejo, "reader-token", "code issue pull"},
-		{codehost.Gitea, "tester-token", "issue"},
-		{codehost.Gitea, "coder-token", "code"},
-		{codehost.Forgejo, "stranger-token", ""},
-		{codehost.GitLab, "reader-token", "code issue pull"},
-		{codehost.GitLab, "guest-token", "issue"},
-		{codehost.GitLab, "stranger-token", ""},
+		{"forgejo", "reader-token", "code issue pull"},
+		{"gitea", "tester-token", "issue"},
+		{"gitea", "coder-token", "code"},
+		{"forgejo", "stranger-token", ""},
+		{"gitlab", "reader-token", "code issue pull"},
+		{"gitlab", "guest-token", "issue"},
+		{"gitlab", "stranger-token", ""},
 	} {
 		forgejo.Asked, gitlab.Asked = nil, nil
 		got, view := see(test.kind, test.token)
@@ -55,15 +55,15 @@ func TestCodeHostRights(t *testing.T) {
 		}
 	}
 	forgejo.Broken = "/repos/team/app/pulls"
-	if got, view := see(codehost.Forgejo, "reader-token"); got != "code issue" || !view.Unverified {
+	if got, view := see("forgejo", "reader-token"); got != "code issue" || !view.Unverified {
 		t.Errorf("a failing list: %q %t", got, view.Unverified)
 	}
 	forgejo.Ended = "reader-token"
-	if got, view := see(codehost.Forgejo, "reader-token"); got != "" || view.Status != "reconnect" {
+	if got, view := see("forgejo", "reader-token"); got != "" || view.Status != "reconnect" {
 		t.Errorf("an ended token: %q %s", got, view.Status)
 	}
 	forgejo.Down = true
-	if got, view := see(codehost.Forgejo, "reader-token"); got != "" || !view.Unverified {
+	if got, view := see("forgejo", "reader-token"); got != "" || !view.Unverified {
 		t.Errorf("a host that is down: %q %t", got, view.Unverified)
 	}
 }

@@ -2,6 +2,7 @@ package codehost
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"kam/internal/contracts/bot"
@@ -25,6 +26,9 @@ type Family struct {
 	// App: the app is the host's way in, so no admin connects such a host with an account, and its row in the hosts
 	// has no token. It gives the app as one kam reaches it, with what the Plug of that kam hands the provider.
 	Reach func(p *provider.Plug) Reach
+	// Reference says how people write a link to an issue or pull request of this family, from the kind and the number
+	// as kam keeps them: a word and a reference. Nil gives "PR" or "issue", and "#12".
+	Reference func(kind string, number int64) (word, ref string)
 }
 
 type Reader interface {
@@ -87,6 +91,17 @@ func Lookup(kind string) (Family, bool) {
 		}
 	}
 	return Family{}, false
+}
+
+// Reference is how people write a link to an issue or pull request on a host of a kind. See Family.Reference.
+func Reference(hostKind, kind string, number int64) (word, ref string) {
+	if f, ok := Lookup(hostKind); ok && f.Reference != nil {
+		return f.Reference(kind, number)
+	}
+	if kind == Issue {
+		return "issue", fmt.Sprintf("#%d", number)
+	}
+	return "PR", fmt.Sprintf("#%d", number)
 }
 
 func Name(kind string) string {

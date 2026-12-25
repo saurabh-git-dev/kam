@@ -20,8 +20,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Code hosts other than GitHub. An admin connects one with a token. Each person links an own account, and what they see
-// of a repository depends on that account, as with GitHub.
+// Connected code hosts: an admin connects one with a token. Each person links an own account, and what they see of a
+// repository depends on that account. A host reached through an app has no token here.
 
 func codeHostError(c *gin.Context, err error) {
 	var problem outside.Problem
@@ -33,14 +33,26 @@ func codeHostError(c *gin.Context, err error) {
 	case errors.Is(err, codehost.ErrHidden):
 		base.SettingsRefusal(c, "This token may not do that. Check the rights that are listed next to the token field.")
 	case errors.Is(err, codehost.ErrUnknown):
-		base.SettingsRefusal(c, product.Name+" found no GitLab, Gitea or Forgejo at this address. Use the address of its start page.")
+		base.SettingsRefusal(c, product.Name+" found no "+connectedNames()+" at this address. Use the address of its start page.")
 	case errors.Is(err, codehost.ErrAddress):
-		base.SettingsRefusal(c, "GitLab did not accept the address of "+product.Name+". If "+product.Name+" is in your own network, an administrator of GitLab has to allow webhooks to the local network, under Admin, Settings, Network, Outbound requests.")
+		base.SettingsRefusal(c, "The host did not accept the address of "+product.Name+" for its webhook. If "+product.Name+" is in your own network, an administrator of the host has to allow webhooks to the local network.")
 	case outside.Forbidden(err):
 		base.SettingsRefusal(c, product.Name+" may not send to this address. Outside your own network, it has to start with https.")
 	default:
 		base.Problem(c, base.Upstream, "The host did not answer. Check that it runs and that "+product.Name+" can reach it.")
 	}
+}
+
+// connectedNames lists the hosts an admin can connect, such as "GitLab, Gitea or Forgejo".
+func connectedNames() string {
+	var names []string
+	for _, kind := range codehost.Kinds() {
+		names = append(names, codehost.Name(kind))
+	}
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " or " + names[len(names)-1]
 }
 
 func (s Handlers) codeHost(c *gin.Context) (queries.CodeHost, bool) {
@@ -81,7 +93,7 @@ func (s Handlers) ListCodeHosts(c *gin.Context) {
 }
 
 func (s Handlers) AddCodeHost(c *gin.Context) {
-	// Family is the page that the admin is on: gitlab, or gitea for Gitea and Forgejo.
+	// Family is the family whose page the admin is on. A host of another family is refused.
 	var in AddCodeHostInput
 	problems, ok := base.Read(c, &in, 4096)
 	if !ok {

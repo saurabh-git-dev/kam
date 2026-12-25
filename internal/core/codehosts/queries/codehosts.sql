@@ -241,7 +241,7 @@ WITH reach AS (
 )
 SELECT count(*) FILTER (WHERE unreachable_at IS NULL)::bigint AS moved,count(*) FILTER (WHERE unreachable_at IS NOT NULL)::bigint AS noted
 FROM changed;
--- name: SaveGitHubItem :execrows
+-- name: SaveCodeObject :execrows
 -- Keeps an issue or a pull request as the host says it is now. Older news never replaces newer.
 INSERT INTO code_host_objects(host,repository_id,kind,ref,title,state,source_updated_at)
 VALUES (sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(number)::bigint::text,
@@ -250,13 +250,13 @@ ON CONFLICT(host,repository_id,number) WHERE number IS NOT NULL DO UPDATE SET ki
  state=excluded.state,source_updated_at=excluded.source_updated_at
 WHERE code_host_objects.source_updated_at IS NULL OR code_host_objects.source_updated_at<=excluded.source_updated_at;
 
--- name: DeleteGitHubItem :exec
+-- name: DeleteCodeObject :exec
 DELETE FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND number=sqlc.arg(number)::bigint;
 
 -- Replaces the links that the text of an issue or a pull request makes. Manual links and dismissals stay, and so do
 -- the links in projects whose repository does not link this kind by itself. Gives each item that is or was linked,
 -- with linked or unlinked when that changed now.
--- name: LinkGitHubMentions :many
+-- name: LinkCodeMentions :many
 WITH object AS (
  SELECT o.id,o.kind FROM code_host_objects o
  WHERE o.host=sqlc.arg(host)::text AND o.repository_id=sqlc.arg(repository_id)::bigint AND o.number=sqlc.arg(number)::bigint
@@ -300,7 +300,7 @@ SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
 
--- name: SaveItemGitHubLink :one
+-- name: SaveItemCodeLink :one
 WITH target AS (
  SELECT w.id AS item_id,o.id AS object_id FROM work_items w JOIN projects p ON p.id=w.project_id,code_host_objects o
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
@@ -314,7 +314,7 @@ SELECT item_id,object_id,'manual',sqlc.arg(actor)::uuid FROM target
 ON CONFLICT(item_id,object_id) DO UPDATE SET source='manual',dismissed=false,changed_by=excluded.changed_by
 RETURNING item_id,object_id,coalesce((SELECT dismissed FROM was),true)::boolean AS changed;
 
--- name: DismissItemGitHubLink :one
+-- name: DismissItemCodeLink :one
 WITH was AS (
  SELECT l.item_id,l.object_id,l.dismissed FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
  JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id

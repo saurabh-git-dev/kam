@@ -46,7 +46,6 @@ var ErrCannotRead = errors.New("the repository cannot be read")
 
 // CodeLink is an issue or a pull request on one host. Open means that everyone in the world can read its repository.
 type CodeLink struct {
-	// Host is uuid.Nil for GitHub.
 	Host             uuid.UUID
 	HostName, Path   string
 	Repository       int64

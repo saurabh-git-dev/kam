@@ -40,7 +40,7 @@ func itemMentions(text string) (refs []string, numbers []int64) {
 }
 
 func SaveAppSubject(ctx context.Context, tq *queries.Queries, host string, repositoryID int64, subject codehost.Subject) (int64, error) {
-	return tq.SaveGitHubItem(ctx, queries.SaveGitHubItemParams{
+	return tq.SaveCodeObject(ctx, queries.SaveCodeObjectParams{
 		Host: host, RepositoryID: repositoryID, Number: subject.Number, Kind: subject.Kind,
 		Title: storedTitle(subject.Title), State: subject.State,
 		SourceUpdatedAt: pgtype.Timestamptz{Time: subject.UpdatedAt, Valid: true},
@@ -53,7 +53,7 @@ func recordAppSubject(ctx context.Context, tx pgx.Tx, host string, repositoryID 
 	}
 	tq := queries.New(tx)
 	if removed {
-		return nil, tq.DeleteGitHubItem(ctx, queries.DeleteGitHubItemParams{
+		return nil, tq.DeleteCodeObject(ctx, queries.DeleteCodeObjectParams{
 			Host: host, RepositoryID: repositoryID, Number: subject.Number,
 		})
 	}
@@ -61,7 +61,7 @@ func recordAppSubject(ctx context.Context, tx pgx.Tx, host string, repositoryID 
 		return nil, nil
 	}
 	refs, numbers := subjectMentions(subject)
-	return saveSubject(ctx, tx, queries.LinkGitHubMentionsParams{
+	return saveSubject(ctx, tx, queries.LinkCodeMentionsParams{
 		Host: host, RepositoryID: repositoryID, Number: subject.Number, Refs: refs, Numbers: numbers,
 	}, subject.Kind, subject.State, func() (int64, error) {
 		return SaveAppSubject(ctx, tq, host, repositoryID, subject)
