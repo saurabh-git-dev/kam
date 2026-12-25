@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { SidePanel } from "@kam/ui"
 import { List, X } from "@kam/ui/icons"
+import { AppMark } from "../../../shared/components/AppMark"
 import type { Me } from "../../../shared/lib/me"
 import { TipButton } from "../../pilot/TipButton"
 import { settingsMenu } from "../settingsMenu"
@@ -36,13 +37,19 @@ export function SettingsFrame({
                 close={() => setOpen(false)}
                 closeLabel="Close settings sections"
             >
-                <TipButton
-                    label="Close settings sections"
-                    className="self-end md:hidden"
-                    onClick={() => setOpen(false)}
-                >
-                    <X />
-                </TipButton>
+                <div className="flex items-center gap-2 p-1 text-sm font-semibold md:hidden">
+                    <AppMark size={28} className="shrink-0" />
+                    <span className="truncate" title={me.instance}>
+                        {me.instance}
+                    </span>
+                    <TipButton
+                        label="Close settings sections"
+                        className="ml-auto"
+                        onClick={() => setOpen(false)}
+                    >
+                        <X />
+                    </TipButton>
+                </div>
                 <nav aria-label="Settings" className="min-h-0 grow overflow-y-auto">
                     {groups.map((group) => (
                         <SettingsGroup
