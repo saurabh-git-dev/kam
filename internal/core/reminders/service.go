@@ -274,6 +274,14 @@ type checked struct {
 // itself when it exists, so the cap on Pilot reminders does not count it twice.
 func (s Service) check(ctx context.Context, person, skip uuid.UUID, in Input) (checked, error) {
 	var out checked
+	if in.Kind == Pilot {
+		if may, err := s.May(ctx, person, "ai.use"); err != nil || !may {
+			if err == nil {
+				err = Refusal{"kind", "Your role does not allow Pilot, so a reminder can only be a note."}
+			}
+			return out, err
+		}
+	}
 	out.title = strings.Join(strings.Fields(in.Title), " ")
 	if out.title == "" || len([]rune(out.title)) > 120 {
 		return out, Refusal{"title", "Give it a title of up to 120 characters."}
@@ -327,6 +335,12 @@ func (s Service) check(ctx context.Context, person, skip uuid.UUID, in Input) (c
 		}
 	}
 	return out, nil
+}
+
+// May says whether the person's role allows this now. Routes check it before they reach the service; Pilot's tools
+// ask here.
+func (s Service) May(ctx context.Context, person uuid.UUID, permission string) (bool, error) {
+	return s.Queries.May(ctx, queries.MayParams{Person: person, Permission: permission})
 }
 
 func (s Service) projects(ctx context.Context, person uuid.UUID, keys []string) ([]uuid.UUID, error) {

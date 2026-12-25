@@ -61,6 +61,17 @@ export const kamPermissions: Permission[] = [
         about: "Also edits locked pages, and deletes pages of others.",
         needs: "wiki.write",
     },
+    {
+        id: "reminders.read",
+        name: "See their reminders",
+        about: "Their own notes and Pilot prompts on a schedule. Without it, theirs stop running.",
+    },
+    {
+        id: "reminders.write",
+        name: "Set reminders",
+        about: "Creates, edits, pauses and deletes their own. Pilot reminders also need Use Pilot.",
+        needs: "reminders.read",
+    },
 ]
 export const projectPermissions: Permission[] = [
     {

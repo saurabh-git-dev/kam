@@ -20,7 +20,7 @@ const scheduleHelp = `The schedule as JSON. kind is once, day, week or month. at
 {"kind":"month","every":3,"days":[-6],"start":"2027-01-01","at":"09:00"} every 3 months, 5 days before the end
 {"kind":"once","at":"2027-01-10T09:00"} once`
 
-const channelsHelp = "Where it goes besides the inbox, such as email, web or slack. Leave it out for the person's default reminder channels; the inbox is always included"
+const channelsHelp = "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included"
 
 func reminderFields() map[string]any {
 	return map[string]any{
@@ -67,9 +67,9 @@ var ReminderChanges = func() []Change {
 	return out
 }()
 
-// reminderBook is what the reminder tools may use: only the person's own reminders. Shared answers never read them, and
-// a scheduled run only lists them.
-func reminderBook(t Tools, who Caller, changes bool) (*reminders.Service, error) {
+// reminderBook is what the reminder tools may use: only the person's own reminders, as their role allows. Shared answers
+// never read them, and a scheduled run only lists them.
+func reminderBook(ctx context.Context, t Tools, who Caller, changes bool) (*reminders.Service, error) {
 	switch {
 	case t.Reminders == nil:
 		return nil, errors.New("no reminders service")
@@ -77,6 +77,16 @@ func reminderBook(t Tools, who Caller, changes bool) (*reminders.Service, error)
 		return nil, inputError("Reminders are private. Ask about them in a private chat with Pilot.")
 	case changes && who.Scheduled:
 		return nil, inputError("A reminder's own run cannot create, change or remove reminders.")
+	}
+	permission := "reminders.read"
+	if changes {
+		permission = "reminders.write"
+	}
+	if may, err := t.Reminders.May(ctx, who.Person, permission); err != nil || !may {
+		if err == nil {
+			err = inputError("The person's role does not allow this with reminders.")
+		}
+		return nil, err
 	}
 	return t.Reminders, nil
 }
@@ -107,7 +117,7 @@ func readReminders(ctx context.Context, t Tools, who Caller, raw json.RawMessage
 	if err := decode(raw, &input); err != nil {
 		return "", err
 	}
-	book, err := reminderBook(t, who, false)
+	book, err := reminderBook(ctx, t, who, false)
 	if err != nil {
 		return "", err
 	}
@@ -208,7 +218,7 @@ func createReminder(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 	if err := decode(raw, &input); err != nil {
 		return "", err
 	}
-	book, err := reminderBook(t, who, true)
+	book, err := reminderBook(ctx, t, who, true)
 	if err != nil {
 		return "", err
 	}
@@ -235,7 +245,7 @@ func editReminder(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	if err := decode(raw, &input); err != nil {
 		return "", err
 	}
-	book, err := reminderBook(t, who, true)
+	book, err := reminderBook(ctx, t, who, true)
 	if err != nil {
 		return "", err
 	}
@@ -273,7 +283,7 @@ func oneReminder(ctx context.Context, t Tools, who Caller, raw json.RawMessage, 
 	if err := decode(raw, &input); err != nil {
 		return "", err
 	}
-	book, err := reminderBook(t, who, true)
+	book, err := reminderBook(ctx, t, who, true)
 	if err != nil {
 		return "", err
 	}

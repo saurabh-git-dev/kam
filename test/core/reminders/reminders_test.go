@@ -37,6 +37,10 @@ func TestReminders(t *testing.T) {
 		t.Fatalf("made %+v", r)
 	}
 
+	// A viewer's role has no reminders.
+	people.Viewer.Get(t, "/api/v1/reminders").Want(403)
+	people.Viewer.Post(t, "/api/v1/reminders", new).Want(403)
+
 	// Wrong values are refused with what to change.
 	bad := map[string]any{"kind": "note", "title": "Bad", "body": "x", "schedule": map[string]any{"kind": "month", "days": []int{0}, "at": "09:00"}}
 	me.Post(t, "/api/v1/reminders", bad).Want(422)

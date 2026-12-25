@@ -26,7 +26,7 @@ const (
 	ReadWiki      = "wiki.read"
 	WriteWiki     = "wiki.write"
 	UseMCP        = "mcp.use"
-	// Someone's own reminders. Every person has these, whatever their role.
+	// Someone's own reminders.
 	ReadReminders  = "reminders.read"
 	WriteReminders = "reminders.write"
 	// CreateApps is what a role has to allow for someone to make apps of their own. No app is given it.
@@ -36,7 +36,6 @@ const (
 var (
 	MCPRights = []string{ReadProject, WriteItems, WriteComments, ReadWiki, ReadReminders, WriteReminders}
 	reads     = []string{ReadProject, ReadWiki, ReadReminders}
-	own       = []string{ReadReminders, WriteReminders}
 )
 
 func only(rights []string, keep func(string) bool) []string {
@@ -64,14 +63,14 @@ func ValidRights(chosen, from []string) bool {
 // Offered are the permissions of the list that may be given to an app of someone who has these anywhere: kam-wide,
 // or in at least one project.
 func Offered(list, has []string) []string {
-	return only(Both(list, access.OAuthGrantable), func(one string) bool { return access.Can(has, one) || slices.Contains(own, one) })
+	return only(Both(list, access.OAuthGrantable), func(one string) bool { return access.Can(has, one) })
 }
 
 // Counts are the rights that an app has at this moment: those on the allow-list that its person's role allows now.
 // A project permission is checked in each project, so it counts here.
 func Counts(rights, permissions []string) []string {
 	return only(Both(rights, access.OAuthGrantable), func(one string) bool {
-		return slices.Contains(access.ProjectPermissions, one) || access.Can(permissions, one) || slices.Contains(own, one)
+		return slices.Contains(access.ProjectPermissions, one) || access.Can(permissions, one)
 	})
 }
 

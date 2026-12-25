@@ -17,13 +17,13 @@ const (
 // What a role can allow. The first list is about kam as a whole. Each of the second also works in an kam role, where it
 // counts in every project.
 var (
-	InstancePermissions = []string{"people.manage", "people.delete", "roles.manage", "apps.manage", "apps.create", "mcp.use", "integrations.manage", "ai.manage", "ai.use", "history.read", "projects.create", "projects.delete", "wiki.read", "wiki.write", "wiki.manage"}
+	InstancePermissions = []string{"people.manage", "people.delete", "roles.manage", "apps.manage", "apps.create", "mcp.use", "integrations.manage", "ai.manage", "ai.use", "history.read", "projects.create", "projects.delete", "wiki.read", "wiki.write", "wiki.manage", "reminders.read", "reminders.write"}
 	ProjectPermissions  = []string{"project.read", "comments.write", "items.write", "project.manage", "members.manage", "repositories.manage"}
 	// OAuthGrantable are the only permissions that an OAuth app may ever be given, and only those its person has.
 	// Changing this list counts at once, without anyone connecting again.
 	OAuthGrantable = []string{"project.read", "items.write", "comments.write", "wiki.read", "wiki.write", "mcp.use", "reminders.read", "reminders.write"}
 	// The first is of no use without the second.
-	Needs = map[string]string{"people.delete": "people.manage", "wiki.write": "wiki.read", "wiki.manage": "wiki.write", "comments.write": "project.read", "items.write": "project.read", "project.manage": "project.read", "members.manage": "project.read", "repositories.manage": "project.read"}
+	Needs = map[string]string{"people.delete": "people.manage", "reminders.write": "reminders.read", "wiki.write": "wiki.read", "wiki.manage": "wiki.write", "comments.write": "project.read", "items.write": "project.read", "project.manage": "project.read", "members.manage": "project.read", "repositories.manage": "project.read"}
 )
 
 func Can(permissions []string, wanted string) bool {
