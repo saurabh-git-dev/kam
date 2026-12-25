@@ -394,7 +394,7 @@ notes.md added +1 -0 "@@ -0,0 +1 @@\n+Hello"
 
 // The order of the families is the order Find asks them and the API lists their kinds.
 func TestFamilies(t *testing.T) {
-	if got := codehost.Kinds(); !slices.Equal(got, []string{gitlab.Kind, gitea.Gitea, gitea.Forgejo}) {
+	if got := codehost.Kinds(); !slices.Equal(got, []string{gitlab.Kind, gitea.Gitea, gitea.Forgejo, gitHub}) {
 		t.Error("kinds", got)
 	}
 	var names []string

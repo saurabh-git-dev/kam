@@ -7,6 +7,7 @@ export default {
     Mark: GitHubMark,
     family: "github",
     example: "https://github.com/owner/repo/pull/1",
+    mentions: "title, description or branch name",
     leads: {
         rank: 1,
         name: "GitHub",

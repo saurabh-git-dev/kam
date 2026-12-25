@@ -13,6 +13,8 @@ export type CodeHost = {
     family: string
     example: string
     mergeRequests?: boolean
+    /** Where a mention of an item links it, when not also in commit messages. */
+    mentions?: string
     /** The page of its family, on the one kind that leads it. */
     leads?: CodeHostPage
 }

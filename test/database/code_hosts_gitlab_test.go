@@ -16,7 +16,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"kam/internal/core/codehosts"
 	"kam/test/fakes"
 )
 
@@ -118,21 +117,9 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 		call(204, name, "POST", accounts, `{"token":"`+token+`"}`)
 	}
 	item := "/projects/TST/items/" + items[2].String() + "/development"
-	type development struct {
-		Links    []codehosts.DevelopmentLink
-		Activity []codehosts.DevelopmentEvent
-		Hosts    []struct {
-			Kind, Status string
-			Unverified   bool
-		}
-	}
-	want := func(name string, titles ...string) (found development) {
+	want := func(name string, titles ...string) development {
 		t.Helper()
-		if err := json.Unmarshal([]byte(call(200, name, "GET", item, "")), &found); err != nil {
-			t.Fatal(err)
-		}
-		found.Links = slices.DeleteFunc(found.Links, func(one codehosts.DevelopmentLink) bool { return one.Host == "" })
-		found.Activity = slices.DeleteFunc(found.Activity, func(one codehosts.DevelopmentEvent) bool { return one.Host == "" })
+		found := developmentAt(t, []byte(call(200, name, "GET", item, "")), "gitlab")
 		got := []string{}
 		for _, link := range found.Links {
 			got = append(got, fmt.Sprint(link.Kind, " ", link.Number, " ", link.State, " ", link.Title))

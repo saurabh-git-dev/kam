@@ -2,11 +2,18 @@ import type { DevelopmentLink } from "@kam/api"
 import { Button, cn } from "@kam/ui"
 import { ArrowUpRight, ChevronDown, ChevronRight, Code } from "@kam/ui/icons"
 import { useState } from "react"
-import { appCodeHost, codeHost } from "../../../../providers/registry"
 import { progressWords } from "../../pullProgress"
 import { DevelopmentRef, ProviderIcon, StateMark } from "./Marks"
 import { useDevelopment } from "./useDevelopment"
-import { hiddenReason, hiddenRows, kindIcons, kindNames, short, stateNames } from "./words"
+import {
+    hiddenReason,
+    hiddenRows,
+    kindIcons,
+    kindNames,
+    mergeRequestsAt,
+    short,
+    stateNames,
+} from "./words"
 
 const chip = cn(
     "flex max-w-full min-w-0 items-center rounded-[5px] border border-line bg-soft px-1.5 py-0.5 text-[11px] text-foreground max-[620px]:px-0.75 max-[620px]:py-px",
@@ -25,18 +32,13 @@ function linkTitle(link: DevelopmentLink) {
 export function DevelopmentSummary({ itemURL, open }: { itemURL: string; open: () => void }) {
     const { data } = useDevelopment(itemURL)
     const [expanded, setExpanded] = useState(false)
-    const links = data?.status === "ready" ? data.links : []
-    const hostOf = (id?: string) => data?.hosts?.find((host) => host.id === id)
-    const all = data?.hidden ?? []
+    const links = data?.links ?? []
     // Counted per host, so that many hidden commits stay one row.
-    const hidden = [...new Set(all.map((one) => one.host))].flatMap((id) =>
-        hiddenRows(
-            all.filter((one) => one.host === id),
-            !!codeHost(hostOf(id)?.kind)?.mergeRequests,
-        ).map((one) => ({
+    const hidden = (data?.hosts ?? []).flatMap((host) =>
+        hiddenRows(host.hidden, mergeRequestsAt(host.kind)).map((one) => ({
             ...one,
-            host: id,
-            reason: hiddenReason(one.why, hostOf(id)?.name ?? appCodeHost.name, !id),
+            hostKind: host.kind,
+            reason: hiddenReason(one.why, host.name),
         })),
     )
     if (!links.length && !hidden.length) return null
@@ -63,7 +65,7 @@ export function DevelopmentSummary({ itemURL, open }: { itemURL: string; open: (
                                     title={one.label + " · " + one.reason}
                                 >
                                     <span className="inline-flex min-w-0 items-center whitespace-nowrap">
-                                        <ProviderIcon host={one.host} />
+                                        <ProviderIcon kind={one.hostKind} />
                                         <Icon
                                             size={14}
                                             aria-label={one.label}
@@ -107,7 +109,7 @@ export function DevelopmentSummary({ itemURL, open }: { itemURL: string; open: (
                             title={one.label + " · " + one.reason}
                         >
                             <span className="inline-flex min-w-0 items-center whitespace-nowrap">
-                                <ProviderIcon host={one.host} />
+                                <ProviderIcon kind={one.hostKind} />
                                 <Icon size={14} className="mr-1 ml-1.25 text-muted" />
                                 <span className="truncate">{one.label}</span>
                             </span>

@@ -56,8 +56,7 @@ func (s Handlers) ItemDevelopment(c *gin.Context) {
 	if !ok {
 		return
 	}
-	result := &ItemDevelopmentAnswer{Activity: []DevelopmentEvent{}, Hidden: []HiddenLink{}, Hosts: []CodeHostView{},
-		Links: []DevelopmentLink{}, SettingsPath: base.AccountsPath, Status: "unavailable"}
+	result := &ItemDevelopmentAnswer{Activity: []DevelopmentEvent{}, Hosts: []CodeHostView{}, SettingsPath: base.AccountsPath}
 	rule, err := s.Queries.ItemMergeRule(c.Request.Context(), queries.ItemMergeRuleParams{Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor})
 	if err == nil {
 		result.DoneWhenMerged = &rule
@@ -176,16 +175,6 @@ func (s Handlers) UnlinkItemDevelopment(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if input.Host == "" {
-		app, ok, err := s.Service.AppHost(c.Request.Context())
-		if err != nil {
-			base.ItemError(c, err)
-			return
-		}
-		if ok {
-			input.Host = app.Key()
-		}
-	}
 	key, err := s.Service.HostKey(c.Request.Context(), input.Host)
 	if err != nil {
 		base.ItemError(c, err)
@@ -232,27 +221,22 @@ type LinkItemDevelopmentInput struct {
 	URL string `json:"url,omitempty" check:"required,max=4000"`
 }
 
-// UnlinkItemDevelopmentInput names a link to take away. Host is empty for the host reached through an app; ref names a
-// branch or commit.
+// UnlinkItemDevelopmentInput names a link to take away; ref names a branch or commit.
 type UnlinkItemDevelopmentInput struct {
 	RepositoryID int64  `json:"repositoryId,omitempty"`
 	Number       int64  `json:"number,omitempty"`
-	Host         string `json:"host,omitempty" check:"max=100" doc:"The ID of a code host; left out for GitHub."`
+	Host         string `json:"host,omitempty" check:"required,max=100" doc:"The ID of the code host, as the link gives it."`
 	Kind         string `json:"kind,omitempty" check:"max=100"`
 	Ref          string `json:"ref,omitempty" check:"max=4000"`
 }
 
-// ItemDevelopmentAnswer is the work on an item at every code host, as the caller's own accounts see it. Links and
-// status are the host reached through an app's; every other host says its own in hosts. Links the caller may not open are only counted in hidden.
+// ItemDevelopmentAnswer is the work on an item at every code host, as the caller's own accounts see it. Each host
+// gives its own status and links; links the caller may not open are only counted in its hidden.
 type ItemDevelopmentAnswer struct {
 	Activity       []DevelopmentEvent        `json:"activity"`
 	DoneWhenMerged *queries.ItemMergeRuleRow `json:"doneWhenMerged,omitempty"`
-	Hidden         []HiddenLink              `json:"hidden"`
 	Hosts          []CodeHostView            `json:"hosts"`
-	Links          []DevelopmentLink         `json:"links"`
 	SettingsPath   string                    `json:"settingsPath"`
-	Status         string                    `json:"status" enum:"unavailable,unlinked,reconnect,ready"`
-	Unverified     bool                      `json:"unverified"`
 }
 
 // BoardDevelopmentAnswer is the links of each card on the board, by item ID. Branches and commits are left out.

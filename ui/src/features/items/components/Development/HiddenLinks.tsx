@@ -1,6 +1,6 @@
 import type { HiddenLink } from "@kam/api"
 import { ProviderIcon } from "./Marks"
-import { hiddenReason, hiddenRows, kindIcons } from "./words"
+import { hiddenReason, hiddenRows, kindIcons, mergeRequestsAt } from "./words"
 import { cn } from "@kam/ui"
 
 export const linkList = cn("rounded-[9px] border border-line bg-card")
@@ -10,22 +10,20 @@ export const linkRow = cn(
 
 export function HiddenLinks({
     hidden,
-    host,
+    kind,
     name,
-    mergeRequests,
     accountPath,
 }: {
     hidden: HiddenLink[]
-    host?: string
+    kind: string
     name: string
-    mergeRequests: boolean
     accountPath: string
 }) {
     if (!hidden.length) return null
     return (
         <>
             <ul className={linkList}>
-                {hiddenRows(hidden, mergeRequests).map((one, i) => {
+                {hiddenRows(hidden, mergeRequestsAt(kind)).map((one, i) => {
                     const Icon = kindIcons[one.kind]
                     return (
                         <li key={"hidden" + i} className={linkRow}>
@@ -34,7 +32,7 @@ export function HiddenLinks({
                                 aria-disabled="true"
                             >
                                 <span className="inline-flex flex-none items-center gap-1.25">
-                                    <ProviderIcon host={host} />
+                                    <ProviderIcon kind={kind} />
                                     <Icon size={16} className="text-muted" />
                                 </span>
                                 <span className="min-w-0 grow">
@@ -52,10 +50,10 @@ export function HiddenLinks({
                 <p key={why} className="mt-1 text-xs text-muted">
                     {why === "unlinked" || why === "reconnect" ? (
                         <a className="underline" href={accountPath}>
-                            {hiddenReason(why, name, !host)}
+                            {hiddenReason(why, name)}
                         </a>
                     ) : (
-                        hiddenReason(why, name, !host)
+                        hiddenReason(why, name)
                     )}
                 </p>
             ))}

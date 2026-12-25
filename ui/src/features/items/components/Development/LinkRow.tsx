@@ -25,7 +25,7 @@ export function LinkRow({
                 rel="noopener noreferrer"
             >
                 <span className="inline-flex flex-none items-center gap-1.25">
-                    <ProviderIcon host={link.host} />
+                    <ProviderIcon kind={link.hostKind} />
                     <Icon
                         size={16}
                         aria-label={kindName(link)}

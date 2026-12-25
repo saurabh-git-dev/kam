@@ -27,7 +27,7 @@ type CodePreviewAnswer struct {
 	Shown      bool         `json:"shown"`
 	Kind       string       `json:"kind,omitempty" enum:"lines,issue,pull_request"`
 	Host       string       `json:"host,omitempty"`
-	HostKind   string       `json:"hostKind,omitempty" enum:"github,@codehost"`
+	HostKind   string       `json:"hostKind,omitempty" enum:"@codehost"`
 	Repository string       `json:"repository,omitempty"`
 	Lines      *CodeLines   `json:"lines,omitempty"`
 	Subject    *CodeSubject `json:"subject,omitempty"`

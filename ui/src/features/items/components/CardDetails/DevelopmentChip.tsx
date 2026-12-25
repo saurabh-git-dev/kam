@@ -4,13 +4,13 @@ import {
     HostStack,
     kindIcons,
     stateTones,
-    useHostCounts,
+    hostCounts,
     type DevelopmentLink,
 } from "../Development"
 import { DetailChip, popupRow } from "./DetailChip"
 
 export function DevelopmentChip({ links }: { links: DevelopmentLink[] }) {
-    const counts = useHostCounts(links)
+    const counts = hostCounts(links)
     return (
         <DetailChip
             look="plain"
@@ -32,7 +32,7 @@ export function DevelopmentChip({ links }: { links: DevelopmentLink[] }) {
                         <Icon size={15} className={stateTones[link.state]} />
                         <span>
                             <small>
-                                <HostMark host={link.host} size={12} /> {link.repository}#
+                                <HostMark kind={link.hostKind} size={12} /> {link.repository}#
                                 {Math.abs(link.number)} · {link.state}
                             </small>
                             {link.title}

@@ -132,26 +132,10 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	}
 	secret = fmt.Sprint(config["secret"])
 
-	type development struct {
-		Status   string
-		Links    []codehosts.DevelopmentLink
-		Hidden   []codehosts.HiddenLink
-		Activity []codehosts.DevelopmentEvent
-		Hosts    []struct {
-			Status     string
-			Unverified bool
-		}
-	}
-	view := func(name string, item int) (found development) {
+	// The GitHub links of the test before this one stay as they were.
+	view := func(name string, item int) development {
 		t.Helper()
-		if err := json.Unmarshal(call(200, name, "GET", "/projects/TST/items/"+items[item].String()+"/development", ""), &found); err != nil {
-			t.Fatal(err)
-		}
-		// The GitHub links of the test before this one stay as they were.
-		found.Links = slices.DeleteFunc(found.Links, func(one codehosts.DevelopmentLink) bool { return one.Host == "" })
-		found.Activity = slices.DeleteFunc(found.Activity, func(one codehosts.DevelopmentEvent) bool { return one.Host == "" })
-		found.Hidden = slices.DeleteFunc(found.Hidden, func(one codehosts.HiddenLink) bool { return one.Host == "" })
-		return found
+		return developmentAt(t, call(200, name, "GET", "/projects/TST/items/"+items[item].String()+"/development", ""), "forgejo")
 	}
 	want := func(name string, item int, titles ...string) development {
 		t.Helper()

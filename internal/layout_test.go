@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 
+	"kam/internal/contracts/codehost"
+	"kam/internal/integrations/all"
 	"kam/internal/platform/product"
 )
 
@@ -499,5 +501,68 @@ func TestGeneratedNames(t *testing.T) {
 	}
 	if list := strings.TrimSpace(string(tracked)); list != "" {
 		t.Errorf("generated files are in git; remove them with git rm --cached:\n%s", list)
+	}
+}
+
+// vendorsInCore are the places in core that name a code-host vendor for something else than its code host: kam's own
+// releases, the import of a tracker, the sign-in providers and the shapes of tokens to scrub.
+var vendorsInCore = []string{
+	"core/imports/",
+	"core/settings/handlers_releases.go",
+	"core/settings/service_releases.go",
+	"core/settings/routes.go",
+	"core/settings/handlers_providers.go",
+	"core/pilot/assistant/source.go",
+}
+
+// TestCoreNamesNoCodeHost keeps the vendors of code hosts out of core: no string or name there says the kind of a
+// registered code host. Core asks the registry of codehost.Families instead.
+func TestCoreNamesNoCodeHost(t *testing.T) {
+	all.MustRegister()
+	kinds := codehost.Kinds()
+	if len(kinds) == 0 {
+		t.Fatal("no code host is registered")
+	}
+	named := func(text string) string {
+		text = strings.ToLower(text)
+		for _, kind := range kinds {
+			if strings.Contains(text, kind) {
+				return kind
+			}
+		}
+		return ""
+	}
+	err := walkGo(func(name, file string) error {
+		if !strings.HasPrefix(name, "core/") || strings.HasSuffix(name, "_test.go") || strings.HasSuffix(name, ".gen.go") ||
+			slices.ContainsFunc(vendorsInCore, func(allowed string) bool { return strings.HasPrefix(name, allowed) }) {
+			return nil
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		skip := map[*ast.BasicLit]bool{}
+		for _, one := range parsed.Imports {
+			skip[one.Path] = true
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			var text string
+			switch one := n.(type) {
+			case *ast.BasicLit:
+				if one.Kind == token.STRING && !skip[one] {
+					text = one.Value
+				}
+			case *ast.Ident:
+				text = one.Name
+			}
+			if kind := named(text); kind != "" {
+				t.Errorf("%s: %s names the code host %s; ask the registry of codehost.Families instead", name, text, kind)
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

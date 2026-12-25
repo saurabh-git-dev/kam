@@ -10,6 +10,7 @@ import {
     Pencil,
 } from "@kam/ui/icons"
 import { cn } from "@kam/ui"
+import { codeHost } from "../../../../providers/registry"
 
 export const stateNames = {
     open: "Open",
@@ -53,14 +54,22 @@ const plurals = {
     commit: "commits",
 }
 
-/** A merge request on GitLab has a negative number. */
-export const kindName = (link: Pick<DevelopmentLink, "kind" | "number">) =>
-    link.number < 0 ? "Merge request" : kindNames[link.kind]
+/** Whether the hosts of a kind call their pull requests merge requests. */
+export const mergeRequestsAt = (hostKind?: string) => !!codeHost(hostKind)?.mergeRequests
 
-/** "#12", "!12" on GitLab, ":main" for a branch, "@1a2b3c4d" for a commit. */
-export function short(link: Pick<DevelopmentLink, "kind" | "number" | "ref">) {
+type Linked = Pick<DevelopmentLink, "kind" | "number" | "ref" | "hostKind">
+
+const isMergeRequest = (link: Linked) =>
+    link.kind === "pull_request" && mergeRequestsAt(link.hostKind)
+
+export const kindName = (link: Linked) =>
+    isMergeRequest(link) ? "Merge request" : kindNames[link.kind]
+
+/** "#12", "!12" for a merge request, ":main" for a branch, "@1a2b3c4d" for a commit. A host can keep the number of a
+ * merge request below zero, so it is shown without its sign. */
+export function short(link: Linked) {
     if (link.ref) return link.kind === "commit" ? "@" + link.ref.slice(0, 8) : ":" + link.ref
-    return link.number < 0 ? "!" + -link.number : "#" + link.number
+    return isMergeRequest(link) ? "!" + Math.abs(link.number) : "#" + link.number
 }
 
 export const mergedWord = (mergeRequests: boolean) => (mergeRequests ? "MR merged" : "PR merged")
@@ -86,8 +95,8 @@ export function hiddenRows(hidden: HiddenLink[], mergeRequests: boolean): Hidden
     return rows
 }
 
-export function hiddenReason(why: HiddenLink["why"], name: string, github: boolean) {
-    const account = github ? "your GitHub account" : "your account at " + name
+export function hiddenReason(why: HiddenLink["why"], name: string) {
+    const account = "your account at " + name
     if (why === "unlinked") return "Link " + account + " to see more details here."
     if (why === "reconnect") return "Reconnect " + account + " to see more details here."
     if (why === "unverified") return name + " did not answer, so the details are hidden for now."
@@ -96,7 +105,7 @@ export function hiddenReason(why: HiddenLink["why"], name: string, github: boole
 
 export function linkError(status: number) {
     if (status === 400)
-        return "Enter the URL of an issue, pull request or merge request on GitHub or a connected code host."
+        return "Enter the URL of an issue, pull request or merge request on a connected code host."
     if (status === 409) return "Reconnect your account in Integrations, then try again."
     if (status === 422) return "There is nothing at this URL that your account can open."
     if (status === 502) return "The code host did not respond. Try again."

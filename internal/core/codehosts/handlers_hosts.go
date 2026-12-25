@@ -46,8 +46,10 @@ func codeHostError(c *gin.Context, err error) {
 // connectedNames lists the hosts an admin can connect, such as "GitLab, Gitea or Forgejo".
 func connectedNames() string {
 	var names []string
-	for _, kind := range codehost.Kinds() {
-		names = append(names, codehost.Name(kind))
+	for _, f := range codehost.Connected() {
+		for _, kind := range f.Kinds {
+			names = append(names, kind.Name)
+		}
 	}
 	if len(names) < 2 {
 		return strings.Join(names, "")

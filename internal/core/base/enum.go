@@ -10,7 +10,7 @@ import (
 	"kam/internal/contracts/inference"
 )
 
-// lists are the values that an enum tag names with @, such as enum:"github,@codehost". They come from the registries,
+// lists are the values that an enum tag names with @, such as enum:"draft,@codehost". They come from the registries,
 // so a new kind of host needs no change to the tags.
 var lists = map[string]func() []string{
 	"codehost": codehost.Kinds,

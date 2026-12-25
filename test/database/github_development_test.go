@@ -150,21 +150,13 @@ func TestGitHubDevelopment(t *testing.T) {
 		handler.ServeHTTP(res, req)
 		return res
 	}
-	type development struct {
-		Status     string
-		Unverified bool
-		Links      []codehosts.DevelopmentLink
-		Hidden     []codehosts.HiddenLink
-		Activity   []codehosts.DevelopmentEvent
-	}
 	view := func(name string, item int) development {
 		t.Helper()
 		res := call(name, http.MethodGet, items[item].String()+"/development", "")
-		var result development
-		if res.Code != 200 || json.Unmarshal(res.Body.Bytes(), &result) != nil {
+		if res.Code != 200 {
 			t.Fatalf("development: HTTP %d %s", res.Code, res.Body)
 		}
-		return result
+		return developmentAt(t, res.Body.Bytes(), "github")
 	}
 	want := func(result development, titles ...string) {
 		t.Helper()
@@ -312,8 +304,10 @@ func TestGitHubDevelopment(t *testing.T) {
 		t.Fatalf("hidden repository activity: %+v", events)
 	}
 	remove := items[1].String() + "/development/remove"
-	post(404, "viewer", remove, `{"repositoryId":30,"number":7}`)
-	post(204, "owner", remove, `{"repositoryId":30,"number":7}`)
+	host := view("owner", 1).Links[0].Host
+	post(422, "owner", remove, `{"repositoryId":30,"number":7}`)
+	post(404, "viewer", remove, `{"host":"`+host+`","repositoryId":30,"number":7}`)
+	post(204, "owner", remove, `{"host":"`+host+`","repositoryId":30,"number":7}`)
 	deliver(202, uuid.New(), "pull_request", pull("edited", "Again TST-2", "x", "2026-12-01T13:00:00Z", ""))
 	want(view("owner", 1))
 	if len(boardLinks("owner")) != 0 {
@@ -336,7 +330,7 @@ func TestGitHubDevelopment(t *testing.T) {
 	// Repeating either command should not add a second event.
 	post(204, "owner", manual, `{"url":"https://github.com/example/app/issues/8"}`)
 	for range 2 {
-		post(204, "owner", manual+"/remove", `{"repositoryId":30,"number":8}`)
+		post(204, "owner", manual+"/remove", `{"host":"`+host+`","repositoryId":30,"number":8}`)
 	}
 	if events := view("owner", 0).Activity; len(events) != 4 || events[0].Linked || !events[1].Linked || events[0].Automatic || events[0].Name == "" || events[1].Number != 8 {
 		t.Fatalf("manual activity: %+v", events)

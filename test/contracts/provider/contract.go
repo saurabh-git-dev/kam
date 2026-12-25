@@ -324,7 +324,7 @@ func signIn(t *testing.T, kind string) {
 // addresses and no other host's.
 func app(t *testing.T, kind string) {
 	t.Helper()
-	if slices.Contains(codehost.Kinds(), kind) {
+	if slices.ContainsFunc(codehost.Connected(), func(f codehost.Family) bool { return f.Name() == kind }) {
 		t.Errorf("%s: a family reached through an app is no kind to connect", kind)
 	}
 	address := "https://code.example.test"

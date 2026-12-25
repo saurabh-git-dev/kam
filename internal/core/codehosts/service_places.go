@@ -34,8 +34,6 @@ type Place interface {
 	// As opens the place with the person's own account: ErrNoAccount when they linked none, ErrNotInstalled when the
 	// place's app is not installed, another error when the account no longer works.
 	As(ctx context.Context, person app.Person) (Account, error)
-	// throughApp says that the place's results go first in the answers that still single out its host.
-	throughApp() bool
 	add(ctx context.Context, params queries.AddProjectRepositoryParams, choice RepositoryChoice) error
 	// dropped tidies up after the last project let go of a repository. hookLeft says that the host kept its webhook.
 	dropped(ctx context.Context, id int64) (hookLeft bool, err error)
@@ -216,8 +214,6 @@ func (p appPlace) As(ctx context.Context, person app.Person) (Account, error) {
 	return appAccount{account, p.host.Pages}, nil
 }
 
-func (appPlace) throughApp() bool { return true }
-
 func (p appPlace) add(ctx context.Context, params queries.AddProjectRepositoryParams, _ RepositoryChoice) error {
 	params.InstallationID = &p.installation
 	_, err := p.s.Queries.AddProjectRepository(ctx, params)
@@ -279,8 +275,6 @@ func (c connectedPlace) As(ctx context.Context, person app.Person) (Account, err
 	}
 	return codehost.Open(c.row.Kind, c.row.Address, string(token))
 }
-
-func (connectedPlace) throughApp() bool { return false }
 
 func (c connectedPlace) add(ctx context.Context, params queries.AddProjectRepositoryParams, choice RepositoryChoice) error {
 	return c.s.addConnectedRepository(ctx, params, c.row, choice)

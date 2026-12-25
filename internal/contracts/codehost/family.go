@@ -72,9 +72,10 @@ func Connected() []Family {
 	return all
 }
 
+// Kinds are the kinds of every family, those reached through an app too.
 func Kinds() []string {
 	var all []string
-	for _, f := range Connected() {
+	for _, f := range families() {
 		for _, k := range f.Kinds {
 			all = append(all, k.ID)
 		}

@@ -69,8 +69,9 @@ func recordAppSubject(ctx context.Context, tx pgx.Tx, host string, repositoryID 
 }
 
 type DevelopmentLink struct {
-	// Host is empty for the host reached through an app, which the answer shows first.
-	Host         string `json:"host,omitempty"`
+	// Host is the ID of the code host, and HostKind its kind.
+	Host         string `json:"host"`
+	HostKind     string `json:"hostKind" enum:"@codehost"`
 	RepositoryID int64  `json:"repositoryId"`
 	Repository   string `json:"repository"`
 	Number       int64  `json:"number"`
@@ -87,7 +88,6 @@ type DevelopmentLink struct {
 
 // HiddenLink is a link that this person cannot open. Only that it exists, and its kind, are shown.
 type HiddenLink struct {
-	Host string `json:"host,omitempty"`
 	Kind string `json:"kind" enum:"issue,pull_request,branch,commit"`
 	// Why is unlinked, reconnect, denied or unverified: no account, an account to connect again, an account that may
 	// not open it, or a host that did not answer.
@@ -110,6 +110,7 @@ type DevelopmentEvent struct {
 	Kind       string `json:"kind" enum:"issue,pull_request,branch,commit"`
 	Repository string `json:"repository"`
 	URL        string `json:"url"`
-	Host       string `json:"host,omitempty"`
+	Host       string `json:"host"`
+	HostKind   string `json:"hostKind" enum:"@codehost"`
 	Ref        string `json:"ref,omitempty"`
 }

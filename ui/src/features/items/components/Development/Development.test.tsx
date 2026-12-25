@@ -8,6 +8,8 @@ import { DevelopmentLinks, DevelopmentSummary } from "."
 
 const url = "/api/projects/ATL/items/i1"
 const pull = {
+    host: "h1",
+    hostKind: "github",
     kind: "pull_request",
     state: "merged",
     number: 12,
@@ -17,14 +19,23 @@ const pull = {
     url: "https://github.com/acme/web/pull/12",
 }
 
+/** An answer with one host, changed by change. */
 function answer(change: object = {}) {
     return vi.spyOn(codehostsApi, "itemDevelopment").mockResolvedValue({
-        status: "ready",
-        links: [pull],
-        hidden: [],
-        hosts: [],
+        activity: [],
+        hosts: [
+            {
+                id: "h1",
+                kind: "github",
+                name: "GitHub",
+                status: "ready",
+                unverified: false,
+                links: [pull],
+                hidden: [],
+                ...change,
+            },
+        ],
         settingsPath: "/account",
-        ...change,
     } as never)
 }
 
@@ -75,8 +86,16 @@ describe("The development links of an item", () => {
         answer({ status: "unlinked", links: [], hidden: [{ kind: "issue", why: "unlinked" }] })
         show(<DevelopmentLinks itemURL={url} itemKey="ATL-7" canEdit onChange={vi.fn()} />)
         expect(await screen.findByText("Details hidden")).toBeTruthy()
-        const how = screen.getByRole("link", { name: /Link your GitHub account/ })
+        const how = screen.getByRole("link", { name: /Link your account at GitHub/ })
         expect(how.getAttribute("href")).toBe("/account#github-account")
+    })
+
+    it("writes a merge request as the family of its host does", async () => {
+        const request = { ...pull, host: "h2", hostKind: "gitlab", number: -4, state: "open" }
+        answer({ id: "h2", kind: "gitlab", name: "GitLab", links: [request] })
+        show(<DevelopmentLinks itemURL={url} itemKey="ATL-7" canEdit onChange={vi.fn()} />)
+        expect(await screen.findByTitle("acme/web!4")).toBeTruthy()
+        expect(screen.getAllByLabelText("Merge request").length).toBeGreaterThan(0)
     })
 })
 

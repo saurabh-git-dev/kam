@@ -2,9 +2,8 @@ import type { DevelopmentEvent } from "@kam/api"
 import { entryLook } from "../ItemPanel/styles"
 import { Faces, Name, useMarks } from "../../../../shared/components/People"
 import { agoText, fullText } from "../../../../shared/lib/dates"
-import { codeHost } from "../../../../providers/registry"
 import { HostMark } from "./Marks"
-import { kindIcons, kindName, mergedWord, short, stateTones } from "./words"
+import { kindIcons, kindName, mergedWord, mergeRequestsAt, short, stateTones } from "./words"
 
 export function DevelopmentEventRef({ event }: { event: DevelopmentEvent }) {
     const Icon = kindIcons[event.kind]
@@ -28,7 +27,7 @@ export function DevelopmentEventRef({ event }: { event: DevelopmentEvent }) {
 
 export function MergedBy({ event, actor }: { event?: DevelopmentEvent; actor?: string }) {
     const { host } = useMarks()(actor)
-    const mergeRequests = event ? event.number < 0 : !!codeHost(host)?.mergeRequests
+    const mergeRequests = mergeRequestsAt(event ? event.hostKind : host)
     return (
         <span className="inline-flex flex-wrap items-center gap-1.5 text-muted">
             {mergedWord(mergeRequests)}
@@ -47,12 +46,12 @@ export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
                     <Faces people={[{ id: event.person, name: event.name }]} />
                     {!event.automatic && (
                         <span className="absolute -right-1 -bottom-1 flex rounded-full bg-canvas p-px">
-                            <HostMark host={event.host} size={10} />
+                            <HostMark kind={event.hostKind} size={10} />
                         </span>
                     )}
                 </span>
             ) : (
-                <HostMark host={event.host} />
+                <HostMark kind={event.hostKind} />
             )}
             <div className="min-w-0 flex-1">
                 <strong>
@@ -63,7 +62,9 @@ export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
                     {agoText(event.at)}
                 </time>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                    <span>{event.completed ? mergedWord(event.number < 0) : said}</span>
+                    <span>
+                        {event.completed ? mergedWord(mergeRequestsAt(event.hostKind)) : said}
+                    </span>
                     <DevelopmentEventRef event={event} />
                     {event.title && <span className="min-w-0 truncate">{event.title}</span>}
                     {event.automatic && !event.completed && (

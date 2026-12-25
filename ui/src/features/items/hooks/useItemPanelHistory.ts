@@ -41,9 +41,7 @@ function joined<T extends object>(pages: T[] | undefined, join: (all: T, page: T
 export function useItemPanelHistory(url: string, current: ItemTab) {
     const development = useDevelopment(url)
     const known =
-        !development.isError && development.data?.status === "ready"
-            ? (development.data.activity ?? [])
-            : []
+        !development.isError && development.data?.ready ? (development.data.activity ?? []) : []
     const comments = useInfiniteQuery({
         ...itemCommentsOptions(url),
         enabled: current === "Comments",

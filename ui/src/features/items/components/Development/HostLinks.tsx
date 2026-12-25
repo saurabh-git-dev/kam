@@ -7,11 +7,11 @@ import { itemAt } from "../../../../shared/api/hooks/items"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Refused } from "../../../../shared/lib/request"
-import { appCodeHost, codeHost } from "../../../../providers/registry"
+import { codeHost } from "../../../../providers/registry"
 import { HiddenLinks, linkList } from "./HiddenLinks"
 import { LinkRow } from "./LinkRow"
 import { HostMark } from "./Marks"
-import { developmentKey, useDevelopment } from "./useDevelopment"
+import { developmentKey } from "./useDevelopment"
 import { linkError } from "./words"
 
 export type LinksProps = {
@@ -23,16 +23,16 @@ export type LinksProps = {
 
 export const hostSection = cn("mb-5.5 grid grid-cols-[minmax(0,1fr)] gap-2.5")
 
-/** What one code host has on an item. Without a host it is GitHub. */
+/** What one code host has on an item. */
 export function HostLinks({
     onChange,
     itemURL,
     itemKey,
     canEdit,
     host,
-}: LinksProps & { host?: CodeHostView }) {
+    settingsPath,
+}: LinksProps & { host: CodeHostView; settingsPath: string }) {
     const [adding, setAdding] = useState(false)
-    const development = useDevelopment(itemURL)
     const write = useAction(
         {
             mutationFn: (run: () => Promise<unknown>) =>
@@ -51,30 +51,19 @@ export function HostLinks({
             { onSuccess: () => setAdding(false) },
         )
     }
-    const data = development.data
-    const status = host ? host.status : data?.github
-    const unverified = host ? host.unverified : data?.unverified
-    const name = host?.name ?? appCodeHost.name
-    const kind = host ? codeHost(host.kind) : appCodeHost
+    const { status, unverified, name, links, hidden } = host
+    const kind = codeHost(host.kind)
     const request = kind?.mergeRequests ? "merge request" : "pull request"
-    const links = data?.links.filter((link) => link.host === host?.id) ?? []
-    const hidden = data?.hidden?.filter((one) => one.host === host?.id) ?? []
-    const accountPath = data?.settingsPath + (host ? "" : "#github-account")
+    const accountPath = settingsPath + "#" + host.kind + "-account"
     const signedOut = status === "unlinked" || status === "reconnect"
     const hiddenList = (
-        <HiddenLinks
-            hidden={hidden}
-            host={host?.id}
-            name={name}
-            mergeRequests={!!kind?.mergeRequests}
-            accountPath={accountPath}
-        />
+        <HiddenLinks hidden={hidden} kind={host.kind} name={name} accountPath={accountPath} />
     )
     const example = kind?.example ?? "https://git.example.com/owner/repo/pulls/1"
     return (
         <section aria-label={"Development on " + name} className={hostSection}>
             <header className="flex items-center gap-2.5">
-                <HostMark host={host?.id} />
+                <HostMark kind={host.kind} />
                 <h3 className="text-sm font-semibold">{name}</h3>
                 {status === "ready" && (
                     <>
@@ -98,14 +87,11 @@ export function HostLinks({
             {status === "unavailable" && (
                 <p className="text-sm text-muted">{name} is unavailable for this project.</p>
             )}
-            {development.isPending && <p className="text-sm text-muted">Checking {name}…</p>}
-            <ErrorText error={development.error} />
             {signedOut && hiddenList}
             {signedOut && !hidden.length && (
                 <p className="my-2 text-sm text-muted">
                     <a className="underline" href={accountPath}>
-                        {status === "unlinked" ? "Connect" : "Reconnect"} your{" "}
-                        {host ? "account at " + name : "GitHub account"}
+                        {status === "unlinked" ? "Connect" : "Reconnect"} your account at {name}
                     </a>{" "}
                     to see linked issues and {request}s.
                 </p>
@@ -120,9 +106,9 @@ export function HostLinks({
                     )}
                     {links.length === 0 && !hidden.length && !unverified && (
                         <p className="my-2 text-sm text-muted">
-                            Mention {itemKey} in a {request} or issue title, description
-                            {host ? ", branch name or commit message" : " or branch name"} to link
-                            it here.
+                            Mention {itemKey} in a {request} or issue{" "}
+                            {kind?.mentions ?? "title, description, branch name or commit message"}{" "}
+                            to link it here.
                         </p>
                     )}
                     {canEdit && adding && (

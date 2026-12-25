@@ -1,7 +1,6 @@
 import type { DevelopmentLink } from "@kam/api"
 import { CircleAlert, CircleCheck, Check, Clock, Eye, GitBranch, X } from "@kam/ui/icons"
-import { appCodeHost, codeHost } from "../../../../providers/registry"
-import { useCodeHostAccounts } from "../../../integrations/CodeHosts"
+import { codeHost } from "../../../../providers/registry"
 import { progressMarks, type PullProgress } from "../../pullProgress"
 import { IconTip } from "../IconTip"
 import { kindIcons, kindName, short, stateIcons, stateNames, stateTones } from "./words"
@@ -11,13 +10,9 @@ const cardStack = cn(
     "inline-flex flex-none items-center text-foreground [&>svg+svg]:-ml-px [&>svg+svg]:rounded-full [&>svg+svg]:bg-card [&>svg+svg]:shadow-[0_0_0_1px_var(--card)]",
 )
 
-export function useHostCounts(links: DevelopmentLink[]) {
-    const { data } = useCodeHostAccounts(links.some((link) => link.host))
-    const counts = new Map<string | undefined, number>()
-    for (const { host } of links) {
-        const kind = host ? data?.find((one) => one.id === host)?.kind : appCodeHost.kind
-        counts.set(kind, (counts.get(kind) ?? 0) + 1)
-    }
+export function hostCounts(links: DevelopmentLink[]) {
+    const counts = new Map<string, number>()
+    for (const { hostKind } of links) counts.set(hostKind, (counts.get(hostKind) ?? 0) + 1)
     return [...counts].map(([kind, count]) => ({
         kind,
         count,
@@ -25,7 +20,7 @@ export function useHostCounts(links: DevelopmentLink[]) {
     }))
 }
 
-export function HostStack({ counts }: { counts: ReturnType<typeof useHostCounts> }) {
+export function HostStack({ counts }: { counts: ReturnType<typeof hostCounts> }) {
     return (
         <span className={cardStack}>
             {counts.map(({ kind }) => {
@@ -36,17 +31,15 @@ export function HostStack({ counts }: { counts: ReturnType<typeof useHostCounts>
     )
 }
 
-export function HostMark({ host, size = 16 }: { host?: string; size?: number }) {
-    const { data } = useCodeHostAccounts(!!host)
-    const kind = host ? data?.find((one) => one.id === host)?.kind : appCodeHost.kind
+export function HostMark({ kind, size = 16 }: { kind?: string; size?: number }) {
     const Mark = codeHost(kind)?.Mark ?? GitBranch
     return <Mark size={size} />
 }
 
-export function ProviderIcon({ host }: { host?: string }) {
+export function ProviderIcon({ kind }: { kind?: string }) {
     return (
         <span className="inline-flex flex-none items-center border-r border-muted-foreground/45 pr-1.25 text-foreground">
-            <HostMark host={host} size={13} />
+            <HostMark kind={kind} size={13} />
         </span>
     )
 }
@@ -99,7 +92,7 @@ export function DevelopmentRef({ link }: { link: DevelopmentLink }) {
     const Icon = kindIcons[link.kind]
     return (
         <span className="inline-flex max-w-full min-w-0 items-center align-bottom whitespace-nowrap">
-            <ProviderIcon host={link.host} />
+            <ProviderIcon kind={link.hostKind} />
             <Icon
                 size={14}
                 aria-label={kindName(link)}

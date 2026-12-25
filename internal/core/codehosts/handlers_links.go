@@ -157,7 +157,7 @@ func (s Handlers) viewCodeHosts(c *gin.Context, wanted map[uuid.UUID][]CodeThing
 		if !every && len(wanted[place.ID()]) == 0 {
 			continue
 		}
-		view := &CodeHostView{ID: place.ID(), Kind: place.Kind(), Name: place.Name(), Status: "unlinked", first: place.throughApp()}
+		view := &CodeHostView{ID: place.ID(), Kind: place.Kind(), Name: place.Name(), Status: "unlinked", Links: []DevelopmentLink{}, Hidden: []HiddenLink{}}
 		views = append(views, view)
 		account, err := place.As(ctx, person)
 		switch {
@@ -212,58 +212,66 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 		base.ItemError(c, err)
 		return
 	}
-	links, hidden, activity := result.Links, result.Hidden, result.Activity
-	ready := map[string]codehost.Reviewed{}
+	activity, ready := result.Activity, map[string]codehost.Reviewed{}
+	links := []DevelopmentLink{}
 	for _, view := range views {
-		if view.first {
-			result.Status, result.Unverified = view.Status, view.Unverified
-		} else {
-			result.Hosts = append(result.Hosts, *view)
+		if view.Status == "ready" {
+			ready[view.ID.String()] = view.account
 		}
-		if view.Status == "unavailable" {
+		if view.Status != "unavailable" {
+			activity = append(activity, view.collect(rows, events, refs)...)
+		}
+		links = append(links, view.Links...)
+	}
+	// Asked for all hosts at once, then given back to each.
+	AddProgress(ctx, links, func(host string) codehost.Reviewed { return ready[host] })
+	result.Activity = activity
+	for _, view := range views {
+		view.Links, links = links[:len(view.Links)], links[len(view.Links):]
+		result.Hosts = append(result.Hosts, *view)
+	}
+	c.JSON(http.StatusOK, result)
+}
+
+// collect puts what is linked on the host into its links and hidden, and gives the activity the person may see.
+func (view *CodeHostView) collect(rows []queries.ItemCodeLinksRow, events []queries.ItemCodeActivityRow, refs []queries.ItemCodeRefsRow) []DevelopmentEvent {
+	var activity []DevelopmentEvent
+	host := view.ID.String()
+	for _, row := range rows {
+		if row.HostID != view.ID {
 			continue
 		}
-		if view.Status == "ready" {
-			ready[view.key()] = view.account
-		}
-		for _, row := range rows {
-			if row.HostID != view.ID {
-				continue
-			}
-			if link, ok := view.Link(row.RepositoryID, row.Number, row.Kind, row.Title, row.State); ok {
-				links = append(links, link)
-			} else {
-				hidden = append(hidden, HiddenLink{Host: view.key(), Kind: row.Kind, Why: why(view.Status, view.Unverified)})
-			}
-		}
-		for _, row := range events {
-			path := view.Path(CodeThing{RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind})
-			if row.HostID != view.ID || path == "" {
-				continue
-			}
-			activity = append(activity, DevelopmentEvent{ID: row.ID, At: row.At, Linked: row.Linked, Automatic: row.Automatic, Completed: row.Completed,
-				RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind, Title: row.Title, Name: row.Name, Person: row.Person,
-				Repository: path, URL: view.account.SubjectURL(path, row.Kind, row.Number), Host: view.key()})
-		}
-		for i, row := range refs {
-			if row.HostID != view.ID {
-				continue
-			}
-			path := view.Path(CodeOf(row.RepositoryID))
-			if path == "" {
-				hidden = append(hidden, HiddenLink{Host: view.key(), Kind: row.Kind, Why: why(view.Status, view.Unverified)})
-				continue
-			}
-			address := view.account.RefURL(path, row.Kind, row.Ref)
-			links = append(links, DevelopmentLink{Host: view.key(), RepositoryID: row.RepositoryID, Repository: path, Kind: row.Kind, Ref: row.Ref, Title: row.Title, State: "open", URL: address})
-			// They have no history of their own, so the ID is only for the page.
-			activity = append(activity, DevelopmentEvent{ID: int64(-1 - i), At: row.At, Linked: true, Automatic: true,
-				RepositoryID: row.RepositoryID, Kind: row.Kind, Title: row.Title, Name: view.Name, Repository: path, URL: address, Host: view.key(), Ref: row.Ref})
+		if link, ok := view.Link(row.RepositoryID, row.Number, row.Kind, row.Title, row.State); ok {
+			view.Links = append(view.Links, link)
+		} else {
+			view.Hidden = append(view.Hidden, HiddenLink{Kind: row.Kind, Why: why(view.Status, view.Unverified)})
 		}
 	}
-	AddProgress(ctx, links, func(host string) codehost.Reviewed { return ready[host] })
-	result.Links, result.Hidden, result.Activity = links, hidden, activity
-	c.JSON(http.StatusOK, result)
+	for _, row := range events {
+		path := view.Path(CodeThing{RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind})
+		if row.HostID != view.ID || path == "" {
+			continue
+		}
+		activity = append(activity, DevelopmentEvent{ID: row.ID, At: row.At, Linked: row.Linked, Automatic: row.Automatic, Completed: row.Completed,
+			RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind, Title: row.Title, Name: row.Name, Person: row.Person,
+			Repository: path, URL: view.account.SubjectURL(path, row.Kind, row.Number), Host: host, HostKind: view.Kind})
+	}
+	for i, row := range refs {
+		if row.HostID != view.ID {
+			continue
+		}
+		path := view.Path(CodeOf(row.RepositoryID))
+		if path == "" {
+			view.Hidden = append(view.Hidden, HiddenLink{Kind: row.Kind, Why: why(view.Status, view.Unverified)})
+			continue
+		}
+		address := view.account.RefURL(path, row.Kind, row.Ref)
+		view.Links = append(view.Links, DevelopmentLink{Host: host, HostKind: view.Kind, RepositoryID: row.RepositoryID, Repository: path, Kind: row.Kind, Ref: row.Ref, Title: row.Title, State: "open", URL: address})
+		// They have no history of their own, so the ID is only for the page.
+		activity = append(activity, DevelopmentEvent{ID: int64(-1 - i), At: row.At, Linked: true, Automatic: true,
+			RepositoryID: row.RepositoryID, Kind: row.Kind, Title: row.Title, Name: view.Name, Repository: path, URL: address, Host: host, HostKind: view.Kind, Ref: row.Ref})
+	}
+	return activity
 }
 
 func why(status string, unverified bool) string {

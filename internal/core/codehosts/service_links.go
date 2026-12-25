@@ -112,16 +112,19 @@ func SaveCodeSubject(ctx context.Context, q *queries.Queries, row queries.CodeHo
 		Title: title, State: one.State, SourceUpdatedAt: pgtype.Timestamptz{Time: sourceTime(one.UpdatedAt, time.Now()), Valid: true}})
 }
 
+// CodeHostView is one host as the person sees it: unavailable while the app it is reached through is not installed,
+// unlinked or reconnect while they have no account there that works. Links and hidden are what is linked on the host:
+// those they may open, and only the kind of the others.
 type CodeHostView struct {
-	ID         uuid.UUID `json:"id"`
-	Kind       string    `json:"kind" enum:"@codehost"`
-	Name       string    `json:"name"`
-	Status     string    `json:"status" enum:"unlinked,reconnect,ready"`
-	Unverified bool      `json:"unverified"`
+	ID         uuid.UUID         `json:"id"`
+	Kind       string            `json:"kind" enum:"@codehost"`
+	Name       string            `json:"name"`
+	Status     string            `json:"status" enum:"unavailable,unlinked,reconnect,ready"`
+	Unverified bool              `json:"unverified"`
+	Links      []DevelopmentLink `json:"links"`
+	Hidden     []HiddenLink      `json:"hidden"`
 	account    Account
-	// first marks the host whose results still go first in the answer, apart from hosts.
-	first bool
-	names map[int64]string
+	names      map[int64]string
 	// read has what the account can read, because the repository alone does not tell.
 	read map[CodeThing]codehost.Subject
 }
@@ -206,14 +209,6 @@ func readable(ctx context.Context, host Account, names map[int64]string, wanted 
 	return read, all
 }
 
-// key names the host in links and activity. It is empty for the host whose results go first.
-func (view *CodeHostView) key() string {
-	if view.first {
-		return ""
-	}
-	return view.ID.String()
-}
-
 func (view *CodeHostView) Path(thing CodeThing) string {
 	if _, ok := view.read[thing]; !ok {
 		return ""
@@ -230,6 +225,6 @@ func (view *CodeHostView) Link(repositoryID, number int64, kind, title, state st
 	if now := view.read[thing]; now.Title != "" {
 		title, state = storedTitle(now.Title), now.State
 	}
-	return DevelopmentLink{Host: view.key(), RepositoryID: repositoryID, Repository: path, Number: number, Kind: kind, Title: title, State: state,
+	return DevelopmentLink{Host: view.ID.String(), HostKind: view.Kind, RepositoryID: repositoryID, Repository: path, Number: number, Kind: kind, Title: title, State: state,
 		URL: view.account.SubjectURL(path, kind, number)}, true
 }

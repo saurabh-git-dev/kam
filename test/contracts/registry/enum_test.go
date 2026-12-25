@@ -13,8 +13,7 @@ func TestEnumValues(t *testing.T) {
 	all.MustRegister()
 	for tag, want := range map[string][]string{
 		"a,b":              {"a", "b"},
-		"@codehost":        {"gitlab", "gitea", "forgejo"},
-		"github,@codehost": {"github", "gitlab", "gitea", "forgejo"},
+		"@codehost":        {"gitlab", "gitea", "forgejo", "github"},
 		"@codehost-family": {"gitlab", "gitea", "forgejo"},
 		"@inference":       {"anthropic", "openai"},
 		"@signin":          {"oidc", "google", "github"},
