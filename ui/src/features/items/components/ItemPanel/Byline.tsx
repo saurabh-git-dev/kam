@@ -1,9 +1,10 @@
 import { Reply } from "@kam/ui/icons"
 import { Name } from "../../../../shared/components/People"
 import { agoText, fullText } from "../../../../shared/lib/dates"
+import { safeLink } from "../../../../shared/lib/safeLink"
 import { DevelopmentEventRef, MergedBy } from "../../DevelopmentLinks"
 import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
-import { mergeCommentText } from "../../mergedEntries"
+import { mergeComment } from "../../mergedEntries"
 import { SlackSource } from "../../SlackSource"
 import { usePanel, type Entry } from "./context"
 
@@ -53,9 +54,20 @@ export function Byline({ entry: h }: { entry: Entry }) {
 export function mergedBody(h: Entry, refs: ItemPanelHistory["mergeRefs"]) {
     const event = h.field === "comment" && h.via === "merge" ? refs.get(h.id) : undefined
     if (!event) return undefined
+    const { words, label, href } = mergeComment(h.newValue)
+    const link = safeLink(href) ? (
+        <a href={href} target="_blank" rel="noopener noreferrer nofollow">
+            {label}
+        </a>
+    ) : (
+        label
+    )
     return (
         <p className="flex flex-wrap items-center gap-1.5">
-            {mergeCommentText(h.newValue, true)}
+            <span>
+                {words}
+                {label && <>: {link}</>}
+            </span>
             <DevelopmentEventRef event={event} />
         </p>
     )

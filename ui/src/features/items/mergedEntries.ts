@@ -47,6 +47,9 @@ export function mergeComments<E extends Event>(comments: Change[], events: E[]) 
     return found
 }
 
-/** The words of the bot's merge comment: with the pull request after it, the full stop goes. */
-export const mergeCommentText = (text: string, withReference: boolean) =>
-    withReference ? text.replace(/\.\s*$/, "") : text
+/** The bot's merge comment, "PR merged: [#12](address)", as its words and the link that follows them. */
+export function mergeComment(text: string) {
+    const found = /^(.*?):?\s*\[([^\]\n]*)\]\(([^)\s]*)\)\.?\s*$/.exec(text)
+    if (!found) return { words: text.replace(/\.\s*$/, ""), label: "", href: "" }
+    return { words: found[1], label: found[2], href: found[3] }
+}
