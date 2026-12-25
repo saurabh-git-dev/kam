@@ -76,8 +76,8 @@ type ModelInfo struct {
 // nil is none: the provider counts only the tokens of what the tool read.
 type BuiltinTool struct {
 	Name string `json:"name"`
-	// Price is in US dollars for 1,000 calls.
-	Price *float64 `json:"price,omitempty"`
+	// In US dollars for 1,000 calls.
+	PricePer1kCalls *float64 `json:"pricePer1kCalls,omitempty"`
 }
 
 // PriceTier is what a prompt of at least so many tokens costs instead.

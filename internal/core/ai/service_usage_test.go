@@ -37,7 +37,7 @@ func TestRates(t *testing.T) {
 }
 
 func TestToolCost(t *testing.T) {
-	stored := []byte(`[{"name":"web_search","price":10},{"name":"web_fetch"}]`)
+	stored := []byte(`[{"name":"web_search","pricePer1kCalls":10},{"name":"web_fetch"}]`)
 	for name, test := range map[string]struct {
 		stored []byte
 		calls  map[string]int64

@@ -21,8 +21,8 @@ func (r Rates) Cost(used inference.Usage) float64 {
 func toolCost(stored []byte, calls map[string]int64) float64 {
 	cost := 0.0
 	for _, tool := range readBuiltins(stored) {
-		if tool.Price != nil {
-			cost += float64(calls[tool.Name]) * *tool.Price / 1000
+		if tool.PricePer1kCalls != nil {
+			cost += float64(calls[tool.Name]) * *tool.PricePer1kCalls / 1000
 		}
 	}
 	return cost

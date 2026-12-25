@@ -53,8 +53,8 @@ type ModelInput struct {
 
 // BuiltinTool is a tool the provider runs itself, with what 1,000 calls of it cost on top of the tokens.
 type BuiltinTool struct {
-	Name  string   `json:"name" enum:"web_search,web_fetch"`
-	Price *float64 `json:"price,omitempty" nullable:"true" check:"min=0,max=100000" doc:"US dollars per 1,000 calls. None when the provider counts only tokens."`
+	Name            string   `json:"name" enum:"web_search,web_fetch"`
+	PricePer1kCalls *float64 `json:"pricePer1kCalls,omitempty" nullable:"true" check:"min=0,max=100000" doc:"US dollars per 1,000 calls. None when the provider counts only tokens."`
 }
 
 func builtins(list []BuiltinTool) []inference.BuiltinTool {
@@ -63,7 +63,7 @@ func builtins(list []BuiltinTool) []inference.BuiltinTool {
 	}
 	out := make([]inference.BuiltinTool, len(list))
 	for i, one := range list {
-		out[i] = inference.BuiltinTool{Name: one.Name, Price: one.Price}
+		out[i] = inference.BuiltinTool{Name: one.Name, PricePer1kCalls: one.PricePer1kCalls}
 	}
 	return out
 }

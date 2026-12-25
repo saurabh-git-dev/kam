@@ -43,20 +43,20 @@ export function BuiltinTools({
                         .filter(([name]) => find(name))
                         .map(([name, label]) => (
                             <label key={name}>
-                                {label} price
+                                {label}, $ per 1,000 calls
                                 <input
                                     type="number"
                                     min={0}
                                     step="any"
                                     placeholder="$ per 1,000 calls"
-                                    value={find(name)?.price ?? ""}
+                                    value={find(name)?.pricePer1kCalls ?? ""}
                                     onChange={(event) =>
                                         onChange(
                                             tools.map((one) =>
                                                 one.name === name
                                                     ? {
                                                           name,
-                                                          price:
+                                                          pricePer1kCalls:
                                                               event.target.value.trim() === ""
                                                                   ? undefined
                                                                   : Number(event.target.value),
