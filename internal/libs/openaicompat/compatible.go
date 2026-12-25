@@ -380,7 +380,7 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 	}
 	if finish == "length" {
 		if reply.Full = true; len(parts) > 0 {
-			reply.Content = inference.Pack(parts...)
+			reply.Content = inference.PackParts(parts...)
 		}
 		return reply, inference.ErrCutOff
 	}
@@ -403,7 +403,7 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 	if len(parts) == 0 {
 		return reply, inference.ErrCutOff
 	}
-	reply.Content = inference.Pack(parts...)
+	reply.Content = inference.PackParts(parts...)
 	return reply, nil
 }
 

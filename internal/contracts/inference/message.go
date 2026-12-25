@@ -113,7 +113,7 @@ type Part struct {
 	IsError   bool            `json:"is_error,omitempty"`
 }
 
-func Pack(parts ...Part) json.RawMessage {
+func PackParts(parts ...Part) json.RawMessage {
 	raw, err := json.Marshal(parts)
 	if err != nil {
 		panic(err) // Strings always encode.
