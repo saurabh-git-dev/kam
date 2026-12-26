@@ -1,13 +1,13 @@
 import { Button, Skeleton } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
-import { tabNames, words, type Kind } from "./words"
+import { planNames, tabNames, type Kind } from "./planNames"
 
 /**
  * Cycles or modules while the project loads: the header, the tabs and the New button are always the same, so they show
  * as themselves; the counts and the cards wait. The classes are those of Plans and PlanCard, so nothing moves.
  */
 export function LoadingPlans({ kind }: { kind: Kind }) {
-    const { title, about, tabs } = words[kind]
+    const { title, about, tabs } = planNames[kind]
     return (
         <div className="min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-275 px-[clamp(16px,4vw,52px)] py-8">

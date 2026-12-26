@@ -1,12 +1,13 @@
 import type { MoveCycleItemsInput, SaveCycleInput, SetModuleItemsInput } from "@kam/api"
 import { Box, RefreshCw } from "@kam/ui/icons"
 import { today } from "../../../../shared/lib/dates"
+import { planNames, type Kind, type Tab } from "./planNames"
+
+export { tabNames, type Kind, type Tab } from "./planNames"
 
 export type Module = { id: string; name: string }
 export type Cycle = Module & { startsOn: string; endsOn: string }
 export type Plan = Module & Partial<Cycle>
-export type Kind = "cycle" | "module"
-export type Tab = "active" | "upcoming" | "completed"
 export type Save =
     | { save: SaveCycleInput; id?: string }
     | { remove: string }
@@ -16,10 +17,8 @@ export type Open = { form: "edit" | "add" | "move" | "delete"; plan?: Plan }
 
 export const words = {
     cycle: {
-        title: "Cycles",
-        about: "Periods of time with the work planned for them.",
+        ...planNames.cycle,
         Icon: RefreshCw,
-        tabs: ["active", "upcoming", "completed"] as Tab[],
         empty: {
             active: "No cycle is running today.",
             upcoming: "No cycles are planned ahead.",
@@ -27,10 +26,8 @@ export const words = {
         },
     },
     module: {
-        title: "Modules",
-        about: "Parts of the project. A module is completed when all its work is done.",
+        ...planNames.module,
         Icon: Box,
-        tabs: ["active", "completed"] as Tab[],
         empty: {
             active: "No modules with open work.",
             upcoming: "",
@@ -38,7 +35,6 @@ export const words = {
         },
     },
 }
-export const tabNames = { active: "Active", upcoming: "Upcoming", completed: "Completed" }
 
 export const maxItems = 100
 

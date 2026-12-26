@@ -1,12 +1,9 @@
 import { Skeleton } from "@kam/ui"
 import { AppMark } from "./AppMark"
 import { LoadingRows } from "./Loading"
+import { bar, TwoLines } from "./LoadingParts"
 
 // The frame of each page, shown while its code or its first data is on the way, in the shape of what comes.
-
-const bar = (width: string, className = "") => (
-    <Skeleton className={"h-3.5 " + className} style={{ width }} />
-)
 
 /** Settings, the workspace's or a project's: groups of sections beside a form. */
 export function LoadingSettings() {
@@ -121,16 +118,13 @@ export function LoadingNotices() {
     return (
         <div role="status" aria-label="Loading inbox">
             {bar("5rem", "mb-3 h-3")}
-            {[72, 58, 66, 50, 62].map((width) => (
-                <div key={width} className="flex items-start gap-3 border-b border-line py-3">
-                    <Skeleton className="size-7 shrink-0 rounded-full" />
-                    <div className="grid flex-1 gap-2">
-                        {bar(width + "%")}
-                        {bar(width - 20 + "%", "h-3 opacity-70")}
-                    </div>
-                    {bar("2.5rem", "h-3")}
-                </div>
-            ))}
+            <TwoLines
+                widths={[72, 58, 66, 50, 62]}
+                line={(width) => width - 20 + "%"}
+                row="items-start border-b py-3"
+                lead="size-7 rounded-full"
+                trail={bar("2.5rem", "h-3")}
+            />
         </div>
     )
 }
@@ -161,16 +155,13 @@ export function LoadingAssigned() {
 export function LoadingReminders() {
     return (
         <div className="mt-4 border-t border-line" role="status" aria-label="Loading reminders">
-            {[54, 40, 62].map((width) => (
-                <div key={width} className="flex items-center gap-3 border-b border-line py-3">
-                    <Skeleton className="size-4 shrink-0" />
-                    <div className="grid flex-1 gap-2">
-                        {bar(width + "%")}
-                        {bar("8rem", "h-3 opacity-70")}
-                    </div>
-                    <Skeleton className="h-5 w-9 rounded-full" />
-                </div>
-            ))}
+            <TwoLines
+                widths={[54, 40, 62]}
+                line={() => "8rem"}
+                row="items-center border-b py-3"
+                lead="size-4"
+                trail={<Skeleton className="h-5 w-9 rounded-full" />}
+            />
         </div>
     )
 }
@@ -183,15 +174,12 @@ export function LoadingProjects() {
             role="status"
             aria-label="Loading projects"
         >
-            {[38, 50, 30].map((width) => (
-                <div key={width} className="flex items-center gap-3 px-5 py-4">
-                    <Skeleton className="size-8 shrink-0 rounded-lg" />
-                    <div className="grid flex-1 gap-2">
-                        {bar(width + "%")}
-                        {bar(width + 20 + "%", "h-3 opacity-70")}
-                    </div>
-                </div>
-            ))}
+            <TwoLines
+                widths={[38, 50, 30]}
+                line={(width) => width + 20 + "%"}
+                row="items-center px-5 py-4"
+                lead="size-8 rounded-lg"
+            />
         </div>
     )
 }
@@ -201,12 +189,11 @@ export function LoadingResults() {
     return (
         <div role="status" aria-label="Searching">
             {bar("6rem", "mb-2")}
-            {[52, 64, 44, 58].map((width) => (
-                <div key={width} className="grid gap-2 border-b border-line py-3">
-                    {bar(width + "%")}
-                    {bar(width + 30 + "%", "h-3 opacity-70")}
-                </div>
-            ))}
+            <TwoLines
+                widths={[52, 64, 44, 58]}
+                line={(width) => width + 30 + "%"}
+                row="border-b py-3"
+            />
         </div>
     )
 }
