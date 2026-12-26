@@ -30,7 +30,26 @@ func (s Service) Usable(ctx context.Context, q *queries.Queries, person uuid.UUI
 	if len(chosen) == 0 {
 		kinds = noteKinds()
 	}
-	return q.UsableChannels(ctx, queries.UsableChannelsParams{Person: person, Kinds: kinds, Defaults: len(chosen) == 0})
+	found, err := q.UsableChannels(ctx, queries.UsableChannelsParams{Person: person, Kinds: kinds, Defaults: len(chosen) == 0})
+	if err != nil {
+		return nil, err
+	}
+	return s.ready(ctx, found)
+}
+
+// ready keeps the channels that are set up in this kam.
+func (s Service) ready(ctx context.Context, kinds []string) ([]string, error) {
+	out := []string{}
+	for _, kind := range kinds {
+		ok, err := s.Ready(ctx, kind)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			out = append(out, kind)
+		}
+	}
+	return out, nil
 }
 
 // Channel is a channel besides the inbox that the person can send reminders to.
@@ -43,7 +62,11 @@ type Channel struct {
 
 // Channels are the channels besides the inbox that the person can send reminders to now.
 func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, error) {
-	all, err := s.Queries.UsableChannels(ctx, queries.UsableChannelsParams{Person: person, Kinds: noteKinds()})
+	found, err := s.Queries.UsableChannels(ctx, queries.UsableChannelsParams{Person: person, Kinds: noteKinds()})
+	if err != nil {
+		return nil, err
+	}
+	all, err := s.ready(ctx, found)
 	if err != nil {
 		return nil, err
 	}

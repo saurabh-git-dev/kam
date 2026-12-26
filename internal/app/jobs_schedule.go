@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"log"
+	"runtime/debug"
 	"time"
 )
 
@@ -46,7 +48,17 @@ func (s Jobs) run(ctx context.Context, entry Entry) {
 		if ctx.Err() != nil {
 			return
 		}
-		round(ctx)
+		safely(ctx, entry.Name, round)
 		wait = entry.Every
 	}
+}
+
+// safely runs one round, so that a panic in one job is logged and does not stop the server.
+func safely(ctx context.Context, name string, round func(context.Context)) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("The %s job failed: %v\n%s", name, r, debug.Stack())
+		}
+	}()
+	round(ctx)
 }

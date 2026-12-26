@@ -2,13 +2,20 @@ package app
 
 import (
 	"context"
+	"errors"
 	"log"
 	"strings"
 
 	"kam/internal/platform/email"
 )
 
+// ErrNoEmail is an email asked for while this server has no email set up.
+var ErrNoEmail = errors.New("email is not set up on this server")
+
 func (s *App) SendEmail(ctx context.Context, m email.Message) error {
+	if s.Email == nil {
+		return ErrNoEmail
+	}
 	err := s.Email.Send(ctx, m)
 	failure := ""
 	if err != nil {

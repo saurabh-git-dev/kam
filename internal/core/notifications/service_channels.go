@@ -86,16 +86,32 @@ func (s Service) Ready(ctx context.Context, kind string, channel notify.Channel)
 	return channel.Ready(s.ChannelPlug(kind))(ctx)
 }
 
-// Core is what notify.Core answers the channel of kind.
+// ChannelReady says whether the channel of kind is set up in this kam.
+func (s Service) ChannelReady(ctx context.Context, kind string) (bool, error) {
+	channel, ok := notify.Lookup(kind)
+	if !ok {
+		return false, nil
+	}
+	return s.Ready(ctx, kind, channel)
+}
+
 // SendNote sends a person's own note through a channel that can.
 func (s Service) SendNote(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome {
 	channel, ok := notify.Lookup(kind)
 	if !ok || channel.SendNote == nil {
 		return notify.Failed(nil)
 	}
+	ready, err := s.Ready(ctx, kind, channel)
+	if err != nil {
+		return notify.Later(0, err)
+	}
+	if !ready {
+		return notify.Failed(nil)
+	}
 	return channel.SendNote(s.ChannelPlug(kind))(ctx, person, note)
 }
 
+// Core is what notify.Core answers the channel of kind.
 func (s Service) Core(kind string) any { return channelCore{s, kind} }
 
 type channelCore struct {

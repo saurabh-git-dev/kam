@@ -41,6 +41,8 @@ type Service struct {
 	Pilot func(ctx context.Context, turn PilotTurn) (PilotAnswer, error)
 	// Send sends a note through a channel; services.New hands the notifications' own.
 	Send func(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome
+	// Ready says whether a channel is set up in this kam; services.New hands the notifications' own.
+	Ready func(ctx context.Context, kind string) (bool, error)
 }
 
 func NewService(a *app.App) Service {
@@ -53,6 +55,7 @@ func NewService(a *app.App) Service {
 		Send: func(context.Context, string, uuid.UUID, notify.Note) notify.Outcome {
 			return notify.Failed(errors.New("no channel sends notes"))
 		},
+		Ready: func(context.Context, string) (bool, error) { return false, nil },
 	}
 }
 
