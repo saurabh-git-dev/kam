@@ -400,7 +400,7 @@ WITH busy AS MATERIALIZED (
  SELECT DISTINCT a.person_id FROM projects bp JOIN work_items w ON w.project_id=bp.id JOIN item_assignees a ON a.item_id=w.id
  WHERE bp.key=sqlc.arg(key)::text
 )
-SELECT u.id,u.name,u.email,(m.person_id IS NOT NULL AND u.active AND NOT u.machine)::boolean AS assignable,
+SELECT u.id,u.name,(m.person_id IS NOT NULL AND u.active AND NOT u.machine)::boolean AS assignable,
  (u.kind='bot' AND u.active)::boolean AS bot,
  -- The name of their role when it only reads here, so pickers can say so; empty when it may change items (also while
  -- the project is archived, when nobody changes anything).
@@ -416,7 +416,7 @@ WHERE p.key=sqlc.arg(key)::text
   OR u.id IN (SELECT person_id FROM busy)
   OR u.active AND b.key IS NOT NULL AND (CASE WHEN b.key=ANY(sqlc.arg(delegated)::text[])
    THEN project_can(p.id,sqlc.arg(actor)::uuid,'comments.write') ELSE m.person_id IS NOT NULL END))
-ORDER BY u.name,u.email;
+ORDER BY u.name,u.id;
 
 -- name: ListTemplates :many
 SELECT t.id,t.name,t.title,t.priority,t.description,t.label_ids

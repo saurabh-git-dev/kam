@@ -142,8 +142,7 @@ func (n names) unmatched(written []string) string {
 				continue
 			}
 			words := strings.Fields(strings.ToLower(items.MentionName(row.Name)))
-			if slices.ContainsFunc(words, func(w string) bool { return strings.HasPrefix(w, token) }) ||
-				row.Handle != "" && strings.HasPrefix(row.Handle, token) {
+			if slices.ContainsFunc(words, func(w string) bool { return strings.HasPrefix(w, token) }) {
 				like = append(like, row)
 			}
 		}

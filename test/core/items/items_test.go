@@ -28,6 +28,7 @@ type board struct {
 	} `json:"labels"`
 	People []struct {
 		ID    string `json:"id"`
+		Name  string `json:"name"`
 		Email string `json:"email"`
 	} `json:"people"`
 }
@@ -219,7 +220,7 @@ func TestItems(t *testing.T) {
 	t.Run("a member assigns someone and sets a label", func(t *testing.T) {
 		member := ""
 		for _, p := range b.People {
-			if p.Email == "member@example.test" {
+			if p.Name == "Max Member" {
 				member = p.ID
 			}
 		}

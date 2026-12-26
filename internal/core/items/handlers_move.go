@@ -24,7 +24,7 @@ type MoveChoice struct {
 	Picked bool      `json:"picked"`
 	Color  string    `json:"color,omitempty"`
 	Icon   string    `json:"icon,omitempty"`
-	// Detail is a status's group, or a person's email.
+	// Detail is a status's group.
 	Detail string `json:"detail,omitempty"`
 }
 

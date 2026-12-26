@@ -17,7 +17,7 @@ FOR UPDATE OF w;
 
 -- name: MoveChoices :many
 -- What the dialog offers in the target, with what fits the item now picked, and what does not carry over. Look is
--- the colour and icon of a status or label, and detail a status's group or a person's email, for the pickers.
+-- the colour and icon of a status or label, and detail a status's group, for the pickers.
 WITH item AS (
  SELECT w.* FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
@@ -33,7 +33,7 @@ UNION ALL
 SELECT 'label',l.id,l.name,EXISTS(SELECT 1 FROM item i JOIN item_labels x ON x.item_id=i.id JOIN labels o ON o.id=x.label_id WHERE lower(o.name)=lower(l.name)),l.position,l.color,l.icon,''
 FROM labels l JOIN target t ON t.id=l.project_id WHERE EXISTS(SELECT 1 FROM item)
 UNION ALL
-SELECT 'person',u.id,u.name,EXISTS(SELECT 1 FROM item i JOIN item_assignees a ON a.item_id=i.id WHERE a.person_id=u.id),0,'','',u.email
+SELECT 'person',u.id,u.name,EXISTS(SELECT 1 FROM item i JOIN item_assignees a ON a.item_id=i.id WHERE a.person_id=u.id),0,'','',''
 FROM people u,target t WHERE u.active AND u.kind='person' AND NOT u.machine AND project_can(t.id,u.id,'project.read') AND EXISTS(SELECT 1 FROM item)
 UNION ALL
 SELECT 'cycle',c.id,c.name,false,0,'','','' FROM cycles c JOIN target t ON t.id=c.project_id WHERE c.ends_on>=current_date AND EXISTS(SELECT 1 FROM item)
