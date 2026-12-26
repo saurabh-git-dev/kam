@@ -845,12 +845,11 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatal("messages were left behind")
 	}
 
-	// Archived chats go after the days in Pilot's settings; other chats after 90 days. Opening one counts as using it.
-	exec(`INSERT INTO pilot_chats(person_id,title,category,archived_at,used_at,seen_at) VALUES
-		($1,'Kept summary','summary',now(),now()-interval '100 days',now()-interval '100 days'),
-		($1,'Old summary','summary',now(),now()-interval '200 days',now()-interval '200 days'),
-		($1,'Opened summary','summary',now(),now()-interval '200 days',now()-interval '1 day'),
-		($1,'Archived chat','chat',now(),now()-interval '30 days',now()-interval '30 days')`, member)
+	// Archived chats go after the days in Pilot's settings; other chats after 90 days. Opening one does not keep it.
+	exec(`INSERT INTO pilot_chats(person_id,title,category,archived_at,used_at) VALUES
+		($1,'Kept summary','summary',now(),now()-interval '100 days'),
+		($1,'Old summary','summary',now(),now()-interval '200 days'),
+		($1,'Archived chat','chat',now(),now()-interval '30 days')`, member)
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":150}`, 204)
 	check(call("owner", "GET", "/integrations/ai", "", 200), true, `"archivedDays":150`)
 	if n, err := q.DiscardArchivedChats(ctx); err != nil || n != 1 {
@@ -859,7 +858,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if n, err := q.DiscardOldChats(ctx); err != nil || n != 0 {
 		t.Fatalf("an archived chat went after 90 days: %d %v", n, err)
 	}
-	if n := number("SELECT count(*) FROM pilot_chats WHERE title IN ('Kept summary','Opened summary','Archived chat')"); n != 3 {
+	if n := number("SELECT count(*) FROM pilot_chats WHERE title IN ('Kept summary','Archived chat')"); n != 2 {
 		t.Fatalf("%d chats are left", n)
 	}
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)
