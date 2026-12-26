@@ -2,11 +2,14 @@ package reminders
 
 import (
 	"context"
+	"encoding/json"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
 
 	"kam/internal/contracts/notify"
+	"kam/internal/core/notifications/decide"
 	"kam/internal/core/reminders/queries"
 
 	"github.com/google/uuid"
@@ -126,12 +129,24 @@ func (s Service) Deliver(ctx context.Context) error {
 	}
 	var last error
 	for _, run := range runs {
-		note := notify.Note{Title: run.Title, Markdown: run.Body, Path: notePath(run.Kind, run.ChatID), Attempts: run.Attempts + 1}
+		note := noteOf(run)
+		places := placesOf(run.Places)
 		left, lost, wait := []string{}, []string{}, time.Duration(0)
+		var notes []string
 		for _, kind := range run.Pending {
-			out := s.Send(ctx, kind, run.PersonID, note)
+			one := note
+			if place, ok := places[kind]; ok {
+				var at postedAt
+				if json.Unmarshal(place, &at) == nil {
+					one.Place, one.Mention = at.At, at.Mention
+				}
+			}
+			out := s.Send(ctx, kind, run.PersonID, one)
 			if out.Err != nil {
 				last = out.Err
+			}
+			if out.Note != "" {
+				notes = append(notes, channelName(kind)+": "+out.Note)
 			}
 			switch {
 			case out.IsSent():
@@ -148,7 +163,7 @@ func (s Service) Deliver(ctx context.Context) error {
 		}
 		reason := run.Reason
 		if run.Status == "sent" {
-			reason = notDelivered(reason, lost)
+			reason = notDelivered(strings.Join(append(nonEmpty(reason), notes...), "; "), lost)
 		}
 		err := q.FinishDelivery(ctx, queries.FinishDeliveryParams{ID: run.ID, Pending: left, Attempts: note.Attempts, RetryAt: next, Reason: reason})
 		if err != nil {
@@ -169,16 +184,43 @@ func notDelivered(reason string, lost []string) string {
 	}
 	names := make([]string, len(lost))
 	for i, kind := range lost {
-		names[i] = kind
-		if channel, ok := notify.Lookup(kind); ok && channel.Name != "" {
-			names[i] = channel.Name
-		}
+		names[i] = channelName(kind)
 	}
 	line := strings.Join(names, ", ") + ": not delivered"
 	if reason == "" {
 		return line
 	}
 	return reason + "; " + line
+}
+
+func channelName(kind string) string {
+	if channel, ok := notify.Lookup(kind); ok && channel.Name != "" {
+		return channel.Name
+	}
+	return kind
+}
+
+func nonEmpty(text string) []string {
+	if text == "" {
+		return nil
+	}
+	return []string{text}
+}
+
+// noteOf is what every channel gets of a run; a channel with a place for it gets that too.
+func noteOf(run queries.ClaimDeliveriesRow) notify.Note {
+	var schedule Schedule
+	// The stored schedule was checked when it was saved.
+	_ = json.Unmarshal(run.Schedule, &schedule)
+	note := notify.Note{Title: run.Title, Markdown: run.Body, Path: notePath(run.Kind, run.ChatID), Attempts: run.Attempts + 1, Run: run.ID,
+		SetAt: run.SetAt.Time.In(decide.Zone(run.Zone)), Repeat: schedule.Repeat()}
+	if run.ItemKey != "" {
+		project, _, _ := strings.Cut(run.ItemKey, "-")
+		note.Item = &notify.NoteItem{Key: run.ItemKey, Title: run.ItemTitle, State: run.ItemState, StateIcon: run.ItemIcon,
+			Path: "/projects/" + url.PathEscape(project) + "?item=" + url.QueryEscape(run.ItemKey), ID: run.ItemID, ProjectID: run.ProjectID,
+			Completed: run.ItemCompleted}
+	}
+	return note
 }
 
 // notePath is where a reminder's notice leads: a Pilot reminder's chat, else the reminders page.

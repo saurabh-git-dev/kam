@@ -98,9 +98,16 @@ WHERE c.enabled AND NOT c.hidden AND NOT c.keeps AND c.provider=ANY(sqlc.arg(kin
 ORDER BY c.provider;
 
 -- name: ClaimDeliveries :many
--- Runs that still go to some channels and whose time has come, each held by one kam process.
-SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.status,x.reason,x.created_at,r.title,r.kind,r.chat_id
-FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id
+-- Runs that still go to some channels and whose time has come, each held by one kam process, with the work item of
+-- their reminder while its owner may read it.
+SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.status,x.reason,x.created_at,r.title,r.kind,r.chat_id,r.places,r.schedule,
+ r.created_at AS set_at,coalesce(nullif(r.time_zone,''),o.time_zone,'')::text AS zone,
+ coalesce(w.id,'00000000-0000-0000-0000-000000000000'::uuid)::uuid AS item_id,coalesce(p.id,'00000000-0000-0000-0000-000000000000'::uuid)::uuid AS project_id,
+ coalesce(p.key || '-' || w.number,'')::text AS item_key,coalesce(w.title,'')::text AS item_title,coalesce(st.name,'')::text AS item_state,
+ coalesce(st.icon,'')::text AS item_icon,coalesce(st.state_group='completed',false)::boolean AS item_completed
+FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id JOIN people o ON o.id=r.person_id
+LEFT JOIN work_items w ON w.id=r.item_id AND project_can(w.project_id,r.person_id,'project.read')
+LEFT JOIN projects p ON p.id=w.project_id LEFT JOIN project_states st ON st.id=w.state_id
 WHERE x.pending<>'{}' AND x.retry_at<=now()
 ORDER BY x.retry_at LIMIT 20
 FOR UPDATE OF x SKIP LOCKED;

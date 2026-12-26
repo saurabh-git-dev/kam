@@ -5,6 +5,7 @@ package notify
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"kam/internal/contracts/extension"
@@ -37,6 +38,8 @@ type Channel struct {
 	// SendNote, when set, sends a person a note of their own, such as a reminder they set. A channel without it gets
 	// no reminders.
 	SendNote func(p *provider.Plug) func(ctx context.Context, person uuid.UUID, note Note) Outcome
+	// PlaceName, when set, says in words a place the channel posts notes in for everyone, such as "#general · thread".
+	PlaceName func(place json.RawMessage) string
 }
 
 // Note is a message of a person's own, such as a reminder: a title, Markdown, and the path in kam it leads to.
@@ -47,6 +50,28 @@ type Note struct {
 	Path string
 	// Attempts counts this one.
 	Attempts int32
+	// Run is the run of the reminder it is, which buttons such as Snooze act on.
+	Run int64
+	// Place is where the channel posts it for everyone there, as the channel itself gave it when it was asked there;
+	// empty sends it to the person alone. Mention are the names the post mentions besides the person.
+	Place   json.RawMessage
+	Mention []string
+	// Item is the work item it is about, only while the person may read it.
+	Item *NoteItem
+	// SetAt is when the reminder was set, in the person's time zone, and Repeat how often it runs, such as one-time.
+	SetAt  time.Time
+	Repeat string
+}
+
+// NoteItem is a work item as a note shows it.
+type NoteItem struct {
+	Key, Title string
+	State      string
+	StateIcon  string // An icon name of contracts/icon.
+	Path       string // Where it opens in the web app.
+	ID         uuid.UUID
+	ProjectID  uuid.UUID
+	Completed  bool // Its state is a completed one.
 }
 
 // Timing are the boundaries of a channel, which core copies to its row at start-up for the database to read.
@@ -108,6 +133,14 @@ type Outcome struct {
 	state string
 	After time.Duration
 	Err   error
+	// Note says how it was sent when that differs from what was asked, such as to the person instead of a thread.
+	Note string
+}
+
+// Noting is the outcome with a note on how it went.
+func (o Outcome) Noting(note string) Outcome {
+	o.Note = note
+	return o
 }
 
 // Sent: the batch is delivered.

@@ -100,7 +100,7 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.updateSlackCreateView(c, ctx, settings, actor, payload)
 			return
 		}
-		if len(payload.Actions) == 1 && payload.Actions[0].ID == "pilot_connect" {
+		if len(payload.Actions) == 1 && (payload.Actions[0].ID == "pilot_connect" || payload.Actions[0].ID == "pilot_open") {
 			c.Status(http.StatusOK)
 			return
 		}

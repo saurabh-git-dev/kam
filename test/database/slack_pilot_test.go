@@ -27,6 +27,7 @@ import (
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
 	fileservice "kam/internal/core/files"
+	"kam/internal/core/services"
 	"kam/internal/database/migration"
 	slackprovider "kam/internal/integrations/slack"
 	slackkit "kam/internal/libs/slack"
@@ -93,6 +94,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	var calls []call
 	var callsLock sync.Mutex // Pilot AI answers from its own goroutine.
 	postFails, thread, sent, replies := false, "", "1700000000.000001", `{"ok":false,"error":"missing_scope"}`
+	threadGone := false
 	oldClient := slackkit.Client
 	t.Cleanup(func() { slackkit.Client = oldClient })
 	var files []map[string]any
@@ -156,6 +158,9 @@ func TestSlackPilotMessages(t *testing.T) {
 			}
 			if req.URL.Path == "/api/chat.postMessage" {
 				response = `{"ok":true,"ts":"1700000002.000001"}`
+				if threadGone && body["channel"] == "C123" {
+					response = `{"ok":false,"error":"not_in_channel"}`
+				}
 			}
 			if postFails {
 				response = `{"ok":false,"error":"internal_error"}`
@@ -994,4 +999,41 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("the reminder does not post in the thread: %s", place)
 	}
 	thread = ""
+
+	// Its run is posted in that thread for everyone, mentioning the person and Alex, with no link to the person's own
+	// pages; when the bot is gone from the channel, it goes to the person instead, and the run says so.
+	c := services.New(&s)
+	deliver := func() []call {
+		t.Helper()
+		callsLock.Lock()
+		calls = nil
+		callsLock.Unlock()
+		var id uuid.UUID
+		if err := db.QueryRow(ctx, "SELECT id FROM reminders WHERE title='Release check'").Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Reminders.RunNow(ctx, owner, id); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Reminders.Deliver(ctx); err != nil {
+			t.Fatal(err)
+		}
+		callsLock.Lock()
+		defer callsLock.Unlock()
+		return slices.Clone(calls)
+	}
+	posted := deliver()
+	if len(posted) != 1 || posted[0].body["channel"] != "C123" || posted[0].body["thread_ts"] != "1700000500.000001" ||
+		!strings.Contains(posted[0].raw, `\u003c@UOWNER\u003e \u003c@UALEX\u003e ⏰`) || strings.Contains(posted[0].raw, "/pilot") || strings.Contains(posted[0].raw, "/reminders") {
+		t.Fatalf("the reminder was not posted in its thread: %v", posted)
+	}
+	threadGone = true
+	posted = deliver()
+	threadGone = false
+	if len(posted) != 2 || posted[1].body["channel"] != "D999" || !strings.Contains(posted[1].raw, "Reminder") {
+		t.Fatalf("the reminder did not go to the person: %v", posted)
+	}
+	if reason := query("SELECT x.reason FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id WHERE r.title='Release check' ORDER BY x.id DESC LIMIT 1"); !strings.Contains(reason, "Slack: posted to the person's direct message") {
+		t.Fatalf("the run does not say where it went: %q", reason)
+	}
 }

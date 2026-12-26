@@ -65,15 +65,24 @@ func (h Hub) channelPlace(ctx context.Context, channel string) *threadPlace {
 	if err != nil {
 		return nil
 	}
-	var info struct {
-		Channel struct {
-			IsMember bool `json:"is_member"`
-		} `json:"channel"`
-	}
-	if kit.Call(ctx, kit.Client, token, http.MethodGet, "conversations.info?channel="+url.QueryEscape(channel), nil, &info) != nil || !info.Channel.IsMember {
+	info, err := channelInfo(ctx, token, channel)
+	if err != nil || !info.IsMember {
 		return nil
 	}
-	return &threadPlace{Channel: channel}
+	return &threadPlace{Channel: channel, Name: info.Name}
+}
+
+type slackChannel struct {
+	Name     string `json:"name"`
+	IsMember bool   `json:"is_member"`
+}
+
+func channelInfo(ctx context.Context, token, channel string) (slackChannel, error) {
+	var info struct {
+		Channel slackChannel `json:"channel"`
+	}
+	err := kit.Call(ctx, kit.Client, token, http.MethodGet, "conversations.info?channel="+url.QueryEscape(channel), nil, &info)
+	return info.Channel, err
 }
 
 // pilotPlace is where a mention the rules could not read was sent, and where Pilot AI's answer goes: the same
@@ -118,7 +127,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 		}
 		_ = at.react(ctx, token, mark, true)
 	}
-	to := answerTo{Private: !at.Direct, Here: at.here(), Send: func(ctx context.Context, answer support.H, failed bool) error {
+	to := answerTo{Private: !at.Direct, Here: at.here(ctx, token), Send: func(ctx context.Context, answer support.H, failed bool) error {
 		blocks, _ := answer["blocks"].([]support.H)
 		if failed {
 			blocks = []support.H{pilotText(icon.Problem.Mark(answer["text"].(string)))}
@@ -146,7 +155,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 }
 
 // here is where a reminder asked for in the mention posts for everyone: its thread. A direct message has none.
-func (at pilotPlace) here() *threadPlace {
+func (at pilotPlace) here(ctx context.Context, token string) *threadPlace {
 	if at.Direct {
 		return nil
 	}
@@ -154,7 +163,9 @@ func (at pilotPlace) here() *threadPlace {
 	if thread == "" {
 		thread = at.Message
 	}
-	return &threadPlace{Channel: at.Channel, Thread: thread, People: at.People}
+	// The name only says where it goes; without it the place still works.
+	info, _ := channelInfo(ctx, token, at.Channel)
+	return &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People}
 }
 
 // post sends a message to the place: in a direct message the one that said Pilot is looking into it becomes it.

@@ -107,7 +107,14 @@ func placeOf(places map[string]json.RawMessage) *Place {
 	for _, kind := range noteKinds() {
 		if _, ok := places[kind]; ok {
 			channel, _ := notify.Lookup(kind)
-			return &Place{Kind: kind, Name: channel.Name}
+			name := channel.Name
+			var at postedAt
+			if channel.PlaceName != nil && json.Unmarshal(places[kind], &at) == nil {
+				if named := channel.PlaceName(at.At); named != "" {
+					name = named
+				}
+			}
+			return &Place{Kind: kind, Name: name}
 		}
 	}
 	return nil

@@ -44,6 +44,7 @@ type answerTo struct {
 // there is one, and the Slack members the question named, so the post can mention them.
 type threadPlace struct {
 	Channel string            `json:"channel"`
+	Name    string            `json:"name,omitempty"` // The channel's name, without #.
 	Thread  string            `json:"thread,omitempty"`
 	People  map[string]string `json:"people,omitempty"` // Name → member.
 }
