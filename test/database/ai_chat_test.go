@@ -427,10 +427,17 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatal("an archived chat is marked")
 	}
 	news(false)
+	call("member", "GET", chat, "", 200)
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_chats WHERE '/ai/chats/'||id=$1", chat) != used {
+		t.Fatal("opening an archived chat moved it in the list")
+	}
 	replies = []string{scripted("end_turn", block{"text", "More", ""})}
 	ask("member", chat, "And now?")
 	if !marked(chat, "") {
 		t.Fatal("a new answer in a restored chat is not marked")
+	}
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_chats WHERE '/ai/chats/'||id=$1", chat) <= used {
+		t.Fatal("new messages did not move the chat up the list")
 	}
 	call("member", "GET", chat, "", 200)
 

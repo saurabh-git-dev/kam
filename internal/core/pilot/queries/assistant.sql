@@ -109,9 +109,12 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND c.category='summary' AND p.key=sqlc.
 ORDER BY m.created_at DESC,c.id LIMIT 1;
 
 -- name: AddAISummary :one
-INSERT INTO pilot_messages(chat_id,role,content,summary,source_hash)
-VALUES(sqlc.arg(chat_id)::uuid,'assistant',sqlc.arg(content)::json,sqlc.arg(summary)::jsonb,sqlc.narg(source_hash)::bytea)
-RETURNING created_at;
+-- A message is what makes a chat used, and orders the list.
+WITH added AS (INSERT INTO pilot_messages(chat_id,role,content,summary,source_hash)
+ VALUES(sqlc.arg(chat_id)::uuid,'assistant',sqlc.arg(content)::json,sqlc.arg(summary)::jsonb,sqlc.narg(source_hash)::bytea)
+ RETURNING chat_id,created_at),
+used AS (UPDATE pilot_chats SET used_at=now() WHERE id IN (SELECT chat_id FROM added))
+SELECT created_at FROM added;
 
 -- name: OpenedAIChat :exec
 -- Opening an archived chat keeps it from being cleaned up, through seen_at, and leaves its place in the list.
@@ -285,9 +288,12 @@ DELETE FROM pilot_ratings r USING pilot_messages m,pilot_chats c
 WHERE r.message_id=m.id AND c.id=m.chat_id AND m.id=sqlc.arg(message)::bigint AND c.id=sqlc.arg(chat)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 
 -- name: AddAIMessage :exec
--- A message of Pilot names the request that wrote it.
-INSERT INTO pilot_messages(chat_id,role,content,ending,request_id)
-VALUES(sqlc.arg(chat_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint);
+-- A message of Pilot names the request that wrote it. A message, the person's or Pilot's, is what makes a chat used,
+-- and orders the list.
+WITH added AS (INSERT INTO pilot_messages(chat_id,role,content,ending,request_id)
+ VALUES(sqlc.arg(chat_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint)
+ RETURNING chat_id)
+UPDATE pilot_chats SET used_at=now() WHERE id IN (SELECT chat_id FROM added);
 
 -- name: StartWorking :exec
 UPDATE pilot_chats SET working_on=sqlc.arg(usage)::bigint,working_until=now()+interval '40 seconds' WHERE id=sqlc.arg(id)::uuid;
@@ -303,8 +309,8 @@ UPDATE pilot_chats SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND workin
 UPDATE pilot_chats SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: TouchAIChat :exec
--- The person writing in an archived chat restores it.
-UPDATE pilot_chats SET used_at=now(),title=CASE WHEN title='' THEN sqlc.arg(title)::text ELSE title END,
+-- The person writing in an archived chat restores it. The message itself marks the chat used.
+UPDATE pilot_chats SET title=CASE WHEN title='' THEN sqlc.arg(title)::text ELSE title END,
  archived_at=CASE WHEN sqlc.arg(restore)::boolean THEN NULL ELSE archived_at END WHERE id=sqlc.arg(id)::uuid;
 
 -- name: DropUnfinishedAnswer :exec
