@@ -400,6 +400,17 @@ func TestReminderItemAndPlaces(t *testing.T) {
 	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "web,email" {
 		t.Fatalf("a run with a place went to %q: %v", pending, err)
 	}
+	// With no channels of its own, it goes only to its place, not also to the owner's defaults.
+	none := []string{}
+	if _, err := s.Edit(ctx, owner, r.ID, reminders.Change{Channels: &none}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RunNow(ctx, owner, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "email" {
+		t.Fatalf("a run with only a place went to %q: %v", pending, err)
+	}
 	bad := map[string]json.RawMessage{"nowhere": json.RawMessage(`{}`)}
 	if _, err := s.Edit(ctx, owner, r.ID, reminders.Change{Places: &bad}); !errors.As(err, new(reminders.Refusal)) {
 		t.Fatalf("a place of no channel was taken: %v", err)
