@@ -12,13 +12,13 @@ func TestQuestionDayInZone(t *testing.T) {
 		now := time.Date(2026, 12, 14, 20, 0, 0, 0, time.UTC)
 		return string(Question("hi", InZone(now, zone), "Robin", nil, nil, "", nil).Content)
 	}
-	if got := ask("Asia/Kolkata"); !strings.Contains(got, "Today is Tuesday 2026-12-15 (Asia/Kolkata)") {
+	if got := ask("Asia/Kolkata"); !strings.Contains(got, "Today is Tuesday 2026-12-15 01:30 (Asia/Kolkata)") {
 		t.Fatal(got)
 	}
-	if got := ask(""); !strings.Contains(got, "Today is Monday 2026-12-14 (UTC)") {
+	if got := ask(""); !strings.Contains(got, "Today is Monday 2026-12-14 20:00 (UTC)") {
 		t.Fatal(got)
 	}
-	if got := ask("Mars/Olympus"); !strings.Contains(got, "Today is Monday 2026-12-14 (UTC)") {
+	if got := ask("Mars/Olympus"); !strings.Contains(got, "Today is Monday 2026-12-14 20:00 (UTC)") {
 		t.Fatal(got)
 	}
 }

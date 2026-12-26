@@ -955,6 +955,33 @@ Content-Type: application/json
     {
       "input_schema": {
         "properties": {
+          "at": {
+            "description": "A local time in the from zone, as 2027-01-10T09:00, or 09:00 for today there. Leave out for now",
+            "type": "string"
+          },
+          "from": {
+            "description": "The IANA time zone of at, such as Europe/Berlin. Leave out for the person's own",
+            "type": "string"
+          },
+          "to": {
+            "description": "IANA time zones to show it in, such as America/New_York",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "type": "object"
+      },
+      "name": "world_time",
+      "description": "Show a moment in other time zones, with daylight saving applied: now, or a local time given in one zone. Use it instead of working out time differences yourself."
+    },
+    {
+      "input_schema": {
+        "properties": {
           "query": {
             "type": "string"
           }
@@ -1950,6 +1977,33 @@ Content-Type: application/json
       },
       "name": "restore_reminder",
       "description": "Restore a removed reminder of the person's. It runs again from its next time."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "at": {
+            "description": "A local time in the from zone, as 2027-01-10T09:00, or 09:00 for today there. Leave out for now",
+            "type": "string"
+          },
+          "from": {
+            "description": "The IANA time zone of at, such as Europe/Berlin. Leave out for the person's own",
+            "type": "string"
+          },
+          "to": {
+            "description": "IANA time zones to show it in, such as America/New_York",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "type": "object"
+      },
+      "name": "world_time",
+      "description": "Show a moment in other time zones, with daylight saving applied: now, or a local time given in one zone. Use it instead of working out time differences yourself."
     }
   ],
   "stream": true

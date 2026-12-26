@@ -218,7 +218,7 @@ func InZone(now time.Time, zone string) time.Time {
 
 func Question(text string, today time.Time, name string, projects, suggests []string, place string, earlier []string) Message {
 	var context strings.Builder
-	fmt.Fprintf(&context, "<context>\nToday is %s (%s).\nAsked by: %s\n", today.Format("Monday 2006-01-02"), today.Location(), line(name))
+	fmt.Fprintf(&context, "<context>\nToday is %s (%s).\nAsked by: %s\n", today.Format("Monday 2006-01-02 15:04"), today.Location(), line(name))
 	names := make([]string, 0, len(projects))
 	for _, project := range projects {
 		names = append(names, line(project))
