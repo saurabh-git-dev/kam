@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -185,13 +186,15 @@ func reminderLine(r reminders.Reminder, address string) string {
 	if len(r.Channels) > 0 {
 		b.WriteString("\n  Channels: inbox, " + strings.Join(r.Channels, ", "))
 	}
-	switch {
-	case r.Place != nil && r.Place.OnlyMe:
-		b.WriteString("\n  Shown only to the person in " + r.Place.Name)
-	case r.Place != nil:
-		b.WriteString("\n  Posted for everyone in " + r.Place.Name + ", mentioning the person")
-	default:
+	if len(r.Places) == 0 {
 		b.WriteString("\n  Goes to the person alone")
+	}
+	for _, kind := range slices.Sorted(maps.Keys(r.Places)) {
+		if place := r.Places[kind]; place.OnlyMe {
+			b.WriteString("\n  Shown only to the person in " + place.Name)
+		} else {
+			b.WriteString("\n  Posted for everyone in " + place.Name + ", mentioning the person")
+		}
 	}
 	if r.Item != "" {
 		b.WriteString("\n  About " + r.Item)
@@ -208,7 +211,9 @@ func (c Caller) did(r reminders.Reminder, others []string) {
 	if c.Did == nil {
 		return
 	}
-	action := asked.Action{Reminder: r.ID, Once: r.Schedule.Kind == "once", Posted: r.Place != nil, OnlyMe: r.Place != nil && r.Place.OnlyMe, Item: r.Item}
+	// The buttons go where it was asked, so they follow the place there.
+	place, posted := r.Places[c.Here.Kind]
+	action := asked.Action{Reminder: r.ID, Once: r.Schedule.Kind == "once", Posted: posted, OnlyMe: place.OnlyMe, Item: r.Item}
 	for _, key := range others {
 		key = strings.ToUpper(strings.TrimSpace(key))
 		if itemKey.MatchString(key) && key != r.Item && !slices.Contains(action.Others, key) && len(action.Others) < 3 {

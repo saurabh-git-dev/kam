@@ -379,7 +379,7 @@ func TestReminderItemAndPlaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Item != "RPL-1" || r.Title != "RPL-1 · Fix the export" || r.Place != nil {
+	if r.Item != "RPL-1" || r.Title != "RPL-1 · Fix the export" || len(r.Places) != 0 {
 		t.Fatalf("made %+v", r)
 	}
 	// Someone who can't read the item can't name it.
@@ -390,7 +390,7 @@ func TestReminderItemAndPlaces(t *testing.T) {
 	web := []string{"web"}
 	places := map[string]json.RawMessage{"email": json.RawMessage(`{"list":"team"}`)}
 	r, err = s.Edit(ctx, owner, r.ID, reminders.Change{Channels: &web, Places: &places})
-	if err != nil || r.Place == nil || r.Place.Kind != "email" {
+	if _, ok := r.Places["email"]; err != nil || !ok || len(r.Places) != 1 {
 		t.Fatalf("place not kept: %+v %v", r, err)
 	}
 	if _, err := s.RunNow(ctx, owner, r.ID); err != nil {

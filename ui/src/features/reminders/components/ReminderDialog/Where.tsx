@@ -6,6 +6,7 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingRows } from "../../../../shared/components/Loading"
 import { Pill } from "../../../account/components/Notifications/Choices"
 import type { Draft, ReminderForm } from "../../hooks/useReminderForm"
+import { placeNames } from "../../hooks/useReminders"
 
 /**
  * Step 3: the inbox always; then the place it was asked to be posted in, if any, or else the person's default
@@ -18,22 +19,24 @@ export function Where({ form, workspace }: { form: ReminderForm; workspace: stri
     if (channels.error) return <ErrorText error={channels.error} />
     const list = channels.data.items
     const chosen = draft.channels
-    const posted = draft.place && !draft.dropPlace
+    const places = Object.entries(draft.places)
+    const posted = places.length > 0 && !draft.dropPlace
     return (
         <div className="grid gap-3">
             <div role="group" aria-label="Channels" className="flex flex-wrap items-center gap-1.5">
                 <Pill on disabled onClick={() => {}}>
                     Inbox
                 </Pill>
-                {draft.place && (
+                {places.map(([kind, place]) => (
                     <Pill
+                        key={kind}
                         on={!draft.dropPlace}
                         disabled={false}
                         onClick={() => change({ dropPlace: !draft.dropPlace })}
                     >
-                        {placeLabel(draft.place, list)}
+                        {placeLabel(kind, place, list)}
                     </Pill>
-                )}
+                ))}
                 {!posted && (
                     <Pill on={!chosen} disabled={false} onClick={() => change({ channels: null })}>
                         My defaults
@@ -69,24 +72,25 @@ export function Where({ form, workspace }: { form: ReminderForm; workspace: stri
     )
 }
 
-function placeLabel(place: NonNullable<Draft["place"]>, list: Channel[]) {
-    const channel = list.find((one) => one.key === place.kind)?.name ?? place.kind
+function placeLabel(kind: string, place: Draft["places"][string], list: Channel[]) {
+    const channel = list.find((one) => one.key === kind)?.name ?? kind
     return [channel, place.name, place.onlyMe && "only you"].filter(Boolean).join(" · ")
 }
 
 /** Where it goes, in words. */
 function whereText(draft: Draft, list: Channel[]) {
     const chosen = draft.channels
-    const place = draft.place
-    if (place && !draft.dropPlace) {
-        const there = place.onlyMe
-            ? `shows in ${place.name}, visible only to you`
-            : `is posted in ${place.name} for everyone`
+    const places = Object.values(draft.places)
+    const names = placeNames(draft)
+    if (places.length && !draft.dropPlace) {
+        const there = places.every((one) => one.onlyMe)
+            ? `shows in ${names}, visible only to you`
+            : `is posted in ${names}`
         return chosen?.length
             ? `It goes to the inbox, ${there}, and goes to the channels chosen here.`
             : `It goes to the inbox and ${there}. Choose channels to send it there too.`
     }
-    const stops = place ? ` It stops posting in ${place.name} when you save.` : ""
+    const stops = places.length ? ` It stops posting in ${names} when you save.` : ""
     if (chosen) return "It goes to the inbox and the channels chosen here." + stops
     const defaults = list.filter((one) => one.byDefault).map((one) => one.name)
     return (

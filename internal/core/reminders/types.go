@@ -37,15 +37,16 @@ type Reminder struct {
 	LastReason string             `json:"lastReason"`
 	LastCost   float64            `json:"lastCost" doc:"What the last Pilot run cost, in US dollars."`
 	Item       string             `json:"item" doc:"The key of the work item it is about, or empty."`
-	Place      *Place             `json:"place" doc:"Where it is posted, for everyone there or for you alone, or null when it goes to your own channels."`
-	// places are the channels' own values, kept as they are when the reminder changes.
-	places map[string]json.RawMessage
+	Places     map[string]Place   `json:"places" doc:"Where it is posted, by the kind of the notification channel that posts it, such as slack. Empty when it goes to your own channels."`
+	// stored are the channels' own values, kept as they are when the reminder changes.
+	stored map[string]json.RawMessage
 }
 
-// Place is where a channel posts a reminder, such as a chat thread: for everyone there, or for the person alone.
+// Place is where a channel posts a reminder, such as a chat channel or its thread: for everyone there, or for the
+// person alone. The channel's own value, with its IDs, stays in kam.
 type Place struct {
-	Kind   string `json:"kind" doc:"The notification channel that posts it."`
 	Name   string `json:"name" doc:"The place in words, such as #general · thread."`
+	Thread bool   `json:"thread" doc:"It is posted in the thread it was asked in, not the channel itself."`
 	OnlyMe bool   `json:"onlyMe" doc:"Only you see it there."`
 }
 
@@ -87,7 +88,7 @@ func reminderOf(row queries.RemindersRow) Reminder {
 		ScheduleWords: schedule.Words(), TimeZone: row.TimeZone, Zone: zone, EndsOn: ends, Channels: nonNil(row.Channels),
 		Paused: row.Paused, NextAt: row.NextAt, ChatID: row.ChatID, CreatedAt: row.CreatedAt.Time,
 		DeletedAt: row.DeletedAt, LastAt: row.LastAt, LastStatus: row.LastStatus, LastReason: row.LastReason, LastCost: row.LastCost,
-		Item: row.ItemKey, places: placesOf(row.Places), Place: placeOf(placesOf(row.Places))}
+		Item: row.ItemKey, stored: placesOf(row.Places), Places: placesView(placesOf(row.Places))}
 }
 
 // placesOf reads the stored places, which the database keeps an object. Kinds no channel sends any more are left out.
@@ -103,28 +104,28 @@ func placesOf(raw []byte) map[string]json.RawMessage {
 	return places
 }
 
-// placeOf names the first place, by the channels' order.
-func placeOf(places map[string]json.RawMessage) *Place {
-	for _, kind := range noteKinds() {
-		if _, ok := places[kind]; ok {
-			channel, _ := notify.Lookup(kind)
-			name := channel.Name
-			var at postedAt
-			if channel.PlaceName != nil && json.Unmarshal(places[kind], &at) == nil {
-				if named := channel.PlaceName(at.At, at.Thread); named != "" {
-					name = named
-				}
+// placesView names each place, by its channel's kind.
+func placesView(places map[string]json.RawMessage) map[string]Place {
+	out := make(map[string]Place, len(places))
+	for kind, raw := range places {
+		channel, _ := notify.Lookup(kind)
+		var at postedAt
+		_ = json.Unmarshal(raw, &at) // A place that is not core's shape still shows, by its channel's name.
+		name := channel.Name
+		if channel.PlaceName != nil {
+			if named := channel.PlaceName(at.At, at.Thread); named != "" {
+				name = named
 			}
-			return &Place{Kind: kind, Name: name, OnlyMe: at.OnlyMe}
 		}
+		out[kind] = Place{Name: name, Thread: at.Thread, OnlyMe: at.OnlyMe}
 	}
-	return nil
+	return out
 }
 
 // input is the reminder as it is now, to change or check again.
 func (r Reminder) input() Input {
 	return Input{Kind: r.Kind, Title: r.Title, Body: r.Body, Projects: r.Projects, Schedule: r.Schedule, TimeZone: r.TimeZone,
-		EndsOn: r.EndsOn, Channels: r.Channels, Paused: r.Paused, Item: r.Item, Places: r.places}
+		EndsOn: r.EndsOn, Channels: r.Channels, Paused: r.Paused, Item: r.Item, Places: r.stored}
 }
 
 func runOf(row queries.ReminderRunsRow) Run {

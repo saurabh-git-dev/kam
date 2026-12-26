@@ -35,14 +35,14 @@ export function useReminders(workspace: string) {
         create: (start: Partial<Draft> = {}) => setDialog({ start: blank(start) }),
         edit: (r: Reminder) => setDialog({ start: draftOf(r), editing: r.id }),
         // A place is set only where a reminder is asked for, so a copy goes to the person's own channels.
-        duplicate: (r: Reminder) => setDialog({ start: { ...draftOf(r), place: null } }),
+        duplicate: (r: Reminder) => setDialog({ start: { ...draftOf(r), places: {} } }),
         pause: (r: Reminder, paused: boolean) =>
             change.mutate({ reminder: r.id, body: { paused } }),
         onlyMe: (r: Reminder) =>
             confirm(
                 {
                     title: `Send "${r.title}" to you directly?`,
-                    about: `It stops posting in ${r.place?.name}. A place can be set again only where the reminder is asked for.`,
+                    about: `It stops posting in ${placeNames(r)}. A place can be set again only where the reminder is asked for.`,
                     action: "Send to me directly",
                 },
                 () => change.mutate({ reminder: r.id, body: { onlyMe: true } }),
@@ -65,3 +65,9 @@ export function useReminders(workspace: string) {
 }
 
 export type Reminders = ReturnType<typeof useReminders>
+
+/** The places a reminder is posted in, in words, such as #general. */
+export const placeNames = (r: { places: Reminder["places"] }) =>
+    Object.values(r.places)
+        .map((one) => one.name)
+        .join(", ")

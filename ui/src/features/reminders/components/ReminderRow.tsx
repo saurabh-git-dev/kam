@@ -40,16 +40,19 @@ function Facts({ r }: { r: Reminder }) {
 
 /** Where it is posted, and the item it is about. A place is set only where it was asked for. */
 function About({ r, page }: { r: Reminder; page: Reminders }) {
-    if (!r.place && !r.item) return null
+    const places = Object.values(r.places)
+    if (!places.length && !r.item) return null
     return (
         <span className="flex items-center gap-1.5 text-xs text-muted">
             {r.item && <span>About {r.item}</span>}
-            {r.item && r.place && " · "}
-            {r.place && (
+            {r.item && places.length > 0 && " · "}
+            {places.length > 0 && (
                 <>
                     <span className="truncate">
-                        📍 {r.place.name}
-                        {r.place.onlyMe && " · only you"}
+                        📍{" "}
+                        {places
+                            .map((one) => one.name + (one.onlyMe ? " · only you" : ""))
+                            .join(", ")}
                     </span>
                     <IconAction
                         label="Send it to me directly"

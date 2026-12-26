@@ -75,10 +75,10 @@ func TestReminders(t *testing.T) {
 	}
 	// Only me keeps it with the person; a place is never picked here.
 	var alone struct {
-		Place *struct{} `json:"place"`
+		Places map[string]struct{} `json:"places"`
 	}
 	me.Post(t, "/api/v1/reminders/"+r.ID, map[string]any{"onlyMe": true}).Want(200).JSON(&alone)
-	if alone.Place != nil {
+	if alone.Places == nil || len(alone.Places) != 0 {
 		t.Fatalf("still posts for everyone: %+v", alone)
 	}
 

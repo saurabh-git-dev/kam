@@ -149,7 +149,7 @@ func (s Service) RunNow(ctx context.Context, person, id uuid.UUID) (Reminder, er
 		}
 		return s.Get(ctx, person, id)
 	}
-	places, err := json.Marshal(r.places)
+	places, err := json.Marshal(r.stored)
 	if err != nil {
 		return Reminder{}, err
 	}

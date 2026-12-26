@@ -43,7 +43,7 @@ const reminder = (change: Partial<Reminder> = {}): Reminder => ({
     lastReason: "",
     lastCost: 0,
     item: "",
-    place: null,
+    places: {},
     ...change,
 })
 
@@ -101,7 +101,7 @@ describe("The Reminders page", () => {
         lists([
             reminder({
                 item: "TST-3",
-                place: { kind: "slack", name: "#general · thread", onlyMe: true },
+                places: { slack: { name: "#general · thread", thread: true, onlyMe: true } },
             }),
         ])
         setShow((_, go) => go())
@@ -116,7 +116,7 @@ describe("The Reminders page", () => {
     })
 
     it("edits a posted reminder with its place in place of the defaults", async () => {
-        lists([reminder({ place: { kind: "slack", name: "#all-test", onlyMe: true } })])
+        lists([reminder({ places: { slack: { name: "#all-test", thread: false, onlyMe: true } } })])
         vi.spyOn(remindersApi, "previewReminder").mockResolvedValue({
             words: "Weekdays at 09:00",
             zone: "UTC",

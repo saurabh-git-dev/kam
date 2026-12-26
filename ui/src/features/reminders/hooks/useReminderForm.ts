@@ -21,10 +21,10 @@ export type Draft = {
     timeZone: string
     endsOn: string
     projects: string[]
-    // null is the person's default channels, or with a place, that place alone.
+    // null is the person's default channels, or with places, those places alone.
     channels: string[] | null
-    // Where it is posted, which only a chat where it was asked sets; dropPlace stops posting there on save.
-    place: Reminder["place"]
+    // Where it is posted, by channel, which only a chat where it was asked sets; dropPlace stops posting on save.
+    places: Reminder["places"]
     dropPlace: boolean
 }
 
@@ -43,7 +43,7 @@ export const blank = (change: Partial<Draft> = {}): Draft => ({
     endsOn: "",
     projects: [],
     channels: null,
-    place: null,
+    places: {},
     dropPlace: false,
     ...change,
 })
@@ -75,7 +75,7 @@ export function draftOf(r: Reminder): Draft {
         endsOn: r.endsOn,
         projects: r.projects,
         channels: r.channels.length ? r.channels : null,
-        place: r.place,
+        places: r.places,
     })
 }
 

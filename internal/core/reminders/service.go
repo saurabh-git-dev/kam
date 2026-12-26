@@ -453,8 +453,8 @@ func (s Service) Places(ctx context.Context, person, id uuid.UUID) (map[string]j
 	if err != nil {
 		return nil, err
 	}
-	places := make(map[string]json.RawMessage, len(r.places))
-	for kind, place := range r.places {
+	places := make(map[string]json.RawMessage, len(r.stored))
+	for kind, place := range r.stored {
 		places[kind] = place
 	}
 	return places, nil
