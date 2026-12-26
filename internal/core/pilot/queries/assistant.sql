@@ -114,8 +114,8 @@ VALUES(sqlc.arg(chat_id)::uuid,'assistant',sqlc.arg(content)::json,sqlc.arg(summ
 RETURNING created_at;
 
 -- name: OpenedAIChat :exec
--- Opening an archived chat keeps it from being cleaned up. A chat in the list keeps its place.
-UPDATE pilot_chats SET seen_at=now(),used_at=CASE WHEN archived_at IS NULL THEN used_at ELSE now() END
+-- Opening an archived chat keeps it from being cleaned up, through seen_at, and leaves its place in the list.
+UPDATE pilot_chats SET seen_at=now()
 WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: AIItem :one
@@ -321,8 +321,9 @@ DELETE FROM pilot_chats WHERE id IN (SELECT id FROM pilot_chats WHERE used_at<no
  AND archived_at IS NULL LIMIT 100);
 
 -- name: DiscardArchivedChats :execrows
+-- Opening one counts as using it.
 DELETE FROM pilot_chats WHERE id IN (SELECT c.id FROM pilot_chats c WHERE c.archived_at IS NOT NULL
- AND c.used_at<now()-make_interval(days => coalesce((SELECT a.archived_days FROM pilot_settings a),90)) LIMIT 100);
+ AND greatest(c.used_at,c.seen_at)<now()-make_interval(days => coalesce((SELECT a.archived_days FROM pilot_settings a),90)) LIMIT 100);
 
 -- name: ItemToChange :one
 SELECT w.id,w.number,p.key AS project_key,p.id AS project_id,w.title,w.description,w.priority,w.state_id,st.name AS state,
