@@ -40,7 +40,7 @@ function RunLine({ run }: { run: Run }) {
 /** What each run sent, the newest first. */
 export function RunHistory({ workspace, reminder }: { workspace: string; reminder: string }) {
     const runs = useInfiniteQuery(reminderRunsOptions(workspace, reminder))
-    if (runs.isPending) return <LoadingRows label="Loading runs" rows={2} />
+    if (runs.isPending) return <LoadingRows label="Loading runs" />
     if (runs.error) return <ErrorText error={runs.error} />
     const items = runs.data.pages.flatMap((page) => page.items)
     if (!items.length) return <p className="text-sm text-muted">It has not run yet.</p>

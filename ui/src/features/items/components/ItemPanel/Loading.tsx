@@ -33,7 +33,7 @@ export function ItemLoading({ split }: { split: boolean }) {
             </div>
             {(split || current !== "Overview") && (
                 <div className={split ? "" : overview(false)}>
-                    <LoadingRows label="Loading comments" rows={5} className={split ? "p-5" : ""} />
+                    <LoadingRows label="Loading comments" className={split ? "p-5" : ""} />
                 </div>
             )}
         </div>

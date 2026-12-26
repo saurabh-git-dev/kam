@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@kam/ui"
 import { ListChecks } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
-import { LoadingRows } from "../../shared/components/Loading"
+import { LoadingAssigned } from "../../shared/components/LoadingPages"
 import { myWorkOptions } from "../../shared/api/hooks/inbox"
 import { isClosed, isOverdue, today } from "../../shared/lib/dates"
 import { DueDate } from "./DueDate"
@@ -32,7 +32,7 @@ function groupOf(item: Assigned, end: string): (typeof groups)[number] {
 
 export function MyWork({ workspace }: { workspace: string }) {
     const assigned = useQuery(myWorkOptions(workspace))
-    if (assigned.isPending) return <LoadingRows label="Loading assigned items" />
+    if (assigned.isPending) return <LoadingAssigned />
     if (assigned.error)
         return <p role="alert">Could not load assigned items. Reload the page to try again.</p>
     if (!assigned.data?.length)

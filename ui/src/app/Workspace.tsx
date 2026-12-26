@@ -14,7 +14,8 @@ import {
 } from "../features/settings/settingsSections"
 import { AppLink } from "../shared/components/AppLink"
 import { CommandMenu, type ProjectCommand } from "../shared/components/CommandMenu"
-import { LoadingRows, LoadingWorkspace } from "../shared/components/Loading"
+import { LoadingRows } from "../shared/components/Loading"
+import * as Loading from "../shared/components/LoadingPages"
 import { can, useBrowserTimeZone, useMe } from "../shared/lib/me"
 import { Refused } from "../shared/lib/request"
 import { useSignOut } from "./useSignOut"
@@ -88,7 +89,11 @@ export function Workspace({
                 </Button>
             </main>
         )
-    if (!person.data) return <LoadingWorkspace />
+    if (!person.data) {
+        const other = docs || search || !!section
+        const page = { projectKey, wiki, pilot, inbox, reminders, mine, other }
+        return <Loading.LoadingWorkspace page={page} />
+    }
     if (!person.data.role || person.data.mustLink)
         return (
             <Gate
@@ -188,7 +193,7 @@ export function Workspace({
                 </Suspense>
             )}
             {projectKey ? (
-                <Suspense fallback={<LoadingRows label="Loading project" className="p-6" />}>
+                <Suspense fallback={<Loading.LoadingBoard />}>
                     <ProjectBoard
                         navigation={navigation}
                         key={projectKey}
@@ -228,11 +233,11 @@ export function Workspace({
                     <ApiDocs />
                 </Suspense>
             ) : wiki ? (
-                <Suspense fallback={<LoadingRows label="Loading wiki" className="p-6" />}>
+                <Suspense fallback={<Loading.LoadingWiki />}>
                     <Wiki workspace={workspace} />
                 </Suspense>
             ) : pilot ? (
-                <Suspense fallback={<LoadingRows label="Loading Pilot" className="p-6" />}>
+                <Suspense fallback={<Loading.LoadingPilot />}>
                     <Pilot key={workspace} workspace={workspace} />
                 </Suspense>
             ) : (
@@ -257,11 +262,11 @@ export function Workspace({
                             )}
                         </h2>
                         {search ? (
-                            <Suspense fallback={<LoadingRows label="Loading search" />}>
+                            <Suspense fallback={<Loading.LoadingResults />}>
                                 <Search workspace={workspace} />
                             </Suspense>
                         ) : inbox || reminders ? (
-                            <Suspense fallback={<LoadingRows label={"Loading " + heading} />}>
+                            <Suspense fallback={<Loading.List page={{ inbox, reminders }} />}>
                                 {inbox ? (
                                     <InboxFeed key={workspace} workspace={workspace} />
                                 ) : (
@@ -269,7 +274,7 @@ export function Workspace({
                                 )}
                             </Suspense>
                         ) : (
-                            <Suspense fallback={<LoadingRows label="Loading" />}>
+                            <Suspense fallback={<Loading.List page={{ mine }} />}>
                                 {mine ? (
                                     <MyWork workspace={workspace} />
                                 ) : (

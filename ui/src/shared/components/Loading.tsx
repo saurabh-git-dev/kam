@@ -1,39 +1,41 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { Skeleton } from "@kam/ui"
-import { AppMark } from "./AppMark"
+import { Skeleton, Spinner } from "@kam/ui"
 
-// Placeholders take the shape of what is coming, so the page around them can stay and nothing jumps.
-export function LoadingRows({
-    label,
-    rows = 4,
-    className = "",
-}: {
-    label: string
-    rows?: number
-    className?: string
-}) {
+// Where the shape of what comes is not known. Pages that know it use the placeholders in LoadingPages.
+export function LoadingRows({ label, className = "" }: { label: string; className?: string }) {
     return (
-        <div role="status" aria-label={label} className={"grid gap-4 py-2 " + className}>
-            {Array.from({ length: rows }, (_, i) => (
-                <Skeleton
-                    key={i}
-                    className="h-4"
-                    style={{ width: [92, 68, 80, 54][i % 4] + "%" }}
-                />
-            ))}
+        <div role="status" aria-label={label} className={"flex justify-center py-6 " + className}>
+            <Spinner aria-hidden className="size-5 text-muted-foreground" />
         </div>
     )
 }
 
 export function LoadingItems({ layout }: { layout: "board" | "list" | "table" }) {
     if (layout !== "board")
-        return <LoadingRows label="Loading work items" rows={9} className="p-4" />
+        return (
+            <div role="status" aria-label="Loading work items">
+                {[62, 48, 70, 40, 56, 66, 44, 58, 50].map((width) => (
+                    <div
+                        key={width}
+                        className="flex items-center gap-3 border-b border-line px-4.5 py-2.5"
+                    >
+                        <Skeleton className="size-3.5 shrink-0 rounded-full" />
+                        <Skeleton className="h-3 w-14 shrink-0" />
+                        <Skeleton className="h-3.5" style={{ width: width + "%" }} />
+                        <Skeleton className="ml-auto h-5 w-16 shrink-0" />
+                        <Skeleton className="size-5 shrink-0 rounded-full" />
+                    </div>
+                ))}
+            </div>
+        )
     return (
         <div className="flex min-h-full gap-3 pb-6" role="status" aria-label="Loading work items">
             {[3, 4, 2, 3].map((cards, lane) => (
                 <div className="min-w-51.5 flex-1 max-[721px]:min-w-[75vw]" key={lane}>
-                    <div className="flex h-11 items-center px-1">
-                        <Skeleton className="h-4 w-24" />
+                    <div className="flex h-11 items-center gap-2 px-1">
+                        <Skeleton className="size-3.5 rounded-full bg-foreground/10" />
+                        <Skeleton className="h-4 w-24 bg-foreground/10" />
+                        <Skeleton className="h-3 w-4 bg-foreground/10" />
                     </div>
                     <div className="grid gap-2">
                         {Array.from({ length: cards }, (_, i) => (
@@ -50,29 +52,6 @@ export function LoadingItems({ layout }: { layout: "board" | "list" | "table" })
                 </div>
             ))}
         </div>
-    )
-}
-
-export function LoadingWorkspace() {
-    return (
-        <main className="flex h-dvh" role="status" aria-label="Loading workspace">
-            <div className="hidden w-56 content-start gap-4 border-r p-4 md:grid">
-                <div className="flex items-center gap-2">
-                    <AppMark size={28} />
-                    <Skeleton className="h-4 w-20" />
-                </div>
-                <Skeleton className="mb-4 h-8" />
-                {[60, 44, 52, 40].map((width) => (
-                    <Skeleton key={width} className="h-4" style={{ width: width + "%" }} />
-                ))}
-            </div>
-            <div className="grow">
-                <div className="flex h-13 items-center border-b px-6">
-                    <Skeleton className="h-4 w-40" />
-                </div>
-                <LoadingRows label="Loading page" rows={6} className="p-6" />
-            </div>
-        </main>
     )
 }
 

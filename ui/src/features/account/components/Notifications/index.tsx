@@ -17,7 +17,7 @@ export function Notifications({ workspace, email }: { workspace: string; email: 
             <p role="alert">Could not load notification settings. Reload the page to try again.</p>
         )
     if (!data || !state.channels.length)
-        return <LoadingRows label="Loading notification settings" rows={6} />
+        return <LoadingRows label="Loading notification settings" />
     let saving = ""
     if (save.isSuccess) saving = "Saved"
     if (save.isPending) saving = "Saving…"

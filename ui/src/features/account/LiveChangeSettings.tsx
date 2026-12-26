@@ -14,7 +14,7 @@ export function LiveChangeSettings({ workspace }: { workspace: string }) {
             client.setQueryData(inboxKeys.liveChanges(workspace), next as LiveSettings),
     })
     if (settings.error) return <p role="alert">{settings.error.message}</p>
-    if (!settings.data) return <LoadingRows label="Loading settings for open boards" rows={2} />
+    if (!settings.data) return <LoadingRows label="Loading settings for open boards" />
     const current = { ...liveDefaults, ...settings.data }
     const change = (part: Partial<LiveSettings>) => save.mutate({ ...current, ...part })
     return (

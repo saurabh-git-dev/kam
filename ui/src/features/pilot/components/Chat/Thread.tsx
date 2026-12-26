@@ -1,6 +1,6 @@
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, cn } from "@kam/ui"
 import { Lock } from "@kam/ui/icons"
-import { LoadingRows } from "../../../../shared/components/Loading"
+import { LoadingMessages } from "../../../../shared/components/LoadingPages"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import { Research } from "../../Research"
 import { ChatStart } from "./ChatStart"
@@ -14,7 +14,7 @@ export const columnClass = cn("mx-auto w-full max-w-195 p-5 max-md:p-3.5")
 function Opening({ chat, ask }: { chat: PilotChat; ask: (idea: string) => void }) {
     const { id, about, start } = chat.place
     const { ai, send } = chat
-    if (id && chat.chat.isPending) return <LoadingRows label="Loading chat" rows={5} />
+    if (id && chat.chat.isPending) return <LoadingMessages />
     if (id && chat.chat.error) return <p role="alert">This chat is not available.</p>
     if (chat.chat.data?.locked)
         return (

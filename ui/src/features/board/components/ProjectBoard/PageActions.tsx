@@ -77,8 +77,14 @@ export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
                 )}
                 <CommandMenu title="Project commands" commands={commands} />
             </span>
-            {data.canEdit && (
-                <Button size="sm" aria-label="New item" onClick={() => openCreate()}>
+            {/* Kept in place while the board loads, usable once it is known the person may add. */}
+            {(loading || data.canEdit) && (
+                <Button
+                    size="sm"
+                    aria-label="New item"
+                    disabled={loading}
+                    onClick={() => openCreate()}
+                >
                     <Plus />
                     <span className="max-md:hidden">New item</span>
                 </Button>

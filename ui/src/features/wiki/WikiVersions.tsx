@@ -84,7 +84,7 @@ export function WikiVersions({
                         className="max-h-40 shrink-0 overflow-auto md:max-h-none md:w-60"
                     >
                         {versions.error && <p role="alert">{versions.error.message}</p>}
-                        {versions.isPending && <LoadingRows label="Loading versions" rows={4} />}
+                        {versions.isPending && <LoadingRows label="Loading versions" />}
                         <ul className="grid gap-1">
                             {list.map((one) => (
                                 <li key={one.revision}>
@@ -188,7 +188,7 @@ function Shown({
     page: WikiPage
 }) {
     if (error) return <p role="alert">{error.message}</p>
-    if (!ready) return <LoadingRows label="Loading version" rows={6} />
+    if (!ready) return <LoadingRows label="Loading version" />
     if (show === "text")
         return (
             <>

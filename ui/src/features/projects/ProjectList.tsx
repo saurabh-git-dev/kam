@@ -10,7 +10,7 @@ import {
 } from "@kam/ui"
 import { FolderKanban } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
-import { LoadingRows } from "../../shared/components/Loading"
+import { LoadingProjects } from "../../shared/components/LoadingPages"
 import { can, type Me } from "../../shared/lib/me"
 import { useShownArchived } from "./archived"
 import { useProjects, type Project } from "./useProjects"
@@ -111,7 +111,7 @@ export function ProjectList({ workspace, me }: { workspace: string; me: Me }) {
             {can(me, "projects.create") && (
                 <NewProject workspace={workspace} open={making} setOpen={setMaking} />
             )}
-            {projects.isPending && <LoadingRows label="Loading projects" rows={3} />}
+            {projects.isPending && <LoadingProjects />}
             {projects.isError && (
                 <p role="alert">
                     Couldn’t load projects.{" "}

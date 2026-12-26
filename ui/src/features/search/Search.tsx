@@ -2,6 +2,7 @@ import { Button, Input } from "@kam/ui"
 import { useRouter } from "@tanstack/react-router"
 import { useId } from "react"
 import { ErrorText } from "../../shared/components/ErrorText"
+import { LoadingResults } from "../../shared/components/LoadingPages"
 import { AppLink } from "../../shared/components/AppLink"
 import { useQuery } from "@tanstack/react-query"
 import { DueDate } from "../items/DueDate"
@@ -44,7 +45,7 @@ export function Search({ workspace }: { workspace: string }) {
                 </div>
                 <Button type="submit">Search</Button>
             </form>
-            {words && found.isPending && <p role="status">Searching…</p>}
+            {words && found.isPending && <LoadingResults />}
             <ErrorText error={found.error} />
             {found.data && !found.data.items.length && !found.data.pages.length && (
                 <p role="status">

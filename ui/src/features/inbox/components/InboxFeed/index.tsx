@@ -1,7 +1,7 @@
 import { Button, Input } from "@kam/ui"
 import { ListChecks, Search } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { LoadingRows } from "../../../../shared/components/Loading"
+import { LoadingNotices } from "../../../../shared/components/LoadingPages"
 import { dayOf, dayOnly, today } from "../../../../shared/lib/dates"
 import { filters, useInbox, type Inbox } from "../../hooks/useInbox"
 import { shownAt, useReminderInbox, type ReminderInbox } from "../../hooks/useReminderInbox"
@@ -116,7 +116,7 @@ export function InboxFeed({ workspace }: { workspace: string }) {
             <ErrorText error={reminders.error} className="mt-3 text-red-500" />
             <RootNotices />
             {notices.error && <p role="alert">{notices.error.message}</p>}
-            {notices.isPending && <LoadingRows label="Loading inbox" rows={6} />}
+            {notices.isPending && <LoadingNotices />}
             {notices.isSuccess && !entries.length && <InboxEmpty inbox={inbox} />}
             {entries.map((entry, i) => (
                 <div key={entry.run ? "run-" + entry.run.id : entry.group[0].itemId}>

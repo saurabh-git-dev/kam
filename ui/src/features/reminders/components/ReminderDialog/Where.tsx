@@ -10,7 +10,7 @@ import type { ReminderForm } from "../../hooks/useReminderForm"
 export function Where({ form, workspace }: { form: ReminderForm; workspace: string }) {
     const { draft, change } = form
     const channels = useQuery(reminderChannelsOptions(workspace))
-    if (channels.isPending) return <LoadingRows label="Loading channels" rows={2} />
+    if (channels.isPending) return <LoadingRows label="Loading channels" />
     if (channels.error) return <ErrorText error={channels.error} />
     const list = channels.data.items
     const chosen = draft.channels

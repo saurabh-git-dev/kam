@@ -56,7 +56,7 @@ function AddApp({ paths, children }: { paths: SecondSteps; children: ReactNode }
     return (
         <>
             <ErrorText error={secret.error} />
-            {secret.isPending && <LoadingRows label="Preparing the code" rows={3} />}
+            {secret.isPending && <LoadingRows label="Preparing the code" />}
             {secret.data && (
                 <>
                     <ScanCode secret={secret.data} />

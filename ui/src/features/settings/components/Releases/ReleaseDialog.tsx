@@ -21,7 +21,7 @@ export function ReleaseDialog({ onClose }: { onClose: () => void }) {
                 {releases.data ? (
                     <State state={releases.data} />
                 ) : (
-                    <LoadingRows label="Reading the version" rows={2} />
+                    <LoadingRows label="Reading the version" />
                 )}
                 <ErrorText error={releases.error ?? check.error} />
                 <div className="flex justify-end gap-2">

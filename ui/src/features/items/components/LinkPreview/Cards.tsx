@@ -43,7 +43,7 @@ function ItemCard({ target }: { target: Extract<Target, { kind: "item" }> }) {
         select: (answer): Board => answer,
         staleTime: 60000,
     })
-    if (board.isPending) return <LoadingRows label="Loading preview" rows={3} />
+    if (board.isPending) return <LoadingRows label="Loading preview" />
     const key = (item: Item) => decodeURIComponent(target.project) + "-" + item.number
     const item = board.data?.items.find(
         (row) => row.id === target.item || key(row).toUpperCase() === target.item.toUpperCase(),
@@ -62,7 +62,7 @@ function ItemCard({ target }: { target: Extract<Target, { kind: "item" }> }) {
 
 function WikiCard({ target }: { target: Extract<Target, { kind: "wiki" }> }) {
     const page = useQuery({ ...wikiPageOptions(target.page), staleTime: 60000 })
-    if (page.isPending) return <LoadingRows label="Loading preview" rows={3} />
+    if (page.isPending) return <LoadingRows label="Loading preview" />
     if (!page.data) return <Note>This page isn’t available to you.</Note>
     const start = page.data.body
         .replace(/^---\r?\n[\s\S]*?\n---\r?\n/, "")
@@ -103,7 +103,7 @@ function WebCard({ target }: { target: Extract<Target, { kind: "web" }> }) {
             </div>
             {page && <strong>{page.title}</strong>}
             {page?.description && <p className={clamped}>{page.description}</p>}
-            {preview.isLoading && <LoadingRows label="Loading preview" rows={3} />}
+            {preview.isLoading && <LoadingRows label="Loading preview" />}
             {preview.data?.opened === false && (
                 <Note>
                     No preview. {productName} only opens public sites, and skips links that may
@@ -129,7 +129,7 @@ function WebCard({ target }: { target: Extract<Target, { kind: "web" }> }) {
 // the person may not see, shows as any other page.
 function CodeCard({ target }: { target: Extract<Target, { kind: "web" }> }) {
     const subject = useCodeSubject(target.url)
-    if (subject.loading) return <LoadingRows label="Loading preview" rows={3} />
+    if (subject.loading) return <LoadingRows label="Loading preview" />
     if (subject.answer) return <CodeSubjectCard answer={subject.answer} />
     if (target.unchecked) return <Note>No preview is available for this link.</Note>
     return <WebCard target={target} />

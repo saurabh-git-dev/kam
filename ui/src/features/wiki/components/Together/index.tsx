@@ -45,6 +45,6 @@ export function WikiTogether(props: TogetherProps) {
             opened?.close()
         }
     }, [url])
-    if (!live) return <LoadingRows label="Opening the page for writing" rows={6} />
+    if (!live) return <LoadingRows label="Opening the page for writing" />
     return <TogetherForm {...props} live={live} />
 }

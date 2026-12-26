@@ -20,7 +20,7 @@ import { ways } from "./ways"
 export function ConfirmItsYou({ onDone, onLeave }: { onDone: () => void; onLeave?: () => void }) {
     const status = useQuery(twoStepOptions())
     if (status.isError) return <ErrorText error={status.error} />
-    if (!status.data) return <LoadingRows label="Loading" rows={2} />
+    if (!status.data) return <LoadingRows label="Loading" />
     const { available, on, usable, address, mailToConfirm, signInAgain } = status.data
     if (on)
         return <Prove methods={usable} address={address} paths={settingsSteps} onDone={onDone} />

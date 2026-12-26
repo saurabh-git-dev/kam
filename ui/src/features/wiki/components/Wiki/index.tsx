@@ -1,7 +1,7 @@
 import { Button } from "@kam/ui"
 import { BookOpen, FileText, Lock, UserRound } from "@kam/ui/icons"
 import { useState } from "react"
-import { LoadingRows } from "../../../../shared/components/Loading"
+import { LoadingText, LoadingWiki } from "../../../../shared/components/LoadingPages"
 import { NarrowMenuButton } from "../../../../shared/components/NarrowMenuButton"
 import { useWiki } from "../../hooks/useWiki"
 import { useWikiTree } from "../../hooks/useWikiTree"
@@ -19,7 +19,7 @@ export function Wiki({ workspace }: { workspace: string }) {
     const [listed, setListed] = useState(false)
     const { index, id, page } = wiki
     if (index.isError) return <p role="alert">Could not load workspace pages.</p>
-    if (!index.data) return <LoadingRows label="Loading pages" rows={6} className="p-6" />
+    if (!index.data) return <LoadingWiki />
     const draft = writing.writing?.start
     const current = page.data
     const start = (parentId?: string, personal = false) => {
@@ -107,6 +107,6 @@ function Shown({
             </div>
         )
     if (page.error) return <p role="alert">{page.error.message}</p>
-    if (!page.data) return <LoadingRows label="Loading page" rows={6} />
+    if (!page.data) return <LoadingText label="Loading page" />
     return <PageView current={page.data} wiki={wiki} tree={tree} writing={writing} />
 }

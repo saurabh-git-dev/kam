@@ -19,7 +19,7 @@ export function ConnectedApps() {
     const [open, setOpen] = useState<ConnectedApp | null>(null)
     const apps = useQuery(connectedAppsOptions())
     if (apps.isError) return <ErrorText error={apps.error} />
-    if (!apps.data) return <LoadingRows label="Loading your apps" rows={2} />
+    if (!apps.data) return <LoadingRows label="Loading your apps" />
     return (
         <section aria-labelledby="connected-apps-title">
             <h2 id="connected-apps-title" className="text-base font-semibold">

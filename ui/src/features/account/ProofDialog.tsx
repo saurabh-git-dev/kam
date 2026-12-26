@@ -22,7 +22,7 @@ export function ProofDialog({
     return (
         <Dialog open={proof.asking} onOpenChange={(open) => !open && proof.cancel()}>
             <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md **:[[role=alert]]:p-0">
-                <Suspense fallback={<LoadingRows label="Loading" rows={2} />}>
+                <Suspense fallback={<LoadingRows label="Loading" />}>
                     <ProofStep why={why} onDone={proof.proved} onLeave={onLeave} />
                 </Suspense>
             </DialogContent>

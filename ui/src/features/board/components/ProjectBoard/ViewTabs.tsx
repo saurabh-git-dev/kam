@@ -3,6 +3,7 @@ import { Button } from "@kam/ui"
 import { MoreHorizontal, Plus } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { useState } from "react"
+import { ViewChip } from "../../../../shared/components/LoadingBoard"
 import { confirm } from "../../../../shared/lib/confirm"
 import { useBoard } from "../../hooks/useBoardContext"
 import { ActionMenu, type MenuEntry } from "./ActionMenu"
@@ -109,7 +110,7 @@ function ViewTab({ view, entries, drag }: { view: View; entries: MenuEntry[]; dr
 }
 
 export function ViewTabs() {
-    const { views, write } = useBoard()
+    const { views, write, loading } = useBoard()
     const [dialog, setDialog] = useState<ViewDialog | null>(null)
     const [dragged, setDragged] = useState("")
     const entries = useViewEntries(setDialog)
@@ -130,7 +131,7 @@ export function ViewTabs() {
                   },
               }
             : {}
-    if (!views.views.length) return null
+    if (!views.views.length && !loading) return null
     return (
         <div
             data-editing={views.editing || undefined}
@@ -138,6 +139,7 @@ export function ViewTabs() {
         >
             <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
                 <div role="tablist" aria-label="Views" className="flex items-center gap-0.5">
+                    {loading && <ViewChip />}
                     {views.views.map((view) => (
                         <ViewTab
                             key={view.id}
@@ -152,7 +154,7 @@ export function ViewTabs() {
                     size="sm"
                     className="shrink-0 text-muted-foreground"
                     title="New view"
-                    disabled={write.isPending}
+                    disabled={write.isPending || loading}
                     onClick={views.create}
                 >
                     <Plus size={14} />

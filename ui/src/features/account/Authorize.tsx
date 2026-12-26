@@ -47,7 +47,7 @@ export function Authorize({ signIn }: { signIn: ReactNode }) {
     if (!asked.data)
         return (
             <AuthPage title="Connect an app">
-                <LoadingRows label="Loading the app" rows={3} />
+                <LoadingRows label="Loading the app" />
             </AuthPage>
         )
     if (asked.data.redirect)

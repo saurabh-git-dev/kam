@@ -1,7 +1,7 @@
 import { Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { LoadingRows } from "../../../../shared/components/Loading"
+import { LoadingReminders } from "../../../../shared/components/LoadingPages"
 import { tabs, useReminders } from "../../hooks/useReminders"
 import { ReminderDialog } from "../ReminderDialog"
 import { ReminderRow } from "../ReminderRow"
@@ -33,7 +33,7 @@ export function Reminders({ workspace }: { workspace: string }) {
                 </Button>
             </div>
             <ErrorText error={page.error} className="mt-3" />
-            {list.isPending && <LoadingRows label="Loading reminders" rows={4} />}
+            {list.isPending && <LoadingReminders />}
             <ErrorText error={list.error} className="mt-3" />
             {list.isSuccess &&
                 (list.data.items.length ? (

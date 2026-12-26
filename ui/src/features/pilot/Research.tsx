@@ -94,7 +94,7 @@ export function Research({
                             {scope}
                         </div>
                         {code.isPending ? (
-                            <LoadingRows label="Loading repositories" rows={2} />
+                            <LoadingRows label="Loading repositories" />
                         ) : code.error ? (
                             <p role="alert">{code.error.message}</p>
                         ) : (

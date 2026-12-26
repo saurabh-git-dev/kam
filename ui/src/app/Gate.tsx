@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import { Button } from "@kam/ui"
-import { LoadingWorkspace } from "../shared/components/Loading"
+import { LoadingWorkspace } from "../shared/components/LoadingPages"
 import { AuthPage, LinkRequired } from "./pages"
 import { productName } from "../shared/lib/product"
 

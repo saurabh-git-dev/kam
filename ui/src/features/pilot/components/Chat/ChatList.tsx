@@ -7,7 +7,7 @@ import { Plus, Search, X } from "@kam/ui/icons"
 import { listChatsOptions, type ChatFilter } from "../../../../shared/api/hooks/pilot"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { LoadingRows } from "../../../../shared/components/Loading"
+import { LoadingChats } from "../../../../shared/components/LoadingPages"
 import { pilotHere } from "../../hooks/usePilotChat"
 import { useAnswer } from "../../pilotAnswer"
 import { AnswerDot } from "../../PilotDot"
@@ -75,7 +75,7 @@ export function ChatList({
                 <p className="px-2 text-xs font-medium text-muted">{filterName(filter)}</p>
             )}
             <nav aria-label="Chats" className="min-h-0 grow overflow-y-auto">
-                {list.isPending && <LoadingRows label="Loading chats" className="px-2" />}
+                {list.isPending && <LoadingChats />}
                 <ErrorText error={list.error} />
                 {chats.map((row) => (
                     <AppLink

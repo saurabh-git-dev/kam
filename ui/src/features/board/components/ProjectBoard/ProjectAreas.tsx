@@ -47,7 +47,7 @@ export function PlansArea() {
     return (
         <div className="min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-275 px-[clamp(16px,4vw,52px)] py-8 wrap-anywhere **:[.kam-editor]:text-sm">
-                {loading && <LoadingRows label="Loading project" rows={6} />}
+                {loading && <LoadingRows label="Loading project" />}
                 {!loading && (area === "cycles" || area === "modules") && (
                     <Plans
                         key={area + new URLSearchParams(location.search).get(kind)}

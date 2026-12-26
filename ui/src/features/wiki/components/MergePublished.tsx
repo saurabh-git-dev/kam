@@ -34,7 +34,7 @@ export function MergePublished({
         staleTime: Infinity,
     })
     if (versions.error) return <p role="alert">{versions.error.message}</p>
-    if (!versions.data) return <LoadingRows label="Loading both texts" rows={3} />
+    if (!versions.data) return <LoadingRows label="Loading both texts" />
     return (
         <MergeTexts
             key={to}
