@@ -161,7 +161,7 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{worldTime})
+var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime})
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders})

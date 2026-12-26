@@ -955,6 +955,27 @@ Content-Type: application/json
     {
       "input_schema": {
         "properties": {
+          "before": {
+            "description": "For the next page: the before value the previous answer ended with",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "How many entries to show, 1 to 100. Defaults to 20",
+            "type": "integer"
+          },
+          "unread": {
+            "description": "Only entries not read yet",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_inbox",
+      "description": "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before value for the next page."
+    },
+    {
+      "input_schema": {
+        "properties": {
           "at": {
             "description": "A local time in the from zone, as 2027-01-10T09:00, or 09:00 for today there. Leave out for now",
             "type": "string"
@@ -1977,6 +1998,27 @@ Content-Type: application/json
       },
       "name": "restore_reminder",
       "description": "Restore a removed reminder of the person's. It runs again from its next time."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "before": {
+            "description": "For the next page: the before value the previous answer ended with",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "How many entries to show, 1 to 100. Defaults to 20",
+            "type": "integer"
+          },
+          "unread": {
+            "description": "Only entries not read yet",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_inbox",
+      "description": "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before value for the next page."
     },
     {
       "input_schema": {

@@ -938,6 +938,30 @@ Content-Type: application/json
       "type": "function"
     },
     {
+      "description": "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before value for the next page.",
+      "name": "list_inbox",
+      "parameters": {
+        "properties": {
+          "before": {
+            "description": "For the next page: the before value the previous answer ended with",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "How many entries to show, 1 to 100. Defaults to 20",
+            "type": "integer"
+          },
+          "unread": {
+            "description": "Only entries not read yet",
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
       "description": "Show a moment in other time zones, with daylight saving applied: now, or a local time given in one zone. Use it instead of working out time differences yourself.",
       "name": "world_time",
       "parameters": {
@@ -1914,6 +1938,30 @@ Content-Type: application/json
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before value for the next page.",
+      "name": "list_inbox",
+      "parameters": {
+        "properties": {
+          "before": {
+            "description": "For the next page: the before value the previous answer ended with",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "How many entries to show, 1 to 100. Defaults to 20",
+            "type": "integer"
+          },
+          "unread": {
+            "description": "Only entries not read yet",
+            "type": "boolean"
+          }
+        },
+        "required": [],
         "type": "object"
       },
       "strict": false,
