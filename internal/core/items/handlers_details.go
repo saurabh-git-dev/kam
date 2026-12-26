@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (s Handlers) ItemDetails(c *gin.Context) {
@@ -59,20 +60,26 @@ func (s Handlers) BulkEditProperties(c *gin.Context) {
 	}
 	problems = append(problems, bulkIDs("#/itemIds", input.ItemIDs)...)
 	problems = append(problems, badDays(map[string]*string{"dueDate": input.DueDate})...)
-	if input.Priority == "" && input.Assignee == nil && input.DueDate == nil {
+	if input.Priority == "" && input.AssigneeID == nil && input.DueDate == nil {
 		problems = append(problems, base.FieldError{Pointer: "#", Detail: "Give a priority, an assignee or a due date to change."})
 	}
 	if base.Refuse(c, problems...) {
 		return
 	}
-	email := ""
-	if input.Assignee != nil {
-		email = strings.ToLower(strings.TrimSpace(*input.Assignee))
+	// Someone is assigned by their id, never by an email, which would tell whether that address is in the project.
+	var assignee pgtype.UUID
+	if input.AssigneeID != nil && *input.AssigneeID != "" {
+		id, err := uuid.Parse(*input.AssigneeID)
+		if err != nil {
+			base.Refuse(c, base.FieldError{Pointer: "#/assigneeId", Detail: "Give a person's id."})
+			return
+		}
+		assignee = pgtype.UUID{Bytes: id, Valid: true}
 	}
 	person := base.Me(c)
 	count, err := s.Queries.BulkEditItemProperties(c.Request.Context(), queries.BulkEditItemPropertiesParams{
 		Key: c.Param("key"), Actor: person.ID,
-		ItemIds: input.ItemIDs, Priority: input.Priority, SetAssignee: input.Assignee != nil, Email: email, DueDate: input.DueDate,
+		ItemIds: input.ItemIDs, Priority: input.Priority, SetAssignee: input.AssigneeID != nil, Assignee: assignee, DueDate: input.DueDate,
 	})
 	if err != nil {
 		itemEditError(c, err)
@@ -106,7 +113,7 @@ func (s Handlers) EditItem(c *gin.Context) {
 	if input.Description != nil && !s.sayUnusableFiles(c, scope.ItemID, scope.Actor, *input.Description) {
 		return
 	}
-	_, err := EditItem(c.Request.Context(), s.DB, queries.EditItemParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Title: input.Title, Description: input.Description, Email: strings.ToLower(strings.TrimSpace(input.Assignee)), Priority: input.Priority, StartDate: input.StartDate, DueDate: input.DueDate})
+	_, err := EditItem(c.Request.Context(), s.DB, queries.EditItemParams{Key: scope.Key, Actor: scope.Actor, ItemID: scope.ItemID, Title: input.Title, Description: input.Description, Assignee: optionalID(input.AssigneeID), Priority: input.Priority, StartDate: input.StartDate, DueDate: input.DueDate})
 	if err != nil {
 		itemEditError(c, err)
 		return
@@ -222,8 +229,8 @@ func (s Handlers) ViewItem(c *gin.Context) {
 type BulkEditPropertiesInput struct {
 	ItemIDs  []uuid.UUID `json:"itemIds,omitempty" check:"required,max=1680"`
 	Priority string      `json:"priority,omitempty" enum:"none,low,medium,high,urgent"`
-	// An email address; empty text unassigns.
-	Assignee *string `json:"assignee,omitempty" check:"max=65536"`
+	// A person's id; empty text unassigns everyone.
+	AssigneeID *string `json:"assigneeId,omitempty" check:"max=36"`
 	// A day such as 2026-12-31; empty text clears it.
 	DueDate *string `json:"dueDate,omitempty" format:"date"`
 }
@@ -231,8 +238,8 @@ type BulkEditPropertiesInput struct {
 type EditItemInput struct {
 	Title    string `json:"title,omitempty" check:"required,max=250"`
 	Priority string `json:"priority,omitempty" check:"required" enum:"none,low,medium,high,urgent"`
-	// An email address; empty text unassigns.
-	Assignee string `json:"assignee,omitempty" check:"max=65536"`
+	// A person's id, to add to the assignees.
+	AssigneeID *uuid.UUID `json:"assigneeId,omitempty"`
 	// What is left out stays as it is.
 	Description *string `json:"description,omitempty" check:"max=10000"`
 	// Days such as 2026-12-31; empty text clears one.

@@ -189,8 +189,9 @@ type ItemEdit struct {
 	Title       string
 	Description *string
 	Priority    string
-	Email       string
-	Due         *string
+	// A person to add to the assignees, by id.
+	Assignee pgtype.UUID
+	Due      *string
 }
 
 // BlockedWork is why an item may not be completed: the open work that blocks it, and whether the project only warns

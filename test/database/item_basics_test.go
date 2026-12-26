@@ -802,9 +802,12 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		t.Fatal("an archived field lost its values")
 	}
 
+	personID := func(name string) string {
+		return query("SELECT id::text FROM people WHERE email=$1", name+"@example.test")
+	}
 	edit := func(want int, name string, extra object) {
 		t.Helper()
-		body := object{"title": "Alpha", "description": "Plain words", "priority": "none", "assignee": "owner@example.test"}
+		body := object{"title": "Alpha", "description": "Plain words", "priority": "none", "assigneeId": personID("owner")}
 		maps.Copy(body, extra)
 		post(want, name, "/items/"+a, body)
 	}
@@ -930,10 +933,18 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if inbox("member") != "2" {
 		t.Fatalf("being assigned is announced even when not watching, got %s", inbox("member"))
 	}
-	edit(204, "owner", object{"assignee": "member@example.test"})
+	edit(204, "owner", object{"assigneeId": personID("member")})
 	if query("SELECT count(*)::text FROM item_assignees WHERE item_id=$1", a) != "2" {
 		t.Fatal("the assignee must not be listed twice")
 	}
+	// Nobody is assigned by email, which would tell whether that address is in the project.
+	edit(400, "owner", object{"assigneeId": "outsider@example.test"})
+	post(422, "owner", "/bulk-properties", object{"itemIds": []string{a}, "assigneeId": "member@example.test"})
+	edit(204, "owner", object{"assigneeId": nil, "assignee": "viewer@example.test"})
+	if query("SELECT count(*)::text FROM item_assignees WHERE item_id=$1", a) != "2" {
+		t.Fatal("an email must not assign anyone")
+	}
+	edit(404, "owner", object{"assigneeId": personID("outsider")})
 	post(204, "viewer", "/items/"+a+"/watch", object{"watching": true})
 	post(404, "outsider", "/items/"+a+"/watch", object{"watching": true})
 	comment(201, "owner", "Third comment")

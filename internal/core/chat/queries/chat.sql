@@ -33,8 +33,9 @@ WITH target AS (
 )
 SELECT field,id,name FROM ranked WHERE position<=sqlc.arg(max_options)::int ORDER BY field,position;
 
--- name: CreateAssigneeEmail :one
-SELECT u.email FROM projects p JOIN project_members pm ON pm.project_id=p.id
+-- name: CreateAssignable :one
+-- The person, when they may be given work in the project by the actor.
+SELECT u.id FROM projects p JOIN project_members pm ON pm.project_id=p.id
 JOIN people u ON u.id=pm.person_id AND u.active AND NOT u.machine
 WHERE p.key=sqlc.arg(project_key)::text AND u.id=sqlc.arg(assignee)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');

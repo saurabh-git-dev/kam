@@ -73,8 +73,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 	if err != nil {
 		return item, number, err
 	}
-	email, err := h.slackAssigneeEmail(ctx, tx, key, actor, assignee)
-	if err != nil {
+	if err := h.slackAssignable(ctx, tx, key, actor, assignee); err != nil {
 		return item, number, err
 	}
 	module, err := slackItemChoice(payload, "module_"+key)
@@ -91,7 +90,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 		return item, number, err
 	}
 	if description != "" || priority != "none" || assignee.Valid || due != "" {
-		err = h.core.EditItem(ctx, tx, actor, key, item, chat.ItemEdit{Title: title, Description: &description, Priority: priority, Email: email, Due: &due})
+		err = h.core.EditItem(ctx, tx, actor, key, item, chat.ItemEdit{Title: title, Description: &description, Priority: priority, Assignee: assignee, Due: &due})
 		if err != nil {
 			return item, number, err
 		}
@@ -119,15 +118,15 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 	return item, number, nil
 }
 
-func (h Hub) slackAssigneeEmail(ctx context.Context, tx pgx.Tx, key string, actor uuid.UUID, assignee pgtype.UUID) (string, error) {
+func (h Hub) slackAssignable(ctx context.Context, tx pgx.Tx, key string, actor uuid.UUID, assignee pgtype.UUID) error {
 	if !assignee.Valid {
-		return "", nil
+		return nil
 	}
-	email, err := h.core.AssigneeEmail(ctx, tx, actor, key, assignee.Bytes)
+	err := h.core.Assignable(ctx, tx, actor, key, assignee.Bytes)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ItemFieldError{"assignee_" + key, "This person is no longer assignable in the project."}
+		return ItemFieldError{"assignee_" + key, "This person is no longer assignable in the project."}
 	}
-	return email, err
+	return err
 }
 
 // classificationKey is the default label of a type of work. Older story and epic intents mean a feature request.

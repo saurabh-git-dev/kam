@@ -239,8 +239,9 @@ func (c chatCore) Choices(ctx context.Context, tx pgx.Tx, person uuid.UUID, key,
 	return choices, err
 }
 
-func (c chatCore) AssigneeEmail(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, assignee uuid.UUID) (string, error) {
-	return c.queries(tx).CreateAssigneeEmail(ctx, queries.CreateAssigneeEmailParams{ProjectKey: key, Actor: person, Assignee: assignee})
+func (c chatCore) Assignable(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, assignee uuid.UUID) error {
+	_, err := c.queries(tx).CreateAssignable(ctx, queries.CreateAssignableParams{ProjectKey: key, Actor: person, Assignee: assignee})
+	return err
 }
 
 func (c chatCore) ListNames(ctx context.Context, person uuid.UUID, candidates []string) ([]chat.Name, error) {
@@ -275,13 +276,13 @@ func (c chatCore) AddItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, item
 
 func (c chatCore) EditItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, edit chat.ItemEdit) error {
 	_, err := items.EditItem(ctx, c.db(tx), items.EditItemParams{Key: key, Actor: person, ItemID: item,
-		Title: edit.Title, Description: edit.Description, Priority: edit.Priority, Email: edit.Email, DueDate: edit.Due})
+		Title: edit.Title, Description: edit.Description, Priority: edit.Priority, Assignee: edit.Assignee, DueDate: edit.Due})
 	return err
 }
 
-func (c chatCore) BulkEdit(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, priority string, setAssignee bool, email string, due *string) (int32, error) {
+func (c chatCore) BulkEdit(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, priority string, setAssignee bool, assignee pgtype.UUID, due *string) (int32, error) {
 	return items.BulkEditItemProperties(ctx, c.db(tx), items.BulkEditItemPropertiesParams{Key: key, Actor: person,
-		ItemIds: []uuid.UUID{item}, Priority: priority, SetAssignee: setAssignee, Email: email, DueDate: due})
+		ItemIds: []uuid.UUID{item}, Priority: priority, SetAssignee: setAssignee, Assignee: assignee, DueDate: due})
 }
 
 func (c chatCore) PlanItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, module, cycle pgtype.UUID) error {

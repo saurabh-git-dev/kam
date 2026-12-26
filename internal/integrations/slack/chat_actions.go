@@ -231,17 +231,18 @@ func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change
 		if !chat.core.ValidDay(due) {
 			return nil, pgx.ErrNoRows
 		}
-		email := ""
+		var assignee pgtype.UUID
 		if change.Assignee != "" && change.Assignee != "none" {
 			person, err := uuid.Parse(change.Assignee)
 			if err != nil {
 				return nil, pgx.ErrNoRows
 			}
-			if email, err = chat.slackAssigneeEmail(ctx, chat.tx, key, actor.ID, pgtype.UUID{Bytes: person, Valid: true}); err != nil {
+			assignee = pgtype.UUID{Bytes: person, Valid: true}
+			if err := chat.slackAssignable(ctx, chat.tx, key, actor.ID, assignee); err != nil {
 				return nil, err
 			}
 		}
-		count, err := chat.core.BulkEdit(ctx, chat.tx, actor.ID, key, id, change.Priority, change.Assignee != "", email, due)
+		count, err := chat.core.BulkEdit(ctx, chat.tx, actor.ID, key, id, change.Priority, change.Assignee != "", assignee, due)
 		if chat.core.WrongDates(err) {
 			return nil, ItemFieldError{"due", "The due date can't be before the start date."}
 		}

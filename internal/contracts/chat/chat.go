@@ -125,7 +125,8 @@ type Core interface {
 	// Choices are the values of the fields of a project where the person may create work: of one field, or of all
 	// when field is "", whose names have search in them, up to limit of each.
 	Choices(ctx context.Context, tx pgx.Tx, person uuid.UUID, key, field, search string, limit int32) ([]Choice, error)
-	AssigneeEmail(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, assignee uuid.UUID) (string, error)
+	// Assignable says whether the person may give assignee work in the project, as pgx.ErrNoRows when not.
+	Assignable(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, assignee uuid.UUID) error
 	ListNames(ctx context.Context, person uuid.UUID, candidates []string) ([]Name, error)
 	// ListItems is a page of the work the person can read, up to one more item than a page shows.
 	ListItems(ctx context.Context, person uuid.UUID, query ListQuery) ([]ListItem, error)
@@ -136,7 +137,7 @@ type Core interface {
 	EditItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, edit ItemEdit) error
 	// BulkEdit changes the priority, the assignee and the due date of an item, as the board does for many, and counts
 	// what changed. An empty priority keeps it.
-	BulkEdit(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, priority string, setAssignee bool, email string, due *string) (int32, error)
+	BulkEdit(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, priority string, setAssignee bool, assignee pgtype.UUID, due *string) (int32, error)
 	PlanItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, module, cycle pgtype.UUID) error
 	// AddLabel adds a label to an item. It is pgx.ErrNoRows when the label is not of the project.
 	AddLabel(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item, label uuid.UUID) error

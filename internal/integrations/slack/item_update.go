@@ -60,11 +60,10 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		if err != nil {
 			return err
 		}
-		email, err := h.slackAssigneeEmail(ctx, tx, key, actor, assignee)
-		if err != nil {
+		if err := h.slackAssignable(ctx, tx, key, actor, assignee); err != nil {
 			return err
 		}
-		count, err := h.core.BulkEdit(ctx, tx, actor, key, id, priority, setAssignee, email, due)
+		count, err := h.core.BulkEdit(ctx, tx, actor, key, id, priority, setAssignee, assignee, due)
 		if h.core.WrongDates(err) {
 			return ItemFieldError{"due", "The due date can't be before the start date."}
 		}

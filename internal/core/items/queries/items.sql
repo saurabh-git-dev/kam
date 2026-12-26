@@ -104,8 +104,8 @@ SELECT id,number,title,state_id FROM added;
 -- name: EditItem :one
 WITH prior AS (
  SELECT w.*,u.id AS selected FROM work_items w JOIN projects p ON p.id=w.project_id
- LEFT JOIN (people u JOIN project_members m ON m.person_id=u.id AND u.active) ON m.project_id=p.id AND u.email=sqlc.arg(email)::text
- WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND (sqlc.arg(email)::text='' OR u.id IS NOT NULL) FOR UPDATE OF w
+ LEFT JOIN (people u JOIN project_members m ON m.person_id=u.id AND u.active) ON m.project_id=p.id AND u.id=sqlc.narg(assignee)::uuid
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND (sqlc.narg(assignee)::uuid IS NULL OR u.id IS NOT NULL) FOR UPDATE OF w
 ), changed AS (
  UPDATE work_items w SET title=sqlc.arg(title)::text,description=coalesce(sqlc.narg(description)::text,prior.description),priority=sqlc.arg(priority)::text,
  start_date=CASE WHEN sqlc.narg(start_date)::text IS NULL THEN prior.start_date ELSE nullif(sqlc.narg(start_date)::text,'')::date END,
@@ -164,11 +164,11 @@ WITH prior AS (
  SELECT w.id,w.priority,w.due_date,u.id AS selected
  FROM work_items w JOIN projects p ON p.id=w.project_id
  LEFT JOIN (people u JOIN project_members m ON m.person_id=u.id AND u.active)
- ON m.project_id=p.id AND u.email=sqlc.arg(email)::text
+ ON m.project_id=p.id AND u.id=sqlc.narg(assignee)::uuid
  WHERE p.key=sqlc.arg(key)::text
    AND w.id=ANY(sqlc.arg(item_ids)::uuid[])
    AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
-   AND (NOT sqlc.arg(set_assignee)::boolean OR sqlc.arg(email)::text='' OR u.id IS NOT NULL)
+   AND (NOT sqlc.arg(set_assignee)::boolean OR sqlc.narg(assignee)::uuid IS NULL OR u.id IS NOT NULL)
  ORDER BY w.id FOR UPDATE OF w
 ), changed AS (
  UPDATE work_items w
@@ -186,7 +186,7 @@ WITH prior AS (
  SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',person_id::text FROM assigned
 ), cleared AS (
  DELETE FROM item_assignees a USING changed c
- WHERE a.item_id=c.id AND sqlc.arg(set_assignee)::boolean AND sqlc.arg(email)::text=''
+ WHERE a.item_id=c.id AND sqlc.arg(set_assignee)::boolean AND sqlc.narg(assignee)::uuid IS NULL
  RETURNING a.item_id,a.person_id
 ), removal_log AS (
  INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
