@@ -54,6 +54,7 @@ type Core interface {
 	Can(ctx context.Context, person uuid.UUID, permission string) (bool, error)
 
 	Bot
+	Reminders
 
 	// AppIcon is the picture that stands for this kam, a square PNG of 512 pixels: its logo, or the product's icon.
 	AppIcon(ctx context.Context) ([]byte, error)

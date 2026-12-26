@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	asked "kam/internal/contracts/assistant"
 	"kam/internal/contracts/icon"
 	"kam/internal/core/accounts"
 	"kam/internal/core/board"
@@ -73,6 +74,8 @@ type Caller struct {
 	Via string
 	// Here is the place outside kam where the question was asked, for a reminder posted there. Empty elsewhere.
 	Here Here
+	// Did hears of each reminder a tool made or changed, for the surface's buttons. Nil where nobody listens.
+	Did func(asked.Action)
 }
 
 // Here is a place where the notification channel of that kind can post a reminder for everyone there.

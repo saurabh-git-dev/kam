@@ -993,7 +993,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	thread = "1700000500.000001"
 	replies = `{"ok":true,"messages":[]}`
 	say("UOWNER", "remind us here to check the release on 10 Jan with <@UALEX>", `"name":"eyes"`)
-	answered(`"name":"white_check_mark"`)
+	madeAnswer := answered(`"name":"white_check_mark"`)[1]
 	place := query("SELECT places::text FROM reminders WHERE title='Release check'")
 	if !strings.Contains(place, `"channel": "C123"`) || !strings.Contains(place, `"thread": "1700000500.000001"`) || !strings.Contains(place, `"Alex Guest": "UALEX"`) || !strings.Contains(place, `"mention": ["Alex Guest"]`) {
 		t.Fatalf("the reminder does not post in the thread: %s", place)
@@ -1035,5 +1035,21 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	if reason := query("SELECT x.reason FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id WHERE r.title='Release check' ORDER BY x.id DESC LIMIT 1"); !strings.Contains(reason, "Slack: posted to the person's direct message") {
 		t.Fatalf("the run does not say where it went: %q", reason)
+	}
+	// The direct message snoozes its run.
+	click("UOWNER", posted[1], "Snooze 10 min", "Snoozed. It comes back in 10 min")
+
+	// Under Pilot's answer, buttons change the reminder at once, and only for the person whose it is.
+	if !strings.Contains(madeAnswer.raw, "Change time") || !strings.Contains(madeAnswer.raw, "Only me instead") {
+		t.Fatalf("the answer has no buttons for the reminder: %s", madeAnswer.raw)
+	}
+	click("UVIEWER", madeAnswer, "Cancel", "not yours")
+	click("UOWNER", madeAnswer, "Only me instead", "come to you alone")
+	if place := query("SELECT places::text FROM reminders WHERE title='Release check'"); place != "{}" {
+		t.Fatalf("the reminder still posts in the thread: %s", place)
+	}
+	click("UOWNER", madeAnswer, "Cancel", "Cancelled “Release check”")
+	if query("SELECT (deleted_at IS NOT NULL)::text FROM reminders WHERE title='Release check'") != "true" {
+		t.Fatal("the reminder was not cancelled")
 	}
 }

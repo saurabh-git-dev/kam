@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
+	asked "kam/internal/contracts/assistant"
 	"kam/internal/core/reminders"
 	"kam/internal/platform/product"
 
@@ -29,16 +31,17 @@ const channelsHelp = "Where it goes besides the inbox, by the keys of the person
 
 func reminderFields() map[string]any {
 	return map[string]any{
-		"title":     text("A short title, up to 120 characters. With item, leave it out to name it after the item"),
-		"body":      text("For a note, its Markdown text. For pilot, what Pilot should do at each run, such as: list my overdue work items"),
-		"projects":  texts("For pilot only: keys of the projects it looks at. Leave out for every project the person can open"),
-		"schedule":  map[string]any{"type": "object", "description": scheduleHelp},
-		"time_zone": text("An IANA time zone such as Europe/Berlin. Leave out to follow the person's own"),
-		"ends_on":   text("The last date it runs, such as 2027-06-30. Leave out for no end"),
-		"channels":  texts(channelsHelp),
-		"item":      text("The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off"),
-		"post_here": flag(postHereHelp),
-		"mention":   texts(mentionOthersHelp),
+		"title":       text("A short title, up to 120 characters. With item, leave it out to name it after the item"),
+		"body":        text("For a note, its Markdown text. For pilot, what Pilot should do at each run, such as: list my overdue work items"),
+		"projects":    texts("For pilot only: keys of the projects it looks at. Leave out for every project the person can open"),
+		"schedule":    map[string]any{"type": "object", "description": scheduleHelp},
+		"time_zone":   text("An IANA time zone such as Europe/Berlin. Leave out to follow the person's own"),
+		"ends_on":     text("The last date it runs, such as 2027-06-30. Leave out for no end"),
+		"channels":    texts(channelsHelp),
+		"item":        text("The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off"),
+		"post_here":   flag(postHereHelp),
+		"mention":     texts(mentionOthersHelp),
+		"other_items": texts("When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap"),
 	}
 }
 
@@ -191,6 +194,21 @@ func reminderLine(r reminders.Reminder, address string) string {
 	return b.String() + "\n"
 }
 
+// did tells the surface of a reminder made or changed, with the other items Pilot considered, that the person can read.
+func (c Caller) did(r reminders.Reminder, others []string) {
+	if c.Did == nil {
+		return
+	}
+	action := asked.Action{Reminder: r.ID, Once: r.Schedule.Kind == "once", Posted: r.Place != nil, Item: r.Item}
+	for _, key := range others {
+		key = strings.ToUpper(strings.TrimSpace(key))
+		if itemKey.MatchString(key) && key != r.Item && !slices.Contains(action.Others, key) && len(action.Others) < 3 {
+			action.Others = append(action.Others, key)
+		}
+	}
+	c.Did(action)
+}
+
 func zoneOf(name string) *time.Location {
 	if zone, err := time.LoadLocation(name); err == nil {
 		return zone
@@ -212,6 +230,7 @@ type reminderInput struct {
 	Item     *string          `json:"item"`
 	PostHere *bool            `json:"post_here"`
 	Mention  *[]string        `json:"mention"`
+	Others   []string         `json:"other_items"`
 }
 
 func (in reminderInput) change(who Caller) (reminders.Change, error) {
@@ -272,6 +291,7 @@ func createReminder(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 	if err != nil {
 		return "", reminderError(err)
 	}
+	who.did(r, input.Others)
 	return "Created the reminder:\n" + reminderLine(r, who.Address), nil
 }
 
@@ -299,6 +319,7 @@ func editReminder(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	if err != nil {
 		return "", reminderError(err)
 	}
+	who.did(r, input.Others)
 	return "Changed the reminder:\n" + reminderLine(r, who.Address), nil
 }
 

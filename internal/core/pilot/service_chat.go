@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	asked "kam/internal/contracts/assistant"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/pilot/queries"
 )
@@ -79,6 +80,8 @@ type Answer struct {
 	Thoughts bool
 	Emit     func(any)
 	Final    string
+	// Did hears of what the tools did, for a surface's buttons.
+	Did func(asked.Action)
 	// Window is the context window of the chat's model, in tokens, when known. Past most of it, the chat before this question is
 	// summarised once while the answer goes on.
 	Window    int32
@@ -167,7 +170,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		}
 		seen := map[string]bool{}
 		who := a.Who
-		who.Via = "pilot"
+		who.Via, who.Did = "pilot", a.Did
 		who.Seen = func(project string) { seen[project] = true }
 		var results []assistant.Result
 		var made []prepared

@@ -62,6 +62,8 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		}
 	}
 	a := &Answer{Service: s, Who: who, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {}}
+	var actions []asked.Action
+	a.Did = func(action asked.Action) { actions = append(actions, action) }
 	if a.Web, err = s.Web(ctx); err != nil {
 		return nil, err
 	}
@@ -88,7 +90,7 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		err := a.Once(ctx, kind)
 		late, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer done()
-		answer := asked.Answer{Chat: a.Chat, Text: a.Final}
+		answer := asked.Answer{Chat: a.Chat, Text: a.Final, Actions: actions}
 		if err != nil {
 			answer.Text, answer.Failed = WhyNoAnswer(err, kind), true
 			// Without an answer, the chat would only be an empty entry in the person's list.

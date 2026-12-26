@@ -842,6 +842,13 @@ Content-Type: application/json
             },
             "type": "array"
           },
+          "other_items": {
+            "description": "When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "paused": {
             "description": "Make it paused",
             "type": "boolean"
@@ -908,6 +915,13 @@ Content-Type: application/json
           },
           "mention": {
             "description": "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "other_items": {
+            "description": "When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap",
             "items": {
               "type": "string"
             },
@@ -1922,6 +1936,13 @@ Content-Type: application/json
             },
             "type": "array"
           },
+          "other_items": {
+            "description": "When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "paused": {
             "description": "Make it paused",
             "type": "boolean"
@@ -1988,6 +2009,13 @@ Content-Type: application/json
           },
           "mention": {
             "description": "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "other_items": {
+            "description": "When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap",
             "items": {
               "type": "string"
             },

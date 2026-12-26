@@ -72,7 +72,7 @@ func New(a *app.App) *Core {
 	c.Bots = bots.NewService(a, c.Pilot.Bot())
 	c.Board.Bots = c.Bots
 	c.Chat = chat.NewService(a)
-	c.Chat.Files, c.Chat.Pilot = c.Files, c.Pilot
+	c.Chat.Files, c.Chat.Pilot, c.Chat.Reminders = c.Files, c.Pilot, &c.Reminders
 	c.Items.Sync = c.Chat
 	c.Backups.Secrets = c
 	c.Reminders.Send, c.Reminders.Ready = c.Notifications.SendNote, c.Notifications.ChannelReady

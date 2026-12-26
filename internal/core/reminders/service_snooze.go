@@ -61,3 +61,25 @@ func snoozeUntil(choice string, now time.Time, zone *time.Location) (time.Time, 
 }
 
 func tz(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
+
+// Move moves one of the person's one-time reminders to later from now, by a snooze's choice. A repeating one keeps its
+// schedule, which only the reminder's own form changes.
+func (s Service) Move(ctx context.Context, person, id uuid.UUID, choice string) (Reminder, error) {
+	r, err := s.Get(ctx, person, id)
+	if err != nil {
+		return Reminder{}, err
+	}
+	if r.Schedule.Kind != "once" {
+		return Reminder{}, Refusal{"schedule", "Only a one-time reminder moves from here. Change its schedule on the Reminders page."}
+	}
+	zone, err := s.zone(ctx, person, r.TimeZone)
+	if err != nil {
+		return Reminder{}, err
+	}
+	until, ok := snoozeUntil(choice, time.Now(), zone)
+	if !ok {
+		return Reminder{}, Refusal{"for", "Move it by 10m, 1h, 3h or tomorrow."}
+	}
+	schedule := Schedule{Kind: "once", At: until.In(zone).Format(onceLayout)}
+	return s.Edit(ctx, person, id, Change{Schedule: &schedule})
+}

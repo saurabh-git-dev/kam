@@ -88,6 +88,10 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.changeSlackCardStatus(c, ctx, settings, actor, payload)
 			return
 		}
+		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, ReminderActionPrefix) {
+			h.reminderAction(c, ctx, actor, payload)
+			return
+		}
 		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, PilotActionPrefix) {
 			h.pilotAction(c, ctx, settings, actor, payload)
 			return

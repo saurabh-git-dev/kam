@@ -446,3 +446,16 @@ func checkPlaces(places map[string]json.RawMessage) ([]byte, error) {
 	}
 	return json.Marshal(places)
 }
+
+// Places are where one of the person's reminders is posted for everyone, by channel, to change one of them.
+func (s Service) Places(ctx context.Context, person, id uuid.UUID) (map[string]json.RawMessage, error) {
+	r, err := s.Get(ctx, person, id)
+	if err != nil {
+		return nil, err
+	}
+	places := make(map[string]json.RawMessage, len(r.places))
+	for kind, place := range r.places {
+		places[kind] = place
+	}
+	return places, nil
+}

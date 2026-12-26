@@ -49,6 +49,17 @@ type Answer struct {
 	Chat   uuid.UUID
 	Text   string
 	Failed bool
+	// Actions are what Pilot did while answering, which the surface may offer buttons for.
+	Actions []Action
+}
+
+// Action is a reminder Pilot made or changed for the person while answering.
+type Action struct {
+	Reminder uuid.UUID
+	Once     bool     // It runs once, so it can move to later.
+	Posted   bool     // It is posted for everyone where it was asked.
+	Item     string   // The work item it is about, by key.
+	Others   []string // Other work items Pilot considered when it guessed the item, by key.
 }
 
 type Refusal struct{ Message string }

@@ -8,6 +8,7 @@ import (
 	"kam/internal/core/chat/queries"
 	"kam/internal/core/files"
 	"kam/internal/core/pilot"
+	"kam/internal/core/reminders"
 )
 
 type Service struct {
@@ -15,8 +16,11 @@ type Service struct {
 	Queries *queries.Queries
 	Files   files.Service
 	Pilot   pilot.Service
+	// Reminders are the person's own, for the provider's buttons; services.New hands the one service.
+	Reminders *reminders.Service
 }
 
 func NewService(a *app.App) Service {
-	return Service{App: a, Queries: queries.New(a.DB), Files: files.NewService(a), Pilot: pilot.NewService(a)}
+	own := reminders.NewService(a)
+	return Service{App: a, Queries: queries.New(a.DB), Files: files.NewService(a), Pilot: pilot.NewService(a), Reminders: &own}
 }
