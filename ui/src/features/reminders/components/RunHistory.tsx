@@ -29,6 +29,7 @@ function RunLine({ run }: { run: Run }) {
             {run.status === "sent" ? (
                 <div className="text-sm">
                     <Markdown text={run.body} />
+                    {run.reason && <p className="text-xs text-muted">{run.reason}</p>}
                 </div>
             ) : (
                 <p className="text-sm text-muted">{run.reason || run.body}</p>

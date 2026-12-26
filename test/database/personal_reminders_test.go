@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"kam/internal/contracts/notify"
@@ -185,7 +186,7 @@ func TestReminderDeliveries(t *testing.T) {
 		t.Helper()
 		var got string
 		var held bool
-		if err := db.QueryRow(ctx, `SELECT array_to_string(pending,','),coalesce(deliver_at>now()+interval '30 seconds',false) FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, id).Scan(&got, &held); err != nil {
+		if err := db.QueryRow(ctx, `SELECT array_to_string(pending,','),coalesce(retry_at>now()+interval '30 seconds',false) FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, id).Scan(&got, &held); err != nil {
 			t.Fatal(err)
 		}
 		return got, held
@@ -234,7 +235,12 @@ func TestReminderDeliveries(t *testing.T) {
 	if got, held := pending(r.ID); got != "web" || !held {
 		t.Fatalf("after a failed try: %q, held %v", got, held)
 	}
-	exec("UPDATE reminder_runs SET deliver_at=now() WHERE reminder_id=$1", r.ID)
+	// A retry does not take the run out of the inbox, as a snooze does.
+	var shown bool
+	if err := db.QueryRow(ctx, `SELECT deliver_at<=now() FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&shown); err != nil || !shown {
+		t.Fatalf("a retried run left the inbox: %v", err)
+	}
+	exec("UPDATE reminder_runs SET retry_at=now() WHERE reminder_id=$1", r.ID)
 	answer = notify.Sent()
 	if err := s.Deliver(ctx); err != nil || len(sent) != 2 {
 		t.Fatalf("sent %v: %v", sent, err)
@@ -242,6 +248,23 @@ func TestReminderDeliveries(t *testing.T) {
 	if got, _ := pending(r.ID); got != "" {
 		t.Fatalf("still pending %q", got)
 	}
+
+	// A channel that gives up is named in the run's reason, which its history shows.
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	answer = notify.Failed(nil)
+	if err := s.Deliver(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var status, reason string
+	if err := db.QueryRow(ctx, `SELECT status,reason FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&status, &reason); err != nil {
+		t.Fatal(err)
+	}
+	if status != "sent" || !strings.HasSuffix(reason, ": not delivered") {
+		t.Fatalf("after a channel gave up: %s, %q", status, reason)
+	}
+	answer = notify.Sent()
 
 	// Quiet hours and a snooze of everything do not hold a reminder: the person asked for it at that time.
 	exec(`INSERT INTO quiet_hours(person_id,enabled,start_time,end_time,snoozed_until) VALUES ($1,true,'00:00','23:59',now()+interval '1 day')`, person)

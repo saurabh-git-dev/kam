@@ -71,9 +71,9 @@ UPDATE reminders SET next_at=sqlc.narg(next_at)::timestamptz WHERE id=sqlc.arg(i
 
 -- name: AddRun :one
 -- A run that exists for that time already is not made again. A Pilot run starts as running, with no channels yet.
-INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,pending,deliver_at)
+INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,pending,deliver_at,retry_at)
 VALUES(sqlc.arg(reminder)::uuid,sqlc.arg(person)::uuid,sqlc.arg(due_at)::timestamptz,sqlc.arg(status),sqlc.arg(body),
- sqlc.arg(pending)::text[],sqlc.narg(deliver_at)::timestamptz)
+ sqlc.arg(pending)::text[],sqlc.narg(deliver_at)::timestamptz,sqlc.narg(deliver_at)::timestamptz)
 ON CONFLICT (reminder_id,due_at) DO NOTHING
 RETURNING id;
 
@@ -90,13 +90,16 @@ ORDER BY c.provider;
 
 -- name: ClaimDeliveries :many
 -- Runs that still go to some channels and whose time has come, each held by one kam process.
-SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.created_at,r.title,r.kind,r.chat_id FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id
-WHERE x.pending<>'{}' AND x.deliver_at<=now()
-ORDER BY x.deliver_at LIMIT 20
+SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.status,x.reason,x.created_at,r.title,r.kind,r.chat_id
+FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id
+WHERE x.pending<>'{}' AND x.retry_at<=now()
+ORDER BY x.retry_at LIMIT 20
 FOR UPDATE OF x SKIP LOCKED;
 
 -- name: FinishDelivery :exec
-UPDATE reminder_runs SET pending=sqlc.arg(pending)::text[],attempts=sqlc.arg(attempts),deliver_at=sqlc.narg(deliver_at)::timestamptz
+-- Retries move only retry_at: the run stays in the inbox while its channels are tried again.
+UPDATE reminder_runs SET pending=sqlc.arg(pending)::text[],attempts=sqlc.arg(attempts),retry_at=sqlc.narg(retry_at)::timestamptz,
+ reason=sqlc.arg(reason)
 WHERE id=sqlc.arg(id)::bigint;
 
 -- name: RunOf :one
@@ -106,8 +109,9 @@ FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id JOIN people o ON o.i
 WHERE x.id=sqlc.arg(id)::bigint AND x.person_id=sqlc.arg(person)::uuid AND x.status<>'running';
 
 -- name: SnoozeRun :execrows
--- The run leaves the inbox until then, unread, and goes to its channels again.
-UPDATE reminder_runs SET deliver_at=sqlc.arg(until)::timestamptz,pending=sqlc.arg(pending)::text[],read_at=NULL,attempts=0
+-- The run leaves the inbox until then, unread, and goes to its channels again, which may take it this time.
+UPDATE reminder_runs SET deliver_at=sqlc.arg(until)::timestamptz,retry_at=sqlc.arg(until)::timestamptz,pending=sqlc.arg(pending)::text[],
+ read_at=NULL,attempts=0,reason=CASE WHEN status='sent' THEN '' ELSE reason END
 WHERE id=sqlc.arg(id)::bigint AND person_id=sqlc.arg(person)::uuid;
 
 -- name: AfterPilotRun :one
@@ -121,7 +125,8 @@ RETURNING paused;
 
 -- name: FinishRun :exec
 UPDATE reminder_runs SET status=sqlc.arg(status),reason=sqlc.arg(reason),body=sqlc.arg(body),message_id=sqlc.narg(message_id)::bigint,
- request_id=sqlc.narg(request_id)::bigint,pending=sqlc.arg(pending)::text[],deliver_at=sqlc.arg(deliver_at)::timestamptz
+ request_id=sqlc.narg(request_id)::bigint,pending=sqlc.arg(pending)::text[],deliver_at=sqlc.arg(deliver_at)::timestamptz,
+ retry_at=sqlc.arg(deliver_at)::timestamptz
 WHERE id=sqlc.arg(id)::bigint;
 
 -- name: StartNow :execrows

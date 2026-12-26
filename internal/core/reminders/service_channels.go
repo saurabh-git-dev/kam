@@ -3,6 +3,7 @@ package reminders
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"kam/internal/contracts/notify"
@@ -108,22 +109,31 @@ func (s Service) Deliver(ctx context.Context) error {
 	var last error
 	for _, run := range runs {
 		note := notify.Note{Title: run.Title, Markdown: run.Body, Path: notePath(run.Kind, run.ChatID), Attempts: run.Attempts + 1}
-		left, wait := []string{}, time.Duration(0)
+		left, lost, wait := []string{}, []string{}, time.Duration(0)
 		for _, kind := range run.Pending {
 			out := s.Send(ctx, kind, run.PersonID, note)
 			if out.Err != nil {
 				last = out.Err
 			}
-			if out.IsLater() && note.Attempts < keptTries {
+			switch {
+			case out.IsSent():
+			case out.IsLater() && note.Attempts < keptTries:
 				left = append(left, kind)
 				wait = max(wait, retryAfter(run.Attempts, out.After))
+			default:
+				lost = append(lost, kind)
 			}
 		}
 		next := pgtype.Timestamptz{}
 		if len(left) > 0 {
 			next = pgtype.Timestamptz{Time: time.Now().Add(wait), Valid: true}
 		}
-		if err := q.FinishDelivery(ctx, queries.FinishDeliveryParams{ID: run.ID, Pending: left, Attempts: note.Attempts, DeliverAt: next}); err != nil {
+		reason := run.Reason
+		if run.Status == "sent" {
+			reason = notDelivered(reason, lost)
+		}
+		err := q.FinishDelivery(ctx, queries.FinishDeliveryParams{ID: run.ID, Pending: left, Attempts: note.Attempts, RetryAt: next, Reason: reason})
+		if err != nil {
 			return err
 		}
 	}
@@ -131,6 +141,26 @@ func (s Service) Deliver(ctx context.Context) error {
 		return err
 	}
 	return last
+}
+
+// notDelivered adds the channels that gave up on a sent run to its reason, which its history shows, such as
+// "Slack: not delivered".
+func notDelivered(reason string, lost []string) string {
+	if len(lost) == 0 {
+		return reason
+	}
+	names := make([]string, len(lost))
+	for i, kind := range lost {
+		names[i] = kind
+		if channel, ok := notify.Lookup(kind); ok && channel.Name != "" {
+			names[i] = channel.Name
+		}
+	}
+	line := strings.Join(names, ", ") + ": not delivered"
+	if reason == "" {
+		return line
+	}
+	return reason + "; " + line
 }
 
 // notePath is where a reminder's notice leads: a Pilot reminder's chat, else the reminders page.

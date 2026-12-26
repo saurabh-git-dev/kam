@@ -33,6 +33,7 @@ erDiagram
 | pending | text[] |  | '{}'::text[] |
 | attempts | integer |  | 0 |
 | created_at | timestamp with time zone |  | now() |
+| retry_at | timestamp with time zone | yes |  |
 
 - FOREIGN KEY (message_id) REFERENCES pilot_messages(id) ON DELETE SET NULL
 - FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
@@ -41,7 +42,7 @@ erDiagram
 - PRIMARY KEY (id)
 - UNIQUE (reminder_id, due_at)
 - CREATE INDEX reminder_runs_inbox ON reminder_runs (person_id, created_at DESC)
-- CREATE INDEX reminder_runs_pending ON reminder_runs (deliver_at) WHERE (pending <> '{}'::text[])
+- CREATE INDEX reminder_runs_pending ON reminder_runs (retry_at) WHERE (pending <> '{}'::text[])
 
 ## reminders
 
