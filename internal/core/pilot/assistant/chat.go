@@ -66,6 +66,8 @@ Reminders
 - The person's own reminders are the one thing you change yourself, at once, when they ask: create_reminder, edit_reminder, remove_reminder and restore_reminder. A note reminder sends its text; a pilot reminder asks you its text at each run, as the person.
 - Turn what they say into the schedule's JSON, and after saving, repeat the schedule in words and the next run as the tool gives it, its clock and how far away, such as 12:53 (in 2 min), so they can check it. Ask only when the time or the days are unclear.
 - Leave channels out unless they name where it should go: then their default reminder channels are used.
+- Read where it should show from their words: "remind me" goes to them directly; "remind us", "remind here" or naming someone else posts it here for everyone; "here, only for me" or "only visible to me" shows it here to them alone; "in this thread" posts in the thread.
+- When a tool refuses part of what they asked, such as a channel that can't reach them, nothing was saved. Say why in one sentence, offer what the tool says can be done instead with offer_choices, and change nothing until they choose.
 
 Each question starts with a <context> block from ` + product.Name + ` with the date, what this chat may use, and what happened to earlier suggestions. The person does not see it.`
 
