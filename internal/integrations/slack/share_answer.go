@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"kam/internal/contracts/icon"
@@ -28,10 +29,11 @@ type shareValue struct {
 	Chat    uuid.UUID `json:"c"`
 	Channel string    `json:"h"`
 	Thread  string    `json:"r,omitempty"`
+	Until   int64     `json:"u,omitempty"`
 }
 
-func shareButton(chat uuid.UUID, here threadPlace) support.H {
-	raw, _ := json.Marshal(shareValue{Chat: chat, Channel: here.Channel, Thread: here.Thread}) // Plain fields always marshal.
+func shareButton(chat uuid.UUID, here threadPlace, now time.Time) support.H {
+	raw, _ := json.Marshal(shareValue{Chat: chat, Channel: here.Channel, Thread: here.Thread, Until: lasts(now, answerLife)}) // Plain fields always marshal.
 	return support.H{"type": "actions", "elements": []support.H{Button(shareAction, string(raw), "Share in channel")}}
 }
 
@@ -42,16 +44,24 @@ func (h handlers) shareAnswer(c *gin.Context, ctx context.Context, actor slackAc
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
-	text := icon.Done.Mark("Shared in the channel.")
+	if expired(value.Until, time.Now()) {
+		if err := ReplaceCard(ctx, kit.Client, back, expiredButtons(payload)); err != nil {
+			log.Printf("An expired Share button could not be taken off: %v", err)
+		}
+		c.Status(http.StatusOK)
+		return
+	}
+	// Shared, the answer is in the channel for everyone: the person's own copy says so in its place.
+	message := withoutButtons(payload, icon.Done.Mark("Shared in the channel."))
 	err := h.postShared(ctx, actor, value)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		text = icon.Problem.Mark("That answer is no longer yours to share.")
+		message = support.H{"response_type": "ephemeral", "replace_original": false, "text": icon.Problem.Mark("That answer is no longer yours to share.")}
 	case err != nil:
 		log.Printf("A Pilot answer could not be shared in Slack: %v", err)
-		text = icon.Problem.Mark("It could not be shared. Add the " + product.Name + " app to this channel, or try again shortly.")
+		message = support.H{"response_type": "ephemeral", "replace_original": false, "text": icon.Problem.Mark("It could not be shared. Add the " + product.Name + " app to this channel, or try again shortly.")}
 	}
-	if err := ReplaceCard(ctx, kit.Client, back, support.H{"response_type": "ephemeral", "replace_original": false, "text": text}); err != nil {
+	if err := ReplaceCard(ctx, kit.Client, back, message); err != nil {
 		log.Printf("The answer to sharing could not be sent: %v", err)
 	}
 	c.Status(http.StatusOK)

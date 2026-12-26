@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/chat"
@@ -32,6 +33,7 @@ type reminderValue struct {
 	Choice   string       `json:"c,omitempty"`
 	Item     string       `json:"i,omitempty"`
 	Place    *threadPlace `json:"p,omitempty"`
+	Until    int64        `json:"u,omitempty"`
 }
 
 func (v reminderValue) String() string {
@@ -44,7 +46,8 @@ var snoozeWords = map[string]string{"10m": "In 10 min", "1h": "In 1 hour", "3h":
 // reminderButtons are a block of buttons for each reminder Pilot made or changed: change its time, cancel it, move it
 // to one of the other two of here for everyone, here for the person alone and to them directly, and the other work
 // items Pilot considered.
-func reminderButtons(actions []assistant.Action, here *threadPlace) []support.H {
+func reminderButtons(actions []assistant.Action, here *threadPlace, now time.Time) []support.H {
+	until := lasts(now, answerLife)
 	var blocks []support.H
 	// Every button carries where it was asked, so the answer it redraws still offers here. The names of the question
 	// stay out: a button carries little, and only the thread is needed.
@@ -53,16 +56,22 @@ func reminderButtons(actions []assistant.Action, here *threadPlace) []support.H 
 		at = &threadPlace{Channel: here.Channel, Name: here.Name, Thread: here.Thread}
 	}
 	for _, action := range actions {
-		value := reminderValue{Reminder: action.Reminder, Place: at}
+		value := reminderValue{Reminder: action.Reminder, Place: at, Until: until}
 		var elements []support.H
 		if action.Once {
+			// A menu's values are up to 150 characters: they carry the place without its name, which a place button
+			// looks up again.
+			var bare *threadPlace
+			if at != nil {
+				bare = &threadPlace{Channel: at.Channel, Thread: at.Thread}
+			}
 			var options []support.H
 			for _, choice := range chat.Snoozes {
-				options = append(options, Option(reminderValue{Reminder: action.Reminder, Choice: choice, Place: at}.String(), snoozeWords[choice]))
+				options = append(options, Option(reminderValue{Reminder: action.Reminder, Choice: choice, Place: bare, Until: until}.String(), snoozeWords[choice]))
 			}
 			elements = append(elements, support.H{"type": "static_select", "action_id": ReminderActionPrefix + "move", "placeholder": kit.Plain("Change time"), "options": options})
 		}
-		elements = append(elements, placeButtons(action, at)...)
+		elements = append(elements, placeButtons(action, at, until)...)
 		elements = append(elements, Button(ReminderActionPrefix+"cancel", value.String(), "Cancel"))
 		blocks = append(blocks, support.H{"type": "actions", "elements": elements})
 		if len(action.Others) == 0 {
@@ -70,7 +79,7 @@ func reminderButtons(actions []assistant.Action, here *threadPlace) []support.H 
 		}
 		var others []support.H
 		for _, key := range action.Others {
-			others = append(others, Button(ReminderActionPrefix+"item", reminderValue{Reminder: action.Reminder, Item: key, Place: at}.String(), "Use "+key))
+			others = append(others, Button(ReminderActionPrefix+"item", reminderValue{Reminder: action.Reminder, Item: key, Place: at, Until: until}.String(), "Use "+key))
 		}
 		blocks = append(blocks, kit.Note(icon.Guess.Mark("It is about "+action.Item+". Did you mean another one?")),
 			support.H{"type": "actions", "elements": others})
@@ -80,9 +89,9 @@ func reminderButtons(actions []assistant.Action, here *threadPlace) []support.H 
 
 // placeButtons move a reminder to the two places it is not in now. Here is the place it was asked in, without which
 // it can only go to the person directly.
-func placeButtons(action assistant.Action, at *threadPlace) []support.H {
+func placeButtons(action assistant.Action, at *threadPlace, until int64) []support.H {
 	place := func(choice, label string) support.H {
-		return Button(ReminderActionPrefix+"place", reminderValue{Reminder: action.Reminder, Place: at, Choice: choice}.String(), label)
+		return Button(ReminderActionPrefix+"place", reminderValue{Reminder: action.Reminder, Place: at, Choice: choice, Until: until}.String(), label)
 	}
 	direct := place(directChoice, "To me directly")
 	if at == nil {
@@ -123,6 +132,13 @@ func (h handlers) reminderAction(c *gin.Context, ctx context.Context, actor slac
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
+	if expired(value.Until, time.Now()) {
+		if err := ReplaceCard(ctx, kit.Client, back, expiredButtons(payload)); err != nil {
+			log.Printf("Expired reminder buttons could not be taken off in Slack: %v", err)
+		}
+		c.Status(http.StatusOK)
+		return
+	}
 	text, card, err := h.changeReminder(ctx, actor, strings.TrimPrefix(pressed.ID, ReminderActionPrefix), value)
 	switch refusal, refused := errors.AsType[chat.ReminderRefusal](err); {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -136,8 +152,12 @@ func (h handlers) reminderAction(c *gin.Context, ctx context.Context, actor slac
 		text = icon.Problem.Mark(product.Name + " is unavailable. Try again shortly.")
 	}
 	message := support.H{"response_type": "ephemeral", "replace_original": false, "text": text}
-	if err == nil && card != nil {
+	switch {
+	case err == nil && card != nil:
 		message = support.H{"replace_original": true, "text": text, "blocks": card}
+	case err == nil:
+		// A snoozed run is done with: it comes back as a message of its own.
+		message = withoutButtons(payload, text)
 	}
 	if err := ReplaceCard(ctx, kit.Client, back, message); err != nil {
 		log.Printf("The answer to a Slack reminder button could not be sent: %v", err)
@@ -173,6 +193,9 @@ func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action
 	case "place":
 		var place json.RawMessage
 		if value.Place != nil && value.Choice != directChoice && ChannelID.MatchString(value.Place.Channel) {
+			if value.Place.Name == "" {
+				value.Place.Name = h.channelName(ctx, value.Place.Channel)
+			}
 			if place, err = json.Marshal(value.Place); err != nil {
 				return "", nil, err
 			}
@@ -187,6 +210,19 @@ func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action
 	}
 	text := icon.Done.Mark(done)
 	return text, reminderCard(r, text, value.Place), nil
+}
+
+// channelName is a channel's name without #, or "" when Slack does not say: the place then shows its ID.
+func (h handlers) channelName(ctx context.Context, channel string) string {
+	token, err := PilotChat{Hub: h.Hub}.botToken(ctx)
+	if err != nil {
+		return ""
+	}
+	info, err := channelInfo(ctx, token, channel)
+	if err != nil {
+		return ""
+	}
+	return info.Name
 }
 
 // reminderCard is a reminder as it is now, under what just changed, with the buttons that fit it.
@@ -212,7 +248,7 @@ func reminderCard(r chat.Reminder, done string, at *threadPlace) []support.H {
 		kit.Note(where),
 	}
 	action := assistant.Action{Reminder: r.ID, Once: r.Once, Posted: r.Posted, OnlyMe: r.OnlyMe, Item: r.Item}
-	return append(blocks, reminderButtons([]assistant.Action{action}, at)...)
+	return append(blocks, reminderButtons([]assistant.Action{action}, at, time.Now())...)
 }
 
 // placeWords say where a reminder goes now.
@@ -226,7 +262,7 @@ func placeWords(r chat.Reminder) string {
 	return "It will come to you directly."
 }
 
-// snoozeButton puts off a reminder's run that was just sent.
-func snoozeButton(run int64) support.H {
-	return Button(ReminderActionPrefix+"snooze", reminderValue{Run: run, Choice: "10m"}.String(), "Snooze 10 min")
+// snoozeButton puts off a reminder's run that was just sent, until the reminder runs again.
+func snoozeButton(run int64, until time.Time) support.H {
+	return Button(ReminderActionPrefix+"snooze", reminderValue{Run: run, Choice: "10m", Until: until.Unix()}.String(), "Snooze 10 min")
 }

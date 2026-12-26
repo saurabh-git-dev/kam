@@ -276,7 +276,8 @@ func noteOf(run queries.ClaimDeliveriesRow) notify.Note {
 	// The stored schedule was checked when it was saved.
 	_ = json.Unmarshal(run.Schedule, &schedule)
 	note := notify.Note{Title: run.Title, Markdown: run.Body, Path: notePath(run.Kind, run.ChatID), Attempts: run.Attempts + 1, Run: run.ID,
-		SetAt: run.SetAt.Time.In(decide.Zone(run.Zone)), Repeat: schedule.Repeat(), WrittenAt: run.CreatedAt.Time.In(decide.Zone(run.Zone))}
+		SetAt: run.SetAt.Time.In(decide.Zone(run.Zone)), Repeat: schedule.Repeat(), WrittenAt: run.CreatedAt.Time.In(decide.Zone(run.Zone)),
+		Until: noteUntil(run.NextAt, time.Now())}
 	if run.ItemKey != "" {
 		project, _, _ := strings.Cut(run.ItemKey, "-")
 		note.Item = &notify.NoteItem{Key: run.ItemKey, Title: run.ItemTitle, State: run.ItemState, StateIcon: run.ItemIcon,
@@ -284,6 +285,16 @@ func noteOf(run queries.ClaimDeliveriesRow) notify.Note {
 			Completed: run.ItemCompleted}
 	}
 	return note
+}
+
+// noteLife is the longest a run's buttons work. A reminder that runs again sooner ends them at its next run.
+const noteLife = 7 * 24 * time.Hour
+
+func noteUntil(next pgtype.Timestamptz, now time.Time) time.Time {
+	if next.Valid && next.Time.After(now) && next.Time.Before(now.Add(noteLife)) {
+		return next.Time
+	}
+	return now.Add(noteLife)
 }
 
 // notePath is where a reminder's notice leads: a Pilot reminder's chat, else the reminders page.

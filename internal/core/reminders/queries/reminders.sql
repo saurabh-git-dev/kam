@@ -104,7 +104,7 @@ ORDER BY c.provider;
 -- name: ClaimDeliveries :many
 -- Runs that still go to some channels and whose time has come, each held by one kam process, with the work item of
 -- their reminder while its owner may read it.
-SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.status,x.reason,x.created_at,r.title,r.kind,r.chat_id,r.places,r.schedule,
+SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.status,x.reason,x.created_at,r.title,r.kind,r.chat_id,r.places,r.schedule,r.next_at,
  r.created_at AS set_at,coalesce(nullif(r.time_zone,''),o.time_zone,'')::text AS zone,
  coalesce(w.id,'00000000-0000-0000-0000-000000000000'::uuid)::uuid AS item_id,coalesce(p.id,'00000000-0000-0000-0000-000000000000'::uuid)::uuid AS project_id,
  coalesce(p.key || '-' || w.number,'')::text AS item_key,coalesce(w.title,'')::text AS item_title,coalesce(st.name,'')::text AS item_state,

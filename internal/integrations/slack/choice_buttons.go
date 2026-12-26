@@ -24,9 +24,6 @@ import (
 
 const choiceAction = "pilot_choice"
 
-// choiceLife is how long the choices work. Slack replaces a message only the person sees for 30 minutes after a press.
-const choiceLife = 30 * time.Minute
-
 type choiceValue struct {
 	Chat   uuid.UUID    `json:"c"`
 	Choice string       `json:"t"`
@@ -44,7 +41,7 @@ func choiceButtons(chat uuid.UUID, choices []string, here *threadPlace, now time
 	if here != nil {
 		at = &threadPlace{Channel: here.Channel, Name: here.Name, Thread: here.Thread}
 	}
-	until := now.Add(choiceLife).Unix()
+	until := lasts(now, answerLife)
 	elements := make([]support.H, len(choices))
 	for i, choice := range choices {
 		raw, _ := json.Marshal(choiceValue{Chat: chat, Choice: choice, Place: at, Until: until}) // Plain fields always marshal.
@@ -67,8 +64,10 @@ func (h handlers) chooseAnswer(c *gin.Context, ctx context.Context, actor slackA
 			log.Printf("A Pilot answer could not be replaced in Slack: %v", err)
 		}
 	}
-	if time.Now().Unix() > value.Until {
-		replace(icon.Problem.Mark("These choices have expired. Ask Pilot again."))
+	if expired(value.Until, time.Now()) {
+		if err := ReplaceCard(ctx, kit.Client, back, expiredButtons(payload)); err != nil {
+			log.Printf("Expired choices could not be taken off in Slack: %v", err)
+		}
 		return
 	}
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)

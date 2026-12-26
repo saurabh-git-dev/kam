@@ -78,6 +78,8 @@ type InteractionPayload struct {
 		TS       string      `json:"ts"`
 		ThreadTS string      `json:"thread_ts"`
 		Files    []slackFile `json:"files"`
+		// Blocks are the message's own, sent with a press of a message others see too.
+		Blocks []support.H `json:"blocks"`
 	} `json:"message"`
 	View struct {
 		ID         string    `json:"id"`

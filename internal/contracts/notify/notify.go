@@ -72,6 +72,8 @@ type Note struct {
 	// SetAt is when the reminder was set, in the person's time zone, and Repeat how often it runs, such as one-time.
 	SetAt  time.Time
 	Repeat string
+	// Until is when what can be done with it, such as Snooze, stops: its reminder's next run brings fresh buttons.
+	Until time.Time
 	// WrittenAt is when its text was written, in the same zone. A snooze or a retry delivers it later, when the item
 	// may have moved on.
 	WrittenAt time.Time

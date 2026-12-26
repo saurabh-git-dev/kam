@@ -71,11 +71,11 @@ func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, to answerTo
 		} else {
 			blocks := slackAnswer(h.plug.Origin, text, answer.Text, link, to.Private)
 			if strings.HasPrefix(h.interactionURL(), "https://") {
-				blocks = append(blocks, reminderButtons(answer.Actions, to.Here)...)
+				blocks = append(blocks, reminderButtons(answer.Actions, to.Here, time.Now())...)
 				blocks = append(blocks, choiceButtons(answer.Chat, answer.Choices, to.Here, time.Now())...)
 				// An answer that set a reminder only confirms it, which tells the channel nothing, nor does a question.
 				if to.Private && to.Here != nil && len(answer.Actions) == 0 && len(answer.Choices) == 0 {
-					blocks = append(blocks, shareButton(answer.Chat, *to.Here))
+					blocks = append(blocks, shareButton(answer.Chat, *to.Here, time.Now()))
 				}
 			}
 			message["text"], message["blocks"] = support.Cut(answer.Text, 300), blocks

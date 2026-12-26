@@ -131,7 +131,7 @@ func noteBlocks(origin string, note notify.Note, now time.Time) []support.H {
 	if strings.HasPrefix(origin, "https://") {
 		buttons := []support.H{{"type": "button", "action_id": "pilot_open", "text": kit.Plain(open), "url": origin + note.Path}}
 		if note.Run != 0 {
-			buttons = append(buttons, snoozeButton(note.Run))
+			buttons = append(buttons, snoozeButton(note.Run, note.Until))
 		}
 		blocks = append(blocks, support.H{"type": "actions", "elements": buttons})
 		if note.Item != nil {

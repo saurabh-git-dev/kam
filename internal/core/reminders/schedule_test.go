@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func date(s string) time.Time {
@@ -137,6 +139,25 @@ func TestWords(t *testing.T) {
 		}
 		if got := s.Words(); got != want {
 			t.Errorf("%s: %q, want %q", raw, got, want)
+		}
+	}
+}
+
+// A run's buttons work until its reminder's next run, and a week at most.
+func TestNoteUntil(t *testing.T) {
+	now := time.Date(2027, 1, 11, 9, 0, 0, 0, time.UTC)
+	tomorrow := now.Add(24 * time.Hour)
+	for _, c := range []struct {
+		next pgtype.Timestamptz
+		want time.Time
+	}{
+		{pgtype.Timestamptz{Time: tomorrow, Valid: true}, tomorrow},
+		{pgtype.Timestamptz{}, now.Add(noteLife)},
+		{pgtype.Timestamptz{Time: now.Add(30 * 24 * time.Hour), Valid: true}, now.Add(noteLife)},
+		{pgtype.Timestamptz{Time: now.Add(-time.Hour), Valid: true}, now.Add(noteLife)},
+	} {
+		if got := noteUntil(c.next, now); !got.Equal(c.want) {
+			t.Errorf("next %v: %v, want %v", c.next.Time, got, c.want)
 		}
 	}
 }

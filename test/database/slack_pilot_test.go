@@ -975,7 +975,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	clickCalls = 2
 	click("UOWNER", got[1], "Share in channel", "shared by", "Releases go out on Thursdays")
 	clickCalls = 1
-	if calls[0].body["channel"] != "C123" || strings.Contains(calls[0].raw, "/pilot") || !strings.Contains(calls[1].raw, "Shared in the channel") {
+	if calls[0].body["channel"] != "C123" || strings.Contains(calls[0].raw, "/pilot") || !strings.Contains(calls[1].raw, "Shared in the channel") || !strings.Contains(calls[1].raw, `"replace_original":true`) {
 		t.Fatalf("the answer was not shared: %v", calls)
 	}
 
@@ -1060,8 +1060,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if reason := query("SELECT x.reason FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id WHERE r.title='Release check' ORDER BY x.id DESC LIMIT 1"); !strings.Contains(reason, "Slack: posted to the person's direct message") {
 		t.Fatalf("the run does not say where it went: %q", reason)
 	}
-	// The direct message snoozes its run.
-	click("UOWNER", posted[1], "Snooze 10 min", "Snoozed. It comes back in 10 min")
+	// The direct message becomes what happened, without its buttons: the run comes back as a message of its own.
+	click("UOWNER", posted[1], "Snooze 10 min", "Snoozed. It comes back in 10 min", `"replace_original":true`)
 
 	// Under Pilot's answer, buttons change the reminder at once, and only for the person whose it is.
 	if !strings.Contains(madeAnswer.raw, "Change time") || !strings.Contains(madeAnswer.raw, "To me directly") {
