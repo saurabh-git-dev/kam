@@ -1,6 +1,7 @@
 package reminders
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/url"
@@ -86,15 +87,21 @@ type Channel struct {
 	Default bool `json:"byDefault" doc:"Whether reminders that name no channels go here."`
 	// Can are what it can do with a reminder, as the channel declares it.
 	Can []string `json:"can" enum:"notes,place,thread,mention,only_me,only_me_kept,actions,update,rich_text" doc:"What it can do with a reminder, such as only_me: show it where it was asked to you alone."`
+	// Why says why it can't reach the person now, with what to do about it; empty when it can.
+	Why string `json:"why" doc:"Why it can't reach you now, and what to do about it. Empty when it can."`
 }
 
-// Channels are the channels besides the inbox that the person can send reminders to now.
+// Channels are the channels besides the inbox that send reminders, each with why it can't reach the person now.
 func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, error) {
-	found, err := s.Queries.UsableChannels(ctx, queries.UsableChannelsParams{Person: person, Kinds: noteKinds()})
+	shown, err := s.Queries.ShownChannels(ctx, noteKinds())
 	if err != nil {
 		return nil, err
 	}
-	all, err := s.ready(ctx, found)
+	found, err := s.Queries.UsableChannels(ctx, queries.UsableChannelsParams{Person: person, Kinds: shown})
+	if err != nil {
+		return nil, err
+	}
+	usable, err := s.ready(ctx, found)
 	if err != nil {
 		return nil, err
 	}
@@ -102,10 +109,17 @@ func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, err
 	if err != nil {
 		return nil, err
 	}
-	list := make([]Channel, len(all))
-	for i, kind := range all {
+	list := make([]Channel, len(shown))
+	for i, kind := range shown {
 		channel, _ := notify.Lookup(kind)
-		list[i] = Channel{Key: kind, Name: channel.Name, Default: slices.Contains(defaults, kind), Can: capabilityNames(channel)}
+		why, err := s.reach(ctx, kind, person)
+		if err != nil {
+			return nil, err
+		}
+		if why == "" && !slices.Contains(usable, kind) {
+			why = "You can't get reminders in " + channel.Name + " now."
+		}
+		list[i] = Channel{Key: kind, Name: channel.Name, Default: why == "" && slices.Contains(defaults, kind), Can: capabilityNames(channel), Why: why}
 	}
 	return list, nil
 }
@@ -121,32 +135,19 @@ func (s Service) reach(ctx context.Context, kind string, person uuid.UUID) (stri
 // cantReach refuses a channel the person can't get reminders in, saying why and what they can choose instead: the
 // channels that reach them now, of those not chosen already.
 func (s Service) cantReach(ctx context.Context, person uuid.UUID, kind string, chosen []string) error {
-	why, err := s.reach(ctx, kind, person)
-	if err != nil {
-		return err
-	}
-	if why == "" {
-		why = "You can't get reminders in " + kind + "."
-		if channel, ok := notify.Lookup(kind); ok {
-			why = "You can't get reminders in " + channel.Name + "."
-		}
-	}
 	all, err := s.Channels(ctx, person)
 	if err != nil {
 		return err
 	}
+	why := "There is no channel " + kind + " that sends reminders."
 	instead, names := []string{}, []string{}
 	for _, one := range all {
-		if slices.Contains(chosen, one.Key) {
-			continue
+		switch {
+		case one.Key == kind:
+			why = cmp.Or(one.Why, "You can't get reminders in "+one.Name+" now.")
+		case one.Why == "" && !slices.Contains(chosen, one.Key):
+			instead, names = append(instead, one.Key), append(names, one.Name)
 		}
-		if other, err := s.reach(ctx, one.Key, person); err != nil || other != "" {
-			if err != nil {
-				return err
-			}
-			continue
-		}
-		instead, names = append(instead, one.Key), append(names, one.Name)
 	}
 	detail := why + " Nothing was saved."
 	switch len(names) {

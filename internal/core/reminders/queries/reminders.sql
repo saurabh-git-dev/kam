@@ -86,6 +86,10 @@ VALUES(sqlc.arg(reminder)::uuid,sqlc.arg(person)::uuid,sqlc.arg(due_at)::timesta
 ON CONFLICT (reminder_id,due_at) DO NOTHING
 RETURNING id;
 
+-- name: ShownChannels :many
+-- Of these channels, those this kam shows, whether or not the person can use them now.
+SELECT provider FROM notification_providers WHERE NOT hidden AND NOT keeps AND provider=ANY(sqlc.arg(kinds)::text[]) ORDER BY provider;
+
 -- name: UsableChannels :many
 -- Of these channels, those the person can get messages in now: switched on, and with their account where the channel
 -- needs one. With none named, their default reminder channels: their own place's choice, else everyone's.

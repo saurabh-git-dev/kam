@@ -177,7 +177,15 @@ describe("The Reminders page", () => {
             next: [new Date().toISOString()],
         })
         vi.spyOn(remindersApi, "reminderChannels").mockResolvedValue({
-            items: [{ key: "email", name: "Email", byDefault: true }],
+            items: [
+                { key: "email", name: "Email", byDefault: true, why: "" },
+                {
+                    key: "web",
+                    name: "Web push",
+                    byDefault: false,
+                    why: "You have no browser set up.",
+                },
+            ],
             next: "",
         } as never)
         const add = vi.spyOn(remindersApi, "addReminder").mockResolvedValue(reminder())
@@ -206,6 +214,12 @@ describe("The Reminders page", () => {
         )
         fireEvent.click(screen.getByRole("button", { name: "Next", hidden: true }))
         expect(await screen.findByText(/and Email, your default reminder channels/)).toBeTruthy()
+        // A channel that can't reach the person is greyed out, with why.
+        expect(screen.getByRole("button", { name: "Web push", hidden: true })).toHaveProperty(
+            "disabled",
+            true,
+        )
+        expect(screen.getByText("You have no browser set up.")).toBeTruthy()
         fireEvent.click(screen.getByRole("button", { name: "Create reminder", hidden: true }))
         await waitFor(() =>
             expect(add).toHaveBeenCalledWith({

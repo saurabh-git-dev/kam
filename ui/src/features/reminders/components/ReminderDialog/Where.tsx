@@ -48,7 +48,8 @@ export function Where({ form, workspace }: { form: ReminderForm; workspace: stri
                         <Pill
                             key={one.key}
                             on={on}
-                            disabled={false}
+                            // One that can't reach you can only be taken off.
+                            disabled={!!one.why && !on}
                             onClick={() =>
                                 change({
                                     channels: on
@@ -62,6 +63,13 @@ export function Where({ form, workspace }: { form: ReminderForm; workspace: stri
                     )
                 })}
             </div>
+            {list
+                .filter((one) => one.why)
+                .map((one) => (
+                    <p key={one.key} className="text-xs text-muted">
+                        <span className="font-medium text-foreground">{one.name}:</span> {one.why}
+                    </p>
+                ))}
             <p className="text-xs text-muted">
                 {whereText(draft, list)}{" "}
                 <AppLink className="text-accent" href="/settings/notifications">

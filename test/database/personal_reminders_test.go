@@ -295,6 +295,16 @@ func TestReminderDeliveries(t *testing.T) {
 	if err := db.QueryRow(ctx, `SELECT count(*) FROM reminders WHERE person_id=$1 AND title='No push'`, person).Scan(&saved); err != nil || saved != 0 {
 		t.Fatalf("a refused reminder was saved: %d %v", saved, err)
 	}
+	// The list of channels has the one that can't reach the person too, with why, and not as a default.
+	list, err := s.Channels(ctx, person)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, one := range list {
+		if one.Key == "web" && (one.Why == "" || one.Default) || one.Key == "email" && (one.Why != "" || !one.Default) {
+			t.Fatalf("channels: %+v", list)
+		}
+	}
 	s.Reach = nil
 	webOnly := []string{"web"}
 	if _, err := s.Edit(ctx, person, r.ID, reminders.Change{Channels: &webOnly}); err != nil {
