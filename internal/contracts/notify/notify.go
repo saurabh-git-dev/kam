@@ -38,8 +38,9 @@ type Channel struct {
 	// SendNote, when set, sends a person a note of their own, such as a reminder they set. A channel without it gets
 	// no reminders.
 	SendNote func(p *provider.Plug) func(ctx context.Context, person uuid.UUID, note Note) Outcome
-	// PlaceName, when set, says in words a place the channel posts notes in for everyone, such as "#general · thread".
-	PlaceName func(place json.RawMessage) string
+	// PlaceName, when set, says in words a place the channel posts notes in for everyone, such as "#general", or
+	// "#general · thread" when the note goes into the conversation it was asked in.
+	PlaceName func(place json.RawMessage, thread bool) string
 }
 
 // Note is a message of a person's own, such as a reminder: a title, Markdown, and the path in kam it leads to.
@@ -53,9 +54,11 @@ type Note struct {
 	// Run is the run of the reminder it is, which buttons such as Snooze act on.
 	Run int64
 	// Place is where the channel posts it for everyone there, as the channel itself gave it when it was asked there;
-	// empty sends it to the person alone. Mention are the names the post mentions besides the person.
+	// empty sends it to the person alone. Mention are the names the post mentions besides the person. Thread posts it
+	// into the conversation it was asked in, where the channel has one, instead of the channel itself.
 	Place   json.RawMessage
 	Mention []string
+	Thread  bool
 	// Item is the work item it is about, only while the person may read it.
 	Item *NoteItem
 	// SetAt is when the reminder was set, in the person's time zone, and Repeat how often it runs, such as one-time.

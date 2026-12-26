@@ -994,17 +994,17 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("a failed answer lost the reason or the buttons: %v", got)
 	}
 
-	// "Remind us here" in a thread posts the reminder there for everyone: Pilot says so, and the bot gives the place.
+	// "Remind us in this thread" posts the reminder there for everyone: Pilot says so, and the bot gives the place.
 	callsLock.Lock()
 	modelFails = false
-	remindHere = `{"kind":"note","title":"Release check","body":"Check the release","schedule":{"kind":"once","at":"2030-01-10T09:00"},"post_here":true,"mention":["Alex Guest"]}`
+	remindHere = `{"kind":"note","title":"Release check","body":"Check the release","schedule":{"kind":"once","at":"2030-01-10T09:00"},"post_here":true,"in_thread":true,"mention":["Alex Guest"]}`
 	callsLock.Unlock()
 	thread = "1700000500.000001"
 	replies = `{"ok":true,"messages":[]}`
 	say("UOWNER", "remind us here to check the release on 10 Jan with <@UALEX>", `"name":"eyes"`)
 	madeAnswer := answered(`"name":"white_check_mark"`)[1]
 	place := query("SELECT places::text FROM reminders WHERE title='Release check'")
-	if !strings.Contains(place, `"channel": "C123"`) || !strings.Contains(place, `"thread": "1700000500.000001"`) || !strings.Contains(place, `"Alex Guest": "UALEX"`) || !strings.Contains(place, `"mention": ["Alex Guest"]`) {
+	if !strings.Contains(place, `"channel": "C123"`) || !strings.Contains(place, `"thread": "1700000500.000001"`) || !strings.Contains(place, `"Alex Guest": "UALEX"`) || !strings.Contains(place, `"mention": ["Alex Guest"]`) || !strings.Contains(place, `"thread": true`) {
 		t.Fatalf("the reminder does not post in the thread: %s", place)
 	}
 	thread = ""
@@ -1035,6 +1035,14 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if len(posted) != 1 || posted[0].body["channel"] != "C123" || posted[0].body["thread_ts"] != "1700000500.000001" ||
 		!strings.Contains(posted[0].raw, `\u003c@UOWNER\u003e \u003c@UALEX\u003e ⏰`) || strings.Contains(posted[0].raw, "/pilot") || strings.Contains(posted[0].raw, "/reminders") {
 		t.Fatalf("the reminder was not posted in its thread: %v", posted)
+	}
+	// Without the thread asked for, it posts in the channel itself.
+	if _, err := db.Exec(ctx, `UPDATE reminders SET places=jsonb_set(places, '{slack,thread}', 'false') WHERE title='Release check'`); err != nil {
+		t.Fatal(err)
+	}
+	posted = deliver()
+	if len(posted) != 1 || posted[0].body["channel"] != "C123" || posted[0].body["thread_ts"] != nil {
+		t.Fatalf("the reminder was not posted in the channel: %v", posted)
 	}
 	threadGone = true
 	posted = deliver()

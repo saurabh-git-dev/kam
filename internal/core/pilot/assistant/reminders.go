@@ -23,7 +23,9 @@ const scheduleHelp = `The schedule as JSON. kind is once, day, week or month. at
 {"kind":"month","every":3,"days":[-6],"start":"2027-01-01","at":"09:00"} every 3 months, 5 days before the end
 {"kind":"once","at":"2027-01-10T09:00"} once`
 
-const postHereHelp = `Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say "remind us", "remind here" or "remind the team", when they name someone else ("remind @Alex"), and when they ask in a channel without saying "me". "Remind me" goes only to them: leave it out. It works only when they asked in a chat channel or thread that ` + product.Name + `'s bot is in; in ` + product.Name + `, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again`
+const postHereHelp = `Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say "remind us", "remind here" or "remind the team", when they name someone else ("remind @Alex"), and when they ask in a channel without saying "me". "Remind me" goes only to them: leave it out. It works only when they asked in a chat channel or thread that ` + product.Name + `'s bot is in; in ` + product.Name + `, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again`
+
+const inThreadHelp = `Only with post_here: posts it as a reply in the thread where they asked instead of in the channel itself, which is the usual place. Set it only when their words ask for the thread, such as "in this thread", "reply here" or "under this message"; "remind us here" or "in this channel" means the channel`
 
 const mentionOthersHelp = "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned"
 
@@ -41,6 +43,7 @@ func reminderFields() map[string]any {
 		"item":        text("The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off"),
 		"post_here":   flag(postHereHelp),
 		"mention":     texts(mentionOthersHelp),
+		"in_thread":   flag(inThreadHelp),
 		"other_items": texts("When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap"),
 	}
 }
@@ -180,7 +183,7 @@ func reminderLine(r reminders.Reminder, address string) string {
 		b.WriteString("\n  Channels: inbox, " + strings.Join(r.Channels, ", "))
 	}
 	if r.Place != nil {
-		b.WriteString("\n  Posted for everyone in " + r.Place.Name + ", where it was asked, mentioning the person")
+		b.WriteString("\n  Posted for everyone in " + r.Place.Name + ", mentioning the person")
 	} else {
 		b.WriteString("\n  Goes to the person alone")
 	}
@@ -230,6 +233,7 @@ type reminderInput struct {
 	Item     *string          `json:"item"`
 	PostHere *bool            `json:"post_here"`
 	Mention  *[]string        `json:"mention"`
+	InThread *bool            `json:"in_thread"`
 	Others   []string         `json:"other_items"`
 }
 
@@ -239,13 +243,16 @@ func (in reminderInput) change(who Caller) (reminders.Change, error) {
 	if in.Mention != nil && (in.PostHere == nil || !*in.PostHere) {
 		return ch, inputError("mention goes with post_here: true.")
 	}
+	if in.InThread != nil && *in.InThread && (in.PostHere == nil || !*in.PostHere) {
+		return ch, inputError("in_thread goes with post_here: true.")
+	}
 	if in.PostHere != nil {
 		places := map[string]json.RawMessage{}
 		if *in.PostHere {
 			if who.Here.Kind == "" {
 				return ch, inputError("Nothing can be posted where the person asked: only a chat channel or thread that " + product.Name + "'s bot is in takes a reminder for everyone, not " + product.Name + " itself, MCP or a direct message. Leave post_here out, so it goes to the person alone, and tell them so.")
 			}
-			places[who.Here.Kind] = reminders.PostedAt(who.Here.Place, value(in.Mention))
+			places[who.Here.Kind] = reminders.PostedAt(who.Here.Place, value(in.Mention), in.InThread != nil && *in.InThread)
 		}
 		ch.Places = &places
 	}

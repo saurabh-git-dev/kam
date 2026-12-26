@@ -40,7 +40,7 @@ func (c chatCore) SetReminderPlace(ctx context.Context, person, reminder uuid.UU
 	}
 	delete(places, c.kind)
 	if place != nil {
-		places[c.kind] = reminders.PostedAt(place, nil)
+		places[c.kind] = reminders.PostedAt(place, nil, false)
 	}
 	return c.reminder(c.s.Reminders.Edit(ctx, person, reminder, reminders.Change{Places: &places}))
 }

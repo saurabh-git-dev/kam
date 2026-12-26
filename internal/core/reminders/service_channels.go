@@ -138,7 +138,7 @@ func (s Service) Deliver(ctx context.Context) error {
 			if place, ok := places[kind]; ok {
 				var at postedAt
 				if json.Unmarshal(place, &at) == nil {
-					one.Place, one.Mention = at.At, at.Mention
+					one.Place, one.Mention, one.Thread = at.At, at.Mention, at.Thread
 				}
 			}
 			out := s.Send(ctx, kind, run.PersonID, one)

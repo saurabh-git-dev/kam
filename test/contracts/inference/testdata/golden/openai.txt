@@ -802,6 +802,10 @@ Content-Type: application/json
             "description": "The last date it runs, such as 2027-06-30. Leave out for no end",
             "type": "string"
           },
+          "in_thread": {
+            "description": "Only with post_here: posts it as a reply in the thread where they asked instead of in the channel itself, which is the usual place. Set it only when their words ask for the thread, such as \"in this thread\", \"reply here\" or \"under this message\"; \"remind us here\" or \"in this channel\" means the channel",
+            "type": "boolean"
+          },
           "item": {
             "description": "The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off",
             "type": "string"
@@ -833,7 +837,7 @@ Content-Type: application/json
             "type": "boolean"
           },
           "post_here": {
-            "description": "Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
+            "description": "Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -890,6 +894,10 @@ Content-Type: application/json
             "description": "The reminder's ID, from list_reminders",
             "type": "string"
           },
+          "in_thread": {
+            "description": "Only with post_here: posts it as a reply in the thread where they asked instead of in the channel itself, which is the usual place. Set it only when their words ask for the thread, such as \"in this thread\", \"reply here\" or \"under this message\"; \"remind us here\" or \"in this channel\" means the channel",
+            "type": "boolean"
+          },
           "item": {
             "description": "The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off",
             "type": "string"
@@ -913,7 +921,7 @@ Content-Type: application/json
             "type": "boolean"
           },
           "post_here": {
-            "description": "Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
+            "description": "Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -1855,6 +1863,10 @@ Content-Type: application/json
             "description": "The last date it runs, such as 2027-06-30. Leave out for no end",
             "type": "string"
           },
+          "in_thread": {
+            "description": "Only with post_here: posts it as a reply in the thread where they asked instead of in the channel itself, which is the usual place. Set it only when their words ask for the thread, such as \"in this thread\", \"reply here\" or \"under this message\"; \"remind us here\" or \"in this channel\" means the channel",
+            "type": "boolean"
+          },
           "item": {
             "description": "The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off",
             "type": "string"
@@ -1886,7 +1898,7 @@ Content-Type: application/json
             "type": "boolean"
           },
           "post_here": {
-            "description": "Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
+            "description": "Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -1943,6 +1955,10 @@ Content-Type: application/json
             "description": "The reminder's ID, from list_reminders",
             "type": "string"
           },
+          "in_thread": {
+            "description": "Only with post_here: posts it as a reply in the thread where they asked instead of in the channel itself, which is the usual place. Set it only when their words ask for the thread, such as \"in this thread\", \"reply here\" or \"under this message\"; \"remind us here\" or \"in this channel\" means the channel",
+            "type": "boolean"
+          },
           "item": {
             "description": "The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off",
             "type": "string"
@@ -1966,7 +1982,7 @@ Content-Type: application/json
             "type": "boolean"
           },
           "post_here": {
-            "description": "Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
+            "description": "Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {

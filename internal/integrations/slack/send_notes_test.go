@@ -42,8 +42,11 @@ func TestReminderNoteSaysWhatItIs(t *testing.T) {
 	if got := setWords(now.AddDate(0, 0, -1), now); got != "yesterday at 13:00" {
 		t.Errorf("a day ago is %q", got)
 	}
-	if got := placeName(json.RawMessage(`{"channel":"C1","name":"general","thread":"1.000001"}`)); got != "#general · thread" {
+	if got := placeName(json.RawMessage(`{"channel":"C1","name":"general","thread":"1.000001"}`), true); got != "#general · thread" {
 		t.Errorf("a thread is named %q", got)
+	}
+	if got := placeName(json.RawMessage(`{"channel":"C1","name":"general","thread":"1.000001"}`), false); got != "#general" {
+		t.Errorf("the channel is named %q", got)
 	}
 	note.Mention = []string{"Alex Guest", "Sam"}
 	thread, _ := json.Marshal(threadNoteBlocks("https://kam.example", note, threadPlace{Channel: "C1", People: map[string]string{"Alex Guest": "UALEX"}}, "UOWNER"))

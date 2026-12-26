@@ -110,7 +110,7 @@ func placeOf(places map[string]json.RawMessage) *Place {
 			name := channel.Name
 			var at postedAt
 			if channel.PlaceName != nil && json.Unmarshal(places[kind], &at) == nil {
-				if named := channel.PlaceName(at.At); named != "" {
+				if named := channel.PlaceName(at.At, at.Thread); named != "" {
 					name = named
 				}
 			}
@@ -139,15 +139,16 @@ func nonNil[T any](list []T) []T {
 }
 
 // postedAt is a place as core keeps it: the channel's own value, which core never reads, and the names the post
-// mentions besides the owner.
+// mentions besides the owner. Thread posts into the conversation it was asked in rather than the channel itself.
 type postedAt struct {
 	At      json.RawMessage `json:"at"`
 	Mention []string        `json:"mention,omitempty"`
+	Thread  bool            `json:"thread,omitempty"`
 }
 
-// PostedAt is a place to keep for a channel, with the names its post mentions.
-func PostedAt(at json.RawMessage, mention []string) json.RawMessage {
-	place := postedAt{At: at}
+// PostedAt is a place to keep for a channel, with the names its post mentions, in the channel itself or its thread.
+func PostedAt(at json.RawMessage, mention []string, thread bool) json.RawMessage {
+	place := postedAt{At: at, Thread: thread}
 	for _, name := range mention {
 		name = strings.Join(strings.Fields(strings.TrimPrefix(strings.TrimSpace(name), "@")), " ")
 		if name != "" && len([]rune(name)) <= 80 && len(place.Mention) < 10 && !slices.Contains(place.Mention, name) {

@@ -73,7 +73,7 @@ func (h Hub) deliverNote(ctx context.Context, person uuid.UUID, note notify.Note
 		}
 		message := support.H{"channel": place.Channel, "text": note.Title, "blocks": threadNoteBlocks(h.plug.Origin, note, place, member),
 			"unfurl_links": false, "unfurl_media": false}
-		if MessageTS.MatchString(place.Thread) {
+		if note.Thread && MessageTS.MatchString(place.Thread) {
 			message["thread_ts"] = place.Thread
 		}
 		err := kit.Call(ctx, kit.Client, string(token), http.MethodPost, "chat.postMessage", message, nil)
@@ -220,8 +220,8 @@ func noteParts(text string) []string {
 	return append(parts, part.String())
 }
 
-// placeName says a thread place in words, such as "#general · thread".
-func placeName(raw json.RawMessage) string {
+// placeName says a place in words, such as "#general", or "#general · thread" for its thread.
+func placeName(raw json.RawMessage, thread bool) string {
 	var place threadPlace
 	if json.Unmarshal(raw, &place) != nil || place.Channel == "" {
 		return ""
@@ -230,7 +230,7 @@ func placeName(raw json.RawMessage) string {
 	if place.Name != "" {
 		name = "#" + place.Name
 	}
-	if place.Thread != "" {
+	if thread && place.Thread != "" {
 		name += " · thread"
 	}
 	return name
