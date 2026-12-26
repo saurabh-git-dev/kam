@@ -147,7 +147,7 @@ export function ReminderRow({
                             </AppLink>
                         )}
                     </div>
-                    {open && <RunHistory workspace={workspace} reminder={r.id} />}
+                    {open && <RunHistory workspace={workspace} reminder={r.id} chatId={r.chatId} />}
                 </details>
             )}
         </li>

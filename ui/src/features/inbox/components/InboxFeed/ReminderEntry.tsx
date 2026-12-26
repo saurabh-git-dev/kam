@@ -5,9 +5,9 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@kam/ui"
-import { AlarmClock, BellRing, Check, MessageSquare, Sparkles } from "@kam/ui/icons"
+import { AlarmClock, BellRing, Check, Sparkles } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
-import { Markdown } from "../../../../shared/editor/Markdown"
+import { LongText } from "../../../../shared/components/LongText"
 import { fullText, timeText } from "../../../../shared/lib/dates"
 import { shownAt, type ReminderEntry, type ReminderInbox } from "../../hooks/useReminderInbox"
 
@@ -42,18 +42,7 @@ export function ReminderEntryRow({ entry, inbox }: { entry: ReminderEntry; inbox
                         >
                             {entry.title}
                         </AppLink>
-                        <div className="text-sm">
-                            <Markdown text={entry.body} />
-                        </div>
-                        {entry.chatId && (
-                            <AppLink
-                                className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-accent"
-                                href={"/pilot?chat=" + entry.chatId}
-                            >
-                                <MessageSquare size={13} />
-                                Open chat
-                            </AppLink>
-                        )}
+                        <LongText text={entry.body} chatId={entry.chatId} />
                     </div>
                 </div>
                 <time

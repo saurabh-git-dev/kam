@@ -4,7 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 import { reminderRunsOptions } from "../../../shared/api/hooks/reminders"
 import { ErrorText } from "../../../shared/components/ErrorText"
 import { LoadingRows } from "../../../shared/components/Loading"
-import { Markdown } from "../../../shared/editor/Markdown"
+import { LongText } from "../../../shared/components/LongText"
 import { fullText } from "../../../shared/lib/dates"
 import { StatusIcon, type Tone } from "../../settings/SettingsParts"
 
@@ -17,7 +17,7 @@ export const tones: Record<string, [Tone, string]> = {
 
 export const dollars = (cost: number) => "$" + cost.toFixed(cost < 0.01 ? 4 : 2)
 
-function RunLine({ run }: { run: Run }) {
+function RunLine({ run, chatId }: { run: Run; chatId?: string | null }) {
     const [tone, label] = tones[run.status]
     return (
         <li className="grid gap-1 py-2">
@@ -27,9 +27,9 @@ function RunLine({ run }: { run: Run }) {
                 {run.cost > 0 && <span>· {dollars(run.cost)}</span>}
             </span>
             {run.status === "sent" ? (
-                <div className="text-sm">
-                    <Markdown text={run.body} />
-                    {run.reason && <p className="text-xs text-muted">{run.reason}</p>}
+                <div>
+                    <LongText text={run.body} chatId={chatId} />
+                    {run.reason && <p className="mt-1 text-xs text-muted">{run.reason}</p>}
                 </div>
             ) : (
                 <p className="text-sm text-muted">{run.reason || run.body}</p>
@@ -39,7 +39,15 @@ function RunLine({ run }: { run: Run }) {
 }
 
 /** What each run sent, the newest first. */
-export function RunHistory({ workspace, reminder }: { workspace: string; reminder: string }) {
+export function RunHistory({
+    workspace,
+    reminder,
+    chatId,
+}: {
+    workspace: string
+    reminder: string
+    chatId?: string | null
+}) {
     const runs = useInfiniteQuery(reminderRunsOptions(workspace, reminder))
     if (runs.isPending) return <LoadingRows label="Loading runs" />
     if (runs.error) return <ErrorText error={runs.error} />
@@ -49,7 +57,7 @@ export function RunHistory({ workspace, reminder }: { workspace: string; reminde
         <div>
             <ol className="divide-y divide-line" aria-label="Runs">
                 {items.map((run) => (
-                    <RunLine key={run.id} run={run} />
+                    <RunLine key={run.id} run={run} chatId={chatId} />
                 ))}
             </ol>
             {runs.hasNextPage && (
