@@ -207,7 +207,8 @@ func (a *Answer) Once(ctx context.Context, category string) (err error) {
 		return err
 	}
 	defer func() { a.Asking.End(ctx, Ended(err)) }()
-	if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: a.Chat, Role: "user", Content: a.History[0].Content}); err != nil {
+	// The question is the last message: a chat that goes on has what came before it.
+	if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: a.Chat, Role: "user", Content: a.History[len(a.History)-1].Content}); err != nil {
 		return err
 	}
 	_, err = a.Run(ctx)

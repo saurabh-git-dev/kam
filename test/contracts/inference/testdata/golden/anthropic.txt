@@ -1066,6 +1066,25 @@ Content-Type: application/json
     {
       "input_schema": {
         "properties": {
+          "choices": {
+            "description": "2 to 4 short answers, up to 60 characters each, the one you'd suggest first",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "choices"
+        ],
+        "type": "object"
+      },
+      "name": "offer_choices",
+      "description": "Offer the person a few short answers to the question you end your answer with, shown as buttons; one pressed comes back as their reply. Use it when you need them to choose before you can go on, such as another channel when the one they asked for can't reach them. Each choice says in a few words what happens, such as: Send it to my inbox only. Then end your answer with the question in one sentence and wait."
+    },
+    {
+      "input_schema": {
+        "properties": {
           "query": {
             "type": "string"
           }
@@ -2172,6 +2191,25 @@ Content-Type: application/json
       },
       "name": "world_time",
       "description": "Show a moment in other time zones, with daylight saving applied: now, or a local time given in one zone. Use it instead of working out time differences yourself."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "choices": {
+            "description": "2 to 4 short answers, up to 60 characters each, the one you'd suggest first",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "choices"
+        ],
+        "type": "object"
+      },
+      "name": "offer_choices",
+      "description": "Offer the person a few short answers to the question you end your answer with, shown as buttons; one pressed comes back as their reply. Use it when you need them to choose before you can go on, such as another channel when the one they asked for can't reach them. Each choice says in a few words what happens, such as: Send it to my inbox only. Then end your answer with the question in one sentence and wait."
     }
   ],
   "stream": true

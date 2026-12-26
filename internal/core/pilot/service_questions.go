@@ -66,25 +66,32 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 	a := &Answer{Service: s, Who: who, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {}}
 	var actions []asked.Action
 	a.Did = func(action asked.Action) { actions = append(actions, action) }
+	var choices []string
+	a.Offer = func(offered []string) { choices = offered }
 	if a.Web, err = s.Web(ctx); err != nil {
 		return nil, err
 	}
 	if a.Outside, err = s.OutsideFor(ctx, who, false, nil); err != nil {
 		return nil, err
 	}
-	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
+	var earlier []assistant.Message
+	if question.Chat != uuid.Nil {
+		if earlier, err = s.goOnIn(ctx, question.Chat, person.ID); err != nil {
+			return nil, err
+		}
+		a.Chat = question.Chat
+	} else if err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
 		if a.Chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Category: question.Where.Kind, Archived: true}); err != nil {
 			return err
 		}
 		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: a.Chat, Title: ChatTitle(text)})
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, err
 	}
 	// Suggestions need their card, which the surface does not have. The person can go on in kam.
 	place := assistant.Elsewhere(question.Where.Name) + a.Web.Context() + a.Outside.Context()
-	a.History = []assistant.Message{assistant.Question(text, s.Today(ctx, person.ID), person.Name, names, nil, place, nil)}
+	a.History = append(earlier, assistant.Question(text, s.Today(ctx, person.ID), person.Name, names, nil, place, nil))
 	return func(ctx context.Context) {
 		ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
 		defer cancel()
@@ -92,16 +99,40 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		err := a.Once(ctx, kind)
 		late, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer done()
-		answer := asked.Answer{Chat: a.Chat, Text: a.Final, Actions: actions}
+		answer := asked.Answer{Chat: a.Chat, Text: a.Final, Actions: actions, Choices: choices}
 		if err != nil {
 			answer.Text, answer.Failed = WhyNoAnswer(err, kind), true
-			// Without an answer, the chat would only be an empty entry in the person's list.
-			if _, err := s.Queries.DeleteAIChat(late, queries.DeleteAIChatParams{ID: a.Chat, Actor: person.ID}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-				log.Print("The chat of a failed answer could not be deleted")
+			// Without an answer, a new chat would only be an empty entry in the person's list. One that went on keeps
+			// what came before.
+			if question.Chat == uuid.Nil {
+				if _, err := s.Queries.DeleteAIChat(late, queries.DeleteAIChatParams{ID: a.Chat, Actor: person.ID}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+					log.Print("The chat of a failed answer could not be deleted")
+				}
 			}
 		}
 		deliver(late, answer)
 	}, nil
+}
+
+// goOnIn is what came before in one of the person's chats, to go on in it: only one they may still open, whose last
+// answer is finished.
+func (s Service) goOnIn(ctx context.Context, chat, person uuid.UUID) ([]assistant.Message, error) {
+	gone := Refusal{Status: 404, Message: "That chat is no longer there. Ask again."}
+	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: chat, Actor: person})
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && about.Locked {
+		return nil, gone
+	}
+	if err != nil {
+		return nil, err
+	}
+	history, last, _, err := s.ChatHistory(ctx, chat, person, false, false)
+	if err != nil {
+		return nil, err
+	}
+	if last != "assistant" {
+		return nil, Refusal{Status: 409, Message: "Pilot is still answering there. Wait for it, then choose."}
+	}
+	return history, nil
 }
 
 // LastAnswer is the text of Pilot's last answer in one of the person's chats, as they read it in kam.

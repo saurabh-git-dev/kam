@@ -11,6 +11,7 @@ import { endings, Steps } from "../../PilotSteps"
 import { Suggestions } from "../../PilotSuggestions"
 import { RateAnswer } from "../../RateAnswer"
 import { dollars, tokens } from "../../../settings/components/PilotSettings/providers"
+import { Choices } from "./Choices"
 import { noteClass, pulseClass } from "./classes"
 import { Thoughts } from "./Thoughts"
 import { WebSources } from "./WebSources"
@@ -81,6 +82,7 @@ export function AnswerBody({
         for (; i < parts.length; i++) {
             const { step: done, thought } = parts[i]
             if (thought) thoughts.push(parts[i])
+            else if (done?.choices) continue
             else if (done && !done.suggests) steps.push(done)
             else break
         }
@@ -133,16 +135,22 @@ export function Answer({
     chat,
     retry,
     proceed,
+    choose,
+    busy,
 }: {
     entry: Entry
     workspace: string
     chat: string
     retry?: ReactNode
     proceed?: ReactNode
+    /** Sends a choice Pilot offered as the reply; only the latest answer has it. */
+    choose?: (choice: string) => void
+    busy?: boolean
 }) {
     return (
         <article className={answerClass} aria-label="Answer from Pilot">
             <AnswerBody parts={entry.parts} workspace={workspace} chat={chat} />
+            <Choices parts={entry.parts} choose={choose} busy={busy} />
             {entry.ending && (
                 <p className={noteClass}>
                     {endings[entry.ending]} {proceed} {retry}

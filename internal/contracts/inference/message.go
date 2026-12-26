@@ -113,6 +113,8 @@ type Step struct {
 	Repository string `json:"repository,omitempty"`
 	// Web marks a lookup on the web, whose pages may hold misleading instructions.
 	Web bool `json:"web,omitempty"`
+	// Choices are the answers Pilot offered the person to its question, which the surface shows as buttons.
+	Choices []string `json:"choices,omitempty"`
 }
 
 // The tools with which a model reads the web on its side, and the limits for one call. A page takes about this many

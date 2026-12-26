@@ -7,12 +7,15 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"kam/internal/contracts/assistant"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
+
+	"github.com/google/uuid"
 )
 
 // `/pilot ask` answers in Slack, where only the person who asked sees it. The same question and answer are a private
@@ -38,6 +41,8 @@ type answerTo struct {
 	Send    func(ctx context.Context, message support.H, failed bool) error
 	// Here is where a reminder asked for in the question can be posted for everyone, or nil where the bot can't post.
 	Here *threadPlace
+	// Chat goes on in one of the person's chats with Pilot, such as with the choice they pressed. Zero starts one.
+	Chat uuid.UUID
 }
 
 // threadPlace is where Slack posts a reminder for everyone there, as kam keeps it: the channel, the thread when
@@ -50,7 +55,7 @@ type threadPlace struct {
 }
 
 func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, to answerTo, text string) (func(context.Context), error) {
-	question := assistant.Question{Asker: person, Text: text, Where: assistant.Surface{Kind: Kind, Name: "Slack"}}
+	question := assistant.Question{Asker: person, Text: text, Chat: to.Chat, Where: assistant.Surface{Kind: Kind, Name: "Slack"}}
 	if to.Here != nil {
 		place, err := json.Marshal(to.Here)
 		if err != nil {
@@ -67,8 +72,9 @@ func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, to answerTo
 			blocks := slackAnswer(h.plug.Origin, text, answer.Text, link, to.Private)
 			if strings.HasPrefix(h.interactionURL(), "https://") {
 				blocks = append(blocks, reminderButtons(answer.Actions, to.Here)...)
-				// An answer that set a reminder only confirms it, which tells the channel nothing.
-				if to.Private && to.Here != nil && len(answer.Actions) == 0 {
+				blocks = append(blocks, choiceButtons(answer.Chat, answer.Choices, to.Here, time.Now())...)
+				// An answer that set a reminder only confirms it, which tells the channel nothing, nor does a question.
+				if to.Private && to.Here != nil && len(answer.Actions) == 0 && len(answer.Choices) == 0 {
 					blocks = append(blocks, shareButton(answer.Chat, *to.Here))
 				}
 			}

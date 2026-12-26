@@ -24,6 +24,8 @@ type Service interface {
 type Question struct {
 	Asker Asker
 	Text  string
+	// Chat goes on in one of the asker's chats, such as with the choice they pressed. Zero starts a new one.
+	Chat uuid.UUID
 	// Where is the place it was asked. Its chat in kam starts archived.
 	Where Surface
 }
@@ -54,6 +56,9 @@ type Answer struct {
 	Failed bool
 	// Actions are what Pilot did while answering, which the surface may offer buttons for.
 	Actions []Action
+	// Choices are the answers Pilot offered to the question it ends with. The surface shows them as buttons, and one
+	// pressed goes on in the same chat as the person's reply.
+	Choices []string
 }
 
 // Action is a reminder Pilot made or changed for the person while answering.

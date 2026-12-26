@@ -122,6 +122,8 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                             workspace={workspace}
                             chat={id}
                             retry={entry === latest && !answer && retry}
+                            choose={entry === latest && !answer && !chat.working ? ask : undefined}
+                            busy={send.isPending}
                             proceed={
                                 entry === latest &&
                                 !answer &&

@@ -76,6 +76,9 @@ type Caller struct {
 	Here Here
 	// Did hears of each reminder a tool made or changed, for the surface's buttons. Nil where nobody listens.
 	Did func(asked.Action)
+	// Offer hears of the answers Pilot offered the person to choose from. Nil where the surface reads them from the
+	// chat's steps, as kam's own pages do.
+	Offer func([]string)
 }
 
 // Here is a place where the notification channel of that kind can post a reminder for everyone there.
@@ -173,7 +176,7 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime})
+var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices})
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders})

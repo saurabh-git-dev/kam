@@ -173,15 +173,22 @@ func TestSlackPilotMessages(t *testing.T) {
 	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	defer allOpen(t, &s)
 	var modelCalls int
-	modelFails, remindHere := false, ""
+	modelFails, remindHere, offered := false, "", ""
+	var lastModelBody string
 	s.AIHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		body, kind := `{"id":"claude-opus-5-5","type":"model"}`, "application/json"
 		if req.Method == http.MethodPost {
 			callsLock.Lock()
 			modelCalls++
-			fails, tool := modelFails, remindHere
-			remindHere = ""
+			fails, tool, choices := modelFails, remindHere, offered
+			remindHere, offered = "", ""
+			raw, _ := io.ReadAll(req.Body)
+			lastModelBody = string(raw)
 			callsLock.Unlock()
+			if choices != "" {
+				body = scripted("tool_use", block{"tool", "offer_choices", choices})
+				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+			}
 			if tool != "" {
 				body = scripted("tool_use", block{"tool", "create_reminder", tool})
 				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
@@ -1115,5 +1122,33 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	if query("SELECT (deleted_at IS NOT NULL)::text FROM reminders WHERE title='Release check'") != "true" {
 		t.Fatal("the reminder was not cancelled")
+	}
+
+	// When Pilot asks the person to choose, its answer has the choices as buttons and nothing to share. One pressed
+	// becomes the person's reply in the same chat: the answer says what they chose while Pilot works, then becomes
+	// Pilot's next answer, in place.
+	callsLock.Lock()
+	offered = `{"choices":["Send it by Slack","Only the inbox"]}`
+	callsLock.Unlock()
+	say("UOWNER", "remind me by email to file the expenses", `"name":"eyes"`)
+	question := answered(`"name":"white_check_mark"`)[1]
+	if !strings.Contains(question.raw, "Send it by Slack") || strings.Contains(question.raw, "Share in channel") {
+		t.Fatalf("the answer has no choices, or offers to share a question: %s", question.raw)
+	}
+	chats := query("SELECT count(*)::text FROM pilot_chats WHERE person_id=$1", owner)
+	clickCalls = 1
+	click("UOWNER", question, "Send it by Slack", "You chose: Send it by Slack", `"replace_original":true`)
+	next := answered("Releases go out on Thursdays")
+	if last := next[len(next)-1]; !strings.Contains(last.raw, `"replace_original":true`) || !strings.Contains(last.raw, "You asked: Send it by Slack") {
+		t.Fatalf("the next answer did not replace the question: %s", last.raw)
+	}
+	callsLock.Lock()
+	model := lastModelBody
+	callsLock.Unlock()
+	if !strings.Contains(model, "file the expenses") || !strings.Contains(model, "Send it by Slack") {
+		t.Fatalf("Pilot did not go on in the same chat: %s", model)
+	}
+	if got := query("SELECT count(*)::text FROM pilot_chats WHERE person_id=$1", owner); got != chats {
+		t.Fatalf("a choice started another chat: %s, was %s", got, chats)
 	}
 }

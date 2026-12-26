@@ -2,6 +2,7 @@ package inference
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 )
 
@@ -34,7 +35,7 @@ func TestWebSteps(t *testing.T) {
 		{Block{Kind: KindPage, ID: "p", URL: "https://a.example", Title: "A"}, Step{ID: "p", Text: "Read", URL: "https://a.example", Title: "A", Web: true}},
 		{Block{Kind: KindPage, ID: "p", URL: "javascript:alert(1)"}, Step{ID: "p", Text: "Tried to read a web page", Web: true}},
 	} {
-		if got := test.block.Step(); got != test.want {
+		if got := test.block.Step(); !reflect.DeepEqual(got, test.want) {
 			t.Errorf("%+v: got %+v", test.block, got)
 		}
 	}

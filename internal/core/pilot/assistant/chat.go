@@ -322,6 +322,13 @@ func Describe(call Call, result *Result) Step {
 	}
 	project := strings.ToUpper(short(input.Project))
 	switch call.Name {
+	case "offer_choices":
+		var offered struct{ Choices []string }
+		_ = json.Unmarshal(call.Input, &offered)
+		step.Text = "Offered a choice"
+		if result == nil || !result.Failed {
+			step.Choices, _ = Choices(offered.Choices)
+		}
 	case "search_items":
 		step.Text = "Searched work items for “" + short(input.Query) + "”"
 	case "search_wiki":
