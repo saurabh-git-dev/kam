@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"log"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"kam/internal/contracts/notify"
 	kit "kam/internal/libs/slack"
@@ -56,14 +58,36 @@ func (h Hub) deliverNote(ctx context.Context, person uuid.UUID, note notify.Note
 	return err
 }
 
-// noteBlocks is the note's linked title and, below it, its text, whose rich text elements Slack takes only inside a
-// rich_text block.
+// noteBlockLength is about as much text as Slack takes in one block.
+const noteBlockLength = 2900
+
+// noteBlocks is the note's linked title and, below it, its whole text, in as many rich_text blocks as it needs: Slack
+// takes rich text elements only inside one, and only so much text in each.
 func noteBlocks(origin string, note notify.Note) []support.H {
 	title := slackEscape(support.Cut(note.Title, 150))
 	blocks := []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": "*<" + origin + note.Path + "|" + title + ">*"}}}
-	text, _ := kit.CutMarkdown(note.Markdown, 2900)
-	if elements := kit.Markdown(text); len(elements) > 0 {
-		blocks = append(blocks, kit.RichBlock(elements...))
+	for _, part := range noteParts(note.Markdown) {
+		if elements := kit.Markdown(part); len(elements) > 0 {
+			blocks = append(blocks, kit.RichBlock(elements...))
+		}
 	}
 	return blocks
+}
+
+// noteParts splits the text at lines into parts that each fit a block. Only a single line longer than a block is cut.
+func noteParts(text string) []string {
+	var parts []string
+	var part strings.Builder
+	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
+		if part.Len() > 0 && utf8.RuneCountInString(part.String())+utf8.RuneCountInString(line)+1 > noteBlockLength {
+			parts = append(parts, part.String())
+			part.Reset()
+		}
+		if part.Len() > 0 {
+			part.WriteString("\n")
+		}
+		line, _ = kit.CutMarkdown(line, noteBlockLength)
+		part.WriteString(line)
+	}
+	return append(parts, part.String())
 }

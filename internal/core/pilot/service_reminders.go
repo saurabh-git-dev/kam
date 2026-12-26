@@ -126,9 +126,9 @@ func reminderPlace(turn reminders.PilotTurn, scope []string) string {
 	return b.String() + "\n"
 }
 
-// noticeLength is about as much as the channels show well. A longer answer is cut at a line and points to the chat,
-// which each channel links to.
-const noticeLength = 1000
+// noticeLength keeps even a full report whole. Only a longer answer is cut at a line and points to the chat, which
+// each channel links to.
+const noticeLength = 5000
 
 // notice is the answer as its notice shows it: whole, unless it is unusually long.
 func notice(text string) string {

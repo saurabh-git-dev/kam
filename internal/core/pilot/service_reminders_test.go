@@ -22,7 +22,11 @@ func TestNoticeKeepsAShortAnswerWhole(t *testing.T) {
 	if got := notice(short); got != short {
 		t.Errorf("a short answer was changed:\n%s", got)
 	}
-	long := "Lots due today.\n" + strings.Repeat("- ATL-1 a line of work that goes on for a while\n", 40)
+	report := "Week of 19–26 Dec.\n" + strings.Repeat("- ATL-1 a line of work that goes on for a while\n", 40)
+	if got := notice(report); got != strings.TrimSpace(report) {
+		t.Errorf("a weekly report of %d runes was cut:\n%s", len([]rune(report)), got)
+	}
+	long := "Lots due today.\n" + strings.Repeat("- ATL-1 a line of work that goes on for a while\n", 150)
 	got := notice(long)
 	if !strings.HasSuffix(got, "… _The rest is in the chat._") || len([]rune(got)) > noticeLength+40 {
 		t.Errorf("a long answer was not cut with a pointer to the chat (%d runes):\n%s", len([]rune(got)), got)
