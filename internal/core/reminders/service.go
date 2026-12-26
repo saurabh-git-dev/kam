@@ -33,7 +33,12 @@ const (
 var ErrNotFound = errors.New("that reminder does not exist")
 
 // Refusal is a value the person or the model has to change, with the field it is about.
-type Refusal struct{ Field, Detail string }
+// Refusal is what can't be saved, and why. Nothing of the change is saved. Instead are the keys of what would work in
+// its place, such as the channels that can reach the person, for them to choose from.
+type Refusal struct {
+	Field, Detail string
+	Instead       []string
+}
 
 func (r Refusal) Error() string { return r.Field + ": " + r.Detail }
 
@@ -46,6 +51,9 @@ type Service struct {
 	Send func(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome
 	// Ready says whether a channel is set up in this kam; services.New hands the notifications' own.
 	Ready func(ctx context.Context, kind string) (bool, error)
+	// Reach says why a channel can't reach the person now, or "" when it can; services.New hands the notifications'
+	// own.
+	Reach func(ctx context.Context, kind string, person uuid.UUID) (string, error)
 }
 
 func NewService(a *app.App) Service {
@@ -98,7 +106,7 @@ type Change struct {
 
 func (s Service) Create(ctx context.Context, person uuid.UUID, in Input) (Reminder, error) {
 	if in.Kind != Note && in.Kind != Pilot {
-		return Reminder{}, Refusal{"kind", `kind must be "note" or "pilot"`}
+		return Reminder{}, Refusal{Field: "kind", Detail: `kind must be "note" or "pilot"`}
 	}
 	saved, err := s.check(ctx, person, in)
 	if err != nil {
@@ -119,7 +127,7 @@ func (s Service) Edit(ctx context.Context, person, id uuid.UUID, ch Change) (Rem
 		return Reminder{}, err
 	}
 	if r.DeletedAt.Valid {
-		return Reminder{}, Refusal{"id", "That reminder is deleted. Restore it first."}
+		return Reminder{}, Refusal{Field: "id", Detail: "That reminder is deleted. Restore it first."}
 	}
 	in := r.input()
 	apply(&in.Title, ch.Title)
@@ -238,7 +246,7 @@ func (s Service) Runs(ctx context.Context, person, id uuid.UUID, before *int64) 
 // Preview is a schedule in words and its next runs, for a reminder being written.
 func (s Service) Preview(ctx context.Context, person uuid.UUID, schedule Schedule, timeZone, endsOn string) (Preview, error) {
 	if err := schedule.Check(); err != nil {
-		return Preview{}, Refusal{"schedule", err.Error()}
+		return Preview{}, Refusal{Field: "schedule", Detail: err.Error()}
 	}
 	zone, err := s.zone(ctx, person, timeZone)
 	if err != nil {
@@ -256,7 +264,7 @@ func (s Service) zone(ctx context.Context, person uuid.UUID, name string) (*time
 	if name != "" {
 		zone, err := time.LoadLocation(name)
 		if err != nil {
-			return nil, Refusal{"timeZone", "That time zone is not known. Use a name such as Europe/Berlin."}
+			return nil, Refusal{Field: "timeZone", Detail: "That time zone is not known. Use a name such as Europe/Berlin."}
 		}
 		return zone, nil
 	}
@@ -273,7 +281,7 @@ func parseEnd(endsOn string) (*time.Time, error) {
 	}
 	t, err := time.Parse(dateLayout, endsOn)
 	if err != nil {
-		return nil, Refusal{"endsOn", "The end date must be a date such as 2027-06-30."}
+		return nil, Refusal{Field: "endsOn", Detail: "The end date must be a date such as 2027-06-30."}
 	}
 	return &t, nil
 }
@@ -295,7 +303,7 @@ func (s Service) check(ctx context.Context, person uuid.UUID, in Input) (checked
 	if in.Kind == Pilot {
 		if may, err := s.May(ctx, person, "ai.use"); err != nil || !may {
 			if err == nil {
-				err = Refusal{"kind", "Your role does not allow Pilot, so a reminder can only be a note."}
+				err = Refusal{Field: "kind", Detail: "Your role does not allow Pilot, so a reminder can only be a note."}
 			}
 			return out, err
 		}
@@ -309,7 +317,7 @@ func (s Service) check(ctx context.Context, person uuid.UUID, in Input) (checked
 		out.title = string([]rune(title)[:min(len([]rune(title)), titleLimit)])
 	}
 	if out.title == "" || len([]rune(out.title)) > titleLimit {
-		return out, Refusal{"title", "Give it a title of up to 120 characters."}
+		return out, Refusal{Field: "title", Detail: "Give it a title of up to 120 characters."}
 	}
 	out.body = strings.TrimSpace(in.Body)
 	if out.body == "" || len([]rune(out.body)) > 8000 {
@@ -317,10 +325,10 @@ func (s Service) check(ctx context.Context, person uuid.UUID, in Input) (checked
 		if in.Kind == Pilot {
 			what = "what Pilot should do"
 		}
-		return out, Refusal{"body", "Write " + what + ", up to 8000 characters."}
+		return out, Refusal{Field: "body", Detail: "Write " + what + ", up to 8000 characters."}
 	}
 	if len(in.Projects) > 0 && in.Kind != Pilot {
-		return out, Refusal{"projects", "Only a Pilot reminder has projects."}
+		return out, Refusal{Field: "projects", Detail: "Only a Pilot reminder has projects."}
 	}
 	projects, err := s.projects(ctx, person, in.Projects)
 	if err != nil {
@@ -328,7 +336,7 @@ func (s Service) check(ctx context.Context, person uuid.UUID, in Input) (checked
 	}
 	out.projects = projects
 	if err := in.Schedule.Check(); err != nil {
-		return out, Refusal{"schedule", err.Error()}
+		return out, Refusal{Field: "schedule", Detail: err.Error()}
 	}
 	if out.schedule, err = json.Marshal(in.Schedule); err != nil {
 		return out, err
@@ -378,7 +386,7 @@ func (s Service) projects(ctx context.Context, person uuid.UUID, keys []string) 
 	for _, key := range keys {
 		i := slices.IndexFunc(rows, func(r queries.ReadableProjectsRow) bool { return strings.EqualFold(r.Key, key) })
 		if i < 0 {
-			return nil, Refusal{"projects", "There is no project " + key + " that you can open."}
+			return nil, Refusal{Field: "projects", Detail: "There is no project " + key + " that you can open."}
 		}
 		if !slices.Contains(ids, rows[i].ID) {
 			ids = append(ids, rows[i].ID)
@@ -398,7 +406,13 @@ func (s Service) channels(ctx context.Context, person uuid.UUID, chosen []string
 	}
 	for _, one := range chosen {
 		if !slices.Contains(may, one) {
-			return nil, Refusal{"channels", "You can't send reminders to " + one + ". Connect it in your notification settings first."}
+			return nil, s.cantReach(ctx, person, one, chosen)
+		}
+		if why, err := s.reach(ctx, one, person); err != nil || why != "" {
+			if err != nil {
+				return nil, err
+			}
+			return nil, s.cantReach(ctx, person, one, chosen)
 		}
 		if !slices.Contains(out, one) {
 			out = append(out, one)
@@ -417,11 +431,11 @@ func (s Service) item(ctx context.Context, person uuid.UUID, key string, out *ch
 	project, number, _ := strings.Cut(key, "-")
 	n, err := strconv.Atoi(number)
 	if err != nil || project == "" {
-		return "", Refusal{"item", "Give a work item key such as ATL-42."}
+		return "", Refusal{Field: "item", Detail: "Give a work item key such as ATL-42."}
 	}
 	found, err := s.Queries.ReadableItem(ctx, queries.ReadableItemParams{Project: project, Number: int32(n), Person: person})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", Refusal{"item", "There is no work item " + key + " that you can open."}
+		return "", Refusal{Field: "item", Detail: "There is no work item " + key + " that you can open."}
 	}
 	if err != nil {
 		return "", err
@@ -436,14 +450,14 @@ func checkPlaces(places map[string]json.RawMessage) ([]byte, error) {
 	for kind, place := range places {
 		channel, ok := notify.Lookup(kind)
 		if !ok || !slices.Contains(noteKinds(), kind) || !channel.Has(notify.Place) {
-			return nil, Refusal{"places", "There is no channel " + kind + " that posts reminders where they were asked."}
+			return nil, Refusal{Field: "places", Detail: "There is no channel " + kind + " that posts reminders where they were asked."}
 		}
 		var at postedAt
 		if !json.Valid(place) || len(place) == 0 || place[0] != '{' || json.Unmarshal(place, &at) != nil {
-			return nil, Refusal{"places", "A place is an object."}
+			return nil, Refusal{Field: "places", Detail: "A place is an object."}
 		}
 		if refusal := placeRefusal(channel, at); refusal != "" {
-			return nil, Refusal{"places", refusal}
+			return nil, Refusal{Field: "places", Detail: refusal}
 		}
 	}
 	if places == nil {

@@ -95,6 +95,39 @@ func (s Service) ChannelReady(ctx context.Context, kind string) (bool, error) {
 	return s.Ready(ctx, kind, channel)
 }
 
+// Reach says why the channel of kind can't reach the person now, in words for them with what to do, or "" when it can:
+// core's own reasons first, then the channel's.
+func (s Service) Reach(ctx context.Context, kind string, person uuid.UUID) (string, error) {
+	channel, ok := notify.Lookup(kind)
+	if !ok {
+		return "There is no channel " + kind + ".", nil
+	}
+	row, err := s.Queries.ChannelFor(ctx, queries.ChannelForParams{Person: person, Provider: kind})
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && row.Hidden {
+		return "There is no channel " + kind + ".", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !row.Enabled {
+		return channel.Name + " is switched off in this kam. An admin can switch it on in Settings.", nil
+	}
+	ready, err := s.Ready(ctx, kind, channel)
+	if err != nil {
+		return "", err
+	}
+	if !ready {
+		return channel.Name + " isn't set up in this kam yet. An admin can set it up in Settings.", nil
+	}
+	if row.NeedsAccount && !row.HasAccount {
+		return "Your " + channel.Name + " account isn't linked to kam. Link it in your notification settings.", nil
+	}
+	if channel.Reaches == nil {
+		return "", nil
+	}
+	return channel.Reaches(s.ChannelPlug(kind))(ctx, person)
+}
+
 // SendNote sends a person's own note through a channel that can.
 func (s Service) SendNote(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome {
 	channel, ok := notify.Lookup(kind)
@@ -139,6 +172,11 @@ func (c channelCore) PushReady(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	return len(key) > 0, err
+}
+
+func (c channelCore) HasBrowser(ctx context.Context, person uuid.UUID) (bool, error) {
+	devices, err := c.s.Queries.PushDevices(ctx, queries.PushDevicesParams{PersonID: person})
+	return len(devices) > 0, err
 }
 
 func (c channelCore) DuePush(ctx context.Context) ([]uuid.UUID, error) {

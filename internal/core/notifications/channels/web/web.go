@@ -23,6 +23,8 @@ const Kind = "web"
 // pushing it, worded by message.
 type Push interface {
 	PushReady(ctx context.Context) (bool, error)
+	// HasBrowser says whether the person allowed push in a browser that is still signed in.
+	HasBrowser(ctx context.Context, person uuid.UUID) (bool, error)
 	DuePush(ctx context.Context) ([]uuid.UUID, error)
 	Push(ctx context.Context, person uuid.UUID, message func([]notify.Notice) []byte) error
 	// PushNote pushes one message to every browser of the person, and says whether any took it.
@@ -38,6 +40,15 @@ var Channel = notify.Channel{Name: "Web push",
 	Defaults: []notify.Rule{{Events: []string{"mention watched", "due_reminder", "overdue_reminder", "due date"}}},
 	Ready: func(p *provider.Plug) func(context.Context) (bool, error) {
 		return provider.CoreOf[Push](p).PushReady
+	},
+	Reaches: func(p *provider.Plug) func(context.Context, uuid.UUID) (string, error) {
+		push := provider.CoreOf[Push](p)
+		return func(ctx context.Context, person uuid.UUID) (string, error) {
+			if has, err := push.HasBrowser(ctx, person); has || err != nil {
+				return "", err
+			}
+			return "You have no browser set up for push notifications. Turn them on in your notification settings, in the browser you want them in.", nil
+		}
 	},
 	Deliver: func(p *provider.Plug) func(context.Context) error {
 		return func(ctx context.Context) error { return deliver(ctx, provider.CoreOf[Push](p)) }

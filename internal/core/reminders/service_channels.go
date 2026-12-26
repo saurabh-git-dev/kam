@@ -110,6 +110,54 @@ func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, err
 	return list, nil
 }
 
+// reach says why the channel can't reach the person now, or "" when it can.
+func (s Service) reach(ctx context.Context, kind string, person uuid.UUID) (string, error) {
+	if s.Reach == nil {
+		return "", nil
+	}
+	return s.Reach(ctx, kind, person)
+}
+
+// cantReach refuses a channel the person can't get reminders in, saying why and what they can choose instead: the
+// channels that reach them now, of those not chosen already.
+func (s Service) cantReach(ctx context.Context, person uuid.UUID, kind string, chosen []string) error {
+	why, err := s.reach(ctx, kind, person)
+	if err != nil {
+		return err
+	}
+	if why == "" {
+		why = "You can't get reminders in " + kind + "."
+		if channel, ok := notify.Lookup(kind); ok {
+			why = "You can't get reminders in " + channel.Name + "."
+		}
+	}
+	all, err := s.Channels(ctx, person)
+	if err != nil {
+		return err
+	}
+	instead, names := []string{}, []string{}
+	for _, one := range all {
+		if slices.Contains(chosen, one.Key) {
+			continue
+		}
+		if other, err := s.reach(ctx, one.Key, person); err != nil || other != "" {
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		instead, names = append(instead, one.Key), append(names, one.Name)
+	}
+	detail := why + " Nothing was saved."
+	switch len(names) {
+	case 0:
+		detail += " It can still go to the inbox alone."
+	default:
+		detail += " It can go to " + strings.Join(names, " or ") + " instead, or to the inbox alone."
+	}
+	return Refusal{Field: "channels", Detail: detail, Instead: instead}
+}
+
 func capabilityNames(channel notify.Channel) []string {
 	names := []string{}
 	for _, one := range channel.Can {

@@ -31,7 +31,7 @@ func (s Service) SnoozeRun(ctx context.Context, person uuid.UUID, id int64, choi
 	}
 	until, ok := snoozeUntil(choice, time.Now(), decide.Zone(name))
 	if !ok {
-		return time.Time{}, Refusal{"for", "Snooze for 10m, 1h, 3h or tomorrow."}
+		return time.Time{}, Refusal{Field: "for", Detail: "Snooze for 10m, 1h, 3h or tomorrow."}
 	}
 	channels, err := s.deliverTo(ctx, s.Queries, person, run.Channels, run.Places)
 	if err != nil {
@@ -70,7 +70,7 @@ func (s Service) Move(ctx context.Context, person, id uuid.UUID, choice string) 
 		return Reminder{}, err
 	}
 	if r.Schedule.Kind != "once" {
-		return Reminder{}, Refusal{"schedule", "Only a one-time reminder moves from here. Change its schedule on the Reminders page."}
+		return Reminder{}, Refusal{Field: "schedule", Detail: "Only a one-time reminder moves from here. Change its schedule on the Reminders page."}
 	}
 	zone, err := s.zone(ctx, person, r.TimeZone)
 	if err != nil {
@@ -78,7 +78,7 @@ func (s Service) Move(ctx context.Context, person, id uuid.UUID, choice string) 
 	}
 	until, ok := snoozeUntil(choice, time.Now(), zone)
 	if !ok {
-		return Reminder{}, Refusal{"for", "Move it by 10m, 1h, 3h or tomorrow."}
+		return Reminder{}, Refusal{Field: "for", Detail: "Move it by 10m, 1h, 3h or tomorrow."}
 	}
 	schedule := Schedule{Kind: "once", At: until.In(zone).Format(onceLayout)}
 	return s.Edit(ctx, person, id, Change{Schedule: &schedule})

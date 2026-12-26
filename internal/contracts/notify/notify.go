@@ -32,6 +32,10 @@ type Channel struct {
 	Defaults []Rule
 	// Ready says whether the channel is set up in this kam, such as a connected workspace. Nil is always ready.
 	Ready func(p *provider.Plug) func(ctx context.Context) (bool, error)
+	// Reaches, when set, says why the channel can't reach the person now, in words for them with what to do about it,
+	// such as "You have no browser set up for push notifications.", or "" when it can. Core asks it after its own
+	// checks: the channel is switched on and set up, and the person has their account there where it needs one.
+	Reaches func(p *provider.Plug) func(ctx context.Context, person uuid.UUID) (string, error)
 	// Send sends one batch and says how it went. Nil for a channel that core delivers itself, such as the inbox.
 	Send func(p *provider.Plug) func(ctx context.Context, batch Batch) Outcome
 	// Deliver, when set, is a round of a channel that claims what is due itself, such as web push, which shares its

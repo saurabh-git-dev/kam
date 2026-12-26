@@ -279,6 +279,12 @@ WHERE person.id=sqlc.arg(person_id)::uuid AND person.active
  AND project_can(p.id,person.id,'project.read')
 ORDER BY h.at,h.id;
 
+-- name: ChannelFor :one
+-- The channel as it stands for one person: switched on, shown, and whether they have their account there.
+SELECT c.enabled,c.hidden,c.needs_account,
+ EXISTS(SELECT 1 FROM notification_accounts a WHERE a.person_id=sqlc.arg(person)::uuid AND a.provider=c.provider)::boolean AS has_account
+FROM notification_providers c WHERE c.provider=sqlc.arg(provider)::text;
+
 -- name: ChannelRows :many
 SELECT provider,hidden,enabled FROM notification_providers;
 

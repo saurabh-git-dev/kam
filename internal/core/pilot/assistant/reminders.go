@@ -32,7 +32,7 @@ const onlyMeHelp = `Only with post_here: shows it in the channel or thread where
 
 const mentionOthersHelp = "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned"
 
-const channelsHelp = "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included"
+const channelsHelp = "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included. When a channel can't reach the person, nothing is saved and the error says why and what can go instead: tell them in one sentence and ask which they want; never save it elsewhere unasked"
 
 func reminderFields() map[string]any {
 	return map[string]any{

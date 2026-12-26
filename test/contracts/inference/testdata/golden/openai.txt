@@ -792,7 +792,7 @@ Content-Type: application/json
             "type": "string"
           },
           "channels": {
-            "description": "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included",
+            "description": "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included. When a channel can't reach the person, nothing is saved and the error says why and what can go instead: tell them in one sentence and ask which they want; never save it elsewhere unasked",
             "items": {
               "type": "string"
             },
@@ -884,7 +884,7 @@ Content-Type: application/json
             "type": "string"
           },
           "channels": {
-            "description": "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included",
+            "description": "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included. When a channel can't reach the person, nothing is saved and the error says why and what can go instead: tell them in one sentence and ask which they want; never save it elsewhere unasked",
             "items": {
               "type": "string"
             },
@@ -1861,7 +1861,7 @@ Content-Type: application/json
             "type": "string"
           },
           "channels": {
-            "description": "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included",
+            "description": "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included. When a channel can't reach the person, nothing is saved and the error says why and what can go instead: tell them in one sentence and ask which they want; never save it elsewhere unasked",
             "items": {
               "type": "string"
             },
@@ -1953,7 +1953,7 @@ Content-Type: application/json
             "type": "string"
           },
           "channels": {
-            "description": "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included",
+            "description": "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included. When a channel can't reach the person, nothing is saved and the error says why and what can go instead: tell them in one sentence and ask which they want; never save it elsewhere unasked",
             "items": {
               "type": "string"
             },

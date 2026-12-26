@@ -6,6 +6,7 @@ import (
 	"errors"
 	"kam/internal/integrations/all"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -274,10 +275,27 @@ func TestReminderDeliveries(t *testing.T) {
 		t.Fatalf("defaults without email went to %q", got)
 	}
 	emailReady = true
-	// Its own channels win, and only channels that can be used are taken.
+	// Its own channels win, and only channels that can be used are taken: a refusal says why, saves nothing, and
+	// names what can go instead.
 	if _, err := s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "X", Body: "x", Schedule: schedule, Channels: []string{"slack"}}); err == nil {
 		t.Error("a channel the person has no account in was taken")
 	}
+	s.Reach = func(_ context.Context, kind string, _ uuid.UUID) (string, error) {
+		if kind == "web" {
+			return "You have no browser set up for push notifications.", nil
+		}
+		return "", nil
+	}
+	var refusal reminders.Refusal
+	_, err = s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "No push", Body: "x", Schedule: schedule, Channels: []string{"web"}})
+	if !errors.As(err, &refusal) || !strings.HasPrefix(refusal.Detail, "You have no browser") || !slices.Equal(refusal.Instead, []string{"email"}) {
+		t.Fatalf("a channel that can't reach the person: %+v %v", refusal, err)
+	}
+	var saved int
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM reminders WHERE person_id=$1 AND title='No push'`, person).Scan(&saved); err != nil || saved != 0 {
+		t.Fatalf("a refused reminder was saved: %d %v", saved, err)
+	}
+	s.Reach = nil
 	webOnly := []string{"web"}
 	if _, err := s.Edit(ctx, person, r.ID, reminders.Change{Channels: &webOnly}); err != nil {
 		t.Fatal(err)

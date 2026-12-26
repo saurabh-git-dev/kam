@@ -519,6 +519,19 @@ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id) OVERRID
 	if got := text("SELECT count(*)||(SELECT enabled::text FROM notification_providers WHERE provider='email') FROM notification_deliveries WHERE provider='email'"); got != "0false" {
 		t.Fatal("email off:", got)
 	}
+
+	// Each channel says why it can't reach the person: core's reasons first, then the channel's own.
+	service := notifications.NewService(&s)
+	for kind, want := range map[string]string{
+		"email": "Email is switched off in this kam.",
+		"web":   "Web push isn't set up in this kam yet.",
+		"slack": "Slack isn't set up in this kam yet.",
+		"gone":  "There is no channel gone.",
+	} {
+		if why, err := service.Reach(ctx, kind, worker); err != nil || !strings.HasPrefix(why, want) {
+			t.Errorf("%s: %q %v", kind, why, err)
+		}
+	}
 	if n, err := q.SwitchChannel(ctx, notificationsq.SwitchChannelParams{Provider: "inbox", Enabled: false}); err != nil || n != 0 {
 		t.Fatal("switch inbox:", n, err)
 	}

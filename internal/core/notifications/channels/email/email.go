@@ -40,6 +40,15 @@ var Channel = notify.Channel{Name: "Email",
 		{Minutes: 15, Events: []string{"due_reminder", "overdue_reminder"}},
 	},
 	Ready: func(p *provider.Plug) func(context.Context) (bool, error) { return provider.CoreOf[Mail](p).EmailReady },
+	Reaches: func(p *provider.Plug) func(context.Context, uuid.UUID) (string, error) {
+		mail := provider.CoreOf[Mail](p)
+		return func(ctx context.Context, person uuid.UUID) (string, error) {
+			if to, err := mail.Address(ctx, person); to != "" || err != nil {
+				return "", err
+			}
+			return "Your account has no email address to send to.", nil
+		}
+	},
 	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {
 		return sender{provider.CoreOf[Mail](p), p.Origin}.send
 	},

@@ -136,13 +136,13 @@ func (s Service) RunNow(ctx context.Context, person, id uuid.UUID) (Reminder, er
 		return Reminder{}, err
 	}
 	if r.DeletedAt.Valid {
-		return Reminder{}, Refusal{"id", "That reminder is deleted. Restore it first."}
+		return Reminder{}, Refusal{Field: "id", Detail: "That reminder is deleted. Restore it first."}
 	}
 	if r.Kind == Pilot {
 		// Pilot answers in the background round, as at the reminder's own time.
 		n, err := s.Queries.StartNow(ctx, queries.StartNowParams{ID: id, Person: person})
 		if err == nil && n == 0 {
-			err = Refusal{"paused", "Turn the reminder on first."}
+			err = Refusal{Field: "paused", Detail: "Turn the reminder on first."}
 		}
 		if err != nil {
 			return Reminder{}, err
