@@ -1,4 +1,5 @@
 import {
+    Badge,
     Button,
     DropdownMenu,
     DropdownMenuContent,
@@ -29,7 +30,11 @@ export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () =
             <h2 className="truncate text-sm font-semibold">
                 {id ? (data ? chatTitle(data.title) : "") : "New chat"}
             </h2>
-            {id && data?.archived && <span className="shrink-0 text-xs text-muted">Archived</span>}
+            {id && data?.archived && (
+                <Badge variant="outline" className="shrink-0">
+                    Archived
+                </Badge>
+            )}
             {id && data && (
                 <DropdownMenu>
                     <DropdownMenuTrigger
