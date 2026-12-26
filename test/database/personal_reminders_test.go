@@ -168,6 +168,8 @@ func TestReminderDeliveries(t *testing.T) {
 	person := uuid.New()
 	exec(`WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'pd@example.test','Pat')) INSERT INTO members(person_id,role) VALUES ($1,'member')`, person)
 	s := reminders.NewService(&app.App{DB: db})
+	emailReady := true
+	s.Ready = func(_ context.Context, kind string) (bool, error) { return kind != "email" || emailReady, nil }
 	var sent []string
 	answer := notify.Later(0, errors.New("try later"))
 	s.Send = func(_ context.Context, kind string, to uuid.UUID, note notify.Note) notify.Outcome {
@@ -200,6 +202,15 @@ func TestReminderDeliveries(t *testing.T) {
 	if got, _ := pending(r.ID); got != "email" {
 		t.Fatalf("defaults went to %q", got)
 	}
+	// A server without email set up leaves it out.
+	emailReady = false
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := pending(r.ID); got != "" {
+		t.Fatalf("defaults without email went to %q", got)
+	}
+	emailReady = true
 	// Its own channels win, and only channels that can be used are taken.
 	if _, err := s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "X", Body: "x", Schedule: schedule, Channels: []string{"slack"}}); err == nil {
 		t.Error("a channel the person has no account in was taken")

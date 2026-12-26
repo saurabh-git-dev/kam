@@ -373,6 +373,17 @@ func TestAssistant(t *testing.T) {
 		t.Fatalf("today with no zone = %q %v, want the UTC day", sqlDay, err)
 	}
 	_ = elsewhere.Rollback(ctx)
+	// The inbox comes newest first, in pages that follow on from the before value, and only from the chat's projects.
+	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor,field,new_value) SELECT w.id,$2,'priority',v FROM work_items w
+		JOIN projects p ON p.id=w.project_id, unnest(array['inbox-old','inbox-mid','inbox-new']) v WHERE p.key='TST' AND w.number=1 ORDER BY v DESC RETURNING id)
+		INSERT INTO inbox_entries(activity_id,recipient,shown_at) SELECT id,$1,now() FROM a`, member, owner)
+	first := tool(who, "list_inbox", `{"unread":true,"limit":2}`, false)
+	has(first, "TST-1", "inbox-new", "inbox-mid", "More: call again with before=")
+	hasNot(first, "inbox-old")
+	next := first[strings.LastIndex(first, "before=")+len("before=") : strings.LastIndex(first, ".")]
+	has(tool(who, "list_inbox", `{"unread":true,"limit":2,"before":`+next+`}`, false), "inbox-old")
+	hasNot(tool(assistant.Caller{Person: member, Projects: []string{"DAY"}}, "list_inbox", `{}`, false), "inbox-new")
+	tool(assistant.Caller{Person: member, Projects: []string{"TST"}, Shared: true}, "list_inbox", `{}`, true)
 	tool(who, "get_item", `{"key":"TST-1","person":"`+owner.String()+`"}`, true)
 	tool(who, "delete_item", `{"key":"TST-1"}`, true)
 	// Claiming a project in the caller is not enough: the database checks access too.
