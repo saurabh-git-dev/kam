@@ -33,7 +33,7 @@ func (s Service) SnoozeRun(ctx context.Context, person uuid.UUID, id int64, choi
 	if !ok {
 		return time.Time{}, Refusal{"for", "Snooze for 10m, 1h, 3h or tomorrow."}
 	}
-	channels, err := s.Usable(ctx, s.Queries, person, run.Channels)
+	channels, err := s.deliverTo(ctx, s.Queries, person, run.Channels, run.Places)
 	if err != nil {
 		return time.Time{}, err
 	}

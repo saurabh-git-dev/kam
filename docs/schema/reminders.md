@@ -13,6 +13,7 @@ erDiagram
     pilot_messages }o--|| reminder_runs : "message_id"
     pilot_requests }o--|| reminder_runs : "request_id"
     reminders }o--|| reminder_runs : "reminder_id"
+    work_items }o--|| reminders : "item_id"
 ```
 
 ## reminder_runs
@@ -66,12 +67,17 @@ erDiagram
 | created_at | timestamp with time zone |  | now() |
 | updated_at | timestamp with time zone |  | now() |
 | deleted_at | timestamp with time zone | yes |  |
+| places | jsonb |  | '{}'::jsonb |
+| item_id | uuid | yes |  |
 
+- CHECK ((jsonb_typeof(places) = 'object'::text))
 - CHECK (((jsonb_typeof(schedule) = 'object'::text) AND ((schedule ->> 'kind'::text) = ANY (ARRAY['once'::text, 'day'::text, 'week'::text, 'month'::text]))))
 - CHECK ((length(body) <= 8000))
 - CHECK ((length(title) <= 120))
 - FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE SET NULL
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
 - FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - CREATE INDEX reminders_due ON reminders (next_at) WHERE (next_at IS NOT NULL)
+- CREATE INDEX reminders_item ON reminders (item_id) WHERE (item_id IS NOT NULL)
 - CREATE INDEX reminders_owner ON reminders (person_id, created_at)

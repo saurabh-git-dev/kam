@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"kam/internal/contracts/notify"
 	"kam/internal/core/app"
 	"kam/internal/core/notifications/channels"
+	projectsq "kam/internal/core/projects/queries"
 	"kam/internal/core/reminders"
 	"kam/internal/database/migration"
 
@@ -333,5 +335,84 @@ func TestReminderDeliveries(t *testing.T) {
 	}
 	if got, held := pending(r.ID); got != "web" || held {
 		t.Fatalf("in quiet hours: %q, held %v", got, held)
+	}
+}
+
+// TestReminderItemAndPlaces checks that a reminder keeps the work item it is about, named only while its owner may
+// read it, and that a place a channel posts it in sends each run to that channel too.
+func TestReminderItemAndPlaces(t *testing.T) {
+	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
+	}
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	if err := migration.Run(ctx, db, false); err != nil {
+		t.Fatal(err)
+	}
+	channels.Register()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := db.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	owner, other := uuid.New(), uuid.New()
+	exec(`WITH x(id,email,name) AS (VALUES ($1::uuid,'rp-owner@example.test','Rae'),($2,'rp-other@example.test','Oli')),
+ p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x`, owner, other)
+	project, err := newTestQueries(db).CreateProject(ctx, projectsq.CreateProjectParams{Key: "RPL", Name: "Places", CreatorID: owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO work_items(project_id,number,title,state_id,created_by)
+ SELECT s.project_id,1,'Fix   the export',s.id,$2 FROM project_states s WHERE s.project_id=$1 AND s.state_group='unstarted' LIMIT 1`, project.ID, owner)
+	s := reminders.NewService(&app.App{DB: db})
+	s.Ready = func(context.Context, string) (bool, error) { return true, nil }
+	schedule, _ := reminders.ParseSchedule([]byte(`{"kind":"day","at":"09:00"}`))
+
+	// With no title, the item names it.
+	r, err := s.Create(ctx, owner, reminders.Input{Kind: reminders.Note, Body: "Check it", Schedule: schedule, Item: "rpl-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Item != "RPL-1" || r.Title != "RPL-1 · Fix the export" || r.Place != nil {
+		t.Fatalf("made %+v", r)
+	}
+	// Someone who can't read the item can't name it.
+	if _, err := s.Create(ctx, other, reminders.Input{Kind: reminders.Note, Body: "Peek", Schedule: schedule, Item: "RPL-1"}); !errors.As(err, new(reminders.Refusal)) {
+		t.Fatalf("an item someone can't read was taken: %v", err)
+	}
+	// A place for a channel posts each run there too, in place of the owner's own message there.
+	web := []string{"web"}
+	places := map[string]json.RawMessage{"email": json.RawMessage(`{"list":"team"}`)}
+	r, err = s.Edit(ctx, owner, r.ID, reminders.Change{Channels: &web, Places: &places})
+	if err != nil || r.Place == nil || r.Place.Kind != "email" {
+		t.Fatalf("place not kept: %+v %v", r, err)
+	}
+	if _, err := s.RunNow(ctx, owner, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	var pending string
+	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "web,email" {
+		t.Fatalf("a run with a place went to %q: %v", pending, err)
+	}
+	bad := map[string]json.RawMessage{"nowhere": json.RawMessage(`{}`)}
+	if _, err := s.Edit(ctx, owner, r.ID, reminders.Change{Places: &bad}); !errors.As(err, new(reminders.Refusal)) {
+		t.Fatalf("a place of no channel was taken: %v", err)
+	}
+	// Another item renames a title the old one gave; a removed item leaves a plain reminder.
+	exec(`INSERT INTO work_items(project_id,number,title,state_id,created_by)
+ SELECT s.project_id,2,'Ship it',s.id,$2 FROM project_states s WHERE s.project_id=$1 AND s.state_group='unstarted' LIMIT 1`, project.ID, owner)
+	second := "RPL-2"
+	if r, err = s.Edit(ctx, owner, r.ID, reminders.Change{Item: &second}); err != nil || r.Title != "RPL-2 · Ship it" {
+		t.Fatalf("after another item: %+v %v", r, err)
+	}
+	exec("DELETE FROM work_items WHERE project_id=$1 AND number=2", project.ID)
+	if r, err = s.Get(ctx, owner, r.ID); err != nil || r.Item != "" || r.Title != "RPL-2 · Ship it" {
+		t.Fatalf("after its item was removed: %+v %v", r, err)
 	}
 }

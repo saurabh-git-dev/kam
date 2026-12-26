@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"kam/internal/core/reminders/queries"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -23,7 +25,8 @@ const (
 	Note  = "note"
 	Pilot = "pilot"
 	// KeptDays is how long a removed reminder can be restored, and how long runs are kept.
-	KeptDays = 90
+	KeptDays   = 90
+	titleLimit = 120
 )
 
 // ErrNotFound is a reminder that does not exist or is someone else's: the two answer the same.
@@ -72,6 +75,11 @@ type Input struct {
 	Paused   bool
 	// Via is how it was made: empty in the web app, pilot, or app:<id>.
 	Via string
+	// Item is the key of the work item it is about, or empty. With no title, the item names it.
+	Item string
+	// Places are where a channel posts it for everyone there, by the channel's kind, instead of to the owner alone.
+	// Each value belongs to its channel; core never reads it.
+	Places map[string]json.RawMessage
 }
 
 // Change is what changes in a reminder; nil keeps it. The kind stays as it was made.
@@ -83,6 +91,9 @@ type Change struct {
 	EndsOn      *string
 	Channels    *[]string
 	Paused      *bool
+	// Item is a work item's key, or empty for none.
+	Item   *string
+	Places *map[string]json.RawMessage
 }
 
 func (s Service) Create(ctx context.Context, person uuid.UUID, in Input) (Reminder, error) {
@@ -94,7 +105,8 @@ func (s Service) Create(ctx context.Context, person uuid.UUID, in Input) (Remind
 		return Reminder{}, err
 	}
 	id, err := s.Queries.AddReminder(ctx, queries.AddReminderParams{Person: person, Kind: in.Kind, Title: saved.title, Body: saved.body,
-		Projects: saved.projects, Schedule: saved.schedule, TimeZone: in.TimeZone, EndsOn: saved.endsOn, Channels: saved.channels, Paused: in.Paused, NextAt: saved.next, CreatedVia: in.Via})
+		Projects: saved.projects, Schedule: saved.schedule, TimeZone: in.TimeZone, EndsOn: saved.endsOn, Channels: saved.channels, Paused: in.Paused,
+		NextAt: saved.next, CreatedVia: in.Via, Places: saved.places, Item: saved.item})
 	if err != nil {
 		return Reminder{}, err
 	}
@@ -118,12 +130,19 @@ func (s Service) Edit(ctx context.Context, person, id uuid.UUID, ch Change) (Rem
 	apply(&in.EndsOn, ch.EndsOn)
 	apply(&in.Channels, ch.Channels)
 	apply(&in.Paused, ch.Paused)
+	apply(&in.Item, ch.Item)
+	apply(&in.Places, ch.Places)
+	if ch.Item != nil && ch.Title == nil && r.Item != "" && strings.HasPrefix(r.Title, r.Item+" · ") {
+		// A title the old item gave goes with it.
+		in.Title = ""
+	}
 	saved, err := s.check(ctx, person, in)
 	if err != nil {
 		return Reminder{}, err
 	}
 	n, err := s.Queries.ChangeReminder(ctx, queries.ChangeReminderParams{ID: id, Person: person, Title: saved.title, Body: saved.body,
-		Projects: saved.projects, Schedule: saved.schedule, TimeZone: in.TimeZone, EndsOn: saved.endsOn, Channels: saved.channels, Paused: in.Paused, NextAt: saved.next})
+		Projects: saved.projects, Schedule: saved.schedule, TimeZone: in.TimeZone, EndsOn: saved.endsOn, Channels: saved.channels, Paused: in.Paused,
+		NextAt: saved.next, Places: saved.places, Item: saved.item})
 	if err != nil {
 		return Reminder{}, err
 	}
@@ -266,6 +285,8 @@ type checked struct {
 	endsOn      pgtype.Date
 	channels    []string
 	next        pgtype.Timestamptz
+	places      []byte
+	item        pgtype.UUID
 }
 
 // check holds a reminder to the rules before it is saved, and works out its next run from now.
@@ -279,8 +300,15 @@ func (s Service) check(ctx context.Context, person uuid.UUID, in Input) (checked
 			return out, err
 		}
 	}
+	title, err := s.item(ctx, person, in.Item, &out)
+	if err != nil {
+		return out, err
+	}
 	out.title = strings.Join(strings.Fields(in.Title), " ")
-	if out.title == "" || len([]rune(out.title)) > 120 {
+	if out.title == "" {
+		out.title = string([]rune(title)[:min(len([]rune(title)), titleLimit)])
+	}
+	if out.title == "" || len([]rune(out.title)) > titleLimit {
 		return out, Refusal{"title", "Give it a title of up to 120 characters."}
 	}
 	out.body = strings.TrimSpace(in.Body)
@@ -317,6 +345,9 @@ func (s Service) check(ctx context.Context, person uuid.UUID, in Input) (checked
 		out.endsOn = pgtype.Date{Time: *ends, Valid: true}
 	}
 	if out.channels, err = s.channels(ctx, person, in.Channels); err != nil {
+		return out, err
+	}
+	if out.places, err = checkPlaces(in.Places); err != nil {
 		return out, err
 	}
 	if next, ok := in.Schedule.Next(time.Now(), zone, ends); ok && !in.Paused {
@@ -374,4 +405,44 @@ func (s Service) channels(ctx context.Context, person uuid.UUID, chosen []string
 		}
 	}
 	return out, nil
+}
+
+// item finds the work item a reminder is about, by its key, among those the person may read, and gives the title it
+// names a reminder with: "KAM-52 · Fix the export".
+func (s Service) item(ctx context.Context, person uuid.UUID, key string, out *checked) (string, error) {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return "", nil
+	}
+	project, number, _ := strings.Cut(key, "-")
+	n, err := strconv.Atoi(number)
+	if err != nil || project == "" {
+		return "", Refusal{"item", "Give a work item key such as ATL-42."}
+	}
+	found, err := s.Queries.ReadableItem(ctx, queries.ReadableItemParams{Project: project, Number: int32(n), Person: person})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", Refusal{"item", "There is no work item " + key + " that you can open."}
+	}
+	if err != nil {
+		return "", err
+	}
+	out.item = pgtype.UUID{Bytes: found.ID, Valid: true}
+	return found.Key + " · " + strings.Join(strings.Fields(found.Title), " "), nil
+}
+
+// checkPlaces keeps the places of channels that can send reminders. The values are the channels' own.
+func checkPlaces(places map[string]json.RawMessage) ([]byte, error) {
+	kinds := noteKinds()
+	for kind, place := range places {
+		if !slices.Contains(kinds, kind) {
+			return nil, Refusal{"places", "There is no channel " + kind + " that posts reminders."}
+		}
+		if !json.Valid(place) || len(place) == 0 || place[0] != '{' {
+			return nil, Refusal{"places", "A place is an object."}
+		}
+	}
+	if places == nil {
+		return []byte("{}"), nil
+	}
+	return json.Marshal(places)
 }

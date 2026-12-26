@@ -38,6 +38,24 @@ func (s Service) Usable(ctx context.Context, q *queries.Queries, person uuid.UUI
 	return s.ready(ctx, found)
 }
 
+// deliverTo are the channels a run goes to: those the person can get reminders in now, and those that post it in a
+// place for everyone there, which take it instead of the person's own message there.
+func (s Service) deliverTo(ctx context.Context, q *queries.Queries, person uuid.UUID, chosen []string, places []byte) ([]string, error) {
+	usable, err := s.Usable(ctx, q, person, chosen)
+	if err != nil {
+		return nil, err
+	}
+	posted := placesOf(places)
+	var more []string
+	for _, kind := range noteKinds() {
+		if _, ok := posted[kind]; ok && !slices.Contains(usable, kind) {
+			more = append(more, kind)
+		}
+	}
+	more, err = s.ready(ctx, more)
+	return append(usable, more...), err
+}
+
 // ready keeps the channels that are set up in this kam.
 func (s Service) ready(ctx context.Context, kinds []string) ([]string, error) {
 	out := []string{}

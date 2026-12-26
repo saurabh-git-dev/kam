@@ -94,7 +94,7 @@ func (s Service) run(ctx context.Context, q *queries.Queries, r queries.ClaimDue
 		}
 		return id, err
 	}
-	if err := s.sendNote(ctx, q, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels}); err != nil {
+	if err := s.sendNote(ctx, q, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels, places: r.Places}); err != nil {
 		return 0, err
 	}
 	if next.Valid {
@@ -109,13 +109,14 @@ type sending struct {
 	due        time.Time
 	body       string
 	channels   []string
+	places     []byte
 }
 
 // sendNote records a note's run: the inbox shows it at once, and the channels get it from the delivery round. A
 // reminder is something the person asked for at that time, so quiet hours do not hold it. The channels are read now,
 // so a change to the person's defaults counts for every reminder that names none.
 func (s Service) sendNote(ctx context.Context, q *queries.Queries, run sending) error {
-	channels, err := s.Usable(ctx, q, run.person, run.channels)
+	channels, err := s.deliverTo(ctx, q, run.person, run.channels, run.places)
 	if err != nil {
 		return err
 	}
@@ -148,7 +149,11 @@ func (s Service) RunNow(ctx context.Context, person, id uuid.UUID) (Reminder, er
 		}
 		return s.Get(ctx, person, id)
 	}
-	run := sending{id: r.ID, person: person, due: time.Now(), body: r.Body, channels: r.Channels}
+	places, err := json.Marshal(r.places)
+	if err != nil {
+		return Reminder{}, err
+	}
+	run := sending{id: r.ID, person: person, due: time.Now(), body: r.Body, channels: r.Channels, places: places}
 	if err := s.sendNote(ctx, s.Queries, run); err != nil {
 		return Reminder{}, err
 	}

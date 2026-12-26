@@ -8,16 +8,17 @@ SELECT time_zone FROM people WHERE id=sqlc.arg(person)::uuid;
 SELECT p.id,p.key FROM projects p WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND project_can(p.id,sqlc.arg(person)::uuid,'project.read');
 
 -- name: AddReminder :one
-INSERT INTO reminders(person_id,kind,title,body,projects,schedule,time_zone,ends_on,channels,paused,next_at,created_via)
+INSERT INTO reminders(person_id,kind,title,body,projects,schedule,time_zone,ends_on,channels,paused,next_at,created_via,places,item_id)
 VALUES(sqlc.arg(person)::uuid,sqlc.arg(kind),sqlc.arg(title),sqlc.arg(body),sqlc.arg(projects)::uuid[],sqlc.arg(schedule)::jsonb,
- sqlc.arg(time_zone),sqlc.narg(ends_on)::date,sqlc.arg(channels)::text[],sqlc.arg(paused),sqlc.narg(next_at)::timestamptz,sqlc.arg(created_via))
+ sqlc.arg(time_zone),sqlc.narg(ends_on)::date,sqlc.arg(channels)::text[],sqlc.arg(paused),sqlc.narg(next_at)::timestamptz,sqlc.arg(created_via),
+ sqlc.arg(places)::jsonb,sqlc.narg(item)::uuid)
 RETURNING id;
 
 -- name: ChangeReminder :execrows
 -- A change starts the count of failed runs again.
 UPDATE reminders SET title=sqlc.arg(title),body=sqlc.arg(body),projects=sqlc.arg(projects)::uuid[],schedule=sqlc.arg(schedule)::jsonb,
  time_zone=sqlc.arg(time_zone),ends_on=sqlc.narg(ends_on)::date,channels=sqlc.arg(channels)::text[],
- paused=sqlc.arg(paused),failures=0,next_at=sqlc.narg(next_at)::timestamptz,updated_at=now()
+ paused=sqlc.arg(paused),failures=0,next_at=sqlc.narg(next_at)::timestamptz,places=sqlc.arg(places)::jsonb,item_id=sqlc.narg(item)::uuid,updated_at=now()
 WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at IS NULL;
 
 -- name: RemoveReminder :execrows
@@ -31,9 +32,11 @@ WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at>
 
 -- name: Reminders :many
 -- The person's reminders, or those removed in the last 90 days, each with its last run. Of the project scope only the
--- projects the owner may still read are named.
+-- projects the owner may still read are named, and the work item only while they may read it.
 SELECT r.id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone,r.ends_on,r.channels,r.paused,
- r.failures,r.next_at,r.chat_id,r.created_via,r.created_at,r.updated_at,r.deleted_at,
+ r.failures,r.next_at,r.chat_id,r.created_via,r.created_at,r.updated_at,r.deleted_at,r.places,r.item_id,
+ coalesce((SELECT p.key || '-' || w.number FROM work_items w JOIN projects p ON p.id=w.project_id
+  WHERE w.id=r.item_id AND project_can(p.id,r.person_id,'project.read')),'')::text AS item_key,
  ARRAY(SELECT p.key FROM projects p WHERE p.id=ANY(r.projects) AND project_can(p.id,r.person_id,'project.read') ORDER BY p.key)::text[] AS project_keys,
  last.due_at AS last_at,coalesce(last.status,'')::text AS last_status,coalesce(last.reason,'')::text AS last_reason,
  coalesce((SELECT sum(u.cost) FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=last.request_id),0)::float8 AS last_cost
@@ -57,7 +60,7 @@ ORDER BY x.id DESC LIMIT 50;
 -- name: ClaimDue :many
 -- Reminders whose time has come. Several kam processes may run the round: each takes reminders no other holds.
 SELECT r.id,r.person_id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone,r.ends_on,r.channels,
- r.next_at::timestamptz AS due_at,r.projects,r.chat_id,o.name AS owner_name,
+ r.next_at::timestamptz AS due_at,r.projects,r.chat_id,o.name AS owner_name,r.places,
  (SELECT max(x.due_at) FROM reminder_runs x WHERE x.reminder_id=r.id)::timestamptz AS last_at
 FROM reminders r JOIN people o ON o.id=r.person_id
 WHERE r.next_at<=now() AND r.deleted_at IS NULL AND NOT r.paused AND o.active AND r.kind=ANY(sqlc.arg(kinds)::text[])
@@ -110,7 +113,7 @@ WHERE id=sqlc.arg(id)::bigint;
 
 -- name: RunOf :one
 -- One of the person's runs, with what a snooze needs of its reminder.
-SELECT x.id,x.reminder_id,r.channels,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone
+SELECT x.id,x.reminder_id,r.channels,r.places,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone
 FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id JOIN people o ON o.id=r.person_id
 WHERE x.id=sqlc.arg(id)::bigint AND x.person_id=sqlc.arg(person)::uuid AND x.status<>'running';
 
@@ -140,6 +143,11 @@ WHERE id=sqlc.arg(id)::bigint;
 -- name: StartNow :execrows
 -- Run now of a Pilot reminder: the round runs it within a minute, as if it were due.
 UPDATE reminders SET next_at=now() WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at IS NULL AND NOT paused;
+
+-- name: ReadableItem :one
+-- A work item by its key, when the person may read it.
+SELECT w.id,(p.key || '-' || w.number)::text AS key,w.title FROM work_items w JOIN projects p ON p.id=w.project_id
+WHERE upper(p.key)=upper(sqlc.arg(project)::text) AND w.number=sqlc.arg(number)::int AND project_can(p.id,sqlc.arg(person)::uuid,'project.read');
 
 -- name: May :one
 SELECT can(sqlc.arg(person)::uuid,sqlc.arg(permission)::text)::boolean;

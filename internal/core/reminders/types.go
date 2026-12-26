@@ -2,8 +2,10 @@ package reminders
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
+	"kam/internal/contracts/notify"
 	"kam/internal/core/reminders/queries"
 
 	"github.com/google/uuid"
@@ -33,6 +35,16 @@ type Reminder struct {
 	LastStatus string             `json:"lastStatus" enum:",running,sent,skipped,failed"`
 	LastReason string             `json:"lastReason"`
 	LastCost   float64            `json:"lastCost" doc:"What the last Pilot run cost, in US dollars."`
+	Item       string             `json:"item" doc:"The key of the work item it is about, or empty."`
+	Place      *Place             `json:"place" doc:"Where it posts for everyone there, or null when it goes to your own channels."`
+	// places are the channels' own values, kept as they are when the reminder changes.
+	places map[string]json.RawMessage
+}
+
+// Place is where a channel posts a reminder for everyone there, such as a chat thread.
+type Place struct {
+	Kind string `json:"kind" doc:"The notification channel that posts it."`
+	Name string `json:"name" doc:"The place in words, such as #general · thread."`
 }
 
 // Run is one time a reminder ran.
@@ -72,13 +84,38 @@ func reminderOf(row queries.RemindersRow) Reminder {
 	return Reminder{ID: row.ID, Kind: row.Kind, Title: row.Title, Body: row.Body, Projects: nonNil(row.ProjectKeys), Schedule: schedule,
 		ScheduleWords: schedule.Words(), TimeZone: row.TimeZone, Zone: zone, EndsOn: ends, Channels: nonNil(row.Channels),
 		Paused: row.Paused, NextAt: row.NextAt, ChatID: row.ChatID, CreatedAt: row.CreatedAt.Time,
-		DeletedAt: row.DeletedAt, LastAt: row.LastAt, LastStatus: row.LastStatus, LastReason: row.LastReason, LastCost: row.LastCost}
+		DeletedAt: row.DeletedAt, LastAt: row.LastAt, LastStatus: row.LastStatus, LastReason: row.LastReason, LastCost: row.LastCost,
+		Item: row.ItemKey, places: placesOf(row.Places), Place: placeOf(placesOf(row.Places))}
+}
+
+// placesOf reads the stored places, which the database keeps an object. Kinds no channel sends any more are left out.
+func placesOf(raw []byte) map[string]json.RawMessage {
+	places := map[string]json.RawMessage{}
+	_ = json.Unmarshal(raw, &places)
+	kinds := noteKinds()
+	for kind := range places {
+		if !slices.Contains(kinds, kind) {
+			delete(places, kind)
+		}
+	}
+	return places
+}
+
+// placeOf names the first place, by the channels' order.
+func placeOf(places map[string]json.RawMessage) *Place {
+	for _, kind := range noteKinds() {
+		if _, ok := places[kind]; ok {
+			channel, _ := notify.Lookup(kind)
+			return &Place{Kind: kind, Name: channel.Name}
+		}
+	}
+	return nil
 }
 
 // input is the reminder as it is now, to change or check again.
 func (r Reminder) input() Input {
 	return Input{Kind: r.Kind, Title: r.Title, Body: r.Body, Projects: r.Projects, Schedule: r.Schedule, TimeZone: r.TimeZone,
-		EndsOn: r.EndsOn, Channels: r.Channels, Paused: r.Paused}
+		EndsOn: r.EndsOn, Channels: r.Channels, Paused: r.Paused, Item: r.Item, Places: r.places}
 }
 
 func runOf(row queries.ReminderRunsRow) Run {

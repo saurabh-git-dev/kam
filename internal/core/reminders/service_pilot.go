@@ -80,7 +80,7 @@ func (s Service) runPilot(ctx context.Context, p pilotRun) error {
 			body += "\n\nIt did not run 3 times in a row, so it is paused. Turn it on again on the Reminders page."
 		}
 	}
-	channels, err := s.Usable(ctx, s.Queries, r.PersonID, r.Channels)
+	channels, err := s.deliverTo(ctx, s.Queries, r.PersonID, r.Channels, r.Places)
 	if err != nil {
 		return err
 	}
