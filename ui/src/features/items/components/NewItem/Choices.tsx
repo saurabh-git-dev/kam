@@ -11,7 +11,6 @@ type Plan = { id: string; name: string }
 export type Person = {
     id: string
     name: string
-    email: string
     assignable: boolean
     readOnly?: string
 }
@@ -99,14 +98,14 @@ export function Choices({
                 title="Assignees"
                 multiple
                 search="Find people"
-                hint={assigned.map((one) => one.name || one.email)}
+                hint={assigned.map((one) => one.name)}
                 options={people
                     .filter((one) => one.assignable)
                     .map((one) => personOption(one, item.assigneeIds.includes(one.id)))}
                 onChoose={(id) => set({ assigneeIds: toggled(item.assigneeIds, id) })}
             >
                 {assigned.length ? <Faces people={assigned} /> : <UserRound size={14} />}
-                {assigned.length === 1 && (assigned[0].name || assigned[0].email)}
+                {assigned.length === 1 && assigned[0].name}
                 {!assigned.length && "Assignees"}
             </ItemPicker>
             {plan("module", modules)}

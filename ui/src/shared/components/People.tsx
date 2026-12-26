@@ -22,7 +22,7 @@ const kindFaces: Record<string, string> = {
     system: cn("bg-white ring-1 ring-border dark:bg-[#232733]"),
 }
 
-export type Someone = { id?: string; name: string; email?: string }
+export type Someone = { id?: string; name: string }
 
 type Kind = "machine" | "bot" | "system"
 
@@ -63,7 +63,7 @@ export function Badge({ className, children }: { className?: string; children: R
     )
 }
 
-export function Name({ id, name, email, badge }: Someone & { badge?: boolean }) {
+export function Name({ id, name, badge }: Someone & { badge?: boolean }) {
     const { state, kind, about } = useMarks()(id)
     return (
         <>
@@ -71,7 +71,7 @@ export function Name({ id, name, email, badge }: Someone & { badge?: boolean }) 
                 className={state === "deleted" ? "text-muted-foreground line-through" : undefined}
                 title={about}
             >
-                {name || email}
+                {name}
             </span>
             {badge && kind && <Badge className="ml-1.5">{kind.badge}</Badge>}
         </>
@@ -90,13 +90,13 @@ export function Faces({ people }: { people: Someone[] }) {
         .map((one) => {
             const { state, kind } = marks(one.id)
             const words = [kind?.badge.toLowerCase(), state].filter(Boolean).join(", ")
-            return (one.name || one.email) + (words && " (" + words + ")")
+            return one.name + (words && " (" + words + ")")
         })
         .join(", ")
     return (
         <span className={faces} title={names} aria-label={names} role="img">
             {people.slice(0, 2).map((one, i) => {
-                const name = one.name || one.email || ""
+                const name = one.name
                 const { state, kind, host } = marks(one.id)
                 return (
                     <span

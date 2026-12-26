@@ -26,7 +26,7 @@ describe("Toolbar", () => {
     })
 
     it("shows the label and assignee filters as the app's pickers, not selects", () => {
-        const people = [{ id: "p1", name: "Ann", email: "ann@example.com", assignable: true }]
+        const people = [{ id: "p1", name: "Ann", assignable: true }]
         renderBoard(<Toolbar />, fakeBoard({ data: fakeData({ people } as never) }))
         fireEvent.click(screen.getByRole("button", { name: "Filter" }))
         expect(screen.queryAllByRole("combobox", { hidden: true })).toHaveLength(0)

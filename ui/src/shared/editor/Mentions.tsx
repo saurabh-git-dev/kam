@@ -6,7 +6,6 @@ import { cn } from "@kam/ui"
 export type Mentionable = {
     id: string
     name: string
-    email: string
     assignable: boolean
     bot?: boolean
 }
@@ -58,16 +57,13 @@ export function findPeople(people: Mentionable[], query: string) {
     const words = query.toLowerCase()
     return people
         .filter(
-            (p) =>
-                (p.assignable || p.bot) &&
-                ((" " + p.name.toLowerCase()).includes(" " + words) ||
-                    p.email.toLowerCase().startsWith(words)),
+            (p) => (p.assignable || p.bot) && (" " + p.name.toLowerCase()).includes(" " + words),
         )
         .slice(0, 6)
 }
 export function insertMention(editor: Editor, person: Mentionable) {
     const to = editor.state.selection.from
-    const name = (person.name || person.email).replace(/[[\]\\\s]+/g, " ").trim()
+    const name = person.name.replace(/[[\]\\\s]+/g, " ").trim()
     editor
         .chain()
         .focus()
@@ -145,12 +141,8 @@ export function MentionOptions({
                 >
                     <Faces people={[person]} />
                     <span className="min-w-0">
-                        {person.name || person.email}
-                        {person.name && (
-                            <small className={optionNote}>
-                                {person.bot ? "Bot" : person.email}
-                            </small>
-                        )}
+                        {person.name}
+                        {person.bot && <small className={optionNote}>Bot</small>}
                     </span>
                 </button>
             ))}

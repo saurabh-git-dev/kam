@@ -26,7 +26,7 @@ export function Properties() {
     const item = detail
     if (!item) return null
     const assigned = people.filter((p) => item.assigneeIds.includes(p.id))
-    const assignedNames = assigned.map((p) => p.name || p.email)
+    const assignedNames = assigned.map((p) => p.name)
     const status = states.find((state) => state.id === item.stateId)
     const chosen = detail.assigned
     return (

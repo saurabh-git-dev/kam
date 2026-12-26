@@ -72,10 +72,8 @@ export function FilterSummary() {
             {lists.map(([value, none, list], at) => {
                 if (!value) return null
                 const names = value.split(",").map((id) => {
-                    const one: { name: string; email?: string } | undefined = list.find(
-                        (entry) => entry.id === id,
-                    )
-                    return id === "none" ? none : one?.name || one?.email
+                    const one: { name: string } | undefined = list.find((entry) => entry.id === id)
+                    return id === "none" ? none : one?.name
                 })
                 return <span key={at}>{names.join(" or ")}</span>
             })}

@@ -20,7 +20,7 @@ export type Work = {
     items: Item[]
     states: State[]
     labels: Label[]
-    people: Pick<Person, "id" | "name" | "email">[]
+    people: Pick<Person, "id" | "name">[]
     openItem: (id: string) => void
 }
 

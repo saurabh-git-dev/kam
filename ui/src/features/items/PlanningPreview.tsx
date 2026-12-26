@@ -154,7 +154,7 @@ export function ItemPreview({
     state?: State
     itemKey: string
     labels: State[]
-    people: { id: string; name: string; email: string }[]
+    people: { id: string; name: string }[]
 }) {
     const assigned: Someone[] =
         item.projectKey !== undefined

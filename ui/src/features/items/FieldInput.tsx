@@ -28,7 +28,7 @@ export function FieldInput({
                       .filter((one) => one.assignable || value.includes(one.id))
                       .map((one) => ({
                           id: one.id,
-                          text: one.name || one.email,
+                          text: one.name,
                           display: personOption(one, false).display,
                       }))
                 : field.options
