@@ -20,7 +20,7 @@ import {
     Webhook,
 } from "@kam/ui/icons"
 import type { Me } from "../../shared/lib/me"
-import type { MenuGroup } from "../../shared/components/SideMenu"
+import type { MenuGroup } from "./components/SectionsFrame"
 import {
     openSections,
     personalSections,

@@ -1,4 +1,5 @@
 import type { ProjectCommand } from "../../../../shared/components/CommandMenu"
+import { LoadingSettings } from "../../../../shared/components/LoadingPages"
 import { BoardContext } from "../../hooks/useBoardContext"
 import { useBoardPage } from "../../hooks/useBoardPage"
 import { BoardSurface } from "./BoardSurface"
@@ -35,8 +36,12 @@ export function ProjectBoard({
                 <ItemPanelHost />
                 <PageActions navigation={navigation} />
                 <QuickCreate />
-                {area === "settings" && !loading ? (
-                    <SettingsArea />
+                {area === "settings" ? (
+                    loading ? (
+                        <LoadingSettings />
+                    ) : (
+                        <SettingsArea />
+                    )
                 ) : area !== "items" ? (
                     <PlansArea />
                 ) : (

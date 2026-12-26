@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, sidePanelLink } from "@kam/ui"
 import { ChevronRight } from "@kam/ui/icons"
 import { AppLink } from "../../../shared/components/AppLink"
-import type { MenuGroup } from "../../../shared/components/SideMenu"
+import type { MenuGroup } from "./SectionsFrame"
 
 // Every group folds. Those rarely needed start folded, unless the open section is in one.
 const folded = new Set(["Connections", "Delivery", "Records"])

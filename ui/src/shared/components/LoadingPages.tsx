@@ -1,15 +1,45 @@
 import { Skeleton } from "@kam/ui"
 import { AppMark } from "./AppMark"
 import { LoadingRows } from "./Loading"
-import { LoadingBoard } from "./LoadingBoard"
-
-export { LoadingBoard }
 
 // The frame of each page, shown while its code or its first data is on the way, in the shape of what comes.
 
 const bar = (width: string, className = "") => (
     <Skeleton className={"h-3.5 " + className} style={{ width }} />
 )
+
+/** Settings, the workspace's or a project's: groups of sections beside a form. */
+export function LoadingSettings() {
+    return (
+        <div className="relative flex min-h-0 flex-1" role="status" aria-label="Loading settings">
+            <aside className="hidden w-65 shrink-0 flex-col gap-1 border-r border-line bg-sidebar p-3 md:flex">
+                {[2, 5, 3].map((rows, group) => (
+                    <div key={group} className="mb-3 grid gap-1">
+                        {group > 0 && bar("4rem", "mx-2 my-1.5 h-2.5")}
+                        {Array.from({ length: rows }, (_, i) => (
+                            <div key={i} className="flex items-center gap-2 p-2">
+                                <Skeleton className="size-4 shrink-0" />
+                                {bar([56, 44, 64, 38, 50][i] + "%", "h-3")}
+                            </div>
+                        ))}
+                    </div>
+                ))}
+            </aside>
+            <div className="mx-auto grid w-full max-w-4xl content-start gap-6 px-4 py-6 sm:p-8">
+                <div className="grid gap-2">
+                    <Skeleton className="h-6 w-40" />
+                    {bar("55%", "h-3 opacity-70")}
+                </div>
+                {[20, 28].map((width) => (
+                    <div key={width} className="grid gap-2">
+                        {bar(width + "%", "h-3")}
+                        <Skeleton className="h-9" />
+                    </div>
+                ))}
+            </div>
+        </div>
+    )
+}
 
 /** The page tree beside a page of text. */
 export function LoadingWiki() {
@@ -194,19 +224,19 @@ export function LoadingText({ label }: { label: string }) {
 }
 
 type Page = {
-    projectKey?: string
     wiki?: boolean
     pilot?: boolean
     inbox?: boolean
     reminders?: boolean
     mine?: boolean
-    // Settings, search and the developer docs, which keep the spinner.
+    settings?: boolean
+    // Search, the developer docs and a project's plans, which keep the spinner.
     other?: boolean
 }
 
 function LoadingPage({ page }: { page: Page }) {
+    if (page.settings) return <LoadingSettings />
     if (page.other) return <LoadingRows label="Loading page" className="p-6" />
-    if (page.projectKey) return <LoadingBoard />
     if (page.wiki) return <LoadingWiki />
     if (page.pilot) return <LoadingPilot />
     return (
@@ -226,7 +256,14 @@ export function List({ page }: { page: Page }) {
 }
 
 /** The menu and the frame of the page, while the app itself is starting. */
-export function LoadingWorkspace({ page = { other: true } }: { page?: Page }) {
+export function LoadingWorkspace({
+    page = { other: true },
+    children,
+}: {
+    page?: Page
+    // A page that knows its own shape, such as a project's.
+    children?: React.ReactNode
+}) {
     return (
         <main className="flex h-dvh" role="status" aria-label="Loading workspace">
             <div className="hidden w-56 content-start gap-4 border-r p-4 md:grid">
@@ -243,7 +280,7 @@ export function LoadingWorkspace({ page = { other: true } }: { page?: Page }) {
                 <div className="flex h-13 shrink-0 items-center border-b px-6">
                     <Skeleton className="h-4 w-40" />
                 </div>
-                <LoadingPage page={page} />
+                {children || <LoadingPage page={page} />}
             </div>
         </main>
     )

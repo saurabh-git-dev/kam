@@ -13,10 +13,10 @@ import {
     Workflow,
 } from "@kam/ui/icons"
 import type { ReactNode } from "react"
-import { WithSideMenu } from "../../../../shared/components/SideMenu"
 import { can, useMe } from "../../../../shared/lib/me"
 import { ProjectAI } from "../../../pilot/Summaries"
 import { useAI } from "../../../pilot/useAI"
+import { SectionsFrame } from "../../../settings/components/SectionsFrame"
 import { Section } from "../../../settings/SettingsParts"
 import type { Template, TemplateChange } from "../../Templates"
 import { useProjects } from "../../useProjects"
@@ -59,21 +59,29 @@ export function ProjectSettings({
     const parts = [
         { id: "general", label: "General", Icon: Info, shown: canManage && !!project && !archived },
         { id: "members", label: "Members", Icon: UserRound, shown: true },
-        { id: "statuses", label: "Statuses", Icon: Workflow, shown: canManage },
-        { id: "labels", label: "Labels", Icon: Tag, shown: canManage },
-        { id: "blocked", label: "Blocked work", Icon: Ban, shown: canManage },
-        { id: "fields", label: "Fields", Icon: SlidersHorizontal, shown: canManage },
-        { id: "templates", label: "Templates", Icon: FileText, shown: canManage },
+        { group: "Work", id: "statuses", label: "Statuses", Icon: Workflow, shown: canManage },
+        { group: "Work", id: "labels", label: "Labels", Icon: Tag, shown: canManage },
+        { group: "Work", id: "blocked", label: "Blocked work", Icon: Ban, shown: canManage },
+        { group: "Work", id: "fields", label: "Fields", Icon: SlidersHorizontal, shown: canManage },
+        { group: "Work", id: "templates", label: "Templates", Icon: FileText, shown: canManage },
         {
+            group: "Tools",
             id: "repositories",
             label: "Repositories",
             Icon: GitBranch,
             shown: canManageRepositories,
         },
-        { id: "pilot", label: "Pilot AI", Icon: Sparkles, shown: !!ai?.canManage },
-        { id: "import", label: "Import", Icon: Upload, shown: canArchive && !archived },
-        { id: "export", label: "Export", Icon: Download, shown: canArchive },
+        { group: "Tools", id: "pilot", label: "Pilot AI", Icon: Sparkles, shown: !!ai?.canManage },
         {
+            group: "Data",
+            id: "import",
+            label: "Import",
+            Icon: Upload,
+            shown: canArchive && !archived,
+        },
+        { group: "Data", id: "export", label: "Export", Icon: Download, shown: canArchive },
+        {
+            group: "Data",
             id: "archive",
             label: "Archive",
             Icon: ArchiveIcon,
@@ -85,6 +93,10 @@ export function ProjectSettings({
             ...one,
             href: base + (index === 0 ? "" : "&part=" + one.id),
         }))
+    // In the order of the list, a group for each title, the first without one.
+    const groups = [undefined, "Work", "Tools", "Data"]
+        .map((title) => ({ title, entries: parts.filter((one) => one.group === title) }))
+        .filter((group) => group.entries.length)
     const asked = new URLSearchParams(location.search).get("part")
     // Links from before these were separate pages.
     const wanted = asked === "workflow" ? "statuses" : asked
@@ -95,13 +107,7 @@ export function ProjectSettings({
     const pages: Record<string, ReactNode> = {
         general: project && <General key={project.key} workspace={workspace} project={project} />,
         members: (
-            <Section title="Members" about="Who can open this project, and what they may do in it.">
-                <Members
-                    projectKey={projectKey}
-                    workspace={workspace}
-                    canManage={canManageMembers}
-                />
-            </Section>
+            <Members projectKey={projectKey} workspace={workspace} canManage={canManageMembers} />
         ),
         statuses: workflow("statuses"),
         labels: workflow("labels"),
@@ -126,8 +132,13 @@ export function ProjectSettings({
         archive: project && <Archive workspace={workspace} project={project} />,
     }
     return (
-        <WithSideMenu label="Project settings" groups={[{ entries: parts }]} current={current}>
+        <SectionsFrame
+            label="Project settings"
+            heading={<span className="truncate">{project?.name ?? projectKey}</span>}
+            groups={groups}
+            current={current}
+        >
             {pages[current]}
-        </WithSideMenu>
+        </SectionsFrame>
     )
 }

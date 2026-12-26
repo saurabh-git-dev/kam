@@ -2,6 +2,7 @@ import { Button } from "@kam/ui"
 import { Suspense } from "react"
 import { useLocation, useRouter } from "@tanstack/react-router"
 import { BellRing, Inbox, ListChecks } from "@kam/ui/icons"
+import { LoadingProject } from "../features/projects/LoadingProject"
 import { projectArea } from "../features/projects/projectArea"
 import { useShownArchived } from "../features/projects/archived"
 import { useProjects } from "../features/projects/useProjects"
@@ -90,9 +91,13 @@ export function Workspace({
             </main>
         )
     if (!person.data) {
-        const other = docs || search || !!section
-        const page = { projectKey, wiki, pilot, inbox, reminders, mine, other }
-        return <Loading.LoadingWorkspace page={page} />
+        const other = docs || search
+        const page = { wiki, pilot, inbox, reminders, mine, settings: section !== undefined, other }
+        return (
+            <Loading.LoadingWorkspace page={page}>
+                {projectKey && <LoadingProject area={projectArea()} />}
+            </Loading.LoadingWorkspace>
+        )
     }
     if (!person.data.role || person.data.mustLink)
         return (
@@ -193,7 +198,7 @@ export function Workspace({
                 </Suspense>
             )}
             {projectKey ? (
-                <Suspense fallback={<Loading.LoadingBoard />}>
+                <Suspense fallback={<LoadingProject area={area} />}>
                     <ProjectBoard
                         navigation={navigation}
                         key={projectKey}
@@ -202,7 +207,7 @@ export function Workspace({
                     />
                 </Suspense>
             ) : settings ? (
-                <Suspense fallback={<LoadingRows label="Loading settings" />}>
+                <Suspense fallback={<Loading.LoadingSettings />}>
                     <SettingsFrame me={me} current={settings}>
                         <Suspense fallback={<LoadingRows label="Loading settings" />}>
                             {settings === "notifications" ||

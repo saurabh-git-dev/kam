@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -36,17 +36,20 @@ function show(node: ReactNode, permissions: string[] = []) {
 
 afterEach(() => vi.restoreAllMocks())
 
+const choose = async (picker: string, option: string) => {
+    // The dialog is still opening, which jsdom takes for hidden.
+    await userEvent.click(await screen.findByRole("button", { name: picker, hidden: true }))
+    await userEvent.click(await screen.findByRole("button", { name: option, hidden: true }))
+}
+
 describe("The members of a project", () => {
-    it("adds someone with a role in two steps", async () => {
+    it("adds someone with a role from the Add member dialog", async () => {
         const set = vi.spyOn(projectsApi, "setMember").mockResolvedValue(undefined as never)
         show(<Members workspace="acme" projectKey="ATL" canManage />)
-        fireEvent.change(screen.getByRole("combobox", { name: "Person" }), {
-            target: { value: "bo@x.test" },
-        })
-        fireEvent.change(screen.getByRole("combobox", { name: "Role" }), {
-            target: { value: "viewer" },
-        })
-        await userEvent.click(screen.getByRole("button", { name: "Add to project" }))
+        await userEvent.click(screen.getByRole("button", { name: "Add member" }))
+        await choose("Person", "Bo bo@x.test")
+        await choose("Role", "Viewer")
+        await userEvent.click(screen.getByRole("button", { name: "Add to project", hidden: true }))
         await waitFor(() =>
             expect(set.mock.calls[0][0]).toEqual({
                 key: "ATL",
@@ -55,20 +58,21 @@ describe("The members of a project", () => {
         )
     })
 
-    it("gives a bot the Bot role at first, and shows Pilot in every project", () => {
+    it("gives a bot the Bot role at first, and shows Pilot in every project", async () => {
         show(<Members workspace="acme" projectKey="ATL" canManage />)
         expect(screen.getByText("Pilot")).toBeTruthy()
         expect(screen.queryByRole("button", { name: "Remove Pilot" })).toBeNull()
-        fireEvent.change(screen.getByRole("combobox", { name: "Person" }), {
-            target: { value: "gh@bot.invalid" },
-        })
-        expect(screen.getByRole("combobox", { name: "Role" })).toHaveProperty("value", "bot")
+        await userEvent.click(screen.getByRole("button", { name: "Add member" }))
+        await choose("Person", "GitHub gh@bot.invalid")
+        expect(screen.getByRole("button", { name: "Role", hidden: true }).textContent).toContain(
+            "Bot",
+        )
     })
 
     it("shows only the roles to someone who doesn't manage members", () => {
         show(<Members workspace="acme" projectKey="ATL" canManage={false} />)
         expect(screen.getByText("Member")).toBeTruthy()
-        expect(screen.queryByRole("form", { name: "Add someone" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Add member" })).toBeNull()
         expect(screen.queryByRole("button", { name: "Remove Ada" })).toBeNull()
     })
 })
