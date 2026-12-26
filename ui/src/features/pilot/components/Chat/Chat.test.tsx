@@ -39,6 +39,22 @@ const live = (answer: object) => (
     </QueryClientProvider>
 )
 
+/** An answer whose question Pilot offered choices for. */
+const offered = (text: string): Entry => ({
+    at: "2026-12-17T10:00:00Z",
+    role: "assistant",
+    parts: [
+        {
+            step: {
+                id: "t1",
+                text: "Offered a choice",
+                choices: ["Send it by Slack", "Only the inbox"],
+            },
+        },
+        { text },
+    ],
+})
+
 describe("Pilot's chat screen", () => {
     it("reads the chat, or what a new one is about, from the address", () => {
         expect(placeOf("?chat=c1")).toMatchObject({ id: "c1", opened: "c1" })
@@ -126,20 +142,6 @@ describe("Pilot's chat screen", () => {
 
     it("offers Pilot's choices under its latest answer only, and sends one as the reply", async () => {
         const ask = vi.fn()
-        const offered = (text: string): Entry => ({
-            at: "2026-12-17T10:00:00Z",
-            role: "assistant",
-            parts: [
-                {
-                    step: {
-                        id: "t1",
-                        text: "Offered a choice",
-                        choices: ["Send it by Slack", "Only the inbox"],
-                    },
-                },
-                { text },
-            ],
-        })
         const entries = [offered("Email isn't set up. Send it by Slack?"), offered("Which one?")]
         const chat = {
             workspace: "w",
