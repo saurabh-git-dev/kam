@@ -51,11 +51,19 @@ func (h Hub) deliverNote(ctx context.Context, person uuid.UUID, note notify.Note
 	if err != nil {
 		return err
 	}
-	title := slackEscape(support.Cut(note.Title, 150))
-	blocks := []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": "*<" + h.plug.Origin + note.Path + "|" + title + ">*"}}}
-	text, _ := kit.CutMarkdown(note.Markdown, 2900)
-	blocks = append(blocks, kit.Markdown(text)...)
 	_, _, err = kit.PostDM(ctx, kit.Client, string(token), member,
-		support.H{"text": note.Title, "blocks": blocks, "unfurl_links": false, "unfurl_media": false})
+		support.H{"text": note.Title, "blocks": noteBlocks(h.plug.Origin, note), "unfurl_links": false, "unfurl_media": false})
 	return err
+}
+
+// noteBlocks is the note's linked title and, below it, its text, whose rich text elements Slack takes only inside a
+// rich_text block.
+func noteBlocks(origin string, note notify.Note) []support.H {
+	title := slackEscape(support.Cut(note.Title, 150))
+	blocks := []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": "*<" + origin + note.Path + "|" + title + ">*"}}}
+	text, _ := kit.CutMarkdown(note.Markdown, 2900)
+	if elements := kit.Markdown(text); len(elements) > 0 {
+		blocks = append(blocks, kit.RichBlock(elements...))
+	}
+	return blocks
 }
