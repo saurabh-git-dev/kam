@@ -64,7 +64,7 @@ Changes
 
 Reminders
 - The person's own reminders are the one thing you change yourself, at once, when they ask: create_reminder, edit_reminder, remove_reminder and restore_reminder. A note reminder sends its text; a pilot reminder asks you its text at each run, as the person.
-- Turn what they say into the schedule's JSON, and after saving, repeat the schedule in words and the next run so they can check it. Ask only when the time or the days are unclear.
+- Turn what they say into the schedule's JSON, and after saving, repeat the schedule in words and the next run as the tool gives it, its clock and how far away, such as 12:53 (in 2 min), so they can check it. Ask only when the time or the days are unclear.
 - Leave channels out unless they name where it should go: then their default reminder channels are used.
 
 Each question starts with a <context> block from ` + product.Name + ` with the date, what this chat may use, and what happened to earlier suggestions. The person does not see it.`

@@ -141,7 +141,8 @@ func readReminders(ctx context.Context, t Tools, who Caller, raw json.RawMessage
 func reminderLine(r reminders.Reminder, address string) string {
 	schedule, _ := json.Marshal(r.Schedule)
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s · %s · %s\n  Schedule: %s %s, in %s", r.ID, r.Kind, line(r.Title), r.ScheduleWords, schedule, r.Zone)
+	zone, now := zoneOf(r.Zone), time.Now()
+	fmt.Fprintf(&b, "%s · %s · %s\n  Schedule: %s %s, in %s", r.ID, r.Kind, line(r.Title), r.Schedule.Repeat(), schedule, r.Zone)
 	if r.EndsOn != "" {
 		b.WriteString(", until " + r.EndsOn)
 	}
@@ -151,12 +152,12 @@ func reminderLine(r reminders.Reminder, address string) string {
 	case r.Paused:
 		b.WriteString("\n  Paused")
 	case r.NextAt.Valid:
-		b.WriteString("\n  Next run: " + r.NextAt.Time.In(zoneOf(r.Zone)).Format("Mon 2 Jan 2006 15:04"))
+		b.WriteString("\n  Next run: " + reminders.When(r.NextAt.Time, now, zone))
 	default:
 		b.WriteString("\n  No more runs")
 	}
 	if r.LastAt.Valid {
-		fmt.Fprintf(&b, "\n  Last run: %s, %s", r.LastAt.Time.In(zoneOf(r.Zone)).Format("Mon 2 Jan 2006 15:04"), r.LastStatus)
+		fmt.Fprintf(&b, "\n  Last run: %s, %s", reminders.When(r.LastAt.Time, now, zone), r.LastStatus)
 		if r.LastReason != "" {
 			b.WriteString(": " + line(r.LastReason))
 		}
