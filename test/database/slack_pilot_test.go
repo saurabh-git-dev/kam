@@ -235,7 +235,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		}
 		return calls[0]
 	}
-	clicks := 0
+	clicks, clickCalls := 0, 1   // clickCalls is how many calls to Slack a click makes.
 	var cardState map[string]any // What the person chose in a card's menus, which Slack sends with the click.
 	click := func(user string, reply call, label string, fragments ...string) call {
 		t.Helper()
@@ -253,7 +253,7 @@ func TestSlackPilotMessages(t *testing.T) {
 					"actions": []map[string]any{{"action_id": button["action_id"], "value": button["value"], "action_ts": fmt.Sprintf("1700000001.%06d", clicks)}}})
 				calls = nil
 				form := url.Values{"payload": {string(payload)}}.Encode()
-				if code := request("interactions", form); code != 200 || len(calls) != 1 {
+				if code := request("interactions", form); code != 200 || len(calls) != clickCalls {
 					t.Fatalf("click %q: status %d, calls %v", label, code, calls)
 				}
 				for _, fragment := range fragments {
@@ -964,6 +964,14 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		!strings.Contains(got[1].raw, "Only you can see this") || got[2].path != "/api/reactions.remove" || strings.Contains(got[1].raw, "Create work item") {
 		t.Fatalf("the answer is not only for the person who asked, or 👀 stays: %v", got)
 	}
+	// The person can share the answer in the channel, which names them and doesn't link to their own chat.
+	clickCalls = 2
+	click("UOWNER", got[1], "Share in channel", "shared by", "Releases go out on Thursdays")
+	clickCalls = 1
+	if calls[0].body["channel"] != "C123" || strings.Contains(calls[0].raw, "/pilot") || !strings.Contains(calls[1].raw, "Shared in the channel") {
+		t.Fatalf("the answer was not shared: %v", calls)
+	}
+
 	// In a direct message, one message says Pilot is looking into it and becomes the answer.
 	channel = "D123"
 	calls = nil
@@ -972,7 +980,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	got = answered(`"name":"white_check_mark"`)
 	if len(got) != 5 || got[1].path != "/api/chat.postMessage" || !strings.Contains(got[1].raw, "🔎 Looking into it") ||
-		got[2].path != "/api/chat.update" || !strings.Contains(got[2].raw, `"ts":"1700000002.000001"`) || !strings.Contains(got[2].raw, "Releases go out on Thursdays") || strings.Contains(got[2].raw, "Only you can see this") {
+		got[2].path != "/api/chat.update" || !strings.Contains(got[2].raw, `"ts":"1700000002.000001"`) || strings.Contains(got[2].raw, "Share in channel") || !strings.Contains(got[2].raw, "Releases go out on Thursdays") || strings.Contains(got[2].raw, "Only you can see this") {
 		t.Fatalf("the direct message is not edited into the answer: %v", got)
 	}
 	// When Pilot can't answer, the rules' reply and its buttons come with the reason, and ⚠️ marks the message.

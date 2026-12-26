@@ -67,6 +67,9 @@ func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, to answerTo
 			blocks := slackAnswer(h.plug.Origin, text, answer.Text, link, to.Private)
 			if strings.HasPrefix(h.interactionURL(), "https://") {
 				blocks = append(blocks, reminderButtons(answer.Actions, to.Here)...)
+				if to.Private && to.Here != nil {
+					blocks = append(blocks, shareButton(answer.Chat, *to.Here))
+				}
 			}
 			message["text"], message["blocks"] = support.Cut(answer.Text, 300), blocks
 		}

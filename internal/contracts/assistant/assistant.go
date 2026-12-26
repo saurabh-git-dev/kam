@@ -16,6 +16,9 @@ type Service interface {
 	// Ask starts an answer by Pilot, which is also a private chat of the person in kam. It is a Refusal when AI is
 	// off. The returned func writes the answer, which can take long, and hands it to deliver.
 	Ask(ctx context.Context, question Question, deliver func(context.Context, Answer)) (func(context.Context), error)
+	// LastAnswer is the text of Pilot's last answer in one of the person's chats, such as to share it. Anyone else's
+	// chat, or one that reads a project the person can no longer read, is pgx.ErrNoRows.
+	LastAnswer(ctx context.Context, person, chat uuid.UUID) (string, error)
 }
 
 type Question struct {

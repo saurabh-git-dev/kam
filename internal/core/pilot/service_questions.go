@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"strings"
 	"time"
 
 	asked "kam/internal/contracts/assistant"
@@ -12,6 +13,7 @@ import (
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/product"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -100,4 +102,40 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		}
 		deliver(late, answer)
 	}, nil
+}
+
+// LastAnswer is the text of Pilot's last answer in one of the person's chats, as they read it in kam.
+func (s Service) LastAnswer(ctx context.Context, person, chat uuid.UUID) (string, error) {
+	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: chat, Actor: person})
+	if err != nil {
+		return "", err
+	}
+	if about.Locked {
+		return "", pgx.ErrNoRows
+	}
+	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat, Actor: person})
+	if err != nil {
+		return "", err
+	}
+	messages, endings, times := make([]assistant.Message, len(rows)), make([]string, len(rows)), make([]time.Time, len(rows))
+	for i, row := range rows {
+		messages[i], endings[i], times[i] = assistant.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time
+	}
+	entries, err := assistant.Show(messages, endings, times)
+	if err != nil {
+		return "", err
+	}
+	for i := len(entries) - 1; i >= 0; i-- {
+		if entries[i].Role != "assistant" {
+			continue
+		}
+		var parts []string
+		for _, piece := range entries[i].Parts {
+			if piece.Text != "" {
+				parts = append(parts, piece.Text)
+			}
+		}
+		return strings.Join(parts, "\n\n"), nil
+	}
+	return "", pgx.ErrNoRows
 }
