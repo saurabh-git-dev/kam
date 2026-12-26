@@ -27,6 +27,7 @@ import (
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
 	fileservice "kam/internal/core/files"
+	"kam/internal/core/reminders"
 	"kam/internal/core/services"
 	"kam/internal/database/migration"
 	slackprovider "kam/internal/integrations/slack"
@@ -1049,6 +1050,40 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("the reminder still posts in the thread: %s", place)
 	}
 	click("UOWNER", madeAnswer, "Cancel", "Cancelled “Release check”")
+
+	// A reminder about a work item shows it in the direct message, with the item's buttons and one tap to Done, which
+	// is checked with the access of whoever presses it.
+	exec(`UPDATE work_items w SET state_id=s.id FROM project_states s, projects p
+ WHERE p.key='TST' AND w.project_id=p.id AND s.project_id=p.id AND s.state_group='unstarted' AND w.number=3`)
+	schedule, _ := reminders.ParseSchedule([]byte(`{"kind":"once","at":"2030-01-10T09:00"}`))
+	about, err := c.Reminders.Create(ctx, owner, reminders.Input{Kind: reminders.Note, Body: "Ship the export fix", Schedule: schedule, Item: "TST-3", Channels: []string{"slack"}})
+	if err != nil || about.Title != "TST-3 · Release notes" {
+		t.Fatalf("a reminder about an item: %+v %v", about, err)
+	}
+	if _, err := c.Reminders.RunNow(ctx, owner, about.ID); err != nil {
+		t.Fatal(err)
+	}
+	callsLock.Lock()
+	calls = nil
+	callsLock.Unlock()
+	if err := c.Reminders.Deliver(ctx); err != nil || len(calls) != 1 {
+		t.Fatalf("the reminder was not sent: %v %v", calls, err)
+	}
+	dm := calls[0]
+	for _, want := range []string{"Release notes", "Comment", "Details", "Move to ✅ Done", "Snooze 10 min"} {
+		if !strings.Contains(dm.raw, want) {
+			t.Fatalf("the direct message misses %q: %s", want, dm.raw)
+		}
+	}
+	kept := status(3)
+	click("UOUTSIDER", dm, "Move to ✅ Done")
+	if status(3) != kept {
+		t.Fatal("someone who can't edit the item moved it")
+	}
+	click("UOWNER", dm, "Move to ✅ Done", "Completed", "Undo")
+	if status(3) != "Completed" {
+		t.Fatalf("TST-3 is %s", status(3))
+	}
 	if query("SELECT (deleted_at IS NOT NULL)::text FROM reminders WHERE title='Release check'") != "true" {
 		t.Fatal("the reminder was not cancelled")
 	}

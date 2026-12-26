@@ -659,6 +659,8 @@ func (chat PilotChat) click(ctx context.Context, action string, choice PilotChoi
 		return chat.applyComment(ctx, choice)
 	case action == "undo":
 		return chat.undo(ctx, choice)
+	case action == "done":
+		return chat.moveToDone(ctx, choice.Item)
 	case action == "create":
 		return chat.create(ctx, choice)
 	case action == "delete":
@@ -676,6 +678,24 @@ func (chat PilotChat) click(ctx context.Context, action string, choice PilotChoi
 		return chat.unlink(ctx, choice.Item, choice)
 	}
 	return refused(pgx.ErrNoRows)
+}
+
+// moveToDone moves an item to its project's first completed status, as one tap under a reminder about it.
+func (chat PilotChat) moveToDone(ctx context.Context, selection string) (pilotReply, error) {
+	key, _ := chat.ParseWorkKey(selection)
+	if key == "" {
+		return refused(pgx.ErrNoRows)
+	}
+	states, err := chat.core.BoardStates(ctx, chat.tx, chat.actor.ID, key)
+	if err != nil {
+		return refused(err)
+	}
+	for _, state := range states {
+		if state.Group == "completed" {
+			return chat.applyChange(ctx, selection, pilotChange{Status: state.ID.String()})
+		}
+	}
+	return pilotReply{Text: key + " has no completed status. Choose one with Edit."}, nil
 }
 
 func (h Hub) SavePilotClick(ctx context.Context, account slackAccount, timestamp, action string, choice PilotChoice) (pilotReply, bool, error) {

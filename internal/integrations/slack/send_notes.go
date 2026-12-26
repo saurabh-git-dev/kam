@@ -121,6 +121,9 @@ func noteBlocks(origin string, note notify.Note, now time.Time) []support.H {
 			buttons = append(buttons, snoozeButton(note.Run))
 		}
 		blocks = append(blocks, support.H{"type": "actions", "elements": buttons})
+		if note.Item != nil {
+			blocks = append(blocks, support.H{"type": "actions", "elements": noteItemButtons(*note.Item)})
+		}
 	}
 	return blocks
 }
@@ -149,6 +152,16 @@ func threadNoteBlocks(origin string, note notify.Note, place threadPlace, owner 
 		blocks = append(blocks, noteItemRow(origin, *note.Item))
 	}
 	return blocks
+}
+
+// noteItemButtons act on the note's work item as the bot's other item buttons do, each checked again with the access
+// of the person who presses it.
+func noteItemButtons(item notify.NoteItem) []support.H {
+	buttons := []support.H{Button("pilot_comment", item.Key, "Comment"), Button("pilot_update", item.Key, "Edit"), Button("pilot_details", item.Key, "Details")}
+	if !item.Completed {
+		buttons = append(buttons, PilotButton("done", "Move to "+icon.Done.Mark("Done"), PilotChoice{Item: item.Key}))
+	}
+	return buttons
 }
 
 // noteItemRow is the work item a note is about, with its state.
