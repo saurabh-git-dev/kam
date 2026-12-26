@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"errors"
+	"kam/internal/platform/product"
 	"slices"
 	"time"
 
@@ -110,17 +111,17 @@ func (s Service) Reach(ctx context.Context, kind string, person uuid.UUID) (stri
 		return "", err
 	}
 	if !row.Enabled {
-		return channel.Name + " is switched off in this kam. An admin can switch it on in Settings.", nil
+		return channel.Name + " is switched off in this " + product.Name + ". An admin can switch it on in Settings.", nil
 	}
 	ready, err := s.Ready(ctx, kind, channel)
 	if err != nil {
 		return "", err
 	}
 	if !ready {
-		return channel.Name + " isn't set up in this kam yet. An admin can set it up in Settings.", nil
+		return channel.Name + " isn't set up in this " + product.Name + " yet. An admin can set it up in Settings.", nil
 	}
 	if row.NeedsAccount && !row.HasAccount {
-		return "Your " + channel.Name + " account isn't linked to kam. Link it in your notification settings.", nil
+		return "Your " + channel.Name + " account isn't linked to " + product.Name + ". Link it in your notification settings.", nil
 	}
 	if channel.Reaches == nil {
 		return "", nil
