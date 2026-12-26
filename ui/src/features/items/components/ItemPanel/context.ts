@@ -46,7 +46,6 @@ export type ItemTab = "Overview" | "Comments" | "Activities" | "Relations" | "De
 export type Person = {
     id: string
     name: string
-    email: string
     assignable: boolean
     bot?: boolean
     readOnly?: string

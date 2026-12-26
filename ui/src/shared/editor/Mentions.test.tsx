@@ -10,8 +10,8 @@ const none = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 
 const saved = () => (document.querySelector('input[name="text"]') as HTMLInputElement).value
 const ana = "0b6a1c6e-1f43-4c7c-9a8f-6f4e2a1d9c01"
 const people: Mentionable[] = [
-    { id: ana, name: "Ana Lima", email: "ana@example.com", assignable: true },
-    { id: "5d1c3b2a-0000-4000-8000-000000000002", name: "Bo", email: "bo@x.io", assignable: true },
+    { id: ana, name: "Ana Lima", assignable: true },
+    { id: "5d1c3b2a-0000-4000-8000-000000000002", name: "Bo", assignable: true },
 ]
 
 beforeAll(() => {
@@ -39,7 +39,7 @@ describe("mentions", () => {
         // A popover that jsdom cannot open counts as hidden.
         const list = document.querySelector('[role="listbox"][aria-label="Mention someone"]')!
         const options = [...list.querySelectorAll('[role="option"]')]
-        expect(options.map((one) => one.textContent)).toEqual(["ALAna Limaana@example.com"])
+        expect(options.map((one) => one.textContent)).toEqual(["ALAna Lima"])
         expect(options[0].getAttribute("aria-selected")).toBe("true")
         fireEvent.keyDown(editor.view.dom, { key: "Enter" })
         expect(saved()).toBe("Ask [@Ana Lima](person:" + ana + ")")

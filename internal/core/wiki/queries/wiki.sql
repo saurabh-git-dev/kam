@@ -138,7 +138,7 @@ WHERE f.id=sqlc.arg(id)::uuid AND EXISTS(SELECT 1 FROM wiki_pages w WHERE w.id=f
 
 -- name: WikiPeople :many
 -- Who can be named in comments. Only people who can write see the list.
-SELECT p.id,p.name,p.email FROM members x JOIN people p ON p.id=x.person_id
+SELECT p.id,p.name FROM members x JOIN people p ON p.id=x.person_id
 WHERE p.active AND NOT p.machine AND EXISTS(SELECT 1 FROM members m WHERE m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.write'))
 ORDER BY lower(p.name),p.id;
 -- name: WikiVersions :many

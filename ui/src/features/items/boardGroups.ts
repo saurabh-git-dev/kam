@@ -151,7 +151,7 @@ export function groupItems(
             return [
                 ...people
                     .map((person) =>
-                        column(person.id, person.name || person.email, (item) =>
+                        column(person.id, person.name, (item) =>
                             item.assigneeIds.includes(person.id),
                         ),
                     )

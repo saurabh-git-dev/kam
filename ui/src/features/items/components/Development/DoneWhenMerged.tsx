@@ -46,7 +46,7 @@ export function DoneWhenMerged({ itemURL, canEdit }: LinksProps) {
                     onCheckedChange={(on) => write.mutate(on)}
                 />
             </label>
-            {rule?.bot && canEdit && (
+            {rule?.bot && rule.botEmail && canEdit && (
                 <Button
                     size="sm"
                     variant="outline"

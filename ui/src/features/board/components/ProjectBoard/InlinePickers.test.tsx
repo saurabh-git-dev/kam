@@ -71,8 +71,8 @@ describe("the pickers on a card", () => {
 
     it("offers a deleted account only on an item that still has it", async () => {
         const people = [
-            { id: "p1", name: "Ana Ray", email: "", bot: false, assignable: true },
-            { id: "p2", name: "Gone Person", email: "", bot: false, assignable: false },
+            { id: "p1", name: "Ana Ray", bot: false, assignable: true },
+            { id: "p2", name: "Gone Person", bot: false, assignable: false },
         ]
         const has = fakeItem(2, { assigneeIds: ["p2"] })
         const data = (one: typeof item) =>

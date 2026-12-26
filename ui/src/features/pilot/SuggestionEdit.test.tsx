@@ -43,7 +43,7 @@ function open(texts: Record<string, string>) {
     const client = new QueryClient({
         defaultOptions: { queries: { staleTime: Infinity, retry: false } },
     })
-    const person = { id: ana, name: "Ana Lima", email: "ana@example.com", assignable: true }
+    const person = { id: ana, name: "Ana Lima", assignable: true }
     client.setQueryData(projectPeopleOptions("kam", "ATL").queryKey, {
         people: [{ ...person, bot: false, botKey: "", readOnly: "" }],
     } as never)

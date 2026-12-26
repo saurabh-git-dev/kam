@@ -70,7 +70,6 @@ export function referenceState(row: RelatedItem, states: State[]): State | undef
 export type Person = {
     id: string
     name: string
-    email: string
     assignable: boolean
     bot?: boolean
     readOnly?: string

@@ -148,7 +148,7 @@ export const panelDefaults = (): Value => ({
     items: [],
     openItem: vi.fn(),
     states: [{ id: "todo", name: "Todo", stateGroup: "unstarted" }],
-    people: [{ id: "p1", name: "Ada", email: "ada@example.com", assignable: true }],
+    people: [{ id: "p1", name: "Ada", assignable: true }],
     labels: [],
     path: "/api/projects/ATL",
     id: "i1",

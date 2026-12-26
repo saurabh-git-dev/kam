@@ -26,7 +26,7 @@ export type Field = {
     used: number
     options: { id: string; name: string; archived: boolean }[]
 }
-type Person = { id: string; name: string; email: string; assignable: boolean; readOnly?: string }
+type Person = { id: string; name: string; assignable: boolean; readOnly?: string }
 
 export const choosing = (field: Field) => field.kind === "choice" || field.kind === "choices"
 

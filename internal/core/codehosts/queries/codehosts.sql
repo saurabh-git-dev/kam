@@ -312,10 +312,10 @@ RETURNING l.item_id,l.object_id,(NOT was.dismissed)::boolean AS changed;
 
 -- name: ItemMergeRule :one
 -- The bot of the host completes the item, so the rule works only while that bot may change items in the project.
--- bot is the bot of a linked host that may not yet, with its address, for the project's managers to add.
+-- bot is the bot of a linked host that may not yet, with its address only for those who manage members, to add it.
 SELECT u.name,EXISTS(SELECT 1 FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id JOIN bots b ON b.connection=o.host AND b.retired_at IS NULL
   WHERE l.item_id=w.id AND NOT l.dismissed AND project_allows(p.id,b.person_id,'items.write'))::boolean AS works,
- coalesce(missing.name,'')::text AS bot,coalesce(missing.email,'')::text AS bot_email
+ coalesce(missing.name,'')::text AS bot,(CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'members.manage') THEN coalesce(missing.email,'') ELSE '' END)::text AS bot_email
 FROM item_merge_rules r JOIN people u ON u.id=r.set_by JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN LATERAL (SELECT x.name,x.email FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
   JOIN bots b ON b.connection=o.host AND b.retired_at IS NULL JOIN people x ON x.id=b.person_id

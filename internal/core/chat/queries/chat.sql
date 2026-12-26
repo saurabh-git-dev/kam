@@ -114,7 +114,7 @@ SELECT w.id,p.key AS project_key,w.number,w.title,w.description,st.name AS state
  assignee_names(w.id)::text AS assignee,coalesce(w.due_date::text,'')::text AS due_date,(w.archived_at IS NOT NULL)::boolean AS archived,
  coalesce(m.name,'')::text AS module,coalesce(cycle.name,'')::text AS cycle,
  coalesce(latest.field,'')::text AS activity_field,
- coalesce(nullif(author.name,''),author.email,'')::text AS activity_author,
+ coalesce(author.name,'')::text AS activity_author,
  latest.at AS activity_at,
  CASE WHEN latest.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=latest.comment_id),'')),361) ELSE '' END::text AS activity_excerpt
 FROM people actor
@@ -149,7 +149,7 @@ SELECT u.id,u.name FROM people u WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.act
 
 -- name: ChatMentionable :many
 -- Whom a comment or description in the project may mention: those whom the mention would also tell.
-SELECT u.id,coalesce(nullif(u.name,''),u.email)::text AS name FROM people u JOIN projects p ON p.key=sqlc.arg(project_key)::text
+SELECT u.id,u.name FROM people u JOIN projects p ON p.key=sqlc.arg(project_key)::text
 WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active AND NOT u.machine AND project_can(p.id,u.id,'project.read');
 
 -- name: ChatSender :one

@@ -25,12 +25,12 @@ import {
 export type Option = { id: string; text: string; display?: ReactNode; selected: boolean }
 
 // The role of someone who only reads in the project, such as "Viewer"; empty when they may change items.
-type Assignee = { id: string; name: string; email: string; readOnly?: string }
+type Assignee = { id: string; name: string; readOnly?: string }
 
 export function personOption(person: Assignee, selected: boolean): Option {
     return {
         id: person.id,
-        text: person.name + " " + person.email,
+        text: person.name,
         selected,
         display: (
             <>

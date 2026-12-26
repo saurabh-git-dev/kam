@@ -43,12 +43,13 @@ export function usePointing(value: string, change: (text: string) => void) {
             ? (people.data ?? [])
                   .filter((one) => (" " + one.name.toLowerCase()).includes(" " + words))
                   .slice(0, 8)
-                  .map(({ id, name, email }) => {
-                      // Two people with the same name are told apart by their address.
-                      const title =
-                          people.data!.filter((one) => one.name === name).length > 1 ? email : ""
-                      return { kind: "person", id, name, title, icon: <UserRound size={14} /> }
-                  })
+                  .map(({ id, name }) => ({
+                      kind: "person" as const,
+                      id,
+                      name,
+                      title: "",
+                      icon: <UserRound size={14} />,
+                  }))
             : query === undefined
               ? []
               : [
