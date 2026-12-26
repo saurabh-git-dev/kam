@@ -3,6 +3,7 @@ import { History } from "@kam/ui/icons"
 import { listChatsOptions } from "../../../../shared/api/hooks/pilot"
 import { currentWorkspace } from "../../../../shared/lib/batch"
 import { dateText } from "../../../../shared/lib/dates"
+import { chatTitle } from "../../chatTitle"
 
 export function Earlier({ page, open }: { page: string; open: (chat: string) => void }) {
     const list = useQuery(listChatsOptions(currentWorkspace(), page))
@@ -19,7 +20,7 @@ export function Earlier({ page, open }: { page: string; open: (chat: string) => 
                             onClick={() => open(chat.id)}
                         >
                             <History size={14} className="shrink-0 text-muted" />
-                            <span className="truncate">{chat.title}</span>
+                            <span className="truncate">{chatTitle(chat.title)}</span>
                             <span className="ml-auto shrink-0 text-xs text-muted">
                                 {dateText(chat.usedAt)}
                             </span>

@@ -213,6 +213,7 @@ WHERE m.person_id=sqlc.arg(actor)::uuid
 RETURNING id;
 
 -- name: AIChats :many
+-- A chat shows once it has a title or a message; one without a title shows as Unknown.
 -- Unread is an answer since the chat was last opened. One that was stopped or failed is none, and an archived chat,
 -- such as a summary, was read where it was asked for.
 SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,
@@ -220,7 +221,7 @@ SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,
  (c.archived_at IS NULL AND coalesce(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at,false))::boolean AS unread
 FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.chat_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
-WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>''
+WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.chat_id=c.id))
  AND (c.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean
  AND (sqlc.arg(search)::text='' OR strpos(lower(c.title),lower(sqlc.arg(search)::text))>0)
  AND (sqlc.narg(page_id)::uuid IS NULL OR c.page_id=sqlc.narg(page_id)::uuid)
@@ -234,12 +235,12 @@ SELECT coalesce(bool_or(c.working_until>now()),false)::boolean AS working,
  coalesce(bool_or(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at),false)::boolean AS unread
 FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.chat_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
-WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>'' AND c.archived_at IS NULL;
+WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.chat_id=c.id)) AND c.archived_at IS NULL;
 
 -- name: AIChatFilters :one
 -- Whether any of the person's chats is archived, which their chat list can be narrowed to.
 SELECT coalesce(bool_or(c.archived_at IS NOT NULL),false)::boolean AS archived
-FROM pilot_chats c WHERE c.person_id=sqlc.arg(actor)::uuid AND c.title<>'';
+FROM pilot_chats c WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.chat_id=c.id));
 
 -- name: AIChat :one
 -- A chat belongs to one person. Nobody else can open it, admins included.

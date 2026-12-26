@@ -16,6 +16,7 @@ import {
 import { confirm } from "../../../../shared/lib/confirm"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import { TipButton } from "../../TipButton"
+import { chatTitle } from "../../chatTitle"
 
 export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () => void }) {
     const { id } = chat.place
@@ -26,7 +27,7 @@ export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () =
                 <MessageSquare />
             </TipButton>
             <h2 className="truncate text-sm font-semibold">
-                {id ? (data?.title ?? "") : "New chat"}
+                {id ? (data ? chatTitle(data.title) : "") : "New chat"}
             </h2>
             {id && data?.archived && <span className="shrink-0 text-xs text-muted">Archived</span>}
             {id && data && (

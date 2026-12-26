@@ -1,6 +1,7 @@
 package pilot
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -53,7 +54,8 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 		return answer, reminders.Skipped{Reason: "You can't open the projects of this reminder any more, or Pilot is off in them."}
 	}
 	if answer.Chat == uuid.Nil {
-		params := queries.CreateAIChatParams{Actor: turn.Person, Category: ReminderCategory}
+		// The chat is kept with the archived ones, as the inbox already tells of each run.
+		params := queries.CreateAIChatParams{Actor: turn.Person, Category: ReminderCategory, Archived: true}
 		if len(turn.Projects) > 0 {
 			params.Scope = ids
 		}
@@ -61,6 +63,9 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 			return answer, err
 		}
 	} else if err := s.Queries.DismissOpenSuggestions(ctx, answer.Chat); err != nil {
+		return answer, err
+	}
+	if err := s.Queries.TouchAIChat(ctx, queries.TouchAIChatParams{ID: answer.Chat, Title: ChatTitle(cmp.Or(turn.Title, turn.Prompt))}); err != nil {
 		return answer, err
 	}
 	a := &Answer{Service: s, Who: who, Chat: answer.Chat, Sources: &Sources{Service: s, Person: app.Person{ID: turn.Person, Name: turn.Name}},

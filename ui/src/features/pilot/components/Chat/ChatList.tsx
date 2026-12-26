@@ -13,6 +13,7 @@ import { useAnswer } from "../../pilotAnswer"
 import { AnswerDot } from "../../PilotDot"
 import { TipButton } from "../../TipButton"
 import { ChatFilterMenu, filterName } from "./ChatFilter"
+import { chatTitle } from "../../chatTitle"
 
 export function ChatList({
     workspace,
@@ -33,7 +34,8 @@ export function ChatList({
         refetchInterval: (query) => (query.state.data?.some((row) => row.working) ? 3000 : false),
     })
     const shown = words.trim().toLowerCase()
-    const chats = list.data?.filter((row) => row.title.toLowerCase().includes(shown)) ?? []
+    const chats =
+        list.data?.filter((row) => chatTitle(row.title).toLowerCase().includes(shown)) ?? []
     return (
         <SidePanel label="Your chats" open={open} close={close} closeLabel="Close chats">
             <div className="flex gap-2">
@@ -83,10 +85,10 @@ export function ChatList({
                         className={sidePanelLink}
                         href={pilotHere + "?chat=" + row.id}
                         aria-current={row.id === id ? "page" : undefined}
-                        title={row.title}
+                        title={chatTitle(row.title)}
                         onClick={close}
                     >
-                        <span className="grow truncate">{row.title}</span>
+                        <span className="grow truncate">{chatTitle(row.title)}</span>
                         <ChatDot chat={row} open={row.id === id} />
                     </AppLink>
                 ))}
