@@ -4,16 +4,11 @@ import { useState, type FormEvent } from "react"
 import { projectKeys, setMemberOptions } from "../../../../shared/api/hooks/projects"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Faces } from "../../../../shared/components/People"
+import { Faces, Name } from "../../../../shared/components/People"
 import { ItemPicker } from "../../../items/components/Pickers/ItemPicker"
 import { RolePicker } from "./RolePicker"
 
-export type Candidate = { email: string; name: string; bot: boolean; machine: boolean }
-
-function kindOf(one: Candidate) {
-    if (one.bot) return "Bot"
-    return one.machine ? "Machine account" : ""
-}
+export type Candidate = { id: string; email: string; name: string; bot: boolean; machine: boolean }
 
 /** The button in the header of Members, and the dialog it opens to add someone to the project. */
 export function AddMember({
@@ -65,10 +60,12 @@ export function AddMember({
                                     display: (
                                         <>
                                             <Faces people={[one]} />
-                                            <span className="truncate">{one.name}</span>
-                                            <span className="ml-auto shrink-0 text-xs text-muted">
-                                                {kindOf(one) || one.email}
-                                            </span>
+                                            <Name {...one} badge />
+                                            {!one.bot && !one.machine && (
+                                                <span className="ml-auto shrink-0 text-xs text-muted">
+                                                    {one.email}
+                                                </span>
+                                            )}
                                         </>
                                     ),
                                 }))}

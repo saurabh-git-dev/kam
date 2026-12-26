@@ -1,5 +1,5 @@
 import { Button, Skeleton } from "@kam/ui"
-import { Trash2 } from "@kam/ui/icons"
+import { Bot, Trash2 } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import {
     membersOptions,
@@ -9,7 +9,7 @@ import {
 } from "../../../../shared/api/hooks/projects"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Faces } from "../../../../shared/components/People"
+import { botFace, Faces, faces, Name, programFace } from "../../../../shared/components/People"
 import { confirm } from "../../../../shared/lib/confirm"
 import { Section, useRoles } from "../../../settings/SettingsParts"
 import { AddMember } from "./AddMember"
@@ -79,13 +79,13 @@ export function Members({
                     <ul className="divide-y divide-line text-sm">
                         {list.isPending && <Placeholders canManage={canManage} />}
                         {list.data?.members.map((one) => (
-                            <li key={one.email} className={row}>
+                            <li key={one.id} className={row}>
                                 <Faces people={[one]} />
-                                <span className="min-w-0 flex-1 truncate">
-                                    {one.name}
-                                    {/* Only those who manage members see emails. */}
-                                    {(canManage || !one.active) && (
-                                        <span className="ml-2 text-xs text-muted">
+                                <span className="flex min-w-0 flex-1 items-center truncate">
+                                    <Name {...one} badge />
+                                    {/* Programs have no email to show; people's only to those who manage members. */}
+                                    {(!one.active || (canManage && !one.bot && !one.machine)) && (
+                                        <span className="ml-2 truncate text-xs text-muted">
                                             {one.active ? one.email : "Deactivated"}
                                         </span>
                                     )}
@@ -120,14 +120,17 @@ export function Members({
                         ))}
                         {list.data?.bots.map((one) => (
                             <li key={"bot:" + one.name} className={row}>
-                                <Faces people={[one]} />
-                                <span className="min-w-0 flex-1 truncate" title={one.description}>
-                                    {one.name}
-                                    <span className="ml-2 text-xs text-muted">
-                                        Acts for whoever asks
+                                <span className={faces}>
+                                    <span className={programFace + " " + botFace}>
+                                        <Bot aria-hidden />
                                     </span>
                                 </span>
-                                <span className="text-xs text-muted">In every project</span>
+                                <span className="min-w-0 flex-1 truncate" title={one.description}>
+                                    {one.name}
+                                </span>
+                                <span className="shrink-0 rounded-[5px] border border-line px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                                    Only acts on behalf of user
+                                </span>
                             </li>
                         ))}
                     </ul>

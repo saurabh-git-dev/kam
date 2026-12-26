@@ -23,11 +23,20 @@ function show(node: ReactNode, permissions: string[] = []) {
     ])
     client.setQueryData(projectKeys.members("acme", "ATL"), {
         members: [
-            { email: "ada@x.test", name: "Ada", role: "member", roleName: "Member", active: true },
+            {
+                id: "p-ada",
+                email: "ada@x.test",
+                name: "Ada",
+                role: "member",
+                roleName: "Member",
+                active: true,
+                machine: false,
+                bot: false,
+            },
         ],
         others: [
-            { email: "bo@x.test", name: "Bo", machine: false, bot: false },
-            { email: "gh@bot.invalid", name: "GitHub", machine: true, bot: true },
+            { id: "p-bo", email: "bo@x.test", name: "Bo", machine: false, bot: false },
+            { id: "p-gh", email: "gh@bot.invalid", name: "GitHub", machine: true, bot: true },
         ],
         bots: [{ name: "Pilot", description: "Answers when mentioned." }],
     })

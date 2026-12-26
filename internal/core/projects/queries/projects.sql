@@ -32,12 +32,13 @@ WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'proj
 RETURNING p.id;
 
 -- name: ProjectMembers :many
-SELECT u.name,u.email,m.role,r.name AS role_name,u.active,(u.kind='bot')::boolean AS bot FROM project_members m JOIN projects p ON p.id=m.project_id JOIN people u ON u.id=m.person_id JOIN roles r ON r.kind='project' AND r.id=m.role
+-- Emails only for those who manage the members.
+SELECT u.id,u.name,(CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'members.manage') THEN u.email ELSE '' END)::text AS email,m.role,r.name AS role_name,u.active,u.machine,(u.kind='bot')::boolean AS bot FROM project_members m JOIN projects p ON p.id=m.project_id JOIN people u ON u.id=m.person_id JOIN roles r ON r.kind='project' AND r.id=m.role
 WHERE p.key=$1 AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY u.active DESC,lower(u.name),u.email;
 
 -- name: PeopleToAdd :many
 -- Who is not in the project yet, for those who may add them: people, and the bots that have their own role in projects.
-SELECT u.name,u.email,u.machine,(u.kind='bot')::boolean AS bot FROM projects p CROSS JOIN people u
+SELECT u.id,u.name,u.email,u.machine,(u.kind='bot')::boolean AS bot FROM projects p CROSS JOIN people u
 WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage') AND u.active
  AND (EXISTS(SELECT 1 FROM members w WHERE w.person_id=u.id)
   OR EXISTS(SELECT 1 FROM bots b WHERE b.person_id=u.id AND b.enabled AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(own)::text[])))

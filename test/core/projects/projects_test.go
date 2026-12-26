@@ -142,6 +142,17 @@ func TestProjects(t *testing.T) {
 		}
 	})
 
+	t.Run("only those who manage members see their emails", func(t *testing.T) {
+		for _, c := range []*harness.Client{people.Member, people.Viewer} {
+			if got := roles(t, c, harness.Project); len(got) != 1 || got[""] == "" {
+				t.Errorf("%s sees the members' emails: %v", c.Name, got)
+			}
+		}
+		if got := roles(t, people.Admin, harness.Project); got["viewer@example.test"] != "viewer" {
+			t.Errorf("the admin doesn't see the emails: %v", got)
+		}
+	})
+
 	t.Run("an added member sees the project at once, and their role decides what they may do", func(t *testing.T) {
 		people.Member.Post(t, "/api/v1/projects/MINE/members", map[string]string{"email": "outsider@example.test", "role": "viewer"}).Want(204)
 		if !slices.Contains(keys(t, people.Outsider), "MINE") {
