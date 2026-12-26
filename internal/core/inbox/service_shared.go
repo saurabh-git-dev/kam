@@ -13,3 +13,15 @@ const PageSize = 100
 func ListInbox(ctx context.Context, db queries.DBTX, arg ListParams) ([]Entry, error) {
 	return queries.New(db).ListInbox(ctx, arg)
 }
+
+// ReminderEntry is a run of one of the person's own reminders, as the inbox shows it.
+type ReminderEntry = queries.ReminderEntriesRow
+
+// ReminderParams picks a page of the person's reminder runs.
+type ReminderParams = queries.ReminderEntriesParams
+
+// ListReminders reads one page of the runs of a person's own reminders in their inbox, none while their role has no
+// reminders. It never marks a run read.
+func ListReminders(ctx context.Context, db queries.DBTX, arg ReminderParams) ([]ReminderEntry, error) {
+	return queries.New(db).ReminderEntries(ctx, arg)
+}

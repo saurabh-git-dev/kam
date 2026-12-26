@@ -963,6 +963,10 @@ Content-Type: application/json
             "description": "How many entries to show, 1 to 100. Defaults to 20",
             "type": "integer"
           },
+          "reminders_before": {
+            "description": "For the next page: the reminders_before value the previous answer ended with",
+            "type": "integer"
+          },
           "unread": {
             "description": "Only entries not read yet",
             "type": "boolean"
@@ -971,7 +975,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "list_inbox",
-      "description": "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before value for the next page."
+      "description": "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, and the runs of their own reminders, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before and reminders_before values for the next page."
     },
     {
       "input_schema": {
@@ -2010,6 +2014,10 @@ Content-Type: application/json
             "description": "How many entries to show, 1 to 100. Defaults to 20",
             "type": "integer"
           },
+          "reminders_before": {
+            "description": "For the next page: the reminders_before value the previous answer ended with",
+            "type": "integer"
+          },
           "unread": {
             "description": "Only entries not read yet",
             "type": "boolean"
@@ -2018,7 +2026,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "list_inbox",
-      "description": "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before value for the next page."
+      "description": "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, and the runs of their own reminders, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before and reminders_before values for the next page."
     },
     {
       "input_schema": {

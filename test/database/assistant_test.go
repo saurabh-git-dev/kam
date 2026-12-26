@@ -384,6 +384,12 @@ func TestAssistant(t *testing.T) {
 	has(tool(who, "list_inbox", `{"unread":true,"limit":2,"before":`+next+`}`, false), "inbox-old")
 	hasNot(tool(assistant.Caller{Person: member, Projects: []string{"DAY"}}, "list_inbox", `{}`, false), "inbox-new")
 	tool(assistant.Caller{Person: member, Projects: []string{"TST"}, Shared: true}, "list_inbox", `{}`, true)
+	// The person's own reminder runs come with it, and nobody else's.
+	exec(`WITH r AS (INSERT INTO reminders(person_id,kind,title,schedule) VALUES ($1,'note','inbox-nap','{"kind":"day"}'),($2,'note','inbox-theirs','{"kind":"day"}') RETURNING id,person_id)
+		INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,deliver_at) SELECT id,person_id,now(),'sent','Lie down',now() FROM r`, member, owner)
+	runs := tool(who, "list_inbox", `{"unread":true}`, false)
+	has(runs, "reminder inbox-nap · sent: Lie down", "inbox-old")
+	hasNot(runs, "inbox-theirs")
 	tool(who, "get_item", `{"key":"TST-1","person":"`+owner.String()+`"}`, true)
 	tool(who, "delete_item", `{"key":"TST-1"}`, true)
 	// Claiming a project in the caller is not enough: the database checks access too.

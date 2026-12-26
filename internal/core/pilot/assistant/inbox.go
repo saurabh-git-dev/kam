@@ -15,18 +15,23 @@ import (
 // inboxShown is how many entries one answer shows when the model does not say.
 const inboxShown = 20
 
-var listInbox = Tool{Name: "list_inbox", Description: "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before value for the next page.",
+var listInbox = Tool{Name: "list_inbox", Description: "List the person's own inbox, newest first: mentions, assignments, comments and changes on work they follow, and the runs of their own reminders, with whether each is read. It never marks anything read. Answers come in pages; an answer that has more ends with the before and reminders_before values for the next page.",
 	Properties: map[string]any{
-		"unread": flag("Only entries not read yet"),
-		"limit":  map[string]any{"type": "integer", "description": fmt.Sprintf("How many entries to show, 1 to %d. Defaults to %d", inbox.PageSize, inboxShown)},
-		"before": map[string]any{"type": "integer", "description": "For the next page: the before value the previous answer ended with"},
+		"unread":           flag("Only entries not read yet"),
+		"limit":            map[string]any{"type": "integer", "description": fmt.Sprintf("How many entries to show, 1 to %d. Defaults to %d", inbox.PageSize, inboxShown)},
+		"before":           map[string]any{"type": "integer", "description": "For the next page: the before value the previous answer ended with"},
+		"reminders_before": map[string]any{"type": "integer", "description": "For the next page: the reminders_before value the previous answer ended with"},
 	}, run: readInbox}
+
+// inboxCursor is where the next page of each list starts; 0 is its top.
+type inboxCursor struct{ entries, runs int64 }
 
 func readInbox(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
 	var input struct {
-		Unread bool  `json:"unread"`
-		Limit  int   `json:"limit"`
-		Before int64 `json:"before"`
+		Unread          bool  `json:"unread"`
+		Limit           int   `json:"limit"`
+		Before          int64 `json:"before"`
+		RemindersBefore int64 `json:"reminders_before"`
 	}
 	if err := decode(raw, &input); err != nil {
 		return "", err
@@ -48,25 +53,40 @@ func readInbox(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (s
 	if err != nil {
 		return "", err
 	}
+	runParams := inbox.ReminderParams{Actor: who.Person, Unread: input.Unread}
+	if input.RemindersBefore > 0 {
+		runParams.Before = &input.RemindersBefore
+	}
+	runs, err := inbox.ListReminders(ctx, t.DB, runParams)
+	if err != nil {
+		return "", err
+	}
 	now, err := t.today(ctx, who)
 	if err != nil {
 		return "", err
 	}
-	return inboxPage(rows, who, input.Limit, now.Location()), nil
+	return inboxPage(rows, runs, who, input.Limit, inboxCursor{input.Before, input.RemindersBefore}, now.Location()), nil
 }
 
-// inboxPage shows up to limit entries of the projects this chat may use. Pages follow the entries' ids, so the next
-// page starts below the last entry looked at, whether it was shown or left out.
-func inboxPage(rows []inbox.Entry, who Caller, limit int, zone *time.Location) string {
+// inboxPage shows up to limit entries of the projects this chat may use and of the person's reminder runs, the newest
+// of either first. Each list pages by its own ids, so the next page starts below the last entry looked at in each,
+// whether it was shown or left out; a list not looked at keeps the cursor it came with.
+func inboxPage(rows []inbox.Entry, runs []inbox.ReminderEntry, who Caller, limit int, next inboxCursor, zone *time.Location) string {
 	rows = slices.Clone(rows)
 	slices.SortFunc(rows, func(a, b inbox.Entry) int { return cmp.Compare(b.ActivityID, a.ActivityID) })
 	var out strings.Builder
-	shown, looked, left := 0, 0, 0
-	for _, row := range rows {
-		if shown == limit {
-			break
+	shown, i, j, left := 0, 0, 0, 0
+	for shown < limit && (i < len(rows) || j < len(runs)) {
+		if j < len(runs) && (i == len(rows) || runs[j].ShownAt.Time.After(rows[i].At.Time)) {
+			out.WriteString(runLine(runs[j], zone))
+			next.runs = runs[j].ID
+			j++
+			shown++
+			continue
 		}
-		looked++
+		row := rows[i]
+		next.entries = row.ActivityID
+		i++
 		if !who.allows(row.ProjectKey) {
 			left++
 			continue
@@ -81,10 +101,34 @@ func inboxPage(rows []inbox.Entry, who Caller, limit int, zone *time.Location) s
 	if left > 0 {
 		fmt.Fprintf(&out, "%d entries of projects this chat does not use were left out.\n", left)
 	}
-	if looked < len(rows) || len(rows) == inbox.PageSize {
-		fmt.Fprintf(&out, "More: call again with before=%d.\n", rows[looked-1].ActivityID)
+	if i < len(rows) || j < len(runs) || len(rows) == inbox.PageSize || len(runs) == inbox.PageSize {
+		out.WriteString("More: call again with " + cursorText(next) + ".\n")
 	}
 	return out.String()
+}
+
+func cursorText(next inboxCursor) string {
+	var parts []string
+	if next.entries > 0 {
+		parts = append(parts, fmt.Sprintf("before=%d", next.entries))
+	}
+	if next.runs > 0 {
+		parts = append(parts, fmt.Sprintf("reminders_before=%d", next.runs))
+	}
+	return strings.Join(parts, " and ")
+}
+
+// runLine is a run of one of the person's reminders: what it sent, or why it did not.
+func runLine(run inbox.ReminderEntry, zone *time.Location) string {
+	state := "read"
+	if !run.Seen {
+		state = "unread"
+	}
+	what := run.Body
+	if run.Status != "sent" && run.Reason != "" {
+		what = run.Reason
+	}
+	return fmt.Sprintf("%s · %s · reminder %s · %s: %s\n", run.ShownAt.Time.In(zone).Format("2006-01-02 15:04"), state, line(run.Title), run.Status, line(what))
 }
 
 func inboxLine(row inbox.Entry, zone *time.Location) string {
