@@ -86,8 +86,9 @@ export const timeZonesOptions = () =>
 export const showAuthorizationOptions = (query: string) =>
     queryOptions({
         queryKey: authKeys.showAuthorization(query),
-        queryFn: ({ signal }) =>
-            authApi
+        // withPreMiddleware returns a client at once, so it needs the loaded client, not authApi.
+        queryFn: async ({ signal }) =>
+            (await loaded())
                 .withPreMiddleware(async ({ url, init }) => ({ url: url + "?" + query, init }))
                 .showAuthorization({ signal }),
     })
