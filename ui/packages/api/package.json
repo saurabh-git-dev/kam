@@ -4,7 +4,8 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./auth": "./src/generated/apis/AuthApi.ts"
   },
   "scripts": {
     "generate": "node scripts/generate.mjs"

@@ -1,5 +1,5 @@
+import type { AuthApi } from "@kam/api/auth"
 import {
-    AuthApi,
     type AddPasskeyInput,
     type ApproveAppInput,
     type ChangeConnectedAppInput,
@@ -21,7 +21,30 @@ import {
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
 
-export const authApi = /* @__PURE__ */ new AuthApi(configuration)
+// The sign-in client is large and the first screen needs only who is signed in, so its code loads with the first call.
+let loading: Promise<AuthApi> | undefined
+const loaded = () =>
+    (loading ??= import("@kam/api/auth").then(({ AuthApi }) => new AuthApi(configuration)))
+
+type Call = (...args: never[]) => Promise<unknown>
+
+/** Puts the call name on own the first time it is asked for, so it exists like a method of the client. */
+function wrap(own: Record<string, Call>, name: string | symbol) {
+    // "then" stays absent, or awaiting this object would call the API.
+    if (typeof name !== "string" || name === "then" || name in own) return
+    own[name] = (...args) =>
+        loaded().then((api) => (api[name as keyof AuthApi] as Call).apply(api, args))
+}
+
+/** The sign-in API. Each call waits for the client's code the first time; tests may replace a call with a spy. */
+export const authApi = new Proxy({} as Record<string, Call>, {
+    get: (own, name) => (wrap(own, name), own[name as string]),
+    has: (own, name) => (wrap(own, name), name in own),
+    getOwnPropertyDescriptor: (own, name) => (
+        wrap(own, name),
+        Reflect.getOwnPropertyDescriptor(own, name)
+    ),
+}) as unknown as AuthApi
 
 export const authKeys = {
     me: () => ["me"] as const,
