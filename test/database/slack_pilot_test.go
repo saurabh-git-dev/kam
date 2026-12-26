@@ -1060,6 +1060,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if !strings.Contains(madeAnswer.raw, "Change time") || !strings.Contains(madeAnswer.raw, "Only me instead") {
 		t.Fatalf("the answer has no buttons for the reminder: %s", madeAnswer.raw)
 	}
+	if strings.Contains(madeAnswer.raw, "Share in channel") {
+		t.Fatalf("an answer that only confirms a reminder offers to share it: %s", madeAnswer.raw)
+	}
 	click("UVIEWER", madeAnswer, "Cancel", "not yours")
 	click("UOWNER", madeAnswer, "Only me instead", "come to you alone")
 	if place := query("SELECT places::text FROM reminders WHERE title='Release check'"); place != "{}" {
