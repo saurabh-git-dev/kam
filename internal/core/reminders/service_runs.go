@@ -94,7 +94,13 @@ func (s Service) run(ctx context.Context, q *queries.Queries, r queries.ClaimDue
 		}
 		return id, err
 	}
-	return 0, s.sendNote(ctx, q, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels})
+	if err := s.sendNote(ctx, q, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels}); err != nil {
+		return 0, err
+	}
+	if next.Valid {
+		return 0, nil
+	}
+	return 0, q.FinishReminder(ctx, r.ID)
 }
 
 // sending is a run about to be recorded.

@@ -143,6 +143,65 @@ func TestPersonalReminders(t *testing.T) {
 	}
 }
 
+// TestFinishedRemindersAreRemoved checks that a reminder whose last run was sent is removed, and can be restored: a
+// once reminder after its run, and one whose end date has passed. One with runs left stays.
+func TestFinishedRemindersAreRemoved(t *testing.T) {
+	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
+	}
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	if err := migration.Run(ctx, db, false); err != nil {
+		t.Fatal(err)
+	}
+	owner := uuid.New()
+	if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'fr-owner@example.test','Fia'))
+ INSERT INTO members(person_id,role) VALUES ($1,'member')`, owner); err != nil {
+		t.Fatal(err)
+	}
+	s := reminders.NewService(&app.App{DB: db})
+	daily, err := reminders.ParseSchedule([]byte(`{"kind":"day","at":"09:00"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := func(title, setup string) uuid.UUID {
+		t.Helper()
+		r, err := s.Create(ctx, owner, reminders.Input{Kind: reminders.Note, Title: title, Body: title, Schedule: daily})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(ctx, "UPDATE reminders SET next_at=now()-interval '1 minute'"+setup+" WHERE id=$1", r.ID); err != nil {
+			t.Fatal(err)
+		}
+		return r.ID
+	}
+	once := add("Call Ana", `,schedule='{"kind":"once","at":"2026-01-02T09:00"}'`)
+	ended := add("Stand-up notes", ",ends_on=current_date-2")
+	going := add("Water the plants", "")
+	if _, err := s.RunDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for id, removed := range map[uuid.UUID]bool{once: true, ended: true, going: false} {
+		var gone bool
+		var runs int
+		if err := db.QueryRow(ctx, "SELECT deleted_at IS NOT NULL,(SELECT count(*) FROM reminder_runs x WHERE x.reminder_id=r.id) FROM reminders r WHERE id=$1",
+			id).Scan(&gone, &runs); err != nil {
+			t.Fatal(err)
+		}
+		if gone != removed || runs != 1 {
+			t.Errorf("reminder %v: removed %v after %d runs, want removed %v after 1", id, gone, runs, removed)
+		}
+	}
+	if _, err := s.Restore(ctx, owner, once); err != nil {
+		t.Error("a finished reminder can't be restored:", err)
+	}
+}
+
 // TestReminderDeliveries checks where a run goes: the person's default reminder channels unless the reminder names
 // its own, whatever their quiet hours, and again while a channel asks to wait.
 func TestReminderDeliveries(t *testing.T) {

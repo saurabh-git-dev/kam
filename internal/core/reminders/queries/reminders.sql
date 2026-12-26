@@ -69,6 +69,12 @@ FOR UPDATE OF r SKIP LOCKED;
 -- name: MoveNext :exec
 UPDATE reminders SET next_at=sqlc.narg(next_at)::timestamptz WHERE id=sqlc.arg(id)::uuid;
 
+-- name: FinishReminder :exec
+-- A reminder whose last run was sent is removed, and can be restored as any removed one. A change since that gave
+-- it a next run, or a pause, keeps it.
+UPDATE reminders SET deleted_at=now(),updated_at=now()
+WHERE id=sqlc.arg(id)::uuid AND deleted_at IS NULL AND next_at IS NULL AND NOT paused;
+
 -- name: AddRun :one
 -- A run that exists for that time already is not made again. A Pilot run starts as running, with no channels yet.
 INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,pending,deliver_at,retry_at)
@@ -115,8 +121,10 @@ UPDATE reminder_runs SET deliver_at=sqlc.arg(until)::timestamptz,retry_at=sqlc.a
 WHERE id=sqlc.arg(id)::bigint AND person_id=sqlc.arg(person)::uuid;
 
 -- name: AfterPilotRun :one
--- Keeps the reminder's chat, and counts the runs that did not happen in a row: so many pause it.
+-- Keeps the reminder's chat, and counts the runs that did not happen in a row: so many pause it. A run that was sent
+-- and left no next one, such as a once reminder's or the last before its end date, removes the reminder.
 UPDATE reminders SET chat_id=coalesce(chat_id,sqlc.narg(chat)::uuid),
+ deleted_at=CASE WHEN NOT sqlc.arg(failed)::boolean AND next_at IS NULL AND NOT paused THEN now() ELSE deleted_at END,
  failures=CASE WHEN sqlc.arg(failed)::boolean THEN failures+1 ELSE 0 END,
  paused=paused OR (sqlc.arg(failed)::boolean AND failures+1>=sqlc.arg(paused_after)::int),
  next_at=CASE WHEN sqlc.arg(failed)::boolean AND failures+1>=sqlc.arg(paused_after)::int THEN NULL ELSE next_at END
