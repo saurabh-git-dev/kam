@@ -27,6 +27,12 @@ const (
 	memberLookups    = 8 // How many names one text may ask Slack for.
 )
 
+// What a line of the bot's says, at its start.
+const (
+	signalLooking = "🔎"
+	signalProblem = "⚠️"
+)
+
 var errTooLong = errors.New("the text is too long")
 
 func plainMarks(names map[string]string) map[string]string {

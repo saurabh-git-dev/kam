@@ -137,6 +137,20 @@ func (h handlers) Events(c *gin.Context) {
 		c.Status(http.StatusOK)
 		return
 	}
+	// Pilot AI answers once: the event is recorded first, so Slack's retry doesn't ask again.
+	if reply.Ask != "" {
+		if err := tx.Commit(ctx); err != nil {
+			h.web.Problem(c, http.StatusServiceUnavailable, "")
+			return
+		}
+		at := pilotPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct}
+		if MessageTS.MatchString(event.Thread) {
+			at.Thread = event.Thread
+		}
+		h.askPilotAI(ctx, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User}, string(token), at, reply)
+		c.Status(http.StatusOK)
+		return
+	}
 	method := "chat.postEphemeral"
 	message := support.H{"channel": event.Channel, "text": support.Cut(reply.Text, 3000), "unfurl_links": false, "unfurl_media": false}
 	if direct {
@@ -151,9 +165,6 @@ func (h handlers) Events(c *gin.Context) {
 		message["thread_ts"] = event.Thread
 	}
 	err = kit.Call(ctx, kit.Client, string(token), http.MethodPost, method, message, nil)
-	if err == nil && reply.Ask != "" {
-		h.askPilotAI(ctx, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User}, string(token), method, message, reply.Ask)
-	}
 	if reply.Saved {
 		if err != nil {
 			log.Printf("The Slack bot saved a message but could not confirm it: %v", err)

@@ -50,7 +50,8 @@ type pilotReply struct {
 	Text   string
 	Blocks []support.H
 	Saved  bool
-	// Ask is a message the rules could not read, for Pilot AI to answer after this reply.
+	// Ask is a message the rules could not read, for Pilot AI to answer in place of this reply, which is shown only
+	// when Pilot can't.
 	Ask string
 }
 
@@ -812,8 +813,8 @@ func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, erro
 		return pilotReply{}, err
 	}
 	if len(items) == 0 {
-		reply := chat.PlainReply("I couldn't find work items about that.", PilotButton("form", "Create work item", PilotChoice{Type: "task"}))
-		return chat.orAsk(ctx, reply, question, "I couldn't find work items about that, so Pilot AI is looking into it. Its answer appears here shortly.")
+		reply := chat.PlainReply("No work items match that.", PilotButton("form", "Create work item", PilotChoice{Type: "task"}))
+		return chat.orAsk(ctx, reply, question)
 	}
 	best := fmt.Sprintf("%s-%d", items[0].ProjectKey, items[0].Number)
 	text, blocks, err := chat.Lookup(ctx, chat.Account.TeamID, chat.Account.SlackUserID, best)
@@ -860,12 +861,12 @@ func (chat PilotChat) unsureOrAsk(ctx context.Context, message string, missing [
 	if err != nil {
 		return pilotReply{}, err
 	}
-	return chat.orAsk(ctx, reply, question, "I couldn't read that as a command, so Pilot AI is looking into it. Its answer appears here shortly. Nothing was changed.")
+	return chat.orAsk(ctx, reply, question)
 }
 
-// orAsk keeps the reply's buttons and says Pilot AI answers next, when AI is on and the message is long enough to be
-// a question rather than a typo.
-func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message, text string) (pilotReply, error) {
+// orAsk hands the message to Pilot AI when AI is on and the message is long enough to be a question rather than a
+// typo. The reply is then shown only when Pilot can't answer, with its buttons.
+func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message string) (pilotReply, error) {
 	if len(strings.Fields(message)) < 3 {
 		return reply, nil
 	}
@@ -873,8 +874,6 @@ func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message, text
 	if err != nil || !ready {
 		return reply, err
 	}
-	reply.Text = text
-	reply.Blocks[0] = pilotText(text)
 	reply.Ask = message
 	return reply, nil
 }

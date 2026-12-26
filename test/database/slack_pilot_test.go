@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -153,6 +154,9 @@ func TestSlackPilotMessages(t *testing.T) {
 					}
 				}
 			}
+			if req.URL.Path == "/api/chat.postMessage" {
+				response = `{"ok":true,"ts":"1700000002.000001"}`
+			}
 			if postFails {
 				response = `{"ok":false,"error":"internal_error"}`
 			}
@@ -163,12 +167,17 @@ func TestSlackPilotMessages(t *testing.T) {
 	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	defer allOpen(t, &s)
 	var modelCalls int
+	modelFails := false
 	s.AIHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		body, kind := `{"id":"claude-opus-5-5","type":"model"}`, "application/json"
 		if req.Method == http.MethodPost {
 			callsLock.Lock()
 			modelCalls++
+			fails := modelFails
 			callsLock.Unlock()
+			if fails {
+				return &http.Response{StatusCode: 400, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"type":"error","error":{"type":"invalid_request_error","message":"no"}}`)), Request: req}, nil
+			}
 			body, kind = scripted("end_turn", block{"text", "Releases go out on Thursdays after review.", ""}), "text/event-stream"
 		}
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {kind}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
@@ -409,7 +418,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if strings.Contains(denied.raw, "Login page") {
 		t.Fatal("an outsider saw the title")
 	}
-	if found := say("UOUTSIDER", "search export button", "couldn't find"); strings.Contains(found.raw, "Safari") {
+	if found := say("UOUTSIDER", "search export button", "No work items match"); strings.Contains(found.raw, "Safari") {
 		t.Fatal("an outsider found private work")
 	}
 	say("UNOBODY", "mark TST-1 as done", "Connect kam account")
@@ -919,24 +928,50 @@ SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summa
 WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
 	exec("INSERT INTO pilot_settings(enabled) VALUES (true) ON CONFLICT(one) DO UPDATE SET enabled=true")
 	say("UOWNER", "hmm maybe", "I'm not sure what you'd like to do")
-	say("UOWNER", "how do our releases usually go out these days", "Pilot AI is looking into it")
-	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
-		callsLock.Lock()
-		got := len(calls)
-		var raw string
-		if got > 0 {
-			raw = calls[got-1].raw
-		}
-		callsLock.Unlock()
-		if strings.Contains(raw, "Releases go out on Thursdays") {
-			if !strings.Contains(raw, `"user":"UOWNER"`) {
-				t.Fatalf("the answer is not only for the person who asked: %s", raw)
+	// While Pilot works, 👀 is on the message, and ✅ once the answer is there; in a channel nothing else is sent first.
+	asked := say("UOWNER", "how do our releases usually go out these days", `"name":"eyes"`)
+	if asked.path != "/api/reactions.add" || asked.body["timestamp"] != sent {
+		t.Fatalf("Pilot's work is not shown on the message: %s", asked.raw)
+	}
+	// answered waits for Pilot's answer and the calls that finish it, and returns every call since the question.
+	answered := func(mark string) []call {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+			callsLock.Lock()
+			got := slices.Clone(calls)
+			callsLock.Unlock()
+			if len(got) > 0 && strings.Contains(got[len(got)-1].raw, mark) {
+				return got
 			}
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("no answer from Pilot AI after %d model calls: %s", modelCalls, raw)
+			if time.Now().After(deadline) {
+				t.Fatalf("no answer from Pilot AI after %d model calls: %v", modelCalls, got)
+			}
 		}
 	}
-
+	got := answered(`"name":"white_check_mark"`)
+	if len(got) != 4 || !strings.Contains(got[1].raw, "Releases go out on Thursdays") || !strings.Contains(got[1].raw, `"user":"UOWNER"`) ||
+		!strings.Contains(got[1].raw, "Only you can see this") || got[2].path != "/api/reactions.remove" || strings.Contains(got[1].raw, "Create work item") {
+		t.Fatalf("the answer is not only for the person who asked, or 👀 stays: %v", got)
+	}
+	// In a direct message, one message says Pilot is looking into it and becomes the answer.
+	channel = "D123"
+	calls = nil
+	if code := send("UOWNER", "how do our releases usually go out these days"); code != 200 {
+		t.Fatalf("a direct question was refused: %d", code)
+	}
+	got = answered(`"name":"white_check_mark"`)
+	if len(got) != 5 || got[1].path != "/api/chat.postMessage" || !strings.Contains(got[1].raw, "🔎 Looking into it") ||
+		got[2].path != "/api/chat.update" || !strings.Contains(got[2].raw, `"ts":"1700000002.000001"`) || !strings.Contains(got[2].raw, "Releases go out on Thursdays") || strings.Contains(got[2].raw, "Only you can see this") {
+		t.Fatalf("the direct message is not edited into the answer: %v", got)
+	}
+	// When Pilot can't answer, the rules' reply and its buttons come with the reason, and ⚠️ marks the message.
+	channel = "C123"
+	callsLock.Lock()
+	modelFails = true
+	callsLock.Unlock()
+	say("UOWNER", "how do our releases usually go out these days", `"name":"eyes"`)
+	got = answered(`"name":"warning"`)
+	if !strings.Contains(got[1].raw, "⚠️") || !strings.Contains(got[1].raw, "Create work item") {
+		t.Fatalf("a failed answer lost the reason or the buttons: %v", got)
+	}
 }

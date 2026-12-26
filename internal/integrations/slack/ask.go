@@ -24,10 +24,20 @@ const slackAnswerLimit = 8000
 
 // Question prepares an answer. Slack waits three seconds at most, so writing it happens later.
 func (h Hub) Question(ctx context.Context, person assistant.Asker, back *url.URL, text string) (func(context.Context), error) {
-	return h.QuestionTo(ctx, person, func(ctx context.Context, message support.H) error { return ReplaceCard(ctx, kit.Client, back, message) }, text)
+	to := answerTo{Private: true, Send: func(ctx context.Context, message support.H, _ bool) error {
+		return ReplaceCard(ctx, kit.Client, back, message)
+	}}
+	return h.QuestionTo(ctx, person, to, text)
 }
 
-func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, send func(context.Context, support.H) error, text string) (func(context.Context), error) {
+// answerTo is where an answer of Pilot AI goes. Private says it is seen only by the person who asked, among others,
+// so the answer says so; a direct message needs no such note. Send learns whether Pilot failed to answer.
+type answerTo struct {
+	Private bool
+	Send    func(ctx context.Context, message support.H, failed bool) error
+}
+
+func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, to answerTo, text string) (func(context.Context), error) {
 	question := assistant.Question{Asker: person, Text: text, Where: assistant.Surface{Kind: Kind, Name: "Slack"}}
 	return h.core.Assistant().Ask(ctx, question, func(ctx context.Context, answer assistant.Answer) {
 		link := h.plug.Origin + "/pilot?chat=" + answer.Chat.String()
@@ -35,9 +45,9 @@ func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, send func(c
 		if answer.Failed {
 			message["text"] = answer.Text
 		} else {
-			message["text"], message["blocks"] = support.Cut(answer.Text, 300), slackAnswer(h.plug.Origin, text, answer.Text, link)
+			message["text"], message["blocks"] = support.Cut(answer.Text, 300), slackAnswer(h.plug.Origin, text, answer.Text, link, to.Private)
 		}
-		if err := send(ctx, message); err != nil {
+		if err := to.Send(ctx, message, answer.Failed); err != nil {
 			log.Printf("An answer could not be sent to Slack (chat %s)", answer.Chat)
 			h.plug.Note(ctx, "Sending an answer", err)
 		}
@@ -46,16 +56,19 @@ func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, send func(c
 
 var wikiLinks = regexp.MustCompile(`\]\(wiki:([0-9a-f-]{36})\)`)
 
-func slackAnswer(base, question, text, link string) []support.H {
+func slackAnswer(base, question, text, link string, private bool) []support.H {
 	text = wikiLinks.ReplaceAllString(text, "]("+base+"/wiki?page=$1)")
-	note := "Only you can see this. <" + link + "|Open in " + product.Name + "> to go on from here."
+	note := "<" + link + "|Open in " + product.Name + "> to go on from here."
 	if utf8.RuneCountInString(text) > slackAnswerLimit {
 		text = support.Cut(text, slackAnswerLimit)
 		// Stopping between lines keeps formatting marks in pairs.
 		if end := strings.LastIndexByte(text, '\n'); end > len(text)/2 {
 			text = text[:end] + "\n\n…"
 		}
-		note = "This is shortened. <" + link + "|Read the rest in " + product.Name + ">. Only you can see this."
+		note = "This is shortened. <" + link + "|Read the rest in " + product.Name + ">."
+	}
+	if private {
+		note = "Only you can see this. " + note
 	}
 	blocks := []support.H{{"type": "context", "elements": []support.H{kit.Plain("You asked: " + support.Cut(strings.Join(strings.Fields(question), " "), 200))}}}
 	if elements := kit.Markdown(text); len(elements) > 0 {

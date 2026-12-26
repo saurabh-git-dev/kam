@@ -53,31 +53,118 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	go ask(context.WithoutCancel(ctx))
 }
 
-// askPilotAI answers a mention the rules could not read, in the place the bot's first reply went: the same thread,
-// seen only by the person who asked, or the direct message. Without AI for this person nothing more is sent.
-func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token, method string, first support.H, text string) {
+// pilotPlace is where a mention the rules could not read was sent, and where Pilot AI's answer goes: the same
+// thread, seen only by the person who asked, or the direct message.
+type pilotPlace struct {
+	Channel, Thread string
+	Member          string // The person who asked.
+	Message         string // Their message, which carries the bot's working reaction.
+	Direct          bool
+	working         string // In a direct message, the bot's message that becomes the answer.
+}
+
+// askPilotAI answers a mention the rules could not read. While Pilot works, 👀 is on the person's message, and ✅ or
+// ⚠️ when it is done. A direct message also says it is looking into it, and that message becomes the answer. When
+// Pilot can't answer, the rules' own reply and its buttons come with the reason.
+func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, at pilotPlace, fallback pilotReply) {
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)
 	if err != nil || !person.MayAsk {
+		if err := at.post(ctx, token, fallback.Text, fallback.Blocks); err != nil {
+			log.Printf("The Slack bot could not send its answer: %v", err)
+		}
 		return
 	}
-	send := func(ctx context.Context, answer support.H) error {
-		message := support.H{"channel": first["channel"], "unfurl_links": false, "unfurl_media": false, "text": answer["text"]}
-		for _, key := range []string{"user", "thread_ts"} {
-			if value, ok := first[key]; ok {
-				message[key] = value
+	working := at.react(ctx, token, "eyes", true) == nil
+	if at.Direct {
+		at.working, err = at.postMessage(ctx, token, signalLooking+" Looking into it…", nil)
+	} else if !working {
+		err = at.post(ctx, token, signalLooking+" Pilot is looking into this…", nil)
+	}
+	if err != nil {
+		log.Printf("The Slack bot could not say Pilot AI is working: %v", err)
+	}
+	// The reactions only show progress: the answer is sent either way, so a reaction Slack refuses is left as it is.
+	finish := func(ctx context.Context, failed bool) {
+		if working {
+			_ = at.react(ctx, token, "eyes", false)
+		}
+		mark := "white_check_mark"
+		if failed {
+			mark = "warning"
+		}
+		_ = at.react(ctx, token, mark, true)
+	}
+	to := answerTo{Private: !at.Direct, Send: func(ctx context.Context, answer support.H, failed bool) error {
+		blocks, _ := answer["blocks"].([]support.H)
+		if failed {
+			blocks = []support.H{pilotText(signalProblem + " " + answer["text"].(string))}
+			if len(fallback.Blocks) > 1 {
+				blocks = append(blocks, fallback.Blocks[1:]...)
 			}
 		}
-		if blocks, ok := answer["blocks"]; ok {
-			message["blocks"] = blocks
-		}
-		return kit.Call(ctx, kit.Client, token, http.MethodPost, method, message, nil)
-	}
-	ask, err := h.QuestionTo(ctx, person, send, text)
+		err := at.post(ctx, token, answer["text"].(string), blocks)
+		finish(ctx, failed)
+		return err
+	}}
+	ask, err := h.QuestionTo(ctx, person, to, fallback.Ask)
 	if err != nil {
-		if _, ok := errors.AsType[assistant.Refusal](err); !ok {
+		refusal, refused := errors.AsType[assistant.Refusal](err)
+		if !refused {
 			log.Printf("Pilot AI could not start an answer to a Slack mention: %v", err)
+			refusal.Message = product.Name + " is unavailable. Try again shortly."
+		}
+		if err := to.Send(ctx, support.H{"text": refusal.Message}, true); err != nil {
+			log.Printf("The Slack bot could not say why Pilot AI did not answer: %v", err)
 		}
 		return
 	}
 	go ask(context.WithoutCancel(ctx))
+}
+
+// post sends a message to the place: in a direct message the one that said Pilot is looking into it becomes it.
+func (at pilotPlace) post(ctx context.Context, token, text string, blocks []support.H) error {
+	if at.Direct {
+		if !MessageTS.MatchString(at.working) {
+			_, err := at.postMessage(ctx, token, text, blocks)
+			return err
+		}
+		message := at.message(text, blocks)
+		message["ts"] = at.working
+		return kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.update", message, nil)
+	}
+	message := at.message(text, blocks)
+	message["user"] = at.Member
+	return kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.postEphemeral", message, nil)
+}
+
+func (at pilotPlace) postMessage(ctx context.Context, token, text string, blocks []support.H) (string, error) {
+	var sent struct {
+		TS string `json:"ts"`
+	}
+	err := kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.postMessage", at.message(text, blocks), &sent)
+	return sent.TS, err
+}
+
+func (at pilotPlace) message(text string, blocks []support.H) support.H {
+	message := support.H{"channel": at.Channel, "text": support.Cut(text, 3000), "unfurl_links": false, "unfurl_media": false}
+	if len(blocks) > 0 {
+		message["blocks"] = blocks
+	}
+	if MessageTS.MatchString(at.Thread) {
+		message["thread_ts"] = at.Thread
+	}
+	return message
+}
+
+// react puts the bot's reaction on the person's message, or takes it off. An answer that leaves nothing to do is fine.
+func (at pilotPlace) react(ctx context.Context, token, name string, add bool) error {
+	method := "reactions.add"
+	if !add {
+		method = "reactions.remove"
+	}
+	err := kit.Call(ctx, kit.Client, token, http.MethodPost, method, support.H{"channel": at.Channel, "timestamp": at.Message, "name": name}, nil)
+	if answer, ok := errors.AsType[kit.APIError](err); ok && (answer == "already_reacted" || answer == "no_reaction") {
+		return nil
+	}
+	return err
 }
