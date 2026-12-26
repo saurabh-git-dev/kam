@@ -83,21 +83,24 @@ export function Members({
             <div className="grid gap-3">
                 <div className="rounded-xl border border-line bg-panel px-4 py-1">
                     <ErrorText error={list.error} />
-                    <ul className="divide-y divide-line text-sm">
+                    <ul className="@container divide-y divide-line text-sm">
                         {list.isPending && <Placeholders canManage={canManage} />}
                         {list.data?.members.map((one) => (
                             <li key={one.id} className={row}>
                                 <Faces people={[one]} />
-                                <span className="flex min-w-0 flex-1 items-center truncate">
-                                    <Name {...one} />
-                                    {(one.bot || one.machine) && (
-                                        <Badge className="ml-1.5">
-                                            {one.bot ? "Bot" : "Machine"}
-                                        </Badge>
-                                    )}
+                                {/* In a narrow list the email goes under the name. */}
+                                <span className="flex min-w-0 flex-1 items-center gap-x-2 @max-xl:flex-col @max-xl:items-start">
+                                    <span className="flex max-w-full min-w-0 items-center truncate">
+                                        <Name {...one} />
+                                        {(one.bot || one.machine) && (
+                                            <Badge className="ml-1.5">
+                                                {one.bot ? "Bot" : "Machine"}
+                                            </Badge>
+                                        )}
+                                    </span>
                                     {/* Programs have no email to show; people's only to those who manage members. */}
                                     {(!one.active || (canManage && !one.bot && !one.machine)) && (
-                                        <span className="ml-2 truncate text-xs text-muted">
+                                        <span className="max-w-full truncate text-xs text-muted">
                                             {one.active ? one.email : "Deactivated"}
                                         </span>
                                     )}
