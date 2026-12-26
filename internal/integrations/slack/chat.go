@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,6 +54,8 @@ type pilotReply struct {
 	// Ask is a message the rules could not read, for Pilot AI to answer in place of this reply, which is shown only
 	// when Pilot can't.
 	Ask string
+	// People are the Slack members the message named, by name, for a reminder that mentions them.
+	People map[string]string
 }
 
 // NewPilotChat sends every read through the transaction too, so one message never needs a second connection.
@@ -860,11 +863,18 @@ func (chat PilotChat) unsureOrAsk(ctx context.Context, message string, missing [
 	if err != nil || len(missing) > 0 {
 		return reply, err
 	}
-	question, err := chat.namePeople(ctx, message)
+	members := slices.DeleteFunc(chat.core.People(message), func(member string) bool { return member == chat.Bot })
+	names, err := chat.peopleNames(ctx, members, 3)
 	if err != nil {
 		return pilotReply{}, err
 	}
-	return chat.orAsk(ctx, reply, question)
+	reply.People = map[string]string{}
+	for member, name := range names {
+		if name != "" {
+			reply.People[name] = member
+		}
+	}
+	return chat.orAsk(ctx, reply, chat.core.NamePeople(message, plainMarks(names)))
 }
 
 // orAsk hands the message to Pilot AI when AI is on and the message is long enough to be a question rather than a

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"kam/internal/core/reminders"
+	"kam/internal/platform/product"
 
 	"github.com/google/uuid"
 )
@@ -20,17 +21,24 @@ const scheduleHelp = `The schedule as JSON. kind is once, day, week or month. at
 {"kind":"month","every":3,"days":[-6],"start":"2027-01-01","at":"09:00"} every 3 months, 5 days before the end
 {"kind":"once","at":"2027-01-10T09:00"} once`
 
+const postHereHelp = `Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say "remind us", "remind here" or "remind the team", when they name someone else ("remind @Alex"), and when they ask in a channel without saying "me". "Remind me" goes only to them: leave it out. It works only when they asked in a chat channel or thread that ` + product.Name + `'s bot is in; in ` + product.Name + `, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again`
+
+const mentionOthersHelp = "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned"
+
 const channelsHelp = "Where it goes besides the inbox, by the keys of the person's notification channels, such as email. Leave it out for the person's default reminder channels; the inbox is always included"
 
 func reminderFields() map[string]any {
 	return map[string]any{
-		"title":     text("A short title, up to 120 characters"),
+		"title":     text("A short title, up to 120 characters. With item, leave it out to name it after the item"),
 		"body":      text("For a note, its Markdown text. For pilot, what Pilot should do at each run, such as: list my overdue work items"),
 		"projects":  texts("For pilot only: keys of the projects it looks at. Leave out for every project the person can open"),
 		"schedule":  map[string]any{"type": "object", "description": scheduleHelp},
 		"time_zone": text("An IANA time zone such as Europe/Berlin. Leave out to follow the person's own"),
 		"ends_on":   text("The last date it runs, such as 2027-06-30. Leave out for no end"),
 		"channels":  texts(channelsHelp),
+		"item":      text("The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off"),
+		"post_here": flag(postHereHelp),
+		"mention":   texts(mentionOthersHelp),
 	}
 }
 
@@ -47,8 +55,8 @@ var reminderChanges = func() []Tool {
 	edit["paused"] = flag("Pause it, or turn it on again with false")
 	id := map[string]any{"id": text("The reminder's ID, from list_reminders")}
 	return []Tool{
-		{Name: "create_reminder", Description: "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance.",
-			Properties: create, Required: []string{"kind", "title", "body", "schedule"}, run: createReminder},
+		{Name: "create_reminder", Description: "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person alone, or posted here for everyone.",
+			Properties: create, Required: []string{"kind", "body", "schedule"}, run: createReminder},
 		{Name: "edit_reminder", Description: "Change one of the person's own reminders. Give only the fields that change; the kind stays. An empty channels list means the person's default reminder channels.",
 			Properties: edit, Required: []string{"id"}, run: editReminder},
 		{Name: "remove_reminder", Description: "Remove one of the person's own reminders. It stops at once and can be restored for 90 days.",
@@ -168,6 +176,14 @@ func reminderLine(r reminders.Reminder, address string) string {
 	if len(r.Channels) > 0 {
 		b.WriteString("\n  Channels: inbox, " + strings.Join(r.Channels, ", "))
 	}
+	if r.Place != nil {
+		b.WriteString("\n  Posted for everyone in " + r.Place.Name + ", where it was asked, mentioning the person")
+	} else {
+		b.WriteString("\n  Goes to the person alone")
+	}
+	if r.Item != "" {
+		b.WriteString("\n  About " + r.Item)
+	}
 	b.WriteString("\n  Text: " + line(r.Body))
 	if address != "" {
 		b.WriteString("\n  " + address + "/reminders")
@@ -193,10 +209,27 @@ type reminderInput struct {
 	EndsOn   *string          `json:"ends_on"`
 	Channels *[]string        `json:"channels"`
 	Paused   *bool            `json:"paused"`
+	Item     *string          `json:"item"`
+	PostHere *bool            `json:"post_here"`
+	Mention  *[]string        `json:"mention"`
 }
 
-func (in reminderInput) change() (reminders.Change, error) {
-	ch := reminders.Change{Title: in.Title, Body: in.Body, Projects: in.Projects, TimeZone: in.TimeZone, EndsOn: in.EndsOn, Channels: in.Channels, Paused: in.Paused}
+func (in reminderInput) change(who Caller) (reminders.Change, error) {
+	ch := reminders.Change{Title: in.Title, Body: in.Body, Projects: in.Projects, TimeZone: in.TimeZone, EndsOn: in.EndsOn, Channels: in.Channels,
+		Paused: in.Paused, Item: in.Item}
+	if in.Mention != nil && (in.PostHere == nil || !*in.PostHere) {
+		return ch, inputError("mention goes with post_here: true.")
+	}
+	if in.PostHere != nil {
+		places := map[string]json.RawMessage{}
+		if *in.PostHere {
+			if who.Here.Kind == "" {
+				return ch, inputError("Nothing can be posted where the person asked: only a chat channel or thread that " + product.Name + "'s bot is in takes a reminder for everyone, not " + product.Name + " itself, MCP or a direct message. Leave post_here out, so it goes to the person alone, and tell them so.")
+			}
+			places[who.Here.Kind] = reminders.PostedAt(who.Here.Place, value(in.Mention))
+		}
+		ch.Places = &places
+	}
 	if in.Schedule != nil {
 		schedule, err := reminders.ParseSchedule(*in.Schedule)
 		if err != nil {
@@ -226,7 +259,7 @@ func createReminder(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 	if input.ID != "" {
 		return "", inputError("A new reminder has no id. Use edit_reminder to change one.")
 	}
-	ch, err := input.change()
+	ch, err := input.change(who)
 	if err != nil {
 		return "", err
 	}
@@ -234,7 +267,8 @@ func createReminder(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 		return "", inputError("schedule is needed.")
 	}
 	r, err := book.Create(ctx, who.Person, reminders.Input{Kind: input.Kind, Title: value(ch.Title), Body: value(ch.Body), Projects: value(ch.Projects),
-		Schedule: *ch.Schedule, TimeZone: value(ch.TimeZone), EndsOn: value(ch.EndsOn), Channels: value(ch.Channels), Paused: value(ch.Paused), Via: who.Via})
+		Schedule: *ch.Schedule, TimeZone: value(ch.TimeZone), EndsOn: value(ch.EndsOn), Channels: value(ch.Channels), Paused: value(ch.Paused), Via: who.Via,
+		Item: value(ch.Item), Places: value(ch.Places)})
 	if err != nil {
 		return "", reminderError(err)
 	}
@@ -257,7 +291,7 @@ func editReminder(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	if err != nil {
 		return "", err
 	}
-	ch, err := input.change()
+	ch, err := input.change(who)
 	if err != nil {
 		return "", err
 	}

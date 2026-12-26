@@ -3,6 +3,7 @@ package reminders
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"time"
 
 	"kam/internal/contracts/notify"
@@ -128,4 +129,25 @@ func nonNil[T any](list []T) []T {
 		return []T{}
 	}
 	return list
+}
+
+// postedAt is a place as core keeps it: the channel's own value, which core never reads, and the names the post
+// mentions besides the owner.
+type postedAt struct {
+	At      json.RawMessage `json:"at"`
+	Mention []string        `json:"mention,omitempty"`
+}
+
+// PostedAt is a place to keep for a channel, with the names its post mentions.
+func PostedAt(at json.RawMessage, mention []string) json.RawMessage {
+	place := postedAt{At: at}
+	for _, name := range mention {
+		name = strings.Join(strings.Fields(strings.TrimPrefix(strings.TrimSpace(name), "@")), " ")
+		if name != "" && len([]rune(name)) <= 80 && len(place.Mention) < 10 && !slices.Contains(place.Mention, name) {
+			place.Mention = append(place.Mention, name)
+		}
+	}
+	// Only a place that is not JSON fails, and the reminder's check refuses the empty value it leaves.
+	raw, _ := json.Marshal(place)
+	return raw
 }

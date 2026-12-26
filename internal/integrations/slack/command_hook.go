@@ -70,7 +70,7 @@ func (h handlers) Command(c *gin.Context) {
 		return
 	}
 	if asks {
-		h.slackAsk(c, ctx, actor, command, form.Get("response_url"), argument)
+		h.slackAsk(c, ctx, actor, command, form.Get("response_url"), form.Get("channel_id"), argument)
 		return
 	}
 	if action == "notifications" {

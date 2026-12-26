@@ -71,6 +71,14 @@ type Caller struct {
 	Scheduled bool
 	// Via says where a reminder that a tool makes came from: pilot, or app:<id> for an agent.
 	Via string
+	// Here is the place outside kam where the question was asked, for a reminder posted there. Empty elsewhere.
+	Here Here
+}
+
+// Here is a place where the notification channel of that kind can post a reminder for everyone there.
+type Here struct {
+	Kind  string
+	Place json.RawMessage
 }
 
 func (c Caller) allows(key string) bool { return slices.Contains(c.Projects, key) }

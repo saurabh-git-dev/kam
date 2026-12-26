@@ -47,6 +47,8 @@ func TestReminders(t *testing.T) {
 	id := regexp.MustCompile(`[0-9a-f-]{36}`).FindString(made)
 	refused(t, agent, "create_reminder", object{"kind": "note", "title": "Bad", "body": "x", "schedule": object{"kind": "week", "days": []int{7}, "at": "09:00"}}, "day")
 	refused(t, agent, "edit_reminder", object{"id": id, "kind": "pilot"}, "kind")
+	// An agent asks from nowhere a reminder can be posted for everyone.
+	refused(t, agent, "edit_reminder", object{"id": id, "post_here": true}, "Nothing can be posted")
 
 	// Another person's reminder is not found, whatever the agent does with it.
 	var theirs struct{ ID string }

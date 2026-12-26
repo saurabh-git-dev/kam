@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"unicode/utf8"
 
@@ -18,7 +19,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccount, command, responseURL, text string) {
+func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccount, command, responseURL, channel, text string) {
 	text = strings.TrimSpace(Entities.Replace(text))
 	back := CardResponseURL(responseURL, actor.TeamID)
 	switch {
@@ -39,7 +40,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	}
 	var ask func(context.Context)
 	if err == nil {
-		ask, err = h.Question(ctx, person, back, text)
+		ask, err = h.Question(ctx, person, back, h.channelPlace(ctx, channel), text)
 	}
 	if refusal, ok := errors.AsType[assistant.Refusal](err); ok {
 		slackEphemeral(c, refusal.Message)
@@ -54,6 +55,27 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	go ask(context.WithoutCancel(ctx))
 }
 
+// channelPlace is the channel `/pilot ask` was used in, where a reminder asked for "here" posts: the command has no
+// thread. A conversation the bot is not in, such as a direct message between people, has none: the bot can't post there.
+func (h Hub) channelPlace(ctx context.Context, channel string) *threadPlace {
+	if !ChannelID.MatchString(channel) {
+		return nil
+	}
+	token, err := PilotChat{Hub: h}.botToken(ctx)
+	if err != nil {
+		return nil
+	}
+	var info struct {
+		Channel struct {
+			IsMember bool `json:"is_member"`
+		} `json:"channel"`
+	}
+	if kit.Call(ctx, kit.Client, token, http.MethodGet, "conversations.info?channel="+url.QueryEscape(channel), nil, &info) != nil || !info.Channel.IsMember {
+		return nil
+	}
+	return &threadPlace{Channel: channel}
+}
+
 // pilotPlace is where a mention the rules could not read was sent, and where Pilot AI's answer goes: the same
 // thread, seen only by the person who asked, or the direct message.
 type pilotPlace struct {
@@ -61,7 +83,8 @@ type pilotPlace struct {
 	Member          string // The person who asked.
 	Message         string // Their message, which carries the bot's working reaction.
 	Direct          bool
-	working         string // In a direct message, the bot's message that becomes the answer.
+	People          map[string]string // The Slack members the message named, by name.
+	working         string            // In a direct message, the bot's message that becomes the answer.
 }
 
 // askPilotAI answers a mention the rules could not read. While Pilot works, 👀 is on the person's message, and ✅ or
@@ -95,7 +118,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 		}
 		_ = at.react(ctx, token, mark, true)
 	}
-	to := answerTo{Private: !at.Direct, Send: func(ctx context.Context, answer support.H, failed bool) error {
+	to := answerTo{Private: !at.Direct, Here: at.here(), Send: func(ctx context.Context, answer support.H, failed bool) error {
 		blocks, _ := answer["blocks"].([]support.H)
 		if failed {
 			blocks = []support.H{pilotText(icon.Problem.Mark(answer["text"].(string)))}
@@ -120,6 +143,18 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 		return
 	}
 	go ask(context.WithoutCancel(ctx))
+}
+
+// here is where a reminder asked for in the mention posts for everyone: its thread. A direct message has none.
+func (at pilotPlace) here() *threadPlace {
+	if at.Direct {
+		return nil
+	}
+	thread := at.Thread
+	if thread == "" {
+		thread = at.Message
+	}
+	return &threadPlace{Channel: at.Channel, Thread: thread, People: at.People}
 }
 
 // post sends a message to the place: in a direct message the one that said Pilot is looking into it becomes it.

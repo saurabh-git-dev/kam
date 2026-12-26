@@ -2,6 +2,7 @@ package slack
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"net/url"
 	"regexp"
@@ -23,8 +24,8 @@ var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 const slackAnswerLimit = 8000
 
 // Question prepares an answer. Slack waits three seconds at most, so writing it happens later.
-func (h Hub) Question(ctx context.Context, person assistant.Asker, back *url.URL, text string) (func(context.Context), error) {
-	to := answerTo{Private: true, Send: func(ctx context.Context, message support.H, _ bool) error {
+func (h Hub) Question(ctx context.Context, person assistant.Asker, back *url.URL, here *threadPlace, text string) (func(context.Context), error) {
+	to := answerTo{Private: true, Here: here, Send: func(ctx context.Context, message support.H, _ bool) error {
 		return ReplaceCard(ctx, kit.Client, back, message)
 	}}
 	return h.QuestionTo(ctx, person, to, text)
@@ -35,10 +36,27 @@ func (h Hub) Question(ctx context.Context, person assistant.Asker, back *url.URL
 type answerTo struct {
 	Private bool
 	Send    func(ctx context.Context, message support.H, failed bool) error
+	// Here is where a reminder asked for in the question can be posted for everyone, or nil where the bot can't post.
+	Here *threadPlace
+}
+
+// threadPlace is where Slack posts a reminder for everyone there, as kam keeps it: the channel, the thread when
+// there is one, and the Slack members the question named, so the post can mention them.
+type threadPlace struct {
+	Channel string            `json:"channel"`
+	Thread  string            `json:"thread,omitempty"`
+	People  map[string]string `json:"people,omitempty"` // Name → member.
 }
 
 func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, to answerTo, text string) (func(context.Context), error) {
 	question := assistant.Question{Asker: person, Text: text, Where: assistant.Surface{Kind: Kind, Name: "Slack"}}
+	if to.Here != nil {
+		place, err := json.Marshal(to.Here)
+		if err != nil {
+			return nil, err
+		}
+		question.Where.Place = place
+	}
 	return h.core.Assistant().Ask(ctx, question, func(ctx context.Context, answer assistant.Answer) {
 		link := h.plug.Origin + "/pilot?chat=" + answer.Chat.String()
 		message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}

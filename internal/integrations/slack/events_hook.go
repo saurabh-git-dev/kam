@@ -143,7 +143,7 @@ func (h handlers) Events(c *gin.Context) {
 			h.web.Problem(c, http.StatusServiceUnavailable, "")
 			return
 		}
-		at := pilotPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct}
+		at := pilotPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct, People: reply.People}
 		if MessageTS.MatchString(event.Thread) {
 			at.Thread = event.Thread
 		}

@@ -823,6 +823,10 @@ Content-Type: application/json
             "description": "The last date it runs, such as 2027-06-30. Leave out for no end",
             "type": "string"
           },
+          "item": {
+            "description": "The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off",
+            "type": "string"
+          },
           "kind": {
             "description": "note sends the text as it is; pilot asks Pilot the text at each run and sends its answer",
             "enum": [
@@ -831,8 +835,19 @@ Content-Type: application/json
             ],
             "type": "string"
           },
+          "mention": {
+            "description": "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "paused": {
             "description": "Make it paused",
+            "type": "boolean"
+          },
+          "post_here": {
+            "description": "Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -851,20 +866,19 @@ Content-Type: application/json
             "type": "string"
           },
           "title": {
-            "description": "A short title, up to 120 characters",
+            "description": "A short title, up to 120 characters. With item, leave it out to name it after the item",
             "type": "string"
           }
         },
         "required": [
           "kind",
-          "title",
           "body",
           "schedule"
         ],
         "type": "object"
       },
       "name": "create_reminder",
-      "description": "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance."
+      "description": "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person alone, or posted here for everyone."
     },
     {
       "input_schema": {
@@ -888,8 +902,23 @@ Content-Type: application/json
             "description": "The reminder's ID, from list_reminders",
             "type": "string"
           },
+          "item": {
+            "description": "The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off",
+            "type": "string"
+          },
+          "mention": {
+            "description": "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "paused": {
             "description": "Pause it, or turn it on again with false",
+            "type": "boolean"
+          },
+          "post_here": {
+            "description": "Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -908,7 +937,7 @@ Content-Type: application/json
             "type": "string"
           },
           "title": {
-            "description": "A short title, up to 120 characters",
+            "description": "A short title, up to 120 characters. With item, leave it out to name it after the item",
             "type": "string"
           }
         },
@@ -1874,6 +1903,10 @@ Content-Type: application/json
             "description": "The last date it runs, such as 2027-06-30. Leave out for no end",
             "type": "string"
           },
+          "item": {
+            "description": "The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off",
+            "type": "string"
+          },
           "kind": {
             "description": "note sends the text as it is; pilot asks Pilot the text at each run and sends its answer",
             "enum": [
@@ -1882,8 +1915,19 @@ Content-Type: application/json
             ],
             "type": "string"
           },
+          "mention": {
+            "description": "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "paused": {
             "description": "Make it paused",
+            "type": "boolean"
+          },
+          "post_here": {
+            "description": "Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -1902,20 +1946,19 @@ Content-Type: application/json
             "type": "string"
           },
           "title": {
-            "description": "A short title, up to 120 characters",
+            "description": "A short title, up to 120 characters. With item, leave it out to name it after the item",
             "type": "string"
           }
         },
         "required": [
           "kind",
-          "title",
           "body",
           "schedule"
         ],
         "type": "object"
       },
       "name": "create_reminder",
-      "description": "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance."
+      "description": "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person alone, or posted here for everyone."
     },
     {
       "input_schema": {
@@ -1939,8 +1982,23 @@ Content-Type: application/json
             "description": "The reminder's ID, from list_reminders",
             "type": "string"
           },
+          "item": {
+            "description": "The key of the work item it is about, such as ATL-42. With no title, the item names it. An empty text takes it off",
+            "type": "string"
+          },
+          "mention": {
+            "description": "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "paused": {
             "description": "Pause it, or turn it on again with false",
+            "type": "boolean"
+          },
+          "post_here": {
+            "description": "Post it for everyone where the person asked, such as the chat thread, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -1959,7 +2017,7 @@ Content-Type: application/json
             "type": "string"
           },
           "title": {
-            "description": "A short title, up to 120 characters",
+            "description": "A short title, up to 120 characters. With item, leave it out to name it after the item",
             "type": "string"
           }
         },

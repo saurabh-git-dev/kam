@@ -132,7 +132,7 @@ func (s Service) Edit(ctx context.Context, person, id uuid.UUID, ch Change) (Rem
 	apply(&in.Paused, ch.Paused)
 	apply(&in.Item, ch.Item)
 	apply(&in.Places, ch.Places)
-	if ch.Item != nil && ch.Title == nil && r.Item != "" && strings.HasPrefix(r.Title, r.Item+" · ") {
+	if ch.Item != nil && *ch.Item != "" && ch.Title == nil && r.Item != "" && strings.HasPrefix(r.Title, r.Item+" · ") {
 		// A title the old item gave goes with it.
 		in.Title = ""
 	}

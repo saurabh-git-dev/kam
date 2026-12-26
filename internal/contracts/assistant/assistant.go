@@ -4,6 +4,7 @@ package assistant
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -29,6 +30,9 @@ type Question struct {
 type Surface struct {
 	Kind string // What the AI used is counted under, such as the kind of a chat provider.
 	Name string // Told to Pilot, such as the name of the chat service.
+	// Place is where a reminder asked for here can be posted for everyone there, as the notification channel of the
+	// same kind reads it, such as a thread. Empty where it can't post. The model never writes it.
+	Place json.RawMessage
 }
 
 // Asker is a person who asks Pilot, as core knows them. MayAsk says whether their role includes Pilot AI.

@@ -47,6 +47,9 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		return nil, err
 	}
 	who := assistant.Caller{Person: person.ID}
+	if len(question.Where.Place) > 0 {
+		who.Here = assistant.Here{Kind: kind, Place: question.Where.Place}
+	}
 	projects, err := s.Queries.AIProjects(ctx, person.ID)
 	if err != nil {
 		return nil, err
