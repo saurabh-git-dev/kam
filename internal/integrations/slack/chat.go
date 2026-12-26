@@ -183,7 +183,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 		return chat.itemReply("You can view "+key+", but you don't have permission to change it.", key, item, Button("pilot_details", key, "Details")), nil
 	}
 	if len(known.Items) == 0 && len(missing) > 0 {
-		text := "I can't find " + strings.Join(missing, " or ") + ", or you don't have access to it. This thread is linked to " + key + ". Is that the one you mean?"
+		text := icon.Question.Mark("I can't find " + strings.Join(missing, " or ") + ", or you don't have access to it. This thread is linked to " + key + ". Is that the one you mean?")
 		return chat.itemReply(text, key, item, chat.itemButtons(key, intent.Text)...), nil
 	}
 	switch intent.Action {
@@ -529,7 +529,7 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent point.Intent, proj
 			return pilotReply{}, err
 		}
 		if len(similar) > 0 {
-			text := "Is this about one of these?"
+			text := icon.Question.Mark("Is this about one of these?")
 			reply := pilotReply{Text: text, Blocks: []support.H{pilotText(text)}}
 			for i, item := range similar {
 				key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
@@ -547,7 +547,7 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent point.Intent, proj
 		}
 	}
 	if choice.Text == "" {
-		return chat.PlainReply("What should the "+kind+" be called?", pilotPrimary("form", "Create "+kind, choice)), nil
+		return chat.PlainReply(icon.Question.Mark("What should the "+kind+" be called?"), pilotPrimary("form", "Create "+kind, choice)), nil
 	}
 	text := "Create this " + kind + "?"
 	switch {
@@ -560,6 +560,9 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent point.Intent, proj
 	}
 	if unknown != "" {
 		text = "I can't find a project " + unknown + " that you can add work to. " + text
+	}
+	if unknown != "" || choice.Project != "" && len(missing) > 0 {
+		text = icon.Problem.Mark(text)
 	}
 	labelIcon := map[string]string{"bug": "bug", "story": "star", "epic": "star", "improvement": "flag"}[intent.Type]
 	summary := slackItemSummary{Priority: choice.Priority, Due: choice.Due, Assignee: choice.assigneeName}
@@ -833,9 +836,9 @@ func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, erro
 }
 
 func (chat PilotChat) chooseItem(intent point.Intent, items map[string]point.Item) pilotReply {
-	text := "You mentioned more than one work item. Which one do you mean? Nothing was changed."
+	text := icon.Question.Mark("You mentioned more than one work item. Which one do you mean? Nothing was changed.")
 	if intent.Action == point.ActionShow {
-		text = "Which one do you want to see?"
+		text = icon.Question.Mark("Which one do you want to see?")
 	}
 	reply := pilotReply{Text: text, Blocks: []support.H{pilotText(text)}}
 	for i, key := range intent.Items {
@@ -879,9 +882,9 @@ func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message strin
 }
 
 func (chat PilotChat) unsure(ctx context.Context, message string, missing []string) (pilotReply, error) {
-	text := "I'm not sure what you'd like to do. Nothing was changed. Include a work item key such as `ATL-42`, or say `help` for examples."
+	text := icon.Question.Mark("I'm not sure what you'd like to do. Nothing was changed. Include a work item key such as `ATL-42`, or say `help` for examples.")
 	if len(missing) > 0 {
-		text = "I can't find " + strings.Join(missing, " or ") + ", or you don't have access to it."
+		text = icon.Problem.Mark("I can't find " + strings.Join(missing, " or ") + ", or you don't have access to it.")
 	}
 	title, details := chat.core.NameWork(message)
 	title, err := chat.namePeople(ctx, title)

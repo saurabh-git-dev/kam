@@ -55,3 +55,26 @@ func Prefixed(name, text string) string {
 	}
 	return text
 }
+
+// Signal marks what a line of Pilot or of kam's bot is, at its start: at most one on a line, and only to say what the
+// line is. Work item states keep their own icons.
+type Signal struct {
+	Emoji string
+	Means string
+}
+
+var (
+	Done     = Signal{"✅", "done"}
+	Reminder = Signal{"⏰", "a reminder"}
+	Date     = Signal{"📅", "a date"}
+	Looking  = Signal{"🔎", "looking into something"}
+	Guess    = Signal{"💡", "a guess or a suggestion"}
+	Question = Signal{"❓", "a question back"}
+	Problem  = Signal{"⚠️", "a problem"}
+	Link     = Signal{"🔗", "a link"}
+)
+
+var Signals = []Signal{Done, Reminder, Date, Looking, Guess, Question, Problem, Link}
+
+// Mark puts a signal before a line.
+func (s Signal) Mark(text string) string { return s.Emoji + " " + text }

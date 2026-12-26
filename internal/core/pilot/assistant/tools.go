@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"kam/internal/contracts/icon"
 	"kam/internal/core/accounts"
 	"kam/internal/core/board"
 	"kam/internal/core/items"
@@ -298,7 +299,7 @@ func searchItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 	var out strings.Builder
 	for _, row := range rows[:min(len(rows), maxRows)] {
 		who.saw(row.ProjectKey)
-		fmt.Fprintf(&out, "%s-%d · %s · %s", row.ProjectKey, row.Number, line(row.Title), row.State)
+		fmt.Fprintf(&out, "%s-%d · %s · %s", row.ProjectKey, row.Number, line(row.Title), icon.Prefixed(row.StateIcon, row.State))
 		if row.Archived {
 			out.WriteString(" · archived")
 		}
@@ -378,7 +379,7 @@ func (t Tools) aboutItem(ctx context.Context, who Caller, project string, find q
 	who.saw(project)
 	var out strings.Builder
 	fmt.Fprintf(&out, "%s-%d: %s\n", item.ProjectKey, item.Number, line(item.Title))
-	for _, field := range [][2]string{{"Status", item.State}, {"Priority", item.Priority}, {"Assignees", item.Assignees}, {"Labels", item.Labels}, {"Module", item.Module},
+	for _, field := range [][2]string{{"Status", icon.Prefixed(item.StateIcon, item.State)}, {"Priority", item.Priority}, {"Assignees", item.Assignees}, {"Labels", item.Labels}, {"Module", item.Module},
 		{"Cycle", item.Cycle}, {"Start date", item.StartDate}, {"Due date", item.DueDate}, {"Created", item.CreatedAt.Time.UTC().Format("2006-01-02")}} {
 		if field[1] != "" {
 			fmt.Fprintf(&out, "%s: %s\n", field[0], line(field[1]))
@@ -444,7 +445,7 @@ func (t Tools) list(ctx context.Context, who Caller, p queries.AIListItemsParams
 	var out strings.Builder
 	for _, row := range rows {
 		who.saw(row.ProjectKey)
-		fmt.Fprintf(&out, "%s-%d · %s · %s", row.ProjectKey, row.Number, line(row.Title), row.State)
+		fmt.Fprintf(&out, "%s-%d · %s · %s", row.ProjectKey, row.Number, line(row.Title), icon.Prefixed(row.StateIcon, row.State))
 		if row.Priority != "none" {
 			out.WriteString(" · " + row.Priority)
 		}

@@ -122,7 +122,7 @@ UPDATE pilot_chats SET seen_at=now()
 WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: AIItem :one
-SELECT w.id,p.key AS project_key,w.number,w.title,w.description,w.priority,st.name AS state,st.state_group,
+SELECT w.id,p.key AS project_key,w.number,w.title,w.description,w.priority,st.name AS state,st.icon AS state_icon,st.state_group,
  coalesce(w.start_date::text,'')::text AS start_date,coalesce(w.due_date::text,'')::text AS due_date,assignee_names(w.id)::text AS assignees,
  coalesce((SELECT string_agg(l.name,', ' ORDER BY l.position,l.name) FROM item_labels il JOIN labels l ON l.id=il.label_id WHERE il.item_id=w.id),'')::text AS labels,
  coalesce(m.name,'')::text AS module,coalesce(c.name,'')::text AS cycle,w.created_at,(w.archived_at IS NOT NULL)::boolean AS archived
@@ -147,7 +147,7 @@ WHERE home.key=sqlc.arg(key)::text AND anchor.id=sqlc.arg(item_id)::uuid
 ORDER BY r.kind,other.key,w.number;
 
 -- name: AIListItems :many
-SELECT p.key AS project_key,w.number,w.title,st.name AS state,w.priority,coalesce(w.due_date::text,'')::text AS due_date,
+SELECT p.key AS project_key,w.number,w.title,st.name AS state,st.icon AS state_icon,w.priority,coalesce(w.due_date::text,'')::text AS due_date,
  assignee_names(w.id)::text AS assignees,count(*) OVER()::bigint AS total
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
 WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND w.archived_at IS NULL

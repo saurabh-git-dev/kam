@@ -672,7 +672,7 @@ WITH asked AS (
   WHERE (SELECT count(*) FROM found)<5 AND to_tsvector('english'::regconfig,w.title || ' ' || w.description) @@ asked.loose
   ORDER BY w.updated_at DESC LIMIT 300)
 )
-SELECT w.id,p.key AS project_key,p.name AS project_name,w.number,w.title,st.name AS state,st.state_group,w.priority,
+SELECT w.id,p.key AS project_key,p.name AS project_name,w.number,w.title,st.name AS state,st.icon AS state_icon,st.state_group,w.priority,
  coalesce(w.due_date::text,'')::text AS due_date,(w.archived_at IS NOT NULL)::boolean AS archived,assignee_names(w.id)::text AS assignees,
  (said.body IS NOT NULL)::boolean AS in_comment,
  -- The excerpt is cut from the text without its Markdown (table rows, links, marks), so it never ends inside a mark.

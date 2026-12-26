@@ -10,6 +10,7 @@ import (
 
 	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/chat"
+	"kam/internal/contracts/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -76,9 +77,9 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 	}
 	working := at.react(ctx, token, "eyes", true) == nil
 	if at.Direct {
-		at.working, err = at.postMessage(ctx, token, signalLooking+" Looking into it…", nil)
+		at.working, err = at.postMessage(ctx, token, icon.Looking.Mark("Looking into it…"), nil)
 	} else if !working {
-		err = at.post(ctx, token, signalLooking+" Pilot is looking into this…", nil)
+		err = at.post(ctx, token, icon.Looking.Mark("Pilot is looking into this…"), nil)
 	}
 	if err != nil {
 		log.Printf("The Slack bot could not say Pilot AI is working: %v", err)
@@ -97,7 +98,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 	to := answerTo{Private: !at.Direct, Send: func(ctx context.Context, answer support.H, failed bool) error {
 		blocks, _ := answer["blocks"].([]support.H)
 		if failed {
-			blocks = []support.H{pilotText(signalProblem + " " + answer["text"].(string))}
+			blocks = []support.H{pilotText(icon.Problem.Mark(answer["text"].(string)))}
 			if len(fallback.Blocks) > 1 {
 				blocks = append(blocks, fallback.Blocks[1:]...)
 			}

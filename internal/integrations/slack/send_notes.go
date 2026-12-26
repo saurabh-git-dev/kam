@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"kam/internal/contracts/icon"
 	"kam/internal/contracts/notify"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
@@ -65,7 +66,7 @@ const noteBlockLength = 2900
 // takes rich text elements only inside one, and only so much text in each.
 func noteBlocks(origin string, note notify.Note) []support.H {
 	title := slackEscape(support.Cut(note.Title, 150))
-	blocks := []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": "*<" + origin + note.Path + "|" + title + ">*"}}}
+	blocks := []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": icon.Reminder.Emoji + " *<" + origin + note.Path + "|" + title + ">*"}}}
 	for _, part := range noteParts(note.Markdown) {
 		if elements := kit.Markdown(part); len(elements) > 0 {
 			blocks = append(blocks, kit.RichBlock(elements...))
