@@ -124,8 +124,12 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	bot := text("SELECT person_id FROM bots WHERE connection=(SELECT id::text FROM code_hosts WHERE app AND kind='github')")
 	email := text("SELECT email FROM people WHERE id=$1", bot)
 	pull(102, "First "+oneKey, "open")
-	if got := shown("colleague", one) + shown("outsider", one); got != "map[bot:GitHub botEmail:"+email+" name:owner works:false]<nil>" {
+	// Its address only to those who may add it.
+	if got := shown("colleague", one) + shown("outsider", one); got != "map[bot:GitHub botEmail: name:owner works:false]<nil>" {
 		t.Fatalf("shown %s", got)
+	}
+	if got := shown("owner", one); got != "map[bot:GitHub botEmail:"+email+" name:owner works:false]" {
+		t.Fatalf("shown to the owner %s", got)
 	}
 	if res := send("colleague", "POST", "/projects/MRG/members", `{"email":"`+email+`","role":"bot"}`); res.Code != 404 {
 		t.Fatalf("a member adds the bot: %d", res.Code)
