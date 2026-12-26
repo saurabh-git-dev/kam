@@ -4,9 +4,6 @@ import { AppLink } from "../shared/components/AppLink"
 import { AppMark } from "../shared/components/AppMark"
 import { PoweredBy } from "../shared/components/PoweredBy"
 import { Suspense, useEffect, useState, type ReactNode } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { liveChangesOptions } from "../shared/api/hooks/inbox"
-import { projectChangeCountsOptions } from "../shared/api/hooks/projects"
 import { useReadSync } from "../shared/lib/readSync"
 import { can, useMe } from "../shared/lib/me"
 import {
@@ -27,6 +24,7 @@ import {
 import { projectArea } from "../features/projects/projectArea"
 import { PilotDot, ReleaseDot, ThemeMenu } from "./pages"
 import { navLink, ProjectEntry, sectionURL, sections } from "./ProjectEntry"
+import { useUnread } from "./useUnread"
 const links = [
     ["My work", "my-work", ListChecks],
     ["Inbox", "inbox", Inbox],
@@ -35,20 +33,6 @@ const links = [
     ["Pilot", "pilot", Sparkles],
     ["Reminders", "reminders", BellRing],
 ] as const
-
-/** How many notices in the inbox are unread, in all and by project. One answer gives both, so they always agree. */
-function useUnread(workspace: string) {
-    const counts = useQuery({ ...projectChangeCountsOptions(workspace), refetchInterval: 60000 })
-    // Someone who turned changes on the board off sees no numbers on the projects either.
-    const board = useQuery({ ...liveChangesOptions(workspace), staleTime: Infinity })
-    let unread = 0
-    for (const count of counts.data?.values() ?? []) unread += count
-    return {
-        unread,
-        inProject: (key: string) =>
-            board.data?.showOnBoard === false ? 0 : (counts.data?.get(key) ?? 0),
-    }
-}
 
 export function WorkspaceShell({
     name,
