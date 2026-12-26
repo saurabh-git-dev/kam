@@ -1064,7 +1064,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("an answer that only confirms a reminder offers to share it: %s", madeAnswer.raw)
 	}
 	click("UVIEWER", madeAnswer, "Cancel", "not yours")
-	click("UOWNER", madeAnswer, "Here, only me", "show here, only for you")
+	// The answer becomes the reminder as it is now, with the buttons that fit it.
+	onlyHere := click("UOWNER", madeAnswer, "Here, only me", "show here, only for you", `"replace_original":true`, "Shows here, only to you", "Post here for everyone", "To me directly")
 	if place := query("SELECT places::text FROM reminders WHERE title='Release check'"); !strings.Contains(place, `"only_me": true`) || strings.Contains(place, "Alex Guest") {
 		t.Fatalf("the reminder is not shown here to the person alone: %s", place)
 	}
@@ -1073,7 +1074,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if len(posted) != 1 || posted[0].path != "/api/chat.postEphemeral" || posted[0].body["user"] != "UOWNER" || posted[0].body["channel"] != "C123" || !strings.Contains(posted[0].raw, "Snooze 10 min") {
 		t.Fatalf("the reminder was not shown to the person alone: %v", posted)
 	}
-	click("UOWNER", madeAnswer, "To me directly", "come to you directly")
+	click("UOWNER", onlyHere, "To me directly", "come to you directly", "Comes to you directly", "Here, only me")
 	if place := query("SELECT places::text FROM reminders WHERE title='Release check'"); place != "{}" {
 		t.Fatalf("the reminder still posts in the thread: %s", place)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"kam/internal/contracts/chat"
@@ -49,7 +50,8 @@ func (c chatCore) reminder(r reminders.Reminder, err error) (chat.Reminder, erro
 	if err != nil {
 		return chat.Reminder{}, reminderError(err)
 	}
-	out := chat.Reminder{ID: r.ID, Title: r.Title, Item: r.Item, Posted: r.Place != nil, OnlyMe: r.Place != nil && r.Place.OnlyMe}
+	out := chat.Reminder{ID: r.ID, Title: r.Title, Item: r.Item, Posted: r.Place != nil, OnlyMe: r.Place != nil && r.Place.OnlyMe,
+		Schedule: r.ScheduleWords + " (" + strings.ReplaceAll(r.Zone, "_", " ") + ")", Once: r.Schedule.Kind == "once"}
 	if r.NextAt.Valid {
 		zone, _ := time.LoadLocation(r.Zone)
 		if zone == nil {

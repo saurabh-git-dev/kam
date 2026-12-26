@@ -34,10 +34,13 @@ type Reminder struct {
 	ID    uuid.UUID
 	Title string
 	// When is its next run as a clock and a distance, such as 12:53 (in 2 min), or empty when it has none.
-	When   string
-	Item   string // The key of its work item, or empty.
-	Posted bool   // It is posted in a place.
-	OnlyMe bool   // Only the person sees it in that place.
+	When string
+	// Schedule is how often it runs, in words with its time zone, such as Every day at 08:00 (Asia/Kolkata).
+	Schedule string
+	Once     bool   // It runs once, so it can move to later.
+	Item     string // The key of its work item, or empty.
+	Posted   bool   // It is posted in a place.
+	OnlyMe   bool   // Only the person sees it in that place.
 }
 
 var ErrNoReminder = errors.New("that reminder does not exist")
