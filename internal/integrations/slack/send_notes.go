@@ -71,7 +71,7 @@ func (h Hub) deliverNote(ctx context.Context, person uuid.UUID, note notify.Note
 		if err != nil {
 			return false, err
 		}
-		message := support.H{"channel": place.Channel, "text": note.Title, "blocks": threadNoteBlocks(h.plug.Origin, note, place, member),
+		message := support.H{"channel": place.Channel, "text": note.Title, "blocks": threadNoteBlocks(h.plug.Origin, note, place, member, time.Now()),
 			"unfurl_links": false, "unfurl_media": false}
 		if note.Thread && MessageTS.MatchString(place.Thread) {
 			message["thread_ts"] = place.Thread
@@ -103,12 +103,16 @@ func noteBlocks(origin string, note notify.Note, now time.Time) []support.H {
 	if note.Repeat != "" {
 		about += " · " + slackEscape(note.Repeat)
 	}
+	late := writtenEarlier(note, now)
+	if late {
+		about += " · written " + setWords(note.WrittenAt, now)
+	}
 	blocks := []support.H{
 		{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": about}}},
 		{"type": "section", "text": support.H{"type": "mrkdwn", "text": "*<" + origin + note.Path + "|" + slackEscape(support.Cut(note.Title, 150)) + ">*"}},
 	}
 	if note.Item != nil {
-		blocks = append(blocks, noteItemRow(origin, *note.Item))
+		blocks = append(blocks, noteItemRow(origin, *note.Item, late))
 	}
 	blocks = append(blocks, noteTextBlocks(note.Markdown)...)
 	open := "Open in " + product.Name
@@ -130,7 +134,7 @@ func noteBlocks(origin string, note notify.Note, now time.Time) []support.H {
 
 // threadNoteBlocks is the post for everyone in the thread: who it is for, its title and text, and the item it is
 // about. It has no link to the person's own reminder or chat, which nobody else can open.
-func threadNoteBlocks(origin string, note notify.Note, place threadPlace, owner string) []support.H {
+func threadNoteBlocks(origin string, note notify.Note, place threadPlace, owner string, now time.Time) []support.H {
 	var who []string
 	if owner != "" {
 		who = append(who, "<@"+owner+">")
@@ -146,12 +150,22 @@ func threadNoteBlocks(origin string, note notify.Note, place threadPlace, owner 
 	if len(who) > 0 {
 		head = strings.Join(who, " ") + " " + head
 	}
+	late := writtenEarlier(note, now)
+	if late {
+		head += " · written " + setWords(note.WrittenAt, now)
+	}
 	blocks := []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": head}}}
 	blocks = append(blocks, noteTextBlocks(note.Markdown)...)
 	if note.Item != nil {
-		blocks = append(blocks, noteItemRow(origin, *note.Item))
+		blocks = append(blocks, noteItemRow(origin, *note.Item, late))
 	}
 	return blocks
+}
+
+// writtenEarlier is a note delivered well after its text was written, by a snooze or a retry: its text may say what
+// was true then, while the item row says what is true now.
+func writtenEarlier(note notify.Note, now time.Time) bool {
+	return !note.WrittenAt.IsZero() && now.Sub(note.WrittenAt) > 5*time.Minute
 }
 
 // noteItemButtons act on the note's work item as the bot's other item buttons do, each checked again with the access
@@ -164,11 +178,15 @@ func noteItemButtons(item notify.NoteItem) []support.H {
 	return buttons
 }
 
-// noteItemRow is the work item a note is about, with its state.
-func noteItemRow(origin string, item notify.NoteItem) support.H {
+// noteItemRow is the work item a note is about, with its state. Next to text written earlier it says the state is the
+// one it has now.
+func noteItemRow(origin string, item notify.NoteItem, late bool) support.H {
 	text := "<" + origin + item.Path + "|" + slackEscape(support.Cut(item.Key+" · "+kit.Title(item.Title), 110)) + ">"
 	if item.State != "" {
 		text += "  ·  " + slackEscape(icon.Prefixed(item.StateIcon, item.State))
+		if late {
+			text += " now"
+		}
 	}
 	return support.H{"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": text}}
 }

@@ -39,6 +39,17 @@ func TestReminderNoteSaysWhatItIs(t *testing.T) {
 			t.Errorf("the direct message misses %q: %s", want, raw)
 		}
 	}
+	if strings.Contains(string(raw), "written") || strings.Contains(string(raw), "Review now") {
+		t.Errorf("a note delivered when it was written says it was written earlier: %s", raw)
+	}
+	note.WrittenAt = now.Add(-50 * time.Minute)
+	late, _ := json.Marshal(noteBlocks("https://kam.example", note, now))
+	for _, want := range []string{"one-time · written today at 12:10", "👀 Review now"} {
+		if !strings.Contains(string(late), want) {
+			t.Errorf("a snoozed note misses %q: %s", want, late)
+		}
+	}
+	note.WrittenAt = time.Time{}
 	if got := setWords(now.AddDate(0, 0, -1), now); got != "yesterday at 13:00" {
 		t.Errorf("a day ago is %q", got)
 	}
@@ -49,7 +60,7 @@ func TestReminderNoteSaysWhatItIs(t *testing.T) {
 		t.Errorf("the channel is named %q", got)
 	}
 	note.Mention = []string{"Alex Guest", "Sam"}
-	thread, _ := json.Marshal(threadNoteBlocks("https://kam.example", note, threadPlace{Channel: "C1", People: map[string]string{"Alex Guest": "UALEX"}}, "UOWNER"))
+	thread, _ := json.Marshal(threadNoteBlocks("https://kam.example", note, threadPlace{Channel: "C1", People: map[string]string{"Alex Guest": "UALEX"}}, "UOWNER", now))
 	for _, want := range []string{`\u003c@UOWNER\u003e \u003c@UALEX\u003e @Sam ⏰`, "KAM-52 · Release"} {
 		if !strings.Contains(string(thread), want) {
 			t.Errorf("the thread post misses %q: %s", want, thread)

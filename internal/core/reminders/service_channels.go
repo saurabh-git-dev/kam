@@ -213,7 +213,7 @@ func noteOf(run queries.ClaimDeliveriesRow) notify.Note {
 	// The stored schedule was checked when it was saved.
 	_ = json.Unmarshal(run.Schedule, &schedule)
 	note := notify.Note{Title: run.Title, Markdown: run.Body, Path: notePath(run.Kind, run.ChatID), Attempts: run.Attempts + 1, Run: run.ID,
-		SetAt: run.SetAt.Time.In(decide.Zone(run.Zone)), Repeat: schedule.Repeat()}
+		SetAt: run.SetAt.Time.In(decide.Zone(run.Zone)), Repeat: schedule.Repeat(), WrittenAt: run.CreatedAt.Time.In(decide.Zone(run.Zone))}
 	if run.ItemKey != "" {
 		project, _, _ := strings.Cut(run.ItemKey, "-")
 		note.Item = &notify.NoteItem{Key: run.ItemKey, Title: run.ItemTitle, State: run.ItemState, StateIcon: run.ItemIcon,
