@@ -555,7 +555,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 		if err := q.StartWorking(ctx, queries.StartWorkingParams{Usage: a.Asking.Number, ID: chat.ID}); err != nil {
 			return err
 		}
-		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title, Restore: true})
+		// Writing restores an archived chat, but a reminder's stays archived until the person restores it.
+		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title, Restore: chat.Category != ReminderCategory})
 	})
 	if err != nil {
 		settle("failed")
