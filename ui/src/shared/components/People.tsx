@@ -49,6 +49,20 @@ export function useMarks() {
     }
 }
 
+/** A small mark beside a name, such as Bot. */
+export function Badge({ className, children }: { className?: string; children: React.ReactNode }) {
+    return (
+        <span
+            className={cn(
+                "shrink-0 rounded-[5px] border border-line px-1.25 text-[11px] font-medium text-muted-foreground",
+                className,
+            )}
+        >
+            {children}
+        </span>
+    )
+}
+
 export function Name({ id, name, email, badge }: Someone & { badge?: boolean }) {
     const { state, kind, about } = useMarks()(id)
     return (
@@ -59,11 +73,7 @@ export function Name({ id, name, email, badge }: Someone & { badge?: boolean }) 
             >
                 {name || email}
             </span>
-            {badge && kind && (
-                <span className="ml-1.5 rounded-[5px] border border-line px-1.25 text-[11px] font-medium text-muted-foreground">
-                    {kind.badge}
-                </span>
-            )}
+            {badge && kind && <Badge className="ml-1.5">{kind.badge}</Badge>}
         </>
     )
 }

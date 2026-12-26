@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react"
 import { projectKeys, setMemberOptions } from "../../../../shared/api/hooks/projects"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Faces, Name } from "../../../../shared/components/People"
+import { Badge, Faces, Name } from "../../../../shared/components/People"
 import { ItemPicker } from "../../../items/components/Pickers/ItemPicker"
 import { RolePicker } from "./RolePicker"
 
@@ -60,7 +60,10 @@ export function AddMember({
                                     display: (
                                         <>
                                             <Faces people={[one]} />
-                                            <Name {...one} badge />
+                                            <Name {...one} />
+                                            {(one.bot || one.machine) && (
+                                                <Badge>{one.bot ? "Bot" : "Machine"}</Badge>
+                                            )}
                                             {!one.bot && !one.machine && (
                                                 <span className="ml-auto shrink-0 text-xs text-muted">
                                                     {one.email}

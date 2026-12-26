@@ -9,7 +9,14 @@ import {
 } from "../../../../shared/api/hooks/projects"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { botFace, Faces, faces, Name, programFace } from "../../../../shared/components/People"
+import {
+    Badge,
+    botFace,
+    Faces,
+    faces,
+    Name,
+    programFace,
+} from "../../../../shared/components/People"
 import { confirm } from "../../../../shared/lib/confirm"
 import { Section, useRoles } from "../../../settings/SettingsParts"
 import { AddMember } from "./AddMember"
@@ -82,7 +89,12 @@ export function Members({
                             <li key={one.id} className={row}>
                                 <Faces people={[one]} />
                                 <span className="flex min-w-0 flex-1 items-center truncate">
-                                    <Name {...one} badge />
+                                    <Name {...one} />
+                                    {(one.bot || one.machine) && (
+                                        <Badge className="ml-1.5">
+                                            {one.bot ? "Bot" : "Machine"}
+                                        </Badge>
+                                    )}
                                     {/* Programs have no email to show; people's only to those who manage members. */}
                                     {(!one.active || (canManage && !one.bot && !one.machine)) && (
                                         <span className="ml-2 truncate text-xs text-muted">
@@ -128,9 +140,7 @@ export function Members({
                                 <span className="min-w-0 flex-1 truncate" title={one.description}>
                                     {one.name}
                                 </span>
-                                <span className="shrink-0 rounded-[5px] border border-line px-1.5 py-px text-[11px] font-medium text-muted-foreground">
-                                    Only acts on behalf of user
-                                </span>
+                                <Badge>Only acts on behalf of user</Badge>
                             </li>
                         ))}
                     </ul>
