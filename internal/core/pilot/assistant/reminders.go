@@ -192,6 +192,9 @@ func reminderLine(r reminders.Reminder, address string) string {
 	for _, kind := range slices.Sorted(maps.Keys(r.Places)) {
 		if place := r.Places[kind]; place.OnlyMe {
 			b.WriteString("\n  Shown only to the person in " + place.Name)
+			if place.Fades {
+				b.WriteString(", gone when the app reloads")
+			}
 		} else {
 			b.WriteString("\n  Posted for everyone in " + place.Name + ", mentioning the person")
 		}

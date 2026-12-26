@@ -430,21 +430,39 @@ func (s Service) item(ctx context.Context, person uuid.UUID, key string, out *ch
 	return found.Key + " · " + strings.Join(strings.Fields(found.Title), " "), nil
 }
 
-// checkPlaces keeps the places of channels that can send reminders. The values are the channels' own.
+// checkPlaces keeps the places of channels that post reminders, asking of each only what it declares it can do. The
+// channels' own values stay theirs.
 func checkPlaces(places map[string]json.RawMessage) ([]byte, error) {
-	kinds := noteKinds()
 	for kind, place := range places {
-		if !slices.Contains(kinds, kind) {
-			return nil, Refusal{"places", "There is no channel " + kind + " that posts reminders."}
+		channel, ok := notify.Lookup(kind)
+		if !ok || !slices.Contains(noteKinds(), kind) || !channel.Has(notify.Place) {
+			return nil, Refusal{"places", "There is no channel " + kind + " that posts reminders where they were asked."}
 		}
-		if !json.Valid(place) || len(place) == 0 || place[0] != '{' {
+		var at postedAt
+		if !json.Valid(place) || len(place) == 0 || place[0] != '{' || json.Unmarshal(place, &at) != nil {
 			return nil, Refusal{"places", "A place is an object."}
+		}
+		if refusal := placeRefusal(channel, at); refusal != "" {
+			return nil, Refusal{"places", refusal}
 		}
 	}
 	if places == nil {
 		return []byte("{}"), nil
 	}
 	return json.Marshal(places)
+}
+
+// placeRefusal says what of a place its channel can't do, in words for the person, or "" when it can do it all.
+func placeRefusal(channel notify.Channel, at postedAt) string {
+	switch {
+	case at.Thread && !channel.Has(notify.Thread):
+		return channel.Name + " can't post a reminder in the thread it was asked in, only in the channel itself."
+	case len(at.Mention) > 0 && !channel.Has(notify.Mention):
+		return channel.Name + " can't mention others in a reminder."
+	case at.OnlyMe && !channel.Has(notify.OnlyMe):
+		return channel.Name + " can't show a reminder there to you alone. It can post it there for everyone, or send it to you directly."
+	}
+	return ""
 }
 
 // Places are where one of the person's reminders is posted for everyone, by channel, to change one of them.

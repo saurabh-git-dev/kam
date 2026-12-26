@@ -33,6 +33,7 @@ type Push interface {
 const noteAttempts = 3
 
 var Channel = notify.Channel{Name: "Web push",
+	Can:      []notify.Capability{notify.Notes},
 	Timing:   notify.Timing{Gather: 10 * time.Second, Bundle: notify.All, Expire: 2 * time.Minute},
 	Defaults: []notify.Rule{{Events: []string{"mention watched", "due_reminder", "overdue_reminder", "due date"}}},
 	Ready: func(p *provider.Plug) func(context.Context) (bool, error) {

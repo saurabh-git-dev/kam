@@ -101,7 +101,9 @@ describe("The Reminders page", () => {
         lists([
             reminder({
                 item: "TST-3",
-                places: { slack: { name: "#general · thread", thread: true, onlyMe: true } },
+                places: {
+                    slack: { name: "#general · thread", thread: true, onlyMe: true, fades: true },
+                },
             }),
         ])
         setShow((_, go) => go())
@@ -116,7 +118,11 @@ describe("The Reminders page", () => {
     })
 
     it("edits a posted reminder with its place in place of the defaults", async () => {
-        lists([reminder({ places: { slack: { name: "#all-test", thread: false, onlyMe: true } } })])
+        lists([
+            reminder({
+                places: { slack: { name: "#all-test", thread: false, onlyMe: true, fades: true } },
+            }),
+        ])
         vi.spyOn(remindersApi, "previewReminder").mockResolvedValue({
             words: "Weekdays at 09:00",
             zone: "UTC",

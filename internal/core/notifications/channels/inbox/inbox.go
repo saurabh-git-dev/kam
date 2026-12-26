@@ -6,6 +6,8 @@ import "kam/internal/contracts/notify"
 
 const Kind = "inbox"
 
-var Channel = notify.Channel{Name: "Inbox", Keeps: true, Defaults: []notify.Rule{{
-	Events: []string{"assignee", "assignment", "comment", "due date", "mention unwatched", "mention watched", "due_reminder", "overdue_reminder", "state", "unblocked", "reply", "reaction", "other"},
-}}}
+var Channel = notify.Channel{Name: "Inbox", Keeps: true,
+	// Core shows the inbox itself, with Markdown and buttons such as Snooze.
+	Can: []notify.Capability{notify.Actions, notify.RichText}, Defaults: []notify.Rule{{
+		Events: []string{"assignee", "assignment", "comment", "due date", "mention unwatched", "mention watched", "due_reminder", "overdue_reminder", "state", "unblocked", "reply", "reaction", "other"},
+	}}}

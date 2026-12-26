@@ -31,6 +31,8 @@ type Mail interface {
 const attempts = 5
 
 var Channel = notify.Channel{Name: "Email",
+	// A note is mailed as plain text, with a link to it.
+	Can: []notify.Capability{notify.Notes},
 	Timing: notify.Timing{LeastMinutes: 15, Bundle: notify.All, Expire: 24 * time.Hour,
 		Digests: []string{notify.EveryDay, notify.EveryWeek, notify.EveryMonth}},
 	Defaults: []notify.Rule{

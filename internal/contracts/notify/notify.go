@@ -19,6 +19,8 @@ import (
 // Channel is what a channel declares. Its key is the kind it implements the point as.
 type Channel struct {
 	Name string
+	// Can are the capabilities it has. Core asks it for nothing else.
+	Can []Capability
 	// NeedsAccount: only people with an account there, which the provider keeps in notification_accounts, hear of
 	// anything through it.
 	NeedsAccount bool

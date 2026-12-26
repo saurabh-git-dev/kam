@@ -37,7 +37,7 @@ type Reminder struct {
 	LastReason string             `json:"lastReason"`
 	LastCost   float64            `json:"lastCost" doc:"What the last Pilot run cost, in US dollars."`
 	Item       string             `json:"item" doc:"The key of the work item it is about, or empty."`
-	Places     map[string]Place   `json:"places" doc:"Where it is posted, by the kind of the notification channel that posts it, such as slack. Empty when it goes to your own channels."`
+	Places     map[string]Place   `json:"places" doc:"Where it is posted, by the kind of the notification channel that posts it. Empty when it goes to your own channels."`
 	// stored are the channels' own values, kept as they are when the reminder changes.
 	stored map[string]json.RawMessage
 }
@@ -48,6 +48,7 @@ type Place struct {
 	Name   string `json:"name" doc:"The place in words, such as #general · thread."`
 	Thread bool   `json:"thread" doc:"It is posted in the thread it was asked in, not the channel itself."`
 	OnlyMe bool   `json:"onlyMe" doc:"Only you see it there."`
+	Fades  bool   `json:"fades" doc:"What only you see there is gone when the app reloads."`
 }
 
 // Run is one time a reminder ran.
@@ -117,7 +118,7 @@ func placesView(places map[string]json.RawMessage) map[string]Place {
 				name = named
 			}
 		}
-		out[kind] = Place{Name: name, Thread: at.Thread, OnlyMe: at.OnlyMe}
+		out[kind] = Place{Name: name, Thread: at.Thread, OnlyMe: at.OnlyMe, Fades: at.OnlyMe && !channel.Has(notify.OnlyMeKept)}
 	}
 	return out
 }

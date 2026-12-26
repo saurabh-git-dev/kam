@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"kam/internal/integrations/all"
 	"os"
 	"strings"
 	"testing"
@@ -355,6 +356,7 @@ func TestReminderItemAndPlaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	channels.Register()
+	all.MustRegister()
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {
@@ -386,18 +388,27 @@ func TestReminderItemAndPlaces(t *testing.T) {
 	if _, err := s.Create(ctx, other, reminders.Input{Kind: reminders.Note, Body: "Peek", Schedule: schedule, Item: "RPL-1"}); !errors.As(err, new(reminders.Refusal)) {
 		t.Fatalf("an item someone can't read was taken: %v", err)
 	}
+	// A place is asked only of what its channel declares it can do: email posts nowhere, Slack can do it all.
+	emailPlace := map[string]json.RawMessage{"email": json.RawMessage(`{"at":{}}`)}
+	if _, err := s.Edit(ctx, owner, r.ID, reminders.Change{Places: &emailPlace}); !errors.As(err, new(reminders.Refusal)) {
+		t.Fatalf("email took a place: %v", err)
+	}
+	everything := map[string]json.RawMessage{"slack": json.RawMessage(`{"at":{"channel":"C1"},"thread":true,"mention":["Alex"],"only_me":true}`)}
+	if r, err = s.Edit(ctx, owner, r.ID, reminders.Change{Places: &everything}); err != nil || !r.Places["slack"].OnlyMe || !r.Places["slack"].Fades {
+		t.Fatalf("slack refused what it declares: %+v %v", r.Places, err)
+	}
 	// A place for a channel posts each run there too, in place of the owner's own message there.
 	web := []string{"web"}
-	places := map[string]json.RawMessage{"email": json.RawMessage(`{"list":"team"}`)}
+	places := map[string]json.RawMessage{"slack": json.RawMessage(`{"at":{"channel":"C1"}}`)}
 	r, err = s.Edit(ctx, owner, r.ID, reminders.Change{Channels: &web, Places: &places})
-	if _, ok := r.Places["email"]; err != nil || !ok || len(r.Places) != 1 {
+	if _, ok := r.Places["slack"]; err != nil || !ok || len(r.Places) != 1 {
 		t.Fatalf("place not kept: %+v %v", r, err)
 	}
 	if _, err := s.RunNow(ctx, owner, r.ID); err != nil {
 		t.Fatal(err)
 	}
 	var pending string
-	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "web,email" {
+	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "web,slack" {
 		t.Fatalf("a run with a place went to %q: %v", pending, err)
 	}
 	// With no channels of its own, it goes only to its place, not also to the owner's defaults.
@@ -408,7 +419,7 @@ func TestReminderItemAndPlaces(t *testing.T) {
 	if _, err := s.RunNow(ctx, owner, r.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "email" {
+	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "slack" {
 		t.Fatalf("a run with only a place went to %q: %v", pending, err)
 	}
 	bad := map[string]json.RawMessage{"nowhere": json.RawMessage(`{}`)}

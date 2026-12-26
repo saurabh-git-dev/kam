@@ -20,7 +20,7 @@ import (
 func noteKinds() []string {
 	kinds := []string{}
 	for _, one := range notify.Channels.All() {
-		if one.Impl.SendNote != nil && !one.Impl.Keeps {
+		if one.Impl.Has(notify.Notes) && !one.Impl.Keeps {
 			kinds = append(kinds, one.Kind)
 		}
 	}
@@ -84,6 +84,8 @@ type Channel struct {
 	Name string `json:"name"`
 	// Default: reminders that name no channels go there.
 	Default bool `json:"byDefault" doc:"Whether reminders that name no channels go here."`
+	// Can are what it can do with a reminder, as the channel declares it.
+	Can []string `json:"can" enum:"notes,place,thread,mention,only_me,only_me_kept,actions,update,rich_text" doc:"What it can do with a reminder, such as only_me: show it where it was asked to you alone."`
 }
 
 // Channels are the channels besides the inbox that the person can send reminders to now.
@@ -103,9 +105,17 @@ func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, err
 	list := make([]Channel, len(all))
 	for i, kind := range all {
 		channel, _ := notify.Lookup(kind)
-		list[i] = Channel{Key: kind, Name: channel.Name, Default: slices.Contains(defaults, kind)}
+		list[i] = Channel{Key: kind, Name: channel.Name, Default: slices.Contains(defaults, kind), Can: capabilityNames(channel)}
 	}
 	return list, nil
+}
+
+func capabilityNames(channel notify.Channel) []string {
+	names := []string{}
+	for _, one := range channel.Can {
+		names = append(names, string(one))
+	}
+	return names
 }
 
 // retryAfter is the wait before a run is sent again to the channels that asked for it.
