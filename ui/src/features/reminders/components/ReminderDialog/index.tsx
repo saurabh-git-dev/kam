@@ -34,7 +34,11 @@ export function ReminderDialog({
     const saving = add.isPending || edit.isPending
     function save() {
         const { kind: _kind, ...body } = inputOf(draft)
-        if (editing) edit.mutate({ reminder: editing, body })
+        if (editing)
+            edit.mutate({
+                reminder: editing,
+                body: { ...body, onlyMe: draft.dropPlace || undefined },
+            })
         else add.mutate(inputOf(draft))
     }
     const last = step === steps.length - 1

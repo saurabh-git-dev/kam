@@ -38,7 +38,7 @@ function Facts({ r }: { r: Reminder }) {
     return <span className="block text-xs text-muted">{facts.join(" · ")}</span>
 }
 
-/** Where it posts for everyone, and the item it is about. A place is set only where it was asked for. */
+/** Where it is posted, and the item it is about. A place is set only where it was asked for. */
 function About({ r, page }: { r: Reminder; page: Reminders }) {
     if (!r.place && !r.item) return null
     return (
@@ -47,9 +47,12 @@ function About({ r, page }: { r: Reminder; page: Reminders }) {
             {r.item && r.place && " · "}
             {r.place && (
                 <>
-                    <span className="truncate">📍 {r.place.name}</span>
+                    <span className="truncate">
+                        📍 {r.place.name}
+                        {r.place.onlyMe && " · only you"}
+                    </span>
                     <IconAction
-                        label="Send it only to me"
+                        label="Send it to me directly"
                         disabled={page.busy}
                         onClick={() => page.onlyMe(r)}
                     >

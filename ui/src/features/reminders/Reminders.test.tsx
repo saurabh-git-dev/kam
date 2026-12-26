@@ -97,16 +97,61 @@ describe("The Reminders page", () => {
         await waitFor(() => expect(restore).toHaveBeenCalledWith({ reminder: "r2" }))
     })
 
-    it("shows where a reminder posts and can send it only to the person", async () => {
-        lists([reminder({ item: "TST-3", place: { kind: "slack", name: "#general · thread" } })])
+    it("shows where a reminder posts and can send it to the person directly", async () => {
+        lists([
+            reminder({
+                item: "TST-3",
+                place: { kind: "slack", name: "#general · thread", onlyMe: true },
+            }),
+        ])
         setShow((_, go) => go())
         const change = vi.spyOn(remindersApi, "changeReminder").mockResolvedValue(reminder())
         show(<Reminders workspace="acme" />)
         expect(await screen.findByText("About TST-3")).toBeTruthy()
-        expect(screen.getByText("📍 #general · thread")).toBeTruthy()
-        await userEvent.click(screen.getByRole("button", { name: "Send it only to me" }))
+        expect(screen.getByText("📍 #general · thread · only you")).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Send it to me directly" }))
         await waitFor(() =>
             expect(change).toHaveBeenCalledWith({ reminder: "r1", body: { onlyMe: true } }),
+        )
+    })
+
+    it("edits a posted reminder with its place in place of the defaults", async () => {
+        lists([reminder({ place: { kind: "slack", name: "#all-test", onlyMe: true } })])
+        vi.spyOn(remindersApi, "previewReminder").mockResolvedValue({
+            words: "Weekdays at 09:00",
+            zone: "UTC",
+            next: [new Date().toISOString()],
+        })
+        vi.spyOn(remindersApi, "reminderChannels").mockResolvedValue({
+            items: [{ key: "slack", name: "Slack", byDefault: true }],
+            next: "",
+        } as never)
+        const change = vi.spyOn(remindersApi, "changeReminder").mockResolvedValue(reminder())
+        show(<Reminders workspace="acme" />)
+        await userEvent.click(await screen.findByRole("button", { name: "Edit" }))
+        fireEvent.click(screen.getByRole("button", { name: "Next", hidden: true }))
+        expect(await screen.findByText("Weekdays at 09:00")).toBeTruthy()
+        await waitFor(() =>
+            expect(screen.getByRole("button", { name: "Next", hidden: true })).toHaveProperty(
+                "disabled",
+                false,
+            ),
+        )
+        fireEvent.click(screen.getByRole("button", { name: "Next", hidden: true }))
+        const place = await screen.findByRole("button", {
+            name: "Slack · #all-test · only you",
+            hidden: true,
+        })
+        expect(screen.queryByRole("button", { name: "My defaults", hidden: true })).toBeNull()
+        expect(screen.getByText(/shows in #all-test, visible only to you/)).toBeTruthy()
+        fireEvent.click(place)
+        expect(screen.getByText(/It stops posting in #all-test when you save/)).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", { name: "Save changes", hidden: true }))
+        await waitFor(() =>
+            expect(change).toHaveBeenCalledWith({
+                reminder: "r1",
+                body: expect.objectContaining({ onlyMe: true, channels: [] }),
+            }),
         )
     })
 
