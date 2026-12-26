@@ -22,7 +22,7 @@ import (
 )
 
 // SendNote sends a person's own note, such as a reminder they set: as a direct message with a link back to kam, or in
-// the thread it was asked in, for everyone there.
+// the thread it was asked in, for everyone there or for them alone.
 func (h Hub) SendNote(ctx context.Context, person uuid.UUID, note notify.Note) notify.Outcome {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -48,8 +48,9 @@ func (h Hub) SendNote(ctx context.Context, person uuid.UUID, note notify.Note) n
 	return notify.Failed(err)
 }
 
-// placeGone are Slack's answers when the bot can't post in a thread any more. The note then goes to the person.
-var placeGone = []kit.APIError{"not_in_channel", "channel_not_found", "is_archived"}
+// placeGone are Slack's answers when the bot can't post in a thread any more, or the person is not in its channel
+// to see a note for them alone. The note then goes to the person.
+var placeGone = []kit.APIError{"not_in_channel", "channel_not_found", "is_archived", "user_not_in_channel"}
 
 // deliverNote posts the note in its thread, or else sends it to the person. moved says it was meant for a thread the
 // bot can't post in any more.
@@ -73,10 +74,18 @@ func (h Hub) deliverNote(ctx context.Context, person uuid.UUID, note notify.Note
 		}
 		message := support.H{"channel": place.Channel, "text": note.Title, "blocks": threadNoteBlocks(h.plug.Origin, note, place, member, time.Now()),
 			"unfurl_links": false, "unfurl_media": false}
+		method := "chat.postMessage"
+		if note.OnlyMe {
+			// Only the person sees it there, so it is their own message, with its links and buttons.
+			if member == "" {
+				return false, pgx.ErrNoRows
+			}
+			method, message["user"], message["blocks"] = "chat.postEphemeral", member, noteBlocks(h.plug.Origin, note, time.Now())
+		}
 		if note.Thread && MessageTS.MatchString(place.Thread) {
 			message["thread_ts"] = place.Thread
 		}
-		err := kit.Call(ctx, kit.Client, string(token), http.MethodPost, "chat.postMessage", message, nil)
+		err := kit.Call(ctx, kit.Client, string(token), http.MethodPost, method, message, nil)
 		if answer, ok := errors.AsType[kit.APIError](err); !ok || !slices.Contains(placeGone, answer) || member == "" {
 			return false, err
 		}

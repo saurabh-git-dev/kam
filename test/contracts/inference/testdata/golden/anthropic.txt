@@ -846,6 +846,10 @@ Content-Type: application/json
             },
             "type": "array"
           },
+          "only_me": {
+            "description": "Only with post_here: shows it in the channel or thread where they asked to the person alone, instead of for everyone there. Set it when their words ask for it here but just for them, such as \"here but only visible to me\", \"here, just for me\" or \"in this channel, only me\". In edit_reminder, give post_here with it, as for a new place",
+            "type": "boolean"
+          },
           "other_items": {
             "description": "When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap",
             "items": {
@@ -858,7 +862,7 @@ Content-Type: application/json
             "type": "boolean"
           },
           "post_here": {
-            "description": "Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
+            "description": "Post it in the chat channel where the person asked, for everyone there and mentioning them, instead of only to them directly. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them directly: leave it out. To show it here to them alone, set only_me too. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -889,7 +893,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "create_reminder",
-      "description": "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person alone, or posted here for everyone."
+      "description": "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person directly, posted here for everyone, or here for the person alone."
     },
     {
       "input_schema": {
@@ -928,6 +932,10 @@ Content-Type: application/json
             },
             "type": "array"
           },
+          "only_me": {
+            "description": "Only with post_here: shows it in the channel or thread where they asked to the person alone, instead of for everyone there. Set it when their words ask for it here but just for them, such as \"here but only visible to me\", \"here, just for me\" or \"in this channel, only me\". In edit_reminder, give post_here with it, as for a new place",
+            "type": "boolean"
+          },
           "other_items": {
             "description": "When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap",
             "items": {
@@ -940,7 +948,7 @@ Content-Type: application/json
             "type": "boolean"
           },
           "post_here": {
-            "description": "Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
+            "description": "Post it in the chat channel where the person asked, for everyone there and mentioning them, instead of only to them directly. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them directly: leave it out. To show it here to them alone, set only_me too. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -1948,6 +1956,10 @@ Content-Type: application/json
             },
             "type": "array"
           },
+          "only_me": {
+            "description": "Only with post_here: shows it in the channel or thread where they asked to the person alone, instead of for everyone there. Set it when their words ask for it here but just for them, such as \"here but only visible to me\", \"here, just for me\" or \"in this channel, only me\". In edit_reminder, give post_here with it, as for a new place",
+            "type": "boolean"
+          },
           "other_items": {
             "description": "When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap",
             "items": {
@@ -1960,7 +1972,7 @@ Content-Type: application/json
             "type": "boolean"
           },
           "post_here": {
-            "description": "Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
+            "description": "Post it in the chat channel where the person asked, for everyone there and mentioning them, instead of only to them directly. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them directly: leave it out. To show it here to them alone, set only_me too. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {
@@ -1991,7 +2003,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "create_reminder",
-      "description": "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person alone, or posted here for everyone."
+      "description": "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person directly, posted here for everyone, or here for the person alone."
     },
     {
       "input_schema": {
@@ -2030,6 +2042,10 @@ Content-Type: application/json
             },
             "type": "array"
           },
+          "only_me": {
+            "description": "Only with post_here: shows it in the channel or thread where they asked to the person alone, instead of for everyone there. Set it when their words ask for it here but just for them, such as \"here but only visible to me\", \"here, just for me\" or \"in this channel, only me\". In edit_reminder, give post_here with it, as for a new place",
+            "type": "boolean"
+          },
           "other_items": {
             "description": "When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap",
             "items": {
@@ -2042,7 +2058,7 @@ Content-Type: application/json
             "type": "boolean"
           },
           "post_here": {
-            "description": "Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them: leave it out. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
+            "description": "Post it in the chat channel where the person asked, for everyone there and mentioning them, instead of only to them directly. Set it when they say \"remind us\", \"remind here\" or \"remind the team\", when they name someone else (\"remind @Alex\"), and when they ask in a channel without saying \"me\". \"Remind me\" goes only to them directly: leave it out. To show it here to them alone, set only_me too. It works only when they asked in a chat channel or thread that kam's bot is in; in kam, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again",
             "type": "boolean"
           },
           "projects": {

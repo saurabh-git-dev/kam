@@ -33,14 +33,14 @@ func (c chatCore) SetReminderItem(ctx context.Context, person, reminder uuid.UUI
 }
 
 // SetReminderPlace sets the place of this provider's channel only; another channel's stays as it is.
-func (c chatCore) SetReminderPlace(ctx context.Context, person, reminder uuid.UUID, place json.RawMessage) (chat.Reminder, error) {
+func (c chatCore) SetReminderPlace(ctx context.Context, person, reminder uuid.UUID, place json.RawMessage, onlyMe bool) (chat.Reminder, error) {
 	places, err := c.s.Reminders.Places(ctx, person, reminder)
 	if err != nil {
 		return chat.Reminder{}, reminderError(err)
 	}
 	delete(places, c.kind)
 	if place != nil {
-		places[c.kind] = reminders.PostedAt(place, nil, false)
+		places[c.kind] = reminders.PostedAt(place, nil, false, onlyMe)
 	}
 	return c.reminder(c.s.Reminders.Edit(ctx, person, reminder, reminders.Change{Places: &places}))
 }
@@ -49,7 +49,7 @@ func (c chatCore) reminder(r reminders.Reminder, err error) (chat.Reminder, erro
 	if err != nil {
 		return chat.Reminder{}, reminderError(err)
 	}
-	out := chat.Reminder{ID: r.ID, Title: r.Title, Item: r.Item, Posted: r.Place != nil}
+	out := chat.Reminder{ID: r.ID, Title: r.Title, Item: r.Item, Posted: r.Place != nil, OnlyMe: r.Place != nil && r.Place.OnlyMe}
 	if r.NextAt.Valid {
 		zone, _ := time.LoadLocation(r.Zone)
 		if zone == nil {

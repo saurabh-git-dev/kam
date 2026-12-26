@@ -59,6 +59,8 @@ type Note struct {
 	Place   json.RawMessage
 	Mention []string
 	Thread  bool
+	// OnlyMe shows it in the place to the person alone, where the channel can, instead of for everyone there.
+	OnlyMe bool
 	// Item is the work item it is about, only while the person may read it.
 	Item *NoteItem
 	// SetAt is when the reminder was set, in the person's time zone, and Repeat how often it runs, such as one-time.

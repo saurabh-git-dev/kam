@@ -60,7 +60,8 @@ type Answer struct {
 type Action struct {
 	Reminder uuid.UUID
 	Once     bool     // It runs once, so it can move to later.
-	Posted   bool     // It is posted for everyone where it was asked.
+	Posted   bool     // It is posted where it was asked.
+	OnlyMe   bool     // Only the person sees it there.
 	Item     string   // The work item it is about, by key.
 	Others   []string // Other work items Pilot considered when it guessed the item, by key.
 }

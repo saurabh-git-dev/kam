@@ -1057,14 +1057,23 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	click("UOWNER", posted[1], "Snooze 10 min", "Snoozed. It comes back in 10 min")
 
 	// Under Pilot's answer, buttons change the reminder at once, and only for the person whose it is.
-	if !strings.Contains(madeAnswer.raw, "Change time") || !strings.Contains(madeAnswer.raw, "Only me instead") {
+	if !strings.Contains(madeAnswer.raw, "Change time") || !strings.Contains(madeAnswer.raw, "To me directly") {
 		t.Fatalf("the answer has no buttons for the reminder: %s", madeAnswer.raw)
 	}
 	if strings.Contains(madeAnswer.raw, "Share in channel") {
 		t.Fatalf("an answer that only confirms a reminder offers to share it: %s", madeAnswer.raw)
 	}
 	click("UVIEWER", madeAnswer, "Cancel", "not yours")
-	click("UOWNER", madeAnswer, "Only me instead", "come to you alone")
+	click("UOWNER", madeAnswer, "Here, only me", "show here, only for you")
+	if place := query("SELECT places::text FROM reminders WHERE title='Release check'"); !strings.Contains(place, `"only_me": true`) || strings.Contains(place, "Alex Guest") {
+		t.Fatalf("the reminder is not shown here to the person alone: %s", place)
+	}
+	// Its run is shown in the channel to the person alone, as their own message.
+	posted = deliver()
+	if len(posted) != 1 || posted[0].path != "/api/chat.postEphemeral" || posted[0].body["user"] != "UOWNER" || posted[0].body["channel"] != "C123" || !strings.Contains(posted[0].raw, "Snooze 10 min") {
+		t.Fatalf("the reminder was not shown to the person alone: %v", posted)
+	}
+	click("UOWNER", madeAnswer, "To me directly", "come to you directly")
 	if place := query("SELECT places::text FROM reminders WHERE title='Release check'"); place != "{}" {
 		t.Fatalf("the reminder still posts in the thread: %s", place)
 	}

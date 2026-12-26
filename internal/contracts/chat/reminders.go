@@ -21,8 +21,9 @@ type Reminders interface {
 	CancelReminder(ctx context.Context, person, reminder uuid.UUID) (Reminder, error)
 	// SetReminderItem ties a reminder to another work item that the person may read, by its key.
 	SetReminderItem(ctx context.Context, person, reminder uuid.UUID, key string) (Reminder, error)
-	// SetReminderPlace posts a reminder for everyone in a place of the provider's own, or with nil to the person alone.
-	SetReminderPlace(ctx context.Context, person, reminder uuid.UUID, place json.RawMessage) (Reminder, error)
+	// SetReminderPlace posts a reminder in a place of the provider's own, for everyone there or with onlyMe for the
+	// person alone, or with nil sends it to the person directly.
+	SetReminderPlace(ctx context.Context, person, reminder uuid.UUID, place json.RawMessage, onlyMe bool) (Reminder, error)
 }
 
 // Snoozes are the choices a reminder can be put off by: 10 minutes, an hour, 3 hours, or tomorrow morning.
@@ -35,7 +36,8 @@ type Reminder struct {
 	// When is its next run as a clock and a distance, such as 12:53 (in 2 min), or empty when it has none.
 	When   string
 	Item   string // The key of its work item, or empty.
-	Posted bool   // It is posted for everyone in a place.
+	Posted bool   // It is posted in a place.
+	OnlyMe bool   // Only the person sees it in that place.
 }
 
 var ErrNoReminder = errors.New("that reminder does not exist")

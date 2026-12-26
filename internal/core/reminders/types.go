@@ -37,15 +37,16 @@ type Reminder struct {
 	LastReason string             `json:"lastReason"`
 	LastCost   float64            `json:"lastCost" doc:"What the last Pilot run cost, in US dollars."`
 	Item       string             `json:"item" doc:"The key of the work item it is about, or empty."`
-	Place      *Place             `json:"place" doc:"Where it posts for everyone there, or null when it goes to your own channels."`
+	Place      *Place             `json:"place" doc:"Where it is posted, for everyone there or for you alone, or null when it goes to your own channels."`
 	// places are the channels' own values, kept as they are when the reminder changes.
 	places map[string]json.RawMessage
 }
 
-// Place is where a channel posts a reminder for everyone there, such as a chat thread.
+// Place is where a channel posts a reminder, such as a chat thread: for everyone there, or for the person alone.
 type Place struct {
-	Kind string `json:"kind" doc:"The notification channel that posts it."`
-	Name string `json:"name" doc:"The place in words, such as #general · thread."`
+	Kind   string `json:"kind" doc:"The notification channel that posts it."`
+	Name   string `json:"name" doc:"The place in words, such as #general · thread."`
+	OnlyMe bool   `json:"onlyMe" doc:"Only you see it there."`
 }
 
 // Run is one time a reminder ran.
@@ -114,7 +115,7 @@ func placeOf(places map[string]json.RawMessage) *Place {
 					name = named
 				}
 			}
-			return &Place{Kind: kind, Name: name}
+			return &Place{Kind: kind, Name: name, OnlyMe: at.OnlyMe}
 		}
 	}
 	return nil
@@ -140,15 +141,21 @@ func nonNil[T any](list []T) []T {
 
 // postedAt is a place as core keeps it: the channel's own value, which core never reads, and the names the post
 // mentions besides the owner. Thread posts into the conversation it was asked in rather than the channel itself.
+// OnlyMe shows it there to the owner alone, mentioning nobody.
 type postedAt struct {
 	At      json.RawMessage `json:"at"`
 	Mention []string        `json:"mention,omitempty"`
 	Thread  bool            `json:"thread,omitempty"`
+	OnlyMe  bool            `json:"only_me,omitempty"`
 }
 
-// PostedAt is a place to keep for a channel, with the names its post mentions, in the channel itself or its thread.
-func PostedAt(at json.RawMessage, mention []string, thread bool) json.RawMessage {
-	place := postedAt{At: at, Thread: thread}
+// PostedAt is a place to keep for a channel, with the names its post mentions, in the channel itself or its thread,
+// for everyone there or, with onlyMe, for the owner alone.
+func PostedAt(at json.RawMessage, mention []string, thread, onlyMe bool) json.RawMessage {
+	place := postedAt{At: at, Thread: thread, OnlyMe: onlyMe}
+	if onlyMe {
+		mention = nil
+	}
 	for _, name := range mention {
 		name = strings.Join(strings.Fields(strings.TrimPrefix(strings.TrimSpace(name), "@")), " ")
 		if name != "" && len([]rune(name)) <= 80 && len(place.Mention) < 10 && !slices.Contains(place.Mention, name) {

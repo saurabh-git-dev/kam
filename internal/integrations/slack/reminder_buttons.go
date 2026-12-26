@@ -41,8 +41,9 @@ func (v reminderValue) String() string {
 
 var snoozeWords = map[string]string{"10m": "In 10 min", "1h": "In 1 hour", "3h": "In 3 hours", "tomorrow": "Tomorrow at 09:00"}
 
-// reminderButtons are a block of buttons for each reminder Pilot made or changed: change its time, cancel it, post it
-// here or to the person alone, and the other work items Pilot considered.
+// reminderButtons are a block of buttons for each reminder Pilot made or changed: change its time, cancel it, move it
+// to one of the other two of here for everyone, here for the person alone and to them directly, and the other work
+// items Pilot considered.
 func reminderButtons(actions []assistant.Action, here *threadPlace) []support.H {
 	var blocks []support.H
 	for _, action := range actions {
@@ -55,15 +56,8 @@ func reminderButtons(actions []assistant.Action, here *threadPlace) []support.H 
 			}
 			elements = append(elements, support.H{"type": "static_select", "action_id": ReminderActionPrefix + "move", "placeholder": kit.Plain("Change time"), "options": options})
 		}
+		elements = append(elements, placeButtons(action, here)...)
 		elements = append(elements, Button(ReminderActionPrefix+"cancel", value.String(), "Cancel"))
-		switch {
-		case action.Posted:
-			elements = append(elements, Button(ReminderActionPrefix+"place", value.String(), "Only me instead"))
-		case here != nil:
-			// The names of the question stay out: a button carries little, and only the thread is needed.
-			place := reminderValue{Reminder: action.Reminder, Place: &threadPlace{Channel: here.Channel, Name: here.Name, Thread: here.Thread}}
-			elements = append(elements, Button(ReminderActionPrefix+"place", place.String(), "Post here instead"))
-		}
 		blocks = append(blocks, support.H{"type": "actions", "elements": elements})
 		if len(action.Others) == 0 {
 			continue
@@ -77,6 +71,31 @@ func reminderButtons(actions []assistant.Action, here *threadPlace) []support.H 
 	}
 	return blocks
 }
+
+// placeButtons move a reminder to the two places it is not in now. Here needs the place it was asked in.
+func placeButtons(action assistant.Action, here *threadPlace) []support.H {
+	direct := Button(ReminderActionPrefix+"place", reminderValue{Reminder: action.Reminder}.String(), "To me directly")
+	if here == nil {
+		if action.Posted {
+			return []support.H{direct}
+		}
+		return nil
+	}
+	// The names of the question stay out: a button carries little, and only the thread is needed.
+	at := &threadPlace{Channel: here.Channel, Name: here.Name, Thread: here.Thread}
+	everyone := Button(ReminderActionPrefix+"place", reminderValue{Reminder: action.Reminder, Place: at}.String(), "Post here for everyone")
+	onlyMe := Button(ReminderActionPrefix+"place", reminderValue{Reminder: action.Reminder, Place: at, Choice: onlyMeChoice}.String(), "Here, only me")
+	switch {
+	case action.OnlyMe:
+		return []support.H{everyone, direct}
+	case action.Posted:
+		return []support.H{onlyMe, direct}
+	}
+	return []support.H{everyone, onlyMe}
+}
+
+// onlyMeChoice on a place button shows the reminder there to the person alone.
+const onlyMeChoice = "only_me"
 
 // reminderAction changes a reminder from one of its buttons, and says what changed where it was pressed.
 func (h handlers) reminderAction(c *gin.Context, ctx context.Context, actor slackAccount, payload InteractionPayload) {
@@ -139,15 +158,24 @@ func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action
 				return "", err
 			}
 		}
-		if r, err = h.core.SetReminderPlace(ctx, person, value.Reminder, place); err == nil && r.Posted {
-			return icon.Done.Mark("It will be posted here for everyone."), nil
-		} else if err == nil {
-			return icon.Done.Mark("It will come to you alone."), nil
+		if r, err = h.core.SetReminderPlace(ctx, person, value.Reminder, place, value.Choice == onlyMeChoice); err == nil {
+			return icon.Done.Mark(placeWords(r)), nil
 		}
 	default:
 		return "", chat.ReminderRefusal{Message: "That button is no longer used."}
 	}
 	return "", err
+}
+
+// placeWords say where a reminder goes now.
+func placeWords(r chat.Reminder) string {
+	switch {
+	case r.OnlyMe:
+		return "It will show here, only for you."
+	case r.Posted:
+		return "It will be posted here for everyone."
+	}
+	return "It will come to you directly."
 }
 
 // snoozeButton puts off a reminder's run that was just sent.

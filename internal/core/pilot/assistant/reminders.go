@@ -23,9 +23,11 @@ const scheduleHelp = `The schedule as JSON. kind is once, day, week or month. at
 {"kind":"month","every":3,"days":[-6],"start":"2027-01-01","at":"09:00"} every 3 months, 5 days before the end
 {"kind":"once","at":"2027-01-10T09:00"} once`
 
-const postHereHelp = `Post it for everyone in the chat channel where the person asked, mentioning them, instead of only to them. Set it when they say "remind us", "remind here" or "remind the team", when they name someone else ("remind @Alex"), and when they ask in a channel without saying "me". "Remind me" goes only to them: leave it out. It works only when they asked in a chat channel or thread that ` + product.Name + `'s bot is in; in ` + product.Name + `, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again`
+const postHereHelp = `Post it in the chat channel where the person asked, for everyone there and mentioning them, instead of only to them directly. Set it when they say "remind us", "remind here" or "remind the team", when they name someone else ("remind @Alex"), and when they ask in a channel without saying "me". "Remind me" goes only to them directly: leave it out. To show it here to them alone, set only_me too. It works only when they asked in a chat channel or thread that ` + product.Name + `'s bot is in; in ` + product.Name + `, over MCP and in a direct message it is refused. In edit_reminder, false sends it only to them again`
 
 const inThreadHelp = `Only with post_here: posts it as a reply in the thread where they asked instead of in the channel itself, which is the usual place. Set it only when their words ask for the thread, such as "in this thread", "reply here" or "under this message"; "remind us here" or "in this channel" means the channel`
+
+const onlyMeHelp = `Only with post_here: shows it in the channel or thread where they asked to the person alone, instead of for everyone there. Set it when their words ask for it here but just for them, such as "here but only visible to me", "here, just for me" or "in this channel, only me". In edit_reminder, give post_here with it, as for a new place`
 
 const mentionOthersHelp = "Only with post_here: the names of others the post mentions, as the message wrote them, such as Alex Guest. The person is always mentioned"
 
@@ -44,6 +46,7 @@ func reminderFields() map[string]any {
 		"post_here":   flag(postHereHelp),
 		"mention":     texts(mentionOthersHelp),
 		"in_thread":   flag(inThreadHelp),
+		"only_me":     flag(onlyMeHelp),
 		"other_items": texts("When you guessed which work item it is about, up to 3 others you considered, by key, so the person can switch with one tap"),
 	}
 }
@@ -61,7 +64,7 @@ var reminderChanges = func() []Tool {
 	edit["paused"] = flag("Pause it, or turn it on again with false")
 	id := map[string]any{"id": text("The reminder's ID, from list_reminders")}
 	return []Tool{
-		{Name: "create_reminder", Description: "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person alone, or posted here for everyone.",
+		{Name: "create_reminder", Description: "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person directly, posted here for everyone, or here for the person alone.",
 			Properties: create, Required: []string{"kind", "body", "schedule"}, run: createReminder},
 		{Name: "edit_reminder", Description: "Change one of the person's own reminders. Give only the fields that change; the kind stays. An empty channels list means the person's default reminder channels.",
 			Properties: edit, Required: []string{"id"}, run: editReminder},
@@ -182,9 +185,12 @@ func reminderLine(r reminders.Reminder, address string) string {
 	if len(r.Channels) > 0 {
 		b.WriteString("\n  Channels: inbox, " + strings.Join(r.Channels, ", "))
 	}
-	if r.Place != nil {
+	switch {
+	case r.Place != nil && r.Place.OnlyMe:
+		b.WriteString("\n  Shown only to the person in " + r.Place.Name)
+	case r.Place != nil:
 		b.WriteString("\n  Posted for everyone in " + r.Place.Name + ", mentioning the person")
-	} else {
+	default:
 		b.WriteString("\n  Goes to the person alone")
 	}
 	if r.Item != "" {
@@ -202,7 +208,7 @@ func (c Caller) did(r reminders.Reminder, others []string) {
 	if c.Did == nil {
 		return
 	}
-	action := asked.Action{Reminder: r.ID, Once: r.Schedule.Kind == "once", Posted: r.Place != nil, Item: r.Item}
+	action := asked.Action{Reminder: r.ID, Once: r.Schedule.Kind == "once", Posted: r.Place != nil, OnlyMe: r.Place != nil && r.Place.OnlyMe, Item: r.Item}
 	for _, key := range others {
 		key = strings.ToUpper(strings.TrimSpace(key))
 		if itemKey.MatchString(key) && key != r.Item && !slices.Contains(action.Others, key) && len(action.Others) < 3 {
@@ -234,6 +240,7 @@ type reminderInput struct {
 	PostHere *bool            `json:"post_here"`
 	Mention  *[]string        `json:"mention"`
 	InThread *bool            `json:"in_thread"`
+	OnlyMe   *bool            `json:"only_me"`
 	Others   []string         `json:"other_items"`
 }
 
@@ -246,13 +253,19 @@ func (in reminderInput) change(who Caller) (reminders.Change, error) {
 	if in.InThread != nil && *in.InThread && (in.PostHere == nil || !*in.PostHere) {
 		return ch, inputError("in_thread goes with post_here: true.")
 	}
+	if in.OnlyMe != nil && *in.OnlyMe && (in.PostHere == nil || !*in.PostHere) {
+		return ch, inputError("only_me goes with post_here: true.")
+	}
+	if in.OnlyMe != nil && *in.OnlyMe && in.Mention != nil {
+		return ch, inputError("A reminder shown only to the person mentions nobody: leave mention out.")
+	}
 	if in.PostHere != nil {
 		places := map[string]json.RawMessage{}
 		if *in.PostHere {
 			if who.Here.Kind == "" {
 				return ch, inputError("Nothing can be posted where the person asked: only a chat channel or thread that " + product.Name + "'s bot is in takes a reminder for everyone, not " + product.Name + " itself, MCP or a direct message. Leave post_here out, so it goes to the person alone, and tell them so.")
 			}
-			places[who.Here.Kind] = reminders.PostedAt(who.Here.Place, value(in.Mention), in.InThread != nil && *in.InThread)
+			places[who.Here.Kind] = reminders.PostedAt(who.Here.Place, value(in.Mention), value(in.InThread), value(in.OnlyMe))
 		}
 		ch.Places = &places
 	}
