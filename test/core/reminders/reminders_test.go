@@ -73,6 +73,14 @@ func TestReminders(t *testing.T) {
 	if r.Title != "Daily notes" || r.ScheduleWords != "Every day at 08:30" {
 		t.Fatalf("changed %+v", r)
 	}
+	// Only me keeps it with the person; a place is never picked here.
+	var alone struct {
+		Place *struct{} `json:"place"`
+	}
+	me.Post(t, "/api/v1/reminders/"+r.ID, map[string]any{"onlyMe": true}).Want(200).JSON(&alone)
+	if alone.Place != nil {
+		t.Fatalf("still posts for everyone: %+v", alone)
+	}
 
 	// Run now puts it in the inbox, unread, and only in the owner's.
 	me.Post(t, "/api/v1/reminders/"+r.ID+"/run", nil).Want(200).JSON(&r)

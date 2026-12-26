@@ -12,6 +12,7 @@ import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { authKeys } from "../../shared/api/hooks/auth"
 import { inboxApi } from "../../shared/api/hooks/inbox"
+import { setShow } from "../../shared/lib/confirm"
 import { projectsApi } from "../../shared/api/hooks/projects"
 import { remindersApi } from "../../shared/api/hooks/reminders"
 import { InboxFeed } from "../inbox/components/InboxFeed"
@@ -41,6 +42,8 @@ const reminder = (change: Partial<Reminder> = {}): Reminder => ({
     lastStatus: "",
     lastReason: "",
     lastCost: 0,
+    item: "",
+    place: null,
     ...change,
 })
 
@@ -65,7 +68,10 @@ function lists(active: Reminder[], deleted: Reminder[] = []) {
     }))
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+    vi.restoreAllMocks()
+    setShow(undefined)
+})
 
 describe("The Reminders page", () => {
     it("shows each reminder with its schedule, and the deleted ones with Restore", async () => {
@@ -89,6 +95,19 @@ describe("The Reminders page", () => {
         expect(await screen.findByText(/gone for good on/)).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Restore" }))
         await waitFor(() => expect(restore).toHaveBeenCalledWith({ reminder: "r2" }))
+    })
+
+    it("shows where a reminder posts and can send it only to the person", async () => {
+        lists([reminder({ item: "TST-3", place: { kind: "slack", name: "#general · thread" } })])
+        setShow((_, go) => go())
+        const change = vi.spyOn(remindersApi, "changeReminder").mockResolvedValue(reminder())
+        show(<Reminders workspace="acme" />)
+        expect(await screen.findByText("About TST-3")).toBeTruthy()
+        expect(screen.getByText("📍 #general · thread")).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Send it only to me" }))
+        await waitFor(() =>
+            expect(change).toHaveBeenCalledWith({ reminder: "r1", body: { onlyMe: true } }),
+        )
     })
 
     it("starts empty with templates, and a template fills the dialog", async () => {

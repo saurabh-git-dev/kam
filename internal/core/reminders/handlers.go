@@ -1,6 +1,7 @@
 package reminders
 
 import (
+	"encoding/json"
 	"errors"
 	"strconv"
 	"time"
@@ -52,6 +53,7 @@ type ReminderChange struct {
 	EndsOn   *string   `json:"endsOn,omitempty" check:"max=10" doc:"Empty for none."`
 	Channels *[]string `json:"channels,omitempty" check:"max=20"`
 	Paused   *bool     `json:"paused,omitempty"`
+	OnlyMe   bool      `json:"onlyMe,omitempty" doc:"True to stop posting it for everyone where it was asked for; it goes to you alone. A place is set only where it was asked for."`
 }
 
 type PreviewInput struct {
@@ -142,8 +144,12 @@ func (s Handlers) ChangeReminder(c *gin.Context) {
 	if problems, ok := base.Read(c, &in, 64<<10); !ok || base.Refuse(c, problems...) {
 		return
 	}
-	r, err := s.Service.Edit(c.Request.Context(), base.Me(c).ID, id, Change{Title: in.Title, Body: in.Body, Projects: in.Projects,
-		Schedule: in.Schedule, TimeZone: in.TimeZone, EndsOn: in.EndsOn, Channels: in.Channels, Paused: in.Paused})
+	ch := Change{Title: in.Title, Body: in.Body, Projects: in.Projects,
+		Schedule: in.Schedule, TimeZone: in.TimeZone, EndsOn: in.EndsOn, Channels: in.Channels, Paused: in.Paused}
+	if in.OnlyMe {
+		ch.Places = &map[string]json.RawMessage{}
+	}
+	r, err := s.Service.Edit(c.Request.Context(), base.Me(c).ID, id, ch)
 	if !answered(c, err) {
 		c.JSON(200, r)
 	}

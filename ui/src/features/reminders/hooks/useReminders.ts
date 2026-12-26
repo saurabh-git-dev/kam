@@ -37,6 +37,15 @@ export function useReminders(workspace: string) {
         duplicate: (r: Reminder) => setDialog({ start: draftOf(r) }),
         pause: (r: Reminder, paused: boolean) =>
             change.mutate({ reminder: r.id, body: { paused } }),
+        onlyMe: (r: Reminder) =>
+            confirm(
+                {
+                    title: `Send "${r.title}" only to you?`,
+                    about: `It stops posting in ${r.place?.name}. A place can be set again only where the reminder is asked for.`,
+                    action: "Send only to me",
+                },
+                () => change.mutate({ reminder: r.id, body: { onlyMe: true } }),
+            ),
         remove: (r: Reminder) =>
             confirm(
                 {

@@ -9,6 +9,7 @@ import {
     Sparkles,
     StickyNote,
     Trash2,
+    UserRound,
 } from "@kam/ui/icons"
 import { useState } from "react"
 import { AppLink } from "../../../shared/components/AppLink"
@@ -35,6 +36,29 @@ function Facts({ r }: { r: Reminder }) {
     if (r.channels.length) facts.push("to " + r.channels.join(", "))
     if (r.projects.length) facts.push(r.projects.join(", "))
     return <span className="block text-xs text-muted">{facts.join(" · ")}</span>
+}
+
+/** Where it posts for everyone, and the item it is about. A place is set only where it was asked for. */
+function About({ r, page }: { r: Reminder; page: Reminders }) {
+    if (!r.place && !r.item) return null
+    return (
+        <span className="flex items-center gap-1.5 text-xs text-muted">
+            {r.item && <span>About {r.item}</span>}
+            {r.item && r.place && " · "}
+            {r.place && (
+                <>
+                    <span className="truncate">📍 {r.place.name}</span>
+                    <IconAction
+                        label="Send it only to me"
+                        disabled={page.busy}
+                        onClick={() => page.onlyMe(r)}
+                    >
+                        <UserRound size={13} />
+                    </IconAction>
+                </>
+            )}
+        </span>
+    )
 }
 
 function LastRun({ r }: { r: Reminder }) {
@@ -81,6 +105,7 @@ export function ReminderRow({
                     ) : (
                         <>
                             <Facts r={r} />
+                            <About r={r} page={page} />
                             <LastRun r={r} />
                         </>
                     )}
