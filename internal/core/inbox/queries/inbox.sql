@@ -9,7 +9,7 @@ WITH allowed AS MATERIALIZED (
   AND (NOT sqlc.arg(web_only)::boolean AND e.shown_at<=now() OR sqlc.arg(web_only)::boolean AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL)
   -- An entry about a deleted comment is hidden while it is deleted.
   AND EXISTS(SELECT 1 FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE a.id=e.activity_id AND w.project_id IN (SELECT id FROM allowed)
-   AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL))
+   AND (a.comment_id IS NULL OR (SELECT c.deleted_at FROM item_comments c WHERE c.id=a.comment_id) IS NULL))
   AND (sqlc.narg(before)::bigint IS NULL OR e.activity_id<sqlc.narg(before)::bigint)
   AND (NOT sqlc.arg(unread)::boolean OR e.read_at IS NULL)
  ORDER BY e.activity_id DESC LIMIT 100
