@@ -30,6 +30,8 @@ asks for it.
 
 You run kam on your own server. Your data stays with you.
 
+**Built for small teams and growing businesses:** simple from day one, with no user limit as you grow.
+
 ## ✨ Features
 
 **📋 Plan the work**
@@ -70,6 +72,63 @@ You run kam on your own server. Your data stays with you.
 **🎨 Make it yours**
 - Set your workspace's name and logo under **Settings → General**. The logo replaces kam's everywhere: the sidebar,
   the sign-in pages, the browser tab and the installed app.
+
+## ⚖️ How kam compares
+
+✅ built in · ⚠️ partly, on a paid plan or in a second product · ❌ not available · 🔜 planned
+
+| Feature | kam | Plane | Linear | Jira |
+|---|---|---|---|---|
+| **Plan the work** | | | | |
+| Items with status, priority, labels, assignees, dates | ✅ | ✅ | ✅ | ✅ |
+| Board and list views | ✅ | ✅ | ✅ | ✅ |
+| Calendar view | ✅ | ✅ | ❌ | ✅ |
+| Timeline view | ✅ | ✅ Gantt | ✅ | ✅ |
+| Cycles or sprints | ✅ cycles | ✅ cycles | ✅ cycles | ✅ sprints |
+| Grouping above items | ✅ modules | ✅ modules, epics | ✅ projects, initiatives | ✅ epics |
+| Blockers between items | ✅ | ✅ | ✅ | ✅ |
+| Saved views | ✅ | ✅ | ✅ | ✅ filters |
+| Item templates | ✅ | ✅ | ✅ | ⚠️ |
+| Automation rules | 🔜 webhooks today | ⚠️ paid | ✅ | ✅ |
+| Time tracking | 🔜 | ⚠️ paid | ❌ | ✅ |
+| Import from other trackers | ✅ GitHub, Linear, Jira, CSV | ✅ | ✅ | ✅ |
+| Export a whole project | ✅ zip with JSON and Markdown | ✅ | ✅ CSV | ✅ |
+| **Write it down** | | | | |
+| Wiki | ✅ | ✅ Pages | ⚠️ documents inside projects | ⚠️ Confluence, a separate product |
+| Page versions | ✅ | ✅ | ✅ | ⚠️ in Confluence |
+| Several people writing at once | ✅ | ✅ | ✅ | ⚠️ in Confluence |
+| Formulas, diagrams, drawings in Markdown | ✅ | ⚠️ | ⚠️ | ⚠️ |
+| Attachments in your own storage | ✅ S3-compatible, up to 200 MB | ✅ when self-hosted | ❌ | ❌ |
+| **Slack** | | | | |
+| Look items up from Slack | ✅ | ✅ | ✅ | ✅ |
+| Create an item from a message | ✅ | ✅ | ✅ | ✅ |
+| Link a thread to an item and keep the record | ✅ | ⚠️ | ✅ synced threads | ⚠️ |
+| Personal notifications in Slack | ✅ | ✅ | ✅ | ✅ |
+| **Assistant and AI** | | | | |
+| Search and lookup without AI | ✅ Pilot | ✅ search | ✅ search | ✅ JQL |
+| AI answers, planning, summaries | ✅ only when asked | ✅ Plane AI | ✅ | ✅ Rovo |
+| Bring your own model key | ✅ Claude or OpenAI | ⚠️ when self-hosted | ❌ | ❌ |
+| MCP server for coding agents | ✅ | ✅ | ✅ | ✅ |
+| **Code** | | | | |
+| Link branches and pull requests to items | ✅ | ✅ GitHub, GitLab | ✅ GitHub, GitLab | ✅ GitHub, GitLab, Bitbucket |
+| Gitea and Forgejo | ✅ | ❌ | ❌ | ❌ |
+| **Access and safety** | | | | |
+| Roles and per-project access | ✅ | ✅ | ✅ | ✅ |
+| Imported data keeps its source's visibility | ✅ | ❌ | ❌ | ❌ |
+| Two-step sign-in and passkeys | ✅ | ⚠️ | ✅ | ✅ |
+| Single sign-on | ✅ OIDC, Google, GitHub | ⚠️ SAML or OIDC paid | ⚠️ SAML paid | ⚠️ SAML paid |
+| OAuth apps, machine accounts, bots | ✅ | ⚠️ | ✅ | ✅ |
+| Webhooks and API | ✅ | ✅ | ✅ | ✅ |
+| History of settings changes | ✅ | ⚠️ paid | ⚠️ paid | ⚠️ paid |
+| **Running it** | | | | |
+| Self-hosted | ✅ the only way | ✅ | ❌ | ⚠️ Data Center, being retired |
+| Hosted for you | ❌ | ✅ | ✅ | ✅ |
+| Open source | ✅ MIT | ✅ AGPL | ❌ | ❌ |
+| Backup and restore you control | ✅ to S3 | ✅ when self-hosted | ❌ | ⚠️ |
+| Your own name and logo | ✅ | ⚠️ | ❌ | ⚠️ |
+| Native mobile apps | 🔜 installable web app today | ✅ | ✅ | ✅ |
+
+As of December 2026. Spotted a mistake? Please open an issue.
 
 ## 🚀 Get started
 

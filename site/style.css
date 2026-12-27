@@ -285,6 +285,10 @@ section .lead {
 }
 
 /* Why kam: four numbered points on one strip. */
+.why .lead {
+    margin-bottom: 0;
+}
+
 .why ol {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -408,6 +412,93 @@ h3 {
     margin: 0;
     color: var(--muted-foreground);
     font-size: 0.95rem;
+}
+
+/* Compare: one table, scrolled sideways on a narrow screen with the feature names kept in view. */
+.compare .table {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+}
+
+.compare table {
+    width: 100%;
+    min-width: 46rem;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.compare th,
+.compare td {
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.compare tbody:last-child tr:last-child > * {
+    border-bottom: 0;
+}
+
+.compare thead th {
+    font-size: 1rem;
+}
+
+.compare th[scope="row"] {
+    position: sticky;
+    left: 0;
+    width: 30%;
+    background: var(--card);
+    font-weight: 500;
+}
+
+.compare .group th {
+    background: color-mix(in oklab, var(--brand-soft) 9%, var(--card));
+    color: var(--brand-soft);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* kam's own column stands out. */
+.compare thead th:nth-child(2),
+.compare td:nth-child(2) {
+    background: color-mix(in oklab, var(--brand-soft) 6%, transparent);
+}
+
+.compare td b {
+    font-weight: 650;
+}
+
+.compare td small {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 0.82rem;
+}
+
+.compare .yes b {
+    color: #059669;
+}
+
+.compare .part b {
+    color: #d97706;
+}
+
+.compare .no b {
+    color: var(--muted-foreground);
+}
+
+.compare .soon b {
+    color: var(--brand-soft);
+}
+
+.compare .note {
+    margin: 0.9rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+    text-align: center;
 }
 
 /* Run your own */
