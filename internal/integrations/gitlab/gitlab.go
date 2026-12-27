@@ -366,15 +366,15 @@ func (g gitlab) Event(header http.Header, body []byte, secret string) (codehost.
 // New versions open issues under work_items too.
 var gitlabSubjectPath = regexp.MustCompile(`^/((?:[A-Za-z0-9._-]+/)+[A-Za-z0-9._-]+)/-/(merge_requests|issues|work_items)/([1-9][0-9]{0,8})(?:/.*)?$`)
 
-func (g gitlab) ParseURL(typed string) (path, kind string, number int64, ok bool) {
+func (g gitlab) ParseURL(typed string) (path, kind string, number int64, ref string, ok bool) {
 	rest, inside := codehost.Below(g.service.URL, typed)
 	match := gitlabSubjectPath.FindStringSubmatch(rest)
 	if !inside || match == nil {
-		return "", "", 0, false
+		return "", "", 0, "", false
 	}
 	for one := range strings.SplitSeq(match[1], "/") {
 		if strings.Trim(one, ".") == "" {
-			return "", "", 0, false
+			return "", "", 0, "", false
 		}
 	}
 	number, err := strconv.ParseInt(match[3], 10, 64)
@@ -382,7 +382,26 @@ func (g gitlab) ParseURL(typed string) (path, kind string, number int64, ok bool
 	if match[2] == "merge_requests" {
 		kind = codehost.PullRequest
 	}
-	return match[1], kind, codehost.Signed(kind, number), err == nil
+	return match[1], kind, codehost.Signed(kind, number), "", err == nil
+}
+
+func (g gitlab) FindRef(ctx context.Context, path, kind, ref string) (codehost.Repository, codehost.Ref, error) {
+	source, err := g.project(ctx, path)
+	if err != nil {
+		return codehost.Repository{}, codehost.Ref{}, err
+	}
+	at := fmt.Sprintf("/projects/%d/repository", source.ID)
+	if kind == codehost.Commit {
+		var found struct{ ID, Message string }
+		err := g.get(ctx, at+"/commits/"+url.PathEscape(ref), &found)
+		return source, codehost.Ref{Kind: kind, Name: found.ID, Message: found.Message}, err
+	}
+	found, err := codehost.FindBranch(ref, func(name string) (codehost.Ref, error) {
+		var branch struct{ Name string }
+		err := g.get(ctx, at+"/branches/"+url.PathEscape(name), &branch)
+		return codehost.Ref{Kind: kind, Name: branch.Name}, err
+	})
+	return source, found, err
 }
 
 func (g gitlab) SubjectURL(path, kind string, number int64) string {

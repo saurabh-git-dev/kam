@@ -66,6 +66,10 @@ type Subject struct {
 
 type Change struct{ Hash, Message string }
 
+// Ref is a branch or a commit as the host knows it: a branch by its whole name, a commit by its whole hash, with its
+// message.
+type Ref struct{ Kind, Name, Message string }
+
 // Only the parts that kam uses are filled in.
 type Event struct {
 	Name string
@@ -107,9 +111,35 @@ type Host interface {
 	// Event reads a message after it checked the signature. It needs no account.
 	Event(header http.Header, body []byte, secret string) (Event, error)
 
-	ParseURL(typed string) (path, kind string, number int64, ok bool)
+	// ParseURL reads the web address of an issue, a pull request, a branch or a commit: a number for the first two, a
+	// ref for the others. A branch's ref can go on into a folder, because a name can hold a slash: FindRef tells
+	// where the name ends.
+	ParseURL(typed string) (path, kind string, number int64, ref string, ok bool)
+	RefFinder
 	SubjectURL(path, kind string, number int64) string
 	RefURL(path, kind, ref string) string
+}
+
+type RefFinder interface {
+	// FindRef reads a branch or a commit that ParseURL read, as the account sees it, with its repository. ErrHidden
+	// when it is not there or not for this account.
+	FindRef(ctx context.Context, path, kind, ref string) (Repository, Ref, error)
+}
+
+// maxBranchParts is how many parts of a ref are tried as the name of a branch: a name is rarely that deep.
+const maxBranchParts = 12
+
+// FindBranch finds the branch that a ref read from an address names, trying the longest name first: a name can hold a
+// slash, and what follows it is a folder. look reads one name, and gives ErrHidden when there is no such branch.
+func FindBranch(ref string, look func(name string) (Ref, error)) (Ref, error) {
+	parts := strings.Split(ref, "/")
+	for end := min(len(parts), maxBranchParts); end > 0; end-- {
+		found, err := look(strings.Join(parts[:end], "/"))
+		if !errors.Is(err, ErrHidden) {
+			return found, err
+		}
+	}
+	return Ref{}, ErrHidden
 }
 
 func Open(kind, address, token string) (Host, error) {

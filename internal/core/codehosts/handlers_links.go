@@ -295,7 +295,7 @@ func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsPar
 			continue
 		}
 		var ok bool
-		if path, kind, number, ok = host.ParseURL(typed); ok {
+		if path, kind, number, _, ok = host.ParseURL(typed); ok {
 			row.ID, row.Kind, row.Address = one.ID, one.Kind, one.Address
 			break
 		}

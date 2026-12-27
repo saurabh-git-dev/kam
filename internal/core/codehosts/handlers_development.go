@@ -107,7 +107,7 @@ func (s Handlers) LinkItemDevelopment(c *gin.Context) {
 	var path, kind string
 	var number int64
 	if ok {
-		path, kind, number, ok = app.Pages.ParseURL(input.URL)
+		path, kind, number, _, ok = app.Pages.ParseURL(input.URL)
 	}
 	if !ok {
 		s.linkCodeHostSubject(c, items.ItemDetailsParams(scope), input.URL)

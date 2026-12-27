@@ -32,7 +32,7 @@ func TestGitLabAddresses(t *testing.T) {
 		start + "/project/-/issues/3":                                {},
 		start + "/group/project/-/pipelines/3":                       {},
 	} {
-		path, kind, number, ok := g.ParseURL(typed)
+		path, kind, number, _, ok := g.ParseURL(typed)
 		if path != want.path || kind != want.kind || number != want.number || ok != (want.path != "") {
 			t.Errorf("%s: %q %q %d %t", typed, path, kind, number, ok)
 		}

@@ -35,6 +35,7 @@ type Personal interface {
 	// Fetch reads an issue or a pull request as the account sees it now; an issue address can lead to a pull request.
 	// ErrSignIn when the host no longer takes the account, ErrHidden when it is not there or not for this account.
 	Fetch(ctx context.Context, path, kind string, number int64) (repositoryID int64, subject Subject, err error)
+	RefFinder
 }
 
 // Core is what the provider of a host reached through an app asks of the core of kam, handed in Plug.Core. kind is

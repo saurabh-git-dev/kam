@@ -60,8 +60,8 @@ func ReadLink(kind, address, typed string) (Link, bool) {
 	if err != nil {
 		return Link{}, false
 	}
-	path, subject, number, ok := host.ParseURL(typed)
-	if !ok {
+	path, subject, number, ref, ok := host.ParseURL(typed)
+	if !ok || ref != "" {
 		return Link{}, false
 	}
 	if number < 0 {

@@ -315,18 +315,23 @@ func (g gitea) Event(header http.Header, body []byte, secret string) (codehost.E
 
 var giteaSubjectPath = regexp.MustCompile(`^/([A-Za-z0-9._-]{1,100})/([A-Za-z0-9._-]{1,100})/(pulls|issues)/([1-9][0-9]{0,8})(?:/.*)?$`)
 
-func (g gitea) ParseURL(typed string) (path, kind string, number int64, ok bool) {
+func (g gitea) ParseURL(typed string) (path, kind string, number int64, ref string, ok bool) {
 	rest, inside := codehost.Below(g.service.URL, typed)
 	match := giteaSubjectPath.FindStringSubmatch(rest)
 	if !inside || match == nil || strings.Trim(match[1], ".") == "" || strings.Trim(match[2], ".") == "" {
-		return "", "", 0, false
+		return "", "", 0, "", false
 	}
 	number, err := strconv.ParseInt(match[4], 10, 64)
 	kind = codehost.Issue
 	if match[3] == "pulls" {
 		kind = codehost.PullRequest
 	}
-	return match[1] + "/" + match[2], kind, number, err == nil
+	return match[1] + "/" + match[2], kind, number, "", err == nil
+}
+
+// FindRef finds nothing: ParseURL does not read the addresses of branches and commits here.
+func (gitea) FindRef(context.Context, string, string, string) (codehost.Repository, codehost.Ref, error) {
+	return codehost.Repository{}, codehost.Ref{}, codehost.ErrHidden
 }
 
 func (g gitea) page(path string) string {

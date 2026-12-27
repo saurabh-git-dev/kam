@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -103,4 +104,45 @@ func fetchSubject(ctx context.Context, at place, token, repo, kind string, numbe
 	}
 	status, err = readUserAPI(ctx, at, token, fmt.Sprintf("%s/pulls/%d", base, number), &found)
 	return source.ID, kind, found, status, err
+}
+
+// FindRef reads a branch or a commit with the account, for a host and for a person's own account alike.
+func (g github) FindRef(ctx context.Context, path, kind, ref string) (codehost.Repository, codehost.Ref, error) {
+	var source repository
+	if err := g.get(ctx, codehost.RepositoryPath(path), &source); err != nil {
+		return codehost.Repository{}, codehost.Ref{}, err
+	}
+	at := fmt.Sprintf("/repositories/%d", source.ID)
+	if kind == codehost.Commit {
+		found, err := g.commit(ctx, at+"/commits/"+url.PathEscape(ref))
+		return source.shape(), found, err
+	}
+	found, err := codehost.FindBranch(ref, func(name string) (codehost.Ref, error) {
+		var branch struct{ Name string }
+		err := g.get(ctx, at+"/branches/"+codehost.Escaped(name), &branch)
+		return codehost.Ref{Kind: kind, Name: branch.Name}, err
+	})
+	return source.shape(), found, err
+}
+
+func (g github) commit(ctx context.Context, path string) (codehost.Ref, error) {
+	res, err := g.ask(ctx, path)
+	if err != nil {
+		return codehost.Ref{}, err
+	}
+	if res.StatusCode == http.StatusUnprocessableEntity { // How GitHub says that there is no such commit.
+		res.Body.Close()
+		return codehost.Ref{}, codehost.ErrHidden
+	}
+	body, err := codehost.OpenArchive(res)
+	if err != nil {
+		return codehost.Ref{}, err
+	}
+	defer body.Close()
+	var found struct {
+		SHA    string
+		Commit struct{ Message string }
+	}
+	err = json.NewDecoder(io.LimitReader(body, 4<<20)).Decode(&found)
+	return codehost.Ref{Kind: codehost.Commit, Name: found.SHA, Message: found.Commit.Message}, err
 }
