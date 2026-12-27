@@ -11,7 +11,12 @@ import { usePanel, type Entry } from "./context"
 import { entryLook } from "./styles"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
-export const commentFields = new Set(["comment", "comment edited", "comment deleted"])
+export const commentFields = new Set([
+    "comment",
+    "comment edited",
+    "comment deleted",
+    "comment restored",
+])
 
 export const linkLook = "underline underline-offset-2 hover:text-(--link)"
 
@@ -29,6 +34,7 @@ export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactN
     let said: ReactNode = <>{word("commented")} on the item</>
     if (h.field === "comment edited") said = <>edited a {word("comment")}</>
     else if (h.field === "comment deleted") said = <>deleted a {word("comment")}</>
+    else if (h.field === "comment restored") said = <>restored a {word("comment")}</>
     else if (h.replyTo) said = <>replied to a {word("comment")}</>
     return (
         <EventLine entry={h} said={said}>

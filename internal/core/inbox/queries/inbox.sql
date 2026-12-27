@@ -7,20 +7,23 @@ WITH allowed AS MATERIALIZED (
  SELECT e.activity_id,e.recipient,e.read_at,e.first_activity_id,e.reaction,e.reacted_by,e.reacted_at FROM inbox_entries e
  WHERE e.recipient=sqlc.arg(actor)::uuid
   AND (NOT sqlc.arg(web_only)::boolean AND e.shown_at<=now() OR sqlc.arg(web_only)::boolean AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND e.read_at IS NULL)
-  AND EXISTS(SELECT 1 FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE a.id=e.activity_id AND w.project_id IN (SELECT id FROM allowed))
+  -- An entry about a deleted comment is hidden while it is deleted.
+  AND EXISTS(SELECT 1 FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE a.id=e.activity_id AND w.project_id IN (SELECT id FROM allowed)
+   AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL))
   AND (sqlc.narg(before)::bigint IS NULL OR e.activity_id<sqlc.narg(before)::bigint)
   AND (NOT sqlc.arg(unread)::boolean OR e.read_at IS NULL)
  ORDER BY e.activity_id DESC LIMIT 100
 )
 -- A note of a reaction is about the author's own comment: who reacted, and when, stand in for the comment's.
-SELECT e.activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,a.field,coalesce(rb.name,u.name)::text AS actor_name,coalesce(e.reacted_by,a.actor)::uuid AS actor_id,coalesce(e.reacted_at,a.at)::timestamptz AS at,(e.read_at IS NOT NULL)::boolean AS seen,p.name AS project_name,
+-- An edit that newly mentions the person is told as the comment it changed.
+SELECT e.activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,(CASE WHEN a.field='comment edited' THEN 'comment' ELSE a.field END)::text AS field,coalesce(a.comment_id,a.id)::bigint AS comment_id,coalesce(rb.name,u.name)::text AS actor_name,coalesce(e.reacted_by,a.actor)::uuid AS actor_id,coalesce(e.reacted_at,a.at)::timestamptz AS at,(e.read_at IS NOT NULL)::boolean AS seen,p.name AS project_name,
  (CASE WHEN coalesce(initial.old_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=initial.old_value AND x.project_id=p.id),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') AND initial.old_value<>e.recipient::text THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=initial.old_value),'Unknown person')
   WHEN a.field='module' THEN coalesce((SELECT x.name FROM modules x WHERE x.id::text=initial.old_value AND x.project_id=p.id),'Deleted module')
   WHEN a.field='cycle' THEN coalesce((SELECT x.name FROM cycles x WHERE x.id::text=initial.old_value AND x.project_id=p.id),'Deleted cycle')
   WHEN a.field IN ('assignee','also assigned') AND initial.old_value=e.recipient::text THEN 'you' ELSE left(plain_mentions(initial.old_value),240) END)::text AS old_value,
- (CASE WHEN a.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),'')),240)
+ (CASE WHEN a.field IN ('comment','comment edited') THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),'')),240)
   WHEN coalesce(a.new_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') AND a.new_value<>e.recipient::text THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
@@ -67,6 +70,7 @@ WITH allowed AS MATERIALIZED (
  SELECT e.activity_id,coalesce(e.first_activity_id,e.activity_id) AS first_id,a.item_id FROM inbox_entries e
  JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id
  WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND w.project_id IN (SELECT id FROM allowed)
+  AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
 ), cleared AS (
  DELETE FROM notification_deliveries d USING picked WHERE d.person_id=sqlc.arg(actor)::uuid AND d.activity_id=picked.activity_id
 ), marked AS (

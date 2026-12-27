@@ -257,10 +257,10 @@ SELECT u.email FROM people u JOIN members m ON m.person_id=u.id WHERE u.id=$1 AN
 SELECT h.id AS activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,st.name AS state,st.state_group,st.icon AS state_icon,w.priority,ARRAY(SELECT l.icon||':'||l.name FROM labels l JOIN item_labels il ON il.label_id=l.id
  WHERE il.item_id=w.id ORDER BY l.position,l.name)::text[] AS labels,
  assignee_names(w.id)::text AS assignee,coalesce(w.due_date::text,'')::text AS due_date,coalesce(m.name,'')::text AS module,coalesce(c.name,'')::text AS cycle,
- CASE WHEN e.reaction IS NOT NULL THEN 'reaction' WHEN h.field IN ('assignee','also assigned') AND h.new_value<>person.id::text THEN 'assignees' WHEN h.field='blocked' THEN h.new_value WHEN h.field='reminder' THEN h.new_value ELSE h.field END::text AS field,coalesce(reactor.name,u.name)::text AS actor_name,coalesce(e.reaction,'')::text AS reaction,h.at,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.icon,'')::text AS changed_icon,
+ CASE WHEN e.reaction IS NOT NULL THEN 'reaction' WHEN h.field IN ('assignee','also assigned') AND h.new_value<>person.id::text THEN 'assignees' WHEN h.field='blocked' THEN h.new_value WHEN h.field='reminder' THEN h.new_value WHEN h.field='comment edited' THEN 'comment' ELSE h.field END::text AS field,coalesce(reactor.name,u.name)::text AS actor_name,coalesce(e.reaction,'')::text AS reaction,h.at,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.icon,'')::text AS changed_icon,
  CASE WHEN h.field='priority' THEN coalesce(initial.old_value,'') ELSE '' END::text AS prior_priority,
  CASE WHEN h.field='priority' THEN h.new_value ELSE '' END::text AS next_priority,
- CASE WHEN h.field='comment' THEN left(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id),''),3000) ELSE '' END::text AS comment,
+ CASE WHEN h.field IN ('comment','comment edited') THEN left(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL),''),3000) ELSE '' END::text AS comment,
  (e.reaction IS NULL AND person.id=ANY(h.mentions))::boolean AS mentioned,
  project_can(p.id,person.id,'items.write') AS can_edit
 FROM people person

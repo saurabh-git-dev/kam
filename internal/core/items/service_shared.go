@@ -193,6 +193,12 @@ func CommentThread(ctx context.Context, db queries.DBTX, key string, item, actor
 	return q.ThreadComments(ctx, queries.ThreadCommentsParams{ItemID: item, Key: key, Actor: actor, Roots: []int64{root}})
 }
 
+// LiveComment tells whether a row of an item's log is a comment that is not deleted. A deleted comment keeps its row,
+// without its text.
+func LiveComment(row ItemHistoryRow) bool {
+	return row.Field == "comment" && !row.CommentGone
+}
+
 // ActivitiesPage reads up to `size` entries of an item's log before the entry `before` (0 for the newest), newest first.
 // A comment or the description is only named there. next is what the following page is before, or 0 at the start.
 func ActivitiesPage(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, before int64, size int) (rows []ItemHistoryRow, next int64, err error) {

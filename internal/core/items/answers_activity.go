@@ -75,7 +75,7 @@ func activityOf(row queries.ItemHistoryRow, live map[int64]bool) Activity {
 		if id, err := uuid.Parse(row.OldPerson); err == nil {
 			entry.People.Removed = append(entry.People.Removed, Person{id, row.OldValue})
 		}
-	case "comment", "comment deleted", "comment edited":
+	case "comment", "comment deleted", "comment edited", "comment restored":
 		id := row.ID
 		if row.CommentID != nil {
 			id = *row.CommentID

@@ -36,7 +36,8 @@ SELECT a.id,c.reply_to,c.answers,a.field,a.at,
  (CASE WHEN a.field='description' THEN CASE WHEN coalesce(a.old_value,'')='' THEN 'added' WHEN a.new_value='' THEN 'removed' ELSE 'edited' END
   ELSE '' END)::text AS text_change,
  (CASE WHEN a.field IN ('comment','description') AND sqlc.arg(part)::text='activity' THEN ''
-  WHEN a.field='comment' THEN coalesce(c.body,'') WHEN a.field='comment deleted' THEN a.comment_id::text
+  WHEN a.field='comment' THEN CASE WHEN c.deleted_at IS NULL THEN coalesce(c.body,'') ELSE '' END
+  WHEN a.field IN ('comment deleted','comment restored') THEN a.comment_id::text
   WHEN coalesce(a.new_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=ANY(f.projects)),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=a.new_value),'Unknown person')
@@ -48,7 +49,7 @@ FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activities a ON
  -- A moved item's history names the statuses, cycles and modules of the projects it was in.
  CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND CASE sqlc.arg(part)::text
-  WHEN 'comments' THEN a.field='comment' AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
+  WHEN 'comments' THEN a.field='comment' AND c.deleted_at IS NULL AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
   WHEN 'activity' THEN sqlc.arg(before)::bigint=0 OR (a.at,a.id)<(SELECT b.at,b.id FROM item_activities b WHERE b.id=sqlc.arg(before)::bigint AND b.item_id=w.id)
   ELSE true END
 ORDER BY CASE WHEN sqlc.arg(part)::text='activity' THEN a.at END DESC,CASE WHEN sqlc.arg(part)::text='activity' THEN a.id END DESC,a.at,a.id

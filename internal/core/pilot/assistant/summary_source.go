@@ -58,7 +58,7 @@ func threadsOf(history []items.ItemHistoryRow) []thread {
 	var threads []thread
 	at := map[int64]int{}
 	for _, one := range history {
-		if one.Field != "comment" {
+		if !items.LiveComment(one) {
 			continue
 		}
 		root, indent := one.ID, ""

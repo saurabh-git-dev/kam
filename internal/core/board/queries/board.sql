@@ -56,7 +56,8 @@ WITH allowed AS MATERIALIZED (
  UNION
  SELECT w.id FROM project p JOIN work_items w ON w.project_id=p.id
  WHERE sqlc.arg(unread)::boolean AND EXISTS(SELECT 1 FROM item_activities a JOIN inbox_entries e ON e.activity_id=a.id
-  WHERE a.item_id=w.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now())
+  WHERE a.item_id=w.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now()
+   AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL))
  UNION
  SELECT w.id FROM project p JOIN work_items w ON w.project_id=p.id WHERE w.number=sqlc.arg(include_number)::bigint
  UNION

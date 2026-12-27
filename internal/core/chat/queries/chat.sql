@@ -71,7 +71,7 @@ ORDER BY child.number LIMIT 10;
 
 -- name: RecentItemActivity :many
 SELECT h.field,h.at,u.name,
- CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce(c.body,'')),361) ELSE '' END::text AS comment,
+ CASE WHEN h.field='comment' AND c.deleted_at IS NULL THEN left(plain_mentions(coalesce(c.body,'')),361) ELSE '' END::text AS comment,
  coalesce(st.name,'')::text AS changed_state,coalesce(st.icon,'')::text AS changed_icon,
  count(*) OVER ()::int AS total
 FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
@@ -117,7 +117,7 @@ SELECT w.id,p.key AS project_key,w.number,w.title,w.description,st.name AS state
  coalesce(latest.field,'')::text AS activity_field,
  coalesce(author.name,'')::text AS activity_author,
  latest.at AS activity_at,
- CASE WHEN latest.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=latest.comment_id),'')),361) ELSE '' END::text AS activity_excerpt
+ CASE WHEN latest.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=latest.comment_id AND c.deleted_at IS NULL),'')),361) ELSE '' END::text AS activity_excerpt
 FROM people actor
 JOIN members wm ON wm.person_id=actor.id
 CROSS JOIN projects p
@@ -258,6 +258,7 @@ LEFT JOIN people old_person ON h.field='assignee' AND old_person.id::text=h.old_
 LEFT JOIN people new_person ON h.field='assignee' AND new_person.id::text=h.new_value
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND h.actor=sqlc.arg(actor)::uuid
  AND h.field IN ('comment','state','priority','label','assignee','due date')
+ AND (h.field<>'comment' OR EXISTS(SELECT 1 FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL))
  AND CASE WHEN cardinality(sqlc.arg(ids)::bigint[])=0 THEN h.at=now() ELSE h.id=ANY(sqlc.arg(ids)::bigint[]) END
 ORDER BY h.id;
 
@@ -281,7 +282,7 @@ SELECT w.id AS item_id,p.key AS project_key,w.number,w.title,
  h.id AS activity_id,h.field,h.at,u.name AS actor_name,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.state_group,'')::text AS changed_group,coalesce(changed.icon,'')::text AS changed_icon,
  coalesce(old.name,'')::text AS old_state,coalesce(old.state_group,'')::text AS old_group,coalesce(old.icon,'')::text AS old_icon,
  coalesce(assigned.name,'')::text AS changed_assignee,(h.field='assignee' AND h.new_value=h.actor::text)::boolean AS self_assigned,
- CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id),'')),2001) ELSE '' END::text AS comment
+ CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL),'')),2001) ELSE '' END::text AS comment
 FROM x
 JOIN item_activities h ON h.id=x.activity_id AND h.item_id=sqlc.arg(item_id)::uuid JOIN people u ON u.id=h.actor
 JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id

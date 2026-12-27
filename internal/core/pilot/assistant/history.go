@@ -127,7 +127,7 @@ func newestComments(history []items.ItemHistoryRow, who Caller, project string, 
 	on := commentFiles{who, project, files}
 	var comments []items.ItemHistoryRow
 	for _, entry := range history {
-		if entry.Field == "comment" {
+		if items.LiveComment(entry) {
 			comments = append(comments, entry)
 		}
 	}
@@ -240,6 +240,8 @@ func readActivities(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 			}
 		case "comment deleted":
 			fmt.Fprintf(&out, "deleted comment %s\n", one.NewValue)
+		case "comment restored":
+			fmt.Fprintf(&out, "restored comment %s\n", one.NewValue)
 		case "description":
 			fmt.Fprintf(&out, "%s the description\n", one.TextChange)
 		case "created":

@@ -75,7 +75,7 @@ func commentReactions(ctx context.Context, t Tools, who Caller, raw json.RawMess
 	}
 	var out strings.Builder
 	for _, entry := range history {
-		if entry.Field != "comment" {
+		if !items.LiveComment(entry) {
 			continue
 		}
 		fmt.Fprintf(&out, "Comment %d, %s by %s: %s\n", entry.ID, entry.At.Time.UTC().Format("2006-01-02 15:04"), line(entry.Name), clean(entry.NewValue, 200))

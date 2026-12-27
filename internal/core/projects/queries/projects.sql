@@ -141,7 +141,8 @@ SELECT jsonb_build_object(
        WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.new_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.new_value)
        WHEN 'assignee' THEN (SELECT name FROM name_of WHERE id::text=h.new_value) WHEN 'also assigned' THEN (SELECT name FROM name_of WHERE id::text=h.new_value)
        WHEN 'comment' THEN c.body ELSE h.new_value END) ORDER BY h.at,h.id)
-     FROM item_activities h JOIN people u ON u.id=h.actor LEFT JOIN item_comments c ON c.id=h.comment_id WHERE h.item_id=w.id AND h.field<>'code'),'[]')
+     FROM item_activities h JOIN people u ON u.id=h.actor LEFT JOIN item_comments c ON c.id=h.comment_id
+     WHERE h.item_id=w.id AND h.field<>'code' AND NOT (h.field='comment' AND c.deleted_at IS NOT NULL)),'[]')
   ) ORDER BY w.number)
   FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.project_id=p.id),'[]')
 )::jsonb AS export
@@ -156,7 +157,7 @@ SELECT a.id,w.id AS item_id,w.number,a.field,coalesce(e.reacted_at,a.at)::timest
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,coalesce(e.reaction,'')::text AS reaction
 FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 JOIN people u ON u.id=a.actor LEFT JOIN people rb ON rb.id=e.reacted_by
-WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now()
+WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
  AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY a.id DESC LIMIT 5000;
 
@@ -168,7 +169,7 @@ WITH allowed AS MATERIALIZED (
 )
 SELECT p.key,count(*)::int AS unread
 FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN allowed p ON p.id=w.project_id
-WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now()
+WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
 GROUP BY p.key;
 
 -- name: NewestChange :one
