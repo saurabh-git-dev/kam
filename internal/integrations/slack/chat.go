@@ -199,7 +199,10 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	case point.ActionLink:
 		return chat.offerLink(key, item), nil
 	}
-	return chat.itemReply("I'm not sure what to do with "+key+". Nothing was changed.", key, item, chat.itemButtons(key, intent.Text)...), nil
+	// The rules don't read what is asked of the item, such as a reminder about it: Pilot does, and this is shown only
+	// when it can't answer.
+	unsure := chat.itemReply("I'm not sure what to do with "+key+". Nothing was changed.", key, item, chat.itemButtons(key, intent.Text)...)
+	return chat.askNaming(ctx, unsure, message)
 }
 
 // nameNumber turns "234" or "#234" into the key of the most recently changed item with that number in the projects
@@ -863,6 +866,12 @@ func (chat PilotChat) unsureOrAsk(ctx context.Context, message string, missing [
 	if err != nil || len(missing) > 0 {
 		return reply, err
 	}
+	return chat.askNaming(ctx, reply, message)
+}
+
+// askNaming hands the message to Pilot AI as orAsk does, with the Slack members it mentions by name, so a reminder
+// posted for them can mention them.
+func (chat PilotChat) askNaming(ctx context.Context, reply pilotReply, message string) (pilotReply, error) {
 	members := slices.DeleteFunc(chat.core.People(message), func(member string) bool { return member == chat.Bot })
 	names, err := chat.peopleNames(ctx, members, 3)
 	if err != nil {
