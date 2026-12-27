@@ -69,6 +69,7 @@ func (s Handlers) createSessionFrom(c *gin.Context, id uuid.UUID, from ProviderS
 	}
 	s.webCookies(c, access, refresh, cookieSeconds)
 	s.linkPending(c, id)
+	s.Service.Welcome(ctx, id)
 	return true
 }
 

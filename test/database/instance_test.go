@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/go-jose/go-jose/v4"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"kam/internal/contracts/auth"
 	"kam/internal/core"
@@ -674,6 +675,17 @@ func TestInstance(t *testing.T) {
 		handler = core.Handler(s)
 		owner.handler = handler
 		defer func() { handler, owner.handler, s.Email, s.Origin = old, old, nil, origin }()
+		// The first sign-in is greeted once, and never again.
+		var fresh uuid.UUID
+		if err := db.QueryRow(ctx, "INSERT INTO people(email,name) VALUES('fresh@example.test','Fresh') RETURNING id").Scan(&fresh); err != nil {
+			t.Fatal(err)
+		}
+		accounts.NewService(&s).Welcome(ctx, fresh)
+		accounts.NewService(&s).Welcome(ctx, fresh)
+		if welcome := <-mails; welcome.To != "fresh@example.test" || !strings.HasPrefix(welcome.Subject, "Welcome to ") || !strings.Contains(welcome.HTML, "Welcome to ") || len(mails) != 0 {
+			t.Fatalf("the welcome: %q to %s, and %d more", welcome.Subject, welcome.To, len(mails))
+		}
+		exec("DELETE FROM people WHERE id=$1", fresh)
 		rules(204, object{"stepEmail": true})
 		// Browsers refuse passkeys for a bare number.
 		s.Origin = "http://127.0.0.1:5181"

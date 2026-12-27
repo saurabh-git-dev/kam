@@ -198,6 +198,7 @@ erDiagram
 | password_allowed | boolean |  | true |
 | time_zone | text |  | ''::text |
 | created_at | timestamp with time zone |  | now() |
+| welcomed_at | timestamp with time zone | yes |  |
 
 - CHECK (((deleted_at IS NULL) OR (NOT active)))
 - CHECK ((email = lower(email)))
