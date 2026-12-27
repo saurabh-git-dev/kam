@@ -158,8 +158,18 @@ INSERT INTO item_attachments(id,item_id,uploaded_by,draft) SELECT id,$1::uuid,up
 	// Its author brings it back; it tells nobody again.
 	people.Viewer.Post(t, item+"/comments/"+comment+"/restore", nil).Want(404)
 	people.Member.Post(t, item+"/comments/"+comment+"/restore", nil).Want(204)
-	if shown, rows := read(); shown != 1 || rows != 0 || len(after.deleted()) != 0 {
+	// The history only grows: the deletion stays in it and the restore follows.
+	restored := 0
+	if shown, rows := read(); shown != 1 || rows != 1 || len(after.deleted()) != 0 {
 		t.Fatalf("after restoring: %d shown, %d rows, deleted %+v", shown, rows, after.deleted())
+	}
+	for _, h := range after.Entries {
+		if h.Kind == "comment restored" && h.Comment != nil && strconv.FormatInt(h.Comment.ID, 10) == comment {
+			restored++
+		}
+	}
+	if restored != 1 {
+		t.Fatalf("after restoring: %d restored rows, want 1", restored)
 	}
 
 	// Only whoever manages the project deletes it for good, and its reply stays.
