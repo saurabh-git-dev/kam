@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from "react"
-import { SidePanel } from "@kam/ui"
+import { SidePanel, sidePanelList } from "@kam/ui"
 import { List, X } from "@kam/ui/icons"
 import { TipButton } from "../../pilot/TipButton"
 import { SettingsGroup } from "./SettingsGroup"
@@ -54,7 +54,7 @@ export function SectionsFrame({
                         <X />
                     </TipButton>
                 </div>
-                <nav aria-label={label} className="min-h-0 grow overflow-y-auto">
+                <nav aria-label={label} className={sidePanelList}>
                     {groups.map((group) => (
                         <SettingsGroup
                             key={group.title ?? ""}
