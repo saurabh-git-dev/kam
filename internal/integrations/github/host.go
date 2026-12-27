@@ -148,8 +148,7 @@ func (host) Event(http.Header, []byte, string) (codehost.Event, error) {
 }
 
 func (h host) ParseURL(typed string) (path, kind string, number int64, ref string, ok bool) {
-	path, kind, number, ok = h.at.parseSubjectURL(typed)
-	return path, kind, number, "", ok
+	return h.at.parseURL(typed)
 }
 
 func (h host) RefURL(path, kind, ref string) string {

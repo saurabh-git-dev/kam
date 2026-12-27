@@ -18,7 +18,14 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-var subjectURLPath = regexp.MustCompile(`^/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/(pull|issues)/([1-9][0-9]{0,8})(?:/.*)?$`)
+// The parts of a GitHub address: its owner, its name, and what follows them.
+var (
+	ownerPart      = regexp.MustCompile(`^[A-Za-z0-9-]{1,39}$`)
+	namePart       = regexp.MustCompile(`^[A-Za-z0-9._-]{1,100}$`)
+	subjectURLPath = regexp.MustCompile(`^(pull|issues)/([1-9][0-9]{0,8})(?:/.*)?$`)
+	// A commit of a pull request is a commit too.
+	commitURLPath = regexp.MustCompile(`^(?:commit|pull/[1-9][0-9]{0,8}/commits)/([0-9a-fA-F]{7,64})/?$`)
+)
 
 type subject struct {
 	ID          int64
@@ -60,30 +67,49 @@ func (h Hub) record(ctx context.Context, tx pgx.Tx, repositoryID int64, event, a
 	return h.core.Record(ctx, tx, h.plug.Kind, repositoryID, item.subject(kind), removed)
 }
 
-// parseSubjectURL reads the web address of an issue or a pull request at this GitHub. github.com's is read with or
-// without www.
-func (p place) parseSubjectURL(value string) (repo, kind string, number int64, ok bool) {
+// parseURL reads the web address of an issue, a pull request, a branch or a commit at this GitHub. github.com's is read
+// with or without www., and over http too.
+func (p place) parseURL(value string) (repo, kind string, number int64, ref string, ok bool) {
 	parsed, err := url.Parse(strings.TrimSpace(value))
 	if err != nil || !utf8.ValidString(value) || parsed.User != nil {
-		return "", "", 0, false
+		return "", "", 0, "", false
 	}
-	if p == dotCom && strings.EqualFold(parsed.Host, "www.github.com") {
-		parsed.Host = "github.com"
+	if p == dotCom && (strings.EqualFold(parsed.Host, "github.com") || strings.EqualFold(parsed.Host, "www.github.com")) &&
+		(parsed.Scheme == "http" || parsed.Scheme == "https") {
+		parsed.Scheme, parsed.Host = "https", "github.com"
 	}
 	rest, ok := codehost.Below(p.web, parsed.String())
 	if !ok {
-		return "", "", 0, false
+		return "", "", 0, "", false
+	}
+	owner, rest, _ := strings.Cut(strings.TrimPrefix(rest, "/"), "/")
+	name, rest, _ := strings.Cut(rest, "/")
+	if !ownerPart.MatchString(owner) || !namePart.MatchString(name) || name == "." || name == ".." {
+		return "", "", 0, "", false
+	}
+	repo = owner + "/" + name
+	if match := commitURLPath.FindStringSubmatch(rest); match != nil {
+		return repo, codehost.Commit, 0, strings.ToLower(match[1]), true
+	}
+	if branch, ok := strings.CutPrefix(rest, "tree/"); ok {
+		branch = strings.TrimSuffix(branch, "/")
+		for part := range strings.SplitSeq(branch, "/") {
+			if strings.Trim(part, ".") == "" {
+				return "", "", 0, "", false
+			}
+		}
+		return repo, codehost.Branch, 0, branch, len(branch) <= 1000
 	}
 	match := subjectURLPath.FindStringSubmatch(rest)
-	if match == nil || match[2] == "." || match[2] == ".." {
-		return "", "", 0, false
+	if match == nil {
+		return "", "", 0, "", false
 	}
-	number, err = strconv.ParseInt(match[4], 10, 64)
+	number, err = strconv.ParseInt(match[2], 10, 64)
 	kind = codehost.Issue
-	if match[3] == "pull" {
+	if match[1] == "pull" {
 		kind = codehost.PullRequest
 	}
-	return match[1] + "/" + match[2], kind, number, err == nil
+	return repo, kind, number, "", err == nil
 }
 
 func fetchSubject(ctx context.Context, at place, token, repo, kind string, number int64) (int64, string, subject, int, error) {
