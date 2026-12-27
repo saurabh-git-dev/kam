@@ -188,19 +188,13 @@ func (s Handlers) UnlinkItemDevelopment(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	if input.Ref != "" {
-		_, err = s.Queries.DismissCodeRef(c.Request.Context(), queries.DismissCodeRefParams{
-			ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor,
-			HostID: host, RepositoryID: input.RepositoryID, Kind: input.Kind, Ref: input.Ref,
-		})
-		if err != nil {
-			base.ItemError(c, err)
-			return
-		}
-		c.Status(http.StatusNoContent)
-		return
-	}
 	err = s.Tx(c.Request.Context(), func(tx pgx.Tx) error {
+		if input.Ref != "" {
+			return unlinkRefByHand(c.Request.Context(), tx, queries.DismissCodeRefParams{
+				ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor,
+				HostID: host, RepositoryID: input.RepositoryID, Kind: input.Kind, Ref: input.Ref,
+			})
+		}
 		return unlinkByHand(c.Request.Context(), tx, queries.DismissItemCodeLinkParams{
 			ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor,
 			Host: input.Host, RepositoryID: input.RepositoryID, Number: input.Number,

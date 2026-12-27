@@ -169,3 +169,11 @@ func unlinkByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissItemCodeLin
 	}
 	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"unlinked"}})
 }
+
+func unlinkRefByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissCodeRefParams) error {
+	row, err := queries.New(tx).DismissCodeRef(ctx, arg)
+	if err != nil || !row.Changed {
+		return err
+	}
+	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"unlinked"}})
+}

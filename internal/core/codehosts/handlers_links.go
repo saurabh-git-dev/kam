@@ -182,7 +182,7 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 		wanted[one.HostID] = append(wanted[one.HostID], CodeThing{RepositoryID: one.RepositoryID, Number: one.Number, Kind: one.Kind})
 	}
 	for _, one := range events {
-		wanted[one.HostID] = append(wanted[one.HostID], CodeThing{RepositoryID: one.RepositoryID, Number: one.Number, Kind: one.Kind})
+		wanted[one.HostID] = append(wanted[one.HostID], eventThing(one))
 	}
 	for _, one := range refs {
 		wanted[one.HostID] = append(wanted[one.HostID], CodeOf(one.RepositoryID))
@@ -228,13 +228,17 @@ func (view *CodeHostView) collect(rows []queries.ItemCodeLinksRow, events []quer
 		}
 	}
 	for _, row := range events {
-		path := view.Path(CodeThing{RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind})
+		path := view.Path(eventThing(row))
 		if row.HostID != view.ID || path == "" {
 			continue
 		}
+		address := view.account.SubjectURL(path, row.Kind, row.Number)
+		if row.Ref != "" {
+			address = view.account.RefURL(path, row.Kind, row.Ref)
+		}
 		activity = append(activity, DevelopmentEvent{ID: row.ID, At: row.At, Linked: row.Linked, Automatic: row.Automatic, Completed: row.Completed,
 			RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind, Title: row.Title, Name: row.Name, Person: row.Person,
-			Repository: path, URL: view.account.SubjectURL(path, row.Kind, row.Number), Host: host, HostKind: view.Kind})
+			Repository: path, URL: address, Host: host, HostKind: view.Kind, Ref: row.Ref})
 	}
 	for i, row := range refs {
 		if row.HostID != view.ID {
@@ -252,6 +256,14 @@ func (view *CodeHostView) collect(rows []queries.ItemCodeLinksRow, events []quer
 			RepositoryID: row.RepositoryID, Kind: row.Kind, Title: row.Title, Name: view.Name, Repository: path, URL: address, Host: host, HostKind: view.Kind, Ref: row.Ref})
 	}
 	return activity
+}
+
+// eventThing is what to check on the host: a branch or commit is checked through its repository.
+func eventThing(row queries.ItemCodeActivityRow) CodeThing {
+	if row.Ref != "" {
+		return CodeOf(row.RepositoryID)
+	}
+	return CodeThing{RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind}
 }
 
 func why(status string, unverified bool) string {

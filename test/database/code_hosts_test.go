@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/app"
+	"kam/internal/core/codehosts"
 	"kam/test/fakes"
 )
 
@@ -288,6 +289,14 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	ref := `{"host":"` + made.ID + `","repositoryId":70,"kind":"commit","ref":"` + hash + `"}`
 	call(404, "viewer", "POST", item+"/remove", ref)
 	call(204, "owner", "POST", item+"/remove", ref)
+	call(204, "owner", "POST", item+"/remove", ref)
+	got = want("owner", 2, "branch open feature/tst-3_panel")
+	unlinked := slices.IndexFunc(got.Activity, func(one codehosts.DevelopmentEvent) bool { return !one.Linked })
+	if unlinked < 0 || got.Activity[unlinked].Ref != hash || got.Activity[unlinked].URL != address+"/team/app/commit/"+hash ||
+		got.Activity[unlinked].Name != "owner" ||
+		count("SELECT count(*) FROM item_activities a JOIN code_host_objects o ON o.id=a.code_object_id WHERE a.new_value='unlinked' AND o.ref=$1", hash) != 1 {
+		t.Fatalf("unlinking a commit by hand is not in the history once: %+v", got.Activity)
+	}
 	send(202, "push", push("refs/heads/main", hash))
 	want("owner", 2, "branch open feature/tst-3_panel")
 	send(202, "delete", `{"ref":"feature/tst-3_panel","ref_type":"branch","repository":{"id":70}}`)
@@ -334,8 +343,9 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 		if len(fake.Asked) != 4 || got.Hosts[0].Unverified {
 			t.Fatalf("%s asked %q, hosts %+v", token, fake.Asked, got.Hosts)
 		}
+		// Branches and commits are read with the same access to code.
 		for _, one := range got.Activity {
-			if !strings.HasPrefix(titles[0], one.Kind) {
+			if !strings.HasPrefix(titles[0], one.Kind) && !(token == "coder-token" && one.Kind == "commit") {
 				t.Fatalf("%s sees activity %+v", token, one)
 			}
 		}

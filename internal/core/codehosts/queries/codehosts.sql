@@ -82,10 +82,11 @@ WHERE p.key=sqlc.arg(key)::text
 ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 
 -- name: ItemCodeActivity :many
+-- Branches and commits come with their ref and no number.
 SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
- (a.new_value='completed')::boolean AS completed,g.repository_id,g.number::bigint AS number,g.kind,g.title,h.id AS host_id,
- (CASE WHEN a.via='mention' OR a.new_value='completed' THEN h.name ELSE u.name END)::text AS name,u.id::text AS person
-FROM item_activities a JOIN code_host_objects g ON g.id=a.code_object_id AND g.number IS NOT NULL
+ (a.new_value='completed')::boolean AS completed,g.repository_id,coalesce(g.number,0)::bigint AS number,g.kind,(CASE WHEN g.number IS NULL THEN g.ref ELSE '' END)::text AS ref,
+ g.title,h.id AS host_id,(CASE WHEN a.via='mention' OR a.new_value='completed' THEN h.name ELSE u.name END)::text AS name,u.id::text AS person
+FROM item_activities a JOIN code_host_objects g ON g.id=a.code_object_id
 JOIN code_hosts h ON h.id::text=g.host
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 WHERE a.field='code' AND p.key=sqlc.arg(key)::text
@@ -121,13 +122,17 @@ ON CONFLICT DO NOTHING;
 DELETE FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND kind='branch' AND ref=$3;
 
 -- name: DismissCodeRef :one
-UPDATE item_code_links l SET dismissed=true
-FROM work_items w JOIN projects p ON p.id=w.project_id,code_host_objects r
-WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND l.item_id=w.id AND r.id=l.object_id
- AND r.host=sqlc.arg(host_id)::uuid::text AND r.repository_id=sqlc.arg(repository_id)::bigint AND r.kind=sqlc.arg(kind)::text
- AND r.ref=sqlc.arg(ref)::text AND r.number IS NULL
-RETURNING l.item_id;
+WITH was AS (
+ SELECT l.item_id,l.object_id,l.dismissed FROM item_code_links l JOIN code_host_objects r ON r.id=l.object_id
+ JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+  AND r.host=sqlc.arg(host_id)::uuid::text AND r.repository_id=sqlc.arg(repository_id)::bigint AND r.kind=sqlc.arg(kind)::text
+  AND r.ref=sqlc.arg(ref)::text AND r.number IS NULL
+)
+UPDATE item_code_links l SET dismissed=true FROM was
+WHERE l.item_id=was.item_id AND l.object_id=was.object_id
+RETURNING l.item_id,l.object_id,(NOT was.dismissed)::boolean AS changed;
 
 -- name: SweepCodeObjects :execrows
 -- What no item links to any more and no history names is forgotten. The host tells about it again when it changes.
