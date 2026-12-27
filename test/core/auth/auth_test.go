@@ -51,6 +51,21 @@ func accessCookie(t *testing.T, answer *harness.Response) *http.Cookie {
 	return nil
 }
 
+// signedInMark is the cookie that tells the page a session may be there. The page reads it, so it is not HttpOnly.
+func signedInMark(t *testing.T, answer *harness.Response) *http.Cookie {
+	t.Helper()
+	for _, one := range (&http.Response{Header: answer.Header}).Cookies() {
+		if one.Name == "kam_signed_in" {
+			if one.HttpOnly || one.Path != "/" {
+				t.Errorf("the page can't read the mark: %+v", one)
+			}
+			return one
+		}
+	}
+	t.Fatalf("the answer sets no kam_signed_in cookie: %v", answer.Header.Values("Set-Cookie"))
+	return nil
+}
+
 var mailedToken = regexp.MustCompile(`/password#(\S+)`)
 
 func TestAuth(t *testing.T) {
@@ -94,6 +109,9 @@ func TestAuth(t *testing.T) {
 		c, answer := login(t, env, "member-again", "member@example.test", harness.Password)
 		answer.Want(204)
 		accessCookie(t, answer)
+		if mark := signedInMark(t, answer); mark.MaxAge <= 0 {
+			t.Errorf("signing in leaves no mark for the page: %+v", mark)
+		}
 		var me struct {
 			Email       string   `json:"email"`
 			Role        string   `json:"role"`
@@ -173,7 +191,9 @@ func TestAuth(t *testing.T) {
 		answer.Want(204)
 		cookie := accessCookie(t, answer)
 		c.Get(t, "/api/me").Want(200)
-		c.Post(t, "/api/oauth/logout", nil).Want(204)
+		if mark := signedInMark(t, c.Post(t, "/api/oauth/logout", nil).Want(204)); mark.MaxAge >= 0 {
+			t.Errorf("signing out keeps the mark for the page: %+v", mark)
+		}
 		c.Get(t, "/api/me").Want(401)
 		// The browser forgets the cookie; the token in it must stop working as well.
 		header := http.Header{"Cookie": {cookie.Name + "=" + cookie.Value}}

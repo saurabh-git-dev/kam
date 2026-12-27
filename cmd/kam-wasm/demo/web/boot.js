@@ -16,6 +16,8 @@
         worker.postMessage({ request }, [channel.port2])
         return answer
     }
+    // The session's cookies stay in the worker, so the page always asks it who is signed in.
+    document.cookie = "kam_signed_in=1; path=/"
     // How long each API call took, from the page; read window.kamDemoTimes in the console.
     window.kamDemoTimes = []
     const pageFetch = window.fetch.bind(window)

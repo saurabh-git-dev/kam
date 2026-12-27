@@ -19,7 +19,8 @@ import {
     type UsePasswordLinkInput,
 } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
-import { configuration } from "../client"
+import { brief, configuration } from "../client"
+import { whenSignedIn } from "../../lib/signedIn"
 
 // The sign-in client is large and the first screen needs only who is signed in, so its code loads with the first call.
 let loading: Promise<AuthApi> | undefined
@@ -68,8 +69,7 @@ export const authKeys = {
 export const showMeOptions = () =>
     queryOptions({
         queryKey: authKeys.me(),
-        queryFn: ({ signal }) =>
-            authApi.showMe({ signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) }),
+        queryFn: ({ signal }) => whenSignedIn(() => authApi.showMe(brief(signal))),
     })
 
 export const setTimeZoneOptions = () =>

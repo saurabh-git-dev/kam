@@ -31,6 +31,9 @@ func (s Handlers) webCookies(c *gin.Context, access, refresh string, age int) {
 	s.cookie(c, product.Name+"_session", refresh, oauth.OAuthPath, age)
 	// Where the session was before there were two tokens.
 	s.cookie(c, product.Name+"_session", "", "/", -1)
+	// The page cannot read the cookies above. This one holds no secret: it only tells the page that a session may be
+	// there, so a browser without one shows the sign-in without asking first.
+	http.SetCookie(c.Writer, &http.Cookie{Name: product.Name + "_signed_in", Value: "1", Path: "/", MaxAge: age, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(s.Origin, "https://")})
 }
 
 func (s Handlers) createSession(c *gin.Context, id uuid.UUID) bool {

@@ -823,7 +823,8 @@ one working for a day, so there is time to replace it.
 AI tools that connect over MCP need no app. They describe themselves at their own web address (a client ID metadata document), and can
 use only MCP. Nobody checks them first, so kam shows people where the tool comes from.
 
-The web app uses the same tokens in cookies that scripts in a page cannot read. No other app can ask for that. Serve kam and its API
+The web app uses the same tokens in cookies that scripts in a page cannot read. No other app can ask for that. One more cookie,
+`kam_signed_in`, holds no secret: it tells the page that a session may be there, so a browser without one shows the sign-in at once. Serve kam and its API
 from one address, such as `example.com` and `example.com/api`.
 
 ### Email
