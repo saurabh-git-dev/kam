@@ -77,6 +77,11 @@ func (f *FakeForgejo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		list(all, `[{"user":{"login":"lee"},"state":"APPROVED"},{"user":{"login":"sam"},"state":"REQUEST_CHANGES"}]`)
 	case path == "/repos/team/app/commits/f7/status":
 		list(all, `{"state":"failure","total_count":2}`)
+	// A branch and a commit linked by hand, for those who read code.
+	case path == "/repos/team/app/branches/feature/panel":
+		list(all || coder, `{"name":"feature/panel"}`)
+	case path == "/repos/team/app/git/commits/0123abc":
+		list(all || coder, `{"sha":"0123abc456789def0123abc456789def01234567","commit":{"message":"Add the panel\n\nWith more"}}`)
 	case path == "/repos/team/app/issues/8":
 		say(200, `{"id":1,"number":8,"title":"Served as an issue","state":"open","updated_at":"2026-12-01T00:00:00Z","pull_request":{"merged":false}}`)
 	case path == "/repos/team/app/pulls/8":

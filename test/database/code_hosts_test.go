@@ -314,6 +314,30 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	call(204, "owner", "POST", item+"/remove", `{"host":"`+made.ID+`","repositoryId":70,"number":8}`)
 	want("owner", 2)
 
+	// A branch whose name holds a slash, from an address into one of its folders, and a commit of a pull request.
+	panel, commit := address+"/team/app/src/branch/feature/panel/src/main.go", address+"/team/app/pulls/7/commits/0123abc"
+	call(422, "colleague", "POST", item, `{"url":"`+panel+`"}`)
+	call(422, "owner", "POST", item, `{"url":"`+address+`/team/app/src/branch/gone"}`)
+	call(204, "owner", "POST", item, `{"url":"`+panel+`"}`)
+	call(204, "owner", "POST", item, `{"url":"`+commit+`"}`)
+	const full = "0123abc456789def0123abc456789def01234567"
+	got = want("owner", 2, "commit open Add the panel", "branch open feature/panel")
+	if got.Links[0].URL != address+"/team/app/commit/"+full || got.Links[1].URL != address+"/team/app/src/branch/feature/panel" {
+		t.Fatalf("refs by hand %+v", got.Links)
+	}
+	branchRef := `{"host":"` + made.ID + `","repositoryId":70,"kind":"branch","ref":"feature/panel"}`
+	call(204, "owner", "POST", item+"/remove", branchRef)
+	call(204, "owner", "POST", item, `{"url":"`+panel+`"}`)
+	call(204, "owner", "POST", item, `{"url":"`+panel+`"}`)
+	want("owner", 2, "commit open Add the panel", "branch open feature/panel")
+	if n := count(`SELECT count(*) FROM item_activities a JOIN code_host_objects o ON o.id=a.code_object_id
+		WHERE a.item_id=$1 AND a.via='' AND a.actor=$2 AND o.host=$3 AND o.ref IN ('feature/panel',$4)`, items[2], people["owner"], made.ID, full); n != 4 {
+		t.Fatalf("refs by hand are in the history %d times, want 4", n)
+	}
+	call(204, "owner", "POST", item+"/remove", branchRef)
+	call(204, "owner", "POST", item+"/remove", `{"host":"`+made.ID+`","repositoryId":70,"kind":"commit","ref":"`+full+`"}`)
+	want("owner", 2)
+
 	// A repository of one project does not touch the others.
 	exec("INSERT INTO projects(key,name) VALUES('OTH','Other')")
 	exec("INSERT INTO project_members(project_id,person_id,role) SELECT id,$1,'member' FROM projects WHERE key='OTH'", people["owner"])
