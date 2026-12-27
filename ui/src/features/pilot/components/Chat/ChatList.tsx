@@ -76,7 +76,10 @@ export function ChatList({
             {filter.archived && (
                 <p className="px-2 text-xs font-medium text-muted">{filterName(filter)}</p>
             )}
-            <nav aria-label="Chats" className="min-h-0 grow overflow-y-auto">
+            <nav
+                aria-label="Chats"
+                className="-mr-3 min-h-0 grow [scrollbar-width:thin] overflow-y-auto pr-3"
+            >
                 {list.isPending && <LoadingChats />}
                 <ErrorText error={list.error} />
                 {chats.map((row) => (
