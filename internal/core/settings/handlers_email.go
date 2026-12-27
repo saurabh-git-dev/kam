@@ -160,10 +160,7 @@ func (s Handlers) TestEmail(c *gin.Context) {
 	if !s.SettingsChange(c, "Sent a test message", func(context.Context, pgx.Tx) (string, error) { return kindNames[kind] + " · " + to, nil }) {
 		return
 	}
-	brand := s.Brand(ctx)
-	if err := s.SendLetterOf(ctx, kind, to, "Test message from "+brand, email.Letter{Kind: "Test", Title: "Email from " + brand + " works",
-		Parts: []email.Part{{Text: "This server can send mail of this kind: " + kindNames[kind] + "."}},
-		Why:   "Sent because someone asked for a test in the email settings of " + s.Origin + "."}); err != nil {
+	if err := s.SendLetterOf(ctx, kind, to, testLetter(s.Brand(ctx), s.Origin, kindNames[kind])); err != nil {
 		base.Problem(c, base.Upstream, "The message could not be sent: "+err.Error())
 		return
 	}

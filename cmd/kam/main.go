@@ -39,7 +39,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: kam serve | routes | openapi | jobs | migration up|revert|rebase|drop INTEGRATION | account reset EMAIL [--password PASSWORD] [--yes] | enable password-login | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
+	usage := errors.New("usage: kam serve | routes | openapi | jobs | email-previews [FILE] | migration up|revert|rebase|drop INTEGRATION | account reset EMAIL [--password PASSWORD] [--yes] | enable password-login | secret-key accept [--yes] | restore FILE [--turn-off providers,passkeys,two-step] [--without-saved-keys] [--yes]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -49,6 +49,9 @@ func run(ctx context.Context, args []string) error {
 	}
 	if len(args) == 1 && args[0] == "openapi" {
 		return printOpenAPI(os.Stdout)
+	}
+	if args[0] == "email-previews" && len(args) <= 2 {
+		return writeEmailPreviews(append(args, ".kam/email-previews.html")[1])
 	}
 	if len(args) == 1 && args[0] == "jobs" {
 		printJobs(os.Stdout)

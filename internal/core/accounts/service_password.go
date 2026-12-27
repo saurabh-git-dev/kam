@@ -10,7 +10,6 @@ import (
 
 	"kam/internal/contracts/auth"
 	"kam/internal/core/accounts/queries"
-	"kam/internal/platform/email"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -29,12 +28,7 @@ func (s Service) SendReset(ctx context.Context, login string) error {
 	if err := s.Queries.AddEmailLink(ctx, queries.AddEmailLinkParams{TokenHash: support.Digest(token), PersonID: person.ID, Minutes: 30}); err != nil {
 		return err
 	}
-	brand := s.Brand(ctx)
-	return s.SendLetter(ctx, person.Email, "Choose a new "+brand+" password", email.Letter{Kind: "Password", Meta: "link works for 30 minutes", Title: "Choose a new password",
-		Parts:  []email.Part{{Text: "Hello " + person.Name + ", someone asked for a new password for your " + brand + " account."}},
-		Button: email.Link{Label: "Choose a password", URL: s.Origin + "/password#" + token},
-		After:  "The link works once. If you did not ask for this, ignore this message. Your password stays as it is.",
-		Why:    "Sent to " + person.Email + " about your " + brand + " account."})
+	return s.SendLetter(ctx, person.Email, resetLetter(s.Brand(ctx), person.Name, person.Email, s.Origin+"/password#"+token))
 }
 
 // LinkForEmail is PasswordLink for a link that kam emails. It counts as read in that mailbox, so it is too little for

@@ -21,12 +21,12 @@ const (
 )
 
 // letter is the email of a batch: one change with its item, or several under their items.
-func (s sender) letter(batch notify.Batch, brand string) (string, email.Letter) {
+func (s sender) letter(batch notify.Batch, brand string) email.Letter {
 	rules := []email.Link{{Label: "Change what you are emailed about", URL: s.origin + "/settings/notifications"}}
 	if len(batch.Notices) == 1 {
 		n := batch.Notices[0]
 		kind, tone := kindOf(n)
-		letter := email.Letter{Kind: kind, Tone: tone, Title: say.What(n), Parts: []email.Part{{Item: s.item(n)}},
+		letter := email.Letter{Subject: say.Cut(say.Line(n), 120), Kind: kind, Tone: tone, Title: say.What(n), Parts: []email.Part{{Item: s.item(n)}},
 			Button: email.Link{Label: "Open " + say.Key(n), URL: s.itemURL(n)}, Why: "You get this by your notification rules for email.", Links: rules}
 		if n.ActorName != "" && n.Field != "due soon" && n.Field != "overdue" {
 			letter.Meta = "by " + say.Cut(n.ActorName, 60)
@@ -34,17 +34,17 @@ func (s sender) letter(batch notify.Batch, brand string) (string, email.Letter) 
 		if quote := say.Cut(n.Comment, excerpt); quote != "" && (n.Mentioned || n.Field == "comment") {
 			letter.Parts = append(letter.Parts, email.Part{Quote: quote})
 		}
-		return say.Cut(say.Line(n), 120), letter
+		return letter
 	}
 	count, items := len(batch.Notices), groups(batch.Notices)
-	letter := email.Letter{Kind: fmt.Sprintf("%d updates", count), Tone: email.Info, Title: fmt.Sprintf("%d updates on %s", count, plural(len(items), "item")),
+	letter := email.Letter{Subject: fmt.Sprintf("%d updates in %s", count, brand), Kind: fmt.Sprintf("%d updates", count), Tone: email.Info, Title: fmt.Sprintf("%d updates on %s", count, plural(len(items), "item")),
 		Button: email.Link{Label: "Open your inbox", URL: s.origin + "/inbox"}, Why: "You get this by your notification rules for email, which gather updates before they send.", Links: rules}
-	subject, limit := fmt.Sprintf("%d updates in %s", count, brand), shown
+	limit := shown
 	if period, ok := digests[batch.Digest]; ok {
 		limit = shownInDigest
 		letter.Kind, letter.Title = period.kind, "Your "+period.span+" in "+brand
 		letter.Why = "You get this " + period.every + " by your notification rules for email."
-		subject = fmt.Sprintf("%s: %s on %s", letter.Title, plural(count, "update"), plural(len(items), "item"))
+		letter.Subject = fmt.Sprintf("%s: %s on %s", letter.Title, plural(count, "update"), plural(len(items), "item"))
 		letter.Parts = append(letter.Parts, email.Part{Numbers: []email.Number{{Value: fmt.Sprint(count), Label: "updates"}, {Value: fmt.Sprint(len(items)), Label: "items"}, {Value: fmt.Sprint(mentions(batch.Notices)), Label: "mentions"}}})
 	}
 	left := limit
@@ -63,7 +63,7 @@ func (s sender) letter(batch notify.Batch, brand string) (string, email.Letter) 
 	if more := count - limit; more > 0 {
 		letter.Parts = append(letter.Parts, email.Part{Small: plural(more, "more update") + " in your inbox."})
 	}
-	return subject, letter
+	return letter
 }
 
 var digests = map[string]struct{ kind, span, every string }{
@@ -169,15 +169,14 @@ func day(date string) string {
 
 // noteLetter is the email of a reminder. It says that it is one, when it was set and how often it runs, and shows
 // the item it is about as it is now.
-func (s sender) noteLetter(note notify.Note, now time.Time) (string, email.Letter) {
+func (s sender) noteLetter(note notify.Note, now time.Time) email.Letter {
 	pilot := strings.HasPrefix(note.Path, "/pilot")
-	letter := email.Letter{Kind: "Reminder", Tone: email.Warn, Title: say.Cut(note.Title, 150), Button: email.Link{Label: "Open reminders", URL: s.origin + note.Path},
+	letter := email.Letter{Subject: "Reminder: " + say.Cut(note.Title, 110), Kind: "Reminder", Tone: email.Warn, Title: say.Cut(note.Title, 150), Button: email.Link{Label: "Open reminders", URL: s.origin + note.Path},
 		Why: "You get this because you set this reminder.", Links: []email.Link{{Label: "Pause or change your reminders", URL: s.origin + "/reminders"}}}
-	subject := "Reminder: " + say.Cut(note.Title, 110)
 	if pilot {
 		letter.Kind, letter.Tone, letter.Button.Label = "Pilot reminder", email.Special, "Open the chat"
 		letter.Why = "You get this because you asked Pilot for it in a reminder."
-		subject = "Pilot: " + say.Cut(note.Title, 110)
+		letter.Subject = "Pilot: " + say.Cut(note.Title, 110)
 	}
 	var about []string
 	if !note.SetAt.IsZero() {
@@ -197,7 +196,7 @@ func (s sender) noteLetter(note notify.Note, now time.Time) (string, email.Lette
 		}
 		letter.Parts = append(letter.Parts, email.Part{Item: &item})
 	}
-	return subject, letter
+	return letter
 }
 
 // when is a time in its own zone as people say it, such as "today at 12:51" or "26 Dec at 12:51".

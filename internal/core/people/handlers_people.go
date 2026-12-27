@@ -14,7 +14,6 @@ import (
 	"kam/internal/core/accounts"
 	"kam/internal/core/base"
 	"kam/internal/core/people/queries"
-	"kam/internal/platform/email"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
@@ -75,12 +74,7 @@ func (s Handlers) AddPerson(c *gin.Context) {
 	answer := AddPersonAnswer{Link: link}
 	if input.Invite {
 		answer.Link = ""
-		brand, by := s.Brand(c.Request.Context()), base.Me(c).Name
-		if err := s.SendLetter(c.Request.Context(), input.Email, by+" invited you to "+brand, email.Letter{Kind: "Invitation", Meta: "link works for 3 days", Title: by + " invited you to " + brand,
-			Parts:  []email.Part{{Text: "Hello " + input.Name + ", choose a password to start. The link works once."}},
-			Button: email.Link{Label: "Choose a password", URL: link},
-			After:  "After that you sign in with " + input.Email + " at " + s.Origin + ".",
-			Why:    "Sent because " + by + " added " + input.Email + " to " + brand + "."}); err != nil {
+		if err := s.SendLetter(c.Request.Context(), input.Email, inviteLetter(s.Brand(c.Request.Context()), s.Origin, base.Me(c).Name, input.Name, input.Email, link)); err != nil {
 			// The account is there already, so the answer has another way in instead of an error.
 			answer.EmailFailed = true
 			if answer.Link, err = accounts.PasswordLink(c.Request.Context(), s.DB, s.Origin, added, valid); err != nil {
@@ -184,12 +178,7 @@ func (s Handlers) EmailPasswordLink(c *gin.Context) {
 	if !ok {
 		return
 	}
-	brand, by := s.Brand(c.Request.Context()), base.Me(c).Name
-	if err := s.SendLetter(c.Request.Context(), person.Email, "Choose your "+brand+" password", email.Letter{Kind: "Password", Meta: "link works for 24 hours", Title: "Choose your password",
-		Parts:  []email.Part{{Text: "Hello " + person.Name + ", " + by + " sent you a link to choose a password for your " + brand + " account."}},
-		Button: email.Link{Label: "Choose a password", URL: link},
-		After:  "The link works once. If you did not expect this, ignore this message. Your password stays as it is.",
-		Why:    "Sent because " + by + " asked for it in " + brand + "."}); err != nil {
+	if err := s.SendLetter(c.Request.Context(), person.Email, passwordLinkLetter(s.Brand(c.Request.Context()), base.Me(c).Name, person.Name, link)); err != nil {
 		base.Problem(c, base.Upstream, "The message could not be sent. Make a link instead and give it to "+person.Name+".")
 		return
 	}

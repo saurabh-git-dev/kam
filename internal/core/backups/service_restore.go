@@ -13,18 +13,10 @@ import (
 
 	"kam/internal/core/backups/queries"
 	"kam/internal/database/migration"
-	"kam/internal/platform/email"
 	"kam/internal/platform/objectstore"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 )
-
-// failureLetter tells someone who runs this kam that a backup failed, with what went wrong.
-func failureLetter(title, body, link, brand string) email.Letter {
-	return email.Letter{Kind: "Server notice", Meta: time.Now().UTC().Format("2 Jan, 15:04 UTC"), Tone: email.Bad, Title: title,
-		Parts: []email.Part{{Quote: body}}, Button: email.Link{Label: "Open backups", URL: link},
-		Why: "You get this because you run " + brand + ". It comes at most once a day while backups fail."}
-}
 
 // Warning is something that will not work the same after a restore. Blocks stops the restore. Off names the sign-in
 // method that can't work on this server, so the restore turns it off for now: providers, passkeys or twoStep.

@@ -13,7 +13,6 @@ import (
 
 	"kam/internal/core/accounts/queries"
 	"kam/internal/core/base"
-	"kam/internal/platform/email"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
@@ -42,19 +41,7 @@ func (s Handlers) mailCode(c *gin.Context, who uuid.UUID, st Steps, confirming b
 		base.Problem(c, base.RateLimited, "A code is on its way already. You can ask for a new one after 30 seconds.")
 		return
 	}
-	brand := s.Brand(ctx)
-	kind, title, page := "Sign-in code", "Your code to sign in", "the sign-in page"
-	warning := "If you did not try to sign in, someone knows your password. Change it now."
-	if confirming {
-		kind, title, page = "Confirmation code", "Your code to confirm that it is you", "the page that asked for it"
-		warning = "If you did not ask for it, someone may be using your account: sign out everywhere and tell the person who runs " + brand + "."
-	}
-	letter := email.Letter{Kind: kind, Meta: "works for 10 minutes", Title: title, Parts: []email.Part{
-		{Code: code[:3] + " " + code[3:]},
-		{Text: "Hello " + st.Name + ", enter it on " + page + ". It works once. " + brand + " never asks you for it by phone or message."},
-		{Small: warning},
-	}, Why: "Sent to " + st.Address + " about your " + brand + " account."}
-	if err := s.SendLetter(ctx, st.Address, code+" is your "+brand+" code", letter); err != nil {
+	if err := s.SendLetter(ctx, st.Address, codeLetter(s.Brand(ctx), st.Name, st.Address, code, confirming)); err != nil {
 		log.Print("A sign-in code could not be sent")
 		base.Problem(c, base.Upstream, "The email could not be sent. Use another way, or try again later.")
 		return

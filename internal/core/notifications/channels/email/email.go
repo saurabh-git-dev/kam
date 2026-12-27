@@ -20,7 +20,7 @@ type Mail interface {
 	EmailReady(ctx context.Context) (bool, error)
 	// Address is "" for someone no longer active.
 	Address(ctx context.Context, person uuid.UUID) (string, error)
-	SendLetter(ctx context.Context, to, subject string, letter email.Letter) error
+	SendLetter(ctx context.Context, to string, letter email.Letter) error
 	// Brand is the name this kam goes by.
 	Brand(ctx context.Context) string
 }
@@ -61,8 +61,7 @@ func (s sender) note(ctx context.Context, person uuid.UUID, note notify.Note) no
 		return notify.Failed(nil)
 	}
 	if err == nil {
-		subject, letter := s.noteLetter(note, time.Now())
-		err = s.mail.SendLetter(ctx, to, subject, letter)
+		err = s.mail.SendLetter(ctx, to, s.noteLetter(note, time.Now()))
 	}
 	return s.outcome(err, note.Attempts)
 }
@@ -88,8 +87,7 @@ func (s sender) send(ctx context.Context, batch notify.Batch) notify.Outcome {
 		return notify.Failed(nil)
 	}
 	if err == nil {
-		subject, letter := s.letter(batch, s.mail.Brand(ctx))
-		err = s.mail.SendLetter(ctx, to, subject, letter)
+		err = s.mail.SendLetter(ctx, to, s.letter(batch, s.mail.Brand(ctx)))
 	}
 	return s.outcome(err, batch.Attempts)
 }

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emails of {{.Brand}}</title>
+<style>
+:root{--page:#edf0f3;--panel:#fff;--ink:#16202b;--soft:#5a6673;--line:#d5dbe1;--accent:#0b6b7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:1320px;margin:0 auto;padding:24px 20px 64px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:18px;margin:32px 0 12px}
+.lead{margin:0;color:var(--soft);max-width:72ch}
+nav{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:14px}
+a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:24px;align-items:start}
+.case{min-width:0}
+h3{font-size:15px;margin:0}
+.when{margin:0 0 8px;font-size:13px;color:var(--soft)}
+.subject{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:8px 12px;overflow-wrap:anywhere}
+iframe{display:block;width:100%;height:520px;border:1px solid var(--line);background:#fff}
+details{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:8px 12px;font-size:13px}
+summary{cursor:pointer;color:var(--soft)}
+pre{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Emails of {{.Brand}}</h1>
+<p class="lead">All {{.Count}} emails, each drawn by the layout in <code>internal/platform/email/letter.html</code> from the sample in its area's <code>letters.go</code>. Change either and run <code>kam email-previews</code> again.</p>
+<nav>{{range .Groups}}<a href="#{{.Name}}">{{.Name}}</a>{{end}}</nav>
+{{range .Groups}}
+<h2 id="{{.Name}}">{{.Name}}</h2>
+<div class="grid">
+{{range .Samples}}<div class="case">
+<h3>{{.Name}}</h3>
+<p class="when">{{.When}}</p>
+<div class="subject">{{.Letter.Subject}}</div>
+<iframe title="{{.Name}}" sandbox="allow-same-origin" srcdoc="{{.HTML}}"></iframe>
+<details><summary>As plain text</summary><pre>{{.Text}}</pre></details>
+</div>
+{{end}}</div>
+{{end}}
+</div>
+<script>
+for (const frame of document.querySelectorAll("iframe")) {
+  const fit = () => { frame.style.height = frame.contentDocument.documentElement.scrollHeight + "px" }
+  frame.addEventListener("load", fit)
+  if (frame.contentDocument && frame.contentDocument.readyState === "complete") fit()
+}
+</script>
+</body>
+</html>

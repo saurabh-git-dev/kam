@@ -156,12 +156,12 @@ func (s *App) Brand(ctx context.Context) string {
 const brandIcon = "/icon-192.png"
 
 // SendLetter sends transactional mail in the shared layout.
-func (s *App) SendLetter(ctx context.Context, to, subject string, letter email.Letter) error {
-	return s.SendLetterOf(ctx, Transactional, to, subject, letter)
+func (s *App) SendLetter(ctx context.Context, to string, letter email.Letter) error {
+	return s.SendLetterOf(ctx, Transactional, to, letter)
 }
 
 // SendLetterOf sends mail of one kind in the shared layout, under this kam's name and logo.
-func (s *App) SendLetterOf(ctx context.Context, kind, to, subject string, letter email.Letter) error {
+func (s *App) SendLetterOf(ctx context.Context, kind, to string, letter email.Letter) error {
 	letter.Brand, letter.Logo = s.Brand(ctx), s.Origin+brandIcon
 	if at, err := url.Parse(s.Origin); err == nil {
 		letter.Site = at.Host
@@ -170,7 +170,7 @@ func (s *App) SendLetterOf(ctx context.Context, kind, to, subject string, letter
 	if err != nil {
 		return err
 	}
-	return s.SendEmailOf(ctx, kind, email.Message{To: to, Subject: subject, Text: text, HTML: html, FromName: letter.Brand})
+	return s.SendEmailOf(ctx, kind, email.Message{To: to, Subject: letter.Subject, Text: text, HTML: html, FromName: letter.Brand})
 }
 
 // SendEmailOf sends mail of one kind, with that kind's settings.

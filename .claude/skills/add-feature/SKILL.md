@@ -51,6 +51,11 @@ address with the file that answers it.
 5. **Job:** an entry in `app.Schedule` in `internal/app/jobs_schedule.go` (the [add-job skill](../add-job/SKILL.md)).
    A job never calls a model by itself (see AGENTS.md).
 6. **Setting:** only `internal/platform/config` reads the environment. Describe a new one in the README.
+7. **Email:** every email is an `email.Letter`, drawn by the one layout in `internal/platform/email/letter.html`. Write
+   it as a function in the area's `letters.go` that takes what it says and returns the letter with its subject, add
+   it with made-up content to the area's `EmailSamples`, and send it with `s.SendLetter`. The footer's `Why` says why
+   the person got it. `go run ./cmd/kam email-previews` writes one page with all of them to `.kam/email-previews.html`; look at it after a change
+   to a letter or to the layout.
 
 Code that is not an area goes elsewhere: start-up and the schedule in `internal/app`, what every part shares in
 `internal/core/app`, technical blocks with no rules of kam in `internal/platform`, the contracts between core and

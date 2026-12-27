@@ -13,6 +13,8 @@ type Letter struct {
 	// Brand, Logo and Site are of the sender: its name, the address of its square picture and the host people know it
 	// by. Whoever sends the letter fills them.
 	Brand, Logo, Site string
+	// Subject is the subject line, which leads with the kind where that helps in a list of mail.
+	Subject string
 	// Kind says what the email is, such as Reminder, and Meta what goes beside it, such as when it was set.
 	Kind, Meta string
 	Tone       Tone
@@ -76,9 +78,23 @@ type Number struct{ Value, Label string }
 var letterHTML string
 
 var letterTemplate = template.Must(template.New("letter").Funcs(template.FuncMap{
-	"rich":  rich,
+	"rich": rich,
+	// A picture is a web address, or a PNG written out in the page for a preview without a server.
+	"picture": func(address string) template.URL {
+		if strings.HasPrefix(address, "data:image/png;base64,") {
+			return template.URL(address)
+		}
+		return template.URL(safeAddress(address))
+	},
 	"color": func(t Tone) template.CSS { return template.CSS(t.orNeutral()) },
 }).Parse(letterHTML))
+
+func safeAddress(address string) string {
+	if strings.HasPrefix(address, "https://") || strings.HasPrefix(address, "http://") {
+		return address
+	}
+	return ""
+}
 
 func (t Tone) orNeutral() Tone {
 	switch t {

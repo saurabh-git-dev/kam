@@ -595,9 +595,9 @@ func (s Service) Failed(ctx context.Context, kind string, err error) {
 	if err2 != nil {
 		return
 	}
-	brand := s.Brand(ctx)
+	letter := failureLetter(s.Brand(ctx), title, body, s.Origin+settingsPage, time.Now())
 	for _, to := range roots {
-		_ = s.SendLetter(ctx, to, brand+": "+title, failureLetter(title, body, s.Origin+settingsPage, brand))
+		_ = s.SendLetter(ctx, to, letter)
 	}
 }
 

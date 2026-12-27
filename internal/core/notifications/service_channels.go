@@ -168,8 +168,8 @@ func (c channelCore) Address(ctx context.Context, person uuid.UUID) (string, err
 	return to, err
 }
 
-func (c channelCore) SendLetter(ctx context.Context, to, subject string, letter email.Letter) error {
-	return c.s.SendLetterOf(ctx, app.Notifications, to, subject, letter)
+func (c channelCore) SendLetter(ctx context.Context, to string, letter email.Letter) error {
+	return c.s.SendLetterOf(ctx, app.Notifications, to, letter)
 }
 
 func (c channelCore) Brand(ctx context.Context) string { return c.s.Brand(ctx) }

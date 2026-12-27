@@ -15,13 +15,13 @@ func notice(number int64, field string) notify.Notice {
 
 func TestOneChange(t *testing.T) {
 	s := sender{origin: "https://kam.test"}
-	subject, letter := s.letter(notify.Batch{Notices: []notify.Notice{notice(12, "comment")}}, "Acme")
+	letter := s.letter(notify.Batch{Notices: []notify.Notice{notice(12, "comment")}}, "Acme")
 	_, text, err := letter.Render()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if subject != "Dana commented on KAM-12 · Fix login" || letter.Kind != "Comment" || letter.Meta != "by Dana" {
-		t.Errorf("subject %q, kind %q, meta %q", subject, letter.Kind, letter.Meta)
+	if letter.Subject != "Dana commented on KAM-12 · Fix login" || letter.Kind != "Comment" || letter.Meta != "by Dana" {
+		t.Errorf("subject %q, kind %q, meta %q", letter.Subject, letter.Kind, letter.Meta)
 	}
 	for _, want := range []string{"KAM-12\nFix login\nReview · High priority · Due 29 Dec\nhttps://kam.test/projects/KAM?item=KAM-12", "> can you confirm this", "Open KAM-12: https://kam.test/projects/KAM?item=KAM-12",
 		"Change what you are emailed about: https://kam.test/settings/notifications"} {
@@ -34,9 +34,9 @@ func TestOneChange(t *testing.T) {
 	}
 
 	// Only a comment or a mention is quoted, and a reminder of kam itself names nobody.
-	subject, letter = s.letter(notify.Batch{Notices: []notify.Notice{notice(7, "overdue")}}, "Acme")
-	if subject != "KAM-7 was due 2026-12-29 and is not done yet · Fix login" || letter.Kind != "Overdue" || letter.Meta != "" || len(letter.Parts) != 1 {
-		t.Errorf("overdue: %q %+v", subject, letter)
+	letter = s.letter(notify.Batch{Notices: []notify.Notice{notice(7, "overdue")}}, "Acme")
+	if letter.Subject != "KAM-7 was due 2026-12-29 and is not done yet · Fix login" || letter.Kind != "Overdue" || letter.Meta != "" || len(letter.Parts) != 1 {
+		t.Errorf("overdue: %+v", letter)
 	}
 }
 
@@ -47,20 +47,20 @@ func TestSeveralChanges(t *testing.T) {
 		many = append(many, notice(int64(i%3+1), "comment"))
 	}
 	many[0].Mentioned = true
-	subject, letter := s.letter(notify.Batch{Notices: many, Bundled: true}, "Acme")
+	letter := s.letter(notify.Batch{Notices: many, Bundled: true}, "Acme")
 	_, text, _ := letter.Render()
-	if subject != "8 updates in Acme" || letter.Title != "8 updates on 3 items" {
-		t.Errorf("subject %q, title %q", subject, letter.Title)
+	if letter.Subject != "8 updates in Acme" || letter.Title != "8 updates on 3 items" {
+		t.Errorf("subject %q, title %q", letter.Subject, letter.Title)
 	}
 	if strings.Count(text, "\n- ") != shown || !strings.Contains(text, "KAM-1 · Fix login · Review\n- Dana mentioned you\n- Dana commented\n") || !strings.Contains(text, "3 more updates in your inbox.") ||
 		strings.Contains(text, "can you confirm") {
 		t.Errorf("several: %s", text)
 	}
 
-	subject, letter = s.letter(notify.Batch{Notices: many, Bundled: true, Digest: notify.EveryWeek}, "Acme")
+	letter = s.letter(notify.Batch{Notices: many, Bundled: true, Digest: notify.EveryWeek}, "Acme")
 	_, text, _ = letter.Render()
-	if subject != "Your week in Acme: 8 updates on 3 items" || letter.Kind != "Weekly digest" || !strings.Contains(text, "8 updates · 3 items · 1 mentions") || strings.Count(text, "\n- ") != 8 {
-		t.Errorf("digest: %q %s", subject, text)
+	if letter.Subject != "Your week in Acme: 8 updates on 3 items" || letter.Kind != "Weekly digest" || !strings.Contains(text, "8 updates · 3 items · 1 mentions") || strings.Count(text, "\n- ") != 8 {
+		t.Errorf("digest: %q %s", letter.Subject, text)
 	}
 }
 
@@ -70,10 +70,10 @@ func TestReminder(t *testing.T) {
 	now := time.Date(2026, 12, 26, 13, 0, 0, 0, zone)
 	note := notify.Note{Title: "Check the release", Path: "/reminders", Markdown: "Confirm **the build**.", SetAt: now.Add(-9 * time.Minute), Repeat: "one-time",
 		Item: &notify.NoteItem{Key: "KAM-52", Title: "Release", State: "Review", Path: "/projects/KAM?item=KAM-52"}}
-	subject, letter := s.noteLetter(note, now.UTC())
+	letter := s.noteLetter(note, now.UTC())
 	_, text, _ := letter.Render()
-	if subject != "Reminder: Check the release" {
-		t.Errorf("subject %q", subject)
+	if letter.Subject != "Reminder: Check the release" {
+		t.Errorf("subject %q", letter.Subject)
 	}
 	for _, want := range []string{"Reminder · set today at 12:51 · one-time\nCheck the release", "Confirm **the build**.", "KAM-52\nRelease\nReview\nhttps://kam.test/projects/KAM?item=KAM-52",
 		"Open reminders: https://kam.test/reminders", "You get this because you set this reminder."} {
@@ -82,8 +82,8 @@ func TestReminder(t *testing.T) {
 		}
 	}
 	note.Path, note.SetAt, note.Repeat = "/pilot?chat=1", now.AddDate(0, 0, -3), "every weekday"
-	subject, letter = s.noteLetter(note, now)
-	if subject != "Pilot: Check the release" || letter.Kind != "Pilot reminder" || letter.Meta != "set 23 Dec at 13:00 · every weekday" || letter.Button.Label != "Open the chat" {
-		t.Errorf("Pilot: %q %+v", subject, letter)
+	letter = s.noteLetter(note, now)
+	if letter.Subject != "Pilot: Check the release" || letter.Kind != "Pilot reminder" || letter.Meta != "set 23 Dec at 13:00 · every weekday" || letter.Button.Label != "Open the chat" {
+		t.Errorf("Pilot: %+v", letter)
 	}
 }
