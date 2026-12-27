@@ -117,6 +117,15 @@ func TestGitHubDevelopment(t *testing.T) {
 			return respond(200, `{"id":8,"number":8,"title":"Manual pull request","state":"open","draft":true,"updated_at":"2026-12-01T00:00:00Z"}`)
 		case "/repos/example/app/pulls/8":
 			return respond(200, `{"title":"Manual pull request","state":"open","draft":true,"user":{"login":"lee"}}`)
+		// Branches and commits linked by hand. Repository 31 is not linked to the project.
+		case "/repositories/30/commits/0123abc", "/repositories/30/commits/" + refCommit:
+			return respond(200, `{"sha":"`+refCommit+`","commit":{"message":"Add the panel\n\nWith more"}}`)
+		case "/repositories/30/branches/feature/panel":
+			return respond(200, `{"name":"feature/panel"}`)
+		case "/repos/example/other":
+			return respond(200, `{"id":31,"full_name":"example/other"}`)
+		case "/repositories/31/branches/main":
+			return respond(200, `{"name":"main"}`)
 		}
 		return respond(404, "{}")
 	})
@@ -349,7 +358,9 @@ func TestGitHubDevelopment(t *testing.T) {
 	}
 	deliver(202, uuid.New(), "issues", issue("deleted", "2026-12-02T11:00:00Z"))
 	want(view("owner", 2))
+	view2 := func(name string) development { return view(name, 2) }
 
+	t.Run("refs by hand", func(t *testing.T) { testRefsByHand(t, items[2].String(), call, view2) })
 	t.Run("done when merged", func(t *testing.T) { testDoneWhenMerged(t, db, handler, people, deliver) })
 	t.Run("other hosts", func(t *testing.T) { testCodeHosts(t, s, handler, people, items) })
 	t.Run("token refresh", func(t *testing.T) { testGitHubTokenRefresh(t, s) })
