@@ -78,7 +78,7 @@ const optionList = cn(
     "fixed inset-auto m-0 max-h-[45dvh] w-62.5 max-w-[calc(100vw-12px)] overflow-y-auto rounded-[8px] border border-line bg-popover p-1 text-foreground shadow-[0_8px_24px_#0003]",
 )
 export const option = cn(
-    "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] hover:bg-primary/16 aria-selected:bg-primary/16",
+    "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] not-last:mb-0.5 hover:bg-primary/16 aria-selected:bg-primary/16",
 )
 export const optionNote = cn("block truncate text-muted-foreground")
 

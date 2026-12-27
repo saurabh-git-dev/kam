@@ -6,7 +6,7 @@ import { cn } from "@kam/ui"
 
 // A link in the side bar. A <summary> drops its marker.
 export const navLink = cn(
-    "flex w-full list-none items-center gap-2.25 rounded-[7px] p-2 text-[13px] font-medium transition-colors hover:bg-muted aria-[current]:bg-primary/12 aria-[current]:text-(--link) [&::-webkit-details-marker]:hidden",
+    "flex w-full list-none items-center gap-2.25 rounded-[7px] p-2 text-[13px] font-medium transition-colors not-last:mb-0.5 hover:bg-muted aria-[current]:bg-primary/12 aria-[current]:text-(--link) [&::-webkit-details-marker]:hidden",
 )
 
 export const sections = [

@@ -10,7 +10,7 @@ const looks = {
     field: "inline-flex h-8 max-w-80 min-w-0 items-center gap-1.5 rounded-[7px] border border-line bg-background px-2.5 text-sm hover:border-(--link) aria-expanded:border-(--link) disabled:opacity-50",
 }
 const option = cn(
-    "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] hover:bg-accent focus-visible:bg-accent",
+    "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] not-last:mb-0.5 hover:bg-accent focus-visible:bg-accent",
 )
 const caption = cn("flex items-center justify-between gap-3 px-2 py-1.5 text-xs text-muted")
 

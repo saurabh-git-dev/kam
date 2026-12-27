@@ -34,5 +34,5 @@ export const textButton = cn(
     "inline-flex items-center gap-1.5 rounded-[5px] px-1.75 py-1 font-medium hover:bg-primary/12 hover:text-(--link) aria-pressed:bg-primary/12 aria-pressed:text-(--link)",
 )
 export const menuItem = cn(
-    "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] hover:bg-primary/16 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-45",
+    "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] not-last:mb-0.5 hover:bg-primary/16 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-45",
 )
