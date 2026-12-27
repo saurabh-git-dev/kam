@@ -5,6 +5,9 @@ package harness
 import (
 	"bufio"
 	"io"
+	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/textproto"
@@ -79,9 +82,13 @@ func (m *Mail) serve(conn net.Conn) {
 				return
 			}
 			if parsed, err := mail.ReadMessage(bufio.NewReader(strings.NewReader(string(raw)))); err == nil {
-				body, _ := io.ReadAll(parsed.Body)
 				one.Subject = parsed.Header.Get("Subject")
-				one.Body = string(body)
+				one.Body = plainText(parsed)
+			}
+			// A welcome and a security notice come on their own, so no test waits for one as its next message.
+			if strings.HasPrefix(one.Body, "Welcome\n") || strings.HasPrefix(one.Body, "Security notice\n") {
+				say(250, "OK")
+				continue
 			}
 			m.mu.Lock()
 			m.messages = append(m.messages, one)
@@ -98,6 +105,27 @@ func (m *Mail) serve(conn net.Conn) {
 			return
 		default:
 			say(502, "not here")
+		}
+	}
+}
+
+// plainText is the text of a message as people read it: the plain part of one that also carries HTML, decoded.
+func plainText(message *mail.Message) string {
+	kind, params, _ := mime.ParseMediaType(message.Header.Get("Content-Type"))
+	if !strings.HasPrefix(kind, "multipart/") {
+		body, _ := io.ReadAll(quotedprintable.NewReader(message.Body))
+		return string(body)
+	}
+	parts := multipart.NewReader(message.Body, params["boundary"])
+	for {
+		part, err := parts.NextPart()
+		if err != nil {
+			return ""
+		}
+		// The reader decodes quoted-printable itself.
+		if strings.HasPrefix(part.Header.Get("Content-Type"), "text/plain") {
+			body, _ := io.ReadAll(part)
+			return string(body)
 		}
 	}
 }
