@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 
 	"kam/internal/contracts/codehost"
@@ -279,6 +280,51 @@ func why(status string, unverified bool) string {
 	return "denied"
 }
 
+const unknownAddress = "This address can't be linked. Paste the address of an issue, pull request, branch or commit at a connected code host."
+
+// linkRef links a branch or a commit that the person's account found at the host, as err says.
+func (s Handlers) linkRef(c *gin.Context, scope items.ItemDetailsParams, host uuid.UUID, source codehost.Repository, found codehost.Ref, err error) {
+	switch {
+	case errors.Is(err, codehost.ErrSignIn):
+		base.Problem(c, base.Conflict, "")
+		return
+	case errors.Is(err, codehost.ErrHidden):
+		base.Problem(c, base.Invalid, "")
+		return
+	case err != nil:
+		s.NoteError(c.Request.Context(), "host:"+host.String(), "Looking up a link", err)
+		base.Problem(c, base.Upstream, "")
+		return
+	case source.ID <= 0, found.Kind == codehost.Commit && !commitHash.MatchString(found.Name),
+		found.Kind == codehost.Branch && (found.Name == "" || len(found.Name) > 255):
+		base.Problem(c, base.Upstream, "")
+		return
+	case storedTitle(found.Name) != found.Name:
+		base.Refuse(c, base.FieldError{Pointer: "#/url", Detail: "This branch's name looks like it holds a secret, so it is not kept."})
+		return
+	}
+	title := found.Name
+	if found.Kind == codehost.Commit {
+		title, _, _ = strings.Cut(strings.TrimSpace(found.Message), "\n")
+	}
+	ctx := c.Request.Context()
+	err = s.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := s.Queries.WithTx(tx).HoldCodeHost(ctx, host); err != nil {
+			return err
+		}
+		return linkRefByHand(ctx, tx, queries.LinkCodeRefParams{Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor,
+			Host: host.String(), RepositoryID: source.ID, Kind: found.Kind, Ref: found.Name, Title: storedTitle(title)})
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		base.Refuse(c, base.FieldError{Pointer: "#/url", Detail: "This repository is not linked to the project. Add it to the project's repositories first."})
+	case err != nil:
+		base.ItemError(c, err)
+	default:
+		c.Status(http.StatusNoContent)
+	}
+}
+
 func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsParams, typed string) {
 	ctx := c.Request.Context()
 	hosts, err := s.Queries.CodeHosts(ctx)
@@ -287,7 +333,7 @@ func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsPar
 		return
 	}
 	row := queries.CodeHost{}
-	var path, kind string
+	var path, kind, ref string
 	var number int64
 	for _, one := range hosts {
 		host, err := codehost.Open(one.Kind, one.Address, "")
@@ -295,13 +341,13 @@ func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsPar
 			continue
 		}
 		var ok bool
-		if path, kind, number, _, ok = host.ParseURL(typed); ok {
+		if path, kind, number, ref, ok = host.ParseURL(typed); ok {
 			row.ID, row.Kind, row.Address = one.ID, one.Kind, one.Address
 			break
 		}
 	}
 	if row.ID == uuid.Nil {
-		base.Refuse(c, base.FieldError{Pointer: "#/url", Detail: "Use the address of an issue, pull request, branch or commit at a connected code host."})
+		base.Refuse(c, base.FieldError{Pointer: "#/url", Detail: unknownAddress})
 		return
 	}
 	if _, err := s.Queries.CanWriteItem(ctx, queries.CanWriteItemParams{Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor}); err != nil {
@@ -328,6 +374,11 @@ func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsPar
 	}
 	asking, cancel := CodeHostContext(ctx)
 	defer cancel()
+	if ref != "" {
+		source, found, err := host.FindRef(asking, path, kind, ref)
+		s.linkRef(c, scope, row.ID, source, found, err)
+		return
+	}
 	source, subject, err := host.Subject(asking, path, kind, number)
 	switch {
 	case errors.Is(err, codehost.ErrSignIn):

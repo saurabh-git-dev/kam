@@ -104,10 +104,10 @@ func (s Handlers) LinkItemDevelopment(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	var path, kind string
+	var path, kind, ref string
 	var number int64
 	if ok {
-		path, kind, number, _, ok = app.Pages.ParseURL(input.URL)
+		path, kind, number, ref, ok = app.Pages.ParseURL(input.URL)
 	}
 	if !ok {
 		s.linkCodeHostSubject(c, items.ItemDetailsParams(scope), input.URL)
@@ -122,6 +122,11 @@ func (s Handlers) LinkItemDevelopment(c *gin.Context) {
 	account, err := app.Reach.As(ctx, base.Me(c).ID)
 	if err != nil {
 		base.Problem(c, base.Conflict, "")
+		return
+	}
+	if ref != "" {
+		source, found, err := account.FindRef(ctx, path, kind, ref)
+		s.linkRef(c, items.ItemDetailsParams(scope), app.Row.ID, source, found, err)
 		return
 	}
 	repositoryID, subject, err := account.Fetch(ctx, path, kind, number)

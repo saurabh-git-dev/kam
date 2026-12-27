@@ -162,6 +162,15 @@ func linkByHand(ctx context.Context, tx pgx.Tx, arg queries.SaveItemCodeLinkPara
 	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"linked"}})
 }
 
+// linkRefByHand links a branch or a commit. pgx.ErrNoRows when its repository is not linked to the item's project.
+func linkRefByHand(ctx context.Context, tx pgx.Tx, arg queries.LinkCodeRefParams) error {
+	row, err := queries.New(tx).LinkCodeRef(ctx, arg)
+	if err != nil || !row.Changed {
+		return err
+	}
+	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"linked"}})
+}
+
 func unlinkByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissItemCodeLinkParams) error {
 	row, err := queries.New(tx).DismissItemCodeLink(ctx, arg)
 	if err != nil || !row.Changed {

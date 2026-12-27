@@ -122,6 +122,27 @@ WHERE w.number=ANY(sqlc.arg(numbers)::bigint[])
 ON CONFLICT DO NOTHING
 RETURNING item_id,object_id;
 
+-- name: LinkCodeRef :one
+-- Links a branch or a commit by hand, when its repository is linked to the item's project; whether the repository links
+-- such refs by itself does not matter here. One hidden by hand is shown again. No row when the repository is not linked.
+WITH target AS (
+ SELECT w.id AS item_id FROM work_items w JOIN projects p ON p.id=w.project_id
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+  AND EXISTS(SELECT 1 FROM project_repositories r WHERE r.project_id=p.id AND r.host=sqlc.arg(host)::text
+   AND r.repository_id=sqlc.arg(repository_id)::bigint)
+), object AS (
+ INSERT INTO code_host_objects(host,repository_id,kind,ref,title)
+ SELECT sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(ref)::text,sqlc.arg(title)::text FROM target
+ ON CONFLICT(host,repository_id,kind,ref) DO UPDATE SET title=excluded.title RETURNING id
+), was AS (
+ SELECT l.dismissed FROM item_code_links l JOIN target t ON t.item_id=l.item_id JOIN object o ON o.id=l.object_id
+)
+INSERT INTO item_code_links(item_id,object_id,source)
+SELECT t.item_id,o.id,'manual' FROM target t,object o
+ON CONFLICT(item_id,object_id) DO UPDATE SET source='manual',dismissed=false
+RETURNING item_id,object_id,coalesce((SELECT dismissed FROM was),true)::boolean AS changed;
+
 -- name: RemoveCodeBranch :exec
 DELETE FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND kind='branch' AND ref=$3;
 
