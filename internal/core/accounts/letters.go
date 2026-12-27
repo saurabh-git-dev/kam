@@ -50,12 +50,18 @@ func notice(brand, origin, name, subject, title, text string, change email.Item,
 	if device != "" {
 		change.Facts = append(change.Facts, device)
 	}
-	change.Facts = append(change.Facts, at.UTC().Format("2 Jan 2006, 15:04 UTC"))
+	change.Facts = append(change.Facts, at.UTC().Format(noticeTime))
 	return email.Letter{Subject: subject, Kind: "Security notice", Tone: email.Warn, Title: title,
 		Parts: []email.Part{{Text: "Hello " + name + ", " + text}, {Item: &change},
 			{Small: "If this was not you, someone else may be in your account. Choose a new password, sign out everywhere and tell the person who runs " + brand + "."}},
 		Button: email.Link{Label: "Review sign-in and security", URL: origin + "/settings/security"},
-		Why:    "Sent to keep your " + brand + " account safe. These notices always go out."}
+		Why:    noticeWhy(brand)}
+}
+
+const noticeTime = "2 Jan 2006, 15:04 UTC"
+
+func noticeWhy(brand string) string {
+	return "Sent to keep your " + brand + " account safe. These notices always go out."
 }
 
 // passwordChangedLetter says that the password of an account was replaced.
@@ -84,11 +90,17 @@ func stepRemovedLetter(brand, origin, name, kind, label, device string, off bool
 		text, email.Item{Above: "Removed", Title: stepNames[kind], Facts: named(label)}, device, at)
 }
 
-// TwoStepResetLetter says that someone who manages accounts took away every second step.
-func TwoStepResetLetter(brand, origin, name, by string, at time.Time) email.Letter {
-	return notice(brand, origin, name, "Two-step sign-in was reset for your "+brand+" account", "Your two-step sign-in was reset",
-		by+" removed every second step of your account and signed you out everywhere. If you must have a second step, you set one up when you sign in next.",
-		email.Item{Above: "Removed by " + by, Title: "All second steps and recovery codes"}, "", at)
+// TwoStepResetLetter says that every second step was taken away by a person who manages accounts. The person did
+// not do it themself, so it warns of no stranger and names nobody.
+func TwoStepResetLetter(brand, origin, name string, at time.Time) email.Letter {
+	return email.Letter{Subject: "Your second step on " + brand + " was turned off", Kind: "Security notice", Tone: email.Warn,
+		Title: "Your second step was turned off",
+		Parts: []email.Part{
+			{Text: "Hello " + name + ", two-step sign-in was turned off for your " + brand + " account, so you can sign in without it. You were signed out on your devices. If you must have a second step, you set one up when you sign in next."},
+			{Item: &email.Item{Above: "Removed", Title: "All second steps and recovery codes", Facts: []string{at.UTC().Format(noticeTime)}}},
+			{Small: "If you did not ask for this, tell the person who runs " + brand + "."}},
+		Button: email.Link{Label: "Sign in", URL: origin},
+		Why:    noticeWhy(brand)}
 }
 
 func named(label string) []string {
@@ -110,6 +122,6 @@ func EmailSamples(brand, origin string) []email.Sample {
 		{Name: "Second step added: passkey", When: "A person added a passkey, which has a name.", Letter: stepAddedLetter(brand, origin, "Sam", StepPasskey, "MacBook Touch ID", "Safari on macOS", at)},
 		{Name: "Second step removed", When: "A person removed one of their second steps.", Letter: stepRemovedLetter(brand, origin, "Sam", StepEmail, "", "Chrome on Windows", false, at)},
 		{Name: "Last second step removed", When: "A person removed their only second step, which turns two-step sign-in off.", Letter: stepRemovedLetter(brand, origin, "Sam", StepApp, "", "Firefox on Linux", true, at)},
-		{Name: "Two-step sign-in reset", When: "Someone who manages accounts reset a person's two-step sign-in.", Letter: TwoStepResetLetter(brand, origin, "Sam", "Dana Ortiz", at)},
+		{Name: "Two-step sign-in reset", When: "Someone who manages accounts reset a person's two-step sign-in.", Letter: TwoStepResetLetter(brand, origin, "Sam", at)},
 	}
 }

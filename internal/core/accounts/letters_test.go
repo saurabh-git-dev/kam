@@ -28,13 +28,13 @@ func TestNotices(t *testing.T) {
 			return l.Subject, text
 		}, []string{"A second step was removed from your Acme account", "two-step sign-in is now off", "Removed\nAuthenticator app\nFirefox on Linux"}},
 		"reset": {func() (string, string) {
-			l := TwoStepResetLetter("Acme", "https://acme.test", "Sam", "Dana", at)
+			l := TwoStepResetLetter("Acme", "https://acme.test", "Sam", at)
 			_, text, _ := l.Render()
 			return l.Subject, text
-		}, []string{"Two-step sign-in was reset for your Acme account", "Removed by Dana\nAll second steps and recovery codes"}},
+		}, []string{"Your second step on Acme was turned off", "Removed\nAll second steps and recovery codes\n27 Dec 2026, 14:04 UTC", "Sign in: https://acme.test\n"}},
 	} {
 		subject, text := one.text()
-		if !strings.HasPrefix(text, "Security notice\n") || !strings.Contains(text, "If this was not you") {
+		if !strings.HasPrefix(text, "Security notice\n") || !strings.Contains(text, "If this was not you") && name != "reset" {
 			t.Errorf("%s is not marked as a security notice: %s", name, text)
 		}
 		for _, want := range one.want {

@@ -357,7 +357,7 @@ func (s Handlers) ResetTwoStep(c *gin.Context) {
 	}) {
 		ctx := c.Request.Context()
 		// Sending notes its own failure, and the reset stays done.
-		_ = s.SendLetter(ctx, whose.Email, accounts.TwoStepResetLetter(s.Brand(ctx), s.Origin, whose.Name, base.Me(c).Name, time.Now()))
+		_ = s.SendLetter(ctx, whose.Email, accounts.TwoStepResetLetter(s.Brand(ctx), s.Origin, whose.Name, time.Now()))
 		c.Status(204)
 	}
 }
