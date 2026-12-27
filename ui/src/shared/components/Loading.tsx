@@ -10,6 +10,15 @@ export function LoadingRows({ label, className = "" }: { label: string; classNam
     )
 }
 
+/** The whole window, while it is not known yet which page comes: the app or the sign-in. */
+export function LoadingApp() {
+    return (
+        <main className="grid h-dvh place-items-center" role="status" aria-label="Loading">
+            <Spinner aria-hidden className="size-6 text-muted-foreground" />
+        </main>
+    )
+}
+
 export function LoadingItems({ layout }: { layout: "board" | "list" | "table" }) {
     if (layout !== "board")
         return (

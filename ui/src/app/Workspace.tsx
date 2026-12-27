@@ -15,7 +15,7 @@ import {
 } from "../features/settings/settingsSections"
 import { AppLink } from "../shared/components/AppLink"
 import { CommandMenu, type ProjectCommand } from "../shared/components/CommandMenu"
-import { LoadingRows } from "../shared/components/Loading"
+import { LoadingApp, LoadingRows } from "../shared/components/Loading"
 import * as Loading from "../shared/components/LoadingPages"
 import { can, useBrowserTimeZone, useMe } from "../shared/lib/me"
 import { Refused } from "../shared/lib/request"
@@ -90,15 +90,8 @@ export function Workspace({
                 </Button>
             </main>
         )
-    if (!person.data) {
-        const other = docs || search
-        const page = { wiki, pilot, inbox, reminders, mine, settings: section !== undefined, other }
-        return (
-            <Loading.LoadingWorkspace page={page}>
-                {projectKey && <LoadingProject area={projectArea()} />}
-            </Loading.LoadingWorkspace>
-        )
-    }
+    // Not the frame of the page: without a session the sign-in comes, and the frame would flash before it.
+    if (!person.data) return <LoadingApp />
     if (!person.data.role || person.data.mustLink)
         return (
             <Gate

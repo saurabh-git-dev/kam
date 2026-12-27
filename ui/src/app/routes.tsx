@@ -13,6 +13,7 @@ import { Workspace } from "./Workspace"
 import { appHistory } from "./history"
 import { atSetupStep, useMe } from "../shared/lib/me"
 import { currentWorkspace } from "../shared/lib/batch"
+import { LoadingApp } from "../shared/components/Loading"
 import { returnPage } from "../features/integrations/returnPage"
 
 const Authorize = lazy(() =>
@@ -36,13 +37,17 @@ function Home() {
     return <Workspace />
 }
 
+// Whoever is signed in already goes on to the app, without seeing the sign-in first.
+function SignInPage() {
+    const me = useMe()
+    if (me.isPending) return <LoadingApp />
+    if (me.data) return <Navigate to="/" replace />
+    return <Login />
+}
+
 const root = createRootRoute({ component: Outlet })
 const home = createRoute({ getParentRoute: () => root, path: "/", component: Home })
-const login = createRoute({
-    getParentRoute: () => root,
-    path: "/login",
-    component: () => <Login />,
-})
+const login = createRoute({ getParentRoute: () => root, path: "/login", component: SignInPage })
 // A provider's sign-in that found an existing account comes here, to sign in to that account first.
 const linkAccount = createRoute({
     getParentRoute: () => root,
@@ -63,7 +68,7 @@ const authorize = createRoute({
     getParentRoute: () => root,
     path: "/authorize",
     component: () => (
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingApp />}>
             <Authorize signIn={<Login />} />
         </Suspense>
     ),

@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { useMe } from "../shared/lib/me"
 import { authKeys } from "../shared/api/hooks/auth"
+import { LoadingApp } from "../shared/components/Loading"
 import { Refused } from "../shared/lib/request"
 import { client } from "./client"
 import { productName } from "../shared/lib/product"
@@ -20,7 +21,7 @@ export const returnKey = "kam.signInReturn"
 export function Login({ slackConnect = false }: { slackConnect?: boolean }) {
     const navigate = useNavigate()
     return (
-        <Suspense>
+        <Suspense fallback={<LoadingApp />}>
             <SignIn
                 title={slackConnect ? "Sign in to link Slack" : undefined}
                 onProvider={() => {

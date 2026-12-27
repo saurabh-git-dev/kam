@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Button, Spinner } from "@kam/ui"
 import { ErrorText } from "../../shared/components/ErrorText"
-import { LoadingRows } from "../../shared/components/Loading"
+import { LoadingApp, LoadingRows } from "../../shared/components/Loading"
 import { readRights, RightsPicker } from "../settings/AppRights"
 import { AuthPage, bigLink } from "../sign-in/AuthPage"
 import { Refused } from "../../shared/lib/request"
@@ -34,6 +34,7 @@ export function Authorize({ signIn }: { signIn: ReactNode }) {
             allow: !!rights,
             rights: (rights ?? []) as ApproveAppInput["rights"],
         })
+    if (me.isPending) return <LoadingApp />
     if ((me.error as Refused | null)?.status === 401) return signIn
     const problem = me.error ?? asked.error
     if (problem)

@@ -1,6 +1,4 @@
 import { Skeleton } from "@kam/ui"
-import { AppMark } from "./AppMark"
-import { LoadingRows } from "./Loading"
 import { bar, TwoLines } from "./LoadingParts"
 
 // The frame of each page, shown while its code or its first data is on the way, in the shape of what comes.
@@ -210,65 +208,10 @@ export function LoadingText({ label }: { label: string }) {
     )
 }
 
-type Page = {
-    wiki?: boolean
-    pilot?: boolean
-    inbox?: boolean
-    reminders?: boolean
-    mine?: boolean
-    settings?: boolean
-    // Search, the developer docs and a project's plans, which keep the spinner.
-    other?: boolean
-}
-
-function LoadingPage({ page }: { page: Page }) {
-    if (page.settings) return <LoadingSettings />
-    if (page.other) return <LoadingRows label="Loading page" className="p-6" />
-    if (page.wiki) return <LoadingWiki />
-    if (page.pilot) return <LoadingPilot />
-    return (
-        <div className="mx-auto w-full max-w-275 px-[clamp(16px,4vw,52px)] py-8">
-            <Skeleton className="mb-6 h-6 w-36" />
-            <List page={page} />
-        </div>
-    )
-}
-
 /** The rows under the heading of Inbox, Reminders, My work or Projects. */
-export function List({ page }: { page: Page }) {
+export function List({ page }: { page: { inbox?: boolean; reminders?: boolean; mine?: boolean } }) {
     if (page.inbox) return <LoadingNotices />
     if (page.reminders) return <LoadingReminders />
     if (page.mine) return <LoadingAssigned />
     return <LoadingProjects />
-}
-
-/** The menu and the frame of the page, while the app itself is starting. */
-export function LoadingWorkspace({
-    page = { other: true },
-    children,
-}: {
-    page?: Page
-    // A page that knows its own shape, such as a project's.
-    children?: React.ReactNode
-}) {
-    return (
-        <main className="flex h-dvh" role="status" aria-label="Loading workspace">
-            <div className="hidden w-56 content-start gap-4 border-r p-4 md:grid">
-                <div className="flex items-center gap-2">
-                    <AppMark size={28} />
-                    <Skeleton className="h-4 w-20" />
-                </div>
-                <Skeleton className="mb-4 h-8" />
-                {[60, 44, 52, 40].map((width) => (
-                    <Skeleton key={width} className="h-4" style={{ width: width + "%" }} />
-                ))}
-            </div>
-            <div className="flex grow flex-col">
-                <div className="flex h-13 shrink-0 items-center border-b px-6">
-                    <Skeleton className="h-4 w-40" />
-                </div>
-                {children || <LoadingPage page={page} />}
-            </div>
-        </main>
-    )
 }

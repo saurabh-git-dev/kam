@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import { Button } from "@kam/ui"
-import { LoadingWorkspace } from "../shared/components/LoadingPages"
+import { LoadingApp } from "../shared/components/Loading"
 import { AuthPage, LinkRequired } from "./pages"
 import { productName } from "../shared/lib/product"
 
@@ -19,7 +19,7 @@ export function Gate({
 }) {
     const error = failed && <p role="alert">Sign-out failed. Try again.</p>
     return (
-        <Suspense fallback={<LoadingWorkspace />}>
+        <Suspense fallback={<LoadingApp />}>
             {mustLink ? (
                 <AuthPage
                     title="Link your accounts"
