@@ -48,5 +48,5 @@ export function SidePanel({
 export const sidePanelLink =
     "flex w-full not-last:mb-0.5 items-center gap-2 rounded-md p-2 text-[13px] font-medium transition-colors hover:bg-muted aria-[current=page]:bg-primary/12 aria-[current=page]:text-(--link)"
 
-/** The scrolling list of a `SidePanel`: its thin scrollbar sits against the panel's edge, past the padding. */
-export const sidePanelList = "-mr-3 min-h-0 grow overflow-y-auto pr-3 [scrollbar-width:thin]"
+/** The scrolling list of a `SidePanel`: its slim scrollbar sits against the panel's edge, past the padding. */
+export const sidePanelList = "-mr-3 min-h-0 grow overflow-y-auto pr-3 slim-scrollbar"
