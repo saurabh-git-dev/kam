@@ -5,7 +5,8 @@ import { LiveChangeSettings } from "../../LiveChangeSettings"
 import { QuietHours } from "../../QuietHours"
 import { TimeZone } from "../../TimeZone"
 import { PlacePanel } from "./PlacePanel"
-import { PlaceSummary } from "./PlaceSummary"
+import { TabDot } from "./TabDot"
+import { placeSummary, quietSummary } from "../../notificationRules"
 import { productName } from "../../../../shared/lib/product"
 
 export function Notifications({ workspace, email }: { workspace: string; email: string }) {
@@ -18,6 +19,7 @@ export function Notifications({ workspace, email }: { workspace: string; email: 
         )
     if (!data || !state.channels.length)
         return <LoadingRows label="Loading notification settings" />
+    const quiet = quietSummary(data.quiet)
     let saving = ""
     if (save.isSuccess) saving = "Saved"
     if (save.isPending) saving = "Saving…"
@@ -36,25 +38,32 @@ export function Notifications({ workspace, email }: { workspace: string; email: 
                     isn't sent again.
                 </p>
             </div>
-            <PlaceSummary
-                data={data}
-                channels={state.channels}
-                setup={state.setup}
-                onOpen={setTab}
-            />
             <TimeZone />
             <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
                 <TabsList
                     variant="line"
                     className="w-full justify-start overflow-x-auto border-b border-line"
                 >
-                    {state.channels.map((one) => (
-                        <TabsTrigger key={one.key} value={one.key} className="flex-none px-3">
-                            {one.name}
-                        </TabsTrigger>
-                    ))}
+                    {state.channels.map((one) => {
+                        const place = data.places.find((p) => p.provider === one.key)
+                        const summary = place ? placeSummary(one.key, place) : "off"
+                        const problem = state.setup[one.key]
+                        return (
+                            <TabsTrigger key={one.key} value={one.key} className="flex-none px-3">
+                                <TabDot
+                                    name={one.name}
+                                    tone={summary !== "off" && !problem ? "live" : "off"}
+                                    title={problem && summary !== "off" ? "not set up" : summary}
+                                />
+                            </TabsTrigger>
+                        )
+                    })}
                     <TabsTrigger value="open" className="flex-none px-3">
-                        Quiet hours and sound
+                        <TabDot
+                            name="Quiet hours and sound"
+                            tone={quiet === "off" ? "off" : "quiet"}
+                            title={"Quiet hours " + quiet}
+                        />
                     </TabsTrigger>
                 </TabsList>
                 {state.channels.map((channel) => {

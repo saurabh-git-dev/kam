@@ -90,13 +90,15 @@ function show() {
 }
 
 describe("The notification settings", () => {
-    it("say first where each place stands, and open a place from there", async () => {
+    it("show in each tab whether it tells you now, with how in its title", async () => {
         show()
-        const now = await screen.findByRole("list", { name: "Where you are told now" })
-        expect(within(now).getByRole("button", { name: /Inbox: right away/ })).toBeTruthy()
-        expect(within(now).getByRole("button", { name: /Quiet hours: off/ })).toBeTruthy()
-        await userEvent.click(within(now).getByRole("button", { name: /Quiet hours/ }))
-        expect(await screen.findByText("Quiet hours here")).toBeTruthy()
+        const inbox = await screen.findByRole("tab", { name: "Inbox" })
+        expect(inbox.querySelector("[title]")?.getAttribute("title")).toMatch(/^right away/)
+        expect(inbox.querySelector(".bg-emerald-500")).toBeTruthy()
+        const quiet = screen.getByRole("tab", { name: "Quiet hours and sound" })
+        expect(quiet.querySelector("[title]")?.getAttribute("title")).toBe("Quiet hours off")
+        expect(quiet.querySelector(".bg-emerald-500, .bg-amber-500")).toBeNull()
+        expect(screen.queryByRole("list", { name: "Where you are told now" })).toBeNull()
     })
 
     it("show only the channels that are on and set up in the workspace", async () => {
