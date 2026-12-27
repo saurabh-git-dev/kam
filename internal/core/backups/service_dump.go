@@ -74,7 +74,10 @@ func (s *Summary) UnmarshalJSON(data []byte) error {
 }
 
 type SignIn struct {
-	EmailSetUp      bool       `json:"emailSetUp"`
+	EmailSetUp bool `json:"emailSetUp"`
+	// EmailSaved is email set up in the saved settings, which come back with the restore. Before, it was set up in
+	// the server's environment, which a backup does not carry.
+	EmailSaved      bool       `json:"emailSaved"`
 	TwoStepRequired bool       `json:"twoStepRequired"`
 	RootTwoStep     bool       `json:"rootTwoStep"`
 	StepEmail       bool       `json:"stepEmail"`

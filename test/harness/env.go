@@ -15,7 +15,9 @@ import (
 	"time"
 
 	"kam/internal/app"
+	coreapp "kam/internal/core/app"
 	"kam/internal/platform/config"
+	"kam/internal/platform/email"
 	"kam/internal/platform/product"
 	"kam/test/harness/check/mcp"
 	"kam/test/harness/check/oauth"
@@ -82,9 +84,6 @@ func Start(t *testing.T, options ...Options) *Env {
 		Listen:      listener.Addr().String(),
 		SecretKey:   SecretKey,
 	}
-	settings.Email.From = "kam@example.test"
-	settings.Email.SMTP.Addr = mail.Addr
-	settings.Email.SMTP.TLS = "none"
 	for _, one := range options {
 		if one.Configure != nil {
 			one.Configure(&settings)
@@ -100,6 +99,10 @@ func Start(t *testing.T, options ...Options) *Env {
 	db, err := pgxpool.NewWithConfig(ctx, pool)
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Every suite sends its mail to the stand-in mail server, as an admin would set it up.
+	if err := saveEmail(ctx, db, settings.SecretKey, mail.Addr); err != nil {
+		t.Fatalf("set up email: %v", err)
 	}
 	handler, err := app.Start(ctx, db, settings)
 	if err != nil {
@@ -142,4 +145,14 @@ func (e *Env) waitReady(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	t.Fatal(product.Name + " was not ready within 30 seconds")
+}
+
+func saveEmail(ctx context.Context, db *pgxpool.Pool, secretKey, addr string) error {
+	key, err := coreapp.NewSecretKey(secretKey)
+	if err != nil {
+		return err
+	}
+	kam := coreapp.App{DB: db, IntegrationCipher: key}
+	return kam.StoreEmail(ctx, kam.Shared(), coreapp.EmailSettings{coreapp.Transactional: email.Settings{
+		Provider: email.ProviderSMTP, From: "kam@example.test", SMTP: email.SMTP{Addr: addr, TLS: "none"}}})
 }

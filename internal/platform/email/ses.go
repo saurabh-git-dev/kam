@@ -28,14 +28,14 @@ var regionName = regexp.MustCompile("^[a-z0-9-]{3,30}$")
 
 func newSES(from, region, endpoint, key, secret, token string) (Sender, error) {
 	if !regionName.MatchString(region) || key == "" || secret == "" {
-		return nil, errors.New("set KAM_SES_REGION, KAM_SES_ACCESS_KEY and KAM_SES_SECRET_KEY")
+		return nil, errors.New("set the region, the access key and the secret key")
 	}
 	if endpoint == "" {
 		endpoint = "https://email." + region + ".amazonaws.com"
 	}
 	parsed, err := url.Parse(endpoint)
 	if err != nil || parsed.Host == "" || parsed.Scheme != "https" && parsed.Scheme != "http" || parsed.Path != "" || parsed.RawQuery != "" || parsed.User != nil {
-		return nil, errors.New("KAM_SES_ENDPOINT must be a service address without a path")
+		return nil, errors.New("the endpoint must be a service address without a path")
 	}
 	return &ses{from: from, endpoint: endpoint, credentials: awssign.Credentials{Region: region, Key: key, Secret: secret, Token: token},
 		client: http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil

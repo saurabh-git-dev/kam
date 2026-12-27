@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"kam/internal/core/app"
 	"slices"
 	"strings"
 	"time"
@@ -45,11 +46,13 @@ type Steps struct {
 	// allowed are switched on in the settings and work on this server.
 	Allowed  []string
 	Required bool
+	// EmailOn is whether this server can send the account's mail.
+	EmailOn bool
 }
 
 // possibleSteps leaves out what is switched off, and what cannot work here. It is never empty, because someone who must have
 // a second step could then not get in at all.
-func (s Service) possibleSteps(settings shared.InstanceSettingsRow) []string {
+func (s Service) possibleSteps(settings shared.InstanceSettingsRow, emailOn bool) []string {
 	var allowed []string
 	if settings.StepPasskey && s.PasskeysWork() {
 		allowed = append(allowed, StepPasskey)
@@ -57,7 +60,7 @@ func (s Service) possibleSteps(settings shared.InstanceSettingsRow) []string {
 	if settings.StepApp {
 		allowed = append(allowed, StepApp)
 	}
-	if settings.StepEmail && s.Email != nil {
+	if settings.StepEmail && emailOn {
 		allowed = append(allowed, StepEmail)
 	}
 	if len(allowed) == 0 {
@@ -72,7 +75,8 @@ func (s Service) StepsOf(ctx context.Context, who uuid.UUID) (Steps, error) {
 		return Steps{}, err
 	}
 	row, err := s.Queries.SecondSteps(ctx, who)
-	return Steps{row, s.possibleSteps(settings), needsTwoStep(settings, row.Role)}, err
+	emailOn := s.EmailOn(ctx, app.Transactional)
+	return Steps{row, s.possibleSteps(settings, emailOn), needsTwoStep(settings, row.Role), emailOn}, err
 }
 
 func (st Steps) has(kind string) bool {

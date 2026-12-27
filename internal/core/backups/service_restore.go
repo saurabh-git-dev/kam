@@ -46,8 +46,8 @@ func (s Service) Check(ctx context.Context, m Manifest) []Warning {
 	if oldOrigin, newOrigin := origin(m.Origin), origin(s.Origin); oldOrigin != "" && oldOrigin != newOrigin {
 		add(Warning{Kind: "connections", Text: fmt.Sprintf("Integrations with webhooks still send to %s. Change their addresses to %s after the restore.", oldOrigin, newOrigin)})
 	}
-	if s.Email == nil && m.SignIn.EmailSetUp {
-		add(Warning{Kind: "email", Text: "The old server sent email, this one can't. Notifications and password links by email stop until email is set up."})
+	if m.SignIn.EmailSetUp && !m.SignIn.EmailSaved {
+		add(Warning{Kind: "email", Text: "The old server sent email with settings from its environment, which the backup doesn't carry. Notifications and password links by email stop until email is set up under Settings → Email."})
 	}
 	if m.Summary.Files > 0 {
 		switch {
@@ -84,13 +84,14 @@ func (s Service) signIn(m Manifest) []Warning {
 			"%d passkeys were made for %s and only work there, so "+product.Name+" turns passkeys off for now. People can add new ones here. %s if "+product.Name+" moves back to %s.",
 			m.SignIn.Passkeys, oldHost, turnOnAgain, oldHost)})
 	}
-	if s.Email == nil {
+	// Email works after the restore only with the settings that come back with it.
+	if !m.SignIn.EmailSaved {
 		if len(m.SignIn.RootEmailOnly) > 0 {
 			warnings = append(warnings, Warning{Kind: "two-step", Off: "twoStep", Text: fmt.Sprintf(
-				"Email isn't set up on this server, but %s get their two-step code by email, so "+product.Name+" turns two-step sign-in off for now. Set up email, then %s.",
+				"Email isn't set up in the backup, but %s get their two-step code by email, so "+product.Name+" turns two-step sign-in off for now. Set up email, then %s.",
 				joinNames(m.SignIn.RootEmailOnly), strings.ToLower(turnOnAgain[:1])+turnOnAgain[1:])})
 		} else if m.SignIn.StepEmail {
-			warnings = append(warnings, Warning{Kind: "two-step", Text: "Email isn't set up on this server, so nobody can get a two-step code by email. People whose only second step is email can't sign in until email is set up."})
+			warnings = append(warnings, Warning{Kind: "two-step", Text: "Email isn't set up in the backup, so nobody can get a two-step code by email. People whose only second step is email can't sign in until email is set up."})
 		}
 	}
 	return warnings

@@ -6,8 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
-
-	"kam/internal/platform/config"
 )
 
 type Message struct{ To, Subject, Text string }
@@ -24,25 +22,47 @@ type About struct {
 	Server   string `json:"server"`
 }
 
-// New returns nil when email is not set up.
-func New(c config.Email) (Sender, error) {
-	provider := c.Provider
-	if provider == "" {
-		if c.SMTP.Addr == "" {
-			return nil, nil
-		}
-		provider = "smtp"
-	}
+// Settings say how to send: the provider, the sender and that provider's server and keys.
+type Settings struct {
+	Provider string `json:"provider"`
+	From     string `json:"from"`
+	SMTP     SMTP   `json:"smtp"`
+	SES      SES    `json:"ses"`
+}
+
+type SMTP struct {
+	Addr     string `json:"addr"`
+	TLS      string `json:"tls"`
+	User     string `json:"user"`
+	Password string `json:"password,omitempty"`
+}
+
+type SES struct {
+	Region       string `json:"region"`
+	Endpoint     string `json:"endpoint"`
+	AccessKey    string `json:"accessKey"`
+	SecretKey    string `json:"secretKey,omitempty"`
+	SessionToken string `json:"sessionToken,omitempty"`
+}
+
+// The providers New knows.
+const (
+	ProviderSMTP = "smtp"
+	ProviderSES  = "ses"
+)
+
+// New checks the settings and returns their sender. Its errors name the field, never a secret.
+func New(c Settings) (Sender, error) {
 	if err := address(c.From); err != nil {
-		return nil, errors.New("KAM_EMAIL_FROM must be an email address")
+		return nil, errors.New("the sender must be an email address")
 	}
-	switch provider {
-	case "smtp":
+	switch c.Provider {
+	case ProviderSMTP:
 		return newSMTP(c.From, c.SMTP.Addr, c.SMTP.TLS, c.SMTP.User, c.SMTP.Password)
-	case "ses":
+	case ProviderSES:
 		return newSES(c.From, c.SES.Region, c.SES.Endpoint, c.SES.AccessKey, c.SES.SecretKey, c.SES.SessionToken)
 	}
-	return nil, fmt.Errorf("KAM_EMAIL_PROVIDER must be smtp or ses, not %q", provider)
+	return nil, fmt.Errorf("the provider must be smtp or ses, not %q", c.Provider)
 }
 
 // address accepts only a plain address, so nothing else can reach the headers of a message.

@@ -26,10 +26,10 @@ type smtpSender struct {
 func newSMTP(from, addr, mode, user, password string) (Sender, error) {
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil || host == "" {
-		return nil, errors.New("KAM_SMTP_ADDR must be host:port")
+		return nil, errors.New("the mail server must be host:port, such as smtp.example.org:587")
 	}
 	if (user == "") != (password == "") {
-		return nil, errors.New("set both KAM_SMTP_USER and KAM_SMTP_PASSWORD")
+		return nil, errors.New("set both the user and the password, or neither")
 	}
 	if mode == "" {
 		mode = "starttls"
@@ -41,10 +41,10 @@ func newSMTP(from, addr, mode, user, password string) (Sender, error) {
 	case "tls", "starttls":
 	case "none":
 		if user != "" {
-			return nil, errors.New("KAM_SMTP_TLS=none would send the password in the open. Use tls or starttls")
+			return nil, errors.New("without encryption the password would go in the open. Use TLS or STARTTLS")
 		}
 	default:
-		return nil, errors.New("KAM_SMTP_TLS must be tls, starttls or none")
+		return nil, errors.New("encryption must be tls, starttls or none")
 	}
 	return smtpSender{from: from, addr: addr, host: host, mode: mode, user: user, password: password}, nil
 }

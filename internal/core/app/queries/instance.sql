@@ -89,3 +89,9 @@ UPDATE account_keys SET last_used_at=now() WHERE id=sqlc.arg(id)::text;
 -- name: ProjectPermissionsAnywhere :many
 SELECT DISTINCT r.permission FROM project_members pm JOIN projects p ON p.id=pm.project_id AND p.archived_at IS NULL
 JOIN role_permissions r ON r.kind='project' AND r.role=pm.role WHERE pm.person_id=$1 ORDER BY r.permission;
+
+-- name: EmailSettings :one
+SELECT email_settings,sealed_email_secrets FROM instance_settings;
+
+-- name: SaveEmailSettings :exec
+UPDATE instance_settings SET email_settings=sqlc.arg(settings)::jsonb,sealed_email_secrets=sqlc.narg(sealed)::bytea;

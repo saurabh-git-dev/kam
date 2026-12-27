@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"kam/internal/core/app"
 	"log"
 	"net"
 	"net/http"
@@ -45,7 +46,7 @@ func (s Handlers) SignInOptions(c *gin.Context) {
 		base.Problem(c, base.Internal, "")
 		return
 	}
-	c.JSON(200, SignInOptionsAnswer{Password: settings.PasswordLogin, Providers: providers, Reset: settings.PasswordLogin && s.Email != nil, Setup: !settings.HasRoot, Version: product.Version})
+	c.JSON(200, SignInOptionsAnswer{Password: settings.PasswordLogin, Providers: providers, Reset: settings.PasswordLogin && s.EmailOn(ctx, app.Transactional), Setup: !settings.HasRoot, Version: product.Version})
 }
 
 // attempt counts a try to sign in to an account, and returns what to forget when it succeeds. It answers the request

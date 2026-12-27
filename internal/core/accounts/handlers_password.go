@@ -3,6 +3,7 @@ package accounts
 import (
 	"context"
 	"errors"
+	"kam/internal/core/app"
 	"log"
 	"slices"
 	"strings"
@@ -33,7 +34,7 @@ func (s Handlers) ForgotPassword(c *gin.Context) {
 		base.Problem(c, base.Internal, "")
 		return
 	}
-	if s.Email == nil || !settings.PasswordLogin {
+	if !settings.PasswordLogin || !s.EmailOn(c.Request.Context(), app.Transactional) {
 		base.Problem(c, base.NotFound, "")
 		return
 	}

@@ -19,7 +19,7 @@ type App struct {
 	PushTransport http.RoundTripper
 	// AIHTTP is the client every AI provider calls through; nil gives each a plain one. Tests put a fake here.
 	AIHTTP *http.Client
-	// Email is nil when the server has no email set up.
+	// Email sends every kind of mail in place of the saved email settings. Only tests set it.
 	Email             email.Sender
 	IntegrationCipher *SecretKey
 	// ProviderEnv gives a provider the reader of its own settings in the environment; nil reads none.

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"kam/internal/core/app"
 	"log"
 	"time"
 
@@ -42,7 +43,7 @@ func (s Handlers) AddPerson(c *gin.Context) {
 	if !ok || base.Refuse(c, append(problems, input.Problems()...)...) {
 		return
 	}
-	if input.Invite && s.Email == nil {
+	if input.Invite && !s.EmailOn(c.Request.Context(), app.Transactional) {
 		base.SettingsRefusal(c, noEmail)
 		return
 	}
@@ -173,7 +174,7 @@ const noEmail = "Email is not set up on this server."
 
 // EmailPasswordLink sends the link to the person's own address and never shows it to who asked.
 func (s Handlers) EmailPasswordLink(c *gin.Context) {
-	if s.Email == nil {
+	if !s.EmailOn(c.Request.Context(), app.Transactional) {
 		base.SettingsRefusal(c, noEmail)
 		return
 	}

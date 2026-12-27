@@ -29,14 +29,7 @@ type Config struct {
 	// ReleasesAPI is where kam asks for its newest release; empty is GitHub's API. Only tests set it.
 	ReleasesAPI string
 
-	Email   Email
 	Storage Storage
-}
-
-type Email struct {
-	Provider, From string
-	SMTP           struct{ Addr, TLS, User, Password string }
-	SES            struct{ Region, Endpoint, AccessKey, SecretKey, SessionToken string }
 }
 
 type Storage struct {
@@ -70,17 +63,6 @@ func FromEnv() Config {
 			Region:       env("KAM_S3_REGION"),
 		},
 	}
-	c.Email.Provider = env("KAM_EMAIL_PROVIDER")
-	c.Email.From = or(env("KAM_EMAIL_FROM"), env("KAM_SMTP_FROM"))
-	c.Email.SMTP.Addr = env("KAM_SMTP_ADDR")
-	c.Email.SMTP.TLS = env("KAM_SMTP_TLS")
-	c.Email.SMTP.User = env("KAM_SMTP_USER")
-	c.Email.SMTP.Password = env("KAM_SMTP_PASSWORD")
-	c.Email.SES.Region = env("KAM_SES_REGION")
-	c.Email.SES.Endpoint = env("KAM_SES_ENDPOINT")
-	c.Email.SES.AccessKey = env("KAM_SES_ACCESS_KEY")
-	c.Email.SES.SecretKey = env("KAM_SES_SECRET_KEY")
-	c.Email.SES.SessionToken = env("KAM_SES_SESSION_TOKEN")
 	return c
 }
 

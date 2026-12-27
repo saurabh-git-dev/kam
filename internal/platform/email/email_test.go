@@ -17,40 +17,32 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/mail"
-	"os"
 	"strings"
 	"testing"
 	"time"
-
-	"kam/internal/platform/config"
 )
 
-func TestFromEnv(t *testing.T) {
+func TestNew(t *testing.T) {
+	smtp := func(addr, tls, user, password string) Settings {
+		return Settings{Provider: ProviderSMTP, From: "kam@example.test", SMTP: SMTP{Addr: addr, TLS: tls, User: user, Password: password}}
+	}
 	for _, one := range []struct {
-		env  string
-		want string
+		name     string
+		settings Settings
+		want     string
 	}{
-		{"", ""},
-		{"KAM_SMTP_ADDR=mail.example.test:465 KAM_SMTP_FROM=kam@example.test", "tls"},
-		{"KAM_SMTP_ADDR=mail.example.test:587 KAM_EMAIL_FROM=kam@example.test KAM_SMTP_USER=a KAM_SMTP_PASSWORD=b", "starttls"},
-		{"KAM_SMTP_ADDR=mail.example.test:25 KAM_EMAIL_FROM=kam@example.test KAM_SMTP_TLS=none", "none"},
-		{"KAM_SMTP_ADDR=mail.example.test:25 KAM_EMAIL_FROM=kam@example.test KAM_SMTP_TLS=none KAM_SMTP_USER=a KAM_SMTP_PASSWORD=b", "error"},
-		{"KAM_SMTP_ADDR=mail.example.test KAM_EMAIL_FROM=kam@example.test", "error"},
-		{"KAM_SMTP_ADDR=mail.example.test:465", "error"},
-		{"KAM_EMAIL_PROVIDER=ses KAM_EMAIL_FROM=kam@example.test KAM_SES_REGION=eu-west-1 KAM_SES_ACCESS_KEY=k KAM_SES_SECRET_KEY=s", "ses"},
-		{"KAM_EMAIL_PROVIDER=ses KAM_EMAIL_FROM=kam@example.test", "error"},
-		{"KAM_EMAIL_PROVIDER=pigeon KAM_EMAIL_FROM=kam@example.test", "error"},
+		{"port 465", smtp("mail.example.test:465", "", "", ""), "tls"},
+		{"port 587", smtp("mail.example.test:587", "", "a", "b"), "starttls"},
+		{"none", smtp("mail.example.test:25", "none", "", ""), "none"},
+		{"password in the open", smtp("mail.example.test:25", "none", "a", "b"), "error"},
+		{"user alone", smtp("mail.example.test:587", "", "a", ""), "error"},
+		{"no port", smtp("mail.example.test", "", "", ""), "error"},
+		{"no sender", Settings{Provider: ProviderSMTP, SMTP: SMTP{Addr: "mail.example.test:465"}}, "error"},
+		{"ses", Settings{Provider: ProviderSES, From: "kam@example.test", SES: SES{Region: "eu-west-1", AccessKey: "k", SecretKey: "s"}}, "ses"},
+		{"ses without keys", Settings{Provider: ProviderSES, From: "kam@example.test"}, "error"},
+		{"pigeon", Settings{Provider: "pigeon", From: "kam@example.test"}, "error"},
 	} {
-		for _, pair := range os.Environ() {
-			if name, _, _ := strings.Cut(pair, "="); strings.HasPrefix(name, "KAM_") {
-				t.Setenv(name, "")
-			}
-		}
-		for pair := range strings.FieldsSeq(one.env) {
-			name, value, _ := strings.Cut(pair, "=")
-			t.Setenv(name, value)
-		}
-		sender, err := New(config.FromEnv().Email)
+		sender, err := New(one.settings)
 		got := ""
 		switch s := sender.(type) {
 		case smtpSender:
@@ -62,7 +54,7 @@ func TestFromEnv(t *testing.T) {
 			got = "error"
 		}
 		if got != one.want {
-			t.Errorf("%s: got %s %v, want %s", one.env, got, err, one.want)
+			t.Errorf("%s: got %s %v, want %s", one.name, got, err, one.want)
 		}
 	}
 }

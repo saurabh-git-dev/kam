@@ -25,7 +25,6 @@ import (
 	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
 	"kam/internal/platform/config"
-	"kam/internal/platform/email"
 	"kam/internal/platform/objectstore"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -167,14 +166,10 @@ func coreFor(db *pgxpool.Pool, settings config.Config) (*services.Core, error) {
 	if err != nil {
 		return nil, err
 	}
-	sender, err := email.New(settings.Email)
-	if err != nil {
-		return nil, err
-	}
 	if err := all.Register(); err != nil {
 		return nil, err
 	}
-	return services.New(&coreapp.App{DB: db, IntegrationCipher: key, Attachments: attachments, Email: sender, Origin: settings.Origin}), nil
+	return services.New(&coreapp.App{DB: db, IntegrationCipher: key, Attachments: attachments, Origin: settings.Origin}), nil
 }
 
 // acceptSecretKey is the way out for someone who has lost the KAM_SECRET_KEY of a database. Without --yes it only

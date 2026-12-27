@@ -20,7 +20,6 @@ import {
     type SaveRulesInput,
     type SettingsInput,
     type TestBackupStorageInput,
-    type TestEmailInput,
 } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
@@ -55,12 +54,6 @@ export const listProvidersOptions = () =>
     queryOptions({
         queryKey: settingsKeys.of("/providers"),
         queryFn: ({ signal }) => settingsApi.listProviders({ signal }),
-    })
-
-export const showEmailOptions = () =>
-    queryOptions({
-        queryKey: settingsKeys.of("/email"),
-        queryFn: ({ signal }) => settingsApi.showEmail({ signal }),
     })
 
 export const showOnboardingOptions = () =>
@@ -237,9 +230,6 @@ export const removeLogoOptions = () =>
 
 export const setOnboardingOptions = () =>
     mutationOptions({ mutationFn: (step: string) => settingsApi.setOnboarding({ body: { step } }) })
-
-export const testEmailOptions = () =>
-    mutationOptions({ mutationFn: (body: TestEmailInput) => settingsApi.testEmail({ body }) })
 
 export const clearWorkErrorOptions = () =>
     mutationOptions({

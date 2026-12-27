@@ -3,6 +3,7 @@ package settings
 import (
 	"context"
 	"errors"
+	"kam/internal/core/app"
 	"log"
 	"slices"
 	"strings"
@@ -238,7 +239,7 @@ func (s Handlers) ShowRules(c *gin.Context) {
 		base.SettingsError(c, err)
 		return
 	}
-	c.JSON(200, ShowRulesAnswer{PasswordLogin: settings.PasswordLogin, TwoStepRequired: settings.TwoStepRequired, RootTwoStep: settings.RootTwoStep, Mcp: settings.Mcp, OwnApps: settings.OwnApps, CalendarLinks: settings.CalendarLinks, StepApp: settings.StepApp, StepPasskey: settings.StepPasskey, StepEmail: settings.StepEmail, PasskeysWork: s.Accounts.PasskeysWork(), EmailWorks: s.Email != nil})
+	c.JSON(200, ShowRulesAnswer{PasswordLogin: settings.PasswordLogin, TwoStepRequired: settings.TwoStepRequired, RootTwoStep: settings.RootTwoStep, Mcp: settings.Mcp, OwnApps: settings.OwnApps, CalendarLinks: settings.CalendarLinks, StepApp: settings.StepApp, StepPasskey: settings.StepPasskey, StepEmail: settings.StepEmail, PasskeysWork: s.Accounts.PasskeysWork(), EmailWorks: s.EmailOn(c.Request.Context(), app.Transactional)})
 }
 
 func (s Handlers) SaveRules(c *gin.Context) {
@@ -266,7 +267,7 @@ func (s Handlers) SaveRules(c *gin.Context) {
 			return "", support.Kept("At least one second step has to stay on.")
 		case settings.StepPasskey && !before.StepPasskey && !s.Accounts.PasskeysWork():
 			return "", support.Kept("Passkeys need a name with HTTPS as the address of " + product.Name + ", or localhost. They do not work with a number such as 127.0.0.1.")
-		case settings.StepEmail && !before.StepEmail && s.Email == nil:
+		case settings.StepEmail && !before.StepEmail && !s.EmailOn(ctx, app.Transactional):
 			return "", support.Kept("Email is not set up on this server.")
 		}
 		var ways []string

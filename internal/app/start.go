@@ -17,7 +17,6 @@ import (
 	"kam/internal/core/notifications"
 	"kam/internal/core/services"
 	"kam/internal/platform/config"
-	"kam/internal/platform/email"
 	"kam/internal/platform/objectstore"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -40,13 +39,8 @@ func Start(ctx context.Context, db *pgxpool.Pool, settings config.Config) (http.
 	if err != nil {
 		return nil, err
 	}
-	sender, err := email.New(settings.Email)
-	if err != nil {
-		return nil, err
-	}
 	kam := app.App{
 		DB:                db,
-		Email:             sender,
 		Attachments:       attachments,
 		IntegrationCipher: secretKey,
 		Origin:            settings.Origin,

@@ -2,6 +2,7 @@ package settings
 
 import (
 	"context"
+	"kam/internal/core/app"
 	"slices"
 
 	"kam/internal/core/base"
@@ -69,7 +70,7 @@ func (s Handlers) leftToSetUp(ctx context.Context, named, people bool) ([]string
 		what string
 		done bool
 	}{
-		{"team", named}, {"email", s.Email != nil}, {"project", project}, {"people", people},
+		{"team", named}, {"email", s.EmailOn(ctx, app.Transactional)}, {"project", project}, {"people", people},
 		{"chat", chat}, {"codehost", codeHost}, {"pilot", ai.Enabled && ai.HasProvider},
 	} {
 		if !one.done {

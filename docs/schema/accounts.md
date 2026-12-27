@@ -113,6 +113,8 @@ erDiagram
 | setup_open_until | timestamp with time zone | yes |  |
 | onboarding | text |  | 'done'::text |
 | secret_key_fingerprint | text |  | ''::text |
+| email_settings | jsonb |  | '{}'::jsonb |
+| sealed_email_secrets | bytea | yes |  |
 
 - CHECK (one)
 - PRIMARY KEY (one)

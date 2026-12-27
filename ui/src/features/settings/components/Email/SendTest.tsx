@@ -1,18 +1,30 @@
 import type { ReactNode } from "react"
+import type { TestEmailInput } from "@kam/api"
 import { Button, cn } from "@kam/ui"
-import { testEmailOptions } from "../../../../shared/api/hooks/settings"
+import { testEmailOptions } from "../../../../shared/api/hooks/email"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fieldsOf, useChange } from "../../hooks/useSettings"
 
-/** Sends a test message. With `next`, sending is the page's main action, and that takes its place once it went out. */
-export function SendTest({ to, next }: { to?: string; next?: ReactNode }) {
+/**
+ * Sends a test message with the settings of one kind of mail. With `next`, sending is the page's main action, and that
+ * takes its place once it went out.
+ */
+export function SendTest({
+    to,
+    kind,
+    next,
+}: {
+    to?: string
+    kind?: TestEmailInput["kind"]
+    next?: ReactNode
+}) {
     const test = useChange(testEmailOptions())
     const main = next !== undefined
     return (
         <>
             <form
                 className={main ? cn("grid gap-3.5") : cn("flex max-w-md items-end gap-2")}
-                onSubmit={(event) => test.mutate({ to: fieldsOf(event).to })}
+                onSubmit={(event) => test.mutate({ to: fieldsOf(event).to, kind })}
             >
                 <label className="flex-1">
                     Send a test message to

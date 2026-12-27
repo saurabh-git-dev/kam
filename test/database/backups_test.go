@@ -234,21 +234,23 @@ func TestBackups(t *testing.T) {
 	if manifest.Summary.People != 2 || manifest.Origin != "https://old.example.test" || manifest.Version != product.Version {
 		t.Fatalf("%+v", manifest)
 	}
-	// The same server, at the same address and with email: nothing to warn about, nothing turned off.
+	// The same server, at the same address, with email saved in the backup: nothing to warn about, nothing turned off.
 	mailer := testMailer(func(email.Message) error { return nil })
 	same := backups.NewService(&app.App{DB: db, IntegrationCipher: oldKeys, Origin: "https://OLD.example.test/", Email: mailer, Attachments: files.store(t)})
-	if w := same.Check(ctx, manifest); len(w) != 0 {
+	withEmail := manifest
+	withEmail.SignIn.EmailSaved = true
+	if w := same.Check(ctx, withEmail); len(w) != 0 {
 		t.Fatalf("warnings for the same server: %+v", w)
 	}
-	if off := same.TurnsOff(manifest); off != (backups.TurnOff{}) {
+	if off := same.TurnsOff(withEmail); off != (backups.TurnOff{}) {
 		t.Fatalf("the same server turns off %+v", off)
 	}
 	// Only the port differs: passkeys still work, providers don't.
 	port := backups.NewService(&app.App{DB: db, IntegrationCipher: oldKeys, Origin: "https://old.example.test:8443", Email: mailer, Attachments: files.store(t)})
-	if off := port.TurnsOff(manifest); off != (backups.TurnOff{Providers: true}) {
+	if off := port.TurnsOff(withEmail); off != (backups.TurnOff{Providers: true}) {
 		t.Fatalf("another port turns off %+v", off)
 	}
-	// Another address and no email: each says that it is turned off for now.
+	// Another address, and no email in the backup: each says that it is turned off for now.
 	offs, kinds := "", ""
 	for _, w := range restorer.Check(ctx, manifest) {
 		if w.Blocks {

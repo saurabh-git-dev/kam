@@ -381,7 +381,8 @@ func (s Service) write(ctx context.Context, bucket *objectstore.S3, prefix strin
 	defer file.Close()
 	hash := sha256.New()
 	extra := Manifest{Origin: s.Origin, KeyFingerprint: s.IntegrationCipher.Fingerprint()}
-	extra.SignIn.EmailSetUp = s.Email != nil
+	extra.SignIn.EmailSetUp = s.EmailOn(ctx, app.Transactional)
+	extra.SignIn.EmailSaved = extra.SignIn.EmailSetUp
 	if s.Attachments != nil {
 		extra.Files.Storage = s.Attachments.Where()
 	}
@@ -583,7 +584,7 @@ func (s Service) Failed(ctx context.Context, kind string, err error) {
 	if putErr := s.Queries.PutAdminNotice(ctx, queries.PutAdminNoticeParams{Kind: noticeOf + kind, Title: title, Body: body, Link: settingsPage}); putErr != nil {
 		s.NoteError(ctx, WorkName, "Telling Root that a backup failed", putErr)
 	}
-	if s.Email == nil {
+	if !s.EmailOn(ctx, app.Transactional) {
 		return
 	}
 	first, err2 := s.Queries.TakeBackupNotice(ctx, kind)

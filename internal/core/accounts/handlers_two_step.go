@@ -279,7 +279,7 @@ func (s Handlers) TwoStepMail(c *gin.Context) {
 }
 
 func (s Handlers) mailsToConfirm(st Steps) bool {
-	return len(st.Usable()) == 0 && s.Email != nil && st.Address != ""
+	return len(st.Usable()) == 0 && st.EmailOn && st.Address != ""
 }
 
 func (s Handlers) addedOwnStep(c *gin.Context, who uuid.UUID, before Steps) {

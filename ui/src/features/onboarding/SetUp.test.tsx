@@ -5,7 +5,8 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { authApi, showSetupOptions, signInOptionsOptions } from "../../shared/api/hooks/auth"
 import { projectKeys } from "../../shared/api/hooks/projects"
-import { settingsApi, showEmailOptions } from "../../shared/api/hooks/settings"
+import { showEmailOptions } from "../../shared/api/hooks/email"
+import { settingsApi } from "../../shared/api/hooks/settings"
 import { Refused } from "../../shared/lib/request"
 import { meOf, renderSettings } from "../settings/testing"
 import { SetUp } from "./SetUp"
@@ -160,7 +161,7 @@ describe("The steps after the account", () => {
             .spyOn(settingsApi, "testEmail")
             .mockRejectedValueOnce(new Error("No route."))
         showStep("email", [
-            [showEmailOptions().queryKey, { on: true, about: { from: "kam@x.test" } }],
+            [showEmailOptions().queryKey, { on: true, transactional: { from: "kam@x.test" } }],
         ])
         await userEvent.click(button("Send"))
         expect((await screen.findByRole("alert")).textContent).toBe("No route.")

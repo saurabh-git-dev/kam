@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"errors"
+	"kam/internal/core/app"
 	"kam/internal/platform/product"
 	"slices"
 	"time"
@@ -153,7 +154,9 @@ type channelCore struct {
 	kind string
 }
 
-func (c channelCore) EmailReady(context.Context) (bool, error) { return c.s.Email != nil, nil }
+func (c channelCore) EmailReady(ctx context.Context) (bool, error) {
+	return c.s.EmailOn(ctx, app.Notifications), nil
+}
 
 func (c channelCore) Address(ctx context.Context, person uuid.UUID) (string, error) {
 	to, err := c.s.Queries.PersonEmail(ctx, person)
@@ -164,7 +167,7 @@ func (c channelCore) Address(ctx context.Context, person uuid.UUID) (string, err
 }
 
 func (c channelCore) SendEmail(ctx context.Context, m email.Message) error {
-	return c.s.SendEmail(ctx, m)
+	return c.s.SendEmailOf(ctx, app.Notifications, m)
 }
 
 func (c channelCore) PushReady(ctx context.Context) (bool, error) {

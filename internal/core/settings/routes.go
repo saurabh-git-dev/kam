@@ -13,6 +13,8 @@ func (s Handlers) Routes(api *spec.Group) {
 	api.POST("/integration-errors/clear", s.ClearIntegrationError).Reads(ClearIntegrationErrorInput{}).Returns(204, nil).Problems(400, 403, 409)
 	mail := api.Group("/email", middleware.Need("integrations.manage"))
 	mail.GET("", s.ShowEmail).Returns(200, ShowEmailAnswer{})
+	mail.POST("", s.SaveEmail).Reads(SaveEmailInput{}).Returns(204, nil).Problems(400, 409)
+	mail.POST("/remove", s.RemoveEmail).Reads(RemoveEmailInput{}).Returns(204, nil).Problems(400, 409)
 	mail.POST("/test", s.TestEmail).Reads(TestEmailInput{}).Returns(204, nil).Problems(400, 409, 502)
 	api.GET("/history", middleware.Need("history.read"), s.ShowHistory).Returns(200, base.Page[queries.InstanceHistoryRow]{})
 	// How people get in decides about everything else, so this stays with Root.
