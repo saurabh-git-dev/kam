@@ -8,6 +8,7 @@ import (
 	"kam/internal/contracts/auth"
 	"kam/internal/core/accounts/queries"
 	"kam/internal/core/base"
+	"kam/internal/platform/email"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
@@ -358,6 +359,7 @@ func (s Handlers) removeStep(c *gin.Context, who uuid.UUID, st Steps) {
 		return
 	}
 	ctx := c.Request.Context()
+	label := ""
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
 		if err := q.LockTwoStep(ctx, who); err != nil {
@@ -369,10 +371,7 @@ func (s Handlers) removeStep(c *gin.Context, who uuid.UUID, st Steps) {
 		case StepEmail:
 			err = q.TurnOffEmailStep(ctx, who)
 		case StepPasskey:
-			var count int64
-			if count, err = q.RemovePasskey(ctx, queries.RemovePasskeyParams{ID: input.ID, PersonID: who}); err == nil && count == 0 {
-				err = pgx.ErrNoRows
-			}
+			label, err = q.RemovePasskey(ctx, queries.RemovePasskeyParams{ID: input.ID, PersonID: who})
 		default:
 			err = pgx.ErrNoRows
 		}
@@ -392,7 +391,19 @@ func (s Handlers) removeStep(c *gin.Context, who uuid.UUID, st Steps) {
 		base.SettingsError(c, err)
 		return
 	}
+	s.tell(c, st, stepRemovedLetter(s.Brand(ctx), s.Origin, st.Name, input.Kind, label, Device(c.Request.UserAgent()), len(st.Usable()) == 0, time.Now()))
 	c.Status(204)
+}
+
+// tell sends a security notice to the address of the account. Sending notes its own failure for the email settings
+// to show, and what the person did stays done.
+func (s Handlers) tell(c *gin.Context, st Steps, letter email.Letter) {
+	_ = s.SendLetter(c.Request.Context(), st.Address, letter)
+}
+
+// tellAdded tells the person of their new second step. label is the name of a passkey.
+func (s Handlers) tellAdded(c *gin.Context, st Steps, kind, label string) {
+	s.tell(c, st, stepAddedLetter(s.Brand(c.Request.Context()), s.Origin, st.Name, kind, label, Device(c.Request.UserAgent()), time.Now()))
 }
 
 func (s Handlers) newRecovery(c *gin.Context, who uuid.UUID) ([]string, bool) {
@@ -468,7 +479,15 @@ func (s Handlers) confirmNew(c *gin.Context, who uuid.UUID, st Steps) bool {
 			}
 		}
 	}
-	return s.answerCode(c, right, err, keys)
+	if !s.answerCode(c, right, err, keys) {
+		return false
+	}
+	kind := StepApp
+	if input.Kind == StepEmail {
+		kind = StepEmail
+	}
+	s.tellAdded(c, st, kind, "")
+	return true
 }
 
 func (s Handlers) answerCode(c *gin.Context, right bool, err error, keys []string) bool {

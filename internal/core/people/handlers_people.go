@@ -346,13 +346,18 @@ func (s Handlers) AnonymizePerson(c *gin.Context) {
 
 // ResetTwoStep is for someone who lost the phone and the recovery codes. Their sessions end too.
 func (s Handlers) ResetTwoStep(c *gin.Context) {
+	var whose queries.AccountToManageRow
 	if s.changeAccount(c, "Reset two-step sign-in", func(ctx context.Context, tx pgx.Tx, q *queries.Queries, person queries.AccountToManageRow) (string, error) {
 		if _, err := accounts.SignOutPerson(ctx, tx, person.ID); err != nil {
 			return "", err
 		}
+		whose = person
 		_, err := accounts.RemoveTwoStep(ctx, tx, person.ID)
 		return "", err
 	}) {
+		ctx := c.Request.Context()
+		// Sending notes its own failure, and the reset stays done.
+		_ = s.SendLetter(ctx, whose.Email, accounts.TwoStepResetLetter(s.Brand(ctx), s.Origin, whose.Name, base.Me(c).Name, time.Now()))
 		c.Status(204)
 	}
 }

@@ -61,8 +61,8 @@ ON CONFLICT(credential_id) DO NOTHING RETURNING id;
 -- name: PasskeyUsed :exec
 UPDATE passkeys SET credential=sqlc.arg(credential)::jsonb,used_at=now() WHERE person_id=sqlc.arg(person_id)::uuid AND credential_id=sqlc.arg(credential_id)::bytea;
 
--- name: RemovePasskey :execrows
-DELETE FROM passkeys WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person_id)::uuid;
+-- name: RemovePasskey :one
+DELETE FROM passkeys WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person_id)::uuid RETURNING name;
 
 -- name: NewMailCode :execrows
 -- One message every 30 seconds is enough.
@@ -383,7 +383,7 @@ INSERT INTO password_links(token_hash,person_id,expires_at) VALUES(sqlc.arg(toke
 DELETE FROM password_links WHERE person_id=sqlc.arg(person_id)::uuid;
 
 -- name: PasswordLink :one
-SELECT p.id,p.name,l.by_email FROM password_links l JOIN people p ON p.id=l.person_id WHERE l.token_hash=sqlc.arg(token_hash)::bytea AND l.expires_at>now() AND p.active AND p.password_allowed;
+SELECT p.id,p.name,l.by_email,p.email,(p.password_hash IS NOT NULL)::boolean AS had_password FROM password_links l JOIN people p ON p.id=l.person_id WHERE l.token_hash=sqlc.arg(token_hash)::bytea AND l.expires_at>now() AND p.active AND p.password_allowed;
 
 -- name: UsePasswordLink :one
 DELETE FROM password_links l WHERE l.token_hash=sqlc.arg(token_hash)::bytea AND l.expires_at>now() RETURNING l.person_id;

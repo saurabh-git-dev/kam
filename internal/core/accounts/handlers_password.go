@@ -138,6 +138,10 @@ func (s Handlers) UsePasswordLink(c *gin.Context) {
 		linkError(c, err)
 		return
 	}
+	// A first password is no news to the person who just chose it.
+	if link.HadPassword {
+		_ = s.SendLetter(ctx, link.Email, passwordChangedLetter(s.Brand(ctx), s.Origin, link.Name, Device(c.Request.UserAgent()), time.Now()))
+	}
 	if keep != uuid.Nil {
 		c.JSON(200, UsePasswordLinkAnswer{SignedIn: true})
 		return

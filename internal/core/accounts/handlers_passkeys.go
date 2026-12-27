@@ -218,6 +218,7 @@ func (s Handlers) addPasskey(c *gin.Context, who uuid.UUID, st Steps) bool {
 		base.Problem(c, base.Internal, "")
 		return false
 	}
+	s.tellAdded(c, st, StepPasskey, input.Name)
 	return true
 }
 

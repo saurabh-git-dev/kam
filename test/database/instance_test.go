@@ -700,13 +700,17 @@ func TestInstance(t *testing.T) {
 
 		newest := func() string {
 			t.Helper()
-			select {
-			case m := <-mails:
-				return m.Subject[:6]
-			case <-time.After(3 * time.Second):
-				t.Fatal("no email")
+			for {
+				select {
+				case m := <-mails:
+					// A notice of a changed second step comes on its own.
+					if !strings.Contains(m.Text, "Security notice") {
+						return m.Subject[:6]
+					}
+				case <-time.After(3 * time.Second):
+					t.Fatal("no email")
+				}
 			}
-			return ""
 		}
 		waited := func() { exec("UPDATE two_step_challenges SET created_at=now()-interval '1 minute'") }
 		person := signedIn("casey")
@@ -813,6 +817,10 @@ func TestInstance(t *testing.T) {
 		open().call(200, "POST", "/api/auth/password-link", object{"token": given})
 		person := signedIn("casey")
 		open().call(204, "POST", "/api/auth/password", object{"token": link, "password": "a new long password"})
+		// Whoever had a password hears that it changed.
+		if told := <-mails; told.To != "casey@example.test" || told.Subject != "Your kam password was changed" || !strings.Contains(told.Text, "Security notice") {
+			t.Fatal(told)
+		}
 		person.call(401, "GET", "/api/me", nil)
 		open().call(404, "POST", "/api/auth/password-link", object{"token": given})
 		open().call(401, "POST", "/api/auth/login", object{"login": "casey", "password": password})
