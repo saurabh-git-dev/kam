@@ -20,7 +20,7 @@ function Tools({ inbox, reminders }: { inbox: Inbox; reminders: ReminderInbox })
     const { filter, update, readAll, pending } = inbox
     return (
         <div className="flex flex-wrap items-center gap-3 text-xs">
-            <div className="flex max-w-full items-center overflow-auto rounded-lg border border-line bg-soft p-1">
+            <div className="no-scrollbar flex max-w-full items-center overflow-auto rounded-lg border border-line bg-soft p-1">
                 {filters.map((label) => (
                     <button
                         type="button"

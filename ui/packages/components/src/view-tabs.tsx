@@ -13,7 +13,7 @@ export function ViewTabs({ label, views }: { label: string; views: View[] }) {
     if (!first) return null
     return (
         <Tabs defaultValue={first.id}>
-            <TabsList aria-label={label} className="max-w-full overflow-auto">
+            <TabsList aria-label={label} className="no-scrollbar max-w-full overflow-auto">
                 {views.map((view) => (
                     <TabsTrigger
                         key={view.id}

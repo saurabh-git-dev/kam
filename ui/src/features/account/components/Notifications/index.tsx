@@ -33,7 +33,7 @@ export function Notifications({ workspace, email }: { workspace: string; email: 
             <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
                 <TabsList
                     variant="line"
-                    className="w-full justify-start overflow-x-auto border-b border-line"
+                    className="no-scrollbar w-full justify-start overflow-x-auto border-b border-line"
                 >
                     {state.channels.map((one) => {
                         const place = data.places.find((p) => p.provider === one.key)
