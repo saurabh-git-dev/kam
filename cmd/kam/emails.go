@@ -15,9 +15,12 @@ import (
 	"kam/internal/platform/web"
 )
 
+// emailPreviews is where the page goes, in a folder that git ignores.
+const emailPreviews = ".kam/email-previews.html"
+
 // writeEmailPreviews writes one page with every email kam sends, each drawn as it goes out, with made-up content
 // and the product's own icon. It needs no database and no server.
-func writeEmailPreviews(file string) error {
+func writeEmailPreviews() error {
 	const brand, site = "Acme", "acme.example"
 	origin := "https://" + site
 	var samples []email.Sample
@@ -40,12 +43,12 @@ func writeEmailPreviews(file string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(emailPreviews), 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(file, []byte(page), 0o644); err != nil {
+	if err := os.WriteFile(emailPreviews, []byte(page), 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("Wrote %d emails to %s\n", len(samples), file)
+	fmt.Printf("Wrote %d emails to %s\n", len(samples), emailPreviews)
 	return nil
 }
