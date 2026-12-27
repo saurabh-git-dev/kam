@@ -148,12 +148,27 @@ func TestSlackPilotMessages(t *testing.T) {
 					t.Errorf("%s sends an input block in a message, which Slack refuses: %s", req.URL.Path, raw)
 				}
 				elements, _ := block["elements"].([]any)
+				actions := map[string]bool{}
 				if accessory, ok := block["accessory"]; ok {
 					elements = append(elements, accessory)
 				}
 				for _, element := range elements {
-					if kind, _ := element.(map[string]any)["type"].(string); message && strings.HasPrefix(kind, "multi_") {
+					element := element.(map[string]any)
+					if kind, _ := element["type"].(string); message && strings.HasPrefix(kind, "multi_") {
 						t.Errorf("%s sends a %s in a message, which Slack refuses: %s", req.URL.Path, kind, raw)
+					}
+					// Slack refuses a message in which elements of one block share an action ID, or a menu value is too long.
+					if id, _ := element["action_id"].(string); id != "" {
+						if actions[id] {
+							t.Errorf("%s sends two elements with the action ID %s, which Slack refuses: %s", req.URL.Path, id, raw)
+						}
+						actions[id] = true
+					}
+					options, _ := element["options"].([]any)
+					for _, option := range options {
+						if value, _ := option.(map[string]any)["value"].(string); len(value) > 150 {
+							t.Errorf("%s sends a menu value of %d characters, which Slack refuses: %s", req.URL.Path, len(value), raw)
+						}
 					}
 				}
 			}
@@ -1150,5 +1165,14 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	if got := query("SELECT count(*)::text FROM pilot_chats WHERE person_id=$1", owner); got != chats {
 		t.Fatalf("a choice started another chat: %s, was %s", got, chats)
+	}
+
+	// A message about one work item that the rules can't read, such as a reminder about it, goes to Pilot.
+	callsLock.Lock()
+	calls = nil
+	callsLock.Unlock()
+	say("UOWNER", "remind me about TST-1 in 2 mins with a short summary", `"name":"eyes"`)
+	if got := answered(`"name":"white_check_mark"`); strings.Contains(got[len(got)-1].raw, "not sure what to do") {
+		t.Fatalf("the rules answered instead of Pilot: %v", got)
 	}
 }

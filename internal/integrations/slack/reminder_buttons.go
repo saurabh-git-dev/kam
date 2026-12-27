@@ -26,6 +26,12 @@ import (
 
 const ReminderActionPrefix = "reminder:"
 
+// reminderAction is a button's action ID: what it does, then the reminder and the choice, because Slack refuses a
+// message in which two buttons share one.
+func reminderAction(kind string, reminder uuid.UUID, choice string) string {
+	return ReminderActionPrefix + kind + ":" + reminder.String()[:8] + ":" + choice
+}
+
 // reminderValue is what a reminder's button carries.
 type reminderValue struct {
 	Reminder uuid.UUID    `json:"r,omitzero"`
@@ -69,17 +75,17 @@ func reminderButtons(actions []assistant.Action, here *threadPlace, now time.Tim
 			for _, choice := range chat.Snoozes {
 				options = append(options, Option(reminderValue{Reminder: action.Reminder, Choice: choice, Place: bare, Until: until}.String(), snoozeWords[choice]))
 			}
-			elements = append(elements, support.H{"type": "static_select", "action_id": ReminderActionPrefix + "move", "placeholder": kit.Plain("Change time"), "options": options})
+			elements = append(elements, support.H{"type": "static_select", "action_id": reminderAction("move", action.Reminder, ""), "placeholder": kit.Plain("Change time"), "options": options})
 		}
 		elements = append(elements, placeButtons(action, at, until)...)
-		elements = append(elements, Button(ReminderActionPrefix+"cancel", value.String(), "Cancel"))
+		elements = append(elements, Button(reminderAction("cancel", action.Reminder, ""), value.String(), "Cancel"))
 		blocks = append(blocks, support.H{"type": "actions", "elements": elements})
 		if len(action.Others) == 0 {
 			continue
 		}
 		var others []support.H
 		for _, key := range action.Others {
-			others = append(others, Button(ReminderActionPrefix+"item", reminderValue{Reminder: action.Reminder, Item: key, Place: at, Until: until}.String(), "Use "+key))
+			others = append(others, Button(reminderAction("item", action.Reminder, key), reminderValue{Reminder: action.Reminder, Item: key, Place: at, Until: until}.String(), "Use "+key))
 		}
 		blocks = append(blocks, kit.Note(icon.Guess.Mark("It is about "+action.Item+". Did you mean another one?")),
 			support.H{"type": "actions", "elements": others})
@@ -91,7 +97,7 @@ func reminderButtons(actions []assistant.Action, here *threadPlace, now time.Tim
 // it can only go to the person directly.
 func placeButtons(action assistant.Action, at *threadPlace, until int64) []support.H {
 	place := func(choice, label string) support.H {
-		return Button(ReminderActionPrefix+"place", reminderValue{Reminder: action.Reminder, Place: at, Choice: choice, Until: until}.String(), label)
+		return Button(reminderAction("place", action.Reminder, choice), reminderValue{Reminder: action.Reminder, Place: at, Choice: choice, Until: until}.String(), label)
 	}
 	direct := place(directChoice, "To me directly")
 	if at == nil {
@@ -139,7 +145,8 @@ func (h handlers) reminderAction(c *gin.Context, ctx context.Context, actor slac
 		c.Status(http.StatusOK)
 		return
 	}
-	text, card, err := h.changeReminder(ctx, actor, strings.TrimPrefix(pressed.ID, ReminderActionPrefix), value)
+	kind, _, _ := strings.Cut(strings.TrimPrefix(pressed.ID, ReminderActionPrefix), ":")
+	text, card, err := h.changeReminder(ctx, actor, kind, value)
 	switch refusal, refused := errors.AsType[chat.ReminderRefusal](err); {
 	case errors.Is(err, pgx.ErrNoRows):
 		text = icon.Problem.Mark("Link your Slack account to " + product.Name + " first: say `connect` to me.")
