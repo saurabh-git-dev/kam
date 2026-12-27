@@ -313,25 +313,64 @@ func (g gitea) Event(header http.Header, body []byte, secret string) (codehost.E
 	return event, nil
 }
 
-var giteaSubjectPath = regexp.MustCompile(`^/([A-Za-z0-9._-]{1,100})/([A-Za-z0-9._-]{1,100})/(pulls|issues)/([1-9][0-9]{0,8})(?:/.*)?$`)
+// An address is owner/name and what follows, which is read with the others. A commit of a pull request is a commit too.
+var (
+	giteaRepoPath    = regexp.MustCompile(`^/([A-Za-z0-9._-]{1,100})/([A-Za-z0-9._-]{1,100})/(.+)$`)
+	giteaSubjectPath = regexp.MustCompile(`^(pulls|issues)/([1-9][0-9]{0,8})(?:/.*)?$`)
+	giteaCommitPath  = regexp.MustCompile(`^(?:commit|pulls/[1-9][0-9]{0,8}/commits)/([0-9a-fA-F]{7,64})/?$`)
+)
 
 func (g gitea) ParseURL(typed string) (path, kind string, number int64, ref string, ok bool) {
 	rest, inside := codehost.Below(g.service.URL, typed)
-	match := giteaSubjectPath.FindStringSubmatch(rest)
-	if !inside || match == nil || strings.Trim(match[1], ".") == "" || strings.Trim(match[2], ".") == "" {
+	repo := giteaRepoPath.FindStringSubmatch(rest)
+	if !inside || repo == nil || strings.Trim(repo[1], ".") == "" || strings.Trim(repo[2], ".") == "" {
 		return "", "", 0, "", false
 	}
-	number, err := strconv.ParseInt(match[4], 10, 64)
+	path, rest = repo[1]+"/"+repo[2], repo[3]
+	if match := giteaCommitPath.FindStringSubmatch(rest); match != nil {
+		return path, codehost.Commit, 0, strings.ToLower(match[1]), true
+	}
+	if branch, ok := strings.CutPrefix(rest, "src/branch/"); ok {
+		branch = strings.TrimSuffix(branch, "/")
+		for part := range strings.SplitSeq(branch, "/") {
+			if strings.Trim(part, ".") == "" {
+				return "", "", 0, "", false
+			}
+		}
+		return path, codehost.Branch, 0, branch, len(branch) <= 1000
+	}
+	match := giteaSubjectPath.FindStringSubmatch(rest)
+	if match == nil {
+		return "", "", 0, "", false
+	}
+	number, err := strconv.ParseInt(match[2], 10, 64)
 	kind = codehost.Issue
-	if match[3] == "pulls" {
+	if match[1] == "pulls" {
 		kind = codehost.PullRequest
 	}
-	return match[1] + "/" + match[2], kind, number, "", err == nil
+	return path, kind, number, "", err == nil
 }
 
-// FindRef finds nothing: ParseURL does not read the addresses of branches and commits here.
-func (gitea) FindRef(context.Context, string, string, string) (codehost.Repository, codehost.Ref, error) {
-	return codehost.Repository{}, codehost.Ref{}, codehost.ErrHidden
+func (g gitea) FindRef(ctx context.Context, path, kind, ref string) (codehost.Repository, codehost.Ref, error) {
+	var source giteaRepository
+	if err := g.get(ctx, codehost.RepositoryPath(path), &source); err != nil {
+		return codehost.Repository{}, codehost.Ref{}, err
+	}
+	at := codehost.RepositoryPath(source.FullName)
+	if kind == codehost.Commit {
+		var found struct {
+			SHA    string
+			Commit struct{ Message string }
+		}
+		err := g.get(ctx, at+"/git/commits/"+url.PathEscape(ref), &found)
+		return source.shape(), codehost.Ref{Kind: kind, Name: found.SHA, Message: found.Commit.Message}, err
+	}
+	found, err := codehost.FindBranch(ref, func(name string) (codehost.Ref, error) {
+		var branch struct{ Name string }
+		err := g.get(ctx, at+"/branches/"+codehost.Escaped(name), &branch)
+		return codehost.Ref{Kind: kind, Name: branch.Name}, err
+	})
+	return source.shape(), found, err
 }
 
 func (g gitea) page(path string) string {
