@@ -116,7 +116,11 @@ export function InboxFeed({ workspace }: { workspace: string }) {
             <ErrorText error={reminders.error} className="mt-3 text-red-500" />
             <RootNotices />
             {notices.error && <p role="alert">{notices.error.message}</p>}
-            {notices.isPending && <LoadingNotices />}
+            {notices.isPending && (
+                <div className="mt-6">
+                    <LoadingNotices />
+                </div>
+            )}
             {notices.isSuccess && !entries.length && <InboxEmpty inbox={inbox} />}
             {entries.map((entry, i) => (
                 <div key={entry.run ? "run-" + entry.run.id : entry.group[0].itemId}>
