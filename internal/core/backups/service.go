@@ -595,8 +595,9 @@ func (s Service) Failed(ctx context.Context, kind string, err error) {
 	if err2 != nil {
 		return
 	}
+	brand := s.Brand(ctx)
 	for _, to := range roots {
-		_ = s.SendEmail(ctx, emailMessage(to, title, body, s.Origin+settingsPage))
+		_ = s.SendLetter(ctx, to, brand+": "+title, failureLetter(title, body, s.Origin+settingsPage, brand))
 	}
 }
 

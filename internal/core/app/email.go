@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"net/url"
 	"strings"
 
 	"kam/internal/contracts/provider"
 	"kam/internal/core/app/queries"
 	"kam/internal/platform/email"
+	"kam/internal/platform/product"
 )
 
 // ErrNoEmail is an email asked for while this server has no email set up.
@@ -138,9 +140,37 @@ func (s *App) emailSender(ctx context.Context, kind string) (email.Sender, error
 	return email.New(settings)
 }
 
-// SendEmail sends transactional mail.
-func (s *App) SendEmail(ctx context.Context, m email.Message) error {
-	return s.SendEmailOf(ctx, Transactional, m)
+// Brand is the name this kam goes by in what it sends: the name it was given, or the product's.
+func (s *App) Brand(ctx context.Context) string {
+	name, err := s.Shared().InstanceName(ctx)
+	if err != nil {
+		log.Printf("The name of this server could not be read: %v", err)
+	}
+	if name = strings.TrimSpace(name); name != "" {
+		return name
+	}
+	return product.Name
+}
+
+// brandIcon is the workspace's logo, or the product's own, which the web app serves without a session.
+const brandIcon = "/icon-192.png"
+
+// SendLetter sends transactional mail in the shared layout.
+func (s *App) SendLetter(ctx context.Context, to, subject string, letter email.Letter) error {
+	return s.SendLetterOf(ctx, Transactional, to, subject, letter)
+}
+
+// SendLetterOf sends mail of one kind in the shared layout, under this kam's name and logo.
+func (s *App) SendLetterOf(ctx context.Context, kind, to, subject string, letter email.Letter) error {
+	letter.Brand, letter.Logo = s.Brand(ctx), s.Origin+brandIcon
+	if at, err := url.Parse(s.Origin); err == nil {
+		letter.Site = at.Host
+	}
+	html, text, err := letter.Render()
+	if err != nil {
+		return err
+	}
+	return s.SendEmailOf(ctx, kind, email.Message{To: to, Subject: subject, Text: text, HTML: html, FromName: letter.Brand})
 }
 
 // SendEmailOf sends mail of one kind, with that kind's settings.

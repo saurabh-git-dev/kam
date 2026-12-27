@@ -8,7 +8,6 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/base"
 	"kam/internal/platform/email"
-	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
@@ -161,7 +160,10 @@ func (s Handlers) TestEmail(c *gin.Context) {
 	if !s.SettingsChange(c, "Sent a test message", func(context.Context, pgx.Tx) (string, error) { return kindNames[kind] + " · " + to, nil }) {
 		return
 	}
-	if err := s.SendEmailOf(ctx, kind, email.Message{To: to, Subject: "Test message from " + product.Name, Text: "Email from " + s.Origin + " works."}); err != nil {
+	brand := s.Brand(ctx)
+	if err := s.SendLetterOf(ctx, kind, to, "Test message from "+brand, email.Letter{Kind: "Test", Title: "Email from " + brand + " works",
+		Parts: []email.Part{{Text: "This server can send mail of this kind: " + kindNames[kind] + "."}},
+		Why:   "Sent because someone asked for a test in the email settings of " + s.Origin + "."}); err != nil {
 		base.Problem(c, base.Upstream, "The message could not be sent: "+err.Error())
 		return
 	}

@@ -15,7 +15,6 @@ import (
 	"kam/internal/core/base"
 	"kam/internal/core/people/queries"
 	"kam/internal/platform/email"
-	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
@@ -76,9 +75,12 @@ func (s Handlers) AddPerson(c *gin.Context) {
 	answer := AddPersonAnswer{Link: link}
 	if input.Invite {
 		answer.Link = ""
-		if err := s.SendEmail(c.Request.Context(), email.Message{To: input.Email, Subject: "You are invited to " + product.Name, Text: "Hello " + input.Name + ",\n\n" +
-			base.Me(c).Name + " invited you to " + product.Name + ". Open this link within 3 days to choose a password:\n\n" + link +
-			"\n\nThe link works once. After that you sign in with " + input.Email + " at " + s.Origin + "."}); err != nil {
+		brand, by := s.Brand(c.Request.Context()), base.Me(c).Name
+		if err := s.SendLetter(c.Request.Context(), input.Email, by+" invited you to "+brand, email.Letter{Kind: "Invitation", Meta: "link works for 3 days", Title: by + " invited you to " + brand,
+			Parts:  []email.Part{{Text: "Hello " + input.Name + ", choose a password to start. The link works once."}},
+			Button: email.Link{Label: "Choose a password", URL: link},
+			After:  "After that you sign in with " + input.Email + " at " + s.Origin + ".",
+			Why:    "Sent because " + by + " added " + input.Email + " to " + brand + "."}); err != nil {
 			// The account is there already, so the answer has another way in instead of an error.
 			answer.EmailFailed = true
 			if answer.Link, err = accounts.PasswordLink(c.Request.Context(), s.DB, s.Origin, added, valid); err != nil {
@@ -182,9 +184,12 @@ func (s Handlers) EmailPasswordLink(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := s.SendEmail(c.Request.Context(), email.Message{To: person.Email, Subject: "Choose your " + product.Name + " password", Text: "Hello " + person.Name + ",\n\n" +
-		base.Me(c).Name + " sent you a link to choose a password for your " + product.Name + " account. Open it within 24 hours:\n\n" + link +
-		"\n\nThe link works once. If you did not expect this, ignore this message. Your password stays as it is."}); err != nil {
+	brand, by := s.Brand(c.Request.Context()), base.Me(c).Name
+	if err := s.SendLetter(c.Request.Context(), person.Email, "Choose your "+brand+" password", email.Letter{Kind: "Password", Meta: "link works for 24 hours", Title: "Choose your password",
+		Parts:  []email.Part{{Text: "Hello " + person.Name + ", " + by + " sent you a link to choose a password for your " + brand + " account."}},
+		Button: email.Link{Label: "Choose a password", URL: link},
+		After:  "The link works once. If you did not expect this, ignore this message. Your password stays as it is.",
+		Why:    "Sent because " + by + " asked for it in " + brand + "."}); err != nil {
 		base.Problem(c, base.Upstream, "The message could not be sent. Make a link instead and give it to "+person.Name+".")
 		return
 	}
