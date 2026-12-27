@@ -89,13 +89,21 @@ type Channel struct {
 	Can []string `json:"can" enum:"notes,place,thread,mention,only_me,only_me_kept,actions,update,rich_text" doc:"What it can do with a reminder, such as only_me: show it where it was asked to you alone."`
 	// Why says why it can't reach the person now, with what to do about it; empty when it can.
 	Why string `json:"why" doc:"Why it can't reach you now, and what to do about it. Empty when it can."`
+	// Available: it is switched on and set up, so it works for whoever it reaches. Pilot reads it, with Words, the
+	// channel's other names.
+	Available bool     `json:"-"`
+	Words     []string `json:"-"`
 }
 
 // Channels are the channels besides the inbox that send reminders, each with why it can't reach the person now.
 func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, error) {
-	shown, err := s.Queries.ShownChannels(ctx, noteKinds())
+	rows, err := s.Queries.ShownChannels(ctx, noteKinds())
 	if err != nil {
 		return nil, err
+	}
+	shown := make([]string, len(rows))
+	for i, row := range rows {
+		shown[i] = row.Provider
 	}
 	found, err := s.Queries.UsableChannels(ctx, queries.UsableChannelsParams{Person: person, Kinds: shown})
 	if err != nil {
@@ -109,8 +117,9 @@ func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, err
 	if err != nil {
 		return nil, err
 	}
-	list := make([]Channel, len(shown))
-	for i, kind := range shown {
+	list := make([]Channel, len(rows))
+	for i, row := range rows {
+		kind := row.Provider
 		channel, _ := notify.Lookup(kind)
 		why, err := s.reach(ctx, kind, person)
 		if err != nil {
@@ -119,7 +128,12 @@ func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, err
 		if why == "" && !slices.Contains(usable, kind) {
 			why = "You can't get reminders in " + channel.Name + " now."
 		}
-		list[i] = Channel{Key: kind, Name: channel.Name, Default: why == "" && slices.Contains(defaults, kind), Can: capabilityNames(channel), Why: why}
+		ready, err := s.Ready(ctx, kind)
+		if err != nil {
+			return nil, err
+		}
+		list[i] = Channel{Key: kind, Name: channel.Name, Default: why == "" && slices.Contains(defaults, kind), Can: capabilityNames(channel), Why: why,
+			Available: row.Enabled && ready, Words: channel.Words}
 	}
 	return list, nil
 }

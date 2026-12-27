@@ -492,6 +492,14 @@ func (s Handlers) AskChat(c *gin.Context) {
 			base.ItemError(c, err)
 			return
 		}
+		if input.Writing == nil {
+			channels, err := s.Service.ReminderChannels(ctx, person.ID)
+			if err != nil {
+				base.ItemError(c, err)
+				return
+			}
+			place += channels
+		}
 		added, err := s.Queries.ChatFiles(ctx, queries.ChatFilesParams{Ids: input.Files, ChatID: chat.ID, Actor: person.ID})
 		if err != nil {
 			base.ItemError(c, err)

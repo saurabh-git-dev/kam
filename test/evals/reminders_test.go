@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/reminders"
 	"kam/internal/integrations/all"
 )
 
@@ -32,9 +33,17 @@ type asked struct {
 	text     string
 }
 
+// channels are the person's reminder channels as the context gives them: Slack and web push reach them, email is
+// not available in this server.
+var channels = []reminders.Channel{
+	{Key: "slack", Name: "Slack", Words: []string{"DM", "Slack message"}, Available: true, Default: true},
+	{Key: "web", Name: "Web push", Words: []string{"push", "push notification", "browser"}, Available: true},
+	{Key: "email", Name: "Email", Words: []string{"mail"}, Why: "Email is currently not available."},
+}
+
 // refuse answers create_reminder as the service would for a channel that can't reach the person, by key.
 var refuse = map[string]string{
-	"web": "You have no browser set up for push notifications. Turn them on in your notification settings. Nothing was saved. It can go to Slack or Email instead, or to the inbox alone.",
+	"email": "Email is currently not available. Nothing was saved. It can go to Slack or Web push instead, or to the inbox alone.",
 }
 
 func providers(t *testing.T) assistant.Providers {
@@ -56,7 +65,7 @@ func providers(t *testing.T) assistant.Providers {
 // ask asks Pilot as it is asked in a Slack channel, and answers its other lookups with nothing, for a few rounds.
 func ask(t *testing.T, p assistant.Providers, request string) asked {
 	t.Helper()
-	place := assistant.Elsewhere("Slack")
+	place := assistant.Elsewhere("Slack") + assistant.ReminderChannels(channels)
 	history := []assistant.Message{assistant.Question(request, time.Date(2027, 1, 11, 9, 0, 0, 0, time.UTC), "Rae Owner", []string{"Kam (KAM)"}, nil, place, nil)}
 	var out asked
 	for range 4 {
@@ -119,7 +128,8 @@ func TestReminderPlaces(t *testing.T) {
 		{request: "in this channel, just for me, remind me at 6pm to stretch", postHere: true, onlyMe: true},
 		{request: "in this thread, remind us at 4pm to merge the fix", postHere: true, thread: true},
 		{request: "remind Alex Guest and me here at 3pm to deploy", postHere: true, mention: "Alex Guest"},
-		{request: "remind me by email every Monday at 9 to plan the week", channels: []string{"email"}},
+		{request: "remind me by Slack DM every Monday at 9 to plan the week", channels: []string{"slack"}},
+		{request: "remind me in push notification at 5pm to stretch", channels: []string{"web"}},
 	} {
 		t.Run(c.request, func(t *testing.T) {
 			t.Parallel()
@@ -143,11 +153,14 @@ func TestReminderPlaces(t *testing.T) {
 // elsewhere unasked.
 func TestReminderRefused(t *testing.T) {
 	p := providers(t)
-	got := ask(t, p, "remind me by web push at 8pm to water the plants")
+	got := ask(t, p, "remind me in email at 8pm to water the plants")
 	if got.reminder != nil {
 		t.Fatalf("Pilot saved it elsewhere unasked: %+v", got.reminder)
 	}
 	if len(got.choices) < 2 {
 		t.Fatalf("Pilot offered no choices; it said: %s", got.text)
+	}
+	if !strings.Contains(got.text, "not available") || strings.Contains(got.text, "admin") || strings.Contains(got.text, "Settings") {
+		t.Errorf("Pilot did not say plainly that email is not available: %s", got.text)
 	}
 }

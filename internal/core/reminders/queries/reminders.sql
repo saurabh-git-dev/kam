@@ -87,8 +87,8 @@ ON CONFLICT (reminder_id,due_at) DO NOTHING
 RETURNING id;
 
 -- name: ShownChannels :many
--- Of these channels, those this kam shows, whether or not the person can use them now.
-SELECT provider FROM notification_providers WHERE NOT hidden AND NOT keeps AND provider=ANY(sqlc.arg(kinds)::text[]) ORDER BY provider;
+-- Of these channels, those this kam shows, whether or not the person can use them now, and whether they are switched on.
+SELECT provider,enabled FROM notification_providers WHERE NOT hidden AND NOT keeps AND provider=ANY(sqlc.arg(kinds)::text[]) ORDER BY provider;
 
 -- name: UsableChannels :many
 -- Of these channels, those the person can get messages in now: switched on, and with their account where the channel

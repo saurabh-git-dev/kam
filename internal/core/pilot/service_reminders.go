@@ -20,6 +20,22 @@ import (
 // ReminderCategory is the category of a Pilot reminder's chat and of its requests.
 const ReminderCategory = "reminder"
 
+// ReminderChannels is what a private question's context says of the channels this person's reminders can go to, or
+// "" when Pilot can't change their reminders.
+func (s Service) ReminderChannels(ctx context.Context, person uuid.UUID) (string, error) {
+	if s.Reminders == nil {
+		return "", nil
+	}
+	if may, err := s.Reminders.May(ctx, person, "reminders.write"); err != nil || !may {
+		return "", err
+	}
+	list, err := s.Reminders.Channels(ctx, person)
+	if err != nil {
+		return "", err
+	}
+	return assistant.ReminderChannels(list), nil
+}
+
 // RunReminder runs a person's own Pilot reminder: a fresh turn in the reminder's chat, made on its first run, with
 // the person's access as it is now. The model reads the prompt, not earlier runs. It may read and suggest, never
 // change anything: the person applies what it suggests. It is billed to the person like a chat.

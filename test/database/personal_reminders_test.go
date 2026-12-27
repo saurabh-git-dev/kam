@@ -281,8 +281,11 @@ func TestReminderDeliveries(t *testing.T) {
 		t.Error("a channel the person has no account in was taken")
 	}
 	s.Reach = func(_ context.Context, kind string, _ uuid.UUID) (string, error) {
-		if kind == "web" {
+		switch {
+		case kind == "web":
 			return "You have no browser set up for push notifications.", nil
+		case kind == "email" && !emailReady:
+			return "Email is currently not available.", nil
 		}
 		return "", nil
 	}
@@ -291,12 +294,39 @@ func TestReminderDeliveries(t *testing.T) {
 	if !errors.As(err, &refusal) || !strings.HasPrefix(refusal.Detail, "You have no browser") || !slices.Equal(refusal.Instead, []string{"email"}) {
 		t.Fatalf("a channel that can't reach the person: %+v %v", refusal, err)
 	}
+	// Of several named, one that can't reach the person refuses them all and offers the others that can.
+	_, err = s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "No push", Body: "x", Schedule: schedule, Channels: []string{"email", "web"}})
+	if !errors.As(err, &refusal) || !strings.HasPrefix(refusal.Detail, "You have no browser") || !slices.Equal(refusal.Instead, []string{"email"}) ||
+		!strings.Contains(refusal.Detail, "It can go to Email instead, or to the inbox alone.") {
+		t.Fatalf("one of several: %+v %v", refusal, err)
+	}
+	// A channel that isn't there, by whatever word was asked for.
+	_, err = s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "No push", Body: "x", Schedule: schedule, Channels: []string{"fax"}})
+	if !errors.As(err, &refusal) || !strings.HasPrefix(refusal.Detail, "Reminders can't be sent by fax. Nothing was saved.") {
+		t.Fatalf("an unknown channel: %+v %v", refusal, err)
+	}
+	// One that isn't available in this server, with nothing else that reaches the person: the inbox alone.
+	emailReady = false
+	_, err = s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "No push", Body: "x", Schedule: schedule, Channels: []string{"email"}})
+	if !errors.As(err, &refusal) || refusal.Detail != "Email is currently not available. Nothing was saved. It can still go to the inbox alone." || len(refusal.Instead) != 0 {
+		t.Fatalf("a channel not available: %+v %v", refusal, err)
+	}
+	list, err := s.Channels(ctx, person)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, one := range list {
+		if one.Key == "email" && (one.Available || one.Default || !slices.Equal(one.Words, []string{"mail"})) || one.Key == "web" && !one.Available {
+			t.Fatalf("channels while email is not available: %+v", list)
+		}
+	}
+	emailReady = true
 	var saved int
 	if err := db.QueryRow(ctx, `SELECT count(*) FROM reminders WHERE person_id=$1 AND title='No push'`, person).Scan(&saved); err != nil || saved != 0 {
 		t.Fatalf("a refused reminder was saved: %d %v", saved, err)
 	}
 	// The list of channels has the one that can't reach the person too, with why, and not as a default.
-	list, err := s.Channels(ctx, person)
+	list, err = s.Channels(ctx, person)
 	if err != nil {
 		t.Fatal(err)
 	}

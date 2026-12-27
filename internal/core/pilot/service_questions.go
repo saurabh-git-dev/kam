@@ -90,7 +90,11 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		return nil, err
 	}
 	// Suggestions need their card, which the surface does not have. The person can go on in kam.
-	place := assistant.Elsewhere(question.Where.Name) + a.Web.Context() + a.Outside.Context()
+	channels, err := s.ReminderChannels(ctx, person.ID)
+	if err != nil {
+		return nil, err
+	}
+	place := assistant.Elsewhere(question.Where.Name) + a.Web.Context() + a.Outside.Context() + channels
 	a.History = append(earlier, assistant.Question(text, s.Today(ctx, person.ID), person.Name, names, nil, place, nil))
 	return func(ctx context.Context) {
 		ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)

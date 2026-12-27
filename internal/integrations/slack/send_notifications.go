@@ -34,7 +34,7 @@ const (
 
 // Channel is Slack as a notification channel: a direct message per item, sent right away after changes settle for a
 // while, to people who linked their Slack account and want its messages.
-var Channel = notify.Channel{Name: "Slack", NeedsAccount: true,
+var Channel = notify.Channel{Name: "Slack", Words: []string{"DM", "Slack message"}, NeedsAccount: true,
 	// Slack shows a message to one person alone in a channel, but drops it when the app reloads: no OnlyMeKept.
 	Can:      []notify.Capability{notify.Notes, notify.Place, notify.Thread, notify.Mention, notify.OnlyMe, notify.Actions, notify.Update, notify.RichText},
 	Timing:   notify.Timing{Gather: 30 * time.Second, Bundle: notify.Item, Digests: []string{notify.EveryDay, notify.EveryWeek}},

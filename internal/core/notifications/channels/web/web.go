@@ -34,7 +34,7 @@ type Push interface {
 // noteAttempts is how often a note is pushed before it is dropped.
 const noteAttempts = 3
 
-var Channel = notify.Channel{Name: "Web push",
+var Channel = notify.Channel{Name: "Web push", Words: []string{"push", "push notification", "browser"},
 	Can:      []notify.Capability{notify.Notes},
 	Timing:   notify.Timing{Gather: 10 * time.Second, Bundle: notify.All, Expire: 2 * time.Minute},
 	Defaults: []notify.Rule{{Events: []string{"mention watched", "due_reminder", "overdue_reminder", "due date"}}},

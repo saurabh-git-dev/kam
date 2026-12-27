@@ -19,6 +19,9 @@ import (
 // Channel is what a channel declares. Its key is the kind it implements the point as.
 type Channel struct {
 	Name string
+	// Words are other words people use for it, such as push for web push, so that a request in their own words finds
+	// the channel.
+	Words []string
 	// Can are the capabilities it has. Core asks it for nothing else.
 	Can []Capability
 	// NeedsAccount: only people with an account there, which the provider keeps in notification_accounts, hear of
@@ -33,7 +36,7 @@ type Channel struct {
 	// Ready says whether the channel is set up in this kam, such as a connected workspace. Nil is always ready.
 	Ready func(p *provider.Plug) func(ctx context.Context) (bool, error)
 	// Reaches, when set, says why the channel can't reach the person now, in words for them with what to do about it,
-	// such as "You have no browser set up for push notifications.", or "" when it can. Core asks it after its own
+	// such as "Push isn't turned on in any of your browsers.", or "" when it can. Core asks it after its own
 	// checks: the channel is switched on and set up, and the person has their account there where it needs one.
 	Reaches func(p *provider.Plug) func(ctx context.Context, person uuid.UUID) (string, error)
 	// Send sends one batch and says how it went. Nil for a channel that core delivers itself, such as the inbox.
