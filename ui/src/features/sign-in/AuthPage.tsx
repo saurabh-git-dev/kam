@@ -53,7 +53,7 @@ export function AuthPage({
                     </header>
                     {children}
                 </section>
-                <PoweredBy />
+                <PoweredBy className="opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100" />
             </div>
         </main>
     )
