@@ -284,6 +284,9 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	if got.Links[0].URL != address+"/team/app/src/branch/feature/tst-3_panel" || got.Links[1].URL != address+"/team/app/commit/"+hash || len(got.Activity) != 4 {
 		t.Fatalf("refs %+v %+v", got.Links, got.Activity)
 	}
+	if n := count("SELECT count(*) FROM item_activities a JOIN code_host_objects o ON o.id=a.code_object_id WHERE a.via='mention' AND a.new_value='linked' AND o.ref=$1", hash); n != 1 {
+		t.Fatalf("a commit pushed twice is in the history %d times", n)
+	}
 	want("colleague", 2)
 	item := "/projects/TST/items/" + items[2].String() + "/development"
 	ref := `{"host":"` + made.ID + `","repositoryId":70,"kind":"commit","ref":"` + hash + `"}`

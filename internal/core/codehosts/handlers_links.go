@@ -251,7 +251,10 @@ func (view *CodeHostView) collect(rows []queries.ItemCodeLinksRow, events []quer
 		}
 		address := view.account.RefURL(path, row.Kind, row.Ref)
 		view.Links = append(view.Links, DevelopmentLink{Host: host, HostKind: view.Kind, RepositoryID: row.RepositoryID, Repository: path, Kind: row.Kind, Ref: row.Ref, Title: row.Title, State: "open", URL: address})
-		// They have no history of their own, so the ID is only for the page.
+		if row.Noted {
+			continue
+		}
+		// Linked before links were kept in the history, so the ID is only for the page.
 		activity = append(activity, DevelopmentEvent{ID: int64(-1 - i), At: row.At, Linked: true, Automatic: true,
 			RepositoryID: row.RepositoryID, Kind: row.Kind, Title: row.Title, Name: view.Name, Repository: path, URL: address, Host: host, HostKind: view.Kind, Ref: row.Ref})
 	}

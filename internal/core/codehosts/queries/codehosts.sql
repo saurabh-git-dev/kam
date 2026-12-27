@@ -94,14 +94,17 @@ WHERE a.field='code' AND p.key=sqlc.arg(key)::text
 ORDER BY a.at DESC,a.id DESC;
 
 -- name: ItemCodeRefs :many
-SELECT h.id AS host_id,r.repository_id,r.kind,r.ref,r.title,l.at
+-- noted says the link has its own history; those linked before it was kept have none.
+SELECT h.id AS host_id,r.repository_id,r.kind,r.ref,r.title,l.at,
+ EXISTS(SELECT 1 FROM item_activities a WHERE a.item_id=l.item_id AND a.code_object_id=r.id AND a.field='code')::boolean AS noted
 FROM item_code_links l JOIN code_host_objects r ON r.id=l.object_id AND r.number IS NULL JOIN code_hosts h ON h.id::text=r.host
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY l.at DESC,r.kind,r.ref LIMIT 100;
 
--- name: AddCodeRef :exec
+-- name: AddCodeRef :many
+-- Gives back only the links that are new: one already there, or hidden by hand, stays as it is.
 WITH object AS (
  INSERT INTO code_host_objects(host,repository_id,kind,ref,title)
  VALUES (sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(ref)::text,sqlc.arg(title)::text)
@@ -116,7 +119,8 @@ WHERE w.number=ANY(sqlc.arg(numbers)::bigint[])
   AND r.repository_id=sqlc.arg(repository_id)::bigint
   AND CASE sqlc.arg(kind)::text WHEN 'branch' THEN r.link_branches WHEN 'commit' THEN r.link_commits ELSE false END)
  AND p.archived_at IS NULL
-ON CONFLICT DO NOTHING;
+ON CONFLICT DO NOTHING
+RETURNING item_id,object_id;
 
 -- name: RemoveCodeBranch :exec
 DELETE FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND kind='branch' AND ref=$3;

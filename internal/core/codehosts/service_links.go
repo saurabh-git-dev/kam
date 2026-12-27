@@ -10,6 +10,7 @@ import (
 
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/codehosts/queries"
+	"kam/internal/core/items"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -65,8 +66,20 @@ func SaveCodeEvent(ctx context.Context, tx pgx.Tx, row queries.CodeHost, event c
 		if len(refs) == 0 {
 			return nil
 		}
-		return q.AddCodeRef(ctx, queries.AddCodeRefParams{Host: row.ID.String(), RepositoryID: source.RepositoryID,
+		added, err := q.AddCodeRef(ctx, queries.AddCodeRefParams{Host: row.ID.String(), RepositoryID: source.RepositoryID,
 			Kind: kind, Ref: ref, Title: storedTitle(title), Refs: refs, Numbers: numbers})
+		if err != nil || len(added) == 0 {
+			return err
+		}
+		bot, err := q.HostBot(ctx, row.ID.String())
+		if err != nil {
+			return err
+		}
+		change := items.CodeChange{Actor: bot, ObjectID: added[0].ObjectID, Via: "mention"}
+		for _, one := range added {
+			change.Items, change.Changes = append(change.Items, one.ItemID), append(change.Changes, "linked")
+		}
+		return items.NoteCodeChanges(ctx, tx, change)
 	}
 	if branch := event.Branch; branch != "" && len(branch) <= 255 {
 		if event.Gone {
