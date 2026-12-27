@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 	"time"
@@ -17,24 +19,36 @@ import (
 func TestGitLabAddresses(t *testing.T) {
 	const start = "https://example.com/gitlab"
 	g := gitlab{outside.Service{URL: start}}
+	const sha = "0123456789abcdef0123456789abcdef01234567"
 	for typed, want := range map[string]struct {
 		path, kind string
 		number     int64
+		ref        string
 	}{
-		start + "/group/sub/project/-/merge_requests/12/diffs?x=1#n": {"group/sub/project", codehost.PullRequest, -12},
-		start + "/group/project/-/issues/3":                          {"group/project", codehost.Issue, 3},
-		start + "/group/project/-/work_items/3":                      {"group/project", codehost.Issue, 3},
-		"https://example.com/group/project/-/issues/3":               {},
-		"https://example.org/gitlab/group/project/-/issues/3":        {},
-		"https://me@example.com/gitlab/group/project/-/issues/3":     {},
-		start + "/group/../project/-/issues/3":                       {},
-		start + "/group%2Fproject%3F/-/issues/3":                     {},
-		start + "/project/-/issues/3":                                {},
-		start + "/group/project/-/pipelines/3":                       {},
+		start + "/group/sub/project/-/merge_requests/12/diffs?x=1#n":      {"group/sub/project", codehost.PullRequest, -12, ""},
+		start + "/group/project/-/issues/3":                               {"group/project", codehost.Issue, 3, ""},
+		start + "/group/project/-/work_items/3":                           {"group/project", codehost.Issue, 3, ""},
+		start + "/group/sub/project/-/commit/" + sha + "?view=inline":     {"group/sub/project", codehost.Commit, 0, sha},
+		start + "/group/project/-/commit/0123ABC/":                        {"group/project", codehost.Commit, 0, "0123abc"},
+		start + "/group/project/-/tree/main":                              {"group/project", codehost.Branch, 0, "main"},
+		start + "/group/project/-/tree/feature/panel/src/?ref_type=heads": {"group/project", codehost.Branch, 0, "feature/panel/src"},
+		start + "/group/project/-/tree/fix%23a":                           {"group/project", codehost.Branch, 0, "fix#a"},
+		start + "/group/project/-/tree/a/../b":                            {},
+		start + "/group/project/-/tree/":                                  {},
+		start + "/group/project/-/commit/xyz1234":                         {},
+		start + "/group/project/-/commits/main":                           {},
+		"https://example.com/group/project/-/issues/3":                    {},
+		"https://example.org/gitlab/group/project/-/issues/3":             {},
+		"https://me@example.com/gitlab/group/project/-/issues/3":          {},
+		start + "/group/../project/-/issues/3":                            {},
+		start + "/group/../project/-/tree/main":                           {},
+		start + "/group%2Fproject%3F/-/issues/3":                          {},
+		start + "/project/-/issues/3":                                     {},
+		start + "/group/project/-/pipelines/3":                            {},
 	} {
-		path, kind, number, _, ok := g.ParseURL(typed)
-		if path != want.path || kind != want.kind || number != want.number || ok != (want.path != "") {
-			t.Errorf("%s: %q %q %d %t", typed, path, kind, number, ok)
+		path, kind, number, ref, ok := g.ParseURL(typed)
+		if path != want.path || kind != want.kind || number != want.number || ref != want.ref || ok != (want.path != "") {
+			t.Errorf("%s: %q %q %d %q %t", typed, path, kind, number, ref, ok)
 		}
 	}
 	for got, want := range map[string]string{
@@ -45,6 +59,44 @@ func TestGitLabAddresses(t *testing.T) {
 	} {
 		if got != want {
 			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+}
+
+func TestGitLabFindRef(t *testing.T) {
+	const sha = "0123456789abcdef0123456789abcdef01234567"
+	var asked []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.EscapedPath())
+		switch r.URL.EscapedPath() {
+		case "/api/v4/projects/group%2Fapp":
+			fmt.Fprint(w, `{"id":80,"path_with_namespace":"group/app"}`)
+		case "/api/v4/projects/80/repository/branches/feature%2Fpanel":
+			fmt.Fprint(w, `{"name":"feature/panel"}`)
+		case "/api/v4/projects/80/repository/commits/0123abc":
+			fmt.Fprint(w, `{"id":"`+sha+`","message":"Add the panel"}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	g := gitlab{outside.Service{URL: server.URL}}
+	repo, found, err := g.FindRef(t.Context(), "group/app", codehost.Branch, "feature/panel/src")
+	if err != nil || repo.ID != 80 || found != (codehost.Ref{Kind: codehost.Branch, Name: "feature/panel"}) ||
+		asked[1] != "/api/v4/projects/80/repository/branches/feature%2Fpanel%2Fsrc" {
+		t.Fatalf("branch: %+v %+v %v after %q", repo, found, err, asked)
+	}
+	if _, found, err := g.FindRef(t.Context(), "group/app", codehost.Commit, "0123abc"); err != nil ||
+		found != (codehost.Ref{Kind: codehost.Commit, Name: sha, Message: "Add the panel"}) {
+		t.Fatalf("commit: %+v %v", found, err)
+	}
+	for _, missing := range []struct{ path, kind, ref string }{
+		{"group/app", codehost.Commit, "fff0000"},
+		{"group/app", codehost.Branch, "gone/x"},
+		{"group/other", codehost.Branch, "main"},
+	} {
+		if _, _, err := g.FindRef(t.Context(), missing.path, missing.kind, missing.ref); !errors.Is(err, codehost.ErrHidden) {
+			t.Errorf("%+v: %v", missing, err)
 		}
 	}
 }

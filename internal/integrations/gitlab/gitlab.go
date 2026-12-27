@@ -364,18 +364,29 @@ func (g gitlab) Event(header http.Header, body []byte, secret string) (codehost.
 }
 
 // New versions open issues under work_items too.
-var gitlabSubjectPath = regexp.MustCompile(`^/((?:[A-Za-z0-9._-]+/)+[A-Za-z0-9._-]+)/-/(merge_requests|issues|work_items)/([1-9][0-9]{0,8})(?:/.*)?$`)
+var (
+	gitlabSubjectPath = regexp.MustCompile(`^/((?:[A-Za-z0-9._-]+/)+[A-Za-z0-9._-]+)/-/(merge_requests|issues|work_items)/([1-9][0-9]{0,8})(?:/.*)?$`)
+	gitlabRefPath     = regexp.MustCompile(`^/((?:[A-Za-z0-9._-]+/)+[A-Za-z0-9._-]+)/-/(commit/([0-9a-fA-F]{7,64})/?|tree/(.{1,1000}?)/?)$`)
+)
 
 func (g gitlab) ParseURL(typed string) (path, kind string, number int64, ref string, ok bool) {
 	rest, inside := codehost.Below(g.service.URL, typed)
-	match := gitlabSubjectPath.FindStringSubmatch(rest)
-	if !inside || match == nil {
+	if !inside {
 		return "", "", 0, "", false
 	}
-	for one := range strings.SplitSeq(match[1], "/") {
-		if strings.Trim(one, ".") == "" {
+	if match := gitlabRefPath.FindStringSubmatch(rest); match != nil {
+		kind, ref = codehost.Branch, match[4]
+		if match[3] != "" {
+			kind, ref = codehost.Commit, strings.ToLower(match[3])
+		}
+		if !plainParts(match[1]) || !plainParts(ref) {
 			return "", "", 0, "", false
 		}
+		return match[1], kind, 0, ref, true
+	}
+	match := gitlabSubjectPath.FindStringSubmatch(rest)
+	if match == nil || !plainParts(match[1]) {
+		return "", "", 0, "", false
 	}
 	number, err := strconv.ParseInt(match[3], 10, 64)
 	kind = codehost.Issue
@@ -383,6 +394,16 @@ func (g gitlab) ParseURL(typed string) (path, kind string, number int64, ref str
 		kind = codehost.PullRequest
 	}
 	return match[1], kind, codehost.Signed(kind, number), "", err == nil
+}
+
+// plainParts reports whether no part of a path is empty or only dots.
+func plainParts(path string) bool {
+	for one := range strings.SplitSeq(path, "/") {
+		if strings.Trim(one, ".") == "" {
+			return false
+		}
+	}
+	return true
 }
 
 func (g gitlab) FindRef(ctx context.Context, path, kind, ref string) (codehost.Repository, codehost.Ref, error) {
