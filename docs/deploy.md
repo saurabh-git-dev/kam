@@ -246,7 +246,7 @@ docker compose --env-file .env -f deploy/compose.yaml exec kam kam enable passwo
 ```
 
 People sign in with a password by default. Add Google, GitHub or any OpenID Connect provider under
-**Settings → Sign-in methods**. The return address the form shows is under `KAM_ORIGIN`.
+**Settings → Sign-in & 2FA**. The return address the form shows is under `KAM_ORIGIN`.
 
 ## Database, migrations and backups
 

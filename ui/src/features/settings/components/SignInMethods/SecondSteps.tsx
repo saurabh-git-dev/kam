@@ -1,30 +1,18 @@
+import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import type { useRules } from "../../hooks/useSettings"
 import { SwitchRow } from "../Kit/Inputs"
+import { Section } from "../Kit/Layout"
 import { Listed, Switches } from "../Kit/Lists"
 import { productName } from "../../../../shared/lib/product"
 
+/** The second steps that exist, and who has to use one. */
 export function SecondSteps({ rules, change, set }: ReturnType<typeof useRules>) {
     return (
-        <>
-            <Switches className="mb-5">
-                <Listed list={rules}>
-                    {(data) => (
-                        <SwitchRow
-                            name="Username and password"
-                            about="For accounts that were added here."
-                            checked={data.passwordLogin}
-                            disabled={change.isPending}
-                            onChange={(passwordLogin) => set({ passwordLogin })}
-                        />
-                    )}
-                </Listed>
-            </Switches>
-            <h3 className="mb-1 font-semibold">Second steps</h3>
-            <p className="mb-3 text-muted">
-                What people can use after their password. Each person chooses one or more. Who has
-                to use one is under General.
-            </p>
+        <Section
+            title="2FA"
+            about="What people can use as a second step after their password. Each person chooses one or more."
+        >
             <Switches className="mb-5">
                 <Listed list={rules}>
                     {(data) => (
@@ -64,7 +52,42 @@ export function SecondSteps({ rules, change, set }: ReturnType<typeof useRules>)
                     )}
                 </Listed>
             </Switches>
+            <h3 className="mb-3 font-semibold">Who has to use one</h3>
+            <Switches className="mb-5">
+                <Listed list={rules}>
+                    {(data) => (
+                        <>
+                            <SwitchRow
+                                name="Two-step sign-in for everyone with a password, except Root"
+                                about="People set it up at their next sign-in. Those who use a provider are not asked. Root has its own switch below."
+                                checked={data.twoStepRequired}
+                                disabled={change.isPending}
+                                onChange={(twoStepRequired) => set({ twoStepRequired })}
+                            />
+                            <SwitchRow
+                                name="Two-step sign-in for Root"
+                                about="Root can do everything. When this is off, a Root’s password alone opens all of it."
+                                checked={data.rootTwoStep}
+                                disabled={change.isPending}
+                                onChange={(rootTwoStep) =>
+                                    rootTwoStep
+                                        ? set({ rootTwoStep })
+                                        : confirm(
+                                              {
+                                                  title: "Turn off two-step sign-in for Root?",
+                                                  about: "Root can do everything. A Root’s password alone will open all of it.",
+                                                  action: "Turn off",
+                                                  danger: true,
+                                              },
+                                              () => set({ rootTwoStep }),
+                                          )
+                                }
+                            />
+                        </>
+                    )}
+                </Listed>
+            </Switches>
             <ErrorText error={change.error} />
-        </>
+        </Section>
     )
 }

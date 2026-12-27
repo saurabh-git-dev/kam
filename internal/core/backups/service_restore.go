@@ -32,7 +32,7 @@ type Warning struct {
 	Off    string `json:"off,omitempty" enum:"providers,passkeys,twoStep"`
 }
 
-const turnOnAgain = "Turn it on again under Settings → Sign-in methods"
+const turnOnAgain = "Turn it on again under Settings → Sign-in & 2FA"
 
 // Check compares a backup with this server and says what will not work here, before anything changes. Only what
 // really differs from this server is named: a restore of the same server's data says nothing.
@@ -76,7 +76,7 @@ func (s Service) signIn(m Manifest) []Warning {
 			names[i] = p.Name
 		}
 		warnings = append(warnings, Warning{Kind: "provider", Off: "providers", Text: fmt.Sprintf(
-			"Sign-in with %s sends people back to %s, and this server is %s, so "+product.Name+" turns these providers off for now. Add %s to the allowed redirect addresses at each provider, then turn them on again under Settings → Sign-in methods. Until then people sign in with a password; Root's always works.",
+			"Sign-in with %s sends people back to %s, and this server is %s, so "+product.Name+" turns these providers off for now. Add %s to the allowed redirect addresses at each provider, then turn them on again under Settings → Sign-in & 2FA. Until then people sign in with a password; Root's always works.",
 			joinNames(names), oldOrigin, newOrigin, newOrigin)})
 	}
 	if oldHost, newHost := hostname(m.Origin), hostname(s.Origin); m.SignIn.Passkeys > 0 && oldHost != "" && oldHost != newHost {

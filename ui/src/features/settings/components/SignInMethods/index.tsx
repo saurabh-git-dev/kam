@@ -10,13 +10,15 @@ import {
     DropdownMenuTrigger,
 } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
+import { ErrorText } from "../../../../shared/components/ErrorText"
 import { listProvidersOptions } from "../../../../shared/api/hooks/settings"
 import { count, useRules } from "../../hooks/useSettings"
 import { LastErrorNote } from "../../LastError"
 import { PausedSignIn } from "../../PausedSignIn"
 import { Popup } from "../Kit/Dialog"
-import { Section, Steps } from "../Kit/Layout"
-import { Aside, List, Listed, RowButton, RowText } from "../Kit/Lists"
+import { Section } from "../Kit/Layout"
+import { SwitchRow } from "../Kit/Inputs"
+import { Aside, List, Listed, RowButton, RowText, Switches } from "../Kit/Lists"
 import { EditProvider } from "./EditProvider"
 import { signIn, signIns } from "../../../../providers/registry"
 import { newProvider } from "./providerKinds"
@@ -27,83 +29,89 @@ export function SignInMethods() {
     const rulesState = useRules()
     const list = useQuery(listProvidersOptions())
     const [open, setOpen] = useState<SignInProvider | null>(null)
+    const { rules, change, set } = rulesState
     return (
-        <Section
-            title="Sign-in methods"
-            about="How people get in: with a password, or through a provider such as Google, GitHub or Keycloak. One way has to stay on."
-            action={
-                <DropdownMenu>
-                    <DropdownMenuTrigger className={buttonVariants()}>
-                        <Plus size={15} /> Add provider
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-52">
-                        {signIns.map(({ kind, name, Mark }) => (
-                            <DropdownMenuItem key={kind} onClick={() => setOpen(newProvider(kind))}>
-                                <Mark size={16} />
-                                {name}
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            }
-        >
-            <PausedSignIn />
-            <SecondSteps {...rulesState} />
-            <h3 className="mb-3 font-semibold">Providers</h3>
-            <Listed list={list}>
-                {(data) =>
-                    data.providers.length ? (
-                        <List label="Providers">
-                            {data.providers.map((one) => (
-                                <RowButton key={one.id} onClick={() => setOpen(one)}>
-                                    <RowText
-                                        title={one.name}
-                                        about={
-                                            signIn(one.kind)?.open
-                                                ? one.issuer
-                                                : one.onlyFrom ||
-                                                  `Only people who are in ${productName} already`
-                                        }
-                                    />
-                                    <LastErrorNote of={["sign-in:" + one.id]} />
-                                    <Aside>{count(one.people, "person", "people")}</Aside>
-                                    <Badge variant={one.enabled ? "secondary" : "outline"}>
-                                        {one.enabled ? "On" : "Off"}
-                                    </Badge>
-                                </RowButton>
+        <>
+            <Section
+                title="Sign-in methods"
+                about="How people get in: with a password, or through a provider such as Google, GitHub or Keycloak. One way has to stay on."
+                action={
+                    <DropdownMenu>
+                        <DropdownMenuTrigger className={buttonVariants()}>
+                            <Plus size={15} /> Add provider
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                            {signIns.map(({ kind, name, Mark }) => (
+                                <DropdownMenuItem
+                                    key={kind}
+                                    onClick={() => setOpen(newProvider(kind))}
+                                >
+                                    <Mark size={16} />
+                                    {name}
+                                </DropdownMenuItem>
                             ))}
-                        </List>
-                    ) : (
-                        <Steps
-                            label="Add single sign-on"
-                            steps={[
-                                {
-                                    title: "Choose Add provider",
-                                    about: "Google, GitHub, or any provider with OpenID Connect such as Keycloak.",
-                                },
-                                {
-                                    title: "Create an app there",
-                                    about: "The dialog shows where, and the addresses to give it.",
-                                },
-                                {
-                                    title: `Copy its client ID and secret into ${productName}`,
-                                    about: `${productName} tests them when it saves.`,
-                                },
-                            ]}
-                        />
-                    )
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 }
-            </Listed>
-            <Popup wide value={open} onClose={() => setOpen(null)}>
-                {(one) => (
-                    <EditProvider
-                        key={one.id + one.kind}
-                        provider={one}
-                        redirectUrl={list.data?.redirectUrls[one.kind] ?? ""}
-                        onClose={() => setOpen(null)}
-                    />
-                )}
-            </Popup>
-        </Section>
+            >
+                <PausedSignIn />
+                <Switches className="mb-5">
+                    <Listed list={rules}>
+                        {(data) => (
+                            <SwitchRow
+                                name="Username and password"
+                                about="For accounts that were added here."
+                                checked={data.passwordLogin}
+                                disabled={change.isPending}
+                                onChange={(passwordLogin) => set({ passwordLogin })}
+                            />
+                        )}
+                    </Listed>
+                </Switches>
+                <ErrorText error={change.error} />
+                <Listed list={list}>
+                    {(data) =>
+                        data.providers.length ? (
+                            <>
+                                <h3 className="mb-3 font-semibold">Providers</h3>
+                                <List label="Providers">
+                                    {data.providers.map((one) => (
+                                        <RowButton key={one.id} onClick={() => setOpen(one)}>
+                                            <RowText
+                                                title={one.name}
+                                                about={
+                                                    signIn(one.kind)?.open
+                                                        ? one.issuer
+                                                        : one.onlyFrom ||
+                                                          `Only people who are in ${productName} already`
+                                                }
+                                            />
+                                            <LastErrorNote of={["sign-in:" + one.id]} />
+                                            <Aside>{count(one.people, "person", "people")}</Aside>
+                                            <Badge variant={one.enabled ? "secondary" : "outline"}>
+                                                {one.enabled ? "On" : "Off"}
+                                            </Badge>
+                                        </RowButton>
+                                    ))}
+                                </List>
+                            </>
+                        ) : null
+                    }
+                </Listed>
+                <Popup wide value={open} onClose={() => setOpen(null)}>
+                    {(one) => (
+                        <EditProvider
+                            key={one.id + one.kind}
+                            provider={one}
+                            redirectUrl={list.data?.redirectUrls[one.kind] ?? ""}
+                            onClose={() => setOpen(null)}
+                        />
+                    )}
+                </Popup>
+            </Section>
+            <div className="mt-10">
+                <SecondSteps {...rulesState} />
+            </div>
+        </>
     )
 }

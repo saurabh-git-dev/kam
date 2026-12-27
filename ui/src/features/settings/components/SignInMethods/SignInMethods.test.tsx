@@ -42,7 +42,7 @@ const button = (name: string) => screen.getByRole("button", { name, hidden: true
 
 afterEach(() => vi.restoreAllMocks())
 
-describe("Sign-in methods", () => {
+describe("Sign-in & 2FA", () => {
     it("lists the providers, with no summary above", () => {
         renderSettings(<SignInMethods />, {
             known: [
@@ -56,15 +56,18 @@ describe("Sign-in methods", () => {
         ).toHaveLength(2)
     })
 
-    it("shows the steps to add single sign-on while there is no provider", () => {
+    it("has two parts, and no list of providers while there is none", () => {
         renderSettings(<SignInMethods />, {
             known: [
                 [showRulesOptions().queryKey, rules],
                 [listProvidersOptions().queryKey, providers([])],
             ],
         })
-        const steps = screen.getByRole("list", { name: "Add single sign-on" })
-        expect(within(steps).getAllByRole("listitem")).toHaveLength(3)
+        expect(screen.getByRole("region", { name: "Sign-in methods" })).toBeTruthy()
+        const second = screen.getByRole("region", { name: "2FA" })
+        expect(within(second).getByRole("switch", { name: /Authenticator app/ })).toBeTruthy()
+        expect(screen.queryByRole("list", { name: "Providers" })).toBeNull()
+        expect(screen.queryByText("Providers")).toBeNull()
     })
 
     it("turns password sign-in off with the rules it has", async () => {
@@ -78,6 +81,21 @@ describe("Sign-in methods", () => {
         await userEvent.click(screen.getByRole("switch", { name: /Username and password/ }))
         await waitFor(() =>
             expect(save).toHaveBeenCalledWith({ body: { ...rules, passwordLogin: false } }),
+        )
+    })
+
+    it("requires a second step for everyone with a password", async () => {
+        const save = vi.spyOn(settingsApi, "saveRules").mockResolvedValue(undefined as never)
+        renderSettings(<SignInMethods />, {
+            known: [
+                [showRulesOptions().queryKey, rules],
+                [listProvidersOptions().queryKey, providers([])],
+            ],
+        })
+        expect(screen.getByRole("switch", { name: /Two-step sign-in for Root/ })).toBeTruthy()
+        await userEvent.click(screen.getByRole("switch", { name: /for everyone with a password/ }))
+        await waitFor(() =>
+            expect(save).toHaveBeenCalledWith({ body: { ...rules, twoStepRequired: true } }),
         )
     })
 

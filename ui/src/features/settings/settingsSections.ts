@@ -19,7 +19,7 @@ export const settingsSections = [
     ["general", "General", "*", "People and access"],
     ["people", "People", "people.manage", "People and access"],
     ["roles", "Roles", "roles.manage", "People and access"],
-    ["sign-in", "Sign-in methods", "*", "People and access"],
+    ["sign-in", "Sign-in & 2FA", "*", "People and access"],
     ["pilot", "Pilot settings", "ai.manage", "Pilot and AI"],
     ["pilot-usage", "Pilot usage", "ai.manage", "Pilot and AI"],
     ["ai-usage", "AI usage", "ai.manage", "Pilot and AI"],

@@ -97,7 +97,7 @@ func ProviderIssuer(ctx context.Context, db queries.DBTX, name string) (string, 
 		names[i] = p.Name
 	}
 	if len(providers) == 0 {
-		return "", errors.New("no sign-in provider is turned on. Add one under Settings → Sign-in methods")
+		return "", errors.New("no sign-in provider is turned on. Add one under Settings → Sign-in & 2FA")
 	}
 	return "", fmt.Errorf("name the sign-in provider after the subject, one of: %s", strings.Join(names, ", "))
 }

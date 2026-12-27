@@ -627,7 +627,7 @@ a restore of the same server's data warns about nothing. A backup with database 
 doesn't know stops the restore, and the message names the version that made it. When the address
 of kam is different, sign-in providers (which send people back to the old address) and passkeys (which belong to the old
 host name) are turned off for now; so is two-step sign-in when Root gets codes by email and this server has no email.
-They are kept, Root's password always works, and **Settings → Sign-in methods** turns each on again once the address,
+They are kept, Root's password always works, and **Settings → Sign-in & 2FA** turns each on again once the address,
 keys or email are right. Slack, GitHub and webhook addresses, email that stops, and files that the file storage here
 does not have are only named. The restore runs in one transaction, so when anything fails the data that was there stays.
 Files are not copied back: point `KAM_S3_*` at the storage that has them, such as the file backup.
@@ -679,7 +679,7 @@ lifecycle rule expires them. Other S3-compatible stores:
 #### Two-step sign-in
 
 People with a password can add one or more second steps under **Settings → Sign-in and security**, and choose which one kam asks for first. Root
-chooses which of them exist, under **Sign-in methods**:
+chooses which of them exist, under **Sign-in & 2FA**:
 
 - **Authenticator app:** a code from the phone. On at first.
 - **Passkey:** fingerprint, face, PIN or a security key. Browsers allow it only when kam has a name with HTTPS as its address, or on
@@ -688,7 +688,7 @@ chooses which of them exist, under **Sign-in methods**:
   second step, a link to reset the password by email also asks for a recovery code or a code from the app, because the mailbox alone
   would otherwise be enough.
 
-Ten recovery codes help when everything else is lost. Under **General**, Root can require a second step for everyone with a
+Ten recovery codes help when everything else is lost. On the same page, Root can require a second step for everyone with a
 password, and for Root itself. When a second step is switched off here, people who have only that one set up another
 at their next sign-in. People who sign in through a provider are not asked, because that is the provider's job.
 
@@ -700,7 +700,7 @@ apps can't be checked then.
 
 #### Single sign-on
 
-kam works with any OpenID Connect provider, and with several at once. Under **Sign-in methods**:
+kam works with any OpenID Connect provider, and with several at once. Under **Sign-in & 2FA**:
 
 1. Register kam at the provider as a confidential client with the authorization code flow and S256 PKCE. The return address is
    `<KAM_ORIGIN>/api/auth/oidc/callback`. Google and GitHub have their own: `/api/auth/google/callback` and
