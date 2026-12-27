@@ -1,22 +1,15 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { LoadingRows } from "../../shared/components/Loading"
-import { liveDefaults, playChime, type LiveSettings } from "../board/liveChanges"
-import { useLiveSettings } from "../board/useLiveChanges"
-import { inboxKeys, setLiveChangesOptions } from "../../shared/api/hooks/inbox"
+import { playChime, type LiveSettings } from "../board/liveChanges"
 import { productName } from "../../shared/lib/product"
 
-export function LiveChangeSettings({ workspace }: { workspace: string }) {
-    const settings = useLiveSettings(workspace)
-    const client = useQueryClient()
-    const save = useMutation({
-        ...setLiveChangesOptions(),
-        onSuccess: (_, next) =>
-            client.setQueryData(inboxKeys.liveChanges(workspace), next as LiveSettings),
-    })
-    if (settings.error) return <p role="alert">{settings.error.message}</p>
-    if (!settings.data) return <LoadingRows label="Loading settings for open boards" />
-    const current = { ...liveDefaults, ...settings.data }
-    const change = (part: Partial<LiveSettings>) => save.mutate({ ...current, ...part })
+export function LiveChangeSettings({
+    value: current,
+    disabled,
+    onChange: change,
+}: {
+    value: LiveSettings
+    disabled: boolean
+    onChange: (part: Partial<LiveSettings>) => void
+}) {
     return (
         <section aria-labelledby="live-changes">
             <h3 id="live-changes" className="mb-2 font-semibold">
@@ -28,7 +21,7 @@ export function LiveChangeSettings({ workspace }: { workspace: string }) {
                         type="checkbox"
                         className="mt-0.5"
                         checked={current.showOnBoard}
-                        disabled={save.isPending}
+                        disabled={disabled}
                         onChange={(e) => change({ showOnBoard: e.target.checked })}
                     />
                     <span>
@@ -46,7 +39,7 @@ export function LiveChangeSettings({ workspace }: { workspace: string }) {
                             type="checkbox"
                             className="mt-0.5"
                             checked={current.sound}
-                            disabled={save.isPending}
+                            disabled={disabled}
                             onChange={(e) => {
                                 if (e.target.checked) playChime()
                                 change({ sound: e.target.checked })
@@ -64,7 +57,7 @@ export function LiveChangeSettings({ workspace }: { workspace: string }) {
                         <select
                             aria-label="Play the sound at most every"
                             value={current.soundMinutes}
-                            disabled={save.isPending || !current.sound}
+                            disabled={disabled || !current.sound}
                             onChange={(e) => change({ soundMinutes: Number(e.target.value) })}
                         >
                             <option value={1}>1 minute</option>
@@ -73,11 +66,6 @@ export function LiveChangeSettings({ workspace }: { workspace: string }) {
                         </select>
                     </label>
                 </div>
-                {save.error && (
-                    <p role="alert" className="text-xs text-red-500">
-                        {save.error.message}
-                    </p>
-                )}
             </div>
         </section>
     )

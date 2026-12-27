@@ -55,14 +55,25 @@ export const setNotificationPlaceOptions = () =>
                 : inboxApi.resetNotificationPlace({ provider }),
     })
 
-export const setPlaceRemindersOptions = () =>
+/** Saves one place's tab of the notification settings: its rules and its reminders, each only when given. */
+export const savePlaceOptions = () =>
     mutationOptions({
-        mutationFn: ({ provider, reminders }: { provider: string; reminders: boolean }) =>
-            inboxApi.setPlaceReminders({ provider, body: { reminders } }),
+        mutationFn: async (input: { provider: string; place?: Place; reminders?: boolean }) => {
+            const { provider, place, reminders } = input
+            if (place) await inboxApi.setNotificationPlace({ provider, body: place })
+            if (reminders !== undefined)
+                await inboxApi.setPlaceReminders({ provider, body: { reminders } })
+        },
     })
 
-export const setQuietHoursOptions = () =>
-    mutationOptions({ mutationFn: (body: Quiet) => inboxApi.setQuietHours({ body }) })
+/** Saves the quiet hours and the settings for open boards, each only when given. */
+export const saveQuietOptions = () =>
+    mutationOptions({
+        mutationFn: async ({ quiet, live }: { quiet?: Quiet; live?: SetLiveChangesInput }) => {
+            if (quiet) await inboxApi.setQuietHours({ body: quiet })
+            if (live) await inboxApi.setLiveChanges({ body: live })
+        },
+    })
 
 export const snoozeNotificationsOptions = () =>
     mutationOptions({
@@ -73,11 +84,6 @@ export const liveChangesOptions = (workspace: string) =>
     queryOptions({
         queryKey: inboxKeys.liveChanges(workspace),
         queryFn: ({ signal }) => inboxApi.liveChanges({ signal }),
-    })
-
-export const setLiveChangesOptions = () =>
-    mutationOptions({
-        mutationFn: (body: SetLiveChangesInput) => inboxApi.setLiveChanges({ body }),
     })
 
 export const myWorkOptions = (workspace: string) =>

@@ -3,12 +3,20 @@ import type { ReactNode } from "react"
 import { Button } from "@kam/ui"
 import { Bell, Inbox, Plus } from "@kam/ui/icons"
 import { SlackMark } from "../../../../shared/components/PlatformMarks"
+import {
+    inboxKeys,
+    savePlaceOptions,
+    setNotificationPlaceOptions,
+} from "../../../../shared/api/hooks/inbox"
+import { useAction } from "../../../../shared/api/useAction"
 import { confirm } from "../../../../shared/lib/confirm"
+import { differs, type PlaceDraft } from "../../hooks/useNotificationDrafts"
 import type { NotificationsState } from "../../hooks/useNotifications"
-import { newRule, type Place } from "../../notificationRules"
+import { newRule } from "../../notificationRules"
 import { EmailSetup, SlackSetup, WebSetup } from "./PlaceSetup"
 import { ReminderDefault } from "./ReminderDefault"
 import { RuleCard } from "./RuleCard"
+import { SaveBar } from "./SaveBar"
 import { Advanced } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
@@ -39,11 +47,20 @@ export function PlacePanel({
     email: string
     state: NotificationsState
 }) {
-    const { provider, rules } = place
-    const { save, setup } = state
+    const { provider } = place
+    const { setup, drafts } = state
     const name = channel.name
-    const disabled = save.isPending
-    const change = (next: Place) => save.mutate({ provider, place: next })
+    const refresh = [inboxKeys.notificationPreferences(workspace)]
+    const clear = () => drafts.setPlace(provider, undefined)
+    const save = useAction(savePlaceOptions(), refresh, clear)
+    const reset = useAction(setNotificationPlaceOptions(), refresh, clear)
+    const disabled = save.isPending || reset.isPending
+    const saved: PlaceDraft = { rules: place.rules, reminders: place.reminders }
+    const draft = drafts.places[provider] ?? saved
+    const { rules } = draft
+    const rulesChanged = differs(rules, saved.rules)
+    const remindersChanged = draft.reminders !== saved.reminders
+    const change = (next: Partial<PlaceDraft>) => drafts.setPlace(provider, { ...draft, ...next })
     let example = ""
     if (rules.length && channel.leastMinutes) example = " (for example, urgent work every 15 min)"
     else if (rules.length) example = " (for example, bundle low-priority changes every hour)"
@@ -60,7 +77,13 @@ export function PlacePanel({
             {provider === "slack" && <SlackSetup state={state} />}
             {provider === "email" && <EmailSetup problem={setup.email} email={email} />}
             {provider === "web" && <WebSetup workspace={workspace} />}
-            <ReminderDefault place={place} channel={channel} workspace={workspace} />
+            <ReminderDefault
+                place={place}
+                channel={channel}
+                checked={draft.reminders}
+                disabled={disabled}
+                onChange={(reminders) => change({ reminders })}
+            />
             {rules.map((rule, i) => (
                 <RuleCard
                     key={i}
@@ -105,12 +128,19 @@ export function PlacePanel({
                         : "No rules, so " + name + " tells you nothing."}
                 </p>
             )}
-            <p className="text-xs text-muted">Changes save as you make them.</p>
-            {save.error && (
-                <p role="alert" className="text-rose-500">
-                    Could not save. Please try again.
-                </p>
-            )}
+            <SaveBar
+                dirty={rulesChanged || remindersChanged}
+                busy={save.isPending}
+                saved={save.isSuccess}
+                error={save.error ?? reset.error}
+                onSave={() =>
+                    save.mutate({
+                        provider,
+                        place: rulesChanged ? { rules } : undefined,
+                        reminders: remindersChanged ? draft.reminders : undefined,
+                    })
+                }
+            />
             {place.customized && (
                 <Advanced className="" title="Defaults">
                     <p className="text-muted">
@@ -119,7 +149,7 @@ export function PlacePanel({
                     <div>
                         <Button
                             variant="outline"
-                            disabled={save.isPending}
+                            disabled={disabled}
                             onClick={() =>
                                 confirm(
                                     {
@@ -130,7 +160,7 @@ export function PlacePanel({
                                             " are replaced by the defaults.",
                                         action: "Restore defaults",
                                     },
-                                    () => save.mutate({ provider, place: null }),
+                                    () => reset.mutate({ provider, place: null }),
                                 )
                             }
                         >

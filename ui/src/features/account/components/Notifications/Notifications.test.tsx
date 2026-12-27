@@ -21,8 +21,6 @@ vi.mock("../../../integrations/SlackPersonalAccount", () => ({
     }),
 }))
 vi.mock("../../TimeZone", () => ({ TimeZone: () => null }))
-vi.mock("../../QuietHours", () => ({ QuietHours: () => <p>Quiet hours here</p> }))
-vi.mock("../../LiveChangeSettings", () => ({ LiveChangeSettings: () => null }))
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -77,9 +75,16 @@ const answer: NotificationPreferencesAnswer = {
     },
 }
 
+const saveButton = () => screen.getByRole("button", { name: "Save" })
+
 function show() {
     vi.spyOn(inboxApi, "notificationPreferences").mockResolvedValue(answer)
     vi.spyOn(inboxApi, "channels").mockResolvedValue({ items: channels, next: "" })
+    vi.spyOn(inboxApi, "liveChanges").mockResolvedValue({
+        showOnBoard: true,
+        sound: false,
+        soundMinutes: 5,
+    })
     render(
         <QueryClientProvider
             client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -111,19 +116,59 @@ describe("The notification settings", () => {
         ])
     })
 
-    it("turn a rule off and choose its projects in plain view", async () => {
+    it("keep a tab's edits as a draft and save them together with Save", async () => {
         const saved = vi
             .spyOn(inboxApi, "setNotificationPlace")
             .mockResolvedValue(undefined as never)
         show()
         const card = await screen.findByRole("region", { name: "Rule 1" })
+        expect(saveButton().hasAttribute("disabled")).toBe(true)
         expect(within(card).getByRole("button", { name: "All projects" })).toBeTruthy()
         await userEvent.click(within(card).getByRole("button", { name: "Chosen projects" }))
-        await waitFor(() => expect(saved).toHaveBeenCalled())
-        expect(saved.mock.calls[0][0].body.rules[0]).toMatchObject({ scope: "chosen" })
         await userEvent.click(within(card).getByRole("switch", { name: "Use rule 1" }))
-        await waitFor(() => expect(saved).toHaveBeenCalledTimes(2))
-        expect(saved.mock.calls[1][0].body.rules[0]).toMatchObject({ enabled: false })
+        expect(saved).not.toHaveBeenCalled()
+        expect(screen.getByText("Unsaved changes")).toBeTruthy()
+        await userEvent.click(saveButton())
+        await waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+        expect(saved.mock.calls[0][0].body.rules[0]).toMatchObject({
+            scope: "chosen",
+            enabled: false,
+        })
+    })
+
+    it("keep a tab's draft while another tab is open", async () => {
+        show()
+        await userEvent.click(await screen.findByRole("button", { name: /Add a rule/ }))
+        await userEvent.click(screen.getByRole("tab", { name: "Slack" }))
+        expect(await screen.findByRole("list", { name: "Get Slack messages" })).toBeTruthy()
+        expect(saveButton().hasAttribute("disabled")).toBe(true)
+        await userEvent.click(screen.getByRole("tab", { name: "Inbox" }))
+        expect(await screen.findByRole("region", { name: "Rule 2" })).toBeTruthy()
+        expect(screen.getByText("Unsaved changes")).toBeTruthy()
+    })
+
+    it("say under Save why a tab could not be saved, and keep its draft", async () => {
+        vi.spyOn(inboxApi, "setNotificationPlace").mockRejectedValue(Error("Too many rules."))
+        show()
+        await userEvent.click(await screen.findByRole("button", { name: /Add a rule/ }))
+        await userEvent.click(saveButton())
+        expect((await screen.findByRole("alert")).textContent).toBe("Too many rules.")
+        expect(screen.getByRole("region", { name: "Rule 2" })).toBeTruthy()
+    })
+
+    it("save only the quiet hours when only they changed", async () => {
+        const quiet = vi.spyOn(inboxApi, "setQuietHours").mockResolvedValue(undefined as never)
+        const live = vi.spyOn(inboxApi, "setLiveChanges").mockResolvedValue(undefined as never)
+        show()
+        await userEvent.click(await screen.findByRole("tab", { name: "Quiet hours and sound" }))
+        await userEvent.click(
+            await screen.findByRole("checkbox", { name: /Hold notifications during quiet hours/ }),
+        )
+        expect(quiet).not.toHaveBeenCalled()
+        await userEvent.click(saveButton())
+        await waitFor(() => expect(quiet).toHaveBeenCalledTimes(1))
+        expect(quiet.mock.calls[0][0].body).toMatchObject({ enabled: true, start: "22:00" })
+        expect(live).not.toHaveBeenCalled()
     })
 
     it("offer the digests of a channel, with a weekday and a time for a weekly one", async () => {
@@ -141,6 +186,9 @@ describe("The notification settings", () => {
         await userEvent.click(
             await screen.findByRole("option", { name: "Every week", hidden: true }),
         )
+        expect(within(card).getByRole("combobox", { name: "Weekday" })).toBeTruthy()
+        expect(within(card).getByLabelText("Time of day")).toHaveProperty("value", "08:00")
+        await userEvent.click(saveButton())
         await waitFor(() => expect(saved).toHaveBeenCalled())
         expect(saved.mock.calls[0][0].body.rules[0]).toMatchObject({
             schedule: "every_week",
@@ -148,8 +196,6 @@ describe("The notification settings", () => {
             at: "08:00",
         })
         expect(saved.mock.calls[0][0].body.rules[0].minutes).toBeUndefined()
-        expect(within(card).getByRole("combobox", { name: "Weekday" })).toBeTruthy()
-        expect(within(card).getByLabelText("Time of day")).toHaveProperty("value", "08:00")
         channels[0] = channel("inbox", "Inbox", { alwaysOn: true })
     })
 
@@ -171,12 +217,13 @@ describe("The notification settings", () => {
         expect(filters.getAttribute("aria-expanded")).toBe("false")
     })
 
-    it("saves a new rule as it is added", async () => {
+    it("saves a new rule with Save", async () => {
         const saved = vi
             .spyOn(inboxApi, "setNotificationPlace")
             .mockResolvedValue(undefined as never)
         show()
         await userEvent.click(await screen.findByRole("button", { name: /Add a rule/ }))
+        await userEvent.click(saveButton())
         await waitFor(() => expect(saved).toHaveBeenCalled())
         expect(saved.mock.calls[0][0]).toMatchObject({ provider: "inbox" })
         expect(saved.mock.calls[0][0].body.rules).toHaveLength(2)

@@ -1,11 +1,8 @@
-import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Button } from "@kam/ui"
-import {
-    inboxKeys,
-    setQuietHoursOptions,
-    snoozeNotificationsOptions,
-} from "../../shared/api/hooks/inbox"
+import { inboxKeys, snoozeNotificationsOptions } from "../../shared/api/hooks/inbox"
+import { useAction } from "../../shared/api/useAction"
+import { ErrorText } from "../../shared/components/ErrorText"
+import type { QuietDraft } from "./hooks/useNotificationDrafts"
 import { weekDays, type Quiet } from "./notificationRules"
 
 const until = (at: string) =>
@@ -17,29 +14,35 @@ const snoozes = [
     ["monday", "Until Monday"],
 ] as const
 
-/** Quiet hours and one-off snoozes: Slack, email and Web Push hold everything, and the inbox still fills. */
-export function QuietHours({ workspace, quiet }: { workspace: string; quiet: Quiet }) {
-    const client = useQueryClient()
-    const [times, setTimes] = useState({ start: quiet.start, end: quiet.end })
-    const refresh = () =>
-        client.invalidateQueries({ queryKey: inboxKeys.notificationPreferences(workspace) })
-    // The generated call sends only the fields of quiet hours, not what the settings add to them.
-    const save = useMutation({ ...setQuietHoursOptions(), onSettled: refresh })
-    const snooze = useMutation({ ...snoozeNotificationsOptions(), onSettled: refresh })
-    const busy = save.isPending || snooze.isPending
-    const change = (part: Partial<Quiet>) => save.mutate({ ...quiet, ...times, ...part })
+/**
+ * Quiet hours and one-off snoozes: Slack, email and Web Push hold everything, and the inbox still fills. The hours are
+ * a draft the tab saves; a snooze takes effect at once.
+ */
+export function QuietHours({
+    workspace,
+    quiet,
+    value,
+    disabled,
+    onChange: change,
+}: {
+    workspace: string
+    quiet: Quiet
+    value: QuietDraft
+    disabled: boolean
+    onChange: (part: Partial<QuietDraft>) => void
+}) {
+    const snooze = useAction(snoozeNotificationsOptions(), [
+        inboxKeys.notificationPreferences(workspace),
+    ])
+    const busy = disabled || snooze.isPending
     const timeInput = (which: "start" | "end", label: string) => (
         <input
             type="time"
             aria-label={label}
-            value={times[which]}
-            disabled={busy || !quiet.enabled}
+            value={value[which]}
+            disabled={busy || !value.enabled}
             className="rounded-md border border-line bg-canvas px-2 py-1"
-            onChange={(e) => setTimes({ ...times, [which]: e.target.value })}
-            onBlur={() => {
-                if (times[which] && times[which] !== quiet[which] && times.start !== times.end)
-                    change({})
-            }}
+            onChange={(e) => change({ [which]: e.target.value })}
         />
     )
     return (
@@ -53,7 +56,7 @@ export function QuietHours({ workspace, quiet }: { workspace: string; quiet: Qui
                         <input
                             type="checkbox"
                             className="mt-0.5"
-                            checked={quiet.enabled}
+                            checked={value.enabled}
                             disabled={busy}
                             onChange={(e) => change({ enabled: e.target.checked })}
                         />
@@ -74,18 +77,18 @@ export function QuietHours({ workspace, quiet }: { workspace: string; quiet: Qui
                 <div className="flex flex-wrap items-center gap-1.5">
                     <span className="w-24 shrink-0 text-xs text-muted">Days</span>
                     {weekDays.map(([day, name]) => {
-                        const on = quiet.days.includes(day)
+                        const on = value.days.includes(day)
                         return (
                             <button
                                 key={day}
                                 type="button"
                                 aria-pressed={on}
-                                disabled={busy || !quiet.enabled}
+                                disabled={busy || !value.enabled}
                                 onClick={() =>
                                     change({
                                         days: on
-                                            ? quiet.days.filter((d) => d !== day)
-                                            : [...quiet.days, day],
+                                            ? value.days.filter((d) => d !== day)
+                                            : [...value.days, day],
                                     })
                                 }
                                 className={
@@ -105,7 +108,7 @@ export function QuietHours({ workspace, quiet }: { workspace: string; quiet: Qui
                     <input
                         type="checkbox"
                         className="mt-0.5"
-                        checked={quiet.urgentThrough}
+                        checked={value.urgentThrough}
                         disabled={busy}
                         onChange={(e) => change({ urgentThrough: e.target.checked })}
                     />
@@ -151,11 +154,7 @@ export function QuietHours({ workspace, quiet }: { workspace: string; quiet: Qui
                         </span>
                     )}
                 </div>
-                {(save.error || snooze.error) && (
-                    <p role="alert" className="text-xs text-rose-500">
-                        Could not save. Check the times and try again.
-                    </p>
-                )}
+                <ErrorText error={snooze.error} className="text-xs text-rose-500" />
             </div>
         </section>
     )

@@ -1,18 +1,13 @@
-import type { NotificationPreferencesAnswer } from "@kam/api"
 import { useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-    channelsOptions,
-    inboxKeys,
-    notificationPreferencesOptions,
-    setNotificationPlaceOptions,
-} from "../../../shared/api/hooks/inbox"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { channelsOptions, notificationPreferencesOptions } from "../../../shared/api/hooks/inbox"
 import { slackApi } from "../../../shared/api/hooks/slack"
 import { Refused } from "../../../shared/lib/request"
 import { useDelivery } from "../../integrations/Integrations"
 import { useSlackAccount } from "../../integrations/SlackPersonalAccount"
 import { useProjects } from "../../projects/useProjects"
 import type { ChannelInfo, Provider } from "../notificationRules"
+import { useNotificationDrafts } from "./useNotificationDrafts"
 
 export type Tab = Provider | "open"
 
@@ -40,25 +35,7 @@ export function useNotifications(workspace: string) {
     const delivery = useDelivery(workspace)
     const channelList = useQuery(channelsOptions(workspace))
     const [tab, setTab] = useState<Tab>("inbox")
-    const client = useQueryClient()
-    const key = inboxKeys.notificationPreferences(workspace)
-    const save = useMutation({
-        ...setNotificationPlaceOptions(),
-        onMutate: ({ provider, place }) =>
-            client.setQueryData<NotificationPreferencesAnswer>(
-                key,
-                (old) =>
-                    old && {
-                        ...old,
-                        places: old.places.map((p) => {
-                            if (p.provider !== provider) return p
-                            if (place) return { ...p, ...place, customized: true }
-                            return { ...p, rules: p.defaultRules, customized: false }
-                        }),
-                    },
-            ),
-        onError: () => client.invalidateQueries({ queryKey: key }),
-    })
+    const drafts = useNotificationDrafts()
     const slackTest = useMutation({
         mutationFn: async () => {
             try {
@@ -94,7 +71,7 @@ export function useNotifications(workspace: string) {
         projects,
         tab,
         setTab,
-        save,
+        drafts,
         slackTest,
     }
 }
