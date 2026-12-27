@@ -186,7 +186,7 @@ func TestNotificationDigests(t *testing.T) {
 	}
 	exec("UPDATE notification_deliveries SET due_at=now()")
 	send()
-	if len(mails) != 1 || strings.Count(mails[0], "Casey commented on TST-1") != 3 {
+	if len(mails) != 1 || !strings.Contains(mails[0], "TST-1 · ") || strings.Count(mails[0], "- Casey commented\n") != 3 {
 		t.Fatalf("one message of the digest: %q", mails)
 	}
 	send()

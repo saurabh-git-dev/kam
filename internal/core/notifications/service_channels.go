@@ -168,9 +168,11 @@ func (c channelCore) Address(ctx context.Context, person uuid.UUID) (string, err
 	return to, err
 }
 
-func (c channelCore) SendEmail(ctx context.Context, m email.Message) error {
-	return c.s.SendEmailOf(ctx, app.Notifications, m)
+func (c channelCore) SendLetter(ctx context.Context, to, subject string, letter email.Letter) error {
+	return c.s.SendLetterOf(ctx, app.Notifications, to, subject, letter)
 }
+
+func (c channelCore) Brand(ctx context.Context) string { return c.s.Brand(ctx) }
 
 func (c channelCore) PushReady(ctx context.Context) (bool, error) {
 	key, err := c.s.Queries.SealedPushKey(ctx)
@@ -256,10 +258,16 @@ func (s Service) sendBatch(ctx context.Context, kind string, timing notify.Timin
 		return false, err
 	}
 	batch := notify.Batch{Person: leased[0].PersonID, Bundled: leased[0].Bundled != nil && *leased[0].Bundled}
+	if leased[0].Schedule != notify.EveryMinute {
+		batch.Digest = leased[0].Schedule
+	}
 	ids := make([]int64, len(leased))
 	for i, row := range leased {
 		ids[i] = row.ActivityID
 		batch.Attempts = max(batch.Attempts, row.Attempts)
+		if row.Schedule != batch.Digest {
+			batch.Digest = ""
+		}
 	}
 	// Access and the seen check are now, not when the change was made. On an error the lease has set the next attempt.
 	if batch.Notices, err = s.notices(ctx, kind, batch.Person, ids); err != nil {

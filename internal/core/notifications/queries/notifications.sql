@@ -224,12 +224,12 @@ FROM batch b,item_activities a WHERE n.provider=sqlc.arg(provider)::text AND n.p
  AND (n.schedule<>'every_minute' OR n.minutes>0)=b.bundled AND (b.bundled OR NOT sqlc.arg(per_item)::boolean OR a.item_id=b.item_id)
  AND n.due_at<=now() AND n.attempts=b.attempts
  AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
-RETURNING n.person_id,n.activity_id,n.attempts,b.bundled
+RETURNING n.person_id,n.activity_id,n.attempts,b.bundled,n.schedule
 ), told AS (
  UPDATE inbox_entries e SET alerted=true FROM leased l
  WHERE l.attempts=1 AND e.recipient=l.person_id AND e.activity_id=l.activity_id AND NOT e.alerted
 )
-SELECT person_id,activity_id,attempts,bundled FROM leased;
+SELECT person_id,activity_id,attempts,bundled,schedule FROM leased;
 
 -- name: FinishChannel :exec
 DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid

@@ -145,6 +145,8 @@ type Batch struct {
 	Attempts int32
 	// Bundled: the batch is a bundle of a rule's time, not what was sent right away, so one message lists it all.
 	Bundled bool
+	// Digest is EveryDay, EveryWeek or EveryMonth when all of the batch is a digest of that time, else empty.
+	Digest string
 }
 
 // Outcome is how a batch went. The channel decides whether to try again; core keeps the log the same for all.

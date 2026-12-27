@@ -3,15 +3,11 @@ package email
 
 import (
 	"context"
-	"fmt"
-	"strings"
 	"time"
 
 	"kam/internal/contracts/notify"
 	"kam/internal/contracts/provider"
-	"kam/internal/core/notifications/channels/say"
 	"kam/internal/platform/email"
-	"kam/internal/platform/product"
 
 	"github.com/google/uuid"
 )
@@ -24,14 +20,15 @@ type Mail interface {
 	EmailReady(ctx context.Context) (bool, error)
 	// Address is "" for someone no longer active.
 	Address(ctx context.Context, person uuid.UUID) (string, error)
-	SendEmail(ctx context.Context, m email.Message) error
+	SendLetter(ctx context.Context, to, subject string, letter email.Letter) error
+	// Brand is the name this kam goes by.
+	Brand(ctx context.Context) string
 }
 
 // attempts is how often an email is tried before it is dropped.
 const attempts = 5
 
 var Channel = notify.Channel{Name: "Email", Words: []string{"mail"},
-	// A note is mailed as plain text, with a link to it.
 	Can: []notify.Capability{notify.Notes},
 	Timing: notify.Timing{LeastMinutes: 15, Bundle: notify.All, Expire: 24 * time.Hour,
 		Digests: []string{notify.EveryDay, notify.EveryWeek, notify.EveryMonth}},
@@ -57,14 +54,15 @@ var Channel = notify.Channel{Name: "Email", Words: []string{"mail"},
 	},
 }
 
-// note mails a note as it was written, with a link to it.
+// note mails a reminder with when it was set and the item it is about.
 func (s sender) note(ctx context.Context, person uuid.UUID, note notify.Note) notify.Outcome {
 	to, err := s.mail.Address(ctx, person)
 	if err == nil && to == "" {
 		return notify.Failed(nil)
 	}
 	if err == nil {
-		err = s.mail.SendEmail(ctx, email.Message{To: to, Subject: say.Cut(note.Title, 120), Text: note.Markdown + "\n\n" + s.origin + note.Path})
+		subject, letter := s.noteLetter(note, time.Now())
+		err = s.mail.SendLetter(ctx, to, subject, letter)
 	}
 	return s.outcome(err, note.Attempts)
 }
@@ -90,32 +88,8 @@ func (s sender) send(ctx context.Context, batch notify.Batch) notify.Outcome {
 		return notify.Failed(nil)
 	}
 	if err == nil {
-		err = s.mail.SendEmail(ctx, email.Message{To: to, Subject: subject(batch.Notices), Text: body(batch.Notices, s.origin)})
+		subject, letter := s.letter(batch, s.mail.Brand(ctx))
+		err = s.mail.SendLetter(ctx, to, subject, letter)
 	}
 	return s.outcome(err, batch.Attempts)
-}
-
-// shown is how many updates an email lists; the inbox has the rest.
-const shown = 5
-
-func subject(notices []notify.Notice) string {
-	if len(notices) == 1 {
-		return say.Cut(say.What(notices[0]), 120)
-	}
-	return fmt.Sprintf("%d updates in %s", len(notices), product.Name)
-}
-
-// body lists what happened, one line each with the item's key and title, never what a comment says.
-func body(notices []notify.Notice, origin string) string {
-	var lines []string
-	for _, n := range notices[:min(shown, len(notices))] {
-		lines = append(lines, "- "+say.Line(n))
-	}
-	inbox := origin + "/inbox"
-	if more := len(notices) - shown; more > 0 {
-		lines = append(lines, "", fmt.Sprintf("To see the other %d updates, open your inbox:", more), inbox)
-	} else {
-		lines = append(lines, "", "Open your "+product.Name+" inbox:", inbox)
-	}
-	return strings.Join(lines, "\n")
 }

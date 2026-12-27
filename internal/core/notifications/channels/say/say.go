@@ -50,6 +50,45 @@ func What(n notify.Notice) string {
 	return who + " changed the " + strings.ReplaceAll(n.Field, "_", " ") + " of " + key
 }
 
+// Did says what happened under the item's own heading, so without its key, such as "Dana commented".
+func Did(n notify.Notice) string {
+	who := name(n.ActorName)
+	if n.Mentioned {
+		return who + " mentioned you"
+	}
+	switch n.Field {
+	case "comment":
+		return who + " commented"
+	case "reaction":
+		return who + " reacted " + n.Reaction + " to your comment"
+	case "state":
+		return "Marked " + n.ChangedState
+	case "assignee", "also assigned":
+		return who + " assigned it to you"
+	case "created":
+		return who + " created it and assigned it to you"
+	case "assignees":
+		return who + " changed the assignees"
+	case "due soon":
+		return "Due " + n.DueDate
+	case "overdue":
+		return "Was due " + n.DueDate + " and is not done yet"
+	case "unblocked":
+		return "No longer blocked"
+	case "merge":
+		return "Merged, but other work still blocks it"
+	case "priority":
+		if n.NextPriority != "" {
+			return who + " changed the priority to " + n.NextPriority
+		}
+	case "due date":
+		return who + " changed the due date"
+	case "archive":
+		return who + " archived or restored it"
+	}
+	return who + " changed the " + strings.ReplaceAll(n.Field, "_", " ")
+}
+
 // Line is what happened with the item's title, cut to a line.
 func Line(n notify.Notice) string { return Cut(What(n)+" · "+n.Title, 160) }
 

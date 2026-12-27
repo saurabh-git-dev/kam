@@ -387,7 +387,8 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("web alert was delivered twice")
 	}
 	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
-	if err := sendEmail(); err != nil || len(mails) != 1 || mails[0] != "worker@example.test - Casey commented on TST-1 · Item <1>\n- Casey commented on TST-2 · Item <2>\n\nOpen your kam inbox:\nhttps://kam.example.test/inbox" {
+	if err := sendEmail(); err != nil || len(mails) != 1 || !strings.HasPrefix(mails[0], "worker@example.test 2 updates\n2 updates on 2 items\n") || strings.Count(mails[0], "- Casey commented\n") != 2 ||
+		!strings.Contains(mails[0], "TST-1 · Item <1>") || !strings.Contains(mails[0], "TST-2 · Item <2>") || !strings.Contains(mails[0], "Open your inbox: https://kam.example.test/inbox") {
 		t.Fatalf("email: %v %v", mails, err)
 	}
 	due()
