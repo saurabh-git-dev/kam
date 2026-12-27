@@ -170,7 +170,7 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	check("1", `SELECT count(*)::text FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE p.key='IMP' AND a.field='comment'`)
 	check("Parent, renamed", `SELECT w.title `+items+` WHERE w.number=1`)
 	owner.call(204, "POST", commentPath+"/remove", nil)
-	check("0", `SELECT count(*)::text `+comment)
+	check("0", `SELECT count(*)::text `+comment+` AND EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NULL)`)
 
 	// A CSV file, sent as a form. A later export has another name and still updates the same items.
 	upload := func(name, content string) {

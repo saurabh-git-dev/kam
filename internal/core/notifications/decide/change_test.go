@@ -75,7 +75,9 @@ func TestWhoHears(t *testing.T) {
 		{Change{Field: "reminder"}, false},
 		{Change{Field: "code"}, false},
 		{Change{Field: "comment edited"}, false},
+		{Change{Field: "comment edited", Mentions: []uuid.UUID{ben}}, true},
 		{Change{Field: "comment deleted"}, false},
+		{Change{Field: "comment restored"}, false},
 		{Change{Field: "state", Via: "import"}, false},
 		{Change{Field: "state", Via: "restore"}, false},
 	} {

@@ -43,13 +43,11 @@ SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id 
    OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')))::boolean;
 
 -- name: EditComment :execrows
--- The caller has checked who may edit. The people the text newly mentions go on its log row, whose trigger tells them.
--- The author's drafts that the text shows are kept.
+-- The caller has checked who may edit, and saves the next version, whose row in the log tells whom the text newly
+-- mentions. The author's drafts that the text shows are kept.
 WITH found AS (
  SELECT c.id,text_mentions(c.item_id,c.author,sqlc.arg(body)::text,c.body,c.mentions) AS mentions FROM item_comments c
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL
-), logged AS (
- UPDATE item_activities a SET mentions=f.mentions FROM found f WHERE a.comment_id=f.id AND a.field='comment' AND a.mentions IS DISTINCT FROM f.mentions
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM item_comments c
  WHERE c.id=sqlc.arg(id)::bigint AND f.item_id=c.item_id AND f.draft AND f.uploaded_by=c.author AND f.id=ANY(text_files(sqlc.arg(body)::text))
@@ -64,22 +62,32 @@ UPDATE item_comments c SET body=sqlc.arg(body)::text,mentions=coalesce((SELECT m
 WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL;
 
 -- name: DeleteComment :execrows
--- The caller has checked who may delete. The comment stays, marked deleted, and so do its files and its edits; its log
--- row goes, and what waits on it. A row in the history says who deleted it.
+-- The caller has checked who may delete. The comment stays, marked deleted, and so do its files, its edits and its rows
+-- in the log, which only gains one saying who deleted it. What still waits to tell of it is dropped; inbox entries
+-- about it are hidden while it is deleted.
 WITH marked AS (
  UPDATE item_comments SET deleted_at=now(),deleted_by=sqlc.arg(actor)::uuid WHERE id=sqlc.arg(id)::bigint AND deleted_at IS NULL RETURNING id,item_id
 ), files AS (
  UPDATE item_attachments f SET deleted_at=now() FROM marked WHERE f.comment_id=marked.id AND f.deleted_at IS NULL
-), gone AS (
- DELETE FROM item_activities a USING marked WHERE a.comment_id=marked.id AND a.field='comment'
+), events AS (
+ SELECT a.id FROM item_activities a JOIN marked ON a.comment_id=marked.id
+), queued AS (
+ DELETE FROM notification_queue q USING events e WHERE q.activity_id=e.id
+), waiting AS (
+ DELETE FROM inbox_queue q USING events e WHERE q.activity_id=e.id
+), due AS (
+ DELETE FROM notification_deliveries d USING events e WHERE d.activity_id=e.id
+), hooks AS (
+ DELETE FROM webhook_deliveries d USING events e WHERE d.activity_id=e.id AND d.sent_at IS NULL
 ), logged AS (
  INSERT INTO item_activities(item_id,actor,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment deleted','',id FROM marked
 )
 SELECT count(*) FROM marked;
 
 -- name: RestoreComment :execrows
--- Its author or whoever manages the project brings a deleted comment back, with the files it lost then. Its log row
--- comes back with its id and time, telling nobody again.
+-- Its author or whoever manages the project brings a deleted comment back, with the files it lost then. The log gains
+-- a row saying who restored it, telling nobody. A comment deleted before the log kept its row gets that row back, with
+-- its id and time.
 WITH was AS (
  SELECT c.id,c.deleted_at FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
@@ -90,11 +98,12 @@ WITH was AS (
  RETURNING c.id,c.item_id,c.author,c.mentions,c.on_behalf_of,c.created_at
 ), files AS (
  UPDATE item_attachments f SET deleted_at=NULL FROM was WHERE f.comment_id=was.id AND f.deleted_at=was.deleted_at
-), gone AS (
- DELETE FROM item_activities a USING restored r WHERE a.comment_id=r.id AND a.field='comment deleted'
-), logged AS (
+), lost AS (
  INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,via,mentions) OVERRIDING SYSTEM VALUE
- SELECT id,item_id,author,'comment','',id,on_behalf_of,created_at,'restore',mentions FROM restored
+ SELECT id,item_id,author,'comment','',id,on_behalf_of,created_at,'restore',mentions FROM restored r
+ WHERE NOT EXISTS(SELECT 1 FROM item_activities a WHERE a.id=r.id)
+), logged AS (
+ INSERT INTO item_activities(item_id,actor,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment restored','',id FROM restored
 )
 SELECT id FROM restored;
 

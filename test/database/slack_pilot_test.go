@@ -300,7 +300,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	status := func(number int) string {
 		return query("SELECT s.name FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.number=$1", number)
 	}
-	comments := func() string { return query("SELECT count(*)::text FROM item_activities WHERE field='comment'") }
+	comments := func() string { return query("SELECT count(*)::text FROM item_comments WHERE deleted_at IS NULL") }
 	history := func() string { return query("SELECT count(*)::text FROM item_activities") }
 
 	query("WITH x AS (INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,created_by,true FROM work_items RETURNING 1) SELECT count(*)::text FROM x")

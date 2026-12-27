@@ -1,9 +1,10 @@
 -- name: SaveTextVersion :exec
 -- The description, or a comment, as saved now becomes its next version, with the files it shows: those in its text,
 -- and a comment's own files. A description saved unchanged adds none. A later version of a comment is an edit, which
--- the item's log names. The caller has saved it.
+-- the item's log names, with the people the comment mentions that none of its earlier rows in the log did, whom the
+-- row tells. The caller has saved it.
 WITH saved AS (
- SELECT w.id AS item_id,c.id AS comment_id,coalesce(c.body,w.description) AS body FROM work_items w
+ SELECT w.id AS item_id,c.id AS comment_id,coalesce(c.body,w.description) AS body,c.mentions FROM work_items w
  LEFT JOIN item_comments c ON c.id=sqlc.narg(comment_id)::bigint AND c.item_id=w.id
  WHERE w.id=sqlc.arg(item_id)::uuid AND (sqlc.narg(comment_id)::bigint IS NULL OR c.id IS NOT NULL) FOR UPDATE OF w
 ), latest AS (
@@ -15,8 +16,10 @@ WITH saved AS (
  WHERE NOT (s.comment_id IS NULL AND s.body IS NOT DISTINCT FROM coalesce((SELECT body FROM latest),''))
  RETURNING id
 ), logged AS (
- INSERT INTO item_activities(item_id,actor,field,new_value,comment_id)
- SELECT s.item_id,sqlc.arg(edited_by)::uuid,'comment edited','',s.comment_id FROM saved s
+ INSERT INTO item_activities(item_id,actor,field,new_value,comment_id,mentions)
+ SELECT s.item_id,sqlc.arg(edited_by)::uuid,'comment edited','',s.comment_id,
+  ARRAY(SELECT m FROM unnest(s.mentions) m WHERE NOT EXISTS(SELECT 1 FROM item_activities x WHERE x.comment_id=s.comment_id AND m=ANY(x.mentions)))
+ FROM saved s
  WHERE s.comment_id IS NOT NULL AND EXISTS(SELECT 1 FROM latest) AND EXISTS(SELECT 1 FROM added)
 ), shown AS (
  SELECT v.id AS version_id,a.id AS file_id,(CASE WHEN a.id=ANY(text_files(s.body)) THEN 'inline' ELSE 'attached' END)::text AS placement

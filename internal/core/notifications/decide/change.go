@@ -30,11 +30,12 @@ type Ties struct {
 	InThread bool
 }
 
-// Notifies tells whether a change tells anyone at all. Reminders tell their people themselves; code links, edited and
-// deleted comments tell nobody, nor does what an import or a restore writes.
+// Notifies tells whether a change tells anyone at all. Reminders tell their people themselves; code links, deleted and
+// restored comments tell nobody, nor does what an import or a restore writes. An edited comment tells only the people
+// it newly mentions.
 func Notifies(c Change) bool {
-	return !slices.Contains([]string{"reminder", "code", "comment deleted", "comment edited"}, c.Field) &&
-		c.Via != "import" && c.Via != "restore"
+	return !slices.Contains([]string{"reminder", "code", "comment deleted", "comment restored"}, c.Field) &&
+		(c.Field != "comment edited" || len(c.Mentions) > 0) && c.Via != "import" && c.Via != "restore"
 }
 
 // Dissolved tells whether the change only says that the item left a module or cycle that was deleted: that is in the
