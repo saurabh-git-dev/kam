@@ -14,8 +14,6 @@ import (
 	"net/smtp"
 	"strings"
 	"time"
-
-	"kam/internal/platform/product"
 )
 
 type smtpSender struct {
@@ -108,10 +106,26 @@ func (s smtpSender) Send(ctx context.Context, m Message) error {
 func (s smtpSender) format(m Message, now time.Time) []byte {
 	var out bytes.Buffer
 	_, domain, _ := strings.Cut(s.from, "@")
-	fmt.Fprintf(&out, "From: "+product.Name+" <%s>\r\nTo: <%s>\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\n", s.from, m.To, mime.QEncoding.Encode("utf-8", m.Subject), now.Format(time.RFC1123Z), rand.Text(), domain)
-	out.WriteString("MIME-Version: 1.0\r\nAuto-Submitted: auto-generated\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
-	text := quotedprintable.NewWriter(&out)
-	_, _ = text.Write([]byte(strings.ReplaceAll(m.Text, "\n", "\r\n") + "\r\n"))
-	_ = text.Close()
+	fmt.Fprintf(&out, "From: %s\r\nTo: <%s>\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\n", m.from(s.from), m.To, mime.QEncoding.Encode("utf-8", m.Subject), now.Format(time.RFC1123Z), rand.Text(), domain)
+	out.WriteString("MIME-Version: 1.0\r\nAuto-Submitted: auto-generated\r\n")
+	if m.HTML == "" {
+		part(&out, "plain", m.Text)
+		return out.Bytes()
+	}
+	// The last part is the one a mail program prefers.
+	boundary := rand.Text()
+	out.WriteString("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n\r\n")
+	for _, one := range [][2]string{{"plain", m.Text}, {"html", m.HTML}} {
+		out.WriteString("--" + boundary + "\r\n")
+		part(&out, one[0], one[1])
+	}
+	out.WriteString("--" + boundary + "--\r\n")
 	return out.Bytes()
+}
+
+func part(out *bytes.Buffer, subtype, body string) {
+	out.WriteString("Content-Type: text/" + subtype + "; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
+	text := quotedprintable.NewWriter(out)
+	_, _ = text.Write([]byte(strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n") + "\r\n"))
+	_ = text.Close()
 }

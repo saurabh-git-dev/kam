@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{.Title}}</title>
+</head>
+<body style="margin:0;padding:0;background:#ffffff;color:#1c2530;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:28px 20px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;text-align:left;color:#1c2530;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55">
+<tr><td style="padding-bottom:22px;font-size:16px;font-weight:600">{{if .Logo}}<img src="{{.Logo}}" width="28" height="28" alt="" style="vertical-align:middle;border-radius:7px;margin-right:10px">{{end}}<span style="vertical-align:middle">{{.Brand}}</span></td></tr>
+<tr><td style="font-size:13px;font-weight:600;color:{{color .Tone}}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{{color .Tone}};margin-right:7px"></span>{{.Kind}}{{if .Meta}}<span style="font-weight:400;color:#5d6875"> · {{.Meta}}</span>{{end}}</td></tr>
+<tr><td style="padding:6px 0 12px;font-size:21px;line-height:1.3;font-weight:600">{{.Title}}</td></tr>
+{{- range .Parts}}
+<tr><td style="padding-bottom:12px">
+{{- if .Text}}{{rich .Text}}
+{{- else if .Small}}<div style="font-size:13px;color:#5d6875">{{.Small}}</div>
+{{- else if .Code}}<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:30px;font-weight:600;letter-spacing:5px">{{.Code}}</div>
+{{- else if .Quote}}<div style="border-left:3px solid #cfd6dd;padding:2px 0 2px 12px;color:#3b4652;white-space:pre-wrap">{{.Quote}}</div>
+{{- else if .Item}}{{with .Item}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dfe4e9;border-radius:8px"><tr><td style="padding:10px 12px">
+{{- if .Above}}<div style="font-size:13px;color:#5d6875">{{.Above}}</div>{{end}}
+<div style="font-weight:600">{{if .URL}}<a href="{{.URL}}" style="color:#1c2530;text-decoration:none">{{.Title}}</a>{{else}}{{.Title}}{{end}}</div>
+{{- if .Facts}}<div style="padding-top:6px">{{range .Facts}}<span style="display:inline-block;font-size:12px;background:#f0f3f6;border-radius:5px;padding:1px 7px;margin:0 6px 4px 0;color:#3b4652">{{.}}</span>{{end}}</div>{{end}}
+</td></tr></table>{{end}}
+{{- else if .Steps}}<ol style="margin:0;padding-left:22px">{{range .Steps}}<li style="margin-bottom:5px">{{.}}</li>{{end}}</ol>
+{{- else if .Group}}{{with .Group}}<div style="font-weight:600;font-size:14px;padding-bottom:4px">{{if .URL}}<a href="{{.URL}}" style="color:#1c2530;text-decoration:none">{{.Title}}</a>{{else}}{{.Title}}{{end}}{{if .Sub}}<span style="font-weight:400;font-size:13px;color:#5d6875"> · {{.Sub}}</span>{{end}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{{range .Lines}}<tr><td style="padding:7px 0;border-top:1px solid #eceff2;font-size:14px">{{.Text}}</td><td align="right" style="padding:7px 0 7px 12px;border-top:1px solid #eceff2;font-size:13px;color:#5d6875;white-space:nowrap">{{.At}}</td></tr>{{end}}</table>{{end}}
+{{- else if .Numbers}}<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>{{range .Numbers}}<td style="background:#f4f6f8;border-radius:8px;padding:8px 14px;font-size:12px;color:#5d6875"><div style="font-size:20px;font-weight:600;color:#1c2530">{{.Value}}</div>{{.Label}}</td><td width="8"></td>{{end}}</tr></table>
+{{- end}}
+</td></tr>
+{{- end}}
+{{- if .Button.URL}}
+<tr><td style="padding:2px 0 16px"><a href="{{.Button.URL}}" style="display:inline-block;background:#1c2530;color:#ffffff;border-radius:7px;padding:10px 18px;font-weight:600;font-size:15px;text-decoration:none">{{.Button.Label}}</a></td></tr>
+{{- end}}
+{{- if .After}}
+<tr><td style="padding-bottom:14px;font-size:13px;color:#5d6875">{{.After}}</td></tr>
+{{- end}}
+<tr><td style="border-top:1px solid #e6eaee;padding-top:14px;font-size:12px;line-height:1.6;color:#6b7683">
+{{- if .Why}}{{.Why}}<br>{{end}}
+{{- range $i, $link := .Links}}{{if $i}} · {{end}}<a href="{{$link.URL}}" style="color:#6b7683;text-decoration:underline">{{$link.Label}}</a>{{end}}{{if .Links}}<br>{{end}}
+{{- .Brand}}{{if .Site}} · {{.Site}}{{end}}
+</td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

@@ -1,4 +1,5 @@
-// Package email sends plain messages. Another provider is another Sender and one more case in New.
+// Package email sends messages, each as a Letter in the one layout or as plain text. Another provider is another
+// Sender and one more case in New.
 package email
 
 import (
@@ -6,9 +7,22 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
+
+	"kam/internal/platform/product"
 )
 
-type Message struct{ To, Subject, Text string }
+// Message is one email. Text always goes out; with HTML, mail programs show that and keep the text for where HTML is
+// not shown. FromName is the name beside the sender's address, the product's when empty.
+type Message struct{ To, Subject, Text, HTML, FromName string }
+
+// from is the sender as a header has it, with the name encoded where it needs to be.
+func (m Message) from(address string) string {
+	name := m.FromName
+	if name == "" {
+		name = product.Name
+	}
+	return (&mail.Address{Name: name, Address: address}).String()
+}
 
 type Sender interface {
 	Send(ctx context.Context, m Message) error

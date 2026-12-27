@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"kam/internal/platform/awssign"
-	"kam/internal/platform/product"
 )
 
 type ses struct {
@@ -53,10 +52,14 @@ func (s *ses) Send(ctx context.Context, m Message) error {
 		Data    string
 		Charset string
 	}
+	parts := map[string]any{"Text": content{m.Text, "UTF-8"}}
+	if m.HTML != "" {
+		parts["Html"] = content{m.HTML, "UTF-8"}
+	}
 	body, err := json.Marshal(map[string]any{
-		"FromEmailAddress": product.Name + " <" + s.from + ">",
+		"FromEmailAddress": m.from(s.from),
 		"Destination":      map[string]any{"ToAddresses": []string{m.To}},
-		"Content":          map[string]any{"Simple": map[string]any{"Subject": content{m.Subject, "UTF-8"}, "Body": map[string]any{"Text": content{m.Text, "UTF-8"}}}},
+		"Content":          map[string]any{"Simple": map[string]any{"Subject": content{m.Subject, "UTF-8"}, "Body": parts}},
 	})
 	if err != nil {
 		return err
