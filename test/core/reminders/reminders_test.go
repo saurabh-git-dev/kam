@@ -7,6 +7,7 @@ package reminders
 import (
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"kam/test/harness"
@@ -45,6 +46,13 @@ func TestReminders(t *testing.T) {
 	bad := map[string]any{"kind": "note", "title": "Bad", "body": "x", "schedule": map[string]any{"kind": "month", "days": []int{0}, "at": "09:00"}}
 	me.Post(t, "/api/v1/reminders", bad).Want(422)
 	me.Post(t, "/api/v1/reminders/preview", map[string]any{"schedule": map[string]any{"kind": "day", "every": 2, "at": "09:00"}}).Want(422)
+	fax := map[string]any{"kind": "note", "title": "Fax", "body": "x", "schedule": new["schedule"], "channels": []string{"fax"}}
+	problem := me.Post(t, "/api/v1/reminders", fax).Want(422).Map()
+	if !slices.ContainsFunc(problem["errors"].([]any), func(e any) bool {
+		return strings.HasPrefix(e.(map[string]any)["detail"].(string), "Reminders can't be sent by fax. Nothing was saved.")
+	}) {
+		t.Fatalf("an unknown channel: %+v", problem)
+	}
 	var preview struct {
 		Words string   `json:"words"`
 		Next  []string `json:"next"`

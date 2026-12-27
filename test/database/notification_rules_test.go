@@ -520,15 +520,16 @@ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id) OVERRID
 		t.Fatal("email off:", got)
 	}
 
-	// Each channel says why it can't reach the person: core's reasons first, then the channel's own.
+	// Each channel says why it can't reach the person: core's reasons first, then the channel's own. What only an
+	// admin can change is just not available.
 	service := notifications.NewService(&s)
 	for kind, want := range map[string]string{
-		"email": "Email is switched off in this kam.",
-		"web":   "Web push isn't set up in this kam yet.",
-		"slack": "Slack isn't set up in this kam yet.",
-		"gone":  "There is no channel gone.",
+		"email": "Email is currently not available.",
+		"web":   "Web push is currently not available.",
+		"slack": "Slack is currently not available.",
+		"gone":  "Reminders can't be sent by gone.",
 	} {
-		if why, err := service.Reach(ctx, kind, worker); err != nil || !strings.HasPrefix(why, want) {
+		if why, err := service.Reach(ctx, kind, worker); err != nil || why != want {
 			t.Errorf("%s: %q %v", kind, why, err)
 		}
 	}

@@ -133,19 +133,19 @@ func (s Service) reach(ctx context.Context, kind string, person uuid.UUID) (stri
 }
 
 // cantReach refuses a channel the person can't get reminders in, saying why and what they can choose instead: the
-// channels that reach them now, of those not chosen already.
-func (s Service) cantReach(ctx context.Context, person uuid.UUID, kind string, chosen []string) error {
+// other channels that reach them now, those chosen with it among them.
+func (s Service) cantReach(ctx context.Context, person uuid.UUID, kind string) error {
 	all, err := s.Channels(ctx, person)
 	if err != nil {
 		return err
 	}
-	why := "There is no channel " + kind + " that sends reminders."
+	why := "Reminders can't be sent by " + kind + "."
 	instead, names := []string{}, []string{}
 	for _, one := range all {
 		switch {
 		case one.Key == kind:
 			why = cmp.Or(one.Why, "You can't get reminders in "+one.Name+" now.")
-		case one.Why == "" && !slices.Contains(chosen, one.Key):
+		case one.Why == "":
 			instead, names = append(instead, one.Key), append(names, one.Name)
 		}
 	}

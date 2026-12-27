@@ -47,7 +47,7 @@ var Channel = notify.Channel{Name: "Web push",
 			if has, err := push.HasBrowser(ctx, person); has || err != nil {
 				return "", err
 			}
-			return "You have no browser set up for push notifications. Turn them on in your notification settings, in the browser you want them in.", nil
+			return "Push isn't turned on in any of your browsers. Turn it on in your notification settings, in the browser you want it in.", nil
 		}
 	},
 	Deliver: func(p *provider.Plug) func(context.Context) error {

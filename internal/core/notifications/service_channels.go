@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"kam/internal/core/app"
-	"kam/internal/platform/product"
 	"slices"
 	"time"
 
@@ -97,38 +96,41 @@ func (s Service) ChannelReady(ctx context.Context, kind string) (bool, error) {
 	return s.Ready(ctx, kind, channel)
 }
 
-// Reach says why the channel of kind can't reach the person now, in words for them with what to do, or "" when it can:
-// core's own reasons first, then the channel's.
+// Reach says why the channel of kind can't reach the person now, in words for them, or "" when it can: core's own
+// reasons first, then the channel's. What only an admin can change is just not available; what the person can do
+// about it themselves, they are told.
 func (s Service) Reach(ctx context.Context, kind string, person uuid.UUID) (string, error) {
 	channel, ok := notify.Lookup(kind)
 	if !ok {
-		return "There is no channel " + kind + ".", nil
+		return unknown(kind), nil
 	}
 	row, err := s.Queries.ChannelFor(ctx, queries.ChannelForParams{Person: person, Provider: kind})
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && row.Hidden {
-		return "There is no channel " + kind + ".", nil
+		return unknown(kind), nil
 	}
 	if err != nil {
 		return "", err
 	}
-	if !row.Enabled {
-		return channel.Name + " is switched off in this " + product.Name + ". An admin can switch it on in Settings.", nil
-	}
-	ready, err := s.Ready(ctx, kind, channel)
-	if err != nil {
-		return "", err
+	ready := false
+	if row.Enabled {
+		if ready, err = s.Ready(ctx, kind, channel); err != nil {
+			return "", err
+		}
 	}
 	if !ready {
-		return channel.Name + " isn't set up in this " + product.Name + " yet. An admin can set it up in Settings.", nil
+		return channel.Name + " is currently not available.", nil
 	}
 	if row.NeedsAccount && !row.HasAccount {
-		return "Your " + channel.Name + " account isn't linked to " + product.Name + ". Link it in your notification settings.", nil
+		return "Your " + channel.Name + " account isn't linked. Link it in your notification settings.", nil
 	}
 	if channel.Reaches == nil {
 		return "", nil
 	}
 	return channel.Reaches(s.ChannelPlug(kind))(ctx, person)
 }
+
+// unknown is the refusal of a channel that isn't there, in the person's word for it.
+func unknown(word string) string { return "Reminders can't be sent by " + word + "." }
 
 // SendNote sends a person's own note through a channel that can.
 func (s Service) SendNote(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome {

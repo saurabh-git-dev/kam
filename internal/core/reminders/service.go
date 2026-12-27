@@ -406,13 +406,13 @@ func (s Service) channels(ctx context.Context, person uuid.UUID, chosen []string
 	}
 	for _, one := range chosen {
 		if !slices.Contains(may, one) {
-			return nil, s.cantReach(ctx, person, one, chosen)
+			return nil, s.cantReach(ctx, person, one)
 		}
 		if why, err := s.reach(ctx, one, person); err != nil || why != "" {
 			if err != nil {
 				return nil, err
 			}
-			return nil, s.cantReach(ctx, person, one, chosen)
+			return nil, s.cantReach(ctx, person, one)
 		}
 		if !slices.Contains(out, one) {
 			out = append(out, one)
