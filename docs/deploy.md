@@ -178,18 +178,9 @@ tables to the `kam` container. To set another one, add a second Compose file wit
 
 ### Email
 
-Without email, kam works, but people can't get password links or notifications by email.
-
-| Variable | What it does |
-|---|---|
-| `KAM_EMAIL_PROVIDER` | `smtp` or `ses`. Empty means `smtp` when `KAM_SMTP_ADDR` is set |
-| `KAM_EMAIL_FROM` | Sender address. `KAM_SMTP_FROM` also works |
-| `KAM_SMTP_ADDR` | Host and port, such as `smtp.example.org:587` |
-| `KAM_SMTP_TLS` | `starttls`, `tls` or `none`. Empty means `tls` on ports 465 and 2465, else `starttls` |
-| `KAM_SMTP_USER`, `KAM_SMTP_PASSWORD` | If the server asks for them |
-| `KAM_SES_REGION` | Region of Amazon SES, such as `eu-west-1` |
-| `KAM_SES_ACCESS_KEY`, `KAM_SES_SECRET_KEY` | Keys of a user that may only call `ses:SendEmail` |
-| `KAM_SES_SESSION_TOKEN`, `KAM_SES_ENDPOINT` | Optional: temporary keys, a private endpoint |
+Email is no longer set with environment variables: an admin sets it up in kam, under **Settings → Email** (see
+[Email and web push](#email-and-web-push)). A server that set `KAM_EMAIL_PROVIDER`, `KAM_EMAIL_FROM`, `KAM_SMTP_*` or
+`KAM_SES_*` before has to enter those settings there after upgrading; kam does not read them any more.
 
 ### Attachments
 
@@ -387,7 +378,10 @@ Cloudflare Tunnel, and keep the rest private. For GitHub, enter that public addr
 
 ## Email and web push
 
-- **Email** is set with the variables above. **Settings → Email** shows the provider and the last failure, and sends a test.
+- **Email** is set up by an admin under **Settings → Email**: an SMTP server or Amazon SES, the sender address, and the
+  password or keys, which kam seals with `KAM_SECRET_KEY` and never shows again. The page shows the last failure and
+  sends a test. Optionally, notifications go out with settings of their own; without them they use the account email
+  settings. Without email, kam works, but people can't get invitations, password links or notifications by email.
 - **Web push** is set up under **Settings → Web push** with a contact email; kam makes the signing key itself.
   **Settings → Channels** turns it, email and Slack on or off for everyone. Each person then chooses **Enable on this browser** under **Settings → Notifications**. Push needs
   HTTPS, and kam must be able to reach the browsers' push services over HTTPS.

@@ -44,18 +44,6 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:${KAM_DEV_DATABASE_PASSWORD:?Set the dev database password}@db:5432/postgres?sslmode=disable
       KAM_SECRET_KEY: ${KAM_SECRET_KEY:?Set KAM_SECRET_KEY. For a new kam, make one with openssl rand -base64 32. See docs/deploy.md}
-      KAM_EMAIL_PROVIDER: ${KAM_EMAIL_PROVIDER:-}
-      KAM_EMAIL_FROM: ${KAM_EMAIL_FROM:-}
-      KAM_SMTP_TLS: ${KAM_SMTP_TLS:-}
-      KAM_SES_REGION: ${KAM_SES_REGION:-}
-      KAM_SES_ACCESS_KEY: ${KAM_SES_ACCESS_KEY:-}
-      KAM_SES_SECRET_KEY: ${KAM_SES_SECRET_KEY:-}
-      KAM_SES_SESSION_TOKEN: ${KAM_SES_SESSION_TOKEN:-}
-      KAM_SES_ENDPOINT: ${KAM_SES_ENDPOINT:-}
-      KAM_SMTP_ADDR: ${KAM_SMTP_ADDR:-}
-      KAM_SMTP_FROM: ${KAM_SMTP_FROM:-}
-      KAM_SMTP_USER: ${KAM_SMTP_USER:-}
-      KAM_SMTP_PASSWORD: ${KAM_SMTP_PASSWORD:-}
       KAM_ORIGIN: http://localhost:5181
       KAM_CONTENT_SECURITY_POLICY: ${KAM_CONTENT_SECURITY_POLICY:-enforce}
       KAM_S3_ENDPOINT: http://s3:8333

@@ -828,23 +828,28 @@ from one address, such as `example.com` and `example.com/api`.
 
 ### Email
 
-Email is set up on the server with environment variables. kam uses it for notifications and for links to
-choose a new password. Without it, people ask someone who manages people for such a link. **Settings → Email** shows the provider and the last failure, and
-sends a test message.
+An admin sets email up under **Settings → Email**. kam uses it for invitations, sign-in codes, links to choose a new
+password and notifications. Without it, people ask someone who manages people for such a link. The page shows the
+last failure and sends a test message with each kind of settings.
 
-| Variable | Meaning |
+| Field | Meaning |
 |---|---|
-| `KAM_EMAIL_PROVIDER` | `smtp` or `ses`. Empty means `smtp` if `KAM_SMTP_ADDR` is set |
-| `KAM_EMAIL_FROM` | Sender address. `KAM_SMTP_FROM` still works |
-| `KAM_SMTP_ADDR` | Host and port, such as `smtp.example.org:587` |
-| `KAM_SMTP_TLS` | `starttls`, `tls` (encrypted from the start) or `none`. Empty means `tls` on ports 465 and 2465, else `starttls` |
-| `KAM_SMTP_USER`, `KAM_SMTP_PASSWORD` | Set both, if the server asks for them |
-| `KAM_SES_REGION` | Region of Amazon SES, such as `eu-west-1` |
-| `KAM_SES_ACCESS_KEY`, `KAM_SES_SECRET_KEY` | Keys of a user that may only call `ses:SendEmail` |
-| `KAM_SES_SESSION_TOKEN`, `KAM_SES_ENDPOINT` | Optional, for temporary keys and private endpoints |
+| Send with | An SMTP server or Amazon SES |
+| Sender address | The address mail comes from |
+| Mail server | SMTP: host and port, such as `smtp.example.org:587` |
+| User, Password | SMTP: set both, if the server asks for them |
+| Encryption | SMTP: TLS (encrypted from the start), STARTTLS or None. Automatic means TLS on ports 465 and 2465, else STARTTLS. None only works without a password |
+| Region, Access key, Secret key | SES: the region, such as `eu-west-1`, and the keys of a user that may only call `ses:SendEmail` |
+| Session token, Endpoint | SES, optional: temporary keys and a private endpoint |
 
-With `starttls`, kam sends nothing if the server does not offer encryption. If you used encryption from the start on another port
-than 465, set `KAM_SMTP_TLS=tls`.
+Passwords and keys are sealed with `KAM_SECRET_KEY` and never shown again; leave the field empty to keep the saved
+one. With STARTTLS, kam sends nothing if the server does not offer encryption. If you use encryption from the start on
+another port than 465, choose TLS.
+
+**Separate settings for notifications.** Under **Separate settings for notifications**, notifications, digests and
+reminders can go out with settings of their own, such as another sender or provider. Mail about the account itself
+(invitations, sign-in codes, password links) always uses the account email settings, and so do notifications while
+they have none of their own.
 
 ### Licences
 
