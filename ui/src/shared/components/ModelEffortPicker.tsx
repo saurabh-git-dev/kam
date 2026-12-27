@@ -1,7 +1,7 @@
 import type { Available } from "@kam/api"
 import { useState } from "react"
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
-import { Check, ChevronDown, Search } from "@kam/ui/icons"
+import { Check, ChevronDown } from "@kam/ui/icons"
 import { effortName, EffortIcon, ProviderMark } from "./ModelSelect"
 
 const looks = {
@@ -19,7 +19,7 @@ const name = (one: Available) => one.name || one.model
 export type ModelEffort = { model: string; effort: string }
 
 /**
- * A model and how hard it thinks, in one button. Its menu has the models on the left, with a search, and the levels
+ * A model and how hard it thinks, in one button. Its menu has the models on the left and the levels
  * of the model shown on the right. A model without levels has no right side.
  */
 export function ModelEffortPicker({
@@ -40,14 +40,11 @@ export function ModelEffortPicker({
     onChange: (next: ModelEffort) => void
 }) {
     const [open, setOpen] = useState(false)
-    const [query, setQuery] = useState("")
     const chosen = models.find((one) => one.id === value?.model)
     // The model whose levels are shown: the one pointed at, else the chosen one.
     const [pointed, setPointed] = useState<string>()
     const shown = models.find((one) => one.id === pointed) ?? chosen
     const levels = shown?.effortLevels ?? []
-    const find = query.trim().toLowerCase()
-    const listed = models.filter((one) => (one.name + " " + one.model).toLowerCase().includes(find))
     const pick = (next: ModelEffort) => {
         onChange(next)
         setOpen(false)
@@ -60,7 +57,6 @@ export function ModelEffortPicker({
             open={open}
             onOpenChange={(next) => {
                 setOpen(next)
-                setQuery("")
                 setPointed(undefined)
             }}
         >
@@ -89,20 +85,9 @@ export function ModelEffortPicker({
                 )}
             >
                 <div className="flex min-h-0 w-60 min-w-0 flex-col p-1.25">
-                    <label className="flex items-center gap-1.5 border-b border-line px-1.75 pb-1.25 text-muted focus-within:border-primary">
-                        <Search size={14} />
-                        <input
-                            autoFocus
-                            type="search"
-                            aria-label="Search models"
-                            placeholder="Search models"
-                            value={query}
-                            className="m-0 min-w-0 flex-1 border-none bg-transparent px-0 py-1.25 outline-none"
-                            onChange={(event) => setQuery(event.target.value)}
-                        />
-                    </label>
-                    <div className="min-h-0 overflow-auto pt-0.75">
-                        {listed.map((one) => (
+                    <p className={caption}>Model</p>
+                    <div className="min-h-0 overflow-auto">
+                        {models.map((one) => (
                             <button
                                 key={one.id}
                                 type="button"
@@ -119,7 +104,6 @@ export function ModelEffortPicker({
                                 )}
                             </button>
                         ))}
-                        {!listed.length && <p className={caption}>No matches</p>}
                     </div>
                 </div>
                 {shown && levels.length > 0 && (
