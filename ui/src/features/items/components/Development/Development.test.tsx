@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { codehostsApi } from "../../../../shared/api/hooks/codehosts"
+import { Refused } from "../../../../shared/lib/request"
 import { DevelopmentLinks, DevelopmentSummary } from "."
 
 const url = "/api/projects/ATL/items/i1"
@@ -63,15 +64,41 @@ describe("The development links of an item", () => {
         const onChange = vi.fn()
         show(<DevelopmentLinks itemURL={url} itemKey="ATL-7" canEdit onChange={onChange} />)
         await userEvent.click(
-            await screen.findByRole("button", { name: "Link issue or pull request" }),
+            await screen.findByRole("button", {
+                name: "Link issue, pull request, branch or commit",
+            }),
         )
-        await userEvent.type(screen.getByLabelText(/Issue or pull request URL/), pull.url)
+        await userEvent.type(
+            screen.getByLabelText(/Issue, pull request, branch or commit URL/),
+            pull.url,
+        )
         await userEvent.click(screen.getByRole("button", { name: "Save" }))
         await waitFor(() =>
             expect(link).toHaveBeenCalledWith({ key: "ATL", item: "i1", body: { url: pull.url } }),
         )
         await waitFor(() => expect(onChange).toHaveBeenCalled())
         expect(read).toHaveBeenCalledTimes(2)
+    })
+
+    it("says why the server refused a URL, and what a refusal without a reason means", async () => {
+        answer({ links: [] })
+        const detail = "This repository is not linked to the project."
+        const link = vi
+            .spyOn(codehostsApi, "linkItemDevelopment")
+            .mockRejectedValueOnce(
+                new Refused(422, "Refused", { errors: [{ pointer: "#/url", detail }] }),
+            )
+            .mockRejectedValueOnce(new Refused(422, "Refused"))
+        show(<DevelopmentLinks itemURL={url} itemKey="ATL-7" canEdit onChange={vi.fn()} />)
+        await userEvent.click(await screen.findByRole("button", { name: /^Link issue/ }))
+        await userEvent.type(screen.getByLabelText(/branch or commit URL/), pull.url)
+        await userEvent.click(screen.getByRole("button", { name: "Save" }))
+        expect(await screen.findByText(detail)).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Save" }))
+        expect(
+            await screen.findByText("There is nothing at this URL that your account can open."),
+        ).toBeTruthy()
+        expect(link).toHaveBeenCalledTimes(2)
     })
 
     it("offers no link or unlink to someone who may only read", async () => {

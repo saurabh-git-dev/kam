@@ -6,7 +6,6 @@ import { codehostsApi } from "../../../../shared/api/hooks/codehosts"
 import { itemAt } from "../../../../shared/api/hooks/items"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Refused } from "../../../../shared/lib/request"
 import { codeHost } from "../../../../providers/registry"
 import { HiddenLinks, linkList } from "./HiddenLinks"
 import { LinkRow } from "./LinkRow"
@@ -37,7 +36,7 @@ export function HostLinks({
         {
             mutationFn: (run: () => Promise<unknown>) =>
                 run().catch((problem: unknown) => {
-                    throw new Error(linkError(problem instanceof Refused ? problem.status : 0))
+                    throw new Error(linkError(problem))
                 }),
         },
         [developmentKey(itemURL)],
@@ -73,7 +72,7 @@ export function HostLinks({
                                 variant="outline"
                                 size="sm"
                                 className="ml-auto"
-                                aria-label={"Link issue or " + request}
+                                aria-label={"Link issue, " + request + ", branch or commit"}
                                 aria-expanded={adding}
                                 onClick={() => setAdding(!adding)}
                             >
@@ -114,7 +113,7 @@ export function HostLinks({
                     {canEdit && adding && (
                         <form className="flex items-end gap-2" onSubmit={submit}>
                             <label className="min-w-0 grow text-xs text-muted">
-                                Issue or {request} URL
+                                Issue, {request}, branch or commit URL
                                 <Input
                                     autoFocus
                                     name="url"

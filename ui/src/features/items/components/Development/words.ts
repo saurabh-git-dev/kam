@@ -10,6 +10,7 @@ import {
     Pencil,
 } from "@kam/ui/icons"
 import { cn } from "@kam/ui"
+import { Refused } from "../../../../shared/lib/request"
 import { codeHost } from "../../../../providers/registry"
 
 export const stateNames = {
@@ -103,9 +104,13 @@ export function hiddenReason(why: HiddenLink["why"], name: string) {
     return "Your account doesn't have permission to view more details."
 }
 
-export function linkError(status: number) {
+/** What the server said about the URL, else a sentence for its status. */
+export function linkError(problem: unknown) {
+    if (!(problem instanceof Refused)) return "Could not save. Check your project access."
+    const { status, fields } = problem
+    if (fields.url) return fields.url
     if (status === 400)
-        return "Enter the URL of an issue, pull request or merge request on a connected code host."
+        return "Enter the URL of an issue, pull request, merge request, branch or commit on a connected code host."
     if (status === 409) return "Reconnect your account in Integrations, then try again."
     if (status === 422) return "There is nothing at this URL that your account can open."
     if (status === 502) return "The code host did not respond. Try again."
