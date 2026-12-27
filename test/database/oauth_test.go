@@ -182,11 +182,13 @@ func TestOAuth(t *testing.T) {
 			t.Fatal("another site renewed the session", res.Code)
 		}
 		res = form(oauth.OAuthPath+"/token", http.Header{"Origin": {origin}}, b.cookies, web...)
-		if res.Code != 200 || strings.Contains(res.Body.String(), "access_token") || len(res.Result().Cookies()) != 3 {
+		if res.Code != 200 || strings.Contains(res.Body.String(), "access_token") || len(res.Result().Cookies()) != 4 {
 			t.Fatal(res.Code, res.Body)
 		}
 		for _, one := range res.Result().Cookies() {
-			if !one.HttpOnly || !one.Secure || one.SameSite != http.SameSiteLaxMode {
+			// The page reads the mark that a session may be there, so it holds nothing of the session.
+			mark := one.Name == "kam_signed_in" && one.Value == "1"
+			if one.HttpOnly == mark || !one.Secure || one.SameSite != http.SameSiteLaxMode {
 				t.Fatal("cookie is not protected", one)
 			}
 		}
