@@ -91,6 +91,7 @@ export function parseMarkdown(text: string): JSONContent {
     }
 }
 const wikiLink = /^wiki:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/
+const commentLink = /^comment:(([A-Z][A-Z0-9]{0,19})-\d+)\/(\d+)$/
 function keys(text: string) {
     return text
         .split(/\b([A-Z][A-Z0-9]*-\d+)\b/)
@@ -125,6 +126,13 @@ function codePlace(href: string, text: string) {
 function PilotLink({ href, text, children }: { href: string; text: string; children: ReactNode }) {
     const page = wikiLink.exec(href)?.[1]
     if (page) return <AppLink href={"/wiki?page=" + page}>{children}</AppLink>
+    const said = commentLink.exec(href)
+    if (said)
+        return (
+            <AppLink href={`/projects/${said[2]}?item=${said[1]}&tab=comments#comment-${said[3]}`}>
+                {children}
+            </AppLink>
+        )
     if (!safeLink(href)) return children
     return (
         <a href={href} rel="noopener noreferrer nofollow" target="_blank" data-unchecked>

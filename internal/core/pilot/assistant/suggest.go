@@ -68,7 +68,7 @@ const manyAtOnce = 3
 // cardShows keeps the answer from saying again what the card under it shows.
 const cardShows = " The card shows every detail, says that nothing is saved yet and has its own buttons. Write nothing about it in your answer: not what it holds, not that you prepared it, not why it waits for them, not that you found nothing similar, and not where or how to apply it. Add one short sentence only for what the card can't show, such as work that looks the same."
 
-const doHelp = "Do it now instead of showing a card. Only in projects where the context says you may act, and only when the person said exactly what to do and nothing conflicts, or reported how the work goes: then their words are the comment, and what you add goes in optional"
+const doHelp = "Always say it. true does it now instead of showing a card: in a project where the context says you may act, when the person named the work item or the project and what to change or create, or reported how the work goes (then their words are the comment, and what you add goes in optional). false shows a card: in any other project, when you chose the work item or the project among several, when you made up a value they did not give such as an owner or a due date, when open work that looks the same exists, or when something you remember for them asks you to confirm first"
 
 // Kind is the kind of action that the suggestion becomes.
 func (s Suggestion) Kind() string {
@@ -131,7 +131,7 @@ func suggestTools() []Tool {
 				"project": text("Project key, such as ATL"),
 				"items": several("Up to 20 new work items", []string{"title"}, map[string]any{
 					"title":       text("Short and specific, without the project key"),
-					"description": text("Markdown"),
+					"description": text("Markdown. Leave it out when the person gave only a title: never restate the title or make one up"),
 					"status":      text("Name of a status. Leave out for the project's backlog, or give ready"),
 					"ready":       flag("The person's message already says how it will be done, or that it was decided: it starts in the first to-do status instead of the backlog"),
 					"priority":    choice("Defaults to none", priorities...),
@@ -144,7 +144,7 @@ func suggestTools() []Tool {
 					"parent":      text("Key of an existing work item in the same project that this is a part of, or \"item N\" for the Nth new work item of this list"),
 					"files":       texts(filesHelp),
 				}),
-			}, Required: []string{"project", "items"}, run: suggestNewItems},
+			}, Required: []string{"do", "project", "items"}, run: suggestNewItems},
 		{Name: "suggest_changes", Description: "Prepare changes to existing work items, or comments on them. The person sees them as a card and decides whether to save them. Nothing is saved by this. Give only the fields that should change.",
 			Properties: map[string]any{
 				"do": flag(doHelp),
@@ -168,7 +168,7 @@ func suggestTools() []Tool {
 					"optional": map[string]any{"type": "array", "items": choice("", optionalFields...),
 						"description": "Which of these fields the person did not ask for, but may want too. They start unticked on the card"},
 				}),
-			}, Required: []string{"changes"}, run: suggestChanges},
+			}, Required: []string{"do", "changes"}, run: suggestChanges},
 	}
 }
 

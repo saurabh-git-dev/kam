@@ -192,6 +192,9 @@ func answerText(answer assistant.Answer, v answerView) string {
 var wikiLinks = regexp.MustCompile(`\]\(wiki:([0-9a-f-]{36})\)`)
 
 // keyLinks are Markdown links to a work item by its key, which Pilot writes as the item's address.
+// commentLinks are the links Pilot writes to one comment of a work item.
+var commentLinks = regexp.MustCompile(`\]\(comment:([A-Z][A-Z0-9]{0,19}-[0-9]+)/([0-9]+)\)`)
+
 var keyLinks = regexp.MustCompile(`\]\((?:item:)?([A-Z][A-Z0-9]{0,19}-[0-9]+)\)`)
 
 // bareKeys are work item keys written as they are, which become links too. One in a link or in code stays.
@@ -205,6 +208,10 @@ func answerWords(base, text string) ([]support.H, bool) {
 		project, _, _ := strings.Cut(key, "-")
 		return base + "/projects/" + project + "?item=" + key
 	}
+	text = commentLinks.ReplaceAllStringFunc(text, func(match string) string {
+		parts := commentLinks.FindStringSubmatch(match)
+		return "](" + address(parts[1]) + "&tab=comments#comment-" + parts[2] + ")"
+	})
 	text = keyLinks.ReplaceAllStringFunc(text, func(match string) string { return "](" + address(keyLinks.FindStringSubmatch(match)[1]) + ")" })
 	text = bareKeys.ReplaceAllStringFunc(text, func(match string) string {
 		parts := bareKeys.FindStringSubmatch(match)
