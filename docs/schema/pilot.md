@@ -16,7 +16,6 @@ erDiagram
     people }o--|| pilot_connection_access : "person_id"
     people }o--|| pilot_connection_accounts : "person_id"
     people }o--|| pilot_connection_states : "person_id"
-    people }o--|| pilot_replies : "person_id"
     people }o--|| pilot_requests : "person_id"
     people }o--|| pilot_sessions : "person_id"
     people }o--|| pilot_tool_calls : "person_id"
@@ -29,10 +28,10 @@ erDiagram
     pilot_messages }o--|| pilot_ratings : "message_id"
     pilot_requests }o--|| pilot_actions : "request_id"
     pilot_requests }o--|| pilot_messages : "request_id"
+    pilot_requests }o--|| pilot_replies : "request_id"
     pilot_requests }o--|| pilot_request_calls : "request_id"
     pilot_sessions }o--|| pilot_actions : "session_id"
     pilot_sessions }o--|| pilot_messages : "session_id"
-    pilot_sessions }o--|| pilot_replies : "session_id"
     pilot_sessions }o--|| pilot_requests : "session_id"
     pilot_sessions }o--|| pilot_session_files : "session_id"
     pilot_sessions }o--|| pilot_session_projects : "session_id"
@@ -44,7 +43,6 @@ erDiagram
     roles }o--|| pilot_connection_tool_access : "role_kind, role"
     wiki_pages }o--|| pilot_sessions : "page_id"
     work_items }o--|| pilot_actions : "item_id"
-    work_items }o--|| pilot_replies : "item_id"
     work_items }o--|| pilot_sessions : "item_id"
 ```
 
@@ -209,6 +207,7 @@ erDiagram
 | origin | jsonb | yes |  |
 | state | text |  | ''::text |
 | text | text |  | ''::text |
+| audience | text |  | 'private'::text |
 
 - CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
 - CHECK (((origin IS NULL) OR (jsonb_typeof(origin) = 'object'::text)))
@@ -258,25 +257,15 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | question_id | bigint |  |  |
-| item_id | uuid |  |  |
-| person_id | uuid |  |  |
-| session_id | uuid | yes |  |
 | answer_id | bigint | yes |  |
-| status | text |  | 'running'::text |
-| message | text |  | ''::text |
-| created_at | timestamp with time zone |  | now() |
-| private_answer | text | yes |  |
+| request_id | bigint | yes |  |
 
-- CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text])))
 - FOREIGN KEY (answer_id) REFERENCES item_comments(id) ON DELETE SET NULL
-- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
-- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - FOREIGN KEY (question_id) REFERENCES item_comments(id) ON DELETE CASCADE
-- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
+- FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
 - PRIMARY KEY (question_id)
 - UNIQUE (answer_id)
-- CREATE INDEX pilot_replies_item ON pilot_replies (item_id)
-- CREATE INDEX pilot_replies_session ON pilot_replies (session_id)
+- UNIQUE (request_id)
 
 ## pilot_request_calls
 
@@ -402,6 +391,7 @@ erDiagram
 | card_hours | integer |  | 24 |
 | card_refresh_minutes | integer |  | 15 |
 | highest_mode | text |  | 'act'::text |
+| post_retry_minutes | integer |  | 5 |
 
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
 - CHECK (((card_hours >= 1) AND (card_hours <= 720)))
@@ -412,6 +402,7 @@ erDiagram
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))
 - CHECK (one)
+- CHECK (((post_retry_minutes >= 0) AND (post_retry_minutes <= 60)))
 - CHECK (((restart_resume_minutes >= 0) AND (restart_resume_minutes <= 60)))
 - CHECK (((session_gap_hours >= 1) AND (session_gap_hours <= 720)))
 - CHECK (((sessions_at_once >= 1) AND (sessions_at_once <= 100)))

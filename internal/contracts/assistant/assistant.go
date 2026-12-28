@@ -30,6 +30,9 @@ type Service interface {
 	// away. Both are pgx.ErrNoRows when none are held there.
 	RunAgain(ctx context.Context, person, session uuid.UUID) (func(context.Context), error)
 	Remove(ctx context.Context, person, session uuid.UUID) error
+	// Decide carries out a press on a step of an answer's plan, checked first by core's rules, and gives back the plan as
+	// it is now. A press that can't be done is no error: Decided says why, and what the person can do instead.
+	Decide(ctx context.Context, person uuid.UUID, pressed Pressed) (Decided, error)
 	// LastAnswer is the text of Pilot's last answer in one of the person's sessions, such as to share it. Anyone
 	// else's session, or one that reads a project the person can no longer read, is pgx.ErrNoRows.
 	LastAnswer(ctx context.Context, person, session uuid.UUID) (string, error)
@@ -124,6 +127,36 @@ type Answer struct {
 	// Choices are the answers Pilot offered to the question it ends with. The surface shows them as buttons, and one
 	// pressed goes on in the same session as the person's reply.
 	Choices []string
+	// Plan is what the answer changes in kam, step by step: what Pilot did, and what waits for the person. A surface
+	// with buttons shows the controls of the steps that are open; Decide carries out a press.
+	Plan []Step
+}
+
+// Step is one action of a plan, in one line.
+type Step struct {
+	ID uuid.UUID
+	// Line says what it does, in Markdown, such as "Create “Fix the login” in KAM".
+	Line string
+	// State is open, waiting, applied, dismissed, cancelled, failed, undone or expired.
+	State string
+	// Direct says Pilot did it without asking.
+	Direct bool
+	// Note says why the person is asked, what it waits for, or why it failed.
+	Note string
+}
+
+// Pressed is a button of a step: apply, dismiss, undo, undo_anyway (also undoes what others changed since), or
+// refresh (shows the step with today's values).
+type Pressed struct {
+	Session, Step uuid.UUID
+	Press         string
+}
+
+// Decided is the plan after a press. Problem says why the press did nothing, and Offer what the person can do instead:
+// undo_anyway, show_current (the refresh press), or ask_again, which a new message to Pilot does.
+type Decided struct {
+	Plan           []Step
+	Problem, Offer string
 }
 
 // Action is a reminder Pilot made or changed for the person while answering.

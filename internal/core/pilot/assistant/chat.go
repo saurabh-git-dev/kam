@@ -98,25 +98,34 @@ func FromItem(item string) string {
 }
 
 // InComment says that the answer becomes a comment, which changes who reads it.
-func InComment(item, name string) string {
-	return "You were mentioned in a comment on work item " + item + ". \"This\" usually means that item. Read it first, with its comments.\n" +
-		"Your last message is posted there as a comment. Everyone who can open the item reads it, also later. Make that message one complete, general answer that makes sense on its own, written for the whole team. " +
-		"Only " + line(name) + " sees your suggestions, so don't mention suggestions, cards or Apply in it. After suggesting, still write the complete answer.\n" +
+func InComment(item, name string, private bool) string {
+	text := "You were mentioned in a comment on work item " + item + ". \"This\" usually means that item. Read it first, with its comments.\n" +
+		"Your last message is posted there as a comment. Everyone who can open the item reads it, also later. Make that message one complete, general answer that makes sense on its own, written for the whole team. Don't prepare changes in it.\n" +
 		"Some results give only a key or a link, because not everyone who can open the item can open that. When it helps, refer to it by that key or link and nothing more. Don't guess what is in it.\n" +
 		"When something can't be found or opened, say so.\n"
+	if private {
+		text += "After it, " + product.Name + " asks you for a private part that only " + line(name) + " reads, where you can say more and prepare changes.\n"
+	}
+	return text
 }
 
-// PrivateIfRead names the projects that keep what is found in them out of other projects' comments. An answer in a comment
-// that reads one of them is shown only to the person who asked.
-func PrivateIfRead(names []string, name string) string {
-	if len(names) == 0 {
-		return ""
+// NothingPrivate is the whole private part when there is nothing to add to the public one.
+const NothingPrivate = "(nothing more)"
+
+// PrivatePart asks for the second part of an answer in a comment: only the person who asked reads it, under the
+// comment, and Pilot now reads with that person's whole access.
+func PrivatePart(name string, suggests, acts []string) Message {
+	var text strings.Builder
+	text.WriteString("<context>\nNow write the private part of your answer. Only " + line(name) + " reads it, under your comment. You now read with their own access, also what the comment could not say. " +
+		"Add only what the comment could not say, and prepare the changes they asked for with the tools.\n")
+	if len(suggests) > 0 {
+		text.WriteString("Projects where you may suggest changes: " + strings.Join(suggests, ", ") + "\n")
 	}
-	for i, project := range names {
-		names[i] = line(project)
+	if len(acts) > 0 {
+		text.WriteString("Projects where you may act: " + strings.Join(acts, ", ") + "\n")
 	}
-	return "Look in the item's own project first. If you read anything in " + strings.Join(names, ", ") + ", your answer is shown only to " + line(name) +
-		" and not posted for the others on the item.\n"
+	text.WriteString("If there is nothing to add, answer with only " + NothingPrivate + "\n</context>")
+	return Message{Role: "user", Content: pack(inference.TextBlock(text.String()))}
 }
 
 type Source struct {

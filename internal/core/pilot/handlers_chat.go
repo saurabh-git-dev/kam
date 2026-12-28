@@ -421,11 +421,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 			return true
 		}
 		names = append(names, projects[i].Name+" ("+key+")")
-		if allowed := projects[i].Allowed; !chat.ReadOnly && (allowed == "propose" || allowed == "act") && projects[i].CanEdit {
-			who.Suggests = append(who.Suggests, key)
-			if allowed == "act" {
-				who.Acts = append(who.Acts, key)
-			}
+		if !chat.ReadOnly {
+			AllowChanges(&who, projects[i])
 		}
 		return false
 	})

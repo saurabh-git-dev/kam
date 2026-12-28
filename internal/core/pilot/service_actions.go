@@ -42,15 +42,17 @@ func OfferOf(err error) string {
 }
 
 type ShownAction struct {
-	ID          uuid.UUID `json:"id"`
-	Call        string    `json:"call"`
-	Kind        string    `json:"kind" enum:"create_item,update_item,comment"`
-	New         bool      `json:"new"`
-	Item        string    `json:"item"`
-	Title       string    `json:"title"`
-	Project     string    `json:"project"`
-	ProjectName string    `json:"projectName"`
-	Status      string    `json:"status" enum:"open,waiting,applied,dismissed,cancelled,failed,undone,expired"`
+	ID   uuid.UUID `json:"id"`
+	Call string    `json:"call"`
+	// Request is the answer whose plan the action is part of.
+	Request     *int64 `json:"request"`
+	Kind        string `json:"kind" enum:"create_item,update_item,comment"`
+	New         bool   `json:"new"`
+	Item        string `json:"item"`
+	Title       string `json:"title"`
+	Project     string `json:"project"`
+	ProjectName string `json:"projectName"`
+	Status      string `json:"status" enum:"open,waiting,applied,dismissed,cancelled,failed,undone,expired"`
 	// Direct is an action that Pilot did itself, or carried out after an earlier step, without a card.
 	Direct  bool              `json:"direct"`
 	Needs   []uuid.UUID       `json:"needs"`
@@ -66,7 +68,7 @@ func (s Service) SessionActions(ctx context.Context, session uuid.UUID) ([]Shown
 	}
 	shown := make([]ShownAction, 0, len(rows))
 	for _, row := range rows {
-		action := ShownAction{ID: row.ID, Call: row.CallID, Kind: row.Kind, New: row.Kind == "create_item", Title: row.Title, Project: row.ProjectKey, ProjectName: row.ProjectName,
+		action := ShownAction{ID: row.ID, Call: row.CallID, Request: row.RequestID, Kind: row.Kind, New: row.Kind == "create_item", Title: row.Title, Project: row.ProjectKey, ProjectName: row.ProjectName,
 			Status: row.Status, Direct: !row.NeedsApproval, Needs: row.Needs, Reason: row.Reason, Failure: row.Failure}
 		if row.Number > 0 {
 			action.Item = fmt.Sprintf("%s-%d", row.ProjectKey, row.Number)

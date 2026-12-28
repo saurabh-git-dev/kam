@@ -27,12 +27,13 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	answered := func() (string, string) {
 		t.Helper()
 		for range 100 {
-			if s.number("SELECT count(*) FROM pilot_replies WHERE status='running'")+s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 {
+			if s.number("SELECT count(*) FROM pilot_replies WHERE request_id IS NULL AND answer_id IS NULL")+s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 {
 				break
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
-		return one("SELECT status||' '||message FROM pilot_replies ORDER BY question_id DESC LIMIT 1"),
+		return one(`SELECT (CASE WHEN r.answer_id IS NOT NULL OR q.status='done' THEN 'done' WHEN q.status='running' THEN 'running' ELSE 'failed' END)||' '||coalesce(q.failure,'')
+			FROM pilot_replies r LEFT JOIN pilot_requests q ON q.id=r.request_id ORDER BY r.question_id DESC LIMIT 1`),
 			one("SELECT coalesce((SELECT c.body FROM item_comments c WHERE c.id=r.answer_id AND c.author=pilot()),'') FROM pilot_replies r ORDER BY question_id DESC LIMIT 1")
 	}
 	ask := func(as, text string) (string, string) {
@@ -45,32 +46,39 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 		}
 		return answered()
 	}
+	nothing := scripted("end_turn", block{"text", "(nothing more)", ""})
 
+	// The public part reads what everyone on the item may read; the private part reads with the asker's access, and
+	// prepares the change.
 	script(
 		scripted("tool_use", block{"text", "Let me look.", ""}, block{"tool", "search_items", `{"query":"checkout"}`}, block{"tool", "search_wiki", `{"query":"checkout"}`},
 			block{"tool", "get_item", `{"key":"SEC-1"}`}, block{"tool", "get_wiki_page", `{"id":"` + secret + `"}`}, block{"tool", "project_overview", `{"project":"SEC"}`}, block{"tool", "list_items", `{}`}),
-		scripted("tool_use", block{"tool", "suggest_changes", `{"changes":[{"key":"TST-1","priority":"high"}]}`}),
-		scripted("end_turn", block{"thinking", "sig-comment", "Thought about checkout"}, block{"text", fmt.Sprintf("See SEC-1, and tell [@Jordan](person:%s). ![x](file:%s)", s.member, secret), ""}))
+		scripted("end_turn", block{"thinking", "sig-comment", "Thought about checkout"}, block{"text", fmt.Sprintf("See SEC-1, and tell [@Jordan](person:%s). ![x](file:%s)", s.member, secret), ""}),
+		scripted("tool_use", block{"tool", "get_item", `{"key":"SEC-1"}`}, block{"tool", "suggest_changes", `{"changes":[{"key":"TST-1","priority":"high"}]}`}),
+		scripted("end_turn", block{"text", "SEC-1 is about the checkout too.", ""}))
 	first := len(sent())
 	status, answer := ask("owner", askPilotText+"what about checkout?")
 	if status != "done " || answer != "See SEC-1, and tell @Jordan. x" {
 		t.Fatalf("got %q %q", status, answer)
 	}
-	// SEC lets comments read it, as projects do unless they say no. The private page gives only its address.
-	all := strings.Join(sent()[first:], "\n")
-	s.check(all, true, "Everyone who can open the item reads it", "SEC checkout", "wiki:"+secret, "My title", "@Pilot what about checkout?", "so it is not read here")
-	s.check(all, false, `"display"`, "Salary", "numbers nobody sees", "hunter2")
+	public, private := strings.Join(sent()[first:first+2], "\n"), strings.Join(sent()[first+2:], "\n")
+	s.check(public, true, "Everyone who can open the item reads it", "wiki:"+secret, "My title", "@Pilot what about checkout?", "so it is not read here", "a private part that only Casey reads")
+	s.check(public, false, `"display"`, "Salary", "numbers nobody sees", "hunter2", "suggest_changes\",\"input")
+	s.check(private, true, "Now write the private part of your answer", "Projects where you may suggest changes: SEC, TST", "SEC checkout")
+	if s.number("SELECT count(DISTINCT audience) FROM pilot_messages m JOIN pilot_replies r ON r.request_id=m.request_id") != 2 {
+		t.Fatal("an answer in a comment should have a public and a private part")
+	}
 
-	// Everyone reads the answer and who asked. The suggestion is only for the person who asked.
+	// Everyone reads the answer and who asked. The private part and the actions are only for the person who asked.
 	mine, others := s.call("owner", "GET", details+"/comments", "", 200), s.call("member", "GET", details+"/comments", "", 200)
 	asked := `"askedBy":{"id":"` + s.owner.String() + `","name":"Casey"}`
-	s.check(mine, true, `"status":"done"`, asked, `"suggests":true`, "See SEC-1", `"privateAnswer":null`)
+	s.check(mine, true, `"status":"done"`, asked, `"suggests":true`, "See SEC-1", `"privateAnswer":"SEC-1 is about the checkout too."`)
 	s.check(others, true, `"status":"done"`, asked, `"suggests":false`, `"chat":null`, "See SEC-1")
-	chat := one("SELECT session_id::text FROM pilot_replies WHERE session_id IS NOT NULL ORDER BY question_id DESC LIMIT 1")
+	chat := one("SELECT q.session_id::text FROM pilot_replies r JOIN pilot_requests q ON q.id=r.request_id ORDER BY r.question_id DESC LIMIT 1")
 	s.check(mine+others, false, "Thought about checkout")
-	s.check(others, false, chat)
-	s.call("member", "GET", "/ai/chats/"+chat+"/suggestions", "", 404)
-	s.check(s.call("owner", "GET", "/ai/chats/"+chat+"/suggestions", "", 200), true, `"priority"`, `"open"`)
+	s.check(others, false, chat, "about the checkout too")
+	s.call("member", "GET", "/ai/chats/"+chat+"/actions", "", 404)
+	s.check(s.call("owner", "GET", "/ai/chats/"+chat+"/actions", "", 200), true, `"priority"`, `"open"`)
 	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient=$1", s.owner); n != 1 {
 		t.Fatalf("the person who asked should hear of the answer once, got %d", n)
 	}
@@ -79,44 +87,46 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 		t.Fatalf("the answer should show in the inbox of the person who asked, got %d", n)
 	}
 
-	// Pilot reads a project that keeps its findings out of other projects' comments in full, with the asker's access, and an
-	// answer that read it is only for the person who asked.
+	// A project that keeps its findings out of other projects' comments is read in the private part only.
 	s.call("owner", "POST", "/projects/OPS/ai", `{"inComments":false}`, 204)
 	s.check(s.call("owner", "GET", "/ai", "", 200), true, `"key":"OPS"`, `"inComments":false`)
-	script(scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}, block{"tool", "list_items", `{"project":"OPS"}`}),
-		scripted("end_turn", block{"text", "OPS-1 is in progress.", ""}))
+	script(scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}), scripted("end_turn", block{"text", "I can't say more here.", ""}),
+		scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}), scripted("end_turn", block{"text", "OPS-1 is in progress.", ""}))
 	first = len(sent())
-	if status, answer = ask("owner", askPilotText+"is OPS-1 done?"); status != "done " || answer != "" {
-		t.Fatalf("the answer should not be a comment: %q %q", status, answer)
+	if status, answer = ask("owner", askPilotText+"is OPS-1 done?"); status != "done " || answer != "I can't say more here." {
+		t.Fatalf("got %q %q", status, answer)
 	}
-	all = strings.Join(sent()[first:], "\n")
-	s.check(all, true, "If you read anything in OPS work (OPS), your answer is shown only to Casey", "OPS-1: OPS checkout", "Description:")
-	s.check(all, false, "only the status")
-	private := one("SELECT question_id::text FROM pilot_replies ORDER BY question_id DESC LIMIT 1")
+	// Only the results of this question: the session's history has what earlier questions read.
+	results := func(body string) string {
+		t.Helper()
+		var request struct{ Messages []json.RawMessage }
+		if err := json.Unmarshal([]byte(body), &request); err != nil {
+			t.Fatal(err)
+		}
+		return string(request.Messages[len(request.Messages)-1])
+	}
+	s.check(results(sent()[first+1]), false, "OPS checkout")
+	s.check(results(sent()[first+3]), true, "OPS checkout", "Description:")
 	// A person's questions on one item go on in one session.
 	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='comment' AND person_id=$1 AND place_key=$2", s.owner, item); n != 1 {
 		t.Fatalf("the person's questions on the item should share one session, got %d", n)
 	}
-	// The question carries Pilot's state, which only the person who asked reads while the answer is private.
-	s.check(s.call("owner", "GET", details+"/comments", "", 200), true, `"answerId":null`, `"privateAnswer":"OPS-1 is in progress."`)
-	others = s.call("member", "GET", details+"/comments", "", 200)
-	s.check(others, false, "OPS-1 is in progress.", `"answerId":null`)
-	if n := s.number("SELECT count(*) FROM item_comments WHERE answers=$1::bigint", private); n != 0 {
-		t.Fatal("a private answer became a comment", n)
-	}
-	// With the switch off, an answer that did not read the project is still a comment for everyone.
-	script(scripted("end_turn", block{"text", "Nothing to look up.", ""}))
+	s.check(s.call("owner", "GET", details+"/comments", "", 200), true, `"privateAnswer":"OPS-1 is in progress."`)
+	s.check(s.call("member", "GET", details+"/comments", "", 200), false, "OPS-1 is in progress.")
+	// When there is nothing to add, there is no private part.
+	script(scripted("end_turn", block{"text", "Nothing to look up.", ""}), nothing)
 	if status, answer = ask("owner", askPilotText+"say hi"); status != "done " || answer != "Nothing to look up." {
-		t.Fatalf("an answer that read no closed project should be a comment: %q %q", status, answer)
+		t.Fatalf("got %q %q", status, answer)
 	}
-	// With the switch on, the same question gets a comment that everyone reads.
+	s.check(s.call("owner", "GET", details+"/comments", "", 200), false, "nothing more")
+	// With the switch on, OPS is read in public too.
 	s.call("owner", "POST", "/projects/OPS/ai", `{"inComments":true}`, 204)
-	script(scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}), scripted("end_turn", block{"text", "OPS-1 is ready.", ""}))
+	script(scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}), scripted("end_turn", block{"text", "OPS-1 is ready.", ""}), nothing)
 	first = len(sent())
 	if status, answer = ask("owner", askPilotText+"is OPS ready too?"); status != "done " || answer != "OPS-1 is ready." {
 		t.Fatalf("got %q %q", status, answer)
 	}
-	s.check(strings.Join(sent()[first:], "\n"), true, "OPS checkout", "Description:")
+	s.check(strings.Join(sent()[first:first+2], "\n"), true, "OPS checkout", "Description:")
 	s.check(s.call("member", "GET", details+"/comments", "", 200), true, "OPS-1 is ready.")
 	// An earlier answer to the same question, from before, still shows as Pilot's to everyone, with nothing private.
 	question := one("SELECT question_id::text FROM pilot_replies ORDER BY question_id DESC LIMIT 1")
@@ -214,16 +224,16 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 
 	// For a comment, the private repository is only an address. The file is open to everyone on the item.
 	before := len(sent())
-	script(scripted("tool_use", item1, readLog, readPR(open), readPR(private)), scripted("end_turn", block{"text", "Both are open.", ""}))
+	script(scripted("tool_use", item1, readLog, readPR(open), readPR(private)), scripted("end_turn", block{"text", "Both are open.", ""}), scripted("end_turn", block{"text", "(nothing more)", ""}))
 	raw, _ := json.Marshal(map[string]string{"body": askPilotText + "what do the changes do?"})
 	s.call("owner", "POST", "/projects/TST/items/"+item+"/comments", string(raw), 201)
 	for range 100 {
-		if s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 && len(sent()) >= before+2 {
+		if s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 && len(sent()) >= before+3 {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	got = strings.Join(sent()[before:], "\n")
+	got = strings.Join(sent()[before:before+2], "\n")
 	s.check(got, true, "Export failed at 12:04", "Changes of 7", private, "so it is not read here")
 	s.check(got, false, "Title of 8", "Changes of 8")
 

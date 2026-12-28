@@ -92,6 +92,10 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.chooseAnswer(c, ctx, actor, payload)
 			return
 		}
+		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, planAction+":") {
+			h.pressPlan(c, ctx, actor, payload)
+			return
+		}
 		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, heldAction+":") {
 			h.heldAnswer(c, ctx, actor, payload)
 			return

@@ -21,9 +21,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Someone mentions Pilot in a comment, and Pilot answers with a comment that everyone on the item reads.
-// Behind each answer is a private chat of the person who asked. It holds the lookups and the suggested changes,
-// so only that person sees and applies those.
+// Someone mentions Pilot in a comment, and Pilot answers in two parts: a public one, written from what everyone on the
+// item may read and posted as its comment, and a private one under it for the person who asked, read with their whole
+// access, with the actions. Both live in that person's session for the item.
 
 // AskPilot starts an answer to a comment. It never fails the comment itself, which is saved already.
 // Nothing starts for someone who was not offered Pilot in the first place.
@@ -51,9 +51,12 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 		if err := q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: reply.chat, Title: ChatTitle(strings.ReplaceAll(text, "@Pilot", ""))}); err != nil {
 			return err
 		}
-		count, err := q.StartPilotReply(ctx, queries.StartPilotReplyParams{QuestionID: comment, ItemID: scope.ItemID, PersonID: person.ID, SessionID: reply.chat})
+		count, err := q.StartPilotReply(ctx, queries.StartPilotReplyParams{QuestionID: comment, ItemID: scope.ItemID, PersonID: person.ID})
 		if err == nil && count == 0 {
 			err = pgx.ErrNoRows // AI is off here.
+		}
+		if err == nil {
+			err = q.AnnounceReply(ctx, comment)
 		}
 		started = err == nil
 		return err
@@ -81,46 +84,70 @@ type commentReply struct {
 func (r commentReply) write(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
 	defer cancel()
-	var text string
-	var private bool
+	var public, private string
+	var request *int64
 	var err error
 	if r.before, err = r.s.Queries.LastMessage(ctx, r.chat); err == nil {
-		text, private, err = r.answer(ctx)
+		public, private, request, err = r.answer(ctx)
 	}
 	save, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer done()
-	if err == nil && private {
-		// Nothing is saved when the question was deleted, or when the person lost access meanwhile.
-		var count int64
-		if count, err = r.s.Queries.KeepPrivateReply(save, queries.KeepPrivateReplyParams{QuestionID: r.comment, Body: text}); err == nil && count == 0 {
-			err = pgx.ErrNoRows
-		}
-	} else if err == nil {
+	if err == nil {
 		err = r.s.Tx(save, func(tx pgx.Tx) error {
 			q := r.s.Queries.WithTx(tx)
 			ready, err := q.ReadyPilotReply(save, r.comment)
 			if err != nil {
 				return err
 			}
-			answer, err := items.AddComment(save, tx, items.AddCommentParams{ItemID: ready.ItemID, Author: ready.Pilot, Body: text, ReplyTo: &r.comment})
-			if err != nil {
+			var answer *int64
+			if public != "" {
+				id, err := items.AddComment(save, tx, items.AddCommentParams{ItemID: ready.ItemID, Author: ready.Pilot, Body: public, ReplyTo: &r.comment})
+				if err != nil {
+					return err
+				}
+				if _, err := notifications.AddEntry(save, tx, notifications.Entry{Recipient: r.person.ID, Activity: id}); err != nil {
+					return err
+				}
+				answer = &id
+			}
+			if private != "" && request != nil {
+				if err := q.KeepPrivatePart(save, queries.KeepPrivatePartParams{RequestID: *request, Body: private}); err != nil {
+					return err
+				}
+			}
+			if err := q.FinishPilotReply(save, queries.FinishPilotReplyParams{QuestionID: r.comment, AnswerID: answer, RequestID: request}); err != nil {
 				return err
 			}
-			if err := q.FinishPilotReply(save, queries.FinishPilotReplyParams{QuestionID: r.comment, AnswerID: answer}); err != nil {
-				return err
-			}
-			_, err = notifications.AddEntry(save, tx, notifications.Entry{Recipient: r.person.ID, Activity: answer})
-			return err
+			return q.AnnounceReply(save, r.comment)
 		})
 	}
 	if err == nil || errors.Is(err, pgx.ErrNoRows) {
 		return
 	}
-	message := WhyNoAnswer(err, "comment")
-	if err := r.s.Queries.FailPilotReply(save, queries.FailPilotReplyParams{QuestionID: r.comment, Message: message}); err != nil {
+	if err := r.failed(save, request, WhyNoAnswer(err, "comment")); err != nil {
 		log.Print("A failed answer could not be recorded")
 	}
 	r.s.dropFailed(save, r.chat, r.person.ID, r.created, r.before)
+}
+
+// failed tells the person why there is no answer. A question refused before its answer began gets a request for it.
+func (r commentReply) failed(ctx context.Context, request *int64, message string) error {
+	q := r.s.Queries
+	var err error
+	if request == nil {
+		var id int64
+		id, err = q.RefusedRequest(ctx, queries.RefusedRequestParams{PersonID: r.person.ID, SessionID: pgtype.UUID{Bytes: r.chat, Valid: true}, Category: CommentCategory, Failure: message})
+		request = &id
+	} else {
+		err = q.FailRequest(ctx, queries.FailRequestParams{ID: *request, Failure: message})
+	}
+	if err == nil {
+		err = q.FinishPilotReply(ctx, queries.FinishPilotReplyParams{QuestionID: r.comment, RequestID: request})
+	}
+	if err == nil {
+		err = q.AnnounceReply(ctx, r.comment)
+	}
+	return err
 }
 
 func WhyNoAnswer(err error, feature string) string {
@@ -142,26 +169,25 @@ func WhyNoAnswer(err error, feature string) string {
 	return "Pilot could not answer. Try again in a new message."
 }
 
-// Answer asks the model. Pilot looks with the access of the person who asked: the item's own project first, then any other
-// project they can read. An answer that read a project which keeps its findings out of other projects' comments is private:
-// only the person who asked reads it. Otherwise everyone on the item does.
-func (r commentReply) answer(ctx context.Context) (text string, private bool, err error) {
+// answer asks the model in two stages, with the access of the person who asked: the item's own project first, then any
+// other project they can read. The public part reads what some on the item can't open by its key only, and nothing
+// of a project that keeps its findings out of other projects' comments. The private part follows only where it can add
+// something: something was hidden, or the person may change work.
+func (r commentReply) answer(ctx context.Context) (public, private string, request *int64, err error) {
 	q := r.s.Queries
 	projects, err := q.PilotProjects(ctx, queries.PilotProjectsParams{Actor: r.person.ID, Key: r.scope.Key})
 	if err != nil {
-		return "", false, err
+		return "", "", nil, err
 	}
 	wiki, err := q.PilotWikiOpen(ctx, r.scope.Key)
 	if err != nil {
-		return "", false, err
+		return "", "", nil, err
 	}
 	who := assistant.Caller{Person: r.person.ID, Shared: true, WikiHidden: !wiki}
-	var names, others, closed []string
-	item := ""
+	var names, suggests, acts []string
 	for _, p := range projects {
-		if p.Key != r.scope.Key && !p.InComments {
-			closed = append(closed, p.Key)
-			others = append(others, p.Name+" ("+p.Key+")")
+		if !p.OpenToAll || p.Key != r.scope.Key && !p.InComments {
+			who.Hidden = append(who.Hidden, p.Key)
 		}
 		who.Projects = append(who.Projects, p.Key)
 		names = append(names, p.Name+" ("+p.Key+")")
@@ -175,40 +201,63 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 			who.Source = append(who.Source, p.Key)
 		}
 		if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
-			who.Suggests = append(who.Suggests, p.Key)
+			suggests = append(suggests, p.Key)
+			if p.Allowed == "act" {
+				acts = append(acts, p.Key)
+			}
 		}
 	}
 	chat, err := q.AIChat(ctx, queries.AIChatParams{ID: r.chat, Actor: r.person.ID})
 	if err != nil {
-		return "", false, err
+		return "", "", nil, err
 	}
-	if item = chat.Item; item == "" || !slices.Contains(who.Projects, r.scope.Key) {
-		return "", false, Refusal{409, "AI is turned off in this project."}
+	item := chat.Item
+	if item == "" || !slices.Contains(who.Projects, r.scope.Key) {
+		return "", "", nil, Refusal{409, "AI is turned off in this project."}
 	}
-	a := Answer{Service: r.s, Who: who, Chat: r.chat, Sources: &Sources{Service: r.s, Person: r.person}, Emit: func(any) {}}
+	a := Answer{Service: r.s, Who: who, Chat: r.chat, Sources: &Sources{Service: r.s, Person: r.person}, Emit: func(any) {}, Audience: "public"}
 	if a.Web, err = r.s.Web(ctx); err != nil {
-		return "", false, err
+		return "", "", nil, err
 	}
 	if a.Outside, err = r.s.OutsideFor(ctx, who, true, nil); err != nil {
-		return "", false, err
+		return "", "", nil, err
 	}
 	defer a.Outside.Close()
-	place := assistant.InComment(item, r.person.Name) + assistant.PrivateIfRead(others, r.person.Name) + a.Web.Context() + a.Outside.Context()
-	question := assistant.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, who.Suggests, nil, place, nil)
+	more := len(suggests) > 0 || len(who.Hidden) > 0 || who.WikiHidden
+	place := assistant.InComment(item, r.person.Name, more) + a.Web.Context() + a.Outside.Context()
+	question := assistant.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, nil, nil, place, nil)
 	if !r.created {
 		if a.History, err = r.s.goOnIn(ctx, r.chat, r.person.ID); err != nil {
-			return "", false, err
+			return "", "", nil, err
 		}
 	}
 	a.History = append(a.History, question)
-	if err := a.Once(ctx, CommentCategory); err != nil {
-		return "", false, err
-	}
-	private = slices.ContainsFunc(a.Read, func(key string) bool { return slices.Contains(closed, key) })
-	return postable(a.Final), private, nil
+	err = a.Once(ctx, CommentCategory, func() error {
+		public = postable(a.Final)
+		if !more {
+			return nil
+		}
+		a.Who.Shared, a.Who.Hidden, a.Who.WikiHidden, a.Who.Suggests, a.Who.Acts = false, nil, false, suggests, acts
+		a.Audience = "private"
+		ask := assistant.PrivatePart(r.person.Name, suggests, acts)
+		a.History = append(a.History, assistant.Said(a.Final), ask)
+		if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: r.chat, Role: "user", Content: ask.Content, RequestID: a.Asking.Request(), Audience: a.Audience}); err != nil {
+			return err
+		}
+		if _, err := a.Run(ctx); err != nil {
+			return err
+		}
+		if private = postable(a.Final); private == assistant.NothingPrivate {
+			private = ""
+		}
+		return nil
+	})
+	return public, private, a.Asking.Request(), err
 }
 
-func (a *Answer) Once(ctx context.Context, category string) (err error) {
+// Once answers the last message of the history. then, if given, goes on within the same request after the first
+// answer, such as the private part of an answer in a comment.
+func (a *Answer) Once(ctx context.Context, category string, then ...func() error) (err error) {
 	q := a.Service.Queries
 	// A comment is answered like a chat. What other places ask is a general question.
 	task := TaskGeneral
@@ -231,13 +280,20 @@ func (a *Answer) Once(ctx context.Context, category string) (err error) {
 			err = q.SetQuestion(ctx, queries.SetQuestionParams{ID: a.Taken[n-1], Content: question})
 		}
 	} else {
-		err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: a.Chat, Role: "user", Content: question, Origin: a.Origin})
+		err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: a.Chat, Role: "user", Content: question, Origin: a.Origin, Audience: a.Audience})
 	}
 	if err != nil {
 		return err
 	}
-	_, err = a.Run(ctx)
-	return err
+	if _, err = a.Run(ctx); err != nil {
+		return err
+	}
+	for _, next := range then {
+		if err = next(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // A mention made by Pilot would notify people, and a file link could open a file of other work. Only their names stay.

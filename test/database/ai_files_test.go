@@ -56,7 +56,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 		scripted("end_turn", block{"text", "Here it is.", ""}))
 	s.call("owner", "POST", chat+"/messages", `{"text":"Make a bug with the screenshot"}`, 200)
 	var shown []pilot.ShownAction
-	if err := json.Unmarshal(listItems(s.call("owner", "GET", chat+"/suggestions", "", 200)), &shown); err != nil {
+	if err := json.Unmarshal(listItems(s.call("owner", "GET", chat+"/actions", "", 200)), &shown); err != nil {
 		t.Fatal(err)
 	}
 	made := shown[len(shown)-1]
@@ -73,7 +73,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 		t.Fatalf("the card should list both files: %+v", made.Fields)
 	}
 	raw, _ := json.Marshal(map[string]any{"action": "apply", "ids": []uuid.UUID{made.ID}, "take": map[uuid.UUID][]int{made.ID: take}})
-	s.check(s.call("owner", "POST", chat+"/suggestions", string(raw), 200), true, `{"problems":{},"offers":{}}`)
+	s.check(s.call("owner", "POST", chat+"/actions", string(raw), 200), true, `{"problems":{},"offers":{}}`)
 	copied := one("SELECT string_agg(a.id::text||' '||f.file_name||' '||p.key,',') FROM item_attachments a JOIN files f ON f.id=a.id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id WHERE w.title='Broken screen' AND a.deleted_at IS NULL")
 	id, rest, _ := strings.Cut(copied, " ")
 	if rest != "shot.png TST" || id == added.ID || id == log {
@@ -100,13 +100,13 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	}
 	editAndApply := func(field, text string) {
 		t.Helper()
-		if err := json.Unmarshal(listItems(s.call("owner", "GET", chat+"/suggestions", "", 200)), &shown); err != nil {
+		if err := json.Unmarshal(listItems(s.call("owner", "GET", chat+"/actions", "", 200)), &shown); err != nil {
 			t.Fatal(err)
 		}
 		id := shown[len(shown)-1].ID
 		body, _ := json.Marshal(map[string]string{field: text})
-		s.call("owner", "POST", chat+"/suggestions/"+id.String(), string(body), 204)
-		s.check(s.call("owner", "POST", chat+"/suggestions", `{"action":"apply","ids":["`+id.String()+`"]}`, 200), true, `{"problems":{},"offers":{}}`)
+		s.call("owner", "POST", chat+"/actions/"+id.String(), string(body), 204)
+		s.check(s.call("owner", "POST", chat+"/actions", `{"action":"apply","ids":["`+id.String()+`"]}`, 200), true, `{"problems":{},"offers":{}}`)
 	}
 	onItem := func(file string) string {
 		t.Helper()
@@ -137,7 +137,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 		scripted("end_turn", block{"text", "No.", ""}))
 	s.call("member", "POST", theirs+"/messages", `{"text":"Attach that picture"}`, 200)
 	s.check(last(), true, "Not found, or not available")
-	if strings.Contains(s.call("member", "GET", theirs+"/suggestions", "", 200), `"name":"file"`) {
+	if strings.Contains(s.call("member", "GET", theirs+"/actions", "", 200), `"name":"file"`) {
 		t.Fatal("a file that the person can't see was offered")
 	}
 	if slices.Contains([]string{"0"}, one("SELECT count(*)::text FROM pilot_session_files")) {

@@ -41,7 +41,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	}
 	list := func(chat string) (out []pilot.ShownAction) {
 		t.Helper()
-		if err := json.Unmarshal(listItems(x.call("member", "GET", chat+"/suggestions", "", 200)), &out); err != nil {
+		if err := json.Unmarshal(listItems(x.call("member", "GET", chat+"/actions", "", 200)), &out); err != nil {
 			t.Fatal(err)
 		}
 		return out
@@ -49,7 +49,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	decide := func(chat, action string, ids ...uuid.UUID) string {
 		t.Helper()
 		raw, _ := json.Marshal(map[string]any{"action": action, "ids": ids})
-		return x.call("member", "POST", chat+"/suggestions", string(raw), 200)
+		return x.call("member", "POST", chat+"/actions", string(raw), 200)
 	}
 	const fine = `{"problems":{},"offers":{}}`
 	want := func(got, want string) {
@@ -91,12 +91,12 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 
 	// Nobody else can see or use it, not even an admin.
 	body := `{"action":"apply","ids":["` + s.ID.String() + `"]}`
-	x.call("owner", "GET", chat+"/suggestions", "", 404)
-	x.call("owner", "POST", chat+"/suggestions", body, 404)
-	x.call("owner", "POST", chat+"/suggestions/"+s.ID.String(), `{"comment":"Mine"}`, 404)
+	x.call("owner", "GET", chat+"/actions", "", 404)
+	x.call("owner", "POST", chat+"/actions", body, 404)
+	x.call("owner", "POST", chat+"/actions/"+s.ID.String(), `{"comment":"Mine"}`, 404)
 	other := x.start("member", `{}`)
 	want(decide(other, "apply", s.ID), "no longer available")
-	x.call("member", "POST", chat+"/suggestions", `{"action":"delete","ids":["`+s.ID.String()+`"]}`, 422)
+	x.call("member", "POST", chat+"/actions", `{"action":"delete","ids":["`+s.ID.String()+`"]}`, 422)
 	want(decide(chat, "undo", s.ID), "not been applied")
 
 	// Two clicks at once save it once, under the person's name.
@@ -147,13 +147,13 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","title":"Draft title","priority":"high","comment":"Draft"}]}`))
 	s = latest(chat)
-	path := chat + "/suggestions/" + s.ID.String()
+	path := chat + "/actions/" + s.ID.String()
 	x.call("member", "POST", path, `{"title":" "}`, 422)
 	x.call("member", "POST", path, `{"title":"`+strings.Repeat("a", 251)+`"}`, 422)
 	x.call("member", "POST", path, `{"comment":" "}`, 422)
 	x.call("member", "POST", path, `{"title":"My  title","comment":"My words"}`, 204)
 	choose := func(fields string) string {
-		return x.call("member", "POST", chat+"/suggestions", `{"action":"apply","ids":["`+s.ID.String()+`"],"take":{"`+s.ID.String()+`":[`+fields+`]}}`, 200)
+		return x.call("member", "POST", chat+"/actions", `{"action":"apply","ids":["`+s.ID.String()+`"],"take":{"`+s.ID.String()+`":[`+fields+`]}}`, 200)
 	}
 	want(choose(""), "Tick at least one")
 	want(choose("0,2,99"), fine)
@@ -173,7 +173,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	}
 	mentioned := "[@Jordan](person:" + x.member.String() + ")"
 	want(s.Fields[3].New, "Is this possible, "+mentioned+"? See `@Jordan` and a@Jordan.example")
-	x.call("member", "POST", chat+"/suggestions/"+s.ID.String(), `{"comment":"Can you check, @Jordan? `+mentioned+`"}`, 204)
+	x.call("member", "POST", chat+"/actions/"+s.ID.String(), `{"comment":"Can you check, @Jordan? `+mentioned+`"}`, 204)
 	want(latest(chat).Fields[3].New, "Can you check, "+mentioned+"? "+mentioned)
 	want(decide(chat, "apply", s.ID), fine)
 	want(item("priority||' '||(SELECT name FROM project_states s WHERE s.id=w.state_id)"), "urgent "+before)
@@ -302,8 +302,8 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	x.exec("UPDATE project_members SET role='viewer' WHERE project_id=$1 AND person_id=$2", x.projects["TST"], x.member)
 	want(decide(chat, "apply", s.ID), "You can't change this project any more.")
 	x.exec("DELETE FROM project_members WHERE project_id=$1 AND person_id=$2", x.projects["TST"], x.member)
-	x.call("member", "POST", chat+"/suggestions", `{"action":"apply","ids":["`+s.ID.String()+`"]}`, 409)
-	want(strings.TrimSpace(x.call("member", "GET", chat+"/suggestions", "", 200)), emptyList)
+	x.call("member", "POST", chat+"/actions", `{"action":"apply","ids":["`+s.ID.String()+`"]}`, 409)
+	want(strings.TrimSpace(x.call("member", "GET", chat+"/actions", "", 200)), emptyList)
 	x.exec("INSERT INTO project_members(project_id,person_id,role) VALUES($1,$2,'member')", x.projects["TST"], x.member)
 	want(item("priority"), "low")
 	want(decide(chat, "apply", s.ID), fine)

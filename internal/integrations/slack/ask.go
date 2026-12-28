@@ -114,6 +114,11 @@ func postAnswer(p *provider.Plug) func(ctx context.Context, post assistant.Post)
 func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, answer assistant.Answer) error {
 	link := h.plug.Origin + "/pilot?chat=" + answer.Session.String()
 	message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
+	// What the answer changes comes as its own message under it, so that a press redraws only the plan.
+	var plan []support.H
+	if len(answer.Plan) > 0 {
+		plan = planMessage(h.plug.Origin, answer.Session, assistant.Decided{Plan: answer.Plan}, uuid.Nil, strings.HasPrefix(h.interactionURL(), "https://"), time.Now())
+	}
 	if answer.Failed {
 		message["text"] = answer.Text
 		// Held, the messages wait in kam: the person runs them again or removes them.
@@ -143,14 +148,21 @@ func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, 
 		if blocks, ok := message["blocks"].([]support.H); ok && answer.Failed {
 			message["blocks"] = append([]support.H{pilotText(icon.Problem.Mark(answer.Text))}, blocks...)
 		}
-		return ReplaceCard(ctx, kit.Client, back, message)
+		if err := ReplaceCard(ctx, kit.Client, back, message); err != nil || len(plan) == 0 {
+			return err
+		}
+		return ReplaceCard(ctx, kit.Client, back, support.H{"response_type": "ephemeral", "replace_original": false, "text": "Pilot's plan", "blocks": plan})
 	}
 	token, err := PilotChat{Hub: h}.botToken(ctx)
 	if err != nil {
 		return err
 	}
 	at := pilotPlace{Channel: from.Channel, Thread: from.Thread, Member: from.Member, Message: from.Message, Direct: from.Direct, working: from.Working}
-	return at.answer(ctx, token, message, answer.Failed, from)
+	if err := at.answer(ctx, token, message, answer.Failed, from); err != nil || len(plan) == 0 {
+		return err
+	}
+	at.working = ""
+	return at.post(ctx, token, "Pilot's plan", plan)
 }
 
 var wikiLinks = regexp.MustCompile(`\]\(wiki:([0-9a-f-]{36})\)`)

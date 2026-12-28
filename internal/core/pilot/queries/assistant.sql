@@ -306,9 +306,10 @@ WHERE r.message_id=m.id AND c.id=m.session_id AND m.id=sqlc.arg(message)::bigint
 -- A message of Pilot names the request that wrote it. A message, the person's or Pilot's, is what makes a chat used,
 -- and orders the list.
 -- A person's message keeps where it was written, in the words of the provider that handed it over.
-WITH added AS (INSERT INTO pilot_messages(session_id,role,content,ending,request_id,origin,text)
+-- In a comment's session, what is written for the comment is public; everything else is private.
+WITH added AS (INSERT INTO pilot_messages(session_id,role,content,ending,request_id,origin,text,audience)
  VALUES(sqlc.arg(session_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint,sqlc.narg(origin)::jsonb,
-  sqlc.arg(text)::text)
+  sqlc.arg(text)::text,coalesce(nullif(sqlc.arg(audience)::text,''),'private'))
  RETURNING session_id)
 UPDATE pilot_sessions SET used_at=now() WHERE id IN (SELECT session_id FROM added);
 
@@ -394,7 +395,7 @@ FROM projects p LEFT JOIN pilot_settings a ON true WHERE p.key=sqlc.arg(key)::te
 -- name: Actions :many
 -- Only called for a session that its owner may open.
 -- Work that moved to another project since is shown with its key there.
-SELECT s.id,s.call_id,s.kind,s.input,s.needs,s.needs_approval,s.reason,s.failure,coalesce(wp.key,p.key,'')::text AS project_key,coalesce(wp.name,p.name,'')::text AS project_name,coalesce(w.number,0)::bigint AS number,coalesce(w.title,'')::text AS title,
+SELECT s.id,s.call_id,s.request_id,s.kind,s.input,s.needs,s.needs_approval,s.reason,s.failure,coalesce(wp.key,p.key,'')::text AS project_key,coalesce(wp.name,p.name,'')::text AS project_name,coalesce(w.number,0)::bigint AS number,coalesce(w.title,'')::text AS title,
  (CASE WHEN s.status IN ('open','waiting') AND s.expires_at<now() THEN 'expired' ELSE s.status END)::text AS status
 FROM pilot_actions s LEFT JOIN projects p ON p.id=s.project_id LEFT JOIN work_items w ON w.id=s.item_id LEFT JOIN projects wp ON wp.id=w.project_id
 WHERE s.session_id=sqlc.arg(session_id)::uuid ORDER BY s.created_at,s.call_id,s.position;
@@ -417,6 +418,18 @@ UPDATE pilot_actions SET status=sqlc.arg(status)::text,input=sqlc.arg(input)::js
 -- name: RenewAction :exec
 -- Show current values: the card is checked again from now on.
 UPDATE pilot_actions SET input=sqlc.arg(input)::jsonb,created_at=now() WHERE id=sqlc.arg(id)::uuid;
+
+-- name: RequestActions :many
+-- The plan of one answer, in its order. Work that moved since is named with its key there.
+SELECT s.id,s.kind,s.input,s.needs_approval,s.reason,s.failure,coalesce(wp.key,p.key,'')::text AS project_key,coalesce(w.number,0)::bigint AS number,
+ (CASE WHEN s.status IN ('open','waiting') AND s.expires_at<now() THEN 'expired' ELSE s.status END)::text AS status
+FROM pilot_actions s LEFT JOIN projects p ON p.id=s.project_id LEFT JOIN work_items w ON w.id=s.item_id LEFT JOIN projects wp ON wp.id=w.project_id
+WHERE s.request_id=sqlc.arg(request_id)::bigint ORDER BY s.created_at,s.call_id,s.position;
+
+-- name: ActionRequest :one
+-- The request whose plan an action of the person's session belongs to.
+SELECT s.request_id FROM pilot_actions s JOIN pilot_sessions c ON c.id=s.session_id
+WHERE s.id=sqlc.arg(id)::uuid AND s.session_id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND s.request_id IS NOT NULL;
 
 -- name: Needed :many
 -- What the earlier actions of a plan became, for the one that waits for them.
@@ -471,13 +484,19 @@ SELECT set_config('app.via','pilot',true);
 SELECT set_config('app.via','app:'||sqlc.arg(app)::text,true);
 
 -- name: StartPilotReply :execrows
-INSERT INTO pilot_replies(question_id,item_id,person_id,session_id)
-SELECT c.id,w.id,c.author,sqlc.arg(session_id)::uuid FROM item_comments c JOIN work_items w ON w.id=c.item_id
+INSERT INTO pilot_replies(question_id)
+SELECT c.id FROM item_comments c JOIN work_items w ON w.id=c.item_id
 WHERE c.id=sqlc.arg(question_id)::bigint AND c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(person_id)::uuid AND pilot_on(w.project_id);
 
+-- name: AnnounceReply :exec
+-- The item's page hears that an answer started, finished or failed.
+SELECT announce_project(w.project_id) FROM item_comments c JOIN work_items w ON w.id=c.item_id WHERE c.id=sqlc.arg(question_id)::bigint;
+
 -- name: PilotProjects :many
--- What the person who asked can read. in_comments tells whether the project lets a reply in another project read it.
-SELECT p.key,p.name,coalesce(a.mode,'propose')::text AS mode,
+-- What the person who asked can read. in_comments tells whether the project lets a reply in another project read it,
+-- and open_to_all whether everyone who can open the item's project can open this one too.
+SELECT p.key,p.name,
+ (NOT EXISTS(SELECT 1 FROM people u WHERE u.active AND u.kind<>'bot' AND project_can(home.id,u.id,'project.read') AND NOT project_can(p.id,u.id,'project.read')))::boolean AS open_to_all,coalesce(a.mode,'propose')::text AS mode,
  (CASE WHEN coalesce(a.mode,'propose') IN ('off','read') THEN coalesce(a.mode,'propose') ELSE (ARRAY['read','propose','act'])[least(array_position(ARRAY['read','propose','act'],coalesce(a.mode,'propose')),
   array_position(ARRAY['read','propose','act'],coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')))] END)::text AS allowed,project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,coalesce(a.read_files,false)::boolean AS read_files,coalesce(a.read_code,false)::boolean AS read_code,coalesce(a.read_source,false)::boolean AS read_source,
  coalesce(a.in_comments,true)::boolean AS in_comments
@@ -491,22 +510,23 @@ SELECT (NOT EXISTS(SELECT 1 FROM projects p JOIN people u ON u.active AND u.kind
  WHERE p.key=sqlc.arg(key)::text AND NOT can(u.id,'wiki.read')))::boolean AS open;
 
 -- name: ReadyPilotReply :one
-SELECT r.item_id,pilot()::uuid AS pilot FROM pilot_replies r JOIN work_items w ON w.id=r.item_id
-WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.status='running' AND project_can(w.project_id,r.person_id,'project.read')
+-- Nothing is posted when the question was deleted, or when the person lost access meanwhile.
+SELECT c.item_id,pilot()::uuid AS pilot FROM pilot_replies r JOIN item_comments c ON c.id=r.question_id JOIN work_items w ON w.id=c.item_id
+WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.answer_id IS NULL AND c.deleted_at IS NULL AND project_can(w.project_id,c.author,'project.read')
  AND NOT EXISTS(SELECT 1 FROM projects p WHERE p.id=w.project_id AND p.archived_at IS NOT NULL) FOR UPDATE OF r;
 
 -- name: FinishPilotReply :exec
-UPDATE pilot_replies SET status='done',answer_id=sqlc.arg(answer_id)::bigint WHERE question_id=sqlc.arg(question_id)::bigint;
+UPDATE pilot_replies SET answer_id=sqlc.narg(answer_id)::bigint,request_id=sqlc.narg(request_id)::bigint WHERE question_id=sqlc.arg(question_id)::bigint;
 
--- name: KeepPrivateReply :execrows
--- An answer only for the person who asked. It is not a comment, so nobody else is told or can read it.
-UPDATE pilot_replies r SET status='done',private_answer=sqlc.arg(body)::text FROM work_items w
-WHERE r.question_id=sqlc.arg(question_id)::bigint AND r.status='running' AND w.id=r.item_id AND project_can(w.project_id,r.person_id,'project.read')
- AND NOT EXISTS(SELECT 1 FROM projects p WHERE p.id=w.project_id AND p.archived_at IS NOT NULL)
- AND EXISTS(SELECT 1 FROM item_comments asked WHERE asked.id=r.question_id AND asked.deleted_at IS NULL);
+-- name: KeepPrivatePart :exec
+-- The private part of an answer, which only the person who asked reads under it, is the text of its last message.
+UPDATE pilot_messages SET text=sqlc.arg(body)::text
+WHERE id=(SELECT max(m.id) FROM pilot_messages m WHERE m.request_id=sqlc.arg(request_id)::bigint AND m.role='assistant' AND m.audience='private');
 
--- name: FailPilotReply :exec
-UPDATE pilot_replies SET status='failed',message=sqlc.arg(message)::text WHERE question_id=sqlc.arg(question_id)::bigint AND status='running';
+-- name: RefusedRequest :one
+-- A question that was refused before its answer began still gets a request, to say why.
+INSERT INTO pilot_requests(person_id,session_id,category,kind,status,ended_at,failure)
+VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(session_id)::uuid,sqlc.arg(category)::text,'answer','failed',now(),sqlc.arg(failure)::text) RETURNING id;
 
 -- name: AIFile :one
 -- A file can be linked to several items; any one the person can read will do.
@@ -583,6 +603,13 @@ WHERE r.session_id=sqlc.arg(session_id)::uuid GROUP BY c.request_id,r.created_at
 -- name: DismissOpenActions :exec
 -- A new run of a reminder replaces what earlier runs proposed and nobody decided.
 UPDATE pilot_actions SET status='dismissed' WHERE session_id=sqlc.arg(session_id)::uuid AND status IN ('open','waiting');
+
+-- name: PostRetryMinutes :one
+SELECT coalesce((SELECT post_retry_minutes FROM pilot_settings),5)::integer;
+
+-- name: NotPosted :exec
+-- An answer that its place never took stays in the session, and says so.
+UPDATE pilot_requests SET failure=sqlc.arg(failure)::text WHERE id=sqlc.arg(id)::bigint;
 
 -- name: Delivered :exec
 -- What the surface posted for a request's answer, which it is handed back to change it.

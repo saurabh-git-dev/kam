@@ -163,6 +163,13 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		request = a.Asking.Number
 	}
 	origin := taken[len(taken)-1].Origin
+	if request != 0 {
+		plan, err := s.Plan(late, request)
+		if err != nil {
+			log.Printf("The plan of an answer could not be read: %v", err)
+		}
+		answer.Plan = plan
+	}
 	if err != nil {
 		answer.Text, answer.Failed, answer.Held = WhyNoAnswer(err, session.Surface), true, true
 		answer.Actions, answer.Choices = nil, nil
@@ -264,6 +271,10 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 		if p.Mode != "off" {
 			names = append(names, p.Name+" ("+p.Key+")")
 		}
+		// Changes are shown as a plan with buttons, so only a place with buttons gets them.
+		if p.Mode != "off" && surface.Shows.Buttons {
+			AllowChanges(&who, p)
+		}
 	}
 	a := &Answer{Service: s, Who: who, Chat: session.ID, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {},
 		Origin: taken[len(taken)-1].Origin, Trigger: trigger}
@@ -287,7 +298,7 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 				history = append(history, assistant.Said(one.Text))
 			}
 			last := taken[len(taken)-1].Text
-			a.History = append(history, assistant.Question(last, s.Today(ctx, person.ID), person.Name, names, nil, nil, place, nil))
+			a.History = append(history, assistant.Question(last, s.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place, nil))
 		}
 	}
 	if err != nil {
@@ -297,23 +308,49 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	return a, nil
 }
 
-// Post shows an answer through its surface, and keeps what the surface posted for the request. A surface that fails
-// is noted in its integration's errors; the answer stays in the session.
+// Post shows an answer through its surface, and keeps what the surface posted for the request. A place that refuses
+// is tried again in the background, after 15 seconds and then every minute, for the team's post_retry_minutes; then
+// the answer stays in the session, marked as not posted.
 func (s Service) Post(ctx context.Context, kind string, request int64, post asked.Post) {
 	surface, ok := asked.Lookup(kind)
 	if !ok || surface.Post == nil {
 		return
 	}
-	delivered, err := surface.Post(s.PlugOn(asked.Surfaces.Name, kind, s))(ctx, post)
-	if err != nil {
-		s.NoteError(ctx, kind, "posting an answer of Pilot", err)
+	send := func(ctx context.Context) error {
+		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		delivered, err := surface.Post(s.PlugOn(asked.Surfaces.Name, kind, s))(ctx, post)
+		if err == nil && request != 0 && len(delivered) > 0 {
+			if err := s.Queries.Delivered(ctx, queries.DeliveredParams{ID: request, Delivered: delivered}); err != nil {
+				log.Printf("What was posted for an answer could not be kept: %v", err)
+			}
+		}
+		return err
+	}
+	err := send(ctx)
+	if err == nil {
 		return
 	}
-	if request != 0 && len(delivered) > 0 {
-		if err := s.Queries.Delivered(ctx, queries.DeliveredParams{ID: request, Delivered: delivered}); err != nil {
-			log.Printf("What was posted for an answer could not be kept: %v", err)
+	go func(ctx context.Context) {
+		minutes, read := s.Queries.PostRetryMinutes(ctx)
+		if read != nil {
+			log.Printf("How long to try posting an answer again could not be read: %v", read)
 		}
-	}
+		until, wait := time.Now().Add(time.Duration(minutes)*time.Minute), 15*time.Second
+		for !time.Now().Add(wait).After(until) {
+			time.Sleep(wait)
+			if err = send(ctx); err == nil {
+				return
+			}
+			wait = time.Minute
+		}
+		s.NoteError(ctx, kind, "posting an answer of Pilot", err)
+		if request != 0 {
+			if err := s.Queries.NotPosted(ctx, queries.NotPostedParams{ID: request, Failure: "The answer could not be posted there."}); err != nil {
+				log.Printf("An answer that was not posted could not be marked: %v", err)
+			}
+		}
+	}(context.WithoutCancel(ctx))
 }
 
 // goOnIn is what came before in one of the person's chats, to go on in it: only one they may still open, whose last

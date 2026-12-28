@@ -6,8 +6,7 @@ export const pilotKeys = {
         [...pilotKeys.chats(workspace), "page", page] as const,
     chat: (workspace: string, chat: string) => ["pilot-chat", workspace, chat],
     everyChat: () => ["pilot-chat"] as const,
-    suggestions: (workspace: string, chat: string) =>
-        ["pilot-suggestions", workspace, chat] as const,
+    actions: (workspace: string, chat: string) => ["pilot-actions", workspace, chat] as const,
     repositories: (projects: string[] | null) =>
         ["pilot-repositories", ...(projects ?? ["*"])] as const,
     people: (workspace: string) => ["pilot-people", workspace] as const,

@@ -2,8 +2,8 @@
 import {
     PilotApi,
     type ChangeChatInput,
-    type DecideSuggestionsInput,
-    type EditSuggestionInput,
+    type DecideActionsInput,
+    type EditActionInput,
     type NewChatInput,
     type RateAnswerInput,
     type SetAIProjectInput,
@@ -80,29 +80,29 @@ export const rateAnswerOptions = () =>
         }) => pilotApi.rateAnswer({ chat, message: String(message), body }, slow()),
     })
 
-export const listSuggestionsOptions = (workspace: string, chat: string) =>
+export const listActionsOptions = (workspace: string, chat: string) =>
     queryOptions({
-        queryKey: pilotKeys.suggestions(workspace, chat),
-        queryFn: async ({ signal }) => (await pilotApi.listSuggestions({ chat }, { signal })).items,
+        queryKey: pilotKeys.actions(workspace, chat),
+        queryFn: async ({ signal }) => (await pilotApi.listActions({ chat }, { signal })).items,
     })
 
-export const decideSuggestionsOptions = () =>
+export const decideActionsOptions = () =>
     mutationOptions({
-        mutationFn: ({ chat, body }: { chat: string; body: DecideSuggestionsInput }) =>
-            pilotApi.decideSuggestions({ chat, body }, slow()),
+        mutationFn: ({ chat, body }: { chat: string; body: DecideActionsInput }) =>
+            pilotApi.decideActions({ chat, body }, slow()),
     })
 
-export const editSuggestionOptions = () =>
+export const editActionOptions = () =>
     mutationOptions({
         mutationFn: ({
             chat,
-            suggestion,
+            action,
             body,
         }: {
             chat: string
-            suggestion: string
-            body: EditSuggestionInput
-        }) => pilotApi.editSuggestion({ chat, suggestion, body }, slow()),
+            action: string
+            body: EditActionInput
+        }) => pilotApi.editAction({ chat, action, body }, slow()),
     })
 
 export const repositoriesOptions = (projects: string[] | null) =>

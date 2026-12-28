@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Button, Dialog, DialogContent, DialogTitle, Field, FieldLabel, Input } from "@kam/ui"
-import { editSuggestionOptions, pilotKeys } from "../../shared/api/hooks/pilot"
+import { editActionOptions, pilotKeys } from "../../shared/api/hooks/pilot"
 import { projectPeopleOptions } from "../../shared/api/hooks/projects"
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
@@ -33,12 +33,12 @@ export function SuggestionEdit({
     const [texts, setTexts] = useState(before)
     const [uploading, setUploading] = useState({ description: false, comment: false })
     const people = useQuery(projectPeopleOptions(workspace, suggestion.project))
-    const edit = useAction(editSuggestionOptions(), [pilotKeys.suggestions(workspace, chat)], close)
+    const edit = useAction(editActionOptions(), [pilotKeys.actions(workspace, chat)], close)
     const check = useMutation({
         mutationFn: ({ description = "", comment = "" }: Texts) =>
             saveWithFiles(description + "\n\n" + comment, {}),
         onSuccess: (goOn, body) => {
-            if (goOn) edit.mutate({ chat, suggestion: suggestion.id, body })
+            if (goOn) edit.mutate({ chat, action: suggestion.id, body })
         },
     })
     const saving = check.isPending || edit.isPending

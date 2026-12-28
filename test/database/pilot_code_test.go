@@ -203,7 +203,8 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	}
 
 	// An answer that others read only uses repositories that are open to everyone.
-	script(scripted("tool_use", list, read, block{"tool", "read_code", `{"repository":"example/back","file":"pay/total.go"}`}), scripted("end_turn", block{"text", "Done.", ""}))
+	script(scripted("tool_use", list, read, block{"tool", "read_code", `{"repository":"example/back","file":"pay/total.go"}`}), scripted("end_turn", block{"text", "Done.", ""}),
+		scripted("end_turn", block{"text", "(nothing more)", ""}))
 	var item string
 	if err := s.db.QueryRow(t.Context(), "SELECT w.id::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1").Scan(&item); err != nil {
 		t.Fatal(err)
@@ -212,15 +213,20 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	comment, _ := json.Marshal(map[string]string{"body": askPilotText + "where is the sum?"})
 	s.call("owner", "POST", "/projects/TST/items/"+item+"/comments", string(comment), 201)
 	for range 100 {
-		if s.number("SELECT count(*) FROM pilot_replies WHERE status='running'")+s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 {
+		if s.number("SELECT count(*) FROM pilot_replies WHERE request_id IS NULL AND answer_id IS NULL")+s.number("SELECT count(*) FROM pilot_requests WHERE status='running'") == 0 {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if len(sent()) != before+2 {
+	// The public part, then the private one.
+	if len(sent()) != before+3 {
 		t.Fatalf("Pilot asked %d times", len(sent())-before)
 	}
-	messages := last().Messages
+	var public struct{ Messages []json.RawMessage }
+	if err := json.Unmarshal([]byte(sent()[before+1]), &public); err != nil {
+		t.Fatal(err)
+	}
+	messages := public.Messages
 	got = string(messages[len(messages)-1])
 	s.check(got, true, "example/shop · used by TST", "func Total", "so it is not read here")
 	s.check(got, false, "example/back")

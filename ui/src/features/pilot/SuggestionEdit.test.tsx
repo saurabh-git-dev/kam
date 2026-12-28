@@ -36,7 +36,7 @@ beforeAll(() => {
     vi.stubGlobal("ResizeObserver", watcher)
 })
 
-const send = vi.spyOn(pilotApi, "editSuggestion")
+const send = vi.spyOn(pilotApi, "editAction")
 beforeEach(() => void send.mockReset().mockResolvedValue())
 
 function open(texts: Record<string, string>) {
@@ -49,6 +49,7 @@ function open(texts: Record<string, string>) {
     } as never)
     const suggestion: ShownAction = {
         call: "r1",
+        request: null,
         id: "s1",
         kind: "create_item",
         direct: false,

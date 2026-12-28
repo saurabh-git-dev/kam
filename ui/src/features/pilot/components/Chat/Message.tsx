@@ -74,6 +74,8 @@ export function AnswerBody({
     chat: string
 }) {
     const blocks: ReactNode[] = []
+    // Every action of the answer is in one plan, shown where the first of them was made.
+    const calls = parts.flatMap((part) => (part.step?.suggests ? [part.step.id] : []))
     for (let i = 0; i < parts.length; i++) {
         const steps = []
         const thoughts = []
@@ -89,9 +91,9 @@ export function AnswerBody({
         if (thoughts.length) blocks.push(<Thoughts key={from + "t"} pieces={thoughts} />)
         if (steps.length) blocks.push(<Steps key={from + "s"} steps={steps} />)
         const step = parts[i]?.step
-        if (step)
+        if (step && step.id === calls[0])
             blocks.push(
-                <Suggestions key={step.id} workspace={workspace} chat={chat} request={step.id} />,
+                <Suggestions key={step.id} workspace={workspace} chat={chat} calls={calls} />,
             )
         if (i < parts.length && parts[i].text)
             blocks.push(<Markdown key={i} text={parts[i].text!} pilot />)

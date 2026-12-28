@@ -725,22 +725,23 @@ ORDER BY (t.name=t.asked OR w.number::text=t.asked) DESC,(starts_with(t.name,t.a
 LIMIT CASE WHEN cardinality(sqlc.arg(ids)::uuid[])+cardinality(sqlc.arg(keys)::text[])>0 THEN 50 ELSE 8 END;
 
 -- name: PilotReplies :many
--- Everyone on the item sees who asked. The chat with its suggestions, and why an answer failed, are only for that person.
--- An answer that takes longer than any may was lost in a restart. A private answer, and the reply it belongs to, are only for
--- the person who asked. An earlier answer to the same question comes after the current one, as done, with nothing private.
+-- Everyone on the item sees who asked. The session with its actions, the private part, and why an answer failed, are
+-- only for that person. An answer still running after any may take was lost in a restart. An earlier answer to the
+-- same question comes after the current one, as done, with nothing private.
 SELECT x.question_id,x.answer_id,x.person_id,x.person,x.status,x.message,x.chat,x.suggests,x.private_answer FROM (
- SELECT r.question_id,r.answer_id,r.person_id,u.name AS person,false AS earlier,
-  (CASE WHEN r.status='running' AND r.created_at<now()-interval '7 minutes' THEN 'failed' ELSE r.status END)::text AS status,
-  (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN r.message ELSE '' END)::text AS message,
-  (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN coalesce(r.session_id::text,'') ELSE '' END)::text AS chat,
-  (r.person_id=sqlc.arg(actor)::uuid AND EXISTS(SELECT 1 FROM pilot_actions g WHERE g.session_id=r.session_id))::boolean AS suggests,
-  (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN coalesce(r.private_answer,'') ELSE '' END)::text AS private_answer
- FROM pilot_replies r JOIN people u ON u.id=r.person_id JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
- WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
-  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND (r.private_answer IS NULL OR r.person_id=sqlc.arg(actor)::uuid)
+ SELECT r.question_id,r.answer_id,c.author AS person_id,u.name AS person,false AS earlier,
+  (CASE WHEN r.answer_id IS NOT NULL OR q.status='done' THEN 'done'
+   WHEN coalesce(q.status,'running')='running' AND coalesce(q.created_at,c.created_at)>now()-interval '7 minutes' THEN 'running' ELSE 'failed' END)::text AS status,
+  (CASE WHEN c.author=sqlc.arg(actor)::uuid THEN coalesce(q.failure,'') ELSE '' END)::text AS message,
+  (CASE WHEN c.author=sqlc.arg(actor)::uuid THEN coalesce(q.session_id::text,'') ELSE '' END)::text AS chat,
+  (c.author=sqlc.arg(actor)::uuid AND EXISTS(SELECT 1 FROM pilot_actions g WHERE g.request_id=q.id))::boolean AS suggests,
+  (CASE WHEN c.author=sqlc.arg(actor)::uuid THEN coalesce((SELECT m.text FROM pilot_messages m WHERE m.request_id=q.id AND m.role='assistant' AND m.audience='private' ORDER BY m.id DESC LIMIT 1),'') ELSE '' END)::text AS private_answer
+ FROM pilot_replies r JOIN item_comments c ON c.id=r.question_id JOIN people u ON u.id=c.author JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+ LEFT JOIN pilot_requests q ON q.id=r.request_id
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  UNION ALL
- SELECT r.question_id,a.id,r.person_id,u.name,true,'done','','',false,''::text
- FROM pilot_replies r JOIN people u ON u.id=r.person_id JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
+ SELECT r.question_id,a.id,c.author,u.name,true,'done','','',false,''::text
+ FROM pilot_replies r JOIN item_comments c ON c.id=r.question_id JOIN people u ON u.id=c.author JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  JOIN item_comments a ON a.item_id=w.id AND a.answers=r.question_id AND a.author=pilot() AND a.deleted_at IS NULL
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
   AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND a.id IS DISTINCT FROM r.answer_id

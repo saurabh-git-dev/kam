@@ -59,6 +59,17 @@ func AllowProjects(who *assistant.Caller, projects []queries.AIProjectsRow) {
 	}
 }
 
+// AllowChanges lets Pilot suggest changes to a project the person may edit where the project allows it, and make
+// clear ones itself where it lets Pilot act.
+func AllowChanges(who *assistant.Caller, p queries.AIProjectsRow) {
+	if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
+		who.Suggests = append(who.Suggests, p.Key)
+		if p.Allowed == "act" {
+			who.Acts = append(who.Acts, p.Key)
+		}
+	}
+}
+
 // What a request does.
 const (
 	KindAnswer  = "answer"

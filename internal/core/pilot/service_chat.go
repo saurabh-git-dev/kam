@@ -87,7 +87,8 @@ type Answer struct {
 	// Origin is where the question was written, in the words of the provider that handed it over.
 	Origin json.RawMessage
 	// Read are the projects this answer read, by key; its session keeps those of every answer.
-	Read []string
+	// Audience is who the messages of this answer are for: public in the part of a comment's answer that is posted.
+	Audience string
 	// Taken are the messages of the person that waited for this answer, saved already; the last is the question.
 	Taken []int64
 	// Trigger is what started the answer: message, choice, schedule or again.
@@ -336,14 +337,13 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 	defer cancel()
 	return a.Service.Tx(ctx, func(tx pgx.Tx) error {
 		q := a.Service.Queries.WithTx(tx)
-		a.Read = append(a.Read, projects...)
 		if len(projects) > 0 {
 			if err := q.NoteChatProjects(ctx, queries.NoteChatProjectsParams{SessionID: a.Chat, Keys: projects}); err != nil {
 				return err
 			}
 		}
 		for _, message := range messages {
-			row := queries.AddAIMessageParams{SessionID: a.Chat, Role: message.Role, Content: message.Content}
+			row := queries.AddAIMessageParams{SessionID: a.Chat, Role: message.Role, Content: message.Content, Audience: a.Audience}
 			if message.Role == "assistant" {
 				row.RequestID = a.Asking.Request()
 			}

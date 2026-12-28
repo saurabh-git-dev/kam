@@ -61,12 +61,12 @@ export const privateAnswer = (reply?: Reply) =>
     reply?.status === "done" && reply.privateAnswer ? reply : undefined
 
 /**
- * Pilot's answer that only the person who asked sees, drawn like Pilot's other replies. It read a project that keeps
- * Pilot's findings out of other projects' comments, so it is no comment: it has no link, and nobody can reply to it.
+ * The private part of Pilot's answer, which only the person who asked sees, drawn like Pilot's other replies. Pilot
+ * wrote it with that person's whole access, so it is no comment: it has no link, and nobody can reply to it.
  */
 export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
     const why =
-        "Only visible to you. Pilot read a project that keeps its findings out of other projects’ comments, so this answer is not posted for the others on this item."
+        "Only visible to you. Pilot read with your access here, also what not everyone on this item can open, so this part is not posted for the others."
     return (
         <li className="mb-5.5 flex items-start gap-3 [--face-ring:0_0_0_2px_var(--background)] [--face-text:10px] [--face:28px] [&_.kam-prose]:my-1.5 [&_time]:text-[11px] [&_time]:text-muted-foreground">
             <span className={faces} title="Pilot (bot)" aria-label="Pilot (bot)" role="img">

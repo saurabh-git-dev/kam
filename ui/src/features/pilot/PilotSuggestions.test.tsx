@@ -15,6 +15,7 @@ const field = (name: string, old: string, value: string, optional = false) => ({
 
 const suggestion = (change: Partial<ShownAction>): ShownAction => ({
     call: "r1",
+    request: null,
     id: "s1",
     kind: "update_item",
     direct: false,
@@ -33,10 +34,10 @@ function show(rows: ShownAction[]) {
     const client = new QueryClient({
         defaultOptions: { queries: { staleTime: Infinity, retry: false } },
     })
-    client.setQueryData(pilotKeys.suggestions("kam", "c1"), rows)
+    client.setQueryData(pilotKeys.actions("kam", "c1"), rows)
     return render(
         <QueryClientProvider client={client}>
-            <Suggestions workspace="kam" chat="c1" request="r1" />
+            <Suggestions workspace="kam" chat="c1" calls={["r1"]} />
         </QueryClientProvider>,
     )
 }

@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (s Handlers) ListSuggestions(c *gin.Context) {
+func (s Handlers) ListActions(c *gin.Context) {
 	chat, err := s.ownChat(c)
 	if err != nil {
 		base.ItemError(c, err)
@@ -49,10 +49,10 @@ func (s Handlers) openChat(c *gin.Context) (queries.AIChatRow, bool) {
 	return chat, true
 }
 
-// DecideSuggestions applies, dismisses or undoes Pilot's actions, or shows them with current values. Each one succeeds
+// DecideActions applies, dismisses or undoes Pilot's actions, or shows them with current values. Each one succeeds
 // or fails by itself, and a refusal may offer something else to do.
-func (s Handlers) DecideSuggestions(c *gin.Context) {
-	var input DecideSuggestionsInput
+func (s Handlers) DecideActions(c *gin.Context) {
+	var input DecideActionsInput
 	wrong, ok := base.Read(c, &input, 65536)
 	if !ok {
 		return
@@ -90,17 +90,17 @@ func (s Handlers) DecideSuggestions(c *gin.Context) {
 			offers[id.String()] = offer
 		}
 	}
-	c.JSON(200, DecideSuggestionsAnswer{Problems: problems, Offers: offers})
+	c.JSON(200, DecideActionsAnswer{Problems: problems, Offers: offers})
 }
 
-// EditSuggestion lets the person change the text of a suggestion before applying it. Fields keep their positions.
-func (s Handlers) EditSuggestion(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("suggestion"))
+// EditAction lets the person change the text of a suggestion before applying it. Fields keep their positions.
+func (s Handlers) EditAction(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("action"))
 	if err != nil {
 		base.Problem(c, base.NotFound, "")
 		return
 	}
-	var input EditSuggestionInput
+	var input EditActionInput
 	problems, ok := base.Read(c, &input, 65536)
 	if !ok {
 		return
@@ -169,20 +169,20 @@ func (s Handlers) EditSuggestion(c *gin.Context) {
 	c.Status(204)
 }
 
-type DecideSuggestionsInput struct {
+type DecideActionsInput struct {
 	Action string      `json:"action" check:"required" enum:"apply,dismiss,undo,undo_anyway,refresh" doc:"refresh shows the card with the values the work has now; undo_anyway also undoes what others changed since."`
 	IDs    []uuid.UUID `json:"ids,omitempty" check:"required,max=20" doc:"Each once."`
 	// Take lists the positions of the ticked fields. Without it, everything but the optional fields is saved.
 	Take map[uuid.UUID][]int `json:"take,omitempty" check:"max=1600"`
 }
 
-type EditSuggestionInput struct {
+type EditActionInput struct {
 	Title       *string `json:"title,omitempty" check:"max=10000" doc:"1 to 250 characters once spaces are tidied."`
 	Description *string `json:"description,omitempty" check:"max=10000"`
 	Comment     *string `json:"comment,omitempty" check:"max=10000" doc:"Not only spaces."`
 }
 
-type DecideSuggestionsAnswer struct {
+type DecideActionsAnswer struct {
 	Problems map[string]string `json:"problems"`
 	// Offers say what the person can do instead of a refused action: ask_again or show_current.
 	Offers map[string]string `json:"offers"`
