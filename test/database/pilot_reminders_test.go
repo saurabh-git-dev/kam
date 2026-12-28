@@ -107,7 +107,7 @@ func TestPilotReminders(t *testing.T) {
 		call("rem-owner", "POST", "/integrations/ai/accounts/anthropic", `{"name":"Default","allModels":true,"enabled":true,"key":"sk-ant-fixture-key-for-tests-1234"}`, 201)
 	}
 	exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank)
-SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
+SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('general','medium'),('reasoning','low')) AS t(task,effort)
 WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
 	allowance(100)
 

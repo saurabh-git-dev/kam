@@ -44,7 +44,7 @@ func testChatModels(t *testing.T, s suggestionTest) {
 		t.Fatal(err)
 	}
 	s.exec("DELETE FROM pilot_task_models")
-	s.exec("INSERT INTO pilot_task_models(task,model_id,effort,rank) VALUES ('chat',$1,'medium',1),('summary',$2,'',1)", opus, sonnet)
+	s.exec("INSERT INTO pilot_task_models(task,model_id,effort,rank) VALUES ('chat',$1,'medium',1),('general',$2,'',1)", opus, sonnet)
 
 	// The picker offers what can answer now, and a new chat starts with the model set for chats.
 	s.check(s.call("member", "GET", "/ai", "", 200), true, `"chatDefault":{"model":"`+opus+`","effort":"medium"}`, `"id":"`+sonnet+`"`)
@@ -67,7 +67,7 @@ func testChatModels(t *testing.T, s suggestionTest) {
 	s.call("member", "POST", path+"/messages", `{"text":"Who works on it?"}`, 200)
 	s.check(prompts[0], true, `"model":"claude-sonnet-5-6"`)
 
-	// A summary is written by the summary models from what each side wrote; the model then reads it in place.
+	// A summary is written by the first general model from what each side wrote; the model then reads it in place.
 	prompts, replies = nil, []string{summary("TST-1 is started; Jordan works on it.")}
 	s.call("member", "POST", path+"/compact", "", 204)
 	s.check(prompts[0], true, "Person: How is TST-1?", "Pilot: Jordan works on it.")

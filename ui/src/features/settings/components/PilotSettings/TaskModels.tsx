@@ -10,16 +10,16 @@ import { TaskList } from "./TaskList"
 
 const about = {
     chat: {
-        title: "Chats",
+        title: "Chat",
         text: "The model a new chat starts with. People can choose another one in the chat. Answers in comments use it too.",
     },
-    summary: {
-        title: "Summaries",
-        text: "Summaries of work items and projects. Pilot asks the first model, and the next when one cannot answer.",
-    },
     general: {
-        title: "Other questions",
-        text: "Short questions, such as /pilot ask in Slack. Pilot asks the first model, and the next when one cannot answer.",
+        title: "General: query models",
+        text: "Everything else, such as questions from Slack. Pilot asks the first model, and the next when one cannot answer. Summaries always use the first.",
+    },
+    reasoning: {
+        title: "General: reasoning models",
+        text: "Lookups that need to think hard, in a sub session. Empty uses the query models.",
     },
 }
 

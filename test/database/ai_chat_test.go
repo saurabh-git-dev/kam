@@ -203,7 +203,7 @@ func TestPilotChat(t *testing.T) {
 		}
 		// Every task asks Claude Opus 5.5, unless a test set another model.
 		exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank)
-SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
+SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('general','medium'),('reasoning','low')) AS t(task,effort)
 WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
 		call("owner", "POST", "/integrations/ai", fmt.Sprintf(`{"enabled":true,"personDailyAllowance":%g,"teamMonthlyAllowance":500}`, day), 204)
 	}

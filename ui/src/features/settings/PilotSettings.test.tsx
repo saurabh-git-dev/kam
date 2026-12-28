@@ -45,7 +45,7 @@ const account = (change: Partial<Account> = {}): Account => ({
 beforeEach(() => {
     vi.spyOn(pilotApi, "taskModels").mockResolvedValue({
         available: [],
-        tasks: [task("chat"), task("summary"), task("general")],
+        tasks: [task("chat"), task("general"), task("reasoning")],
     })
     vi.spyOn(aiApi, "listAccounts").mockResolvedValue({ items: [account()], next: "" })
     vi.spyOn(aiApi, "listModels").mockResolvedValue({ items: [], next: "" })
@@ -66,12 +66,12 @@ describe("Pilot's settings", () => {
         vi.spyOn(pilotApi, "aISettings").mockResolvedValue(settings())
         vi.spyOn(pilotApi, "taskModels").mockResolvedValue({
             available: [],
-            tasks: [task("chat"), task("summary", false), task("general")],
+            tasks: [task("chat"), task("general", false), task("reasoning")],
         })
         renderPage(<PilotSettings />)
         const status = await screen.findByRole("region", { name: "Status" })
         await waitFor(() =>
-            expect(status.textContent).toContain("No model can answer for summaries"),
+            expect(status.textContent).toContain("No model can answer for other questions"),
         )
     })
 

@@ -12,7 +12,7 @@ import (
 )
 
 // Which model is asked and through which account: a chat asks its one model through the accounts that may run it, one
-// after the other, and a summary goes down its list of models when none of an earlier one's accounts can answer.
+// after the other, and a summary asks the first general model.
 func testAIProviders(t *testing.T, s suggestionTest) {
 	type sent struct{ host, key, body string }
 	var requests []sent
@@ -166,20 +166,18 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	s.check(ask("Something odd"), true, `"ending":"declined"`)
 	asked("openai.com 9999")
 
-	// A summary goes down its list: the next model is asked when no account of the one before can answer.
-	s.call("owner", "POST", tasks+"/summary", `{"models":[{"model":"`+opus+`","effort":"low"},{"model":"`+other+`"}]}`, 204)
-	for range 4 {
-		give(claude, 529, busy)
-	}
+	// A summary asks the first general model.
+	s.call("owner", "POST", tasks+"/general", `{"models":[{"model":"`+other+`"},{"model":"`+opus+`","effort":"low"}]}`, 204)
 	give(openai, 200, `{"model":"`+otherName+`","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{\"headline\":\"All fine\",\"progress\":[],\"attention\":[]}"}]}],"usage":{"input_tokens":10,"output_tokens":5}}`)
 	requests = nil
 	s.check(s.call("member", "POST", "/projects/TST/summary", "{}", 200), true, "All fine")
-	if last := requests[len(requests)-1]; len(requests) != 5 || last.host != openai || !strings.Contains(last.body, "json_schema") {
+	if last := requests[len(requests)-1]; len(requests) != 1 || last.host != openai || !strings.Contains(last.body, "json_schema") {
 		t.Fatal(len(requests), last)
 	}
 	if got := used(); got != "openai "+otherName {
 		t.Fatal(got)
 	}
+	s.call("owner", "POST", tasks+"/general", `{"models":[{"model":"`+opus+`","effort":"medium"}]}`, 204)
 	last("openai", "Asking the model")
 	exec("UPDATE ai_accounts SET failure='',failed_at=NULL")
 

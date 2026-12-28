@@ -61,7 +61,8 @@ export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
                 {facts}
             </Summary>
         )
-    const unset = tasks.data?.tasks.filter((one) => one.uses.length === 0) ?? []
+    const unset =
+        tasks.data?.tasks.filter((one) => one.uses.length === 0 && one.task !== "reasoning") ?? []
     if (unset.length > 0)
         return (
             <Summary tone="failed" title="Some questions have no model">
@@ -79,4 +80,4 @@ export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
     )
 }
 
-export const names = { chat: "chats", summary: "summaries", general: "other questions" }
+export const names = { chat: "chats", general: "other questions", reasoning: "reasoning lookups" }

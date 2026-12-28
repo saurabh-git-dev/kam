@@ -957,7 +957,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	exec(`INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,"position") VALUES('anthropic','Default',$1,'1234',1)`,
 		cipher.Seal(nil, nil, []byte("sk-ant-fixture-key-for-tests-1234"), ai.KeyScope("anthropic")))
 	exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank)
-SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
+SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('general','medium'),('reasoning','low')) AS t(task,effort)
 WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
 	exec("INSERT INTO pilot_settings(enabled) VALUES (true) ON CONFLICT(one) DO UPDATE SET enabled=true")
 	say("UOWNER", "hmm maybe", "I'm not sure what you'd like to do")
