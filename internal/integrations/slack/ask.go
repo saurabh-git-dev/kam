@@ -119,7 +119,9 @@ func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, 
 	if len(answer.Plan) > 0 {
 		plan = planMessage(h.plug.Origin, answer.Session, assistant.Decided{Plan: answer.Plan}, uuid.Nil, strings.HasPrefix(h.interactionURL(), "https://"), time.Now())
 	}
-	if answer.Failed {
+	if answer.Progress {
+		message["text"] = icon.Looking.Mark(answer.Text)
+	} else if answer.Failed {
 		message["text"] = answer.Text
 		// Held, the messages wait in kam: the person runs them again or removes them.
 		if answer.Held && strings.HasPrefix(h.interactionURL(), "https://") {
@@ -142,7 +144,7 @@ func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, 
 		if back == nil {
 			return errors.New("slack: an answer has no address to go to")
 		}
-		if from.Replace {
+		if from.Replace && !answer.After {
 			message["replace_original"] = true
 		}
 		if blocks, ok := message["blocks"].([]support.H); ok && answer.Failed {
@@ -158,6 +160,13 @@ func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, 
 		return err
 	}
 	at := pilotPlace{Channel: from.Channel, Thread: from.Thread, Member: from.Member, Message: from.Message, Direct: from.Direct, working: from.Working}
+	// What comes after the answer is a message of its own, and leaves the marks on the question as they are.
+	if answer.After {
+		at.working = ""
+		text, _ := message["text"].(string)
+		blocks, _ := message["blocks"].([]support.H)
+		return at.post(ctx, token, text, blocks)
+	}
 	if err := at.answer(ctx, token, message, answer.Failed, from); err != nil || len(plan) == 0 {
 		return err
 	}

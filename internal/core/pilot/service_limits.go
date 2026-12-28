@@ -89,6 +89,8 @@ type Request struct {
 	Chat     uuid.UUID
 	// Trigger is what started it: message, choice, schedule or again. Empty is a message.
 	Trigger string
+	// ModelList is the list its model came from: chat, general or reasoning. Empty is chat.
+	ModelList string
 }
 
 // Asking is a request that is being answered. Each call the providers make for it is written down by the AI service
@@ -129,7 +131,8 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 			if one.Research && asked.Research {
 				return Refusal{409, "Pilot is still looking into something else for you. Wait until it finishes, or stop it."}
 			}
-			if !one.Research && !one.Old {
+			// Sub sessions have limits of their own.
+			if !one.Research && !one.Old && !one.Sub {
 				answering++
 			}
 		}
@@ -140,7 +143,7 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 			return err
 		}
 		a.Number, err = q.OpenRequest(ctx, queries.OpenRequestParams{PersonID: who.Person, ProjectID: asked.Project, SessionID: support.Maybe(asked.Chat),
-			Category: asked.Category, Kind: asked.Kind, Research: asked.Research, Trigger: asked.Trigger})
+			Category: asked.Category, Kind: asked.Kind, Research: asked.Research, Trigger: asked.Trigger, ModelList: asked.ModelList})
 		return err
 	})
 	if err != nil {

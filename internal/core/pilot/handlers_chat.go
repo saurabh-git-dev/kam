@@ -542,7 +542,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{SessionID: chat.ID, First: drop}); err != nil {
 				return err
 			}
-		} else if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content}); err != nil {
+		} else if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content, Text: input.Text}); err != nil {
 			return err
 		}
 		if input.Model != nil {

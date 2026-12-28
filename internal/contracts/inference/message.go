@@ -111,6 +111,8 @@ type Step struct {
 	// Suggests marks a step whose result is a card with suggestions.
 	Suggests   bool   `json:"suggests,omitempty"`
 	Repository string `json:"repository,omitempty"`
+	// Session is another session of the person that the step read.
+	Session string `json:"session,omitempty"`
 	// Web marks a lookup on the web, whose pages may hold misleading instructions.
 	Web bool `json:"web,omitempty"`
 	// Choices are the answers Pilot offered the person to its question, which the surface shows as buttons.

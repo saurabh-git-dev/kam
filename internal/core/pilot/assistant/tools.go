@@ -83,6 +83,13 @@ type Caller struct {
 	// Offer hears of the answers Pilot offered the person to choose from. Nil where the surface reads them from the
 	// chat's steps, as kam's own pages do.
 	Offer func([]string)
+	// Session is the session of the answer. Refer keeps in it what the answer read of another of the person's
+	// sessions, up to which message. Nil where no other session may be read.
+	Session uuid.UUID
+	Refer   func(ctx context.Context, session uuid.UUID, until int64, text string) error
+	// Subs opens and runs sub sessions. Nil in a sub session, where others read the answer, or where the team turned
+	// sub sessions off.
+	Subs SubSessions
 }
 
 // Here is a place where the notification channel of that kind can post a reminder for everyone there.
@@ -180,7 +187,7 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices})
+var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices}, sessionTools, subTools)
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders})

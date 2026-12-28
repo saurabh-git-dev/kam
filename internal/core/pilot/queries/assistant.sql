@@ -57,10 +57,12 @@ ON CONFLICT(project_id) DO UPDATE SET mode=coalesce(sqlc.narg(mode)::text,pilot_
 -- name: OpenRequest :one
 -- A person asks Pilot something. It is running until it ends. It keeps the surface of its session, or the one given when
 -- it has none yet.
-INSERT INTO pilot_requests(person_id,project_id,session_id,category,kind,research,trigger)
+INSERT INTO pilot_requests(person_id,project_id,session_id,category,kind,research,trigger,model_list,sub)
 VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(project_id)::uuid,sqlc.narg(session_id)::uuid,
  coalesce((SELECT c.surface FROM pilot_sessions c WHERE c.id=sqlc.narg(session_id)::uuid),sqlc.arg(category)::text),
- sqlc.arg(kind)::text,sqlc.arg(research)::boolean,coalesce(nullif(sqlc.arg(trigger)::text,''),'message')) RETURNING id;
+ sqlc.arg(kind)::text,sqlc.arg(research)::boolean,coalesce(nullif(sqlc.arg(trigger)::text,''),'message'),
+ coalesce(nullif(sqlc.arg(model_list)::text,''),'chat'),
+ coalesce((SELECT c.parent_id IS NOT NULL FROM pilot_sessions c WHERE c.id=sqlc.narg(session_id)::uuid),false)) RETURNING id;
 
 -- name: AddRequestCall :exec
 INSERT INTO pilot_request_calls(usage_id,request_id) VALUES(sqlc.arg(usage_id)::bigint,sqlc.arg(request_id)::bigint);
@@ -71,7 +73,7 @@ UPDATE pilot_requests SET status=sqlc.arg(status)::text,ended_at=now() WHERE id=
 -- name: RunningRequests :many
 -- The requests of a person that are being answered. Old says that it runs longer than a short answer may take. One
 -- that never finished stops counting after the longest any may take.
-SELECT research,(created_at<now()-interval '12 minutes')::boolean AS old FROM pilot_requests
+SELECT research,sub,(created_at<now()-interval '12 minutes')::boolean AS old FROM pilot_requests
 WHERE person_id=sqlc.arg(person_id)::uuid AND status='running' AND created_at>now()-interval '22 minutes';
 
 -- name: PersonSpent :one
@@ -206,9 +208,9 @@ ORDER BY a.at DESC,a.id DESC LIMIT 40;
 
 -- name: CreateAIChat :one
 -- Only projects the person can read can be in the scope, and only an item in one of them can be its subject.
-INSERT INTO pilot_sessions(person_id,scope,item_id,read_only,page_id,surface,research,archived_at,place_key,place)
+INSERT INTO pilot_sessions(person_id,scope,item_id,read_only,page_id,surface,research,archived_at,place_key,place,parent_id)
 SELECT m.person_id,sqlc.narg(scope)::uuid[],sqlc.narg(item_id)::uuid,sqlc.arg(read_only)::boolean,sqlc.narg(page_id)::uuid,sqlc.arg(surface)::text,
- sqlc.arg(research)::boolean,CASE WHEN sqlc.arg(archived)::boolean THEN now() END,sqlc.arg(place_key)::text,sqlc.narg(place)::jsonb FROM members m
+ sqlc.arg(research)::boolean,CASE WHEN sqlc.arg(archived)::boolean THEN now() END,sqlc.arg(place_key)::text,sqlc.narg(place)::jsonb,sqlc.narg(parent_id)::uuid FROM members m
 WHERE m.person_id=sqlc.arg(actor)::uuid
  AND NOT EXISTS(SELECT 1 FROM unnest(sqlc.narg(scope)::uuid[]) x(id) LEFT JOIN projects p ON p.id=x.id
   WHERE p.id IS NULL OR NOT project_can(p.id,m.person_id,'project.read'))
@@ -646,7 +648,8 @@ UPDATE pilot_messages SET state='',request_id=sqlc.narg(request_id)::bigint WHER
 -- The last message an answer takes carries what kam tells the model with it.
 UPDATE pilot_messages SET content=sqlc.arg(content)::json WHERE id=sqlc.arg(id)::bigint;
 
--- name: KeepSession :exec
+-- name: KeepSession :execrows
+-- None when the person stopped the answer.
 UPDATE pilot_sessions SET working_until=now()+interval '90 seconds' WHERE id=sqlc.arg(id)::uuid AND working_until IS NOT NULL;
 
 -- name: ReleaseSession :exec
@@ -654,7 +657,8 @@ UPDATE pilot_sessions SET working_until=NULL WHERE id=sqlc.arg(id)::uuid;
 
 -- name: AnsweringSession :one
 -- A session as its answer runs: whose it is, its surface and its place.
-SELECT c.id,c.person_id,c.surface,c.place,c.title FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid;
+-- A sub session reads with its own model when it has one; its research flag says it is a reasoning lookup.
+SELECT c.id,c.person_id,c.surface,c.place,c.title,c.parent_id,c.model_id,c.effort,c.research,c.scope FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid;
 
 -- name: Asker :one
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
@@ -701,3 +705,57 @@ WITH reopened AS (UPDATE pilot_messages SET state='waiting' WHERE request_id=sql
  RETURNING id,session_id)
 DELETE FROM pilot_messages d USING (SELECT session_id,min(id) AS first FROM reopened GROUP BY session_id) r
 WHERE d.session_id=r.session_id AND d.id>r.first AND d.state='' AND d.id NOT IN (SELECT id FROM reopened);
+
+-- name: SearchSessions :many
+-- What the person and Pilot said in the person's other sessions that matches words, newest first. A session that
+-- read a project the person can no longer read is left out.
+SELECT m.session_id,m.id,m.role,m.text,m.created_at,c.title,c.surface FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
+WHERE c.person_id=sqlc.arg(actor)::uuid AND c.id<>sqlc.arg(current)::uuid AND m.text<>'' AND m.state='' AND m.role IN ('user','assistant')
+ AND to_tsvector('english',m.text) @@ websearch_to_tsquery('english',sqlc.arg(query)::text)
+ AND NOT EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
+  AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))
+ORDER BY m.created_at DESC LIMIT 20;
+
+-- name: SessionPassages :many
+-- What was said in one of the person's sessions after a message, in order.
+SELECT m.id,m.role,m.text,m.created_at FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
+WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND m.text<>'' AND m.state='' AND m.role IN ('user','assistant')
+ AND m.id>sqlc.arg(after)::bigint
+ORDER BY m.id;
+
+-- name: ReadUntil :one
+-- How far a session has read another one already.
+SELECT coalesce(max(refers_until_id),0)::bigint FROM pilot_messages
+WHERE session_id=sqlc.arg(session_id)::uuid AND role='reference' AND refers_session_id=sqlc.arg(refers)::uuid;
+
+-- name: AddReference :exec
+-- What an answer took from another session: the passages, and up to which message it read.
+INSERT INTO pilot_messages(session_id,role,content,request_id,text,refers_session_id,refers_until_id)
+VALUES(sqlc.arg(session_id)::uuid,'reference','[]'::json,sqlc.narg(request_id)::bigint,sqlc.arg(text)::text,sqlc.arg(refers)::uuid,sqlc.arg(until)::bigint);
+
+-- name: SubSettings :one
+SELECT sub_sessions,reasoning_at_once,answer_minutes,reasoning_minutes,progress_minutes FROM pilot_settings;
+
+-- name: BusySubSessions :one
+-- The person's sub sessions that answer or have a message waiting, and how many of them are reasoning lookups.
+SELECT count(*)::integer AS busy,(count(*) FILTER (WHERE c.research))::integer AS reasoning FROM pilot_sessions c
+WHERE c.person_id=sqlc.arg(actor)::uuid AND c.parent_id IS NOT NULL
+ AND (c.working_until>now() OR EXISTS(SELECT 1 FROM pilot_messages m WHERE m.session_id=c.id AND m.state='waiting'));
+
+-- name: SubSession :one
+-- A sub session of one of the person's sessions.
+SELECT c.id,c.title,coalesce(c.working_until>now(),false)::boolean AS working,
+ EXISTS(SELECT 1 FROM pilot_messages m WHERE m.session_id=c.id AND m.state<>'')::boolean AS waiting,
+ coalesce((SELECT m.text FROM pilot_messages m WHERE m.session_id=c.id AND m.role='assistant' AND m.text<>'' ORDER BY m.id DESC LIMIT 1),'')::text AS answer
+FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid AND c.parent_id=sqlc.arg(parent_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
+
+-- name: SetSubSession :exec
+-- A sub session reads what its parent reads, with the model and title given.
+UPDATE pilot_sessions c SET scope=p.scope,read_only=true,model_id=sqlc.narg(model_id)::uuid,effort=sqlc.arg(effort)::text,research=sqlc.arg(research)::boolean,
+ title=sqlc.arg(title)::text,web=p.web
+FROM pilot_sessions p WHERE c.id=sqlc.arg(id)::uuid AND p.id=c.parent_id;
+
+-- name: AddSubResult :exec
+-- A sub session's result, kept in its parent as a reference message that the parent's next answers read.
+INSERT INTO pilot_messages(session_id,role,content,text,refers_session_id,refers_until_id)
+VALUES(sqlc.arg(session_id)::uuid,'reference',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.arg(refers)::uuid,sqlc.arg(until)::bigint);

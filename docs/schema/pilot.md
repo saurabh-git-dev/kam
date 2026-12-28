@@ -31,6 +31,7 @@ erDiagram
     pilot_requests }o--|| pilot_replies : "request_id"
     pilot_requests }o--|| pilot_request_calls : "request_id"
     pilot_sessions }o--|| pilot_actions : "session_id"
+    pilot_sessions }o--|| pilot_messages : "refers_session_id"
     pilot_sessions }o--|| pilot_messages : "session_id"
     pilot_sessions }o--|| pilot_requests : "session_id"
     pilot_sessions }o--|| pilot_session_files : "session_id"
@@ -208,10 +209,13 @@ erDiagram
 | state | text |  | ''::text |
 | text | text |  | ''::text |
 | audience | text |  | 'private'::text |
+| refers_session_id | uuid | yes |  |
+| refers_until_id | bigint | yes |  |
 
 - CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
 - CHECK (((origin IS NULL) OR (jsonb_typeof(origin) = 'object'::text)))
-- CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text, 'summary'::text])))
+- CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text, 'summary'::text, 'reference'::text])))
+- FOREIGN KEY (refers_session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
 - FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
 - FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
@@ -296,6 +300,8 @@ erDiagram
 | delivered | jsonb | yes |  |
 | trigger | text |  | 'message'::text |
 | failure | text |  | ''::text |
+| model_list | text |  | 'chat'::text |
+| sub | boolean |  | false |
 
 - CHECK (((delivered IS NULL) OR (jsonb_typeof(delivered) = 'object'::text)))
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
@@ -353,6 +359,7 @@ erDiagram
 | web | boolean |  | false |
 | place_key | text |  | ''::text |
 | place | jsonb | yes |  |
+| parent_id | uuid | yes |  |
 
 - CHECK ((length(place_key) <= 300))
 - CHECK ((length(surface) <= 60))
@@ -361,11 +368,13 @@ erDiagram
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
 - FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE SET NULL
 - FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL
+- FOREIGN KEY (parent_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - CREATE INDEX pilot_sessions_archived ON pilot_sessions (used_at) WHERE (archived_at IS NOT NULL)
 - CREATE INDEX pilot_sessions_item ON pilot_sessions (item_id) WHERE (item_id IS NOT NULL)
 - CREATE INDEX pilot_sessions_owner ON pilot_sessions (person_id, used_at DESC)
+- CREATE INDEX pilot_sessions_parent ON pilot_sessions (parent_id) WHERE (parent_id IS NOT NULL)
 - CREATE INDEX pilot_sessions_place ON pilot_sessions (person_id, surface, place_key, used_at DESC) WHERE (place_key <> ''::text)
 - CREATE INDEX pilot_sessions_used ON pilot_sessions (used_at)
 
@@ -392,7 +401,13 @@ erDiagram
 | card_refresh_minutes | integer |  | 15 |
 | highest_mode | text |  | 'act'::text |
 | post_retry_minutes | integer |  | 5 |
+| sub_sessions | integer |  | 5 |
+| reasoning_at_once | integer |  | 3 |
+| answer_minutes | integer |  | 10 |
+| reasoning_minutes | integer |  | 15 |
+| progress_minutes | integer |  | 5 |
 
+- CHECK (((answer_minutes >= 1) AND (answer_minutes <= 60)))
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
 - CHECK (((card_hours >= 1) AND (card_hours <= 720)))
 - CHECK (((card_refresh_minutes >= 1) AND (card_refresh_minutes <= 1440)))
@@ -403,9 +418,13 @@ erDiagram
 - CHECK ((length(summary_instructions) <= 4000))
 - CHECK (one)
 - CHECK (((post_retry_minutes >= 0) AND (post_retry_minutes <= 60)))
+- CHECK (((progress_minutes >= 0) AND (progress_minutes <= 60)))
+- CHECK (((reasoning_at_once >= 0) AND (reasoning_at_once <= sub_sessions)))
+- CHECK (((reasoning_minutes >= 1) AND (reasoning_minutes <= 120)))
 - CHECK (((restart_resume_minutes >= 0) AND (restart_resume_minutes <= 60)))
 - CHECK (((session_gap_hours >= 1) AND (session_gap_hours <= 720)))
 - CHECK (((sessions_at_once >= 1) AND (sessions_at_once <= 100)))
+- CHECK (((sub_sessions >= 0) AND (sub_sessions <= 20)))
 - CHECK (((waiting_messages >= 1) AND (waiting_messages <= 100)))
 - CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text])))
 - PRIMARY KEY (one)

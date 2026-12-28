@@ -687,6 +687,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		settings(100)
 		testPilotWaiting(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next })
 	})
+	t.Run("sub sessions", func(t *testing.T) {
+		settings(100)
+		testPilotSubs(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
+	})
 	t.Run("plans at a place", func(t *testing.T) {
 		settings(100)
 		testPilotPlan(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next })
@@ -737,6 +741,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 			func(id uuid.UUID, text string) { files.Lock(); files.files[id.String()] = text; files.Unlock() }, func(next ...string) { replies = next }, func() []string { return prompts })
 		testPilotFiles(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
 			files, func(next ...string) { replies = next }, func() []string { return prompts })
+		testPilotLookups(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
+			func(next ...string) { replies = next }, func() []string { return prompts })
 	})
 	t.Run("code of repositories", func(t *testing.T) {
 		settings(100)

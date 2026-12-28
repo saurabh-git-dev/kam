@@ -1094,6 +1094,115 @@ Content-Type: application/json
       "input_schema": {
         "properties": {
           "query": {
+            "description": "Words to look for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_sessions",
+      "description": "Search the person's other conversations with you, on the web and in other places, by words. Only when they ask about something said there. Gives short passages with the session ID."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "part": {
+            "description": "Which part to read. Defaults to 1",
+            "type": "integer"
+          },
+          "session": {
+            "description": "The session ID from search_sessions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "name": "read_session",
+      "description": "Read one of the person's other conversations with you, from search_sessions. A long one comes in parts. A session you read before in this conversation gives only what was said there since."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "reasoning": {
+            "description": "The work needs to think hard, such as weighing many findings",
+            "type": "boolean"
+          },
+          "task": {
+            "description": "What the sub session should find out or do, complete in itself: it does not read this conversation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "name": "open_sub_session",
+      "description": "Start a sub session: a longer lookup that runs on its own next to this conversation, such as going through many work items. Only when the person asks for work to run on its own. Its result is posted where they asked once it is done, so say that, and don't wait for it."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "name": "check_sub_session",
+      "description": "See whether a sub session of this conversation still works, and what it answered last."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          },
+          "text": {
+            "description": "The instruction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "tell_sub_session",
+      "description": "Send a sub session of this conversation an instruction from the person, which it takes after what it is doing."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "name": "stop_sub_session",
+      "description": "Stop a sub session of this conversation when the person asks for it."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "query": {
             "type": "string"
           }
         },
@@ -2226,6 +2335,115 @@ Content-Type: application/json
       },
       "name": "offer_choices",
       "description": "Offer the person a few short answers to the question you end your answer with, shown as buttons; one pressed comes back as their reply. Use it when you need them to choose before you can go on, such as another channel when the one they asked for can't reach them. Each choice says in a few words what happens, such as: Send it to my inbox only. Then end your answer with the question in one sentence and wait."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "query": {
+            "description": "Words to look for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_sessions",
+      "description": "Search the person's other conversations with you, on the web and in other places, by words. Only when they ask about something said there. Gives short passages with the session ID."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "part": {
+            "description": "Which part to read. Defaults to 1",
+            "type": "integer"
+          },
+          "session": {
+            "description": "The session ID from search_sessions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "name": "read_session",
+      "description": "Read one of the person's other conversations with you, from search_sessions. A long one comes in parts. A session you read before in this conversation gives only what was said there since."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "reasoning": {
+            "description": "The work needs to think hard, such as weighing many findings",
+            "type": "boolean"
+          },
+          "task": {
+            "description": "What the sub session should find out or do, complete in itself: it does not read this conversation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "name": "open_sub_session",
+      "description": "Start a sub session: a longer lookup that runs on its own next to this conversation, such as going through many work items. Only when the person asks for work to run on its own. Its result is posted where they asked once it is done, so say that, and don't wait for it."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "name": "check_sub_session",
+      "description": "See whether a sub session of this conversation still works, and what it answered last."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          },
+          "text": {
+            "description": "The instruction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "tell_sub_session",
+      "description": "Send a sub session of this conversation an instruction from the person, which it takes after what it is doing."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "name": "stop_sub_session",
+      "description": "Stop a sub session of this conversation when the person asks for it."
     }
   ],
   "stream": true

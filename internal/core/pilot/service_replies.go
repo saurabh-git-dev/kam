@@ -110,7 +110,8 @@ func (r commentReply) write(ctx context.Context) {
 				}
 				answer = &id
 			}
-			if private != "" && request != nil {
+			// The last private message is the private part, also when it says there is none.
+			if request != nil {
 				if err := q.KeepPrivatePart(save, queries.KeepPrivatePartParams{RequestID: *request, Body: private}); err != nil {
 					return err
 				}
@@ -259,15 +260,24 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 // answer, such as the private part of an answer in a comment.
 func (a *Answer) Once(ctx context.Context, category string, then ...func() error) (err error) {
 	q := a.Service.Queries
-	// A comment is answered like a chat. What other places ask is a general question.
+	// A comment is answered like a chat. What other places ask is a general question. A sub session has the model of
+	// its web chat, or asks the reasoning list for a lookup that needs to think hard.
 	task := TaskGeneral
-	if category == CommentCategory {
+	switch {
+	case a.Model != nil, category == CommentCategory:
 		task = TaskChat
+	case a.Reasoning:
+		task = TaskReasoning
 	}
-	if a.Providers, err = a.Service.Providers(ctx, task, ""); err != nil {
+	if a.Model != nil {
+		a.Providers, err = a.Service.ChatProviders(ctx, a.Model.Model, a.Model.Effort)
+	} else {
+		a.Providers, err = a.Service.Providers(ctx, task, "")
+	}
+	if err != nil {
 		return err
 	}
-	if a.Asking, err = a.Service.Begin(ctx, &a.Providers, a.Who, Request{Kind: KindAnswer, Chat: a.Chat, Trigger: a.Trigger}); err != nil {
+	if a.Asking, err = a.Service.Begin(ctx, &a.Providers, a.Who, Request{Kind: KindAnswer, Chat: a.Chat, Trigger: a.Trigger, ModelList: task}); err != nil {
 		return err
 	}
 	defer func() { a.Asking.End(ctx, Ended(err)) }()

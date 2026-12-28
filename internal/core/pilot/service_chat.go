@@ -86,7 +86,6 @@ type Answer struct {
 	Offer func([]string)
 	// Origin is where the question was written, in the words of the provider that handed it over.
 	Origin json.RawMessage
-	// Read are the projects this answer read, by key; its session keeps those of every answer.
 	// Audience is who the messages of this answer are for: public in the part of a comment's answer that is posted.
 	Audience string
 	// Taken are the messages of the person that waited for this answer, saved already; the last is the question.
@@ -95,7 +94,12 @@ type Answer struct {
 	Trigger string
 	// Window is the context window of the chat's model, in tokens, when known. Past most of it, the chat before this question is
 	// summarised once while the answer goes on.
-	Window    int32
+	Window int32
+	// Model is the session's own model, which a sub session of a web chat has. Reasoning asks the reasoning list.
+	Model     *Chosen
+	Reasoning bool
+	// Sub is an answer in a sub session, which opens none of its own.
+	Sub       bool
 	compacted bool
 }
 
@@ -181,7 +185,14 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		}
 		seen := map[string]bool{}
 		who := a.Who
-		who.Via, who.Did, who.Offer = "pilot", a.Did, a.Offer
+		who.Via, who.Did, who.Offer, who.Session = "pilot", a.Did, a.Offer, a.Chat
+		who.Refer = func(ctx context.Context, session uuid.UUID, until int64, text string) error {
+			return a.Service.Queries.AddReference(ctx, queries.AddReferenceParams{SessionID: a.Chat, RequestID: a.Asking.Request(), Text: text, Refers: session, Until: until})
+		}
+		// A sub session's result goes where the person asked: not in a comment, nor in a run while they are away.
+		if !a.Sub && !who.Shared && !who.Scheduled && a.Audience == "" {
+			who.Subs = subSessions{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin}
+		}
 		who.Seen = func(project string) { seen[project] = true }
 		var results []assistant.Result
 		var made []prepared
@@ -345,7 +356,7 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 		for _, message := range messages {
 			row := queries.AddAIMessageParams{SessionID: a.Chat, Role: message.Role, Content: message.Content, Audience: a.Audience}
 			if message.Role == "assistant" {
-				row.RequestID = a.Asking.Request()
+				row.RequestID, row.Text = a.Asking.Request(), assistant.TextOf(message)
 			}
 			if err := q.AddAIMessage(ctx, row); err != nil {
 				return err
@@ -409,6 +420,14 @@ func historyOf(rows []queries.AIMessagesRow) (history []assistant.Message, last 
 		}
 		if row.Role == "summary" {
 			history, last = assistant.FromSummary(row.Content), "assistant"
+			continue
+		}
+		// What an answer read of another session is in its lookup's result already.
+		// A sub session's result is read like a message of the person.
+		if row.Role == "reference" {
+			if string(row.Content) != "[]" {
+				history = append(history, assistant.Message{Role: "user", Content: row.Content})
+			}
 			continue
 		}
 		last = row.Role

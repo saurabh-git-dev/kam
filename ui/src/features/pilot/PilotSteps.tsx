@@ -68,6 +68,9 @@ export function Steps({ steps }: { steps: Step[] }) {
                         {step.page && step.title && (
                             <AppLink href={"/wiki?page=" + step.page}>{step.title}</AppLink>
                         )}
+                        {step.session && !step.failed && (
+                            <AppLink href={"/pilot?chat=" + step.session}>Open it</AppLink>
+                        )}
                         {step.url && (
                             <a href={step.url} target="_blank" rel="noreferrer">
                                 {step.title || step.url.replace(/^https?:\/\//, "")}

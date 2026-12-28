@@ -11,5 +11,6 @@ func init() {
 	}
 	asked.Surfaces.Implement(CommentCategory, asked.Surface{Label: "Comments", Shows: web})
 	asked.Surfaces.Implement("summary", asked.Surface{Label: "Summaries", Shows: asked.Shows{Markup: "markdown"}})
+	asked.Surfaces.Implement(SubCategory, asked.Surface{Label: "Sub sessions", Shows: asked.Shows{Markup: "markdown"}})
 	asked.Surfaces.Implement(ReminderCategory, asked.Surface{Label: "Reminders", Shows: asked.Shows{Markup: "markdown"}})
 }

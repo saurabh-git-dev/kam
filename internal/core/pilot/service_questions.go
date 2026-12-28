@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"slices"
 	"strings"
 	"time"
 
@@ -130,14 +131,15 @@ func (s Service) answerSession(ctx context.Context, session uuid.UUID, trigger s
 }
 
 // answerTaken writes one answer to the messages it took, and posts it under the last of them. One that can't be
-// written holds them, and the person is told so where they asked.
+// written holds them, and the person is told so where they asked. A sub session's answer goes to its parent.
 func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.ClaimSessionRow, trigger string) {
-	ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
-	defer cancel()
-	late, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
-	defer done()
-	go s.keepWorking(ctx, id)
+	// What is saved and posted after the answer has a little time of its own, also when the answer ran out of time.
+	after := func() (context.Context, context.CancelFunc) {
+		return context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	}
 	defer func() {
+		late, done := after()
+		defer done()
 		if err := s.Queries.ReleaseSession(late, id); err != nil {
 			log.Printf("A session of Pilot could not be freed: %v", err)
 		}
@@ -146,6 +148,21 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 	if err != nil {
 		log.Printf("Pilot could not read a session: %v", err)
 		return
+	}
+	limits, err := s.Queries.SubSettings(ctx)
+	if err != nil {
+		log.Printf("Pilot's time limits could not be read: %v", err)
+		limits.AnswerMinutes, limits.ReasoningMinutes = int32(AnswerTimeout/time.Minute), int32(AnswerTimeout/time.Minute)
+	}
+	minutes := limits.AnswerMinutes
+	if session.ParentID.Valid && session.Research {
+		minutes = limits.ReasoningMinutes
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(minutes)*time.Minute)
+	defer cancel()
+	go s.keepWorking(ctx, id, cancel)
+	if session.ParentID.Valid && limits.ProgressMinutes > 0 {
+		go s.progress(ctx, session, time.Duration(limits.ProgressMinutes)*time.Minute)
 	}
 	texts := make([]string, len(taken))
 	for i, one := range taken {
@@ -158,6 +175,8 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		err = a.Once(ctx, session.Surface)
 		answer.Text = a.Final
 	}
+	late, done := after()
+	defer done()
 	var request int64
 	if a != nil && a.Asking != nil {
 		request = a.Asking.Number
@@ -186,12 +205,16 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 			origin = held[len(held)-1].Origin
 		}
 	}
+	if session.ParentID.Valid {
+		s.subFinished(late, session, answer)
+		return
+	}
 	s.Post(late, session.Surface, request, asked.Post{Session: id, Origin: origin, Place: session.Place, Answer: answer})
 }
 
 // keepWorking says that an answer runs in the session until ctx ends. A session that stops saying so lost its answer
-// with its app, and Interrupted finds it.
-func (s Service) keepWorking(ctx context.Context, session uuid.UUID) {
+// with its app, and Interrupted finds it. When the person stopped it, the answer stops.
+func (s Service) keepWorking(ctx context.Context, session uuid.UUID, stop context.CancelFunc) {
 	tick := time.NewTicker(30 * time.Second)
 	defer tick.Stop()
 	for {
@@ -199,8 +222,13 @@ func (s Service) keepWorking(ctx context.Context, session uuid.UUID) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
-			if err := s.Queries.KeepSession(ctx, session); err != nil && ctx.Err() == nil {
+			kept, err := s.Queries.KeepSession(ctx, session)
+			if err != nil && ctx.Err() == nil {
 				log.Printf("A session of Pilot could not say it is working: %v", err)
+			}
+			if err == nil && kept == 0 {
+				stop()
+				return
 			}
 		}
 	}
@@ -265,6 +293,10 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	if err != nil {
 		return nil, err
 	}
+	// A sub session of a chat about some projects reads only those.
+	if session.Scope != nil {
+		projects = slices.DeleteFunc(projects, func(p queries.AIProjectsRow) bool { return !slices.Contains(session.Scope, p.ID) })
+	}
 	AllowProjects(&who, projects)
 	var names []string
 	for _, p := range projects {
@@ -277,7 +309,10 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 		}
 	}
 	a := &Answer{Service: s, Who: who, Chat: session.ID, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {},
-		Origin: taken[len(taken)-1].Origin, Trigger: trigger}
+		Origin: taken[len(taken)-1].Origin, Trigger: trigger, Sub: session.ParentID.Valid, Reasoning: session.ParentID.Valid && session.Research}
+	if session.ModelID.Valid {
+		a.Model = &Chosen{Model: session.ModelID.Bytes, Effort: session.Effort}
+	}
 	a.Did = func(action asked.Action) { answer.Actions = append(answer.Actions, action) }
 	a.Offer = func(offered []string) { answer.Choices = offered }
 	for _, one := range taken {

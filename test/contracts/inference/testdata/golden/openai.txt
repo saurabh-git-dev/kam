@@ -1083,6 +1083,127 @@ Content-Type: application/json
       "type": "function"
     },
     {
+      "description": "Search the person's other conversations with you, on the web and in other places, by words. Only when they ask about something said there. Gives short passages with the session ID.",
+      "name": "search_sessions",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Words to look for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read one of the person's other conversations with you, from search_sessions. A long one comes in parts. A session you read before in this conversation gives only what was said there since.",
+      "name": "read_session",
+      "parameters": {
+        "properties": {
+          "part": {
+            "description": "Which part to read. Defaults to 1",
+            "type": "integer"
+          },
+          "session": {
+            "description": "The session ID from search_sessions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Start a sub session: a longer lookup that runs on its own next to this conversation, such as going through many work items. Only when the person asks for work to run on its own. Its result is posted where they asked once it is done, so say that, and don't wait for it.",
+      "name": "open_sub_session",
+      "parameters": {
+        "properties": {
+          "reasoning": {
+            "description": "The work needs to think hard, such as weighing many findings",
+            "type": "boolean"
+          },
+          "task": {
+            "description": "What the sub session should find out or do, complete in itself: it does not read this conversation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "See whether a sub session of this conversation still works, and what it answered last.",
+      "name": "check_sub_session",
+      "parameters": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Send a sub session of this conversation an instruction from the person, which it takes after what it is doing.",
+      "name": "tell_sub_session",
+      "parameters": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          },
+          "text": {
+            "description": "The instruction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "text"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Stop a sub session of this conversation when the person asks for it.",
+      "name": "stop_sub_session",
+      "parameters": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
       "description": "From Tickets: Find a ticket.",
       "name": "x_tickets_find",
       "parameters": {
@@ -2174,6 +2295,127 @@ Content-Type: application/json
         },
         "required": [
           "choices"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Search the person's other conversations with you, on the web and in other places, by words. Only when they ask about something said there. Gives short passages with the session ID.",
+      "name": "search_sessions",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Words to look for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read one of the person's other conversations with you, from search_sessions. A long one comes in parts. A session you read before in this conversation gives only what was said there since.",
+      "name": "read_session",
+      "parameters": {
+        "properties": {
+          "part": {
+            "description": "Which part to read. Defaults to 1",
+            "type": "integer"
+          },
+          "session": {
+            "description": "The session ID from search_sessions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Start a sub session: a longer lookup that runs on its own next to this conversation, such as going through many work items. Only when the person asks for work to run on its own. Its result is posted where they asked once it is done, so say that, and don't wait for it.",
+      "name": "open_sub_session",
+      "parameters": {
+        "properties": {
+          "reasoning": {
+            "description": "The work needs to think hard, such as weighing many findings",
+            "type": "boolean"
+          },
+          "task": {
+            "description": "What the sub session should find out or do, complete in itself: it does not read this conversation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "See whether a sub session of this conversation still works, and what it answered last.",
+      "name": "check_sub_session",
+      "parameters": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Send a sub session of this conversation an instruction from the person, which it takes after what it is doing.",
+      "name": "tell_sub_session",
+      "parameters": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          },
+          "text": {
+            "description": "The instruction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "text"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Stop a sub session of this conversation when the person asks for it.",
+      "name": "stop_sub_session",
+      "parameters": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID from open_sub_session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
         ],
         "type": "object"
       },

@@ -120,6 +120,9 @@ type Answer struct {
 	Asked  string
 	Text   string
 	Failed bool
+	// After is a message that comes after the answer, such as a sub session's result: it never replaces the answer.
+	// Progress is such a message that only tells that the work still goes on.
+	After, Progress bool
 	// Held says the messages wait for the person: the surface offers to run them again or remove them.
 	Held bool
 	// Actions are what Pilot did while answering, which the surface may offer buttons for.

@@ -1,0 +1,171 @@
+package pilot
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"time"
+
+	asked "kam/internal/contracts/assistant"
+	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/queries"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// A sub session works on a longer lookup next to its parent, which stays free for short replies. It belongs to the
+// same person, reads no more than its parent, opens none of its own and goes with its parent. Its result is posted
+// where the person asked, with no further model run, and kept in the parent as a reference message.
+
+const SubCategory = "sub"
+
+type subSessions struct {
+	s      Service
+	parent uuid.UUID
+	person uuid.UUID
+	// origin is the message that asked, where the result and the progress lines go.
+	origin json.RawMessage
+}
+
+func (x subSessions) Open(ctx context.Context, task string, reasoning bool) (uuid.UUID, error) {
+	limits, err := x.s.Queries.SubSettings(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	busy, err := x.s.Queries.BusySubSessions(ctx, x.person)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	switch {
+	case limits.SubSessions == 0:
+		return uuid.Nil, assistant.Refuse("Sub sessions are turned off in this team. Do the work here, or say it can't run on its own.")
+	case busy.Busy >= limits.SubSessions:
+		return uuid.Nil, assistant.Refuse(fmt.Sprintf("%d sub sessions already work for this person, the most at once. Check or stop one first.", busy.Busy))
+	case reasoning && busy.Reasoning >= limits.ReasoningAtOnce:
+		return uuid.Nil, assistant.Refuse(fmt.Sprintf("%d reasoning lookups already run for this person, the most at once. Start it without reasoning, or wait.", busy.Reasoning))
+	}
+	parent, err := x.s.Queries.AnsweringSession(ctx, x.parent)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	// A web chat's sub session asks the model the person chose there; elsewhere it asks the team's lists.
+	var model pgtype.UUID
+	var effort string
+	if parent.Surface == ChatCategory {
+		chosen, err := x.s.ChatModel(ctx, parent.ModelID, parent.Effort)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		model, effort = pgtype.UUID{Bytes: chosen.Model, Valid: true}, chosen.Effort
+	}
+	var child uuid.UUID
+	err = x.s.Tx(ctx, func(tx pgx.Tx) (err error) {
+		q := x.s.Queries.WithTx(tx)
+		child, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: x.person, Surface: SubCategory, Archived: true, Place: x.origin,
+			ParentID: pgtype.UUID{Bytes: x.parent, Valid: true}})
+		if err != nil {
+			return err
+		}
+		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, ModelID: model, Effort: effort, Research: reasoning, Title: ChatTitle(task)}); err != nil {
+			return err
+		}
+		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: child, Content: assistant.Said(task).Content, Text: task})
+		return err
+	})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	go x.s.answerSession(context.WithoutCancel(ctx), child, "message")
+	return child, nil
+}
+
+func (x subSessions) find(ctx context.Context, session uuid.UUID) (queries.SubSessionRow, error) {
+	sub, err := x.s.Queries.SubSession(ctx, queries.SubSessionParams{ID: session, ParentID: x.parent, Actor: x.person})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sub, assistant.ErrNotFound
+	}
+	return sub, err
+}
+
+func (x subSessions) Check(ctx context.Context, session uuid.UUID) (string, error) {
+	sub, err := x.find(ctx, session)
+	if err != nil {
+		return "", err
+	}
+	state := "It has finished."
+	if sub.Working || sub.Waiting {
+		state = "It still works."
+	}
+	if sub.Answer == "" {
+		return state + " It has not answered yet.", nil
+	}
+	return state + " Its last answer:\n\n" + sub.Answer, nil
+}
+
+func (x subSessions) Tell(ctx context.Context, session uuid.UUID, text string) error {
+	if _, err := x.find(ctx, session); err != nil {
+		return err
+	}
+	_, err := x.s.Queries.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: assistant.Said(text).Content, Text: text})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return assistant.Refuse("Too many instructions wait for that sub session already.")
+	}
+	if err == nil {
+		go x.s.answerSession(context.WithoutCancel(ctx), session, "message")
+	}
+	return err
+}
+
+func (x subSessions) Stop(ctx context.Context, session uuid.UUID) error {
+	if _, err := x.find(ctx, session); err != nil {
+		return err
+	}
+	_, err := x.s.Queries.StopAnswer(ctx, queries.StopAnswerParams{ID: session, Actor: x.person})
+	return err
+}
+
+// subFinished keeps a sub session's result in its parent and posts it where the person asked.
+func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessionRow, answer asked.Answer) {
+	parent, err := s.Queries.AnsweringSession(ctx, session.ParentID.Bytes)
+	if err != nil {
+		log.Printf("The parent of a sub session could not be read: %v", err)
+		return
+	}
+	text := fmt.Sprintf("The sub session “%s” finished:\n\n%s", session.Title, answer.Text)
+	if answer.Failed {
+		text = fmt.Sprintf("The sub session “%s” stopped without a result: %s", session.Title, answer.Text)
+	}
+	until, err := s.Queries.LastMessage(ctx, session.ID)
+	if err == nil {
+		err = s.Queries.AddSubResult(ctx, queries.AddSubResultParams{SessionID: parent.ID, Content: assistant.Said(text).Content, Text: text, Refers: session.ID, Until: until})
+	}
+	if err != nil {
+		log.Printf("The result of a sub session could not be kept: %v", err)
+	}
+	s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Origin: session.Place, Place: parent.Place,
+		Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: answer.Failed, After: true}})
+}
+
+// progress says where the person asked that a sub session still works, every so often until it ends.
+func (s Service) progress(ctx context.Context, session queries.AnsweringSessionRow, every time.Duration) {
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			parent, err := s.Queries.AnsweringSession(ctx, session.ParentID.Bytes)
+			if err != nil {
+				log.Printf("The parent of a sub session could not be read: %v", err)
+				return
+			}
+			s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Origin: session.Place, Place: parent.Place,
+				Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: fmt.Sprintf("The sub session “%s” is still working…", session.Title), After: true, Progress: true}})
+		}
+	}
+}

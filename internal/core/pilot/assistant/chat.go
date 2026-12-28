@@ -329,9 +329,9 @@ func Clip(text string) string {
 func Describe(call Call, result *Result) Step {
 	step := Step{ID: call.ID, Failed: result != nil && result.Failed}
 	var input struct {
-		Query, Key, Project, Status, Due, ID, Address, Repository, Folder, File, Module, Cycle, Find string
-		Part, From                                                                                   int
-		Blocked, Unassigned, Mine                                                                    bool
+		Query, Key, Project, Status, Due, ID, Address, Repository, Folder, File, Module, Cycle, Find, Session string
+		Part, From                                                                                            int
+		Blocked, Unassigned, Mine                                                                             bool
 	}
 	_ = json.Unmarshal(call.Input, &input)
 	short := func(text string) string {
@@ -353,6 +353,18 @@ func Describe(call Call, result *Result) Step {
 		step.Text = "Searched work items for “" + short(input.Query) + "”"
 	case "search_wiki":
 		step.Text = "Searched the wiki for “" + short(input.Query) + "”"
+	case "search_sessions":
+		step.Text = "Searched your other sessions for “" + short(input.Query) + "”"
+	case "read_session":
+		step.Text, step.Session = "Read an earlier session", short(input.Session)
+	case "open_sub_session":
+		step.Text = "Started a sub session"
+	case "check_sub_session":
+		step.Text, step.Session = "Checked a sub session", short(input.Session)
+	case "tell_sub_session":
+		step.Text, step.Session = "Told a sub session", short(input.Session)
+	case "stop_sub_session":
+		step.Text, step.Session = "Stopped a sub session", short(input.Session)
 	case "get_item":
 		step.Text, step.Item = "Read", strings.ToUpper(short(input.Key))
 	case "list_comments":
@@ -507,6 +519,13 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 		parts, err := inference.Unpack(message.Content)
 		if err != nil {
 			return nil, err
+		}
+		// What an answer read of another session shows as the step that read it; a sub session's result as itself.
+		if message.Role == "reference" {
+			if result := TextOf(message); result != "" {
+				shown = append(shown, Entry{Role: "assistant", At: times[i], Last: i, Parts: []Piece{{Text: result}}})
+			}
+			continue
 		}
 		if message.Role == "summary" {
 			shown = append(shown, Entry{Role: "summary", At: times[i], Last: i, Parts: []Piece{{Text: summaryText(message.Content)}}})

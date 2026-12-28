@@ -1,0 +1,104 @@
+package database
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"kam/internal/contracts/assistant"
+	"kam/internal/contracts/provider"
+	"kam/internal/core/services"
+)
+
+var subPlace sync.Once
+
+// testPilotSubs opens a sub session from a place: it works on its own, its result is posted where the person asked
+// with no further model run, and its parent keeps it. The team's limits refuse more of them.
+func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent func() []string) {
+	posts := make(chan assistant.Post, 10)
+	subPlace.Do(func() {
+		assistant.Surfaces.Implement("subplace", assistant.Surface{Label: "Sub place", Shows: assistant.Shows{Markup: "plain"},
+			Post: func(*provider.Plug) func(context.Context, assistant.Post) (json.RawMessage, error) {
+				return func(_ context.Context, post assistant.Post) (json.RawMessage, error) {
+					posts <- post
+					return nil, nil
+				}
+			}})
+	})
+	ctx := t.Context()
+	pilot := services.New(&s.server).Pilot
+	ask := func(text string) {
+		t.Helper()
+		run, err := pilot.Ask(ctx, assistant.Message{Asker: assistant.Asker{ID: s.member, Name: "Jordan"}, Text: text, Surface: "subplace", PlaceKey: "subs",
+			Origin: json.RawMessage(`{"asked":"` + text + `"}`), Ongoing: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(ctx)
+	}
+	posted := func() assistant.Post {
+		t.Helper()
+		select {
+		case post := <-posts:
+			return post
+		case <-time.After(10 * time.Second):
+			t.Fatal("nothing was posted")
+		}
+		return assistant.Post{}
+	}
+	open := block{"tool", "open_sub_session", `{"task":"Go through every open item of TST"}`}
+	// The parent and the sub session ask the model at the same time, so either may take either reply.
+	script(scripted("tool_use", open), scripted("end_turn", block{"text", "Done.", ""}), scripted("end_turn", block{"text", "Done.", ""}))
+	ask("go through TST on your own")
+	first, second := posted(), posted()
+	if first.Answer.After {
+		first, second = second, first
+	}
+	if first.Answer.Text != "Done." || !second.Answer.After || second.Session != first.Session || !strings.Contains(second.Answer.Text, "finished:\n\nDone.") ||
+		string(second.Origin) != `{"asked": "go through TST on your own"}` {
+		t.Fatalf("the result should come after the answer, where it was asked: %+v / %+v %s", first.Answer, second.Answer, second.Origin)
+	}
+	parent := first.Session
+	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE parent_id=$1 AND surface='sub' AND person_id=$2 AND read_only", parent, s.member); n != 1 {
+		t.Fatalf("%d sub sessions", n)
+	}
+	if n := s.number("SELECT count(*) FROM pilot_requests q JOIN pilot_sessions c ON c.id=q.session_id WHERE c.parent_id=$1 AND q.sub AND q.model_list='general' AND q.status='done'", parent); n != 1 {
+		t.Fatalf("%d requests of the sub session", n)
+	}
+	if n := s.number("SELECT count(*) FROM pilot_messages WHERE session_id=$1 AND role='reference' AND text LIKE '%finished%'", parent); n != 1 {
+		t.Fatal("the parent does not keep the result")
+	}
+
+	// The parent's next answer reads the result.
+	script(scripted("end_turn", block{"text", "As found.", ""}))
+	ask("what did it find?")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], "finished:") {
+		t.Fatal("the next answer did not read the result")
+	}
+
+	// The limits refuse.
+	s.exec("UPDATE pilot_settings SET reasoning_at_once=0")
+	script(scripted("tool_use", block{"tool", "open_sub_session", `{"task":"Think hard about TST","reasoning":true}`}), scripted("end_turn", block{"text", "No.", ""}))
+	ask("think hard about it on your own")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], "reasoning lookups already run") {
+		t.Fatal("the limit of reasoning lookups did not refuse")
+	}
+	s.exec("UPDATE pilot_settings SET sub_sessions=0")
+	script(scripted("tool_use", open), scripted("end_turn", block{"text", "No.", ""}))
+	ask("go through TST again")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], "Sub sessions are turned off") {
+		t.Fatal("sub sessions that are off still started")
+	}
+	s.exec("UPDATE pilot_settings SET sub_sessions=5,reasoning_at_once=3")
+	// A sub session goes with its parent.
+	s.exec("DELETE FROM pilot_sessions WHERE id=$1", parent)
+	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='sub'"); n != 0 {
+		t.Fatal("the sub session stayed after its parent")
+	}
+}
