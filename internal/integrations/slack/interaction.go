@@ -108,7 +108,7 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.heldAnswer(c, ctx, actor, payload)
 			return
 		}
-		if len(payload.Actions) == 1 && payload.Actions[0].ID == shareAction {
+		if len(payload.Actions) == 1 && (payload.Actions[0].ID == shareAction || payload.Actions[0].ID == shareCancel) {
 			h.shareAnswer(c, ctx, actor, payload)
 			return
 		}

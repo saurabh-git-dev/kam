@@ -17,6 +17,7 @@ import (
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccount, command, responseURL, channel, text string) {
@@ -59,9 +60,23 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 // the bot it goes on in its session, and in a channel it starts one, as a message at the top does.
 func (h Hub) commandAt(ctx context.Context, channel string) askedAt {
 	if DirectID.MatchString(channel) {
-		return askedAt{Key: channel, Ongoing: true}
+		return askedAt{Key: channel, Ongoing: true, Private: true}
 	}
-	return askedAt{Here: h.channelPlace(ctx, channel)}
+	// Each is its own session, under the channel, so that what the person said there a moment ago comes with it.
+	return askedAt{Key: threadKey(channel, "ask-"+uuid.NewString()), Here: h.channelPlace(ctx, channel), Private: h.privateChannel(ctx, channel)}
+}
+
+// privateChannel says whether only a channel's members read it. One Slack can't tell of counts as private.
+func (h Hub) privateChannel(ctx context.Context, channel string) bool {
+	if !ChannelID.MatchString(channel) {
+		return true
+	}
+	token, err := PilotChat{Hub: h}.botToken(ctx)
+	if err != nil {
+		return true
+	}
+	info, err := channelInfo(ctx, token, channel)
+	return err != nil || info.IsPrivate
 }
 
 // channelPlace is the channel `/pilot ask` was used in, where a reminder asked for "here" posts: the command has no
@@ -82,8 +97,9 @@ func (h Hub) channelPlace(ctx context.Context, channel string) *threadPlace {
 }
 
 type slackChannel struct {
-	Name     string `json:"name"`
-	IsMember bool   `json:"is_member"`
+	Name      string `json:"name"`
+	IsMember  bool   `json:"is_member"`
+	IsPrivate bool   `json:"is_private"`
 }
 
 func channelInfo(ctx context.Context, token, channel string) (slackChannel, error) {
@@ -192,15 +208,16 @@ func (at pilotPlace) answer(ctx context.Context, token string, message support.H
 // posts for everyone. A direct message is one conversation that goes on, with no place to post for everyone.
 func (at pilotPlace) asked(ctx context.Context, token string) askedAt {
 	if at.Direct {
-		return askedAt{Key: at.Channel, Ongoing: true}
+		return askedAt{Key: at.Channel, Ongoing: true, Private: true}
 	}
 	thread := at.Thread
 	if thread == "" {
 		thread = at.Message
 	}
-	// The name only says where it goes; without it the place still works.
-	info, _ := channelInfo(ctx, token, at.Channel)
-	return askedAt{Key: threadKey(at.Channel, thread), Here: &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People}}
+	// The name only says where it goes; without it the place still works, and counts as private.
+	info, err := channelInfo(ctx, token, at.Channel)
+	return askedAt{Key: threadKey(at.Channel, thread), Here: &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People},
+		Private: err != nil || info.IsPrivate}
 }
 
 // post sends a message to the place: in a direct message the one that said Pilot is looking into it becomes it.

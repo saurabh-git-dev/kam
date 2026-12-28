@@ -87,7 +87,12 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 				return err
 			}
 		}
-		added, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: assistant.Said(message.Text).Content,
+		// What others read at the place is public; what stays among few, or with the asker, is private.
+		audience := "private"
+		if message.Shared && !message.Private {
+			audience = "public"
+		}
+		added, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: assistant.Said(message.Text).Content, Audience: audience,
 			Text: message.Text, Origin: message.Origin})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Refusal{Status: 429, Message: "Too many of your messages wait for Pilot here. Wait for its answer."}
@@ -231,6 +236,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		defer a.Outside.Close()
 		err = a.Once(ctx, session.Surface)
 		answer.Text = shownText(session.Surface, a.Final, a.Calls)
+		answer.Private = a.Who.Private.Used()
 	}
 	late, done := after()
 	defer done()
@@ -239,6 +245,11 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		request = a.Asking.Number
 	}
 	origin := taken[len(taken)-1].Origin
+	if request != 0 && answer.Private {
+		if err := s.Queries.MarkPrivateContext(late, request); err != nil {
+			log.Printf("That an answer used private context could not be kept: %v", err)
+		}
+	}
 	if request != 0 {
 		answer.Number = request
 		plan, err := s.Plan(late, session.PersonID, request)
@@ -399,6 +410,12 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 			AllowChanges(&who, p)
 		}
 	}
+	who.Reach = reachOf(session.Surface, session.PlaceKey)
+	asking := make([]string, len(taken))
+	for i, one := range taken {
+		asking[i] = one.Text
+	}
+	who.Private = &assistant.Privately{Asked: strings.Join(asking, "\n")}
 	a := &Answer{Service: s, Who: who, Chat: session.ID, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {},
 		Origin: taken[len(taken)-1].Origin, Trigger: trigger, Sub: session.ParentID.Valid, Reasoning: session.ParentID.Valid && session.Research}
 	if session.ModelID.Valid {
@@ -425,8 +442,12 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 		if channels, err = s.ReminderChannels(ctx, person.ID); err == nil {
 			memory, err = s.remember(ctx, &a.Who, assistant.RememberedAt{Surface: session.Surface, Source: a.Origin})
 		}
+		var near string
 		if err == nil {
-			place := assistant.Elsewhere(surface.Label, surface.Shows) + a.Web.Context() + a.Outside.Context() + channels + memory
+			near, err = s.nearby(ctx, session, who.Private)
+		}
+		if err == nil {
+			place := assistant.Elsewhere(surface.Label, surface.Shows) + a.Web.Context() + a.Outside.Context() + channels + memory + near
 			for _, one := range taken[:len(taken)-1] {
 				history = append(history, assistant.Said(one.Text))
 			}

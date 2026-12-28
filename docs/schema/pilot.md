@@ -330,6 +330,7 @@ erDiagram
 | failure | text |  | ''::text |
 | model_list | text |  | 'chat'::text |
 | sub | boolean |  | false |
+| private_context | boolean |  | false |
 
 - CHECK (((delivered IS NULL) OR (jsonb_typeof(delivered) = 'object'::text)))
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
@@ -437,6 +438,8 @@ erDiagram
 | memory | boolean |  | true |
 | memory_limit | integer |  | 200 |
 | surfaces_off | text[] |  | '{}'::text[] |
+| nearby_exchanges | integer |  | 3 |
+| nearby_hours | integer |  | 24 |
 
 - CHECK (((answer_minutes >= 1) AND (answer_minutes <= 60)))
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
@@ -448,6 +451,8 @@ erDiagram
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))
 - CHECK (((memory_limit >= 1) AND (memory_limit <= 2000)))
+- CHECK (((nearby_exchanges >= 0) AND (nearby_exchanges <= 10)))
+- CHECK (((nearby_hours >= 1) AND (nearby_hours <= 720)))
 - CHECK (one)
 - CHECK (((post_retry_minutes >= 0) AND (post_retry_minutes <= 60)))
 - CHECK (((progress_minutes >= 0) AND (progress_minutes <= 60)))

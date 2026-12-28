@@ -32,10 +32,13 @@ func testPilotLookups(t *testing.T, s suggestionTest, script func(...string), se
 	script(scripted("end_turn", block{"text", "Fine.", ""}))
 	s.call("member", "POST", "/ai/chats/"+others+"/messages", `{"text":"The deploy key of Jordan is secret"}`, 200)
 
+	// A web chat reaches the person's sessions of every place, such as one in a chat service.
+	s.exec(`WITH c AS (INSERT INTO pilot_sessions(person_id,surface,place_key,title) SELECT person_id,'elsewhere','E1/T1','Elsewhere' FROM pilot_sessions WHERE id=$1 RETURNING id)
+		INSERT INTO pilot_messages(session_id,role,content,text) SELECT id,'user','[]','The deploy key moved to the vault' FROM c`, earlier)
 	now := chat("owner")
 	script(scripted("tool_use", block{"tool", "search_sessions", `{"query":"deploy key"}`}), scripted("end_turn", block{"text", "Found it.", ""}))
 	s.call("owner", "POST", "/ai/chats/"+now+"/messages", `{"text":"When does the deploy key rotate?"}`, 200)
-	s.check(results(), true, earlier, "rotates on Fridays", "You: Noted")
+	s.check(results(), true, earlier, "rotates on Fridays", "You: Noted", "moved to the vault")
 	s.check(results(), false, others, "Jordan")
 
 	read := block{"tool", "read_session", `{"session":"` + earlier + `"}`}

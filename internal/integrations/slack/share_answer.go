@@ -25,16 +25,30 @@ import (
 
 const shareAction = "pilot_share"
 
+// shareCancel takes back a press of Share on an answer that holds private context.
+const shareCancel = shareAction + ":cancel"
+
+// Private says the answer used what was said in a private place, so sharing it asks first; Sure is the press that
+// answered yes.
 type shareValue struct {
 	Chat    uuid.UUID `json:"c"`
 	Channel string    `json:"h"`
 	Thread  string    `json:"r,omitempty"`
 	Until   int64     `json:"u,omitempty"`
+	Private bool      `json:"p,omitempty"`
+	Sure    bool      `json:"s,omitempty"`
 }
 
-func shareButton(chat uuid.UUID, here threadPlace, now time.Time) support.H {
-	raw, _ := json.Marshal(shareValue{Chat: chat, Channel: here.Channel, Thread: here.Thread, Until: lasts(now, answerLife)}) // Plain fields always marshal.
+func shareButton(chat uuid.UUID, here threadPlace, now time.Time, private bool) support.H {
+	raw, _ := json.Marshal(shareValue{Chat: chat, Channel: here.Channel, Thread: here.Thread, Until: lasts(now, answerLife), Private: private}) // Plain fields always marshal.
 	return support.H{"type": "actions", "elements": []support.H{Button(shareAction, string(raw), "Share in channel")}}
+}
+
+// shareAsks is what the Share button becomes on an answer that holds private context: what it holds, and the choice.
+func shareAsks(chat uuid.UUID, here threadPlace, now time.Time) []support.H {
+	raw, _ := json.Marshal(shareValue{Chat: chat, Channel: here.Channel, Thread: here.Thread, Until: lasts(now, answerLife), Private: true, Sure: true}) // Plain fields always marshal.
+	return []support.H{kit.Note(icon.Problem.Mark("This answer uses what was said in a private place, such as a direct message. Share it in the channel anyway?")),
+		{"type": "actions", "elements": []support.H{Button(shareAction, string(raw), "Share anyway"), Button(shareCancel, string(raw), "Cancel")}}}
 }
 
 func (h handlers) shareAnswer(c *gin.Context, ctx context.Context, actor slackAccount, payload InteractionPayload) {
@@ -49,6 +63,22 @@ func (h handlers) shareAnswer(c *gin.Context, ctx context.Context, actor slackAc
 			log.Printf("An expired Share button could not be taken off: %v", err)
 		}
 		c.Status(http.StatusOK)
+		return
+	}
+	// An answer that holds private context asks first, in its place, and Cancel draws it as it was.
+	if press := payload.Actions[0].ID; press == shareCancel || value.Private && !value.Sure {
+		c.Status(http.StatusOK)
+		person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
+		var whole support.H
+		if err == nil {
+			whole = h.redrawn(ctx, person, payload.Actions[0].BlockID, func(v *answerView) { v.ConfirmShare = press != shareCancel })
+		}
+		if whole == nil {
+			whole = support.H{"response_type": "ephemeral", "replace_original": false, "text": icon.Problem.Mark("That answer is no longer yours to share.")}
+		}
+		if err := ReplaceCard(ctx, kit.Client, back, whole); err != nil {
+			log.Printf("Sharing an answer could not ask first in Slack: %v", err)
+		}
 		return
 	}
 	// Shared, the answer is in the channel for everyone: the person's own copy says so in its place.

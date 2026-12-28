@@ -95,6 +95,10 @@ type Caller struct {
 	// sessions, up to which message. Nil where no other session may be read.
 	Session uuid.UUID
 	Refer   func(ctx context.Context, session uuid.UUID, until int64, text string) error
+	// Reach is which of the person's other sessions those may be, and the order a search gives them in.
+	Reach Reach
+	// Private keeps what the answer read that was said in a private place. Nil where nothing private is read.
+	Private *Privately
 	// Subs opens and runs sub sessions. Nil in a sub session, where others read the answer, or where the team turned
 	// sub sessions off.
 	Subs SubSessions
@@ -102,6 +106,25 @@ type Caller struct {
 	Remembers bool
 	Learned   RememberedAt
 }
+
+// Reach is how far a session may look into the person's other sessions: those of its own surface, or of every one
+// with All. Near are the places near its own, nearest first, whose sessions a search gives first. A zero Reach reads none.
+type Reach struct {
+	Surface string
+	All     bool
+	Near    []string
+}
+
+// surfaces are the surfaces it reaches, nil for all.
+func (r Reach) surfaces() []string {
+	if r.All {
+		return nil
+	}
+	return []string{r.Surface}
+}
+
+// reaches says whether a session of a surface is in reach.
+func (r Reach) reaches(surface string) bool { return r.All || r.Surface != "" && surface == r.Surface }
 
 // Here is a place where the notification channel of that kind can post a reminder for everyone there.
 type Here struct {

@@ -273,6 +273,9 @@ func (in reminderInput) change(who Caller) (reminders.Change, error) {
 			if who.Here.Kind == "" {
 				return ch, inputError("Nothing can be posted where the person asked: only a chat channel or thread that " + product.Name + "'s bot is in takes a reminder for everyone, not " + product.Name + " itself, MCP or a direct message. Leave post_here out, so it goes to the person alone, and tell them so.")
 			}
+			if !value(in.OnlyMe) && who.Private.Carries(value(in.Title)+"\n"+value(in.Body)) {
+				return ch, inputError("This reminder is posted for everyone there, and its text repeats what was said in a private place. Write it only with what the person said in this request, or show it to them alone with only_me.")
+			}
 			places[who.Here.Kind] = reminders.PostedAt(who.Here.Place, value(in.Mention), value(in.InThread), value(in.OnlyMe))
 		}
 		ch.Places = &places

@@ -80,9 +80,10 @@ WHERE id=sqlc.arg(id)::uuid AND deleted_at IS NULL AND next_at IS NULL AND NOT p
 
 -- name: AddRun :one
 -- A run that exists for that time already is not made again. A Pilot run starts as running, with no channels yet.
+-- One delivered at once takes the database's time, which the delivery round compares with.
 INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,pending,deliver_at,retry_at)
 VALUES(sqlc.arg(reminder)::uuid,sqlc.arg(person)::uuid,sqlc.arg(due_at)::timestamptz,sqlc.arg(status),sqlc.arg(body),
- sqlc.arg(pending)::text[],sqlc.narg(deliver_at)::timestamptz,sqlc.narg(deliver_at)::timestamptz)
+ sqlc.arg(pending)::text[],CASE WHEN sqlc.arg(at_once)::boolean THEN now() END,CASE WHEN sqlc.arg(at_once)::boolean THEN now() END)
 ON CONFLICT (reminder_id,due_at) DO NOTHING
 RETURNING id;
 

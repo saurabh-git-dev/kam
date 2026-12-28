@@ -85,6 +85,8 @@ type askedAt struct {
 	Ongoing bool
 	Here    *threadPlace
 	Session uuid.UUID
+	// Private says only few read the place: a direct message, or a channel only its members read.
+	Private bool
 }
 
 // threadKey names a thread of a channel, which a top-level message starts.
@@ -94,7 +96,7 @@ func threadKey(channel, thread string) string { return channel + "/" + thread }
 func (h Hub) ask(ctx context.Context, person assistant.Asker, text string, from askOrigin, at askedAt) (func(context.Context), error) {
 	here := at.Here
 	message := assistant.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing,
-		Shared: !from.Direct, OnlyAsker: from.Private}
+		Shared: !from.Direct, OnlyAsker: from.Private, Private: at.Private}
 	var err error
 	if message.Origin, err = json.Marshal(from); err != nil {
 		return nil, err

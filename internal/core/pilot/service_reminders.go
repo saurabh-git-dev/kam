@@ -88,6 +88,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	if err := s.Queries.TouchAIChat(ctx, queries.TouchAIChatParams{ID: answer.Chat, Title: ChatTitle(cmp.Or(turn.Title, turn.Prompt))}); err != nil {
 		return answer, err
 	}
+	who.Reach = reachOf(ReminderCategory, "")
 	a := &Answer{Service: s, Who: who, Chat: answer.Chat, Sources: &Sources{Service: s, Person: app.Person{ID: turn.Person, Name: turn.Name}},
 		Emit: func(any) {}, Outside: s.noOutside(turn.Person)}
 	memory, err := s.remember(ctx, &a.Who, assistant.RememberedAt{Surface: ReminderCategory})

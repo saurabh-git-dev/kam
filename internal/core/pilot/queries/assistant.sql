@@ -637,8 +637,8 @@ SELECT coalesce(max(id),0)::bigint FROM pilot_messages WHERE session_id=sqlc.arg
 -- name: AddWaitingMessage :one
 -- A person's message waits in its session until an answer takes it, with every other that waits there. Only so many
 -- wait at once; nothing is added past them.
-WITH added AS (INSERT INTO pilot_messages(session_id,role,content,text,origin,state)
- SELECT sqlc.arg(session_id)::uuid,'user',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.narg(origin)::jsonb,'waiting'
+WITH added AS (INSERT INTO pilot_messages(session_id,role,content,text,origin,state,audience)
+ SELECT sqlc.arg(session_id)::uuid,'user',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.narg(origin)::jsonb,'waiting',sqlc.arg(audience)::text
  WHERE (SELECT count(*) FROM pilot_messages w WHERE w.session_id=sqlc.arg(session_id)::uuid AND w.state='waiting')
   <coalesce((SELECT a.waiting_messages FROM pilot_settings a),10)
  RETURNING id,session_id),
@@ -681,7 +681,29 @@ SELECT EXISTS(SELECT 1 FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid AND c
 -- name: AnsweringSession :one
 -- A session as its answer runs: whose it is, its surface and its place.
 -- A sub session reads with its own model when it has one; its research flag says it is a reasoning lookup.
-SELECT c.id,c.person_id,c.surface,c.place,c.title,c.parent_id,c.model_id,c.effort,c.research,c.scope,c.read_only FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid;
+SELECT c.id,c.person_id,c.surface,c.place,c.title,c.parent_id,c.model_id,c.effort,c.research,c.scope,c.read_only,c.place_key FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid;
+
+-- name: NearbyExchanges :many
+-- The person's last exchanges with Pilot at the places near a session, from their other sessions of the same surface:
+-- the nearest place first, then the newest. A session is at a place when its key is the place's, or starts with it
+-- and a slash. Each is what the person asked, what Pilot said last, and the work items it changed that they can still
+-- read. A session that read a project the person can no longer read is left out.
+WITH near AS (SELECT n.key,n.i FROM unnest(sqlc.arg(near)::text[]) WITH ORDINALITY AS n(key,i)),
+asked AS (SELECT r.id,r.created_at,
+  (SELECT min(n.i) FROM near n WHERE c.place_key=n.key OR starts_with(c.place_key,n.key||'/')) AS nearness
+ FROM pilot_requests r JOIN pilot_sessions c ON c.id=r.session_id
+ WHERE c.person_id=sqlc.arg(actor)::uuid AND c.surface=sqlc.arg(surface)::text AND c.id<>sqlc.arg(current)::uuid AND c.parent_id IS NULL
+  AND r.status='done' AND r.created_at>now()-make_interval(hours => sqlc.arg(hours)::integer)
+  AND NOT EXISTS(SELECT 1 FROM pilot_session_projects s WHERE s.session_id=c.id
+   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=s.project_id),false)))
+SELECT a.id,a.created_at,
+ coalesce((SELECT string_agg(m.text,E'\n' ORDER BY m.id) FROM pilot_messages m WHERE m.request_id=a.id AND m.role='user' AND m.state='' AND m.text<>''),'')::text AS asked,
+ coalesce((SELECT m.text FROM pilot_messages m WHERE m.request_id=a.id AND m.role='assistant' AND m.text<>'' ORDER BY m.id DESC LIMIT 1),'')::text AS said,
+ coalesce((SELECT array_agg(DISTINCT p.key || '-' || w.number) FROM pilot_actions x JOIN work_items w ON w.id=x.item_id JOIN projects p ON p.id=w.project_id
+  WHERE x.request_id=a.id AND x.status='applied' AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')),'{}')::text[] AS changed,
+ EXISTS(SELECT 1 FROM pilot_messages m WHERE m.request_id=a.id AND m.role IN ('user','assistant') AND m.text<>'' AND m.audience='private')::boolean AS private
+FROM asked a WHERE a.nearness IS NOT NULL
+ORDER BY a.nearness,a.created_at DESC LIMIT sqlc.arg(max)::integer;
 
 -- name: Asker :one
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
@@ -730,20 +752,25 @@ DELETE FROM pilot_messages d USING (SELECT session_id,min(id) AS first FROM reop
 WHERE d.session_id=r.session_id AND d.id>r.first AND d.state='' AND d.id NOT IN (SELECT id FROM reopened);
 
 -- name: SearchSessions :many
--- What the person and Pilot said in the person's other sessions that matches words, newest first. A session that
--- read a project the person can no longer read is left out.
-SELECT m.session_id,m.id,m.role,m.text,m.created_at,c.title,c.surface FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
+-- What the person and Pilot said in the person's other sessions that matches words, of the surfaces in reach (all
+-- when none are given): first the sessions at the places near the current one, nearest first, then the others of its
+-- surface, then the rest, each newest first. A session that read a project the person can no longer read is left out.
+SELECT m.session_id,m.id,m.role,m.text,m.created_at,c.title,c.surface,(m.audience='private')::boolean AS private FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
 WHERE c.person_id=sqlc.arg(actor)::uuid AND c.id<>sqlc.arg(current)::uuid AND m.text<>'' AND m.state='' AND m.role IN ('user','assistant')
+ AND (sqlc.narg(surfaces)::text[] IS NULL OR c.surface=ANY(sqlc.narg(surfaces)::text[]))
  AND to_tsvector('english',m.text) @@ websearch_to_tsquery('english',sqlc.arg(query)::text)
  AND NOT EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))
-ORDER BY m.created_at DESC LIMIT 20;
+ORDER BY coalesce((SELECT min(n.i) FROM unnest(sqlc.arg(near)::text[]) WITH ORDINALITY AS n(key,i)
+  WHERE c.place_key=n.key OR starts_with(c.place_key,n.key||'/')),CASE WHEN c.surface=sqlc.arg(surface)::text THEN 1000 ELSE 2000 END),
+ m.created_at DESC LIMIT 20;
 
 -- name: SessionPassages :many
--- What was said in one of the person's sessions after a message, in order.
-SELECT m.id,m.role,m.text,m.created_at FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
+-- What was said in one of the person's sessions after a message, in order, when its surface is in reach (all when none
+-- are given).
+SELECT m.id,m.role,m.text,m.created_at,(m.audience='private')::boolean AS private FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
 WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND m.text<>'' AND m.state='' AND m.role IN ('user','assistant')
- AND m.id>sqlc.arg(after)::bigint
+ AND m.id>sqlc.arg(after)::bigint AND (sqlc.narg(surfaces)::text[] IS NULL OR c.surface=ANY(sqlc.narg(surfaces)::text[]))
 ORDER BY m.id;
 
 -- name: ReadUntil :one
@@ -793,7 +820,8 @@ SELECT coalesce(a.surfaces_off,'{}')::text[] AS surfaces_off,coalesce(a.highest_
  coalesce(a.waiting_messages,10)::integer AS waiting_messages,coalesce(a.session_gap_hours,12)::integer AS session_gap_hours,
  coalesce(a.post_retry_minutes,5)::integer AS post_retry_minutes,coalesce(a.restart_resume_minutes,5)::integer AS restart_resume_minutes,
  coalesce(a.create_card_hours,6)::integer AS create_card_hours,coalesce(a.card_hours,24)::integer AS card_hours,
- coalesce(a.card_refresh_minutes,15)::integer AS card_refresh_minutes
+ coalesce(a.card_refresh_minutes,15)::integer AS card_refresh_minutes,coalesce(a.nearby_exchanges,3)::integer AS nearby_exchanges,
+ coalesce(a.nearby_hours,24)::integer AS nearby_hours
 FROM instance_settings i LEFT JOIN pilot_settings a ON true;
 
 -- name: SavePilotRules :exec
@@ -815,11 +843,17 @@ INSERT INTO pilot_settings(one) VALUES(true) ON CONFLICT(one) DO UPDATE SET
  restart_resume_minutes=coalesce(sqlc.narg(restart_resume_minutes)::integer,pilot_settings.restart_resume_minutes),
  create_card_hours=coalesce(sqlc.narg(create_card_hours)::integer,pilot_settings.create_card_hours),
  card_hours=coalesce(sqlc.narg(card_hours)::integer,pilot_settings.card_hours),
- card_refresh_minutes=coalesce(sqlc.narg(card_refresh_minutes)::integer,pilot_settings.card_refresh_minutes);
+ card_refresh_minutes=coalesce(sqlc.narg(card_refresh_minutes)::integer,pilot_settings.card_refresh_minutes),
+ nearby_exchanges=coalesce(sqlc.narg(nearby_exchanges)::integer,pilot_settings.nearby_exchanges),
+ nearby_hours=coalesce(sqlc.narg(nearby_hours)::integer,pilot_settings.nearby_hours);
+
+-- name: MarkPrivateContext :exec
+-- The answer used what was said in a private place.
+UPDATE pilot_requests SET private_context=true WHERE id=sqlc.arg(id)::bigint;
 
 -- name: ShownRequest :one
--- What the surface delivered for one answer of the person's session.
-SELECT r.delivered FROM pilot_requests r JOIN pilot_sessions c ON c.id=r.session_id
+-- What the surface delivered for one answer of the person's session, and whether it used private context.
+SELECT r.delivered,r.private_context FROM pilot_requests r JOIN pilot_sessions c ON c.id=r.session_id
 WHERE r.id=sqlc.arg(id)::bigint AND r.session_id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 
 -- name: StillWaiting :one

@@ -118,6 +118,13 @@ export function PilotRules() {
                                     1,
                                     1440,
                                 ],
+                                [
+                                    "nearbyExchanges",
+                                    "Recent exchanges nearby that come with a question",
+                                    0,
+                                    10,
+                                ],
+                                ["nearbyHours", "Hours those exchanges reach back", 1, 720],
                             ]}
                         />
                     </Advanced>

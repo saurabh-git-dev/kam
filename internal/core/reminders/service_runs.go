@@ -120,9 +120,8 @@ func (s Service) sendNote(ctx context.Context, q *queries.Queries, run sending) 
 	if err != nil {
 		return err
 	}
-	at := time.Now()
 	_, err = q.AddRun(ctx, queries.AddRunParams{Reminder: run.id, Person: run.person, DueAt: pgtype.Timestamptz{Time: run.due, Valid: true},
-		Status: "sent", Body: run.body, Pending: nonNil(channels), DeliverAt: pgtype.Timestamptz{Time: at, Valid: true}})
+		Status: "sent", Body: run.body, Pending: nonNil(channels), AtOnce: true})
 	if err == pgx.ErrNoRows {
 		return nil
 	}

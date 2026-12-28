@@ -196,11 +196,11 @@ func (s Service) Shown(ctx context.Context, person, session uuid.UUID, number in
 		return asked.Post{}, err
 	}
 	text = shownText(about.Surface, text, calls)
-	answer := asked.Answer{Session: session, Number: number, Asked: asking, Text: text}
+	answer := asked.Answer{Session: session, Number: number, Asked: asking, Text: text, Private: delivered.PrivateContext}
 	if answer.Plan, err = s.Plan(ctx, person, number); err != nil {
 		return asked.Post{}, err
 	}
-	return asked.Post{Session: session, Person: person, Delivered: delivered, Answer: answer}, nil
+	return asked.Post{Session: session, Person: person, Delivered: delivered.Delivered, Answer: answer}, nil
 }
 
 // answerOf is what the person asked in these messages, and the text of the last answer, as they read them in kam,

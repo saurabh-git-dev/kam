@@ -28,6 +28,8 @@ const rules: Rules = {
     createCardHours: 6,
     cardHours: 24,
     cardRefreshMinutes: 15,
+    nearbyExchanges: 3,
+    nearbyHours: 24,
 }
 
 afterEach(() => vi.restoreAllMocks())

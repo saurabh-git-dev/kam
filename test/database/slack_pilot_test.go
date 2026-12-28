@@ -189,16 +189,18 @@ func TestSlackPilotMessages(t *testing.T) {
 	defer allOpen(t, &s)
 	var modelCalls int
 	modelFails, remindHere, offered, silent := false, "", "", false
-	// hold, when set, keeps the model's answers until it is closed.
+	// hold, when set, keeps the model's answers until it is closed; search, when set, makes the next one search the
+	// person's sessions for it.
 	var hold chan struct{}
+	var search string
 	var lastModelBody string
 	s.AIHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		body, kind := `{"id":"claude-opus-5-5","type":"model"}`, "application/json"
 		if req.Method == http.MethodPost {
 			callsLock.Lock()
 			modelCalls++
-			fails, tool, choices, quiet, held := modelFails, remindHere, offered, silent, hold
-			remindHere, offered, silent = "", "", choices != ""
+			fails, tool, choices, quiet, held, looks := modelFails, remindHere, offered, silent, hold, search
+			remindHere, offered, silent, search = "", "", choices != "", ""
 			raw, _ := io.ReadAll(req.Body)
 			lastModelBody = string(raw)
 			callsLock.Unlock()
@@ -207,6 +209,10 @@ func TestSlackPilotMessages(t *testing.T) {
 			}
 			if quiet {
 				body = scripted("end_turn")
+				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+			}
+			if looks != "" {
+				body = scripted("tool_use", block{"tool", "search_sessions", `{"query":"` + looks + `"}`})
 				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 			}
 			if choices != "" {
@@ -269,6 +275,8 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	clicks, clickCalls := 0, 1   // clickCalls is how many calls to Slack a click makes.
 	var cardState map[string]any // What the person chose in a card's menus, which Slack sends with the click.
+	// withBlock sends the block of the pressed button too.
+	var withBlock bool
 	click := func(user string, reply call, label string, fragments ...string) call {
 		t.Helper()
 		for _, block := range reply.body["blocks"].([]any) {
@@ -283,6 +291,13 @@ func TestSlackPilotMessages(t *testing.T) {
 				payload, _ := json.Marshal(map[string]any{"type": "block_actions", "trigger_id": "trigger", "team": map[string]any{"id": "T123"}, "user": map[string]any{"id": user}, "channel": map[string]any{"id": channel},
 					"container": map[string]any{"type": "message", "is_ephemeral": true}, "response_url": "https://hooks.slack.com/actions/T123/123/fixture", "state": map[string]any{"values": cardState},
 					"actions": []map[string]any{{"action_id": button["action_id"], "value": button["value"], "action_ts": fmt.Sprintf("1700000001.%06d", clicks)}}})
+				if withBlock {
+					// Slack names the block of the button, which a press that draws the answer again needs.
+					var sent map[string]any
+					_ = json.Unmarshal(payload, &sent)
+					sent["actions"].([]any)[0].(map[string]any)["block_id"] = block.(map[string]any)["block_id"]
+					payload, _ = json.Marshal(sent)
+				}
 				calls = nil
 				form := url.Values{"payload": {string(payload)}}.Encode()
 				if code := request("interactions", form); code != 200 || len(calls) != clickCalls {
@@ -1131,13 +1146,64 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	channel = "C123"
 	// Pilot AI is asked first, also where the rules could show the item, find the words, save a comment or offer a
 	// new item: their guess is the answer only when Pilot is off or can't start. A bare key stays theirs.
-	for _, text := range []string{"what should I do next on TST-1, and can you remind me about it", "which work items are about the login page",
+	for i, text := range []string{"what should I do next on TST-1, and can you remind me about it", "which work items are about the login page",
 		"TST-1 urgent please, and hand it to someone else", "new bug: the login page shows the wrong logo"} {
+		// Each is a message at the top of the channel, which starts its own thread.
+		sent = fmt.Sprintf("17000088%02d.000001", i)
 		say("UOWNER", text, `"name":"eyes"`)
 		if got := answered(`"name":"white_check_mark"`); !strings.Contains(got[1].raw, "Releases go out on Thursdays") || strings.Contains(got[1].raw, "Login page") {
 			t.Fatalf("the rules answered %q: %v", text, got)
 		}
 	}
+	// Each of those started its own thread and session, yet the last came with what the person said to Pilot in the
+	// channel a moment ago, which a direct message is not part of.
+	callsLock.Lock()
+	model := lastModelBody
+	callsLock.Unlock()
+	if !strings.Contains(model, "The person: “TST-1 urgent please, and hand it to someone else” You: “Releases go out on Thursdays after review.”") ||
+		strings.Contains(model, "and when is the next one") {
+		t.Fatalf("the channel's recent exchanges did not come with the question: %s", model)
+	}
+	// From Slack, a search reaches only the person's Slack sessions, never a web chat, and gives the nearest first.
+	for _, one := range [][]string{{"chat", "", "The deploy key moved to the vault"}, {"slack", "C999/1.000001", "The deploy key rotates on Fridays"},
+		{"slack", "C123/1.000001", "The deploy key rotates after incidents"}} {
+		if _, err := db.Exec(ctx, `WITH c AS (INSERT INTO pilot_sessions(person_id,surface,place_key,title) VALUES($1,$2,$3,'Earlier') RETURNING id)
+			INSERT INTO pilot_messages(session_id,role,content,text) SELECT id,'user','[]',$4 FROM c`, owner, one[0], one[1], one[2]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	callsLock.Lock()
+	search = "deploy key"
+	callsLock.Unlock()
+	sent = "1700008899.000001"
+	say("UOWNER", "when does the deploy key rotate", `"name":"eyes"`)
+	answered(`"name":"white_check_mark"`)
+	callsLock.Lock()
+	model = lastModelBody
+	callsLock.Unlock()
+	nearest, farther := strings.Index(model, "rotates after incidents"), strings.Index(model, "rotates on Fridays")
+	if nearest < 0 || farther < nearest || strings.Contains(model, "moved to the vault") {
+		t.Fatalf("the search from Slack reached a web chat, or did not give the nearest first: %s", model)
+	}
+	// An answer that used what was said in a direct message shows only to the person, and sharing it asks first.
+	callsLock.Lock()
+	search = "releases"
+	callsLock.Unlock()
+	sent = "1700008898.000001"
+	say("UOWNER", "what did I ask about releases", `"name":"eyes"`)
+	got = answered(`"name":"white_check_mark"`)
+	if got[1].path != "/api/chat.postEphemeral" {
+		t.Fatalf("an answer with private context was posted openly: %v", got)
+	}
+	clickCalls, withBlock = 1, true
+	asks := click("UOWNER", got[1], "Share in channel", "Share it in the channel anyway?", `"replace_original":true`)
+	clickCalls = 2
+	click("UOWNER", asks, "Share anyway", "shared by", "Releases go out on Thursdays")
+	if calls[0].body["channel"] != "C123" {
+		t.Fatalf("the answer was not shared after the person said yes: %v", calls)
+	}
+	clickCalls, withBlock = 1, false
+	sent = "1700009999.000001"
 	say("UOWNER", "show TST-1", "Login page")
 	// When Pilot can't answer, the rules' reply and its buttons come with the reason, and ⚠️ marks the message.
 	callsLock.Lock()
@@ -1295,7 +1361,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("the next answer did not replace the question: %s", last.raw)
 	}
 	callsLock.Lock()
-	model := lastModelBody
+	model = lastModelBody
 	callsLock.Unlock()
 	if !strings.Contains(model, "file the expenses") || !strings.Contains(model, "Send it by Slack") {
 		t.Fatalf("Pilot did not go on in the same chat: %s", model)

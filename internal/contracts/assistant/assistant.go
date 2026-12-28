@@ -59,6 +59,9 @@ type Surface struct {
 	// Mark shows on a person's message, by its origin, where it stands: waiting while an earlier answer runs in its
 	// session, then taken when an answer takes it up. Nil where the place shows nothing of it.
 	Mark func(p *provider.Plug) func(ctx context.Context, origin json.RawMessage, mark string) error
+	// SearchesAll lets the place's sessions search and read the person's sessions of every surface, as a page of kam
+	// may. Otherwise they reach only the sessions of their own surface: a place outside kam never reads a web chat.
+	SearchesAll bool
 	// Source names the message that an origin of this place points to, and links to it, such as for where a memory
 	// was learned. It answers from the origin alone, so it works after the session is removed.
 	Source func(origin json.RawMessage) (label, link string)
@@ -94,7 +97,10 @@ type Message struct {
 	Text    string
 	Surface string // The kind of the surface that hands it over.
 	// PlaceKey names the place among the surface's places, such as a thread, so that the next message there finds
-	// the same session. Empty starts a new one.
+	// the same session. Empty starts a new one. It is a path whose parts are split by a slash, from the widest place to
+	// the narrowest, such as "C1/T1" for a thread T1 of a channel C1. The places near a message are its key and then
+	// each shorter one, nearest first, and what the person said to Pilot at one of those, or under it, a moment ago,
+	// in their other sessions, comes with the question.
 	PlaceKey string
 	// Place is where anything that belongs to the session goes, in the provider's words. A reminder asked for "here"
 	// is posted there for everyone, when the place is Shared.
@@ -104,8 +110,10 @@ type Message struct {
 	// Ongoing says the place is one conversation that goes on, such as a direct message: a new message continues its
 	// session until it rests for the team's gap. Otherwise each place key is one session.
 	Ongoing bool
-	// Shared says others read the place, and OnlyAsker that only the asker sees the answer there.
-	Shared, OnlyAsker bool
+	// Shared says others read the place, and OnlyAsker that only the asker sees the answer there. Private says what
+	// is said there stays among few, such as in a direct message or a channel only its members read: an answer that
+	// later uses it is shown to the asker alone.
+	Shared, OnlyAsker, Private bool
 	// Session goes on in one of the asker's sessions, such as with a choice they pressed. Zero finds one by the place.
 	Session uuid.UUID
 }
@@ -143,6 +151,9 @@ type Answer struct {
 	Asked  string
 	Text   string
 	Failed bool
+	// Private says the answer used what was said in a private place or shown to the asker alone, such as a direct
+	// message: the place shows it to the asker alone, and sharing it with others asks first.
+	Private bool
 	// After is a message that comes after the answer, such as a sub session's result: it never replaces the answer.
 	// Progress is such a message that only tells that the work still goes on.
 	After, Progress bool

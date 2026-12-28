@@ -57,6 +57,8 @@ type answerView struct {
 	// Problem and Offer say why the last press on the plan did nothing, and Pressed is its step.
 	Problem, Offer string
 	Pressed        uuid.UUID
+	// ConfirmShare asks whether to share an answer that holds private context, in place of its Share button.
+	ConfirmShare bool
 }
 
 // keptOf is what kam keeps of an answer's message. A reminder that Pilot changed twice in one answer is one part.
@@ -155,7 +157,11 @@ func (h Hub) answerMessage(v answerView, buttons bool, now time.Time) (string, [
 	}
 	// Sharing the answer tells the channel something only when it is words alone.
 	if buttons && v.Kept.Private && v.Kept.Here != nil && len(words) > 0 && len(answer.Plan) == 0 && len(v.Kept.Reminders) == 0 && len(v.Kept.Choices) == 0 {
-		blocks = append(blocks, shareButton(answer.Session, *v.Kept.Here, now))
+		if v.ConfirmShare {
+			blocks = append(blocks, shareAsks(answer.Session, *v.Kept.Here, now)...)
+		} else {
+			blocks = append(blocks, shareButton(answer.Session, *v.Kept.Here, now, answer.Private))
+		}
 	}
 	if answer.Number > 0 {
 		for i, block := range blocks {

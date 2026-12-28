@@ -41,6 +41,8 @@ type Rules struct {
 	CreateCardHours      int32   `json:"createCardHours"`
 	CardHours            int32   `json:"cardHours"`
 	CardRefreshMinutes   int32   `json:"cardRefreshMinutes"`
+	NearbyExchanges      int32   `json:"nearbyExchanges"`
+	NearbyHours          int32   `json:"nearbyHours"`
 }
 
 // RulesInput saves the rules it gives; one left out keeps what was saved.
@@ -62,6 +64,8 @@ type RulesInput struct {
 	CreateCardHours      *int32   `json:"createCardHours,omitempty" check:"min=1,max=720"`
 	CardHours            *int32   `json:"cardHours,omitempty" check:"min=1,max=720"`
 	CardRefreshMinutes   *int32   `json:"cardRefreshMinutes,omitempty" check:"min=1,max=1440"`
+	NearbyExchanges      *int32   `json:"nearbyExchanges,omitempty" check:"min=0,max=10" doc:"How many of the person's last exchanges with Pilot near a place come with a question there. 0 sends none."`
+	NearbyHours          *int32   `json:"nearbyHours,omitempty" check:"min=1,max=720" doc:"How old those exchanges may be."`
 	// SetPlaces says placesOff is given, so that an empty list turns every place on.
 	SetPlaces bool `json:"setPlaces,omitempty"`
 }
@@ -100,7 +104,8 @@ func rulesOf(row queries.PilotRulesRow) Rules {
 		SessionsAtOnce: row.SessionsAtOnce, SubSessions: row.SubSessions, ReasoningAtOnce: row.ReasoningAtOnce, AnswerMinutes: row.AnswerMinutes,
 		ReasoningMinutes: row.ReasoningMinutes, ProgressMinutes: row.ProgressMinutes, WaitingMessages: row.WaitingMessages,
 		SessionGapHours: row.SessionGapHours, PostRetryMinutes: row.PostRetryMinutes, RestartResumeMinutes: row.RestartResumeMinutes,
-		CreateCardHours: row.CreateCardHours, CardHours: row.CardHours, CardRefreshMinutes: row.CardRefreshMinutes}
+		CreateCardHours: row.CreateCardHours, CardHours: row.CardHours, CardRefreshMinutes: row.CardRefreshMinutes,
+		NearbyExchanges: row.NearbyExchanges, NearbyHours: row.NearbyHours}
 }
 
 func (s Handlers) PilotRules(c *gin.Context) {
@@ -153,7 +158,7 @@ func (s Handlers) SavePilotRules(c *gin.Context) {
 		AnswerMinutes: input.AnswerMinutes, ReasoningMinutes: input.ReasoningMinutes, ProgressMinutes: input.ProgressMinutes,
 		WaitingMessages: input.WaitingMessages, SessionGapHours: input.SessionGapHours, PostRetryMinutes: input.PostRetryMinutes,
 		RestartResumeMinutes: input.RestartResumeMinutes, CreateCardHours: input.CreateCardHours, CardHours: input.CardHours,
-		CardRefreshMinutes: input.CardRefreshMinutes})
+		CardRefreshMinutes: input.CardRefreshMinutes, NearbyExchanges: input.NearbyExchanges, NearbyHours: input.NearbyHours})
 	if err != nil {
 		base.ItemError(c, err)
 		return

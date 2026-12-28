@@ -10,7 +10,7 @@ var WebChats = []string{ChatCategory, "cause", "plan"}
 func init() {
 	web := asked.Shows{Buttons: true, Update: true, Private: true, Markup: "markdown"}
 	for _, kind := range WebChats {
-		asked.Surfaces.Implement(kind, asked.Surface{Label: "Pilot Chat", Shows: web})
+		asked.Surfaces.Implement(kind, asked.Surface{Label: "Pilot Chat", Shows: web, SearchesAll: true})
 	}
 	asked.Surfaces.Implement(CommentCategory, asked.Surface{Label: "Comments", Shows: web})
 	asked.Surfaces.Implement("summary", asked.Surface{Label: "Summaries", Shows: asked.Shows{Markup: "markdown"}})

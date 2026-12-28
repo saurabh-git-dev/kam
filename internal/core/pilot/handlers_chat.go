@@ -465,6 +465,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 		}
 		return false
 	})
+	who.Reach = reachOf(chat.Surface, "")
+	who.Private = &assistant.Privately{Asked: input.Text}
 	a := Answer{Service: s.Service, Who: who, Chat: chat.ID, Research: research, Thoughts: input.Writing == nil, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
 	if a.Web, err = s.Service.Web(ctx); err != nil {
 		base.ItemError(c, err)

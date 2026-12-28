@@ -226,6 +226,7 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 	if item == "" || !slices.Contains(who.Projects, r.scope.Key) {
 		return "", "", nil, Refusal{409, "AI is turned off in this project."}
 	}
+	who.Reach = reachOf(CommentCategory, "")
 	a := Answer{Service: r.s, Who: who, Chat: r.chat, Sources: &Sources{Service: r.s, Person: r.person}, Emit: func(any) {}, Audience: "public"}
 	if a.Web, err = r.s.Web(ctx); err != nil {
 		return "", "", nil, err
