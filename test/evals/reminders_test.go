@@ -66,7 +66,7 @@ func providers(t *testing.T) assistant.Providers {
 func ask(t *testing.T, p assistant.Providers, request string) asked {
 	t.Helper()
 	place := assistant.Elsewhere("Slack") + assistant.ReminderChannels(channels)
-	history := []assistant.Message{assistant.Question(request, time.Date(2027, 1, 11, 9, 0, 0, 0, time.UTC), "Rae Owner", []string{"Kam (KAM)"}, nil, place, nil)}
+	history := []assistant.Message{assistant.Question(request, time.Date(2027, 1, 11, 9, 0, 0, 0, time.UTC), "Rae Owner", []string{"Kam (KAM)"}, nil, nil, place, nil)}
 	var out asked
 	for range 4 {
 		reply, err := p.Chat(t.Context(), history, assistant.Web{}, nil, false, assistant.Hears{Said: func(string) {}, Looked: func(assistant.Step, bool) {}})

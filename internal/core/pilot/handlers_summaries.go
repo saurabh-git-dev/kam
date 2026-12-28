@@ -202,7 +202,7 @@ func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (
 		if err = q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat, Title: ChatTitle(of.Title)}); err != nil {
 			return err
 		}
-		asked := assistant.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, assistant.FromItem(of.ItemKey), nil)
+		asked := assistant.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, nil, assistant.FromItem(of.ItemKey), nil)
 		if err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: chat, Role: "user", Content: asked.Content}); err != nil {
 			return err
 		}

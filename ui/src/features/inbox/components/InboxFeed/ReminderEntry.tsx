@@ -42,7 +42,7 @@ export function ReminderEntryRow({ entry, inbox }: { entry: ReminderEntry; inbox
                         >
                             {entry.title}
                         </AppLink>
-                        <LongText text={entry.body} chatId={entry.chatId} />
+                        <LongText text={entry.body} chatId={entry.sessionId} />
                     </div>
                 </div>
                 <time

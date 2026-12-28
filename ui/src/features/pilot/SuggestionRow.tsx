@@ -6,21 +6,27 @@ import { ItemKeyLink } from "../../shared/editor/ItemReferences"
 import type { Action } from "./hooks/useSuggestions"
 import { Change, LongText, required, Tick, type Suggestion } from "./SuggestionChange"
 import { SuggestionEdit } from "./SuggestionEdit"
+import { Offer } from "./SuggestionOffer"
 
 const longFields = ["title", "description", "comment"]
 const long = (field: Field) => field.name === "description" || field.name === "comment"
 
 const outcomes: Record<Suggestion["status"], string> = {
     open: "",
+    waiting: "Waits for an earlier step.",
     applied: "Applied",
     dismissed: "Dismissed",
+    cancelled: "Cancelled, because an earlier step did not happen.",
+    failed: "Failed.",
     undone: "Undone",
-    expired: "Expired. Ask Pilot for a new one.",
+    expired: "This card has expired. Ask Pilot again.",
 }
 
-function outcome({ new: isNew, status }: Suggestion) {
+function outcome({ new: isNew, status, failure, direct }: Suggestion) {
+    if (direct && status === "applied") return isNew ? "Created by Pilot" : "Done by Pilot"
     if (isNew && status === "applied") return "Created"
     if (isNew && status === "undone") return "Undone. The work item is archived."
+    if (status === "failed" && failure) return `Failed: ${failure}`
     return outcomes[status]
 }
 
@@ -29,6 +35,8 @@ export function SuggestionRow({
     workspace,
     chat,
     problem,
+    offer,
+    forget,
     busy,
     ticked,
     tick,
@@ -38,6 +46,8 @@ export function SuggestionRow({
     workspace: string
     chat: string
     problem?: string
+    offer?: string
+    forget: () => void
     busy: boolean
     ticked: number[]
     tick: (index: number) => void
@@ -46,7 +56,11 @@ export function SuggestionRow({
     const [editing, setEditing] = useState(false)
     const { fields, status } = suggestion
     const open = status === "open"
-    const gone = status === "dismissed" || status === "expired"
+    const gone =
+        status === "dismissed" ||
+        status === "expired" ||
+        status === "cancelled" ||
+        status === "failed"
     const title = fields.find((field) => field.name === "title")
     const box = (field: Field) => {
         const index = fields.indexOf(field)
@@ -132,7 +146,15 @@ export function SuggestionRow({
                     ))}
                 </>
             )}
+            {open && suggestion.reason && <p className="text-muted">{suggestion.reason}</p>}
             {problem && <p role="alert">{problem}</p>}
+            <Offer
+                offer={offer}
+                isNew={suggestion.new}
+                busy={busy}
+                act={(action) => decide(action, [suggestion.id])}
+                forget={forget}
+            />
             {open && (
                 <div className="flex flex-wrap gap-2">
                     <Button

@@ -39,7 +39,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 		t.Helper()
 		return text("SELECT "+field+" FROM work_items w WHERE w.project_id=$1 AND w.number=1", x.projects["TST"])
 	}
-	list := func(chat string) (out []pilot.ShownSuggestion) {
+	list := func(chat string) (out []pilot.ShownAction) {
 		t.Helper()
 		if err := json.Unmarshal(listItems(x.call("member", "GET", chat+"/suggestions", "", 200)), &out); err != nil {
 			t.Fatal(err)
@@ -51,14 +51,14 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 		raw, _ := json.Marshal(map[string]any{"action": action, "ids": ids})
 		return x.call("member", "POST", chat+"/suggestions", string(raw), 200)
 	}
-	const fine = `{"problems":{}}`
+	const fine = `{"problems":{},"offers":{}}`
 	want := func(got, want string) {
 		t.Helper()
 		if got != want && !(want != fine && want != "" && strings.Contains(got, want)) {
 			t.Fatalf("want %q, got %q", want, got)
 		}
 	}
-	latest := func(chat string) pilot.ShownSuggestion {
+	latest := func(chat string) pilot.ShownAction {
 		t.Helper()
 		all := list(chat)
 		if len(all) == 0 {
@@ -132,15 +132,17 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","title":"New title","priority":"low","comment":"Hello"}]}`))
 	s = latest(chat)
 	x.exec("UPDATE work_items SET priority='urgent' WHERE project_id=$1", x.projects["TST"])
-	want(decide(chat, "apply", s.ID), "priority of TST-1 changed in the meantime")
+	// A card younger than card_refresh_minutes is not checked again; this one is older.
+	x.exec("UPDATE pilot_actions SET created_at=created_at-interval '20 minutes' WHERE id=$1", s.ID)
+	want(decide(chat, "apply", s.ID), `{"problems":{"`+s.ID.String()+`":"Priority was changed to urgent since."},"offers":{"`+s.ID.String()+`":"show_current"}}`)
 	want(item("title||' '||priority"), "Checkout fails urgent")
-	if latest(chat).Status != "open" || x.number("SELECT count(*) FROM item_activities WHERE new_value='Hello'") != 0 {
+	if x.number("SELECT count(*) FROM pilot_actions WHERE id=$1 AND status='open'", s.ID) != 1 || x.number("SELECT count(*) FROM item_activities WHERE new_value='Hello'") != 0 {
 		t.Fatal("a refused suggestion was partly saved")
 	}
 	x.exec("UPDATE work_items SET priority='none' WHERE project_id=$1", x.projects["TST"])
 	want(decide(chat, "apply", s.ID), fine)
 	x.exec("UPDATE work_items SET title='Someone else' WHERE project_id=$1 AND number=1", x.projects["TST"])
-	want(decide(chat, "undo", s.ID), "title of TST-1 changed in the meantime")
+	want(decide(chat, "undo", s.ID), "TST-1 has been changed since.")
 	want(item("title||' '||priority"), "Someone else low")
 
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","title":"Draft title","priority":"high","comment":"Draft"}]}`))
@@ -206,7 +208,50 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 		t.Fatal("undoing new work should archive it")
 	}
 	x.exec(addComments("SELECT id AS item_id,$1::uuid AS author,'On it' AS body,now() AS at FROM work_items WHERE title='One'"), x.owner)
-	want(decide(chat, "undo", one.ID), "Someone else has worked on")
+	// Undoing what others worked on since asks first, and names their changes.
+	got := decide(chat, "undo", one.ID)
+	x.check(got, true, "has been changed since: comment by ", `"offers":{"`+one.ID.String()+`":"undo_anyway"}`)
+	want(decide(chat, "undo_anyway", one.ID), fine)
+	if x.number("SELECT count(*) FROM work_items WHERE title='One' AND archived_at IS NOT NULL") != 1 {
+		t.Fatal("undo_anyway should archive the new work")
+	}
+
+	// A plan: a step that takes the work item of an earlier one waits for it, and gets it on Apply.
+	plan := func() (parent, child pilot.ShownAction) {
+		t.Helper()
+		x.ask(chat, block{"tool", "suggest_new_items", `{"project":"TST","items":[{"title":"Epic"},{"title":"Part","parent":"item 1"}]}`})
+		all := list(chat)
+		return all[len(all)-2], all[len(all)-1]
+	}
+	parent, child := plan()
+	if parent.Status != "open" || child.Status != "waiting" || len(child.Needs) != 1 || child.Needs[0] != parent.ID || child.Kind != "create_item" {
+		t.Fatalf("unexpected plan %+v %+v", parent, child)
+	}
+	want(decide(chat, "apply", child.ID), "waits for an earlier one")
+	want(decide(chat, "apply", parent.ID), fine)
+	if got := list(chat); got[len(got)-1].Status != "open" {
+		t.Fatalf("the next step did not open: %+v", got[len(got)-1])
+	}
+	want(decide(chat, "apply", child.ID), fine)
+	want(text("SELECT p.title FROM work_items w JOIN item_relations r ON r.source_id=w.id AND r.kind='parent' JOIN work_items p ON p.id=r.target_id WHERE w.title='Part'"), "Epic")
+	// Dismissing a step cancels what needs it.
+	parent, child = plan()
+	want(decide(chat, "dismiss", parent.ID), fine)
+	want(decide(chat, "apply", child.ID), `{"problems":{"`+child.ID.String()+`":"This step needed the work item \"Epic\", which was not created."},"offers":{"`+child.ID.String()+`":"ask_again"}}`)
+	// A step that needs no approval is carried out after the one before it, and one that fails cancels the rest.
+	parent, child = plan()
+	x.exec("UPDATE pilot_actions SET needs_approval=false WHERE id=$1", child.ID)
+	want(decide(chat, "apply", parent.ID), fine)
+	if got := list(chat); got[len(got)-1].Status != "applied" || got[len(got)-1].Item == "" {
+		t.Fatalf("the next step was not carried out: %+v", got[len(got)-1])
+	}
+	parent, child = plan()
+	x.exec(`UPDATE pilot_actions SET needs_approval=false,input=(SELECT jsonb_agg(CASE WHEN e->>'name'='state' THEN jsonb_set(e,'{new}','"0e4c3c3e-0000-4000-8000-000000000000"') ELSE e END ORDER BY o)
+		FROM jsonb_array_elements(input) WITH ORDINALITY f(e,o)) WHERE id=$1`, child.ID)
+	want(decide(chat, "apply", parent.ID), fine)
+	if got := list(chat); got[len(got)-2].Status != "applied" || got[len(got)-1].Status != "failed" || got[len(got)-1].Failure == "" {
+		t.Fatalf("a failed step is not shown: %+v", got[len(got)-1])
+	}
 
 	// A description that Pilot did not see in full is never replaced.
 	x.exec("UPDATE work_items SET description='Ask [@Casey](person:'||$2::text||')' WHERE project_id=$1 AND number=1", x.projects["TST"], x.owner)
@@ -240,8 +285,8 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","priority":"urgent"}]}`))
 	s = latest(chat)
-	x.exec("UPDATE pilot_suggestions SET created_at=created_at-interval '25 hours' WHERE id=$1", s.ID)
-	want(decide(chat, "apply", s.ID), "more than a day old")
+	x.exec("UPDATE pilot_actions SET expires_at=now()-interval '1 minute' WHERE id=$1", s.ID)
+	want(decide(chat, "apply", s.ID), `{"problems":{"`+s.ID.String()+`":"This card has expired."},"offers":{"`+s.ID.String()+`":"ask_again"}}`)
 	want(decide(chat, "dismiss", s.ID), fine)
 	want(decide(chat, "apply", s.ID), "already dismissed")
 
@@ -249,13 +294,13 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","priority":"urgent"}]}`))
 	s = latest(chat)
 	x.call("owner", "POST", "/projects/TST/ai", `{"mode":"read"}`, 204)
-	want(decide(chat, "apply", s.ID), "turned off in this project")
+	want(decide(chat, "apply", s.ID), "You can't change this project any more.")
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","priority":"urgent"}]}`))
 	x.check(x.sent(-2), true, "Projects where you may suggest changes: none")
 	x.check(x.sent(-1), true, "cannot be suggested in TST")
 	x.call("owner", "POST", "/projects/TST/ai", `{"mode":"propose"}`, 204)
 	x.exec("UPDATE project_members SET role='viewer' WHERE project_id=$1 AND person_id=$2", x.projects["TST"], x.member)
-	want(decide(chat, "apply", s.ID), "can't change this work any more")
+	want(decide(chat, "apply", s.ID), "You can't change this project any more.")
 	x.exec("DELETE FROM project_members WHERE project_id=$1 AND person_id=$2", x.projects["TST"], x.member)
 	x.call("member", "POST", chat+"/suggestions", `{"action":"apply","ids":["`+s.ID.String()+`"]}`, 409)
 	want(strings.TrimSpace(x.call("member", "GET", chat+"/suggestions", "", 200)), emptyList)
@@ -263,6 +308,36 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	want(item("priority"), "low")
 	want(decide(chat, "apply", s.ID), fine)
 	want(item("priority"), "urgent")
+
+	// In a project that lets Pilot act, it does what the person said exactly, and each such act has Undo.
+	x.call("owner", "POST", "/projects/TST/ai", `{"mode":"act"}`, 204)
+	x.ask(chat, change(`{"do":true,"changes":[{"key":"TST-1","priority":"low"}]}`))
+	x.check(x.sent(-2), true, "Projects where you may act: TST\\n")
+	x.check(x.sent(-1), true, "Done: TST-1.")
+	want(item("priority"), "low")
+	s = latest(chat)
+	if s.Status != "applied" || !s.Direct {
+		t.Fatalf("an act is not shown as done: %+v", s)
+	}
+	want(decide(chat, "undo", s.ID), fine)
+	want(item("priority"), "urgent")
+	// Some changes always ask first: new work much like open work, and many work items at once.
+	x.ask(chat, block{"tool", "suggest_new_items", `{"do":true,"project":"TST","items":[{"title":"` + item("title") + `"}]}`})
+	x.check(x.sent(-1), true, "It is a card, not done, because TST-1")
+	if s = latest(chat); s.Status != "open" || s.Direct || !strings.Contains(s.Reason, "looks the same") {
+		t.Fatalf("a similar item was not a card: %+v", s)
+	}
+	x.ask(chat, block{"tool", "suggest_new_items", `{"do":true,"project":"TST","items":[{"title":"A1"},{"title":"A2"},{"title":"A3"},{"title":"A4"}]}`})
+	x.check(x.sent(-1), true, "more than 3 work items at once")
+	// The team's highest mode holds over the project's.
+	x.exec("UPDATE pilot_settings SET highest_mode='propose'")
+	x.ask(chat, change(`{"do":true,"changes":[{"key":"TST-1","priority":"low"}]}`))
+	x.check(x.sent(-1), true, "Nothing is saved yet.")
+	x.check(x.call("member", "GET", "/ai", "", 200), true, `"mode":"act","allowed":"propose"`)
+	x.exec("UPDATE pilot_settings SET highest_mode='act'")
+	x.call("owner", "POST", "/projects/TST/ai", `{"mode":"propose"}`, 204)
+	x.ask(chat, change(`{"do":true,"changes":[{"key":"TST-1","priority":"low"}]}`))
+	x.check(x.sent(-1), true, "Nothing is saved yet.")
 
 	// A chat can be set to only read.
 	x.call("member", "POST", chat, `{"readOnly":true}`, 204)

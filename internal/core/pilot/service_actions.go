@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"kam/internal/core/items"
 	"kam/internal/core/pilot/assistant"
@@ -18,60 +17,89 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type RefusedSuggestion string
+// RefusedAction is why an action can't be carried out, in words for the person.
+type RefusedAction string
 
-func (r RefusedSuggestion) Error() string { return string(r) }
+func (r RefusedAction) Error() string { return string(r) }
 
-type ShownSuggestion struct {
-	ID          uuid.UUID         `json:"id"`
-	Call        string            `json:"call"`
-	New         bool              `json:"new"`
-	Item        string            `json:"item"`
-	Title       string            `json:"title"`
-	Project     string            `json:"project"`
-	ProjectName string            `json:"projectName"`
-	Status      string            `json:"status" enum:"open,applied,dismissed,undone,expired"`
-	Fields      []assistant.Field `json:"fields"`
+// Offered is a refusal with what the person can do instead: ask_again starts a new request, show_current shows the
+// card again with today's values.
+type Offered struct {
+	Refused RefusedAction
+	Offer   string
 }
 
-func (s Service) ChatSuggestions(ctx context.Context, chat uuid.UUID) ([]ShownSuggestion, error) {
-	rows, err := s.Queries.Suggestions(ctx, chat)
+func (o Offered) Error() string { return string(o.Refused) }
+
+func (o Offered) Unwrap() error { return o.Refused }
+
+// OfferOf is what a refusal offers the person instead, if anything.
+func OfferOf(err error) string {
+	if offered, ok := errors.AsType[Offered](err); ok {
+		return offered.Offer
+	}
+	return ""
+}
+
+type ShownAction struct {
+	ID          uuid.UUID `json:"id"`
+	Call        string    `json:"call"`
+	Kind        string    `json:"kind" enum:"create_item,update_item,comment"`
+	New         bool      `json:"new"`
+	Item        string    `json:"item"`
+	Title       string    `json:"title"`
+	Project     string    `json:"project"`
+	ProjectName string    `json:"projectName"`
+	Status      string    `json:"status" enum:"open,waiting,applied,dismissed,cancelled,failed,undone,expired"`
+	// Direct is an action that Pilot did itself, or carried out after an earlier step, without a card.
+	Direct  bool              `json:"direct"`
+	Needs   []uuid.UUID       `json:"needs"`
+	Reason  string            `json:"reason,omitempty"`
+	Failure string            `json:"failure,omitempty"`
+	Fields  []assistant.Field `json:"fields"`
+}
+
+func (s Service) SessionActions(ctx context.Context, session uuid.UUID) ([]ShownAction, error) {
+	rows, err := s.Queries.Actions(ctx, session)
 	if err != nil {
 		return nil, err
 	}
-	shown := make([]ShownSuggestion, 0, len(rows))
+	shown := make([]ShownAction, 0, len(rows))
 	for _, row := range rows {
-		suggestion := ShownSuggestion{ID: row.ID, Call: row.CallID, New: row.IsNew, Title: row.Title, Project: row.ProjectKey, ProjectName: row.ProjectName, Status: row.Status}
+		action := ShownAction{ID: row.ID, Call: row.CallID, Kind: row.Kind, New: row.Kind == "create_item", Title: row.Title, Project: row.ProjectKey, ProjectName: row.ProjectName,
+			Status: row.Status, Direct: !row.NeedsApproval, Needs: row.Needs, Reason: row.Reason, Failure: row.Failure}
 		if row.Number > 0 {
-			suggestion.Item = fmt.Sprintf("%s-%d", row.ProjectKey, row.Number)
+			action.Item = fmt.Sprintf("%s-%d", row.ProjectKey, row.Number)
 		}
-		if err := json.Unmarshal(row.Fields, &suggestion.Fields); err != nil {
+		if err := json.Unmarshal(row.Input, &action.Fields); err != nil {
 			return nil, err
 		}
-		shown = append(shown, suggestion)
+		shown = append(shown, action)
 	}
 	return shown, nil
 }
 
-func (s Service) EarlierSuggestions(ctx context.Context, chat uuid.UUID) ([]string, error) {
-	suggestions, err := s.ChatSuggestions(ctx, chat)
+func (s Service) EarlierActions(ctx context.Context, session uuid.UUID) ([]string, error) {
+	actions, err := s.SessionActions(ctx, session)
 	if err != nil {
 		return nil, err
 	}
 	var lines []string
-	for _, suggestion := range suggestions[max(0, len(suggestions)-40):] {
-		what := "Changes to " + suggestion.Item
-		if suggestion.New {
+	for _, action := range actions[max(0, len(actions)-40):] {
+		what := "Changes to " + action.Item
+		if action.New {
 			what = "New work item"
-			for _, field := range suggestion.Fields {
+			for _, field := range action.Fields {
 				if field.Name == "title" {
 					what += fmt.Sprintf(" %q", field.New)
 				}
 			}
 		}
-		became := map[string]string{"open": "not decided yet", "applied": "applied by the person", "dismissed": "dismissed by the person", "undone": "applied, then undone by the person", "expired": "expired without a decision"}[suggestion.Status]
-		if suggestion.New && suggestion.Item != "" {
-			became += ", as " + suggestion.Item
+		became := map[string]string{"open": "not decided yet", "waiting": "waiting for an earlier step", "applied": "applied by the person", "dismissed": "dismissed by the person",
+			"cancelled": "cancelled, because an earlier step did not happen", "failed": "failed: " + action.Failure, "undone": "applied, then undone by the person",
+			"expired": "expired without a decision"}[action.Status]
+		if action.New && action.Item != "" {
+			became += ", as " + action.Item
 		}
 		lines = append(lines, "- "+what+": "+became)
 	}
@@ -87,7 +115,11 @@ type Deciding struct {
 	Chosen bool
 	// undoing puts back a status that the item had before, also when something blocks it by now.
 	undoing bool
-	Files   Copier
+	// fresh skips the check that what a card changes is as it was: the card is younger than card_refresh_minutes.
+	fresh bool
+	// anyway undoes also what others changed since, once the person said yes to that.
+	anyway bool
+	Files  Copier
 	// copies are the files copied so far, to delete when the transaction fails.
 	copies []uuid.UUID
 }
@@ -100,20 +132,22 @@ func (d *Deciding) Failed(ctx context.Context) {
 }
 
 func NotSaved(err error) string {
-	var refused RefusedSuggestion
+	var refused RefusedAction
 	var broken *pgconn.PgError
 	switch {
 	case errors.As(err, &refused):
 		return string(refused)
 	case errors.Is(err, pgx.ErrNoRows):
-		return "You can't change this work any more, or it was deleted."
+		return noRight
 	case items.WrongDates(err):
 		return "The due date can't be before the start date."
 	case errors.As(err, &broken) && broken.Code == "23503":
-		return "Something that this suggestion uses was deleted."
+		return "Something that this action uses was deleted."
 	}
 	return ""
 }
+
+const noRight = "You can't change this project any more."
 
 // SaveFor stores what an agent changes for a person, all of it or nothing. History names the app.
 func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made []assistant.Suggestion) (keys []string, problem string, err error) {
@@ -124,9 +158,14 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 		if err := q.MarkAppSource(ctx, app); err != nil {
 			return err
 		}
-		for _, one := range made {
+		created := make([]pgtype.UUID, len(made))
+		for i, one := range made {
 			d.key = one.Project
-			_, id, err := d.apply(ctx, queries.LockSuggestionRow{IsNew: !one.Item.Valid, ItemID: one.Item}, one.Fields)
+			fields := slices.Clone(one.Fields)
+			for _, n := range one.Needs {
+				fillParent(fields, created[n], keys[n])
+			}
+			_, id, err := d.apply(ctx, queries.LockActionRow{Kind: one.Kind(), ItemID: one.Item}, fields)
 			if err != nil {
 				return err
 			}
@@ -137,6 +176,7 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 			if err != nil {
 				return err
 			}
+			created[i] = id
 			keys = append(keys, fmt.Sprintf("%s-%d", d.key, item.Number))
 		}
 		return nil
@@ -150,81 +190,90 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 	return keys, "", err
 }
 
-func (d *Deciding) Lock(ctx context.Context, chat, id uuid.UUID) (queries.LockSuggestionRow, []assistant.Field, error) {
-	row, err := d.Q.LockSuggestion(ctx, queries.LockSuggestionParams{ID: id, SessionID: chat})
+// fillParent gives a parent that an earlier step creates its work item, once there is one.
+func fillParent(fields []assistant.Field, item pgtype.UUID, key string) {
+	for i, field := range fields {
+		if field.Name == "parent" && field.New == "" && item.Valid {
+			fields[i].New, fields[i].NewText = uuid.UUID(item.Bytes).String(), key
+		}
+	}
+}
+
+func (d *Deciding) Lock(ctx context.Context, session, id uuid.UUID) (queries.LockActionRow, []assistant.Field, error) {
+	row, err := d.Q.LockAction(ctx, queries.LockActionParams{ID: id, SessionID: session})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return row, nil, RefusedSuggestion("This suggestion is no longer available.")
+		return row, nil, RefusedAction("This card is no longer available.")
 	}
 	if err != nil {
 		return row, nil, err
 	}
-	d.key = row.ProjectKey
+	d.key, d.fresh = row.ProjectKey, row.Fresh
 	var fields []assistant.Field
-	return row, fields, json.Unmarshal(row.Fields, &fields)
+	return row, fields, json.Unmarshal(row.Input, &fields)
 }
 
-func (d *Deciding) Decide(ctx context.Context, chat, id uuid.UUID, action string) error {
-	row, fields, err := d.Lock(ctx, chat, id)
+// Decide carries out a press on Apply, Dismiss, Undo or Show current values. Each press is checked first by the same
+// rules, and a refusal says why and what the person can do instead.
+func (d *Deciding) Decide(ctx context.Context, session, id uuid.UUID, action string) error {
+	row, fields, err := d.Lock(ctx, session, id)
 	if err != nil {
 		return err
 	}
-	save := queries.SaveSuggestionParams{ID: id, Fields: row.Fields, ItemID: row.ItemID, Activity: row.Activity}
-	expected := map[string]string{"apply": "open", "dismiss": "open", "undo": "applied"}[action]
-	if row.Status != expected && !(action == "dismiss" && row.Status == "expired") {
-		return RefusedSuggestion(map[string]string{"applied": "This was already applied.", "dismissed": "This was already dismissed.", "undone": "This was already undone.",
-			"expired": "This suggestion is more than a day old. Ask Pilot for a new one.", "open": "This has not been applied."}[row.Status])
+	if err := d.check(ctx, row, action); err != nil {
+		return err
 	}
-	if action == "dismiss" {
+	save := queries.SaveActionParams{ID: id, Input: row.Input, ItemID: row.ItemID, Activity: row.Activity}
+	switch action {
+	case "dismiss":
 		save.Status = "dismissed"
-		return d.Q.SaveSuggestion(ctx, save)
+		if err := d.Q.SaveAction(ctx, save); err != nil {
+			return err
+		}
+		return d.Q.CancelAfter(ctx, queries.CancelAfterParams{ID: id, SessionID: session})
+	case "refresh":
+		return d.refresh(ctx, row, fields)
 	}
 	if err := d.Q.MarkPilotSource(ctx); err != nil {
 		return err
 	}
-	if action == "undo" {
-		save.Status = "undone"
+	if action == "undo" || action == "undo_anyway" {
+		save.Status, d.fresh, d.anyway = "undone", false, action == "undo_anyway"
 		if err := d.undo(ctx, row, fields); err != nil {
 			return err
 		}
-		return d.Q.SaveSuggestion(ctx, save)
-	}
-	if row.Mode != "propose" {
-		return RefusedSuggestion("Suggestions from Pilot are now turned off in this project.")
+		return d.Q.SaveAction(ctx, save)
 	}
 	ticked := []assistant.Field{}
 	for i, field := range fields {
-		required := row.IsNew && (field.Name == "title" || field.Name == "state") || slices.ContainsFunc(fields, isMove) && (field.Name == assistant.MoveField || field.Name == "state")
+		required := row.Kind == "create_item" && (field.Name == "title" || field.Name == "state" || field.Name == "parent" && field.New == "") ||
+			slices.ContainsFunc(fields, isMove) && (field.Name == assistant.MoveField || field.Name == "state")
 		if required || d.Chosen && slices.Contains(d.Take, i) || !d.Chosen && !field.Optional {
 			ticked = append(ticked, field)
 		}
 	}
 	if len(ticked) == 0 {
-		return RefusedSuggestion("Tick at least one change first.")
+		return RefusedAction("Tick at least one change first.")
 	}
-	if fields, save.ItemID, err = d.apply(ctx, row, ticked); err != nil {
+	if _, err := d.carryOut(ctx, row, ticked); err != nil {
 		return err
 	}
-	if save.Fields, err = json.Marshal(fields); err != nil {
-		return err
-	}
-	save.Status = "applied"
-	if save.Activity, err = d.Q.ActivityJustAdded(ctx, queries.ActivityJustAddedParams{ItemID: save.ItemID.Bytes, Actor: d.Actor}); err != nil {
-		return err
-	}
-	return d.Q.SaveSuggestion(ctx, save)
+	return d.next(ctx, session, id)
 }
 
 func (d *Deciding) current(ctx context.Context, id pgtype.UUID) (queries.ItemToChangeRow, error) {
 	item, err := d.Q.ItemToChange(ctx, queries.ItemToChangeParams{Key: d.key, ItemID: id, Actor: d.Actor})
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = RefusedAction(noRight)
+	}
 	if err == nil && item.Archived {
-		err = RefusedSuggestion("This work item is archived.")
+		err = RefusedAction(fmt.Sprintf("%s-%d no longer exists.", d.key, item.Number))
 	}
 	return item, err
 }
 
 func isMove(field assistant.Field) bool { return field.Name == assistant.MoveField }
 
-func (d *Deciding) apply(ctx context.Context, row queries.LockSuggestionRow, fields []assistant.Field) ([]assistant.Field, pgtype.UUID, error) {
+func (d *Deciding) apply(ctx context.Context, row queries.LockActionRow, fields []assistant.Field) ([]assistant.Field, pgtype.UUID, error) {
 	id := row.ItemID
 	if move, ok, err := assistant.MoveOf(fields); ok || err != nil {
 		if err != nil {
@@ -234,11 +283,12 @@ func (d *Deciding) apply(ctx context.Context, row queries.LockSuggestionRow, fie
 		_, err := items.MoveItemToProject(ctx, d.Tx, move)
 		var refused items.MoveRefused
 		if errors.As(err, &refused) {
-			return nil, id, RefusedSuggestion(string(refused))
+			return nil, id, RefusedAction(string(refused))
 		}
 		return fields, id, err
 	}
-	if row.IsNew {
+	isNew := row.Kind == "create_item"
+	if isNew {
 		add := items.AddItemParams{Key: d.key, Actor: d.Actor}
 		var err error
 		for _, field := range fields {
@@ -256,7 +306,7 @@ func (d *Deciding) apply(ctx context.Context, row queries.LockSuggestionRow, fie
 		}
 		item, err := items.AddItem(ctx, d.Tx, add)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, id, RefusedSuggestion("You can't create this any more. Your access changed, or its status or parent was deleted.")
+			return nil, id, RefusedAction("You can't create this any more. Your access changed, or its status or parent was deleted.")
 		}
 		if err != nil {
 			return nil, id, err
@@ -267,8 +317,8 @@ func (d *Deciding) apply(ctx context.Context, row queries.LockSuggestionRow, fie
 	if err != nil {
 		return nil, id, err
 	}
-	saved, err := d.write(ctx, item, fields, row.IsNew)
-	if row.IsNew {
+	saved, err := d.write(ctx, item, fields, isNew)
+	if isNew {
 		// Undoing new work archives it, so its fields stay as they were suggested.
 		saved = fields
 	}
@@ -312,7 +362,7 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 				_, err = items.ToggleItemLabel(ctx, d.Tx, items.ToggleItemLabelParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, LabelID: id, Selected: adding})
 			}
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, RefusedSuggestion(fmt.Sprintf("%s can no longer be chosen in this project.", field.OldText+field.NewText))
+				return nil, RefusedAction(fmt.Sprintf("%s can no longer be chosen in this project.", field.OldText+field.NewText))
 			}
 			if err != nil {
 				return nil, err
@@ -334,7 +384,7 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 			var err error
 			comment, err = items.CommentItem(ctx, d.Tx, items.CommentItemParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, Body: field.New, ReplyTo: field.ReplyTo})
 			if errors.Is(err, pgx.ErrNoRows) && field.ReplyTo != nil {
-				return nil, RefusedSuggestion("There is no comment with that ID on this work item any more, so nothing was saved. list_comments gives the IDs.")
+				return nil, RefusedAction("There is no comment with that ID on this work item any more, so nothing was saved. list_comments gives the IDs.")
 			}
 			if err != nil {
 				return nil, err
@@ -345,8 +395,11 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 		if now[field.Name] == field.New {
 			continue
 		}
-		if !isNew && now[field.Name] != field.Old {
-			return nil, RefusedSuggestion(fmt.Sprintf("The %s of %s-%d changed in the meantime, so nothing was saved.", strings.Replace(field.Name, "state", "status", 1), d.key, item.Number))
+		if !isNew && !d.fresh && !d.anyway && now[field.Name] != field.Old {
+			if d.undoing {
+				return nil, d.othersChanged(ctx, item, nil)
+			}
+			return nil, d.changedSince(ctx, item, field.Name)
 		}
 		saved = append(saved, field)
 		value := field.New
@@ -378,10 +431,10 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 		case "parent":
 			err := items.SetParent(ctx, d.Tx, items.SetItemParentParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, Parent: value})
 			if errors.Is(err, items.ErrCircularParent) {
-				return nil, RefusedSuggestion(fmt.Sprintf("%s can't be the parent of %s-%d, because it is that work item or a part of it.", field.NewText, d.key, item.Number))
+				return nil, RefusedAction(fmt.Sprintf("%s can't be the parent of %s-%d, because it is that work item or a part of it.", field.NewText, d.key, item.Number))
 			}
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, RefusedSuggestion(fmt.Sprintf("The parent of %s-%d can't be changed. You can't change work where the old parent is, or the new one was deleted.", d.key, item.Number))
+				return nil, RefusedAction(fmt.Sprintf("The parent of %s-%d can't be changed. You can't change work where the old parent is, or the new one was deleted.", d.key, item.Number))
 			}
 			if err != nil {
 				return nil, err
@@ -393,13 +446,13 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 			}
 			count, err := items.MoveItems(ctx, d.Tx, items.MoveItemsParams{Key: d.key, Actor: d.Actor, ItemIds: []uuid.UUID{item.ID}, StateID: id}, d.undoing)
 			if blocked, ok := errors.AsType[*items.BlockedWork](err); ok {
-				return nil, RefusedSuggestion(blocked.Error() + " Nothing was saved. You can change the status in the item itself.")
+				return nil, RefusedAction(blocked.Error() + " Nothing was saved. You can change the status in the item itself.")
 			}
 			if err != nil {
 				return nil, err
 			}
 			if count != 1 {
-				return nil, RefusedSuggestion("That status no longer exists in this project.")
+				return nil, RefusedAction("That status no longer exists in this project.")
 			}
 		default:
 			return nil, fmt.Errorf("unknown field %q", field.Name)
@@ -430,26 +483,26 @@ func (d *Deciding) relate(ctx context.Context, item queries.ItemToChangeRow, fie
 		_, err = items.Relate(ctx, d.Tx, items.RelateParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, OtherID: id, Kind: field.Relation})
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return RefusedSuggestion(fmt.Sprintf("The relation of %s-%d with %s can't be changed. You can't change work there, or it is gone.", d.key, item.Number, field.OldText+field.NewText))
+		return RefusedAction(fmt.Sprintf("The relation of %s-%d with %s can't be changed. You can't change work there, or it is gone.", d.key, item.Number, field.OldText+field.NewText))
 	}
 	return err
 }
 
-func (d *Deciding) undo(ctx context.Context, row queries.LockSuggestionRow, fields []assistant.Field) error {
+func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields []assistant.Field) error {
 	if slices.ContainsFunc(fields, isMove) {
-		return RefusedSuggestion("A move is not undone here. Move the work back from its panel.")
+		return RefusedAction("A move is not undone here. Move the work back from its panel.")
 	}
 	item, err := d.current(ctx, row.ItemID)
 	if err != nil {
 		return err
 	}
-	if row.IsNew {
+	if row.Kind == "create_item" {
 		others, err := d.Q.OthersWorkedOn(ctx, queries.OthersWorkedOnParams{ItemID: item.ID, Actor: d.Actor})
 		if err != nil {
 			return err
 		}
-		if others {
-			return RefusedSuggestion(fmt.Sprintf("Someone else has worked on %s-%d since, so it stays.", d.key, item.Number))
+		if others && !d.anyway {
+			return d.othersChanged(ctx, item, row.Activity)
 		}
 		if _, err := items.ArchiveItems(ctx, d.Tx, items.ArchiveItemsParams{Key: d.key, Actor: d.Actor, ItemIds: []uuid.UUID{item.ID}, Archived: true}); err != nil {
 			return err
@@ -475,4 +528,51 @@ func (d *Deciding) undo(ctx context.Context, row queries.LockSuggestionRow, fiel
 		return err
 	}
 	return d.Q.CancelUndoneMessages(ctx, queries.CancelUndoneMessagesParams{Undone: row.Activity, Reverted: reverted})
+}
+
+// act carries out what Pilot does itself where the project lets it act. Each change is kept as an applied action of
+// the session, so that it has Undo like a card. All of them or none.
+func (a *Answer) act(ctx context.Context, call string, made []assistant.Suggestion) (keys []string, problem string, err error) {
+	d := Deciding{Actor: a.Who.Person, Files: a.Service}
+	err = a.Service.Tx(ctx, func(tx pgx.Tx) error {
+		d.Q, d.Tx = a.Service.Queries.WithTx(tx), tx
+		if err := d.Q.MarkPilotSource(ctx); err != nil {
+			return err
+		}
+		ids := make([]uuid.UUID, len(made))
+		for i := range ids {
+			ids[i] = uuid.New()
+		}
+		for i, one := range made {
+			input, err := json.Marshal(one.Fields)
+			if err != nil {
+				return err
+			}
+			needs := []uuid.UUID{}
+			for _, n := range one.Needs {
+				needs = append(needs, ids[n])
+			}
+			if err := d.Q.AddAction(ctx, queries.AddActionParams{ID: ids[i], SessionID: a.Chat, RequestID: a.Asking.Request(), CallID: call, Position: int32(i), ItemID: one.Item,
+				Kind: one.Kind(), Input: input, Needs: needs, Key: one.Project}); err != nil {
+				return err
+			}
+			row, fields, err := d.Lock(ctx, a.Chat, ids[i])
+			if err != nil {
+				return err
+			}
+			key, err := d.carryOut(ctx, row, fields)
+			if err != nil {
+				return err
+			}
+			keys = append(keys, key)
+		}
+		return nil
+	})
+	if err != nil {
+		d.Failed(ctx)
+	}
+	if problem = NotSaved(err); problem != "" {
+		return nil, problem, nil
+	}
+	return keys, "", err
 }

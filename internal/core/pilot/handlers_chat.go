@@ -421,8 +421,11 @@ func (s Handlers) AskChat(c *gin.Context) {
 			return true
 		}
 		names = append(names, projects[i].Name+" ("+key+")")
-		if !chat.ReadOnly && projects[i].Mode == "propose" && projects[i].CanEdit {
+		if allowed := projects[i].Allowed; !chat.ReadOnly && (allowed == "propose" || allowed == "act") && projects[i].CanEdit {
 			who.Suggests = append(who.Suggests, key)
+			if allowed == "act" {
+				who.Acts = append(who.Acts, key)
+			}
 		}
 		return false
 	})
@@ -487,7 +490,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		if len(a.History) == 0 && start != "" && chat.Item != "" {
 			place += assistant.Researching(start, chat.Item, input.Repositories)
 		}
-		earlier, err := s.Service.EarlierSuggestions(ctx, chat.ID)
+		earlier, err := s.Service.EarlierActions(ctx, chat.ID)
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -513,7 +516,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		for _, file := range added {
 			files = append(files, assistant.ChatFile{ID: file.ID, Name: file.FileName, MediaType: file.MediaType, Size: file.SizeBytes})
 		}
-		question := assistant.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, place+pointed+a.Web.Context()+a.Outside.Context(), earlier)
+		question := assistant.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place+pointed+a.Web.Context()+a.Outside.Context(), earlier)
 		a.History = append(a.History, assistant.WithFiles(question, files))
 	}
 	// The server's normal deadlines are shorter than an answer. A passed read deadline would also cancel the request.

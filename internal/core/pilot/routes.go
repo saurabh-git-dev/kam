@@ -24,7 +24,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.POST("/ai/chats/:chat/files", middleware.Need("ai.use"), s.AddChatFile).ReadsRaw("application/octet-stream").Query(AddChatFileQuery{}).Returns(201, base.Uploaded{}).Problems(400, 404, 413, 503)
 	scoped.GET("/ai/chats/:chat/files/:file", s.ChatFile).Query(base.FileQuery{}).Raw(200, "application/octet-stream").Raw(206, "application/octet-stream").Problems(404, 410, 502, 503)
 	scoped.POST("/ai/chats/:chat/messages/:message/rating", s.RateAnswer).Reads(RateAnswerInput{}).Returns(204, nil).Problems(400, 404)
-	scoped.GET("/ai/chats/:chat/suggestions", s.ListSuggestions).Returns(200, base.Page[ShownSuggestion]{}).Problems(404, 409)
+	scoped.GET("/ai/chats/:chat/suggestions", s.ListSuggestions).Returns(200, base.Page[ShownAction]{}).Problems(404, 409)
 	scoped.POST("/ai/chats/:chat/suggestions", s.DecideSuggestions).Reads(DecideSuggestionsInput{}).Returns(200, DecideSuggestionsAnswer{}).Problems(400, 404, 409)
 	scoped.POST("/ai/chats/:chat/suggestions/:suggestion", s.EditSuggestion).Reads(EditSuggestionInput{}).Returns(204, nil).Problems(400, 404, 409)
 	ai := scoped.Group("/integrations/ai", middleware.Need("ai.manage"))

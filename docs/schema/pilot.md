@@ -27,25 +27,59 @@ erDiagram
     pilot_connections }o--|| pilot_connection_tool_access : "connection_id"
     pilot_connections }o--|| pilot_tool_calls : "connection_id"
     pilot_messages }o--|| pilot_ratings : "message_id"
+    pilot_requests }o--|| pilot_actions : "request_id"
     pilot_requests }o--|| pilot_messages : "request_id"
     pilot_requests }o--|| pilot_request_calls : "request_id"
+    pilot_sessions }o--|| pilot_actions : "session_id"
     pilot_sessions }o--|| pilot_messages : "session_id"
     pilot_sessions }o--|| pilot_replies : "session_id"
     pilot_sessions }o--|| pilot_requests : "session_id"
     pilot_sessions }o--|| pilot_session_files : "session_id"
     pilot_sessions }o--|| pilot_session_projects : "session_id"
-    pilot_sessions }o--|| pilot_suggestions : "session_id"
+    projects }o--|| pilot_actions : "project_id"
     projects }o--|| pilot_connection_projects : "project_id"
     projects }o--|| pilot_project_settings : "project_id"
     projects }o--|| pilot_requests : "project_id"
-    projects }o--|| pilot_suggestions : "project_id"
     roles }o--|| pilot_connection_access : "role_kind, role"
     roles }o--|| pilot_connection_tool_access : "role_kind, role"
     wiki_pages }o--|| pilot_sessions : "page_id"
+    work_items }o--|| pilot_actions : "item_id"
     work_items }o--|| pilot_replies : "item_id"
     work_items }o--|| pilot_sessions : "item_id"
-    work_items }o--|| pilot_suggestions : "item_id"
 ```
+
+## pilot_actions
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  |  |
+| session_id | uuid |  |  |
+| call_id | text |  |  |
+| position | integer |  |  |
+| project_id | uuid | yes |  |
+| item_id | uuid | yes |  |
+| input | jsonb |  |  |
+| status | text |  | 'open'::text |
+| activity | bigint[] |  | '{}'::bigint[] |
+| created_at | timestamp with time zone |  | now() |
+| kind | text |  | 'update_item'::text |
+| request_id | bigint | yes |  |
+| needs | uuid[] |  | '{}'::uuid[] |
+| needs_approval | boolean |  | true |
+| reason | text |  | ''::text |
+| result | jsonb | yes |  |
+| failure | text |  | ''::text |
+| expires_at | timestamp with time zone |  |  |
+
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
+- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+- FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
+- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX pilot_actions_item ON pilot_actions (item_id)
+- CREATE INDEX pilot_actions_project ON pilot_actions (project_id)
+- CREATE INDEX pilot_actions_request ON pilot_actions (request_id) WHERE (request_id IS NOT NULL)
+- CREATE INDEX pilot_actions_session ON pilot_actions (session_id, created_at, call_id, "position")
 
 ## pilot_connection_access
 
@@ -197,7 +231,7 @@ erDiagram
 | read_source | boolean |  | false |
 | in_comments | boolean |  | true |
 
-- CHECK ((mode = ANY (ARRAY['off'::text, 'read'::text, 'propose'::text])))
+- CHECK ((mode = ANY (ARRAY['off'::text, 'read'::text, 'propose'::text, 'act'::text])))
 - FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 - PRIMARY KEY (project_id)
 
@@ -364,9 +398,17 @@ erDiagram
 | waiting_messages | integer |  | 10 |
 | sessions_at_once | integer |  | 15 |
 | restart_resume_minutes | integer |  | 5 |
+| create_card_hours | integer |  | 6 |
+| card_hours | integer |  | 24 |
+| card_refresh_minutes | integer |  | 15 |
+| highest_mode | text |  | 'act'::text |
 
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
+- CHECK (((card_hours >= 1) AND (card_hours <= 720)))
+- CHECK (((card_refresh_minutes >= 1) AND (card_refresh_minutes <= 1440)))
 - CHECK (((COALESCE(person_daily_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(person_monthly_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(team_monthly_allowance, (0)::double precision) >= (0)::double precision)))
+- CHECK (((create_card_hours >= 1) AND (create_card_hours <= 720)))
+- CHECK ((highest_mode = ANY (ARRAY['read'::text, 'propose'::text, 'act'::text])))
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))
 - CHECK (one)
@@ -376,32 +418,6 @@ erDiagram
 - CHECK (((waiting_messages >= 1) AND (waiting_messages <= 100)))
 - CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text])))
 - PRIMARY KEY (one)
-
-## pilot_suggestions
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | uuid |  |  |
-| session_id | uuid |  |  |
-| call_id | text |  |  |
-| position | integer |  |  |
-| project_id | uuid |  |  |
-| item_id | uuid | yes |  |
-| is_new | boolean |  |  |
-| fields | jsonb |  |  |
-| status | text |  | 'open'::text |
-| activity | bigint[] |  | '{}'::bigint[] |
-| created_at | timestamp with time zone |  | now() |
-
-- CHECK ((is_new OR (item_id IS NOT NULL)))
-- CHECK ((status = ANY (ARRAY['open'::text, 'applied'::text, 'dismissed'::text, 'undone'::text])))
-- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
-- FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
-- PRIMARY KEY (id)
-- CREATE INDEX pilot_suggestions_item ON pilot_suggestions (item_id)
-- CREATE INDEX pilot_suggestions_project ON pilot_suggestions (project_id)
-- CREATE INDEX pilot_suggestions_session ON pilot_suggestions (session_id, created_at, call_id, "position")
 
 ## pilot_task_models
 

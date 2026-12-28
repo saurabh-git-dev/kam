@@ -1,4 +1,4 @@
-import type { ShownSuggestion } from "@kam/api"
+import type { ShownAction } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -13,9 +13,12 @@ const field = (name: string, old: string, value: string, optional = false) => ({
     optional,
 })
 
-const suggestion = (change: Partial<ShownSuggestion>): ShownSuggestion => ({
+const suggestion = (change: Partial<ShownAction>): ShownAction => ({
     call: "r1",
     id: "s1",
+    kind: "update_item",
+    direct: false,
+    needs: [],
     item: "ATL-7",
     new: false,
     project: "ATL",
@@ -26,7 +29,7 @@ const suggestion = (change: Partial<ShownSuggestion>): ShownSuggestion => ({
     ...change,
 })
 
-function show(rows: ShownSuggestion[]) {
+function show(rows: ShownAction[]) {
     const client = new QueryClient({
         defaultOptions: { queries: { staleTime: Infinity, retry: false } },
     })

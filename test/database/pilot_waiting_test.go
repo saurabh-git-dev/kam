@@ -114,6 +114,16 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 		s.exec("UPDATE pilot_sessions SET working_until=now()-interval '2 minutes' WHERE id=$1", session)
 		s.exec("UPDATE pilot_requests SET trigger=$2 WHERE id=$1", request, map[bool]string{true: "again", false: "message"}[text == "sixth"])
 	}
+	// An answer that never says it works, such as a comment's, is left alone however long it takes.
+	var long int64
+	if err := s.db.QueryRow(ctx, `INSERT INTO pilot_requests(person_id,session_id,category,kind,created_at)
+ VALUES($1,$2,'testplace','answer',now()-interval '5 minutes') RETURNING id`, s.member, session).Scan(&long); err != nil {
+		t.Fatal(err)
+	}
+	if err := pilot.Interrupted(ctx); err != nil || s.number("SELECT count(*) FROM pilot_requests WHERE id=$1 AND status='running'", long) != 1 {
+		t.Fatalf("an answer without a heartbeat was taken as stopped: %v", err)
+	}
+	s.exec("DELETE FROM pilot_requests WHERE id=$1", long)
 	stopped("fifth")
 	script(scripted("end_turn", block{"text", "Fifth answered.", ""}))
 	if err := pilot.Interrupted(ctx); err != nil {

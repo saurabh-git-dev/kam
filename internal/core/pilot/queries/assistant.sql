@@ -24,7 +24,10 @@ ON CONFLICT(one) DO UPDATE SET enabled=excluded.enabled,person_daily_allowance=e
  archived_days=coalesce(sqlc.narg(archived_days)::integer,pilot_settings.archived_days);
 
 -- name: AIProjects :many
+-- allowed is the mode that holds: the project's own, at most the highest one the team allows.
 SELECT p.id,p.key,p.name,coalesce(a.mode,'propose')::text AS mode,
+ (CASE WHEN coalesce(a.mode,'propose') IN ('off','read') THEN coalesce(a.mode,'propose') ELSE (ARRAY['read','propose','act'])[least(array_position(ARRAY['read','propose','act'],coalesce(a.mode,'propose')),
+  array_position(ARRAY['read','propose','act'],coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')))] END)::text AS allowed,
  project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')::boolean AS can_manage,
  project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,coalesce(a.read_files,false)::boolean AS read_files,coalesce(a.read_code,false)::boolean AS read_code,coalesce(a.read_source,false)::boolean AS read_source,
  coalesce(a.in_comments,true)::boolean AS in_comments
@@ -358,7 +361,8 @@ FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON
 LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id LEFT JOIN pilot_project_settings a ON a.project_id=p.id
 LEFT JOIN item_relations h ON h.source_id=w.id AND h.kind='parent'
 WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_by_key(sqlc.arg(key)::text,sqlc.narg(number)::bigint))
- AND coalesce(a.mode,'propose')='propose' AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND coalesce(a.mode,'propose') IN ('propose','act') AND coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')<>'read'
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 FOR UPDATE OF w;
 
 -- name: AIMembers :many
@@ -379,28 +383,80 @@ SELECT x.field::text AS field,x.id::uuid AS id,x.name::text AS name FROM (
  UNION ALL SELECT 'label',l.id,l.name,0,l.position::bigint FROM labels l JOIN target t ON t.id=l.project_id
 ) x ORDER BY x.field,x.grp,x.pos,x.name,x.id;
 
--- name: AddSuggestion :exec
-INSERT INTO pilot_suggestions(id,session_id,call_id,position,project_id,item_id,is_new,fields)
-SELECT sqlc.arg(id)::uuid,sqlc.arg(session_id)::uuid,sqlc.arg(call_id)::text,sqlc.arg(position)::int,p.id,sqlc.narg(item_id)::uuid,sqlc.narg(item_id)::uuid IS NULL,sqlc.arg(fields)::jsonb
-FROM projects p WHERE p.key=sqlc.arg(key)::text;
+-- name: AddAction :exec
+-- An action that needs earlier ones waits for them. A card lasts by its kind, as the team set it.
+INSERT INTO pilot_actions(id,session_id,request_id,call_id,position,project_id,item_id,kind,input,needs,needs_approval,reason,status,expires_at)
+SELECT sqlc.arg(id)::uuid,sqlc.arg(session_id)::uuid,sqlc.narg(request_id)::bigint,sqlc.arg(call_id)::text,sqlc.arg(position)::int,p.id,sqlc.narg(item_id)::uuid,sqlc.arg(kind)::text,sqlc.arg(input)::jsonb,
+ sqlc.arg(needs)::uuid[],sqlc.arg(needs_approval)::boolean,sqlc.arg(reason)::text,CASE WHEN cardinality(sqlc.arg(needs)::uuid[])>0 THEN 'waiting' ELSE 'open' END,
+ now()+make_interval(hours => CASE WHEN sqlc.arg(kind)::text='create_item' THEN coalesce(a.create_card_hours,6) ELSE coalesce(a.card_hours,24) END)
+FROM projects p LEFT JOIN pilot_settings a ON true WHERE p.key=sqlc.arg(key)::text;
 
--- name: Suggestions :many
--- Only called for a chat that its owner may open.
+-- name: Actions :many
+-- Only called for a session that its owner may open.
 -- Work that moved to another project since is shown with its key there.
-SELECT s.id,s.call_id,s.is_new,s.fields,coalesce(wp.key,p.key)::text AS project_key,coalesce(wp.name,p.name)::text AS project_name,coalesce(w.number,0)::bigint AS number,coalesce(w.title,'')::text AS title,
- (CASE WHEN s.status='open' AND s.created_at<now()-interval '24 hours' THEN 'expired' ELSE s.status END)::text AS status
-FROM pilot_suggestions s JOIN projects p ON p.id=s.project_id LEFT JOIN work_items w ON w.id=s.item_id LEFT JOIN projects wp ON wp.id=w.project_id
+SELECT s.id,s.call_id,s.kind,s.input,s.needs,s.needs_approval,s.reason,s.failure,coalesce(wp.key,p.key,'')::text AS project_key,coalesce(wp.name,p.name,'')::text AS project_name,coalesce(w.number,0)::bigint AS number,coalesce(w.title,'')::text AS title,
+ (CASE WHEN s.status IN ('open','waiting') AND s.expires_at<now() THEN 'expired' ELSE s.status END)::text AS status
+FROM pilot_actions s LEFT JOIN projects p ON p.id=s.project_id LEFT JOIN work_items w ON w.id=s.item_id LEFT JOIN projects wp ON wp.id=w.project_id
 WHERE s.session_id=sqlc.arg(session_id)::uuid ORDER BY s.created_at,s.call_id,s.position;
 
--- name: LockSuggestion :one
--- The lock makes a second click wait, and then find it already done.
-SELECT s.id,s.item_id,s.is_new,s.fields,s.activity,p.key AS project_key,coalesce(a.mode,'propose')::text AS mode,
- (CASE WHEN s.status='open' AND s.created_at<now()-interval '24 hours' THEN 'expired' ELSE s.status END)::text AS status
-FROM pilot_suggestions s JOIN projects p ON p.id=s.project_id LEFT JOIN pilot_project_settings a ON a.project_id=p.id
+-- name: LockAction :one
+-- The lock makes a second click wait, and then find it already done. fresh says whether the card is younger than the
+-- time after which a button checks again what it changes.
+SELECT s.id,s.item_id,s.kind,s.input,s.activity,s.needs,s.needs_approval,s.failure,coalesce(p.key,'')::text AS project_key,
+ (CASE WHEN coalesce(a.mode,'propose') IN ('off','read') THEN coalesce(a.mode,'propose') ELSE (ARRAY['read','propose','act'])[least(array_position(ARRAY['read','propose','act'],coalesce(a.mode,'propose')),
+  array_position(ARRAY['read','propose','act'],coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')))] END)::text AS mode,
+ (s.created_at>now()-make_interval(mins => coalesce((SELECT t.card_refresh_minutes FROM pilot_settings t),15)))::boolean AS fresh,
+ (CASE WHEN s.status IN ('open','waiting') AND s.expires_at<now() THEN 'expired' ELSE s.status END)::text AS status
+FROM pilot_actions s LEFT JOIN projects p ON p.id=s.project_id LEFT JOIN pilot_project_settings a ON a.project_id=p.id
 WHERE s.id=sqlc.arg(id)::uuid AND s.session_id=sqlc.arg(session_id)::uuid FOR UPDATE OF s;
 
--- name: SaveSuggestion :exec
-UPDATE pilot_suggestions SET status=sqlc.arg(status)::text,fields=sqlc.arg(fields)::jsonb,item_id=sqlc.narg(item_id)::uuid,activity=sqlc.arg(activity)::bigint[] WHERE id=sqlc.arg(id)::uuid;
+-- name: SaveAction :exec
+UPDATE pilot_actions SET status=sqlc.arg(status)::text,input=sqlc.arg(input)::jsonb,item_id=sqlc.narg(item_id)::uuid,activity=sqlc.arg(activity)::bigint[],
+ result=sqlc.narg(result)::jsonb,failure=sqlc.arg(failure)::text WHERE id=sqlc.arg(id)::uuid;
+
+-- name: RenewAction :exec
+-- Show current values: the card is checked again from now on.
+UPDATE pilot_actions SET input=sqlc.arg(input)::jsonb,created_at=now() WHERE id=sqlc.arg(id)::uuid;
+
+-- name: Needed :many
+-- What the earlier actions of a plan became, for the one that waits for them.
+SELECT id,kind,status,input,result FROM pilot_actions WHERE id=ANY(sqlc.arg(ids)::uuid[]) ORDER BY created_at,call_id,position;
+
+-- name: NextActions :many
+-- The actions that waited for this one and need nothing else now, in the plan's order.
+SELECT s.id,s.needs_approval FROM pilot_actions s
+WHERE s.session_id=sqlc.arg(session_id)::uuid AND sqlc.arg(id)::uuid=ANY(s.needs) AND s.status='waiting'
+ AND NOT EXISTS(SELECT 1 FROM pilot_actions n WHERE n.id=ANY(s.needs) AND n.status<>'applied')
+ORDER BY s.created_at,s.call_id,s.position FOR UPDATE OF s;
+
+-- name: OpenAction :exec
+UPDATE pilot_actions SET status='open' WHERE id=sqlc.arg(id)::uuid;
+
+-- name: CancelAfter :exec
+-- Whatever needs an action that will not happen is cancelled, step by step down the plan.
+WITH RECURSIVE gone AS (
+ SELECT sqlc.arg(id)::uuid AS id
+ UNION
+ SELECT s.id FROM pilot_actions s JOIN gone g ON g.id=ANY(s.needs) WHERE s.session_id=sqlc.arg(session_id)::uuid
+)
+UPDATE pilot_actions s SET status='cancelled' FROM gone g WHERE s.id=g.id AND s.id<>sqlc.arg(id)::uuid AND s.status IN ('open','waiting');
+
+-- name: SimilarOpen :one
+-- An open work item whose title is much like a new one, so that creating it asks first.
+SELECT w.number,w.title FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
+WHERE p.key=sqlc.arg(key)::text AND w.archived_at IS NULL AND st.state_group NOT IN ('completed','cancelled')
+ AND similarity(lower(w.title),lower(sqlc.arg(title)::text))>=0.6
+ORDER BY similarity(lower(w.title),lower(sqlc.arg(title)::text)) DESC,w.number LIMIT 1;
+
+-- name: ChangesSince :many
+-- What others did to a work item after the person's own entries, for an undo that asks first.
+SELECT h.field,coalesce(pe.name,'')::text AS name FROM item_activities h LEFT JOIN people pe ON pe.id=h.actor
+WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.actor<>sqlc.arg(actor)::uuid AND h.id>sqlc.arg(after)::bigint ORDER BY h.id LIMIT 20;
+
+-- name: ChangedBy :one
+-- Who last changed a field of a work item, other than the person.
+SELECT coalesce(pe.name,'')::text AS name FROM item_activities h LEFT JOIN people pe ON pe.id=h.actor
+WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.field=sqlc.arg(field)::text AND h.actor<>sqlc.arg(actor)::uuid ORDER BY h.id DESC LIMIT 1;
 
 -- name: ActivityJustAdded :many
 SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND at=now() ORDER BY id;
@@ -421,7 +477,9 @@ WHERE c.id=sqlc.arg(question_id)::bigint AND c.deleted_at IS NULL AND w.id=sqlc.
 
 -- name: PilotProjects :many
 -- What the person who asked can read. in_comments tells whether the project lets a reply in another project read it.
-SELECT p.key,p.name,coalesce(a.mode,'propose')::text AS mode,project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,coalesce(a.read_files,false)::boolean AS read_files,coalesce(a.read_code,false)::boolean AS read_code,coalesce(a.read_source,false)::boolean AS read_source,
+SELECT p.key,p.name,coalesce(a.mode,'propose')::text AS mode,
+ (CASE WHEN coalesce(a.mode,'propose') IN ('off','read') THEN coalesce(a.mode,'propose') ELSE (ARRAY['read','propose','act'])[least(array_position(ARRAY['read','propose','act'],coalesce(a.mode,'propose')),
+  array_position(ARRAY['read','propose','act'],coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')))] END)::text AS allowed,project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,coalesce(a.read_files,false)::boolean AS read_files,coalesce(a.read_code,false)::boolean AS read_code,coalesce(a.read_source,false)::boolean AS read_source,
  coalesce(a.in_comments,true)::boolean AS in_comments
 FROM projects home CROSS JOIN projects p LEFT JOIN pilot_project_settings a ON a.project_id=p.id
 WHERE home.key=sqlc.arg(key)::text AND coalesce(a.mode,'propose')<>'off'
@@ -522,9 +580,9 @@ SELECT c.request_id,coalesce(sum(u.input_tokens+u.output_tokens),0)::bigint AS t
 FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id JOIN pilot_requests r ON r.id=c.request_id
 WHERE r.session_id=sqlc.arg(session_id)::uuid GROUP BY c.request_id,r.created_at,r.ended_at;
 
--- name: DismissOpenSuggestions :exec
--- A new run of a reminder replaces what earlier runs suggested and nobody decided.
-UPDATE pilot_suggestions SET status='dismissed' WHERE session_id=sqlc.arg(session_id)::uuid AND status='open';
+-- name: DismissOpenActions :exec
+-- A new run of a reminder replaces what earlier runs proposed and nobody decided.
+UPDATE pilot_actions SET status='dismissed' WHERE session_id=sqlc.arg(session_id)::uuid AND status IN ('open','waiting');
 
 -- name: Delivered :exec
 -- What the surface posted for a request's answer, which it is handed back to change it.
@@ -599,10 +657,11 @@ DELETE FROM pilot_messages m USING pilot_sessions c
 WHERE m.session_id=c.id AND c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND m.state='held';
 
 -- name: InterruptRequests :many
--- A request still running in a session that stopped saying it works stopped with its app. Recent says the app stopped
--- less than the team's minutes ago, so its answer may run again by itself.
+-- A request still running in a session that stopped saying it works stopped with its app. Only answers that say so
+-- are looked at: a comment's answer never does, and Stop clears it. Recent says the app stopped less than the team's
+-- minutes ago, so its answer may run again by itself.
 WITH stale AS (SELECT r.id FROM pilot_requests r JOIN pilot_sessions c ON c.id=r.session_id
- WHERE r.status='running' AND r.created_at<now()-interval '2 minutes' AND coalesce(c.working_until,'-infinity')<now()-interval '1 minute'
+ WHERE r.status='running' AND r.created_at<now()-interval '2 minutes' AND c.working_until<now()-interval '1 minute'
  FOR UPDATE OF r SKIP LOCKED)
 UPDATE pilot_requests r SET status='interrupted',ended_at=now() FROM stale,pilot_sessions c
 WHERE r.id=stale.id AND c.id=r.session_id

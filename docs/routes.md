@@ -261,9 +261,9 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/ai/chats/:chat/files` | `internal/core/pilot/handlers_files.go` `AddChatFile` | pilot.AddChatFileQuery, application/octet-stream | 201 base.Uploaded |
 | GET `/api/v1/ai/chats/:chat/files/:file` | `internal/core/pilot/handlers_files.go` `ChatFile` | base.FileQuery | 200 application/octet-stream, 206 application/octet-stream |
 | POST `/api/v1/ai/chats/:chat/messages/:message/rating` | `internal/core/pilot/handlers_instructions.go` `RateAnswer` | pilot.RateAnswerInput | 204 |
-| GET `/api/v1/ai/chats/:chat/suggestions` | `internal/core/pilot/handlers_suggestions.go` `ListSuggestions` |  | 200 base.Page[core/pilot.ShownSuggestion] |
-| POST `/api/v1/ai/chats/:chat/suggestions` | `internal/core/pilot/handlers_suggestions.go` `DecideSuggestions` | pilot.DecideSuggestionsInput | 200 pilot.DecideSuggestionsAnswer |
-| POST `/api/v1/ai/chats/:chat/suggestions/:suggestion` | `internal/core/pilot/handlers_suggestions.go` `EditSuggestion` | pilot.EditSuggestionInput | 204 |
+| GET `/api/v1/ai/chats/:chat/suggestions` | `internal/core/pilot/handlers_actions.go` `ListSuggestions` |  | 200 base.Page[core/pilot.ShownAction] |
+| POST `/api/v1/ai/chats/:chat/suggestions` | `internal/core/pilot/handlers_actions.go` `DecideSuggestions` | pilot.DecideSuggestionsInput | 200 pilot.DecideSuggestionsAnswer |
+| POST `/api/v1/ai/chats/:chat/suggestions/:suggestion` | `internal/core/pilot/handlers_actions.go` `EditSuggestion` | pilot.EditSuggestionInput | 204 |
 | GET `/api/v1/integrations/ai` | `internal/core/pilot/handlers_assistant.go` `AISettings` |  | 200 pilot.AISettingsAnswer |
 | POST `/api/v1/integrations/ai` | `internal/core/pilot/handlers_assistant.go` `SaveAISettings` | pilot.SaveAISettingsInput | 204 |
 | GET `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `Instructions` |  | 200 pilot.InstructionsAnswer |

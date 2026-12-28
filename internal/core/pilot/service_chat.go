@@ -187,6 +187,11 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		var ready []assistant.Step
 		for _, call := range reply.Calls {
 			who.Suggest = func(suggestions []assistant.Suggestion) { made = append(made, prepared{call.ID, suggestions}) }
+			if len(who.Acts) > 0 {
+				who.Do = func(ctx context.Context, suggestions []assistant.Suggestion) ([]string, string, error) {
+					return a.act(ctx, call.ID, suggestions)
+				}
+			}
 			var media []assistant.Media
 			who.Show = func(one assistant.Media) { media = append(media, one) }
 			a.Emit(ChatStep{Step: assistant.Describe(call, nil), Running: true})
@@ -347,12 +352,21 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 			}
 		}
 		for _, p := range made {
+			ids := make([]uuid.UUID, len(p.suggestions))
+			for i := range ids {
+				ids[i] = uuid.New()
+			}
 			for i, suggestion := range p.suggestions {
-				fields, err := json.Marshal(suggestion.Fields)
+				input, err := json.Marshal(suggestion.Fields)
 				if err != nil {
 					return err
 				}
-				if err := q.AddSuggestion(ctx, queries.AddSuggestionParams{ID: uuid.New(), SessionID: a.Chat, CallID: p.call, Position: int32(i), ItemID: suggestion.Item, Fields: fields, Key: suggestion.Project}); err != nil {
+				needs := []uuid.UUID{}
+				for _, n := range suggestion.Needs {
+					needs = append(needs, ids[n])
+				}
+				if err := q.AddAction(ctx, queries.AddActionParams{ID: ids[i], SessionID: a.Chat, RequestID: a.Asking.Request(), CallID: p.call, Position: int32(i), ItemID: suggestion.Item,
+					Kind: suggestion.Kind(), Input: input, Needs: needs, NeedsApproval: true, Reason: suggestion.Reason, Key: suggestion.Project}); err != nil {
 					return err
 				}
 			}

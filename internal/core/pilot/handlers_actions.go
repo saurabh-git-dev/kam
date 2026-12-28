@@ -25,15 +25,15 @@ func (s Handlers) ListSuggestions(c *gin.Context) {
 		return
 	}
 	if chat.Locked {
-		base.List(c, []ShownSuggestion{}, "")
+		base.List(c, []ShownAction{}, "")
 		return
 	}
-	suggestions, err := s.Service.ChatSuggestions(c.Request.Context(), chat.ID)
+	actions, err := s.Service.SessionActions(c.Request.Context(), chat.ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	base.List(c, suggestions, "")
+	base.List(c, actions, "")
 }
 
 func (s Handlers) openChat(c *gin.Context) (queries.AIChatRow, bool) {
@@ -49,7 +49,8 @@ func (s Handlers) openChat(c *gin.Context) (queries.AIChatRow, bool) {
 	return chat, true
 }
 
-// DecideSuggestions applies, dismisses or undoes suggestions. Each one succeeds or fails by itself.
+// DecideSuggestions applies, dismisses or undoes Pilot's actions, or shows them with current values. Each one succeeds
+// or fails by itself, and a refusal may offer something else to do.
 func (s Handlers) DecideSuggestions(c *gin.Context) {
 	var input DecideSuggestionsInput
 	wrong, ok := base.Read(c, &input, 65536)
@@ -57,7 +58,7 @@ func (s Handlers) DecideSuggestions(c *gin.Context) {
 		return
 	}
 	if !items.ValidBulkIDs(input.IDs) {
-		wrong = append(wrong, base.FieldError{Pointer: "#/ids", Detail: "Give each suggestion once, by its id."})
+		wrong = append(wrong, base.FieldError{Pointer: "#/ids", Detail: "Give each action once, by its id."})
 	}
 	if base.Refuse(c, wrong...) {
 		return
@@ -67,7 +68,7 @@ func (s Handlers) DecideSuggestions(c *gin.Context) {
 		return
 	}
 	person := base.Me(c)
-	problems := map[string]string{}
+	problems, offers := map[string]string{}, map[string]string{}
 	for _, id := range input.IDs {
 		d := Deciding{Actor: person.ID, Files: s.Service}
 		d.Take, d.Chosen = input.Take[id]
@@ -81,12 +82,15 @@ func (s Handlers) DecideSuggestions(c *gin.Context) {
 		d.Failed(c.Request.Context())
 		problem := NotSaved(err)
 		if problem == "" {
-			log.Printf("A suggestion could not be saved: %v", err)
+			log.Printf("An action of Pilot could not be saved: %v", err)
 			problem = product.Name + " could not save this. Try again."
 		}
 		problems[id.String()] = problem
+		if offer := OfferOf(err); offer != "" {
+			offers[id.String()] = offer
+		}
 	}
-	c.JSON(200, DecideSuggestionsAnswer{Problems: problems})
+	c.JSON(200, DecideSuggestionsAnswer{Problems: problems, Offers: offers})
 }
 
 // EditSuggestion lets the person change the text of a suggestion before applying it. Fields keep their positions.
@@ -127,7 +131,7 @@ func (s Handlers) EditSuggestion(c *gin.Context) {
 			return err
 		}
 		if row.Status != "open" {
-			return RefusedSuggestion("This suggestion can no longer be changed.")
+			return RefusedAction("This card can no longer be changed.")
 		}
 		people, err := q.ChangeChoices(c.Request.Context(), queries.ChangeChoicesParams{Key: row.ProjectKey, Actor: person.ID})
 		if err != nil {
@@ -145,16 +149,16 @@ func (s Handlers) EditSuggestion(c *gin.Context) {
 				}
 			}
 			if utf8.RuneCountInString(fields[i].New) > items.ItemTextLimit {
-				return RefusedSuggestion("This text is too long.")
+				return RefusedAction("This text is too long.")
 			}
 		}
 		changed, err := json.Marshal(fields)
 		if err != nil {
 			return err
 		}
-		return q.SaveSuggestion(c.Request.Context(), queries.SaveSuggestionParams{ID: id, Status: "open", Fields: changed, ItemID: row.ItemID, Activity: row.Activity})
+		return q.RenewAction(c.Request.Context(), queries.RenewActionParams{ID: id, Input: changed})
 	})
-	if refused, ok := errors.AsType[RefusedSuggestion](err); ok {
+	if refused, ok := errors.AsType[RefusedAction](err); ok {
 		aiError(c, Refusal{Status: 409, Message: string(refused)})
 		return
 	}
@@ -166,7 +170,7 @@ func (s Handlers) EditSuggestion(c *gin.Context) {
 }
 
 type DecideSuggestionsInput struct {
-	Action string      `json:"action" check:"required" enum:"apply,dismiss,undo"`
+	Action string      `json:"action" check:"required" enum:"apply,dismiss,undo,undo_anyway,refresh" doc:"refresh shows the card with the values the work has now; undo_anyway also undoes what others changed since."`
 	IDs    []uuid.UUID `json:"ids,omitempty" check:"required,max=20" doc:"Each once."`
 	// Take lists the positions of the ticked fields. Without it, everything but the optional fields is saved.
 	Take map[uuid.UUID][]int `json:"take,omitempty" check:"max=1600"`
@@ -180,4 +184,6 @@ type EditSuggestionInput struct {
 
 type DecideSuggestionsAnswer struct {
 	Problems map[string]string `json:"problems"`
+	// Offers say what the person can do instead of a refused action: ask_again or show_current.
+	Offers map[string]string `json:"offers"`
 }

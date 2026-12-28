@@ -248,7 +248,7 @@ func (s Handlers) mcpCaller(ctx context.Context, person uuid.UUID) (assistant.Ca
 	}
 	pilot.AllowProjects(&who, projects)
 	for _, p := range projects {
-		if p.Mode == "propose" && p.CanEdit {
+		if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
 			who.Suggests = append(who.Suggests, p.Key)
 		}
 	}

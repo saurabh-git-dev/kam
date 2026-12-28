@@ -56,6 +56,10 @@ type Caller struct {
 	// are read as text only.
 	Show    func(Media)
 	Suggest func([]Suggestion)
+	// Acts are the projects where Pilot may do clear changes itself, and Do does them for the person, all or nothing,
+	// each with its Undo. Nil where Pilot only proposes.
+	Acts []string
+	Do   func(context.Context, []Suggestion) (keys []string, problem string, err error)
 	// Save stores changes at once, all or nothing, and returns the keys of the work. A problem is a reason for the agent why
 	// nothing was saved. Pilot never has this.
 	Save  func(context.Context, []Suggestion) (keys []string, problem string, err error)

@@ -25,7 +25,7 @@ type Copier interface {
 
 func (s Service) Copy(ctx context.Context, from uuid.UUID, size int64, digest string) (uuid.UUID, error) {
 	if s.Attachments == nil {
-		return uuid.Nil, RefusedSuggestion("Files can't be stored at the moment, so nothing was saved.")
+		return uuid.Nil, RefusedAction("Files can't be stored at the moment, so nothing was saved.")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
@@ -81,7 +81,7 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant
 			continue
 		}
 		if d.Files == nil {
-			return nil, RefusedSuggestion("Files can't be attached from here.")
+			return nil, RefusedAction("Files can't be attached from here.")
 		}
 		from, err := uuid.Parse(field.New)
 		if err != nil {
@@ -89,7 +89,7 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant
 		}
 		file, err := d.Q.FileToAttach(ctx, queries.FileToAttachParams{ID: from, Actor: d.Actor})
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, RefusedSuggestion(fmt.Sprintf("%s can no longer be opened, so nothing was saved.", field.NewText))
+			return nil, RefusedAction(fmt.Sprintf("%s can no longer be opened, so nothing was saved.", field.NewText))
 		}
 		if err != nil {
 			return nil, err
@@ -101,7 +101,7 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant
 			attached, err = d.attachCopy(ctx, item, from, field.NewText, file)
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, RefusedSuggestion("You can't add files to this work item.")
+			return nil, RefusedAction("You can't add files to this work item.")
 		}
 		if err != nil {
 			return nil, err
@@ -121,7 +121,7 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant
 
 func (d *Deciding) attachCopy(ctx context.Context, item, from uuid.UUID, name string, file queries.FileToAttachRow) (uuid.UUID, error) {
 	if file.SizeBytes > assistant.MaxCopy {
-		return uuid.Nil, RefusedSuggestion(fmt.Sprintf("%s is too large to attach here.", name))
+		return uuid.Nil, RefusedAction(fmt.Sprintf("%s is too large to attach here.", name))
 	}
 	copied, err := d.Files.Copy(ctx, from, file.SizeBytes, file.Sha256)
 	if err != nil {

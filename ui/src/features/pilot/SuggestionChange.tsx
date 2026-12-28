@@ -1,4 +1,4 @@
-import type { Field, ShownSuggestion } from "@kam/api"
+import type { Field, ShownAction } from "@kam/api"
 import type { ReactNode } from "react"
 import { ChevronRight } from "@kam/ui/icons"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@kam/ui"
@@ -8,7 +8,7 @@ import { Markdown } from "../../shared/editor/Markdown"
 import { dayText } from "../../shared/lib/dates"
 import { PilotFile } from "./PilotFile"
 
-export type Suggestion = ShownSuggestion
+export type Suggestion = ShownAction
 
 const names: Record<string, string> = { state: "Status", parent: "Part of", project: "Move" }
 const label = (name: string) => names[name] ?? name[0].toUpperCase() + name.slice(1)

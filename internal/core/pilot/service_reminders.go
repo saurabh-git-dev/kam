@@ -62,7 +62,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 		names = append(names, p.Name+" ("+p.Key+")")
 		ids = append(ids, p.ID)
 		scope = append(scope, p.Key)
-		if p.Mode == "propose" && p.CanEdit {
+		if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
 			who.Suggests = append(who.Suggests, p.Key)
 		}
 	}
@@ -78,7 +78,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 		if answer.Chat, err = s.Queries.CreateAIChat(ctx, params); err != nil {
 			return answer, err
 		}
-	} else if err := s.Queries.DismissOpenSuggestions(ctx, answer.Chat); err != nil {
+	} else if err := s.Queries.DismissOpenActions(ctx, answer.Chat); err != nil {
 		return answer, err
 	}
 	if err := s.Queries.TouchAIChat(ctx, queries.TouchAIChatParams{ID: answer.Chat, Title: ChatTitle(cmp.Or(turn.Title, turn.Prompt))}); err != nil {
@@ -86,7 +86,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	}
 	a := &Answer{Service: s, Who: who, Chat: answer.Chat, Sources: &Sources{Service: s, Person: app.Person{ID: turn.Person, Name: turn.Name}},
 		Emit: func(any) {}, Outside: s.noOutside(turn.Person)}
-	a.History = []assistant.Message{assistant.Question(turn.Prompt, s.Today(ctx, turn.Person), turn.Name, names, who.Suggests,
+	a.History = []assistant.Message{assistant.Question(turn.Prompt, s.Today(ctx, turn.Person), turn.Name, names, who.Suggests, nil,
 		reminderPlace(turn, scope), nil)}
 	ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
 	defer cancel()

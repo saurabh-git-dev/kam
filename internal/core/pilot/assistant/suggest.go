@@ -55,6 +55,27 @@ type Suggestion struct {
 	Project string
 	Item    pgtype.UUID
 	Fields  []Field
+	// Needs are the earlier suggestions of the same list that this one takes something from, by position. A parent
+	// with no value takes the work item that the first of them creates.
+	Needs []int
+	// Reason is why the person is asked, such as a similar open work item.
+	Reason string
+}
+
+// manyAtOnce is the number of work items above which a change always asks the person first.
+const manyAtOnce = 3
+
+const doHelp = "Do it now instead of showing a card. Only in projects where the context says you may act, and only when the person said exactly what to do and nothing conflicts"
+
+// Kind is the kind of action that the suggestion becomes.
+func (s Suggestion) Kind() string {
+	if !s.Item.Valid {
+		return "create_item"
+	}
+	if !slices.ContainsFunc(s.Fields, func(f Field) bool { return f.Name != "comment" && f.Name != "file" }) {
+		return "comment"
+	}
+	return "update_item"
 }
 
 func Values(item queries.ItemToChangeRow) map[string]string {
@@ -103,6 +124,7 @@ func suggestTools() []Tool {
 	return []Tool{
 		{Name: "suggest_new_items", Description: "Prepare new work items in a project. The person sees them as a card and decides whether to create them. Nothing is saved by this.",
 			Properties: map[string]any{
+				"do":      flag(doHelp),
 				"project": text("Project key, such as ATL"),
 				"items": several("Up to 20 new work items", []string{"title"}, map[string]any{
 					"title":       text("Short and specific, without the project key"),
@@ -115,12 +137,13 @@ func suggestTools() []Tool {
 					"cycle":       text("Name of a cycle"),
 					"start_date":  text("YYYY-MM-DD"),
 					"due_date":    text("YYYY-MM-DD"),
-					"parent":      text("Key of an existing work item in the same project that this is a part of"),
+					"parent":      text("Key of an existing work item in the same project that this is a part of, or \"item N\" for the Nth new work item of this list"),
 					"files":       texts(filesHelp),
 				}),
 			}, Required: []string{"project", "items"}, run: suggestNewItems},
 		{Name: "suggest_changes", Description: "Prepare changes to existing work items, or comments on them. The person sees them as a card and decides whether to save them. Nothing is saved by this. Give only the fields that should change.",
 			Properties: map[string]any{
+				"do": flag(doHelp),
 				"changes": several("Up to 20 work items, each once", []string{"key"}, map[string]any{
 					"key":                text("Work item key, such as ATL-42"),
 					"comment":            text("A comment to add, in Markdown, written as the person. Write @Full Name to mention a project member, who is then notified"),
@@ -391,12 +414,57 @@ func suggestNewItems(ctx context.Context, t Tools, who Caller, raw json.RawMessa
 		return "", err
 	}
 	who.saw(key)
-	who.Suggest(made)
-	return fmt.Sprintf("The person now sees a card with %d new work item(s) to create, change or dismiss. Nothing is saved yet.", len(made)), nil
+	for i, one := range made {
+		similar, err := t.Queries.SimilarOpen(ctx, queries.SimilarOpenParams{Key: key, Title: one.Fields[0].New})
+		if err == nil {
+			made[i].Reason = fmt.Sprintf("%s-%d %q is open and looks the same.", key, similar.Number, similar.Title)
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return "", err
+		}
+	}
+	return who.propose(ctx, raw, made, fmt.Sprintf("The person now sees a card with %d new work item(s) to create, change or dismiss. Nothing is saved yet.", len(made)))
+}
+
+// propose does the changes at once where the person asked exactly for them and the project lets Pilot act, and shows
+// them as cards otherwise. Some always ask first: changes to many work items, and new work much like open work.
+func (c Caller) propose(ctx context.Context, raw json.RawMessage, made []Suggestion, card string) (string, error) {
+	var input struct {
+		Do bool
+	}
+	_ = json.Unmarshal(raw, &input)
+	if !input.Do || c.Do == nil {
+		c.Suggest(made)
+		return card, nil
+	}
+	why := ""
+	for _, one := range made {
+		switch {
+		case !slices.Contains(c.Acts, one.Project):
+			why = one.Project + " does not let you act"
+		case one.Reason != "":
+			why = one.Reason
+		}
+	}
+	if len(made) > manyAtOnce {
+		why = "changes to more than " + strconv.Itoa(manyAtOnce) + " work items at once always ask first"
+	}
+	if why != "" {
+		c.Suggest(made)
+		return card + " It is a card, not done, because " + why, nil
+	}
+	keys, problem, err := c.Do(ctx, made)
+	if err != nil {
+		return "", err
+	}
+	if problem != "" {
+		return "", inputError(problem + " Nothing was done.")
+	}
+	return "Done: " + strings.Join(keys, ", ") + ". The person sees it in the chat and can undo it there.", nil
 }
 
 func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, []Suggestion, error) {
 	var input struct {
+		Do      bool
 		Project string
 		Items   []struct {
 			Title, Description, Parent string
@@ -424,6 +492,7 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 	}
 	made := make([]Suggestion, 0, len(input.Items))
 	for i, item := range input.Items {
+		var needs []int
 		fields, err := func() ([]Field, error) {
 			name, err := title(item.Title)
 			if err != nil {
@@ -458,7 +527,10 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 				}
 				fields = append(fields, members...)
 			}
-			if item.Parent != "" {
+			if earlier, ok := earlierItem(item.Parent, i); ok {
+				needs = []int{earlier}
+				fields = append(fields, Field{Name: "parent", NewText: fmt.Sprintf("new item %d", earlier+1)})
+			} else if item.Parent != "" {
 				parent, err := t.toChange(ctx, who, item.Parent)
 				if err != nil {
 					return nil, err
@@ -474,9 +546,24 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 		if err != nil {
 			return "", nil, about(err, fmt.Sprintf("Item %d", i+1), len(input.Items))
 		}
-		made = append(made, Suggestion{Project: key, Fields: fields})
+		made = append(made, Suggestion{Project: key, Fields: fields, Needs: needs})
 	}
 	return key, made, nil
+}
+
+var itemOfList = regexp.MustCompile(`(?i)^\s*(?:new\s+)?item\s+(\d+)\s*$`)
+
+// earlierItem reads "item N" as the position of an earlier item of the same list.
+func earlierItem(given string, at int) (int, bool) {
+	match := itemOfList.FindStringSubmatch(given)
+	if match == nil {
+		return 0, false
+	}
+	n, err := strconv.Atoi(match[1])
+	if err != nil || n < 1 || n > at {
+		return 0, false
+	}
+	return n - 1, true
 }
 
 func (t Tools) toChange(ctx context.Context, who Caller, name string) (queries.ItemToChangeRow, error) {
@@ -500,6 +587,7 @@ func (t Tools) toChange(ctx context.Context, who Caller, name string) (queries.I
 
 func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (projects []string, made []Suggestion, same []string, err error) {
 	var input struct {
+		Do      bool
 		Changes []struct {
 			Key, Comment    string
 			Title           *string
@@ -640,10 +728,9 @@ func suggestChanges(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 	for _, key := range projects {
 		who.saw(key)
 	}
-	who.Suggest(made)
 	result := fmt.Sprintf("The person now sees a card with changes to %d work item(s) to apply, change or dismiss. Nothing is saved yet.", len(made))
 	if len(same) > 0 {
 		result += " Already up to date, so left out: " + strings.Join(same, ", ") + "."
 	}
-	return result, nil
+	return who.propose(ctx, raw, made, result)
 }

@@ -10,7 +10,7 @@ func TestQuestionDayInZone(t *testing.T) {
 	ask := func(zone string) string {
 		// 20:00 UTC on Monday is already Tuesday in Kolkata.
 		now := time.Date(2026, 12, 14, 20, 0, 0, 0, time.UTC)
-		return string(Question("hi", InZone(now, zone), "Robin", nil, nil, "", nil).Content)
+		return string(Question("hi", InZone(now, zone), "Robin", nil, nil, nil, "", nil).Content)
 	}
 	if got := ask("Asia/Kolkata"); !strings.Contains(got, "Today is Tuesday 2026-12-15 01:30 (Asia/Kolkata)") {
 		t.Fatal(got)

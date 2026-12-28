@@ -287,7 +287,7 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 				history = append(history, assistant.Said(one.Text))
 			}
 			last := taken[len(taken)-1].Text
-			a.History = append(history, assistant.Question(last, s.Today(ctx, person.ID), person.Name, names, nil, place, nil))
+			a.History = append(history, assistant.Question(last, s.Today(ctx, person.ID), person.Name, names, nil, nil, place, nil))
 		}
 	}
 	if err != nil {

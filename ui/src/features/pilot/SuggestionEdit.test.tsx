@@ -1,4 +1,4 @@
-import type { ShownSuggestion } from "@kam/api"
+import type { ShownAction } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { Editor } from "@tiptap/react"
@@ -47,9 +47,12 @@ function open(texts: Record<string, string>) {
     client.setQueryData(projectPeopleOptions("kam", "ATL").queryKey, {
         people: [{ ...person, bot: false, botKey: "", readOnly: "" }],
     } as never)
-    const suggestion: ShownSuggestion = {
+    const suggestion: ShownAction = {
         call: "r1",
         id: "s1",
+        kind: "create_item",
+        direct: false,
+        needs: [],
         item: "",
         new: true,
         project: "ATL",

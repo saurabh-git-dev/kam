@@ -278,7 +278,7 @@ type SaveAISettingsInput struct {
 }
 
 type SetAIProjectInput struct {
-	Mode       *string `json:"mode,omitempty" enum:"off,read,propose"`
+	Mode       *string `json:"mode,omitempty" enum:"off,read,propose,act"`
 	ReadFiles  *bool   `json:"readFiles,omitempty"`
 	ReadCode   *bool   `json:"readCode,omitempty"`
 	ReadSource *bool   `json:"readSource,omitempty"`
@@ -286,16 +286,18 @@ type SetAIProjectInput struct {
 }
 
 type AIProject struct {
-	ID         uuid.UUID `json:"id"`
-	Key        string    `json:"key"`
-	Name       string    `json:"name"`
-	Mode       string    `json:"mode" enum:"off,read,propose"`
-	CanManage  bool      `json:"canManage"`
-	CanEdit    bool      `json:"canEdit"`
-	ReadFiles  bool      `json:"readFiles"`
-	ReadCode   bool      `json:"readCode"`
-	ReadSource bool      `json:"readSource"`
-	InComments bool      `json:"inComments"`
+	ID   uuid.UUID `json:"id"`
+	Key  string    `json:"key"`
+	Name string    `json:"name"`
+	Mode string    `json:"mode" enum:"off,read,propose,act"`
+	// Allowed is the mode that holds, at most the highest one the team allows.
+	Allowed    string `json:"allowed" enum:"off,read,propose,act"`
+	CanManage  bool   `json:"canManage"`
+	CanEdit    bool   `json:"canEdit"`
+	ReadFiles  bool   `json:"readFiles"`
+	ReadCode   bool   `json:"readCode"`
+	ReadSource bool   `json:"readSource"`
+	InComments bool   `json:"inComments"`
 }
 
 type AIStatusAnswer struct {

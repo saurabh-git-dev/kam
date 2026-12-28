@@ -174,7 +174,7 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 		if p.ReadSource {
 			who.Source = append(who.Source, p.Key)
 		}
-		if p.Mode == "propose" && p.CanEdit {
+		if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
 			who.Suggests = append(who.Suggests, p.Key)
 		}
 	}
@@ -194,7 +194,7 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 	}
 	defer a.Outside.Close()
 	place := assistant.InComment(item, r.person.Name) + assistant.PrivateIfRead(others, r.person.Name) + a.Web.Context() + a.Outside.Context()
-	question := assistant.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, who.Suggests, place, nil)
+	question := assistant.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, who.Suggests, nil, place, nil)
 	if !r.created {
 		if a.History, err = r.s.goOnIn(ctx, r.chat, r.person.ID); err != nil {
 			return "", false, err

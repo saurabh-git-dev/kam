@@ -59,6 +59,9 @@ export function ProjectAI({ workspace, projectKey }: { workspace: string; projec
                 disabled={save.isPending}
                 onChange={(e) => save.mutate({ mode: e.target.value as AIProject["mode"] })}
             >
+                <NativeSelectOption value="act">
+                    Read, suggest and make clear changes
+                </NativeSelectOption>
                 <NativeSelectOption value="propose">Read and suggest changes</NativeSelectOption>
                 <NativeSelectOption value="read">Read only</NativeSelectOption>
                 <NativeSelectOption value="off">Off</NativeSelectOption>

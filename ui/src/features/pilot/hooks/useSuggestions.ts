@@ -27,11 +27,19 @@ export function useSuggestions(workspace: string, chat: string, request: string)
             required(row, field) || (changed[row.id + index] ?? !field.optional) ? [index] : [],
         )
     const [problems, setProblems] = useState<Record<string, string>>({})
+    const [offers, setOffers] = useState<Record<string, string>>({})
+    const forget = (ids: string[]) => {
+        const cleared = Object.fromEntries(ids.map((id) => [id, ""]))
+        setProblems((was) => ({ ...was, ...cleared }))
+        setOffers((was) => ({ ...was, ...cleared }))
+    }
     const decide = useMutation({
         ...decideSuggestionsOptions(),
-        onMutate: ({ body: { ids = [] } }) =>
-            setProblems((was) => ({ ...was, ...Object.fromEntries(ids.map((id) => [id, ""])) })),
-        onSuccess: (result) => setProblems((was) => ({ ...was, ...result.problems })),
+        onMutate: ({ body: { ids = [] } }) => forget(ids),
+        onSuccess: (result) => {
+            setProblems((was) => ({ ...was, ...result.problems }))
+            setOffers((was) => ({ ...was, ...result.offers }))
+        },
         // Boards, lists and item names elsewhere may now be out of date.
         onSettled: () => client.invalidateQueries(),
     })
@@ -40,6 +48,8 @@ export function useSuggestions(workspace: string, chat: string, request: string)
         rows,
         ticked,
         problems,
+        offers,
+        forget,
         decide,
         tick: (row: Suggestion, index: number) =>
             setChanged({ ...changed, [row.id + index]: !ticked(row).includes(index) }),
