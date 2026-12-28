@@ -105,9 +105,10 @@ type pilotPlace struct {
 	working         string            // In a direct message, the bot's message that becomes the answer.
 }
 
-// askPilotAI answers a mention the rules could not read. While Pilot works, 👀 is on the person's message, and ✅ or
-// ⚠️ when it is done. A direct message also says it is looking into it, and that message becomes the answer. When
-// Pilot can't start, the rules answer after all, under the reason; when it fails later, their buttons come with it.
+// askPilotAI answers a mention the rules could not read. While Pilot works, 👀 is on the person's message, ⏳ while it
+// waits for an earlier answer there, and ✅ or ⚠️ when it is done. A direct message also says it is looking into it,
+// and that message becomes the answer; one that waits posts nothing. When Pilot can't start, the rules answer after
+// all, under the reason; when it fails later, their buttons come with it.
 func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, at pilotPlace, fallback pilotReply, byRules func(context.Context) (pilotReply, error)) {
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)
 	if err != nil || !person.MayAsk {
@@ -120,18 +121,29 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 	if len(fallback.Blocks) > 1 {
 		from.Fallback = fallback.Blocks[1:]
 	}
-	from.Watching = at.react(ctx, token, "eyes", true) == nil
-	if at.Direct {
-		at.working, err = at.postMessage(ctx, token, icon.Looking.Mark("Looking into it…"), nil)
-		from.Working = at.working
-	} else if !from.Watching {
-		err = at.post(ctx, token, icon.Looking.Mark("Pilot is looking into this…"), nil)
+	place := at.asked(ctx, token)
+	// A message that comes while Pilot answers an earlier one there waits for it: ⏳ says so from the start, and
+	// nothing is posted for it.
+	waits := h.answering(ctx, person, fallback.Ask, place)
+	if waits {
+		from.Watching = at.react(ctx, token, "hourglass_flowing_sand", true) == nil
+	} else {
+		from.Watching = at.react(ctx, token, "eyes", true) == nil
+		if at.Direct {
+			at.working, err = at.postMessage(ctx, token, icon.Looking.Mark("Looking into it…"), nil)
+			from.Working = at.working
+		} else if !from.Watching {
+			err = at.post(ctx, token, icon.Looking.Mark("Pilot is looking into this…"), nil)
+		}
+		if err != nil {
+			log.Printf("The Slack bot could not say Pilot AI is working: %v", err)
+		}
 	}
+	ask, err := h.ask(ctx, person, fallback.Ask, from, place)
 	if err != nil {
-		log.Printf("The Slack bot could not say Pilot AI is working: %v", err)
-	}
-	ask, err := h.ask(ctx, person, fallback.Ask, from, at.asked(ctx, token))
-	if err != nil {
+		if waits {
+			_ = at.react(ctx, token, "hourglass_flowing_sand", false)
+		}
 		refusal, refused := errors.AsType[assistant.Refusal](err)
 		if !refused {
 			log.Printf("Pilot AI could not start an answer to a Slack mention: %v", err)

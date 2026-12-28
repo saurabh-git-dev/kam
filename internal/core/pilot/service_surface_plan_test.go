@@ -22,6 +22,13 @@ func TestStepLine(t *testing.T) {
 			"TST-3 · Login page", "Comment: “It works” · 1 more option in " + product.Name},
 		{"comment", "TST-3", "Login page", []assistant.Field{{Name: "comment", New: "It works\nnow, on every browser that we checked this week and the one before."}},
 			"TST-3 · Login page", "Comment: “It works now, on every browser that we checked this week an…”"},
+		// One owner in place of another is one change; one added or taken away says which.
+		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "assignee", Old: "max", OldText: "Max Member"}, {Name: "assignee", New: "nora", NewText: "Nora Shah"}},
+			"TST-3 · Login page", "Assignee: Max Member → Nora Shah"},
+		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "assignee", New: "nora", NewText: "Nora Shah"}}, "TST-3 · Login page", "Assignee: + Nora Shah"},
+		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "assignee", Old: "max", OldText: "Max Member"}}, "TST-3 · Login page", "Assignee: − Max Member"},
+		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "label", Old: "a", OldText: "Bug"}, {Name: "label", Old: "b", OldText: "UI"}, {Name: "label", New: "c", NewText: "Docs"}},
+			"TST-3 · Login page", "Label: − Bug · Label: − UI · Label: + Docs"},
 	} {
 		line, details := stepLine(c.kind, "Test work", c.item, c.title, c.fields)
 		if line != c.line || details != c.details {

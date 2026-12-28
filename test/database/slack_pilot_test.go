@@ -188,20 +188,30 @@ func TestSlackPilotMessages(t *testing.T) {
 	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	defer allOpen(t, &s)
 	var modelCalls int
-	modelFails, remindHere, offered := false, "", ""
+	modelFails, remindHere, offered, silent := false, "", "", false
+	// hold, when set, keeps the model's answers until it is closed.
+	var hold chan struct{}
 	var lastModelBody string
 	s.AIHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		body, kind := `{"id":"claude-opus-5-5","type":"model"}`, "application/json"
 		if req.Method == http.MethodPost {
 			callsLock.Lock()
 			modelCalls++
-			fails, tool, choices := modelFails, remindHere, offered
-			remindHere, offered = "", ""
+			fails, tool, choices, quiet, held := modelFails, remindHere, offered, silent, hold
+			remindHere, offered, silent = "", "", choices != ""
 			raw, _ := io.ReadAll(req.Body)
 			lastModelBody = string(raw)
 			callsLock.Unlock()
+			if held != nil {
+				<-held
+			}
+			if quiet {
+				body = scripted("end_turn")
+				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+			}
 			if choices != "" {
-				body = scripted("tool_use", block{"tool", "offer_choices", choices})
+				// The question comes with the choices, and nothing follows them.
+				body = scripted("tool_use", block{"text", "Which way should it reach you?", ""}, block{"tool", "offer_choices", choices})
 				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 			}
 			if tool != "" {
@@ -423,8 +433,33 @@ func TestSlackPilotMessages(t *testing.T) {
 	if comments() != "0" {
 		t.Fatal("undo must remove the comment")
 	}
+	var ownComment call
 	for range 2 {
-		say("UOWNER", "https://kam.example.test/projects/TST?item="+query("SELECT id::text FROM work_items WHERE number=3")+" the draft is ready", "Added your comment to TST-3")
+		ownComment = say("UOWNER", "https://kam.example.test/projects/TST?item="+query("SELECT id::text FROM work_items WHERE number=3")+" the draft is ready", "Added your comment to TST-3")
+	}
+	// Edit under the saved comment opens a form with that comment's text, not the item's form, and saves it as the
+	// comment's next text. Someone else's press finds no comment of theirs.
+	form := click("UOWNER", ownComment, "Edit", `"callback_id":"pilot_edit_comment"`, "the draft is ready")
+	if form.path != "/api/views.open" || strings.Contains(form.raw, "Edit work item") {
+		t.Fatalf("Edit did not open the comment's form: %s", form.raw)
+	}
+	click("UVIEWER", ownComment, "Edit", "you can no longer edit it")
+	edited := func(view, text string) string {
+		t.Helper()
+		submission, _ := json.Marshal(map[string]any{"type": "view_submission", "team": map[string]any{"id": "T123"}, "user": map[string]any{"id": "UOWNER"},
+			"view": map[string]any{"id": view, "callback_id": "pilot_edit_comment", "private_metadata": form.body["view"].(map[string]any)["private_metadata"],
+				"state": map[string]any{"values": map[string]any{"comment": map[string]any{"comment": map[string]any{"rich_text_value": map[string]any{"type": "rich_text",
+					"elements": []any{map[string]any{"type": "rich_text_section", "elements": []any{map[string]any{"type": "text", "text": text}}}}}}}}}}})
+		if code := request("interactions", url.Values{"payload": {string(submission)}}.Encode()); code != 200 {
+			t.Fatalf("the edited comment was refused: %d", code)
+		}
+		return query("SELECT body FROM item_comments ORDER BY id DESC LIMIT 1")
+	}
+	if body := edited("V900", "the draft is ready for review"); body != "the draft is ready for review" {
+		t.Fatalf("the comment was not edited: %q", body)
+	}
+	if versions := query("SELECT count(*)::text FROM item_text_versions WHERE comment_id=(SELECT max(id) FROM item_comments)"); versions != "2" {
+		t.Fatalf("the edit is not the comment's next version: %s", versions)
 	}
 	say("UOWNER", "TST-2 the password is hunter22", "password or key")
 	if comments() != "2" {
@@ -454,7 +489,10 @@ func TestSlackPilotMessages(t *testing.T) {
 	if found := say("UOUTSIDER", "search export button", "No work items match"); strings.Contains(found.raw, "Safari") {
 		t.Fatal("an outsider found private work")
 	}
-	say("UNOBODY", "mark TST-1 as done", "Connect kam account")
+	// The prompt to connect says it once: the message, and one button under it.
+	if prompt := say("UNOBODY", "mark TST-1 as done", "Connect your kam account", `"Connect account"`); strings.Contains(prompt.raw, "Connect kam account") || strings.Count(prompt.raw, `"type":"button"`) != 1 || !strings.Contains(prompt.raw, "pilot_connect") {
+		t.Fatalf("the connect prompt says it twice: %s", prompt.raw)
+	}
 	click("UVIEWER", offer, "Apply", "unavailable")
 	if history() != before {
 		t.Fatal("someone without access changed a work item")
@@ -615,6 +653,12 @@ func TestSlackPilotMessages(t *testing.T) {
 	postFails = false
 	events--
 	say("UOWNER", "create a task to retry", "Create this task?")
+	// A reply that was sent is recorded with it: Slack's retry of the same event gets no second answer.
+	events--
+	calls = nil
+	if code := send("UOWNER", "create a task to retry"); code != 200 || len(calls) != 0 {
+		t.Fatalf("one message was answered twice: %d %v", code, calls)
+	}
 
 	calls = nil
 	// Thanks needs no reply, only a reaction on the message, which the rules pick without AI.
@@ -1021,6 +1065,66 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if got := query("SELECT count(*)::text FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id WHERE c.surface='slack' AND c.place_key='D123'"); got != "4" {
 		t.Fatalf("the direct message did not go on in its session: %s messages", got)
 	}
+	// A direct message that comes while Pilot still answers the one before waits: ⏳ takes the place of 👀, and it posts
+	// no message of its own that Pilot is looking into it.
+	callsLock.Lock()
+	hold, calls = make(chan struct{}), nil
+	callsBefore := modelCalls
+	callsLock.Unlock()
+	send("UOWNER", "how do our releases usually go out these days")
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		callsLock.Lock()
+		started := modelCalls > callsBefore
+		callsLock.Unlock()
+		if started {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the first direct message was not answered")
+		}
+	}
+	callsLock.Lock()
+	calls = nil
+	callsLock.Unlock()
+	send("UOWNER", "and when is the next one")
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		callsLock.Lock()
+		got := slices.Clone(calls)
+		callsLock.Unlock()
+		var waits, looks bool
+		for _, c := range got {
+			waits = waits || c.path == "/api/reactions.add" && strings.Contains(c.raw, "hourglass_flowing_sand")
+			looks = looks || c.path == "/api/chat.postMessage"
+		}
+		if waits && !looks {
+			break
+		}
+		if looks || time.Now().After(deadline) {
+			close(hold)
+			t.Fatalf("a waiting direct message is not marked ⏳, or says Pilot is looking into it: %v", got)
+		}
+	}
+	callsLock.Lock()
+	close(hold)
+	hold = nil
+	callsLock.Unlock()
+	// Both are answered, the waiting one after the first.
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		callsLock.Lock()
+		done := 0
+		for _, c := range calls {
+			if c.path == "/api/reactions.add" && strings.Contains(c.raw, "white_check_mark") {
+				done++
+			}
+		}
+		callsLock.Unlock()
+		if done == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the waiting direct message was not answered: %d answers", done)
+		}
+	}
 	if got := query("SELECT count(*)::text FROM pilot_sessions WHERE surface='slack' AND place_key=$1", "C123/"+askedIn); got != "1" {
 		t.Fatalf("the mention's session is not named by its thread: %s", got)
 	}
@@ -1048,7 +1152,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	// "Remind us in this thread" posts the reminder there for everyone: Pilot says so, and the bot gives the place.
 	callsLock.Lock()
 	modelFails = false
-	remindHere = `{"kind":"note","title":"Release check","body":"Check the release","schedule":{"kind":"once","at":"2030-01-10T09:00"},"post_here":true,"in_thread":true,"mention":["Alex Guest"]}`
+	remindHere = `{"kind":"note","title":"Release check","body":"Check the release","schedule":{"kind":"once","at":"2030-01-10T09:00"},"post_here":true,"in_thread":true,"mention":["Alex Guest"],"text_says_more":false}`
 	callsLock.Unlock()
 	thread = "1700000500.000001"
 	replies = `{"ok":true,"messages":[]}`
@@ -1110,6 +1214,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	// Under Pilot's answer, buttons change the reminder at once, and only for the person whose it is.
 	if !strings.Contains(madeAnswer.raw, "Change time") || !strings.Contains(madeAnswer.raw, "To me directly") {
 		t.Fatalf("the answer has no buttons for the reminder: %s", madeAnswer.raw)
+	}
+	// Pilot said its text only repeats the reminder, so the answer is the reminder alone.
+	if strings.Contains(madeAnswer.raw, "Releases go out on Thursdays") {
+		t.Fatalf("the answer repeats the reminder in words: %s", madeAnswer.raw)
 	}
 	if strings.Contains(madeAnswer.raw, "Share in channel") {
 		t.Fatalf("an answer that only confirms a reminder offers to share it: %s", madeAnswer.raw)
@@ -1176,7 +1284,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	callsLock.Unlock()
 	say("UOWNER", "remind me by email to file the expenses", `"name":"eyes"`)
 	question := answered(`"name":"white_check_mark"`)[1]
-	if !strings.Contains(question.raw, "Send it by Slack") || strings.Contains(question.raw, "Share in channel") {
+	if !strings.Contains(question.raw, "Send it by Slack") || !strings.Contains(question.raw, "Which way should it reach you?") || strings.Contains(question.raw, "Share in channel") {
 		t.Fatalf("the answer has no choices, or offers to share a question: %s", question.raw)
 	}
 	chats := query("SELECT count(*)::text FROM pilot_sessions WHERE person_id=$1", owner)

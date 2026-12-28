@@ -108,6 +108,22 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 	}, nil
 }
 
+// Answering says whether an answer runs now in the person's session at the message's place.
+func (s Service) Answering(ctx context.Context, message asked.Message) (bool, error) {
+	session := message.Session
+	if session == uuid.Nil {
+		var err error
+		session, err = s.Queries.SessionAt(ctx, queries.SessionAtParams{Actor: message.Asker.ID, Surface: message.Surface, PlaceKey: message.PlaceKey, Ongoing: message.Ongoing})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+	}
+	return s.Queries.SessionAnswering(ctx, queries.SessionAnsweringParams{ID: session, Actor: message.Asker.ID})
+}
+
 // Waiting and taken are the marks a surface shows on a message that waits for an earlier answer, and once an answer
 // takes it.
 const (
@@ -214,7 +230,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 	if err == nil {
 		defer a.Outside.Close()
 		err = a.Once(ctx, session.Surface)
-		answer.Text = a.Final
+		answer.Text = shownText(session.Surface, a.Final, a.Calls)
 	}
 	late, done := after()
 	defer done()
@@ -372,9 +388,10 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 		projects = slices.DeleteFunc(projects, func(p queries.AIProjectsRow) bool { return !slices.Contains(session.Scope, p.ID) })
 	}
 	AllowProjects(&who, projects)
+	LeaveOutArchived(&who, projects)
 	var names []string
 	for _, p := range projects {
-		if p.Mode != "off" {
+		if p.Mode != "off" && !p.Archived {
 			names = append(names, p.Name+" ("+p.Key+")")
 		}
 		// Changes are shown as a plan with buttons, so only a place with buttons gets them.

@@ -38,7 +38,6 @@ func (h Hub) slackConnectMessage(account slackAccount) (string, []support.H, err
 	text := "Connect your " + product.Name + " account to use " + product.Name + " in Slack."
 	return text, []support.H{
 		{"type": "section", "text": kit.Plain(text)},
-		{"type": "section", "text": support.H{"type": "mrkdwn", "text": "<" + link + "|Connect " + product.Name + " account>"},
-			"accessory": support.H{"type": "button", "action_id": "pilot_connect", "text": kit.Plain("Connect"), "url": link}},
+		{"type": "actions", "elements": []support.H{{"type": "button", "action_id": "pilot_connect", "text": kit.Plain("Connect account"), "url": link}}},
 	}, nil
 }

@@ -53,8 +53,9 @@ func planMessage(base string, session uuid.UUID, decided assistant.Decided, pres
 }
 
 // planBlocks are the steps of an answer's plan, with a note under them when the press on a step did nothing. Without
-// buttons, where Slack can't send their presses, the open steps are plain lines.
-func planBlocks(base string, session uuid.UUID, decided assistant.Decided, pressed uuid.UUID, buttons bool, now time.Time) []support.H {
+// buttons, where Slack can't send their presses, the open steps are plain lines. The buttons that follow up on what
+// was done, such as Move to Todo, come in the same row as Undo.
+func planBlocks(base string, session uuid.UUID, decided assistant.Decided, pressed uuid.UUID, buttons bool, now time.Time, follow ...support.H) []support.H {
 	until := lasts(now, answerLife)
 	value := func(step uuid.UUID, all []uuid.UUID) string {
 		raw, _ := json.Marshal(planValue{Session: session, Step: step, Until: until, All: all}) // Plain fields always marshal.
@@ -124,7 +125,7 @@ func planBlocks(base string, session uuid.UUID, decided assistant.Decided, press
 	flush()
 	switch {
 	case !buttons:
-	case open != uuid.Nil || len(done) > 0:
+	case open != uuid.Nil || len(done) > 0 || len(follow) > 0:
 		var elements []support.H
 		if open != uuid.Nil {
 			elements = append(elements, Button(planAction+":apply", value(open, nil), "Apply"), Button(planAction+":dismiss", value(open, nil), "Dismiss"))
@@ -134,6 +135,7 @@ func planBlocks(base string, session uuid.UUID, decided assistant.Decided, press
 		} else if len(done) > 1 {
 			elements = append(elements, Button(planAction+":undo_all", value(done[0], done), "Undo all"))
 		}
+		elements = append(elements, follow...)
 		blocks = append(blocks, support.H{"type": "actions", "elements": elements})
 	}
 	if decided.Problem != "" {

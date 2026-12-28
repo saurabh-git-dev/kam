@@ -19,3 +19,7 @@ ON CONFLICT(team_id,channel_id,thread_ts,item_id) DO UPDATE SET updates_by=coale
 INSERT INTO slack_files(item_id,comment_id,actor,file_id)
 SELECT sqlc.arg(item_id)::uuid,sqlc.narg(comment_id)::bigint,sqlc.arg(actor)::uuid,f
 FROM unnest(sqlc.arg(files)::text[]) f;
+
+-- name: ReleaseSlackItemAction :exec
+-- An event whose answer Slack refused is taken back, so that Slack's retry answers it.
+DELETE FROM slack_item_action_receipts WHERE team_id=$1 AND view_id=$2;

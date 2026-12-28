@@ -1,6 +1,7 @@
 package pilot
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -80,6 +81,8 @@ type Answer struct {
 	Thoughts bool
 	Emit     func(any)
 	Final    string
+	// Calls are the tools the model called in this answer.
+	Calls []assistant.Call
 	// Did hears of what the tools did, for a surface's buttons.
 	Did func(asked.Action)
 	// Offer hears of the answers Pilot offered the person to choose from.
@@ -121,6 +124,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		return lookups >= mayLook || mayRead > 0 && read >= mayRead
 	}
 	text := written{gap: "\n\n"}
+	var question string
 	for round := 0; ; round++ {
 		if round > 0 {
 			if err := a.Asking.Within(ctx); err != nil {
@@ -155,7 +159,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		}
 		// After lookups or changes, an answer may end without words: what it did is all there is to show.
 		if errors.Is(err, assistant.ErrNothing) && round > 0 && ctx.Err() == nil {
-			a.Final = strings.TrimSpace(text.said)
+			a.Final = cmp.Or(strings.TrimSpace(text.said), question)
 			return "", nil
 		}
 		if err != nil {
@@ -185,9 +189,14 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			continue
 		}
 		if len(reply.Calls) == 0 {
-			a.Final = strings.TrimSpace(text.said + text.gap + reply.Final)
+			a.Final = cmp.Or(strings.TrimSpace(text.said+text.gap+reply.Final), question)
 			return "", a.save(ctx, nil, nil, spoken)
 		}
+		// The question that comes with its choices is the answer when nothing follows them.
+		if slices.ContainsFunc(reply.Calls, func(call assistant.Call) bool { return call.Name == "offer_choices" }) {
+			question = strings.TrimSpace(reply.Final)
+		}
+		a.Calls = append(a.Calls, reply.Calls...)
 		if text.gap == "" {
 			// The rest of that text came with these lookups, and only the text after them is the answer.
 			text = written{gap: "\n\n", more: text.more}

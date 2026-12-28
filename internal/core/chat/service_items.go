@@ -341,6 +341,20 @@ func (c chatCore) OwnChanges(ctx context.Context, tx pgx.Tx, person uuid.UUID, k
 	return changes, err
 }
 
+func (c chatCore) OwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64) (string, error) {
+	return c.queries(tx).OwnCommentText(ctx, queries.OwnCommentTextParams{ID: comment, ItemID: item, Actor: person, ProjectKey: key})
+}
+
+func (c chatCore) EditOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64, body string) error {
+	if !items.ValidComment(body) {
+		return pgx.ErrNoRows
+	}
+	if _, err := c.OwnComment(ctx, tx, person, key, item, comment); err != nil {
+		return err
+	}
+	return items.EditComment(ctx, c.db(tx), item, items.EditCommentParams{ID: comment, Body: body}, person)
+}
+
 func (c chatCore) DeleteOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64) error {
 	_, err := pilot.DeleteOwnComment(ctx, c.db(tx), pilot.DeleteOwnCommentParams{ID: comment, ProjectKey: key, ItemID: item, Actor: person})
 	return err

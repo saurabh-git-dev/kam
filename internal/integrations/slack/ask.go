@@ -45,8 +45,8 @@ type askOrigin struct {
 	Member  string `json:"member,omitempty"` // The person who asked.
 	Message string `json:"message,omitempty"`
 	Direct  bool   `json:"direct,omitempty"`
-	// Working is the bot's message in a direct message that becomes the answer, and Watching says 👀 is on the
-	// person's message.
+	// Working is the bot's message in a direct message that becomes the answer, and Watching says the bot's mark, 👀
+	// or ⏳, is on the person's message.
 	Working  string `json:"working,omitempty"`
 	Watching bool   `json:"watching,omitempty"`
 	// Private says that the person who asked is the only one who sees the answer among others.
@@ -105,6 +105,16 @@ func (h Hub) ask(ctx context.Context, person assistant.Asker, text string, from 
 		}
 	}
 	return h.core.Assistant().Ask(ctx, message)
+}
+
+// answering says whether Pilot answers an earlier message at the place now, so this one will wait. As it only
+// chooses the first mark, a failure reads as not.
+func (h Hub) answering(ctx context.Context, person assistant.Asker, text string, at askedAt) bool {
+	busy, err := h.core.Assistant().Answering(ctx, assistant.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing})
+	if err != nil {
+		log.Printf("The Slack bot could not tell whether Pilot answers there: %v", err)
+	}
+	return busy
 }
 
 func postAnswer(p *provider.Plug) func(ctx context.Context, post assistant.Post) (json.RawMessage, error) {

@@ -59,7 +59,11 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 			continue
 		}
 		who.Projects = append(who.Projects, p.Key)
-		names = append(names, p.Name+" ("+p.Key+")")
+		if p.Archived {
+			who.Archived = append(who.Archived, p.Key)
+		} else {
+			names = append(names, p.Name+" ("+p.Key+")")
+		}
 		ids = append(ids, p.ID)
 		scope = append(scope, p.Key)
 		if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {

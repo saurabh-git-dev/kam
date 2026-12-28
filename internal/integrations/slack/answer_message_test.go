@@ -77,6 +77,15 @@ func TestAnswerShowsItems(t *testing.T) {
 	if strings.Count(string(raw), `"Details"`) != 2 || strings.Count(string(raw), `"Edit"`) != 2 || strings.Contains(string(raw), "Comment") {
 		t.Errorf("each row should have Details and Edit: %s", raw)
 	}
+	// The count is said once: Pilot's line when it wrote one, the count only when it wrote none.
+	if strings.Contains(string(raw), "7 work items") {
+		t.Errorf("the count is said twice: %s", raw)
+	}
+	view.Answer.Text = ""
+	_, blocks = h.answerMessage(view, true, time.Now())
+	if raw, _ = json.Marshal(blocks); !strings.Contains(string(raw), "7 work items") {
+		t.Errorf("without Pilot's line the count should stand above the rows: %s", raw)
+	}
 	view.Kept, view.Cards = answerKept{Items: []string{"PCK-2"}, Total: 1}, []chat.Card{card(2, "Made by Claude")}
 	_, blocks = h.answerMessage(view, true, time.Now())
 	if raw, _ = json.Marshal(blocks); !strings.Contains(string(raw), "Comment") || strings.Contains(string(raw), "more.") {
@@ -93,5 +102,16 @@ func TestMoveToTodo(t *testing.T) {
 	raw, _ := json.Marshal(blocks)
 	if !strings.Contains(string(raw), `"Move to Todo"`) || !strings.Contains(string(raw), `\"k\":\"PCK-17\"`) || !strings.Contains(string(raw), `"Undo"`) {
 		t.Errorf("the new item should offer Move to Todo beside Undo: %s", raw)
+	}
+	// They are one row: Undo, then Move to Todo.
+	var rows []string
+	for _, block := range blocks {
+		if block["type"] == "actions" {
+			one, _ := json.Marshal(block)
+			rows = append(rows, string(one))
+		}
+	}
+	if len(rows) != 1 || strings.Index(rows[0], `"Undo"`) > strings.Index(rows[0], `"Move to Todo"`) {
+		t.Errorf("Undo and Move to Todo should be one row, in that order: %v", rows)
 	}
 }

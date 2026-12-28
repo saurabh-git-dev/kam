@@ -83,6 +83,17 @@ func stepLine(kind, project, item, title string, fields []assistant.Field) (stri
 	offered := 0
 	// A step that is only what Pilot offers shows it, as the step is the offer.
 	whole := !slices.ContainsFunc(fields, func(f assistant.Field) bool { return !f.Optional })
+	// An owner or a label put in place of the only one taken away reads as one change.
+	added, removed := map[string]int{}, map[string][]assistant.Field{}
+	for _, field := range fields {
+		switch {
+		case !field.Several() || field.Optional && !whole:
+		case field.New != "":
+			added[field.Name]++
+		default:
+			removed[field.Name] = append(removed[field.Name], field)
+		}
+	}
 	for _, field := range fields {
 		if field.Optional && !whole {
 			offered++
@@ -98,6 +109,18 @@ func stepLine(kind, project, item, title string, fields []assistant.Field) (stri
 			details = append(details, name+": “"+now+"”")
 		case field.File != nil:
 			details = append(details, "File: "+now)
+		case field.Several():
+			gone := removed[field.Name]
+			swapped := len(gone) == 1 && added[field.Name] == 1
+			switch {
+			case swapped && field.New == "":
+			case swapped:
+				details = append(details, name+": "+shown(gone[0].OldText, gone[0].Old)+" → "+now)
+			case field.New != "":
+				details = append(details, name+": + "+now)
+			default:
+				details = append(details, name+": − "+shown(field.OldText, field.Old))
+			}
 		case field.Old == "" || kind == "create_item":
 			details = append(details, name+": "+now)
 		default:
@@ -168,10 +191,11 @@ func (s Service) Shown(ctx context.Context, person, session uuid.UUID, number in
 		return asked.Post{}, err
 	}
 	rows = slices.DeleteFunc(rows, func(row queries.AIMessagesRow) bool { return row.RequestID == nil || *row.RequestID != number })
-	asking, text, err := answerOf(rows)
+	asking, text, calls, err := answerOf(rows)
 	if err != nil {
 		return asked.Post{}, err
 	}
+	text = shownText(about.Surface, text, calls)
 	answer := asked.Answer{Session: session, Number: number, Asked: asking, Text: text}
 	if answer.Plan, err = s.Plan(ctx, person, number); err != nil {
 		return asked.Post{}, err
@@ -179,15 +203,16 @@ func (s Service) Shown(ctx context.Context, person, session uuid.UUID, number in
 	return asked.Post{Session: session, Person: person, Delivered: delivered, Answer: answer}, nil
 }
 
-// answerOf is what the person asked in these messages, and the text of the last answer, as they read them in kam.
-func answerOf(rows []queries.AIMessagesRow) (asking, text string, err error) {
+// answerOf is what the person asked in these messages, and the text of the last answer, as they read them in kam,
+// with the tools it called.
+func answerOf(rows []queries.AIMessagesRow) (asking, text string, calls []assistant.Call, err error) {
 	messages, endings, times := make([]assistant.Message, len(rows)), make([]string, len(rows)), make([]time.Time, len(rows))
 	for i, row := range rows {
 		messages[i], endings[i], times[i] = assistant.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time
 	}
 	entries, err := assistant.Show(messages, endings, times)
 	if err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
 	var asked []string
 	for _, entry := range entries {
@@ -204,5 +229,14 @@ func answerOf(rows []queries.AIMessagesRow) (asking, text string, err error) {
 			text = strings.Join(parts, "\n\n")
 		}
 	}
-	return strings.Join(asked, "\n\n"), text, nil
+	return strings.Join(asked, "\n\n"), text, assistant.CallsIn(messages), nil
+}
+
+// shownText is the text of an answer as a place outside kam shows it. Where its steps and reminders come with their
+// own buttons, a text that only repeats them is left out. kam's own chat shows the session itself, with its text.
+func shownText(surface, text string, calls []assistant.Call) string {
+	if place, ok := asked.Lookup(surface); ok && place.Post != nil && place.Shows.Buttons && assistant.OnlyRepeats(calls) {
+		return ""
+	}
+	return text
 }

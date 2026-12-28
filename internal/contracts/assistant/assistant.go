@@ -26,6 +26,10 @@ type Service interface {
 	// long, and posts the answer through the surface's Post. While an answer runs there, the message waits for the
 	// next one, and the func does nothing.
 	Ask(ctx context.Context, message Message) (func(context.Context), error)
+	// Answering says whether an answer runs now in the person's session at the message's place, so that the place
+	// can show at once that the message will wait. It is only a hint: when that answer ends first, the message is
+	// taken up as any other, and Mark says so.
+	Answering(ctx context.Context, message Message) (bool, error)
 	// RunAgain answers the messages that were held in one of the person's sessions, as Ask does. Remove takes them
 	// away. Both are pgx.ErrNoRows when none are held there.
 	RunAgain(ctx context.Context, person, session uuid.UUID) (func(context.Context), error)

@@ -80,6 +80,11 @@ func memoryClosed(who Caller) error {
 	return nil
 }
 
+// MemoryRules say how the memories in the context govern what Pilot does and how it answers, in every place.
+const MemoryRules = "They are the person's standing wishes, in every place:\n" +
+	"- A memory that asks you to confirm first, such as \"always ask before changing anything\", comes before every rule that lets you act at once: prepare the change as a card and leave do out. A narrower one, such as \"ask before creating items\", applies only to what it names.\n" +
+	"- A memory about the form of answers, such as lists, tables or detail, decides the form when the message asks for none. A form the message asks for wins over it, and the short default applies only when neither names one. Text that would only repeat the steps stays left out all the same: the steps are the answer.\n"
+
 // MemoryLines are memories as the model reads them, with their IDs.
 func MemoryLines(rows []queries.MemoriesRow) string {
 	var out strings.Builder

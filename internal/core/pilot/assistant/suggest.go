@@ -68,7 +68,7 @@ const manyAtOnce = 3
 // cardShows keeps the answer from saying again what the card under it shows.
 const cardShows = " The card shows every detail, says that nothing is saved yet and has its own buttons. Write nothing about it in your answer: not what it holds, not that you prepared it, not why it waits for them, not that you found nothing similar, and not where or how to apply it. Add one short sentence only for what the card can't show, such as work that looks the same."
 
-const doHelp = "Do it now instead of showing a card. Only in projects where the context says you may act, and only when the person said exactly what to do and nothing conflicts"
+const doHelp = "Do it now instead of showing a card. Only in projects where the context says you may act, and only when the person said exactly what to do and nothing conflicts, or reported how the work goes: then their words are the comment, and what you add goes in optional"
 
 // Kind is the kind of action that the suggestion becomes.
 func (s Suggestion) Kind() string {

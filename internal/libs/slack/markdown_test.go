@@ -184,3 +184,35 @@ func FuzzSlackMarkdown(f *testing.F) {
 		check(Description(text))
 	})
 }
+
+// An answer keeps the form Pilot wrote: a table as Slack's own while it fits, else a list, a checklist with boxes,
+// headings in bold and lists within lists.
+func TestAnswerBlocks(t *testing.T) {
+	kinds := func(blocks []support.H) string {
+		var out []string
+		for _, block := range blocks {
+			out = append(out, block["type"].(string))
+		}
+		return strings.Join(out, " ")
+	}
+	table := func(columns, rows int) string {
+		line := func(cell string) string { return "|" + strings.Repeat(" "+cell+" |", columns) + "\n" }
+		return line("Name") + line("---") + strings.Repeat(line("x"), rows)
+	}
+	if got := kinds(AnswerBlocks("Two items:\n\n" + table(3, 2) + "\nThat is all.")); got != "rich_text data_table rich_text" {
+		t.Errorf("a table that fits: %s", got)
+	}
+	for name, text := range map[string]string{"wide": table(slackTableColumns+1, 2), "long": table(2, slackTableRows+1)} {
+		blocks := AnswerBlocks(text)
+		encoded, _ := json.Marshal(blocks)
+		if kinds(blocks) != "rich_text" || !strings.Contains(string(encoded), "rich_text_list") || strings.Contains(string(encoded), "|") {
+			t.Errorf("a %s table is not a list: %s", name, encoded)
+		}
+	}
+	encoded, _ := json.Marshal(AnswerBlocks("## Next steps\n\n- [ ] Ship it\n- [x] Test it\n\n- Safari\n  - On iOS"))
+	for _, want := range []string{`"style":{"bold":true},"text":"Next steps"`, `"text":"☐ Ship it"`, `"text":"☑ Test it"`, `"indent":1`} {
+		if !strings.Contains(string(encoded), want) {
+			t.Errorf("misses %s: %s", want, encoded)
+		}
+	}
+}

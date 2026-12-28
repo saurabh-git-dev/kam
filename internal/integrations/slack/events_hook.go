@@ -125,13 +125,11 @@ func (h handlers) Events(c *gin.Context) {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	// A confirmation must never describe something that was not stored, so saved work is committed before it is sent.
-	// Other replies are sent first, so Slack's retry gets another chance to show them.
-	if reply.Saved || reply.Text == "" {
-		if err := tx.Commit(ctx); err != nil {
-			h.web.Problem(c, http.StatusServiceUnavailable, "")
-			return
-		}
+	// The event is recorded with what it saved before anything is sent: a confirmation never describes what was not
+	// stored, and a retry of an event that Slack got no answer for in time never answers the message again.
+	if err := tx.Commit(ctx); err != nil {
+		h.web.Problem(c, http.StatusServiceUnavailable, "")
+		return
 	}
 	if reply.Text == "" {
 		if reply.React != "" {
@@ -143,12 +141,8 @@ func (h handlers) Events(c *gin.Context) {
 		c.Status(http.StatusOK)
 		return
 	}
-	// Pilot AI answers once: the event is recorded first, so Slack's retry doesn't ask again.
+	// Pilot AI answers once too, and when it can't start, the rules answer in its place, not beside it.
 	if reply.Ask != "" {
-		if err := tx.Commit(ctx); err != nil {
-			h.web.Problem(c, http.StatusServiceUnavailable, "")
-			return
-		}
 		at := pilotPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct, People: reply.People}
 		if MessageTS.MatchString(event.Thread) {
 			at.Thread = event.Thread
@@ -199,10 +193,11 @@ func (h handlers) Events(c *gin.Context) {
 			return
 		}
 		log.Printf("The Slack bot could not send its answer to %s: %v", envelope.EventID, err)
-		h.web.Problem(c, http.StatusServiceUnavailable, "")
-		return
-	}
-	if err := tx.Commit(ctx); err != nil {
+		// Nothing was saved, so Slack's retry may answer instead.
+		release := queries.ReleaseSlackItemActionParams{TeamID: settings.TeamID, ViewID: envelope.EventID}
+		if err := h.store.ReleaseSlackItemAction(context.WithoutCancel(ctx), release); err != nil {
+			log.Printf("The Slack bot could not take back the event %s: %v", envelope.EventID, err)
+		}
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}

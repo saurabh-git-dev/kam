@@ -323,3 +323,11 @@ WHERE p.id=sqlc.arg(person_id)::uuid AND p.active;
 
 -- name: WorkspaceLogo :one
 SELECT image FROM workspace_logos WHERE name=sqlc.arg(name)::text;
+
+-- name: OwnCommentText :one
+-- A comment of the person on the item, while they may still write comments in its project. With a change it is locked
+-- until the transaction ends.
+SELECT c.body FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
+ AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write')
+FOR UPDATE OF c;

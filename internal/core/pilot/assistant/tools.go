@@ -39,6 +39,9 @@ const (
 type Caller struct {
 	Person   uuid.UUID
 	Projects []string
+	// Archived are those of Projects that are archived, which Pilot leaves out of what it searches and lists. Work in
+	// one that is named by its key is still read, and says that it is archived.
+	Archived []string
 	Seen     func(project string)
 	Suggests []string
 	// Shared means that others read the answer. Hidden are then the projects that this person can read and some readers of the
@@ -107,6 +110,17 @@ type Here struct {
 }
 
 func (c Caller) allows(key string) bool { return slices.Contains(c.Projects, key) }
+
+// listed says whether a project's work shows in searches and lists.
+func (c Caller) listed(key string) bool { return c.allows(key) && !slices.Contains(c.Archived, key) }
+
+// unlisted is why a project's work is not listed: it is archived, or not there for the person.
+func (c Caller) unlisted(key string) error {
+	if c.allows(key) {
+		return inputError("The project " + key + " is archived, so its work is left out of searches and lists. Tell the person that it is archived. Its work items can still be read by key.")
+	}
+	return ErrNotFound
+}
 
 func (c Caller) hides(private bool) bool { return c.Shared && (private || c.WikiHidden) }
 
@@ -195,7 +209,7 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, memoryTools)
+var List = withSaysMore(slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, memoryTools))
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders}, MemoryLookups)
@@ -222,10 +236,17 @@ func listProjects(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 		return "", err
 	}
 	var out strings.Builder
+	var archived []string
 	for _, row := range rows {
-		if who.allows(row.Key) {
+		switch {
+		case who.listed(row.Key):
 			fmt.Fprintf(&out, "%s · %s\n", row.Key, line(row.Name))
+		case who.allows(row.Key):
+			archived = append(archived, row.Key)
 		}
+	}
+	if len(archived) > 0 {
+		out.WriteString("Archived, and left out of searches and lists: " + strings.Join(archived, ", ") + "\n")
 	}
 	if out.Len() == 0 {
 		return "No projects are available.", nil
@@ -239,7 +260,7 @@ func (t Tools) Run(ctx context.Context, who Caller, name string, input json.RawM
 	if i < 0 {
 		return "There is no tool with that name.", true
 	}
-	return outcome(all[i].run(ctx, t, who, input))
+	return outcome(all[i].run(ctx, t, who, withoutSaysMore(name, input)))
 }
 
 func outcome(result string, err error) (string, bool) {
@@ -315,12 +336,28 @@ func searchItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 	}
 	found := len(rows)
 	var hidden []string
+	archived := 0
 	rows = slices.DeleteFunc(rows, func(row items.SearchWorkItemsRow) bool {
+		key := fmt.Sprintf("%s-%d", row.ProjectKey, row.Number)
+		// Work of an archived project is found only by its key.
+		if !who.listed(row.ProjectKey) && !strings.EqualFold(query, key) {
+			if who.allows(row.ProjectKey) {
+				archived++
+			}
+			return true
+		}
 		if slices.Contains(who.Hidden, row.ProjectKey) && len(hidden) < 5 {
-			hidden = append(hidden, fmt.Sprintf("%s-%d", row.ProjectKey, row.Number))
+			hidden = append(hidden, key)
 		}
 		return !who.allows(row.ProjectKey)
 	})
+	if archived > 0 {
+		defer func() {
+			if err == nil {
+				result += fmt.Sprintf("\n%d more match in archived projects, which are left out.\n", archived)
+			}
+		}()
+	}
 	if len(hidden) > 0 {
 		defer func() {
 			if err == nil {
@@ -337,6 +374,9 @@ func searchItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 		fmt.Fprintf(&out, "%s-%d · %s · %s", row.ProjectKey, row.Number, line(row.Title), icon.Prefixed(row.StateIcon, row.State))
 		if row.Archived {
 			out.WriteString(" · archived")
+		}
+		if slices.Contains(who.Archived, row.ProjectKey) {
+			out.WriteString(" · in an archived project")
 		}
 		if row.Excerpt != "" {
 			out.WriteString(" · “" + line(row.Excerpt) + "”")
@@ -422,6 +462,9 @@ func (t Tools) aboutItem(ctx context.Context, who Caller, project string, find q
 	}
 	if who.Address != "" {
 		fmt.Fprintf(&out, "Link: %s/projects/%s?item=%s\n", who.Address, item.ProjectKey, item.ID)
+	}
+	if slices.Contains(who.Archived, project) {
+		out.WriteString("Project archived: yes. Its work is left out of searches and lists.\n")
 	}
 	if item.Archived {
 		out.WriteString("Archived: yes\n")
@@ -522,11 +565,11 @@ func listItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (s
 		}
 		since = pgtype.Timestamptz{Time: at, Valid: true}
 	}
-	keys := who.Projects
+	keys := slices.DeleteFunc(slices.Clone(who.Projects), func(key string) bool { return !who.listed(key) })
 	if input.Project != "" {
 		key := strings.ToUpper(strings.TrimSpace(input.Project))
-		if !who.allows(key) {
-			return "", ErrNotFound
+		if !who.listed(key) {
+			return "", who.unlisted(key)
 		}
 		keys = []string{key}
 	}
@@ -544,8 +587,8 @@ func projectOverview(ctx context.Context, t Tools, who Caller, raw json.RawMessa
 }
 
 func (t Tools) Project(ctx context.Context, who Caller, key string) (string, error) {
-	if !who.allows(key) {
-		return "", ErrNotFound
+	if !who.listed(key) {
+		return "", who.unlisted(key)
 	}
 	counts, err := t.Queries.AIProjectCounts(ctx, queries.AIProjectCountsParams{Key: key, Actor: who.Person})
 	if errors.Is(err, pgx.ErrNoRows) {

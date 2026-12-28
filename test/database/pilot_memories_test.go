@@ -43,6 +43,9 @@ func testPilotMemories(t *testing.T, s suggestionTest, script func(...string), s
 	ask("owner", two, "How do I write release notes?")
 	s.check(last(), true, "Release notes are in British English", "about TST")
 	s.check(last(), false, "Jordan")
+	// The memories govern the answer: one that asks to confirm first keeps a change waiting, and one about form
+	// decides it when the message names none.
+	s.check(last(), true, "comes before every rule that lets you act at once", "decides the form when the message asks for none", "nothing you remember for them asks you to confirm first")
 	script(scripted("tool_use", block{"tool", "search_memories", `{"query":"Jordan"}`}), scripted("end_turn", block{"text", "Nothing.", ""}))
 	ask("owner", two, "What do you remember about Jordan?")
 	s.check(last(), true, "Nothing you remember matches")

@@ -457,7 +457,9 @@ func (s Handlers) AskChat(c *gin.Context) {
 		if chat.Scope != nil && !slices.Contains(chat.Scope, projects[i].ID) {
 			return true
 		}
-		names = append(names, projects[i].Name+" ("+key+")")
+		if !projects[i].Archived {
+			names = append(names, projects[i].Name+" ("+key+")")
+		}
 		if !chat.ReadOnly {
 			AllowChanges(&who, projects[i])
 		}

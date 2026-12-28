@@ -351,17 +351,23 @@ func (chat PilotChat) applyComment(ctx context.Context, choice PilotChoice) (pil
 	}
 	text = support.Cut(text, 300)
 	if len(files) > 0 {
-		return chat.savedReply(ctx, selection, "Added your comment to "+selection+"."+FilesNote(files), "“"+text+"”", []int64{comment})
+		return chat.savedCard(ctx, selection, "Added your comment to "+selection+"."+FilesNote(files), "“"+text+"”", []int64{comment}, editCommentButton(selection, comment))
 	}
-	return chat.savedReply(ctx, selection, "Added your comment to "+selection, "“"+text+"”", []int64{comment})
+	return chat.savedCard(ctx, selection, "Added your comment to "+selection, "“"+text+"”", []int64{comment}, editCommentButton(selection, comment))
 }
 
 func (chat PilotChat) savedReply(ctx context.Context, selection, text, detail string, activity []int64, extra ...support.H) (pilotReply, error) {
+	return chat.savedCard(ctx, selection, text, detail, activity, Button("pilot_update", selection, "Edit"), extra...)
+}
+
+// savedCard is the reply to a saved change: the item, with Undo while it may be undone, edit to change what was saved
+// and Details.
+func (chat PilotChat) savedCard(ctx context.Context, selection, text, detail string, activity []int64, edit support.H, extra ...support.H) (pilotReply, error) {
 	item, err := chat.item(ctx, selection)
 	if err != nil {
 		return refused(err)
 	}
-	buttons := append(extra, Button("pilot_update", selection, "Edit"), Button("pilot_details", selection, "Details"))
+	buttons := append(extra, edit, Button("pilot_details", selection, "Details"))
 	if len(activity) > 0 {
 		buttons = append([]support.H{PilotButton("undo", "Undo", PilotChoice{Item: selection, Activity: activity})}, buttons...)
 	}

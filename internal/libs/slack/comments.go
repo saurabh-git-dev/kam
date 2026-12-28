@@ -34,5 +34,5 @@ func CutMarkdown(text string, limit int) (string, bool) {
 
 // WholeComment shows a comment with all its formatting. While `table` is true, the first table becomes a real one.
 func WholeComment(comment string, table *bool) []support.H {
-	return commentBlocks(comment, false, table, func(text string) []support.H { return Markdown(strings.TrimSpace(text)) })
+	return commentBlocks(comment, "Table in the comment", false, table, func(text string) []support.H { return Markdown(strings.TrimSpace(text)) })
 }

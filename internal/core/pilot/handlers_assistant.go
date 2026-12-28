@@ -58,7 +58,8 @@ func (s Handlers) AIStatus(c *gin.Context) {
 	}
 	shown := make([]AIProject, len(projects))
 	for i, p := range projects {
-		shown[i] = AIProject(p)
+		shown[i] = AIProject{ID: p.ID, Key: p.Key, Name: p.Name, Mode: p.Mode, Allowed: p.Allowed, CanManage: p.CanManage, CanEdit: p.CanEdit,
+			ReadFiles: p.ReadFiles, ReadCode: p.ReadCode, ReadSource: p.ReadSource, InComments: p.InComments}
 	}
 	answer := AIStatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "ai.use"), Projects: shown, CodeHosts: hosts, Models: []ai.Available{}}
 	if answer.Enabled {
@@ -217,6 +218,7 @@ func (s Handlers) aiProjects(c *gin.Context) (assistant.Caller, []queries.AIProj
 	}
 	projects, err := s.Queries.AIProjects(c.Request.Context(), who.Person)
 	AllowProjects(&who, projects)
+	LeaveOutArchived(&who, projects)
 	return who, projects, err
 }
 

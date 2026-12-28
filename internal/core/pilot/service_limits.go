@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"math"
+	"slices"
 	"time"
 
 	"kam/internal/core/ai"
@@ -55,6 +56,16 @@ func AllowProjects(who *assistant.Caller, projects []queries.AIProjectsRow) {
 		}
 		if p.ReadSource {
 			who.Source = append(who.Source, p.Key)
+		}
+	}
+}
+
+// LeaveOutArchived keeps the work of archived projects out of what Pilot searches and lists, such as when it looks
+// for work that already exists. Agents over MCP list them as before.
+func LeaveOutArchived(who *assistant.Caller, projects []queries.AIProjectsRow) {
+	for _, p := range projects {
+		if p.Archived && slices.Contains(who.Projects, p.Key) {
+			who.Archived = append(who.Archived, p.Key)
 		}
 	}
 }

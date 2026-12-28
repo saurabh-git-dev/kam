@@ -200,7 +200,7 @@ func TestSlackCollaboration(t *testing.T) {
 			}
 		case "/api/chat.postMessage":
 			directReplies++
-			if !strings.Contains(string(payload), `"channel":"D123"`) || !strings.Contains(string(payload), "Connect kam account") {
+			if !strings.Contains(string(payload), `"channel":"D123"`) || !strings.Contains(string(payload), "Connect account") {
 				t.Fatalf("wrong DM recipient or connect card: %s", payload)
 			}
 		default:
@@ -570,7 +570,7 @@ func TestSlackCollaboration(t *testing.T) {
 	if strings.Contains(readList.Body.String(), "pilot_update:") {
 		t.Fatal("read-only list exposed row editing")
 	}
-	check(lookup("U789", "TST-1"), 200, "Connect kam account")
+	check(lookup("U789", "TST-1"), 200, "Connect account")
 	check(lookup("U123", "connect"), 200, "already connected")
 	check(request("events", `{"type":"url_verification","challenge":"fixture"}`, true), 200, "fixture")
 	event := `{"type":"event_callback","team_id":"T123","event_id":"Ev123","event":{"type":"app_mention","user":"U123","channel":"C123","text":"<@U999> TST-1"}}`

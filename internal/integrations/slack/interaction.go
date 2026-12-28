@@ -68,6 +68,10 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.submitSlackUpdate(c, ctx, actor, payload)
 			return
 		}
+		if payload.View.CallbackID == editCommentAction {
+			h.submitCommentEdit(c, ctx, actor, payload)
+			return
+		}
 		h.submitSlackItemModal(c, ctx, actor, payload)
 	case "block_suggestion":
 		if payload.BlockID == cardStatusBlock && strings.HasPrefix(payload.ActionID, StatusActionPrefix) {
@@ -114,6 +118,10 @@ func (h handlers) Interaction(c *gin.Context) {
 		}
 		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, PilotActionPrefix) {
 			h.pilotAction(c, ctx, settings, actor, payload)
+			return
+		}
+		if len(payload.Actions) == 1 && payload.Actions[0].ID == editCommentAction {
+			h.openCommentEdit(c, ctx, settings, actor, payload)
 			return
 		}
 		if len(payload.Actions) == 1 && payload.Actions[0].ID == "pilot_refresh" {

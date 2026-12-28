@@ -45,7 +45,7 @@ func (h Hub) inBacklog(ctx context.Context, person uuid.UUID, plan []assistant.S
 	return keys
 }
 
-// todoButtons move each work item that is still in the backlog on to Todo.
+// todoButtons move each work item that is still in the backlog on to Todo, in the row of the plan's buttons.
 func todoButtons(keys []string, now time.Time) []support.H {
 	if len(keys) == 0 {
 		return nil
@@ -59,7 +59,7 @@ func todoButtons(keys []string, now time.Time) []support.H {
 		raw, _ := json.Marshal(todoValue{Key: key, Until: lasts(now, answerLife)}) // Plain fields always marshal.
 		elements = append(elements, Button(fmt.Sprintf("%s:%d", todoAction, i), string(raw), label))
 	}
-	return []support.H{{"type": "actions", "elements": elements}}
+	return elements
 }
 
 func (h handlers) moveToTodo(c *gin.Context, ctx context.Context, actor slackAccount, payload InteractionPayload) {

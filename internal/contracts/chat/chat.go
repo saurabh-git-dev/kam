@@ -156,6 +156,11 @@ type Core interface {
 	// OwnChanges are the person's own comments and changes of an item's fields: those of ids, or without ids what tx
 	// just recorded. Each says whether the item still has the value it set.
 	OwnChanges(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, ids []int64) ([]OwnChange, error)
+	// OwnComment is the text of a comment of the person, as kam keeps it, while they may write comments on the item.
+	// Anyone else's, or one that was deleted, is pgx.ErrNoRows.
+	OwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64) (string, error)
+	// EditOwnComment gives such a comment a new text, as its next version.
+	EditOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64, body string) error
 	// DeleteOwnComment deletes a comment of the person, while they may edit the item.
 	DeleteOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64) error
 	// DeleteUntouched deletes an item that the person created, while nothing else has happened to it, and counts what

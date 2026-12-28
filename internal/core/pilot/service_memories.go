@@ -38,5 +38,5 @@ func (s Service) remember(ctx context.Context, who *assistant.Caller, learned as
 	if len(rows) == 0 {
 		return "You remember nothing for this person yet. Remember something only when they ask you to.\n", nil
 	}
-	return "What you remember for this person, most recently used first. search_memories finds more:\n" + assistant.MemoryLines(rows), nil
+	return "What you remember for this person, most recently used first. search_memories finds more:\n" + assistant.MemoryLines(rows) + assistant.MemoryRules, nil
 }

@@ -101,6 +101,10 @@ func (h Hub) answerMessage(v answerView, buttons bool, now time.Time) (string, [
 	var parts [][]support.H
 	words, shortened := answerWords(base, answer.Text)
 	if len(v.Cards) > 0 {
+		// Pilot's own line says how many there are; only without one does the count stand above them.
+		if strings.TrimSpace(answer.Text) == "" && v.Kept.Total > 1 {
+			words = append(words, pilotText(support.Plural(v.Kept.Total, "work item")))
+		}
 		words = append(words, h.itemBlocks(v.Cards, v.States, v.Kept.Total, answer.Session, buttons)...)
 	}
 	if buttons {
@@ -112,10 +116,11 @@ func (h Hub) answerMessage(v answerView, buttons bool, now time.Time) (string, [
 	suggests := ""
 	if len(answer.Plan) > 0 {
 		decided := assistant.Decided{Plan: answer.Plan, Problem: v.Problem, Offer: v.Offer}
-		plan := planBlocks(base, answer.Session, decided, v.Pressed, buttons, now)
+		var follow []support.H
 		if buttons {
-			plan = append(plan, todoButtons(v.Backlog, now)...)
+			follow = todoButtons(v.Backlog, now)
 		}
+		plan := planBlocks(base, answer.Session, decided, v.Pressed, buttons, now, follow...)
 		if v.PlanNote != "" {
 			plan = append(plan, kit.Note(v.PlanNote))
 		}
@@ -207,10 +212,7 @@ func answerWords(base, text string) ([]support.H, bool) {
 			text = text[:end] + "\n\n…"
 		}
 	}
-	if elements := kit.Markdown(text); len(elements) > 0 {
-		return []support.H{kit.RichBlock(elements...)}, shortened
-	}
-	return nil, shortened
+	return kit.AnswerBlocks(text), shortened
 }
 
 // onlySuggests is the project whose mode alone keeps every open step waiting, or "".

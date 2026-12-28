@@ -197,7 +197,11 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 			who.Hidden = append(who.Hidden, p.Key)
 		}
 		who.Projects = append(who.Projects, p.Key)
-		names = append(names, p.Name+" ("+p.Key+")")
+		if p.Archived {
+			who.Archived = append(who.Archived, p.Key)
+		} else {
+			names = append(names, p.Name+" ("+p.Key+")")
+		}
 		if p.ReadFiles {
 			who.Files = append(who.Files, p.Key)
 		}

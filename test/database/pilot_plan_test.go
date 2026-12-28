@@ -161,6 +161,23 @@ func testPilotActs(t *testing.T, s suggestionTest, script func(...string), ask f
 	if err != nil || decided.Problem != "" || decided.Plan[1].State != "applied" {
 		t.Fatalf("the offered status was not applied: %+v %v", decided, err)
 	}
+	// A report of how the work goes saves the person's words as a comment at once, and offers the status that fits,
+	// unticked. Where its text only repeats the steps, the place shows the steps alone.
+	report := "The gift card 500 fix is merged, it's waiting for review now."
+	script(scripted("tool_use", block{"tool", "suggest_changes", `{"do":true,"text_says_more":false,"changes":[{"key":"TST-1","comment":"`+report+`","status":"Review","optional":["status"]}]}`}),
+		scripted("end_turn", block{"text", "Saved your comment on TST-1.", ""}))
+	ask("the gift card 500 fix in TST-1 is merged, it's waiting for review now")
+	post = posted()
+	plan = post.Answer.Plan
+	if len(plan) != 2 || plan[0].State != "applied" || !strings.Contains(plan[0].Details, "gift card 500") || plan[1].State != "open" || !plan[1].Offered || !strings.Contains(plan[1].Details, "Review") {
+		t.Fatalf("the report should be a comment, with the review status offered: %+v", plan)
+	}
+	if n := s.number("SELECT count(*) FROM work_items w JOIN project_states x ON x.id=w.state_id JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1 AND x.name='Review'"); n != 0 {
+		t.Fatal("the review status was saved without the person")
+	}
+	if post.Answer.Text != "" {
+		t.Fatalf("the answer repeats its steps: %q", post.Answer.Text)
+	}
 	// Pilot names the work items its answer is about, which the place shows as themselves.
 	script(scripted("tool_use", block{"tool", "show_items", `{"keys":["TST-1"],"total":3}`}), scripted("end_turn", block{"text", "3 items are open.", ""}))
 	ask("which items are open?")
