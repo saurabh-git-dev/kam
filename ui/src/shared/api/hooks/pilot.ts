@@ -27,7 +27,7 @@ export const listChatsOptions = (workspace: string, page?: string, filter: ChatF
     queryOptions({
         queryKey: page
             ? pilotKeys.pageChats(workspace, page)
-            : [...pilotKeys.chats(workspace), filter.archived ?? false],
+            : [...pilotKeys.chats(workspace), filter.archived ?? false, filter.sessions ?? false],
         queryFn: async ({ signal }) =>
             (await pilotApi.listChats({ page, ...filter }, { signal })).items,
     })
@@ -46,7 +46,8 @@ export const chatNewsOptions = (workspace: string) =>
         queryFn: ({ signal }) => pilotApi.chatNews({ signal }),
     })
 
-export type ChatFilter = { archived?: boolean }
+/** Pilot Chat in use, its archived chats, or Pilot Sessions: the sessions of every other place. */
+export type ChatFilter = { archived?: boolean; sessions?: boolean }
 
 export const showChatOptions = (workspace: string, chat: string) =>
     queryOptions({
@@ -58,6 +59,10 @@ export const newChat = (body: NewChatInput) => pilotApi.newChat({ body }, slow()
 
 export const changeChat = (chat: string, body: ChangeChatInput) =>
     pilotApi.changeChat({ chat, body }, slow())
+
+/** Keeps a message written while Pilot answers in the chat. The next answer takes every message that waits. */
+export const waitChat = (chat: string, text: string) =>
+    pilotApi.waitChat({ chat, body: { text } }, slow())
 
 /** Ends the answer the chat is writing, also one that went on after its page closed. */
 export const stopAnswer = (chat: string) => pilotApi.stopAnswer({ chat }, slow())
@@ -147,6 +152,7 @@ export const pilotSettingsKeys = {
     numbersByPerson: (filter: NumbersRequest) =>
         [...pilotSettingsKeys.all, "numbers", "people", filter] as const,
     taskModels: () => [...pilotSettingsKeys.all, "task-models"] as const,
+    rules: () => [...pilotSettingsKeys.all, "rules"] as const,
     connections: ["connections"] as const,
     adminConnections: () => [...pilotSettingsKeys.connections, "admin"] as const,
     ownConnections: () => [...pilotSettingsKeys.connections, "own"] as const,

@@ -121,6 +121,7 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                             entry={entry}
                             workspace={workspace}
                             chat={id}
+                            place={chat.chat.data?.place}
                             retry={entry === latest && !answer && retry}
                             choose={entry === latest && !answer && !chat.working ? ask : undefined}
                             busy={send.isPending}
@@ -167,6 +168,9 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                         <Progress answer={answer} />
                     </LiveAnswer>
                 )}
+                {chat.waiting.map((entry, i) => (
+                    <Question key={"waiting" + i} text={entry.parts[0]?.text} waiting />
+                ))}
             </div>
         </div>
     )

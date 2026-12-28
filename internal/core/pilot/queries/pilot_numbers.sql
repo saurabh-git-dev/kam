@@ -97,3 +97,19 @@ SELECT u.id,u.name,count(DISTINCT picked.id)::bigint AS requests,(count(DISTINCT
 FROM picked JOIN people u ON u.id=picked.person_id LEFT JOIN calls ON calls.request_id=picked.id
 WHERE sqlc.arg(project)::text='' OR picked.project=sqlc.arg(project)::text
 GROUP BY u.id,u.name ORDER BY coalesce(sum(calls.input_tokens+calls.output_tokens),0) DESC,count(DISTINCT picked.id) DESC,u.name;
+
+-- name: SessionCounts :many
+-- How Pilot's sessions went in the last so many days, in counts only: sessions by place, sub sessions, lookups by
+-- model list, answers by how they ended, actions done directly or on a card and undone, memories saved, and the
+-- messages that wait now.
+WITH since AS (SELECT now()-make_interval(days=>sqlc.arg(days)::integer) AS at)
+SELECT 'place'::text AS topic,c.surface::text AS name,count(DISTINCT c.id)::bigint AS count
+FROM pilot_sessions c JOIN pilot_requests r ON r.session_id=c.id,since WHERE r.created_at>=since.at GROUP BY c.surface
+UNION ALL SELECT 'session','sub sessions',count(*) FROM pilot_sessions c,since WHERE c.parent_id IS NOT NULL AND c.created_at>=since.at
+UNION ALL SELECT 'lookup',r.model_list,count(*) FROM pilot_requests r,since WHERE r.created_at>=since.at AND r.kind='answer' GROUP BY r.model_list
+UNION ALL SELECT 'answer',r.status,count(*) FROM pilot_requests r,since WHERE r.created_at>=since.at AND r.kind='answer' AND r.status<>'running' GROUP BY r.status
+UNION ALL SELECT 'answer','cut_off',count(*) FROM pilot_messages m,since WHERE m.ending='cut_off' AND m.created_at>=since.at
+UNION ALL SELECT 'action',CASE WHEN a.status='undone' THEN 'undone' WHEN a.needs_approval THEN 'card' ELSE 'direct' END,count(*)
+FROM pilot_actions a,since WHERE a.created_at>=since.at AND a.status IN ('applied','undone') GROUP BY 2
+UNION ALL SELECT 'memory','saved',count(*) FROM pilot_memories m,since WHERE m.created_at>=since.at
+UNION ALL SELECT 'waiting','now',count(*) FROM pilot_messages m WHERE m.state='waiting';

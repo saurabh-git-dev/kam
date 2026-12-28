@@ -88,9 +88,10 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	if s.number("SELECT count(*) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id WHERE r.category='slack' AND r.kind='answer' AND u.status='done' AND u.input_tokens+u.output_tokens>0 AND u.provider='anthropic' AND r.person_id=$1", s.member) == 0 || s.number("SELECT count(*) FROM pilot_sessions") != chats+1 {
 		t.Fatal("the question was not recorded")
 	}
-	// It is kept as the person's archived chat, which says it came from Slack.
+	// It is kept as one of the person's sessions in other places, not among their web chats.
 	s.check(s.call("member", "GET", "/ai/chats", "", 200), false, "what is open")
-	s.check(s.call("member", "GET", "/ai/chats?archived=true", "", 200), true, "what is open")
+	s.check(s.call("member", "GET", "/ai/chats?archived=true", "", 200), false, "what is open")
+	s.check(s.call("member", "GET", "/ai/chats?sessions=true", "", 200), true, "what is open", `"place":"Slack"`)
 	if s.number("SELECT count(*) FROM pilot_sessions WHERE surface='slack' AND archived_at IS NOT NULL") != 1 {
 		t.Fatal("the Slack chat has no category")
 	}

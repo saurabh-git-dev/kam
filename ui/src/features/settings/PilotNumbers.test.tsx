@@ -39,6 +39,13 @@ const numbers = {
             priced: 5,
         },
     ],
+    sessions: [
+        { topic: "place", name: "Slack", count: 4 },
+        { topic: "session", name: "sub sessions", count: 2 },
+        { topic: "lookup", name: "reasoning", count: 3 },
+        { topic: "answer", name: "cut_off", count: 1 },
+        { topic: "action", name: "direct", count: 5 },
+    ],
     counts: [
         { topic: "chat:slack", name: "understood", count: 3 },
         { topic: "chat:slack", name: "unsure", count: 1 },
@@ -94,6 +101,16 @@ describe("Pilot's numbers", () => {
         expect(screen.getByRole("cell", { name: "Chats" })).toBeTruthy()
         expect(screen.getByRole("cell", { name: "Reminders" })).toBeTruthy()
         expect(screen.getByText("Add a comment")).toBeTruthy()
+    })
+
+    it("counts how sessions went, by place, model list, ending and action", async () => {
+        vi.spyOn(pilotApi, "numbers").mockResolvedValue(numbers)
+        renderPage(<PilotNumbers />)
+        const table = (await screen.findByText("By place")).closest("table")!
+        expect(within(table).getByText("Slack")).toBeTruthy()
+        expect(screen.getByText("Reasoning models")).toBeTruthy()
+        expect(screen.getByText("Cut off")).toBeTruthy()
+        expect(screen.getByText("Done directly")).toBeTruthy()
     })
 
     it("asks again with each filter that is chosen", async () => {

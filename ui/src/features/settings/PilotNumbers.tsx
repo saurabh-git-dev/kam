@@ -16,6 +16,7 @@ import {
     share,
     Tiles,
 } from "./components/PilotNumbers/Tables"
+import { SessionNumbers } from "./components/PilotNumbers/Sessions"
 import { productName } from "../../shared/lib/product"
 import { chatServices, chatSource } from "../../providers/registry"
 import { Filter, periods } from "./components/PilotSettings/Filter"
@@ -153,6 +154,7 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                     ]}
                 />
             </section>
+            <SessionNumbers counts={data.sessions} />
             <section className="space-y-4">
                 <div>
                     <h3 className="font-semibold">

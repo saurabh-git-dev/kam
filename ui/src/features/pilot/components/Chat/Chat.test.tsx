@@ -30,6 +30,7 @@ const live = (answer: object) => (
                     chat: { data: {} },
                     entries: [],
                     visible: [],
+                    waiting: [],
                     send: { isPending: false },
                     answer,
                 } as unknown as PilotChat
@@ -118,6 +119,7 @@ describe("Pilot's chat screen", () => {
                 chat: { data: {} },
                 entries,
                 visible: entries,
+                waiting: [],
                 send: { mutate, isPending: false },
             }
             return (
@@ -149,6 +151,7 @@ describe("Pilot's chat screen", () => {
             chat: { data: {} },
             entries,
             visible: entries,
+            waiting: [],
             send: { isPending: false },
         }
         render(

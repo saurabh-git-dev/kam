@@ -4,17 +4,20 @@ import { PilotConnections } from "./PilotConnections"
 import { PilotInstructions } from "./PilotInstructions"
 import { Section } from "./SettingsParts"
 import { Basics } from "./components/PilotSettings/Basics"
+import { PilotRules } from "./components/PilotRules"
 import { TaskModels } from "./components/PilotSettings/TaskModels"
 import { productName } from "../../shared/lib/product"
 
 const views = [
     ["", "Settings"],
+    ["rules", "Places and limits"],
     ["models", "Models"],
     ["instructions", "Instructions"],
     ["services", "Other services"],
 ] as const
 
 const parts: Record<string, () => ReactNode> = {
+    rules: PilotRules,
     models: TaskModels,
     instructions: PilotInstructions,
     services: PilotConnections,

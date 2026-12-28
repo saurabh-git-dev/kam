@@ -35,14 +35,14 @@ func DeleteOwnComment(ctx context.Context, db queries.DBTX, arg DeleteOwnComment
 	return items.DeleteComment(ctx, db, arg.ID, arg.Actor)
 }
 
-// DiscardOldChats deletes up to a batch of chats nobody used for 90 days, and of archived chats with a category that
-// nobody opened for the days in Pilot's settings.
+// DiscardOldChats deletes up to a batch of web chats nobody used for 90 days, and of archived chats and sessions in
+// other places that nobody used for the days in Pilot's settings. A sub session goes with its parent.
 func DiscardOldChats(ctx context.Context, db queries.DBTX) (int64, error) {
 	q := queries.New(db)
-	old, err := q.DiscardOldChats(ctx)
+	old, err := q.DiscardOldChats(ctx, WebChats)
 	if err != nil {
 		return old, err
 	}
-	archived, err := q.DiscardArchivedChats(ctx)
+	archived, err := q.DiscardArchivedChats(ctx, WebChats)
 	return old + archived, err
 }

@@ -1,4 +1,5 @@
-import type { AIChatsRow } from "@kam/api"
+import type { ChatRow } from "@kam/api"
+import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -12,13 +13,16 @@ vi.mock("@tanstack/react-router", async (original) => ({
     useRouter: () => ({ history: { push: vi.fn() } }),
 }))
 
-const row = (id: string, more: Partial<AIChatsRow> = {}): AIChatsRow => ({
+const row = (id: string, more: Partial<ChatRow> = {}): ChatRow => ({
     id,
     title: "Chat " + id,
     usedAt: "2026-12-23T10:00:00Z",
     archived: false,
     working: false,
     unread: false,
+    surface: "chat",
+    parentId: null,
+    place: "Pilot Chat",
     ...more,
 })
 
@@ -36,11 +40,11 @@ const dot = async (id: string) => within(await link(id)).queryByRole("img")
 
 describe("the list of chats", () => {
     let client: QueryClient
-    let rows: AIChatsRow[]
+    let rows: ChatRow[]
     beforeEach(() => {
         client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
         vi.spyOn(pilotApi, "listChats").mockImplementation(async () => ({ items: rows, next: "" }))
-        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({ archived: false })
+        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({ archived: false, sessions: false })
     })
     afterEach(() => vi.restoreAllMocks())
 
@@ -59,6 +63,29 @@ describe("the list of chats", () => {
         expect((await dot("b"))?.getAttribute("aria-label")).toBe("New answer")
         expect((await dot("b"))?.className).not.toContain("animate-pulse")
         expect(await dot("d")).toBeNull()
+    })
+
+    it("lists the sessions of other places with their place, a sub session under its parent", async () => {
+        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({ archived: false, sessions: true })
+        rows = [
+            row("s", { surface: "sub", place: "Sub sessions", parentId: "p" }),
+            row("x", { surface: "comment", place: "Comments" }),
+            row("p", { surface: "slack", place: "Slack" }),
+        ]
+        render(list(client))
+        await userEvent.click(await screen.findByRole("button", { name: "Show chats" }))
+        await userEvent.click(
+            await screen.findByRole("menuitemradio", { name: /Pilot Sessions/, hidden: true }),
+        )
+        await waitFor(() =>
+            expect(pilotApi.listChats).toHaveBeenLastCalledWith(
+                { sessions: true },
+                expect.anything(),
+            ),
+        )
+        const titles = (await screen.findAllByTitle(/^Chat /)).map((one) => one.title)
+        expect(titles).toEqual(["Chat x", "Chat p", "Chat s"])
+        expect(within(await link("p")).getByText("Slack")).toBeTruthy()
     })
 
     it("asks for the list again only while a chat is at work", async () => {
@@ -117,7 +144,7 @@ describe("the list of chats", () => {
         expect(await dot("a")).toBeNull()
         await waitFor(() =>
             expect(
-                client.getQueryData<AIChatsRow[]>([...pilotKeys.chats("w"), false])?.[0].unread,
+                client.getQueryData<ChatRow[]>([...pilotKeys.chats("w"), false, false])?.[0].unread,
             ).toBe(false),
         )
         view.rerender(list(client))

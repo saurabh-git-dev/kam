@@ -51,6 +51,12 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 		}
 		return nil, err
 	}
+	if off, err := s.PlaceTurnedOff(ctx, message.Surface); err != nil || off {
+		if err == nil {
+			err = Refusal{Status: 409, Message: "Pilot is turned off here."}
+		}
+		return nil, err
+	}
 	person, session, trigger := message.Asker.ID, message.Session, "message"
 	if session != uuid.Nil {
 		trigger = "choice"
@@ -189,6 +195,10 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		}
 		answer.Plan = plan
 	}
+	if surface, _ := asked.Lookup(session.Surface); err != nil && surface.Post == nil && !session.ParentID.Valid {
+		s.failedHere(late, id, request, taken, err)
+		return
+	}
 	if err != nil {
 		answer.Text, answer.Failed, answer.Held = WhyNoAnswer(err, session.Surface), true, true
 		answer.Actions, answer.Choices = nil, nil
@@ -210,6 +220,28 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		return
 	}
 	s.Post(late, session.Surface, request, asked.Post{Session: id, Origin: origin, Place: session.Place, Answer: answer})
+}
+
+// failedHere ends an answer that failed in one of core's own places, where the person reads the session itself: the
+// messages it took stay asked, and the session says that the answer failed, so the person can try again there.
+func (s Service) failedHere(ctx context.Context, session uuid.UUID, request int64, taken []queries.ClaimSessionRow, failure error) {
+	log.Printf("AI request failed (session, %s)", assistant.Reason(failure))
+	ids := make([]int64, len(taken))
+	for i, one := range taken {
+		ids[i] = one.ID
+	}
+	var asking *int64
+	if request != 0 {
+		asking = &request
+	}
+	// Not yet taken when the answer failed before it began.
+	if _, err := s.Queries.TakeMessages(ctx, queries.TakeMessagesParams{Ids: ids, RequestID: asking}); err != nil {
+		log.Printf("The messages of a failed answer could not be kept: %v", err)
+	}
+	if err := s.Queries.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: session, Role: "assistant", Content: assistant.PartialAnswer("").Content,
+		Ending: "failed", RequestID: asking}); err != nil {
+		log.Print("A failed answer could not be saved")
+	}
 }
 
 // keepWorking says that an answer runs in the session until ctx ends. A session that stops saying so lost its answer
@@ -304,7 +336,7 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 			names = append(names, p.Name+" ("+p.Key+")")
 		}
 		// Changes are shown as a plan with buttons, so only a place with buttons gets them.
-		if p.Mode != "off" && surface.Shows.Buttons {
+		if p.Mode != "off" && surface.Shows.Buttons && !session.ReadOnly {
 			AllowChanges(&who, p)
 		}
 	}

@@ -233,16 +233,19 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND c.surface=sqlc.arg(surface)::text AN
 ORDER BY c.used_at DESC,c.id LIMIT 1;
 
 -- name: AIChats :many
--- A chat shows once it has a title or a message; one without a title shows as Unknown.
+-- A chat shows once it has a title or a message; one without a title shows as Unknown. Pilot Chat lists the web
+-- chats, in use or archived, and summaries someone continued; Pilot Sessions lists the sessions of every other place,
+-- sub sessions included.
 -- Unread is an answer since the chat was last opened. One that was stopped or failed is none, and an archived chat,
 -- such as a summary, was read where it was asked for.
-SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,
+SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,c.surface,c.parent_id,
  coalesce(c.working_until>now(),false)::boolean AS working,
  (c.archived_at IS NULL AND coalesce(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at,false))::boolean AS unread
 FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.session_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
 WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id))
- AND (c.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean
+ AND (CASE WHEN sqlc.arg(sessions)::boolean THEN NOT (c.surface=ANY(sqlc.arg(web)::text[]) OR c.surface='summary' AND c.archived_at IS NULL)
+  ELSE (c.surface=ANY(sqlc.arg(web)::text[]) OR c.surface='summary' AND c.archived_at IS NULL) AND (c.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean END)
  AND (sqlc.arg(search)::text='' OR strpos(lower(c.title),lower(sqlc.arg(search)::text))>0)
  AND (sqlc.narg(page_id)::uuid IS NULL OR c.page_id=sqlc.narg(page_id)::uuid)
  AND (sqlc.narg(used_before)::timestamptz IS NULL OR c.used_at<sqlc.narg(used_before)::timestamptz
@@ -258,8 +261,10 @@ LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHE
 WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id)) AND c.archived_at IS NULL;
 
 -- name: AIChatFilters :one
--- Whether any of the person's chats is archived, which their chat list can be narrowed to.
-SELECT coalesce(bool_or(c.archived_at IS NOT NULL),false)::boolean AS archived
+-- Whether any of the person's web chats is archived, and whether they have sessions in other places, which their
+-- chat list can show instead.
+SELECT coalesce(bool_or(c.archived_at IS NOT NULL AND c.surface=ANY(sqlc.arg(web)::text[])),false)::boolean AS archived,
+ coalesce(bool_or(c.surface<>ALL(sqlc.arg(web)::text[])),false)::boolean AS sessions
 FROM pilot_sessions c WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id));
 
 -- name: AIChat :one
@@ -345,12 +350,14 @@ INSERT INTO pilot_session_projects(session_id,project_id) SELECT sqlc.arg(sessio
 WHERE p.key=ANY(sqlc.arg(keys)::text[]) ON CONFLICT DO NOTHING;
 
 -- name: DiscardOldChats :execrows
--- Archived chats go after the days in Pilot's settings instead.
+-- Web chats in use go after 90 days unused; archived ones and the sessions of other places after the days in
+-- Pilot's settings instead. One that is still working stays.
 DELETE FROM pilot_sessions WHERE id IN (SELECT id FROM pilot_sessions WHERE used_at<now()-interval '90 days'
- AND archived_at IS NULL LIMIT 100);
+ AND archived_at IS NULL AND surface=ANY(sqlc.arg(web)::text[]) AND coalesce(working_until<now(),true) LIMIT 100);
 
 -- name: DiscardArchivedChats :execrows
-DELETE FROM pilot_sessions WHERE id IN (SELECT c.id FROM pilot_sessions c WHERE c.archived_at IS NOT NULL
+DELETE FROM pilot_sessions WHERE id IN (SELECT c.id FROM pilot_sessions c WHERE (c.archived_at IS NOT NULL OR c.surface<>ALL(sqlc.arg(web)::text[]))
+ AND coalesce(c.working_until<now(),true)
  AND c.used_at<now()-make_interval(days => coalesce((SELECT a.archived_days FROM pilot_settings a),90)) LIMIT 100);
 
 -- name: ItemToChange :one
@@ -641,8 +648,14 @@ claimed AS (UPDATE pilot_sessions c SET working_until=now()+interval '90 seconds
  FROM open WHERE c.id=open.id RETURNING c.id)
 SELECT m.id,m.text,m.origin FROM pilot_messages m JOIN claimed ON claimed.id=m.session_id WHERE m.state='waiting' ORDER BY m.id;
 
--- name: TakeMessages :exec
-UPDATE pilot_messages SET state='',request_id=sqlc.narg(request_id)::bigint WHERE id=ANY(sqlc.arg(ids)::bigint[]);
+-- name: TakeMessages :many
+-- The messages an answer takes are written again after everything in their session, in their order: an answer that
+-- ran while they waited wrote its own messages after them. Returns their new ids.
+WITH gone AS (DELETE FROM pilot_messages WHERE id=ANY(sqlc.arg(ids)::bigint[])
+ RETURNING id,session_id,role,content,created_at,origin,text,audience)
+INSERT INTO pilot_messages(session_id,role,content,created_at,origin,text,audience,request_id)
+SELECT session_id,role,content,created_at,origin,text,audience,sqlc.narg(request_id)::bigint FROM gone ORDER BY id
+RETURNING id;
 
 -- name: SetQuestion :exec
 -- The last message an answer takes carries what kam tells the model with it.
@@ -658,7 +671,7 @@ UPDATE pilot_sessions SET working_until=NULL WHERE id=sqlc.arg(id)::uuid;
 -- name: AnsweringSession :one
 -- A session as its answer runs: whose it is, its surface and its place.
 -- A sub session reads with its own model when it has one; its research flag says it is a reasoning lookup.
-SELECT c.id,c.person_id,c.surface,c.place,c.title,c.parent_id,c.model_id,c.effort,c.research,c.scope FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid;
+SELECT c.id,c.person_id,c.surface,c.place,c.title,c.parent_id,c.model_id,c.effort,c.research,c.scope,c.read_only FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid;
 
 -- name: Asker :one
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
@@ -759,3 +772,37 @@ FROM pilot_sessions p WHERE c.id=sqlc.arg(id)::uuid AND p.id=c.parent_id;
 -- A sub session's result, kept in its parent as a reference message that the parent's next answers read.
 INSERT INTO pilot_messages(session_id,role,content,text,refers_session_id,refers_until_id)
 VALUES(sqlc.arg(session_id)::uuid,'reference',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.arg(refers)::uuid,sqlc.arg(until)::bigint);
+
+-- name: PilotRules :one
+-- The team's rules for Pilot, with their defaults before anything was saved.
+SELECT coalesce(a.surfaces_off,'{}')::text[] AS surfaces_off,coalesce(a.highest_mode,'act')::text AS highest_mode,
+ coalesce(a.memory,true)::boolean AS memory,coalesce(a.memory_limit,200)::integer AS memory_limit,
+ coalesce(a.sessions_at_once,15)::integer AS sessions_at_once,coalesce(a.sub_sessions,5)::integer AS sub_sessions,
+ coalesce(a.reasoning_at_once,3)::integer AS reasoning_at_once,coalesce(a.answer_minutes,10)::integer AS answer_minutes,
+ coalesce(a.reasoning_minutes,15)::integer AS reasoning_minutes,coalesce(a.progress_minutes,5)::integer AS progress_minutes,
+ coalesce(a.waiting_messages,10)::integer AS waiting_messages,coalesce(a.session_gap_hours,12)::integer AS session_gap_hours,
+ coalesce(a.post_retry_minutes,5)::integer AS post_retry_minutes,coalesce(a.restart_resume_minutes,5)::integer AS restart_resume_minutes,
+ coalesce(a.create_card_hours,6)::integer AS create_card_hours,coalesce(a.card_hours,24)::integer AS card_hours,
+ coalesce(a.card_refresh_minutes,15)::integer AS card_refresh_minutes
+FROM instance_settings i LEFT JOIN pilot_settings a ON true;
+
+-- name: SavePilotRules :exec
+-- Saves the rules given; one left out keeps what was saved.
+INSERT INTO pilot_settings(one) VALUES(true) ON CONFLICT(one) DO UPDATE SET
+ surfaces_off=coalesce(sqlc.narg(surfaces_off)::text[],pilot_settings.surfaces_off),
+ highest_mode=coalesce(sqlc.narg(highest_mode)::text,pilot_settings.highest_mode),
+ memory=coalesce(sqlc.narg(memory)::boolean,pilot_settings.memory),
+ memory_limit=coalesce(sqlc.narg(memory_limit)::integer,pilot_settings.memory_limit),
+ sessions_at_once=coalesce(sqlc.narg(sessions_at_once)::integer,pilot_settings.sessions_at_once),
+ sub_sessions=coalesce(sqlc.narg(sub_sessions)::integer,pilot_settings.sub_sessions),
+ reasoning_at_once=coalesce(sqlc.narg(reasoning_at_once)::integer,pilot_settings.reasoning_at_once),
+ answer_minutes=coalesce(sqlc.narg(answer_minutes)::integer,pilot_settings.answer_minutes),
+ reasoning_minutes=coalesce(sqlc.narg(reasoning_minutes)::integer,pilot_settings.reasoning_minutes),
+ progress_minutes=coalesce(sqlc.narg(progress_minutes)::integer,pilot_settings.progress_minutes),
+ waiting_messages=coalesce(sqlc.narg(waiting_messages)::integer,pilot_settings.waiting_messages),
+ session_gap_hours=coalesce(sqlc.narg(session_gap_hours)::integer,pilot_settings.session_gap_hours),
+ post_retry_minutes=coalesce(sqlc.narg(post_retry_minutes)::integer,pilot_settings.post_retry_minutes),
+ restart_resume_minutes=coalesce(sqlc.narg(restart_resume_minutes)::integer,pilot_settings.restart_resume_minutes),
+ create_card_hours=coalesce(sqlc.narg(create_card_hours)::integer,pilot_settings.create_card_hours),
+ card_hours=coalesce(sqlc.narg(card_hours)::integer,pilot_settings.card_hours),
+ card_refresh_minutes=coalesce(sqlc.narg(card_refresh_minutes)::integer,pilot_settings.card_refresh_minutes);

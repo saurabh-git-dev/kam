@@ -1,0 +1,60 @@
+package pilot
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"kam/internal/core/base"
+	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/queries"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
+)
+
+type WaitChatInput struct {
+	Text string `json:"text" check:"min=1,max=10000"`
+}
+
+// WaitChat keeps a message written while Pilot answers in the chat. It waits there, and the next answer takes every
+// message that waits. When no answer runs after all, that answer starts now.
+func (s Handlers) WaitChat(c *gin.Context) {
+	var input WaitChatInput
+	if problems, ok := base.Read(c, &input, 65536); !ok || base.Refuse(c, problems...) {
+		return
+	}
+	text := strings.TrimSpace(input.Text)
+	if text == "" {
+		base.Refuse(c, base.FieldError{Pointer: "#/text", Detail: "Write a question."})
+		return
+	}
+	chat, err := s.ownChat(c)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	if chat.Locked {
+		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read. Start a new chat."})
+		return
+	}
+	ctx := c.Request.Context()
+	if off, err := s.Service.PlaceTurnedOff(ctx, chat.Surface); err != nil || off {
+		if err == nil {
+			err = Refusal{Status: 409, Message: "An admin turned Pilot off here."}
+		}
+		aiError(c, err)
+		return
+	}
+	_, err = s.Queries.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: chat.ID, Content: assistant.Said(text).Content, Text: text})
+	if errors.Is(err, pgx.ErrNoRows) {
+		aiError(c, Refusal{Status: 429, Message: "Too many of your messages wait for Pilot here. Wait for its answer."})
+		return
+	}
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	go s.Service.answerSession(context.WithoutCancel(ctx), chat.ID, "message")
+	c.Status(204)
+}

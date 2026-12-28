@@ -1,4 +1,4 @@
-import type { AIChatsRow } from "@kam/api"
+import type { ChatRow } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
@@ -34,8 +34,9 @@ export function ChatList({
         refetchInterval: (query) => (query.state.data?.some((row) => row.working) ? 3000 : false),
     })
     const shown = words.trim().toLowerCase()
-    const chats =
-        list.data?.filter((row) => chatTitle(row.title).toLowerCase().includes(shown)) ?? []
+    const chats = nested(
+        list.data?.filter((row) => chatTitle(row.title).toLowerCase().includes(shown)) ?? [],
+    )
     return (
         <SidePanel label="Your chats" open={open} close={close} closeLabel="Close chats">
             <div className="flex gap-2">
@@ -73,7 +74,7 @@ export function ChatList({
                 </div>
                 <ChatFilterMenu workspace={workspace} filter={filter} setFilter={setFilter} />
             </div>
-            {filter.archived && (
+            {(filter.archived || filter.sessions) && (
                 <p className="px-2 text-xs font-medium text-muted">{filterName(filter)}</p>
             )}
             <nav aria-label="Chats" className={sidePanelList}>
@@ -88,7 +89,12 @@ export function ChatList({
                         title={chatTitle(row.title)}
                         onClick={close}
                     >
-                        <span className="grow truncate">{chatTitle(row.title)}</span>
+                        <span className={"grow truncate" + (row.parentId ? " pl-4" : "")}>
+                            {chatTitle(row.title)}
+                            {filter.sessions && (
+                                <small className="block truncate text-muted">{row.place}</small>
+                            )}
+                        </span>
                         <ChatDot chat={row} open={row.id === id} />
                     </AppLink>
                 ))}
@@ -100,14 +106,23 @@ export function ChatList({
     )
 }
 
-function ChatDot({ chat, open }: { chat: AIChatsRow; open: boolean }) {
+function ChatDot({ chat, open }: { chat: ChatRow; open: boolean }) {
     const working = !!useAnswer(chat.id) || chat.working
     // An open chat shows its answer itself.
     if (!working && (!chat.unread || open)) return null
     return <AnswerDot working={working} />
 }
 
+/** Puts each sub session right under its parent, when the parent is listed too. */
+function nested(rows: ChatRow[]) {
+    const listed = new Set(rows.map((row) => row.id))
+    const top = rows.filter((row) => !row.parentId || !listed.has(row.parentId))
+    return top.flatMap((row) => [row, ...rows.filter((sub) => sub.parentId === row.id)])
+}
+
 function emptyText(shown: string, filter: ChatFilter) {
     if (shown) return "No chats with that name."
+    if (filter.sessions)
+        return "Sessions from comments, summaries and other places are listed here."
     return filter.archived ? "No archived chats here." : "Your chats will be listed here."
 }

@@ -1,6 +1,7 @@
 package pilot
 
 import (
+	"slices"
 	"strconv"
 
 	"kam/internal/core/base"
@@ -45,6 +46,11 @@ func (s Handlers) Numbers(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
+	sessions, err := s.Queries.SessionCounts(ctx, int32(days))
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
 	groups := make([]AIRequestsBy, len(by))
 	for i, row := range by {
 		groups[i] = AIRequestsBy(row)
@@ -53,7 +59,26 @@ func (s Handlers) Numbers(c *gin.Context) {
 	for i, row := range counts {
 		shown[i] = PilotCount(row)
 	}
-	c.JSON(200, NumbersAnswer{Daily: daily, By: groups, Counts: shown, Ratings: ratings, Notes: notes})
+	c.JSON(200, NumbersAnswer{Daily: daily, By: groups, Counts: shown, Sessions: sessionCounts(sessions), Ratings: ratings, Notes: notes})
+}
+
+// sessionCounts names each place by its label, adding up the surfaces that share one, and leaves out what is none.
+func sessionCounts(rows []queries.SessionCountsRow) []PilotCount {
+	var out []PilotCount
+	for _, row := range rows {
+		if row.Count == 0 {
+			continue
+		}
+		if row.Topic == "place" {
+			row.Name = placeLabel(row.Name)
+		}
+		if at := slices.IndexFunc(out, func(one PilotCount) bool { return one.Topic == row.Topic && one.Name == row.Name }); at >= 0 {
+			out[at].Count += row.Count
+		} else {
+			out = append(out, PilotCount(row))
+		}
+	}
+	return out
 }
 
 // The use of each person, kept apart from the numbers above so that those stay without names. It shows no more than the
@@ -108,11 +133,14 @@ type PilotCount struct {
 }
 
 type NumbersAnswer struct {
-	Daily   []queries.AIRequestsByDayRow `json:"daily"`
-	By      []AIRequestsBy               `json:"by"`
-	Counts  []PilotCount                 `json:"counts"`
-	Ratings []queries.AnswerRatingsRow   `json:"ratings"`
-	Notes   []queries.RatingNotesRow     `json:"notes"`
+	Daily  []queries.AIRequestsByDayRow `json:"daily"`
+	By     []AIRequestsBy               `json:"by"`
+	Counts []PilotCount                 `json:"counts"`
+	// Sessions counts how sessions went: place, session (sub sessions), lookup (by model list), answer (by how it
+	// ended), action (direct, card or undone), memory (saved) and waiting (now). Counts only, never content.
+	Sessions []PilotCount               `json:"sessions"`
+	Ratings  []queries.AnswerRatingsRow `json:"ratings"`
+	Notes    []queries.RatingNotesRow   `json:"notes"`
 }
 
 type UsageFilter struct {

@@ -436,6 +436,7 @@ erDiagram
 | progress_minutes | integer |  | 5 |
 | memory | boolean |  | true |
 | memory_limit | integer |  | 200 |
+| surfaces_off | text[] |  | '{}'::text[] |
 
 - CHECK (((answer_minutes >= 1) AND (answer_minutes <= 60)))
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))

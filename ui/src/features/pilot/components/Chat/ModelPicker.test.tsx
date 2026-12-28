@@ -86,7 +86,7 @@ describe("the model of a chat", () => {
         expect(screen.getByText(/Summarised here/)).toBeTruthy()
     })
 
-    it("says what each answer used", () => {
+    it("says what each answer used, and where it was asked", async () => {
         const entry: Entry = {
             at: "2026-12-17T10:00:00Z",
             role: "assistant",
@@ -96,9 +96,14 @@ describe("the model of a chat", () => {
         }
         render(
             <QueryClientProvider client={new QueryClient()}>
-                <Answer entry={entry} workspace="w" chat="c1" />
+                <Answer entry={entry} workspace="w" chat="c1" place="Slack" />
             </QueryClientProvider>,
         )
-        expect(screen.getByText(/claude-opus-5-5 · 1.2K tokens · \$0.0060 · 4.1 s/)).toBeTruthy()
+        fireEvent.focus(screen.getByRole("button", { name: "About this answer" }))
+        expect(await screen.findByText("claude-opus-5-5")).toBeTruthy()
+        expect(screen.getByText("1.2K tokens · $0.0060")).toBeTruthy()
+        expect(screen.getByText("4.1 s")).toBeTruthy()
+        expect(screen.getByText("Slack")).toBeTruthy()
+        expect(screen.getByText("Posted there")).toBeTruthy()
     })
 })

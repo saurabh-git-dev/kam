@@ -247,7 +247,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/pilot/client.json` | `internal/core/pilot/handlers_connections.go` `DescribeKam` |  | 200 outside.ClientDocument |
 | GET `/api/v1/ai` | `internal/core/pilot/handlers_assistant.go` `AIStatus` |  | 200 pilot.AIStatusAnswer |
 | GET `/api/v1/ai/people` | `internal/core/pilot/handlers_chat.go` `People` |  | 200 base.Page[core/pilot/queries.AIPeopleRow] |
-| GET `/api/v1/ai/chats` | `internal/core/pilot/handlers_chat.go` `ListChats` | pilot.ListChatsQuery | 200 base.Page[core/pilot/queries.AIChatsRow] |
+| GET `/api/v1/ai/chats` | `internal/core/pilot/handlers_chat.go` `ListChats` | pilot.ListChatsQuery | 200 base.Page[core/pilot.ChatRow] |
 | GET `/api/v1/ai/chat-news` | `internal/core/pilot/handlers_chat.go` `ChatNews` |  | 200 pilot.ChatNewsAnswer |
 | GET `/api/v1/ai/chat-filters` | `internal/core/pilot/handlers_chat.go` `ChatFilters` |  | 200 pilot.ChatFiltersAnswer |
 | POST `/api/v1/ai/chats` | `internal/core/pilot/handlers_chat.go` `NewChat` | pilot.NewChatInput | 201 pilot.NewChatAnswer |
@@ -258,6 +258,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/ai/chats/:chat/stop` | `internal/core/pilot/handlers_chat.go` `StopAnswer` |  | 204 |
 | GET `/api/v1/ai/repositories` | `internal/core/pilot/handlers_chat.go` `Repositories` | pilot.RepositoriesQuery | 200 pilot.RepositoriesAnswer |
 | POST `/api/v1/ai/chats/:chat/messages` | `internal/core/pilot/handlers_chat.go` `AskChat` | pilot.AskChatInput | 200 pilot.ChatQuiet |
+| POST `/api/v1/ai/chats/:chat/waiting` | `internal/core/pilot/handlers_waiting.go` `WaitChat` | pilot.WaitChatInput | 204 |
 | POST `/api/v1/ai/chats/:chat/files` | `internal/core/pilot/handlers_files.go` `AddChatFile` | pilot.AddChatFileQuery, application/octet-stream | 201 base.Uploaded |
 | GET `/api/v1/ai/chats/:chat/files/:file` | `internal/core/pilot/handlers_files.go` `ChatFile` | base.FileQuery | 200 application/octet-stream, 206 application/octet-stream |
 | POST `/api/v1/ai/chats/:chat/messages/:message/rating` | `internal/core/pilot/handlers_instructions.go` `RateAnswer` | pilot.RateAnswerInput | 204 |
@@ -272,6 +273,8 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/ai/memories/:memory/remove` | `internal/core/pilot/handlers_memories.go` `RemoveMemory` |  | 204 |
 | GET `/api/v1/integrations/ai` | `internal/core/pilot/handlers_assistant.go` `AISettings` |  | 200 pilot.AISettingsAnswer |
 | POST `/api/v1/integrations/ai` | `internal/core/pilot/handlers_assistant.go` `SaveAISettings` | pilot.SaveAISettingsInput | 204 |
+| GET `/api/v1/integrations/ai/rules` | `internal/core/pilot/handlers_rules.go` `PilotRules` |  | 200 pilot.Rules |
+| POST `/api/v1/integrations/ai/rules` | `internal/core/pilot/handlers_rules.go` `SavePilotRules` | pilot.RulesInput | 204 |
 | GET `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `Instructions` |  | 200 pilot.InstructionsAnswer |
 | POST `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `SaveInstructions` | pilot.SaveInstructionsInput | 204 |
 | GET `/api/v1/integrations/ai/numbers` | `internal/core/pilot/handlers_numbers.go` `Numbers` | pilot.UsageFilter | 200 pilot.NumbersAnswer |

@@ -45,19 +45,37 @@ function ResearchButton({ chat, disabled }: { chat: PilotChat; disabled: boolean
     )
 }
 
-function SendButton({ chat, text }: { chat: PilotChat; text: string }) {
+function SendButton({ chat, text, files }: { chat: PilotChat; text: string; files: number }) {
     const { answer, stop } = chat
     if (answer || chat.working)
         return (
-            <TipButton
-                label="Stop"
-                variant="default"
-                className="rounded-[10px]"
-                disabled={answer ? answer.stopping : stop.isPending}
-                onClick={answer ? answer.stop : () => stop.mutate()}
-            >
-                <Square className="size-3.25" fill="currentColor" />
-            </TipButton>
+            <>
+                <TipButton
+                    label="Stop"
+                    variant={text.trim() ? "outline" : "default"}
+                    className="rounded-[10px]"
+                    disabled={answer ? answer.stopping : stop.isPending}
+                    onClick={answer ? answer.stop : () => stop.mutate()}
+                >
+                    <Square className="size-3.25" fill="currentColor" />
+                </TipButton>
+                {!!text.trim() && (
+                    <TipButton
+                        label="Send"
+                        tip={
+                            files
+                                ? "Files can be sent once Pilot has answered"
+                                : "Send: Pilot reads it after this answer"
+                        }
+                        type="submit"
+                        variant="default"
+                        className="rounded-[10px]"
+                        disabled={!!files || chat.wait.isPending || !chat.place.id}
+                    >
+                        <ArrowUp />
+                    </TipButton>
+                )}
+            </>
         )
     // Research may run next to one other answer.
     const waiting = chat.answering && !chat.research
@@ -182,7 +200,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                             chosen={chat.chosen}
                             disabled={!enabled}
                         />
-                        <SendButton chat={chat} text={text} />
+                        <SendButton chat={chat} text={text} files={composer.files.length} />
                     </span>
                 </div>
             </div>

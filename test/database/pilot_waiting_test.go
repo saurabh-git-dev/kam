@@ -73,6 +73,19 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 		t.Fatalf("%d sessions at one place", n)
 	}
 
+	// A message that waited while an answer was written is kept after that answer, where its own answer follows.
+	script(scripted("end_turn", block{"text", "Late answered.", ""}))
+	late := ask("late")
+	s.exec(`INSERT INTO pilot_messages(session_id,role,content,text) VALUES($1,'assistant','[{"kind":"text","text":"meanwhile"}]','meanwhile')`, session)
+	late(ctx)
+	if post = posted(); post.Answer.Text != "Late answered." {
+		t.Fatalf("the late message was not answered: %+v", post.Answer)
+	}
+	if n := s.number(`SELECT count(*) FROM pilot_messages a JOIN pilot_messages b ON b.session_id=a.session_id
+ WHERE a.text='late' AND b.text='meanwhile' AND a.id>b.id AND a.origin='{"said": "late"}' AND a.request_id IS NOT NULL`); n != 1 {
+		t.Fatal("a message that waited was kept before the answer written meanwhile")
+	}
+
 	// An answer that fails holds its message, and the person is told where they asked.
 	held := func() int64 {
 		return s.number("SELECT count(*) FROM pilot_messages WHERE session_id=$1 AND state='held'", session)

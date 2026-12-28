@@ -117,9 +117,9 @@ function Limits({
                         max={3650}
                     />
                     <p className="text-muted">
-                        Summaries and answers given elsewhere, such as in Slack, are kept as each
-                        person's archived chats. Those that someone continued are kept like any
-                        other chat.
+                        Summaries and answers given in other places are kept as each person's Pilot
+                        Sessions, and go the same way. A summary that someone continued is kept like
+                        any other chat.
                     </p>
                 </div>
             </Advanced>

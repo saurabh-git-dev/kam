@@ -279,10 +279,11 @@ func GoOn() Message {
 	return Message{Role: "user", Content: pack(inference.TextBlock(goOn))}
 }
 
-// AsksToGoOn reports whether a message is one of GoOn. A question always has its context block too.
+// AsksToGoOn reports whether a message is one of GoOn. A message of the person that waited is one text too.
 func AsksToGoOn(message Message) bool {
-	var blocks []struct{ Kind string }
-	return message.Role == "user" && json.Unmarshal(message.Content, &blocks) == nil && len(blocks) == 1 && blocks[0].Kind == inference.KindText
+	var blocks []struct{ Kind, Text string }
+	return message.Role == "user" && json.Unmarshal(message.Content, &blocks) == nil && len(blocks) == 1 && blocks[0].Kind == inference.KindText &&
+		blocks[0].Text == goOn
 }
 
 func PartialAnswer(text string) Message {
@@ -495,6 +496,8 @@ type Entry struct {
 	Rating *Rating    `json:"rating,omitempty"`
 	Ending string     `json:"ending,omitempty" enum:"stopped,limit,declined,cut_off,failed"`
 	At     time.Time  `json:"at"`
+	// Waiting is a message of the person that no answer has taken yet.
+	Waiting bool `json:"waiting,omitempty"`
 	// Used is what the request that wrote an answer used, all its calls together.
 	Used *Used `json:"used,omitempty"`
 }
@@ -549,6 +552,9 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 			} else if len(shown) > 0 && AsksToGoOn(message) {
 				// It is being written again.
 				shown[len(shown)-1].Ending = ""
+			} else if len(parts) == 1 && parts[0].Kind == inference.KindText && !AsksToGoOn(message) && strings.TrimSpace(parts[0].Text) != "" {
+				// A message that waited, which an answer took together with a later one.
+				shown = append(shown, Entry{Role: "user", At: times[i], Parts: []Piece{{Text: parts[0].Text}}})
 			}
 			continue
 		}

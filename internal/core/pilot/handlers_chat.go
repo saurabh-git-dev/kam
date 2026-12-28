@@ -43,7 +43,7 @@ func (s Handlers) ListChats(c *gin.Context) {
 		return
 	}
 	rows, err := s.Queries.AIChats(c.Request.Context(), queries.AIChatsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after,
-		Archived: c.Query("archived") == "true"})
+		Archived: c.Query("archived") == "true", Sessions: c.Query("sessions") == "true", Web: WebChats})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -52,17 +52,27 @@ func (s Handlers) ListChats(c *gin.Context) {
 	if len(rows) == 200 {
 		next = base.NextTime(true, rows[len(rows)-1].UsedAt, rows[len(rows)-1].ID)
 	}
-	base.List(c, rows, next)
+	listed := make([]ChatRow, len(rows))
+	for i, row := range rows {
+		listed[i] = ChatRow{AIChatsRow: row, Place: placeLabel(row.Surface)}
+	}
+	base.List(c, listed, next)
 }
 
-// ChatFilters says what the person's chat list can be narrowed to: Archived, when any of their chats is.
+// ChatRow is a chat or session in the person's list, with the name of the place it is in.
+type ChatRow struct {
+	queries.AIChatsRow
+	Place string `json:"place"`
+}
+
+// ChatFilters says what the person's chat list can show besides the chats in use: Archived and Pilot Sessions.
 func (s Handlers) ChatFilters(c *gin.Context) {
-	filters, err := s.Queries.AIChatFilters(c.Request.Context(), base.Me(c).ID)
+	filters, err := s.Queries.AIChatFilters(c.Request.Context(), queries.AIChatFiltersParams{Actor: base.Me(c).ID, Web: WebChats})
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, ChatFiltersAnswer{Archived: filters})
+	c.JSON(200, ChatFiltersAnswer{Archived: filters.Archived, Sessions: filters.Sessions})
 }
 
 // ChatNews says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
@@ -192,6 +202,15 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		var messages []assistant.Message
 		var endings []string
 		var times []time.Time
+		// What waits for an answer is shown after everything else, where its answer will follow.
+		var waiting []queries.AIMessagesRow
+		rows = slices.DeleteFunc(rows, func(row queries.AIMessagesRow) bool {
+			if row.State == "" {
+				return false
+			}
+			waiting = append(waiting, row)
+			return true
+		})
 		for _, row := range rows {
 			messages, endings, times = append(messages, assistant.Message{Role: row.Role, Content: row.Content}), append(endings, row.Ending), append(times, row.CreatedAt.Time)
 		}
@@ -217,6 +236,10 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			}
 		}
 		filled, estimated = ContextOf(chat.ContextTokens, rows)
+		for _, row := range waiting {
+			text := assistant.TextOf(assistant.Message{Role: row.Role, Content: row.Content})
+			entries = append(entries, assistant.Entry{Role: "user", At: row.CreatedAt.Time, Waiting: true, Parts: []assistant.Piece{{Text: text}}})
+		}
 	}
 	projects, err := s.Queries.AIProjects(ctx, person.ID)
 	if err != nil {
@@ -229,7 +252,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			scope = append(scope, p.Key)
 		}
 	}
-	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working,
+	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Place: placeLabel(chat.Surface), Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working,
 		Category: chat.Surface, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
 		ContextEstimated: estimated})
 }
@@ -255,6 +278,13 @@ func (s Handlers) CompactChat(c *gin.Context) {
 	}
 	if chat.Locked {
 		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read. Start a new chat."})
+		return
+	}
+	if off, err := s.Service.PlaceTurnedOff(c.Request.Context(), chat.Surface); err != nil || off {
+		if err == nil {
+			err = Refusal{Status: 409, Message: "An admin turned Pilot off here."}
+		}
+		aiError(c, err)
 		return
 	}
 	who, _, err := s.aiProjects(c)
@@ -397,6 +427,13 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 	if chat.Locked {
 		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read. Start a new chat."})
+		return
+	}
+	if off, err := s.Service.PlaceTurnedOff(c.Request.Context(), chat.Surface); err != nil || off {
+		if err == nil {
+			err = Refusal{Status: 409, Message: "An admin turned Pilot off here."}
+		}
+		aiError(c, err)
 		return
 	}
 	who, projects, err := s.aiProjects(c)
@@ -620,6 +657,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 		pinging.Wait()
 		// Before the last line, because the next question may follow it at once.
 		ended()
+		// What the person wrote meanwhile waits in the chat, and is answered next.
+		go s.Service.answerSession(context.WithoutCancel(ctx), chat.ID, "message")
 		// An answer that was cut off, declined or limited was still answered.
 		switch ending {
 		case "stopped", "failed":
@@ -716,10 +755,14 @@ type ListChatsQuery struct {
 	Q    string `json:"q,omitempty"`
 	// Archived lists only archived chats; without it, only the others.
 	Archived bool `json:"archived,omitempty"`
+	// Sessions lists the sessions of every other place instead of the web chats, archived or not.
+	Sessions bool `json:"sessions,omitempty"`
 }
 
 type ChatFiltersAnswer struct {
 	Archived bool `json:"archived"`
+	// Sessions says the person has sessions in places other than Pilot Chat, which Pilot Sessions lists.
+	Sessions bool `json:"sessions"`
 }
 
 type ChatNewsAnswer struct {
@@ -814,8 +857,9 @@ type ShowChatAnswer struct {
 	ReadOnly   bool              `json:"readOnly"`
 	Projects   []string          `json:"projects"`
 	Messages   []assistant.Entry `json:"messages"`
-	// Category is how the chat started.
+	// Category is how the chat started, and Place names where it is, such as Pilot Chat or Slack.
 	Category string `json:"category" doc:"Such as chat, summary, cause, plan or comment."`
+	Place    string `json:"place"`
 	// Research is the chat's last choice of research mode, which its next message starts with.
 	Research bool `json:"research"`
 	// Web is whether the chat may read the web, where the workspace allows it.

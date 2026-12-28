@@ -10,6 +10,7 @@ import {
     removeChat,
     showChatOptions,
     stopAnswer,
+    waitChat,
 } from "../../../shared/api/hooks/pilot"
 import { addChatFile } from "../../../shared/api/hooks/pilotFiles"
 import { useAction } from "../../../shared/api/useAction"
@@ -47,7 +48,9 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const chat = useQuery({
         ...showChatOptions(workspace, id ?? ""),
         enabled: !!id,
-        refetchInterval: (query) => (query.state.data?.working ? 3000 : false),
+        // A message that waits is answered without this page, so the chat is read again until it is.
+        refetchInterval: ({ state: { data } }) =>
+            data?.working || data?.messages.some((entry) => entry.waiting) ? 3000 : false,
     })
     // Loading the chat marked it as seen, which the list shows once it is read again.
     const { isFetchedAfterMount: opened } = chat
@@ -58,7 +61,10 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const answer = useAnswer(id)
     const answering = useAnswering()
     const projects = ai.data?.projects.filter((p) => p.mode !== "off") ?? []
-    const entries = chat.data?.messages ?? []
+    const messages = chat.data?.messages ?? []
+    const entries = messages.filter((entry) => !entry.waiting)
+    /** What the person wrote while Pilot answered. The next answer takes all of it. */
+    const waiting = messages.filter((entry) => entry.waiting)
     const chosen = useChatModel(
         ai.data?.models ?? [],
         ai.data?.chatDefault,
@@ -147,6 +153,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         chats,
     ])
     const stop = useAction({ mutationFn: () => stopAnswer(id!) }, [chatKey])
+    const wait = useAction({ mutationFn: (text: string) => waitChat(id!, text) }, [chatKey], sent)
     const compact = useAction({ mutationFn: () => compactChat(id!) }, [chatKey])
     const remove = useAction(
         {
@@ -178,6 +185,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         !answer &&
         !!latest &&
         !latest.ending &&
+        !waiting.length &&
         (latest.role === "user" || !!latest.parts.at(-1)?.step)
     // While an answer is written, everything after its question comes from the live answer.
     const questions = entries.flatMap((entry, i) => (entry.role === "user" ? [i] : []))
@@ -192,6 +200,8 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         answering,
         projects,
         entries,
+        waiting,
+        wait,
         visible: current === undefined ? entries : entries.slice(0, current + 1),
         /** The live answer's question, when the saved chat does not have it yet. */
         asking: current === undefined ? answer?.question : undefined,
@@ -219,14 +229,20 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         web,
         setWeb,
         compact,
-        problem: send.error ?? change.error ?? stop.error ?? remove.error ?? compact.error,
+        problem:
+            send.error ?? wait.error ?? change.error ?? stop.error ?? remove.error ?? compact.error,
         thread,
         follow: (node: HTMLElement) => {
             following.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60
         },
         submit: (value: string, sources: Source[], files: File[] = []) => {
-            if (!value.trim() || answer || working || send.isPending) return
+            if (!value.trim() || send.isPending || wait.isPending) return
             following.current = true
+            // While Pilot answers here, a message waits for the next answer. Files go with a question only.
+            if (answer || working) {
+                if (id && !files.length) wait.mutate(value.trim())
+                return
+            }
             send.mutate({ text: value.trim(), sources, files })
         },
     }

@@ -31,6 +31,12 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 	if !person.Web || !access.Can(person.Permissions, "ai.use") {
 		return
 	}
+	if off, err := s.PlaceTurnedOff(ctx, CommentCategory); err != nil || off {
+		if err != nil {
+			log.Printf("Pilot could not read where it is turned off: %v", err)
+		}
+		return
+	}
 	ctx = context.WithoutCancel(ctx)
 	text = strings.TrimSpace(pilotLinks.ReplaceAllString(text, "$1"))
 	reply := commentReply{s: s, person: person, scope: scope, comment: comment, text: text}
@@ -285,10 +291,20 @@ func (a *Answer) Once(ctx context.Context, category string, then ...func() error
 	// already, and the answer takes them.
 	question := a.History[len(a.History)-1].Content
 	if n := len(a.Taken); n > 0 {
-		err = q.TakeMessages(ctx, queries.TakeMessagesParams{Ids: a.Taken, RequestID: a.Asking.Request()})
-		if err == nil {
-			err = q.SetQuestion(ctx, queries.SetQuestionParams{ID: a.Taken[n-1], Content: question})
-		}
+		// Both or neither: a taken message without its question would be answered without what kam tells the model.
+		err = a.Service.Tx(ctx, func(tx pgx.Tx) error {
+			q := q.WithTx(tx)
+			taken, err := q.TakeMessages(ctx, queries.TakeMessagesParams{Ids: a.Taken, RequestID: a.Asking.Request()})
+			if err != nil {
+				return err
+			}
+			if len(taken) != n {
+				return pgx.ErrNoRows
+			}
+			slices.Sort(taken)
+			a.Taken = taken
+			return q.SetQuestion(ctx, queries.SetQuestionParams{ID: taken[n-1], Content: question})
+		})
 	} else {
 		err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: a.Chat, Role: "user", Content: question, Origin: a.Origin, Audience: a.Audience})
 	}

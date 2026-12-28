@@ -30,7 +30,7 @@ const links = [
     ["Inbox", "inbox", Inbox],
     ["Search", "search", Search],
     ["Wiki", "wiki", BookOpen],
-    ["Pilot", "pilot", Sparkles],
+    ["Pilot Chat", "pilot", Sparkles],
     ["Reminders", "reminders", BellRing],
 ] as const
 

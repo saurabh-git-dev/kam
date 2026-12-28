@@ -10,7 +10,7 @@ import { PilotFile } from "../../PilotFile"
 import { endings, Steps } from "../../PilotSteps"
 import { Suggestions } from "../../PilotSuggestions"
 import { RateAnswer } from "../../RateAnswer"
-import { dollars, tokens } from "../../../settings/components/PilotSettings/providers"
+import { AnswerInfo } from "./AnswerInfo"
 import { Choices } from "./Choices"
 import { noteClass, pulseClass } from "./classes"
 import { Thoughts } from "./Thoughts"
@@ -20,21 +20,17 @@ const answerClass = cn(
     "grid grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 text-sm [&_.kam-prose]:w-full",
 )
 
-/** How long an answer took, such as 4.1 s or 2 min 5 s. */
-const took = (ms: number) => {
-    const seconds = ms / 1000
-    if (seconds < 60) return seconds.toFixed(1) + " s"
-    return Math.floor(seconds / 60) + " min " + Math.round(seconds % 60) + " s"
-}
-
 export function Question({
     text,
     files,
     chat,
+    waiting,
 }: {
     text?: string
     files?: ChatFile[]
     chat?: string
+    /** No answer has taken it yet. */
+    waiting?: boolean
 }) {
     return (
         <div className="grid max-w-[85%] justify-items-end gap-1.5 justify-self-end">
@@ -60,6 +56,7 @@ export function Question({
             <div className="rounded-[14px_14px_4px_14px] bg-muted px-3.25 py-2.25 text-sm/normal wrap-anywhere whitespace-pre-wrap">
                 {text}
             </div>
+            {waiting && <small className="text-muted">Waits for Pilot</small>}
         </div>
     )
 }
@@ -135,6 +132,7 @@ export function Answer({
     entry,
     workspace,
     chat,
+    place = "Pilot Chat",
     retry,
     proceed,
     choose,
@@ -143,6 +141,8 @@ export function Answer({
     entry: Entry
     workspace: string
     chat: string
+    /** Where the session is, such as Pilot Chat or Slack. */
+    place?: string
     retry?: ReactNode
     proceed?: ReactNode
     /** Sends a choice Pilot offered as the reply; only the latest answer has it. */
@@ -180,12 +180,11 @@ export function Answer({
                             rating={entry.rating}
                         />
                     )}
-                    {entry.used && (
-                        <span className="ml-auto text-xs text-muted">
-                            {entry.used.model} · {tokens(entry.used.tokens)} ·{" "}
-                            {dollars(entry.used.cost)} · {took(entry.used.durationMs)}
-                        </span>
-                    )}
+                    <AnswerInfo
+                        used={entry.used ?? undefined}
+                        place={place}
+                        failed={entry.ending === "failed"}
+                    />
                 </div>
             )}
         </article>

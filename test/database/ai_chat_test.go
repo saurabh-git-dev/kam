@@ -19,6 +19,7 @@ import (
 	"kam/internal/core"
 	"kam/internal/core/app"
 	"kam/internal/core/items"
+	"kam/internal/core/pilot"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/database/migration"
 	"kam/test/fakes"
@@ -687,6 +688,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		settings(100)
 		testPilotWaiting(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next })
 	})
+	t.Run("team rules", func(t *testing.T) {
+		testPilotRules(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check})
+	})
 	t.Run("sub sessions", func(t *testing.T) {
 		settings(100)
 		testPilotSubs(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
@@ -854,27 +858,30 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	call("member", "POST", chat+"/remove", "{}", 204)
 	call("member", "GET", chat, "", 404)
 	exec("UPDATE pilot_sessions SET used_at=now()-interval '91 days' WHERE title='My chat'")
-	if n, err := q.DiscardOldChats(ctx); err != nil || n != 1 {
+	if n, err := q.DiscardOldChats(ctx, pilot.WebChats); err != nil || n != 1 {
 		t.Fatalf("discarded %d chats: %v", n, err)
 	}
 	if n := number("SELECT count(*) FROM pilot_messages WHERE session_id NOT IN (SELECT id FROM pilot_sessions)"); n != 0 {
 		t.Fatal("messages were left behind")
 	}
 
-	// Archived chats go after the days in Pilot's settings; other chats after 90 days. Opening one does not keep it.
-	exec(`INSERT INTO pilot_sessions(person_id,title,surface,archived_at,used_at) VALUES
-		($1,'Kept summary','summary',now(),now()-interval '100 days'),
-		($1,'Old summary','summary',now(),now()-interval '200 days'),
-		($1,'Archived chat','chat',now(),now()-interval '30 days')`, member)
+	// Archived chats and sessions of other places go after the days in Pilot's settings; other chats after 90 days.
+	// Opening one does not keep it; one at work stays.
+	exec(`INSERT INTO pilot_sessions(person_id,title,surface,archived_at,used_at,working_until) VALUES
+		($1,'Kept summary','summary',now(),now()-interval '100 days',NULL),
+		($1,'Old summary','summary',now(),now()-interval '200 days',NULL),
+		($1,'Old comment','comment',NULL,now()-interval '200 days',NULL),
+		($1,'Busy comment','comment',NULL,now()-interval '200 days',now()+interval '1 minute'),
+		($1,'Archived chat','chat',now(),now()-interval '30 days',NULL)`, member)
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":150}`, 204)
 	check(call("owner", "GET", "/integrations/ai", "", 200), true, `"archivedDays":150`)
-	if n, err := q.DiscardArchivedChats(ctx); err != nil || n != 1 {
+	if n, err := q.DiscardArchivedChats(ctx, pilot.WebChats); err != nil || n != 2 {
 		t.Fatalf("discarded %d archived chats: %v", n, err)
 	}
-	if n, err := q.DiscardOldChats(ctx); err != nil || n != 0 {
+	if n, err := q.DiscardOldChats(ctx, pilot.WebChats); err != nil || n != 0 {
 		t.Fatalf("an archived chat went after 90 days: %d %v", n, err)
 	}
-	if n := number("SELECT count(*) FROM pilot_sessions WHERE title IN ('Kept summary','Archived chat')"); n != 2 {
+	if n := number("SELECT count(*) FROM pilot_sessions WHERE title IN ('Kept summary','Archived chat','Busy comment')"); n != 3 {
 		t.Fatalf("%d chats are left", n)
 	}
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)

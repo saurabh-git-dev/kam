@@ -71,6 +71,16 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	if n := s.number("SELECT count(*) FROM pilot_messages WHERE session_id=$1 AND role='reference' AND text LIKE '%finished%'", parent); n != 1 {
 		t.Fatal("the parent does not keep the result")
 	}
+	// Pilot Chat lists web chats only; Pilot Sessions lists the place's session with its sub session and their places.
+	s.check(s.call("member", "GET", "/ai/chats", "", 200), false, parent.String())
+	sessions := s.call("member", "GET", "/ai/chats?sessions=true", "", 200)
+	s.check(sessions, true, parent.String(), `"place":"Sub place"`, `"place":"Sub sessions"`, `"parentId":"`+parent.String()+`"`)
+	s.check(s.call("member", "GET", "/ai/chat-filters", "", 200), true, `"sessions":true`)
+	// Admins see how sessions went, in counts only.
+	numbers := s.call("owner", "GET", "/integrations/ai/numbers?days=7", "", 200)
+	s.check(numbers, true, `{"topic":"session","name":"sub sessions","count":1}`, `{"topic":"place","name":"Sub place","count":1}`, `"topic":"lookup","name":"general"`)
+	s.check(numbers, false, "Go through every open item")
+	s.call("member", "GET", "/integrations/ai/numbers?days=7", "", 403)
 
 	// The parent's next answer reads the result.
 	script(scripted("end_turn", block{"text", "As found.", ""}))

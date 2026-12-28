@@ -7,14 +7,19 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "@kam/ui"
-import { Archive, Filter, MessageSquare } from "@kam/ui/icons"
+import { Archive, Filter, Layers, MessageSquare } from "@kam/ui/icons"
 import { chatFiltersOptions, type ChatFilter } from "../../../../shared/api/hooks/pilot"
 
 export function filterName(filter: ChatFilter) {
+    if (filter.sessions) return "Pilot Sessions: every other place"
     return filter.archived ? "Archived" : ""
 }
 
-/** Switches the chat list between the chats in use and the archived ones. Hidden until there are archived chats. */
+const value = (filter: ChatFilter) =>
+    filter.sessions ? "sessions" : filter.archived ? "archived" : ""
+
+/** Switches the chat list between the chats in use, the archived ones and the sessions of other places. Hidden until
+ * there is more than the chats in use. */
 export function ChatFilterMenu({
     workspace,
     filter,
@@ -25,14 +30,14 @@ export function ChatFilterMenu({
     setFilter: (filter: ChatFilter) => void
 }) {
     const filters = useQuery(chatFiltersOptions(workspace))
-    if (!filters.data?.archived && !filter.archived) return null
+    if (!filters.data?.archived && !filters.data?.sessions && !value(filter)) return null
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
                 render={
                     <Button
                         size="icon-sm"
-                        variant={filter.archived ? "secondary" : "outline"}
+                        variant={value(filter) ? "secondary" : "outline"}
                         title="Show chats"
                         aria-label="Show chats"
                     />
@@ -42,9 +47,15 @@ export function ChatFilterMenu({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto min-w-44">
                 <DropdownMenuRadioGroup
-                    value={filter.archived ? "archived" : ""}
-                    onValueChange={(value) =>
-                        setFilter(value === "archived" ? { archived: true } : {})
+                    value={value(filter)}
+                    onValueChange={(next) =>
+                        setFilter(
+                            next === "archived"
+                                ? { archived: true }
+                                : next === "sessions"
+                                  ? { sessions: true }
+                                  : {},
+                        )
                     }
                 >
                     <DropdownMenuRadioItem value="">
@@ -54,6 +65,10 @@ export function ChatFilterMenu({
                     <DropdownMenuRadioItem value="archived">
                         <Archive size={15} />
                         Archived
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="sessions">
+                        <Layers size={15} />
+                        Pilot Sessions
                     </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
             </DropdownMenuContent>
