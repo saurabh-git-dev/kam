@@ -432,14 +432,16 @@ func TestAssistant(t *testing.T) {
 		t.Fatalf("unexpected fallback tokens %d", got)
 	}
 
-	// Limits are checked before the call, and one person runs one request at a time.
+	// Limits are checked before the call, and a person is answered in so many places at once.
+	exec("UPDATE pilot_settings SET sessions_at_once=1")
 	before := len(prompts)
 	during = func() {
 		during = func() {}
-		has(call("member", "POST", summary, `{"again":true}`, 409), "still working")
+		has(call("member", "POST", summary, `{"again":true}`, 409), "too many places at once")
 	}
 	call("member", "POST", summary, `{"again":true}`, 200)
 	calls(before + 1)
+	exec("UPDATE pilot_settings SET sessions_at_once=15")
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":0.001,"teamMonthlyAllowance":50}`, 204)
 	has(call("member", "POST", summary, `{"again":true}`, 429), "today")
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personMonthlyAllowance":0.001}`, 204)

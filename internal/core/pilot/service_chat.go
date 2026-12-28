@@ -86,6 +86,12 @@ type Answer struct {
 	Offer func([]string)
 	// Origin is where the question was written, in the words of the provider that handed it over.
 	Origin json.RawMessage
+	// Read are the projects this answer read, by key; its session keeps those of every answer.
+	Read []string
+	// Taken are the messages of the person that waited for this answer, saved already; the last is the question.
+	Taken []int64
+	// Trigger is what started the answer: message, choice, schedule or again.
+	Trigger string
 	// Window is the context window of the chat's model, in tokens, when known. Past most of it, the chat before this question is
 	// summarised once while the answer goes on.
 	Window    int32
@@ -325,6 +331,7 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 	defer cancel()
 	return a.Service.Tx(ctx, func(tx pgx.Tx) error {
 		q := a.Service.Queries.WithTx(tx)
+		a.Read = append(a.Read, projects...)
 		if len(projects) > 0 {
 			if err := q.NoteChatProjects(ctx, queries.NoteChatProjectsParams{SessionID: a.Chat, Keys: projects}); err != nil {
 				return err
@@ -382,6 +389,10 @@ func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry,
 // historyOf is what a model reads of these messages: from the latest summary on, which stands for those before it.
 func historyOf(rows []queries.AIMessagesRow) (history []assistant.Message, last string) {
 	for _, row := range rows {
+		// A message that waits for an answer, or is held, is not read until an answer takes it.
+		if row.State != "" {
+			continue
+		}
 		if row.Role == "summary" {
 			history, last = assistant.FromSummary(row.Content), "assistant"
 			continue

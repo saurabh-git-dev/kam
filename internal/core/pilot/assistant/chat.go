@@ -230,6 +230,11 @@ func InZone(now time.Time, zone string) time.Time {
 	return now.In(where)
 }
 
+// Said is a message of the person as they wrote it, such as one that waited for an answer with others.
+func Said(text string) Message {
+	return Message{Role: "user", Content: pack(inference.TextBlock(text))}
+}
+
 func Question(text string, today time.Time, name string, projects, suggests []string, place string, earlier []string) Message {
 	var context strings.Builder
 	fmt.Fprintf(&context, "<context>\nToday is %s (%s).\nAsked by: %s\n", today.Format("Monday 2006-01-02 15:04"), today.Location(), line(name))

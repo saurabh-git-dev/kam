@@ -21,9 +21,15 @@ import (
 type Service interface {
 	// Ready says whether AI is on in this kam and has a model. tx may be nil.
 	Ready(ctx context.Context, tx pgx.Tx) (bool, error)
-	// Ask starts an answer by Pilot to a message, in one of the person's sessions. It is a Refusal when AI is off. The
-	// returned func writes the answer, which can take long, and posts it through the surface's Post.
+	// Ask hands Pilot a message, in one of the person's sessions. It is a Refusal when AI is off, or when too many
+	// messages wait there already. The returned func answers every message that waits in the session, which can take
+	// long, and posts the answer through the surface's Post. While an answer runs there, the message waits for the
+	// next one, and the func does nothing.
 	Ask(ctx context.Context, message Message) (func(context.Context), error)
+	// RunAgain answers the messages that were held in one of the person's sessions, as Ask does. Remove takes them
+	// away. Both are pgx.ErrNoRows when none are held there.
+	RunAgain(ctx context.Context, person, session uuid.UUID) (func(context.Context), error)
+	Remove(ctx context.Context, person, session uuid.UUID) error
 	// LastAnswer is the text of Pilot's last answer in one of the person's sessions, such as to share it. Anyone
 	// else's session, or one that reads a project the person can no longer read, is pgx.ErrNoRows.
 	LastAnswer(ctx context.Context, person, session uuid.UUID) (string, error)
@@ -103,13 +109,16 @@ type Post struct {
 	Answer    Answer
 }
 
-// Answer is what Pilot answered, in Markdown. When Failed, Text says why there is no answer.
+// Answer is what Pilot answered, in Markdown, to every message that waited in the session. When Failed, Text says why
+// there is no answer.
 type Answer struct {
 	Session uuid.UUID
-	// Asked is the text of the message it answers.
+	// Asked is the text of the messages it answers.
 	Asked  string
 	Text   string
 	Failed bool
+	// Held says the messages wait for the person: the surface offers to run them again or remove them.
+	Held bool
 	// Actions are what Pilot did while answering, which the surface may offer buttons for.
 	Actions []Action
 	// Choices are the answers Pilot offered to the question it ends with. The surface shows them as buttons, and one

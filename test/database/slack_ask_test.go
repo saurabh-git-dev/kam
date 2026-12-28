@@ -95,12 +95,12 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 		t.Fatal("the Slack chat has no category")
 	}
 
-	// A failure is told too, and leaves no empty chat.
+	// A failure is told too, and the question is held in its session, to run again or remove.
 	script(scripted("refusal"))
 	ask("UMEMBER", "ASK something odd", back, 200)
 	s.check(answer().body, true, "can't help with this question")
-	if s.number("SELECT count(*) FROM pilot_sessions") != chats+1 {
-		t.Fatal("an empty chat stayed")
+	if s.number("SELECT count(*) FROM pilot_messages WHERE state='held' AND text LIKE '%something odd'") != 1 {
+		t.Fatal("the question was not held")
 	}
 	numbers := s.call("owner", "GET", "/integrations/ai/numbers", "", 200)
 	s.check(numbers, true, `"kind":"category","name":"slack"`, `"topic":"suggestion","name":"made"`)

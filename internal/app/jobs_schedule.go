@@ -25,6 +25,7 @@ var Schedule = []Entry{
 	{Name: "chat cleanup", Every: time.Hour, Round: func(s Jobs) func(context.Context) { return s.chatCleanup }},
 	{Name: "reminders", Every: 5 * time.Minute, Round: func(s Jobs) func(context.Context) { return s.reminderRound }},
 	{Name: "personal reminders", Every: time.Minute, Round: func(s Jobs) func(context.Context) { return s.personalReminderRound }},
+	{Name: "stopped pilot answers", First: 30 * time.Second, Every: time.Minute, Round: func(s Jobs) func(context.Context) { return s.pilotRound }},
 	{Name: "backups", Every: 30 * time.Second, Round: func(s Jobs) func(context.Context) { return s.backUpRound }},
 	{Name: "code-host hooks", First: 30 * time.Second, Every: time.Hour, Round: codeHostRound},
 }

@@ -37,7 +37,14 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 	started := false
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
-		reply.chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true}, Surface: CommentCategory})
+		// One session for each person on each item: their next question there goes on in it.
+		place := scope.ItemID.String()
+		reply.chat, err = q.SessionAt(ctx, queries.SessionAtParams{Actor: person.ID, Surface: CommentCategory, PlaceKey: place})
+		if errors.Is(err, pgx.ErrNoRows) {
+			reply.created = true
+			reply.chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true},
+				Surface: CommentCategory, PlaceKey: place})
+		}
 		if err != nil {
 			return err
 		}
@@ -66,12 +73,20 @@ type commentReply struct {
 	comment int64
 	text    string
 	chat    uuid.UUID
+	// created says the question started the session, and before is its last message before the question.
+	created bool
+	before  int64
 }
 
 func (r commentReply) write(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
 	defer cancel()
-	text, private, err := r.answer(ctx)
+	var text string
+	var private bool
+	var err error
+	if r.before, err = r.s.Queries.LastMessage(ctx, r.chat); err == nil {
+		text, private, err = r.answer(ctx)
+	}
 	save, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer done()
 	if err == nil && private {
@@ -105,10 +120,7 @@ func (r commentReply) write(ctx context.Context) {
 	if err := r.s.Queries.FailPilotReply(save, queries.FailPilotReplyParams{QuestionID: r.comment, Message: message}); err != nil {
 		log.Print("A failed answer could not be recorded")
 	}
-	// Without an answer, the chat would only be an empty entry in the person's list.
-	if _, err := r.s.Queries.DeleteAIChat(save, queries.DeleteAIChatParams{ID: r.chat, Actor: r.person.ID}); err != nil {
-		log.Print("The chat of a failed answer could not be deleted")
-	}
+	r.s.dropFailed(save, r.chat, r.person.ID, r.created, r.before)
 }
 
 func WhyNoAnswer(err error, feature string) string {
@@ -182,14 +194,17 @@ func (r commentReply) answer(ctx context.Context) (text string, private bool, er
 	}
 	defer a.Outside.Close()
 	place := assistant.InComment(item, r.person.Name) + assistant.PrivateIfRead(others, r.person.Name) + a.Web.Context() + a.Outside.Context()
-	a.History = []assistant.Message{assistant.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, who.Suggests, place, nil)}
+	question := assistant.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, who.Suggests, place, nil)
+	if !r.created {
+		if a.History, err = r.s.goOnIn(ctx, r.chat, r.person.ID); err != nil {
+			return "", false, err
+		}
+	}
+	a.History = append(a.History, question)
 	if err := a.Once(ctx, CommentCategory); err != nil {
 		return "", false, err
 	}
-	if chat, err = q.AIChat(ctx, queries.AIChatParams{ID: r.chat, Actor: r.person.ID}); err != nil {
-		return "", false, err
-	}
-	private = slices.ContainsFunc(chat.ReadProjects, func(key string) bool { return slices.Contains(closed, key) })
+	private = slices.ContainsFunc(a.Read, func(key string) bool { return slices.Contains(closed, key) })
 	return postable(a.Final), private, nil
 }
 
@@ -203,12 +218,22 @@ func (a *Answer) Once(ctx context.Context, category string) (err error) {
 	if a.Providers, err = a.Service.Providers(ctx, task, ""); err != nil {
 		return err
 	}
-	if a.Asking, err = a.Service.Begin(ctx, &a.Providers, a.Who, Request{Kind: KindAnswer, Chat: a.Chat}); err != nil {
+	if a.Asking, err = a.Service.Begin(ctx, &a.Providers, a.Who, Request{Kind: KindAnswer, Chat: a.Chat, Trigger: a.Trigger}); err != nil {
 		return err
 	}
 	defer func() { a.Asking.End(ctx, Ended(err)) }()
-	// The question is the last message: a chat that goes on has what came before it.
-	if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: a.Chat, Role: "user", Content: a.History[len(a.History)-1].Content, Origin: a.Origin}); err != nil {
+	// The question is the last message: a chat that goes on has what came before it. Messages that waited are saved
+	// already, and the answer takes them.
+	question := a.History[len(a.History)-1].Content
+	if n := len(a.Taken); n > 0 {
+		err = q.TakeMessages(ctx, queries.TakeMessagesParams{Ids: a.Taken, RequestID: a.Asking.Request()})
+		if err == nil {
+			err = q.SetQuestion(ctx, queries.SetQuestionParams{ID: a.Taken[n-1], Content: question})
+		}
+	} else {
+		err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: a.Chat, Role: "user", Content: question, Origin: a.Origin})
+	}
+	if err != nil {
 		return err
 	}
 	_, err = a.Run(ctx)
@@ -224,4 +249,18 @@ func postable(text string) string {
 		text = strings.TrimSpace(string(runes[:items.ItemTextLimit-1])) + "…"
 	}
 	return text
+}
+
+// dropFailed takes back a question that got no answer. A new session would only be an empty entry in the person's
+// list; one that went on keeps what came before, so the next question there goes on from its last answer.
+func (s Service) dropFailed(ctx context.Context, session, person uuid.UUID, created bool, before int64) {
+	if created {
+		if _, err := s.Queries.DeleteAIChat(ctx, queries.DeleteAIChatParams{ID: session, Actor: person}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			log.Print("The session of a failed answer could not be deleted")
+		}
+		return
+	}
+	if err := s.Queries.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{SessionID: session, First: before + 1}); err != nil {
+		log.Print("The question of a failed answer could not be taken back")
+	}
 }

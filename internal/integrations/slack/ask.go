@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"kam/internal/contracts/assistant"
+	"kam/internal/contracts/icon"
 	"kam/internal/contracts/provider"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -63,10 +64,24 @@ type threadPlace struct {
 	People  map[string]string `json:"people,omitempty"` // Name → member.
 }
 
-// ask hands a message to Pilot. here is the place, or nil where the bot can't post for everyone.
-func (h Hub) ask(ctx context.Context, person assistant.Asker, text string, from askOrigin, here *threadPlace, session uuid.UUID) (func(context.Context), error) {
-	message := assistant.Message{Asker: person, Text: text, Surface: Kind, Session: session, Shared: !from.Direct, OnlyAsker: from.Private,
-		Ongoing: from.Direct}
+// askedAt is where in Slack a message to Pilot belongs. Key names the session's place: a thread, or a direct message
+// with the bot, which goes on. Here is where a reminder asked for there can be posted for everyone, or nil where the
+// bot can't post. Session goes on in one, such as with a choice pressed.
+type askedAt struct {
+	Key     string
+	Ongoing bool
+	Here    *threadPlace
+	Session uuid.UUID
+}
+
+// threadKey names a thread of a channel, which a top-level message starts.
+func threadKey(channel, thread string) string { return channel + "/" + thread }
+
+// ask hands a message to Pilot.
+func (h Hub) ask(ctx context.Context, person assistant.Asker, text string, from askOrigin, at askedAt) (func(context.Context), error) {
+	here := at.Here
+	message := assistant.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing,
+		Shared: !from.Direct, OnlyAsker: from.Private}
 	var err error
 	if message.Origin, err = json.Marshal(from); err != nil {
 		return nil, err
@@ -101,6 +116,10 @@ func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, 
 	message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
 	if answer.Failed {
 		message["text"] = answer.Text
+		// Held, the messages wait in kam: the person runs them again or removes them.
+		if answer.Held && strings.HasPrefix(h.interactionURL(), "https://") {
+			message["blocks"] = []support.H{heldButtons(answer.Session, time.Now())}
+		}
 	} else {
 		blocks := slackAnswer(h.plug.Origin, answer.Asked, answer.Text, link, from.Private)
 		if strings.HasPrefix(h.interactionURL(), "https://") {
@@ -120,6 +139,9 @@ func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, 
 		}
 		if from.Replace {
 			message["replace_original"] = true
+		}
+		if blocks, ok := message["blocks"].([]support.H); ok && answer.Failed {
+			message["blocks"] = append([]support.H{pilotText(icon.Problem.Mark(answer.Text))}, blocks...)
 		}
 		return ReplaceCard(ctx, kit.Client, back, message)
 	}

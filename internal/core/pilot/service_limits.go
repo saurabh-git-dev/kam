@@ -76,6 +76,8 @@ type Request struct {
 	Research bool
 	Project  pgtype.UUID
 	Chat     uuid.UUID
+	// Trigger is what started it: message, choice, schedule or again. Empty is a message.
+	Trigger string
 }
 
 // Asking is a request that is being answered. Each call the providers make for it is written down by the AI service
@@ -109,20 +111,25 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 		if err != nil {
 			return err
 		}
+		// Pilot answers in several of a person's sessions at once, each one at a time. Longer research runs next to
+		// them, but only one at a time.
+		answering := 0
 		for _, one := range running {
-			// Longer research runs next to other questions, but only one at a time.
-			switch {
-			case one.Research && asked.Research:
+			if one.Research && asked.Research {
 				return Refusal{409, "Pilot is still looking into something else for you. Wait until it finishes, or stop it."}
-			case !one.Research && !asked.Research && !one.Old:
-				return Refusal{409, "Pilot is still working on your last request. Try again when it finishes."}
 			}
+			if !one.Research && !one.Old {
+				answering++
+			}
+		}
+		if !asked.Research && answering >= int(limits.SessionsAtOnce) {
+			return Refusal{409, "Pilot is answering you in too many places at once. Try again when one of them finishes."}
 		}
 		if err := spent(ctx, tx, who.Person, limits.PersonDailyAllowance, limits.PersonMonthlyAllowance, limits.TeamMonthlyAllowance); err != nil {
 			return err
 		}
 		a.Number, err = q.OpenRequest(ctx, queries.OpenRequestParams{PersonID: who.Person, ProjectID: asked.Project, SessionID: support.Maybe(asked.Chat),
-			Category: asked.Category, Kind: asked.Kind, Research: asked.Research})
+			Category: asked.Category, Kind: asked.Kind, Research: asked.Research, Trigger: asked.Trigger})
 		return err
 	})
 	if err != nil {

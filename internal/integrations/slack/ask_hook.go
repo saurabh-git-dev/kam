@@ -17,7 +17,6 @@ import (
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 )
 
 func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccount, command, responseURL, channel, text string) {
@@ -41,7 +40,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	}
 	var ask func(context.Context)
 	if err == nil {
-		ask, err = h.ask(ctx, person, text, askOrigin{Reply: back.String(), Team: actor.TeamID, Private: true}, h.channelPlace(ctx, channel), uuid.Nil)
+		ask, err = h.ask(ctx, person, text, askOrigin{Reply: back.String(), Team: actor.TeamID, Private: true}, h.commandAt(ctx, channel))
 	}
 	if refusal, ok := errors.AsType[assistant.Refusal](err); ok {
 		slackEphemeral(c, refusal.Message)
@@ -54,6 +53,15 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	}
 	slackEphemeral(c, "Pilot AI is looking into it. Only you will see the answer, and it appears here.")
 	go ask(context.WithoutCancel(ctx))
+}
+
+// commandAt is where `/pilot ask` belongs, as if the person had written to the bot there: in a direct message with
+// the bot it goes on in its session, and in a channel it starts one, as a message at the top does.
+func (h Hub) commandAt(ctx context.Context, channel string) askedAt {
+	if DirectID.MatchString(channel) {
+		return askedAt{Key: channel, Ongoing: true}
+	}
+	return askedAt{Here: h.channelPlace(ctx, channel)}
 }
 
 // channelPlace is the channel `/pilot ask` was used in, where a reminder asked for "here" posts: the command has no
@@ -122,7 +130,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 	if err != nil {
 		log.Printf("The Slack bot could not say Pilot AI is working: %v", err)
 	}
-	ask, err := h.ask(ctx, person, fallback.Ask, from, at.here(ctx, token), uuid.Nil)
+	ask, err := h.ask(ctx, person, fallback.Ask, from, at.asked(ctx, token))
 	if err != nil {
 		refusal, refused := errors.AsType[assistant.Refusal](err)
 		if !refused {
@@ -142,7 +150,7 @@ func (at pilotPlace) answer(ctx context.Context, token string, message support.H
 	text, _ := message["text"].(string)
 	blocks, _ := message["blocks"].([]support.H)
 	if failed {
-		blocks = append([]support.H{pilotText(icon.Problem.Mark(text))}, from.Fallback...)
+		blocks = append(append([]support.H{pilotText(icon.Problem.Mark(text))}, from.Fallback...), blocks...)
 	}
 	err := at.post(ctx, token, text, blocks)
 	// The reactions only show progress: the answer is sent either way, so a reaction Slack refuses is left as it is.
@@ -157,10 +165,11 @@ func (at pilotPlace) answer(ctx context.Context, token string, message support.H
 	return err
 }
 
-// here is where a reminder asked for in the mention posts for everyone: its thread. A direct message has none.
-func (at pilotPlace) here(ctx context.Context, token string) *threadPlace {
+// asked is where a mention belongs: its thread, which a message at the top starts, where a reminder asked for in it
+// posts for everyone. A direct message is one conversation that goes on, with no place to post for everyone.
+func (at pilotPlace) asked(ctx context.Context, token string) askedAt {
 	if at.Direct {
-		return nil
+		return askedAt{Key: at.Channel, Ongoing: true}
 	}
 	thread := at.Thread
 	if thread == "" {
@@ -168,7 +177,7 @@ func (at pilotPlace) here(ctx context.Context, token string) *threadPlace {
 	}
 	// The name only says where it goes; without it the place still works.
 	info, _ := channelInfo(ctx, token, at.Channel)
-	return &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People}
+	return askedAt{Key: threadKey(at.Channel, thread), Here: &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People}}
 }
 
 // post sends a message to the place: in a direct message the one that said Pilot is looking into it becomes it.

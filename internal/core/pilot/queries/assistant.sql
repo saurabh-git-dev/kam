@@ -54,10 +54,10 @@ ON CONFLICT(project_id) DO UPDATE SET mode=coalesce(sqlc.narg(mode)::text,pilot_
 -- name: OpenRequest :one
 -- A person asks Pilot something. It is running until it ends. It keeps the surface of its session, or the one given when
 -- it has none yet.
-INSERT INTO pilot_requests(person_id,project_id,session_id,category,kind,research)
+INSERT INTO pilot_requests(person_id,project_id,session_id,category,kind,research,trigger)
 VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(project_id)::uuid,sqlc.narg(session_id)::uuid,
  coalesce((SELECT c.surface FROM pilot_sessions c WHERE c.id=sqlc.narg(session_id)::uuid),sqlc.arg(category)::text),
- sqlc.arg(kind)::text,sqlc.arg(research)::boolean) RETURNING id;
+ sqlc.arg(kind)::text,sqlc.arg(research)::boolean,coalesce(nullif(sqlc.arg(trigger)::text,''),'message')) RETURNING id;
 
 -- name: AddRequestCall :exec
 INSERT INTO pilot_request_calls(usage_id,request_id) VALUES(sqlc.arg(usage_id)::bigint,sqlc.arg(request_id)::bigint);
@@ -88,7 +88,7 @@ GROUP BY p.id,p.name ORDER BY coalesce(sum(u.cost),0) DESC,coalesce(sum(u.input_
 
 -- name: LockAISettings :one
 -- Serializes the start of requests, so two at the same time cannot both pass a rule. Only while AI is on.
-SELECT person_daily_allowance,person_monthly_allowance,team_monthly_allowance FROM pilot_settings a
+SELECT person_daily_allowance,person_monthly_allowance,team_monthly_allowance,sessions_at_once FROM pilot_settings a
 WHERE a.enabled AND EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled) FOR UPDATE OF a;
 
 -- name: Allowances :one
@@ -215,6 +215,18 @@ WHERE m.person_id=sqlc.arg(actor)::uuid
   WHERE w.id=sqlc.narg(page_id)::uuid AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id)))
 RETURNING id;
 
+-- name: SessionAt :one
+-- The person's session at a place of a surface, for the next message there. Where the place goes on, such as a direct
+-- message, only one used within the team's gap.
+SELECT c.id FROM pilot_sessions c
+WHERE c.person_id=sqlc.arg(actor)::uuid AND c.surface=sqlc.arg(surface)::text AND c.place_key=sqlc.arg(place_key)::text
+ AND sqlc.arg(place_key)::text<>''
+ AND (NOT sqlc.arg(ongoing)::boolean OR c.used_at>now()-make_interval(hours => coalesce((SELECT a.session_gap_hours FROM pilot_settings a),12)))
+ -- A locked session is left behind: the place starts a new one.
+ AND NOT EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
+  AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))
+ORDER BY c.used_at DESC,c.id LIMIT 1;
+
 -- name: AIChats :many
 -- A chat shows once it has a title or a message; one without a title shows as Unknown.
 -- Unread is an answer since the chat was last opened. One that was stopped or failed is none, and an archived chat,
@@ -270,7 +282,7 @@ WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
 DELETE FROM pilot_sessions WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: AIMessages :many
-SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note
+SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,m.state,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note
 FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id LEFT JOIN pilot_ratings r ON r.message_id=m.id
 WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
 -- A summary comes right after the last message it stands for, also when it was written later, during an answer.
@@ -291,8 +303,9 @@ WHERE r.message_id=m.id AND c.id=m.session_id AND m.id=sqlc.arg(message)::bigint
 -- A message of Pilot names the request that wrote it. A message, the person's or Pilot's, is what makes a chat used,
 -- and orders the list.
 -- A person's message keeps where it was written, in the words of the provider that handed it over.
-WITH added AS (INSERT INTO pilot_messages(session_id,role,content,ending,request_id,origin)
- VALUES(sqlc.arg(session_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint,sqlc.narg(origin)::jsonb)
+WITH added AS (INSERT INTO pilot_messages(session_id,role,content,ending,request_id,origin,text)
+ VALUES(sqlc.arg(session_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint,sqlc.narg(origin)::jsonb,
+  sqlc.arg(text)::text)
  RETURNING session_id)
 UPDATE pilot_sessions SET used_at=now() WHERE id IN (SELECT session_id FROM added);
 
@@ -317,6 +330,9 @@ UPDATE pilot_sessions SET title=CASE WHEN title='' THEN sqlc.arg(title)::text EL
 -- name: DropUnfinishedAnswer :exec
 -- An answer that ended early, from its first message on, so a retry answers the same question. Zero drops nothing.
 DELETE FROM pilot_messages d WHERE d.session_id=sqlc.arg(session_id)::uuid AND sqlc.arg(first)::bigint>0 AND d.id>=sqlc.arg(first)::bigint;
+
+-- name: LastMessage :one
+SELECT coalesce(max(id),0)::bigint FROM pilot_messages WHERE session_id=sqlc.arg(session_id)::uuid;
 
 -- name: NoteChatProjects :exec
 INSERT INTO pilot_session_projects(session_id,project_id) SELECT sqlc.arg(session_id)::uuid,p.id FROM projects p
@@ -517,3 +533,85 @@ UPDATE pilot_requests SET delivered=sqlc.narg(delivered)::jsonb WHERE id=sqlc.ar
 -- name: RequestAnswer :one
 -- The last message Pilot wrote for a request.
 SELECT coalesce(max(id),0)::bigint FROM pilot_messages WHERE session_id=sqlc.arg(session_id)::uuid AND request_id=sqlc.arg(request_id)::bigint AND role='assistant';
+
+-- name: AddWaitingMessage :one
+-- A person's message waits in its session until an answer takes it, with every other that waits there. Only so many
+-- wait at once; nothing is added past them.
+WITH added AS (INSERT INTO pilot_messages(session_id,role,content,text,origin,state)
+ SELECT sqlc.arg(session_id)::uuid,'user',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.narg(origin)::jsonb,'waiting'
+ WHERE (SELECT count(*) FROM pilot_messages w WHERE w.session_id=sqlc.arg(session_id)::uuid AND w.state='waiting')
+  <coalesce((SELECT a.waiting_messages FROM pilot_settings a),10)
+ RETURNING id,session_id),
+used AS (UPDATE pilot_sessions SET used_at=now() WHERE id IN (SELECT session_id FROM added))
+SELECT id FROM added;
+
+-- name: ClaimSession :many
+-- Takes every message that waits in a session for one answer, unless an answer runs there. The session is marked
+-- working while the answer runs, which keeps saying so (KeepSession) until it ends.
+WITH open AS (SELECT c.id FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid AND (c.working_until IS NULL OR c.working_until<now())
+  AND EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=c.id AND w.state='waiting') FOR UPDATE),
+claimed AS (UPDATE pilot_sessions c SET working_until=now()+interval '90 seconds',working_on=NULL
+ FROM open WHERE c.id=open.id RETURNING c.id)
+SELECT m.id,m.text,m.origin FROM pilot_messages m JOIN claimed ON claimed.id=m.session_id WHERE m.state='waiting' ORDER BY m.id;
+
+-- name: TakeMessages :exec
+UPDATE pilot_messages SET state='',request_id=sqlc.narg(request_id)::bigint WHERE id=ANY(sqlc.arg(ids)::bigint[]);
+
+-- name: SetQuestion :exec
+-- The last message an answer takes carries what kam tells the model with it.
+UPDATE pilot_messages SET content=sqlc.arg(content)::json WHERE id=sqlc.arg(id)::bigint;
+
+-- name: KeepSession :exec
+UPDATE pilot_sessions SET working_until=now()+interval '90 seconds' WHERE id=sqlc.arg(id)::uuid AND working_until IS NOT NULL;
+
+-- name: ReleaseSession :exec
+UPDATE pilot_sessions SET working_until=NULL WHERE id=sqlc.arg(id)::uuid;
+
+-- name: AnsweringSession :one
+-- A session as its answer runs: whose it is, its surface and its place.
+SELECT c.id,c.person_id,c.surface,c.place,c.title FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid;
+
+-- name: Asker :one
+SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
+FROM people p JOIN members m ON m.person_id=p.id
+WHERE p.id=sqlc.arg(person_id)::uuid AND p.active;
+
+-- name: HoldMessages :many
+-- An answer that failed or stopped holds its messages and every other that waits behind it, until the person runs it
+-- again or removes them. What it had written goes.
+WITH held AS (UPDATE pilot_messages SET state='held' WHERE session_id=sqlc.arg(session_id)::uuid
+  AND (state='waiting' OR role='user' AND text<>'' AND request_id=sqlc.arg(request_id)::bigint AND sqlc.arg(request_id)::bigint<>0)
+ RETURNING id,origin),
+dropped AS (DELETE FROM pilot_messages d WHERE d.session_id=sqlc.arg(session_id)::uuid AND d.state=''
+  AND d.id>(SELECT min(id) FROM held) AND d.id NOT IN (SELECT id FROM held) RETURNING d.id)
+SELECT id,origin FROM held ORDER BY id;
+
+-- name: FailRequest :exec
+UPDATE pilot_requests SET failure=sqlc.arg(failure)::text WHERE id=sqlc.arg(id)::bigint;
+
+-- name: RunHeldAgain :execrows
+-- Run again: the held messages wait once more, for an answer that starts now.
+UPDATE pilot_messages m SET state='waiting' FROM pilot_sessions c
+WHERE m.session_id=c.id AND c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND m.state='held';
+
+-- name: RemoveHeld :execrows
+DELETE FROM pilot_messages m USING pilot_sessions c
+WHERE m.session_id=c.id AND c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND m.state='held';
+
+-- name: InterruptRequests :many
+-- A request still running in a session that stopped saying it works stopped with its app. Recent says the app stopped
+-- less than the team's minutes ago, so its answer may run again by itself.
+WITH stale AS (SELECT r.id FROM pilot_requests r JOIN pilot_sessions c ON c.id=r.session_id
+ WHERE r.status='running' AND r.created_at<now()-interval '2 minutes' AND coalesce(c.working_until,'-infinity')<now()-interval '1 minute'
+ FOR UPDATE OF r SKIP LOCKED)
+UPDATE pilot_requests r SET status='interrupted',ended_at=now() FROM stale,pilot_sessions c
+WHERE r.id=stale.id AND c.id=r.session_id
+RETURNING r.id,c.id AS session_id,r.trigger,c.surface,
+ (coalesce(c.working_until,r.created_at)>now()-make_interval(mins => coalesce((SELECT a.restart_resume_minutes FROM pilot_settings a),5)))::boolean AS recent;
+
+-- name: ReopenRequest :execrows
+-- The messages an interrupted answer took wait again, ahead of those that came after; what it had written goes.
+WITH reopened AS (UPDATE pilot_messages SET state='waiting' WHERE request_id=sqlc.arg(request_id)::bigint AND role='user' AND text<>''
+ RETURNING id,session_id)
+DELETE FROM pilot_messages d USING (SELECT session_id,min(id) AS first FROM reopened GROUP BY session_id) r
+WHERE d.session_id=r.session_id AND d.id>r.first AND d.state='' AND d.id NOT IN (SELECT id FROM reopened);

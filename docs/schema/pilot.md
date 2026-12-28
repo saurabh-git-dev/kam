@@ -173,6 +173,8 @@ erDiagram
 | request_id | bigint | yes |  |
 | covers_id | bigint | yes |  |
 | origin | jsonb | yes |  |
+| state | text |  | ''::text |
+| text | text |  | ''::text |
 
 - CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
 - CHECK (((origin IS NULL) OR (jsonb_typeof(origin) = 'object'::text)))
@@ -181,6 +183,8 @@ erDiagram
 - FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - CREATE INDEX pilot_messages_session ON pilot_messages (session_id, id)
+- CREATE INDEX pilot_messages_waiting ON pilot_messages (session_id, id) WHERE (state <> ''::text)
+- CREATE INDEX pilot_messages_words ON pilot_messages USING gin (to_tsvector('english'::regconfig, text)) WHERE (text <> ''::text)
 
 ## pilot_project_settings
 
@@ -267,6 +271,8 @@ erDiagram
 | kind | text |  |  |
 | research | boolean |  | false |
 | delivered | jsonb | yes |  |
+| trigger | text |  | 'message'::text |
+| failure | text |  | ''::text |
 
 - CHECK (((delivered IS NULL) OR (jsonb_typeof(delivered) = 'object'::text)))
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
@@ -354,12 +360,20 @@ erDiagram
 | person_daily_allowance | double precision | yes | 2 |
 | person_monthly_allowance | double precision | yes |  |
 | team_monthly_allowance | double precision | yes | 50 |
+| session_gap_hours | integer |  | 12 |
+| waiting_messages | integer |  | 10 |
+| sessions_at_once | integer |  | 15 |
+| restart_resume_minutes | integer |  | 5 |
 
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
 - CHECK (((COALESCE(person_daily_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(person_monthly_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(team_monthly_allowance, (0)::double precision) >= (0)::double precision)))
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))
 - CHECK (one)
+- CHECK (((restart_resume_minutes >= 0) AND (restart_resume_minutes <= 60)))
+- CHECK (((session_gap_hours >= 1) AND (session_gap_hours <= 720)))
+- CHECK (((sessions_at_once >= 1) AND (sessions_at_once <= 100)))
+- CHECK (((waiting_messages >= 1) AND (waiting_messages <= 100)))
 - CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text])))
 - PRIMARY KEY (one)
 

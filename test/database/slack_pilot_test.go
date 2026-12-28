@@ -966,6 +966,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if asked.path != "/api/reactions.add" || asked.body["timestamp"] != sent {
 		t.Fatalf("Pilot's work is not shown on the message: %s", asked.raw)
 	}
+	askedIn := sent
 	// answered waits for Pilot's answer and the calls that finish it, and returns every call since the question.
 	answered := func(mark string) []call {
 		t.Helper()
@@ -1004,6 +1005,19 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if len(got) != 5 || got[1].path != "/api/chat.postMessage" || !strings.Contains(got[1].raw, "🔎 Looking into it") ||
 		got[2].path != "/api/chat.update" || !strings.Contains(got[2].raw, `"ts":"1700000002.000001"`) || strings.Contains(got[2].raw, "Share in channel") || !strings.Contains(got[2].raw, "Releases go out on Thursdays") || strings.Contains(got[2].raw, "Only you can see this") {
 		t.Fatalf("the direct message is not edited into the answer: %v", got)
+	}
+	// The next direct message goes on in the same session, while a mention at the top of a channel started its own,
+	// named by its thread.
+	calls = nil
+	if code := send("UOWNER", "how do our releases usually go out these days"); code != 200 {
+		t.Fatalf("a second direct question was refused: %d", code)
+	}
+	answered(`"name":"white_check_mark"`)
+	if got := query("SELECT count(*)::text FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id WHERE c.surface='slack' AND c.place_key='D123'"); got != "4" {
+		t.Fatalf("the direct message did not go on in its session: %s messages", got)
+	}
+	if got := query("SELECT count(*)::text FROM pilot_sessions WHERE surface='slack' AND place_key=$1", "C123/"+askedIn); got != "1" {
+		t.Fatalf("the mention's session is not named by its thread: %s", got)
 	}
 	// When Pilot can't answer, the rules' reply and its buttons come with the reason, and ⚠️ marks the message.
 	channel = "C123"

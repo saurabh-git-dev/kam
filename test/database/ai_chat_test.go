@@ -683,6 +683,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		settings(100)
 		testSlackAsk(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next }, func() []string { return prompts })
 	})
+	t.Run("messages that wait", func(t *testing.T) {
+		settings(100)
+		testPilotWaiting(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check}, func(next ...string) { replies = next })
+	})
 	t.Run("the model of a chat, and its summary", func(t *testing.T) {
 		settings(100)
 		testChatModels(t, suggestionTest{db: db, server: s, exec: exec, number: number, call: call, check: check})

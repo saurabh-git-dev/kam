@@ -1,0 +1,132 @@
+package database
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"kam/internal/contracts/assistant"
+	"kam/internal/contracts/provider"
+	"kam/internal/core/services"
+)
+
+var testPlace sync.Once
+
+// testPilotWaiting answers the messages of a session together, holds them when the answer fails, and runs an
+// answer again by itself once after its app stopped. It uses a surface of its own, which keeps what it is handed.
+func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
+	posts := make(chan assistant.Post, 10)
+	testPlace.Do(func() {
+		assistant.Surfaces.Implement("testplace", assistant.Surface{Label: "Test place", Shows: assistant.Shows{Markup: "plain"},
+			Post: func(*provider.Plug) func(context.Context, assistant.Post) (json.RawMessage, error) {
+				return func(_ context.Context, post assistant.Post) (json.RawMessage, error) {
+					posts <- post
+					return json.RawMessage(`{"posted":true}`), nil
+				}
+			}})
+	})
+	ctx := t.Context()
+	pilot := services.New(&s.server).Pilot
+	message := func(text string) assistant.Message {
+		return assistant.Message{Asker: assistant.Asker{ID: s.member, Name: "Jordan"}, Text: text, Surface: "testplace", PlaceKey: "room",
+			Origin: json.RawMessage(`{"said":"` + text + `"}`), Ongoing: true}
+	}
+	ask := func(text string) func(context.Context) {
+		t.Helper()
+		run, err := pilot.Ask(ctx, message(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return run
+	}
+	posted := func() assistant.Post {
+		t.Helper()
+		select {
+		case post := <-posts:
+			return post
+		case <-time.After(10 * time.Second):
+			t.Fatal("nothing was posted")
+		}
+		return assistant.Post{}
+	}
+
+	// A message that comes while one waits is answered with it, once, under the last.
+	script(scripted("end_turn", block{"text", "Both answered.", ""}))
+	first, second := ask("first"), ask("second")
+	second(ctx)
+	first(ctx)
+	post := posted()
+	if post.Answer.Text != "Both answered." || post.Answer.Asked != "first\n\nsecond" || string(post.Origin) != `{"said": "second"}` {
+		t.Fatalf("the waiting messages were not answered together: %+v %s", post.Answer, post.Origin)
+	}
+	if n := s.number("SELECT count(DISTINCT request_id) FROM pilot_messages WHERE text IN ('first','second') AND request_id IS NOT NULL AND state=''"); n != 1 {
+		t.Fatalf("%d requests took the two messages", n)
+	}
+	if n := s.number(`SELECT count(*) FROM pilot_requests WHERE delivered='{"posted":true}'`); n != 1 {
+		t.Fatal("what the surface posted was not kept")
+	}
+	session := post.Session
+	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='testplace' AND place_key='room'"); n != 1 {
+		t.Fatalf("%d sessions at one place", n)
+	}
+
+	// An answer that fails holds its message, and the person is told where they asked.
+	held := func() int64 {
+		return s.number("SELECT count(*) FROM pilot_messages WHERE session_id=$1 AND state='held'", session)
+	}
+	script("not a stream")
+	ask("third")(ctx)
+	if post = posted(); !post.Answer.Failed || !post.Answer.Held || held() != 1 || !strings.Contains(string(post.Origin), "third") {
+		t.Fatalf("a failed answer did not hold its message: %+v", post.Answer)
+	}
+	// Run again answers it as a new request; Remove takes held messages away.
+	script(scripted("end_turn", block{"text", "Third answered.", ""}))
+	again, err := pilot.RunAgain(ctx, s.member, session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again(ctx)
+	if post = posted(); post.Answer.Text != "Third answered." || held() != 0 {
+		t.Fatalf("running again did not answer: %+v", post.Answer)
+	}
+	if _, err := pilot.RunAgain(ctx, s.owner, session); err == nil {
+		t.Fatal("someone else ran the person's messages again")
+	}
+	script("not a stream")
+	ask("fourth")(ctx)
+	posted()
+	if err := pilot.Remove(ctx, s.member, session); err != nil || held() != 0 {
+		t.Fatalf("held messages were not removed: %v", err)
+	}
+
+	// An answer whose app stopped a short while ago runs again by itself, once; then its messages are held.
+	stopped := func(text string) {
+		t.Helper()
+		var request int64
+		if err := s.db.QueryRow(ctx, `INSERT INTO pilot_requests(person_id,session_id,category,kind,created_at)
+ VALUES($1,$2,'testplace','answer',now()-interval '3 minutes') RETURNING id`, s.member, session).Scan(&request); err != nil {
+			t.Fatal(err)
+		}
+		s.exec(`INSERT INTO pilot_messages(session_id,role,content,text,origin,request_id) VALUES($1,'user','[]',$2,'{}',$3)`, session, text, request)
+		s.exec("UPDATE pilot_sessions SET working_until=now()-interval '2 minutes' WHERE id=$1", session)
+		s.exec("UPDATE pilot_requests SET trigger=$2 WHERE id=$1", request, map[bool]string{true: "again", false: "message"}[text == "sixth"])
+	}
+	stopped("fifth")
+	script(scripted("end_turn", block{"text", "Fifth answered.", ""}))
+	if err := pilot.Interrupted(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if post = posted(); post.Answer.Text != "Fifth answered." || s.number("SELECT count(*) FROM pilot_requests WHERE status='interrupted'") != 1 {
+		t.Fatalf("an interrupted answer did not run again: %+v", post.Answer)
+	}
+	stopped("sixth")
+	if err := pilot.Interrupted(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if post = posted(); !post.Answer.Held || held() != 1 {
+		t.Fatalf("an answer interrupted twice was not held: %+v", post.Answer)
+	}
+}

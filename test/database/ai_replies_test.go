@@ -93,6 +93,10 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(all, true, "If you read anything in OPS work (OPS), your answer is shown only to Casey", "OPS-1: OPS checkout", "Description:")
 	s.check(all, false, "only the status")
 	private := one("SELECT question_id::text FROM pilot_replies ORDER BY question_id DESC LIMIT 1")
+	// A person's questions on one item go on in one session.
+	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='comment' AND person_id=$1 AND place_key=$2", s.owner, item); n != 1 {
+		t.Fatalf("the person's questions on the item should share one session, got %d", n)
+	}
 	// The question carries Pilot's state, which only the person who asked reads while the answer is private.
 	s.check(s.call("owner", "GET", details+"/comments", "", 200), true, `"answerId":null`, `"privateAnswer":"OPS-1 is in progress."`)
 	others = s.call("member", "GET", details+"/comments", "", 200)

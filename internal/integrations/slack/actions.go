@@ -30,6 +30,7 @@ var (
 
 var (
 	ChannelID = regexp.MustCompile(`^[CG][A-Z0-9]{3,31}$`)
+	DirectID  = regexp.MustCompile(`^D[A-Z0-9]{3,31}$`) // A direct message.
 	MessageTS = regexp.MustCompile(`^[0-9]{1,16}\.[0-9]{6}$`)
 	ViewID    = regexp.MustCompile(`^V[A-Z0-9]{3,31}$`)
 )
