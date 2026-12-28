@@ -266,7 +266,7 @@ func TestAssistant(t *testing.T) {
 	call("owner", "POST", "/integrations/ai/instructions", `{}`, 204)
 	has(call("viewer", "GET", summary, "", 200), `"changed":false`)
 	var rows, answers int
-	if err := db.QueryRow(ctx, "SELECT count(DISTINCT c.id),count(m.id) FROM pilot_chats c JOIN pilot_messages m ON m.chat_id=c.id AND m.summary IS NOT NULL WHERE c.category='summary' AND c.archived_at IS NOT NULL").Scan(&rows, &answers); err != nil || rows != 5 || answers != 5 {
+	if err := db.QueryRow(ctx, "SELECT count(DISTINCT c.id),count(m.id) FROM pilot_sessions c JOIN pilot_messages m ON m.session_id=c.id AND m.summary IS NOT NULL WHERE c.surface='summary' AND c.archived_at IS NOT NULL").Scan(&rows, &answers); err != nil || rows != 5 || answers != 5 {
 		t.Fatalf("want five archived summary chats with an answer each, got %d %d %v", rows, answers, err)
 	}
 

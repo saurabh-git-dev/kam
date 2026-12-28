@@ -51,7 +51,7 @@ func Full(used *int32, window *int32) bool {
 // CompactChat writes a summary that stands for the chat so far: the model reads it in place of the messages before
 // it, and the person still sees them. The models set for summaries write it.
 func (s Service) CompactChat(ctx context.Context, who assistant.Caller, chat uuid.UUID) error {
-	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat, Actor: who.Person})
+	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat, Actor: who.Person})
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func (s Service) summarise(ctx context.Context, providers *assistant.Providers, 
 	}
 	return content, s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		if err := q.AddChatSummary(ctx, queries.AddChatSummaryParams{ChatID: chat, Content: content, CoversID: upTo, RequestID: asking.Request()}); err != nil {
+		if err := q.AddChatSummary(ctx, queries.AddChatSummaryParams{SessionID: chat, Content: content, CoversID: upTo, RequestID: asking.Request()}); err != nil {
 			return err
 		}
 		return q.EstimateChatContext(ctx, queries.EstimateChatContextParams{Tokens: estimate(len(summary) + after), ID: chat})

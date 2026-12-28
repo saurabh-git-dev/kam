@@ -80,11 +80,8 @@ func (h handlers) chooseAnswer(c *gin.Context, ctx context.Context, actor slackA
 		replace(icon.Problem.Mark(product.Name + " is unavailable. Try again shortly."))
 		return
 	}
-	to := answerTo{Private: true, Here: value.Place, Chat: value.Chat, Send: func(ctx context.Context, message support.H, _ bool) error {
-		message["replace_original"] = true
-		return ReplaceCard(ctx, kit.Client, back, message)
-	}}
-	answer, err := h.QuestionTo(ctx, person, to, value.Choice)
+	from := askOrigin{Reply: back.String(), Team: actor.TeamID, Replace: true, Private: true}
+	answer, err := h.ask(ctx, person, value.Choice, from, value.Place, value.Chat)
 	if refusal, ok := errors.AsType[assistant.Refusal](err); ok {
 		replace(icon.Problem.Mark(refusal.Message))
 		return

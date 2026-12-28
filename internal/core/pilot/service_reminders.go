@@ -71,7 +71,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	}
 	if answer.Chat == uuid.Nil {
 		// The chat is kept with the archived ones, as the inbox already tells of each run.
-		params := queries.CreateAIChatParams{Actor: turn.Person, Category: ReminderCategory, Archived: true}
+		params := queries.CreateAIChatParams{Actor: turn.Person, Surface: ReminderCategory, Archived: true}
 		if len(turn.Projects) > 0 {
 			params.Scope = ids
 		}
@@ -96,7 +96,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 		answer.Request = &request
 		late, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer done()
-		if id, err := s.Queries.RequestAnswer(late, queries.RequestAnswerParams{ChatID: a.Chat, RequestID: request}); err == nil && id > 0 {
+		if id, err := s.Queries.RequestAnswer(late, queries.RequestAnswerParams{SessionID: a.Chat, RequestID: request}); err == nil && id > 0 {
 			answer.Message = &id
 		}
 	}

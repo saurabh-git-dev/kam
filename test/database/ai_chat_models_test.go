@@ -75,7 +75,7 @@ func testChatModels(t *testing.T, s suggestionTest) {
 	shown = s.call("member", "GET", path, "", 200)
 	s.check(shown, true, `"role":"summary","parts":[{"text":"TST-1 is started; Jordan works on it."}]`, "How is TST-1?")
 	s.check(s.call("member", "POST", path+"/compact", "", 409), true, "nothing new to summarise")
-	if n := s.number("SELECT count(*) FROM pilot_requests WHERE chat_id=$1 AND kind='compact' AND category='chat' AND status='done'", chat.ID); n != 1 {
+	if n := s.number("SELECT count(*) FROM pilot_requests WHERE session_id=$1 AND kind='compact' AND category='chat' AND status='done'", chat.ID); n != 1 {
 		t.Fatal(n, "summary requests")
 	}
 	prompts, replies = nil, []string{scripted("end_turn", block{"text", "Nothing else.", ""})}
@@ -84,7 +84,7 @@ func testChatModels(t *testing.T, s suggestionTest) {
 	s.check(prompts[0], false, "How is TST-1?")
 
 	// A chat that fills most of its model's window is summarised before the next question.
-	s.exec("UPDATE pilot_chats SET context_tokens=900000 WHERE id=$1", chat.ID)
+	s.exec("UPDATE pilot_sessions SET context_tokens=900000 WHERE id=$1", chat.ID)
 	prompts, replies = nil, []string{summary("All is said."), scripted("end_turn", block{"text", "Fine.", ""})}
 	s.call("member", "POST", path+"/messages", `{"text":"And now?"}`, 200)
 	if len(prompts) != 2 {
@@ -96,7 +96,7 @@ func testChatModels(t *testing.T, s suggestionTest) {
 	// During an answer, a round that fills most of the model's window has the chat before the question summarised; the
 	// question and the rounds of this answer stay, and the summary sits before the question.
 	s.exec("UPDATE ai_models SET context_window=1100 WHERE id=$1", sonnet)
-	s.exec("UPDATE pilot_chats SET context_tokens=0 WHERE id=$1", chat.ID)
+	s.exec("UPDATE pilot_sessions SET context_tokens=0 WHERE id=$1", chat.ID)
 	prompts, replies = nil, []string{
 		scripted("tool_use", block{"tool", "search_items", `{"query":"TST"}`}),
 		summary("The chat until the question."),
@@ -121,7 +121,7 @@ func testChatModels(t *testing.T, s suggestionTest) {
 		summary("Everything until now."),
 		scripted("end_turn", block{"text", "Short again.", ""}),
 	}
-	s.exec("UPDATE pilot_chats SET context_tokens=0 WHERE id=$1", chat.ID)
+	s.exec("UPDATE pilot_sessions SET context_tokens=0 WHERE id=$1", chat.ID)
 	s.call("member", "POST", path+"/messages", `{"text":"Still there?"}`, 200)
 	if len(prompts) != 3 {
 		t.Fatal(len(prompts), "calls")

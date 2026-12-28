@@ -144,7 +144,7 @@ func (s Handlers) NewChat(c *gin.Context) {
 		page = pgtype.UUID{Bytes: *input.Page, Valid: true}
 	}
 	id, err := s.Queries.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Scope: scope, ItemID: item, ReadOnly: input.ReadOnly, PageID: page,
-		Category: cmp.Or(input.Start, ChatCategory), Research: input.Start != ""})
+		Surface: cmp.Or(input.Start, ChatCategory), Research: input.Start != ""})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -184,7 +184,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 	var filled int32
 	estimated := true
 	if !chat.Locked {
-		rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat.ID, Actor: person.ID})
+		rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat.ID, Actor: person.ID})
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -230,7 +230,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		}
 	}
 	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working,
-		Category: chat.Category, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
+		Category: chat.Surface, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
 		ContextEstimated: estimated})
 }
 
@@ -388,8 +388,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 	// A search for a cause or a plan is about the chat's item, and its first question says which.
 	start := ""
-	if chat.Category == "cause" || chat.Category == "plan" {
-		start = chat.Category
+	if chat.Surface == "cause" || chat.Surface == "plan" {
+		start = chat.Surface
 	}
 	if chat.Working {
 		aiError(c, Refusal{Status: 409, Message: "Pilot is still working on this. Wait until it finishes, or stop it."})
@@ -500,7 +500,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 			}
 			place += channels
 		}
-		added, err := s.Queries.ChatFiles(ctx, queries.ChatFilesParams{Ids: input.Files, ChatID: chat.ID, Actor: person.ID})
+		added, err := s.Queries.ChatFiles(ctx, queries.ChatFilesParams{Ids: input.Files, SessionID: chat.ID, Actor: person.ID})
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -539,10 +539,10 @@ func (s Handlers) AskChat(c *gin.Context) {
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if input.Retry || drop != 0 {
-			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{ChatID: chat.ID, First: drop}); err != nil {
+			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{SessionID: chat.ID, First: drop}); err != nil {
 				return err
 			}
-		} else if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content}); err != nil {
+		} else if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content}); err != nil {
 			return err
 		}
 		if input.Model != nil {
@@ -564,7 +564,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 			return err
 		}
 		// Writing restores an archived chat, but a reminder's stays archived until the person restores it.
-		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title, Restore: chat.Category != ReminderCategory})
+		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title, Restore: chat.Surface != ReminderCategory})
 	})
 	if err != nil {
 		settle("failed")
@@ -653,7 +653,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	save, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer done()
 	// The chat may have been deleted meanwhile.
-	if err := s.Queries.AddAIMessage(save, queries.AddAIMessageParams{ChatID: chat.ID, Role: "assistant", Content: assistant.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
+	if err := s.Queries.AddAIMessage(save, queries.AddAIMessageParams{SessionID: chat.ID, Role: "assistant", Content: assistant.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
 		log.Print("A chat answer could not be saved")
 	}
 }

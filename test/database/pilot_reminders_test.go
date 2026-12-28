@@ -147,7 +147,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		if _, err := c.Reminders.RunDue(ctx); err != nil {
 			t.Fatal(err)
 		}
-		if err := db.QueryRow(ctx, `SELECT r.status,r.reason,r.body,m.chat_id IS NOT NULL,r.message_id IS NOT NULL,r.request_id IS NOT NULL
+		if err := db.QueryRow(ctx, `SELECT r.status,r.reason,r.body,m.session_id IS NOT NULL,r.message_id IS NOT NULL,r.request_id IS NOT NULL
  FROM reminder_runs r JOIN reminders m ON m.id=r.reminder_id WHERE r.reminder_id=$1 ORDER BY r.id DESC LIMIT 1`, id).Scan(&status, &reason, &body, &chat, &message, &request); err != nil {
 			t.Fatal(err)
 		}
@@ -171,7 +171,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("unexpected prompt: %v", prompts)
 	}
 	var chats int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM pilot_chats WHERE person_id=$1 AND category='reminder'", member).Scan(&chats); err != nil || chats != 1 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM pilot_sessions WHERE person_id=$1 AND surface='reminder'", member).Scan(&chats); err != nil || chats != 1 {
 		t.Fatalf("%d reminder chats: %v", chats, err)
 	}
 

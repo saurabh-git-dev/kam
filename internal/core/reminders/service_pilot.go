@@ -53,8 +53,8 @@ type pilotRun struct {
 func (s Service) runPilot(ctx context.Context, p pilotRun) error {
 	r := p.row
 	turn := PilotTurn{Person: r.PersonID, Name: r.OwnerName, Title: r.Title, Prompt: r.Body, Projects: r.Projects}
-	if r.ChatID.Valid {
-		turn.Chat = r.ChatID.Bytes
+	if r.SessionID.Valid {
+		turn.Chat = r.SessionID.Bytes
 	}
 	if r.LastAt.Valid {
 		turn.LastRun = &r.LastAt.Time

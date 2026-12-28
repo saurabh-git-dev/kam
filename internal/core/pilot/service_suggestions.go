@@ -151,7 +151,7 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 }
 
 func (d *Deciding) Lock(ctx context.Context, chat, id uuid.UUID) (queries.LockSuggestionRow, []assistant.Field, error) {
-	row, err := d.Q.LockSuggestion(ctx, queries.LockSuggestionParams{ID: id, ChatID: chat})
+	row, err := d.Q.LockSuggestion(ctx, queries.LockSuggestionParams{ID: id, SessionID: chat})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, nil, RefusedSuggestion("This suggestion is no longer available.")
 	}

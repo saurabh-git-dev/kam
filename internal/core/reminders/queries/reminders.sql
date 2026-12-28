@@ -34,7 +34,7 @@ WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at>
 -- The person's reminders, or those removed in the last 90 days, each with its last run. Of the project scope only the
 -- projects the owner may still read are named, and the work item only while they may read it.
 SELECT r.id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone,r.ends_on,r.channels,r.paused,
- r.failures,r.next_at,r.chat_id,r.created_via,r.created_at,r.updated_at,r.deleted_at,r.places,r.item_id,
+ r.failures,r.next_at,r.session_id,r.created_via,r.created_at,r.updated_at,r.deleted_at,r.places,r.item_id,
  coalesce((SELECT p.key || '-' || w.number FROM work_items w JOIN projects p ON p.id=w.project_id
   WHERE w.id=r.item_id AND project_can(p.id,r.person_id,'project.read')),'')::text AS item_key,
  ARRAY(SELECT p.key FROM projects p WHERE p.id=ANY(r.projects) AND project_can(p.id,r.person_id,'project.read') ORDER BY p.key)::text[] AS project_keys,
@@ -60,7 +60,7 @@ ORDER BY x.id DESC LIMIT 50;
 -- name: ClaimDue :many
 -- Reminders whose time has come. Several kam processes may run the round: each takes reminders no other holds.
 SELECT r.id,r.person_id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone,r.ends_on,r.channels,
- r.next_at::timestamptz AS due_at,r.projects,r.chat_id,o.name AS owner_name,r.places,
+ r.next_at::timestamptz AS due_at,r.projects,r.session_id,o.name AS owner_name,r.places,
  (SELECT max(x.due_at) FROM reminder_runs x WHERE x.reminder_id=r.id)::timestamptz AS last_at
 FROM reminders r JOIN people o ON o.id=r.person_id
 WHERE r.next_at<=now() AND r.deleted_at IS NULL AND NOT r.paused AND o.active AND r.kind=ANY(sqlc.arg(kinds)::text[])
@@ -104,7 +104,7 @@ ORDER BY c.provider;
 -- name: ClaimDeliveries :many
 -- Runs that still go to some channels and whose time has come, each held by one kam process, with the work item of
 -- their reminder while its owner may read it.
-SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.status,x.reason,x.created_at,r.title,r.kind,r.chat_id,r.places,r.schedule,r.next_at,
+SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.status,x.reason,x.created_at,r.title,r.kind,r.session_id,r.places,r.schedule,r.next_at,
  r.created_at AS set_at,coalesce(nullif(r.time_zone,''),o.time_zone,'')::text AS zone,
  coalesce(w.id,'00000000-0000-0000-0000-000000000000'::uuid)::uuid AS item_id,coalesce(p.id,'00000000-0000-0000-0000-000000000000'::uuid)::uuid AS project_id,
  coalesce(p.key || '-' || w.number,'')::text AS item_key,coalesce(w.title,'')::text AS item_title,coalesce(st.name,'')::text AS item_state,
@@ -137,7 +137,7 @@ WHERE id=sqlc.arg(id)::bigint AND person_id=sqlc.arg(person)::uuid;
 -- name: AfterPilotRun :one
 -- Keeps the reminder's chat, and counts the runs that did not happen in a row: so many pause it. A run that was sent
 -- and left no next one, such as a once reminder's or the last before its end date, removes the reminder.
-UPDATE reminders SET chat_id=coalesce(chat_id,sqlc.narg(chat)::uuid),
+UPDATE reminders SET session_id=coalesce(session_id,sqlc.narg(chat)::uuid),
  deleted_at=CASE WHEN NOT sqlc.arg(failed)::boolean AND next_at IS NULL AND NOT paused THEN now() ELSE deleted_at END,
  failures=CASE WHEN sqlc.arg(failed)::boolean THEN failures+1 ELSE 0 END,
  paused=paused OR (sqlc.arg(failed)::boolean AND failures+1>=sqlc.arg(paused_after)::int),

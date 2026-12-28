@@ -15,6 +15,7 @@ import (
 	"sync"
 	"testing"
 
+	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/auth"
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
@@ -45,6 +46,7 @@ var points = map[string]point{
 	chat.Families.Name:      {found(chat.Lookup), chatService},
 	notify.Channels.Name:    {found(notify.Lookup), channel},
 	importer.Importers.Name: {found(importer.Lookup), importerCheck},
+	assistant.Surfaces.Name: {found(assistant.Lookup), surface},
 }
 
 // Run checks a provider on each point it names, after registering it if none of them has it yet.
@@ -384,6 +386,19 @@ func channel(t *testing.T, kind string) {
 		if len(rule.Events) == 0 {
 			t.Errorf("%s: a default rule without events", kind)
 		}
+	}
+}
+
+// surface checks a place where people talk with Pilot: it is named for people, posts its answers, and says how it
+// writes text.
+func surface(t *testing.T, kind string) {
+	t.Helper()
+	one, _ := assistant.Lookup(kind)
+	if one.Label == "" || one.Post == nil {
+		t.Errorf("%s: a surface has a label and posts its answers", kind)
+	}
+	if m := one.Shows.Markup; m != "markdown" && m != "plain" {
+		t.Errorf("%s: writes text as %q, not markdown or plain", kind, m)
 	}
 }
 

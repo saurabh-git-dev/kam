@@ -29,7 +29,7 @@ type Reminder struct {
 	Paused        bool      `json:"paused"`
 	// NextAt is null when it is paused, ended or deleted.
 	NextAt     pgtype.Timestamptz `json:"nextAt" doc:"The next run, or null when it is paused, ended or deleted."`
-	ChatID     pgtype.UUID        `json:"chatId" doc:"The Pilot chat of a Pilot reminder, once it ran."`
+	SessionID     pgtype.UUID        `json:"chatId" doc:"The Pilot chat of a Pilot reminder, once it ran."`
 	CreatedAt  time.Time          `json:"createdAt"`
 	DeletedAt  pgtype.Timestamptz `json:"deletedAt" doc:"When it was deleted, or null."`
 	LastAt     pgtype.Timestamptz `json:"lastAt" doc:"When it last ran, or null."`
@@ -87,7 +87,7 @@ func reminderOf(row queries.RemindersRow) Reminder {
 	}
 	return Reminder{ID: row.ID, Kind: row.Kind, Title: row.Title, Body: row.Body, Projects: nonNil(row.ProjectKeys), Schedule: schedule,
 		ScheduleWords: schedule.Words(), TimeZone: row.TimeZone, Zone: zone, EndsOn: ends, Channels: nonNil(row.Channels),
-		Paused: row.Paused, NextAt: row.NextAt, ChatID: row.ChatID, CreatedAt: row.CreatedAt.Time,
+		Paused: row.Paused, NextAt: row.NextAt, SessionID: row.SessionID, CreatedAt: row.CreatedAt.Time,
 		DeletedAt: row.DeletedAt, LastAt: row.LastAt, LastStatus: row.LastStatus, LastReason: row.LastReason, LastCost: row.LastCost,
 		Item: row.ItemKey, stored: placesOf(row.Places), Places: placesView(placesOf(row.Places))}
 }

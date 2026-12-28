@@ -134,6 +134,10 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
     middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; each handler asks
     `chat.Core.ItemAccess` what the person may do with the item.
+- **Pilot surfaces** (`assistant.Surfaces`, `internal/contracts/assistant`): a place where people talk with Pilot. Core's
+  own are web chats, comments, summaries and reminders; Slack declares its own. A surface says what it can show and
+  posts Pilot's answers; core keeps each session's place and each message's origin as the provider's own JSON and
+  never looks inside.
 - **Notification channels** (`notify.Channels`, `internal/contracts/notify`): the inbox, email and web push are
   channels of core, each in `internal/core/notifications/channels/<name>`, and Slack registers one from its integration.
   A channel declares its name, its timing (the least minutes of a bundle, how long it gathers, whether it bundles per

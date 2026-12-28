@@ -66,7 +66,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	asked := `"askedBy":{"id":"` + s.owner.String() + `","name":"Casey"}`
 	s.check(mine, true, `"status":"done"`, asked, `"suggests":true`, "See SEC-1", `"privateAnswer":null`)
 	s.check(others, true, `"status":"done"`, asked, `"suggests":false`, `"chat":null`, "See SEC-1")
-	chat := one("SELECT chat_id::text FROM pilot_replies WHERE chat_id IS NOT NULL ORDER BY question_id DESC LIMIT 1")
+	chat := one("SELECT session_id::text FROM pilot_replies WHERE session_id IS NOT NULL ORDER BY question_id DESC LIMIT 1")
 	s.check(mine+others, false, "Thought about checkout")
 	s.check(others, false, chat)
 	s.call("member", "GET", "/ai/chats/"+chat+"/suggestions", "", 404)

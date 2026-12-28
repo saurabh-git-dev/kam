@@ -3,14 +3,14 @@ package slack
 import (
 	"context"
 	"encoding/json"
-	"log"
-	"net/url"
+	"errors"
 	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"kam/internal/contracts/assistant"
+	"kam/internal/contracts/provider"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -18,35 +18,44 @@ import (
 	"github.com/google/uuid"
 )
 
-// `/pilot ask` answers in Slack, where only the person who asked sees it. The same question and answer are a private
-// chat in kam, which core keeps: Pilot AI answers in core, and the bot shows the answer in Slack.
+// `/pilot ask`, a mention the rules could not read and a choice pressed are answered by Pilot in Slack. The same
+// question and answer are a session in kam, which core keeps: Pilot AI answers in core, and the bot shows the answer in
+// Slack.
 
 var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 
 // slackAnswerLimit keeps one message well below what Slack accepts. The rest is in kam.
 const slackAnswerLimit = 8000
 
-// Question prepares an answer. Slack waits three seconds at most, so writing it happens later.
-func (h Hub) Question(ctx context.Context, person assistant.Asker, back *url.URL, here *threadPlace, text string) (func(context.Context), error) {
-	to := answerTo{Private: true, Here: here, Send: func(ctx context.Context, message support.H, _ bool) error {
-		return ReplaceCard(ctx, kit.Client, back, message)
-	}}
-	return h.QuestionTo(ctx, person, to, text)
-}
+// Surface is Slack as a place where people talk with Pilot: the answer goes under the message that asked.
+var Surface = assistant.Surface{Label: "Slack", Post: postAnswer,
+	Shows: assistant.Shows{Buttons: true, Update: true, Private: true, TextLimit: slackAnswerLimit, Markup: "markdown"}}
 
-// answerTo is where an answer of Pilot AI goes. Private says it is seen only by the person who asked, among others,
-// so the answer says so; a direct message needs no such note. Send learns whether Pilot failed to answer.
-type answerTo struct {
-	Private bool
-	Send    func(ctx context.Context, message support.H, failed bool) error
-	// Here is where a reminder asked for in the question can be posted for everyone, or nil where the bot can't post.
-	Here *threadPlace
-	// Chat goes on in one of the person's chats with Pilot, such as with the choice they pressed. Zero starts one.
-	Chat uuid.UUID
+// askOrigin is where a message to Pilot was written in Slack, which kam keeps with the message: the answer goes there.
+type askOrigin struct {
+	// Reply is the address Slack gave a command or a button, of the team it came from. Replace says the answer takes
+	// the place of what is shown there, rather than coming below it.
+	Reply   string `json:"reply,omitempty"`
+	Team    string `json:"team,omitempty"`
+	Replace bool   `json:"replace,omitempty"`
+	// A mention or a direct message to the bot.
+	Channel string `json:"channel,omitempty"`
+	Thread  string `json:"thread,omitempty"`
+	Member  string `json:"member,omitempty"` // The person who asked.
+	Message string `json:"message,omitempty"`
+	Direct  bool   `json:"direct,omitempty"`
+	// Working is the bot's message in a direct message that becomes the answer, and Watching says 👀 is on the
+	// person's message.
+	Working  string `json:"working,omitempty"`
+	Watching bool   `json:"watching,omitempty"`
+	// Private says that the person who asked is the only one who sees the answer among others.
+	Private bool `json:"private,omitempty"`
+	// Fallback is the rules' own buttons, shown with the reason when Pilot can't answer.
+	Fallback []support.H `json:"fallback,omitempty"`
 }
 
 // threadPlace is where Slack posts a reminder for everyone there, as kam keeps it: the channel, the thread when
-// there is one, and the Slack members the question named, so the post can mention them.
+// there is one, and the Slack members the question named, so the post can mention them. It is the place of a session.
 type threadPlace struct {
 	Channel string            `json:"channel"`
 	Name    string            `json:"name,omitempty"` // The channel's name, without #.
@@ -54,37 +63,72 @@ type threadPlace struct {
 	People  map[string]string `json:"people,omitempty"` // Name → member.
 }
 
-func (h Hub) QuestionTo(ctx context.Context, person assistant.Asker, to answerTo, text string) (func(context.Context), error) {
-	question := assistant.Question{Asker: person, Text: text, Chat: to.Chat, Where: assistant.Surface{Kind: Kind, Name: "Slack"}}
-	if to.Here != nil {
-		place, err := json.Marshal(to.Here)
-		if err != nil {
+// ask hands a message to Pilot. here is the place, or nil where the bot can't post for everyone.
+func (h Hub) ask(ctx context.Context, person assistant.Asker, text string, from askOrigin, here *threadPlace, session uuid.UUID) (func(context.Context), error) {
+	message := assistant.Message{Asker: person, Text: text, Surface: Kind, Session: session, Shared: !from.Direct, OnlyAsker: from.Private,
+		Ongoing: from.Direct}
+	var err error
+	if message.Origin, err = json.Marshal(from); err != nil {
+		return nil, err
+	}
+	if here != nil {
+		if message.Place, err = json.Marshal(here); err != nil {
 			return nil, err
 		}
-		question.Where.Place = place
 	}
-	return h.core.Assistant().Ask(ctx, question, func(ctx context.Context, answer assistant.Answer) {
-		link := h.plug.Origin + "/pilot?chat=" + answer.Chat.String()
-		message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
-		if answer.Failed {
-			message["text"] = answer.Text
-		} else {
-			blocks := slackAnswer(h.plug.Origin, text, answer.Text, link, to.Private)
-			if strings.HasPrefix(h.interactionURL(), "https://") {
-				blocks = append(blocks, reminderButtons(answer.Actions, to.Here, time.Now())...)
-				blocks = append(blocks, choiceButtons(answer.Chat, answer.Choices, to.Here, time.Now())...)
-				// An answer that set a reminder only confirms it, which tells the channel nothing, nor does a question.
-				if to.Private && to.Here != nil && len(answer.Actions) == 0 && len(answer.Choices) == 0 {
-					blocks = append(blocks, shareButton(answer.Chat, *to.Here, time.Now()))
-				}
+	return h.core.Assistant().Ask(ctx, message)
+}
+
+func postAnswer(p *provider.Plug) func(ctx context.Context, post assistant.Post) (json.RawMessage, error) {
+	return func(ctx context.Context, post assistant.Post) (json.RawMessage, error) {
+		var from askOrigin
+		if err := json.Unmarshal(post.Origin, &from); err != nil {
+			return nil, err
+		}
+		var here *threadPlace
+		if len(post.Place) > 0 {
+			if err := json.Unmarshal(post.Place, &here); err != nil {
+				return nil, err
 			}
-			message["text"], message["blocks"] = support.Cut(answer.Text, 300), blocks
 		}
-		if err := to.Send(ctx, message, answer.Failed); err != nil {
-			log.Printf("An answer could not be sent to Slack (chat %s)", answer.Chat)
-			h.plug.Note(ctx, "Sending an answer", err)
+		return nil, Bind(p).sendAnswer(ctx, from, here, post.Answer)
+	}
+}
+
+// sendAnswer shows an answer where it was asked. Only the person who asked sees it there, and a link goes on in kam.
+func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, answer assistant.Answer) error {
+	link := h.plug.Origin + "/pilot?chat=" + answer.Session.String()
+	message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
+	if answer.Failed {
+		message["text"] = answer.Text
+	} else {
+		blocks := slackAnswer(h.plug.Origin, answer.Asked, answer.Text, link, from.Private)
+		if strings.HasPrefix(h.interactionURL(), "https://") {
+			blocks = append(blocks, reminderButtons(answer.Actions, here, time.Now())...)
+			blocks = append(blocks, choiceButtons(answer.Session, answer.Choices, here, time.Now())...)
+			// An answer that set a reminder only confirms it, which tells the channel nothing, nor does a question.
+			if from.Private && here != nil && len(answer.Actions) == 0 && len(answer.Choices) == 0 {
+				blocks = append(blocks, shareButton(answer.Session, *here, time.Now()))
+			}
 		}
-	})
+		message["text"], message["blocks"] = support.Cut(answer.Text, 300), blocks
+	}
+	if from.Reply != "" {
+		back := CardResponseURL(from.Reply, from.Team)
+		if back == nil {
+			return errors.New("slack: an answer has no address to go to")
+		}
+		if from.Replace {
+			message["replace_original"] = true
+		}
+		return ReplaceCard(ctx, kit.Client, back, message)
+	}
+	token, err := PilotChat{Hub: h}.botToken(ctx)
+	if err != nil {
+		return err
+	}
+	at := pilotPlace{Channel: from.Channel, Thread: from.Thread, Member: from.Member, Message: from.Message, Direct: from.Direct, working: from.Working}
+	return at.answer(ctx, token, message, answer.Failed, from)
 }
 
 var wikiLinks = regexp.MustCompile(`\]\(wiki:([0-9a-f-]{36})\)`)

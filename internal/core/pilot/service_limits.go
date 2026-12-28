@@ -121,7 +121,7 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 		if err := spent(ctx, tx, who.Person, limits.PersonDailyAllowance, limits.PersonMonthlyAllowance, limits.TeamMonthlyAllowance); err != nil {
 			return err
 		}
-		a.Number, err = q.OpenRequest(ctx, queries.OpenRequestParams{PersonID: who.Person, ProjectID: asked.Project, ChatID: support.Maybe(asked.Chat),
+		a.Number, err = q.OpenRequest(ctx, queries.OpenRequestParams{PersonID: who.Person, ProjectID: asked.Project, SessionID: support.Maybe(asked.Chat),
 			Category: asked.Category, Kind: asked.Kind, Research: asked.Research})
 		return err
 	})

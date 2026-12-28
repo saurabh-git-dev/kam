@@ -84,6 +84,8 @@ type Answer struct {
 	Did func(asked.Action)
 	// Offer hears of the answers Pilot offered the person to choose from.
 	Offer func([]string)
+	// Origin is where the question was written, in the words of the provider that handed it over.
+	Origin json.RawMessage
 	// Window is the context window of the chat's model, in tokens, when known. Past most of it, the chat before this question is
 	// summarised once while the answer goes on.
 	Window    int32
@@ -233,7 +235,7 @@ func (a *Answer) compact(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	a.compacted = true
-	rows, err := a.Service.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: a.Chat, Actor: a.Who.Person})
+	rows, err := a.Service.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: a.Chat, Actor: a.Who.Person})
 	if err != nil {
 		return false, err
 	}
@@ -324,12 +326,12 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 	return a.Service.Tx(ctx, func(tx pgx.Tx) error {
 		q := a.Service.Queries.WithTx(tx)
 		if len(projects) > 0 {
-			if err := q.NoteChatProjects(ctx, queries.NoteChatProjectsParams{ChatID: a.Chat, Keys: projects}); err != nil {
+			if err := q.NoteChatProjects(ctx, queries.NoteChatProjectsParams{SessionID: a.Chat, Keys: projects}); err != nil {
 				return err
 			}
 		}
 		for _, message := range messages {
-			row := queries.AddAIMessageParams{ChatID: a.Chat, Role: message.Role, Content: message.Content}
+			row := queries.AddAIMessageParams{SessionID: a.Chat, Role: message.Role, Content: message.Content}
 			if message.Role == "assistant" {
 				row.RequestID = a.Asking.Request()
 			}
@@ -343,7 +345,7 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 				if err != nil {
 					return err
 				}
-				if err := q.AddSuggestion(ctx, queries.AddSuggestionParams{ID: uuid.New(), ChatID: a.Chat, CallID: p.call, Position: int32(i), ItemID: suggestion.Item, Fields: fields, Key: suggestion.Project}); err != nil {
+				if err := q.AddSuggestion(ctx, queries.AddSuggestionParams{ID: uuid.New(), SessionID: a.Chat, CallID: p.call, Position: int32(i), ItemID: suggestion.Item, Fields: fields, Key: suggestion.Project}); err != nil {
 					return err
 				}
 			}
@@ -356,7 +358,7 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 // the messages before it. A retry leaves out the answer that ended early,
 // whose first message is drop. To go on with a cut-off answer, only a last part without any text is left out.
 func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool) (history []assistant.Message, last string, drop int64, err error) {
-	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat, Actor: person})
+	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat, Actor: person})
 	if err != nil {
 		return nil, "", 0, err
 	}

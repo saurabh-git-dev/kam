@@ -17,6 +17,7 @@ import (
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccount, command, responseURL, channel, text string) {
@@ -40,7 +41,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	}
 	var ask func(context.Context)
 	if err == nil {
-		ask, err = h.Question(ctx, person, back, h.channelPlace(ctx, channel), text)
+		ask, err = h.ask(ctx, person, text, askOrigin{Reply: back.String(), Team: actor.TeamID, Private: true}, h.channelPlace(ctx, channel), uuid.Nil)
 	}
 	if refusal, ok := errors.AsType[assistant.Refusal](err); ok {
 		slackEphemeral(c, refusal.Message)
@@ -107,51 +108,53 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 		}
 		return
 	}
-	working := at.react(ctx, token, "eyes", true) == nil
+	from := askOrigin{Channel: at.Channel, Thread: at.Thread, Member: at.Member, Message: at.Message, Direct: at.Direct, Private: !at.Direct}
+	if len(fallback.Blocks) > 1 {
+		from.Fallback = fallback.Blocks[1:]
+	}
+	from.Watching = at.react(ctx, token, "eyes", true) == nil
 	if at.Direct {
 		at.working, err = at.postMessage(ctx, token, icon.Looking.Mark("Looking into it…"), nil)
-	} else if !working {
+		from.Working = at.working
+	} else if !from.Watching {
 		err = at.post(ctx, token, icon.Looking.Mark("Pilot is looking into this…"), nil)
 	}
 	if err != nil {
 		log.Printf("The Slack bot could not say Pilot AI is working: %v", err)
 	}
-	// The reactions only show progress: the answer is sent either way, so a reaction Slack refuses is left as it is.
-	finish := func(ctx context.Context, failed bool) {
-		if working {
-			_ = at.react(ctx, token, "eyes", false)
-		}
-		mark := "white_check_mark"
-		if failed {
-			mark = "warning"
-		}
-		_ = at.react(ctx, token, mark, true)
-	}
-	to := answerTo{Private: !at.Direct, Here: at.here(ctx, token), Send: func(ctx context.Context, answer support.H, failed bool) error {
-		blocks, _ := answer["blocks"].([]support.H)
-		if failed {
-			blocks = []support.H{pilotText(icon.Problem.Mark(answer["text"].(string)))}
-			if len(fallback.Blocks) > 1 {
-				blocks = append(blocks, fallback.Blocks[1:]...)
-			}
-		}
-		err := at.post(ctx, token, answer["text"].(string), blocks)
-		finish(ctx, failed)
-		return err
-	}}
-	ask, err := h.QuestionTo(ctx, person, to, fallback.Ask)
+	ask, err := h.ask(ctx, person, fallback.Ask, from, at.here(ctx, token), uuid.Nil)
 	if err != nil {
 		refusal, refused := errors.AsType[assistant.Refusal](err)
 		if !refused {
 			log.Printf("Pilot AI could not start an answer to a Slack mention: %v", err)
 			refusal.Message = product.Name + " is unavailable. Try again shortly."
 		}
-		if err := to.Send(ctx, support.H{"text": refusal.Message}, true); err != nil {
+		if err := at.answer(ctx, token, support.H{"text": refusal.Message}, true, from); err != nil {
 			log.Printf("The Slack bot could not say why Pilot AI did not answer: %v", err)
 		}
 		return
 	}
 	go ask(context.WithoutCancel(ctx))
+}
+
+// answer posts Pilot's answer, or why there is none with the rules' own buttons, and marks the person's message done.
+func (at pilotPlace) answer(ctx context.Context, token string, message support.H, failed bool, from askOrigin) error {
+	text, _ := message["text"].(string)
+	blocks, _ := message["blocks"].([]support.H)
+	if failed {
+		blocks = append([]support.H{pilotText(icon.Problem.Mark(text))}, from.Fallback...)
+	}
+	err := at.post(ctx, token, text, blocks)
+	// The reactions only show progress: the answer is sent either way, so a reaction Slack refuses is left as it is.
+	if from.Watching {
+		_ = at.react(ctx, token, "eyes", false)
+	}
+	mark := "white_check_mark"
+	if failed {
+		mark = "warning"
+	}
+	_ = at.react(ctx, token, mark, true)
+	return err
 }
 
 // here is where a reminder asked for in the mention posts for everyone: its thread. A direct message has none.

@@ -7,25 +7,19 @@ Made from the migrations of `internal/core/migrations/*_pilot_*.sql`. Written by
 
 ```mermaid
 erDiagram
-    ai_models }o--|| pilot_chats : "model_id"
+    ai_models }o--|| pilot_sessions : "model_id"
     ai_models }o--|| pilot_task_models : "model_id"
     ai_usage }o--|| pilot_request_calls : "usage_id"
-    files }o--|| pilot_chat_files : "id"
+    files }o--|| pilot_session_files : "id"
     item_comments }o--|| pilot_replies : "answer_id"
     item_comments }o--|| pilot_replies : "question_id"
-    people }o--|| pilot_chats : "person_id"
     people }o--|| pilot_connection_access : "person_id"
     people }o--|| pilot_connection_accounts : "person_id"
     people }o--|| pilot_connection_states : "person_id"
     people }o--|| pilot_replies : "person_id"
     people }o--|| pilot_requests : "person_id"
+    people }o--|| pilot_sessions : "person_id"
     people }o--|| pilot_tool_calls : "person_id"
-    pilot_chats }o--|| pilot_chat_files : "chat_id"
-    pilot_chats }o--|| pilot_chat_projects : "chat_id"
-    pilot_chats }o--|| pilot_messages : "chat_id"
-    pilot_chats }o--|| pilot_replies : "chat_id"
-    pilot_chats }o--|| pilot_requests : "chat_id"
-    pilot_chats }o--|| pilot_suggestions : "chat_id"
     pilot_connections }o--|| pilot_connection_access : "connection_id"
     pilot_connections }o--|| pilot_connection_accounts : "connection_id"
     pilot_connections }o--|| pilot_connection_projects : "connection_id"
@@ -35,76 +29,23 @@ erDiagram
     pilot_messages }o--|| pilot_ratings : "message_id"
     pilot_requests }o--|| pilot_messages : "request_id"
     pilot_requests }o--|| pilot_request_calls : "request_id"
+    pilot_sessions }o--|| pilot_messages : "session_id"
+    pilot_sessions }o--|| pilot_replies : "session_id"
+    pilot_sessions }o--|| pilot_requests : "session_id"
+    pilot_sessions }o--|| pilot_session_files : "session_id"
+    pilot_sessions }o--|| pilot_session_projects : "session_id"
+    pilot_sessions }o--|| pilot_suggestions : "session_id"
     projects }o--|| pilot_connection_projects : "project_id"
     projects }o--|| pilot_project_settings : "project_id"
     projects }o--|| pilot_requests : "project_id"
     projects }o--|| pilot_suggestions : "project_id"
     roles }o--|| pilot_connection_access : "role_kind, role"
     roles }o--|| pilot_connection_tool_access : "role_kind, role"
-    wiki_pages }o--|| pilot_chats : "page_id"
-    work_items }o--|| pilot_chats : "item_id"
+    wiki_pages }o--|| pilot_sessions : "page_id"
     work_items }o--|| pilot_replies : "item_id"
+    work_items }o--|| pilot_sessions : "item_id"
     work_items }o--|| pilot_suggestions : "item_id"
 ```
-
-## pilot_chat_files
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | uuid |  |  |
-| chat_id | uuid |  |  |
-
-- FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
-- FOREIGN KEY (id) REFERENCES files(id)
-- PRIMARY KEY (chat_id, id)
-- CREATE INDEX pilot_chat_files_file ON pilot_chat_files (id)
-
-## pilot_chat_projects
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| chat_id | uuid |  |  |
-| project_id | uuid |  |  |
-
-- FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
-- PRIMARY KEY (chat_id, project_id)
-
-## pilot_chats
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | uuid |  | gen_random_uuid() |
-| person_id | uuid |  |  |
-| title | text |  | ''::text |
-| scope | uuid[] | yes |  |
-| item_id | uuid | yes |  |
-| created_at | timestamp with time zone |  | now() |
-| used_at | timestamp with time zone |  | now() |
-| read_only | boolean |  | false |
-| page_id | uuid | yes |  |
-| research | boolean |  | false |
-| working_until | timestamp with time zone | yes |  |
-| working_on | bigint | yes |  |
-| category | text |  | 'chat'::text |
-| archived_at | timestamp with time zone | yes |  |
-| seen_at | timestamp with time zone |  | now() |
-| model_id | uuid | yes |  |
-| effort | text |  | ''::text |
-| context_tokens | integer | yes |  |
-| context_estimated | boolean |  | true |
-| web | boolean |  | false |
-
-- CHECK ((length(category) <= 60))
-- CHECK ((length(title) <= 120))
-- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
-- FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE SET NULL
-- FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL
-- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
-- PRIMARY KEY (id)
-- CREATE INDEX pilot_chats_archived ON pilot_chats (used_at) WHERE (archived_at IS NOT NULL)
-- CREATE INDEX pilot_chats_item ON pilot_chats (item_id) WHERE (item_id IS NOT NULL)
-- CREATE INDEX pilot_chats_owner ON pilot_chats (person_id, used_at DESC)
-- CREATE INDEX pilot_chats_used ON pilot_chats (used_at)
 
 ## pilot_connection_access
 
@@ -222,7 +163,7 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | id | bigint |  | identity |
-| chat_id | uuid |  |  |
+| session_id | uuid |  |  |
 | role | text |  |  |
 | content | json |  |  |
 | ending | text |  | ''::text |
@@ -231,13 +172,15 @@ erDiagram
 | source_hash | bytea | yes |  |
 | request_id | bigint | yes |  |
 | covers_id | bigint | yes |  |
+| origin | jsonb | yes |  |
 
 - CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
+- CHECK (((origin IS NULL) OR (jsonb_typeof(origin) = 'object'::text)))
 - CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text, 'summary'::text])))
-- FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
 - FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
+- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
-- CREATE INDEX pilot_messages_chat ON pilot_messages (chat_id, id)
+- CREATE INDEX pilot_messages_session ON pilot_messages (session_id, id)
 
 ## pilot_project_settings
 
@@ -279,7 +222,7 @@ erDiagram
 | question_id | bigint |  |  |
 | item_id | uuid |  |  |
 | person_id | uuid |  |  |
-| chat_id | uuid | yes |  |
+| session_id | uuid | yes |  |
 | answer_id | bigint | yes |  |
 | status | text |  | 'running'::text |
 | message | text |  | ''::text |
@@ -288,14 +231,14 @@ erDiagram
 
 - CHECK ((status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text])))
 - FOREIGN KEY (answer_id) REFERENCES item_comments(id) ON DELETE SET NULL
-- FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE SET NULL
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - FOREIGN KEY (question_id) REFERENCES item_comments(id) ON DELETE CASCADE
+- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
 - PRIMARY KEY (question_id)
 - UNIQUE (answer_id)
-- CREATE INDEX pilot_replies_chat ON pilot_replies (chat_id)
 - CREATE INDEX pilot_replies_item ON pilot_replies (item_id)
+- CREATE INDEX pilot_replies_session ON pilot_replies (session_id)
 
 ## pilot_request_calls
 
@@ -316,20 +259,86 @@ erDiagram
 | id | bigint |  | identity |
 | person_id | uuid |  |  |
 | project_id | uuid | yes |  |
-| chat_id | uuid | yes |  |
+| session_id | uuid | yes |  |
 | status | text |  | 'running'::text |
 | created_at | timestamp with time zone |  | now() |
 | ended_at | timestamp with time zone | yes |  |
 | category | text |  |  |
 | kind | text |  |  |
 | research | boolean |  | false |
+| delivered | jsonb | yes |  |
 
-- FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE SET NULL
+- CHECK (((delivered IS NULL) OR (jsonb_typeof(delivered) = 'object'::text)))
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
 - CREATE INDEX pilot_requests_period ON pilot_requests (created_at)
 - CREATE INDEX pilot_requests_running ON pilot_requests (person_id) WHERE (status = 'running'::text)
+
+## pilot_session_files
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  |  |
+| session_id | uuid |  |  |
+
+- FOREIGN KEY (id) REFERENCES files(id)
+- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
+- PRIMARY KEY (session_id, id)
+- CREATE INDEX pilot_session_files_file ON pilot_session_files (id)
+
+## pilot_session_projects
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| session_id | uuid |  |  |
+| project_id | uuid |  |  |
+
+- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
+- PRIMARY KEY (session_id, project_id)
+
+## pilot_sessions
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  | gen_random_uuid() |
+| person_id | uuid |  |  |
+| title | text |  | ''::text |
+| scope | uuid[] | yes |  |
+| item_id | uuid | yes |  |
+| created_at | timestamp with time zone |  | now() |
+| used_at | timestamp with time zone |  | now() |
+| read_only | boolean |  | false |
+| page_id | uuid | yes |  |
+| research | boolean |  | false |
+| working_until | timestamp with time zone | yes |  |
+| working_on | bigint | yes |  |
+| surface | text |  | 'chat'::text |
+| archived_at | timestamp with time zone | yes |  |
+| seen_at | timestamp with time zone |  | now() |
+| model_id | uuid | yes |  |
+| effort | text |  | ''::text |
+| context_tokens | integer | yes |  |
+| context_estimated | boolean |  | true |
+| web | boolean |  | false |
+| place_key | text |  | ''::text |
+| place | jsonb | yes |  |
+
+- CHECK ((length(place_key) <= 300))
+- CHECK ((length(surface) <= 60))
+- CHECK ((length(title) <= 120))
+- CHECK (((place IS NULL) OR (jsonb_typeof(place) = 'object'::text)))
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
+- FOREIGN KEY (model_id) REFERENCES ai_models(id) ON DELETE SET NULL
+- FOREIGN KEY (page_id) REFERENCES wiki_pages(id) ON DELETE SET NULL
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- CREATE INDEX pilot_sessions_archived ON pilot_sessions (used_at) WHERE (archived_at IS NOT NULL)
+- CREATE INDEX pilot_sessions_item ON pilot_sessions (item_id) WHERE (item_id IS NOT NULL)
+- CREATE INDEX pilot_sessions_owner ON pilot_sessions (person_id, used_at DESC)
+- CREATE INDEX pilot_sessions_place ON pilot_sessions (person_id, surface, place_key, used_at DESC) WHERE (place_key <> ''::text)
+- CREATE INDEX pilot_sessions_used ON pilot_sessions (used_at)
 
 ## pilot_settings
 
@@ -359,7 +368,7 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | id | uuid |  |  |
-| chat_id | uuid |  |  |
+| session_id | uuid |  |  |
 | call_id | text |  |  |
 | position | integer |  |  |
 | project_id | uuid |  |  |
@@ -372,13 +381,13 @@ erDiagram
 
 - CHECK ((is_new OR (item_id IS NOT NULL)))
 - CHECK ((status = ANY (ARRAY['open'::text, 'applied'::text, 'dismissed'::text, 'undone'::text])))
-- FOREIGN KEY (chat_id) REFERENCES pilot_chats(id) ON DELETE CASCADE
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
-- CREATE INDEX pilot_suggestions_chat ON pilot_suggestions (chat_id, created_at, call_id, "position")
 - CREATE INDEX pilot_suggestions_item ON pilot_suggestions (item_id)
 - CREATE INDEX pilot_suggestions_project ON pilot_suggestions (project_id)
+- CREATE INDEX pilot_suggestions_session ON pilot_suggestions (session_id, created_at, call_id, "position")
 
 ## pilot_task_models
 

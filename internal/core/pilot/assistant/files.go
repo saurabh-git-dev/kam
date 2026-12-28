@@ -199,7 +199,7 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 		case who.Shared:
 			return nil, ErrNotFound
 		default:
-			from.Chat = uuid.UUID(file.ChatID.Bytes).String()
+			from.Chat = uuid.UUID(file.SessionID.Bytes).String()
 		}
 		if !file.Draft && file.SizeBytes > MaxCopy {
 			return nil, inputError(fmt.Sprintf("%s is larger than %d MB, so it can't be attached here. Tell the person to attach it themselves.", line(file.FileName), MaxCopy>>20))

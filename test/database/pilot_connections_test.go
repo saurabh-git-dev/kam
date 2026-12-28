@@ -172,7 +172,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	first, _, _ = ask("owner", search)
 	s.check(first, true, offered)
 	var member string
-	if err := s.db.QueryRow(t.Context(), "SELECT person_id::text FROM members WHERE role='member' AND person_id=(SELECT person_id FROM pilot_chats ORDER BY created_at DESC OFFSET 1 LIMIT 1)").Scan(&member); err != nil {
+	if err := s.db.QueryRow(t.Context(), "SELECT person_id::text FROM members WHERE role='member' AND person_id=(SELECT person_id FROM pilot_sessions ORDER BY created_at DESC OFFSET 1 LIMIT 1)").Scan(&member); err != nil {
 		t.Fatal(err)
 	}
 	s.call("owner", "POST", docs, `{"name":"Docs","enabled":true,"allProjects":true,"roles":[],"people":["`+member+`"]}`, 204)

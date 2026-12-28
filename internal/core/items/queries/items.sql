@@ -732,8 +732,8 @@ SELECT x.question_id,x.answer_id,x.person_id,x.person,x.status,x.message,x.chat,
  SELECT r.question_id,r.answer_id,r.person_id,u.name AS person,false AS earlier,
   (CASE WHEN r.status='running' AND r.created_at<now()-interval '7 minutes' THEN 'failed' ELSE r.status END)::text AS status,
   (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN r.message ELSE '' END)::text AS message,
-  (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN coalesce(r.chat_id::text,'') ELSE '' END)::text AS chat,
-  (r.person_id=sqlc.arg(actor)::uuid AND EXISTS(SELECT 1 FROM pilot_suggestions g WHERE g.chat_id=r.chat_id))::boolean AS suggests,
+  (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN coalesce(r.session_id::text,'') ELSE '' END)::text AS chat,
+  (r.person_id=sqlc.arg(actor)::uuid AND EXISTS(SELECT 1 FROM pilot_suggestions g WHERE g.session_id=r.session_id))::boolean AS suggests,
   (CASE WHEN r.person_id=sqlc.arg(actor)::uuid THEN coalesce(r.private_answer,'') ELSE '' END)::text AS private_answer
  FROM pilot_replies r JOIN people u ON u.id=r.person_id JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid

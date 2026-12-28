@@ -30,17 +30,22 @@ func (s Service) Ready(ctx context.Context, tx pgx.Tx) (bool, error) {
 	return err == nil && settings.Enabled && settings.HasProvider, err
 }
 
-// Ask answers where only the person who asked sees it. The same question and answer are a private chat in kam.
-func (s Service) Ask(ctx context.Context, question asked.Question, deliver func(context.Context, asked.Answer)) (func(context.Context), error) {
-	answer, err := s.ask(ctx, question, deliver)
+// Ask answers a message handed over by a surface, and posts the answer through it. The question and answer are one of
+// the person's sessions in kam.
+func (s Service) Ask(ctx context.Context, message asked.Message) (func(context.Context), error) {
+	answer, err := s.ask(ctx, message)
 	if refusal, ok := errors.AsType[Refusal](err); ok {
 		return nil, asked.Refusal{Message: refusal.Message}
 	}
 	return answer, err
 }
 
-func (s Service) ask(ctx context.Context, question asked.Question, deliver func(context.Context, asked.Answer)) (func(context.Context), error) {
-	asker, text, kind := question.Asker, question.Text, question.Where.Kind
+func (s Service) ask(ctx context.Context, message asked.Message) (func(context.Context), error) {
+	asker, text, kind := message.Asker, message.Text, message.Surface
+	surface, known := asked.Lookup(kind)
+	if !known {
+		return nil, errors.New("pilot: no surface " + kind)
+	}
 	person := app.Person{ID: asker.ID, Email: asker.Email, Name: asker.Name, Role: asker.Role, Permissions: asker.Permissions}
 	if ready, err := s.Ready(ctx, nil); err != nil || !ready {
 		if err == nil {
@@ -49,8 +54,9 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		return nil, err
 	}
 	who := assistant.Caller{Person: person.ID}
-	if len(question.Where.Place) > 0 {
-		who.Here = assistant.Here{Kind: kind, Place: question.Where.Place}
+	// A reminder asked for "here" is posted for everyone at the place, so only where others read it.
+	if message.Shared && len(message.Place) > 0 {
+		who.Here = assistant.Here{Kind: kind, Place: message.Place}
 	}
 	projects, err := s.Queries.AIProjects(ctx, person.ID)
 	if err != nil {
@@ -63,7 +69,7 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 			names = append(names, p.Name+" ("+p.Key+")")
 		}
 	}
-	a := &Answer{Service: s, Who: who, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {}}
+	a := &Answer{Service: s, Who: who, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {}, Origin: message.Origin}
 	var actions []asked.Action
 	a.Did = func(action asked.Action) { actions = append(actions, action) }
 	var choices []string
@@ -75,14 +81,15 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		return nil, err
 	}
 	var earlier []assistant.Message
-	if question.Chat != uuid.Nil {
-		if earlier, err = s.goOnIn(ctx, question.Chat, person.ID); err != nil {
+	if message.Session != uuid.Nil {
+		if earlier, err = s.goOnIn(ctx, message.Session, person.ID); err != nil {
 			return nil, err
 		}
-		a.Chat = question.Chat
+		a.Chat = message.Session
 	} else if err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
-		if a.Chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Category: question.Where.Kind, Archived: true}); err != nil {
+		if a.Chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Surface: kind, Archived: true,
+			PlaceKey: message.PlaceKey, Place: message.Place}); err != nil {
 			return err
 		}
 		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: a.Chat, Title: ChatTitle(text)})
@@ -94,7 +101,7 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 	if err != nil {
 		return nil, err
 	}
-	place := assistant.Elsewhere(question.Where.Name) + a.Web.Context() + a.Outside.Context() + channels
+	place := assistant.Elsewhere(surface.Label) + a.Web.Context() + a.Outside.Context() + channels
 	a.History = append(earlier, assistant.Question(text, s.Today(ctx, person.ID), person.Name, names, nil, place, nil))
 	return func(ctx context.Context) {
 		ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
@@ -103,19 +110,42 @@ func (s Service) ask(ctx context.Context, question asked.Question, deliver func(
 		err := a.Once(ctx, kind)
 		late, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer done()
-		answer := asked.Answer{Chat: a.Chat, Text: a.Final, Actions: actions, Choices: choices}
+		answer := asked.Answer{Session: a.Chat, Asked: text, Text: a.Final, Actions: actions, Choices: choices}
 		if err != nil {
 			answer.Text, answer.Failed = WhyNoAnswer(err, kind), true
-			// Without an answer, a new chat would only be an empty entry in the person's list. One that went on keeps
-			// what came before.
-			if question.Chat == uuid.Nil {
+			// Without an answer, a new session would only be an empty entry in the person's list. One that went on
+			// keeps what came before.
+			if message.Session == uuid.Nil {
 				if _, err := s.Queries.DeleteAIChat(late, queries.DeleteAIChatParams{ID: a.Chat, Actor: person.ID}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-					log.Print("The chat of a failed answer could not be deleted")
+					log.Print("The session of a failed answer could not be deleted")
 				}
 			}
 		}
-		deliver(late, answer)
+		var request int64
+		if a.Asking != nil {
+			request = a.Asking.Number
+		}
+		s.Post(late, kind, request, asked.Post{Session: a.Chat, Origin: message.Origin, Place: message.Place, Answer: answer})
 	}, nil
+}
+
+// Post shows an answer through its surface, and keeps what the surface posted for the request. A surface that fails
+// is noted in its integration's errors; the answer stays in the session.
+func (s Service) Post(ctx context.Context, kind string, request int64, post asked.Post) {
+	surface, ok := asked.Lookup(kind)
+	if !ok || surface.Post == nil {
+		return
+	}
+	delivered, err := surface.Post(s.PlugOn(asked.Surfaces.Name, kind, s))(ctx, post)
+	if err != nil {
+		s.NoteError(ctx, kind, "posting an answer of Pilot", err)
+		return
+	}
+	if request != 0 && len(delivered) > 0 {
+		if err := s.Queries.Delivered(ctx, queries.DeliveredParams{ID: request, Delivered: delivered}); err != nil {
+			log.Printf("What was posted for an answer could not be kept: %v", err)
+		}
+	}
 }
 
 // goOnIn is what came before in one of the person's chats, to go on in it: only one they may still open, whose last
@@ -148,7 +178,7 @@ func (s Service) LastAnswer(ctx context.Context, person, chat uuid.UUID) (string
 	if about.Locked {
 		return "", pgx.ErrNoRows
 	}
-	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{ChatID: chat, Actor: person})
+	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat, Actor: person})
 	if err != nil {
 		return "", err
 	}

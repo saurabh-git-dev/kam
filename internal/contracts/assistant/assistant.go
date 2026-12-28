@@ -1,10 +1,18 @@
 // Package assistant is what Pilot, kam's AI, offers the rest of kam as a service, such as kam's bot in a chat service
 // asking about a message its rules could not read. Core owns it; internal/core/pilot answers it.
+//
+// A provider that brings a place where people talk with Pilot declares it once, as a Surface. Core never names it:
+// everything about the place, what it can show and how an answer gets there comes from that declaration. Its details
+// (a message's place and origin, and what it posted) are small JSON objects in the provider's own words, which core
+// stores and hands back without looking inside.
 package assistant
 
 import (
 	"context"
 	"encoding/json"
+
+	"kam/internal/contracts/extension"
+	"kam/internal/contracts/provider"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -13,31 +21,68 @@ import (
 type Service interface {
 	// Ready says whether AI is on in this kam and has a model. tx may be nil.
 	Ready(ctx context.Context, tx pgx.Tx) (bool, error)
-	// Ask starts an answer by Pilot, which is also a private chat of the person in kam. It is a Refusal when AI is
-	// off. The returned func writes the answer, which can take long, and hands it to deliver.
-	Ask(ctx context.Context, question Question, deliver func(context.Context, Answer)) (func(context.Context), error)
-	// LastAnswer is the text of Pilot's last answer in one of the person's chats, such as to share it. Anyone else's
-	// chat, or one that reads a project the person can no longer read, is pgx.ErrNoRows.
-	LastAnswer(ctx context.Context, person, chat uuid.UUID) (string, error)
+	// Ask starts an answer by Pilot to a message, in one of the person's sessions. It is a Refusal when AI is off. The
+	// returned func writes the answer, which can take long, and posts it through the surface's Post.
+	Ask(ctx context.Context, message Message) (func(context.Context), error)
+	// LastAnswer is the text of Pilot's last answer in one of the person's sessions, such as to share it. Anyone
+	// else's session, or one that reads a project the person can no longer read, is pgx.ErrNoRows.
+	LastAnswer(ctx context.Context, person, session uuid.UUID) (string, error)
 }
 
-type Question struct {
-	Asker Asker
-	Text  string
-	// Chat goes on in one of the asker's chats, such as with the choice they pressed. Zero starts a new one.
-	Chat uuid.UUID
-	// Where is the place it was asked. Its chat in kam starts archived.
-	Where Surface
-}
-
-// Surface is a place outside kam's pages where a question is asked. Only the asker sees the answer there, kept short,
-// with a link to the same chat in kam below it.
+// Surface is a kind of place where people talk with Pilot. Core's own are chat, comment, summary and reminder; a
+// provider declares any other under its kind.
 type Surface struct {
-	Kind string // What the AI used is counted under, such as the kind of a chat provider.
-	Name string // Told to Pilot, such as the name of the chat service.
-	// Place is where a reminder asked for here can be posted for everyone there, as the notification channel of the
-	// same kind reads it, such as a thread. Empty where it can't post. The model never writes it.
+	// Label names the place for people, such as in Pilot Sessions, the Places setting and the numbers.
+	Label string
+	// Shows is what the place can show, which Pilot is told, so it never promises what the place lacks.
+	Shows Shows
+	// Post shows an answer, or a change to one, where it belongs, and gives back what it posted, which comes back as
+	// Post.Delivered for the next change. Core's own surfaces have none.
+	Post func(p *provider.Plug) func(ctx context.Context, post Post) (json.RawMessage, error)
+}
+
+type Shows struct {
+	Buttons bool // Buttons on an answer, such as Apply or a choice.
+	Update  bool // An answer that was posted can change in place.
+	// Private says an answer can be shown to the asker alone where others read.
+	Private bool
+	// TextLimit is the longest text the place shows, in characters; zero is no limit.
+	TextLimit int
+	// Markup is how text is written there: markdown, or plain.
+	Markup string
+}
+
+var Surfaces = extension.Point[Surface]{Name: "assistant"}
+
+func Lookup(surface string) (Surface, bool) {
+	for _, one := range Surfaces.All() {
+		if one.Kind == surface {
+			return one.Impl, true
+		}
+	}
+	return Surface{}, false
+}
+
+// Message is what a person wrote to Pilot at a place of a surface.
+type Message struct {
+	Asker   Asker
+	Text    string
+	Surface string // The kind of the surface that hands it over.
+	// PlaceKey names the place among the surface's places, such as a thread, so that the next message there finds
+	// the same session. Empty starts a new one.
+	PlaceKey string
+	// Place is where anything that belongs to the session goes, in the provider's words. A reminder asked for "here"
+	// is posted there for everyone, when the place is Shared.
 	Place json.RawMessage
+	// Origin is where the message was written, in the provider's words: the answer goes under it.
+	Origin json.RawMessage
+	// Ongoing says the place is one conversation that goes on, such as a direct message: a new message continues its
+	// session until it rests for the team's gap. Otherwise each place key is one session.
+	Ongoing bool
+	// Shared says others read the place, and OnlyAsker that only the asker sees the answer there.
+	Shared, OnlyAsker bool
+	// Session goes on in one of the asker's sessions, such as with a choice they pressed. Zero finds one by the place.
+	Session uuid.UUID
 }
 
 // Asker is a person who asks Pilot, as core knows them. MayAsk says whether their role includes Pilot AI.
@@ -48,16 +93,27 @@ type Asker struct {
 	MayAsk            bool
 }
 
-// Answer is what Pilot answered, in Markdown, in the person's chat in kam. When Failed, Text says why there is no
-// answer, and the chat is gone.
+// Post is an answer to show at a place, with what the provider handed over and posted before.
+type Post struct {
+	Session uuid.UUID
+	// Origin is the message the answer replies to, and Place the session's place.
+	Origin, Place json.RawMessage
+	// Delivered is what the provider posted for this answer before, empty the first time.
+	Delivered json.RawMessage
+	Answer    Answer
+}
+
+// Answer is what Pilot answered, in Markdown. When Failed, Text says why there is no answer.
 type Answer struct {
-	Chat   uuid.UUID
+	Session uuid.UUID
+	// Asked is the text of the message it answers.
+	Asked  string
 	Text   string
 	Failed bool
 	// Actions are what Pilot did while answering, which the surface may offer buttons for.
 	Actions []Action
 	// Choices are the answers Pilot offered to the question it ends with. The surface shows them as buttons, and one
-	// pressed goes on in the same chat as the person's reply.
+	// pressed goes on in the same session as the person's reply.
 	Choices []string
 }
 

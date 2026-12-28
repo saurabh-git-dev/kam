@@ -192,7 +192,7 @@ func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (
 	defer cancel()
 	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
-		start := queries.CreateAIChatParams{Actor: person.ID, ItemID: of.Item, Category: "summary", Archived: true}
+		start := queries.CreateAIChatParams{Actor: person.ID, ItemID: of.Item, Surface: "summary", Archived: true}
 		if !of.Item.Valid {
 			start.Scope = []uuid.UUID{of.Project.Bytes}
 		}
@@ -203,10 +203,10 @@ func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (
 			return err
 		}
 		asked := assistant.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, assistant.FromItem(of.ItemKey), nil)
-		if err = q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: chat, Role: "user", Content: asked.Content}); err != nil {
+		if err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: chat, Role: "user", Content: asked.Content}); err != nil {
 			return err
 		}
-		created, err = q.AddAISummary(ctx, queries.AddAISummaryParams{ChatID: chat, Content: assistant.PartialAnswer(text).Content, Summary: json.RawMessage(body), SourceHash: of.Mark})
+		created, err = q.AddAISummary(ctx, queries.AddAISummaryParams{SessionID: chat, Content: assistant.PartialAnswer(text).Content, Summary: json.RawMessage(body), SourceHash: of.Mark})
 		return err
 	})
 	return chat, created, err

@@ -1150,7 +1150,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if !strings.Contains(question.raw, "Send it by Slack") || strings.Contains(question.raw, "Share in channel") {
 		t.Fatalf("the answer has no choices, or offers to share a question: %s", question.raw)
 	}
-	chats := query("SELECT count(*)::text FROM pilot_chats WHERE person_id=$1", owner)
+	chats := query("SELECT count(*)::text FROM pilot_sessions WHERE person_id=$1", owner)
 	clickCalls = 1
 	click("UOWNER", question, "Send it by Slack", "You chose: Send it by Slack", `"replace_original":true`)
 	next := answered("Releases go out on Thursdays")
@@ -1163,7 +1163,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if !strings.Contains(model, "file the expenses") || !strings.Contains(model, "Send it by Slack") {
 		t.Fatalf("Pilot did not go on in the same chat: %s", model)
 	}
-	if got := query("SELECT count(*)::text FROM pilot_chats WHERE person_id=$1", owner); got != chats {
+	if got := query("SELECT count(*)::text FROM pilot_sessions WHERE person_id=$1", owner); got != chats {
 		t.Fatalf("a choice started another chat: %s, was %s", got, chats)
 	}
 

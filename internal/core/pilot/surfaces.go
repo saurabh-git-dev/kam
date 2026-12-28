@@ -1,0 +1,15 @@
+package pilot
+
+import asked "kam/internal/contracts/assistant"
+
+// Core's own surfaces: the places in kam where people talk with Pilot. A web chat that starts with a search for a cause
+// or a plan is a web chat too. A provider declares any other.
+func init() {
+	web := asked.Shows{Buttons: true, Update: true, Private: true, Markup: "markdown"}
+	for kind, label := range map[string]string{ChatCategory: "Pilot Chat", "cause": "Pilot Chat", "plan": "Pilot Chat"} {
+		asked.Surfaces.Implement(kind, asked.Surface{Label: label, Shows: web})
+	}
+	asked.Surfaces.Implement(CommentCategory, asked.Surface{Label: "Comments", Shows: web})
+	asked.Surfaces.Implement("summary", asked.Surface{Label: "Summaries", Shows: asked.Shows{Markup: "markdown"}})
+	asked.Surfaces.Implement(ReminderCategory, asked.Surface{Label: "Reminders", Shows: asked.Shows{Markup: "markdown"}})
+}

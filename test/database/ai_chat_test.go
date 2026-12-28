@@ -330,7 +330,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("want one usage row per call, got %d", n)
 	}
 	// Each message Pilot wrote names the request that wrote it, and through it the calls.
-	if n := number("SELECT count(DISTINCT m.request_id) FROM pilot_messages m JOIN pilot_requests r ON r.id=m.request_id AND r.chat_id=m.chat_id WHERE m.role='assistant' AND m.chat_id=$1", strings.TrimPrefix(chat, "/ai/chats/")); n != 2 {
+	if n := number("SELECT count(DISTINCT m.request_id) FROM pilot_messages m JOIN pilot_requests r ON r.id=m.request_id AND r.session_id=m.session_id WHERE m.role='assistant' AND m.session_id=$1", strings.TrimPrefix(chat, "/ai/chats/")); n != 2 {
 		t.Fatalf("the answers name %d requests, want 2", n)
 	}
 	if n := number("SELECT sum(input_tokens+output_tokens) FROM ai_usage"); n != 4*(1000+100) {
@@ -402,12 +402,12 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Helper()
 		check(call("member", "GET", "/ai/chat-news", "", 200), true, fmt.Sprintf(`{"working":false,"unread":%v}`, want))
 	}
-	exec("UPDATE pilot_chats SET seen_at=now() WHERE person_id=$1", member)
+	exec("UPDATE pilot_sessions SET seen_at=now() WHERE person_id=$1", member)
 	news(false)
 	chat = start("member", `{}`)
 	replies = []string{scripted("end_turn", block{"text", "News", ""})}
 	ask("member", chat, "Anything new?")
-	used = number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_chats WHERE '/ai/chats/'||id=$1", chat)
+	used = number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/ai/chats/'||id=$1", chat)
 	if !marked(chat, "") {
 		t.Fatal("a new answer is not marked")
 	}
@@ -418,17 +418,17 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatal("an answer is still marked after its chat was opened")
 	}
 	news(false)
-	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_chats WHERE '/ai/chats/'||id=$1", chat) != used {
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/ai/chats/'||id=$1", chat) != used {
 		t.Fatal("opening a chat moved it in the list")
 	}
 	// An archived chat has no mark, until its person asks more in it.
-	exec("UPDATE pilot_chats SET archived_at=now(),seen_at=now()-interval '1 day' WHERE '/ai/chats/'||id=$1", chat)
+	exec("UPDATE pilot_sessions SET archived_at=now(),seen_at=now()-interval '1 day' WHERE '/ai/chats/'||id=$1", chat)
 	if marked(chat, "?archived=true") {
 		t.Fatal("an archived chat is marked")
 	}
 	news(false)
 	call("member", "GET", chat, "", 200)
-	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_chats WHERE '/ai/chats/'||id=$1", chat) != used {
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/ai/chats/'||id=$1", chat) != used {
 		t.Fatal("opening an archived chat moved it in the list")
 	}
 	replies = []string{scripted("end_turn", block{"text", "More", ""})}
@@ -436,7 +436,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if !marked(chat, "") {
 		t.Fatal("a new answer in a restored chat is not marked")
 	}
-	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_chats WHERE '/ai/chats/'||id=$1", chat) <= used {
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/ai/chats/'||id=$1", chat) <= used {
 		t.Fatal("new messages did not move the chat up the list")
 	}
 	call("member", "GET", chat, "", 200)
@@ -449,7 +449,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		{strings.Split(scripted("end_turn", block{"text", "Half", ""}), "event: message_delta")[0], "failed", "Half"},
 	} {
 		replies = []string{end.reply}
-		if number("SELECT count(*) FROM pilot_messages m JOIN pilot_chats c ON c.id=m.chat_id WHERE '/ai/chats/'||c.id=$1", chat) == 0 {
+		if number("SELECT count(*) FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id WHERE '/ai/chats/'||c.id=$1", chat) == 0 {
 			out = ask("member", chat, "Try this")
 		} else {
 			out = call("member", "POST", chat+"/messages", `{"retry":true}`, 200)
@@ -837,16 +837,16 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 
 	call("member", "POST", chat+"/remove", "{}", 204)
 	call("member", "GET", chat, "", 404)
-	exec("UPDATE pilot_chats SET used_at=now()-interval '91 days' WHERE title='My chat'")
+	exec("UPDATE pilot_sessions SET used_at=now()-interval '91 days' WHERE title='My chat'")
 	if n, err := q.DiscardOldChats(ctx); err != nil || n != 1 {
 		t.Fatalf("discarded %d chats: %v", n, err)
 	}
-	if n := number("SELECT count(*) FROM pilot_messages WHERE chat_id NOT IN (SELECT id FROM pilot_chats)"); n != 0 {
+	if n := number("SELECT count(*) FROM pilot_messages WHERE session_id NOT IN (SELECT id FROM pilot_sessions)"); n != 0 {
 		t.Fatal("messages were left behind")
 	}
 
 	// Archived chats go after the days in Pilot's settings; other chats after 90 days. Opening one does not keep it.
-	exec(`INSERT INTO pilot_chats(person_id,title,category,archived_at,used_at) VALUES
+	exec(`INSERT INTO pilot_sessions(person_id,title,surface,archived_at,used_at) VALUES
 		($1,'Kept summary','summary',now(),now()-interval '100 days'),
 		($1,'Old summary','summary',now(),now()-interval '200 days'),
 		($1,'Archived chat','chat',now(),now()-interval '30 days')`, member)
@@ -858,7 +858,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if n, err := q.DiscardOldChats(ctx); err != nil || n != 0 {
 		t.Fatalf("an archived chat went after 90 days: %d %v", n, err)
 	}
-	if n := number("SELECT count(*) FROM pilot_chats WHERE title IN ('Kept summary','Archived chat')"); n != 2 {
+	if n := number("SELECT count(*) FROM pilot_sessions WHERE title IN ('Kept summary','Archived chat')"); n != 2 {
 		t.Fatalf("%d chats are left", n)
 	}
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)

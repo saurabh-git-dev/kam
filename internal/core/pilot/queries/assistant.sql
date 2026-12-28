@@ -52,11 +52,11 @@ ON CONFLICT(project_id) DO UPDATE SET mode=coalesce(sqlc.narg(mode)::text,pilot_
  in_comments=coalesce(sqlc.narg(in_comments)::boolean,pilot_project_settings.in_comments);
 
 -- name: OpenRequest :one
--- A person asks Pilot something. It is running until it ends. It keeps the category of its chat, or the one given when
+-- A person asks Pilot something. It is running until it ends. It keeps the surface of its session, or the one given when
 -- it has none yet.
-INSERT INTO pilot_requests(person_id,project_id,chat_id,category,kind,research)
-VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(project_id)::uuid,sqlc.narg(chat_id)::uuid,
- coalesce((SELECT c.category FROM pilot_chats c WHERE c.id=sqlc.narg(chat_id)::uuid),sqlc.arg(category)::text),
+INSERT INTO pilot_requests(person_id,project_id,session_id,category,kind,research)
+VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(project_id)::uuid,sqlc.narg(session_id)::uuid,
+ coalesce((SELECT c.surface FROM pilot_sessions c WHERE c.id=sqlc.narg(session_id)::uuid),sqlc.arg(category)::text),
  sqlc.arg(kind)::text,sqlc.arg(research)::boolean) RETURNING id;
 
 -- name: AddRequestCall :exec
@@ -99,26 +99,26 @@ WHERE a.enabled AND EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled);
 -- name: SummaryChat :one
 -- The person's latest summary of an item or a project, in the chat it was written in. Only while they can still read
 -- it.
-SELECT c.id,m.summary,m.source_hash,m.created_at FROM pilot_chats c
+SELECT c.id,m.summary,m.source_hash,m.created_at FROM pilot_sessions c
 JOIN projects p ON p.id=coalesce((SELECT w.project_id FROM work_items w WHERE w.id=c.item_id),c.scope[1])
 JOIN LATERAL (SELECT o.summary,o.source_hash,o.created_at FROM pilot_messages o
- WHERE o.chat_id=c.id AND o.role='assistant' AND o.summary IS NOT NULL ORDER BY o.id DESC LIMIT 1) m ON true
-WHERE c.person_id=sqlc.arg(actor)::uuid AND c.category='summary' AND p.key=sqlc.arg(key)::text
+ WHERE o.session_id=c.id AND o.role='assistant' AND o.summary IS NOT NULL ORDER BY o.id DESC LIMIT 1) m ON true
+WHERE c.person_id=sqlc.arg(actor)::uuid AND c.surface='summary' AND p.key=sqlc.arg(key)::text
  AND (c.item_id=sqlc.narg(item_id)::uuid OR sqlc.narg(item_id)::uuid IS NULL AND c.item_id IS NULL AND cardinality(c.scope)=1)
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY m.created_at DESC,c.id LIMIT 1;
 
 -- name: AddAISummary :one
 -- A message is what makes a chat used, and orders the list.
-WITH added AS (INSERT INTO pilot_messages(chat_id,role,content,summary,source_hash)
- VALUES(sqlc.arg(chat_id)::uuid,'assistant',sqlc.arg(content)::json,sqlc.arg(summary)::jsonb,sqlc.narg(source_hash)::bytea)
- RETURNING chat_id,created_at),
-used AS (UPDATE pilot_chats SET used_at=now() WHERE id IN (SELECT chat_id FROM added))
+WITH added AS (INSERT INTO pilot_messages(session_id,role,content,summary,source_hash)
+ VALUES(sqlc.arg(session_id)::uuid,'assistant',sqlc.arg(content)::json,sqlc.arg(summary)::jsonb,sqlc.narg(source_hash)::bytea)
+ RETURNING session_id,created_at),
+used AS (UPDATE pilot_sessions SET used_at=now() WHERE id IN (SELECT session_id FROM added))
 SELECT created_at FROM added;
 
 -- name: OpenedAIChat :exec
 -- Opening a chat clears its unread mark. It neither moves the chat in the list nor keeps it from being cleaned up.
-UPDATE pilot_chats SET seen_at=now()
+UPDATE pilot_sessions SET seen_at=now()
 WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: AIItem :one
@@ -203,9 +203,9 @@ ORDER BY a.at DESC,a.id DESC LIMIT 40;
 
 -- name: CreateAIChat :one
 -- Only projects the person can read can be in the scope, and only an item in one of them can be its subject.
-INSERT INTO pilot_chats(person_id,scope,item_id,read_only,page_id,category,research,archived_at)
-SELECT m.person_id,sqlc.narg(scope)::uuid[],sqlc.narg(item_id)::uuid,sqlc.arg(read_only)::boolean,sqlc.narg(page_id)::uuid,sqlc.arg(category)::text,
- sqlc.arg(research)::boolean,CASE WHEN sqlc.arg(archived)::boolean THEN now() END FROM members m
+INSERT INTO pilot_sessions(person_id,scope,item_id,read_only,page_id,surface,research,archived_at,place_key,place)
+SELECT m.person_id,sqlc.narg(scope)::uuid[],sqlc.narg(item_id)::uuid,sqlc.arg(read_only)::boolean,sqlc.narg(page_id)::uuid,sqlc.arg(surface)::text,
+ sqlc.arg(research)::boolean,CASE WHEN sqlc.arg(archived)::boolean THEN now() END,sqlc.arg(place_key)::text,sqlc.narg(place)::jsonb FROM members m
 WHERE m.person_id=sqlc.arg(actor)::uuid
  AND NOT EXISTS(SELECT 1 FROM unnest(sqlc.narg(scope)::uuid[]) x(id) LEFT JOIN projects p ON p.id=x.id
   WHERE p.id IS NULL OR NOT project_can(p.id,m.person_id,'project.read'))
@@ -222,9 +222,9 @@ RETURNING id;
 SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,
  coalesce(c.working_until>now(),false)::boolean AS working,
  (c.archived_at IS NULL AND coalesce(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at,false))::boolean AS unread
-FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
-LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.chat_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
-WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.chat_id=c.id))
+FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
+LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.session_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
+WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id))
  AND (c.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean
  AND (sqlc.arg(search)::text='' OR strpos(lower(c.title),lower(sqlc.arg(search)::text))>0)
  AND (sqlc.narg(page_id)::uuid IS NULL OR c.page_id=sqlc.narg(page_id)::uuid)
@@ -236,30 +236,30 @@ ORDER BY c.used_at DESC,c.id LIMIT 200;
 -- Whether any chat in the person's list is working or unread, by the rules of AIChats.
 SELECT coalesce(bool_or(c.working_until>now()),false)::boolean AS working,
  coalesce(bool_or(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at),false)::boolean AS unread
-FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
-LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.chat_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
-WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.chat_id=c.id)) AND c.archived_at IS NULL;
+FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
+LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.session_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
+WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id)) AND c.archived_at IS NULL;
 
 -- name: AIChatFilters :one
 -- Whether any of the person's chats is archived, which their chat list can be narrowed to.
 SELECT coalesce(bool_or(c.archived_at IS NOT NULL),false)::boolean AS archived
-FROM pilot_chats c WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.chat_id=c.id));
+FROM pilot_sessions c WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id));
 
 -- name: AIChat :one
 -- A chat belongs to one person. Nobody else can open it, admins included.
 -- It is locked when the person can no longer read a project whose content is in it.
-SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.category,c.research,c.model_id,c.effort,c.context_tokens,c.context_estimated,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
- c.web,EXISTS(SELECT 1 FROM pilot_chat_projects r WHERE r.chat_id=c.id
+SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.surface,c.research,c.model_id,c.effort,c.context_tokens,c.context_estimated,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
+ c.web,EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))::boolean AS locked,
- ARRAY(SELECT p.key FROM pilot_chat_projects r JOIN projects p ON p.id=r.project_id WHERE r.chat_id=c.id ORDER BY p.key)::text[] AS read_projects
-FROM pilot_chats c JOIN members m ON m.person_id=c.person_id
+ ARRAY(SELECT p.key FROM pilot_session_projects r JOIN projects p ON p.id=r.project_id WHERE r.session_id=c.id ORDER BY p.key)::text[] AS read_projects
+FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT p.key || '-' || w.number AS key FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE w.id=c.item_id AND project_can(p.id,c.person_id,'project.read')) item ON true
 LEFT JOIN wiki_pages page ON page.id=c.page_id AND page.deleted_at IS NULL AND (page.private_to IS NULL OR page.private_to=c.person_id) AND can(c.person_id,'wiki.read')
 WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 
 -- name: ChangeAIChat :execrows
-UPDATE pilot_chats c SET title=coalesce(sqlc.narg(title)::text,c.title),read_only=coalesce(sqlc.narg(read_only)::boolean,c.read_only),
+UPDATE pilot_sessions c SET title=coalesce(sqlc.narg(title)::text,c.title),read_only=coalesce(sqlc.narg(read_only)::boolean,c.read_only),
  archived_at=CASE WHEN sqlc.narg(archived)::boolean IS NULL THEN c.archived_at WHEN sqlc.narg(archived)::boolean THEN coalesce(c.archived_at,now()) END,
  scope=CASE WHEN sqlc.arg(set_scope)::boolean THEN sqlc.narg(scope)::uuid[] ELSE c.scope END
 WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
@@ -267,67 +267,68 @@ WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
   WHERE p.id IS NULL OR NOT project_can(p.id,c.person_id,'project.read')));
 
 -- name: DeleteAIChat :execrows
-DELETE FROM pilot_chats WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
+DELETE FROM pilot_sessions WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: AIMessages :many
 SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note
-FROM pilot_messages m JOIN pilot_chats c ON c.id=m.chat_id LEFT JOIN pilot_ratings r ON r.message_id=m.id
-WHERE c.id=sqlc.arg(chat_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
+FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id LEFT JOIN pilot_ratings r ON r.message_id=m.id
+WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
 -- A summary comes right after the last message it stands for, also when it was written later, during an answer.
 ORDER BY coalesce(m.covers_id,m.id),m.id;
 
 -- name: RateAnswer :execrows
 -- Only the person who asked can rate, and the rating does not say who that is.
 INSERT INTO pilot_ratings(message_id,good,reason,note)
-SELECT m.id,sqlc.arg(good)::boolean,sqlc.arg(reason)::text,sqlc.arg(note)::text FROM pilot_messages m JOIN pilot_chats c ON c.id=m.chat_id
+SELECT m.id,sqlc.arg(good)::boolean,sqlc.arg(reason)::text,sqlc.arg(note)::text FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
 WHERE m.id=sqlc.arg(message)::bigint AND m.role='assistant' AND c.id=sqlc.arg(chat)::uuid AND c.person_id=sqlc.arg(actor)::uuid
 ON CONFLICT(message_id) DO UPDATE SET good=excluded.good,reason=excluded.reason,note=excluded.note;
 
 -- name: UnrateAnswer :exec
-DELETE FROM pilot_ratings r USING pilot_messages m,pilot_chats c
-WHERE r.message_id=m.id AND c.id=m.chat_id AND m.id=sqlc.arg(message)::bigint AND c.id=sqlc.arg(chat)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
+DELETE FROM pilot_ratings r USING pilot_messages m,pilot_sessions c
+WHERE r.message_id=m.id AND c.id=m.session_id AND m.id=sqlc.arg(message)::bigint AND c.id=sqlc.arg(chat)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 
 -- name: AddAIMessage :exec
 -- A message of Pilot names the request that wrote it. A message, the person's or Pilot's, is what makes a chat used,
 -- and orders the list.
-WITH added AS (INSERT INTO pilot_messages(chat_id,role,content,ending,request_id)
- VALUES(sqlc.arg(chat_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint)
- RETURNING chat_id)
-UPDATE pilot_chats SET used_at=now() WHERE id IN (SELECT chat_id FROM added);
+-- A person's message keeps where it was written, in the words of the provider that handed it over.
+WITH added AS (INSERT INTO pilot_messages(session_id,role,content,ending,request_id,origin)
+ VALUES(sqlc.arg(session_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint,sqlc.narg(origin)::jsonb)
+ RETURNING session_id)
+UPDATE pilot_sessions SET used_at=now() WHERE id IN (SELECT session_id FROM added);
 
 -- name: StartWorking :exec
-UPDATE pilot_chats SET working_on=sqlc.arg(usage)::bigint,working_until=now()+interval '40 seconds' WHERE id=sqlc.arg(id)::uuid;
+UPDATE pilot_sessions SET working_on=sqlc.arg(usage)::bigint,working_until=now()+interval '40 seconds' WHERE id=sqlc.arg(id)::uuid;
 
 -- name: KeepWorking :execrows
 -- Nothing is kept after the person pressed Stop or deleted the chat.
-UPDATE pilot_chats SET working_until=now()+interval '40 seconds' WHERE id=sqlc.arg(id)::uuid AND working_on=sqlc.arg(usage)::bigint AND working_until IS NOT NULL;
+UPDATE pilot_sessions SET working_until=now()+interval '40 seconds' WHERE id=sqlc.arg(id)::uuid AND working_on=sqlc.arg(usage)::bigint AND working_until IS NOT NULL;
 
 -- name: EndWorking :exec
-UPDATE pilot_chats SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND working_on=sqlc.arg(usage)::bigint;
+UPDATE pilot_sessions SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND working_on=sqlc.arg(usage)::bigint;
 
 -- name: StopAnswer :execrows
-UPDATE pilot_chats SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
+UPDATE pilot_sessions SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: TouchAIChat :exec
 -- The person writing in an archived chat restores it. The message itself marks the chat used.
-UPDATE pilot_chats SET title=CASE WHEN title='' THEN sqlc.arg(title)::text ELSE title END,
+UPDATE pilot_sessions SET title=CASE WHEN title='' THEN sqlc.arg(title)::text ELSE title END,
  archived_at=CASE WHEN sqlc.arg(restore)::boolean THEN NULL ELSE archived_at END WHERE id=sqlc.arg(id)::uuid;
 
 -- name: DropUnfinishedAnswer :exec
 -- An answer that ended early, from its first message on, so a retry answers the same question. Zero drops nothing.
-DELETE FROM pilot_messages d WHERE d.chat_id=sqlc.arg(chat_id)::uuid AND sqlc.arg(first)::bigint>0 AND d.id>=sqlc.arg(first)::bigint;
+DELETE FROM pilot_messages d WHERE d.session_id=sqlc.arg(session_id)::uuid AND sqlc.arg(first)::bigint>0 AND d.id>=sqlc.arg(first)::bigint;
 
 -- name: NoteChatProjects :exec
-INSERT INTO pilot_chat_projects(chat_id,project_id) SELECT sqlc.arg(chat_id)::uuid,p.id FROM projects p
+INSERT INTO pilot_session_projects(session_id,project_id) SELECT sqlc.arg(session_id)::uuid,p.id FROM projects p
 WHERE p.key=ANY(sqlc.arg(keys)::text[]) ON CONFLICT DO NOTHING;
 
 -- name: DiscardOldChats :execrows
 -- Archived chats go after the days in Pilot's settings instead.
-DELETE FROM pilot_chats WHERE id IN (SELECT id FROM pilot_chats WHERE used_at<now()-interval '90 days'
+DELETE FROM pilot_sessions WHERE id IN (SELECT id FROM pilot_sessions WHERE used_at<now()-interval '90 days'
  AND archived_at IS NULL LIMIT 100);
 
 -- name: DiscardArchivedChats :execrows
-DELETE FROM pilot_chats WHERE id IN (SELECT c.id FROM pilot_chats c WHERE c.archived_at IS NOT NULL
+DELETE FROM pilot_sessions WHERE id IN (SELECT c.id FROM pilot_sessions c WHERE c.archived_at IS NOT NULL
  AND c.used_at<now()-make_interval(days => coalesce((SELECT a.archived_days FROM pilot_settings a),90)) LIMIT 100);
 
 -- name: ItemToChange :one
@@ -363,8 +364,8 @@ SELECT x.field::text AS field,x.id::uuid AS id,x.name::text AS name FROM (
 ) x ORDER BY x.field,x.grp,x.pos,x.name,x.id;
 
 -- name: AddSuggestion :exec
-INSERT INTO pilot_suggestions(id,chat_id,call_id,position,project_id,item_id,is_new,fields)
-SELECT sqlc.arg(id)::uuid,sqlc.arg(chat_id)::uuid,sqlc.arg(call_id)::text,sqlc.arg(position)::int,p.id,sqlc.narg(item_id)::uuid,sqlc.narg(item_id)::uuid IS NULL,sqlc.arg(fields)::jsonb
+INSERT INTO pilot_suggestions(id,session_id,call_id,position,project_id,item_id,is_new,fields)
+SELECT sqlc.arg(id)::uuid,sqlc.arg(session_id)::uuid,sqlc.arg(call_id)::text,sqlc.arg(position)::int,p.id,sqlc.narg(item_id)::uuid,sqlc.narg(item_id)::uuid IS NULL,sqlc.arg(fields)::jsonb
 FROM projects p WHERE p.key=sqlc.arg(key)::text;
 
 -- name: Suggestions :many
@@ -373,14 +374,14 @@ FROM projects p WHERE p.key=sqlc.arg(key)::text;
 SELECT s.id,s.call_id,s.is_new,s.fields,coalesce(wp.key,p.key)::text AS project_key,coalesce(wp.name,p.name)::text AS project_name,coalesce(w.number,0)::bigint AS number,coalesce(w.title,'')::text AS title,
  (CASE WHEN s.status='open' AND s.created_at<now()-interval '24 hours' THEN 'expired' ELSE s.status END)::text AS status
 FROM pilot_suggestions s JOIN projects p ON p.id=s.project_id LEFT JOIN work_items w ON w.id=s.item_id LEFT JOIN projects wp ON wp.id=w.project_id
-WHERE s.chat_id=sqlc.arg(chat_id)::uuid ORDER BY s.created_at,s.call_id,s.position;
+WHERE s.session_id=sqlc.arg(session_id)::uuid ORDER BY s.created_at,s.call_id,s.position;
 
 -- name: LockSuggestion :one
 -- The lock makes a second click wait, and then find it already done.
 SELECT s.id,s.item_id,s.is_new,s.fields,s.activity,p.key AS project_key,coalesce(a.mode,'propose')::text AS mode,
  (CASE WHEN s.status='open' AND s.created_at<now()-interval '24 hours' THEN 'expired' ELSE s.status END)::text AS status
 FROM pilot_suggestions s JOIN projects p ON p.id=s.project_id LEFT JOIN pilot_project_settings a ON a.project_id=p.id
-WHERE s.id=sqlc.arg(id)::uuid AND s.chat_id=sqlc.arg(chat_id)::uuid FOR UPDATE OF s;
+WHERE s.id=sqlc.arg(id)::uuid AND s.session_id=sqlc.arg(session_id)::uuid FOR UPDATE OF s;
 
 -- name: SaveSuggestion :exec
 UPDATE pilot_suggestions SET status=sqlc.arg(status)::text,fields=sqlc.arg(fields)::jsonb,item_id=sqlc.narg(item_id)::uuid,activity=sqlc.arg(activity)::bigint[] WHERE id=sqlc.arg(id)::uuid;
@@ -398,8 +399,8 @@ SELECT set_config('app.via','pilot',true);
 SELECT set_config('app.via','app:'||sqlc.arg(app)::text,true);
 
 -- name: StartPilotReply :execrows
-INSERT INTO pilot_replies(question_id,item_id,person_id,chat_id)
-SELECT c.id,w.id,c.author,sqlc.arg(chat_id)::uuid FROM item_comments c JOIN work_items w ON w.id=c.item_id
+INSERT INTO pilot_replies(question_id,item_id,person_id,session_id)
+SELECT c.id,w.id,c.author,sqlc.arg(session_id)::uuid FROM item_comments c JOIN work_items w ON w.id=c.item_id
 WHERE c.id=sqlc.arg(question_id)::bigint AND c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(person_id)::uuid AND pilot_on(w.project_id);
 
 -- name: PilotProjects :many
@@ -475,26 +476,26 @@ DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)
 SELECT (can(sqlc.arg(actor)::uuid,'ai.use') AND pilot_on(p.id))::boolean FROM projects p WHERE p.key=sqlc.arg(key)::text;
 
 -- name: SetChatModel :exec
-UPDATE pilot_chats SET model_id=sqlc.arg(model_id)::uuid,effort=sqlc.arg(effort)::text WHERE id=sqlc.arg(id)::uuid;
+UPDATE pilot_sessions SET model_id=sqlc.arg(model_id)::uuid,effort=sqlc.arg(effort)::text WHERE id=sqlc.arg(id)::uuid;
 
 -- name: SetChatResearch :exec
 -- The last choice of research mode, which the chat's next message starts with.
-UPDATE pilot_chats SET research=sqlc.arg(research)::boolean WHERE id=sqlc.arg(id)::uuid;
+UPDATE pilot_sessions SET research=sqlc.arg(research)::boolean WHERE id=sqlc.arg(id)::uuid;
 
 -- name: SetChatWeb :exec
 -- Whether the chat may read the web from its next message on.
-UPDATE pilot_chats SET web=sqlc.arg(web)::boolean WHERE id=sqlc.arg(id)::uuid;
+UPDATE pilot_sessions SET web=sqlc.arg(web)::boolean WHERE id=sqlc.arg(id)::uuid;
 
 -- name: SetChatContext :exec
 -- What the chat's last call read, as the provider counted it.
-UPDATE pilot_chats SET context_tokens=sqlc.arg(tokens)::integer,context_estimated=false WHERE id=sqlc.arg(id)::uuid;
+UPDATE pilot_sessions SET context_tokens=sqlc.arg(tokens)::integer,context_estimated=false WHERE id=sqlc.arg(id)::uuid;
 
 -- name: EstimateChatContext :exec
-UPDATE pilot_chats SET context_tokens=sqlc.arg(tokens)::integer,context_estimated=true WHERE id=sqlc.arg(id)::uuid;
+UPDATE pilot_sessions SET context_tokens=sqlc.arg(tokens)::integer,context_estimated=true WHERE id=sqlc.arg(id)::uuid;
 
 -- name: AddChatSummary :exec
-INSERT INTO pilot_messages(chat_id,role,content,covers_id,request_id)
-VALUES(sqlc.arg(chat_id)::uuid,'summary',sqlc.arg(content)::json,sqlc.arg(covers_id)::bigint,sqlc.narg(request_id)::bigint);
+INSERT INTO pilot_messages(session_id,role,content,covers_id,request_id)
+VALUES(sqlc.arg(session_id)::uuid,'summary',sqlc.arg(content)::json,sqlc.arg(covers_id)::bigint,sqlc.narg(request_id)::bigint);
 
 -- name: ChatRequestUsage :many
 -- What each request of the chat used and cost, all its calls together, and how long it took, for the answers that it
@@ -503,12 +504,16 @@ SELECT c.request_id,coalesce(sum(u.input_tokens+u.output_tokens),0)::bigint AS t
  (array_agg(u.model ORDER BY u.id DESC))[1]::text AS model,
  (round(extract(epoch FROM coalesce(r.ended_at,r.created_at)-r.created_at)*1000))::bigint AS duration_ms
 FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id JOIN pilot_requests r ON r.id=c.request_id
-WHERE r.chat_id=sqlc.arg(chat_id)::uuid GROUP BY c.request_id,r.created_at,r.ended_at;
+WHERE r.session_id=sqlc.arg(session_id)::uuid GROUP BY c.request_id,r.created_at,r.ended_at;
 
 -- name: DismissOpenSuggestions :exec
 -- A new run of a reminder replaces what earlier runs suggested and nobody decided.
-UPDATE pilot_suggestions SET status='dismissed' WHERE chat_id=sqlc.arg(chat_id)::uuid AND status='open';
+UPDATE pilot_suggestions SET status='dismissed' WHERE session_id=sqlc.arg(session_id)::uuid AND status='open';
+
+-- name: Delivered :exec
+-- What the surface posted for a request's answer, which it is handed back to change it.
+UPDATE pilot_requests SET delivered=sqlc.narg(delivered)::jsonb WHERE id=sqlc.arg(id)::bigint;
 
 -- name: RequestAnswer :one
 -- The last message Pilot wrote for a request.
-SELECT coalesce(max(id),0)::bigint FROM pilot_messages WHERE chat_id=sqlc.arg(chat_id)::uuid AND request_id=sqlc.arg(request_id)::bigint AND role='assistant';
+SELECT coalesce(max(id),0)::bigint FROM pilot_messages WHERE session_id=sqlc.arg(session_id)::uuid AND request_id=sqlc.arg(request_id)::bigint AND role='assistant';

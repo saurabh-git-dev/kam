@@ -37,14 +37,14 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 	started := false
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
-		reply.chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true}, Category: CommentCategory})
+		reply.chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true}, Surface: CommentCategory})
 		if err != nil {
 			return err
 		}
 		if err := q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: reply.chat, Title: ChatTitle(strings.ReplaceAll(text, "@Pilot", ""))}); err != nil {
 			return err
 		}
-		count, err := q.StartPilotReply(ctx, queries.StartPilotReplyParams{QuestionID: comment, ItemID: scope.ItemID, PersonID: person.ID, ChatID: reply.chat})
+		count, err := q.StartPilotReply(ctx, queries.StartPilotReplyParams{QuestionID: comment, ItemID: scope.ItemID, PersonID: person.ID, SessionID: reply.chat})
 		if err == nil && count == 0 {
 			err = pgx.ErrNoRows // AI is off here.
 		}
@@ -208,7 +208,7 @@ func (a *Answer) Once(ctx context.Context, category string) (err error) {
 	}
 	defer func() { a.Asking.End(ctx, Ended(err)) }()
 	// The question is the last message: a chat that goes on has what came before it.
-	if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{ChatID: a.Chat, Role: "user", Content: a.History[len(a.History)-1].Content}); err != nil {
+	if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: a.Chat, Role: "user", Content: a.History[len(a.History)-1].Content, Origin: a.Origin}); err != nil {
 		return err
 	}
 	_, err = a.Run(ctx)
