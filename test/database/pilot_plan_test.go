@@ -164,7 +164,7 @@ func testPilotActs(t *testing.T, s suggestionTest, script func(...string), ask f
 	// A report of how the work goes saves the person's words as a comment at once, and offers the status that fits,
 	// unticked. Where its text only repeats the steps, the place shows the steps alone.
 	report := "The gift card 500 fix is merged, it's waiting for review now."
-	script(scripted("tool_use", block{"tool", "suggest_changes", `{"do":true,"text_says_more":false,"changes":[{"key":"TST-1","comment":"`+report+`","status":"Review","optional":["status"]}]}`}),
+	script(scripted("tool_use", block{"tool", "suggest_changes", `{"do":true,"text_says_more":false,"changes":[{"key":"TST-1","comment":"` + report + `","status":"Review","optional":["status"]}]}`}),
 		scripted("end_turn", block{"text", "Saved your comment on TST-1.", ""}))
 	ask("the gift card 500 fix in TST-1 is merged, it's waiting for review now")
 	post = posted()
