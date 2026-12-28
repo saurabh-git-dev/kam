@@ -206,7 +206,8 @@ export function Workspace({
                             {settings === "notifications" ||
                             settings === "security" ||
                             settings === "accounts" ||
-                            settings === "linked-apps" ? (
+                            settings === "linked-apps" ||
+                            settings === "memory" ? (
                                 <PersonalSettings
                                     key={settings}
                                     section={settings}

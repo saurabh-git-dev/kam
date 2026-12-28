@@ -326,9 +326,12 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	}
 	history, _, _, err := s.ChatHistory(ctx, session.ID, person.ID, false, false)
 	if err == nil {
-		var channels string
+		var channels, memory string
 		if channels, err = s.ReminderChannels(ctx, person.ID); err == nil {
-			place := assistant.Elsewhere(surface.Label) + a.Web.Context() + a.Outside.Context() + channels
+			memory, err = s.remember(ctx, &a.Who, assistant.RememberedAt{Surface: session.Surface, Source: a.Origin})
+		}
+		if err == nil {
+			place := assistant.Elsewhere(surface.Label) + a.Web.Context() + a.Outside.Context() + channels + memory
 			for _, one := range taken[:len(taken)-1] {
 				history = append(history, assistant.Said(one.Text))
 			}

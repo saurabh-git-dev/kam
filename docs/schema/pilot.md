@@ -16,6 +16,7 @@ erDiagram
     people }o--|| pilot_connection_access : "person_id"
     people }o--|| pilot_connection_accounts : "person_id"
     people }o--|| pilot_connection_states : "person_id"
+    people }o--|| pilot_memories : "person_id"
     people }o--|| pilot_requests : "person_id"
     people }o--|| pilot_sessions : "person_id"
     people }o--|| pilot_tool_calls : "person_id"
@@ -31,6 +32,7 @@ erDiagram
     pilot_requests }o--|| pilot_replies : "request_id"
     pilot_requests }o--|| pilot_request_calls : "request_id"
     pilot_sessions }o--|| pilot_actions : "session_id"
+    pilot_sessions }o--|| pilot_memories : "session_id"
     pilot_sessions }o--|| pilot_messages : "refers_session_id"
     pilot_sessions }o--|| pilot_messages : "session_id"
     pilot_sessions }o--|| pilot_requests : "session_id"
@@ -44,6 +46,7 @@ erDiagram
     roles }o--|| pilot_connection_tool_access : "role_kind, role"
     wiki_pages }o--|| pilot_sessions : "page_id"
     work_items }o--|| pilot_actions : "item_id"
+    work_items }o--|| pilot_memories : "item_id"
     work_items }o--|| pilot_sessions : "item_id"
 ```
 
@@ -190,6 +193,31 @@ erDiagram
 - CHECK ((length(name) <= 40))
 - CHECK (((topic = ANY (ARRAY['request'::text, 'suggestion'::text])) OR (topic ~~ 'chat:_%'::text)))
 - PRIMARY KEY (day, topic, name)
+
+## pilot_memories
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | uuid |  | gen_random_uuid() |
+| person_id | uuid |  |  |
+| text | text |  |  |
+| projects | uuid[] |  | '{}'::uuid[] |
+| item_id | uuid | yes |  |
+| surface | text |  | ''::text |
+| source | jsonb | yes |  |
+| session_id | uuid | yes |  |
+| created_at | timestamp with time zone |  | now() |
+| used_at | timestamp with time zone |  | now() |
+
+- CHECK (((length(text) >= 1) AND (length(text) <= 500)))
+- CHECK (((source IS NULL) OR (jsonb_typeof(source) = 'object'::text)))
+- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
+- PRIMARY KEY (id)
+- CREATE INDEX pilot_memories_item ON pilot_memories (item_id) WHERE (item_id IS NOT NULL)
+- CREATE INDEX pilot_memories_person ON pilot_memories (person_id, used_at DESC)
+- CREATE INDEX pilot_memories_words ON pilot_memories USING gin (to_tsvector('english'::regconfig, text))
 
 ## pilot_messages
 
@@ -406,6 +434,8 @@ erDiagram
 | answer_minutes | integer |  | 10 |
 | reasoning_minutes | integer |  | 15 |
 | progress_minutes | integer |  | 5 |
+| memory | boolean |  | true |
+| memory_limit | integer |  | 200 |
 
 - CHECK (((answer_minutes >= 1) AND (answer_minutes <= 60)))
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
@@ -416,6 +446,7 @@ erDiagram
 - CHECK ((highest_mode = ANY (ARRAY['read'::text, 'propose'::text, 'act'::text])))
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))
+- CHECK (((memory_limit >= 1) AND (memory_limit <= 2000)))
 - CHECK (one)
 - CHECK (((post_retry_minutes >= 0) AND (post_retry_minutes <= 60)))
 - CHECK (((progress_minutes >= 0) AND (progress_minutes <= 60)))

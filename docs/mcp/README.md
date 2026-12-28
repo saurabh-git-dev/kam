@@ -88,6 +88,8 @@ Each tool needs one permission, which the person ticked when they connected the 
 | `wiki.read` | [search_wiki](search_wiki.md), [get_wiki_page](get_wiki_page.md) |
 | `items.write` | [create_items](create_items.md), [update_items](update_items.md), [move_item](move_item.md), [upload_file](upload_file.md) |
 | `comments.write` | [comment_on_item](comment_on_item.md), [react_to_comment](react_to_comment.md) |
+| `memories.read` | [list_memories](list_memories.md) |
+| `memories.write` | [save_memory](save_memory.md), [remove_memory](remove_memory.md) |
 
 On top of that, a tool sees only the projects where the person may read and where the project's **AI access** is not
 **Off**. It reads files only where AI access lets AI read files, and linked issues and pull requests only where it lets AI

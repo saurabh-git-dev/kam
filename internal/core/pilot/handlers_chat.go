@@ -513,7 +513,12 @@ func (s Handlers) AskChat(c *gin.Context) {
 		for _, file := range added {
 			files = append(files, assistant.ChatFile{ID: file.ID, Name: file.FileName, MediaType: file.MediaType, Size: file.SizeBytes})
 		}
-		question := assistant.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place+pointed+a.Web.Context()+a.Outside.Context(), earlier)
+		memory, err := s.Service.remember(ctx, &a.Who, assistant.RememberedAt{Surface: chat.Surface})
+		if err != nil {
+			base.ItemError(c, err)
+			return
+		}
+		question := assistant.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place+pointed+a.Web.Context()+a.Outside.Context()+memory, earlier)
 		a.History = append(a.History, assistant.WithFiles(question, files))
 	}
 	// The server's normal deadlines are shorter than an answer. A passed read deadline would also cancel the request.

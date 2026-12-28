@@ -5,6 +5,7 @@ export const personalSections = [
     ["security", "Sign-in and security"],
     ["accounts", "Linked accounts"],
     ["linked-apps", "Linked apps"],
+    ["memory", "Pilot memory"],
 ] as const
 
 export const settingsGroups = [

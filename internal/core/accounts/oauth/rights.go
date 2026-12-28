@@ -29,13 +29,16 @@ const (
 	// Someone's own reminders.
 	ReadReminders  = "reminders.read"
 	WriteReminders = "reminders.write"
+	// What Pilot remembers for someone.
+	ReadMemories  = "memories.read"
+	WriteMemories = "memories.write"
 	// CreateApps is what a role has to allow for someone to make apps of their own. No app is given it.
 	CreateApps = "apps.create"
 )
 
 var (
-	MCPRights = []string{ReadProject, WriteItems, WriteComments, ReadWiki, ReadReminders, WriteReminders}
-	reads     = []string{ReadProject, ReadWiki, ReadReminders}
+	MCPRights = []string{ReadProject, WriteItems, WriteComments, ReadWiki, ReadReminders, WriteReminders, ReadMemories, WriteMemories}
+	reads     = []string{ReadProject, ReadWiki, ReadReminders, ReadMemories}
 )
 
 func only(rights []string, keep func(string) bool) []string {

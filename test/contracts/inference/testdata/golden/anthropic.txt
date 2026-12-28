@@ -1203,6 +1203,83 @@ Content-Type: application/json
       "input_schema": {
         "properties": {
           "query": {
+            "description": "Words to look for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_memories",
+      "description": "Search what you remember for this person by words. The most recently used memories are in the context already."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "item": {
+            "description": "Key of the work item it is about, such as ATL-42",
+            "type": "string"
+          },
+          "project": {
+            "description": "Key of the project it is about, when it is not about one item",
+            "type": "string"
+          },
+          "text": {
+            "description": "What to remember, up to 500 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "save_memory",
+      "description": "Remember something for this person, only when they ask you to remember it. Keep it short and complete in itself. Then say “Remembered:” and what."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "id": {
+            "description": "The memory ID",
+            "type": "string"
+          },
+          "text": {
+            "description": "What to remember instead, up to 500 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "replace_memory",
+      "description": "Change what you remember, only when the person asks you to."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "id": {
+            "description": "The memory ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "forget_memory",
+      "description": "Forget something you remember, only when the person asks you to."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "query": {
             "type": "string"
           }
         },
@@ -2444,6 +2521,83 @@ Content-Type: application/json
       },
       "name": "stop_sub_session",
       "description": "Stop a sub session of this conversation when the person asks for it."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "query": {
+            "description": "Words to look for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_memories",
+      "description": "Search what you remember for this person by words. The most recently used memories are in the context already."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "item": {
+            "description": "Key of the work item it is about, such as ATL-42",
+            "type": "string"
+          },
+          "project": {
+            "description": "Key of the project it is about, when it is not about one item",
+            "type": "string"
+          },
+          "text": {
+            "description": "What to remember, up to 500 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "save_memory",
+      "description": "Remember something for this person, only when they ask you to remember it. Keep it short and complete in itself. Then say “Remembered:” and what."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "id": {
+            "description": "The memory ID",
+            "type": "string"
+          },
+          "text": {
+            "description": "What to remember instead, up to 500 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "replace_memory",
+      "description": "Change what you remember, only when the person asks you to."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "id": {
+            "description": "The memory ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "forget_memory",
+      "description": "Forget something you remember, only when the person asks you to."
     }
   ],
   "stream": true

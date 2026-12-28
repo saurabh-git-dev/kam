@@ -90,6 +90,9 @@ type Caller struct {
 	// Subs opens and runs sub sessions. Nil in a sub session, where others read the answer, or where the team turned
 	// sub sessions off.
 	Subs SubSessions
+	// Remembers says Pilot may remember for the person; Learned is where a new memory is learned.
+	Remembers bool
+	Learned   RememberedAt
 }
 
 // Here is a place where the notification channel of that kind can post a reminder for everyone there.
@@ -187,10 +190,10 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices}, sessionTools, subTools)
+var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices}, sessionTools, subTools, memoryTools)
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
-var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders})
+var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders}, MemoryLookups)
 
 func LookupRight(tool Tool) string {
 	switch tool.Name {
@@ -198,6 +201,8 @@ func LookupRight(tool Tool) string {
 		return "wiki.read"
 	case "list_reminders":
 		return "reminders.read"
+	case "list_memories":
+		return "memories.read"
 	}
 	return "project.read"
 }

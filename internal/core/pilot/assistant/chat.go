@@ -357,6 +357,14 @@ func Describe(call Call, result *Result) Step {
 		step.Text = "Searched your other sessions for “" + short(input.Query) + "”"
 	case "read_session":
 		step.Text, step.Session = "Read an earlier session", short(input.Session)
+	case "search_memories":
+		step.Text = "Searched what it remembers for “" + short(input.Query) + "”"
+	case "save_memory":
+		step.Text = "Remembered something"
+	case "replace_memory":
+		step.Text = "Changed a memory"
+	case "forget_memory":
+		step.Text = "Forgot a memory"
 	case "open_sub_session":
 		step.Text = "Started a sub session"
 	case "check_sub_session":

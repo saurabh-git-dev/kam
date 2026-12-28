@@ -46,6 +46,9 @@ const mcpChanges = `
 const mcpReminders = `
 - The reminder tools act on the connected person's own reminders only. Removing a reminder can be undone for 90 days.`
 
+const mcpMemories = `
+- The memory tools act on what Pilot, the AI of this system, remembers for the connected person only. Save or remove a memory only when the person asks.`
+
 const mcpUploads = `
 - To attach a file from the person's computer, call upload_file, send the file with the command it gives, and put the ID from the answer in files of another tool.`
 
@@ -159,6 +162,9 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 		if slices.Contains(rights, oauth.ReadReminders) {
 			about += mcpReminders
 		}
+		if slices.Contains(rights, oauth.ReadMemories) {
+			about += mcpMemories
+		}
 		answer(gin.H{"protocolVersion": params.ProtocolVersion, "capabilities": gin.H{"tools": gin.H{}}, "serverInfo": gin.H{"name": product.Name, "title": product.Name, "version": "1"}, "instructions": about})
 	case "ping":
 		answer(gin.H{})
@@ -247,6 +253,10 @@ func (s Handlers) mcpCaller(ctx context.Context, person uuid.UUID) (assistant.Ca
 		return who, errors.New("projects: " + err.Error())
 	}
 	pilot.AllowProjects(&who, projects)
+	if who.Remembers, err = s.Pilot.Remembers(ctx, person); err != nil {
+		return who, errors.New("memory: " + err.Error())
+	}
+	who.Learned = assistant.RememberedAt{Surface: pilot.MCPSurface}
 	for _, p := range projects {
 		if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
 			who.Suggests = append(who.Suggests, p.Key)

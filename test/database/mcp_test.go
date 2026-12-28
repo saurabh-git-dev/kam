@@ -104,10 +104,10 @@ func testMCP(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, or
 			}
 		}
 	}
-	// Robin's token reads projects and the wiki, not reminders.
+	// Robin's token reads projects and the wiki, not reminders or memories.
 	readable := 0
 	for _, one := range assistant.Lookups {
-		if assistant.LookupRight(one) != "reminders.read" {
+		if right := assistant.LookupRight(one); right != "reminders.read" && right != "memories.read" {
 			readable++
 		}
 	}

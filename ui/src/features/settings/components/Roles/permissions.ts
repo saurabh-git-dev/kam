@@ -72,6 +72,17 @@ export const kamPermissions: Permission[] = [
         about: "Creates, edits, pauses and deletes their own. Pilot reminders also need Use Pilot.",
         needs: "reminders.read",
     },
+    {
+        id: "memories.read",
+        name: "See what Pilot remembers",
+        about: "Their own memories, on the Memory page and for apps they connect.",
+    },
+    {
+        id: "memories.write",
+        name: "Let Pilot remember",
+        about: "Pilot saves, changes and forgets their memories when they ask. Also needs Use Pilot for Pilot itself.",
+        needs: "memories.read",
+    },
 ]
 export const projectPermissions: Permission[] = [
     {

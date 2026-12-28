@@ -1,6 +1,7 @@
 package slack
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,7 +30,7 @@ var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 const slackAnswerLimit = 8000
 
 // Surface is Slack as a place where people talk with Pilot: the answer goes under the message that asked.
-var Surface = assistant.Surface{Label: "Slack", Post: postAnswer,
+var Surface = assistant.Surface{Label: "Slack", Post: postAnswer, Source: askSource,
 	Shows: assistant.Shows{Buttons: true, Update: true, Private: true, TextLimit: slackAnswerLimit, Markup: "markdown"}}
 
 // askOrigin is where a message to Pilot was written in Slack, which kam keeps with the message: the answer goes there.
@@ -53,6 +54,19 @@ type askOrigin struct {
 	Private bool `json:"private,omitempty"`
 	// Fallback is the rules' own buttons, shown with the reason when Pilot can't answer.
 	Fallback []support.H `json:"fallback,omitempty"`
+}
+
+// askSource names the Slack message that a question came from, with a link to it when Slack has one.
+func askSource(origin json.RawMessage) (string, string) {
+	var from askOrigin
+	if json.Unmarshal(origin, &from) != nil || from.Channel == "" || from.Message == "" {
+		return "Slack", ""
+	}
+	label := "Slack, a message"
+	if from.Direct {
+		label = "Slack, a direct message"
+	}
+	return label, ThreadSource{Channel: from.Channel, Thread: cmp.Or(from.Thread, from.Message)}.Link(from.Message)
 }
 
 // threadPlace is where Slack posts a reminder for everyone there, as kam keeps it: the channel, the thread when

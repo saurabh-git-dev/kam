@@ -8,6 +8,7 @@ import { MyProviders } from "./MyProviders"
 import { Notifications } from "./Notifications"
 import { OwnApps, useOwnApps } from "./OwnApps"
 import { OwnServices } from "../settings/PilotConnections"
+import { PilotMemory } from "../pilot/components/Memory"
 import { Section } from "../settings/SettingsParts"
 import type { PersonalSection } from "../settings/settingsSections"
 import { Sessions } from "./Sessions"
@@ -33,6 +34,15 @@ export function PersonalSettings({
                     <TwoStepSettings />
                     <Sessions />
                 </div>
+            </Section>
+        )
+    if (section === "memory")
+        return (
+            <Section
+                title="Pilot memory"
+                about="What Pilot remembers for you. It saves, changes or forgets a memory only when you ask."
+            >
+                <PilotMemory workspace={workspace} />
             </Section>
         )
     if (section === "linked-apps")

@@ -250,7 +250,7 @@ describe("A reminder in the inbox", () => {
                     status: "sent",
                     reason: "",
                     seen: false,
-                    chatId: "c1",
+                    sessionId: "c1",
                     messageId: 3,
                     createdAt: new Date().toISOString(),
                     shownAt: null,

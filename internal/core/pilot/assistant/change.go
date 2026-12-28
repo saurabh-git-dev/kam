@@ -57,7 +57,7 @@ var Changes = func() []Change {
 }()
 
 // AgentChanges are the tools that save at once for an agent: those on work, and those on the person's own reminders.
-var AgentChanges = slices.Concat(Changes, ReminderChanges)
+var AgentChanges = slices.Concat(Changes, ReminderChanges, MemoryChanges)
 
 func (t Tools) Change(ctx context.Context, who Caller, change Change, input json.RawMessage) (string, bool) {
 	return outcome(change.run(ctx, t, who, input))

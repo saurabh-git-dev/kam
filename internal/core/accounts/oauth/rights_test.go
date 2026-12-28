@@ -68,12 +68,12 @@ func TestNeededCommenting(t *testing.T) {
 
 func TestRights(t *testing.T) {
 	// The allow-list and the role decide: a project permission is checked in each project.
-	all := []string{ReadProject, WriteItems, WriteComments, ReadWiki, WriteWiki, "project.manage", "roles.manage", ReadReminders, WriteReminders}
+	all := []string{ReadProject, WriteItems, WriteComments, ReadWiki, WriteWiki, "project.manage", "roles.manage", ReadReminders, WriteReminders, ReadMemories, WriteMemories}
 	if got := Counts(all, []string{"wiki.read", "roles.manage"}); strings.Join(got, " ") != "project.read items.write comments.write wiki.read" {
 		t.Error(got)
 	}
 	// Only what the person has anywhere, and only what an app may ever be given.
-	if got := Offered(all, []string{"*"}); strings.Join(got, " ") != "project.read items.write comments.write wiki.read wiki.write reminders.read reminders.write" {
+	if got := Offered(all, []string{"*"}); strings.Join(got, " ") != "project.read items.write comments.write wiki.read wiki.write reminders.read reminders.write memories.read memories.write" {
 		t.Error(got)
 	}
 	if got := Offered(all, []string{"project.read", "wiki.read", "roles.manage"}); strings.Join(got, " ") != "project.read wiki.read" {

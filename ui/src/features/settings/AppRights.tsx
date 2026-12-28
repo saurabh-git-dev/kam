@@ -5,7 +5,7 @@ import { kamPermissions, projectPermissions } from "./components/Roles/permissio
 // offers only those its person has, of the few that an app may ever be given.
 const rights = [...projectPermissions, ...kamPermissions]
 
-export const readRights = ["project.read", "wiki.read", "reminders.read"]
+export const readRights = ["project.read", "wiki.read", "reminders.read", "memories.read"]
 
 const verbs: Record<string, string> = {
     "items.write": "works on items",
@@ -13,6 +13,7 @@ const verbs: Record<string, string> = {
     "wiki.write": "writes in the wiki",
     "mcp.use": "uses MCP",
     "reminders.write": "sets reminders",
+    "memories.write": "changes Pilot's memories",
 }
 
 export function rightsText(chosen: string[]) {

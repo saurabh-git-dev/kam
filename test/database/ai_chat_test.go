@@ -743,6 +743,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 			files, func(next ...string) { replies = next }, func() []string { return prompts })
 		testPilotLookups(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
 			func(next ...string) { replies = next }, func() []string { return prompts })
+		testPilotMemories(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
+			func(next ...string) { replies = next }, func() []string { return prompts })
 	})
 	t.Run("code of repositories", func(t *testing.T) {
 		settings(100)

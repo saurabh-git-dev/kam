@@ -48,6 +48,9 @@ type Surface struct {
 	// Post shows an answer, or a change to one, where it belongs, and gives back what it posted, which comes back as
 	// Post.Delivered for the next change. Core's own surfaces have none.
 	Post func(p *provider.Plug) func(ctx context.Context, post Post) (json.RawMessage, error)
+	// Source names the message that an origin of this place points to, and links to it, such as for where a memory
+	// was learned. It answers from the origin alone, so it works after the session is removed.
+	Source func(origin json.RawMessage) (label, link string)
 }
 
 type Shows struct {

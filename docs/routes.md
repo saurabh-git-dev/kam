@@ -264,6 +264,12 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/ai/chats/:chat/actions` | `internal/core/pilot/handlers_actions.go` `ListActions` |  | 200 base.Page[core/pilot.ShownAction] |
 | POST `/api/v1/ai/chats/:chat/actions` | `internal/core/pilot/handlers_actions.go` `DecideActions` | pilot.DecideActionsInput | 200 pilot.DecideActionsAnswer |
 | POST `/api/v1/ai/chats/:chat/actions/:action` | `internal/core/pilot/handlers_actions.go` `EditAction` | pilot.EditActionInput | 204 |
+| GET `/api/v1/ai/memories` | `internal/core/pilot/handlers_memories.go` `Memories` | pilot.MemoriesQuery | 200 pilot.MemoriesAnswer |
+| POST `/api/v1/ai/memories` | `internal/core/pilot/handlers_memories.go` `AddMemory` | pilot.MemoryInput | 201 pilot.MemoryAdded |
+| POST `/api/v1/ai/memories/switch` | `internal/core/pilot/handlers_memories.go` `SwitchMemory` | pilot.MemorySwitchInput | 204 |
+| POST `/api/v1/ai/memories/remove-all` | `internal/core/pilot/handlers_memories.go` `RemoveAllMemories` |  | 204 |
+| POST `/api/v1/ai/memories/:memory` | `internal/core/pilot/handlers_memories.go` `ChangeMemory` | pilot.MemoryInput | 204 |
+| POST `/api/v1/ai/memories/:memory/remove` | `internal/core/pilot/handlers_memories.go` `RemoveMemory` |  | 204 |
 | GET `/api/v1/integrations/ai` | `internal/core/pilot/handlers_assistant.go` `AISettings` |  | 200 pilot.AISettingsAnswer |
 | POST `/api/v1/integrations/ai` | `internal/core/pilot/handlers_assistant.go` `SaveAISettings` | pilot.SaveAISettingsInput | 204 |
 | GET `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `Instructions` |  | 200 pilot.InstructionsAnswer |

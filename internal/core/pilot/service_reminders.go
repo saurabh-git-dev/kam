@@ -86,8 +86,12 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	}
 	a := &Answer{Service: s, Who: who, Chat: answer.Chat, Sources: &Sources{Service: s, Person: app.Person{ID: turn.Person, Name: turn.Name}},
 		Emit: func(any) {}, Outside: s.noOutside(turn.Person)}
+	memory, err := s.remember(ctx, &a.Who, assistant.RememberedAt{Surface: ReminderCategory})
+	if err != nil {
+		return answer, err
+	}
 	a.History = []assistant.Message{assistant.Question(turn.Prompt, s.Today(ctx, turn.Person), turn.Name, names, who.Suggests, nil,
-		reminderPlace(turn, scope), nil)}
+		reminderPlace(turn, scope)+memory, nil)}
 	ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
 	defer cancel()
 	err = a.Once(ctx, ReminderCategory)

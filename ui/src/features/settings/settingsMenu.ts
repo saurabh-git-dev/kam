@@ -4,6 +4,7 @@ import {
     Bell,
     BookOpen,
     Bot,
+    Brain,
     ChartColumn,
     Cpu,
     Gauge,
@@ -19,7 +20,7 @@ import {
     UserRoundPlus,
     Webhook,
 } from "@kam/ui/icons"
-import type { Me } from "../../shared/lib/me"
+import { can, type Me } from "../../shared/lib/me"
 import type { MenuGroup } from "./components/SectionsFrame"
 import {
     openSections,
@@ -34,6 +35,7 @@ const icons: Record<SettingsSection | PersonalSection, typeof Bell> = {
     security: Lock,
     accounts: Link2,
     "linked-apps": KeyRound,
+    memory: Brain,
     general: Settings2,
     people: UserRound,
     roles: UserRoundPlus,
@@ -70,7 +72,12 @@ export function settingsMenu(me: Me): MenuGroup[] {
     // The API reference is its own page, open to everyone signed in, and listed with the connections.
     const docs = { id: "docs", label: "Developer docs", Icon: BookOpen, href: "/docs" }
     return [
-        { title: "Personal", entries: personalSections.map(entry) },
+        {
+            title: "Personal",
+            entries: personalSections
+                .filter(([id]) => id !== "memory" || can(me, "memories.read"))
+                .map(entry),
+        },
         ...settingsGroups.map((title) => ({
             title,
             entries: [
