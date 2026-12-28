@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -19,8 +20,18 @@ var testPlace sync.Once
 // answer again by itself once after its app stopped. It uses a surface of its own, which keeps what it is handed.
 func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 	posts := make(chan assistant.Post, 10)
+	var marks []string
+	var marksLock sync.Mutex
 	testPlace.Do(func() {
 		assistant.Surfaces.Implement("testplace", assistant.Surface{Label: "Test place", Shows: assistant.Shows{Markup: "plain"},
+			Mark: func(*provider.Plug) func(context.Context, json.RawMessage, string) error {
+				return func(_ context.Context, origin json.RawMessage, mark string) error {
+					marksLock.Lock()
+					defer marksLock.Unlock()
+					marks = append(marks, mark+" "+string(origin))
+					return nil
+				}
+			},
 			Post: func(*provider.Plug) func(context.Context, assistant.Post) (json.RawMessage, error) {
 				return func(_ context.Context, post assistant.Post) (json.RawMessage, error) {
 					posts <- post
@@ -71,6 +82,23 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 	session := post.Session
 	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='testplace' AND place_key='room'"); n != 1 {
 		t.Fatalf("%d sessions at one place", n)
+	}
+
+	// A message sent while an answer runs waits, and is marked so; the next answer takes it with the later one and
+	// hands the surface its origin, so it is marked answered too.
+	s.exec("UPDATE pilot_sessions SET working_until=now()+interval '1 minute' WHERE id=$1", session)
+	ask("busy")(ctx)
+	marksLock.Lock()
+	got := slices.Clone(marks)
+	marksLock.Unlock()
+	if len(got) != 1 || got[0] != `waiting {"said":"busy"}` {
+		t.Fatalf("the waiting message was not marked: %v", got)
+	}
+	s.exec("UPDATE pilot_sessions SET working_until=NULL WHERE id=$1", session)
+	script(scripted("end_turn", block{"text", "Both answered.", ""}))
+	ask("after")(ctx)
+	if post = posted(); len(post.Taken) != 1 || !strings.Contains(string(post.Taken[0]), "busy") || !strings.Contains(string(post.Origin), "after") {
+		t.Fatalf("the answer should hand over the message that waited: %+v", post)
 	}
 
 	// A message that waited while an answer was written is kept after that answer, where its own answer follows.

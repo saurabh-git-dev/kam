@@ -125,7 +125,14 @@ type Intent struct {
 	// Named holds the status, labels and assignee new work asks for by name. MatchNamed checks them in the project.
 	Named Named
 	Rule  string
+	// Greeting is the kind of greeting of a message that is only one: thanks, hello, morning or praise. The service
+	// may answer it with a reaction, without AI.
+	Greeting string
 }
+
+// Asks says that the message asks for an answer in words, as a question or a summary does. The rules can only search
+// for its words or show the item it names, so an AI that is on answers it better.
+func (i Intent) Asks() bool { return i.Rule == "question" || i.Rule == "summary" }
 
 type Named struct {
 	Status   string   // The words used, such as "todo" or "in review".

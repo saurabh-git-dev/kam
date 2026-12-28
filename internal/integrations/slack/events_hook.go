@@ -134,6 +134,12 @@ func (h handlers) Events(c *gin.Context) {
 		}
 	}
 	if reply.Text == "" {
+		if reply.React != "" {
+			at := pilotPlace{Channel: event.Channel, Message: event.TS}
+			if err := at.react(ctx, string(token), reply.React, true); err != nil {
+				log.Printf("The Slack bot could not react to a greeting: %v", err)
+			}
+		}
 		c.Status(http.StatusOK)
 		return
 	}

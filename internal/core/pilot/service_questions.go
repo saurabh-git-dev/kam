@@ -74,6 +74,7 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 			return nil, err
 		}
 	}
+	var added int64
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
 		if session == uuid.Nil {
@@ -86,7 +87,7 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 				return err
 			}
 		}
-		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: assistant.Said(message.Text).Content,
+		added, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: assistant.Said(message.Text).Content,
 			Text: message.Text, Origin: message.Origin})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Refusal{Status: 429, Message: "Too many of your messages wait for Pilot here. Wait for its answer."}
@@ -96,7 +97,33 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 	if err != nil {
 		return nil, err
 	}
-	return func(ctx context.Context) { s.answerSession(ctx, session, trigger) }, nil
+	return func(ctx context.Context) {
+		if s.answerSession(ctx, session, trigger) {
+			return
+		}
+		// Nothing taken: an answer runs there, which takes it next, unless one took it already.
+		if waits, err := s.Queries.StillWaiting(ctx, added); err == nil && waits {
+			s.mark(ctx, message.Surface, message.Origin, Waiting)
+		}
+	}, nil
+}
+
+// Waiting and taken are the marks a surface shows on a message that waits for an earlier answer, and once an answer
+// takes it.
+const (
+	Waiting = "waiting"
+	Taken   = "taken"
+)
+
+// mark shows on a message where it stands, where its surface can. Only the person sees it, so a failure is only logged.
+func (s Service) mark(ctx context.Context, kind string, origin []byte, mark string) {
+	surface, ok := asked.Lookup(kind)
+	if !ok || surface.Mark == nil || len(origin) == 0 {
+		return
+	}
+	if err := surface.Mark(s.PlugOn(asked.Surfaces.Name, kind, s))(ctx, origin, mark); err != nil {
+		log.Printf("A message to Pilot could not be marked %s: %v", mark, err)
+	}
 }
 
 // RunAgain answers the messages held in one of the person's sessions.
@@ -120,16 +147,24 @@ func (s Service) Remove(ctx context.Context, person, session uuid.UUID) error {
 }
 
 // answerSession answers what waits in a session, one answer at a time, until nothing waits. While an answer runs
-// there, it leaves the messages to that answer, which looks again when it ends.
-func (s Service) answerSession(ctx context.Context, session uuid.UUID, trigger string) {
-	for {
+// there, it leaves the messages to that answer, which looks again when it ends. It says whether it took any at first:
+// none means they wait for that answer. Messages it takes after its first answer waited for it, and are marked taken.
+func (s Service) answerSession(ctx context.Context, session uuid.UUID, trigger string) bool {
+	for first := true; ; first = false {
 		taken, err := s.Queries.ClaimSession(ctx, session)
 		if err != nil {
 			log.Printf("Pilot could not take the messages of a session: %v", err)
-			return
+			return !first
 		}
 		if len(taken) == 0 {
-			return
+			return !first
+		}
+		if !first {
+			if about, err := s.Queries.AnsweringSession(ctx, session); err == nil {
+				for _, one := range taken {
+					s.mark(ctx, about.Surface, one.Origin, Taken)
+				}
+			}
 		}
 		s.answerTaken(ctx, session, taken, trigger)
 		trigger = "message"
@@ -189,7 +224,8 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 	}
 	origin := taken[len(taken)-1].Origin
 	if request != 0 {
-		plan, err := s.Plan(late, request)
+		answer.Number = request
+		plan, err := s.Plan(late, session.PersonID, request)
 		if err != nil {
 			log.Printf("The plan of an answer could not be read: %v", err)
 		}
@@ -219,7 +255,13 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		s.subFinished(late, session, answer)
 		return
 	}
-	s.Post(late, session.Surface, request, asked.Post{Session: id, Origin: origin, Place: session.Place, Answer: answer})
+	post := asked.Post{Session: id, Person: session.PersonID, Origin: origin, Place: session.Place, Answer: answer}
+	for _, one := range taken[:len(taken)-1] {
+		if len(one.Origin) > 0 {
+			post.Taken = append(post.Taken, one.Origin)
+		}
+	}
+	s.Post(late, session.Surface, request, post)
 }
 
 // failedHere ends an answer that failed in one of core's own places, where the person reads the session itself: the
@@ -298,7 +340,7 @@ func (s Service) Interrupted(ctx context.Context) error {
 			return err
 		}
 		answer := asked.Answer{Session: one.SessionID, Text: "Pilot stopped before it answered.", Failed: true, Held: true}
-		s.Post(ctx, one.Surface, one.ID, asked.Post{Session: one.SessionID, Origin: held[len(held)-1].Origin, Place: session.Place, Answer: answer})
+		s.Post(ctx, one.Surface, one.ID, asked.Post{Session: one.SessionID, Person: session.PersonID, Origin: held[len(held)-1].Origin, Place: session.Place, Answer: answer})
 	}
 	return nil
 }
@@ -347,6 +389,10 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	}
 	a.Did = func(action asked.Action) { answer.Actions = append(answer.Actions, action) }
 	a.Offer = func(offered []string) { answer.Choices = offered }
+	a.Items = func(keys []string, total int) { answer.Items, answer.Total = keys, total }
+	if surface.Shows.Reacts {
+		a.Greet = func(kind string) { answer.Greeting = kind }
+	}
 	for _, one := range taken {
 		a.Taken = append(a.Taken, one.ID)
 	}
@@ -363,7 +409,7 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 			memory, err = s.remember(ctx, &a.Who, assistant.RememberedAt{Surface: session.Surface, Source: a.Origin})
 		}
 		if err == nil {
-			place := assistant.Elsewhere(surface.Label) + a.Web.Context() + a.Outside.Context() + channels + memory
+			place := assistant.Elsewhere(surface.Label, surface.Shows) + a.Web.Context() + a.Outside.Context() + channels + memory
 			for _, one := range taken[:len(taken)-1] {
 				history = append(history, assistant.Said(one.Text))
 			}

@@ -234,8 +234,8 @@ ORDER BY c.used_at DESC,c.id LIMIT 1;
 
 -- name: AIChats :many
 -- A chat shows once it has a title or a message; one without a title shows as Unknown. Pilot Chat lists the web
--- chats, in use or archived, and summaries someone continued; Pilot Sessions lists the sessions of every other place,
--- sub sessions included.
+-- chats, in use or archived, and summaries someone continued; Pilot Sessions lists the sessions of every other place.
+-- A sub session is listed with the session that opened it, whichever list that is in.
 -- Unread is an answer since the chat was last opened. One that was stopped or failed is none, and an archived chat,
 -- such as a summary, was read where it was asked for.
 SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,c.surface,c.parent_id,
@@ -243,9 +243,11 @@ SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,c
  (c.archived_at IS NULL AND coalesce(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at,false))::boolean AS unread
 FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.session_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
+LEFT JOIN pilot_sessions up ON up.id=c.parent_id
+JOIN pilot_sessions root ON root.id=coalesce(up.id,c.id)
 WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id))
- AND (CASE WHEN sqlc.arg(sessions)::boolean THEN NOT (c.surface=ANY(sqlc.arg(web)::text[]) OR c.surface='summary' AND c.archived_at IS NULL)
-  ELSE (c.surface=ANY(sqlc.arg(web)::text[]) OR c.surface='summary' AND c.archived_at IS NULL) AND (c.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean END)
+ AND (CASE WHEN sqlc.arg(sessions)::boolean THEN NOT (root.surface=ANY(sqlc.arg(web)::text[]) OR root.surface='summary' AND root.archived_at IS NULL)
+  ELSE (root.surface=ANY(sqlc.arg(web)::text[]) OR root.surface='summary' AND root.archived_at IS NULL) AND (root.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean END)
  AND (sqlc.arg(search)::text='' OR strpos(lower(c.title),lower(sqlc.arg(search)::text))>0)
  AND (sqlc.narg(page_id)::uuid IS NULL OR c.page_id=sqlc.narg(page_id)::uuid)
  AND (sqlc.narg(used_before)::timestamptz IS NULL OR c.used_at<sqlc.narg(used_before)::timestamptz
@@ -264,8 +266,8 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM
 -- Whether any of the person's web chats is archived, and whether they have sessions in other places, which their
 -- chat list can show instead.
 SELECT coalesce(bool_or(c.archived_at IS NOT NULL AND c.surface=ANY(sqlc.arg(web)::text[])),false)::boolean AS archived,
- coalesce(bool_or(c.surface<>ALL(sqlc.arg(web)::text[])),false)::boolean AS sessions
-FROM pilot_sessions c WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id));
+ coalesce(bool_or(coalesce(up.surface,c.surface)<>ALL(sqlc.arg(web)::text[])),false)::boolean AS sessions
+FROM pilot_sessions c LEFT JOIN pilot_sessions up ON up.id=c.parent_id WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id));
 
 -- name: AIChat :one
 -- A chat belongs to one person. Nobody else can open it, admins included.
@@ -273,6 +275,9 @@ FROM pilot_sessions c WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' O
 SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.surface,c.research,c.model_id,c.effort,c.context_tokens,c.context_estimated,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
  c.web,EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))::boolean AS locked,
+ -- A sub session of the chat still answers, or is about to: its result comes into the chat when it ends.
+ EXISTS(SELECT 1 FROM pilot_sessions s WHERE s.parent_id=c.id
+  AND (s.working_until>now() OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting')))::boolean AS sub_working,
  ARRAY(SELECT p.key FROM pilot_session_projects r JOIN projects p ON p.id=r.project_id WHERE r.session_id=c.id ORDER BY p.key)::text[] AS read_projects
 FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT p.key || '-' || w.number AS key FROM work_items w JOIN projects p ON p.id=w.project_id
@@ -385,12 +390,12 @@ WITH target AS (
  SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 )
-SELECT x.field::text AS field,x.id::uuid AS id,x.name::text AS name FROM (
- SELECT 'state' AS field,s.id,s.name,CASE s.state_group WHEN 'backlog' THEN 0 WHEN 'unstarted' THEN 1 ELSE 3 END AS grp,s.position::bigint AS pos FROM project_states s JOIN target t ON t.id=s.project_id
- UNION ALL SELECT 'assignee',u.id,u.name,0,0 FROM target t JOIN project_members pm ON pm.project_id=t.id JOIN people u ON u.id=pm.person_id AND u.active AND NOT u.machine
- UNION ALL SELECT 'module',m.id,m.name,0,0 FROM modules m JOIN target t ON t.id=m.project_id
- UNION ALL SELECT 'cycle',c.id,c.name,0,-EXTRACT(EPOCH FROM c.starts_on)::bigint FROM cycles c JOIN target t ON t.id=c.project_id
- UNION ALL SELECT 'label',l.id,l.name,0,l.position::bigint FROM labels l JOIN target t ON t.id=l.project_id
+SELECT x.field::text AS field,x.id::uuid AS id,x.name::text AS name,x.state_group::text AS state_group FROM (
+ SELECT 'state' AS field,s.id,s.name,CASE s.state_group WHEN 'backlog' THEN 0 WHEN 'unstarted' THEN 1 ELSE 3 END AS grp,s.position::bigint AS pos,s.state_group FROM project_states s JOIN target t ON t.id=s.project_id
+ UNION ALL SELECT 'assignee',u.id,u.name,0,0,'' FROM target t JOIN project_members pm ON pm.project_id=t.id JOIN people u ON u.id=pm.person_id AND u.active AND NOT u.machine
+ UNION ALL SELECT 'module',m.id,m.name,0,0,'' FROM modules m JOIN target t ON t.id=m.project_id
+ UNION ALL SELECT 'cycle',c.id,c.name,0,-EXTRACT(EPOCH FROM c.starts_on)::bigint,'' FROM cycles c JOIN target t ON t.id=c.project_id
+ UNION ALL SELECT 'label',l.id,l.name,0,l.position::bigint,'' FROM labels l JOIN target t ON t.id=l.project_id
 ) x ORDER BY x.field,x.grp,x.pos,x.name,x.id;
 
 -- name: AddAction :exec
@@ -431,6 +436,7 @@ UPDATE pilot_actions SET input=sqlc.arg(input)::jsonb,created_at=now() WHERE id=
 -- name: RequestActions :many
 -- The plan of one answer, in its order. Work that moved since is named with its key there.
 SELECT s.id,s.kind,s.input,s.needs_approval,s.reason,s.failure,coalesce(wp.key,p.key,'')::text AS project_key,coalesce(w.number,0)::bigint AS number,
+ coalesce(wp.name,p.name,'')::text AS project_name,coalesce(w.title,'')::text AS title,
  (CASE WHEN s.status IN ('open','waiting') AND s.expires_at<now() THEN 'expired' ELSE s.status END)::text AS status
 FROM pilot_actions s LEFT JOIN projects p ON p.id=s.project_id LEFT JOIN work_items w ON w.id=s.item_id LEFT JOIN projects wp ON wp.id=w.project_id
 WHERE s.request_id=sqlc.arg(request_id)::bigint ORDER BY s.created_at,s.call_id,s.position;
@@ -806,3 +812,12 @@ INSERT INTO pilot_settings(one) VALUES(true) ON CONFLICT(one) DO UPDATE SET
  create_card_hours=coalesce(sqlc.narg(create_card_hours)::integer,pilot_settings.create_card_hours),
  card_hours=coalesce(sqlc.narg(card_hours)::integer,pilot_settings.card_hours),
  card_refresh_minutes=coalesce(sqlc.narg(card_refresh_minutes)::integer,pilot_settings.card_refresh_minutes);
+
+-- name: ShownRequest :one
+-- What the surface delivered for one answer of the person's session.
+SELECT r.delivered FROM pilot_requests r JOIN pilot_sessions c ON c.id=r.session_id
+WHERE r.id=sqlc.arg(id)::bigint AND r.session_id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
+
+-- name: StillWaiting :one
+-- Whether a message still waits for an answer.
+SELECT EXISTS(SELECT 1 FROM pilot_messages WHERE id=sqlc.arg(id)::bigint AND state='waiting')::boolean;

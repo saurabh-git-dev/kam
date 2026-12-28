@@ -5,16 +5,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"regexp"
+	"log"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"kam/internal/contracts/assistant"
+	"kam/internal/contracts/chat"
 	"kam/internal/contracts/icon"
 	"kam/internal/contracts/provider"
 	kit "kam/internal/libs/slack"
-	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -30,8 +29,8 @@ var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 const slackAnswerLimit = 8000
 
 // Surface is Slack as a place where people talk with Pilot: the answer goes under the message that asked.
-var Surface = assistant.Surface{Label: "Slack", Post: postAnswer, Source: askSource,
-	Shows: assistant.Shows{Buttons: true, Update: true, Private: true, TextLimit: slackAnswerLimit, Markup: "markdown"}}
+var Surface = assistant.Surface{Label: "Slack", Post: postAnswer, Source: askSource, Mark: markAsked,
+	Shows: assistant.Shows{Buttons: true, Update: true, Private: true, Reacts: true, TextLimit: slackAnswerLimit, Markup: "markdown"}}
 
 // askOrigin is where a message to Pilot was written in Slack, which kam keeps with the message: the answer goes there.
 type askOrigin struct {
@@ -120,43 +119,50 @@ func postAnswer(p *provider.Plug) func(ctx context.Context, post assistant.Post)
 				return nil, err
 			}
 		}
-		return nil, Bind(p).sendAnswer(ctx, from, here, post.Answer)
+		h := Bind(p)
+		kept, err := h.sendAnswer(ctx, post.Person, from, here, post.Answer)
+		if err == nil && len(post.Taken) > 0 && !post.Answer.After && !post.Answer.Progress {
+			if token, err := (PilotChat{Hub: h}).botToken(ctx); err == nil {
+				h.answeredTogether(ctx, token, post.Taken, post.Answer.Failed)
+			}
+		}
+		if err != nil || kept == nil || post.Answer.Number == 0 {
+			return nil, err
+		}
+		return kept.raw(), nil
 	}
 }
 
-// sendAnswer shows an answer where it was asked. Only the person who asked sees it there, and a link goes on in kam.
-func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, answer assistant.Answer) error {
-	link := h.plug.Origin + "/pilot?chat=" + answer.Session.String()
+// sendAnswer shows an answer where it was asked, as one message, and gives what kam keeps of it to draw it again.
+func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, here *threadPlace, answer assistant.Answer) (*answerKept, error) {
+	buttons := strings.HasPrefix(h.interactionURL(), "https://")
 	message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
-	// What the answer changes comes as its own message under it, so that a press redraws only the plan.
-	var plan []support.H
-	if len(answer.Plan) > 0 {
-		plan = planMessage(h.plug.Origin, answer.Session, assistant.Decided{Plan: answer.Plan}, uuid.Nil, strings.HasPrefix(h.interactionURL(), "https://"), time.Now())
+	var kept *answerKept
+	if greeting := greetingReaction(answer.Greeting); greeting != "" && strings.TrimSpace(answer.Text) == "" && len(answer.Plan) == 0 && len(answer.Actions) == 0 &&
+		len(answer.Items) == 0 && len(answer.Choices) == 0 && !answer.Failed && !answer.After && !answer.Progress {
+		return nil, h.greetBack(ctx, from, greeting)
 	}
-	if answer.Progress {
+	switch {
+	case answer.Progress:
 		message["text"] = icon.Looking.Mark(answer.Text)
-	} else if answer.Failed {
+	case answer.Failed:
 		message["text"] = answer.Text
 		// Held, the messages wait in kam: the person runs them again or removes them.
-		if answer.Held && strings.HasPrefix(h.interactionURL(), "https://") {
+		if answer.Held && buttons {
 			message["blocks"] = []support.H{heldButtons(answer.Session, time.Now())}
 		}
-	} else {
-		blocks := slackAnswer(h.plug.Origin, answer.Asked, answer.Text, link, from.Private)
-		if strings.HasPrefix(h.interactionURL(), "https://") {
-			blocks = append(blocks, reminderButtons(answer.Actions, here, time.Now())...)
-			blocks = append(blocks, choiceButtons(answer.Session, answer.Choices, here, time.Now())...)
-			// An answer that set a reminder only confirms it, which tells the channel nothing, nor does a question.
-			if from.Private && here != nil && len(answer.Actions) == 0 && len(answer.Choices) == 0 {
-				blocks = append(blocks, shareButton(answer.Session, *here, time.Now()))
-			}
-		}
-		message["text"], message["blocks"] = support.Cut(answer.Text, 300), blocks
+	default:
+		shown := keptOf(answer, from.Private, here)
+		view := answerView{Answer: answer, Kept: shown, Reminders: h.reminders(ctx, person, shown)}
+		view.Cards, view.States = h.itemCards(ctx, person, shown.Items)
+		view.Backlog = h.inBacklog(ctx, person, answer.Plan)
+		message["text"], message["blocks"] = h.answerMessage(view, buttons, time.Now())
+		kept = &shown
 	}
 	if from.Reply != "" {
 		back := CardResponseURL(from.Reply, from.Team)
 		if back == nil {
-			return errors.New("slack: an answer has no address to go to")
+			return nil, errors.New("slack: an answer has no address to go to")
 		}
 		if from.Replace && !answer.After {
 			message["replace_original"] = true
@@ -164,49 +170,33 @@ func (h Hub) sendAnswer(ctx context.Context, from askOrigin, here *threadPlace, 
 		if blocks, ok := message["blocks"].([]support.H); ok && answer.Failed {
 			message["blocks"] = append([]support.H{pilotText(icon.Problem.Mark(answer.Text))}, blocks...)
 		}
-		if err := ReplaceCard(ctx, kit.Client, back, message); err != nil || len(plan) == 0 {
-			return err
-		}
-		return ReplaceCard(ctx, kit.Client, back, support.H{"response_type": "ephemeral", "replace_original": false, "text": "Pilot's plan", "blocks": plan})
+		return kept, ReplaceCard(ctx, kit.Client, back, message)
 	}
 	token, err := PilotChat{Hub: h}.botToken(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	at := pilotPlace{Channel: from.Channel, Thread: from.Thread, Member: from.Member, Message: from.Message, Direct: from.Direct, working: from.Working}
+	text, _ := message["text"].(string)
+	blocks, _ := message["blocks"].([]support.H)
 	// What comes after the answer is a message of its own, and leaves the marks on the question as they are.
 	if answer.After {
 		at.working = ""
-		text, _ := message["text"].(string)
-		blocks, _ := message["blocks"].([]support.H)
-		return at.post(ctx, token, text, blocks)
+		return kept, at.post(ctx, token, text, blocks)
 	}
-	if err := at.answer(ctx, token, message, answer.Failed, from); err != nil || len(plan) == 0 {
-		return err
-	}
-	at.working = ""
-	return at.post(ctx, token, "Pilot's plan", plan)
+	return kept, at.answer(ctx, token, message, answer.Failed, from)
 }
 
-var wikiLinks = regexp.MustCompile(`\]\(wiki:([0-9a-f-]{36})\)`)
-
-func slackAnswer(base, question, text, link string, private bool) []support.H {
-	text = wikiLinks.ReplaceAllString(text, "]("+base+"/wiki?page=$1)")
-	note := "<" + link + "|Open in " + product.Name + "> to go on from here."
-	if utf8.RuneCountInString(text) > slackAnswerLimit {
-		text = support.Cut(text, slackAnswerLimit)
-		// Stopping between lines keeps formatting marks in pairs.
-		if end := strings.LastIndexByte(text, '\n'); end > len(text)/2 {
-			text = text[:end] + "\n\n…"
+// reminders are the reminders an answer made, as they are now. One that can't be read is left out of the message.
+func (h Hub) reminders(ctx context.Context, person uuid.UUID, kept answerKept) map[uuid.UUID]chat.Reminder {
+	shown := map[uuid.UUID]chat.Reminder{}
+	for _, one := range kept.Reminders {
+		r, err := h.core.Reminder(ctx, person, one.ID)
+		if err != nil {
+			log.Printf("A reminder of Pilot's answer could not be read for Slack: %v", err)
+			continue
 		}
-		note = "This is shortened. <" + link + "|Read the rest in " + product.Name + ">."
+		shown[one.ID] = r
 	}
-	if private {
-		note = "Only you can see this. " + note
-	}
-	blocks := []support.H{{"type": "context", "elements": []support.H{kit.Plain("You asked: " + support.Cut(strings.Join(strings.Fields(question), " "), 200))}}}
-	if elements := kit.Markdown(text); len(elements) > 0 {
-		blocks = append(blocks, kit.RichBlock(elements...))
-	}
-	return append(blocks, support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": note}}})
+	return shown
 }

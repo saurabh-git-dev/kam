@@ -1,7 +1,7 @@
 import type { ChatRow } from "@kam/api"
 import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { pilotApi, pilotKeys } from "../../../../shared/api/hooks/pilot"
 import { placeOf, usePilotChat } from "../../hooks/usePilotChat"
@@ -36,6 +36,7 @@ function Open() {
     return <ChatList workspace="w" id="a" open close={vi.fn()} />
 }
 const link = (id: string) => screen.findByTitle("Chat " + id)
+const titles = async () => (await screen.findAllByTitle(/^Chat /)).map((one) => one.title)
 const dot = async (id: string) => within(await link(id)).queryByRole("img")
 
 describe("the list of chats", () => {
@@ -65,7 +66,7 @@ describe("the list of chats", () => {
         expect(await dot("d")).toBeNull()
     })
 
-    it("lists the sessions of other places with their place, a sub session under its parent", async () => {
+    it("lists the sessions of other places with their place, sub sessions folded under their parent", async () => {
         vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({ archived: false, sessions: true })
         rows = [
             row("s", { surface: "sub", place: "Sub sessions", parentId: "p" }),
@@ -83,9 +84,26 @@ describe("the list of chats", () => {
                 expect.anything(),
             ),
         )
-        const titles = (await screen.findAllByTitle(/^Chat /)).map((one) => one.title)
-        expect(titles).toEqual(["Chat x", "Chat p", "Chat s"])
+        expect(await titles()).toEqual(["Chat x", "Chat p"])
         expect(within(await link("p")).getByText("Slack")).toBeTruthy()
+        const fold = screen.getByRole("button", { name: "Sub sessions of Chat p" })
+        expect(fold.getAttribute("aria-expanded")).toBe("false")
+        fireEvent.click(fold) // The filter menu is still open over the list.
+        expect(await titles()).toEqual(["Chat x", "Chat p", "Chat s"])
+        expect(within(await link("s")).getByText("Sub session")).toBeTruthy()
+        fireEvent.click(fold)
+        expect(await titles()).toEqual(["Chat x", "Chat p"])
+    })
+
+    it("keeps a group open while one of its sub sessions is shown", async () => {
+        rows = [row("s", { surface: "sub", parentId: "p" }), row("p")]
+        render(list(client, "s"))
+        expect((await link("s")).getAttribute("aria-current")).toBe("page")
+        expect(
+            screen
+                .getByRole("button", { name: "Sub sessions of Chat p" })
+                .getAttribute("aria-expanded"),
+        ).toBe("true")
     })
 
     it("asks for the list again only while a chat is at work", async () => {

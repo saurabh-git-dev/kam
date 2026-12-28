@@ -246,10 +246,12 @@ func (d *Deciding) Decide(ctx context.Context, session, id uuid.UUID, action str
 		return d.Q.SaveAction(ctx, save)
 	}
 	ticked := []assistant.Field{}
+	// A step that is only what Pilot offered is taken whole, as its one checkbox was ticked.
+	offered := !slices.ContainsFunc(fields, func(f assistant.Field) bool { return !f.Optional })
 	for i, field := range fields {
 		required := row.Kind == "create_item" && (field.Name == "title" || field.Name == "state" || field.Name == "parent" && field.New == "") ||
 			slices.ContainsFunc(fields, isMove) && (field.Name == assistant.MoveField || field.Name == "state")
-		if required || d.Chosen && slices.Contains(d.Take, i) || !d.Chosen && !field.Optional {
+		if required || d.Chosen && slices.Contains(d.Take, i) || !d.Chosen && (!field.Optional || offered) {
 			ticked = append(ticked, field)
 		}
 	}

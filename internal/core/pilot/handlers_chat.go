@@ -252,7 +252,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			scope = append(scope, p.Key)
 		}
 	}
-	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Place: placeLabel(chat.Surface), Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working,
+	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Place: placeLabel(chat.Surface), Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working, SubWorking: chat.SubWorking,
 		Category: chat.Surface, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
 		ContextEstimated: estimated})
 }
@@ -863,9 +863,11 @@ type ShowChatAnswer struct {
 	// Research is the chat's last choice of research mode, which its next message starts with.
 	Research bool `json:"research"`
 	// Web is whether the chat may read the web, where the workspace allows it.
-	Web      bool `json:"web"`
-	Working  bool `json:"working"`
-	Archived bool `json:"archived"`
+	Web     bool `json:"web"`
+	Working bool `json:"working"`
+	// SubWorking says that a sub session of the chat still works. Its result is added to the chat when it ends.
+	SubWorking bool `json:"subWorking"`
+	Archived   bool `json:"archived"`
 	// Model is the model the chat asks, null when it has none of its own yet.
 	Model  *uuid.UUID `json:"model" nullable:"true"`
 	Effort string     `json:"effort"`

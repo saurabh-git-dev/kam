@@ -146,7 +146,7 @@ func (h handlers) reminderAction(c *gin.Context, ctx context.Context, actor slac
 		return
 	}
 	kind, _, _ := strings.Cut(strings.TrimPrefix(pressed.ID, ReminderActionPrefix), ":")
-	text, card, err := h.changeReminder(ctx, actor, kind, value)
+	text, card, r, err := h.changeReminder(ctx, actor, kind, value)
 	switch refusal, refused := errors.AsType[chat.ReminderRefusal](err); {
 	case errors.Is(err, pgx.ErrNoRows):
 		text = icon.Problem.Mark("Link your Slack account to " + product.Name + " first: say `connect` to me.")
@@ -159,7 +159,16 @@ func (h handlers) reminderAction(c *gin.Context, ctx context.Context, actor slac
 		text = icon.Problem.Mark(product.Name + " is unavailable. Try again shortly.")
 	}
 	message := support.H{"response_type": "ephemeral", "replace_original": false, "text": text}
+	var whole support.H
+	if err == nil && card != nil {
+		// Under Pilot's answer, the whole answer is drawn again with the reminder as it is now.
+		whole = h.redrawn(ctx, r.person, pressed.BlockID, func(v *answerView) {
+			v.Reminders[r.ID], v.Done[r.ID] = r.Reminder, text
+		})
+	}
 	switch {
+	case whole != nil:
+		message = whole
 	case err == nil && card != nil:
 		message = support.H{"replace_original": true, "text": text, "blocks": card}
 	case err == nil:
@@ -172,28 +181,36 @@ func (h handlers) reminderAction(c *gin.Context, ctx context.Context, actor slac
 	c.Status(http.StatusOK)
 }
 
-// changeReminder does what the button says, and gives what changed and, for a button under Pilot's answer, the card
-// that takes the answer's place.
-func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action string, value reminderValue) (string, []support.H, error) {
+// changedReminder is a reminder as a button left it, with who pressed it.
+type changedReminder struct {
+	chat.Reminder
+	person uuid.UUID
+}
+
+// changeReminder does what the button says, and gives what changed, the reminder as it is now and, for a button
+// under Pilot's answer, the card that takes the answer's place.
+func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action string, value reminderValue) (string, []support.H, changedReminder, error) {
 	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
+	changed := changedReminder{person: person}
 	if err != nil {
-		return "", nil, err
+		return "", nil, changed, err
 	}
 	var r chat.Reminder
 	var done string
 	switch action {
 	case "snooze":
 		_, err := h.core.SnoozeRun(ctx, person, value.Run, value.Choice)
-		return icon.Reminder.Mark("Snoozed. It comes back " + strings.ToLower(snoozeWords[value.Choice][:1]) + snoozeWords[value.Choice][1:] + "."), nil, err
+		return icon.Reminder.Mark("Snoozed. It comes back " + strings.ToLower(snoozeWords[value.Choice][:1]) + snoozeWords[value.Choice][1:] + "."), nil, changed, err
 	case "move":
 		r, err = h.core.MoveReminder(ctx, person, value.Reminder, value.Choice)
 		done = "Moved to " + r.When + "."
 	case "cancel":
 		if r, err = h.core.CancelReminder(ctx, person, value.Reminder); err != nil {
-			return "", nil, err
+			return "", nil, changed, err
 		}
+		changed.Reminder, changed.Removed = r, true
 		text := icon.Done.Mark("Cancelled “" + r.Title + "”. You can restore it on the Reminders page in " + product.Name + ".")
-		return text, []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": slackEscape(text)}}}, nil
+		return text, []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": slackEscape(text)}}}, changed, nil
 	case "item":
 		r, err = h.core.SetReminderItem(ctx, person, value.Reminder, value.Item)
 		done = "It is about " + r.Item + " now."
@@ -204,19 +221,20 @@ func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action
 				value.Place.Name = h.channelName(ctx, value.Place.Channel)
 			}
 			if place, err = json.Marshal(value.Place); err != nil {
-				return "", nil, err
+				return "", nil, changed, err
 			}
 		}
 		r, err = h.core.SetReminderPlace(ctx, person, value.Reminder, place, value.Choice == onlyMeChoice)
 		done = placeWords(r)
 	default:
-		return "", nil, chat.ReminderRefusal{Message: "That button is no longer used."}
+		return "", nil, changed, chat.ReminderRefusal{Message: "That button is no longer used."}
 	}
 	if err != nil {
-		return "", nil, err
+		return "", nil, changed, err
 	}
+	changed.Reminder = r
 	text := icon.Done.Mark(done)
-	return text, reminderCard(r, text, value.Place), nil
+	return text, reminderCard(r, text, value.Place), changed, nil
 }
 
 // channelName is a channel's name without #, or "" when Slack does not say: the place then shows its ID.

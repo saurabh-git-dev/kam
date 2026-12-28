@@ -152,6 +152,11 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                         </p>
                     </LiveAnswer>
                 )}
+                {chat.subWorking && (
+                    <LiveAnswer>
+                        <Working label="A sub session is working" />
+                    </LiveAnswer>
+                )}
                 {chat.interrupted && (
                     <p className={noteClass}>
                         This was interrupted before it was finished. {retry}

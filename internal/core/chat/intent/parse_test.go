@@ -441,3 +441,14 @@ func TestMatchNamedClose(t *testing.T) {
 		t.Fatalf("nothing to choose when all matched: %+v", found.Close)
 	}
 }
+
+// A message that is only a greeting says its kind, which a chat service answers with a reaction; other chatter none.
+func TestGreetings(t *testing.T) {
+	for message, want := range map[string]string{"Thanks, that helps.": "thanks", "Thanks 🙏": "thanks", "good evening team": "hello", "Thanks!": "thanks", "thank you so much": "thanks", "hi": "hello",
+		"Hello everyone": "hello", "good morning": "morning", "Great work": "praise", "nice work": "praise", "well done": "praise", "ok": "", "👍": "",
+		"thanks, now set ATL-42 to done": ""} {
+		if got := Parse(message, Context{Service: "Slack"}); got.Greeting != want {
+			t.Errorf("%q: greeting %q, want %q (%s)", message, got.Greeting, want, got.Rule)
+		}
+	}
+}

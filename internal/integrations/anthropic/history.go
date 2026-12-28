@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"kam/internal/contracts/inference"
 )
@@ -22,7 +23,10 @@ func toClaude(content json.RawMessage) ([]json.RawMessage, error) {
 		own := b.OwnFor(kind)
 		switch b.Kind {
 		case inference.KindText:
-			out = append(out, spliced(object("type", "text", "text", b.Text), own))
+			// Claude refuses a text block without text, which an answer that is only its steps can end with.
+			if strings.TrimSpace(b.Text) != "" {
+				out = append(out, spliced(object("type", "text", "text", b.Text), own))
+			}
 		case inference.KindThought:
 			if own != nil {
 				out = append(out, spliced(object("type", "thinking", "thinking", b.Text), own))

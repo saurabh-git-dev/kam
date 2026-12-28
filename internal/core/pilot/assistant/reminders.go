@@ -65,7 +65,7 @@ var reminderChanges = func() []Tool {
 	edit["paused"] = flag("Pause it, or turn it on again with false")
 	id := map[string]any{"id": text("The reminder's ID, from list_reminders")}
 	return []Tool{
-		{Name: "create_reminder", Description: "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person directly, posted here for everyone, or here for the person alone.",
+		{Name: "create_reminder", Description: "Create a reminder for the person themselves. It is saved at once and goes to their inbox, and to the channels given, on its schedule. A pilot reminder runs as them, with their access at the time, and counts against their AI allowance. After saving, say where it goes: to the person directly, posted here for everyone, or here for the person alone; not where the reminder is shown under your text.",
 			Properties: create, Required: []string{"kind", "body", "schedule"}, run: createReminder},
 		{Name: "edit_reminder", Description: "Change one of the person's own reminders. Give only the fields that change; the kind stays. An empty channels list means the person's default reminder channels.",
 			Properties: edit, Required: []string{"id"}, run: editReminder},

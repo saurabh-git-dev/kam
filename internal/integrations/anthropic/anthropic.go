@@ -189,6 +189,9 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 		if err != nil {
 			return inference.Reply{}, err
 		}
+		if len(content) == 0 {
+			continue
+		}
 		raw := object("role", message.Role, "content", content)
 		messages = append(messages, param.Override[anthropic.BetaMessageParam](raw))
 	}
@@ -350,7 +353,7 @@ func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) 
 		blocks = append(blocks, raw)
 	}
 	if len(reply.Calls) == 0 && strings.TrimSpace(reply.Text) == "" && !reply.Paused && !reply.Full {
-		return inference.ErrCutOff
+		return inference.ErrNothing
 	}
 	kept, err := fromClaude(blocks)
 	if err != nil {

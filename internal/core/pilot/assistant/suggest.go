@@ -65,6 +65,9 @@ type Suggestion struct {
 // manyAtOnce is the number of work items above which a change always asks the person first.
 const manyAtOnce = 3
 
+// cardShows keeps the answer from saying again what the card under it shows.
+const cardShows = " The card shows every detail, says that nothing is saved yet and has its own buttons. Write nothing about it in your answer: not what it holds, not that you prepared it, not why it waits for them, not that you found nothing similar, and not where or how to apply it. Add one short sentence only for what the card can't show, such as work that looks the same."
+
 const doHelp = "Do it now instead of showing a card. Only in projects where the context says you may act, and only when the person said exactly what to do and nothing conflicts"
 
 // Kind is the kind of action that the suggestion becomes.
@@ -129,7 +132,8 @@ func suggestTools() []Tool {
 				"items": several("Up to 20 new work items", []string{"title"}, map[string]any{
 					"title":       text("Short and specific, without the project key"),
 					"description": text("Markdown"),
-					"status":      text("Name of a status. Leave out for the project's first one"),
+					"status":      text("Name of a status. Leave out for the project's backlog, or give ready"),
+					"ready":       flag("The person's message already says how it will be done, or that it was decided: it starts in the first to-do status instead of the backlog"),
 					"priority":    choice("Defaults to none", priorities...),
 					"assignees":   texts("Names of project members"),
 					"labels":      texts("Names of labels that exist in the project"),
@@ -422,7 +426,7 @@ func suggestNewItems(ctx context.Context, t Tools, who Caller, raw json.RawMessa
 			return "", err
 		}
 	}
-	return who.propose(ctx, raw, made, fmt.Sprintf("The person now sees a card with %d new work item(s) to create, change or dismiss. Nothing is saved yet.", len(made)))
+	return who.propose(ctx, raw, made, fmt.Sprintf("The person now sees a card with %d new work item(s) to create, change or dismiss. Nothing is saved yet."+cardShows, len(made)))
 }
 
 // propose does the changes at once where the person asked exactly for them and the project lets Pilot act, and shows
@@ -452,14 +456,43 @@ func (c Caller) propose(ctx context.Context, raw json.RawMessage, made []Suggest
 		c.Suggest(made)
 		return card + " It is a card, not done, because " + why, nil
 	}
-	keys, problem, err := c.Do(ctx, made)
+	done, offered := splitOffered(made)
+	keys, problem, err := c.Do(ctx, done)
 	if err != nil {
 		return "", err
 	}
 	if problem != "" {
 		return "", inputError(problem + " Nothing was done.")
 	}
-	return "Done: " + strings.Join(keys, ", ") + ". The person sees it in the chat and can undo it there.", nil
+	result := "Done: " + strings.Join(keys, ", ") + ". The person sees each change with its values in the chat and can undo it there. Write nothing about it in your answer: no confirmation and no summary of what changed."
+	if len(offered) > 0 {
+		c.Suggest(offered)
+		result += " What you added yourself is offered unticked under it, not done."
+	}
+	return result, nil
+}
+
+// splitOffered parts what is done at once from what Pilot only offers of a change, which waits unticked for the
+// person. A new work item keeps all of its own, because what it offers needs the item first.
+func splitOffered(made []Suggestion) (done, offered []Suggestion) {
+	for _, one := range made {
+		var asked, offers []Field
+		for _, field := range one.Fields {
+			if field.Optional {
+				offers = append(offers, field)
+			} else {
+				asked = append(asked, field)
+			}
+		}
+		if !one.Item.Valid || len(offers) == 0 || len(asked) == 0 || len(one.Needs) > 0 {
+			done = append(done, one)
+			continue
+		}
+		offer := one
+		one.Fields, offer.Fields = asked, offers
+		done, offered = append(done, one), append(offered, offer)
+	}
+	return done, offered
 }
 
 func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, []Suggestion, error) {
@@ -469,6 +502,8 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 		Items   []struct {
 			Title, Description, Parent string
 			Assignees, Labels, Files   []string
+			// Ready starts it in the first to-do status, past the backlog.
+			Ready bool
 			details
 		}
 	}
@@ -490,6 +525,7 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 	if first < 0 {
 		return "", nil, ErrNotFound
 	}
+	todo := slices.IndexFunc(n.rows, func(row queries.ChangeChoicesRow) bool { return row.Field == "state" && row.StateGroup == "unstarted" })
 	made := make([]Suggestion, 0, len(input.Items))
 	for i, item := range input.Items {
 		var needs []int
@@ -514,7 +550,11 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 				return nil, err
 			}
 			if !slices.ContainsFunc(more, func(f Field) bool { return f.Name == "state" }) {
-				fields = append(fields, Field{Name: "state", New: n.rows[first].ID.String(), NewText: n.rows[first].Name})
+				start := first
+				if item.Ready && todo >= 0 {
+					start = todo
+				}
+				fields = append(fields, Field{Name: "state", New: n.rows[start].ID.String(), NewText: n.rows[start].Name})
 			}
 			fields = append(fields, more...)
 			for _, set := range []struct {
@@ -728,7 +768,7 @@ func suggestChanges(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 	for _, key := range projects {
 		who.saw(key)
 	}
-	result := fmt.Sprintf("The person now sees a card with changes to %d work item(s) to apply, change or dismiss. Nothing is saved yet.", len(made))
+	result := fmt.Sprintf("The person now sees a card with changes to %d work item(s) to apply, change or dismiss. Nothing is saved yet."+cardShows, len(made))
 	if len(same) > 0 {
 		result += " Already up to date, so left out: " + strings.Join(same, ", ") + "."
 	}

@@ -1,11 +1,14 @@
 package slack
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,70 +23,124 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// What an answer changes in kam comes as its own message under it: one line a step, and the controls of one step at a
-// time: Apply and Dismiss on the first that waits for the person, or else Undo on the last one done. A press redraws
-// that message in place.
+// What an answer changes in kam is a part of its message. Each step names what it is about and what it does there.
+// The steps that wait for the person are checkboxes, ticked, with one Apply and one Dismiss for the ticked ones; when
+// none waits, Undo takes back the step done, or Undo all every step done, the last first. A press redraws the
+// message in place.
 
 const planAction = "pilot_plan"
 
-// planShown is the most steps a plan shows; the rest are in kam.
+// planShown is the most steps a plan shows; the rest are in kam. Slack takes no more checkboxes in one block.
 const planShown = 10
+
+// optionLimit is the most text Slack takes in a checkbox's label, and in the line under it.
+const optionLimit = 75
 
 type planValue struct {
 	Session uuid.UUID `json:"s"`
 	Step    uuid.UUID `json:"a"`
 	Until   int64     `json:"u"`
+	// All are the steps Undo all takes back, in that order.
+	All []uuid.UUID `json:"all,omitempty"`
 }
 
-var stepMarks = map[string]string{"open": "○", "waiting": "◌", "applied": "✓", "dismissed": "✕", "cancelled": "✕", "failed": icon.Problem.Emoji, "undone": "↺", "expired": "✕"}
+var stepMarks = map[string]string{"waiting": "◌", "applied": "✅", "dismissed": "✕", "cancelled": "✕", "failed": icon.Problem.Emoji, "undone": "↩️", "expired": "✕"}
 
-// planMessage is the plan of an answer, with a note under it when the press on a step did nothing. Buttons come only
-// where Slack can send their presses.
+// planMessage is the plan of an answer alone, for a message drawn before its parts were one.
 func planMessage(base string, session uuid.UUID, decided assistant.Decided, pressed uuid.UUID, buttons bool, now time.Time) []support.H {
-	link := base + "/pilot?chat=" + session.String()
-	blocks := []support.H{{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": "Pilot's plan. <" + link + "|Open in " + product.Name + "> for every detail."}}}}
+	return append(planBlocks(base, session, decided, pressed, buttons, now),
+		support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": "<" + base + "/pilot?chat=" + session.String() + "|Open in " + product.Name + ">"}}})
+}
+
+// planBlocks are the steps of an answer's plan, with a note under them when the press on a step did nothing. Without
+// buttons, where Slack can't send their presses, the open steps are plain lines.
+func planBlocks(base string, session uuid.UUID, decided assistant.Decided, pressed uuid.UUID, buttons bool, now time.Time) []support.H {
 	until := lasts(now, answerLife)
-	controlled := -1
-	for i, step := range decided.Plan {
-		if step.State == "open" {
-			controlled = i
-			break
+	value := func(step uuid.UUID, all []uuid.UUID) string {
+		raw, _ := json.Marshal(planValue{Session: session, Step: step, Until: until, All: all}) // Plain fields always marshal.
+		return string(raw)
+	}
+	var open uuid.UUID
+	var done []uuid.UUID
+	waits := 0
+	for _, step := range decided.Plan {
+		switch {
+		case step.State == "open" && open == uuid.Nil:
+			open, waits = step.ID, btoi(!step.Offered)
+		case step.State == "open":
+			waits += btoi(!step.Offered)
+		case step.State == "applied":
+			done = append([]uuid.UUID{step.ID}, done...)
 		}
-		if step.State == "applied" {
-			controlled = i
+	}
+	var blocks []support.H
+	if waits == 1 {
+		blocks = append(blocks, pilotText("*1 change to confirm*"))
+	} else if waits > 1 {
+		blocks = append(blocks, pilotText("*"+strconv.Itoa(waits)+" changes to confirm*"))
+	}
+	var options, ticks []support.H
+	// Steps that wait one after another are one group of checkboxes, so the plan keeps its order. What Pilot only
+	// offers starts unticked.
+	flush := func() {
+		if len(options) > 0 {
+			group := support.H{"type": "checkboxes", "action_id": planAction + ":pick", "options": options}
+			if len(ticks) > 0 {
+				group["initial_options"] = ticks
+			}
+			blocks = append(blocks, support.H{"type": "actions", "elements": []support.H{group}})
 		}
+		options, ticks = nil, nil
 	}
 	for i, step := range decided.Plan {
 		if i == planShown {
+			flush()
 			blocks = append(blocks, kit.Note("And more steps, in "+product.Name+"."))
 			break
 		}
-		line := stepMarks[step.State] + " " + wikiLinks.ReplaceAllString(step.Line, "]("+base+"/wiki?page=$1)")
-		if step.Direct && step.State == "applied" {
-			line += " · done by Pilot"
+		line := wikiLinks.ReplaceAllString(step.Line, "]("+base+"/wiki?page=$1)")
+		if step.State == "open" && buttons {
+			label := step.Line
+			if step.Offered {
+				label = "Also: " + label
+			}
+			option := support.H{"text": support.H{"type": "plain_text", "text": support.Cut(label, optionLimit)}, "value": step.ID.String()}
+			if details := strings.TrimSpace(step.Details + " " + step.Note); details != "" {
+				option["description"] = support.H{"type": "plain_text", "text": support.Cut(details, optionLimit)}
+			}
+			options = append(options, option)
+			if !step.Offered {
+				ticks = append(ticks, option)
+			}
+			continue
 		}
+		flush()
+		line = strings.TrimSpace(cmp.Or(stepMarks[step.State], "○") + " " + line)
 		blocks = append(blocks, kit.RichBlock(kit.Markdown(line)...))
-		if step.Note != "" {
-			blocks = append(blocks, kit.Note(step.Note))
+		if details := strings.TrimSpace(step.Details + " " + step.Note); details != "" {
+			blocks = append(blocks, kit.Note(details))
 		}
-		raw, _ := json.Marshal(planValue{Session: session, Step: step.ID, Until: until}) // Plain fields always marshal.
+	}
+	flush()
+	switch {
+	case !buttons:
+	case open != uuid.Nil || len(done) > 0:
 		var elements []support.H
-		switch step.State {
-		case "open":
-			elements = []support.H{Button(planAction+":apply", string(raw), "Apply"), Button(planAction+":dismiss", string(raw), "Dismiss")}
-		case "applied":
-			elements = []support.H{Button(planAction+":undo", string(raw), "Undo")}
+		if open != uuid.Nil {
+			elements = append(elements, Button(planAction+":apply", value(open, nil), "Apply"), Button(planAction+":dismiss", value(open, nil), "Dismiss"))
 		}
-		if buttons && i == controlled {
-			blocks = append(blocks, support.H{"type": "actions", "elements": elements})
+		if len(done) == 1 {
+			elements = append(elements, Button(planAction+":undo", value(done[0], nil), "Undo"))
+		} else if len(done) > 1 {
+			elements = append(elements, Button(planAction+":undo_all", value(done[0], done), "Undo all"))
 		}
+		blocks = append(blocks, support.H{"type": "actions", "elements": elements})
 	}
 	if decided.Problem != "" {
 		blocks = append(blocks, kit.Note(icon.Problem.Mark(decided.Problem)))
 	}
-	raw, _ := json.Marshal(planValue{Session: session, Step: pressed, Until: until})
-	offer := map[string]support.H{"undo_anyway": Button(planAction+":undo_anyway", string(raw), "Undo anyway"),
-		"show_current": Button(planAction+":refresh", string(raw), "Show current values")}[decided.Offer]
+	offer := map[string]support.H{"undo_anyway": Button(planAction+":undo_anyway", value(pressed, nil), "Undo anyway"),
+		"show_current": Button(planAction+":refresh", value(pressed, nil), "Show current values")}[decided.Offer]
 	switch {
 	case decided.Offer == "ask_again":
 		blocks = append(blocks, kit.Note("Ask Pilot again to go on from here."))
@@ -93,10 +150,52 @@ func planMessage(base string, session uuid.UUID, decided assistant.Decided, pres
 	return blocks
 }
 
+// ticked is the steps whose checkboxes are ticked in a plan, and whether the plan has checkboxes at all.
+func ticked(state FormState) ([]uuid.UUID, bool) {
+	var steps []uuid.UUID
+	has := false
+	for _, block := range state.Values {
+		picked, ok := block[planAction+":pick"]
+		has = has || ok
+		for _, one := range picked.Selections {
+			if id, err := uuid.Parse(one.Value); err == nil {
+				steps = append(steps, id)
+			}
+		}
+	}
+	return steps, has
+}
+
+// decide carries out a press on the steps it is for, in the plan's order unless kept, and stops at the first that
+// can't be done.
+func (h handlers) decide(ctx context.Context, person uuid.UUID, session uuid.UUID, press string, steps []uuid.UUID, kept bool) (assistant.Decided, uuid.UUID, error) {
+	var decided assistant.Decided
+	var last uuid.UUID
+	for len(steps) > 0 {
+		last, steps = steps[0], steps[1:]
+		var err error
+		if decided, err = h.core.Assistant().Decide(ctx, person, assistant.Pressed{Session: session, Step: last, Press: press}); err != nil || decided.Problem != "" {
+			return decided, last, err
+		}
+		if kept {
+			continue
+		}
+		at := func(id uuid.UUID) int {
+			return slices.IndexFunc(decided.Plan, func(step assistant.Step) bool { return step.ID == id })
+		}
+		slices.SortFunc(steps, func(a, b uuid.UUID) int { return cmp.Compare(at(a), at(b)) })
+	}
+	return decided, last, nil
+}
+
 func (h handlers) pressPlan(c *gin.Context, ctx context.Context, actor slackAccount, payload InteractionPayload) {
 	var value planValue
 	back := CardResponseURL(payload.ResponseURL, actor.TeamID)
 	press := strings.TrimPrefix(payload.Actions[0].ID, planAction+":")
+	if press == "pick" { // A tick changes nothing until Apply or Dismiss is pressed.
+		c.Status(http.StatusOK)
+		return
+	}
 	if json.Unmarshal([]byte(payload.Actions[0].Value), &value) != nil || value.Session == uuid.Nil || value.Step == uuid.Nil || back == nil {
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
@@ -111,10 +210,28 @@ func (h handlers) pressPlan(c *gin.Context, ctx context.Context, actor slackAcco
 		reply(expiredButtons(payload))
 		return
 	}
+	steps := []uuid.UUID{value.Step}
+	// Undo all takes back every step done, the last first, as Undo would one by one.
+	all := press == "undo_all"
+	if all && len(value.All) > 0 {
+		press, steps = "undo", value.All
+	} else if all {
+		press = "undo"
+	}
+	if picked, has := ticked(payload.State); has && (press == "apply" || press == "dismiss") {
+		if len(picked) == 0 {
+			reply(support.H{"response_type": "ephemeral", "replace_original": false, "text": "Tick at least one change first."})
+			return
+		}
+		// The button names the first step that waits, which goes first when it is ticked.
+		slices.SortStableFunc(picked, func(a, b uuid.UUID) int { return cmp.Compare(btoi(a != value.Step), btoi(b != value.Step)) })
+		steps = picked
+	}
 	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
 	var decided assistant.Decided
+	last := value.Step
 	if err == nil {
-		decided, err = h.core.Assistant().Decide(ctx, person, assistant.Pressed{Session: value.Session, Step: value.Step, Press: press})
+		decided, last, err = h.decide(ctx, person, value.Session, press, steps, all)
 	}
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -123,6 +240,20 @@ func (h handlers) pressPlan(c *gin.Context, ctx context.Context, actor slackAcco
 		log.Printf("A step of Pilot's plan could not be carried out from Slack: %v", err)
 		reply(support.H{"response_type": "ephemeral", "replace_original": false, "text": icon.Problem.Mark(product.Name + " is unavailable. Try again shortly.")})
 	default:
-		reply(support.H{"replace_original": true, "text": "Pilot's plan", "blocks": planMessage(h.plug.Origin, value.Session, decided, value.Step, true, time.Now())})
+		whole := h.redrawn(ctx, person, payload.Actions[0].BlockID, func(v *answerView) {
+			v.Answer.Plan, v.Problem, v.Offer, v.Pressed = decided.Plan, decided.Problem, decided.Offer, last
+		})
+		if whole != nil {
+			reply(whole)
+			return
+		}
+		reply(support.H{"replace_original": true, "text": "Pilot's plan", "blocks": planMessage(h.plug.Origin, value.Session, decided, last, true, time.Now())})
 	}
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

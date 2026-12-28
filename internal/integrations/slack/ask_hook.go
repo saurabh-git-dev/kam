@@ -189,7 +189,12 @@ func (at pilotPlace) post(ctx context.Context, token, text string, blocks []supp
 		}
 		message := at.message(text, blocks)
 		message["ts"] = at.working
-		return kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.update", message, nil)
+		err := kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.update", message, nil)
+		// The message that said Pilot was looking into it is gone when the question waited: the answer is a new one.
+		if answer, ok := errors.AsType[kit.APIError](err); ok && answer == "message_not_found" {
+			_, err = at.postMessage(ctx, token, text, blocks)
+		}
+		return err
 	}
 	message := at.message(text, blocks)
 	message["user"] = at.Member

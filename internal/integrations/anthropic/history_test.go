@@ -110,3 +110,14 @@ func sameJSON(t *testing.T, got, want []json.RawMessage) bool {
 	}
 	return reflect.DeepEqual(a, b)
 }
+
+// An answer that is only its steps ends without text, which Claude would refuse when it reads the chat again.
+func TestEmptyTextStaysBehind(t *testing.T) {
+	back, err := toClaude(inference.Pack(inference.Block{Kind: inference.KindText, Text: " \n"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(back) != 0 {
+		t.Errorf("got %s, want no blocks", encode(back))
+	}
+}

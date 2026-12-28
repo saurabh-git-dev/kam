@@ -13,6 +13,8 @@ import (
 // Pilot's answer. Each acts as the person who pressed the button, only on a reminder of theirs: anyone else's is
 // ErrNoReminder, as one that does not exist.
 type Reminders interface {
+	// Reminder is one of the person's reminders as it is now, such as to draw an answer that made it again.
+	Reminder(ctx context.Context, person, reminder uuid.UUID) (Reminder, error)
 	// SnoozeRun puts a run of a reminder away until later, by one of Snoozes, and says until when.
 	SnoozeRun(ctx context.Context, person uuid.UUID, run int64, choice string) (time.Time, error)
 	// MoveReminder moves a one-time reminder to later from now, by one of Snoozes.
@@ -41,6 +43,7 @@ type Reminder struct {
 	Item     string // The key of its work item, or empty.
 	Posted   bool   // It is posted in a place.
 	OnlyMe   bool   // Only the person sees it in that place.
+	Removed  bool   // It was cancelled, and can be restored in kam for a while.
 }
 
 var ErrNoReminder = errors.New("that reminder does not exist")

@@ -21,6 +21,7 @@ var (
 	ErrKey      = inference.ErrKey
 	ErrDeclined = inference.ErrDeclined
 	ErrCutOff   = inference.ErrCutOff
+	ErrNothing  = inference.ErrNothing
 	ErrModel    = inference.ErrModel
 )
 

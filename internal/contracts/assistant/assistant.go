@@ -36,6 +36,10 @@ type Service interface {
 	// LastAnswer is the text of Pilot's last answer in one of the person's sessions, such as to share it. Anyone
 	// else's session, or one that reads a project the person can no longer read, is pgx.ErrNoRows.
 	LastAnswer(ctx context.Context, person, session uuid.UUID) (string, error)
+	// Shown is one of the person's answers as it is now, by its session and Number, with its plan as it is now and
+	// what the surface delivered for it, so that a press on one part can draw the whole answer again. Anyone else's,
+	// or one that is no longer there, is pgx.ErrNoRows.
+	Shown(ctx context.Context, person, session uuid.UUID, number int64) (Post, error)
 }
 
 // Surface is a kind of place where people talk with Pilot. Core's own are chat, comment, summary and reminder; a
@@ -48,6 +52,9 @@ type Surface struct {
 	// Post shows an answer, or a change to one, where it belongs, and gives back what it posted, which comes back as
 	// Post.Delivered for the next change. Core's own surfaces have none.
 	Post func(p *provider.Plug) func(ctx context.Context, post Post) (json.RawMessage, error)
+	// Mark shows on a person's message, by its origin, where it stands: waiting while an earlier answer runs in its
+	// session, then taken when an answer takes it up. Nil where the place shows nothing of it.
+	Mark func(p *provider.Plug) func(ctx context.Context, origin json.RawMessage, mark string) error
 	// Source names the message that an origin of this place points to, and links to it, such as for where a memory
 	// was learned. It answers from the origin alone, so it works after the session is removed.
 	Source func(origin json.RawMessage) (label, link string)
@@ -58,6 +65,8 @@ type Shows struct {
 	Update  bool // An answer that was posted can change in place.
 	// Private says an answer can be shown to the asker alone where others read.
 	Private bool
+	// Reacts says the place can answer a greeting with a reaction on the person's message.
+	Reacts bool
 	// TextLimit is the longest text the place shows, in characters; zero is no limit.
 	TextLimit int
 	// Markup is how text is written there: markdown, or plain.
@@ -108,9 +117,13 @@ type Asker struct {
 // Post is an answer to show at a place, with what the provider handed over and posted before.
 type Post struct {
 	Session uuid.UUID
+	// Person is who asked.
+	Person uuid.UUID
 	// Origin is the message the answer replies to, and Place the session's place.
 	Origin, Place json.RawMessage
-	// Delivered is what the provider posted for this answer before, empty the first time.
+	// Taken are the origins of the other messages the answer took, which waited before the last.
+	Taken []json.RawMessage
+	// Delivered is what the provider posted for this answer before, empty the first time. Shown hands it back too.
 	Delivered json.RawMessage
 	Answer    Answer
 }
@@ -119,6 +132,9 @@ type Post struct {
 // there is no answer.
 type Answer struct {
 	Session uuid.UUID
+	// Number names the answer in its session, for Shown. It is zero when kam kept no answer, such as one that failed
+	// before it began.
+	Number int64
 	// Asked is the text of the messages it answers.
 	Asked  string
 	Text   string
@@ -133,6 +149,13 @@ type Answer struct {
 	// Choices are the answers Pilot offered to the question it ends with. The surface shows them as buttons, and one
 	// pressed goes on in the same session as the person's reply.
 	Choices []string
+	// Items are the work items the answer is about, by key, at most five, which the surface shows as themselves, and
+	// Total is how many match in all.
+	Items []string
+	Total int
+	// Greeting is the kind of greeting the answer reacts to, when the reaction is all of it: thanks, hello, morning or
+	// praise.
+	Greeting string
 	// Plan is what the answer changes in kam, step by step: what Pilot did, and what waits for the person. A surface
 	// with buttons shows the controls of the steps that are open; Decide carries out a press.
 	Plan []Step
@@ -141,14 +164,22 @@ type Answer struct {
 // Step is one action of a plan, in one line.
 type Step struct {
 	ID uuid.UUID
-	// Line says what it does, in Markdown, such as "Create “Fix the login” in KAM".
-	Line string
+	// Line names what it is about, in Markdown, such as "KAM-12 · Fix the login" or "New item in Website", and Details
+	// says what it does there, such as "Priority: None → High". Details can be empty.
+	Line, Details string
 	// State is open, waiting, applied, dismissed, cancelled, failed, undone or expired.
 	State string
 	// Direct says Pilot did it without asking.
 	Direct bool
 	// Note says why the person is asked, what it waits for, or why it failed.
 	Note string
+	// Item is the key of the work item the step is about, once it exists, and Made says the step created it.
+	Item string
+	Made bool
+	// Offered says the step is only what Pilot added by itself, which the surface shows unticked.
+	Offered bool
+	// OnlySuggests names the project where the step waits only because Pilot may only suggest changes there.
+	OnlySuggests string
 }
 
 // Pressed is a button of a step: apply, dismiss, undo, undo_anyway (also undoes what others changed since), or

@@ -83,6 +83,11 @@ type Caller struct {
 	// Offer hears of the answers Pilot offered the person to choose from. Nil where the surface reads them from the
 	// chat's steps, as kam's own pages do.
 	Offer func([]string)
+	// ShowItems hears of the work items an answer is about, by key, and how many match in all. Nil where the place
+	// can't show them.
+	ShowItems func(keys []string, total int)
+	// Greet hears that the answer is only a reaction to a greeting, of its kind. Nil where the place can't react.
+	Greet func(kind string)
 	// Session is the session of the answer. Refer keeps in it what the answer read of another of the person's
 	// sessions, up to which message. Nil where no other session may be read.
 	Session uuid.UUID
@@ -190,7 +195,7 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices}, sessionTools, subTools, memoryTools)
+var List = slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, memoryTools)
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders}, MemoryLookups)

@@ -80,6 +80,8 @@ type Intent struct {
 	Project    string
 	Named      Named
 	Rule       string
+	// Greeting is the kind of greeting of a message that is only one: thanks, hello, morning or praise.
+	Greeting string
 }
 
 type Named struct {
@@ -339,6 +341,33 @@ const (
 	refText = `(?:(?:the |this |that )?(?:` + noun + ` )?§|(?:this|that|the) ` + noun + `|this|that|it)`
 )
 
+// The kinds of greeting a message that is only chatter can be, which a chat service answers with a reaction.
+var greetings = []struct {
+	kind string
+	re   *regexp.Regexp
+}{
+	{"thanks", regexp.MustCompile(`^(?:thanks?|thank you|thx|ty|cheers)\b`)},
+	{"morning", regexp.MustCompile(`^good morning\b`)},
+	{"hello", regexp.MustCompile(`^(?:hi|hello|hey|good (?:afternoon|evening))\b`)},
+	{"praise", regexp.MustCompile(`^(?:cool|nice|great|awesome|perfect|well done|good (?:job|work|bot))\b`)},
+}
+
+// greetingOnly is a message that is nothing but greetings, thanks or praise, with emoji at most.
+var greetingOnly = rule(`(?:(?:thanks?|thank you|thx|ty|cheers|hi|hello|hey|good (?:morning|afternoon|evening|job|work|bot)|nice|great|awesome|perfect|well done)` +
+	`(?: (?:so much|a lot|all|everyone|team|folks|there|pilot|again|bot|very much|work|one))*` +
+	`(?:[\s,.!]+(?:that|this) (?:helps|helped|is helpful|was helpful)|[\s,.!]+(?:much )?appreciated)?` +
+	`(?:[\s,.!?]+|:[a-z0-9_+'-]+:|[\x{2190}-\x{2BFF}\x{FE0F}\x{1F000}-\x{1FAFF}])*)+`)
+
+// greetingKind is the kind of greeting of a message that is only chatter, or "" for one that is none, such as "ok".
+func greetingKind(low string) string {
+	for _, one := range greetings {
+		if one.re.MatchString(low) {
+			return one.kind
+		}
+	}
+	return ""
+}
+
 func rule(pattern string) *regexp.Regexp { return regexp.MustCompile(`(?is)^(?:` + pattern + `)$`) }
 
 var (
@@ -415,6 +444,10 @@ func Parse(message string, known Context) Intent {
 	if support.LeaveOutSecrets(message) != message {
 		return Intent{Action: Secret, Rule: "credential"}
 	}
+	// A message that is only a greeting or thanks is answered with a reaction; one with anything more is read on.
+	if low := strings.ToLower(strings.TrimSpace(message)); greetingOnly.MatchString(low) {
+		return Intent{Action: Ignore, Rule: "chatter", Greeting: greetingKind(low)}
+	}
 	body := strings.TrimSpace(message)
 	polished := false
 	for {
@@ -489,7 +522,9 @@ func (p parser) parse(asked, polished bool) Intent {
 	switch {
 	case helpText.MatchString(low):
 		return Intent{Action: Help, Rule: "help"}
-	case chatter.MatchString(low) || onlyEmoji.MatchString(low):
+	case chatter.MatchString(low):
+		return Intent{Action: Ignore, Rule: "chatter", Greeting: greetingKind(low)}
+	case onlyEmoji.MatchString(low):
 		return Intent{Action: Ignore, Rule: "chatter"}
 	}
 	// "Give me a summary of project restructuring": the card of an item shows its status and latest activity, and a

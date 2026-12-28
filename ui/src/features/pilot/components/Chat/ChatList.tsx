@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { Button, Input, SidePanel, sidePanelLink, sidePanelList } from "@kam/ui"
-import { Plus, Search, X } from "@kam/ui/icons"
+import { ChevronRight, Plus, Search, X } from "@kam/ui/icons"
 import { listChatsOptions, type ChatFilter } from "../../../../shared/api/hooks/pilot"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
@@ -29,13 +29,34 @@ export function ChatList({
     const router = useRouter()
     const [words, setWords] = useState("")
     const [filter, setFilter] = useState<ChatFilter>({})
+    const [unfolded, setUnfolded] = useState<string[]>([])
     const list = useQuery({
         ...listChatsOptions(workspace, undefined, filter),
         refetchInterval: (query) => (query.state.data?.some((row) => row.working) ? 3000 : false),
     })
     const shown = words.trim().toLowerCase()
-    const chats = nested(
+    const groups = grouped(
         list.data?.filter((row) => chatTitle(row.title).toLowerCase().includes(shown)) ?? [],
+    )
+    const row = (chat: ChatRow, subs: ChatRow[] = []) => (
+        <AppLink
+            key={chat.id}
+            className={sidePanelLink + (subs.length ? " pr-8" : "")}
+            href={pilotHere + "?chat=" + chat.id}
+            aria-current={chat.id === id ? "page" : undefined}
+            title={chatTitle(chat.title)}
+            onClick={close}
+        >
+            <span className="grow truncate">
+                {chatTitle(chat.title)}
+                {(filter.sessions || chat.parentId) && (
+                    <small className="block truncate text-muted">
+                        {chat.parentId ? "Sub session" : chat.place}
+                    </small>
+                )}
+            </span>
+            <ChatDot chat={chat} open={chat.id === id} />
+        </AppLink>
     )
     return (
         <SidePanel label="Your chats" open={open} close={close} closeLabel="Close chats">
@@ -80,25 +101,41 @@ export function ChatList({
             <nav aria-label="Chats" className={sidePanelList}>
                 {list.isPending && <LoadingChats />}
                 <ErrorText error={list.error} />
-                {chats.map((row) => (
-                    <AppLink
-                        key={row.id}
-                        className={sidePanelLink}
-                        href={pilotHere + "?chat=" + row.id}
-                        aria-current={row.id === id ? "page" : undefined}
-                        title={chatTitle(row.title)}
-                        onClick={close}
-                    >
-                        <span className={"grow truncate" + (row.parentId ? " pl-4" : "")}>
-                            {chatTitle(row.title)}
-                            {filter.sessions && (
-                                <small className="block truncate text-muted">{row.place}</small>
+                {groups.map(({ chat, subs }) => {
+                    if (!subs.length) return row(chat)
+                    // A group stays open while one of its sub sessions is the chat shown.
+                    const unfold = unfolded.includes(chat.id) || subs.some((sub) => sub.id === id)
+                    return (
+                        <div key={chat.id} className="relative not-last:mb-0.5">
+                            {row(chat, subs)}
+                            <button
+                                className="absolute top-1.5 right-1 rounded-sm p-1 text-muted hover:bg-soft hover:text-foreground"
+                                aria-expanded={unfold}
+                                aria-label={"Sub sessions of " + chatTitle(chat.title)}
+                                onClick={() =>
+                                    setUnfolded(
+                                        unfold
+                                            ? unfolded.filter((one) => one !== chat.id)
+                                            : [...unfolded, chat.id],
+                                    )
+                                }
+                            >
+                                <ChevronRight
+                                    size={14}
+                                    className={
+                                        "transition-transform " + (unfold ? "rotate-90" : "")
+                                    }
+                                />
+                            </button>
+                            {unfold && (
+                                <div className="mt-0.5 ml-3 border-l border-line pl-1">
+                                    {subs.map((sub) => row(sub))}
+                                </div>
                             )}
-                        </span>
-                        <ChatDot chat={row} open={row.id === id} />
-                    </AppLink>
-                ))}
-                {list.data && !chats.length && (
+                        </div>
+                    )
+                })}
+                {list.data && !groups.length && (
                     <p className="px-2 py-3 text-xs text-muted">{emptyText(shown, filter)}</p>
                 )}
             </nav>
@@ -113,11 +150,11 @@ function ChatDot({ chat, open }: { chat: ChatRow; open: boolean }) {
     return <AnswerDot working={working} />
 }
 
-/** Puts each sub session right under its parent, when the parent is listed too. */
-function nested(rows: ChatRow[]) {
+/** Groups each sub session under the session that opened it, when that one is listed too. */
+function grouped(rows: ChatRow[]) {
     const listed = new Set(rows.map((row) => row.id))
     const top = rows.filter((row) => !row.parentId || !listed.has(row.parentId))
-    return top.flatMap((row) => [row, ...rows.filter((sub) => sub.parentId === row.id)])
+    return top.map((chat) => ({ chat, subs: rows.filter((sub) => sub.parentId === chat.id) }))
 }
 
 function emptyText(shown: string, filter: ChatFilter) {

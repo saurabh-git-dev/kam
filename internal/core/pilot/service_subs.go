@@ -146,7 +146,7 @@ func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessi
 	if err != nil {
 		log.Printf("The result of a sub session could not be kept: %v", err)
 	}
-	s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Origin: session.Place, Place: parent.Place,
+	s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
 		Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: answer.Failed, After: true}})
 }
 
@@ -164,7 +164,7 @@ func (s Service) progress(ctx context.Context, session queries.AnsweringSessionR
 				log.Printf("The parent of a sub session could not be read: %v", err)
 				return
 			}
-			s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Origin: session.Place, Place: parent.Place,
+			s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
 				Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: fmt.Sprintf("The sub session “%s” is still working…", session.Title), After: true, Progress: true}})
 		}
 	}

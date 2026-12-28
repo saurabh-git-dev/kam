@@ -209,7 +209,7 @@ func compose(reply inference.Reply, output []json.RawMessage, final *response) (
 		return reply, inference.ErrCutOff
 	}
 	if len(blocks) == 0 || len(reply.Calls) == 0 && strings.TrimSpace(reply.Text) == "" {
-		return reply, inference.ErrCutOff
+		return reply, inference.ErrNothing
 	}
 	reply.Content = inference.Pack(blocks...)
 	return reply, nil

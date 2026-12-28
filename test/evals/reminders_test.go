@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	contract "kam/internal/contracts/assistant"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/reminders"
 	"kam/internal/integrations/all"
@@ -65,7 +66,7 @@ func providers(t *testing.T) assistant.Providers {
 // ask asks Pilot as it is asked in a Slack channel, and answers its other lookups with nothing, for a few rounds.
 func ask(t *testing.T, p assistant.Providers, request string) asked {
 	t.Helper()
-	place := assistant.Elsewhere("Slack") + assistant.ReminderChannels(channels)
+	place := assistant.Elsewhere("Slack", contract.Shows{Buttons: true}) + assistant.ReminderChannels(channels)
 	history := []assistant.Message{assistant.Question(request, time.Date(2027, 1, 11, 9, 0, 0, 0, time.UTC), "Rae Owner", []string{"Kam (KAM)"}, nil, nil, place, nil)}
 	var out asked
 	for range 4 {

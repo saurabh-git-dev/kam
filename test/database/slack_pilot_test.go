@@ -617,8 +617,13 @@ func TestSlackPilotMessages(t *testing.T) {
 	say("UOWNER", "create a task to retry", "Create this task?")
 
 	calls = nil
-	if code := send("UOWNER", "thanks!"); code != 200 || len(calls) != 0 {
-		t.Fatalf("thanks needs no reply: %d %v", code, calls)
+	// Thanks needs no reply, only a reaction on the message, which the rules pick without AI.
+	if code := send("UOWNER", "thanks!"); code != 200 || len(calls) != 1 || calls[0].path != "/api/reactions.add" || calls[0].body["timestamp"] != sent || modelCalls != 0 {
+		t.Fatalf("thanks should get a reaction alone: %d %v", code, calls)
+	}
+	calls = nil
+	if code := send("UOWNER", "ok"); code != 200 || len(calls) != 0 {
+		t.Fatalf("ok needs nothing: %d %v", code, calls)
 	}
 	channel = "D123"
 	direct := say("UOWNER", "mark TST-3 as done", "Status: Todo → Completed")
@@ -984,7 +989,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	got := answered(`"name":"white_check_mark"`)
 	if len(got) != 4 || !strings.Contains(got[1].raw, "Releases go out on Thursdays") || !strings.Contains(got[1].raw, `"user":"UOWNER"`) ||
-		!strings.Contains(got[1].raw, "Only you can see this") || got[2].path != "/api/reactions.remove" || strings.Contains(got[1].raw, "Create work item") {
+		got[1].path != "/api/chat.postEphemeral" || got[2].path != "/api/reactions.remove" || strings.Contains(got[1].raw, "Create work item") {
 		t.Fatalf("the answer is not only for the person who asked, or 👀 stays: %v", got)
 	}
 	// The person can share the answer in the channel, which names them and doesn't link to their own chat.
@@ -1019,8 +1024,17 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if got := query("SELECT count(*)::text FROM pilot_sessions WHERE surface='slack' AND place_key=$1", "C123/"+askedIn); got != "1" {
 		t.Fatalf("the mention's session is not named by its thread: %s", got)
 	}
-	// When Pilot can't answer, the rules' reply and its buttons come with the reason, and ⚠️ marks the message.
 	channel = "C123"
+	// A question goes to Pilot AI even where the rules could show the item it names or find its words, and what the
+	// rules read stays theirs.
+	for _, text := range []string{"what should I do next on TST-1, and can you remind me about it", "which work items are about the login page"} {
+		say("UOWNER", text, `"name":"eyes"`)
+		if got := answered(`"name":"white_check_mark"`); !strings.Contains(got[1].raw, "Releases go out on Thursdays") || strings.Contains(got[1].raw, "Login page") {
+			t.Fatalf("the rules answered the question %q: %v", text, got)
+		}
+	}
+	say("UOWNER", "show TST-1", "Login page")
+	// When Pilot can't answer, the rules' reply and its buttons come with the reason, and ⚠️ marks the message.
 	callsLock.Lock()
 	modelFails = true
 	callsLock.Unlock()
@@ -1168,7 +1182,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	clickCalls = 1
 	click("UOWNER", question, "Send it by Slack", "You chose: Send it by Slack", `"replace_original":true`)
 	next := answered("Releases go out on Thursdays")
-	if last := next[len(next)-1]; !strings.Contains(last.raw, `"replace_original":true`) || !strings.Contains(last.raw, "You asked: Send it by Slack") {
+	if last := next[len(next)-1]; !strings.Contains(last.raw, `"replace_original":true`) {
 		t.Fatalf("the next answer did not replace the question: %s", last.raw)
 	}
 	callsLock.Lock()

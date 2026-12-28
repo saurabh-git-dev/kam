@@ -21,6 +21,10 @@ func (c chatCore) SnoozeRun(ctx context.Context, person uuid.UUID, run int64, ch
 	return until, reminderError(err)
 }
 
+func (c chatCore) Reminder(ctx context.Context, person, reminder uuid.UUID) (chat.Reminder, error) {
+	return c.reminder(c.s.Reminders.Get(ctx, person, reminder))
+}
+
 func (c chatCore) MoveReminder(ctx context.Context, person, reminder uuid.UUID, choice string) (chat.Reminder, error) {
 	return c.reminder(c.s.Reminders.Move(ctx, person, reminder, choice))
 }
@@ -52,7 +56,7 @@ func (c chatCore) reminder(r reminders.Reminder, err error) (chat.Reminder, erro
 	}
 	place, posted := r.Places[c.kind]
 	out := chat.Reminder{ID: r.ID, Title: r.Title, Item: r.Item, Posted: posted, OnlyMe: place.OnlyMe,
-		Schedule: r.ScheduleWords + " (" + strings.ReplaceAll(r.Zone, "_", " ") + ")", Once: r.Schedule.Kind == "once"}
+		Schedule: r.ScheduleWords + " (" + strings.ReplaceAll(r.Zone, "_", " ") + ")", Once: r.Schedule.Kind == "once", Removed: r.DeletedAt.Valid}
 	if r.NextAt.Valid {
 		zone, _ := time.LoadLocation(r.Zone)
 		if zone == nil {

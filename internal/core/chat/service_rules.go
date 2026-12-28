@@ -106,7 +106,7 @@ func toIntent(i chat.Intent) intent.Intent {
 		Changes: intent.Changes{Status: i.Changes.Status, StatusOptions: each(i.Changes.StatusOptions, toStatus), Priority: i.Changes.Priority,
 			Type: i.Changes.Type, Member: i.Changes.Member, Assignee: i.Changes.Assignee, Due: i.Changes.Due},
 		Text: i.Text, Details: i.Details, Type: i.Type, FromThread: i.FromThread, Command: i.Command, Group: i.Group, Project: i.Project,
-		Named: intent.Named(i.Named), Rule: i.Rule}
+		Named: intent.Named(i.Named), Rule: i.Rule, Greeting: i.Greeting}
 }
 
 func fromIntent(i intent.Intent) chat.Intent {
@@ -114,5 +114,5 @@ func fromIntent(i intent.Intent) chat.Intent {
 		Changes: chat.Changes{Status: i.Changes.Status, StatusOptions: each(i.Changes.StatusOptions, fromStatus), Priority: i.Changes.Priority,
 			Type: i.Changes.Type, Member: i.Changes.Member, Assignee: i.Changes.Assignee, Due: i.Changes.Due},
 		Text: i.Text, Details: i.Details, Type: i.Type, FromThread: i.FromThread, Command: i.Command, Group: i.Group, Project: i.Project,
-		Named: chat.Named(i.Named), Rule: i.Rule}
+		Named: chat.Named(i.Named), Rule: i.Rule, Greeting: i.Greeting}
 }

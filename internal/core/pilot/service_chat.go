@@ -84,6 +84,10 @@ type Answer struct {
 	Did func(asked.Action)
 	// Offer hears of the answers Pilot offered the person to choose from.
 	Offer func([]string)
+	// Items hears of the work items the answer is about, where the place shows them.
+	Items func(keys []string, total int)
+	// Greet hears that the answer is only a reaction to a greeting.
+	Greet func(kind string)
 	// Origin is where the question was written, in the words of the provider that handed it over.
 	Origin json.RawMessage
 	// Audience is who the messages of this answer are for: public in the part of a comment's answer that is posted.
@@ -149,6 +153,11 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 				continue
 			}
 		}
+		// After lookups or changes, an answer may end without words: what it did is all there is to show.
+		if errors.Is(err, assistant.ErrNothing) && round > 0 && ctx.Err() == nil {
+			a.Final = strings.TrimSpace(text.said)
+			return "", nil
+		}
 		if err != nil {
 			a.logEarly(ctx, reply, err)
 			if reply.Full && ctx.Err() == nil {
@@ -185,7 +194,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		}
 		seen := map[string]bool{}
 		who := a.Who
-		who.Via, who.Did, who.Offer, who.Session = "pilot", a.Did, a.Offer, a.Chat
+		who.Via, who.Did, who.Offer, who.ShowItems, who.Greet, who.Session = "pilot", a.Did, a.Offer, a.Items, a.Greet, a.Chat
 		who.Refer = func(ctx context.Context, session uuid.UUID, until int64, text string) error {
 			return a.Service.Queries.AddReference(ctx, queries.AddReferenceParams{SessionID: a.Chat, RequestID: a.Asking.Request(), Text: text, Refers: session, Until: until})
 		}

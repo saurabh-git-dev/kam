@@ -48,9 +48,12 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const chat = useQuery({
         ...showChatOptions(workspace, id ?? ""),
         enabled: !!id,
-        // A message that waits is answered without this page, so the chat is read again until it is.
+        // A message that waits is answered without this page, and a sub session's result comes without it too, so
+        // the chat is read again until they are there.
         refetchInterval: ({ state: { data } }) =>
-            data?.working || data?.messages.some((entry) => entry.waiting) ? 3000 : false,
+            data?.working || data?.subWorking || data?.messages.some((entry) => entry.waiting)
+                ? 3000
+                : false,
     })
     // Loading the chat marked it as seen, which the list shows once it is read again.
     const { isFetchedAfterMount: opened } = chat
@@ -202,6 +205,8 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         entries,
         waiting,
         wait,
+        /** A sub session of the chat still works, and its result will be added here. */
+        subWorking: !!chat.data?.subWorking && !answer && !working,
         visible: current === undefined ? entries : entries.slice(0, current + 1),
         /** The live answer's question, when the saved chat does not have it yet. */
         asking: current === undefined ? answer?.question : undefined,

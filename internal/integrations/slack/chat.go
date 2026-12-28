@@ -56,6 +56,8 @@ type pilotReply struct {
 	Ask string
 	// People are the Slack members the message named, by name, for a reminder that mentions them.
 	People map[string]string
+	// React is a reaction, by name, that answers a message that is only a greeting, in place of a reply.
+	React string
 }
 
 // NewPilotChat sends every read through the transaction too, so one message never needs a second connection.
@@ -155,7 +157,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	}
 	switch intent.Action {
 	case point.ActionIgnore:
-		return pilotReply{}, nil
+		return pilotReply{React: greetingReaction(intent.Greeting)}, nil
 	case point.ActionHelp:
 		commands, err := readCommands(ctx, chat.q())
 		return pilotReply{Text: pilotHelp(commands.Current)}, err
@@ -166,12 +168,13 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 		if err != nil {
 			return pilotReply{}, err
 		}
-		return chat.find(ctx, search)
+		reply, err := chat.find(ctx, search)
+		return chat.orAnswer(ctx, intent, reply, message, err)
 	case point.ActionCreate, point.ActionReport:
 		return chat.offerCreate(ctx, intent, projects)
 	}
 	if len(intent.Items) > 1 {
-		return chat.chooseItem(intent, items), nil
+		return chat.orAnswer(ctx, intent, chat.chooseItem(intent, items), message, nil)
 	}
 	if len(intent.Items) == 0 {
 		return chat.unsureOrAsk(ctx, intent.Text, missing)
@@ -180,7 +183,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	item := items[key]
 	if intent.Action == point.ActionShow {
 		text, blocks, err := chat.Lookup(ctx, chat.Account.TeamID, chat.Account.SlackUserID, key)
-		return pilotReply{Text: text, Blocks: blocks}, err
+		return chat.orAnswer(ctx, intent, pilotReply{Text: text, Blocks: blocks}, message, err)
 	}
 	if !item.CanEdit {
 		return chat.itemReply("You can view "+key+", but you don't have permission to change it.", key, item, Button("pilot_details", key, "Details")), nil
@@ -856,6 +859,15 @@ func (chat PilotChat) chooseItem(intent point.Intent, items map[string]point.Ite
 		reply.Blocks = append(reply.Blocks, chat.itemRow(key, item.ID, item.Title, icon.Prefixed(item.StateIcon, item.State)), chat.buttons(buttons...))
 	}
 	return reply
+}
+
+// orAnswer hands a question or a wish for a summary to Pilot AI: the rules can only search for its words or show the
+// item it names, which is the reply here, shown when Pilot can't answer. Anything else the rules read stays theirs.
+func (chat PilotChat) orAnswer(ctx context.Context, intent point.Intent, reply pilotReply, message string, err error) (pilotReply, error) {
+	if err != nil || !intent.Asks() {
+		return reply, err
+	}
+	return chat.askNaming(ctx, reply, message)
 }
 
 // unsureOrAsk hands a message the rules can't read to Pilot AI when AI is on in this kam. The person asked the bot

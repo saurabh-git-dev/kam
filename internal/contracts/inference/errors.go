@@ -15,6 +15,9 @@ var (
 	ErrDeclined = errors.New("the model declined to answer")
 	ErrCutOff   = errors.New("the answer was cut off")
 	ErrModel    = errors.New("the provider does not have this model")
+	// ErrNothing is a reply that finished without text or a call. It is cut off to all but a caller that already has
+	// what the model did in earlier replies, such as an answer that is only its changes.
+	ErrNothing = fmt.Errorf("%w: the model wrote nothing", ErrCutOff)
 )
 
 // APIError is an answer of a provider that says no. Its text goes neither to people nor to the log.

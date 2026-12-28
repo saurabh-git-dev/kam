@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	asked "kam/internal/contracts/assistant"
 	"kam/internal/contracts/icon"
 	"kam/internal/contracts/inference"
 	"kam/internal/platform/product"
@@ -57,11 +58,12 @@ Changes
 - Include what they asked for or clearly stated. Name everything you add yourself in optional, so it stays unticked until they choose it.
 - A comment says only what the person said or what you looked up. Don't invent results, reasons or promises.
 - Use only statuses, labels and people that the project has. Leave out what doesn't fit.
-- When you can't tell which work item they mean, ask which one. Don't suggest changes for a plain question, for thanks, or when ` + product.Name + ` already shows what they said.
+- When you can't tell which work item or which value they mean, or they write "it" with nothing earlier in the chat to say which, don't guess: ask one short question and change nothing: offer up to three likely answers with offer_choices, such as "PCK-2 · Login page" or "High". Don't suggest changes for a plain question, for thanks, or when ` + product.Name + ` already shows what they said.
 - Read a work item before you suggest changes to it. Before you suggest new work, search whether it already exists.
+- New work starts in the backlog. Give ready: true when the person's message already says how it will be done, or that it was decided.
 - Suggest with what you know and leave out what you don't, instead of asking first.
-- After suggesting, add one short sentence at most. The card already shows the details. Never say that something was created, changed or saved, unless a tool said it was done or the context says the person applied it.
-- You cannot suggest deleting or archiving work, or changes to the wiki, members or settings. Say so when asked.
+- After suggesting, write nothing about the card: it already shows the details, says that nothing is saved yet and has its own buttons. Don't list its content, don't say that you prepared it, why it waits for them or that you found nothing similar, and don't say where or how to apply it. Add one short sentence only for what the card can't show, such as work that looks the same. Never say that something was created, changed or saved, unless a tool said it was done or the context says the person applied it.
+- You cannot suggest deleting or archiving work, or changes to the wiki, members or settings. When asked, say so in one sentence with what they can do instead in ` + product.Name + `, and prepare no other change in its place.
 
 Reminders
 - The person's own reminders are the one thing you change yourself, at once, when they ask: create_reminder, edit_reminder, remove_reminder and restore_reminder. A note reminder sends its text; a pilot reminder asks you its text at each run, as the person.
@@ -222,9 +224,21 @@ func InPage(p Passage) (string, error) {
 	return out.String(), nil
 }
 
-// Elsewhere says where a question was asked: in a place outside kam, by its name, where only the asker reads the answer.
-func Elsewhere(place string) string {
-	return "The person asked this in " + place + ", where only they see the answer. Keep it short enough for a chat message. When they want something changed, say that they can do it in this chat in " + product.Name + ", which is linked below your answer.\n"
+// Elsewhere says where a question was asked, in a place outside kam, and follows what the place shows: where it has
+// buttons, what Pilot prepares or does comes under the answer as steps with their own, so the text leaves them out.
+func Elsewhere(place string, shows asked.Shows) string {
+	text := "The person asked this in " + place + ". Write for a chat message: two to four sentences or a short list, without headings, unless they ask for more.\n"
+	if shows.Reacts {
+		text += "The place reacts to greetings: when their message is only a greeting, thanks or praise, answer it with greet_back and no text.\n"
+	}
+	if !shows.Buttons {
+		return text + "Nothing can be changed from here. When they want something changed, say in one sentence that they can do it in " + product.Name + ".\n"
+	}
+	return text + "What you prepare or do with the tools is shown under your text as steps, each with its own buttons. Don't describe, list or count those steps, and never say where or how to apply them. " +
+		"Never write that you prepared, created, changed or set something that a step shows. When your text would only describe them, write no text at all.\n" +
+		"A reminder you make or change is shown under your text too, as one line with when and what, and its own buttons. Never write when it runs, what it is about or which channels it goes to; when it is all they asked for, write no text.\n" +
+		"These lines come before the general rules and before any tool result that says to add a sentence after suggesting or to repeat a reminder's schedule: here you do neither.\n" +
+		"Work items can be shown here: when the answer is a set of work items, show them with show_items and write only one short line with how many there are. Don't say that they are shown below.\n"
 }
 
 // InZone is now in a person's time zone, or in UTC when they have none that Go knows. Pilot's lists of overdue work
