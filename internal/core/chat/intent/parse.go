@@ -348,13 +348,17 @@ var greetings = []struct {
 }{
 	{"thanks", regexp.MustCompile(`^(?:thanks?|thank you|thx|ty|cheers)\b`)},
 	{"morning", regexp.MustCompile(`^good morning\b`)},
-	{"hello", regexp.MustCompile(`^(?:hi|hello|hey|good (?:afternoon|evening))\b`)},
+	{"afternoon", regexp.MustCompile(`^good afternoon\b`)},
+	{"evening", regexp.MustCompile(`^good evening\b`)},
+	{"night", regexp.MustCompile(`^(?:good ?night|gn|sweet dreams)\b`)},
+	{"bye", regexp.MustCompile(`^(?:bye|goodbye|good bye|see (?:you|ya)|cya|ttyl|later|take care|have a (?:good|nice|great) (?:day|evening|night|weekend|one))\b`)},
+	{"hello", regexp.MustCompile(`^(?:hi|hello|hey|howdy|yo)\b`)},
 	{"praise", regexp.MustCompile(`^(?:cool|nice|great|awesome|perfect|well done|good (?:job|work|bot))\b`)},
 }
 
 // greetingOnly is a message that is nothing but greetings, thanks or praise, with emoji at most.
-var greetingOnly = rule(`(?:(?:thanks?|thank you|thx|ty|cheers|hi|hello|hey|good (?:morning|afternoon|evening|job|work|bot)|nice|great|awesome|perfect|well done)` +
-	`(?: (?:so much|a lot|all|everyone|team|folks|there|pilot|again|bot|very much|work|one))*` +
+var greetingOnly = rule(`(?:(?:thanks?|thank you|thx|ty|cheers|hi|hello|hey|howdy|yo|good (?:morning|afternoon|evening|job|work|bot)|good ?night|gn|sweet dreams|bye|goodbye|good bye|see (?:you|ya)|cya|ttyl|later|take care|have a (?:good|nice|great) (?:day|evening|night|weekend|one)|nice|great|awesome|perfect|well done)` +
+	`(?: (?:so much|a lot|all|everyone|team|folks|there|pilot|again|bot|very much|work|one|later|soon|tomorrow|for now))*` +
 	`(?:[\s,.!]+(?:that|this) (?:helps|helped|is helpful|was helpful)|[\s,.!]+(?:much )?appreciated)?` +
 	`(?:[\s,.!?]+|:[a-z0-9_+'-]+:|[\x{2190}-\x{2BFF}\x{FE0F}\x{1F000}-\x{1FAFF}])*)+`)
 

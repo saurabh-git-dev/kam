@@ -7,8 +7,8 @@ import (
 
 // greetBack lets Pilot answer a message that is only a greeting, thanks or praise with a reaction on it, which the
 // place picks, instead of words.
-var greetBack = Tool{Name: "greet_back", Description: "Only where the context says the place reacts to greetings. When the person's message is only a greeting, thanks or praise, with nothing to answer, look up or do, answer it with a reaction on their message: call this and write no text.",
-	Properties: map[string]any{"kind": choice("What the message is", "thanks", "hello", "morning", "praise")},
+var greetBack = Tool{Name: "greet_back", Description: "Only where the context says the place reacts to greetings. When the person's message is only a greeting, a goodbye, thanks or praise, with nothing to answer, look up or do, answer it with a reaction on their message: call this and write no text.",
+	Properties: map[string]any{"kind": choice("What the message is: night is a good night, bye is a goodbye or see you later", "thanks", "hello", "morning", "afternoon", "evening", "night", "bye", "praise")},
 	Required:   []string{"kind"}, run: greet}
 
 func greet(_ context.Context, _ Tools, who Caller, raw json.RawMessage) (string, error) {

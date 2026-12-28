@@ -11,10 +11,14 @@ import (
 
 // A message that is only a greeting or thanks gets a reaction, picked by chance from a few that fit its kind.
 var greetingReactions = map[string][]string{
-	"thanks":  {"raised_hands", "pray", "+1", "blush"},
-	"hello":   {"wave", "slightly_smiling_face"},
-	"morning": {"sunny", "wave"},
-	"praise":  {"tada", "+1"},
+	"thanks":    {"raised_hands", "pray", "+1", "blush"},
+	"hello":     {"wave", "slightly_smiling_face"},
+	"morning":   {"sunny", "wave"},
+	"afternoon": {"sun_with_face", "wave"},
+	"evening":   {"city_sunset", "wave"},
+	"night":     {"crescent_moon", "sleeping"},
+	"bye":       {"wave", "v"},
+	"praise":    {"tada", "+1"},
 }
 
 // greetingReaction is a reaction for a kind of greeting, or "" for none.

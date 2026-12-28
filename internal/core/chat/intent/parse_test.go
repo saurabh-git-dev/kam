@@ -444,7 +444,7 @@ func TestMatchNamedClose(t *testing.T) {
 
 // A message that is only a greeting says its kind, which a chat service answers with a reaction; other chatter none.
 func TestGreetings(t *testing.T) {
-	for message, want := range map[string]string{"Thanks, that helps.": "thanks", "Thanks 🙏": "thanks", "good evening team": "hello", "Thanks!": "thanks", "thank you so much": "thanks", "hi": "hello",
+	for message, want := range map[string]string{"Thanks, that helps.": "thanks", "Thanks 🙏": "thanks", "good evening team": "evening", "Good afternoon": "afternoon", "good night": "night", "bye": "bye", "see you tomorrow": "bye", "have a nice weekend": "bye", "later we should set ATL-42 to done": "", "Thanks!": "thanks", "thank you so much": "thanks", "hi": "hello",
 		"Hello everyone": "hello", "good morning": "morning", "Great work": "praise", "nice work": "praise", "well done": "praise", "ok": "", "👍": "",
 		"thanks, now set ATL-42 to done": ""} {
 		if got := Parse(message, Context{Service: "Slack"}); got.Greeting != want {
