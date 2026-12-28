@@ -22,11 +22,16 @@ COPY ui/packages/components/package.json ./packages/components/
 COPY ui/packages/api/package.json ui/packages/api/openapitools.json ./packages/api/
 RUN pnpm install --frozen-lockfile
 # The generator's jar, which its wrapper looks for in the storageDir of openapitools.json. The wrapper fetches it once
-# and does not try again, so it is fetched here with retries, as in CI.
+# and does not try again, and Maven Central often refuses a build runner (429), so Google's copy of it is asked first,
+# as in CI.
 RUN version="$(node -p "require('./packages/api/openapitools.json')['generator-cli'].version")" \
-    && mkdir -p /root/.cache/openapi-generator \
-    && curl -fsSL --retry 5 --retry-all-errors -o "/root/.cache/openapi-generator/$version.jar" \
-        "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar"
+    && jar="/root/.cache/openapi-generator/$version.jar" \
+    && path="org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar" \
+    && mkdir -p "$(dirname "$jar")" \
+    && for base in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do \
+        curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$jar" "$base/$path" && break; \
+    done \
+    && [ -s "$jar" ]
 COPY ui/ ./
 COPY --from=go /openapi.json /src/docs/openapi.json
 RUN node packages/api/scripts/generate.mjs --without-go
