@@ -107,8 +107,8 @@ type pilotPlace struct {
 
 // askPilotAI answers a mention the rules could not read. While Pilot works, 👀 is on the person's message, and ✅ or
 // ⚠️ when it is done. A direct message also says it is looking into it, and that message becomes the answer. When
-// Pilot can't answer, the rules' own reply and its buttons come with the reason.
-func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, at pilotPlace, fallback pilotReply) {
+// Pilot can't start, the rules answer after all, under the reason; when it fails later, their buttons come with it.
+func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, at pilotPlace, fallback pilotReply, byRules func(context.Context) (pilotReply, error)) {
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)
 	if err != nil || !person.MayAsk {
 		if err := at.post(ctx, token, fallback.Text, fallback.Blocks); err != nil {
@@ -137,7 +137,18 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 			log.Printf("Pilot AI could not start an answer to a Slack mention: %v", err)
 			refusal.Message = product.Name + " is unavailable. Try again shortly."
 		}
-		if err := at.answer(ctx, token, support.H{"text": refusal.Message}, true, from); err != nil {
+		// Pilot never started, so nothing was done: the rules read the message, and their answer follows the reason.
+		message := support.H{"text": refusal.Message}
+		if reply, err := byRules(ctx); err != nil {
+			log.Printf("The Slack bot's rules could not answer after Pilot AI: %v", err)
+		} else if reply.Text != "" {
+			from.Fallback = nil
+			message["blocks"] = append([]support.H{pilotText(reply.Text)}, reply.Blocks...)
+			if len(reply.Blocks) > 0 {
+				message["blocks"] = reply.Blocks
+			}
+		}
+		if err := at.answer(ctx, token, message, true, from); err != nil {
 			log.Printf("The Slack bot could not say why Pilot AI did not answer: %v", err)
 		}
 		return

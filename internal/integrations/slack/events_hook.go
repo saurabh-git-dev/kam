@@ -153,7 +153,22 @@ func (h handlers) Events(c *gin.Context) {
 		if MessageTS.MatchString(event.Thread) {
 			at.Thread = event.Thread
 		}
-		h.askPilotAI(ctx, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User}, string(token), at, reply)
+		// The rules answer after all when Pilot can't start, in a change of their own: this one is committed.
+		byRules := func(ctx context.Context) (pilotReply, error) {
+			tx, err := h.BeginChange(ctx)
+			if err != nil {
+				return pilotReply{}, err
+			}
+			defer tx.Rollback(context.WithoutCancel(ctx))
+			rules := chat.RulesOnly()
+			rules.tx = tx
+			reply, err := rules.Reply(ctx, plainText(event.Text, bot), direct)
+			if err != nil {
+				return pilotReply{}, err
+			}
+			return reply, tx.Commit(ctx)
+		}
+		h.askPilotAI(ctx, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User}, string(token), at, reply, byRules)
 		c.Status(http.StatusOK)
 		return
 	}

@@ -44,6 +44,8 @@ type PilotChat struct {
 	Bot     string       // The bot's own Slack member ID.
 	Until   string       // When the message being answered was sent.
 	Files   []string     // Slack files sent with that message.
+	// rulesOnly keeps the message from Pilot AI, which was asked first and could not start.
+	rulesOnly bool
 }
 
 // pilotReply is private to the sender. A saved reply confirms work that must be committed first.
@@ -58,6 +60,12 @@ type pilotReply struct {
 	People map[string]string
 	// React is a reaction, by name, that answers a message that is only a greeting, in place of a reply.
 	React string
+}
+
+// RulesOnly answers by the rules alone, for a message Pilot AI was asked first and could not start on.
+func (chat PilotChat) RulesOnly() PilotChat {
+	chat.rulesOnly = true
+	return chat
 }
 
 // NewPilotChat sends every read through the transaction too, so one message never needs a second connection.
@@ -163,27 +171,39 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 		return pilotReply{Text: pilotHelp(commands.Current)}, err
 	case point.ActionSecret:
 		return pilotReply{Text: "That message looks like it contains a password or key, so I didn't save it. Remove it and try again."}, nil
+	}
+	// Pilot AI reads the message first when it is on: the rules guess from a few words, and a wrong guess saves the
+	// wrong thing. They answer only when Pilot is off or could not start.
+	if !chat.rulesOnly {
+		unsure, err := chat.unsure(ctx, message, nil)
+		if err != nil {
+			return pilotReply{}, err
+		}
+		if reply, err := chat.askNaming(ctx, unsure, message); err != nil || reply.Ask != "" {
+			return reply, err
+		}
+	}
+	switch intent.Action {
 	case point.ActionFind:
 		search, err := chat.namePeople(ctx, intent.Text)
 		if err != nil {
 			return pilotReply{}, err
 		}
-		reply, err := chat.find(ctx, search)
-		return chat.orAnswer(ctx, intent, reply, message, err)
+		return chat.find(ctx, search)
 	case point.ActionCreate, point.ActionReport:
 		return chat.offerCreate(ctx, intent, projects)
 	}
 	if len(intent.Items) > 1 {
-		return chat.orAnswer(ctx, intent, chat.chooseItem(intent, items), message, nil)
+		return chat.chooseItem(intent, items), nil
 	}
 	if len(intent.Items) == 0 {
-		return chat.unsureOrAsk(ctx, intent.Text, missing)
+		return chat.unsure(ctx, intent.Text, missing)
 	}
 	key := intent.Items[0]
 	item := items[key]
 	if intent.Action == point.ActionShow {
 		text, blocks, err := chat.Lookup(ctx, chat.Account.TeamID, chat.Account.SlackUserID, key)
-		return chat.orAnswer(ctx, intent, pilotReply{Text: text, Blocks: blocks}, message, err)
+		return pilotReply{Text: text, Blocks: blocks}, err
 	}
 	if !item.CanEdit {
 		return chat.itemReply("You can view "+key+", but you don't have permission to change it.", key, item, Button("pilot_details", key, "Details")), nil
@@ -202,10 +222,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	case point.ActionLink:
 		return chat.offerLink(key, item), nil
 	}
-	// The rules don't read what is asked of the item, such as a reminder about it: Pilot does, and this is shown only
-	// when it can't answer.
-	unsure := chat.itemReply("I'm not sure what to do with "+key+". Nothing was changed.", key, item, chat.itemButtons(key, intent.Text)...)
-	return chat.askNaming(ctx, unsure, message)
+	return chat.itemReply("I'm not sure what to do with "+key+". Nothing was changed.", key, item, chat.itemButtons(key, intent.Text)...), nil
 }
 
 // nameNumber turns "234" or "#234" into the key of the most recently changed item with that number in the projects
@@ -861,27 +878,7 @@ func (chat PilotChat) chooseItem(intent point.Intent, items map[string]point.Ite
 	return reply
 }
 
-// orAnswer hands a question or a wish for a summary to Pilot AI: the rules can only search for its words or show the
-// item it names, which is the reply here, shown when Pilot can't answer. Anything else the rules read stays theirs.
-func (chat PilotChat) orAnswer(ctx context.Context, intent point.Intent, reply pilotReply, message string, err error) (pilotReply, error) {
-	if err != nil || !intent.Asks() {
-		return reply, err
-	}
-	return chat.askNaming(ctx, reply, message)
-}
-
-// unsureOrAsk hands a message the rules can't read to Pilot AI when AI is on in this kam. The person asked the bot
-// by mentioning it, so this is an answer they asked for. Short messages and keys that weren't found stay
-// with the plain reply: they are typos more often than questions.
-func (chat PilotChat) unsureOrAsk(ctx context.Context, message string, missing []string) (pilotReply, error) {
-	reply, err := chat.unsure(ctx, message, missing)
-	if err != nil || len(missing) > 0 {
-		return reply, err
-	}
-	return chat.askNaming(ctx, reply, message)
-}
-
-// askNaming hands the message to Pilot AI as orAsk does, with the Slack members it mentions by name, so a reminder
+// askNaming hands the message to Pilot AI, with the Slack members it mentions by name, so a reminder
 // posted for them can mention them.
 func (chat PilotChat) askNaming(ctx context.Context, reply pilotReply, message string) (pilotReply, error) {
 	members := slices.DeleteFunc(chat.core.People(message), func(member string) bool { return member == chat.Bot })
@@ -898,8 +895,8 @@ func (chat PilotChat) askNaming(ctx context.Context, reply pilotReply, message s
 	return chat.orAsk(ctx, reply, chat.core.NamePeople(message, plainMarks(names)))
 }
 
-// orAsk hands the message to Pilot AI when AI is on and the message is long enough to be a question rather than a
-// typo. The reply is then shown only when Pilot can't answer, with its buttons.
+// orAsk hands the message to Pilot AI when AI is on and the message is long enough to be a request rather than a
+// typo or a bare key. The reply is then shown only when Pilot can't answer, with its buttons.
 func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message string) (pilotReply, error) {
 	if len(strings.Fields(message)) < 3 {
 		return reply, nil

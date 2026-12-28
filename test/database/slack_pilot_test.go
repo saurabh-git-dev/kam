@@ -1025,12 +1025,13 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("the mention's session is not named by its thread: %s", got)
 	}
 	channel = "C123"
-	// A question goes to Pilot AI even where the rules could show the item it names or find its words, and what the
-	// rules read stays theirs.
-	for _, text := range []string{"what should I do next on TST-1, and can you remind me about it", "which work items are about the login page"} {
+	// Pilot AI is asked first, also where the rules could show the item, find the words, save a comment or offer a
+	// new item: their guess is the answer only when Pilot is off or can't start. A bare key stays theirs.
+	for _, text := range []string{"what should I do next on TST-1, and can you remind me about it", "which work items are about the login page",
+		"TST-1 urgent please, and hand it to someone else", "new bug: the login page shows the wrong logo"} {
 		say("UOWNER", text, `"name":"eyes"`)
 		if got := answered(`"name":"white_check_mark"`); !strings.Contains(got[1].raw, "Releases go out on Thursdays") || strings.Contains(got[1].raw, "Login page") {
-			t.Fatalf("the rules answered the question %q: %v", text, got)
+			t.Fatalf("the rules answered %q: %v", text, got)
 		}
 	}
 	say("UOWNER", "show TST-1", "Login page")
