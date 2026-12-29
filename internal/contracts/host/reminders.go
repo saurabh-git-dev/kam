@@ -1,4 +1,4 @@
-package chat
+package host
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Reminders is what a chat provider does with a person's own reminders, from the buttons under a reminder or under
+// Reminders is what a provider does with a person's own reminders, such as from the buttons under a reminder or under
 // Pilot's answer. Each acts as the person who pressed the button, only on a reminder of theirs: anyone else's is
 // ErrNoReminder, as one that does not exist.
 type Reminders interface {

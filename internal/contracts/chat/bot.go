@@ -56,11 +56,6 @@ type Rules interface {
 	Discuss(request Intent, messages []Message, limit int) Discussion
 }
 
-type Sender struct {
-	ID     uuid.UUID
-	MayAsk bool
-}
-
 type Action string
 
 const (
