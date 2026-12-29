@@ -46,12 +46,19 @@ func TestSlackThreadsMove(t *testing.T) {
 		}
 		return got
 	}
-	if last := query("SELECT owner||'/'||name FROM schema_history ORDER BY seq DESC LIMIT 1"); last != "slack/0004_slack_external_conversations.sql" {
-		t.Fatalf("the last migration is %s", last)
+	// The move starts from before Slack's 0004: what came after it is taken back first.
+	takeBack := func() {
+		t.Helper()
+		for _, name := range []string{"slack/0005_slack_keep_workspace.sql", "core/0053_notification_channel_ready.sql", "slack/0004_slack_external_conversations.sql"} {
+			if last := query("SELECT owner||'/'||name FROM schema_history ORDER BY seq DESC LIMIT 1"); last != name {
+				t.Fatalf("the last migration is %s", last)
+			}
+			if err := migration.Run(ctx, db, true); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
-	if err := migration.Run(ctx, db, true); err != nil {
-		t.Fatal(err)
-	}
+	takeBack()
 
 	owner, sharer, item := uuid.New(), uuid.New(), uuid.New()
 	exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'owner@example.test','Casey'),($2,'sharer@example.test','Jordan')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x", owner, sharer)
@@ -88,9 +95,7 @@ func TestSlackThreadsMove(t *testing.T) {
 		t.Fatal("Slack's tables and trigger are gone")
 	}
 
-	if err := migration.Run(ctx, db, true); err != nil {
-		t.Fatal(err)
-	}
+	takeBack()
 	if got := query(threads); got != before {
 		t.Fatalf("the thread came back as\n%s, want\n%s", got, before)
 	}
