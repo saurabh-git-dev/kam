@@ -6,6 +6,7 @@ export const inputOf = (m: Model): ModelInput => ({
     contextWindow: m.contextWindow ?? undefined,
     maxInputTokens: m.maxInputTokens ?? undefined,
     maxOutputTokens: m.maxOutputTokens ?? undefined,
+    compactAt: m.compactAt ?? undefined,
     effortLevels: m.effortLevels ?? undefined,
     tools: m.tools ?? undefined,
     vision: m.vision ?? undefined,

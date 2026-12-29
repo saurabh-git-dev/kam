@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	asked "kam/internal/contracts/assistant"
+	"kam/internal/core/ai"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/pilot/queries"
 )
@@ -109,6 +110,8 @@ type Answer struct {
 	// Window is the context window of the chat's model, in tokens, when known. Past most of it, the chat before this question is
 	// summarised once while the answer goes on.
 	Window int32
+	// CompactAt is how many tokens the chat may hold on its model before it is summarised, also inside one answer.
+	CompactAt int32
 	// Model is the session's own model, which a sub session of a web chat has.
 	Model *Chosen
 	// Sub is an answer in a sub session, which opens none of its own.
@@ -129,6 +132,9 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 	// Every place starts an answer its own way; what every answer needs is checked here, where all of them pass.
 	if a.Window == 0 {
 		a.Window = cmp.Or(a.Providers.Window, defaultWindow)
+	}
+	if a.CompactAt == 0 {
+		a.CompactAt = cmp.Or(a.Providers.CompactAt, ai.CompactAt(nil, &a.Window))
 	}
 	if missing := a.lacks(); len(missing) > 0 {
 		return "", fmt.Errorf("an answer lacks %s", strings.Join(missing, ", "))
@@ -354,7 +360,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			}
 			readFull = read >= mayRead
 		}
-		if float64(reply.Usage.Input+reply.Usage.Output) >= compactAt*float64(a.Window) {
+		if reply.Usage.Input+reply.Usage.Output >= int64(a.CompactAt) {
 			if _, err := a.compact(ctx); err != nil {
 				return "", err
 			}

@@ -20,6 +20,8 @@ const numbers = [
     ["contextWindow", "Context window", "tokens"],
     ["maxInputTokens", "Longest prompt", "tokens"],
     ["maxOutputTokens", "Longest answer", "tokens"],
+    // Empty is 60% of the window, at most 200,000.
+    ["compactAt", "Summarise a chat at", "tokens"],
     ["inputPrice", "Input price", "$ per million"],
     ["outputPrice", "Output price", "$ per million"],
     ["cacheReadPrice", "Cache read price", "$ per million"],

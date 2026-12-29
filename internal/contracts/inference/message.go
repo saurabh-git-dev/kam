@@ -58,6 +58,9 @@ type ModelInfo struct {
 	ContextWindow   *int32 `json:"contextWindow,omitempty"`
 	MaxInputTokens  *int32 `json:"maxInputTokens,omitempty"`
 	MaxOutputTokens *int32 `json:"maxOutputTokens,omitempty"`
+	// CompactAt is how many tokens a conversation on the model may hold before it is worth summarising: below a
+	// step in its price, and no more than is worth reading again with every question.
+	CompactAt *int32 `json:"compactAt,omitempty"`
 	// EffortLevels is nil when not known and empty when the model has none.
 	EffortLevels    []string    `json:"effortLevels,omitempty"`
 	Tools           *bool       `json:"tools,omitempty"`

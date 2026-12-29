@@ -68,6 +68,7 @@ erDiagram
 | origin | text |  | 'manual'::text |
 | updated_at | timestamp with time zone |  | now() |
 | builtin_tools | jsonb | yes |  |
+| compact_at | integer | yes |  |
 
 - CHECK (((length(model) >= 1) AND (length(model) <= 200)))
 - CHECK ((length(name) <= 200))

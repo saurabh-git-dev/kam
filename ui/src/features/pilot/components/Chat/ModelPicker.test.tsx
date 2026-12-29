@@ -73,10 +73,12 @@ describe("the model of a chat", () => {
     })
 
     it("shows how full the chat is, and where it was summarised", () => {
-        render(<ContextMeter used={700} estimated={false} window={1000} />)
-        expect(
-            screen.getByRole("meter", { name: "Context used" }).getAttribute("aria-valuenow"),
-        ).toBe("70")
+        render(<ContextMeter used={700} estimated={false} window={1000} compactAt={600} />)
+        const meter = screen.getByRole("meter", { name: "Context used" })
+        expect(meter.getAttribute("aria-valuenow")).toBe("70")
+        // It says where the model has the chat summarised, and shows that the chat is past it.
+        expect(meter.getAttribute("aria-valuetext")).toContain("Summarised at 600")
+        expect(meter.querySelector(".stroke-amber-500")).toBeTruthy()
 
         render(
             <QueryClientProvider client={new QueryClient()}>

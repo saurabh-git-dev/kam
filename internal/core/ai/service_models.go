@@ -49,6 +49,12 @@ func (s Service) FillRegistry(ctx context.Context) error {
 		}
 		// Models saved before kam knew built-in tools learn them from the defaults of the same name.
 		for _, m := range one.Impl.Defaults() {
+			// The same for where a chat is summarised. One an admin emptied gets the default back at the next start.
+			if m.CompactAt != nil {
+				if err := s.Queries.FillAIModelCompactAt(ctx, queries.FillAIModelCompactAtParams{Provider: one.Kind, Model: m.ID, CompactAt: *m.CompactAt}); err != nil {
+					return err
+				}
+			}
 			if m.BuiltinTools == nil {
 				continue
 			}
@@ -85,7 +91,7 @@ func addParams(kind string, m inference.ModelInfo, origin string) queries.AddAIM
 	return queries.AddAIModelParams{Provider: kind, Model: m.ID, Name: m.Name, ContextWindow: m.ContextWindow, MaxInputTokens: m.MaxInputTokens,
 		MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Vision: m.Vision, InputPrice: m.InputPrice,
 		OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice, PriceTiers: tiers(m.PriceTiers), Origin: origin,
-		BuiltinTools: builtinTools(m.BuiltinTools)}
+		BuiltinTools: builtinTools(m.BuiltinTools), CompactAt: m.CompactAt}
 }
 
 // builtinTools keeps "not known" apart from "none", as efforts does.
@@ -136,5 +142,5 @@ func Change(ctx context.Context, q *queries.Queries, kind string, id uuid.UUID, 
 	return q.ChangeAIModel(ctx, queries.ChangeAIModelParams{ID: id, Provider: kind, Name: m.Name, ContextWindow: m.ContextWindow,
 		MaxInputTokens: m.MaxInputTokens, MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Vision: m.Vision,
 		InputPrice: m.InputPrice, OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice,
-		PriceTiers: tiers(m.PriceTiers), BuiltinTools: builtinTools(m.BuiltinTools), Enabled: enabled && Priced(m)})
+		PriceTiers: tiers(m.PriceTiers), BuiltinTools: builtinTools(m.BuiltinTools), CompactAt: m.CompactAt, Enabled: enabled && Priced(m)})
 }

@@ -1,21 +1,23 @@
 import { Button } from "@kam/ui"
 import { tokens } from "../../../settings/components/PilotSettings/providers"
 
-/** How much of the model's window the chat fills. Over `offer` of it after a change of model, compacting is offered. */
-export const offerAt = 0.7
-
+/** How much of the model's window the chat fills. It turns amber where the model has the chat summarised. */
 export function ContextMeter({
     used,
     estimated,
     window,
+    compactAt,
 }: {
     used: number
     estimated: boolean
     window: number | null | undefined
+    compactAt?: number
 }) {
     if (!used || !window) return null
     const part = Math.min(used / window, 1)
-    const words = `${estimated ? "About " : ""}${tokens(used)} of ${tokens(window)} in this chat`
+    const words =
+        `${estimated ? "About " : ""}${tokens(used)} of ${tokens(window)} in this chat` +
+        (compactAt ? `. Summarised at ${tokens(compactAt)}` : "")
     return (
         <span
             role="meter"
@@ -36,7 +38,9 @@ export function ContextMeter({
                     fill="none"
                     strokeWidth="3"
                     strokeDasharray={`${part * 50.27} 50.27`}
-                    className={part >= 0.6 ? "stroke-amber-500" : "stroke-primary"}
+                    className={
+                        compactAt && used >= compactAt ? "stroke-amber-500" : "stroke-primary"
+                    }
                 />
             </svg>
             {part > 0 && part < 0.01 ? "<1" : Math.round(part * 100)}%
@@ -44,7 +48,7 @@ export function ContextMeter({
     )
 }
 
-/** Shown when the chat is near or over the window of the model picked for it. */
+/** Shown when the chat is over the window of the model picked for it, or over where that model summarises. */
 export function CompactOffer({
     over,
     busy,

@@ -8,19 +8,21 @@ import type { PilotComposer } from "../../hooks/usePilotComposer"
 import { TipButton } from "../../TipButton"
 import { NoWebNote, switchedOn, WebButton } from "./ChatWeb"
 import { AttachButton, PickedFiles } from "./ComposerFiles"
-import { CompactOffer, ContextMeter, offerAt } from "./ContextMeter"
+import { CompactOffer, ContextMeter } from "./ContextMeter"
 import { ModelPicker } from "./ModelPicker"
 import { Scope } from "./Scope"
 import { columnClass } from "./Thread"
 
-/** How full the chat is for the picked model: near its window, or over it. */
+/** How full the chat is for the picked model: past where that model summarises a chat, or over its window. */
 export function fill(chat: PilotChat) {
     const used = chat.chat.data?.contextTokens ?? 0
     const window = chat.chosen.model?.contextWindow
+    const compactAt = chat.chosen.model?.compactAt ?? 0
     return {
         used,
         window,
-        near: !!window && used > offerAt * window,
+        compactAt,
+        near: compactAt > 0 && used >= compactAt,
         over: !!window && used > window,
     }
 }
@@ -194,6 +196,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                             used={fill(chat).used}
                             estimated={!!chat.chat.data?.contextEstimated}
                             window={fill(chat).window}
+                            compactAt={fill(chat).compactAt}
                         />
                         <ModelPicker
                             models={chat.ai.data?.models ?? []}

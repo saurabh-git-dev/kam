@@ -52,6 +52,9 @@ func (s Handlers) input(c *gin.Context, adding bool) (in ModelInput, ok bool) {
 	if adding && (in.Model == "" || strings.ContainsFunc(in.Model, func(r rune) bool { return r <= 32 || r > 126 })) {
 		problems = append(problems, base.FieldError{Pointer: "#/model", Detail: "Use the name the provider knows the model by, without spaces."})
 	}
+	if in.CompactAt != nil && in.ContextWindow != nil && *in.CompactAt > *in.ContextWindow {
+		problems = append(problems, base.FieldError{Pointer: "#/compactAt", Detail: "A chat cannot hold more than the model's context window."})
+	}
 	if in.Enabled && !Priced(in.info()) {
 		problems = append(problems, base.FieldError{Pointer: "#/enabled", Detail: noPrice})
 	}

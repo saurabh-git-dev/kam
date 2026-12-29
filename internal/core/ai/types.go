@@ -19,6 +19,7 @@ type Model struct {
 	ContextWindow   *int32                `json:"contextWindow" nullable:"true"`
 	MaxInputTokens  *int32                `json:"maxInputTokens" nullable:"true"`
 	MaxOutputTokens *int32                `json:"maxOutputTokens" nullable:"true"`
+	CompactAt       *int32                `json:"compactAt" nullable:"true" doc:"Tokens a chat on it may hold before it is summarised. Null uses 60% of the window, at most 200,000."`
 	EffortLevels    []string              `json:"effortLevels" nullable:"true" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Null when not known, empty when the model has none."`
 	Tools           *bool                 `json:"tools" nullable:"true"`
 	Vision          *bool                 `json:"vision" nullable:"true"`
@@ -39,6 +40,7 @@ type ModelInput struct {
 	ContextWindow   *int32                `json:"contextWindow,omitempty" check:"min=1,max=100000000"`
 	MaxInputTokens  *int32                `json:"maxInputTokens,omitempty" check:"min=1,max=100000000"`
 	MaxOutputTokens *int32                `json:"maxOutputTokens,omitempty" check:"min=1,max=100000000"`
+	CompactAt       *int32                `json:"compactAt,omitempty" check:"min=1000,max=100000000" doc:"No more than the context window."`
 	EffortLevels    []string              `json:"effortLevels,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" check:"max=7"`
 	Tools           *bool                 `json:"tools,omitempty"`
 	Vision          *bool                 `json:"vision,omitempty"`
@@ -80,7 +82,7 @@ func readBuiltins(raw []byte) []BuiltinTool {
 
 func (in ModelInput) info() inference.ModelInfo {
 	return inference.ModelInfo{ID: in.Model, Name: in.Name, ContextWindow: in.ContextWindow, MaxInputTokens: in.MaxInputTokens,
-		MaxOutputTokens: in.MaxOutputTokens, EffortLevels: in.EffortLevels, Tools: in.Tools, Vision: in.Vision, InputPrice: in.InputPrice,
+		MaxOutputTokens: in.MaxOutputTokens, CompactAt: in.CompactAt, EffortLevels: in.EffortLevels, Tools: in.Tools, Vision: in.Vision, InputPrice: in.InputPrice,
 		OutputPrice: in.OutputPrice, CacheReadPrice: in.CacheReadPrice, CacheWritePrice: in.CacheWritePrice, PriceTiers: in.PriceTiers,
 		BuiltinTools: builtins(in.BuiltinTools)}
 }
@@ -95,7 +97,7 @@ type LoadDefaultsAnswer struct {
 
 func modelOf(row queries.AiModel) Model {
 	m := Model{ID: row.ID, Provider: row.Provider, Model: row.Model, Name: row.Name, ContextWindow: row.ContextWindow,
-		MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, Tools: row.Tools, Vision: row.Vision, InputPrice: row.InputPrice,
+		MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, CompactAt: row.CompactAt, Tools: row.Tools, Vision: row.Vision, InputPrice: row.InputPrice,
 		OutputPrice: row.OutputPrice, CacheReadPrice: row.CacheReadPrice, CacheWritePrice: row.CacheWritePrice, PriceTiers: []inference.PriceTier{},
 		Enabled: row.Enabled, Origin: row.Origin, UpdatedAt: row.UpdatedAt}
 	// What is stored was written by kam, so it always reads. No levels at all stay null, which means not known.

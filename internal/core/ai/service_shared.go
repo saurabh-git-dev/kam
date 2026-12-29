@@ -23,11 +23,34 @@ type Available struct {
 	ContextWindow   *int32    `json:"contextWindow" nullable:"true"`
 	MaxInputTokens  *int32    `json:"maxInputTokens" nullable:"true"`
 	MaxOutputTokens *int32    `json:"maxOutputTokens" nullable:"true"`
+	CompactAt       int32     `json:"compactAt" doc:"Tokens a chat on it may hold before it is summarised. 0 when neither it nor the window is known."`
 	EffortLevels    []string  `json:"effortLevels" nullable:"true" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Null when not known, empty when the model has none."`
 	Tools           *bool     `json:"tools" nullable:"true"`
 	Vision          *bool     `json:"vision" nullable:"true"`
 	// Web lists the web tools the provider runs for it, such as web_search. Empty when it has none or they are not known.
 	Web []string `json:"web" enum:"web_search,web_fetch"`
+}
+
+// compactShare and compactMost say where a chat is summarised on a model that has no value of its own: at this share
+// of its window, and no later than this many tokens, since every question reads the whole chat again.
+const (
+	compactShare = 0.6
+	compactMost  = 200_000
+)
+
+// CompactAt is how many tokens a chat on a model may hold before it is summarised: what the model says, held to its
+// window, or the default for its window. 0 when nothing is known.
+func CompactAt(set, window *int32) int32 {
+	known := window != nil && *window > 0
+	switch {
+	case set != nil && *set > 0 && known:
+		return min(*set, *window)
+	case set != nil && *set > 0:
+		return *set
+	case known:
+		return min(int32(compactShare*float64(*window)), compactMost)
+	}
+	return 0
 }
 
 // AvailableModels lists the models that are turned on and that an account which is on may use, of the providers this
@@ -43,7 +66,7 @@ func AvailableModels(ctx context.Context, db queries.DBTX) ([]Available, error) 
 			continue
 		}
 		one := Available{ID: row.ID, Provider: row.Provider, Model: row.Model, Name: row.Name, ContextWindow: row.ContextWindow,
-			MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, Tools: row.Tools, Vision: row.Vision, Web: []string{}}
+			CompactAt: CompactAt(row.CompactAt, row.ContextWindow), MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, Tools: row.Tools, Vision: row.Vision, Web: []string{}}
 		for _, tool := range readBuiltins(row.BuiltinTools) {
 			if tool.Name == inference.WebSearch || tool.Name == inference.WebFetch {
 				one.Web = append(one.Web, tool.Name)

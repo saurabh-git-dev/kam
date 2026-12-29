@@ -16,9 +16,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// compactAt is how full a chat's model window may get before the next question summarises the chat first.
-const compactAt = 0.6
-
 // ChatChoice is a model a chat asks and how hard it thinks there. An empty effort is the model's own.
 type ChatChoice struct {
 	Model  uuid.UUID `json:"model"`
@@ -43,9 +40,10 @@ func (s Service) ChatChoices(ctx context.Context) ([]ai.Available, *ChatChoice, 
 	return available, nil, nil
 }
 
-// Full says whether a chat fills enough of a model's window to be summarised before the next question.
-func Full(used *int32, window *int32) bool {
-	return used != nil && window != nil && *window > 0 && float64(*used) >= compactAt*float64(*window)
+// Full says whether a chat holds as many tokens as its model says a chat may, so that it is summarised before the
+// next question. A model that says nothing is never full.
+func Full(used *int32, compactAt int32) bool {
+	return used != nil && compactAt > 0 && *used >= compactAt
 }
 
 // CompactChat writes a summary that stands for the chat so far: the model reads it in place of the messages before

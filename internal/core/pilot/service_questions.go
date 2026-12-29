@@ -622,7 +622,7 @@ func (s Service) carryOver(ctx context.Context, person, session uuid.UUID) (stri
 		return "", err
 	}
 	models, err := s.TaskModels(ctx, TaskMain)
-	if err != nil || len(models) == 0 || !Full(about.ContextTokens, models[0].ContextWindow) {
+	if err != nil || len(models) == 0 || !Full(about.ContextTokens, models[0].CompactAt) {
 		return "", err
 	}
 	history, _, _, err := s.ChatHistory(ctx, session, person, false, false)

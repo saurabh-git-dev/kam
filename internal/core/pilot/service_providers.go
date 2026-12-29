@@ -78,6 +78,9 @@ func (s Service) providersFor(ctx context.Context, out assistant.Providers, mode
 	if len(models) > 0 && models[0].ContextWindow != nil {
 		out.Window = *models[0].ContextWindow
 	}
+	if len(models) > 0 {
+		out.CompactAt = models[0].CompactAt
+	}
 	for _, model := range models {
 		seats, err := s.AI.Seats(ctx, model.ID)
 		if err != nil {
