@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/icon"
+	"kam/internal/contracts/kit/icon"
 	"kam/internal/contracts/notify"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"

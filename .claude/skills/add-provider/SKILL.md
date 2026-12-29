@@ -22,7 +22,7 @@ Code that talks to the vendor and knows nothing of kam goes in
    only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
    that host's kind in `Accounts`. Notification channels are the point
    `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). An external conversation provider answers all that its
-   service sends, its bot's messages included, reads a message with the rules of `internal/contracts/commands`, asks
+   service sends, its bot's messages included, reads a message with the rules of `internal/contracts/kit/commands`, asks
    `pilot.Core` for Pilot as a service, and the host services of its Plug for the work items, never an area of
    `internal/core`.
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
@@ -91,7 +91,7 @@ in kam:
   events, buttons and forms, each a signed hook), the bot's replies and cards there, the delivery of what core hands it
   (notifications, an item's changes for a linked conversation), and its own background work, such as fetching the
   files people keep, in its jobs. Its store knows whose account a member of the service is.
-- **Reading a message** with the rules of `internal/contracts/commands` (no AI), which it calls itself, with its own
+- **Reading a message** with the rules of `internal/contracts/kit/commands` (no AI), which it calls itself, with its own
   name where the rules name the service, after turning its markup into plain text (`commands.Member` for a mention).
 - **Everything else through core**, with the person of kam: through the host services, whether they are active and
   what they may do, the work items (find, create, change, comment, move), the conversations linked to them

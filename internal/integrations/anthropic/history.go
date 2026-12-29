@@ -7,7 +7,7 @@ import (
 	"errors"
 	"strings"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 // toClaude turns the blocks of a saved message into Claude's. Thinking, web lookups and other blocks go back only when

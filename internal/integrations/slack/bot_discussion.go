@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"kam/internal/contracts/commands"
+	"kam/internal/contracts/kit/commands"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"

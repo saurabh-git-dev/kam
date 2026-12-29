@@ -5,7 +5,7 @@ import (
 
 	shared "kam/internal/core/app/queries"
 
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/core/access"
 	"kam/internal/core/accounts/queries"
 	"kam/internal/core/base"

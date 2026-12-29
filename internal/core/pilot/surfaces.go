@@ -1,6 +1,6 @@
 package pilot
 
-import pilotpoint "kam/internal/contracts/pilot"
+import pilotpoint "kam/internal/contracts/points/pilot"
 
 // Core's own surfaces: the places in kam where people talk with Pilot. A web chat that starts with a search for a cause
 // or a plan is a web chat too. A provider declares any other.

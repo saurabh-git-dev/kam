@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"kam/internal/contracts/icon"
+	"kam/internal/contracts/kit/icon"
 	"kam/internal/core/base"
 	"kam/internal/core/board/queries"
 

@@ -1,7 +1,7 @@
 import type { IconInfoNameEnum } from "@kam/api"
 
 // kam's own icons, drawn on a 24 grid with 2px round strokes. Each name is one of the server's icon table
-// (internal/contracts/icon), so a name without a drawing, or a drawing for a name that is gone, fails the type check.
+// (internal/contracts/kit/icon), so a name without a drawing, or a drawing for a name that is gone, fails the type check.
 // Marks in filled discs are cut out with a mask whose id starts with "kam-"; WorkflowIcon makes each id unique.
 export const drawings: Record<IconInfoNameEnum, string> = {
     circle: '<circle cx="12" cy="12" r="9"/>',

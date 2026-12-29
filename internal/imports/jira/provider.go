@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 	"kam/internal/contracts/provider"
 )
 

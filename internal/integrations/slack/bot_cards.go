@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"kam/internal/contracts/host"
-	"kam/internal/contracts/icon"
+	"kam/internal/contracts/kit/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"

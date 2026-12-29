@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/pilot"
 )
 
 // A plan shows every step with what it does. The steps that wait are ticked checkboxes with one Apply and Dismiss.

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func (g gitea) Look(ctx context.Context, id int64) (string, bool, error) {

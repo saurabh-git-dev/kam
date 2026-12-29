@@ -14,8 +14,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/internal/contracts/icon"
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/kit/icon"
+	"kam/internal/contracts/points/pilot"
 	"kam/internal/core/accounts"
 	"kam/internal/core/board"
 	"kam/internal/core/items"

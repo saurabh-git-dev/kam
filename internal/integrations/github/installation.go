@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-jose/go-jose/v4"

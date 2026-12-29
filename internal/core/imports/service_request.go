@@ -3,7 +3,7 @@ package imports
 import (
 	"strings"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 )
 
 // Request is what the admin typed to start an import. The secrets in it go to the source and nowhere else.

@@ -3,7 +3,7 @@ package settings
 import (
 	"strings"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/core/access"
 	"kam/internal/core/base"
 	"kam/internal/core/settings/queries"

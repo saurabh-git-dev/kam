@@ -17,7 +17,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/core/app"
 	"kam/internal/core/base"
 	"kam/internal/core/middleware"

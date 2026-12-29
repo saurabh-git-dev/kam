@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"

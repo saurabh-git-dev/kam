@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/ai/queries"
 	"kam/internal/core/app"

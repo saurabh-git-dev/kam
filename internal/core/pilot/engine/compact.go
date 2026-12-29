@@ -3,7 +3,7 @@ package engine
 import (
 	"encoding/json"
 	"fmt"
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"strings"
 	"unicode/utf8"
 

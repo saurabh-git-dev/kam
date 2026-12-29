@@ -2,7 +2,7 @@
 package gitlab
 
 import (
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/contracts/provider"
 )
 

@@ -5,7 +5,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	pilotpoint "kam/internal/contracts/pilot"
+	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core/base"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"

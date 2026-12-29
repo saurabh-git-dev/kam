@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 	"kam/internal/platform/product"
 )
 

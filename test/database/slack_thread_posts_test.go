@@ -13,7 +13,7 @@ import (
 	hostq "kam/internal/core/host/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	pilotpoint "kam/internal/contracts/pilot"
+	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core"
 	"kam/internal/core/app"
 	"kam/internal/core/externalconversations"

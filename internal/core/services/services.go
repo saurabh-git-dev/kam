@@ -2,9 +2,9 @@
 package services
 
 import (
-	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/notify"
-	pilotpoint "kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/codehost"
+	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core/access"
 	"kam/internal/core/accounts"
 	"kam/internal/core/accounts/oauth"

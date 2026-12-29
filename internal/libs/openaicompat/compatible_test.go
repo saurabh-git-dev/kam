@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 // service answers each request with the next of the answers, and keeps the limits it was asked for.

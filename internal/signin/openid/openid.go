@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"

@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 
 	"github.com/google/uuid"
 )

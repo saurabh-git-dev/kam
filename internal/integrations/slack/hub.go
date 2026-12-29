@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"kam/internal/contracts/host"
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/pilot"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	"kam/internal/platform/support"

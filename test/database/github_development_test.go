@@ -17,7 +17,7 @@ import (
 
 	"kam/internal/integrations/github"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/core"
 	"kam/internal/core/app"
 	"kam/internal/core/codehosts"

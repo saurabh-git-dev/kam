@@ -1,5 +1,5 @@
 // Package bots is the bots of kam: which there are, which an admin has on, and who hears a mention. What each bot is
-// comes from its description in code (contracts/bot); this area never asks which bot it is.
+// comes from its description in code (contracts/points/bot); this area never asks which bot it is.
 package bots
 
 import (
@@ -7,7 +7,7 @@ import (
 	"log"
 	"regexp"
 
-	"kam/internal/contracts/bot"
+	"kam/internal/contracts/points/bot"
 	"kam/internal/core/app"
 	"kam/internal/core/bots/queries"
 

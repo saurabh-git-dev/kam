@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/contracts/provider"
 
 	"golang.org/x/oauth2"

@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/platform/product"
 	"slices"
 	"strings"

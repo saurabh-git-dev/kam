@@ -1,6 +1,6 @@
 // Package externalconversation is the extension point of the chat services outside kam, such as Slack. Its provider is
 // all of the service in kam: the app there, sign-in with it and people's own accounts, and kam's bot there with its
-// commands, cards and replies. It reads a message with the rules of contracts/commands, asks Pilot through pilot.Core,
+// commands, cards and replies. It reads a message with the rules of contracts/kit/commands, asks Pilot through pilot.Core,
 // and reads and changes kam through the host services of its Plug (contracts/host).
 package externalconversation
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	googlesignin "kam/internal/signin/google"
 	"kam/test/fakes"
 )

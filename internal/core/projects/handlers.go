@@ -3,7 +3,7 @@
 package projects
 
 import (
-	"kam/internal/contracts/bot"
+	"kam/internal/contracts/points/bot"
 	"kam/internal/core/base"
 	"kam/internal/core/projects/queries"
 )

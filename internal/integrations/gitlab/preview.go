@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func (g gitlab) File(ctx context.Context, path, commit, file string) (string, error) {

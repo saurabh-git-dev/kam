@@ -4,11 +4,11 @@ import (
 	"reflect"
 	"strings"
 
-	"kam/internal/contracts/auth"
-	"kam/internal/contracts/codehost"
-	"kam/internal/contracts/icon"
-	"kam/internal/contracts/importer"
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/kit/icon"
+	"kam/internal/contracts/points/auth"
+	"kam/internal/contracts/points/codehost"
+	"kam/internal/contracts/points/importer"
+	"kam/internal/contracts/points/inference"
 )
 
 // lists are the values that an enum tag names with @, such as enum:"draft,@codehost". They come from the registries,

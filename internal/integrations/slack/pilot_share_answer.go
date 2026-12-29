@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/internal/contracts/icon"
+	"kam/internal/contracts/kit/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"

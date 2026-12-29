@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/internal/contracts/icon"
+	"kam/internal/contracts/kit/icon"
 	"kam/internal/contracts/notify"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/core/accounts/queries"
 	shared "kam/internal/core/app/queries"
 	"kam/internal/core/base"

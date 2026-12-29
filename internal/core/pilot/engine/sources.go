@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/core/items"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/support"

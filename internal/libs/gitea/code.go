@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func (g gitea) Source(ctx context.Context, id int64) (codehost.Source, error) {

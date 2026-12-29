@@ -5,7 +5,7 @@ import (
 	"context"
 	"strings"
 
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/contracts/provider"
 	"kam/internal/signin/openid"
 )

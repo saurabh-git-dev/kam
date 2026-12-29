@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/core/base"
 	"kam/internal/core/codehosts/queries"
 	"kam/internal/platform/outside"

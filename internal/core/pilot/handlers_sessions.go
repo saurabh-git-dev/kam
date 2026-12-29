@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	pilotpoint "kam/internal/contracts/pilot"
+	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core/ai"
 	"kam/internal/core/base"
 	"kam/internal/core/items"

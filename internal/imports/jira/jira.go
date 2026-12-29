@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 )
 
 // jiraSprintSchema is the custom field type of the sprint field that Jira Software adds.

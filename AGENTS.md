@@ -8,13 +8,13 @@ for the data model, the permissions model, the stack (D7) and the phase plan.
 
 ## Words
 
-- **AI:** models, provider accounts, usage and cost (`core/ai`, `contracts/inference`, the `ai_*` tables).
+- **AI:** models, provider accounts, usage and cost (`core/ai`, `contracts/points/inference`, the `ai_*` tables).
 - **Pilot:** kam's assistant, with its sessions, messages, requests, actions, memories, connections and rules
-  (`core/pilot`, `contracts/pilot`, the `pilot_*` tables, `/api/v1/pilot`).
+  (`core/pilot`, `contracts/points/pilot`, the `pilot_*` tables, `/api/v1/pilot`).
 - **Session:** one conversation with Pilot. Say "chat" only for the web app's chat with Pilot and for a chat service
   outside kam.
 - **Bot:** kam's rules bot in a chat service. It is not Pilot.
-- **External conversation:** a conversation service outside kam and its conversations (`contracts/externalconversation`,
+- **External conversation:** a conversation service outside kam and its conversations (`contracts/points/externalconversation`,
   `core/externalconversations`).
 
 ## Where code belongs

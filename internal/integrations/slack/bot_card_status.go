@@ -3,7 +3,7 @@ package slack
 import (
 	"context"
 	"kam/internal/contracts/host"
-	"kam/internal/contracts/icon"
+	"kam/internal/contracts/kit/icon"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"

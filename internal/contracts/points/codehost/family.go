@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"kam/internal/contracts/bot"
 	"kam/internal/contracts/extension"
+	"kam/internal/contracts/points/bot"
 	"kam/internal/contracts/provider"
 )
 

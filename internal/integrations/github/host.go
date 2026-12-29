@@ -8,7 +8,7 @@ import (
 	"io"
 	"net/http"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/platform/outside"
 )
 

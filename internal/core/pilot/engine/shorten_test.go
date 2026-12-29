@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 func TestShorten(t *testing.T) {

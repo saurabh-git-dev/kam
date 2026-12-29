@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 )
 
 // csvColumns are the names a column may have, written without spaces, dashes or underscores, in lower case.

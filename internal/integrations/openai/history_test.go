@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 // A chat that Claude began goes on here: its thinking and own blocks stay behind, its lookups become notes, and a

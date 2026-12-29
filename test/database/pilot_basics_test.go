@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/pilot"
 )
 
 const usedUpText = "Your lookups for this question are used up"

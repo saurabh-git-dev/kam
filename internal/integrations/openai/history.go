@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"strings"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/libs/openaicompat"
 )
 

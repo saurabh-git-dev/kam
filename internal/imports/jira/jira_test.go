@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 )
 
 const (

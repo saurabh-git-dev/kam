@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/pilot"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/reminders"
 	"kam/internal/integrations/all"

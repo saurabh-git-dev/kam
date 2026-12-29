@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"kam/internal/contracts/codehost"
-	"kam/internal/contracts/externalconversation"
+	"kam/internal/contracts/points/codehost"
+	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/contracts/provider"
 )
 

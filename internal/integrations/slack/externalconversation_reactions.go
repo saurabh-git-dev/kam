@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"kam/internal/contracts/externalconversation"
+	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"

@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"kam/internal/contracts/host"
-	"kam/internal/contracts/icon"
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/kit/icon"
+	"kam/internal/contracts/points/pilot"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"

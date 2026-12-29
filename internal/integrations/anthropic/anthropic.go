@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/contracts/provider"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"

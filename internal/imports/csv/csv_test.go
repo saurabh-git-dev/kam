@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 )
 
 func readCSV(t *testing.T, o importer.Options) (importer.Batch, importer.Columns) {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 // event is one event of a stream of the Responses API.

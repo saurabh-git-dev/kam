@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/core/ai/queries"
 	"kam/internal/platform/support"
 

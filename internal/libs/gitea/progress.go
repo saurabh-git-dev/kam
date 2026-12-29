@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func (g gitea) Progress(ctx context.Context, from codehost.Repository, number int64) (codehost.Progress, error) {

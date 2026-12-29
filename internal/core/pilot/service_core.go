@@ -3,7 +3,7 @@ package pilot
 import (
 	"context"
 
-	pilotpoint "kam/internal/contracts/pilot"
+	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core/access"
 	"kam/internal/core/pilot/queries"
 

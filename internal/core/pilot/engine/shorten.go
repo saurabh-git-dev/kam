@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 // When the lookups of one answer fill their share of the model's window, the older results are replaced, in what is

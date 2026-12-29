@@ -8,7 +8,7 @@ import (
 
 	shared "kam/internal/core/app/queries"
 
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/core/base"
 	"kam/internal/platform/support"
 

@@ -3,7 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"net/http"
 	"slices"
 	"time"

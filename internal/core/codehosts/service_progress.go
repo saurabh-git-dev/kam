@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 // maxProgress is how many pull requests of one item are asked about. The rest show only their state.

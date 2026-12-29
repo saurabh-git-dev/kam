@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/core/codehosts/queries"
 
 	"github.com/jackc/pgx/v5"

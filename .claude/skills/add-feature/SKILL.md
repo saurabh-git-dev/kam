@@ -32,7 +32,7 @@ address with the file that answers it.
    Slack, is a provider ([add-provider](../add-provider/SKILL.md)); what it needs of core, the point's core answers
    (`pilot.Core` from `core/pilot`, `codehost.Core` from `core/codehosts`), and the host services of any provider's
    `Plug.Host` from `core/host`. A rule that needs nothing but a message's text, such as the rules that read a message
-   to the chat bot, is a library the provider calls (`internal/contracts/commands`), not a service of core.
+   to the chat bot, is a library the provider calls (`internal/contracts/kit/commands`), not a service of core.
 3. **Handler:** a method of the area's `Handlers` in `handlers*.go` reads the request, calls the service, and answers.
    What all handlers share is in `internal/core/base`. Read the signed-in person with `base.Me(c)`, never with a string
    key. Something sensitive, such as a new way into an account, starts with `if !s.RecentProof(c) { return }`. There

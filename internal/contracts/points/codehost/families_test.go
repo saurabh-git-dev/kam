@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/integrations/all"
 	"kam/internal/integrations/gitlab"
 	"kam/internal/libs/gitea"

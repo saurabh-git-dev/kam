@@ -64,7 +64,7 @@ type Item struct {
 	CreatedAt   time.Time
 	Title       string
 	Description string
-	// Labels are each the label's icon, a colon and the name. StateIcon is the status's icon (contracts/icon).
+	// Labels are each the label's icon, a colon and the name. StateIcon is the status's icon (contracts/kit/icon).
 	Labels            []string
 	Priority          string
 	StateID           uuid.UUID

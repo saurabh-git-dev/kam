@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 // Claude's own blocks go back as they came and where they were, whatever kam reads of them. Each result of a web

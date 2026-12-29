@@ -21,7 +21,7 @@ import (
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	"kam/internal/contracts/externalconversation"
+	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/core/ai"
 
 	"kam/internal/core"

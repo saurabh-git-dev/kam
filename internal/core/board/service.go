@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"kam/internal/contracts/bot"
+	"kam/internal/contracts/points/bot"
 	"kam/internal/core/app"
 	"kam/internal/core/board/queries"
 

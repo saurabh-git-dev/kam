@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 type roundTrip func(*http.Request) (*http.Response, error)

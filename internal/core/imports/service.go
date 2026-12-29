@@ -17,7 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 	"kam/internal/core/app"
 	"kam/internal/core/imports/queries"
 	"kam/internal/core/items"

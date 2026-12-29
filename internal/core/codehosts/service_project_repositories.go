@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/core/app"
 	"kam/internal/core/codehosts/queries"
 

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/core/app"
 	"kam/internal/core/base"
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/pilot"
 	"kam/internal/core/reminders"
 	"kam/internal/platform/product"
 

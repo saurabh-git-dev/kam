@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func reader(way http.RoundTripper, token string) github { return github{way, token, dotCom} }

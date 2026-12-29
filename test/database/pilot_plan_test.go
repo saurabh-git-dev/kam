@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	pilotpoint "kam/internal/contracts/pilot"
+	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/services"
 )

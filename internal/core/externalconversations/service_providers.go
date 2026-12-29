@@ -3,7 +3,7 @@ package externalconversations
 import (
 	"context"
 
-	"kam/internal/contracts/externalconversation"
+	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/contracts/provider"
 )
 

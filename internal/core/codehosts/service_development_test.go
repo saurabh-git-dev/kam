@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func TestSubjectMentions(t *testing.T) {

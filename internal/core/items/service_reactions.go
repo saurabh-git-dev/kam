@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"kam/internal/contracts/externalconversation"
+	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/core/items/queries"
 	"kam/internal/core/notifications"
 

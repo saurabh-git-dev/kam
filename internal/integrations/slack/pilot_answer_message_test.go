@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"kam/internal/contracts/host"
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/pilot"
 	"kam/internal/contracts/provider"
 
 	"github.com/google/uuid"

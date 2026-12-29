@@ -2,7 +2,7 @@
 package gitea
 
 import (
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/contracts/provider"
 	api "kam/internal/libs/gitea"
 )

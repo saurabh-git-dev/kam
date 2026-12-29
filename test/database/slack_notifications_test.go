@@ -17,7 +17,7 @@ import (
 	projectsq "kam/internal/core/projects/queries"
 
 	"kam/internal/contracts/notify"
-	pilotpoint "kam/internal/contracts/pilot"
+	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core"
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/app"

@@ -1,7 +1,7 @@
 package accounts
 
 import (
-	signin "kam/internal/contracts/auth"
+	signin "kam/internal/contracts/points/auth"
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/backups"
 	"kam/internal/core/base"

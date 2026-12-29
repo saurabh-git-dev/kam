@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func (g gitlab) Source(ctx context.Context, id int64) (codehost.Source, error) {

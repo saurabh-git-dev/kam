@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/core/codehosts"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"

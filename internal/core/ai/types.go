@@ -3,7 +3,7 @@ package ai
 import (
 	"encoding/json"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/core/ai/queries"
 
 	"github.com/google/uuid"

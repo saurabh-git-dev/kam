@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/test/fakes"
 )
 

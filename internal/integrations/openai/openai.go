@@ -5,7 +5,7 @@ package openai
 import (
 	_ "embed"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/contracts/provider"
 	"kam/internal/libs/openaicompat"
 )

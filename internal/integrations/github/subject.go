@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 
 	"github.com/jackc/pgx/v5"
 )

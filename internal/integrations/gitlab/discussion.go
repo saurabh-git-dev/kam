@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func (g gitlab) Look(ctx context.Context, id int64) (string, bool, error) {

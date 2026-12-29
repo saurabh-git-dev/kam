@@ -3,7 +3,7 @@ package engine
 import (
 	"slices"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 )
 
 // usedUp tells the model, in the turn where its lookups end, why it gets no more tools.

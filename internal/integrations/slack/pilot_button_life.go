@@ -3,7 +3,7 @@ package slack
 import (
 	"time"
 
-	"kam/internal/contracts/icon"
+	"kam/internal/contracts/kit/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
 )

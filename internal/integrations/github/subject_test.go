@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 )
 
 func TestParseURL(t *testing.T) {

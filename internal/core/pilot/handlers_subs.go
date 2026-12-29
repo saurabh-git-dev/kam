@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/inference"
-	pilotpoint "kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/inference"
+	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core/base"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"

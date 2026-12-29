@@ -86,7 +86,7 @@ type Note struct {
 type NoteItem struct {
 	Key, Title string
 	State      string
-	StateIcon  string // An icon name of contracts/icon.
+	StateIcon  string // An icon name of contracts/kit/icon.
 	Path       string // Where it opens in the web app.
 	ID         uuid.UUID
 	ProjectID  uuid.UUID

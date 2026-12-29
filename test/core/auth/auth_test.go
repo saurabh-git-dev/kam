@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/core/accounts"
 	"kam/internal/platform/product"
 	"kam/test/harness"

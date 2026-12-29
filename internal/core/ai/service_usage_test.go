@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/core/ai/queries"
 )
 

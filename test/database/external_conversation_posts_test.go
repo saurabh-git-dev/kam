@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"kam/internal/contracts/externalconversation"
 	"kam/internal/contracts/host"
+	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/externalconversations"
 )

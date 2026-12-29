@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/importer"
 	"kam/internal/core/imports/queries"
 
 	"github.com/google/uuid"

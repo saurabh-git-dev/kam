@@ -2,7 +2,7 @@ package slack
 
 import (
 	"html"
-	"kam/internal/contracts/commands"
+	"kam/internal/contracts/kit/commands"
 	"regexp"
 	"strings"
 )

@@ -1,7 +1,7 @@
 package core
 
 import (
-	"kam/internal/contracts/auth"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/base"
 	"slices"

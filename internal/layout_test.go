@@ -15,9 +15,9 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/codehost"
-	"kam/internal/contracts/externalconversation"
-	"kam/internal/contracts/importer"
+	"kam/internal/contracts/points/codehost"
+	"kam/internal/contracts/points/externalconversation"
+	"kam/internal/contracts/points/importer"
 	"kam/internal/database/migration/rules"
 	"kam/internal/integrations/all"
 	"kam/internal/platform/product"
@@ -115,7 +115,7 @@ func TestMisplaced(t *testing.T) {
 		{"services/chat/items.go", "kam/internal/core/items", false},
 		{"services/chat/test.go", "testing", true},
 		{"services/chat/items_test.go", "testing", false},
-		{"integrations/gitlab/gitlab.go", "kam/internal/contracts/codehost", false},
+		{"integrations/gitlab/gitlab.go", "kam/internal/contracts/points/codehost", false},
 		{"integrations/github/hub.go", "kam/internal/integrations/github/store", false},
 		{"integrations/github/hub.go", "github.com/gin-gonic/gin", false},
 		{"integrations/github/hub.go", "kam/internal/core/base", true},
@@ -127,66 +127,66 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/gitlab/gitlab.go", "kam/internal/core/store", true},
 		{"integrations/gitlab/gitlab.go", "kam/internal/core/app", true},
 		{"integrations/gitlab/gitlab.go", "kam/internal/core/items", true},
-		{"integrations/gitlab/gitlab.go", "kam/internal/contracts/inference", false},
+		{"integrations/gitlab/gitlab.go", "kam/internal/contracts/points/inference", false},
 		{"integrations/gitlab/gitlab.go", "kam/internal/integrations/anthropic", true},
 		{"integrations/openai/openai.go", "kam/internal/libs/openaicompat", false},
 		{"integrations/openai/openai.go", "kam/internal/integrations/anthropic", true},
 		{"integrations/anthropic/anthropic.go", "kam/internal/core/pilot", true},
 		{"integrations/anthropic/anthropic.go", "github.com/anthropics/anthropic-sdk-go/v2", false},
 		{"core/pilot/engine/providers.go", "kam/internal/integrations/anthropic", true},
-		{"core/pilot/engine/providers.go", "kam/internal/contracts/inference", false},
+		{"core/pilot/engine/providers.go", "kam/internal/contracts/points/inference", false},
 		{"integrations/all/all.go", "kam/internal/integrations/anthropic", false},
-		{"integrations/mycustom/mycustom.go", "kam/internal/contracts/codehost", false},
+		{"integrations/mycustom/mycustom.go", "kam/internal/contracts/points/codehost", false},
 		{"integrations/mycustom/mycustom.go", "kam/internal/core/app", true},
 		{"integrations/mycustom/store/db.go", "kam/internal/core/store", true},
 		{"signin/oidc/oidc.go", "kam/internal/signin/openid", false},
 		{"integrations/gitlab/gitlab.go", "kam/internal/signin/openid", true},
 		{"integrations/slack/bot.go", "kam/internal/libs/slack", false},
-		{"integrations/slack/bot.go", "kam/internal/contracts/externalconversation", false},
-		{"integrations/slack/bot.go", "kam/internal/contracts/codehost", false},
-		{"integrations/slack/pilot_ask.go", "kam/internal/contracts/pilot", false},
+		{"integrations/slack/bot.go", "kam/internal/contracts/points/externalconversation", false},
+		{"integrations/slack/bot.go", "kam/internal/contracts/points/codehost", false},
+		{"integrations/slack/pilot_ask.go", "kam/internal/contracts/points/pilot", false},
 		{"integrations/slack/pilot_ask.go", "kam/internal/core/pilot", true},
 		{"core/externalconversations/service_providers.go", "kam/internal/core/pilot", false},
 		{"core/externalconversations/service_providers.go", "kam/internal/core/pilot/engine", true},
-		{"core/pilot/service_questions.go", "kam/internal/contracts/pilot", false},
-		{"core/pilot/service_questions.go", "kam/internal/contracts/externalconversation", true},
+		{"core/pilot/service_questions.go", "kam/internal/contracts/points/pilot", false},
+		{"core/pilot/service_questions.go", "kam/internal/contracts/points/externalconversation", true},
 		{"core/pilot/engine/chat.go", "kam/internal/libs/slack", true},
-		{"core/pilot/engine/chat.go", "kam/internal/contracts/commands", true},
-		{"core/externalconversations/service_rules.go", "kam/internal/contracts/commands", false},
+		{"core/pilot/engine/chat.go", "kam/internal/contracts/kit/commands", true},
+		{"core/externalconversations/service_rules.go", "kam/internal/contracts/kit/commands", false},
 		{"core/externalconversations/service_rules.go", "kam/internal/core/pilot/intent", true},
 		{"libs/slack/blocks.go", "kam/internal/platform/support", false},
-		{"libs/slack/blocks.go", "kam/internal/contracts/externalconversation", false},
+		{"libs/slack/blocks.go", "kam/internal/contracts/points/externalconversation", false},
 		{"libs/slack/blocks.go", "kam/internal/core/app", true},
 		{"libs/slack/blocks.go", "kam/internal/integrations/slack/store", true},
 		{"libs/gitea/client.go", "kam/internal/libs/openaicompat", false},
-		{"signin/google/google.go", "kam/internal/contracts/codehost", true},
-		{"libs/openaicompat/client.go", "kam/internal/contracts/inference", false},
+		{"signin/google/google.go", "kam/internal/contracts/points/codehost", true},
+		{"libs/openaicompat/client.go", "kam/internal/contracts/points/inference", false},
 		{"libs/openaicompat/client.go", "kam/internal/core/store", true},
-		{"contracts/inference/model.go", "kam/internal/core/pilot/engine", true},
-		{"contracts/inference/model.go", "kam/internal/contracts/extension", false},
-		{"contracts/codehost/codehost.go", "kam/internal/core/store", true},
-		{"contracts/codehost/codehost.go", "kam/internal/platform/outside", false},
+		{"contracts/points/inference/model.go", "kam/internal/core/pilot/engine", true},
+		{"contracts/points/inference/model.go", "kam/internal/contracts/extension", false},
+		{"contracts/points/codehost/codehost.go", "kam/internal/core/store", true},
+		{"contracts/points/codehost/codehost.go", "kam/internal/platform/outside", false},
 		{"core/notifications/service_channels.go", "kam/internal/contracts/notify", false},
-		{"core/notifications/channels/email/email.go", "kam/internal/contracts/inference", true},
+		{"core/notifications/channels/email/email.go", "kam/internal/contracts/points/inference", true},
 		{"core/notifications/service_channels.go", "kam/internal/core/pilot", true},
-		{"contracts/notify/notify.go", "kam/internal/contracts/pilot", true},
+		{"contracts/notify/notify.go", "kam/internal/contracts/points/pilot", true},
 		{"integrations/slack/notify_send.go", "kam/internal/contracts/notify", false},
-		{"imports/jira/jira.go", "kam/internal/contracts/importer", false},
+		{"imports/jira/jira.go", "kam/internal/contracts/points/importer", false},
 		{"imports/jira/jira.go", "kam/internal/platform/outside", false},
 		{"imports/jira/jira.go", "kam/internal/core/imports", true},
 		{"imports/jira/jira.go", "kam/internal/core/store", true},
-		{"imports/jira/jira.go", "kam/internal/contracts/codehost", true},
+		{"imports/jira/jira.go", "kam/internal/contracts/points/codehost", true},
 		{"imports/jira/jira.go", "kam/internal/imports/linear", true},
 		{"imports/github/github.go", "kam/internal/integrations/github", true},
 		{"integrations/github/hub.go", "kam/internal/imports/github", true},
 		{"core/imports/service.go", "kam/internal/imports/csv", true},
 		{"integrations/all/all.go", "kam/internal/imports/csv", false},
-		{"integrations/slack/notify_send.go", "kam/internal/contracts/pilot", true},
-		{"contracts/commands/parse.go", "kam/internal/platform/support", false},
-		{"contracts/commands/parse.go", "kam/internal/contracts/externalconversation", true},
-		{"contracts/commands/parse.go", "kam/internal/core/app", true},
-		{"contracts/commands/parse.go", "kam/internal/contracts/host", true},
-		{"integrations/slack/bot.go", "kam/internal/contracts/commands", false},
+		{"integrations/slack/notify_send.go", "kam/internal/contracts/points/pilot", true},
+		{"contracts/kit/commands/parse.go", "kam/internal/platform/support", false},
+		{"contracts/kit/commands/parse.go", "kam/internal/contracts/points/externalconversation", true},
+		{"contracts/kit/commands/parse.go", "kam/internal/core/app", true},
+		{"contracts/kit/commands/parse.go", "kam/internal/contracts/host", true},
+		{"integrations/slack/bot.go", "kam/internal/contracts/kit/commands", false},
 	} {
 		if got := misplaced(one.name, []string{one.used}); (len(got) > 0) != one.wrong {
 			t.Errorf("%s with %s: %q", one.name, one.used, got)
@@ -224,14 +224,14 @@ func misplaced(name string, imports []string) (problems []string) {
 		case !test && strings.HasPrefix(dir, "contracts/") && strings.HasPrefix(used, own) && !strings.HasPrefix(used, own+"contracts/") &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
 			problems = append(problems, "a contract is interfaces and registries, and uses only contracts, platform and libs, never "+used)
-		// kam's bot asks Pilot only through contracts/pilot, and Pilot knows nothing of an external conversation.
+		// kam's bot asks Pilot only through contracts/points/pilot, and Pilot knows nothing of an external conversation.
 		case within(dir, "core/externalconversations") && strings.HasPrefix(used, own+"core/pilot/"):
-			problems = append(problems, "the bot asks Pilot through contracts/pilot, never "+used)
-		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/externalconversation" || used == own+"contracts/commands" || within(strings.TrimPrefix(used, own), "core/externalconversations")):
+			problems = append(problems, "the bot asks Pilot through contracts/points/pilot, never "+used)
+		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/points/externalconversation" || used == own+"contracts/kit/commands" || within(strings.TrimPrefix(used, own), "core/externalconversations")):
 			problems = append(problems, "Pilot knows nothing of an external conversation, so it may not use "+used)
 		// Telling people of changes never asks an AI (AGENTS.md): not the point, nor core's delivery, nor a channel.
 		case (within(dir, "contracts/notify") || within(dir, "core/notifications") || isProvider && strings.Contains(path.Base(name), "notif")) &&
-			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/pilot" || used == own+"contracts/inference"):
+			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/points/pilot" || used == own+"contracts/points/inference"):
 			problems = append(problems, "delivering notifications never asks an AI, so it may not use "+used)
 		case strings.HasPrefix(dir, "platform/") && strings.HasPrefix(used, own) &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
@@ -260,16 +260,16 @@ func providerOf(dir string) (owner, point string, shared, ok bool) {
 	}
 	if rest, found := strings.CutPrefix(dir, "signin/"); found {
 		vendor, _, _ := strings.Cut(rest, "/")
-		return "signin/" + vendor, "contracts/auth", vendor == "openid", true
+		return "signin/" + vendor, "contracts/points/auth", vendor == "openid", true
 	}
 	if rest, found := strings.CutPrefix(dir, "imports/"); found {
 		name, _, _ := strings.Cut(rest, "/")
-		return "imports/" + name, "contracts/importer", false, true
+		return "imports/" + name, "contracts/points/importer", false, true
 	}
 	return "", "", false, false
 }
 
-var points = []string{"contracts/auth", "contracts/externalconversation", "contracts/codehost", "contracts/importer", "contracts/inference", "contracts/notify"}
+var points = []string{"contracts/points/auth", "contracts/points/externalconversation", "contracts/points/codehost", "contracts/points/importer", "contracts/points/inference", "contracts/notify"}
 
 // providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,
 // the app or another point's providers; only integrations/all lists providers; the inference point knows no Pilot.
@@ -280,7 +280,7 @@ func providerProblems(dir, owner, point string, isProvider, test bool, used stri
 	}
 	usedOwner, _, usedShared, usedProvider := providerOf(inner)
 	lib := strings.HasPrefix(inner, "libs/")
-	allowed := []string{"contracts/provider", "contracts/extension", "contracts/icon", "contracts/commands", "platform/product", "platform/outside", "platform/support", "platform/imaging"}
+	allowed := []string{"contracts/provider", "contracts/extension", "contracts/kit/icon", "contracts/kit/commands", "platform/product", "platform/outside", "platform/support", "platform/imaging"}
 	switch {
 	case strings.HasPrefix(dir, "libs/") && !lib && !slices.Contains(allowed, inner) && !slices.Contains(points, inner):
 		return []string{"a library uses only the points' types, provider, extension, icon, product, outside, support and other libraries: keep what needs more of kam in the integration"}
@@ -288,16 +288,16 @@ func providerProblems(dir, owner, point string, isProvider, test bool, used stri
 		return nil
 	case usedProvider && inner != usedOwner:
 		return []string{"only its provider may use " + used}
-	case isProvider && usedProvider && !(usedShared && point == "contracts/auth"):
+	case isProvider && usedProvider && !(usedShared && point == "contracts/points/auth"):
 		return []string{"an integration or provider may not use another; share code in internal/libs instead"}
 	case isProvider && !usedProvider && !lib && !slices.Contains(allowed, inner) &&
-		!(point == "" && (slices.Contains(points, inner) || inner == "contracts/pilot" || inner == "contracts/host")) && inner != point:
+		!(point == "" && (slices.Contains(points, inner) || inner == "contracts/points/pilot" || inner == "contracts/host")) && inner != point:
 		return []string{"an integration gets what Plug hands it, never " + used + " (the plan's §4.3)"}
 	case !isProvider && usedProvider && dir != "integrations/all":
 		return []string{"only integrations/all lists providers; use the extension point instead of " + used}
-	case dir == "contracts/inference" && inner != "contracts/extension":
+	case dir == "contracts/points/inference" && inner != "contracts/extension":
 		return []string{"inference is what Pilot needs from a model and uses nothing of kam but extension"}
-	case dir == "contracts/commands" && inner != "platform/support" && inner != "platform/product":
+	case dir == "contracts/kit/commands" && inner != "platform/support" && inner != "platform/product":
 		return []string{"the commands library reads only the text and what the provider hands it, so it uses nothing of kam but support and product"}
 	}
 	return nil
@@ -472,7 +472,7 @@ func TestCoreKnowsNoAIProvider(t *testing.T) {
 				continue
 			}
 			for _, one := range parsed.Imports {
-				if used, _ := strconv.Unquote(one.Path.Value); used == "kam/internal/contracts/inference" {
+				if used, _ := strconv.Unquote(one.Path.Value); used == "kam/internal/contracts/points/inference" {
 					speaks[dir] = true
 					return true
 				}
@@ -684,7 +684,7 @@ func TestCoreNamesNoCodeHost(t *testing.T) {
 	}
 }
 
-// TestCoreNamesNoChatService keeps the chat services out of core, which knows them only through contracts/externalconversation: no
+// TestCoreNamesNoChatService keeps the chat services out of core, which knows them only through contracts/points/externalconversation: no
 // name there, nor a string outside a test, says the kind of a registered chat service, and no query does outside its
 // comments. A test may still write one in a sample message. The migrations keep the history as it was.
 func TestCoreNamesNoChatService(t *testing.T) {
@@ -700,7 +700,7 @@ func TestCoreNamesNoChatService(t *testing.T) {
 // of code hosts (vendorsInCore), and CSV as the format of backups and a kind of text file.
 var importersInCore = append(slices.Clone(vendorsInCore), "core/backups/", "core/pilot/engine/sources.go")
 
-// TestCoreNamesNoImporter keeps the importers out of core, which knows them only through contracts/importer, by the
+// TestCoreNamesNoImporter keeps the importers out of core, which knows them only through contracts/points/importer, by the
 // rules of TestCoreNamesNoChatService: neither their kinds nor the names of their trackers.
 func TestCoreNamesNoImporter(t *testing.T) {
 	all.MustRegister()
@@ -798,7 +798,7 @@ func TestCoreNamesNoAIBlock(t *testing.T) {
 			if one, ok := n.(*ast.BasicLit); ok && one.Kind == token.STRING {
 				for _, block := range aiBlockNames {
 					if strings.Contains(one.Value, block) {
-						t.Errorf("%s: %s names the block %s of an AI provider; use kam's blocks of contracts/inference", name, one.Value, block)
+						t.Errorf("%s: %s names the block %s of an AI provider; use kam's blocks of contracts/points/inference", name, one.Value, block)
 					}
 				}
 			}

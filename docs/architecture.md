@@ -123,9 +123,9 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   the bot's replies and cards, delivers notifications (as a channel on `notify.Channels`) and the changes of items to
   their linked threads, fetches the files people keep in a job of its own, and answers the web app's addresses about
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
-  - **The rules that read a message** are a library, `internal/contracts/commands` (no AI, and nothing of kam's data:
+  - **The rules that read a message** are a library, `internal/contracts/kit/commands` (no AI, and nothing of kam's data:
     `TestMisplaced`), which the provider calls itself with what it read with the person's rights.
-  - **`pilot.Core`** (`internal/contracts/pilot`) is Pilot, which the bot asks only for what its rules cannot read: the
+  - **`pilot.Core`** (`internal/contracts/points/pilot`) is Pilot, which the bot asks only for what its rules cannot read: the
     person's `pilot.Asker`, `pilot.Service` and counting the bot's use. `core/pilot` answers it on the point
     `pilot.Surfaces`.
   - **Host services** (`internal/contracts/host`) are everything else the provider asks of core, with the person whose
@@ -149,7 +149,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
     middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; they read the item's
     links and activity through the host services, which check what the person may do with the item.
-- **Pilot surfaces** (`pilot.Surfaces`, `internal/contracts/pilot`): a place where people talk with Pilot. Core's
+- **Pilot surfaces** (`pilot.Surfaces`, `internal/contracts/points/pilot`): a place where people talk with Pilot. Core's
   own are web chats, comments, summaries and reminders; Slack declares its own. A surface says what it can show and
   posts Pilot's answers; core keeps each session's place and each message's origin as the provider's own JSON and
   never looks inside.

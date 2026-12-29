@@ -5,8 +5,8 @@ import (
 	"context"
 	"net/http"
 
-	"kam/internal/contracts/auth"
 	"kam/internal/contracts/host"
+	"kam/internal/contracts/points/auth"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/app/queries"
 	"kam/internal/platform/email"

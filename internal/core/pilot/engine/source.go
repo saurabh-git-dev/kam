@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 )

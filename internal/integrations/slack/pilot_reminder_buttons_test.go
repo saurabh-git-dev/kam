@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/pilot"
+	"kam/internal/contracts/points/pilot"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"

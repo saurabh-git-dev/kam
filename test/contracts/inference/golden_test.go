@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/inference"
+	"kam/internal/contracts/points/inference"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/integrations/all"
 )
