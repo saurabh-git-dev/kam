@@ -5,7 +5,7 @@
 // messages to it, and the buttons, menus and forms of its cards and replies. It shows the web app an item's linked
 // threads and the Slack messages of its comments. It reads a message with the rules
 // of contracts/commands. Pilot AI (kam's AI, which the bot asks for what its rules cannot read) and the work items
-// themselves are core's, which it reaches through chat.Core and the host services of its Plug.
+// themselves are core's, which it reaches through pilot.Core and the host services of its Plug.
 package slack
 
 import (

@@ -164,7 +164,7 @@ func (s Service) mark(ctx context.Context, kind string, origin []byte, mark stri
 	if !ok || surface.Mark == nil || len(origin) == 0 {
 		return
 	}
-	if err := surface.Mark(s.PlugOn(pilotpoint.Surfaces.Name, kind, s))(ctx, origin, mark); err != nil {
+	if err := surface.Mark(s.PlugOn(pilotpoint.Surfaces.Name, kind, s.Core(kind)))(ctx, origin, mark); err != nil {
 		log.Printf("A message to Pilot could not be marked %s: %v", mark, err)
 	}
 }
@@ -529,7 +529,7 @@ func (s Service) Post(ctx context.Context, kind string, request int64, post pilo
 	send := func(ctx context.Context) error {
 		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
-		delivered, err := surface.Post(s.PlugOn(pilotpoint.Surfaces.Name, kind, s))(ctx, post)
+		delivered, err := surface.Post(s.PlugOn(pilotpoint.Surfaces.Name, kind, s.Core(kind)))(ctx, post)
 		if err == nil && request != 0 && len(delivered) > 0 {
 			if err := s.Queries.Delivered(ctx, queries.DeliveredParams{ID: request, Delivered: delivered}); err != nil {
 				log.Printf("What was posted for an answer could not be kept: %v", err)

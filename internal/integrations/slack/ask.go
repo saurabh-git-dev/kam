@@ -109,13 +109,13 @@ func (h Hub) ask(ctx context.Context, person pilot.Asker, text string, from askO
 			return nil, err
 		}
 	}
-	return h.core.Assistant().Ask(ctx, message)
+	return h.pilot.Service().Ask(ctx, message)
 }
 
 // answering says whether Pilot answers an earlier message at the place now, so this one will wait. As it only
 // chooses the first mark, a failure reads as not.
 func (h Hub) answering(ctx context.Context, person pilot.Asker, text string, at askedAt) bool {
-	busy, err := h.core.Assistant().Answering(ctx, pilot.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing})
+	busy, err := h.pilot.Service().Answering(ctx, pilot.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing})
 	if err != nil {
 		log.Printf("The Slack bot could not tell whether Pilot answers there: %v", err)
 	}

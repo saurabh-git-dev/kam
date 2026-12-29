@@ -13,12 +13,12 @@ import (
 	hostq "kam/internal/core/host/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	chatpoint "kam/internal/contracts/chat"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core"
 	"kam/internal/core/app"
-	chatservice "kam/internal/core/chat"
 	hostservice "kam/internal/core/host"
 	"kam/internal/core/itemexternalchat"
+	pilotservice "kam/internal/core/pilot"
 	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
 	slackprovider "kam/internal/integrations/slack"
@@ -138,7 +138,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	})}
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	s.HostServices = hostservice.NewService(&s).Services
-	s.Cores = map[string]func(string) any{chatpoint.Families.Name: chatservice.NewService(&s).Core}
+	s.Cores = map[string]func(string) any{pilotpoint.Surfaces.Name: pilotservice.NewService(&s).Core}
 	if err := all.Register(); err != nil {
 		t.Fatal(err)
 	}

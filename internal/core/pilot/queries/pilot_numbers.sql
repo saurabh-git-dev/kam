@@ -114,3 +114,7 @@ UNION ALL SELECT 'action',CASE WHEN a.status='undone' THEN 'undone' WHEN a.needs
 FROM pilot_actions a,since WHERE a.created_at>=since.at AND a.status IN ('applied','undone') GROUP BY 2
 UNION ALL SELECT 'memory','saved',count(*) FROM pilot_memories m,since WHERE m.created_at>=since.at
 UNION ALL SELECT 'waiting','now',count(*) FROM pilot_messages m WHERE m.state='waiting';
+
+-- name: CountUse :exec
+INSERT INTO pilot_counts(topic,name) SELECT unnest(sqlc.arg(topics)::text[]),unnest(sqlc.arg(names)::text[])
+ON CONFLICT(day,topic,name) DO UPDATE SET count=pilot_counts.count+1;

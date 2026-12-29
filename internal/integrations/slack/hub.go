@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"kam/internal/contracts/chat"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
@@ -25,7 +24,7 @@ const (
 type Hub struct {
 	plug   *provider.Plug
 	store  *queries.Queries
-	core   chat.Core
+	pilot  pilot.Core
 	people host.People
 	items  host.Items
 	edits  host.Edits
@@ -37,7 +36,7 @@ type Hub struct {
 }
 
 func Bind(p *provider.Plug) Hub {
-	return Hub{plug: p, store: queries.New(p.DB), core: provider.CoreOf[chat.Core](p), people: p.Host.People, items: p.Host.Items,
+	return Hub{plug: p, store: queries.New(p.DB), pilot: provider.CoreOf[pilot.Core](p), people: p.Host.People, items: p.Host.Items,
 		edits: p.Host.Edits, files: p.Host.Files, remind: p.Host.Reminders, brand: p.Host.Brand, threads: p.Host.ItemExternalChat}
 }
 
@@ -70,7 +69,7 @@ func (h Hub) asker(ctx context.Context, team, member string) (pilot.Asker, error
 	if err != nil {
 		return pilot.Asker{}, err
 	}
-	return h.core.Asker(ctx, person)
+	return h.pilot.Asker(ctx, person)
 }
 
 // searchItems are the cards of up to five items that a member finds by key or title: none for someone kam does not

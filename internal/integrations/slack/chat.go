@@ -897,7 +897,7 @@ func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message strin
 	if len(strings.Fields(message)) < 3 {
 		return reply, nil
 	}
-	ready, err := chat.core.Assistant().Ready(ctx, chat.tx)
+	ready, err := chat.pilot.Service().Ready(ctx, chat.tx)
 	if err != nil || !ready {
 		return reply, err
 	}

@@ -16,16 +16,16 @@ import (
 	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	chatpoint "kam/internal/contracts/chat"
 	"kam/internal/contracts/notify"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core"
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/app"
-	chatservice "kam/internal/core/chat"
 	hostservice "kam/internal/core/host"
 	itemsservice "kam/internal/core/items"
 	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/channels/web"
+	pilotservice "kam/internal/core/pilot"
 	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
 	slackprovider "kam/internal/integrations/slack"
@@ -132,7 +132,7 @@ func TestSlackNotifications(t *testing.T) {
 	if err := all.Register(); err != nil {
 		t.Fatal(err)
 	}
-	s.Cores = map[string]func(string) any{chatpoint.Families.Name: chatservice.NewService(&s).Core}
+	s.Cores = map[string]func(string) any{pilotpoint.Surfaces.Name: pilotservice.NewService(&s).Core}
 	s.HostServices = hostservice.NewService(&s).Services
 	defer allOpen(t, &s)
 	run := func(want int) []string {

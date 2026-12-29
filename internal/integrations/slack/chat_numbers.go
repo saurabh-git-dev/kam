@@ -17,5 +17,5 @@ func (chat PilotChat) count(ctx context.Context, action commands.Action, message
 	case commands.Unsure:
 		outcome = "unsure"
 	}
-	return chat.core.CountUse(ctx, chat.tx, outcome, action)
+	return chat.pilot.CountUse(ctx, chat.tx, outcome, string(action))
 }

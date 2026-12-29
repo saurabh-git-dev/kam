@@ -19,7 +19,7 @@ func (h Hub) redrawn(ctx context.Context, person uuid.UUID, block string, change
 	if !ok {
 		return nil
 	}
-	post, err := h.core.Assistant().Shown(ctx, person, session, number)
+	post, err := h.pilot.Service().Shown(ctx, person, session, number)
 	if err != nil {
 		log.Printf("Pilot's answer could not be drawn again in Slack: %v", err)
 		return nil

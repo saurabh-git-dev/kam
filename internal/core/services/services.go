@@ -2,9 +2,9 @@
 package services
 
 import (
-	chatpoint "kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/notify"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core/access"
 	"kam/internal/core/accounts"
 	"kam/internal/core/accounts/oauth"
@@ -79,12 +79,11 @@ func New(a *app.App) *Core {
 	c.Host = host.NewService(a)
 	c.Host.Files, c.Host.Reminders, c.Host.ExternalChat = c.Files, &c.Reminders, c.ExternalChat
 	c.Chat = chat.NewService(a)
-	c.Chat.Pilot = c.Pilot
 	c.Items.Sync = c.Chat
 	c.Backups.Secrets = c
 	c.Reminders.Send, c.Reminders.Ready, c.Reminders.Reach = c.Notifications.SendNote, c.Notifications.ChannelReady, c.Notifications.Reach
 	c.Reminders.Pilot = c.Pilot.RunReminder
-	a.Cores = map[string]func(kind string) any{chatpoint.Families.Name: c.Chat.Core, codehost.Families.Name: c.CodeHosts.Core,
+	a.Cores = map[string]func(kind string) any{pilotpoint.Surfaces.Name: c.Pilot.Core, codehost.Families.Name: c.CodeHosts.Core,
 		notify.Channels.Name: c.Notifications.Core}
 	a.HostServices = c.Host.Services
 	return c

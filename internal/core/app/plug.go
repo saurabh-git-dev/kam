@@ -23,11 +23,14 @@ func (s *App) Plug(p provider.Provider) *provider.Plug {
 	return plug
 }
 
-// PlugOn is the Plug that the service of a point hands the provider of kind there, with own, the point's core. The
-// cores of the provider's other points come from Cores. A kind that no provider registered on the point gets own alone.
+// PlugOn is the Plug that the service of a point hands the provider of kind there, with own, the point's core, if it
+// has one. The cores of the provider's other points come from Cores. A kind that no provider registered on the point
+// gets own alone.
 func (s *App) PlugOn(point, kind string, own any) *provider.Plug {
 	plug := s.plug(kind)
-	plug.Cores = []any{own}
+	if own != nil {
+		plug.Cores = []any{own}
+	}
 	p, ok := provider.Lookup(point, kind)
 	if !ok {
 		return plug

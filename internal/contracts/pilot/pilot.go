@@ -1,4 +1,4 @@
-// Package assistant is what Pilot, kam's AI, offers the rest of kam as a service, such as kam's bot in a chat service
+// Package pilot is what Pilot, kam's AI, offers the rest of kam as a service, such as kam's bot in a chat service
 // asking about a message its rules could not read. Core owns it; internal/core/pilot answers it.
 //
 // A provider that brings a place where people talk with Pilot declares it once, as a Surface. Core never names it:
@@ -44,6 +44,21 @@ type Service interface {
 	// what the surface delivered for it, so that a press on one part can draw the whole answer again. Anyone else's,
 	// or one that is no longer there, is pgx.ErrNoRows.
 	Shown(ctx context.Context, person, session uuid.UUID, number int64) (Post, error)
+}
+
+// Core is what a provider of a surface asks of core for its bot, handed in provider.Plug.Cores: the provider takes it
+// out with provider.CoreOf[pilot.Core]. Who a person is in its service, the provider knows from its own store; core is
+// asked about the person of kam. The bot reads a message with its own rules and asks Pilot only for what they cannot
+// read. Core only ever answers what the person asked.
+type Core interface {
+	// Asker is a person, whose account in the service the provider knows, to ask Pilot as. It is pgx.ErrNoRows for
+	// anyone who is not active in kam.
+	Asker(ctx context.Context, person uuid.UUID) (Asker, error)
+	// Service is Pilot, as a service the bot asks.
+	Service() Service
+	// CountUse counts how a message to the bot went, for the numbers an admin sees: the outcome, such as understood,
+	// unsure or undone, under the service's kind, and the action the bot took, if any, among the requests.
+	CountUse(ctx context.Context, tx pgx.Tx, outcome, action string) error
 }
 
 // Surface is a kind of place where people talk with Pilot. Core's own are chat, comment, summary and reminder; a

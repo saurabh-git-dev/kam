@@ -102,7 +102,7 @@ func (h handlers) postShared(ctx context.Context, actor slackAccount, value shar
 	if err != nil {
 		return err
 	}
-	answer, err := h.core.Assistant().LastAnswer(ctx, person, value.Chat)
+	answer, err := h.pilot.Service().LastAnswer(ctx, person, value.Chat)
 	if err != nil {
 		return err
 	}

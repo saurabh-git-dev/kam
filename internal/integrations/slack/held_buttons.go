@@ -56,9 +56,9 @@ func (h handlers) heldAnswer(c *gin.Context, ctx context.Context, actor slackAcc
 	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
 	var run func(context.Context)
 	if err == nil && again {
-		run, err = h.core.Assistant().RunAgain(ctx, person, value.Session)
+		run, err = h.pilot.Service().RunAgain(ctx, person, value.Session)
 	} else if err == nil {
-		err = h.core.Assistant().Remove(ctx, person, value.Session)
+		err = h.pilot.Service().Remove(ctx, person, value.Session)
 	}
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):

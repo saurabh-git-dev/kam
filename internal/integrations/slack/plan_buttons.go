@@ -176,7 +176,7 @@ func (h handlers) decide(ctx context.Context, person uuid.UUID, session uuid.UUI
 	for len(steps) > 0 {
 		last, steps = steps[0], steps[1:]
 		var err error
-		if decided, err = h.core.Assistant().Decide(ctx, person, pilot.Pressed{Session: session, Step: last, Press: press}); err != nil || decided.Problem != "" {
+		if decided, err = h.pilot.Service().Decide(ctx, person, pilot.Pressed{Session: session, Step: last, Press: press}); err != nil || decided.Problem != "" {
 			return decided, last, err
 		}
 		if kept {
