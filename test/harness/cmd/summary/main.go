@@ -104,7 +104,7 @@ func main() {
 	}
 	worse := spent.speed()
 	for _, one := range worse {
-		fmt.Printf("\n─── MORE QUERIES THAN THE BASELINE (by over 20%%): %s", one)
+		fmt.Printf("\n─── SPEED BASELINE: %s", one)
 	}
 	if len(worse) > 0 {
 		fmt.Println("\nSay why in the change, or fix it. E2E_BASELINE=write saves a new baseline.")

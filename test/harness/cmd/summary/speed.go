@@ -69,11 +69,12 @@ func (c *costs) routes() map[string]route {
 
 func baselinePath() string {
 	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "..", "e2e", "baseline.json")
+	return filepath.Join(filepath.Dir(file), "..", "..", "..", "baseline.json")
 }
 
 // speed prints the costliest routes, then compares with test/baseline.json, or writes it with E2E_BASELINE=write.
-// It gives the routes that now make more queries than the baseline allows.
+// It gives the routes that now make more queries than the baseline allows, or why the baseline could not be read or
+// written.
 func (c *costs) speed() []string {
 	routes := c.routes()
 	if len(routes) == 0 {
@@ -98,19 +99,18 @@ func (c *costs) speed() []string {
 	if os.Getenv("E2E_BASELINE") == "write" {
 		data, _ := json.MarshalIndent(routes, "", "  ")
 		if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
-			fmt.Printf("\nCould not write the baseline: %v\n", err)
-			return nil
+			return []string{fmt.Sprintf("test/baseline.json could not be written: %v", err)}
 		}
 		fmt.Printf("\nWrote the baseline of %d routes to test/baseline.json\n", len(routes))
 		return nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil
+		return []string{fmt.Sprintf("test/baseline.json could not be read: %v", err)}
 	}
 	var before map[string]route
-	if json.Unmarshal(data, &before) != nil {
-		return []string{"test/baseline.json is not readable"}
+	if err := json.Unmarshal(data, &before); err != nil {
+		return []string{fmt.Sprintf("test/baseline.json is not readable: %v", err)}
 	}
 	// Query counts don't vary between runs, so a rise is real. Times do, so they are only shown.
 	var worse, slower []string
@@ -121,7 +121,7 @@ func (c *costs) speed() []string {
 			continue
 		}
 		if limit := max(was.QueriesMost+1, was.QueriesMost*6/5); now.QueriesMost > limit {
-			worse = append(worse, fmt.Sprintf("%s makes up to %d queries, the baseline %d", name, now.QueriesMost, was.QueriesMost))
+			worse = append(worse, fmt.Sprintf("%s makes up to %d queries, over 20%% more than the baseline %d", name, now.QueriesMost, was.QueriesMost))
 		}
 		if now.MedianMs > was.MedianMs*1.2 && now.MedianMs-was.MedianMs > 5 {
 			slower = append(slower, fmt.Sprintf("  %s: median %.1f ms, the baseline %.1f ms", name, now.MedianMs, was.MedianMs))
