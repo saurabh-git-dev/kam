@@ -52,9 +52,9 @@ export function PilotRules() {
                         fields={[
                             ["sessionsAtOnce", "Answers at once, for the team", 1, 100],
                             ["subSessions", "Sub sessions at once, per person (0 is none)", 0, 20],
-                            ["reasoningAtOnce", "Of those, reasoning lookups", 0, 20],
+                            ["advisorAtOnce", "Advisor questions at once, per person", 0, 20],
                             ["answerMinutes", "Minutes an answer may take", 1, 60],
-                            ["reasoningMinutes", "Minutes a reasoning lookup may take", 1, 120],
+                            ["collectorMinutes", "Minutes a collector may take", 1, 120],
                             [
                                 "progressMinutes",
                                 "Minutes between progress lines (0 is none)",

@@ -143,28 +143,28 @@ func testTaskModels(t *testing.T, s suggestionTest, first, second, limited strin
 	s.call("member", "POST", tasks+"/chat", `{"models":[]}`, 403)
 	s.call("owner", "POST", tasks+"/nothing", `{"models":[]}`, 404)
 	// Only the second account is on, and it may use one model. A task nobody set a model for has none.
-	for _, task := range []string{"chat", "general", "reasoning"} {
+	for _, task := range []string{"chat", "main", "collector", "advisor"} {
 		s.call("owner", "POST", tasks+"/"+task, `{"models":[]}`, 204)
 	}
 	shown := s.call("owner", "GET", tasks, "", 200)
-	s.check(shown, true, `"task":"chat","models":[],"uses":[]`, `"task":"general"`, `"available":[{"id":"`+limited+`"`)
+	s.check(shown, true, `"task":"chat","models":[],"uses":[]`, `"task":"main"`, `"available":[{"id":"`+limited+`"`)
 	var other string
 	if err := s.db.QueryRow(t.Context(), "SELECT id::text FROM ai_models WHERE provider='anthropic' AND id<>$1 AND enabled ORDER BY model LIMIT 1", limited).Scan(&other); err != nil {
 		t.Fatal(err)
 	}
 	s.check(shown, false, other)
-	s.check(s.call("owner", "POST", tasks+"/reasoning", `{"models":[{"model":"`+other+`"}]}`, 422), true, "turned on and that an account may use")
+	s.check(s.call("owner", "POST", tasks+"/advisor", `{"models":[{"model":"`+other+`"}]}`, 422), true, "turned on and that an account may use")
 	s.call("owner", "POST", accounts+first, `{"name":"Team one","allModels":true,"enabled":true}`, 204)
 	s.check(s.call("owner", "POST", tasks+"/chat", `{"models":[{"model":"`+other+`"},{"model":"`+limited+`"}]}`, 422), true, "A chat starts with one model.")
-	s.check(s.call("owner", "POST", tasks+"/reasoning", `{"models":[{"model":"`+other+`"},{"model":"`+other+`"}]}`, 422), true, "Choose each model once.")
-	s.call("owner", "POST", tasks+"/reasoning", `{"models":[{"model":"`+other+`","effort":"nothing"}]}`, 422)
-	s.call("owner", "POST", tasks+"/reasoning", `{"models":[{"model":"`+limited+`","effort":"low"},{"model":"`+other+`"}]}`, 204)
-	s.call("owner", "POST", tasks+"/reasoning", `{"models":[{"model":"`+other+`"},{"model":"`+limited+`","effort":"low"}]}`, 204)
+	s.check(s.call("owner", "POST", tasks+"/advisor", `{"models":[{"model":"`+other+`"},{"model":"`+other+`"}]}`, 422), true, "Choose each model once.")
+	s.call("owner", "POST", tasks+"/advisor", `{"models":[{"model":"`+other+`","effort":"nothing"}]}`, 422)
+	s.call("owner", "POST", tasks+"/advisor", `{"models":[{"model":"`+limited+`","effort":"low"},{"model":"`+other+`"}]}`, 204)
+	s.call("owner", "POST", tasks+"/advisor", `{"models":[{"model":"`+other+`"},{"model":"`+limited+`","effort":"low"}]}`, 204)
 	s.check(s.call("owner", "GET", tasks, "", 200), true,
-		`"task":"reasoning","models":[{"model":"`+other+`","effort":"","available":true},{"model":"`+limited+`","effort":"low","available":true}]`)
+		`"task":"advisor","models":[{"model":"`+other+`","effort":"","available":true},{"model":"`+limited+`","effort":"low","available":true}]`)
 	// With the first account off again, the model only it could use stays set but is not used.
 	s.call("owner", "POST", accounts+first, `{"name":"Team one","allModels":true}`, 204)
 	s.check(s.call("owner", "GET", tasks, "", 200), true,
 		`{"model":"`+other+`","effort":"","available":false}`, `"uses":[{"model":"`+limited+`","effort":"low"}]`)
-	s.call("owner", "POST", tasks+"/reasoning", `{"models":[]}`, 204)
+	s.call("owner", "POST", tasks+"/advisor", `{"models":[]}`, 204)
 }

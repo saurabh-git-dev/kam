@@ -105,9 +105,8 @@ type Answer struct {
 	// Window is the context window of the chat's model, in tokens, when known. Past most of it, the chat before this question is
 	// summarised once while the answer goes on.
 	Window int32
-	// Model is the session's own model, which a sub session of a web chat has. Reasoning asks the reasoning list.
-	Model     *Chosen
-	Reasoning bool
+	// Model is the session's own model, which a sub session of a web chat has.
+	Model *Chosen
 	// Sub is an answer in a sub session, which opens none of its own.
 	Sub       bool
 	compacted bool

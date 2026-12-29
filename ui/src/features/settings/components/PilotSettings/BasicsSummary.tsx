@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { taskModelsOptions } from "../../../../shared/api/hooks/pilot"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { aiProviders, dollars } from "./providers"
+import { optional } from "./TaskModels"
 import { Step, Steps, Summary } from "../../SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
@@ -62,7 +63,8 @@ export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
             </Summary>
         )
     const unset =
-        tasks.data?.tasks.filter((one) => one.uses.length === 0 && one.task !== "reasoning") ?? []
+        tasks.data?.tasks.filter((one) => one.uses.length === 0 && !optional.includes(one.task)) ??
+        []
     if (unset.length > 0)
         return (
             <Summary tone="failed" title="Some questions have no model">
@@ -80,4 +82,9 @@ export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
     )
 }
 
-export const names = { chat: "chats", general: "other questions", reasoning: "reasoning lookups" }
+export const names = {
+    chat: "chats",
+    main: "other questions",
+    collector: "collectors",
+    advisor: "the advisor",
+}

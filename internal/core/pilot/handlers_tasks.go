@@ -20,7 +20,7 @@ type TaskModelsAnswer struct {
 }
 
 type TaskSetting struct {
-	Task   string        `json:"task" enum:"chat,general,reasoning"`
+	Task   string        `json:"task" enum:"chat,main,collector,advisor"`
 	Models []ChosenModel `json:"models" doc:"What was set, in the order they are tried."`
 	Uses   []UsedModel   `json:"uses" doc:"What the task would use now. Empty when no model can answer."`
 }

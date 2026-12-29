@@ -179,13 +179,13 @@ func TestAssistant(t *testing.T) {
 	has(saved, `"provider":"anthropic"`, `"name":"Default"`, `"keyHint":"1234"`)
 	hasNot(saved, key)
 	// Nothing is set for a task until someone chooses: then a summary has no model.
-	has(call("owner", "GET", "/integrations/ai/task-models", "", 200), `"task":"general","models":[],"uses":[]`)
+	has(call("owner", "GET", "/integrations/ai/task-models", "", 200), `"task":"main","models":[],"uses":[]`)
 	has(call("member", "POST", summary, "{}", 409), "No model is available right now.")
 	var opus string
 	if err := db.QueryRow(ctx, "SELECT id::text FROM ai_models WHERE model='claude-opus-5-5'").Scan(&opus); err != nil {
 		t.Fatal(err)
 	}
-	call("owner", "POST", "/integrations/ai/task-models/general", `{"models":[{"model":"`+opus+`","effort":"low"}]}`, 204)
+	call("owner", "POST", "/integrations/ai/task-models/main", `{"models":[{"model":"`+opus+`","effort":"low"}]}`, 204)
 	var sealed []byte
 	var account string
 	if err := db.QueryRow(ctx, "SELECT sealed_key,id::text FROM ai_accounts").Scan(&sealed, &account); err != nil || strings.Contains(string(sealed), key) {

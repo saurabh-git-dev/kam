@@ -235,10 +235,10 @@ func (x longItem) summaries(stub summaryStub, secret uuid.UUID) {
 	stub.answer(ok)
 	// The summary models' window sets how much one call reads: 84,000 tokens is 180,000 characters, in parts of 60,000.
 	var windows string
-	if err := x.db.QueryRow(x.t.Context(), "SELECT coalesce(json_agg(json_build_object('id',id,'w',context_window)),'[]')::text FROM ai_models WHERE id IN (SELECT model_id FROM pilot_task_models WHERE task='general' AND rank=1)").Scan(&windows); err != nil {
+	if err := x.db.QueryRow(x.t.Context(), "SELECT coalesce(json_agg(json_build_object('id',id,'w',context_window)),'[]')::text FROM ai_models WHERE id IN (SELECT model_id FROM pilot_task_models WHERE task='main' AND rank=1)").Scan(&windows); err != nil {
 		x.t.Fatal(err)
 	}
-	x.exec("UPDATE ai_models SET context_window=84000 WHERE id IN (SELECT model_id FROM pilot_task_models WHERE task='general' AND rank=1)")
+	x.exec("UPDATE ai_models SET context_window=84000 WHERE id IN (SELECT model_id FROM pilot_task_models WHERE task='main' AND rank=1)")
 	defer x.exec("UPDATE ai_models m SET context_window=(j->>'w')::int FROM json_array_elements($1::json) j WHERE m.id=(j->>'id')::uuid", windows)
 	x.exec("UPDATE work_items SET description=$2 WHERE id=$1", x.id, strings.Repeat("d", 9000)+" description end")
 	x.exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT project_id,id,$2,'blocks' FROM work_items WHERE id=$1", secret, x.id)

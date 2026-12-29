@@ -3,8 +3,9 @@ import { Counts, Tiles } from "./Tables"
 
 const names: Record<string, string> = {
     chat: "Chat models",
-    general: "Query models",
-    reasoning: "Reasoning models",
+    main: "Main models",
+    collector: "Collector models",
+    advisor: "Advisor models",
     done: "Finished",
     failed: "Failed",
     stopped: "Stopped",

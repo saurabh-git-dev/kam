@@ -429,9 +429,9 @@ erDiagram
 | highest_mode | text |  | 'act'::text |
 | post_retry_minutes | integer |  | 5 |
 | sub_sessions | integer |  | 5 |
-| reasoning_at_once | integer |  | 3 |
+| advisor_at_once | integer |  | 3 |
 | answer_minutes | integer |  | 10 |
-| reasoning_minutes | integer |  | 15 |
+| collector_minutes | integer |  | 15 |
 | progress_minutes | integer |  | 5 |
 | memory | boolean |  | true |
 | memory_limit | integer |  | 200 |
@@ -439,11 +439,13 @@ erDiagram
 | nearby_exchanges | integer |  | 3 |
 | nearby_hours | integer |  | 24 |
 
+- CHECK (((advisor_at_once >= 0) AND (advisor_at_once <= 20)))
 - CHECK (((answer_minutes >= 1) AND (answer_minutes <= 60)))
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
 - CHECK (((card_hours >= 1) AND (card_hours <= 720)))
 - CHECK (((card_refresh_minutes >= 1) AND (card_refresh_minutes <= 1440)))
 - CHECK (((COALESCE(person_daily_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(person_monthly_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(team_monthly_allowance, (0)::double precision) >= (0)::double precision)))
+- CHECK (((collector_minutes >= 1) AND (collector_minutes <= 120)))
 - CHECK (((create_card_hours >= 1) AND (create_card_hours <= 720)))
 - CHECK ((highest_mode = ANY (ARRAY['read'::text, 'propose'::text, 'act'::text])))
 - CHECK ((length(chat_instructions) <= 4000))
@@ -454,8 +456,6 @@ erDiagram
 - CHECK (one)
 - CHECK (((post_retry_minutes >= 0) AND (post_retry_minutes <= 60)))
 - CHECK (((progress_minutes >= 0) AND (progress_minutes <= 60)))
-- CHECK (((reasoning_at_once >= 0) AND (reasoning_at_once <= sub_sessions)))
-- CHECK (((reasoning_minutes >= 1) AND (reasoning_minutes <= 120)))
 - CHECK (((restart_resume_minutes >= 0) AND (restart_resume_minutes <= 60)))
 - CHECK (((session_gap_hours >= 1) AND (session_gap_hours <= 720)))
 - CHECK (((sessions_at_once >= 1) AND (sessions_at_once <= 100)))

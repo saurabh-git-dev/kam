@@ -273,14 +273,11 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 // answer, such as the private part of an answer in a comment.
 func (a *Answer) Once(ctx context.Context, category string, then ...func() error) (err error) {
 	q := a.Service.Queries
-	// A comment is answered like a chat. What other places ask is a general question. A sub session has the model of
-	// its web chat, or asks the reasoning list for a lookup that needs to think hard.
-	task := TaskGeneral
-	switch {
-	case a.Model != nil, category == CommentCategory:
+	// A comment is answered like a chat. What other places ask goes to the main list. A sub session has the model of
+	// its web chat.
+	task := TaskMain
+	if a.Model != nil || category == CommentCategory {
 		task = TaskChat
-	case a.Reasoning:
-		task = TaskReasoning
 	}
 	if a.Model != nil {
 		a.Providers, err = a.Service.ChatProviders(ctx, a.Model.Model, a.Model.Effort)

@@ -11,17 +11,19 @@ import (
 )
 
 // The kinds of task that an admin sets models for. A chat has one model, which the person may change; the others
-// have a list that is tried in order. Summaries use the first general model; a lookup that needs to think hard uses
-// the reasoning list, or the general one while it is empty.
+// have a list that is tried in order. The main list answers every question outside a chat, and summaries use its
+// first model. Collectors gather facts for it in read-only sub sessions, with the main list while theirs is empty.
+// The advisor answers its requests for a plan or a judgement, and is not asked while its list is empty.
 const (
 	TaskChat      = "chat"
-	TaskGeneral   = "general"
-	TaskReasoning = "reasoning"
-	// TaskSummary has no list of its own: it is the first general model.
+	TaskMain      = "main"
+	TaskCollector = "collector"
+	TaskAdvisor   = "advisor"
+	// TaskSummary has no list of its own: it is the first main model.
 	TaskSummary = "summary"
 )
 
-var Tasks = []string{TaskChat, TaskGeneral, TaskReasoning}
+var Tasks = []string{TaskChat, TaskMain, TaskCollector, TaskAdvisor}
 
 // TaskModel is a model a task may use, with how hard it thinks there.
 type TaskModel struct {

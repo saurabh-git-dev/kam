@@ -16,7 +16,7 @@ import (
 // works next to its parent, reads no more than it, and its result is posted where the person asked. A sub session is
 // also the person's: any of their conversations within the place's reach can check, tell, stop or retry it.
 type SubSessions interface {
-	Open(ctx context.Context, task string, reasoning bool) (uuid.UUID, error)
+	Open(ctx context.Context, task string) (uuid.UUID, error)
 	// Check says how it is doing, its notes and what it answered last.
 	Check(ctx context.Context, session uuid.UUID) (string, error)
 	Tell(ctx context.Context, session uuid.UUID, text string) error
@@ -32,9 +32,8 @@ const subID = "The sub session ID, from open_sub_session, list_sub_sessions or t
 
 var subTools = []Tool{
 	{Name: "open_sub_session", Description: "Start a sub session: a longer lookup that runs on its own next to this conversation, such as going through many work items. Only when the person asks for work to run on its own. Its result is posted where they asked once it is done, so say that, and don't wait for it.",
-		Properties: map[string]any{"task": text("What the sub session should find out or do, complete in itself: it does not read this conversation"),
-			"reasoning": flag("The work needs to think hard, such as weighing many findings")},
-		Required: []string{"task"}, run: openSub},
+		Properties: map[string]any{"task": text("What the sub session should find out or do, complete in itself: it does not read this conversation")},
+		Required:   []string{"task"}, run: openSub},
 	{Name: "list_sub_sessions", Description: "List the person's recent sub sessions, from any of their conversations within reach, those started nearest this place first: their IDs, states (working, done, failed, ended empty, stopped, interrupted) and the start of each result.",
 		Properties: map[string]any{}, run: listSubs},
 	{Name: "check_sub_session", Description: "See how one of the person's sub sessions is doing: its state, its notes so far and what it answered last.",
@@ -81,10 +80,7 @@ func task(raw string) (string, error) {
 }
 
 func openSub(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
-	var input struct {
-		Task      string
-		Reasoning bool
-	}
+	var input struct{ Task string }
 	if err := decode(raw, &input); err != nil {
 		return "", err
 	}
@@ -95,7 +91,7 @@ func openSub(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (str
 	if err != nil {
 		return "", err
 	}
-	id, err := who.Subs.Open(ctx, task, input.Reasoning)
+	id, err := who.Subs.Open(ctx, task)
 	if err != nil {
 		return "", err
 	}

@@ -30,9 +30,9 @@ type Rules struct {
 	MemoryLimit          int32   `json:"memoryLimit"`
 	SessionsAtOnce       int32   `json:"sessionsAtOnce"`
 	SubSessions          int32   `json:"subSessions"`
-	ReasoningAtOnce      int32   `json:"reasoningAtOnce"`
+	AdvisorAtOnce        int32   `json:"advisorAtOnce"`
 	AnswerMinutes        int32   `json:"answerMinutes"`
-	ReasoningMinutes     int32   `json:"reasoningMinutes"`
+	CollectorMinutes     int32   `json:"collectorMinutes"`
 	ProgressMinutes      int32   `json:"progressMinutes"`
 	WaitingMessages      int32   `json:"waitingMessages"`
 	SessionGapHours      int32   `json:"sessionGapHours"`
@@ -53,9 +53,9 @@ type RulesInput struct {
 	MemoryLimit          *int32   `json:"memoryLimit,omitempty" check:"min=1,max=2000"`
 	SessionsAtOnce       *int32   `json:"sessionsAtOnce,omitempty" check:"min=1,max=100"`
 	SubSessions          *int32   `json:"subSessions,omitempty" check:"min=0,max=20"`
-	ReasoningAtOnce      *int32   `json:"reasoningAtOnce,omitempty" check:"min=0,max=20" doc:"At most subSessions."`
+	AdvisorAtOnce        *int32   `json:"advisorAtOnce,omitempty" check:"min=0,max=20"`
 	AnswerMinutes        *int32   `json:"answerMinutes,omitempty" check:"min=1,max=60"`
-	ReasoningMinutes     *int32   `json:"reasoningMinutes,omitempty" check:"min=1,max=120"`
+	CollectorMinutes     *int32   `json:"collectorMinutes,omitempty" check:"min=1,max=120"`
 	ProgressMinutes      *int32   `json:"progressMinutes,omitempty" check:"min=0,max=60" doc:"0 posts no progress lines."`
 	WaitingMessages      *int32   `json:"waitingMessages,omitempty" check:"min=1,max=100"`
 	SessionGapHours      *int32   `json:"sessionGapHours,omitempty" check:"min=1,max=720"`
@@ -101,8 +101,8 @@ func (s Service) PlaceTurnedOff(ctx context.Context, surface string) (bool, erro
 
 func rulesOf(row queries.PilotRulesRow) Rules {
 	return Rules{Places: places(row.SurfacesOff), HighestMode: row.HighestMode, Memory: row.Memory, MemoryLimit: row.MemoryLimit,
-		SessionsAtOnce: row.SessionsAtOnce, SubSessions: row.SubSessions, ReasoningAtOnce: row.ReasoningAtOnce, AnswerMinutes: row.AnswerMinutes,
-		ReasoningMinutes: row.ReasoningMinutes, ProgressMinutes: row.ProgressMinutes, WaitingMessages: row.WaitingMessages,
+		SessionsAtOnce: row.SessionsAtOnce, SubSessions: row.SubSessions, AdvisorAtOnce: row.AdvisorAtOnce, AnswerMinutes: row.AnswerMinutes,
+		CollectorMinutes: row.CollectorMinutes, ProgressMinutes: row.ProgressMinutes, WaitingMessages: row.WaitingMessages,
 		SessionGapHours: row.SessionGapHours, PostRetryMinutes: row.PostRetryMinutes, RestartResumeMinutes: row.RestartResumeMinutes,
 		CreateCardHours: row.CreateCardHours, CardHours: row.CardHours, CardRefreshMinutes: row.CardRefreshMinutes,
 		NearbyExchanges: row.NearbyExchanges, NearbyHours: row.NearbyHours}
@@ -124,21 +124,6 @@ func (s Handlers) SavePilotRules(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	saved, err := s.Queries.PilotRules(ctx)
-	if err != nil {
-		base.ItemError(c, err)
-		return
-	}
-	subs, reasoning := saved.SubSessions, saved.ReasoningAtOnce
-	if input.SubSessions != nil {
-		subs = *input.SubSessions
-	}
-	if input.ReasoningAtOnce != nil {
-		reasoning = *input.ReasoningAtOnce
-	}
-	if reasoning > subs {
-		problems = append(problems, base.FieldError{Pointer: "#/reasoningAtOnce", Detail: "Allow at most as many reasoning lookups as sub sessions."})
-	}
 	var off []string
 	if input.SetPlaces {
 		off = []string{}
@@ -153,9 +138,9 @@ func (s Handlers) SavePilotRules(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	err = s.Queries.SavePilotRules(ctx, queries.SavePilotRulesParams{SurfacesOff: off, HighestMode: input.HighestMode, Memory: input.Memory,
-		MemoryLimit: input.MemoryLimit, SessionsAtOnce: input.SessionsAtOnce, SubSessions: input.SubSessions, ReasoningAtOnce: input.ReasoningAtOnce,
-		AnswerMinutes: input.AnswerMinutes, ReasoningMinutes: input.ReasoningMinutes, ProgressMinutes: input.ProgressMinutes,
+	err := s.Queries.SavePilotRules(ctx, queries.SavePilotRulesParams{SurfacesOff: off, HighestMode: input.HighestMode, Memory: input.Memory,
+		MemoryLimit: input.MemoryLimit, SessionsAtOnce: input.SessionsAtOnce, SubSessions: input.SubSessions, AdvisorAtOnce: input.AdvisorAtOnce,
+		AnswerMinutes: input.AnswerMinutes, CollectorMinutes: input.CollectorMinutes, ProgressMinutes: input.ProgressMinutes,
 		WaitingMessages: input.WaitingMessages, SessionGapHours: input.SessionGapHours, PostRetryMinutes: input.PostRetryMinutes,
 		RestartResumeMinutes: input.RestartResumeMinutes, CreateCardHours: input.CreateCardHours, CardHours: input.CardHours,
 		CardRefreshMinutes: input.CardRefreshMinutes, NearbyExchanges: input.NearbyExchanges, NearbyHours: input.NearbyHours})

@@ -100,7 +100,7 @@ type Request struct {
 	Chat     uuid.UUID
 	// Trigger is what started it: message, choice, schedule or again. Empty is a message.
 	Trigger string
-	// ModelList is the list its model came from: chat, general or reasoning. Empty is chat.
+	// ModelList is the list its model came from: chat, main, collector or advisor. Empty is chat.
 	ModelList string
 }
 

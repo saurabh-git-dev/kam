@@ -68,7 +68,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE parent_id=$1 AND surface='sub' AND person_id=$2 AND read_only", parent, s.member); n != 1 {
 		t.Fatalf("%d sub sessions", n)
 	}
-	if n := s.number("SELECT count(*) FROM pilot_requests q JOIN pilot_sessions c ON c.id=q.session_id WHERE c.parent_id=$1 AND q.sub AND q.model_list='general' AND q.status='done'", parent); n != 1 {
+	if n := s.number("SELECT count(*) FROM pilot_requests q JOIN pilot_sessions c ON c.id=q.session_id WHERE c.parent_id=$1 AND q.sub AND q.model_list='main' AND q.status='done'", parent); n != 1 {
 		t.Fatalf("%d requests of the sub session", n)
 	}
 	if n := s.number("SELECT count(*) FROM pilot_messages WHERE session_id=$1 AND role='reference' AND text LIKE '%finished%'", parent); n != 1 {
@@ -81,7 +81,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.check(s.call("member", "GET", "/ai/chat-filters", "", 200), true, `"sessions":true`)
 	// Admins see how sessions went, in counts only.
 	numbers := s.call("owner", "GET", "/integrations/ai/numbers?days=7", "", 200)
-	s.check(numbers, true, `{"topic":"session","name":"sub sessions","count":1}`, `{"topic":"place","name":"Sub place","count":1}`, `"topic":"lookup","name":"general"`)
+	s.check(numbers, true, `{"topic":"session","name":"sub sessions","count":1}`, `{"topic":"place","name":"Sub place","count":1}`, `"topic":"lookup","name":"main"`)
 	s.check(numbers, false, "Go through every open item")
 	s.call("member", "GET", "/integrations/ai/numbers?days=7", "", 403)
 
@@ -96,13 +96,6 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	}
 
 	// The limits refuse.
-	s.exec("UPDATE pilot_settings SET reasoning_at_once=0")
-	script(scripted("tool_use", block{"tool", "open_sub_session", `{"task":"Think hard about TST","reasoning":true}`}), scripted("end_turn", block{"text", "No.", ""}))
-	ask("think hard about it on your own")
-	posted()
-	if all := sent(); !strings.Contains(all[len(all)-1], "reasoning lookups already run") {
-		t.Fatal("the limit of reasoning lookups did not refuse")
-	}
 	s.exec("UPDATE pilot_settings SET sub_sessions=0")
 	script(scripted("tool_use", open), scripted("end_turn", block{"text", "No.", ""}))
 	ask("go through TST again")
@@ -110,7 +103,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	if all := sent(); !strings.Contains(all[len(all)-1], "Sub sessions are turned off") {
 		t.Fatal("sub sessions that are off still started")
 	}
-	s.exec("UPDATE pilot_settings SET sub_sessions=5,reasoning_at_once=3")
+	s.exec("UPDATE pilot_settings SET sub_sessions=5")
 	testEmptyAnswers(t, s, script, sent, ask, posted)
 	// A sub session goes with its parent.
 	s.exec("DELETE FROM pilot_sessions WHERE id=$1", parent)

@@ -13,15 +13,22 @@ const about = {
         title: "Chat",
         text: "The model a new chat starts with. People can choose another one in the chat. Answers in comments use it too.",
     },
-    general: {
-        title: "General: query models",
-        text: "Everything else, such as questions from Slack. Pilot asks the first model, and the next when one cannot answer. Summaries always use the first.",
+    main: {
+        title: "Main models",
+        text: "Every other question, such as those from Slack: they read it, answer simple ones, make every change and decide when to collect or ask the advisor. Pilot asks the first model, and the next when one cannot answer. Summaries always use the first.",
     },
-    reasoning: {
-        title: "General: reasoning models",
-        text: "Lookups that need to think hard, in a sub session. Empty uses the query models.",
+    collector: {
+        title: "Collector models",
+        text: "Read-only helpers that the main model sends to gather work items, history, wiki pages and code, a few at once. They return facts with their sources and change nothing. Empty uses the main models.",
+    },
+    advisor: {
+        title: "Advisor models",
+        text: "Asked by the main model, without tools, for a plan or a judgement on a hard question. Empty means the main model decides alone.",
     },
 }
+
+/** Lists that may stay empty: another list or the main model stands in. */
+export const optional = ["collector", "advisor"]
 
 export type Saved = ChosenModelInput
 
@@ -72,7 +79,7 @@ function Task({ task, available }: { task: TaskSetting; available: Available[] }
             ) : (
                 <TaskList task={task} available={available} busy={save.isPending} onChange={set} />
             )}
-            {task.uses.length === 0 && (
+            {task.uses.length === 0 && !optional.includes(task.task) && (
                 <p role="status" className="text-destructive">
                     No model can answer these now: they get “No model is available right now.”
                 </p>

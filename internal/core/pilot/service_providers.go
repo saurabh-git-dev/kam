@@ -15,8 +15,7 @@ import (
 var ErrNoModel = Refusal{409, "No model is available right now."}
 
 // Providers are the ways to ask for a task, in the order to try them: its models, and for each the accounts that may
-// run it. A chat and a summary ask one model only, and a reasoning lookup the general models when it has none of its
-// own. With an effort, each model thinks that hard when it can.
+// run it. A chat and a summary ask one model only, and a collector the main models when it has none of its own. With an effort, each model thinks that hard when it can.
 func (s Service) Providers(ctx context.Context, task, effort string) (assistant.Providers, error) {
 	out := assistant.Providers{HTTP: s.AIHTTP}
 	settings, err := s.Queries.AISettings(ctx)
@@ -26,14 +25,14 @@ func (s Service) Providers(ctx context.Context, task, effort string) (assistant.
 	out.Instructions = settings.ChatInstructions
 	listed := task
 	if task == TaskSummary {
-		listed = TaskGeneral
+		listed = TaskMain
 	}
 	models, err := s.TaskModels(ctx, listed)
 	if err != nil {
 		return out, err
 	}
-	if task == TaskReasoning && len(models) == 0 {
-		if models, err = s.TaskModels(ctx, TaskGeneral); err != nil {
+	if task == TaskCollector && len(models) == 0 {
+		if models, err = s.TaskModels(ctx, TaskMain); err != nil {
 			return out, err
 		}
 	}

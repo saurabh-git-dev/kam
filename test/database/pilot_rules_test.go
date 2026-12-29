@@ -13,8 +13,8 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 			Kind, Label string
 			Off         bool
 		}
-		SubSessions, ReasoningAtOnce, MemoryLimit int
-		HighestMode                               string
+		SubSessions, AdvisorAtOnce, MemoryLimit int
+		HighestMode                             string
 	}
 	read := func() {
 		t.Helper()
@@ -23,7 +23,7 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 		}
 	}
 	read()
-	if rules.SubSessions != 5 || rules.ReasoningAtOnce != 3 || rules.HighestMode != "act" {
+	if rules.SubSessions != 5 || rules.AdvisorAtOnce != 3 || rules.HighestMode != "act" {
 		t.Fatalf("the defaults: %+v", rules)
 	}
 	labels := map[string]int{}
@@ -37,11 +37,11 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 		t.Fatalf("the places: %+v", rules.Places)
 	}
 	s.call("member", "POST", "/integrations/ai/rules", `{"memoryLimit":50}`, 403)
-	s.call("owner", "POST", "/integrations/ai/rules", `{"subSessions":2}`, 422)
-	s.call("owner", "POST", "/integrations/ai/rules", `{"subSessions":2,"reasoningAtOnce":1,"highestMode":"propose"}`, 204)
+	s.call("owner", "POST", "/integrations/ai/rules", `{"advisorAtOnce":21}`, 422)
+	s.call("owner", "POST", "/integrations/ai/rules", `{"subSessions":2,"advisorAtOnce":1,"highestMode":"propose"}`, 204)
 	s.call("owner", "POST", "/integrations/ai/rules", `{"memoryLimit":50}`, 204)
 	read()
-	if rules.SubSessions != 2 || rules.ReasoningAtOnce != 1 || rules.MemoryLimit != 50 || rules.HighestMode != "propose" {
+	if rules.SubSessions != 2 || rules.AdvisorAtOnce != 1 || rules.MemoryLimit != 50 || rules.HighestMode != "propose" {
 		t.Fatalf("saved: %+v", rules)
 	}
 	s.call("owner", "POST", "/integrations/ai/rules", `{"setPlaces":true,"placesOff":["nowhere"]}`, 422)
@@ -59,7 +59,7 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 			t.Fatalf("the places: %+v", rules.Places)
 		}
 	}
-	s.call("owner", "POST", "/integrations/ai/rules", `{"setPlaces":true,"subSessions":5,"reasoningAtOnce":3,"highestMode":"act","memoryLimit":200}`, 204)
+	s.call("owner", "POST", "/integrations/ai/rules", `{"setPlaces":true,"subSessions":5,"advisorAtOnce":3,"highestMode":"act","memoryLimit":200}`, 204)
 	read()
 	for _, one := range rules.Places {
 		if one.Off {

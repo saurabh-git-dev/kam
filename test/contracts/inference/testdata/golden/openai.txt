@@ -1221,10 +1221,6 @@ Content-Type: application/json
       "name": "open_sub_session",
       "parameters": {
         "properties": {
-          "reasoning": {
-            "description": "The work needs to think hard, such as weighing many findings",
-            "type": "boolean"
-          },
           "task": {
             "description": "What the sub session should find out or do, complete in itself: it does not read this conversation",
             "type": "string"
@@ -2704,10 +2700,6 @@ Content-Type: application/json
       "name": "open_sub_session",
       "parameters": {
         "properties": {
-          "reasoning": {
-            "description": "The work needs to think hard, such as weighing many findings",
-            "type": "boolean"
-          },
           "task": {
             "description": "What the sub session should find out or do, complete in itself: it does not read this conversation",
             "type": "string"

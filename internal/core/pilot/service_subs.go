@@ -34,7 +34,7 @@ type subSessions struct {
 	origin json.RawMessage
 }
 
-func (x subSessions) Open(ctx context.Context, task string, reasoning bool) (uuid.UUID, error) {
+func (x subSessions) Open(ctx context.Context, task string) (uuid.UUID, error) {
 	limits, err := x.s.Queries.SubSettings(ctx)
 	if err != nil {
 		return uuid.Nil, err
@@ -46,10 +46,8 @@ func (x subSessions) Open(ctx context.Context, task string, reasoning bool) (uui
 	switch {
 	case limits.SubSessions == 0:
 		return uuid.Nil, assistant.Refuse("Sub sessions are turned off in this team. Do the work here, or say it can't run on its own.")
-	case busy.Busy >= limits.SubSessions:
-		return uuid.Nil, assistant.Refuse(fmt.Sprintf("%d sub sessions already work for this person, the most at once. Check or stop one first.", busy.Busy))
-	case reasoning && busy.Reasoning >= limits.ReasoningAtOnce:
-		return uuid.Nil, assistant.Refuse(fmt.Sprintf("%d reasoning lookups already run for this person, the most at once. Start it without reasoning, or wait.", busy.Reasoning))
+	case busy >= limits.SubSessions:
+		return uuid.Nil, assistant.Refuse(fmt.Sprintf("%d sub sessions already work for this person, the most at once. Check or stop one first.", busy))
 	}
 	parent, err := x.s.Queries.AnsweringSession(ctx, x.parent)
 	if err != nil {
@@ -73,7 +71,7 @@ func (x subSessions) Open(ctx context.Context, task string, reasoning bool) (uui
 		if err != nil {
 			return err
 		}
-		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, ModelID: model, Effort: effort, Research: reasoning, Title: ChatTitle(task)}); err != nil {
+		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, ModelID: model, Effort: effort, Title: ChatTitle(task)}); err != nil {
 			return err
 		}
 		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: child, Content: assistant.Said(task).Content, Text: task})
@@ -152,7 +150,7 @@ func (x subSessions) Retry(ctx context.Context, session uuid.UUID, task string) 
 			return uuid.Nil, err
 		}
 	}
-	return x.Open(ctx, task, sub.Research)
+	return x.Open(ctx, task)
 }
 
 // subFinished keeps a sub session's result in its parent and posts it where the person asked.

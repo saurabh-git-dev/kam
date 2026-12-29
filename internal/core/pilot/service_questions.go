@@ -236,13 +236,9 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 	limits, err := s.Queries.SubSettings(ctx)
 	if err != nil {
 		log.Printf("Pilot's time limits could not be read: %v", err)
-		limits.AnswerMinutes, limits.ReasoningMinutes = int32(AnswerTimeout/time.Minute), int32(AnswerTimeout/time.Minute)
+		limits.AnswerMinutes = int32(AnswerTimeout / time.Minute)
 	}
-	minutes := limits.AnswerMinutes
-	if session.ParentID.Valid && session.Research {
-		minutes = limits.ReasoningMinutes
-	}
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(minutes)*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(limits.AnswerMinutes)*time.Minute)
 	defer cancel()
 	go s.keepWorking(ctx, id, cancel)
 	if session.ParentID.Valid && limits.ProgressMinutes > 0 {
@@ -470,7 +466,7 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	}
 	who.Private = &assistant.Privately{Asked: strings.Join(asking, "\n")}
 	a := &Answer{Service: s, Who: who, Chat: session.ID, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {},
-		Origin: taken[len(taken)-1].Origin, Trigger: trigger, Sub: session.ParentID.Valid, Reasoning: session.ParentID.Valid && session.Research}
+		Origin: taken[len(taken)-1].Origin, Trigger: trigger, Sub: session.ParentID.Valid}
 	if session.ModelID.Valid {
 		a.Model = &Chosen{Model: session.ModelID.Bytes, Effort: session.Effort}
 	}
@@ -625,7 +621,7 @@ func (s Service) carryOver(ctx context.Context, person, session uuid.UUID) (stri
 	if err != nil {
 		return "", err
 	}
-	models, err := s.TaskModels(ctx, TaskGeneral)
+	models, err := s.TaskModels(ctx, TaskMain)
 	if err != nil || len(models) == 0 || !Full(about.ContextTokens, models[0].ContextWindow) {
 		return "", err
 	}

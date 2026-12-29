@@ -42,7 +42,7 @@ const numbers = {
     sessions: [
         { topic: "place", name: "Slack", count: 4 },
         { topic: "session", name: "sub sessions", count: 2 },
-        { topic: "lookup", name: "reasoning", count: 3 },
+        { topic: "lookup", name: "advisor", count: 3 },
         { topic: "answer", name: "cut_off", count: 1 },
         { topic: "action", name: "direct", count: 5 },
     ],
@@ -108,7 +108,7 @@ describe("Pilot's numbers", () => {
         renderPage(<PilotNumbers />)
         const table = (await screen.findByText("By place")).closest("table")!
         expect(within(table).getByText("Slack")).toBeTruthy()
-        expect(screen.getByText("Reasoning models")).toBeTruthy()
+        expect(screen.getByText("Advisor models")).toBeTruthy()
         expect(screen.getByText("Cut off")).toBeTruthy()
         expect(screen.getByText("Done directly")).toBeTruthy()
     })

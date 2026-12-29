@@ -145,7 +145,7 @@ ON CONFLICT (provider,name) DO UPDATE SET enabled=excluded.enabled`,
 	}
 	// Every task asks Claude Opus 5.5.
 	if _, err := env.DB.Exec(context.Background(), `INSERT INTO pilot_task_models(task,model_id,effort,rank)
-SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('general','medium')) AS t(task,effort)
+SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('summary','low'),('main','medium')) AS t(task,effort)
 WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`); err != nil {
 		t.Fatal(err)
 	}

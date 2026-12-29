@@ -680,7 +680,7 @@ SELECT EXISTS(SELECT 1 FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid AND c
 
 -- name: AnsweringSession :one
 -- A session as its answer runs: whose it is, its surface and its place.
--- A sub session reads with its own model when it has one; its research flag says it is a reasoning lookup.
+-- A sub session reads with its own model when it has one.
 SELECT c.id,c.person_id,c.surface,c.place,c.title,c.parent_id,c.model_id,c.effort,c.research,c.scope,c.read_only,c.place_key FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid;
 
 -- name: NearbyExchanges :many
@@ -791,11 +791,11 @@ INSERT INTO pilot_messages(session_id,role,content,request_id,text,refers_sessio
 VALUES(sqlc.arg(session_id)::uuid,'reference','[]'::json,sqlc.narg(request_id)::bigint,sqlc.arg(text)::text,sqlc.arg(refers)::uuid,sqlc.arg(until)::bigint);
 
 -- name: SubSettings :one
-SELECT sub_sessions,reasoning_at_once,answer_minutes,reasoning_minutes,progress_minutes FROM pilot_settings;
+SELECT sub_sessions,advisor_at_once,answer_minutes,collector_minutes,progress_minutes FROM pilot_settings;
 
 -- name: BusySubSessions :one
--- The person's sub sessions that answer or have a message waiting, and how many of them are reasoning lookups.
-SELECT count(*)::integer AS busy,(count(*) FILTER (WHERE c.research))::integer AS reasoning FROM pilot_sessions c
+-- The person's sub sessions that answer or have a message waiting.
+SELECT count(*)::integer AS busy FROM pilot_sessions c
 WHERE c.person_id=sqlc.arg(actor)::uuid AND c.parent_id IS NOT NULL
  AND (c.working_until>now() OR EXISTS(SELECT 1 FROM pilot_messages m WHERE m.session_id=c.id AND m.state='waiting'));
 
@@ -832,7 +832,7 @@ ORDER BY m.id;
 
 -- name: SetSubSession :exec
 -- A sub session reads what its parent reads, with the model and title given.
-UPDATE pilot_sessions c SET scope=p.scope,read_only=true,model_id=sqlc.narg(model_id)::uuid,effort=sqlc.arg(effort)::text,research=sqlc.arg(research)::boolean,
+UPDATE pilot_sessions c SET scope=p.scope,read_only=true,model_id=sqlc.narg(model_id)::uuid,effort=sqlc.arg(effort)::text,
  title=sqlc.arg(title)::text,web=p.web
 FROM pilot_sessions p WHERE c.id=sqlc.arg(id)::uuid AND p.id=c.parent_id;
 
@@ -847,8 +847,8 @@ VALUES(sqlc.arg(session_id)::uuid,'reference',sqlc.arg(content)::json,sqlc.arg(t
 SELECT coalesce(a.surfaces_off,'{}')::text[] AS surfaces_off,coalesce(a.highest_mode,'act')::text AS highest_mode,
  coalesce(a.memory,true)::boolean AS memory,coalesce(a.memory_limit,200)::integer AS memory_limit,
  coalesce(a.sessions_at_once,15)::integer AS sessions_at_once,coalesce(a.sub_sessions,5)::integer AS sub_sessions,
- coalesce(a.reasoning_at_once,3)::integer AS reasoning_at_once,coalesce(a.answer_minutes,10)::integer AS answer_minutes,
- coalesce(a.reasoning_minutes,15)::integer AS reasoning_minutes,coalesce(a.progress_minutes,5)::integer AS progress_minutes,
+ coalesce(a.advisor_at_once,3)::integer AS advisor_at_once,coalesce(a.answer_minutes,10)::integer AS answer_minutes,
+ coalesce(a.collector_minutes,15)::integer AS collector_minutes,coalesce(a.progress_minutes,5)::integer AS progress_minutes,
  coalesce(a.waiting_messages,10)::integer AS waiting_messages,coalesce(a.session_gap_hours,12)::integer AS session_gap_hours,
  coalesce(a.post_retry_minutes,5)::integer AS post_retry_minutes,coalesce(a.restart_resume_minutes,5)::integer AS restart_resume_minutes,
  coalesce(a.create_card_hours,6)::integer AS create_card_hours,coalesce(a.card_hours,24)::integer AS card_hours,
@@ -865,9 +865,9 @@ INSERT INTO pilot_settings(one) VALUES(true) ON CONFLICT(one) DO UPDATE SET
  memory_limit=coalesce(sqlc.narg(memory_limit)::integer,pilot_settings.memory_limit),
  sessions_at_once=coalesce(sqlc.narg(sessions_at_once)::integer,pilot_settings.sessions_at_once),
  sub_sessions=coalesce(sqlc.narg(sub_sessions)::integer,pilot_settings.sub_sessions),
- reasoning_at_once=coalesce(sqlc.narg(reasoning_at_once)::integer,pilot_settings.reasoning_at_once),
+ advisor_at_once=coalesce(sqlc.narg(advisor_at_once)::integer,pilot_settings.advisor_at_once),
  answer_minutes=coalesce(sqlc.narg(answer_minutes)::integer,pilot_settings.answer_minutes),
- reasoning_minutes=coalesce(sqlc.narg(reasoning_minutes)::integer,pilot_settings.reasoning_minutes),
+ collector_minutes=coalesce(sqlc.narg(collector_minutes)::integer,pilot_settings.collector_minutes),
  progress_minutes=coalesce(sqlc.narg(progress_minutes)::integer,pilot_settings.progress_minutes),
  waiting_messages=coalesce(sqlc.narg(waiting_messages)::integer,pilot_settings.waiting_messages),
  session_gap_hours=coalesce(sqlc.narg(session_gap_hours)::integer,pilot_settings.session_gap_hours),

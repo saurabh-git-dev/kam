@@ -129,7 +129,7 @@ func (s Service) summaryRoom(ctx context.Context) (int, error) {
 	}
 	smallest := 0
 	// A summary asks the first general model only.
-	models := taskModels(set[TaskGeneral], available)
+	models := taskModels(set[TaskMain], available)
 	for _, m := range models[:min(1, len(models))] {
 		if w := m.ContextWindow; w != nil && *w > 0 && (smallest == 0 || int(*w) < smallest) {
 			smallest = int(*w)
