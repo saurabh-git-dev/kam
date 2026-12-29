@@ -270,7 +270,8 @@ func testCollect(t *testing.T, s suggestionTest, script func(...string), sent fu
 func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() assistant.Post) {
 	advise := block{"tool", "ask_advisor", `{"question":"Should TST ship this week?","findings":"TST-1 is late; TST-2 is done."}`}
 	advice := `{"id":"msg_9","type":"message","role":"assistant","model":"claude-opus-5-5","stop_reason":"end_turn","content":[{"type":"text","text":"Wait for TST-1."}],"usage":{"input_tokens":50,"output_tokens":5,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}}`
-	script(scripted("tool_use", advise), advice, scripted("end_turn", block{"text", "Not yet: TST-1 is late.", ""}))
+	kind := block{"tool", "question_kind", `{"kind":"planning"}`}
+	script(scripted("tool_use", kind, advise), advice, scripted("end_turn", block{"text", "Not yet: TST-1 is late.", ""}))
 	ask("should TST ship this week?")
 	if post := posted(); post.Answer.Text != "Not yet: TST-1 is late." {
 		t.Fatalf("the answer: %+v", post.Answer)
@@ -285,6 +286,20 @@ func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent fu
 	if n := s.number("SELECT count(*) FROM pilot_requests WHERE model_list='advisor' AND kind='advice' AND status='done'"); n != 1 {
 		t.Fatalf("%d requests to the advisor", n)
 	}
+	// The kind is kept, not shown, and not a lookup; the numbers count it with the roles.
+	if n := s.number("SELECT count(*) FROM pilot_requests WHERE question_kind='planning' AND model_list='main'"); n != 1 {
+		t.Fatalf("%d questions kept as planning", n)
+	}
+	s.check(s.call("owner", "GET", "/integrations/ai/numbers?days=7", "", 200), true, `"kind":"question","name":"planning","requests":1`, `"kind":"role","name":"advisor","requests":1`)
+	// Once the helpers of a question used the tokens it may take, none is asked any more.
+	s.exec("UPDATE pilot_settings SET helper_tokens=0")
+	script(scripted("tool_use", advise), scripted("end_turn", block{"text", "Myself.", ""}))
+	ask("and with no tokens left?")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], "used the tokens this question may take") {
+		t.Fatal("the ceiling did not refuse")
+	}
+	s.exec("UPDATE pilot_settings SET helper_tokens=2000000")
 	s.exec("UPDATE pilot_settings SET advisor_at_once=0")
 	script(scripted("tool_use", advise), scripted("end_turn", block{"text", "Myself.", ""}))
 	ask("and now?")

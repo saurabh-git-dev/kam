@@ -245,14 +245,21 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		// A sub session's result goes where the person asked: not in a comment, nor in a run while they are away.
 		if !a.Sub && !who.Shared && !who.Scheduled && a.Audience == "" {
 			who.Subs = subSessions{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, reach: who.Reach.Surfaces()}
-			who.Collect = collectors{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, sent: &a.briefs}
+			who.Collect = collectors{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, sent: &a.briefs, request: a.Asking.Request()}
 		}
 		// A collector gathers facts; judging them is for the answer that sent it.
 		if !a.Collector {
-			who.Advise = advisor{s: a.Service, who: a.Who, chat: a.Chat}
+			who.Advise = advisor{s: a.Service, who: a.Who, chat: a.Chat, request: a.Asking.Request()}
 		}
 		who.Seen = func(project string) { seen[project] = true }
-		who.Kind = func(kind string) { a.Kind = kind }
+		who.Kind = func(kind string) {
+			if a.Kind == "" && a.Asking != nil {
+				if err := a.Service.Queries.SetQuestionKind(ctx, queries.SetQuestionKindParams{ID: a.Asking.Number, Kind: kind}); err != nil {
+					log.Print("The kind of a question could not be kept")
+				}
+			}
+			a.Kind = kind
+		}
 		var results []assistant.Result
 		var made []prepared
 		var ready []assistant.Step

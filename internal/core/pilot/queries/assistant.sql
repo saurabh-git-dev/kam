@@ -853,7 +853,7 @@ SELECT coalesce(a.surfaces_off,'{}')::text[] AS surfaces_off,coalesce(a.highest_
  coalesce(a.post_retry_minutes,5)::integer AS post_retry_minutes,coalesce(a.restart_resume_minutes,5)::integer AS restart_resume_minutes,
  coalesce(a.create_card_hours,6)::integer AS create_card_hours,coalesce(a.card_hours,24)::integer AS card_hours,
  coalesce(a.card_refresh_minutes,15)::integer AS card_refresh_minutes,coalesce(a.nearby_exchanges,3)::integer AS nearby_exchanges,
- coalesce(a.nearby_hours,24)::integer AS nearby_hours
+ coalesce(a.nearby_hours,24)::integer AS nearby_hours,coalesce(a.helper_tokens,2000000)::bigint AS helper_tokens
 FROM instance_settings i LEFT JOIN pilot_settings a ON true;
 
 -- name: SavePilotRules :exec
@@ -877,7 +877,8 @@ INSERT INTO pilot_settings(one) VALUES(true) ON CONFLICT(one) DO UPDATE SET
  card_hours=coalesce(sqlc.narg(card_hours)::integer,pilot_settings.card_hours),
  card_refresh_minutes=coalesce(sqlc.narg(card_refresh_minutes)::integer,pilot_settings.card_refresh_minutes),
  nearby_exchanges=coalesce(sqlc.narg(nearby_exchanges)::integer,pilot_settings.nearby_exchanges),
- nearby_hours=coalesce(sqlc.narg(nearby_hours)::integer,pilot_settings.nearby_hours);
+ nearby_hours=coalesce(sqlc.narg(nearby_hours)::integer,pilot_settings.nearby_hours),
+ helper_tokens=coalesce(sqlc.narg(helper_tokens)::bigint,pilot_settings.helper_tokens);
 
 -- name: MarkPrivateContext :exec
 -- The answer used what was said in a private place.
@@ -909,3 +910,17 @@ UPDATE pilot_sessions SET place=sqlc.narg(place)::jsonb WHERE id=sqlc.arg(id)::u
 -- How many questions to the advisor a person's answers wait for now.
 SELECT count(*)::integer FROM pilot_requests
 WHERE person_id=sqlc.arg(person_id)::uuid AND model_list='advisor' AND status='running' AND created_at>now()-interval '22 minutes';
+
+-- name: SetQuestionKind :exec
+-- The kind of question that the model said it was asked.
+UPDATE pilot_requests SET question_kind=sqlc.arg(kind)::text WHERE id=sqlc.arg(id)::bigint;
+
+-- name: HelperTokens :one
+-- The tokens that the collectors and the advisor used for one request so far, and how many they may use. They are
+-- the requests on the advisor or collector list in its session or in a sub session of it since it began.
+SELECT coalesce((SELECT sum(u.input_tokens+u.output_tokens) FROM pilot_requests r
+  JOIN pilot_request_calls c ON c.request_id=r.id JOIN ai_usage u ON u.id=c.usage_id
+  WHERE r.model_list IN ('collector','advisor') AND r.created_at>=q.created_at
+   AND (r.session_id=q.session_id OR r.session_id IN (SELECT s.id FROM pilot_sessions s WHERE s.parent_id=q.session_id))),0)::bigint AS used,
+ coalesce((SELECT a.helper_tokens FROM pilot_settings a),2000000)::bigint AS ceiling
+FROM pilot_requests q WHERE q.id=sqlc.arg(id)::bigint;

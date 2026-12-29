@@ -19,9 +19,14 @@ type advisor struct {
 	s    Service
 	who  assistant.Caller
 	chat uuid.UUID
+	// request is the answer's request, whose helpers share a ceiling of tokens.
+	request *int64
 }
 
 func (x advisor) Advise(ctx context.Context, question, findings string) (string, error) {
+	if err := x.s.helpersLeft(ctx, x.request); err != nil {
+		return "", err
+	}
 	rules, err := x.s.Queries.PilotRules(ctx)
 	if err != nil {
 		return "", err

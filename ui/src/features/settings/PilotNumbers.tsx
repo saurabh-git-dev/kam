@@ -129,6 +129,11 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                     />
                 )}
                 <Groups title="By mode" rows={data.by.filter((one) => one.kind === "mode")} />
+                <Groups title="By role" rows={data.by.filter((one) => one.kind === "role")} />
+                <Groups
+                    title="By kind of question"
+                    rows={data.by.filter((one) => one.kind === "question")}
+                />
                 <Groups
                     title="By category"
                     rows={data.by.filter((one) => one.kind === "category")}

@@ -33,6 +33,7 @@ type Rules struct {
 	AdvisorAtOnce        int32   `json:"advisorAtOnce"`
 	AnswerMinutes        int32   `json:"answerMinutes"`
 	CollectorMinutes     int32   `json:"collectorMinutes"`
+	HelperTokens         int64   `json:"helperTokens"`
 	ProgressMinutes      int32   `json:"progressMinutes"`
 	WaitingMessages      int32   `json:"waitingMessages"`
 	SessionGapHours      int32   `json:"sessionGapHours"`
@@ -56,6 +57,7 @@ type RulesInput struct {
 	AdvisorAtOnce        *int32   `json:"advisorAtOnce,omitempty" check:"min=0,max=20"`
 	AnswerMinutes        *int32   `json:"answerMinutes,omitempty" check:"min=1,max=60"`
 	CollectorMinutes     *int32   `json:"collectorMinutes,omitempty" check:"min=1,max=120"`
+	HelperTokens         *int64   `json:"helperTokens,omitempty" check:"min=0,max=100000000" doc:"Tokens the collectors and the advisor may use for one question together. 0 turns them off."`
 	ProgressMinutes      *int32   `json:"progressMinutes,omitempty" check:"min=0,max=60" doc:"0 posts no progress lines."`
 	WaitingMessages      *int32   `json:"waitingMessages,omitempty" check:"min=1,max=100"`
 	SessionGapHours      *int32   `json:"sessionGapHours,omitempty" check:"min=1,max=720"`
@@ -102,7 +104,7 @@ func (s Service) PlaceTurnedOff(ctx context.Context, surface string) (bool, erro
 func rulesOf(row queries.PilotRulesRow) Rules {
 	return Rules{Places: places(row.SurfacesOff), HighestMode: row.HighestMode, Memory: row.Memory, MemoryLimit: row.MemoryLimit,
 		SessionsAtOnce: row.SessionsAtOnce, SubSessions: row.SubSessions, AdvisorAtOnce: row.AdvisorAtOnce, AnswerMinutes: row.AnswerMinutes,
-		CollectorMinutes: row.CollectorMinutes, ProgressMinutes: row.ProgressMinutes, WaitingMessages: row.WaitingMessages,
+		CollectorMinutes: row.CollectorMinutes, HelperTokens: row.HelperTokens, ProgressMinutes: row.ProgressMinutes, WaitingMessages: row.WaitingMessages,
 		SessionGapHours: row.SessionGapHours, PostRetryMinutes: row.PostRetryMinutes, RestartResumeMinutes: row.RestartResumeMinutes,
 		CreateCardHours: row.CreateCardHours, CardHours: row.CardHours, CardRefreshMinutes: row.CardRefreshMinutes,
 		NearbyExchanges: row.NearbyExchanges, NearbyHours: row.NearbyHours}
@@ -140,7 +142,7 @@ func (s Handlers) SavePilotRules(c *gin.Context) {
 	}
 	err := s.Queries.SavePilotRules(ctx, queries.SavePilotRulesParams{SurfacesOff: off, HighestMode: input.HighestMode, Memory: input.Memory,
 		MemoryLimit: input.MemoryLimit, SessionsAtOnce: input.SessionsAtOnce, SubSessions: input.SubSessions, AdvisorAtOnce: input.AdvisorAtOnce,
-		AnswerMinutes: input.AnswerMinutes, CollectorMinutes: input.CollectorMinutes, ProgressMinutes: input.ProgressMinutes,
+		AnswerMinutes: input.AnswerMinutes, CollectorMinutes: input.CollectorMinutes, HelperTokens: input.HelperTokens, ProgressMinutes: input.ProgressMinutes,
 		WaitingMessages: input.WaitingMessages, SessionGapHours: input.SessionGapHours, PostRetryMinutes: input.PostRetryMinutes,
 		RestartResumeMinutes: input.RestartResumeMinutes, CreateCardHours: input.CreateCardHours, CardHours: input.CardHours,
 		CardRefreshMinutes: input.CardRefreshMinutes, NearbyExchanges: input.NearbyExchanges, NearbyHours: input.NearbyHours})

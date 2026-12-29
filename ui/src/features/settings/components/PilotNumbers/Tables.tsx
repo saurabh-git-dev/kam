@@ -9,6 +9,23 @@ type Group = Omit<AIRequestsBy, "kind"> & {
 /** The names of the groups of requests: by mode and by the category of their chat. */
 export const groupNames: Partial<Record<AIRequestsBy["kind"], Record<string, string>>> = {
     mode: { normal: "Normal", research: "Research" },
+    role: {
+        chat: "Chat model",
+        main: "Main",
+        collector: "Collectors",
+        advisor: "Advisor",
+    },
+    question: {
+        "": "Not said",
+        greeting: "Greeting",
+        lookup: "Lookup",
+        list: "List",
+        change: "Change",
+        reminder: "Reminder or memory",
+        earlier: "Earlier talk",
+        investigation: "Investigation",
+        planning: "Planning",
+    },
     category: {
         chat: "Chats",
         summary: "Summaries",

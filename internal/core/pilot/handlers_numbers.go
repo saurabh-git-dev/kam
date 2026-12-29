@@ -113,10 +113,11 @@ func usageFilter(c *gin.Context) (queries.AIRequestsByDayParams, bool) {
 	return filter, true
 }
 
-// AIRequestsBy is the requests of one mode, category, kind, model or project. A project the reader cannot open has no
-// name. Cost is in US dollars: the sum of what providers reported, for the Priced requests only.
+// AIRequestsBy is the requests of one mode, category, kind, role, kind of question, model or project. A project the
+// reader cannot open has no name, and so has a question whose kind the model did not say, such as one answered
+// without tools. Cost is in US dollars: the sum of what providers reported, for the Priced requests only.
 type AIRequestsBy struct {
-	Kind         string  `json:"kind" enum:"mode,category,kind,model,project"`
+	Kind         string  `json:"kind" enum:"mode,category,kind,role,question,model,project"`
 	Name         string  `json:"name"`
 	Requests     int64   `json:"requests"`
 	Failed       int64   `json:"failed"`

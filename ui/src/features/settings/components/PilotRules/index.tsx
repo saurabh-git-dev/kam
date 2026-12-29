@@ -56,6 +56,12 @@ export function PilotRules() {
                             ["answerMinutes", "Minutes an answer may take", 1, 60],
                             ["collectorMinutes", "Minutes a collector may take", 1, 120],
                             [
+                                "helperTokens",
+                                "Tokens the collectors and the advisor may use for one question (0 is none)",
+                                0,
+                                100000000,
+                            ],
+                            [
                                 "progressMinutes",
                                 "Minutes between progress lines (0 is none)",
                                 0,

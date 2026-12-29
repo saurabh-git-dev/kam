@@ -329,6 +329,7 @@ erDiagram
 | model_list | text |  | 'chat'::text |
 | sub | boolean |  | false |
 | private_context | boolean |  | false |
+| question_kind | text | yes |  |
 
 - CHECK (((delivered IS NULL) OR (jsonb_typeof(delivered) = 'object'::text)))
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
@@ -438,6 +439,7 @@ erDiagram
 | surfaces_off | text[] |  | '{}'::text[] |
 | nearby_exchanges | integer |  | 3 |
 | nearby_hours | integer |  | 24 |
+| helper_tokens | bigint |  | 2000000 |
 
 - CHECK (((advisor_at_once >= 0) AND (advisor_at_once <= 20)))
 - CHECK (((answer_minutes >= 1) AND (answer_minutes <= 60)))
@@ -447,6 +449,7 @@ erDiagram
 - CHECK (((COALESCE(person_daily_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(person_monthly_allowance, (0)::double precision) >= (0)::double precision) AND (COALESCE(team_monthly_allowance, (0)::double precision) >= (0)::double precision)))
 - CHECK (((collector_minutes >= 1) AND (collector_minutes <= 120)))
 - CHECK (((create_card_hours >= 1) AND (create_card_hours <= 720)))
+- CHECK (((helper_tokens >= 0) AND (helper_tokens <= 100000000)))
 - CHECK ((highest_mode = ANY (ARRAY['read'::text, 'propose'::text, 'act'::text])))
 - CHECK ((length(chat_instructions) <= 4000))
 - CHECK ((length(summary_instructions) <= 4000))

@@ -36,6 +36,8 @@ type collectors struct {
 	origin json.RawMessage
 	// sent are the briefs this answer sent already, which it may not send again.
 	sent *[]string
+	// request is the answer's request, whose helpers share a ceiling of tokens.
+	request *int64
 }
 
 func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]string, error) {
@@ -43,6 +45,9 @@ func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]st
 		if slices.Contains(*x.sent, brief.Key()) {
 			return nil, assistant.Refuse("A collector had that brief already in this answer. Narrow it, or use what it found.")
 		}
+	}
+	if err := x.s.helpersLeft(ctx, x.request); err != nil {
+		return nil, err
 	}
 	limits, err := x.s.Queries.SubSettings(ctx)
 	if err != nil {
@@ -145,4 +150,20 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 		text += "\n\n" + NotesAnswer(notes)
 	}
 	return text
+}
+
+// helpersLeft refuses another collector or question to the advisor once the helpers of a request used the tokens
+// that the team allows for one question. Those running go on.
+func (s Service) helpersLeft(ctx context.Context, request *int64) error {
+	if request == nil {
+		return nil
+	}
+	tokens, err := s.Queries.HelperTokens(ctx, *request)
+	if err != nil {
+		return err
+	}
+	if tokens.Used >= tokens.Ceiling {
+		return assistant.Refuse("The collectors and the advisor used the tokens this question may take. Answer with what you have, and say what you did not read.")
+	}
+	return nil
 }

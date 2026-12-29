@@ -29,6 +29,26 @@ const numbers = {
             priced: 1,
         },
         {
+            kind: "role",
+            name: "collector",
+            requests: 2,
+            failed: 0,
+            inputTokens: 3000,
+            outputTokens: 300,
+            cost: 0.2,
+            priced: 2,
+        },
+        {
+            kind: "question",
+            name: "investigation",
+            requests: 1,
+            failed: 0,
+            inputTokens: 3000,
+            outputTokens: 300,
+            cost: 0.2,
+            priced: 1,
+        },
+        {
             kind: "model",
             name: "claude-opus-5-5",
             requests: 4,
@@ -100,6 +120,8 @@ describe("Pilot's numbers", () => {
         expect(screen.getByText("By model")).toBeTruthy()
         expect(screen.getByRole("cell", { name: "Chats" })).toBeTruthy()
         expect(screen.getByRole("cell", { name: "Reminders" })).toBeTruthy()
+        expect(screen.getByRole("cell", { name: "Collectors" })).toBeTruthy()
+        expect(screen.getByRole("cell", { name: "Investigation" })).toBeTruthy()
         expect(screen.getByText("Add a comment")).toBeTruthy()
     })
 
