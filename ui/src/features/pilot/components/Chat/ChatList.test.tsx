@@ -23,6 +23,9 @@ const row = (id: string, more: Partial<ChatRow> = {}): ChatRow => ({
     surface: "chat",
     parentId: null,
     place: "Pilot Chat",
+    placeName: "",
+    state: "done",
+    kind: "session",
     ...more,
 })
 
@@ -45,7 +48,11 @@ describe("the list of chats", () => {
     beforeEach(() => {
         client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
         vi.spyOn(pilotApi, "listChats").mockImplementation(async () => ({ items: rows, next: "" }))
-        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({ archived: false, sessions: false })
+        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({
+            archived: false,
+            sessions: false,
+            places: [],
+        })
     })
     afterEach(() => vi.restoreAllMocks())
 
@@ -67,7 +74,11 @@ describe("the list of chats", () => {
     })
 
     it("lists the sessions of other places with their place, sub sessions folded under their parent", async () => {
-        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({ archived: false, sessions: true })
+        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({
+            archived: false,
+            sessions: true,
+            places: [],
+        })
         rows = [
             row("s", { surface: "sub", place: "Sub sessions", parentId: "p" }),
             row("x", { surface: "comment", place: "Comments" }),
@@ -149,8 +160,14 @@ describe("the list of chats", () => {
         rows = [row("a", { unread: true })]
         vi.spyOn(pilotApi, "showChat").mockImplementation(async () => {
             rows = [row("a")]
-            return { messages: [], projects: [], working: false } as never
+            return {
+                messages: [],
+                projects: [],
+                working: false,
+                about: { state: "done" },
+            } as never
         })
+        vi.spyOn(pilotApi, "listSubSessions").mockResolvedValue({ items: [], next: "" })
         vi.spyOn(pilotApi, "aIStatus").mockResolvedValue({ enabled: true, projects: [] } as never)
         const view = render(list(client))
         expect(await dot("a")).toBeTruthy()

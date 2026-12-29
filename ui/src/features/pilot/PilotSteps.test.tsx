@@ -23,7 +23,7 @@ describe("Pilot's steps", () => {
 
     it("folds many finished lookups, and opens them on request", async () => {
         render(<Steps steps={["a", "b", "c", "d"].map((id) => step(id))} />)
-        const more = screen.getByRole("button", { name: "Looked up 4 things" })
+        const more = screen.getByRole("button", { name: "Read 4 things" })
         expect(screen.queryByRole("listitem")).toBeNull()
         await userEvent.click(more)
         expect(screen.getAllByRole("listitem")).toHaveLength(4)

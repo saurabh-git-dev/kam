@@ -5,7 +5,7 @@ import { PilotFold } from "../../PilotSteps"
 import { noteClass, pulseClass } from "./classes"
 
 // The summary can be steered by what Pilot read, so it stays plain text: no links, pictures or diagrams.
-const plain = (thought: string) => thought.replace(/\*\*|^#+ /gm, "").trim()
+export const plain = (thought: string) => thought.replace(/\*\*|^#+ /gm, "").trim()
 const newestLine = (thought = "") => plain(thought).split("\n").at(-1)
 
 export const timeOf = (pieces: Piece[]) => pieces.reduce((sum, piece) => sum + (piece.took ?? 0), 0)

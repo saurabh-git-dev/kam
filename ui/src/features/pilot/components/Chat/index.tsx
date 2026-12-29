@@ -1,5 +1,9 @@
+import type { Advice } from "@kam/api"
 import { useState } from "react"
-import { placeOf, usePilotChat, type Place } from "../../hooks/usePilotChat"
+import { useRouter } from "@tanstack/react-router"
+import { pilotHere, placeOf, usePilotChat, type Place } from "../../hooks/usePilotChat"
+import { SubsContext } from "../Subs/context"
+import { AdvicePanel, SubPanel } from "../Subs/SubPanel"
 import { usePilotComposer } from "../../hooks/usePilotComposer"
 import { ChatHeader } from "./ChatHeader"
 import { ChatList } from "./ChatList"
@@ -19,13 +23,24 @@ function Chat({
     const composer = usePilotComposer(place.opened)
     const chat = usePilotChat(workspace, place, composer.clear)
     const writable = !chat.chat.data?.locked && !(place.id && chat.chat.error)
+    const router = useRouter()
+    const [advice, setAdvice] = useState<Advice>()
+    // The address carries the open sub session, so Back closes it and a link opens it again.
+    const openSub = (sub?: string) =>
+        router.history.push(pilotHere + "?chat=" + place.id + (sub ? "&sub=" + sub : ""))
     return (
         <section className="flex min-w-0 flex-1 flex-col" aria-label="Chat">
-            <ChatHeader chat={chat} showList={showList} />
-            <Thread chat={chat} ask={(idea) => chat.submit(idea, composer.pointing.sources)} />
+            <SubsContext value={{ subs: chat.subs.data, open: openSub, advise: setAdvice }}>
+                <ChatHeader chat={chat} showList={showList} />
+                <Thread chat={chat} ask={(idea) => chat.submit(idea, composer.pointing.sources)} />
+            </SubsContext>
             {writable && !(!place.id && place.start) && (
                 <Composer chat={chat} composer={composer} />
             )}
+            {place.sub && (
+                <SubPanel workspace={workspace} sub={place.sub} close={() => openSub()} />
+            )}
+            {advice && <AdvicePanel advice={advice} close={() => setAdvice(undefined)} />}
         </section>
     )
 }

@@ -8,6 +8,11 @@ import { pilotMarkdown } from "../../../../shared/editor/pilotText"
 import type { Piece } from "../../pilotAnswer"
 import { PilotFile } from "../../PilotFile"
 import { endings, Steps } from "../../PilotSteps"
+import { useSubsContext } from "../Subs/context"
+import { SubBlock } from "../Subs/SubBlock"
+import { AdviceCard } from "../Subs/SubCard"
+import { blocksOf } from "./answerBlocks"
+import { Lookups } from "./Lookups"
 import { Suggestions } from "../../PilotSuggestions"
 import { RateAnswer } from "../../RateAnswer"
 import { AnswerInfo } from "./AnswerInfo"
@@ -65,36 +70,44 @@ export function AnswerBody({
     parts,
     workspace,
     chat,
+    finished = false,
 }: {
     parts: Piece[]
     workspace: string
     chat: string
+    /** A saved answer, whose lookups fold behind one line. */
+    finished?: boolean
 }) {
-    const blocks: ReactNode[] = []
-    // Every action of the answer is in one plan, shown where the first of them was made.
+    const context = useSubsContext()
     const calls = parts.flatMap((part) => (part.step?.suggests ? [part.step.id] : []))
-    for (let i = 0; i < parts.length; i++) {
-        const steps = []
-        const thoughts = []
-        const from = i
-        // It often thinks between lookups. One fold for all of that keeps the answer readable.
-        for (; i < parts.length; i++) {
-            const { step: done, thought } = parts[i]
-            if (thought) thoughts.push(parts[i])
-            else if (done?.choices) continue
-            else if (done && !done.suggests) steps.push(done)
-            else break
+    const blocks: ReactNode[] = blocksOf(parts, finished).map((block) => {
+        switch (block.kind) {
+            case "thoughts":
+                return <Thoughts key={block.key} pieces={block.pieces} />
+            case "steps":
+                return <Steps key={block.key} steps={block.steps} />
+            case "lookups":
+                return <Lookups key={block.key} steps={block.steps} thoughts={block.thoughts} />
+            case "subs":
+                return <SubBlock key={block.key} ids={block.ids} collectors={block.collectors} />
+            case "advice":
+                return (
+                    <AdviceCard
+                        key={block.key}
+                        advice={block.step.advice!}
+                        running={block.step.running}
+                        failed={block.step.failed}
+                        open={() => context?.advise(block.step.advice!)}
+                    />
+                )
+            case "plan":
+                return (
+                    <Suggestions key={block.key} workspace={workspace} chat={chat} calls={calls} />
+                )
+            case "text":
+                return <Markdown key={block.key} text={block.text} pilot />
         }
-        if (thoughts.length) blocks.push(<Thoughts key={from + "t"} pieces={thoughts} />)
-        if (steps.length) blocks.push(<Steps key={from + "s"} steps={steps} />)
-        const step = parts[i]?.step
-        if (step && step.id === calls[0])
-            blocks.push(
-                <Suggestions key={step.id} workspace={workspace} chat={chat} calls={calls} />,
-            )
-        if (i < parts.length && parts[i].text)
-            blocks.push(<Markdown key={i} text={parts[i].text!} pilot />)
-    }
+    })
     const read = [
         ...new Set(
             parts.flatMap((part) =>
@@ -151,7 +164,7 @@ export function Answer({
 }) {
     return (
         <article className={answerClass} aria-label="Answer from Pilot">
-            <AnswerBody parts={entry.parts} workspace={workspace} chat={chat} />
+            <AnswerBody parts={entry.parts} workspace={workspace} chat={chat} finished />
             <Choices parts={entry.parts} choose={choose} busy={busy} />
             {entry.ending && (
                 <p className={noteClass}>

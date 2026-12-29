@@ -3,6 +3,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kam/ui"
 import { Check, ChevronRight, CircleAlert, RefreshCw } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
 import { ItemKeyLink } from "../../shared/editor/ItemReferences"
+import { stepsTitle } from "./components/Chat/answerBlocks"
+import { useSubsContext } from "./components/Subs/context"
 import type { Piece } from "./pilotAnswer"
 
 export const endings: Record<string, string> = {
@@ -58,8 +60,11 @@ export function PilotFold({
     )
 }
 
-export function Steps({ steps }: { steps: Step[] }) {
-    const list = (
+/** The steps one under the other. A step about one of the session's sub sessions opens it beside the chat. */
+export function StepList({ steps }: { steps: Step[] }) {
+    const context = useSubsContext()
+    const here = (session: string) => context?.subs?.some((sub) => sub.id === session)
+    return (
         <ul className="grid gap-1.25 text-[13px] text-muted [&_a:not(.mention)]:text-(--link)">
             {steps.map((step) => (
                 <li key={step.id} className="flex items-baseline gap-1.75">
@@ -69,7 +74,16 @@ export function Steps({ steps }: { steps: Step[] }) {
                         {step.page && step.title && (
                             <AppLink href={"/wiki?page=" + step.page}>{step.title}</AppLink>
                         )}
-                        {step.session && !step.failed && (
+                        {step.session && !step.failed && here(step.session) && (
+                            <button
+                                type="button"
+                                className="text-(--link) underline"
+                                onClick={() => context?.open(step.session!)}
+                            >
+                                Open it
+                            </button>
+                        )}
+                        {step.session && !step.failed && !here(step.session) && (
                             <AppLink href={"/pilot?chat=" + step.session}>Open it</AppLink>
                         )}
                         {step.url && (
@@ -85,6 +99,10 @@ export function Steps({ steps }: { steps: Step[] }) {
             ))}
         </ul>
     )
+}
+
+export function Steps({ steps }: { steps: Step[] }) {
+    const list = <StepList steps={steps} />
     if (steps.length < 4 || steps.some((step) => step.running)) return list
-    return <PilotFold title={`Looked up ${steps.length} things`}>{list}</PilotFold>
+    return <PilotFold title={stepsTitle(steps)}>{list}</PilotFold>
 }

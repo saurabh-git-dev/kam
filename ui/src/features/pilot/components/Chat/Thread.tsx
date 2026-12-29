@@ -7,6 +7,7 @@ import { ChatStart } from "./ChatStart"
 import { noteClass } from "./classes"
 import { Answer, AnswerBody, LiveAnswer, Question, SummaryMarker, Working } from "./Message"
 import { Scope } from "./Scope"
+import { SubResult } from "../Subs/SubResult"
 import { Thinking, timeOf } from "./Thoughts"
 
 export const columnClass = cn("mx-auto w-full max-w-195 p-5 max-md:p-3.5")
@@ -115,6 +116,8 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                             files={entry.files}
                             chat={id}
                         />
+                    ) : entry.sub ? (
+                        <SubResult key={i} entry={entry} />
                     ) : (
                         <Answer
                             key={i}
@@ -152,14 +155,12 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                         </p>
                     </LiveAnswer>
                 )}
-                {chat.subWorking && (
-                    <LiveAnswer>
-                        <Working label="A sub session is working" />
-                    </LiveAnswer>
-                )}
-                {chat.interrupted && (
+                {chat.unfinished && (
                     <p className={noteClass}>
-                        This was interrupted before it was finished. {retry}
+                        {chat.unfinished === "interrupted"
+                            ? "This was interrupted before it was finished."
+                            : "Pilot could not finish this answer."}{" "}
+                        {retry}
                     </p>
                 )}
                 {chat.asking && <Question text={chat.asking} />}

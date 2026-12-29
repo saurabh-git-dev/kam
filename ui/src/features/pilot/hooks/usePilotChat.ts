@@ -18,6 +18,7 @@ import { ask, reloadChat, useAnswer, useAnswering } from "../pilotAnswer"
 import { kindOf } from "../Research"
 import { useAI } from "../useAI"
 import { useChatModel } from "./useChatModel"
+import { useSubs } from "./useSubs"
 import type { Source } from "../usePointing"
 
 export const pilotHere = "/pilot"
@@ -25,9 +26,12 @@ export const pilotHere = "/pilot"
 export function placeOf(search: string) {
     const params = new URLSearchParams(search)
     const id = params.get("chat") ?? undefined
+    /** A sub session of the chat, open beside it. */
+    const sub = (id && params.get("sub")) || undefined
     const about = params.get("item")?.toUpperCase() ?? ""
     return {
         id,
+        sub,
         about,
         project: params.get("project") ?? (about ? about.split("-")[0] : ""),
         /** A search for a cause or a plan for the item, which starts in research mode. */
@@ -48,12 +52,9 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const chat = useQuery({
         ...showChatOptions(workspace, id ?? ""),
         enabled: !!id,
-        // A message that waits is answered without this page, and a sub session's result comes without it too, so
-        // the chat is read again until they are there.
+        // A message that waits is answered without this page, so the chat is read again until its answer is there.
         refetchInterval: ({ state: { data } }) =>
-            data?.working || data?.subWorking || data?.messages.some((entry) => entry.waiting)
-                ? 3000
-                : false,
+            data?.working || data?.messages.some((entry) => entry.waiting) ? 3000 : false,
     })
     // Loading the chat marked it as seen, which the list shows once it is read again.
     const { isFetchedAfterMount: opened } = chat
@@ -62,6 +63,8 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         if (opened) void client.invalidateQueries({ queryKey: pilotKeys.chats(workspace) })
     }, [client, workspace, opened, busy])
     const answer = useAnswer(id)
+    // Its sub sessions, as they stand now: their cards, and the result each hands over, follow this list.
+    const subs = useSubs(workspace, id, !!answer || !!chat.data?.working)
     const answering = useAnswering()
     const projects = ai.data?.projects.filter((p) => p.mode !== "off") ?? []
     const messages = chat.data?.messages ?? []
@@ -183,13 +186,17 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     // The answer is written without this page, for example after it was closed and opened again.
     const working = !!chat.data?.working && !answer
     const latest = entries.at(-1)
-    const interrupted =
+    // kam says how the session's last answer ended; the page shows it where the answer itself does not.
+    const state = chat.data?.about.state
+    const unfinished =
         !working &&
         !answer &&
         !!latest &&
         !latest.ending &&
         !waiting.length &&
-        (latest.role === "user" || !!latest.parts.at(-1)?.step)
+        (state === "interrupted" || state === "failed")
+            ? state
+            : undefined
     // While an answer is written, everything after its question comes from the live answer.
     const questions = entries.flatMap((entry, i) => (entry.role === "user" ? [i] : []))
     const current = answer && questions[answer.before]
@@ -205,13 +212,12 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         entries,
         waiting,
         wait,
-        /** A sub session of the chat still works, and its result will be added here. */
-        subWorking: !!chat.data?.subWorking && !answer && !working,
+        subs,
         visible: current === undefined ? entries : entries.slice(0, current + 1),
         /** The live answer's question, when the saved chat does not have it yet. */
         asking: current === undefined ? answer?.question : undefined,
         working,
-        interrupted,
+        unfinished,
         item: id ? chat.data?.item : about,
         scope: id ? (chat.data?.everything ? null : (chat.data?.projects ?? null)) : fresh,
         readOnly: id ? !!chat.data?.readOnly : freshReadOnly,
