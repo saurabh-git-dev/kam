@@ -15,9 +15,6 @@ type Items interface {
 	Item(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (Item, error)
 	ItemKey(ctx context.Context, item uuid.UUID) (string, int64, error)
 	ItemNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID) (int64, error)
-	// ItemAccess is what the person may do with an item of a project, for the provider's addresses about the item. It
-	// is pgx.ErrNoRows when the item is not of the project.
-	ItemAccess(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) (ItemAccess, error)
 	ReadableItems(ctx context.Context, tx pgx.Tx, person uuid.UUID, items []uuid.UUID) ([]Found, error)
 	// ItemsByNumber are the items, not archived, with this number in the projects the person may read, the most
 	// recently changed first.
@@ -31,15 +28,11 @@ type Items interface {
 	// ItemActivities are the IDs of the activity of an item of a project, its comments among it, while the person may
 	// read the item.
 	ItemActivities(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) ([]int64, error)
-	IsComment(ctx context.Context, item uuid.UUID, activity int64) (bool, error)
 	// ListItems is a page of the work the person can read, up to one more item than a page shows.
 	ListItems(ctx context.Context, person uuid.UUID, query ListQuery) ([]ListItem, error)
 	ListNames(ctx context.Context, person uuid.UUID, candidates []string) ([]Name, error)
 	// Refer makes a link of each #KEY-1 in a text to an item that the person may open.
 	Refer(ctx context.Context, tx pgx.Tx, person uuid.UUID, text string) (string, error)
-	// ThreadChanges are the changes of an item to post to a thread, each only while the person who turned updates on
-	// or shared it may still edit the item.
-	ThreadChanges(ctx context.Context, item uuid.UUID, posts []ThreadPost) ([]ThreadChange, error)
 
 	// WritableProjects are the projects where the person may create work, or the one of key when it is set.
 	WritableProjects(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]Project, error)
@@ -61,35 +54,6 @@ type Items interface {
 	ValidPriority(priority string) bool
 	// WrongDates says whether a change failed because the due date was before the start date.
 	WrongDates(err error) bool
-}
-
-type ItemAccess struct {
-	Read, Edit, Active bool
-}
-
-type ThreadPost struct {
-	Activity int64
-	Sharer   uuid.UUID
-}
-
-type ThreadChange struct {
-	ItemID          uuid.UUID
-	ProjectKey      string
-	Number          int64
-	Title           string
-	ActivityID      int64
-	Field           string
-	At              pgtype.Timestamptz
-	ActorName       string
-	ChangedState    string
-	ChangedGroup    string
-	ChangedIcon     string
-	OldState        string
-	OldGroup        string
-	OldIcon         string
-	ChangedAssignee string
-	SelfAssigned    bool
-	Comment         string
 }
 
 // TextLimit is the most characters core keeps of one text, such as a description or a question to Pilot.

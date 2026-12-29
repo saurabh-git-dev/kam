@@ -80,7 +80,10 @@ export function SlackThreads({ itemURL, canEdit }: { itemURL: string; canEdit: b
                                     aria-label={"Unlink " + threadName(threads, index)}
                                     onClick={() =>
                                         change.mutate((at) =>
-                                            slackApi.unlinkThread({ ...at, thread: thread.id }),
+                                            slackApi.unlinkThread({
+                                                ...at,
+                                                thread: String(thread.id),
+                                            }),
                                         )
                                     }
                                 >
@@ -99,7 +102,7 @@ export function SlackThreads({ itemURL, canEdit }: { itemURL: string; canEdit: b
                                         change.mutate((at) =>
                                             slackApi.setThreadUpdates({
                                                 ...at,
-                                                thread: thread.id,
+                                                thread: String(thread.id),
                                                 body: { updates: event.target.checked },
                                             }),
                                         )
@@ -160,7 +163,7 @@ export function useShareComment(itemURL: string, commentId: number) {
                           change.mutate((at) =>
                               slackApi.shareComment({
                                   ...at,
-                                  thread: thread.id,
+                                  thread: String(thread.id),
                                   body: { commentId },
                               }),
                           ),

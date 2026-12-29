@@ -122,17 +122,8 @@ func (c hostCore) CanEdit(ctx context.Context, tx pgx.Tx, person, item uuid.UUID
 	return can, err
 }
 
-func (c hostCore) ItemAccess(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) (host.ItemAccess, error) {
-	row, err := c.s.Queries.ChatItemAccess(ctx, queries.ChatItemAccessParams{Actor: person, ProjectKey: key, ItemID: item})
-	return host.ItemAccess{Read: row.CanRead, Edit: row.CanEdit, Active: row.Active}, err
-}
-
 func (c hostCore) ItemActivities(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) ([]int64, error) {
 	return c.s.Queries.ChatItemActivities(ctx, queries.ChatItemActivitiesParams{Actor: person, ProjectKey: key, ItemID: item})
-}
-
-func (c hostCore) IsComment(ctx context.Context, item uuid.UUID, activity int64) (bool, error) {
-	return c.s.Queries.ChatItemComment(ctx, queries.ChatItemCommentParams{ItemID: item, ActivityID: activity})
 }
 
 func (c hostCore) WritableItems(ctx context.Context, person uuid.UUID, search string, filter bool, limit int32) ([]host.ItemChoice, error) {

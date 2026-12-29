@@ -21,21 +21,6 @@ import (
 // differ.
 const _ = uint(host.TextLimit-items.ItemTextLimit) + uint(items.ItemTextLimit-host.TextLimit)
 
-func (c hostCore) ThreadChanges(ctx context.Context, item uuid.UUID, posts []host.ThreadPost) ([]host.ThreadChange, error) {
-	activities, sharers := make([]int64, len(posts)), make([]uuid.UUID, len(posts))
-	for i, post := range posts {
-		activities[i], sharers[i] = post.Activity, post.Sharer
-	}
-	rows, err := c.s.Queries.ThreadActivityDetails(ctx, queries.ThreadActivityDetailsParams{ItemID: item, ActivityIds: activities, Sharers: sharers})
-	changes := make([]host.ThreadChange, len(rows))
-	for i, row := range rows {
-		changes[i] = host.ThreadChange{ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, ActivityID: row.ActivityID,
-			Field: row.Field, At: row.At, ActorName: row.ActorName, ChangedState: row.ChangedState, ChangedGroup: row.ChangedGroup, ChangedIcon: row.ChangedIcon,
-			OldState: row.OldState, OldGroup: row.OldGroup, OldIcon: row.OldIcon, ChangedAssignee: row.ChangedAssignee, SelfAssigned: row.SelfAssigned, Comment: row.Comment}
-	}
-	return changes, err
-}
-
 func (hostCore) FileLimits() (int64, time.Duration) {
 	return files.AttachmentLimit, files.AttachmentTime
 }

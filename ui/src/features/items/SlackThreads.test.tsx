@@ -34,7 +34,7 @@ describe("The Slack threads of an item", () => {
         const unlink = vi.spyOn(slackApi, "unlinkThread").mockResolvedValue(undefined as never)
         show(true)
         await userEvent.click(await screen.findByRole("button", { name: "Unlink #launch" }))
-        expect(unlink.mock.calls[0][0]).toMatchObject({ thread: 3 })
+        expect(unlink.mock.calls[0][0]).toMatchObject({ thread: "3" })
         await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
     })
 

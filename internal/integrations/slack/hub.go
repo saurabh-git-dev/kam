@@ -32,11 +32,13 @@ type Hub struct {
 	files  host.Files
 	remind host.Reminders
 	brand  host.Brand
+	// threads are the Slack threads linked to work items, which core keeps.
+	threads host.ItemExternalChat
 }
 
 func Bind(p *provider.Plug) Hub {
 	return Hub{plug: p, store: queries.New(p.DB), core: provider.CoreOf[chat.Core](p), people: p.Host.People, items: p.Host.Items,
-		edits: p.Host.Edits, files: p.Host.Files, remind: p.Host.Reminders, brand: p.Host.Brand}
+		edits: p.Host.Edits, files: p.Host.Files, remind: p.Host.Reminders, brand: p.Host.Brand, threads: p.Host.ItemExternalChat}
 }
 
 // The people of kam behind Slack accounts. Which account is whose, the provider's store knows; whether the person is

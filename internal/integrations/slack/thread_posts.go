@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"kam/internal/contracts/chat"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -13,70 +15,30 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"time"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-func (h Hub) SendThreadPosts(ctx context.Context) (bool, error) {
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	leased, err := h.store.LeaseSlackThreadPosts(ctx)
-	if err != nil || len(leased) == 0 {
-		return false, err
-	}
-	thread := leased[0].ThreadID
-	ids := make([]int64, 0, len(leased))
-	var attempts int32
-	for _, row := range leased {
-		ids = append(ids, row.ActivityID)
-		attempts = max(attempts, row.Attempts)
-	}
-	delivered, err := h.postSlackThread(ctx, thread, ids)
-	if err != nil && slackThreadGone(err) {
-		// The bot can no longer post here, so show updates as off instead of failing on every change.
-		err = errors.Join(err, h.store.SetSlackThreadUpdates(ctx, queries.SetSlackThreadUpdatesParams{ThreadID: thread}))
-	} else if err != nil && attempts < NotificationAttempts {
-		// The lease has already set the next attempt.
-		return true, err
-	}
-	return true, errors.Join(err, h.store.FinishSlackThreadPosts(ctx, queries.FinishSlackThreadPostsParams{ThreadID: thread, ActivityIds: ids, Delivered: delivered}))
+// post delivers the changes of a work item that core hands it into a linked thread.
+func post(p *provider.Plug) func(context.Context, host.ChatPlace, []chat.Change) (chat.Delivery, error) {
+	return Bind(p).postSlackThread
 }
 
-func slackThreadGone(err error) bool {
-	var apiErr kit.APIError
-	if !errors.As(err, &apiErr) {
-		return false
+func (h Hub) postSlackThread(ctx context.Context, place host.ChatPlace, changes []chat.Change) (chat.Delivery, error) {
+	connection, err := h.store.GetSlackWorkspaceConnection(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return chat.Gone, nil
 	}
-	switch apiErr {
-	case "not_in_channel", "channel_not_found", "is_archived", "thread_not_found", "message_not_found", "cannot_reply_to_message", "restricted_action":
-		return true
-	}
-	return false
-}
-
-func (h Hub) postSlackThread(ctx context.Context, thread uuid.UUID, ids []int64) (bool, error) {
-	posts, err := h.store.SlackThreadPosts(ctx, queries.SlackThreadPostsParams{ThreadID: thread, ActivityIds: ids})
-	if err != nil || len(posts) == 0 {
-		return false, err
-	}
-	first := posts[0]
-	// Whoever turned updates on, or shared the comment, must still have access; otherwise the post is dropped.
-	wanted := make([]host.ThreadPost, len(posts))
-	for i, post := range posts {
-		wanted[i] = host.ThreadPost{Activity: post.ActivityID, Sharer: post.SharerID}
-	}
-	changes, err := h.items.ThreadChanges(ctx, first.ItemID, wanted)
-	if err != nil || len(changes) == 0 {
-		return false, err
-	}
-	token, err := h.open(first.EncryptedToken, TokenScope)
 	if err != nil {
-		return false, err
+		return chat.Failed, err
+	}
+	token, err := h.open(connection.EncryptedToken, TokenScope)
+	if err != nil {
+		return chat.Failed, err
 	}
 	text, blocks := h.slackThreadMessage(changes, true)
-	message := support.H{"channel": first.ChannelID, "thread_ts": first.ThreadTs, "text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
+	message := support.H{"channel": place.Channel, "thread_ts": place.Thread, "text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
 	var posted struct {
 		TS string `json:"ts"`
 	}
@@ -92,10 +54,16 @@ func (h Hub) postSlackThread(ctx context.Context, thread uuid.UUID, ids []int64)
 		delete(message, "blocks")
 		err = kit.Call(ctx, kit.Client, string(token), http.MethodPost, "chat.postMessage", message, &posted)
 	}
-	if err != nil {
-		return false, err
+	if slackThreadGone(err) && kit.RecipientGone(err) {
+		return chat.Gone, nil // An archived channel is no problem to note.
 	}
-	origin := slackOrigin{ThreadSource{Channel: first.ChannelID, Thread: first.ThreadTs}, posted.TS}
+	if slackThreadGone(err) {
+		return chat.Gone, err
+	}
+	if err != nil {
+		return chat.Failed, err
+	}
+	origin := slackOrigin{ThreadSource{Channel: place.Channel, Thread: place.Thread}, posted.TS}
 	for _, change := range changes {
 		if change.Field != "comment" {
 			continue
@@ -105,11 +73,23 @@ func (h Hub) postSlackThread(ctx context.Context, thread uuid.UUID, ids []int64)
 			log.Printf("Could not remember a shared comment's Slack message: %v", err)
 		}
 	}
-	return true, nil
+	return chat.Delivered, nil
+}
+
+func slackThreadGone(err error) bool {
+	var apiErr kit.APIError
+	if !errors.As(err, &apiErr) {
+		return false
+	}
+	switch apiErr {
+	case "not_in_channel", "channel_not_found", "is_archived", "thread_not_found", "message_not_found", "cannot_reply_to_message", "restricted_action":
+		return true
+	}
+	return false
 }
 
 // slackThreadMessage shows only the title and the changes themselves, because the whole channel can read it.
-func (h Hub) slackThreadMessage(changes []host.ThreadChange, table bool) (string, []support.H) {
+func (h Hub) slackThreadMessage(changes []chat.Change, table bool) (string, []support.H) {
 	item := changes[0]
 	label := support.Cut(fmt.Sprintf("%s-%d · %s", item.ProjectKey, item.Number, kit.Title(item.Title)), 150)
 	// Quick back-and-forth changes end up as one line, from where they started to the result.
@@ -145,7 +125,7 @@ func (h Hub) slackThreadMessage(changes []host.ThreadChange, table bool) (string
 	return slackEscape(label + ": " + strings.Join(text, "; ")), append([]support.H{title}, blocks...)
 }
 
-func slackThreadLine(change, first host.ThreadChange) ([]support.H, string) {
+func slackThreadLine(change, first chat.Change) ([]support.H, string) {
 	actor := support.Cut(strings.TrimSpace(change.ActorName), 100)
 	if actor == "" {
 		actor = "An " + product.Name + " member"

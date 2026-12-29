@@ -2,9 +2,9 @@ package slack
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"kam/internal/integrations/slack/queries"
@@ -12,41 +12,40 @@ import (
 	"kam/internal/platform/product"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
+
+// threadLink is the link of the address's thread, or false after answering a request with a wrong one.
+func (h handlers) threadLink(c *gin.Context) (int64, bool) {
+	id, err := strconv.ParseInt(c.Param("thread"), 10, 64)
+	if err != nil {
+		h.web.Problem(c, http.StatusBadRequest, "")
+	}
+	return id, err == nil
+}
 
 // slackThreadForPosting finds a linked thread the caller may post to: they can edit the item, they are in the
 // channel, and the bot is too. It answers the request when any of that is missing.
-func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, scope itemScope) (uuid.UUID, bool) {
-	id, err := uuid.Parse(c.Param("thread"))
-	if err != nil {
-		h.web.Problem(c, http.StatusBadRequest, "")
+func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, scope itemScope) (int64, bool) {
+	id, ok := h.threadLink(c)
+	if !ok {
 		return id, false
 	}
-	access, err := h.items.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
-	if err == nil && !access.Edit {
-		err = pgx.ErrNoRows
-	}
-	var thread queries.WritableSlackThreadRow
+	place, err := h.threads.WritableLink(ctx, scope.Actor, scope.Key, scope.Item, id)
+	var member queries.SlackMemberRow
 	if err == nil {
-		thread, err = h.store.WritableSlackThread(ctx, queries.WritableSlackThreadParams{Actor: scope.Actor, ItemID: scope.Item, ThreadID: id})
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		h.web.Problem(c, http.StatusNotFound, "")
-		return id, false
+		member, err = h.store.SlackMember(ctx, scope.Actor)
 	}
 	if err != nil {
 		h.itemError(c, err)
 		return id, false
 	}
-	token, err := h.open(thread.EncryptedToken, TokenScope)
+	token, err := h.open(member.EncryptedToken, TokenScope)
 	if err != nil {
 		h.itemError(c, err)
 		return id, false
 	}
-	if !ChannelMember(ctx, kit.Client, string(token), thread.ChannelID, thread.SlackUserID) {
+	if !ChannelMember(ctx, kit.Client, string(token), place.Channel, member.SlackUserID) {
 		h.web.Problem(c, http.StatusNotFound, "")
 		return id, false
 	}
@@ -55,7 +54,7 @@ func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, sco
 			IsMember bool `json:"is_member"`
 		} `json:"channel"`
 	}
-	if err := kit.Call(ctx, kit.Client, string(token), http.MethodGet, "conversations.info?channel="+url.QueryEscape(thread.ChannelID), nil, &info); err != nil {
+	if err := kit.Call(ctx, kit.Client, string(token), http.MethodGet, "conversations.info?channel="+url.QueryEscape(place.Channel), nil, &info); err != nil {
 		h.web.Problem(c, http.StatusBadGateway, "Slack is unavailable. Try again shortly.")
 		return id, false
 	}
@@ -81,8 +80,7 @@ func (h handlers) SetThreadUpdates(c *gin.Context) {
 	if !ok {
 		return
 	}
-	by := pgtype.UUID{Bytes: scope.Actor, Valid: *input.Updates}
-	if err := h.store.SetSlackThreadUpdates(ctx, queries.SetSlackThreadUpdatesParams{ThreadID: thread, UpdatesBy: by}); err != nil {
+	if err := h.threads.SetUpdates(ctx, scope.Actor, scope.Key, scope.Item, thread, *input.Updates); err != nil {
 		h.itemError(c, err)
 		return
 	}
@@ -96,25 +94,21 @@ func (h handlers) UnlinkThread(c *gin.Context) {
 	if !ok {
 		return
 	}
-	id, err := uuid.Parse(c.Param("thread"))
-	if err != nil {
-		h.web.Problem(c, http.StatusBadRequest, "")
+	id, ok := h.threadLink(c)
+	if !ok {
 		return
 	}
 	ctx := c.Request.Context()
-	var removed int64
-	access, err := h.items.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
-	if errors.Is(err, pgx.ErrNoRows) {
-		err = nil
-	} else if err == nil && access.Edit {
-		removed, err = h.store.RemoveSlackItemThread(ctx, queries.RemoveSlackItemThreadParams{ItemID: scope.Item, ThreadID: id})
+	place, err := h.threads.WritableLink(ctx, scope.Actor, scope.Key, scope.Item, id)
+	removed := false
+	if err == nil {
+		removed, err = h.threads.Unlink(ctx, nil, scope.Actor, scope.Item, place)
+	}
+	if err == nil && !removed {
+		err = pgx.ErrNoRows
 	}
 	if err != nil {
 		h.itemError(c, err)
-		return
-	}
-	if removed == 0 {
-		h.web.Problem(c, http.StatusNotFound, "")
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -135,16 +129,12 @@ func (h handlers) ShareComment(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var shared int64
-	comment, err := h.items.IsComment(ctx, scope.Item, input.CommentID)
-	if err == nil && comment {
-		shared, err = h.store.ShareSlackComment(ctx, queries.ShareSlackCommentParams{Actor: scope.Actor, ThreadID: thread, ActivityID: input.CommentID})
-	}
+	shared, err := h.threads.Share(ctx, scope.Actor, scope.Key, scope.Item, thread, input.CommentID)
 	if err != nil {
 		h.itemError(c, err)
 		return
 	}
-	if shared == 0 {
+	if !shared {
 		h.web.Problem(c, http.StatusConflict, "This comment was already shared to that thread.")
 		return
 	}

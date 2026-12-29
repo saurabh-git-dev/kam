@@ -53,7 +53,7 @@ SELECT count(*)::int FROM open;
 UPDATE people SET deleted_at=now(),email=id::text||'@deleted.invalid',password_hash=NULL WHERE id=sqlc.arg(id)::uuid AND NOT active AND NOT machine AND deleted_at IS NULL;
 
 -- name: ForgetSignIn :exec
--- The person's accounts at chat services their providers forget in the same transaction (chat.Family.Forget).
+-- The person's accounts at chat services their providers forget in the same transaction (provider.Forgetter).
 WITH a AS (DELETE FROM sign_in_identities WHERE person_id=sqlc.arg(id)::uuid),
  b AS (DELETE FROM two_steps WHERE person_id=sqlc.arg(id)::uuid),
  k AS (DELETE FROM passkeys WHERE person_id=sqlc.arg(id)::uuid),

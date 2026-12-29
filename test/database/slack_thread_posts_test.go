@@ -13,11 +13,14 @@ import (
 	hostq "kam/internal/core/host/queries"
 	projectsq "kam/internal/core/projects/queries"
 
+	chatpoint "kam/internal/contracts/chat"
 	"kam/internal/core"
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
 	hostservice "kam/internal/core/host"
+	"kam/internal/core/itemexternalchat"
 	"kam/internal/database/migration"
+	"kam/internal/integrations/all"
 	slackprovider "kam/internal/integrations/slack"
 	slackkit "kam/internal/libs/slack"
 	"kam/test/fakes"
@@ -67,9 +70,13 @@ func TestSlackThreadPosts(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	item, thread := uuid.New(), uuid.New()
+	item := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Fix <!channel> login',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", item, project.ID, owner)
-	exec("INSERT INTO slack_item_threads(id,team_id,channel_id,thread_ts,item_id,linked_by) VALUES ($1,'T123','C123','1234567890.000001',$2,$3)", thread, item, owner)
+	var thread int64
+	if err := db.QueryRow(ctx, "INSERT INTO external_chat_objects(provider,channel,thread) VALUES ('slack','C123','1234567890.000001') RETURNING id").Scan(&thread); err != nil {
+		t.Fatal(err)
+	}
+	exec("INSERT INTO item_external_chat_links(item_id,object_id,linked_by) VALUES ($1,$2,$3)", item, thread, owner)
 	state := func(group string) string {
 		var id string
 		if err := db.QueryRow(ctx, "SELECT id::text FROM project_states WHERE project_id=$1 AND state_group=$2", project.ID, group).Scan(&id); err != nil {
@@ -131,6 +138,10 @@ func TestSlackThreadPosts(t *testing.T) {
 	})}
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	s.HostServices = hostservice.NewService(&s).Services
+	s.Cores = map[string]func(string) any{chatpoint.Families.Name: chatservice.NewService(&s).Core}
+	if err := all.Register(); err != nil {
+		t.Fatal(err)
+	}
 	defer allOpen(t, &s)
 	handler := core.Handler(s)
 	send := func(session, method, path, body string, status int, fragment string) {
@@ -147,10 +158,10 @@ func TestSlackThreadPosts(t *testing.T) {
 	}
 	run := func(want int) string {
 		t.Helper()
-		exec("UPDATE slack_thread_posts SET due_at=now() WHERE sent_at IS NULL")
+		exec("UPDATE external_chat_posts SET due_at=now() WHERE sent_at IS NULL")
 		posts = nil
 		for {
-			sent, err := slackprovider.Bind(chatservice.NewService(&s).Plug(slackprovider.Kind)).SendThreadPosts(ctx)
+			sent, err := itemexternalchat.NewService(&s).SendPosts(ctx)
 			if err != nil && fail == "" {
 				t.Fatal(err)
 			}
@@ -163,7 +174,7 @@ func TestSlackThreadPosts(t *testing.T) {
 		}
 		return strings.Join(posts, "\n")
 	}
-	one := "/" + thread.String()
+	one := "/" + strconv.FormatInt(thread, 10)
 
 	// Nothing is posted until someone who can edit and is in the channel turns it on.
 	change("state", state("started"))
@@ -177,6 +188,8 @@ func TestSlackThreadPosts(t *testing.T) {
 	send("owner", "GET", "", "", 200, `"updates":true`)
 	send("owner", "GET", "", "", 200, `"channel":"general"`)
 	send("owner", "GET", "", "", 200, `"linkedBy":"Casey"`)
+	// The thread is in a private channel: who is not in it sees no link, though they may read the item.
+	send("outsider", "GET", "", "", 200, emptyList)
 
 	private := change("comment", "Internal note")
 	change("priority", "urgent")

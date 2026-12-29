@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -38,6 +39,11 @@ var (
 type ThreadSource struct {
 	Channel string `json:"channel"`
 	Thread  string `json:"thread"`
+}
+
+// place is the thread as core keeps it, linked to work items.
+func (source ThreadSource) place() host.ChatPlace {
+	return host.ChatPlace{Channel: source.Channel, Thread: source.Thread}
 }
 
 func (source ThreadSource) Valid() bool {
@@ -321,13 +327,9 @@ func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount
 		return id, 0, err
 	}
 	if source.Valid() {
-		// The thread is linked only for who may edit the item.
-		can, err := h.items.CanEdit(ctx, tx, actor, id)
-		if err == nil && can {
-			err = h.store.WithTx(tx).LinkSlackItemThread(ctx, queries.LinkSlackItemThreadParams{TeamID: account.TeamID, Actor: actor, ItemID: id, ChannelID: source.Channel, ThreadTs: source.Thread,
-				Updates: len(payload.View.State.Values["updates"]["updates"].Selections) > 0})
-		}
-		if err != nil {
+		// Core links the thread only for who may edit the item.
+		updates := len(payload.View.State.Values["updates"]["updates"].Selections) > 0
+		if _, err := h.threads.Link(ctx, tx, actor, id, source.place(), updates); err != nil {
 			return id, 0, err
 		}
 	}

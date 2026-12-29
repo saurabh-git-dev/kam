@@ -489,9 +489,6 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	if err := saving.edits.CancelUndone(ctx, saving.tx, choice.Activity, reverted); err != nil {
 		return pilotReply{}, err
 	}
-	if err := saving.q().CancelUndoneThreadPosts(ctx, queries.CancelUndoneThreadPostsParams{Undone: choice.Activity, Reverted: reverted}); err != nil {
-		return pilotReply{}, err
-	}
 	if err := saving.core.CountUse(ctx, saving.tx, "undone", ""); err != nil {
 		return pilotReply{}, err
 	}
@@ -633,11 +630,9 @@ func (chat PilotChat) linkThread(ctx context.Context, item uuid.UUID, choice Pil
 	if !source.Valid() {
 		return nil
 	}
-	// The thread is linked only for who may edit the item.
-	if can, err := chat.items.CanEdit(ctx, chat.tx, chat.actor.ID, item); err != nil || !can {
-		return err
-	}
-	return chat.q().LinkSlackItemThread(ctx, queries.LinkSlackItemThreadParams{TeamID: chat.Account.TeamID, Actor: chat.actor.ID, ItemID: item, ChannelID: source.Channel, ThreadTs: source.Thread})
+	// Core links the thread only for who may edit the item.
+	_, err := chat.threads.Link(ctx, chat.tx, chat.actor.ID, item, source.place(), false)
+	return err
 }
 
 func (chat PilotChat) unlink(ctx context.Context, selection string, choice PilotChoice) (pilotReply, error) {
@@ -645,11 +640,12 @@ func (chat PilotChat) unlink(ctx context.Context, selection string, choice Pilot
 	if err != nil {
 		return refused(err)
 	}
-	removed, err := chat.q().UnlinkSlackItemThread(ctx, queries.UnlinkSlackItemThreadParams{ItemID: id, ChannelID: choice.Channel, ThreadTs: choice.Thread})
+	source := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}
+	removed, err := chat.threads.Unlink(ctx, chat.tx, chat.actor.ID, id, source.place())
 	if err != nil {
 		return pilotReply{}, err
 	}
-	if removed == 0 {
+	if !removed {
 		return chat.savedReply(ctx, selection, "This thread isn't linked to "+selection+".", "", nil)
 	}
 	return chat.savedReply(ctx, selection, "Unlinked this thread from "+selection+". "+product.Name+" won't post updates here.", "", nil,

@@ -7,7 +7,6 @@ Made from the migrations of `internal/integrations/slack/migrations`. Written by
 
 ```mermaid
 erDiagram
-    item_activities }o--|| slack_thread_posts : "activity_id"
     item_comments }o--|| slack_comment_messages : "comment_id"
     item_comments }o--|| slack_files : "comment_id"
     members }o--|| slack_item_messages : "person_id"
@@ -15,22 +14,16 @@ erDiagram
     people }o--|| slack_account_links : "person_id"
     people }o--|| slack_files : "actor"
     people }o--|| slack_install_states : "person_id"
-    people }o--|| slack_item_threads : "linked_by"
-    people }o--|| slack_item_threads : "updates_by"
     people }o--|| slack_sign_in_states : "person_id"
-    people }o--|| slack_thread_posts : "shared_by"
-    slack_item_threads }o--|| slack_thread_posts : "thread_id"
     slack_sign_in_configs }o--|| slack_sign_in_states : "one"
     slack_workspace_connections }o--|| slack_account_challenges : "one"
     slack_workspace_connections }o--|| slack_account_links : "one"
     slack_workspace_connections }o--|| slack_comment_messages : "one"
     slack_workspace_connections }o--|| slack_files : "one"
     slack_workspace_connections }o--|| slack_item_action_receipts : "one"
-    slack_workspace_connections }o--|| slack_item_threads : "one"
     slack_workspace_connections }o--|| slack_sign_in_configs : "one"
     work_items }o--|| slack_files : "item_id"
     work_items }o--|| slack_item_messages : "item_id"
-    work_items }o--|| slack_item_threads : "item_id"
 ```
 
 ## slack_account_challenges
@@ -170,29 +163,6 @@ erDiagram
 - FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
 - PRIMARY KEY (person_id, item_id)
 
-## slack_item_threads
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| one | boolean |  | true |
-| team_id | text |  |  |
-| channel_id | text |  |  |
-| thread_ts | text |  |  |
-| item_id | uuid |  |  |
-| linked_by | uuid | yes |  |
-| linked_at | timestamp with time zone |  | now() |
-| id | uuid |  | gen_random_uuid() |
-| updates_by | uuid | yes |  |
-
-- CHECK (one)
-- FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
-- FOREIGN KEY (linked_by) REFERENCES people(id) ON DELETE SET NULL
-- FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE
-- FOREIGN KEY (updates_by) REFERENCES people(id) ON DELETE SET NULL
-- PRIMARY KEY (team_id, channel_id, thread_ts, item_id)
-- UNIQUE (id)
-- CREATE INDEX slack_item_threads_item ON slack_item_threads (item_id)
-
 ## slack_pending_apps
 
 | Column | Type | Null | Default |
@@ -238,23 +208,6 @@ erDiagram
 - FOREIGN KEY (one) REFERENCES slack_sign_in_configs(one) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (person_id)
-
-## slack_thread_posts
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| thread_id | uuid |  |  |
-| activity_id | bigint |  |  |
-| shared_by | uuid | yes |  |
-| due_at | timestamp with time zone |  | (now() + '00:00:20'::interval) |
-| attempts | integer |  | 0 |
-| sent_at | timestamp with time zone | yes |  |
-
-- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
-- FOREIGN KEY (shared_by) REFERENCES people(id) ON DELETE CASCADE
-- FOREIGN KEY (thread_id) REFERENCES slack_item_threads(id) ON DELETE CASCADE
-- PRIMARY KEY (thread_id, activity_id)
-- CREATE INDEX slack_thread_posts_due ON slack_thread_posts (due_at) WHERE (sent_at IS NULL)
 
 ## slack_workspace_connections
 

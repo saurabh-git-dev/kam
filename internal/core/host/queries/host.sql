@@ -164,19 +164,10 @@ FOR SHARE OF actor,wm;
 -- name: ChatPeopleNames :many
 SELECT u.id,u.name FROM people u WHERE u.id=ANY(sqlc.arg(ids)::uuid[]);
 
--- name: ChatItemAccess :one
-SELECT project_can(p.id,sqlc.arg(actor)::uuid,'project.read')::boolean AS can_read,
- project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,
- EXISTS(SELECT 1 FROM people u WHERE u.id=sqlc.arg(actor)::uuid AND u.active)::boolean AS active
-FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid;
-
 -- name: ChatItemActivities :many
 SELECT h.id FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
--- name: ChatItemComment :one
-SELECT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=sqlc.arg(activity_id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.deleted_at IS NULL)::boolean;
 -- name: ListFilterNames :many
 WITH readable_projects AS (
  SELECT id FROM projects WHERE project_can(id,sqlc.arg(actor)::uuid,'project.read')
@@ -272,28 +263,6 @@ WHERE p.id=w.project_id AND p.key=sqlc.arg(project_key)::text AND w.number=sqlc.
  AND NOT EXISTS (SELECT 1 FROM item_activities h WHERE h.item_id=w.id AND (h.actor<>w.created_by OR h.at<>w.created_at))
  AND NOT EXISTS (SELECT 1 FROM item_relations r WHERE w.id IN (r.source_id,r.target_id))
  AND NOT EXISTS (SELECT 1 FROM item_attachments a WHERE a.item_id=w.id);
--- name: ThreadActivityDetails :many
--- The changes of a work item to post to a thread, each with who turned updates on or shared it. That person must
--- still have access; otherwise the change is left out.
-WITH x AS (
- SELECT unnest(sqlc.arg(activity_ids)::bigint[]) AS activity_id,unnest(sqlc.arg(sharers)::uuid[]) AS sharer_id
-)
-SELECT w.id AS item_id,p.key AS project_key,w.number,w.title,
- h.id AS activity_id,h.field,h.at,u.name AS actor_name,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.state_group,'')::text AS changed_group,coalesce(changed.icon,'')::text AS changed_icon,
- coalesce(old.name,'')::text AS old_state,coalesce(old.state_group,'')::text AS old_group,coalesce(old.icon,'')::text AS old_icon,
- coalesce(assigned.name,'')::text AS changed_assignee,(h.field='assignee' AND h.new_value=h.actor::text)::boolean AS self_assigned,
- CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL),'')),2001) ELSE '' END::text AS comment
-FROM x
-JOIN item_activities h ON h.id=x.activity_id AND h.item_id=sqlc.arg(item_id)::uuid JOIN people u ON u.id=h.actor
-JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
-JOIN people sharer ON sharer.id=x.sharer_id AND sharer.active
-JOIN members wm ON wm.person_id=sharer.id
-LEFT JOIN project_states changed ON h.field='state' AND changed.project_id=p.id AND changed.id::text=h.new_value
-LEFT JOIN project_states old ON h.field='state' AND old.project_id=p.id AND old.id::text=h.old_value
-LEFT JOIN people assigned ON h.field='assignee' AND assigned.id::text=h.new_value
-WHERE project_can(p.id,sharer.id,'items.write')
-ORDER BY h.at,h.id;
-
 -- name: AttachChatFile :one
 -- A file fetched from a chat service. Access is checked now, not when the file was asked for. Without it nothing is
 -- returned.

@@ -81,8 +81,16 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2500*time.Millisecond)
 	defer cancel()
 	links := make([]ItemThread, 0)
-	access, err := h.items.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && (!access.Read || !access.Active) {
+	threads, err := h.threads.Links(ctx, scope.Actor, scope.Key, scope.Item)
+	if err != nil {
+		h.itemError(c, err)
+		return
+	}
+	var member queries.SlackMemberRow
+	if len(threads) > 0 {
+		member, err = h.store.SlackMember(ctx, scope.Actor)
+	}
+	if len(threads) == 0 || errors.Is(err, pgx.ErrNoRows) {
 		c.JSON(http.StatusOK, Page[ItemThread]{Items: links})
 		return
 	}
@@ -90,16 +98,7 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 		h.itemError(c, err)
 		return
 	}
-	threads, err := h.store.SlackItemThreads(ctx, queries.SlackItemThreadsParams{Actor: scope.Actor, ItemID: scope.Item})
-	if err != nil {
-		h.itemError(c, err)
-		return
-	}
-	if len(threads) == 0 {
-		c.JSON(http.StatusOK, Page[ItemThread]{Items: links})
-		return
-	}
-	token, err := h.open(threads[0].EncryptedToken, TokenScope)
+	token, err := h.open(member.EncryptedToken, TokenScope)
 	if err != nil {
 		h.itemError(c, err)
 		return
@@ -119,9 +118,9 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 	for _, person := range people {
 		names[person.ID] = person.Name
 	}
-	channels := Channels{Ctx: ctx, Token: string(token), Member: threads[0].SlackUserID}
+	channels := Channels{Ctx: ctx, Token: string(token), Member: member.SlackUserID}
 	for _, thread := range threads {
-		source := ThreadSource{Channel: thread.ChannelID, Thread: thread.ThreadTs}
+		source := ThreadSource{Channel: thread.Channel, Thread: thread.Thread}
 		if !source.Valid() {
 			continue
 		}
@@ -134,7 +133,7 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 			if thread.LinkedBy.Valid {
 				linkedBy = names[thread.LinkedBy.Bytes]
 			}
-			links = append(links, ItemThread{Channel: name, ID: thread.ID, LinkedAt: thread.LinkedAt.Time, LinkedBy: linkedBy,
+			links = append(links, ItemThread{Channel: name, ID: thread.ID, LinkedAt: thread.LinkedAt, LinkedBy: linkedBy,
 				Shared: shared, Updates: thread.Updates, URL: source.Link(source.Thread)})
 		}
 	}
@@ -154,7 +153,7 @@ type CommentMessage struct {
 
 type ItemThread struct {
 	Channel  string    `json:"channel"`
-	ID       uuid.UUID `json:"id"`
+	ID       int64     `json:"id"`
 	LinkedAt time.Time `json:"linkedAt"`
 	LinkedBy string    `json:"linkedBy"`
 	Shared   []int64   `json:"shared"`

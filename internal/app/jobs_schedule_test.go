@@ -39,7 +39,6 @@ func TestPlugged(t *testing.T) {
 	}
 	want := map[string][2]time.Duration{
 		"github installations": {30 * time.Second, time.Hour},
-		"slack thread posts":   {0, 5 * time.Second},
 	}
 	plugged := Plugged()
 	if len(plugged) != len(want) {

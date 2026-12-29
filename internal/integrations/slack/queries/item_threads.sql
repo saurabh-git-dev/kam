@@ -1,14 +1,11 @@
--- What the web app shows of an item's Slack threads. Core said what the person may do with the item: read it for the
--- lists, edit it for the rest.
+-- What the web app shows of an item's Slack threads. Core keeps the links and says what the person may do with the
+-- item; Slack shows a thread only to who is in its channel.
 
--- name: SlackItemThreads :many
-SELECT t.id,t.channel_id,t.thread_ts,t.linked_at,t.linked_by,link.slack_user_id,c.encrypted_token,(t.updates_by IS NOT NULL)::boolean AS updates,
- ARRAY(SELECT x.activity_id FROM slack_thread_posts x WHERE x.thread_id=t.id AND x.shared_by IS NOT NULL)::bigint[] AS shared
-FROM slack_item_threads t
-JOIN slack_workspace_connections c ON c.team_id=t.team_id
-JOIN slack_account_links link ON link.team_id=t.team_id AND link.person_id=sqlc.arg(actor)::uuid
-WHERE t.item_id=sqlc.arg(item_id)::uuid
-ORDER BY t.linked_at DESC,t.channel_id,t.thread_ts LIMIT 25;
+-- name: SlackMember :one
+-- The person's Slack account in the connected workspace, with the bot's token to look at channels as them.
+SELECT link.slack_user_id,c.encrypted_token FROM slack_account_links link
+JOIN slack_workspace_connections c ON c.team_id=link.team_id
+WHERE link.person_id=sqlc.arg(actor)::uuid;
 
 -- name: SlackCommentMessages :many
 -- The Slack messages of comments, in the workspace where the person has a Slack account. Core gave the activity of the
@@ -19,20 +16,3 @@ JOIN slack_workspace_connections c ON c.team_id=m.team_id
 JOIN slack_account_links link ON link.team_id=m.team_id AND link.person_id=sqlc.arg(actor)::uuid
 WHERE m.comment_id=ANY(sqlc.arg(activity_ids)::bigint[])
 ORDER BY m.comment_id DESC,m.message_ts LIMIT 200;
-
--- name: WritableSlackThread :one
-SELECT t.id,t.channel_id,link.slack_user_id,c.encrypted_token
-FROM slack_item_threads t
-JOIN slack_workspace_connections c ON c.team_id=t.team_id
-JOIN slack_account_links link ON link.team_id=t.team_id AND link.person_id=sqlc.arg(actor)::uuid
-WHERE t.item_id=sqlc.arg(item_id)::uuid AND t.id=sqlc.arg(thread_id)::uuid;
-
--- name: RemoveSlackItemThread :execrows
-DELETE FROM slack_item_threads WHERE item_id=sqlc.arg(item_id)::uuid AND id=sqlc.arg(thread_id)::uuid;
-
--- name: ShareSlackComment :execrows
--- Core said that the comment is of the thread's item.
-INSERT INTO slack_thread_posts(thread_id,activity_id,shared_by,due_at)
-SELECT t.id,sqlc.arg(activity_id)::bigint,sqlc.arg(actor)::uuid,now() FROM slack_item_threads t
-WHERE t.id=sqlc.arg(thread_id)::uuid
-ON CONFLICT DO NOTHING;

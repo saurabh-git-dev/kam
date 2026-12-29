@@ -39,9 +39,10 @@ WHERE t.tgname LIKE 'slack\_%' AND c.relname NOT LIKE 'slack\_%' AND t.tgenabled
 			count(`SELECT count(*) FROM pg_constraint con JOIN pg_class s ON s.oid=con.conrelid JOIN pg_class d ON d.oid=con.confrelid
 WHERE con.contype='f' AND s.relname LIKE 'slack\_%' AND d.relname NOT LIKE 'slack\_%'`)
 	}
+	// Slack's ties are foreign keys: it has no trigger on core's tables. The table gone_things below has both.
 	on, keys := ties()
-	if on == 0 || keys == 0 {
-		t.Fatal("Slack has no ties to core to test with", on, keys)
+	if on != 0 || keys == 0 {
+		t.Fatal("Slack ties to core with foreign keys only", on, keys)
 	}
 	step := func(fn func(context.Context, pgx.Tx, string) error) {
 		t.Helper()

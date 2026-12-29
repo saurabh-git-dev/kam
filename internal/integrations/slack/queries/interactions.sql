@@ -6,14 +6,6 @@ SELECT team_id,encrypted_signing_secret,encrypted_token FROM slack_workspace_con
 INSERT INTO slack_item_action_receipts(team_id,view_id) VALUES ($1,$2)
 ON CONFLICT DO NOTHING;
 
--- name: LinkSlackItemThread :exec
--- Core said that the person may edit the item.
-INSERT INTO slack_item_threads(team_id,channel_id,thread_ts,item_id,linked_by,updates_by)
-SELECT c.team_id,sqlc.arg(channel_id)::text,sqlc.arg(thread_ts)::text,sqlc.arg(item_id)::uuid,sqlc.arg(actor)::uuid,CASE WHEN sqlc.arg(updates)::boolean THEN sqlc.arg(actor)::uuid END
-FROM slack_workspace_connections c
-WHERE c.team_id=sqlc.arg(team_id)::text
-ON CONFLICT(team_id,channel_id,thread_ts,item_id) DO UPDATE SET updates_by=coalesce(excluded.updates_by,slack_item_threads.updates_by);
-
 -- name: QueueSlackFiles :exec
 -- Core said that the person may edit the item.
 INSERT INTO slack_files(item_id,comment_id,actor,file_id)

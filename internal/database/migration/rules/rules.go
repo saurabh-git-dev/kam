@@ -114,9 +114,11 @@ func Names(sql string) []string {
 }
 
 // Shared are the tables of core that integrations fill, each with rows of its own: who can be reached through a chat
-// service, a notification channel with its default rules, the sites reached through an app and who people are there.
+// service, a notification channel with its default rules, the sites reached through an app and who people are there,
+// and the conversations of a chat service linked to work items with their posts, which a migration may move.
 var Shared = []string{"notification_accounts", "notification_providers", "notification_places", "notification_rules",
-	"notification_deliveries", "code_host_sites", "code_host_people"}
+	"notification_deliveries", "code_host_sites", "code_host_people", "external_chat_objects", "item_external_chat_links",
+	"external_chat_posts"}
 
 // CheckProvider checks the SQL of an integration's migration: everything it makes, changes, removes or writes carries
 // its prefix. A trigger may be on a table of core's, as long as the trigger carries the prefix.

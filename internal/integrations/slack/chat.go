@@ -264,11 +264,7 @@ func (chat PilotChat) item(ctx context.Context, selection string) (host.Item, er
 }
 
 func (chat PilotChat) threadItems(ctx context.Context) ([]host.Found, error) {
-	ids, err := chat.q().SlackThreadItems(ctx, queries.SlackThreadItemsParams{TeamID: chat.Account.TeamID, ChannelID: chat.Source.Channel, ThreadTs: chat.Source.Thread})
-	if err != nil || len(ids) == 0 {
-		return nil, err
-	}
-	return chat.items.ReadableItems(ctx, chat.tx, chat.actor.ID, ids)
+	return chat.threads.LinkedItems(ctx, chat.tx, chat.actor.ID, chat.Source.place())
 }
 
 func (chat PilotChat) replaceItemLinks(ctx context.Context, message string) (string, error) {

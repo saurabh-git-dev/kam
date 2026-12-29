@@ -146,8 +146,21 @@ func (s handlers) VerifyWorkspace(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// DisconnectWorkspace also forgets the threads linked to work items, which were of that workspace.
 func (s handlers) DisconnectWorkspace(c *gin.Context) {
-	if err := s.store.DeleteSlackWorkspaceConnection(c.Request.Context()); err != nil {
+	ctx := c.Request.Context()
+	tx, err := s.plug.DB.Begin(ctx)
+	if err == nil {
+		defer tx.Rollback(context.WithoutCancel(ctx))
+		err = s.store.WithTx(tx).DeleteSlackWorkspaceConnection(ctx)
+	}
+	if err == nil {
+		err = s.threads.Clear(ctx, tx)
+	}
+	if err == nil {
+		err = tx.Commit(ctx)
+	}
+	if err != nil {
 		s.itemError(c, err)
 		return
 	}
