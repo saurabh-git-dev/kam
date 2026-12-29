@@ -141,6 +141,10 @@ func TestPilotChat(t *testing.T) {
 		if len(replies) == 0 {
 			return nil, fmt.Errorf("no reply left")
 		}
+		// A reply that is not a stream, such as one to a request without tools, is a message of its own.
+		if strings.HasPrefix(replies[0], "{") {
+			res.Header.Set("Content-Type", "application/json")
+		}
 		res.Body = io.NopCloser(strings.NewReader(replies[0]))
 		replies = replies[1:]
 		return res, nil

@@ -1406,6 +1406,29 @@ Content-Type: application/json
       "type": "function"
     },
     {
+      "description": "Ask the advisor, a stronger model, for a plan or a judgement on a hard question: weighing many findings, a plan with several steps, or two readings that both matter. It has no tools and sees only what you give it, so give it the question and the findings with their sources. You keep the conversation: answer the person yourself with its advice. Not for simple questions.",
+      "name": "ask_advisor",
+      "parameters": {
+        "properties": {
+          "findings": {
+            "description": "What you found that bears on it, with work item keys, files and lines",
+            "type": "string"
+          },
+          "question": {
+            "description": "What to decide or plan, complete in itself",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "findings"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
       "description": "Search what you remember for this person by words. The most recently used memories are in the context already.",
       "name": "search_memories",
       "parameters": {
@@ -2934,6 +2957,29 @@ Content-Type: application/json
         },
         "required": [
           "tasks"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Ask the advisor, a stronger model, for a plan or a judgement on a hard question: weighing many findings, a plan with several steps, or two readings that both matter. It has no tools and sees only what you give it, so give it the question and the findings with their sources. You keep the conversation: answer the person yourself with its advice. Not for simple questions.",
+      "name": "ask_advisor",
+      "parameters": {
+        "properties": {
+          "findings": {
+            "description": "What you found that bears on it, with work item keys, files and lines",
+            "type": "string"
+          },
+          "question": {
+            "description": "What to decide or plan, complete in itself",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "findings"
         ],
         "type": "object"
       },

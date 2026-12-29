@@ -106,6 +106,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.exec("UPDATE pilot_settings SET sub_sessions=5")
 	testEmptyAnswers(t, s, script, sent, ask, posted)
 	testCollect(t, s, script, sent, ask, posted)
+	testAdvisor(t, s, script, sent, ask, posted)
 	// A sub session goes with its parent.
 	s.exec("DELETE FROM pilot_sessions WHERE id=$1", parent)
 	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='sub' AND title='Go through every open item of TST'"); n != 0 {
@@ -261,5 +262,43 @@ func testCollect(t *testing.T, s suggestionTest, script func(...string), sent fu
 	posted()
 	if all := sent(); !strings.Contains(all[len(all)-1], `Collector 2: Which items of TST wait for a review?\n\nFound.`) {
 		t.Fatalf("both collectors should report: %s", all[len(all)-1])
+	}
+}
+
+// testAdvisor asks the advisor list once, without tools, and the answer goes on with its advice. The team limits how
+// many questions to it wait at once, and without an advisor list it is not asked.
+func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() assistant.Post) {
+	advise := block{"tool", "ask_advisor", `{"question":"Should TST ship this week?","findings":"TST-1 is late; TST-2 is done."}`}
+	advice := `{"id":"msg_9","type":"message","role":"assistant","model":"claude-opus-5-5","stop_reason":"end_turn","content":[{"type":"text","text":"Wait for TST-1."}],"usage":{"input_tokens":50,"output_tokens":5,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}}`
+	script(scripted("tool_use", advise), advice, scripted("end_turn", block{"text", "Not yet: TST-1 is late.", ""}))
+	ask("should TST ship this week?")
+	if post := posted(); post.Answer.Text != "Not yet: TST-1 is late." {
+		t.Fatalf("the answer: %+v", post.Answer)
+	}
+	all := sent()
+	if asked := all[len(all)-2]; !strings.Contains(asked, "You advise Pilot") || !strings.Contains(asked, "TST-1 is late; TST-2 is done.") || strings.Contains(asked, `"tools"`) {
+		t.Fatalf("the advisor was not asked alone, without tools: %s", asked)
+	}
+	if !strings.Contains(all[len(all)-1], "The advisor's answer:") || !strings.Contains(all[len(all)-1], "Wait for TST-1.") {
+		t.Fatal("the advice did not come back")
+	}
+	if n := s.number("SELECT count(*) FROM pilot_requests WHERE model_list='advisor' AND kind='advice' AND status='done'"); n != 1 {
+		t.Fatalf("%d requests to the advisor", n)
+	}
+	s.exec("UPDATE pilot_settings SET advisor_at_once=0")
+	script(scripted("tool_use", advise), scripted("end_turn", block{"text", "Myself.", ""}))
+	ask("and now?")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], "questions to the advisor already wait") {
+		t.Fatal("the limit did not refuse")
+	}
+	s.exec("UPDATE pilot_settings SET advisor_at_once=3")
+	s.exec("DELETE FROM pilot_task_models WHERE task='advisor'")
+	defer s.exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank) SELECT 'advisor',id,'low',1 FROM ai_models WHERE provider='anthropic' AND model='claude-opus-5-5'`)
+	script(scripted("tool_use", advise), scripted("end_turn", block{"text", "Myself.", ""}))
+	ask("and without one?")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], "No advisor model is set") {
+		t.Fatal("an advisor was asked without a list")
 	}
 }

@@ -86,6 +86,8 @@ const (
 	KindAnswer  = "answer"
 	KindSummary = "summary"
 	KindCompact = "compact"
+	// KindAdvice is the advisor's answer to a question of an answer.
+	KindAdvice = "advice"
 )
 
 // Request is what a person asks Pilot, for which project and chat. It is counted by the category of its chat.
@@ -142,8 +144,8 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 			if one.Research && asked.Research {
 				return Refusal{409, "Pilot is still looking into something else for you. Wait until it finishes, or stop it."}
 			}
-			// Sub sessions have limits of their own.
-			if !one.Research && !one.Old && !one.Sub {
+			// Sub sessions and the advisor have limits of their own.
+			if !one.Research && !one.Old && !one.Sub && one.ModelList != TaskAdvisor {
 				answering++
 			}
 		}

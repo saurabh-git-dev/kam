@@ -104,6 +104,8 @@ type Caller struct {
 	Subs SubSessions
 	// Collect sends collectors and waits for their findings. Nil wherever Subs is.
 	Collect Collectors
+	// Advise asks the advisor. Nil in a collector.
+	Advise Advisor
 	// Remembers says Pilot may remember for the person; Learned is where a new memory is learned.
 	Remembers bool
 	Learned   RememberedAt
@@ -234,7 +236,7 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = withSaysMore(slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, []Tool{collectTool}, memoryTools, noteTools))
+var List = withSaysMore(slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, []Tool{collectTool, askAdvisor}, memoryTools, noteTools))
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders}, MemoryLookups)

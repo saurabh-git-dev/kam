@@ -73,7 +73,7 @@ UPDATE pilot_requests SET status=sqlc.arg(status)::text,ended_at=now() WHERE id=
 -- name: RunningRequests :many
 -- The requests of a person that are being answered. Old says that it runs longer than a short answer may take. One
 -- that never finished stops counting after the longest any may take.
-SELECT research,sub,(created_at<now()-interval '12 minutes')::boolean AS old FROM pilot_requests
+SELECT research,sub,model_list,(created_at<now()-interval '12 minutes')::boolean AS old FROM pilot_requests
 WHERE person_id=sqlc.arg(person_id)::uuid AND status='running' AND created_at>now()-interval '22 minutes';
 
 -- name: PersonSpent :one
@@ -745,7 +745,7 @@ WITH stale AS (SELECT r.id FROM pilot_requests r JOIN pilot_sessions c ON c.id=r
  FOR UPDATE OF r SKIP LOCKED)
 UPDATE pilot_requests r SET status='interrupted',ended_at=now() FROM stale,pilot_sessions c
 WHERE r.id=stale.id AND c.id=r.session_id
-RETURNING r.id,c.id AS session_id,r.trigger,c.surface,
+RETURNING r.id,c.id AS session_id,r.trigger,c.surface,r.kind,
  (coalesce(c.working_until,r.created_at)>now()-make_interval(mins => coalesce((SELECT a.restart_resume_minutes FROM pilot_settings a),5)))::boolean AS recent;
 
 -- name: ReopenRequest :execrows
@@ -904,3 +904,8 @@ SELECT text FROM pilot_messages WHERE session_id=sqlc.arg(session_id)::uuid AND 
 -- name: SetSessionPlace :exec
 -- Where anything of a session that goes on belongs: the place of its latest message.
 UPDATE pilot_sessions SET place=sqlc.narg(place)::jsonb WHERE id=sqlc.arg(id)::uuid AND sqlc.narg(place)::jsonb IS NOT NULL;
+
+-- name: RunningAdvice :one
+-- How many questions to the advisor a person's answers wait for now.
+SELECT count(*)::integer FROM pilot_requests
+WHERE person_id=sqlc.arg(person_id)::uuid AND model_list='advisor' AND status='running' AND created_at>now()-interval '22 minutes';

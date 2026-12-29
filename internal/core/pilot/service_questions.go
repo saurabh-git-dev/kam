@@ -394,7 +394,8 @@ func (s Service) Interrupted(ctx context.Context) error {
 	}
 	for _, one := range stopped {
 		surface, _ := asked.Lookup(one.Surface)
-		if surface.Post == nil {
+		// Only an answer runs again; a summary or a question to the advisor ends with the answer it was for.
+		if surface.Post == nil || one.Kind != KindAnswer {
 			continue
 		}
 		if one.Recent && one.Trigger != "again" {

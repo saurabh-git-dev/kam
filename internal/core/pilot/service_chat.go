@@ -245,6 +245,10 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			who.Subs = subSessions{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, reach: who.Reach.Surfaces()}
 			who.Collect = collectors{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, sent: &a.briefs}
 		}
+		// A collector gathers facts; judging them is for the answer that sent it.
+		if !a.Collector {
+			who.Advise = advisor{s: a.Service, who: a.Who, chat: a.Chat}
+		}
 		who.Seen = func(project string) { seen[project] = true }
 		var results []assistant.Result
 		var made []prepared
