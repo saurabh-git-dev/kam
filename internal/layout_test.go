@@ -273,7 +273,7 @@ func providerProblems(dir, owner, point string, isProvider, test bool, used stri
 	}
 	usedOwner, _, usedShared, usedProvider := providerOf(inner)
 	lib := strings.HasPrefix(inner, "libs/")
-	allowed := []string{"contracts/provider", "contracts/extension", "contracts/icon", "platform/product", "platform/outside", "platform/support"}
+	allowed := []string{"contracts/provider", "contracts/extension", "contracts/icon", "platform/product", "platform/outside", "platform/support", "platform/imaging"}
 	switch {
 	case strings.HasPrefix(dir, "libs/") && !lib && !slices.Contains(allowed, inner) && !slices.Contains(points, inner):
 		return []string{"a library uses only the points' types, provider, extension, icon, product, outside, support and other libraries: keep what needs more of kam in the integration"}

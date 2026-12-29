@@ -5,11 +5,34 @@ package imaging
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"image"
 	"image/color"
+	_ "image/jpeg"
 	"image/png"
 	"math"
 )
+
+// Largest is the longer side, in pixels, of a picture worth decoding.
+const Largest = 4096
+
+// SquareFile makes a transparent square PNG of size pixels from a PNG or JPEG file whose longer side is at most
+// Largest. It draws the picture again, which leaves out all that the file had besides it, such as where a photo was
+// taken.
+func SquareFile(file []byte, size int) ([]byte, error) {
+	config, _, err := image.DecodeConfig(bytes.NewReader(file))
+	if err != nil {
+		return nil, err
+	}
+	if min(config.Width, config.Height) < 1 || max(config.Width, config.Height) > Largest {
+		return nil, errors.New("the picture is empty or too large")
+	}
+	picture, _, err := image.Decode(bytes.NewReader(file))
+	if err != nil {
+		return nil, err
+	}
+	return PNG(Square(picture, size, 1, color.Transparent))
+}
 
 // Square fits picture into a square of size pixels, centred, with the picture's longer side taking up share of it
 // (1 fills it). The rest is background, which may be transparent.

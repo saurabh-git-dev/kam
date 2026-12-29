@@ -46,6 +46,4 @@ type Sender struct {
 type Brand interface {
 	// AppIcon is the picture that stands for this kam, a square PNG of 512 pixels: its logo, or the product's icon.
 	AppIcon(ctx context.Context) ([]byte, error)
-	// SquareIcon makes such a picture from a PNG or JPEG file whose longer side is at most 4096 pixels.
-	SquareIcon(file []byte) ([]byte, error)
 }

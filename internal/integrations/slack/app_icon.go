@@ -10,6 +10,7 @@ import (
 
 	"kam/internal/contracts/provider"
 	kit "kam/internal/libs/slack"
+	"kam/internal/platform/imaging"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
@@ -18,7 +19,11 @@ import (
 // The app manifest has no icon, so kam sets it with a call of its own, which needs the app's settings token. Slack
 // takes about one icon a minute.
 
-const iconUpload = 2 << 20
+const (
+	iconUpload = 2 << 20
+	// Slack's own size for an app icon, as kam's picture is.
+	appIconSize = 512
+)
 
 // AppIcon answers the icon that kam gives the app: the uploaded one, or else the picture of this kam.
 func (s handlers) AppIcon(c *gin.Context) {
@@ -52,7 +57,7 @@ func (s handlers) UploadAppIcon(c *gin.Context) {
 		s.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
-	icon, err := s.brand.SquareIcon(data)
+	icon, err := imaging.SquareFile(data, appIconSize)
 	if err != nil {
 		s.web.Refuse(c, provider.FieldError{Pointer: "#", Detail: "Choose a PNG or JPEG picture whose longer side is at most 4096 pixels."})
 		return

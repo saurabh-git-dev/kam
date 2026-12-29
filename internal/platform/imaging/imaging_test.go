@@ -38,6 +38,33 @@ func TestSquareFitsAndCentres(t *testing.T) {
 	}
 }
 
+func TestSquareFile(t *testing.T) {
+	wide, err := PNG(filled(300, 100, color.NRGBA{G: 0xff, A: 0xff}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := SquareFile(wide, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	picture, err := png.Decode(bytes.NewReader(out))
+	if err != nil || picture.Bounds().Dx() != 64 || picture.Bounds().Dy() != 64 {
+		t.Fatalf("the square is %v: %v", picture, err)
+	}
+	if _, _, _, a := picture.At(32, 2).RGBA(); a != 0 {
+		t.Errorf("above a wide picture is not transparent")
+	}
+	large, err := PNG(filled(Largest+1, 1, color.NRGBA{A: 0xff}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, file := range map[string][]byte{"too large": large, "not a picture": []byte("text")} {
+		if _, err := SquareFile(file, 64); err == nil {
+			t.Errorf("a file %s is squared", name)
+		}
+	}
+}
+
 func TestICOHoldsEachPNG(t *testing.T) {
 	data, err := ICO(filled(32, 32, color.NRGBA{A: 0xff}), filled(256, 256, color.NRGBA{A: 0xff}))
 	if err != nil {
