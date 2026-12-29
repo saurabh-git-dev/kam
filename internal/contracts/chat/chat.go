@@ -9,9 +9,6 @@ import (
 
 	"kam/internal/contracts/extension"
 	"kam/internal/contracts/provider"
-
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 type Kind struct{ ID, Name string }
@@ -21,11 +18,6 @@ type Family struct {
 	// FetchFile, when set, fetches one file that people asked to keep from the service, with the Plug of this kam.
 	// It says whether there was one. Core runs it with its own file work, while this kam stores files.
 	FetchFile func(p *provider.Plug) func(ctx context.Context) (bool, error)
-	// Connected, when set, says whether the service is connected to this kam, for the settings.
-	Connected func(p *provider.Plug) func(ctx context.Context) (bool, error)
-	// Forget, when set, removes in tx what the service keeps of a person whose account is deleted: their account there
-	// and what they had started. Core forgets the rest of them in the same transaction.
-	Forget func(p *provider.Plug) func(ctx context.Context, tx pgx.Tx, person uuid.UUID) error
 	// Reacted, when set, passes on a reaction made in kam to the messages of the comment in the service, when there
 	// are any. Core calls it after the change is saved.
 	Reacted func(p *provider.Plug) func(ctx context.Context, reaction Reaction) error

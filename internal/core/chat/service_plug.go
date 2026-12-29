@@ -7,7 +7,6 @@ import (
 	"kam/internal/contracts/provider"
 	"kam/internal/core/chat/queries"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -19,28 +18,17 @@ func (s Service) Plug(kind string) *provider.Plug {
 // Core is what chat.Core answers the provider of kind.
 func (s Service) Core(kind string) any { return chatCore{s, kind} }
 
+// Connected says whether a provider on the chat point is connected to this kam, for the first steps of setup.
 func (s Service) Connected(ctx context.Context) (bool, error) {
 	for _, family := range chat.Families.All() {
-		if connected := family.Impl.Connected; connected != nil {
-			if yes, err := connected(s.Plug(family.Kind))(ctx); yes || err != nil {
+		p, _ := provider.Lookup(chat.Families.Name, family.Kind)
+		if connector, ok := p.(provider.Connector); ok {
+			if yes, err := connector.Connected(ctx, s.Plug(family.Kind)); yes || err != nil {
 				return yes, err
 			}
 		}
 	}
 	return false, nil
-}
-
-// ForgetPerson removes, in tx, what every chat service keeps of a person whose account is deleted. Their providers do
-// it in their own stores.
-func (s Service) ForgetPerson(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
-	for _, family := range chat.Families.All() {
-		if forget := family.Impl.Forget; forget != nil {
-			if err := forget(s.Plug(family.Kind))(ctx, tx, person); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 var _ chat.Core = chatCore{}

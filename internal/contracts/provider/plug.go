@@ -8,6 +8,7 @@ import (
 
 	"kam/internal/contracts/host"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -78,6 +79,17 @@ type DB interface {
 type Secrets interface {
 	Seal(plain, scope []byte) []byte
 	Open(sealed, scope []byte) ([]byte, error)
+}
+
+// Connector is a provider of a service that is connected to this kam once it is set up, for the first steps of setup.
+type Connector interface {
+	Connected(ctx context.Context, p *Plug) (bool, error)
+}
+
+// Forgetter is a provider that keeps something of people. Forget removes in tx what it keeps of a person whose account
+// is deleted, such as their account there; core forgets the rest of them in the same transaction.
+type Forgetter interface {
+	Forget(ctx context.Context, p *Plug, tx pgx.Tx, person uuid.UUID) error
 }
 
 // Sealer is a provider that keeps sealed secrets in its own tables.

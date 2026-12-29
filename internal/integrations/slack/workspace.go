@@ -18,6 +18,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+func (Provider) Connected(ctx context.Context, p *provider.Plug) (bool, error) {
+	return connected(p)(ctx)
+}
+
 func connected(p *provider.Plug) func(ctx context.Context) (bool, error) {
 	return func(ctx context.Context) (bool, error) { return queries.New(p.DB).SlackConnected(ctx) }
 }

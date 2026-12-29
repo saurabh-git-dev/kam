@@ -310,7 +310,7 @@ func (s Handlers) DeletePerson(c *gin.Context) {
 		if err := q.ForgetSignIn(ctx, person.ID); err != nil {
 			return "", err
 		}
-		if err := s.Chat.ForgetPerson(ctx, tx, person.ID); err != nil {
+		if err := s.ForgetPerson(ctx, tx, person.ID); err != nil {
 			return "", err
 		}
 		if err := q.ForgetPersonal(ctx, person.ID); err != nil {

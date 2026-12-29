@@ -23,10 +23,9 @@ import (
 
 // forget removes, in core's transaction, the Slack account of a person whose account is deleted, and what they had
 // started: linking an account, signing in and installing the app.
-func forget(p *provider.Plug) func(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
-	return func(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
-		return queries.New(tx).ForgetSlackPerson(ctx, person)
-	}
+// Forget removes a deleted person's Slack account and what they had started.
+func (Provider) Forget(ctx context.Context, p *provider.Plug, tx pgx.Tx, person uuid.UUID) error {
+	return queries.New(tx).ForgetSlackPerson(ctx, person)
 }
 
 func (s handlers) AccountStatus(c *gin.Context) {

@@ -6,6 +6,9 @@ import (
 
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // Plug is what this kam hands the provider p: its store, its secrets, its addresses, the host services, and the core
@@ -35,6 +38,18 @@ func (s *App) PlugOn(point, kind string, own any) *provider.Plug {
 		}
 	}
 	return plug
+}
+
+// ForgetPerson asks every provider that keeps something of people to forget a person whose account is deleted, in tx.
+func (s *App) ForgetPerson(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
+	for _, p := range provider.Registered() {
+		if forgetter, ok := p.(provider.Forgetter); ok {
+			if err := forgetter.Forget(ctx, s.Plug(p), tx, person); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (s *App) plug(kind string) *provider.Plug {
