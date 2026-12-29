@@ -446,22 +446,22 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 
 | Route | Handler | Reads | Answers |
 | --- | --- | --- | --- |
-| POST `/api/webhooks/slack/commands` | `internal/integrations/slack/command_hook.go` `Command` | application/x-www-form-urlencoded | 200 application/json |
+| POST `/api/webhooks/slack/commands` | `internal/integrations/slack/bot_command_hook.go` `Command` | application/x-www-form-urlencoded | 200 application/json |
 | POST `/api/webhooks/slack/interactions` | `internal/integrations/slack/interaction.go` `Interaction` | application/x-www-form-urlencoded | 200 application/json |
 | POST `/api/webhooks/slack/events` | `internal/integrations/slack/events_hook.go` `Events` | application/json | 200 application/json |
-| GET `/api/v1/integrations/slack/account` | `internal/integrations/slack/accounts.go` `AccountStatus` |  | 200 slack.AccountStatusAnswer |
-| POST `/api/v1/integrations/slack/account/challenge` | `internal/integrations/slack/accounts.go` `StartAccountLink` | slack.StartAccountLinkInput | 204 |
-| POST `/api/v1/integrations/slack/account/confirm` | `internal/integrations/slack/accounts.go` `ConfirmAccountLink` | slack.ConfirmAccountLinkInput | 204 |
-| POST `/api/v1/integrations/slack/account/authorize` | `internal/integrations/slack/sign_in.go` `StartSignIn` | slack.StartSignInInput | 200 provider.AuthorizeAnswer |
-| GET `/api/v1/integrations/slack/account/callback` | `internal/integrations/slack/sign_in.go` `FinishSignIn` | slack.FinishSignInQuery | 303 |
-| POST `/api/v1/integrations/slack/account/notifications` | `internal/integrations/slack/notifications.go` `SetNotifications` | slack.SetNotificationsInput | 204 |
-| POST `/api/v1/integrations/slack/account/notifications/test` | `internal/integrations/slack/notifications.go` `TestNotification` |  | 204 |
-| POST `/api/v1/integrations/slack/account/unlink` | `internal/integrations/slack/accounts.go` `UnlinkAccount` |  | 204 |
-| GET `/api/v1/integrations/slack` | `internal/integrations/slack/workspace.go` `WorkspaceStatus` |  | 200 slack.WorkspaceStatusAnswer |
-| POST `/api/v1/integrations/slack` | `internal/integrations/slack/workspace.go` `ConnectWorkspace` | slack.ConnectWorkspaceInput | 204 |
-| POST `/api/v1/integrations/slack/verify` | `internal/integrations/slack/workspace.go` `VerifyWorkspace` |  | 204 |
-| POST `/api/v1/integrations/slack/name` | `internal/integrations/slack/manifest_update.go` `SetAppName` | slack.SetAppNameInput | 200 slack.AppNameAnswer |
-| POST `/api/v1/integrations/slack/update-app` | `internal/integrations/slack/manifest_update.go` `UpdateApp` |  | 200 slack.ManifestUpdateResult |
+| GET `/api/v1/integrations/slack/account` | `internal/integrations/slack/app_accounts.go` `AccountStatus` |  | 200 slack.AccountStatusAnswer |
+| POST `/api/v1/integrations/slack/account/challenge` | `internal/integrations/slack/app_accounts.go` `StartAccountLink` | slack.StartAccountLinkInput | 204 |
+| POST `/api/v1/integrations/slack/account/confirm` | `internal/integrations/slack/app_accounts.go` `ConfirmAccountLink` | slack.ConfirmAccountLinkInput | 204 |
+| POST `/api/v1/integrations/slack/account/authorize` | `internal/integrations/slack/app_sign_in.go` `StartSignIn` | slack.StartSignInInput | 200 provider.AuthorizeAnswer |
+| GET `/api/v1/integrations/slack/account/callback` | `internal/integrations/slack/app_sign_in.go` `FinishSignIn` | slack.FinishSignInQuery | 303 |
+| POST `/api/v1/integrations/slack/account/notifications` | `internal/integrations/slack/notify_settings.go` `SetNotifications` | slack.SetNotificationsInput | 204 |
+| POST `/api/v1/integrations/slack/account/notifications/test` | `internal/integrations/slack/notify_settings.go` `TestNotification` |  | 204 |
+| POST `/api/v1/integrations/slack/account/unlink` | `internal/integrations/slack/app_accounts.go` `UnlinkAccount` |  | 204 |
+| GET `/api/v1/integrations/slack` | `internal/integrations/slack/app_workspace.go` `WorkspaceStatus` |  | 200 slack.WorkspaceStatusAnswer |
+| POST `/api/v1/integrations/slack` | `internal/integrations/slack/app_workspace.go` `ConnectWorkspace` | slack.ConnectWorkspaceInput | 204 |
+| POST `/api/v1/integrations/slack/verify` | `internal/integrations/slack/app_workspace.go` `VerifyWorkspace` |  | 204 |
+| POST `/api/v1/integrations/slack/name` | `internal/integrations/slack/app_manifest_update.go` `SetAppName` | slack.SetAppNameInput | 200 slack.AppNameAnswer |
+| POST `/api/v1/integrations/slack/update-app` | `internal/integrations/slack/app_manifest_update.go` `UpdateApp` |  | 200 slack.ManifestUpdateResult |
 | GET `/api/v1/integrations/slack/app-icon` | `internal/integrations/slack/app_icon.go` `AppIcon` |  | 200 image/png |
 | POST `/api/v1/integrations/slack/app-icon/upload` | `internal/integrations/slack/app_icon.go` `UploadAppIcon` | image/png | 204 |
 | POST `/api/v1/integrations/slack/app-icon` | `internal/integrations/slack/app_icon.go` `SetAppIcon` |  | 204 |
@@ -471,14 +471,14 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/slack/app/credentials` | `internal/integrations/slack/app.go` `SaveAppCredentials` | slack.SaveAppCredentialsInput | 204 |
 | POST `/api/v1/integrations/slack/app/discard` | `internal/integrations/slack/app.go` `DiscardApp` |  | 204 |
 | POST `/api/v1/integrations/slack/install` | `internal/integrations/slack/app.go` `StartInstall` |  | 200 provider.AuthorizeAnswer |
-| POST `/api/v1/integrations/slack/sign-in` | `internal/integrations/slack/sign_in.go` `ConfigureSignIn` | slack.ConfigureSignInInput | 204 |
-| POST `/api/v1/integrations/slack/commands` | `internal/integrations/slack/commands.go` `ConfigureCommands` | slack.ConfigureCommandsInput | 204 |
-| POST `/api/v1/integrations/slack/disconnect` | `internal/integrations/slack/workspace.go` `DisconnectWorkspace` |  | 204 |
-| GET `/api/v1/projects/:key/items/:item/slack-threads` | `internal/integrations/slack/item_threads.go` `ListItemThreads` |  | 200 slack.Page[integrations/slack.ItemThread] |
-| GET `/api/v1/projects/:key/items/:item/slack-messages` | `internal/integrations/slack/item_threads.go` `ListCommentMessages` |  | 200 slack.Page[integrations/slack.CommentMessage] |
-| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread` | `internal/integrations/slack/item_thread_posts.go` `SetThreadUpdates` | slack.SetThreadUpdatesInput | 204 |
-| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/share` | `internal/integrations/slack/item_thread_posts.go` `ShareComment` | slack.ShareCommentInput | 204 |
-| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/remove` | `internal/integrations/slack/item_thread_posts.go` `UnlinkThread` |  | 204 |
+| POST `/api/v1/integrations/slack/sign-in` | `internal/integrations/slack/app_sign_in.go` `ConfigureSignIn` | slack.ConfigureSignInInput | 204 |
+| POST `/api/v1/integrations/slack/commands` | `internal/integrations/slack/app_commands.go` `ConfigureCommands` | slack.ConfigureCommandsInput | 204 |
+| POST `/api/v1/integrations/slack/disconnect` | `internal/integrations/slack/app_workspace.go` `DisconnectWorkspace` |  | 204 |
+| GET `/api/v1/projects/:key/items/:item/slack-threads` | `internal/integrations/slack/externalchat_item_threads.go` `ListItemThreads` |  | 200 slack.Page[integrations/slack.ItemThread] |
+| GET `/api/v1/projects/:key/items/:item/slack-messages` | `internal/integrations/slack/externalchat_item_threads.go` `ListCommentMessages` |  | 200 slack.Page[integrations/slack.CommentMessage] |
+| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread` | `internal/integrations/slack/externalchat_thread_links.go` `SetThreadUpdates` | slack.SetThreadUpdatesInput | 204 |
+| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/share` | `internal/integrations/slack/externalchat_thread_links.go` `ShareComment` | slack.ShareCommentInput | 204 |
+| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/remove` | `internal/integrations/slack/externalchat_thread_links.go` `UnlinkThread` |  | 204 |
 
 ## spec
 

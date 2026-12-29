@@ -108,7 +108,7 @@ in kam:
 ## A notification channel
 
 Implement `notify.Channel` (`internal/contracts/notify`) and register it with `notify.Channels.Implement(kind, Channel)`,
-naming `notify.Channels.Name` in `About().Points`, as Slack does in `integrations/slack/send_notifications.go`. The
+naming `notify.Channels.Name` in `About().Points`, as Slack does in `integrations/slack/notify_send.go`. The
 inbox, email and web push are channels of core in `internal/core/notifications/channels/<name>`, registered the same way.
 
 - **What it declares:** its `Name`, `NeedsAccount` (a linked account of the person), its `Timing` (`LeastMinutes` of a
