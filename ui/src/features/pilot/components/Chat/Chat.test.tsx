@@ -17,7 +17,6 @@ const ended = (ending: Entry["ending"], text: string): Entry => ({
     ending,
     parts: text ? [{ text }] : [],
 })
-
 const step = (id: string) => ({ step: { id, text: "Read " + id } })
 
 const live = (answer: object) => (
