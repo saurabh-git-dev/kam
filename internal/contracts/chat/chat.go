@@ -1,7 +1,7 @@
 // Package chat is the extension point of the services where people talk, such as Slack. Its provider is all of the
 // service in kam: the app there, sign-in with it and people's own accounts, and kam's bot there with its commands,
 // cards and replies. The rules that read a message and Pilot AI it asks of core through Core; what it reads and
-// changes in kam, through the host services it names (contracts/host).
+// changes in kam, through the host services of its Plug (contracts/host).
 package chat
 
 import (

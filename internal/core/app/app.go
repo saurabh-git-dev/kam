@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"kam/internal/contracts/auth"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/app/queries"
 	"kam/internal/platform/email"
@@ -36,9 +37,8 @@ type App struct {
 	// Cores are what each extension point with a core hands its providers, by point, such as codehost.Core for the
 	// kind of a code host. services.New sets them; Plug hands a provider those of its points.
 	Cores map[string]func(kind string) any
-	// Hosts are the host services of contracts/host, by the name a provider gives in About().Uses, each for the
-	// provider of kind. services.New sets them; Plug hands a provider those it names.
-	Hosts map[string]func(kind string) any
+	// HostServices are the host services for the provider of kind. services.New sets them; every Plug hands them.
+	HostServices func(kind string) host.Services
 	// TrustedProxies are the addresses that may say where a request came from.
 	TrustedProxies []string
 	Methods        *auth.Methods

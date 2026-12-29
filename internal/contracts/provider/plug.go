@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"time"
 
+	"kam/internal/contracts/host"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -30,9 +32,12 @@ type Plug struct {
 	// Announce tells open boards that a project changed.
 	Announce func(ctx context.Context, project string)
 	// Cores are what the provider's extension points hand it from the core of kam, one for each of its points that
-	// has one, such as codehost.Core and chat.Core, and the host services it names in About().Uses, such as
-	// host.Items. A provider takes each out with CoreOf, as the type its point or contracts/host declares.
+	// has one, such as codehost.Core and chat.Core. A provider takes each out with CoreOf, as the type its point
+	// declares.
 	Cores []any
+	// Host are the services core offers every provider, whatever its points, such as Host.Items. The conformance test
+	// hands none.
+	Host host.Services
 	// Worked tells how a round of background work went, for Settings → Background work: under the kind of work it
 	// is, what kam was doing, and an error, or nil when it went well. Only the Plug of the provider's jobs has it.
 	Worked func(ctx context.Context, work, doing string, err error)
@@ -46,10 +51,9 @@ func (p *Plug) Setting(name string) string {
 	return p.Env(name)
 }
 
-// CoreOf is the core of the point that declares the type C, such as chat.Core, or the host service C, such as
-// host.Items, among those the Plug hands. A Plug without any, as the conformance test hands, gives C's zero value. A
-// Plug with cores but none of C is a mistake in kam, a provider asking for a point or a service it did not name, and
-// stops at once rather than as a nil call later.
+// CoreOf is the core of the point that declares the type C, such as chat.Core, among those the Plug hands. A Plug
+// without any, as the conformance test hands, gives C's zero value. A Plug with cores but none of C is a mistake in kam,
+// a provider asking for a point it did not name, and stops at once rather than as a nil call later.
 func CoreOf[C any](p *Plug) C {
 	var core C
 	for _, one := range p.Cores {

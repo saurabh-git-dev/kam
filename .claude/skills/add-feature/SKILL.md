@@ -30,8 +30,8 @@ address with the file that answers it.
    `core/base` or `core/spec`. `internal/core/services` builds every service once; a new one goes there. Another area
    uses it through its service, never its handlers. Something from outside kam, such as a code host, an AI model or
    Slack, is a provider ([add-provider](../add-provider/SKILL.md)); what it needs of core, the point's core answers
-   (`chat.Core` from `core/chat`, `codehost.Core` from `core/codehosts`), and the host services it names, any provider,
-   from `core/host`.
+   (`chat.Core` from `core/chat`, `codehost.Core` from `core/codehosts`), and the host services of any provider's
+   `Plug.Host` from `core/host`.
 3. **Handler:** a method of the area's `Handlers` in `handlers*.go` reads the request, calls the service, and answers.
    What all handlers share is in `internal/core/base`. Read the signed-in person with `base.Me(c)`, never with a string
    key. Something sensitive, such as a new way into an account, starts with `if !s.RecentProof(c) { return }`. There

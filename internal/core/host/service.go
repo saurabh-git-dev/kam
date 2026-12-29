@@ -1,4 +1,4 @@
-// Package host is what core answers the host services of contracts/host, handed to each provider that names them,
+// Package host is what core answers the host services of contracts/host, handed to every provider,
 // built on the services of items, files and reminders, with the rights of the person checked in SQL as for the web
 // app. It has no routes.
 package host
@@ -30,20 +30,17 @@ func NewService(a *app.App) Service {
 	return Service{App: a, Queries: queries.New(a.DB), Files: files.NewService(a), Reminders: &own}
 }
 
-// hostCore answers every host service for the provider of kind; Hosts hands each part alone.
+// Services are the host services for the provider of kind.
+func (s Service) Services(kind string) host.Services {
+	c := hostCore{s, kind}
+	return host.Services{People: c, Items: c, Edits: c, Files: c, Reminders: c, Brand: c}
+}
+
+// hostCore answers every host service for the provider of kind.
 type hostCore struct {
 	s    Service
 	kind string
 }
-
-var (
-	_ host.People    = hostCore{}
-	_ host.Items     = hostCore{}
-	_ host.Edits     = hostCore{}
-	_ host.Files     = hostCore{}
-	_ host.Reminders = hostCore{}
-	_ host.Brand     = hostCore{}
-)
 
 func (c hostCore) Can(ctx context.Context, person uuid.UUID, permission string) (bool, error) {
 	return c.s.Shared().Can(ctx, shared.CanParams{PersonID: person, Permission: permission})

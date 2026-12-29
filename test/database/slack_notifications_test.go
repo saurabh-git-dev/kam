@@ -133,7 +133,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Cores = map[string]func(string) any{chatpoint.Families.Name: chatservice.NewService(&s).Core}
-	s.Hosts = hostservice.NewService(&s).Hosts()
+	s.HostServices = hostservice.NewService(&s).Services
 	defer allOpen(t, &s)
 	run := func(want int) []string {
 		t.Helper()

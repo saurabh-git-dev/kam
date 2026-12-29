@@ -187,7 +187,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	})}
 	bucket, stored := newTestStorage(t)
 	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
-	s.Hosts = hostservice.NewService(&s).Hosts()
+	s.HostServices = hostservice.NewService(&s).Services
 	defer allOpen(t, &s)
 	var modelCalls int
 	modelFails, remindHere, offered, silent := false, "", "", false

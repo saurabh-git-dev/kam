@@ -23,7 +23,7 @@ Code that talks to the vendor and knows nothing of kam goes in
    that host's kind in `Accounts`. Notification channels are the point
    `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). A chat provider answers all that its
    service sends, its bot's messages included, and asks `chat.Core` for the rules that read a message and Pilot AI
-   as a service, and the host services it names for the work items, never an area of `internal/core`.
+   as a service, and the host services of its Plug for the work items, never an area of `internal/core`.
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
    tables), `About()` (its name and points, such as `Points: []string{codehost.Families.Name}`) and `Register(*provider.Plug)`,
    which gives each of its points its implementation: `codehost.Implement(kind, Family)` or
@@ -52,14 +52,15 @@ Code that talks to the vendor and knows nothing of kam goes in
 A provider with addresses, webhooks or jobs of its own gets them through what each kam hands it in `provider.Plug`, as
 GitHub's code host does in `internal/integrations/github` and Slack in `internal/integrations/slack`:
 
-- **Core:** `Plug.Cores` are what its points ask of core, one for each of its points that has one, and the host
-  services of `internal/contracts/host` it names in `About().Uses`, whatever its points: `host.People`, `host.Items`
-  (read and choose), `host.Edits` (change and undo), `host.Files`, `host.Reminders` and `host.Brand`. Name only those
-  it asks (`TestProviderUsesNamedHosts`). Take each out once, in the provider's `Bind`, with
-  `provider.CoreOf[chat.Core](p)`, `provider.CoreOf[codehost.Core](p)` or `provider.CoreOf[host.Items](p)`: it is
+- **Core:** `Plug.Cores` are what its points ask of core, one for each of its points that has one. Take each out
+  once, in the provider's `Bind`, with `provider.CoreOf[chat.Core](p)` or `provider.CoreOf[codehost.Core](p)`: it is
   typed, and stops at once if the Plug hands none of that type. `core/app` builds the Plug (`App.Plug`); the point's
-  area in `internal/core` (`core/chat`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`,
-  and `core/host` the host services, listed in `App.Hosts`.
+  area in `internal/core` (`core/chat`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`.
+- **Host services:** `Plug.Host` holds the services of `internal/contracts/host` that core offers every provider,
+  whatever its points: `People`, `Items` (read and choose), `Edits` (change and undo), `Files`, `Reminders` and
+  `Brand`, answered by `core/host` (`App.HostServices`). A provider asks only those that `hostGrants` in
+  `internal/layout_test.go` gives it (`TestProviderAsksGrantedHosts`); add it there when it needs one. The conformance
+  test hands none.
 - **Addresses:** `provider.Addressed`, mounted once however many points the provider has, in the area of the first
   of them with controllers in core, else under its own kind. `Hooks` adds webhooks below `/api/webhooks`, signed; `Routes` adds a person's own
   account below `/integrations/<kind>/account` and the settings below `/integrations/<kind>`, for who may manage

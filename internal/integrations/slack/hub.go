@@ -35,9 +35,8 @@ type Hub struct {
 }
 
 func Bind(p *provider.Plug) Hub {
-	return Hub{plug: p, store: queries.New(p.DB), core: provider.CoreOf[chat.Core](p), people: provider.CoreOf[host.People](p),
-		items: provider.CoreOf[host.Items](p), edits: provider.CoreOf[host.Edits](p), files: provider.CoreOf[host.Files](p),
-		remind: provider.CoreOf[host.Reminders](p), brand: provider.CoreOf[host.Brand](p)}
+	return Hub{plug: p, store: queries.New(p.DB), core: provider.CoreOf[chat.Core](p), people: p.Host.People, items: p.Host.Items,
+		edits: p.Host.Edits, files: p.Host.Files, remind: p.Host.Reminders, brand: p.Host.Brand}
 }
 
 // The people of kam behind Slack accounts. Which account is whose, the provider's store knows; whether the person is

@@ -1,6 +1,5 @@
 // Package host is what the core of kam offers its providers, whatever extension points they join: small services,
-// each handed only to a provider that names it in About().Uses. A provider takes one out with
-// provider.CoreOf[host.Items] and asks it with the person of kam whose rights apply.
+// handed in provider.Plug.Host. A provider asks them with the person of kam whose rights apply.
 package host
 
 import (
@@ -10,15 +9,15 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The names a provider gives in About().Uses, one for each service.
-const (
-	UsesPeople    = "people"
-	UsesItems     = "items"
-	UsesEdits     = "edits"
-	UsesFiles     = "files"
-	UsesReminders = "reminders"
-	UsesBrand     = "brand"
-)
+// Services are the host services, handed to every provider in provider.Plug.Host.
+type Services struct {
+	People    People
+	Items     Items
+	Edits     Edits
+	Files     Files
+	Reminders Reminders
+	Brand     Brand
+}
 
 // People is who the people of kam are and what they may do.
 type People interface {

@@ -5,12 +5,10 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
-	"maps"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,9 +16,7 @@ import (
 
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
-	"kam/internal/contracts/host"
 	"kam/internal/contracts/importer"
-	"kam/internal/contracts/provider"
 	"kam/internal/integrations/all"
 	"kam/internal/platform/product"
 )
@@ -357,24 +353,17 @@ func TestProviderContracts(t *testing.T) {
 	}
 }
 
-// hostServices are the host services of contracts/host, by the name of their type and the name a provider uses.
-var hostServices = map[string]string{"People": host.UsesPeople, "Items": host.UsesItems, "Edits": host.UsesEdits,
-	"Files": host.UsesFiles, "Reminders": host.UsesReminders, "Brand": host.UsesBrand}
+// hostServices are the fields of host.Services, which every Plug hands.
+var hostServices = []string{"People", "Items", "Edits", "Files", "Reminders", "Brand"}
 
-// TestProviderUsesNamedHosts keeps a provider to the host services it names in About().Uses. Its Plug hands it only
-// those, so code that asks for another would stop only when it runs.
-func TestProviderUsesNamedHosts(t *testing.T) {
-	all.MustRegister()
-	uses := map[string][]string{}
-	for _, p := range provider.Registered() {
-		owner := strings.TrimPrefix(reflect.TypeOf(p).PkgPath(), "kam/internal/")
-		for _, name := range p.About().Uses {
-			if !slices.Contains(slices.Collect(maps.Values(hostServices)), name) {
-				t.Errorf("%s uses %q, which is no host service", owner, name)
-			}
-			uses[owner] = append(uses[owner], name)
-		}
-	}
+// hostGrants are the host services each provider may ask, by its folder. Every other provider asks none.
+var hostGrants = map[string][]string{
+	"integrations/slack": hostServices,
+}
+
+// TestProviderAsksGrantedHosts keeps a provider to the host services hostGrants gives it. The Plug hands every provider
+// all of them, so a new use of one is a choice to make here, where it shows in review.
+func TestProviderAsksGrantedHosts(t *testing.T) {
 	err := walkGo(func(name, file string) error {
 		owner, _, _, ok := providerOf(path.Dir(name))
 		if !ok || strings.HasSuffix(name, "_test.go") {
@@ -393,18 +382,16 @@ func TestProviderUsesNamedHosts(t *testing.T) {
 				}
 			}
 		}
-		if local == "" {
-			return nil
-		}
 		ast.Inspect(parsed, func(n ast.Node) bool {
 			sel, ok := n.(*ast.SelectorExpr)
-			if !ok {
+			if !ok || !slices.Contains(hostServices, sel.Sel.Name) {
 				return true
 			}
-			if id, ok := sel.X.(*ast.Ident); ok && id.Name == local {
-				if service, known := hostServices[sel.Sel.Name]; known && !slices.Contains(uses[owner], service) {
-					t.Errorf("%s: asks host.%s, which %s does not name in About().Uses", name, sel.Sel.Name, owner)
-				}
+			id, isIdent := sel.X.(*ast.Ident)
+			inner, isField := sel.X.(*ast.SelectorExpr)
+			asked := (isIdent && local != "" && id.Name == local) || (isField && inner.Sel.Name == "Host")
+			if asked && !slices.Contains(hostGrants[owner], sel.Sel.Name) {
+				t.Errorf("%s: asks the host service %s, which hostGrants does not give %s", name, sel.Sel.Name, owner)
 			}
 			return true
 		})

@@ -130,7 +130,7 @@ func TestSlackThreadPosts(t *testing.T) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
-	s.Hosts = hostservice.NewService(&s).Hosts()
+	s.HostServices = hostservice.NewService(&s).Services
 	defer allOpen(t, &s)
 	handler := core.Handler(s)
 	send := func(session, method, path, body string, status int, fragment string) {
