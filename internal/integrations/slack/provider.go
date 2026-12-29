@@ -2,9 +2,9 @@
 // settings, sign-in with Slack and people's own Slack accounts, with their store. It sends in the background what core
 // queues: notifications, changes to tracked threads, and the files people keep from Slack. It answers what Slack sends:
 // its slash command, mentions of the bot and direct messages to it, and the buttons, menus and forms of its cards and replies. It
-// shows the web app an item's tracked threads and the Slack messages of its comments. The rules that read a message,
-// Pilot AI (kam's AI, which the bot asks for what its rules cannot read) and the work items themselves are core's, which it reaches through chat.Core
-// and the host services of its Plug.
+// shows the web app an item's tracked threads and the Slack messages of its comments. It reads a message with the rules
+// of contracts/commands. Pilot AI (kam's AI, which the bot asks for what its rules cannot read) and the work items
+// themselves are core's, which it reaches through chat.Core and the host services of its Plug.
 package slack
 
 import (
@@ -17,6 +17,9 @@ import (
 )
 
 const Kind = "slack"
+
+// serviceName is Slack as people call it, in the bot's texts and in a message to it.
+const serviceName = "Slack"
 
 type Provider struct{}
 
@@ -35,7 +38,7 @@ func (Provider) Register(*provider.Plug) error {
 	return nil
 }
 
-var Family = chat.Family{Kind: chat.Kind{ID: Kind, Name: "Slack"}, FetchFile: fetchFile, Reacted: reacted}
+var Family = chat.Family{Kind: chat.Kind{ID: Kind, Name: serviceName}, FetchFile: fetchFile, Reacted: reacted}
 
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
 	h := handlers{Bind(p), web}

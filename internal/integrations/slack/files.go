@@ -239,7 +239,7 @@ func (h Hub) holdsSecret(text io.Reader) (bool, error) {
 	for {
 		n, err := io.ReadFull(text, buffer[kept:])
 		chunk := strings.ToValidUTF8(string(buffer[:kept+n]), " ")
-		if support.ScrubSecrets(chunk) != chunk || h.core.LeaveOutSecrets(chunk) != chunk {
+		if support.ScrubSecrets(chunk) != chunk || support.LeaveOutSecrets(chunk) != chunk {
 			return true, nil
 		}
 		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {

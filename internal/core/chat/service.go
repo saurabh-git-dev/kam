@@ -1,5 +1,5 @@
-// Package chat is what core answers the providers of chat services: chat.Core, the rules that read a message and
-// Pilot AI as a service, and the hooks of chat.Families. It has no routes: the providers declare their own, and the
+// Package chat is what core answers the providers of chat services: chat.Core, Pilot AI as a service, and the hooks of
+// chat.Families. It has no routes: the providers declare their own, and the
 // router mounts them.
 package chat
 

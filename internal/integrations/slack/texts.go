@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"kam/internal/contracts/commands"
 	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
@@ -77,11 +78,11 @@ func (chat PilotChat) mentionMarks(ctx context.Context, key string, members []st
 
 // kamText is a message as a comment or description of the project: its people are mentioned, and its items linked.
 func (chat PilotChat) kamText(ctx context.Context, key, text string) (string, error) {
-	marks, err := chat.mentionMarks(ctx, key, chat.core.People(text))
+	marks, err := chat.mentionMarks(ctx, key, commands.People(text))
 	if err != nil {
 		return "", err
 	}
-	return chat.linkItems(ctx, chat.core.NamePeople(text, marks))
+	return chat.linkItems(ctx, commands.NamePeople(text, marks))
 }
 
 func (chat PilotChat) linkItems(ctx context.Context, text string) (string, error) {
@@ -101,7 +102,7 @@ func (chat PilotChat) fillText(ctx context.Context, blocks []support.H, field, t
 	if text == "" {
 		return nil
 	}
-	members := chat.core.People(text)
+	members := commands.People(text)
 	names, err := chat.peopleNames(ctx, members, memberLookups)
 	if err != nil {
 		return err
@@ -113,7 +114,7 @@ func (chat PilotChat) fillText(ctx context.Context, blocks []support.H, field, t
 			known[member] = "@" + member
 		}
 	}
-	value := kit.RichValue(chat.core.NamePeople(text, known))
+	value := kit.RichValue(commands.NamePeople(text, known))
 	for _, block := range blocks {
 		if block["block_id"] == field && value != nil {
 			block["element"].(support.H)["initial_value"] = value

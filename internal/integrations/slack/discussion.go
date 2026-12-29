@@ -6,6 +6,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"kam/internal/contracts/commands"
+	"kam/internal/integrations/slack/queries"
+	kit "kam/internal/libs/slack"
+	"kam/internal/platform/product"
+	"kam/internal/platform/support"
 	"log"
 	"net/http"
 	"net/url"
@@ -13,12 +18,6 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	point "kam/internal/contracts/chat"
-	"kam/internal/integrations/slack/queries"
-	kit "kam/internal/libs/slack"
-	"kam/internal/platform/product"
-	"kam/internal/platform/support"
 )
 
 const slackDiscussionMessages = 200
@@ -39,7 +38,7 @@ func (err DiscussionError) Error() string { return string(err) }
 
 // readDiscussion returns what people wrote in a thread before thread.Until. The bot's own messages and instructions to
 // the bot are left out. The people they mention stay Slack members, whose names it gives as well.
-func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, thread *pilotThread) ([]point.Message, map[string]string, error) {
+func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, thread *pilotThread) ([]commands.Message, map[string]string, error) {
 	var result struct {
 		Messages []struct {
 			TS         string `json:"ts"`
@@ -68,7 +67,7 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 	}
 	thread.More = result.HasMore
 	hash := sha256.New()
-	var messages []point.Message
+	var messages []commands.Message
 	var authors, members []string
 	var files []slackFile
 	add := func(member string) {
@@ -87,13 +86,13 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 			continue
 		}
 		text := plainText(message.Text, thread.Bot)
-		if thread.Bot != "" && strings.Contains(message.Text, "<@"+thread.Bot) && chat.core.Read(text, point.Known{}).Action != point.ActionReport {
+		if thread.Bot != "" && strings.Contains(message.Text, "<@"+thread.Bot) && commands.Parse(text, commands.Context{Service: serviceName}).Action != commands.Report {
 			continue
 		}
 		fmt.Fprintf(hash, "%s %s %q", message.TS, message.User, message.Text)
 		seconds, _, _ := strings.Cut(message.TS, ".")
 		at, _ := strconv.ParseInt(seconds, 10, 64)
-		entry := point.Message{Text: text, At: time.Unix(at, 0)}
+		entry := commands.Message{Text: text, At: time.Unix(at, 0)}
 		if message.User == "" || message.BotID != "" {
 			if entry.Author = message.Username; entry.Author == "" {
 				entry.Author = message.BotProfile.Name
@@ -107,7 +106,7 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 			}
 		}
 		add(message.User)
-		for _, member := range chat.core.People(text) {
+		for _, member := range commands.People(text) {
 			add(member)
 		}
 		messages, authors = append(messages, entry), append(authors, message.User)
@@ -124,7 +123,7 @@ func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, t
 			messages[i].Author = "Someone"
 		}
 		// Discuss leaves out whole messages that look like credentials. This also catches the patterns it does not know.
-		messages[i].Text = support.ScrubSecrets(chat.core.LeaveOutSecrets(messages[i].Text))
+		messages[i].Text = support.ScrubSecrets(support.LeaveOutSecrets(messages[i].Text))
 	}
 	thread.Files = chat.FileIDs(files)
 	thread.Hash = hex.EncodeToString(hash.Sum(nil)[:8])
@@ -150,32 +149,32 @@ func discussionProblem(err error) string {
 }
 
 // startDiscussion reads the thread for a new draft. A problem is a reply for the sender, not a failure.
-func (chat PilotChat) startDiscussion(ctx context.Context, intent point.Intent) (*pilotThread, point.Discussion, string, error) {
+func (chat PilotChat) startDiscussion(ctx context.Context, intent commands.Intent) (*pilotThread, commands.Discussion, string, error) {
 	kind := strings.ToLower(slackTypeLabels[intent.Type])
 	if !chat.Source.Valid() {
-		return nil, point.Discussion{}, "I can read a discussion only in a channel thread. What should the " + kind + " be called?", nil
+		return nil, commands.Discussion{}, "I can read a discussion only in a channel thread. What should the " + kind + " be called?", nil
 	}
 	empty := "There's no discussion here yet. Mention me in the thread you want to use, or write the " + kind + " yourself."
 	if chat.Source.Thread == chat.Until {
-		return nil, point.Discussion{}, empty, nil
+		return nil, commands.Discussion{}, empty, nil
 	}
 	thread := &pilotThread{Bot: chat.Bot, Until: chat.Until}
 	messages, names, err := chat.readDiscussion(ctx, chat.Source, thread)
 	if err != nil {
 		if problem := discussionProblem(err); problem != "" {
-			return nil, point.Discussion{}, problem, nil
+			return nil, commands.Discussion{}, problem, nil
 		}
-		return nil, point.Discussion{}, "", err
+		return nil, commands.Discussion{}, "", err
 	}
-	discussion := chat.core.Discuss(intent, messages, discussionRoom(intent.Details))
+	discussion := commands.Discuss(intent, messages, discussionRoom(intent.Details), serviceName)
 	if discussion.Messages == 0 {
-		return nil, point.Discussion{}, empty, nil
+		return nil, commands.Discussion{}, empty, nil
 	}
 	marks := plainMarks(names)
-	discussion.Intent.Text = chat.core.NamePeople(discussion.Intent.Text, marks)
-	for _, quotes := range [][]point.Quote{discussion.Points, discussion.Questions} {
+	discussion.Intent.Text = commands.NamePeople(discussion.Intent.Text, marks)
+	for _, quotes := range [][]commands.Quote{discussion.Points, discussion.Questions} {
 		for i := range quotes {
-			quotes[i].Text = chat.core.NamePeople(quotes[i].Text, marks)
+			quotes[i].Text = commands.NamePeople(quotes[i].Text, marks)
 		}
 	}
 	return thread, discussion, "", nil
@@ -209,7 +208,7 @@ func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommand
 	if action == "create" && thread.Hash != choice.Discussion.Hash {
 		return "Someone changed the discussion after this draft, so nothing was created. Check it before you create the work item."
 	}
-	discussion := h.core.Discuss(point.Intent{}, messages, discussionRoom(choice.Details))
+	discussion := commands.Discuss(commands.Intent{}, messages, discussionRoom(choice.Details), serviceName)
 	choice.Details = strings.TrimSpace(choice.Details + "\n\n" + discussion.Details)
 	choice.Discussion = nil
 	choice.Files = ValidFiles(append(choice.Files, thread.Files...))
@@ -217,11 +216,11 @@ func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommand
 }
 
 // discussionPreview shows what the rules picked out, and warns when a private conversation would reach a wider audience.
-func (chat PilotChat) discussionPreview(ctx context.Context, discussion point.Discussion) []support.H {
+func (chat PilotChat) discussionPreview(ctx context.Context, discussion commands.Discussion) []support.H {
 	var blocks []support.H
 	for _, part := range []struct {
 		heading string
-		quotes  []point.Quote
+		quotes  []commands.Quote
 	}{{"Key points", discussion.Points}, {"Open questions", discussion.Questions}} {
 		if len(part.quotes) == 0 {
 			continue
@@ -242,7 +241,7 @@ func (chat PilotChat) discussionPreview(ctx context.Context, discussion point.Di
 	return blocks
 }
 
-func discussionNote(discussion point.Discussion, more bool) string {
+func discussionNote(discussion commands.Discussion, more bool) string {
 	note := fmt.Sprintf("%d messages go in the description", discussion.Messages)
 	if discussion.Messages == 1 {
 		note = "1 message goes in the description"

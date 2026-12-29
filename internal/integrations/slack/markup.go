@@ -2,10 +2,9 @@ package slack
 
 import (
 	"html"
+	"kam/internal/contracts/commands"
 	"regexp"
 	"strings"
-
-	point "kam/internal/contracts/chat"
 )
 
 var (
@@ -16,7 +15,7 @@ var (
 )
 
 // plainText turns Slack markup into plain text for the rules, and removes the mention of the bot itself. Other
-// people become chat.Member, and the emoji that Slack names, such as :+1:, their characters.
+// people become commands.Member, and the emoji that Slack names, such as :+1:, their characters.
 func plainText(text, bot string) string {
 	text = slackToken.ReplaceAllStringFunc(text, func(token string) string {
 		target, label, _ := strings.Cut(token[1:len(token)-1], "|")
@@ -25,7 +24,7 @@ func plainText(text, bot string) string {
 			if target[1:] == bot {
 				return " "
 			}
-			return point.Member(target[1:])
+			return commands.Member(target[1:])
 		case strings.HasPrefix(target, "#"):
 			if label == "" {
 				return "a channel"
