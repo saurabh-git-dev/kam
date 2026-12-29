@@ -36,7 +36,7 @@ export function ContextMeter({
                     fill="none"
                     strokeWidth="3"
                     strokeDasharray={`${part * 50.27} 50.27`}
-                    className={part >= 0.8 ? "stroke-amber-500" : "stroke-primary"}
+                    className={part >= 0.6 ? "stroke-amber-500" : "stroke-primary"}
                 />
             </svg>
             {part > 0 && part < 0.01 ? "<1" : Math.round(part * 100)}%

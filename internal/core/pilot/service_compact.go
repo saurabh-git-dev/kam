@@ -17,7 +17,7 @@ import (
 )
 
 // compactAt is how full a chat's model window may get before the next question summarises the chat first.
-const compactAt = 0.8
+const compactAt = 0.6
 
 // ChatChoice is a model a chat asks and how hard it thinks there. An empty effort is the model's own.
 type ChatChoice struct {

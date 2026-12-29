@@ -11,7 +11,7 @@ func TestAChatIsSummarisedWhenItFillsMostOfItsWindow(t *testing.T) {
 	for _, c := range []struct {
 		used, window *int32
 		full         bool
-	}{{nil, n(100), false}, {n(79), n(100), false}, {n(80), n(100), true}, {n(80), nil, false}, {n(1), n(0), false}} {
+	}{{nil, n(100), false}, {n(59), n(100), false}, {n(60), n(100), true}, {n(60), nil, false}, {n(1), n(0), false}} {
 		if Full(c.used, c.window) != c.full {
 			t.Errorf("%v of %v", c.used, c.window)
 		}
