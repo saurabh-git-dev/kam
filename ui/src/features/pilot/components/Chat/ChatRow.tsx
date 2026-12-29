@@ -1,4 +1,4 @@
-import type { ChatRow as Row } from "@kam/api"
+import type { SessionRow as Row } from "@kam/api"
 import { sidePanelLink } from "@kam/ui"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { agoText } from "../../../../shared/lib/dates"

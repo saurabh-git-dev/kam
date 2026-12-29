@@ -1,12 +1,12 @@
 // Pilot: its chats, suggestions, summaries and status, on the generated client. Pilot's calls are slow.
 import {
     PilotApi,
-    type ChangeChatInput,
+    type ChangeSessionInput,
     type DecideActionsInput,
     type EditActionInput,
-    type NewChatInput,
+    type NewSessionInput,
     type RateAnswerInput,
-    type SetAIProjectInput,
+    type SetProjectSettingsInput,
 } from "@kam/api"
 import { infiniteQueryOptions, mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration, slow } from "../client"
@@ -19,7 +19,7 @@ export { pilotKeys }
 export const aIStatusOptions = (workspace: string) =>
     queryOptions({
         queryKey: pilotKeys.status(workspace),
-        queryFn: ({ signal }) => pilotApi.aIStatus(slow(signal)),
+        queryFn: ({ signal }) => pilotApi.status(slow(signal)),
     })
 
 /** The person's chats with Pilot, or those that wrote text for one wiki page. Without a filter, the unarchived ones. */
@@ -34,7 +34,8 @@ export const listChatsOptions = (
             ? pilotKeys.pageChats(workspace, page)
             : pilotKeys.chatList(workspace, filter, q),
         queryFn: async ({ signal }) =>
-            (await pilotApi.listChats({ page, ...filter, ...(q ? { q } : {}) }, { signal })).items,
+            (await pilotApi.listSessions({ page, ...filter, ...(q ? { q } : {}) }, { signal }))
+                .items,
     })
 
 /** How many chats one read of the list holds at most. A list this long may have more, so its search asks kam. */
@@ -44,14 +45,14 @@ export const chatListLimit = 200
 export const chatFiltersOptions = (workspace: string) =>
     queryOptions({
         queryKey: [...pilotKeys.chats(workspace), "filters"],
-        queryFn: ({ signal }) => pilotApi.chatFilters({ signal }),
+        queryFn: ({ signal }) => pilotApi.sessionFilters({ signal }),
     })
 
 /** Whether any of the person's chats is working or has an answer they have not seen. */
 export const chatNewsOptions = (workspace: string) =>
     queryOptions({
         queryKey: [...pilotKeys.chats(workspace), "news"],
-        queryFn: ({ signal }) => pilotApi.chatNews({ signal }),
+        queryFn: ({ signal }) => pilotApi.sessionNews({ signal }),
     })
 
 /** Pilot Chat in use, its archived chats, or Pilot Sessions: the sessions of every other place. */
@@ -67,25 +68,25 @@ export type ChatFilter = {
 export const showChatOptions = (workspace: string, chat: string) =>
     queryOptions({
         queryKey: pilotKeys.chat(workspace, chat),
-        queryFn: ({ signal }) => pilotApi.showChat({ chat }, slow(signal)),
+        queryFn: ({ signal }) => pilotApi.showSession({ session: chat }, slow(signal)),
     })
 
-export const newChat = (body: NewChatInput) => pilotApi.newChat({ body }, slow())
+export const newChat = (body: NewSessionInput) => pilotApi.newSession({ body }, slow())
 
-export const changeChat = (chat: string, body: ChangeChatInput) =>
-    pilotApi.changeChat({ chat, body }, slow())
+export const changeChat = (chat: string, body: ChangeSessionInput) =>
+    pilotApi.changeSession({ session: chat, body }, slow())
 
 /** Keeps a message written while Pilot answers in the chat. The next answer takes every message that waits. */
 export const waitChat = (chat: string, text: string) =>
-    pilotApi.waitChat({ chat, body: { text } }, slow())
+    pilotApi.waitSession({ session: chat, body: { text } }, slow())
 
 /** Ends the answer the chat is writing, also one that went on after its page closed. */
-export const stopAnswer = (chat: string) => pilotApi.stopAnswer({ chat }, slow())
+export const stopAnswer = (chat: string) => pilotApi.stopAnswer({ session: chat }, slow())
 
 /** Summarises the chat so far into one message, which models read in place of what it covers. */
-export const compactChat = (chat: string) => pilotApi.compactChat({ chat }, slow())
+export const compactChat = (chat: string) => pilotApi.compactSession({ session: chat }, slow())
 
-export const removeChat = (chat: string) => pilotApi.removeChat({ chat }, slow())
+export const removeChat = (chat: string) => pilotApi.removeSession({ session: chat }, slow())
 
 export const rateAnswerOptions = () =>
     mutationOptions({
@@ -97,19 +98,20 @@ export const rateAnswerOptions = () =>
             chat: string
             message: number
             body: RateAnswerInput
-        }) => pilotApi.rateAnswer({ chat, message: String(message), body }, slow()),
+        }) => pilotApi.rateAnswer({ session: chat, message: String(message), body }, slow()),
     })
 
 export const listActionsOptions = (workspace: string, chat: string) =>
     queryOptions({
         queryKey: pilotKeys.actions(workspace, chat),
-        queryFn: async ({ signal }) => (await pilotApi.listActions({ chat }, { signal })).items,
+        queryFn: async ({ signal }) =>
+            (await pilotApi.listActions({ session: chat }, { signal })).items,
     })
 
 export const decideActionsOptions = () =>
     mutationOptions({
         mutationFn: ({ chat, body }: { chat: string; body: DecideActionsInput }) =>
-            pilotApi.decideActions({ chat, body }, slow()),
+            pilotApi.decideActions({ session: chat, body }, slow()),
     })
 
 export const editActionOptions = () =>
@@ -122,7 +124,7 @@ export const editActionOptions = () =>
             chat: string
             action: string
             body: EditActionInput
-        }) => pilotApi.editAction({ chat, action, body }, slow()),
+        }) => pilotApi.editAction({ session: chat, action, body }, slow()),
     })
 
 export const repositoriesOptions = (projects: string[] | null) =>
@@ -143,7 +145,8 @@ export const peopleOptions = (workspace: string) =>
 
 export const setAIProjectOptions = (key: string) =>
     mutationOptions({
-        mutationFn: (body: SetAIProjectInput) => pilotApi.setAIProject({ key, body }, slow()),
+        mutationFn: (body: SetProjectSettingsInput) =>
+            pilotApi.setProjectSettings({ key, body }, slow()),
     })
 
 // Pilot's settings: the workspace's settings, instructions, numbers, the models of its tasks and other services (the settings
@@ -153,7 +156,7 @@ import type {
     NumbersRequest,
     ConnectionInput,
     KeepConnectionToolInput,
-    SaveAISettingsInput,
+    SaveSettingsInput,
     SaveInstructionsInput,
     SaveTaskModelsInput,
     StartConnectionInput,
@@ -177,12 +180,12 @@ export const pilotSettingsKeys = {
 export const aISettingsOptions = () =>
     queryOptions({
         queryKey: pilotSettingsKeys.basics(),
-        queryFn: ({ signal }) => pilotApi.aISettings(slow(signal)),
+        queryFn: ({ signal }) => pilotApi.settings(slow(signal)),
     })
 
 export const saveAISettingsOptions = () =>
     mutationOptions({
-        mutationFn: (body: SaveAISettingsInput) => pilotApi.saveAISettings({ body }, slow()),
+        mutationFn: (body: SaveSettingsInput) => pilotApi.saveSettings({ body }, slow()),
     })
 
 export const instructionsOptions = () =>

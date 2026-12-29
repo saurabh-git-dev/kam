@@ -1,14 +1,14 @@
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { Account, AISettingsAnswer, TaskSetting } from "@kam/api"
+import type { Account, SettingsAnswer, TaskSetting } from "@kam/api"
 import { aiApi } from "../../shared/api/hooks/ai"
 import { pilotApi } from "../../shared/api/hooks/pilot"
 import { AIProvider } from "../integrations/components/AIProvider"
 import { renderPage } from "../integrations/components/testing"
 import { PilotSettings } from "./PilotSettings"
 
-const settings = (change: Partial<AISettingsAnswer> = {}) =>
+const settings = (change: Partial<SettingsAnswer> = {}) =>
     ({
         archivedDays: 90,
         enabled: true,
@@ -20,7 +20,7 @@ const settings = (change: Partial<AISettingsAnswer> = {}) =>
         webMode: "off",
         webSites: [],
         ...change,
-    }) as AISettingsAnswer
+    }) as SettingsAnswer
 
 const task = (name: TaskSetting["task"], used = true) =>
     ({
@@ -54,7 +54,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe("Pilot's settings", () => {
     it("says first whether Pilot is on and what was spent of the allowance", async () => {
-        vi.spyOn(pilotApi, "aISettings").mockResolvedValue(settings())
+        vi.spyOn(pilotApi, "settings").mockResolvedValue(settings())
         renderPage(<PilotSettings />)
         const status = await screen.findByRole("region", { name: "Status" })
         await waitFor(() => expect(status.textContent).toContain("Pilot is on"))
@@ -63,7 +63,7 @@ describe("Pilot's settings", () => {
     })
 
     it("names the questions that have no model", async () => {
-        vi.spyOn(pilotApi, "aISettings").mockResolvedValue(settings())
+        vi.spyOn(pilotApi, "settings").mockResolvedValue(settings())
         vi.spyOn(pilotApi, "taskModels").mockResolvedValue({
             available: [],
             tasks: [
@@ -82,15 +82,15 @@ describe("Pilot's settings", () => {
     })
 
     it("shows the steps while there is no account", async () => {
-        vi.spyOn(pilotApi, "aISettings").mockResolvedValue(settings({ hasProvider: false }))
+        vi.spyOn(pilotApi, "settings").mockResolvedValue(settings({ hasProvider: false }))
         renderPage(<PilotSettings />)
         expect(await screen.findByRole("list", { name: "Set up Pilot" })).toBeTruthy()
         expect(screen.getByRole("switch")).toHaveProperty("disabled", true)
     })
 
     it("saves the allowances, empty as no limit", async () => {
-        vi.spyOn(pilotApi, "aISettings").mockResolvedValue(settings({ webMode: "any" }))
-        const save = vi.spyOn(pilotApi, "saveAISettings").mockResolvedValue()
+        vi.spyOn(pilotApi, "settings").mockResolvedValue(settings({ webMode: "any" }))
+        const save = vi.spyOn(pilotApi, "saveSettings").mockResolvedValue()
         renderPage(<PilotSettings />)
         await userEvent.click(await screen.findByRole("button", { name: "Save changes" }))
         await waitFor(() =>

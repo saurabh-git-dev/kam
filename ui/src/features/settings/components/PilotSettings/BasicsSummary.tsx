@@ -1,4 +1,4 @@
-import type { AISettingsAnswer } from "@kam/api"
+import type { SettingsAnswer } from "@kam/api"
 import { useQuery } from "@tanstack/react-query"
 import { taskModelsOptions } from "../../../../shared/api/hooks/pilot"
 import { AppLink } from "../../../../shared/components/AppLink"
@@ -9,7 +9,7 @@ import { productName } from "../../../../shared/lib/product"
 
 const websites = { off: "none", list: "only the listed ones", any: "any" }
 
-export function BasicsSummary({ settings: d }: { settings: AISettingsAnswer }) {
+export function BasicsSummary({ settings: d }: { settings: SettingsAnswer }) {
     const tasks = useQuery(taskModelsOptions())
     const spent = d.usage.reduce((sum, row) => sum + row.cost, 0)
     if (!d.hasProvider)

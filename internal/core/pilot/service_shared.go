@@ -9,21 +9,21 @@ import (
 )
 
 type (
-	AIProjectsRow = queries.ProjectSettingsRow
-	AISettingsRow = queries.SettingsRow
+	ProjectSettingsRow = queries.ProjectSettingsRow
+	SettingsRow        = queries.SettingsRow
 )
 
-func AIProjects(ctx context.Context, db queries.DBTX, actor uuid.UUID) ([]AIProjectsRow, error) {
+func ProjectSettings(ctx context.Context, db queries.DBTX, actor uuid.UUID) ([]ProjectSettingsRow, error) {
 	return queries.New(db).ProjectSettings(ctx, actor)
 }
 
-func AISettings(ctx context.Context, db queries.DBTX) (AISettingsRow, error) {
+func Settings(ctx context.Context, db queries.DBTX) (SettingsRow, error) {
 	return queries.New(db).Settings(ctx)
 }
 
-// DiscardOldChats deletes up to a batch of web chats nobody used for 90 days, and of archived chats and sessions in
+// DiscardOldSessions deletes up to a batch of web chats nobody used for 90 days, and of archived chats and sessions in
 // other places that nobody used for the days in Pilot's settings. A sub session goes with its parent.
-func DiscardOldChats(ctx context.Context, db queries.DBTX) (int64, error) {
+func DiscardOldSessions(ctx context.Context, db queries.DBTX) (int64, error) {
 	q := queries.New(db)
 	old, err := q.DiscardOldSessions(ctx, WebChats)
 	if err != nil {

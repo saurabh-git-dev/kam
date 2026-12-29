@@ -199,7 +199,7 @@ func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (
 		if chat, err = q.CreateSession(ctx, start); err != nil {
 			return err
 		}
-		if err = q.TouchSession(ctx, queries.TouchSessionParams{ID: chat, Title: ChatTitle(of.Title)}); err != nil {
+		if err = q.TouchSession(ctx, queries.TouchSessionParams{ID: chat, Title: SessionTitle(of.Title)}); err != nil {
 			return err
 		}
 		asked := engine.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, nil, engine.FromItem(of.ItemKey), nil)

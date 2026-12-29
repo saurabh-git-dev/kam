@@ -19,7 +19,7 @@ import (
 )
 
 func (s Handlers) ListActions(c *gin.Context) {
-	chat, err := s.ownChat(c)
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -36,8 +36,8 @@ func (s Handlers) ListActions(c *gin.Context) {
 	base.List(c, actions, "")
 }
 
-func (s Handlers) openChat(c *gin.Context) (queries.SessionRow, bool) {
-	chat, err := s.ownChat(c)
+func (s Handlers) openSession(c *gin.Context) (queries.SessionRow, bool) {
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return chat, false
@@ -63,7 +63,7 @@ func (s Handlers) DecideActions(c *gin.Context) {
 	if base.Refuse(c, wrong...) {
 		return
 	}
-	chat, ok := s.openChat(c)
+	chat, ok := s.openSession(c)
 	if !ok {
 		return
 	}
@@ -117,7 +117,7 @@ func (s Handlers) EditAction(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	chat, ok := s.openChat(c)
+	chat, ok := s.openSession(c)
 	if !ok {
 		return
 	}

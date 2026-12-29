@@ -1,4 +1,4 @@
-import type { Available, Entry, ShowChatAnswer } from "@kam/api"
+import type { Available, Entry, ShowSessionAnswer } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
@@ -17,7 +17,7 @@ afterEach(() => localStorage.clear())
 
 describe("the model of a chat", () => {
     it("keeps the chat's own model, else the last pick, else the setting, and only what can answer", () => {
-        const chat = { model: "gpt", effort: "" } as ShowChatAnswer
+        const chat = { model: "gpt", effort: "" } as ShowSessionAnswer
         const setting = { model: "opus", effort: "high" }
         expect(
             renderHook(() => useChatModel([opus, gpt], setting, chat, "c1")).result.current.choice,

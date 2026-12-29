@@ -46,9 +46,9 @@ func Full(used *int32, compactAt int32) bool {
 	return used != nil && compactAt > 0 && *used >= compactAt
 }
 
-// CompactChat writes a summary that stands for the chat so far: the model reads it in place of the messages before
+// CompactSession writes a summary that stands for the chat so far: the model reads it in place of the messages before
 // it, and the person still sees them. The models set for summaries write it.
-func (s Service) CompactChat(ctx context.Context, who engine.Caller, chat uuid.UUID) error {
+func (s Service) CompactSession(ctx context.Context, who engine.Caller, chat uuid.UUID) error {
 	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat, Actor: who.Person})
 	if err != nil {
 		return err

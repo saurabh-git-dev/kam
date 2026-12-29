@@ -89,7 +89,7 @@ func (x collectors) start(ctx context.Context, brief engine.Brief) (child uuid.U
 		if err != nil {
 			return err
 		}
-		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, Title: ChatTitle("Collect: " + brief.Question)}); err != nil {
+		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, Title: SessionTitle("Collect: " + brief.Question)}); err != nil {
 			return err
 		}
 		task := engine.CollectorTask(brief)

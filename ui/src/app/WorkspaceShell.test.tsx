@@ -19,7 +19,7 @@ async function frame(news: { working: boolean; unread: boolean }, open = true) {
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
     }))
-    const asked = vi.spyOn(pilotApi, "chatNews").mockImplementation(async () => news)
+    const asked = vi.spyOn(pilotApi, "sessionNews").mockImplementation(async () => news)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
         <QueryClientProvider client={client}>

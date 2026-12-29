@@ -27,7 +27,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (s Handlers) ListChats(c *gin.Context) {
+func (s Handlers) ListSessions(c *gin.Context) {
 	person := base.Me(c)
 	search := strings.TrimSpace(c.Query("q"))
 	if utf8.RuneCountInString(search) > 120 || !utf8.ValidString(search) || strings.ContainsRune(search, 0) {
@@ -53,9 +53,9 @@ func (s Handlers) ListChats(c *gin.Context) {
 	if len(rows) == 200 {
 		next = base.NextTime(true, rows[len(rows)-1].UsedAt, rows[len(rows)-1].ID)
 	}
-	listed := make([]ChatRow, len(rows))
+	listed := make([]SessionRow, len(rows))
 	for i, row := range rows {
-		listed[i] = ChatRow{ID: row.ID, Title: row.Title, UsedAt: row.UsedAt.Time, Archived: row.Archived, Surface: row.Surface, Working: row.Working,
+		listed[i] = SessionRow{ID: row.ID, Title: row.Title, UsedAt: row.UsedAt.Time, Archived: row.Archived, Surface: row.Surface, Working: row.Working,
 			Unread: row.Unread, State: row.State, Kind: "session", Place: placeLabel(row.Surface)}
 		listed[i].PlaceName, _ = placeOf(row.Surface, row.Origin)
 		if row.ParentID.Valid {
@@ -69,8 +69,8 @@ func (s Handlers) ListChats(c *gin.Context) {
 	base.List(c, listed, next)
 }
 
-// ChatRow is a chat or session in the person's list, with the name of the place it is in and how it stands.
-type ChatRow struct {
+// SessionRow is a chat or session in the person's list, with the name of the place it is in and how it stands.
+type SessionRow struct {
 	ID       uuid.UUID  `json:"id"`
 	Title    string     `json:"title"`
 	UsedAt   time.Time  `json:"usedAt"`
@@ -86,28 +86,28 @@ type ChatRow struct {
 	PlaceName string `json:"placeName"`
 }
 
-// ChatFilters says what the person's chat list can show besides the chats in use: Archived and Pilot Sessions.
-func (s Handlers) ChatFilters(c *gin.Context) {
+// SessionFilters says what the person's chat list can show besides the chats in use: Archived and Pilot Sessions.
+func (s Handlers) SessionFilters(c *gin.Context) {
 	filters, err := s.Queries.SessionFilters(c.Request.Context(), queries.SessionFiltersParams{Actor: base.Me(c).ID, Web: WebChats})
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	answer := ChatFiltersAnswer{Archived: filters.Archived, Sessions: filters.Sessions, Places: []ChatPlace{}}
+	answer := SessionFiltersAnswer{Archived: filters.Archived, Sessions: filters.Sessions, Places: []SessionPlace{}}
 	for _, kind := range filters.Places {
-		answer.Places = append(answer.Places, ChatPlace{Kind: kind, Label: placeLabel(kind)})
+		answer.Places = append(answer.Places, SessionPlace{Kind: kind, Label: placeLabel(kind)})
 	}
 	c.JSON(200, answer)
 }
 
-// ChatNews says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
-func (s Handlers) ChatNews(c *gin.Context) {
+// SessionNews says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
+func (s Handlers) SessionNews(c *gin.Context) {
 	news, err := s.Queries.SessionNews(c.Request.Context(), base.Me(c).ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, ChatNewsAnswer{Working: news.Working, Unread: news.Unread})
+	c.JSON(200, SessionNewsAnswer{Working: news.Working, Unread: news.Unread})
 }
 
 // chatScope turns project keys into a scope. No keys means every project the person can read, also later ones.
@@ -142,8 +142,8 @@ func (s Handlers) People(c *gin.Context) {
 	base.List(c, people, "")
 }
 
-func (s Handlers) NewChat(c *gin.Context) {
-	var input NewChatInput
+func (s Handlers) NewSession(c *gin.Context) {
+	var input NewSessionInput
 	problems, ok := base.Read(c, &input, 4096)
 	if !ok {
 		return
@@ -184,29 +184,29 @@ func (s Handlers) NewChat(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	base.Created(c, "/api/v1/ai/chats/"+id.String(), NewChatAnswer{ID: id})
+	base.Created(c, "/api/v1/ai/chats/"+id.String(), NewSessionAnswer{ID: id})
 }
 
-func chatPage(chat queries.SessionRow) *ChatPage {
+func chatPage(chat queries.SessionRow) *SessionPage {
 	if !chat.PageID.Valid {
 		return nil
 	}
-	return &ChatPage{ID: uuid.UUID(chat.PageID.Bytes), Title: chat.PageTitle}
+	return &SessionPage{ID: uuid.UUID(chat.PageID.Bytes), Title: chat.PageTitle}
 }
 
-func (s Handlers) ownChat(c *gin.Context) (queries.SessionRow, error) {
+func (s Handlers) ownSession(c *gin.Context) (queries.SessionRow, error) {
 	person := base.Me(c)
-	id, err := uuid.Parse(c.Param("chat"))
+	id, err := uuid.Parse(c.Param("session"))
 	if err != nil {
 		return queries.SessionRow{}, pgx.ErrNoRows
 	}
 	return s.Queries.Session(c.Request.Context(), queries.SessionParams{ID: id, Actor: person.ID})
 }
 
-func (s Handlers) ShowChat(c *gin.Context) {
+func (s Handlers) ShowSession(c *gin.Context) {
 	ctx := c.Request.Context()
 	person := base.Me(c)
-	chat, err := s.ownChat(c)
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -282,7 +282,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			scope = append(scope, p.Key)
 		}
 	}
-	answer := ShowChatAnswer{ID: chat.ID, Title: chat.Title, Place: placeLabel(chat.Surface), Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working, SubWorking: chat.SubWorking,
+	answer := ShowSessionAnswer{ID: chat.ID, Title: chat.Title, Place: placeLabel(chat.Surface), Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working, SubWorking: chat.SubWorking,
 		Category: chat.Surface, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
 		ContextEstimated: estimated, Notes: []string{}}
 	facts, err := s.Queries.SessionFacts(ctx, queries.SessionFactsParams{Actor: person.ID, Ids: []uuid.UUID{chat.ID}})
@@ -300,7 +300,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		answer.Elsewhere = surface.Post != nil
 	}
 	if chat.ParentID.Valid {
-		answer.Parent = &ChatParent{ID: chat.ParentID.Bytes, Title: chat.ParentTitle}
+		answer.Parent = &SessionParent{ID: chat.ParentID.Bytes, Title: chat.ParentTitle}
 		if !chat.Locked {
 			answer.Task = facts[0].Task
 		}
@@ -322,9 +322,9 @@ func modelOf(id pgtype.UUID) *uuid.UUID {
 	return &model
 }
 
-// CompactChat summarises the chat so far, so that the model reads the summary in place of the messages before it.
-func (s Handlers) CompactChat(c *gin.Context) {
-	chat, err := s.ownChat(c)
+// CompactSession summarises the chat so far, so that the model reads the summary in place of the messages before it.
+func (s Handlers) CompactSession(c *gin.Context) {
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -355,21 +355,21 @@ func (s Handlers) CompactChat(c *gin.Context) {
 	writer := http.NewResponseController(c.Writer)
 	_ = writer.SetReadDeadline(time.Now().Add(aiTimeout + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(aiTimeout + 15*time.Second))
-	if err := s.Service.CompactChat(ctx, who, chat.ID); err != nil {
+	if err := s.Service.CompactSession(ctx, who, chat.ID); err != nil {
 		aiError(c, err)
 		return
 	}
 	c.Status(204)
 }
 
-func (s Handlers) ChangeChat(c *gin.Context) {
+func (s Handlers) ChangeSession(c *gin.Context) {
 	person := base.Me(c)
-	id, err := uuid.Parse(c.Param("chat"))
+	id, err := uuid.Parse(c.Param("session"))
 	if err != nil {
 		base.Problem(c, base.NotFound, "")
 		return
 	}
-	var input ChangeChatInput
+	var input ChangeSessionInput
 	problems, ok := base.Read(c, &input, 4096)
 	if !ok {
 		return
@@ -403,9 +403,9 @@ func (s Handlers) ChangeChat(c *gin.Context) {
 	c.Status(204)
 }
 
-func (s Handlers) RemoveChat(c *gin.Context) {
+func (s Handlers) RemoveSession(c *gin.Context) {
 	person := base.Me(c)
-	id, err := uuid.Parse(c.Param("chat"))
+	id, err := uuid.Parse(c.Param("session"))
 	if err != nil {
 		base.Problem(c, base.NotFound, "")
 		return
@@ -421,10 +421,10 @@ func (s Handlers) RemoveChat(c *gin.Context) {
 	c.Status(204)
 }
 
-// AskChat answers one message. The reply is a line of JSON for each piece of text and each lookup.
+// Ask answers one message. The reply is a line of JSON for each piece of text and each lookup.
 // The answer goes on when the connection closes, and ends when the person presses Stop.
-func (s Handlers) AskChat(c *gin.Context) {
-	var input AskChatInput
+func (s Handlers) Ask(c *gin.Context) {
+	var input AskInput
 	problems, ok := base.Read(c, &input, 65536)
 	if !ok {
 		return
@@ -456,7 +456,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	chat, err := s.ownChat(c)
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -563,14 +563,14 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 	// A chat that fills most of its model's window is summarised before the next question.
 	if !again && Full(chat.ContextTokens, a.CompactAt) {
-		if err := s.Service.CompactChat(ctx, who, chat.ID); err != nil {
+		if err := s.Service.CompactSession(ctx, who, chat.ID); err != nil {
 			aiError(c, err)
 			return
 		}
 	}
 	var last string
 	var drop int64
-	if a.History, last, drop, err = s.Service.ChatHistory(ctx, chat.ID, person.ID, input.Retry, input.Continue); err != nil {
+	if a.History, last, drop, err = s.Service.SessionHistory(ctx, chat.ID, person.ID, input.Retry, input.Continue); err != nil {
 		aiError(c, err)
 		return
 	}
@@ -634,7 +634,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		aiError(c, err)
 		return
 	}
-	title := ChatTitle(input.Text)
+	title := SessionTitle(input.Text)
 	if start != "" && chat.Item != "" {
 		title = engine.ResearchTitle(start, chat.Item)
 	}
@@ -768,7 +768,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 }
 
 func (s Handlers) StopAnswer(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("chat"))
+	id, err := uuid.Parse(c.Param("session"))
 	if err != nil {
 		base.Problem(c, base.NotFound, "")
 		return
@@ -814,7 +814,7 @@ func (s Handlers) Repositories(c *gin.Context) {
 	c.JSON(200, RepositoriesAnswer{Projects: places, Missing: missing, Repositories: found})
 }
 
-type ListChatsQuery struct {
+type ListSessionsQuery struct {
 	base.Paging
 	Page string `json:"page,omitempty" format:"uuid"`
 	Q    string `json:"q,omitempty"`
@@ -829,31 +829,31 @@ type ListChatsQuery struct {
 	Attention bool `json:"attention,omitempty"`
 }
 
-type ChatFiltersAnswer struct {
+type SessionFiltersAnswer struct {
 	Archived bool `json:"archived"`
 	// Sessions says the person has sessions in places other than Pilot Chat, which Pilot Sessions lists.
 	Sessions bool `json:"sessions"`
 	// Places are the surfaces those sessions are in.
-	Places []ChatPlace `json:"places"`
+	Places []SessionPlace `json:"places"`
 }
 
-type ChatPlace struct {
+type SessionPlace struct {
 	Kind  string `json:"kind"`
 	Label string `json:"label"`
 }
 
-// ChatParent is the session that opened a sub session.
-type ChatParent struct {
+// SessionParent is the session that opened a sub session.
+type SessionParent struct {
 	ID    uuid.UUID `json:"id"`
 	Title string    `json:"title"`
 }
 
-type ChatNewsAnswer struct {
+type SessionNewsAnswer struct {
 	Working bool `json:"working"`
 	Unread  bool `json:"unread"`
 }
 
-type NewChatInput struct {
+type NewSessionInput struct {
 	Projects []string   `json:"projects,omitempty" check:"max=1000" doc:"Project keys; none means every project."`
 	Item     string     `json:"item,omitempty" check:"max=4000" doc:"The key of a work item."`
 	ReadOnly bool       `json:"readOnly,omitempty"`
@@ -862,7 +862,7 @@ type NewChatInput struct {
 	Start string `json:"start,omitempty" enum:",cause,plan" doc:"Needs an item."`
 }
 
-type ChangeChatInput struct {
+type ChangeSessionInput struct {
 	Title    *string   `json:"title,omitempty" check:"max=4000" doc:"Up to 120 characters once spaces are tidied."`
 	Projects *[]string `json:"projects,omitempty" check:"max=1000"`
 	ReadOnly *bool     `json:"readOnly,omitempty"`
@@ -870,7 +870,7 @@ type ChangeChatInput struct {
 	Archived *bool `json:"archived,omitempty"`
 }
 
-type AskChatInput struct {
+type AskInput struct {
 	Text  string `json:"text,omitempty" check:"max=10000" doc:"Needed unless retry or continue, and left out with them."`
 	Retry bool   `json:"retry,omitempty"`
 	// Continue goes on with an answer that was cut off, and keeps what it has.
@@ -880,7 +880,7 @@ type AskChatInput struct {
 	Sources      []engine.Source `json:"sources,omitempty" check:"max=20"`
 	Repositories []string        `json:"repositories,omitempty" check:"max=20" doc:"Each of 1 to 300 bytes."`
 	// Writing asks for text for a wiki page. Without Look, Pilot only works with the text it gets.
-	Writing *AskChatWriting `json:"writing,omitempty"`
+	Writing *AskWriting `json:"writing,omitempty"`
 	// Model is the model to ask from now on, which the chat keeps, with how hard it thinks. Left out, the chat's own
 	// model is asked, else the one set for chats.
 	Model  *uuid.UUID `json:"model,omitempty"`
@@ -893,7 +893,7 @@ type AskChatInput struct {
 	Web *bool `json:"web,omitempty"`
 }
 
-type AskChatWriting struct {
+type AskWriting struct {
 	engine.Passage
 	Look bool `json:"look,omitempty"`
 }
@@ -914,7 +914,7 @@ type RepositoriesQuery struct {
 	Project []string `json:"project,omitempty"`
 }
 
-type NewChatAnswer struct {
+type NewSessionAnswer struct {
 	ID uuid.UUID `json:"id"`
 }
 
@@ -924,17 +924,17 @@ type RepositoriesAnswer struct {
 	Repositories []ResearchRepository `json:"repositories"`
 }
 
-type ChatPage struct {
+type SessionPage struct {
 	ID    uuid.UUID `json:"id"`
 	Title string    `json:"title"`
 }
 
-// ShowChatAnswer is a chat with its messages. A locked chat shows none.
-type ShowChatAnswer struct {
+// ShowSessionAnswer is a chat with its messages. A locked chat shows none.
+type ShowSessionAnswer struct {
 	ID         uuid.UUID      `json:"id"`
 	Title      string         `json:"title"`
 	Item       string         `json:"item"`
-	Page       *ChatPage      `json:"page"`
+	Page       *SessionPage   `json:"page"`
 	Locked     bool           `json:"locked"`
 	Everything bool           `json:"everything"`
 	ReadOnly   bool           `json:"readOnly"`
@@ -966,8 +966,8 @@ type ShowChatAnswer struct {
 	// Elsewhere says the session's place posts its answers outside kam, so it is continued there and read only here.
 	Elsewhere bool `json:"elsewhere"`
 	// Parent is the session that opened it, and Task what it was told to do, when it is a sub session.
-	Parent *ChatParent `json:"parent" nullable:"true"`
-	Task   string      `json:"task"`
+	Parent *SessionParent `json:"parent" nullable:"true"`
+	Task   string         `json:"task"`
 	// Notes are the working notes it kept, oldest first.
 	Notes []string `json:"notes"`
 }

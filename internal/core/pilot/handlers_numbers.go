@@ -51,9 +51,9 @@ func (s Handlers) Numbers(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	groups := make([]AIRequestsBy, len(by))
+	groups := make([]RequestsBy, len(by))
 	for i, row := range by {
-		groups[i] = AIRequestsBy(row)
+		groups[i] = RequestsBy(row)
 	}
 	shown := make([]PilotCount, len(counts))
 	for i, row := range counts {
@@ -113,10 +113,10 @@ func usageFilter(c *gin.Context) (queries.RequestsByDayParams, bool) {
 	return filter, true
 }
 
-// AIRequestsBy is the requests of one mode, category, kind, role, kind of question, model or project. A project the
+// RequestsBy is the requests of one mode, category, kind, role, kind of question, model or project. A project the
 // reader cannot open has no name, and so has a question whose kind the model did not say, such as one answered
 // without tools. Cost is in US dollars: the sum of what providers reported, for the Priced requests only.
-type AIRequestsBy struct {
+type RequestsBy struct {
 	Kind         string  `json:"kind" enum:"mode,category,kind,role,question,model,project"`
 	Name         string  `json:"name"`
 	Requests     int64   `json:"requests"`
@@ -135,7 +135,7 @@ type PilotCount struct {
 
 type NumbersAnswer struct {
 	Daily  []queries.RequestsByDayRow `json:"daily"`
-	By     []AIRequestsBy             `json:"by"`
+	By     []RequestsBy               `json:"by"`
 	Counts []PilotCount               `json:"counts"`
 	// Sessions counts how sessions went: place, session (sub sessions), lookup (by model list), answer (by how it
 	// ended), action (direct, card or undone), memory (saved) and waiting (now). Counts only, never content.

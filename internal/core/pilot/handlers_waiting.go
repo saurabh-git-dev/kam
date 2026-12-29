@@ -13,14 +13,14 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-type WaitChatInput struct {
+type WaitSessionInput struct {
 	Text string `json:"text" check:"min=1,max=10000"`
 }
 
-// WaitChat keeps a message written while Pilot answers in the chat. It waits there, and the next answer takes every
+// WaitSession keeps a message written while Pilot answers in the chat. It waits there, and the next answer takes every
 // message that waits. When no answer runs after all, that answer starts now.
-func (s Handlers) WaitChat(c *gin.Context) {
-	var input WaitChatInput
+func (s Handlers) WaitSession(c *gin.Context) {
+	var input WaitSessionInput
 	if problems, ok := base.Read(c, &input, 65536); !ok || base.Refuse(c, problems...) {
 		return
 	}
@@ -29,7 +29,7 @@ func (s Handlers) WaitChat(c *gin.Context) {
 		base.Refuse(c, base.FieldError{Pointer: "#/text", Detail: "Write a question."})
 		return
 	}
-	chat, err := s.ownChat(c)
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return

@@ -543,10 +543,10 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 	})
 }
 
-// ChatHistory returns the conversation to send, and who spoke last. It starts at the latest summary, which stands for
+// SessionHistory returns the conversation to send, and who spoke last. It starts at the latest summary, which stands for
 // the messages before it. A retry leaves out the answer that ended early,
 // whose first message is drop. To go on with a cut-off answer, only a last part without any text is left out.
-func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool) (history []engine.Message, last string, drop int64, err error) {
+func (s Service) SessionHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool) (history []engine.Message, last string, drop int64, err error) {
 	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat, Actor: person})
 	if err != nil {
 		return nil, "", 0, err
@@ -618,7 +618,7 @@ func firstPart(rows []queries.MessagesRow) int {
 	return n
 }
 
-func ChatTitle(question string) string {
+func SessionTitle(question string) string {
 	title := []rune(strings.Join(strings.Fields(question), " "))
 	if len(title) > 80 {
 		return strings.TrimSpace(string(title[:79])) + "…"

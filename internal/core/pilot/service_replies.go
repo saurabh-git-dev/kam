@@ -54,7 +54,7 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 		if err != nil {
 			return err
 		}
-		if err := q.TouchSession(ctx, queries.TouchSessionParams{ID: reply.chat, Title: ChatTitle(strings.ReplaceAll(text, "@Pilot", ""))}); err != nil {
+		if err := q.TouchSession(ctx, queries.TouchSessionParams{ID: reply.chat, Title: SessionTitle(strings.ReplaceAll(text, "@Pilot", ""))}); err != nil {
 			return err
 		}
 		count, err := q.StartPilotReply(ctx, queries.StartPilotReplyParams{QuestionID: comment, ItemID: scope.ItemID, PersonID: person.ID})

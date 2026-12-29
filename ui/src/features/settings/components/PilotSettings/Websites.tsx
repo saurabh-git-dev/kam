@@ -1,7 +1,7 @@
-import type { AISettingsAnswer } from "@kam/api"
+import type { SettingsAnswer } from "@kam/api"
 import { useState } from "react"
 
-type Mode = AISettingsAnswer["webMode"]
+type Mode = SettingsAnswer["webMode"]
 
 const about: Record<Mode, string> = {
     any: "A page can contain hidden instructions that try to mislead Pilot. A list of websites you trust is safer.",

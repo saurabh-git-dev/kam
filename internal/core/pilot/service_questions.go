@@ -96,7 +96,7 @@ func (s Service) ask(ctx context.Context, message pilotpoint.Message) (func(cont
 			if err != nil {
 				return err
 			}
-			if err := q.TouchSession(ctx, queries.TouchSessionParams{ID: session, Title: ChatTitle(message.Text)}); err != nil {
+			if err := q.TouchSession(ctx, queries.TouchSessionParams{ID: session, Title: SessionTitle(message.Text)}); err != nil {
 				return err
 			}
 		} else if message.Ongoing {
@@ -492,7 +492,7 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	if a.Outside, err = s.OutsideFor(ctx, who, false, nil); err != nil {
 		return nil, err
 	}
-	history, _, _, err := s.ChatHistory(ctx, session.ID, person.ID, false, false)
+	history, _, _, err := s.SessionHistory(ctx, session.ID, person.ID, false, false)
 	if err == nil {
 		var channels, memory string
 		if channels, err = s.ReminderChannels(ctx, person.ID); err == nil {
@@ -574,7 +574,7 @@ func (s Service) goOnIn(ctx context.Context, chat, person uuid.UUID) ([]engine.M
 	if err != nil {
 		return nil, err
 	}
-	history, last, _, err := s.ChatHistory(ctx, chat, person, false, false)
+	history, last, _, err := s.SessionHistory(ctx, chat, person, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -632,7 +632,7 @@ func (s Service) carryOver(ctx context.Context, person, session uuid.UUID) (stri
 	if err != nil || len(models) == 0 || !Full(about.ContextTokens, models[0].CompactAt) {
 		return "", err
 	}
-	history, _, _, err := s.ChatHistory(ctx, session, person, false, false)
+	history, _, _, err := s.SessionHistory(ctx, session, person, false, false)
 	if err != nil {
 		return "", err
 	}

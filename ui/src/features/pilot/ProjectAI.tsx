@@ -1,4 +1,4 @@
-import type { AIProject } from "@kam/api"
+import type { ProjectSetting } from "@kam/api"
 import { useId } from "react"
 import { NativeSelect, NativeSelectOption } from "@kam/ui"
 import { pilotKeys, setAIProjectOptions } from "../../shared/api/hooks/pilot"
@@ -14,7 +14,10 @@ export function ProjectAI({ workspace, projectKey }: { workspace: string; projec
     const save = useAction(setAIProjectOptions(projectKey), [pilotKeys.status(workspace)])
     const project = ai.data?.projects.find((p) => p.key === projectKey)
     if (!project?.canManage) return null
-    const shown = { ...project, ...(save.isPending ? (save.variables as Partial<AIProject>) : {}) }
+    const shown = {
+        ...project,
+        ...(save.isPending ? (save.variables as Partial<ProjectSetting>) : {}),
+    }
     const hosts = ai.data?.codeHosts ?? []
     const named = hosts.length
         ? new Intl.ListFormat("en", { type: "conjunction" }).format(hosts)
@@ -57,7 +60,7 @@ export function ProjectAI({ workspace, projectKey }: { workspace: string; projec
                 className="mt-1"
                 value={shown.mode}
                 disabled={save.isPending}
-                onChange={(e) => save.mutate({ mode: e.target.value as AIProject["mode"] })}
+                onChange={(e) => save.mutate({ mode: e.target.value as ProjectSetting["mode"] })}
             >
                 <NativeSelectOption value="act">
                     Read, suggest and make clear changes

@@ -72,7 +72,7 @@ func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, er
 		if err != nil {
 			return err
 		}
-		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, ModelID: model, Effort: effort, Title: ChatTitle(cmp.Or(strings.TrimSpace(name), task))}); err != nil {
+		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, ModelID: model, Effort: effort, Title: SessionTitle(cmp.Or(strings.TrimSpace(name), task))}); err != nil {
 			return err
 		}
 		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: child, Content: engine.Said(task).Content, Text: task})

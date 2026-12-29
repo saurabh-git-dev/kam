@@ -6,7 +6,7 @@ import (
 	"kam/internal/core/pilot/queries"
 )
 
-func TestAChatIsSummarisedWhereItsModelSays(t *testing.T) {
+func TestASessionIsSummarisedWhereItsModelSays(t *testing.T) {
 	n := func(v int32) *int32 { return &v }
 	for _, c := range []struct {
 		used      *int32

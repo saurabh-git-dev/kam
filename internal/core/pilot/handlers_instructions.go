@@ -84,7 +84,7 @@ func (s Handlers) RateAnswer(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	chat, err := s.ownChat(c)
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return

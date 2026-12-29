@@ -1,4 +1,4 @@
-import type { AISettingsAnswer, SaveAISettingsInput } from "@kam/api"
+import type { SettingsAnswer, SaveSettingsInput } from "@kam/api"
 import { useQuery, type UseMutationResult } from "@tanstack/react-query"
 import { Button } from "@kam/ui"
 import { aISettingsOptions, saveAISettingsOptions } from "../../../../shared/api/hooks/pilot"
@@ -47,8 +47,8 @@ function Limits({
     settings: d,
     save,
 }: {
-    settings: AISettingsAnswer
-    save: UseMutationResult<void, Error, SaveAISettingsInput>
+    settings: SettingsAnswer
+    save: UseMutationResult<void, Error, SaveSettingsInput>
 }) {
     return (
         <form
@@ -75,7 +75,7 @@ function Limits({
                     personDailyAllowance: money("personDay"),
                     personMonthlyAllowance: money("personMonth"),
                     teamMonthlyAllowance: money("teamMonth"),
-                    webMode: form.get("webMode") as SaveAISettingsInput["webMode"],
+                    webMode: form.get("webMode") as SaveSettingsInput["webMode"],
                     webSites: String(form.get("webSites") ?? d.webSites.join("\n")).split(/[\s,]+/),
                     archivedDays: count("archivedDays") || d.archivedDays,
                 })
@@ -132,7 +132,7 @@ function Limits({
     )
 }
 
-const allowances = (d: AISettingsAnswer) => ({
+const allowances = (d: SettingsAnswer) => ({
     personDailyAllowance: d.personDailyAllowance ?? undefined,
     personMonthlyAllowance: d.personMonthlyAllowance ?? undefined,
     teamMonthlyAllowance: d.teamMonthlyAllowance ?? undefined,

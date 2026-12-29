@@ -9,7 +9,8 @@ export const maxChatFiles = 10
 /** Keeps a file in the person's own chat, for the next question. Returns its id. */
 export async function addChatFile(chat: string, file: File) {
     if (file.size > maxChatFile) throw new Error(file.name + " is larger than 25 MB.")
-    return (await pilotApi.addChatFile({ chat, name: file.name, body: file }, slow())).id
+    return (await pilotApi.addSessionFile({ session: chat, name: file.name, body: file }, slow()))
+        .id
 }
 
 export const chatFileURL = (chat: string, file: string) => `/api/v1/ai/chats/${chat}/files/${file}`

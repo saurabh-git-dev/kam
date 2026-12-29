@@ -1,4 +1,4 @@
-import type { Available, ShowChatAnswer } from "@kam/api"
+import type { Available, ShowSessionAnswer } from "@kam/api"
 import { useState } from "react"
 
 /** A model and how hard it thinks. An empty effort is the model's own default. */
@@ -25,7 +25,7 @@ function lastChoice(): ModelChoice | null {
 export function useChatModel(
     models: Available[],
     fallback: ModelChoice | null | undefined,
-    chat: ShowChatAnswer | undefined,
+    chat: ShowSessionAnswer | undefined,
     opened: string,
 ) {
     const [picked, setPicked] = useState<{ at: string; choice: ModelChoice } | null>(null)

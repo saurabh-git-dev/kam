@@ -1,4 +1,4 @@
-import type { ChatRow } from "@kam/api"
+import type { SessionRow } from "@kam/api"
 import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
@@ -13,7 +13,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
     useRouter: () => ({ history: { push: vi.fn() } }),
 }))
 
-const row = (id: string, more: Partial<ChatRow> = {}): ChatRow => ({
+const row = (id: string, more: Partial<SessionRow> = {}): SessionRow => ({
     id,
     title: "Chat " + id,
     usedAt: "2026-12-23T10:00:00Z",
@@ -44,11 +44,14 @@ const dot = async (id: string) => within(await link(id)).queryByRole("img")
 
 describe("the list of chats", () => {
     let client: QueryClient
-    let rows: ChatRow[]
+    let rows: SessionRow[]
     beforeEach(() => {
         client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        vi.spyOn(pilotApi, "listChats").mockImplementation(async () => ({ items: rows, next: "" }))
-        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({
+        vi.spyOn(pilotApi, "listSessions").mockImplementation(async () => ({
+            items: rows,
+            next: "",
+        }))
+        vi.spyOn(pilotApi, "sessionFilters").mockResolvedValue({
             archived: false,
             sessions: false,
             places: [],
@@ -74,7 +77,7 @@ describe("the list of chats", () => {
     })
 
     it("lists the sessions of other places with their place, sub sessions folded under their parent", async () => {
-        vi.spyOn(pilotApi, "chatFilters").mockResolvedValue({
+        vi.spyOn(pilotApi, "sessionFilters").mockResolvedValue({
             archived: false,
             sessions: true,
             places: [],
@@ -90,7 +93,7 @@ describe("the list of chats", () => {
             await screen.findByRole("menuitemradio", { name: /Other sessions/, hidden: true }),
         )
         await waitFor(() =>
-            expect(pilotApi.listChats).toHaveBeenLastCalledWith(
+            expect(pilotApi.listSessions).toHaveBeenLastCalledWith(
                 { sessions: true },
                 expect.anything(),
             ),
@@ -139,7 +142,7 @@ describe("the list of chats", () => {
         // Something ended badly, so the list offers to show only that.
         await userEvent.click(screen.getByRole("button", { name: "Needs attention" }))
         await waitFor(() =>
-            expect(pilotApi.listChats).toHaveBeenLastCalledWith(
+            expect(pilotApi.listSessions).toHaveBeenLastCalledWith(
                 { attention: true },
                 expect.anything(),
             ),
@@ -155,9 +158,9 @@ describe("the list of chats", () => {
             rows = [row("a", { unread: true })]
             await act(() => vi.advanceTimersByTimeAsync(3100))
             expect((await dot("a"))?.getAttribute("aria-label")).toBe("New answer")
-            const calls = vi.mocked(pilotApi.listChats).mock.calls.length
+            const calls = vi.mocked(pilotApi.listSessions).mock.calls.length
             await act(() => vi.advanceTimersByTimeAsync(10_000))
-            expect(pilotApi.listChats).toHaveBeenCalledTimes(calls)
+            expect(pilotApi.listSessions).toHaveBeenCalledTimes(calls)
         } finally {
             vi.useRealTimers()
         }
@@ -187,7 +190,7 @@ describe("the list of chats", () => {
 
     it("clears the dot of a chat that is opened, also after it is left", async () => {
         rows = [row("a", { unread: true })]
-        vi.spyOn(pilotApi, "showChat").mockImplementation(async () => {
+        vi.spyOn(pilotApi, "showSession").mockImplementation(async () => {
             rows = [row("a")]
             return {
                 messages: [],
@@ -197,7 +200,7 @@ describe("the list of chats", () => {
             } as never
         })
         vi.spyOn(pilotApi, "listSubSessions").mockResolvedValue({ items: [], next: "" })
-        vi.spyOn(pilotApi, "aIStatus").mockResolvedValue({ enabled: true, projects: [] } as never)
+        vi.spyOn(pilotApi, "status").mockResolvedValue({ enabled: true, projects: [] } as never)
         const view = render(list(client))
         expect(await dot("a")).toBeTruthy()
         view.rerender(
@@ -207,7 +210,7 @@ describe("the list of chats", () => {
         )
         expect(await dot("a")).toBeNull()
         await waitFor(() =>
-            expect(client.getQueryData<ChatRow[]>(pilotKeys.chatList("w", {}))?.[0].unread).toBe(
+            expect(client.getQueryData<SessionRow[]>(pilotKeys.chatList("w", {}))?.[0].unread).toBe(
                 false,
             ),
         )
@@ -216,7 +219,7 @@ describe("the list of chats", () => {
     })
 
     it("does not load, and so mark as seen, a chat that is no longer on screen", async () => {
-        const show = vi.spyOn(pilotApi, "showChat")
+        const show = vi.spyOn(pilotApi, "showSession")
         const key = pilotKeys.chat("w", "a")
         client.setQueryData(key, { messages: [] })
         await reloadChat(client, key, false)

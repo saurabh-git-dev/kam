@@ -8,8 +8,9 @@ import { pilotKeys } from "./pilotKeys"
 export const subSessionsOptions = (workspace: string, chat: string) =>
     queryOptions({
         queryKey: pilotKeys.subs(workspace, chat),
-        queryFn: async ({ signal }) => (await pilotApi.listSubSessions({ chat }, { signal })).items,
+        queryFn: async ({ signal }) =>
+            (await pilotApi.listSubSessions({ session: chat }, { signal })).items,
     })
 
 /** Gives a sub session that ended badly its task once more. */
-export const runSubAgain = (sub: string) => pilotApi.runSubAgain({ chat: sub }, slow())
+export const runSubAgain = (sub: string) => pilotApi.runSubAgain({ session: sub }, slow())

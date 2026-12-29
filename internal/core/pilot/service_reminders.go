@@ -85,7 +85,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	} else if err := s.Queries.DismissOpenActions(ctx, answer.Chat); err != nil {
 		return answer, err
 	}
-	if err := s.Queries.TouchSession(ctx, queries.TouchSessionParams{ID: answer.Chat, Title: ChatTitle(cmp.Or(turn.Title, turn.Prompt))}); err != nil {
+	if err := s.Queries.TouchSession(ctx, queries.TouchSessionParams{ID: answer.Chat, Title: SessionTitle(cmp.Or(turn.Title, turn.Prompt))}); err != nil {
 		return answer, err
 	}
 	who.Reach = reachOf(ReminderCategory, "")

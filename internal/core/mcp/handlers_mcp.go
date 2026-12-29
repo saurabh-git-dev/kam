@@ -248,7 +248,7 @@ func shown(tool engine.Tool, hints gin.H) gin.H {
 func (s Handlers) mcpCaller(ctx context.Context, person uuid.UUID) (engine.Caller, error) {
 	who := engine.Caller{Person: person}
 	who.Address = s.Origin
-	projects, err := pilot.AIProjects(ctx, s.DB, who.Person)
+	projects, err := pilot.ProjectSettings(ctx, s.DB, who.Person)
 	if err != nil {
 		return who, errors.New("projects: " + err.Error())
 	}

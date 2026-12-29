@@ -11,7 +11,7 @@ import (
 func (s Jobs) chatCleanup(ctx context.Context) {
 	var problem *failure
 	for ctx.Err() == nil {
-		count, err := pilot.DiscardOldChats(ctx, s.DB)
+		count, err := pilot.DiscardOldSessions(ctx, s.DB)
 		if err != nil && ctx.Err() == nil {
 			log.Printf("Old chats could not be deleted: %v", err)
 			problem = failed("Deleting old Pilot chats", err)

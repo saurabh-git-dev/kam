@@ -61,7 +61,7 @@ func (s Handlers) leftToSetUp(ctx context.Context, named, people bool) ([]string
 	if err != nil {
 		return nil, err
 	}
-	ai, err := pilot.AISettings(ctx, s.DB)
+	ai, err := pilot.Settings(ctx, s.DB)
 	if err != nil {
 		return nil, err
 	}

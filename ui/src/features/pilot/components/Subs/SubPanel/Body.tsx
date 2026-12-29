@@ -1,4 +1,4 @@
-import type { Entry, SessionFacts, ShowChatAnswer } from "@kam/api"
+import type { Entry, SessionFacts, ShowSessionAnswer } from "@kam/api"
 import { useState, type ReactNode } from "react"
 import { AppLink } from "../../../../../shared/components/AppLink"
 import { Markdown } from "../../../../../shared/editor/Markdown"
@@ -26,7 +26,7 @@ export function Facts({
     parent,
 }: {
     about: SessionFacts
-    parent?: ShowChatAnswer["parent"]
+    parent?: ShowSessionAnswer["parent"]
 }) {
     const facts = [
         [about.model, about.role].filter(Boolean).join(" · "),
@@ -100,7 +100,7 @@ function reasonOf(about: SessionFacts, canRunAgain: boolean) {
 
 const answers = (entries: Entry[]) => entries.filter((entry) => entry.role === "assistant")
 
-export function Body({ chat, canRunAgain }: { chat: ShowChatAnswer; canRunAgain: boolean }) {
+export function Body({ chat, canRunAgain }: { chat: ShowSessionAnswer; canRunAgain: boolean }) {
     const { about } = chat
     const written = answers(chat.messages)
     const result = written

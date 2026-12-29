@@ -13,21 +13,21 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const MaxChatFile = 25 << 20
+const MaxSessionFile = 25 << 20
 
-// AddChatFile keeps a file for a question in the person's own chat. Only they can open it, and it goes with the chat.
-func (s Handlers) AddChatFile(c *gin.Context) {
+// AddSessionFile keeps a file for a question in the person's own chat. Only they can open it, and it goes with the chat.
+func (s Handlers) AddSessionFile(c *gin.Context) {
 	name := strings.TrimSpace(c.Query("name"))
 	if !files.ValidFileName(name) {
 		base.Problem(c, base.BadRequest, "")
 		return
 	}
 	// A file of unknown length could be larger than this.
-	if c.Request.ContentLength <= 0 || c.Request.ContentLength > MaxChatFile {
+	if c.Request.ContentLength <= 0 || c.Request.ContentLength > MaxSessionFile {
 		base.Problem(c, base.TooLarge, "")
 		return
 	}
-	chat, err := s.ownChat(c)
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -40,8 +40,8 @@ func (s Handlers) AddChatFile(c *gin.Context) {
 	})
 }
 
-func (s Handlers) ChatFile(c *gin.Context) {
-	chat, err := uuid.Parse(c.Param("chat"))
+func (s Handlers) SessionFile(c *gin.Context) {
+	chat, err := uuid.Parse(c.Param("session"))
 	id, bad := uuid.Parse(c.Param("file"))
 	if err != nil || bad != nil {
 		base.ItemError(c, pgx.ErrNoRows)
@@ -55,6 +55,6 @@ func (s Handlers) ChatFile(c *gin.Context) {
 	s.ServeFile(c, base.StoredFile(file))
 }
 
-type AddChatFileQuery struct {
+type AddSessionFileQuery struct {
 	Name string `json:"name" doc:"The file's name."`
 }

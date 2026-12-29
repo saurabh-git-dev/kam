@@ -81,7 +81,7 @@ func placeOf(surface string, origin []byte) (name, link string) {
 
 // ListSubSessions lists the sub sessions of one of the person's sessions, oldest first, with how each stands.
 func (s Handlers) ListSubSessions(c *gin.Context) {
-	chat, err := s.ownChat(c)
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -103,7 +103,7 @@ func (s Handlers) ListSubSessions(c *gin.Context) {
 // RunSubAgain gives a sub session that failed, ended without an answer, ran out of time or was interrupted its task
 // once more. A collector has none: the answer that sent it is over.
 func (s Handlers) RunSubAgain(c *gin.Context) {
-	chat, err := s.ownChat(c)
+	chat, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return

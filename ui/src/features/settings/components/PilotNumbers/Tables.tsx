@@ -1,13 +1,13 @@
-import type { AIRequestsBy } from "@kam/api"
+import type { RequestsBy } from "@kam/api"
 import { count as tokens, dollars } from "../PilotSettings/providers"
 
-type Group = Omit<AIRequestsBy, "kind"> & {
-    kind: AIRequestsBy["kind"] | "person"
+type Group = Omit<RequestsBy, "kind"> & {
+    kind: RequestsBy["kind"] | "person"
     id?: string
 }
 
 /** The names of the groups of requests: by mode and by the category of their chat. */
-export const groupNames: Partial<Record<AIRequestsBy["kind"], Record<string, string>>> = {
+export const groupNames: Partial<Record<RequestsBy["kind"], Record<string, string>>> = {
     mode: { normal: "Normal", research: "Research" },
     role: {
         chat: "Chat model",

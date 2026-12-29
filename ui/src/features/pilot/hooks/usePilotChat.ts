@@ -1,4 +1,4 @@
-import type { ChangeChatInput } from "@kam/api"
+import type { ChangeSessionInput } from "@kam/api"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
@@ -154,7 +154,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
             if (!id) router.history.push(pilotHere + "?chat=" + to)
         },
     })
-    const change = useAction({ mutationFn: (body: ChangeChatInput) => changeChat(id!, body) }, [
+    const change = useAction({ mutationFn: (body: ChangeSessionInput) => changeChat(id!, body) }, [
         chatKey,
         chats,
     ])

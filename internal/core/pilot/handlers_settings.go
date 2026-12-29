@@ -38,8 +38,8 @@ func aiError(c *gin.Context, err error) {
 	base.ItemError(c, err)
 }
 
-// AIStatus tells the web app where to offer AI. It holds no key details, spending or limits.
-func (s Handlers) AIStatus(c *gin.Context) {
+// Status tells the web app where to offer AI. It holds no key details, spending or limits.
+func (s Handlers) Status(c *gin.Context) {
 	person := base.Me(c)
 	settings, err := s.Queries.Settings(c.Request.Context())
 	if err != nil {
@@ -56,12 +56,12 @@ func (s Handlers) AIStatus(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	shown := make([]AIProject, len(projects))
+	shown := make([]ProjectSetting, len(projects))
 	for i, p := range projects {
-		shown[i] = AIProject{ID: p.ID, Key: p.Key, Name: p.Name, Mode: p.Mode, Allowed: p.Allowed, CanManage: p.CanManage, CanEdit: p.CanEdit,
+		shown[i] = ProjectSetting{ID: p.ID, Key: p.Key, Name: p.Name, Mode: p.Mode, Allowed: p.Allowed, CanManage: p.CanManage, CanEdit: p.CanEdit,
 			ReadFiles: p.ReadFiles, ReadCode: p.ReadCode, ReadSource: p.ReadSource, InComments: p.InComments}
 	}
-	answer := AIStatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "ai.use"), Projects: shown, CodeHosts: hosts, Models: []ai.Available{}}
+	answer := StatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "ai.use"), Projects: shown, CodeHosts: hosts, Models: []ai.Available{}}
 	if answer.Enabled {
 		web, err := s.Service.Web(c.Request.Context())
 		if err != nil {
@@ -92,7 +92,7 @@ func (s Handlers) codeHostKinds(c *gin.Context) ([]string, error) {
 	return kinds, nil
 }
 
-func (s Handlers) AISettings(c *gin.Context) {
+func (s Handlers) Settings(c *gin.Context) {
 	settings, err := s.Queries.Settings(c.Request.Context())
 	if err != nil {
 		base.ItemError(c, err)
@@ -106,12 +106,12 @@ func (s Handlers) AISettings(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, AISettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, PersonDailyAllowance: settings.PersonDailyAllowance, PersonMonthlyAllowance: settings.PersonMonthlyAllowance,
+	c.JSON(200, SettingsAnswer{Enabled: settings.Enabled, HasProvider: settings.HasProvider, PersonDailyAllowance: settings.PersonDailyAllowance, PersonMonthlyAllowance: settings.PersonMonthlyAllowance,
 		TeamMonthlyAllowance: settings.TeamMonthlyAllowance, Usage: usage, WebMode: settings.WebMode, WebSites: settings.WebSites, ArchivedDays: settings.ArchivedDays})
 }
 
-func (s Handlers) SaveAISettings(c *gin.Context) {
-	var input SaveAISettingsInput
+func (s Handlers) SaveSettings(c *gin.Context) {
+	var input SaveSettingsInput
 	problems, ok := base.Read(c, &input, 4096)
 	if !ok {
 		return
@@ -181,8 +181,8 @@ func webSites(typed []string) (names []string, wrong string) {
 	return names, ""
 }
 
-func (s Handlers) SetAIProject(c *gin.Context) {
-	var input SetAIProjectInput
+func (s Handlers) SetProjectSettings(c *gin.Context) {
+	var input SetProjectSettingsInput
 	problems, ok := base.Read(c, &input, 4096)
 	if !ok {
 		return
@@ -265,7 +265,7 @@ func (s Handlers) askModel(c *gin.Context, who engine.Caller, project pgtype.UUI
 	return answer.Text, nil
 }
 
-type SaveAISettingsInput struct {
+type SaveSettingsInput struct {
 	Enabled bool `json:"enabled,omitempty"`
 	// The allowances are in dollars: per person a day and a month, and for everyone a month. Left out, there is no
 	// such limit. A million also catches a mistyped number.
@@ -279,7 +279,7 @@ type SaveAISettingsInput struct {
 	ArchivedDays *int32 `json:"archivedDays,omitempty" check:"min=1,max=3650"`
 }
 
-type SetAIProjectInput struct {
+type SetProjectSettingsInput struct {
 	Mode       *string `json:"mode,omitempty" enum:"off,read,propose,act"`
 	ReadFiles  *bool   `json:"readFiles,omitempty"`
 	ReadCode   *bool   `json:"readCode,omitempty"`
@@ -287,7 +287,7 @@ type SetAIProjectInput struct {
 	InComments *bool   `json:"inComments,omitempty"`
 }
 
-type AIProject struct {
+type ProjectSetting struct {
 	ID   uuid.UUID `json:"id"`
 	Key  string    `json:"key"`
 	Name string    `json:"name"`
@@ -302,10 +302,10 @@ type AIProject struct {
 	InComments bool   `json:"inComments"`
 }
 
-type AIStatusAnswer struct {
-	Enabled   bool        `json:"enabled"`
-	Projects  []AIProject `json:"projects"`
-	CodeHosts []string    `json:"codeHosts"`
+type StatusAnswer struct {
+	Enabled   bool             `json:"enabled"`
+	Projects  []ProjectSetting `json:"projects"`
+	CodeHosts []string         `json:"codeHosts"`
 	// Models are what a chat may ask; ChatDefault is what a new chat starts with, null when none is set.
 	Models      []ai.Available `json:"models"`
 	ChatDefault *ChatChoice    `json:"chatDefault" nullable:"true"`
@@ -313,7 +313,7 @@ type AIStatusAnswer struct {
 	Web bool `json:"web"`
 }
 
-type AISettingsAnswer struct {
+type SettingsAnswer struct {
 	Enabled     bool `json:"enabled"`
 	HasProvider bool `json:"hasProvider"`
 	// The allowances are in dollars. Null is no limit.

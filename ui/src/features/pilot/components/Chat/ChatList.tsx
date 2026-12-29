@@ -1,4 +1,4 @@
-import type { ChatRow as Row } from "@kam/api"
+import type { SessionRow as Row } from "@kam/api"
 import { useDeferredValue, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
