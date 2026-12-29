@@ -35,8 +35,17 @@ export const kamPermissions: Permission[] = [
         name: "Manage integrations",
         about: "GitHub, Slack, web push and email.",
     },
-    { id: "ai.manage", name: "Manage AI", about: "Turns it on, and sets limits on what it costs." },
-    { id: "ai.use", name: "Use Pilot", about: "Chats and summaries. Each one costs a little." },
+    {
+        id: "ai.manage",
+        name: "Manage AI",
+        about: "Provider accounts and keys, and what they cost.",
+    },
+    {
+        id: "pilot.manage",
+        name: "Manage Pilot",
+        about: "Its settings, rules, connections and numbers.",
+    },
+    { id: "pilot.use", name: "Use Pilot", about: "Chats and summaries. Each one costs a little." },
     { id: "history.read", name: "See the history", about: "Who changed what in the settings." },
     {
         id: "projects.create",

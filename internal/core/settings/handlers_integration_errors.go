@@ -19,7 +19,7 @@ func rightFor(integration string) string {
 	}
 	switch kind {
 	case "service":
-		return "ai.manage"
+		return "pilot.manage"
 	case "sign-in":
 		return access.Everything
 	}

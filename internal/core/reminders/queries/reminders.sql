@@ -65,7 +65,7 @@ SELECT r.id,r.person_id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.
 FROM reminders r JOIN people o ON o.id=r.person_id
 WHERE r.next_at<=now() AND r.deleted_at IS NULL AND NOT r.paused AND o.active AND r.kind=ANY(sqlc.arg(kinds)::text[])
  -- Without the permission they wait, and run again when the role allows them.
- AND can(r.person_id,'reminders.read') AND (r.kind<>'pilot' OR can(r.person_id,'ai.use'))
+ AND can(r.person_id,'reminders.read') AND (r.kind<>'pilot' OR can(r.person_id,'pilot.use'))
 ORDER BY r.next_at LIMIT 50
 FOR UPDATE OF r SKIP LOCKED;
 

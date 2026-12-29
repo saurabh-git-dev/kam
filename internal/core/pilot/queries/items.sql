@@ -177,7 +177,7 @@ SELECT DISTINCT r.host::uuid AS host_id,r.repository_id FROM project_repositorie
 WHERE NOT (coalesce(a.mode,'propose')<>'off' AND coalesce(a.read_source,false));
 
 -- name: PilotOffered :one
-SELECT (can(sqlc.arg(actor)::uuid,'ai.use') AND pilot_on(p.id))::boolean FROM projects p WHERE p.key=sqlc.arg(key)::text;
+SELECT (can(sqlc.arg(actor)::uuid,'pilot.use') AND pilot_on(p.id))::boolean FROM projects p WHERE p.key=sqlc.arg(key)::text;
 
 -- name: Asker :one
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions

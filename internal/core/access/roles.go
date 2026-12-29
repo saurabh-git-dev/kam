@@ -17,7 +17,7 @@ const (
 // What a role can allow. The first list is about kam as a whole. Each of the second also works in an kam role, where it
 // counts in every project.
 var (
-	InstancePermissions = []string{"people.manage", "people.delete", "roles.manage", "apps.manage", "apps.create", "mcp.use", "integrations.manage", "ai.manage", "ai.use", "history.read", "projects.create", "projects.delete", "wiki.read", "wiki.write", "wiki.manage", "reminders.read", "reminders.write", "memories.read", "memories.write"}
+	InstancePermissions = []string{"people.manage", "people.delete", "roles.manage", "apps.manage", "apps.create", "mcp.use", "integrations.manage", "ai.manage", "pilot.manage", "pilot.use", "history.read", "projects.create", "projects.delete", "wiki.read", "wiki.write", "wiki.manage", "reminders.read", "reminders.write", "memories.read", "memories.write"}
 	ProjectPermissions  = []string{"project.read", "comments.write", "items.write", "project.manage", "members.manage", "repositories.manage"}
 	// OAuthGrantable are the only permissions that an OAuth app may ever be given, and only those its person has.
 	// Changing this list counts at once, without anyone connecting again.

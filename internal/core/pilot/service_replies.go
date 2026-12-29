@@ -28,7 +28,7 @@ import (
 // AskPilot starts an answer to a comment. It never fails the comment itself, which is saved already.
 // Nothing starts for someone who was not offered Pilot in the first place.
 func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.ItemDetailsParams, comment int64, text string) {
-	if !person.Web || !access.Can(person.Permissions, "ai.use") {
+	if !person.Web || !access.Can(person.Permissions, "pilot.use") {
 		return
 	}
 	if off, err := s.PlaceTurnedOff(ctx, CommentCategory); err != nil || off {

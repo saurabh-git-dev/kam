@@ -60,7 +60,7 @@ func TestProviders(t *testing.T) {
 		}
 	})
 
-	t.Run("only someone with ai.manage reads or changes them", func(t *testing.T) {
+	t.Run("only someone with pilot.manage reads or changes them", func(t *testing.T) {
 		for _, c := range []*harness.Client{people.Member, people.Viewer, people.Outsider} {
 			c.Get(t, ai).Want(403)
 			c.Get(t, accounts+"/anthropic").Want(403)

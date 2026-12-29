@@ -61,7 +61,7 @@ func (s Handlers) Status(c *gin.Context) {
 		shown[i] = ProjectSetting{ID: p.ID, Key: p.Key, Name: p.Name, Mode: p.Mode, Allowed: p.Allowed, CanManage: p.CanManage, CanEdit: p.CanEdit,
 			ReadFiles: p.ReadFiles, ReadCode: p.ReadCode, ReadSource: p.ReadSource, InComments: p.InComments}
 	}
-	answer := StatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "ai.use"), Projects: shown, CodeHosts: hosts, Models: []ai.Available{}}
+	answer := StatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "pilot.use"), Projects: shown, CodeHosts: hosts, Models: []ai.Available{}}
 	if answer.Enabled {
 		web, err := s.Service.Web(c.Request.Context())
 		if err != nil {

@@ -301,7 +301,7 @@ type checked struct {
 func (s Service) check(ctx context.Context, person uuid.UUID, in Input) (checked, error) {
 	var out checked
 	if in.Kind == Pilot {
-		if may, err := s.May(ctx, person, "ai.use"); err != nil || !may {
+		if may, err := s.May(ctx, person, "pilot.use"); err != nil || !may {
 			if err == nil {
 				err = Refusal{Field: "kind", Detail: "Your role does not allow Pilot, so a reminder can only be a note."}
 			}

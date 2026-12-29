@@ -1,7 +1,7 @@
 -- name: MemoryOn :one
 -- Pilot remembers for a person when the team and the person both let it, and their role lets them use Pilot and
 -- memories.
-SELECT (coalesce((SELECT memory FROM pilot_settings),true) AND p.pilot_memory AND can(p.id,'ai.use') AND can(p.id,'memories.write'))::boolean AS remembers,
+SELECT (coalesce((SELECT memory FROM pilot_settings),true) AND p.pilot_memory AND can(p.id,'pilot.use') AND can(p.id,'memories.write'))::boolean AS remembers,
  p.pilot_memory AS mine,coalesce((SELECT memory FROM pilot_settings),true)::boolean AS team
 FROM people p WHERE p.id=sqlc.arg(actor)::uuid;
 

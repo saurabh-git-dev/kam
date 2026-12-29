@@ -340,7 +340,7 @@ func (s Handlers) StartConnection(c *gin.Context) {
 		base.SettingsError(c, err)
 		return
 	}
-	if !allowed && !access.Can(base.Me(c).Permissions, "ai.manage") {
+	if !allowed && !access.Can(base.Me(c).Permissions, "pilot.manage") {
 		base.Problem(c, base.Forbidden, "You may not use this service.")
 		return
 	}

@@ -24,7 +24,7 @@ type surfaceCore struct {
 func (c surfaceCore) Asker(ctx context.Context, id uuid.UUID) (pilotpoint.Asker, error) {
 	person, err := c.s.Queries.Asker(ctx, id)
 	return pilotpoint.Asker{ID: person.ID, Email: person.Email, Name: person.Name, Role: person.Role, Permissions: person.Permissions,
-		MayAsk: err == nil && access.Can(person.Permissions, "ai.use")}, err
+		MayAsk: err == nil && access.Can(person.Permissions, "pilot.use")}, err
 }
 
 func (c surfaceCore) Service() pilotpoint.Service { return c.s }

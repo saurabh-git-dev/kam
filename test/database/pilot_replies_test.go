@@ -147,12 +147,12 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 		s.check(s.call("member", "GET", "/projects/TST/board", "", 200), want, `"name":"Pilot"`)
 	}
 	board(true)
-	s.exec("DELETE FROM role_permissions WHERE kind='instance' AND role='member' AND permission='ai.use'")
+	s.exec("DELETE FROM role_permissions WHERE kind='instance' AND role='member' AND permission='pilot.use'")
 	board(false)
 	if status, _ := ask("member", askPilotText+"hello"); status != "" {
 		t.Fatal("someone without the permission got an answer:", status)
 	}
-	s.exec("INSERT INTO role_permissions(kind,role,permission) VALUES('instance','member','ai.use')")
+	s.exec("INSERT INTO role_permissions(kind,role,permission) VALUES('instance','member','pilot.use')")
 	s.call("owner", "POST", "/projects/TST/pilot", `{"mode":"off"}`, 204)
 	board(false)
 	if status, _ := ask("owner", askPilotText+"hello"); status != "" {
