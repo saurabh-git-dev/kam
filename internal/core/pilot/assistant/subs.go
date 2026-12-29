@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -28,6 +29,9 @@ type SubSessions interface {
 // SubResult is what a session keeps of a sub session's end, for its next answers: which one it was, and what it
 // found or why it has no result. ResultOf is that without the line that names the sub session.
 func SubResult(title, text string, failed bool) string {
+	if failed && strings.HasPrefix(text, StoppedByPerson) {
+		return "The sub session “" + title + "”" + subCancelled + strings.TrimPrefix(text, StoppedByPerson)
+	}
 	if failed {
 		return "The sub session “" + title + "”" + subStopped + text
 	}
@@ -35,7 +39,7 @@ func SubResult(title, text string, failed bool) string {
 }
 
 func ResultOf(kept string) string {
-	for _, said := range []string{subFinished, subStopped} {
+	for _, said := range []string{subFinished, subStopped, subCancelled} {
 		if _, result, found := strings.Cut(kept, "”"+said); found {
 			return result
 		}
@@ -48,8 +52,12 @@ type SubEnd struct{ Task, Kept string }
 
 // EndResult is what a place that shows only the end result gets once every sub session of a question has ended: what
 // they found, with no word of sub sessions. One alone is its result; several come each under its task. It is failed
-// when none of them has a result.
+// when none of them has a result. One the person stopped is left out, and the text is empty when they stopped them all.
 func EndResult(ends []SubEnd) (text string, failed bool) {
+	ends = slices.DeleteFunc(slices.Clone(ends), func(end SubEnd) bool { return strings.Contains(end.Kept, "”"+subCancelled) })
+	if len(ends) == 0 {
+		return "", false
+	}
 	failed = true
 	parts := make([]string, len(ends))
 	for i, end := range ends {
@@ -70,7 +78,12 @@ func EndResult(ends []SubEnd) (text string, failed bool) {
 const (
 	subFinished = " finished:\n\n"
 	subStopped  = " stopped without a result: "
+	// subCancelled is followed by nothing, or by the notes it made until then.
+	subCancelled = " was stopped by the person."
 )
+
+// StoppedByPerson starts what a sub session hands over when the person stopped it: no place is told of that.
+const StoppedByPerson = "The person stopped it."
 
 // Refuse is a reason for the model why a tool did nothing, such as a limit, so that it can tell the person.
 func Refuse(text string) error { return inputError(text) }

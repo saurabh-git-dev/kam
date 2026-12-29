@@ -153,8 +153,9 @@ func (x subSessions) Retry(ctx context.Context, session uuid.UUID, task string) 
 	return x.Open(ctx, task)
 }
 
-// subFinished keeps a sub session's result in its parent and posts it where the person asked.
-func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessionRow, answer asked.Answer) {
+// subFinished keeps a sub session's result in its parent and posts it where the person asked. One the person stopped
+// is kept and not posted.
+func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessionRow, answer asked.Answer, stopped bool) {
 	parent, err := s.Queries.AnsweringSession(ctx, session.ParentID.Bytes)
 	if err != nil {
 		log.Printf("The parent of a sub session could not be read: %v", err)
@@ -174,6 +175,8 @@ func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessi
 		if text, failed, ready = s.endResult(ctx, parent.ID, session); !ready {
 			return
 		}
+	} else if stopped {
+		return
 	}
 	s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
 		Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: failed, After: true}})
@@ -205,8 +208,9 @@ func (s Service) endResult(ctx context.Context, parent uuid.UUID, ended queries.
 		if len(ends) == 0 {
 			return nil
 		}
+		// Nothing is posted when the person stopped them all; they still count as done with.
 		text, failed = assistant.EndResult(ends)
-		ready = true
+		ready = text != ""
 		return q.SubResultsPosted(ctx, requests)
 	})
 	if err != nil {

@@ -279,10 +279,17 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		s.failedHere(late, id, request, taken, err)
 		return
 	}
+	var stopped bool
 	if err != nil {
-		answer.Text, answer.Failed, answer.Held = WhyNoAnswer(err, session.Surface), true, true
-		answer.Actions, answer.Choices = nil, nil
 		ending := endingOf(err)
+		// A sub session the person stopped did not fail: nothing is logged, and no place hears of it.
+		if stopped = session.ParentID.Valid && ending == "stopped"; stopped {
+			answer.Text = assistant.StoppedByPerson
+		} else {
+			answer.Text = WhyNoAnswer(err, session.Surface)
+		}
+		answer.Failed, answer.Held = true, true
+		answer.Actions, answer.Choices = nil, nil
 		// A sub session that ran out of time or failed hands its parent what it noted on the way.
 		if session.ParentID.Valid {
 			if notes, err := s.Queries.SessionNotes(late, id); err == nil && len(notes) > 0 {
@@ -314,7 +321,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		}
 	}
 	if session.ParentID.Valid {
-		s.subFinished(late, session, answer)
+		s.subFinished(late, session, answer, stopped)
 		return
 	}
 	post := asked.Post{Session: id, Person: session.PersonID, Origin: origin, Place: session.Place, Answer: answer}
