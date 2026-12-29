@@ -1229,13 +1229,18 @@ Content-Type: application/json
       "name": "open_sub_session",
       "parameters": {
         "properties": {
+          "name": {
+            "description": "A name of three to six words that tells it from the others, such as Open bugs of ATL: its result is shown under it",
+            "type": "string"
+          },
           "task": {
             "description": "What the sub session should find out or do, complete in itself: it does not read this conversation",
             "type": "string"
           }
         },
         "required": [
-          "task"
+          "task",
+          "name"
         ],
         "type": "object"
       },
@@ -1339,6 +1344,10 @@ Content-Type: application/json
       "name": "retry_sub_session",
       "parameters": {
         "properties": {
+          "name": {
+            "description": "A name of three to six words for the narrower task",
+            "type": "string"
+          },
           "session": {
             "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
             "type": "string"
@@ -1350,7 +1359,8 @@ Content-Type: application/json
         },
         "required": [
           "session",
-          "task"
+          "task",
+          "name"
         ],
         "type": "object"
       },
@@ -2814,13 +2824,18 @@ Content-Type: application/json
       "name": "open_sub_session",
       "parameters": {
         "properties": {
+          "name": {
+            "description": "A name of three to six words that tells it from the others, such as Open bugs of ATL: its result is shown under it",
+            "type": "string"
+          },
           "task": {
             "description": "What the sub session should find out or do, complete in itself: it does not read this conversation",
             "type": "string"
           }
         },
         "required": [
-          "task"
+          "task",
+          "name"
         ],
         "type": "object"
       },
@@ -2924,6 +2939,10 @@ Content-Type: application/json
       "name": "retry_sub_session",
       "parameters": {
         "properties": {
+          "name": {
+            "description": "A name of three to six words for the narrower task",
+            "type": "string"
+          },
           "session": {
             "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
             "type": "string"
@@ -2935,7 +2954,8 @@ Content-Type: application/json
         },
         "required": [
           "session",
-          "task"
+          "task",
+          "name"
         ],
         "type": "object"
       },

@@ -17,13 +17,13 @@ import (
 // works next to its parent, reads no more than it, and its result is posted where the person asked. A sub session is
 // also the person's: any of their conversations within the place's reach can check, tell, stop or retry it.
 type SubSessions interface {
-	Open(ctx context.Context, task string) (uuid.UUID, error)
+	Open(ctx context.Context, task, name string) (uuid.UUID, error)
 	// Check says how it is doing, its notes and what it answered last.
 	Check(ctx context.Context, session uuid.UUID) (string, error)
 	Tell(ctx context.Context, session uuid.UUID, text string) error
 	Stop(ctx context.Context, session uuid.UUID) error
 	// Retry starts it again with a narrower task, in this conversation, and stops it if it still works.
-	Retry(ctx context.Context, session uuid.UUID, task string) (uuid.UUID, error)
+	Retry(ctx context.Context, session uuid.UUID, task, name string) (uuid.UUID, error)
 }
 
 // SubResult is what a session keeps of a sub session's end, for its next answers: which one it was, and what it
@@ -92,8 +92,9 @@ const subID = "The sub session ID, from open_sub_session, list_sub_sessions or t
 
 var subTools = []Tool{
 	{Name: "open_sub_session", Description: "Start a sub session: a longer lookup that runs on its own next to this conversation, such as going through many work items. Only when the person asks for work to run on its own. Its result is posted where they asked once it is done, so say that, and don't wait for it.",
-		Properties: map[string]any{"task": text("What the sub session should find out or do, complete in itself: it does not read this conversation")},
-		Required:   []string{"task"}, run: openSub},
+		Properties: map[string]any{"task": text("What the sub session should find out or do, complete in itself: it does not read this conversation"),
+			"name": text("A name of three to six words that tells it from the others, such as Open bugs of ATL: its result is shown under it")},
+		Required: []string{"task", "name"}, run: openSub},
 	{Name: "list_sub_sessions", Description: "List the person's recent sub sessions, from any of their conversations within reach, those started nearest this place first: their IDs, states (working, done, failed, ended empty, stopped, interrupted) and the start of each result.",
 		Properties: map[string]any{}, run: listSubs},
 	{Name: "check_sub_session", Description: "See how one of the person's sub sessions is doing: its state, its notes so far and what it answered last.",
@@ -106,7 +107,8 @@ var subTools = []Tool{
 	{Name: "stop_sub_session", Description: "Stop one of the person's sub sessions when the person asks for it.",
 		Properties: map[string]any{"session": text(subID)}, Required: []string{"session"}, run: stopSub},
 	{Name: "retry_sub_session", Description: "Start a sub session that failed, ended empty or went wrong again, with a narrower task: name fewer places to look, or a smaller question. Never the same task again. The old one stops if it still works.",
-		Properties: map[string]any{"session": text(subID), "task": text("The narrower task, complete in itself")}, Required: []string{"session", "task"}, run: retrySub},
+		Properties: map[string]any{"session": text(subID), "task": text("The narrower task, complete in itself"),
+			"name": text("A name of three to six words for the narrower task")}, Required: []string{"session", "task", "name"}, run: retrySub},
 }
 
 func subsClosed(who Caller) error {
@@ -140,7 +142,7 @@ func task(raw string) (string, error) {
 }
 
 func openSub(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
-	var input struct{ Task string }
+	var input struct{ Task, Name string }
 	if err := decode(raw, &input); err != nil {
 		return "", err
 	}
@@ -151,7 +153,7 @@ func openSub(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (str
 	if err != nil {
 		return "", err
 	}
-	id, err := who.Subs.Open(ctx, task)
+	id, err := who.Subs.Open(ctx, task, input.Name)
 	if err != nil {
 		return "", err
 	}
@@ -268,7 +270,7 @@ func stopSub(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (str
 }
 
 func retrySub(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
-	var input struct{ Session, Task string }
+	var input struct{ Session, Task, Name string }
 	id, err := subInput(raw, who, &input, func() string { return input.Session })
 	if err != nil {
 		return "", err
@@ -277,7 +279,7 @@ func retrySub(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 	if err != nil {
 		return "", err
 	}
-	started, err := who.Subs.Retry(ctx, id, task)
+	started, err := who.Subs.Retry(ctx, id, task, input.Name)
 	if err != nil {
 		return "", err
 	}

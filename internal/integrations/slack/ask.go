@@ -162,8 +162,12 @@ func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, h
 		message["text"] = icon.Looking.Mark(answer.Text)
 	case answer.Failed:
 		message["text"] = answer.Text
+		switch {
+		// The results of several sub sessions come each under a heading, which is formatted as an answer's words are.
+		case answer.After:
+			message["blocks"], _ = answerWords(h.plug.Origin, answer.Text)
 		// Held, the messages wait in kam: the person runs them again or removes them.
-		if answer.Held && buttons {
+		case answer.Held && buttons:
 			message["blocks"] = []support.H{heldButtons(answer.Session, time.Now())}
 		}
 	default:
@@ -182,7 +186,7 @@ func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, h
 		if from.Replace && !answer.After {
 			message["replace_original"] = true
 		}
-		if blocks, ok := message["blocks"].([]support.H); ok && answer.Failed {
+		if blocks, ok := message["blocks"].([]support.H); ok && answer.Failed && !answer.After {
 			message["blocks"] = append([]support.H{pilotText(icon.Problem.Mark(answer.Text))}, blocks...)
 		}
 		return kept, ReplaceCard(ctx, kit.Client, back, message)

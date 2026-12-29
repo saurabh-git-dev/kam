@@ -355,7 +355,7 @@ func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent fu
 // testEndResult asks for two sub sessions in one message, at a place that shows only the end result: it gets one
 // message once both have ended, with what each found under its task and no word of sub sessions.
 func testEndResult(t *testing.T, s suggestionTest, script func(...string), ask func(string), posted func() assistant.Post, posts chan assistant.Post) {
-	two := []block{{"tool", "open_sub_session", `{"task":"Count the open bugs"}`}, {"tool", "open_sub_session", `{"task":"Count the late items"}`}}
+	two := []block{{"tool", "open_sub_session", `{"task":"Count the open bugs","name":"Open bugs"}`}, {"tool", "open_sub_session", `{"task":"Count the late items"}`}}
 	found := scripted("end_turn", block{"text", "Found.", ""})
 	script(scripted("tool_use", two...), found, found, found)
 	ask("count the bugs and the late items on your own")
@@ -363,7 +363,7 @@ func testEndResult(t *testing.T, s suggestionTest, script func(...string), ask f
 	if first.Answer.After {
 		first, second = second, first
 	}
-	want := "**Count the open bugs**\n\nFound.\n\n**Count the late items**\n\nFound."
+	want := "**Open bugs**\n\nFound.\n\n**Count the late items**\n\nFound."
 	if first.Answer.Text != "Found." || !second.Answer.After || second.Answer.Failed || second.Answer.Progress || second.Answer.Text != want ||
 		string(second.Origin) != `{"asked": "count the bugs and the late items on your own"}` {
 		t.Fatalf("two sub sessions should end in one message, where it was asked: %+v / %+v %s", first.Answer, second.Answer, second.Origin)
@@ -374,7 +374,7 @@ func testEndResult(t *testing.T, s suggestionTest, script func(...string), ask f
 	case <-time.After(time.Second):
 	}
 	if n := s.number(`SELECT count(*) FROM pilot_requests q JOIN pilot_sessions c ON c.id=q.session_id
-	 WHERE c.title IN ('Count the open bugs','Count the late items') AND q.delivered='{"together":true}'`); n != 2 {
+	 WHERE c.title IN ('Open bugs','Count the late items') AND q.delivered='{"together":true}'`); n != 2 {
 		t.Fatalf("%d results marked as posted", n)
 	}
 }

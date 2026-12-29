@@ -1,6 +1,7 @@
 package pilot
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -34,7 +35,7 @@ type subSessions struct {
 	origin json.RawMessage
 }
 
-func (x subSessions) Open(ctx context.Context, task string) (uuid.UUID, error) {
+func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, error) {
 	limits, err := x.s.Queries.SubSettings(ctx)
 	if err != nil {
 		return uuid.Nil, err
@@ -71,7 +72,7 @@ func (x subSessions) Open(ctx context.Context, task string) (uuid.UUID, error) {
 		if err != nil {
 			return err
 		}
-		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, ModelID: model, Effort: effort, Title: ChatTitle(task)}); err != nil {
+		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, ModelID: model, Effort: effort, Title: ChatTitle(cmp.Or(strings.TrimSpace(name), task))}); err != nil {
 			return err
 		}
 		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: child, Content: assistant.Said(task).Content, Text: task})
@@ -137,7 +138,7 @@ func (x subSessions) Stop(ctx context.Context, session uuid.UUID) error {
 	return err
 }
 
-func (x subSessions) Retry(ctx context.Context, session uuid.UUID, task string) (uuid.UUID, error) {
+func (x subSessions) Retry(ctx context.Context, session uuid.UUID, task, name string) (uuid.UUID, error) {
 	sub, err := x.find(ctx, session)
 	if err != nil {
 		return uuid.Nil, err
@@ -150,7 +151,7 @@ func (x subSessions) Retry(ctx context.Context, session uuid.UUID, task string) 
 			return uuid.Nil, err
 		}
 	}
-	return x.Open(ctx, task)
+	return x.Open(ctx, task, name)
 }
 
 // subFinished keeps a sub session's result in its parent and posts it where the person asked. One the person stopped
