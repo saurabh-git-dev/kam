@@ -122,18 +122,21 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
   the bot's replies and cards, sends notifications (as a channel on `notify.Channels`), thread posts and files in the background, and answers the web app's addresses about
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
-  - **`chat.Core`** is everything else the provider asks of core, with the person whose rights apply: who a person is
-    in kam and what they may do (the provider knows from its store whose Slack account a member is), the work items
-    and the validations of their fields, the thread posts core queues, files, the rules that read
-    a message (`internal/core/chat/intent`, no AI), and Pilot AI, which the bot asks only for what its rules cannot read, through
-    `assistant.Service` (`internal/contracts/assistant`), which `core/pilot` answers. `core/chat` answers it, built on the services of items, files and
-    Pilot, with the rights checked in SQL as for the web app. A method that takes the provider's `pgx.Tx` runs in the same
-    transaction as the provider's own writes.
+  - **`chat.Core`** is what the bot asks of core: the rules that read a message (`internal/core/chat/intent`, no AI),
+    and Pilot AI, which the bot asks only for what its rules cannot read, through `assistant.Service`
+    (`internal/contracts/assistant`), which `core/pilot` answers. `core/chat` answers it.
+  - **Host services** (`internal/contracts/host`) are everything else the provider asks of core, with the person whose
+    rights apply, each named in its `About().Uses`: `host.People`, who a person is in kam and what they may do (the
+    provider knows from its store whose Slack account a member is); `host.Items`, the work items as the person may read
+    them, the validations of their fields and the thread posts core queues; `host.Edits`, changing them and undoing
+    the person's own changes; `host.Files`; `host.Reminders`, the person's own; and `host.Brand`. `core/host` answers
+    them, built on the services of items, files and reminders, with the rights checked in SQL as for the web app. A
+    method that takes the provider's `pgx.Tx` runs in the same transaction as the provider's own writes.
   - **Hooks**: a `chat.Family` gives core what core starts: `FetchFile` in core's file work, `Connected` for the
     first steps of setup, and `Forget`, which removes a deleted person's accounts in core's transaction.
   - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
     middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; each handler asks
-    `chat.Core.ItemAccess` what the person may do with the item.
+    `host.Items.ItemAccess` what the person may do with the item.
 - **Pilot surfaces** (`assistant.Surfaces`, `internal/contracts/assistant`): a place where people talk with Pilot. Core's
   own are web chats, comments, summaries and reminders; Slack declares its own. A surface says what it can show and
   posts Pilot's answers; core keeps each session's place and each message's origin as the provider's own JSON and
@@ -147,10 +150,13 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   notices the person may still read, as `notify.Notice`; the channel words them itself and answers sent, later or
   failed for good, and keeps its own retries. Root turns each channel but the inbox on or off for everyone. Nothing in
   notifications calls AI (`TestLayout`).
-- **The cores of its points** are in `provider.Plug.Cores`: `App.Plug` (`internal/core/app`) hands a provider the core
-  of each point it names and nothing else, as each point's own type, from what its service answers (`App.Cores`, set
-  by `services.New`). The provider takes each out with `provider.CoreOf[chat.Core](p)` or
-  `provider.CoreOf[codehost.Core](p)`, which stops at once if the Plug hands none of that type.
+- **The cores of its points and its host services** are in `provider.Plug.Cores`: `App.Plug` (`internal/core/app`)
+  hands a provider the core of each point it names, as each point's own type, from what its service answers
+  (`App.Cores`), and each host service it names in `About().Uses`, alone, so that it cannot be taken for another
+  (`App.Hosts`), both set by `services.New`, and nothing else. The provider takes each out with
+  `provider.CoreOf[chat.Core](p)`, `provider.CoreOf[codehost.Core](p)` or `provider.CoreOf[host.Items](p)`, which
+  stops at once if the Plug hands none of that type. `TestProviderUsesNamedHosts` fails when a provider asks a host
+  service it does not name.
 
 `internal/core/services` builds every service once; the handlers and the background jobs take theirs from
 `services.Core`.

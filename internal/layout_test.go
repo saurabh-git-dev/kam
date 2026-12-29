@@ -5,10 +5,12 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,7 +18,9 @@ import (
 
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/importer"
+	"kam/internal/contracts/provider"
 	"kam/internal/integrations/all"
 	"kam/internal/platform/product"
 )
@@ -350,6 +354,64 @@ func TestProviderContracts(t *testing.T) {
 				t.Errorf("%s has no contract_test.go that runs contract.Run(t, New()) from test/contracts/provider", dir)
 			}
 		}
+	}
+}
+
+// hostServices are the host services of contracts/host, by the name of their type and the name a provider uses.
+var hostServices = map[string]string{"People": host.UsesPeople, "Items": host.UsesItems, "Edits": host.UsesEdits,
+	"Files": host.UsesFiles, "Reminders": host.UsesReminders, "Brand": host.UsesBrand}
+
+// TestProviderUsesNamedHosts keeps a provider to the host services it names in About().Uses. Its Plug hands it only
+// those, so code that asks for another would stop only when it runs.
+func TestProviderUsesNamedHosts(t *testing.T) {
+	all.MustRegister()
+	uses := map[string][]string{}
+	for _, p := range provider.Registered() {
+		owner := strings.TrimPrefix(reflect.TypeOf(p).PkgPath(), "kam/internal/")
+		for _, name := range p.About().Uses {
+			if !slices.Contains(slices.Collect(maps.Values(hostServices)), name) {
+				t.Errorf("%s uses %q, which is no host service", owner, name)
+			}
+			uses[owner] = append(uses[owner], name)
+		}
+	}
+	err := walkGo(func(name, file string) error {
+		owner, _, _, ok := providerOf(path.Dir(name))
+		if !ok || strings.HasSuffix(name, "_test.go") {
+			return nil
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		local := ""
+		for _, one := range parsed.Imports {
+			if used, _ := strconv.Unquote(one.Path.Value); used == "kam/internal/contracts/host" {
+				local = "host"
+				if one.Name != nil {
+					local = one.Name.Name
+				}
+			}
+		}
+		if local == "" {
+			return nil
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			if id, ok := sel.X.(*ast.Ident); ok && id.Name == local {
+				if service, known := hostServices[sel.Sel.Name]; known && !slices.Contains(uses[owner], service) {
+					t.Errorf("%s: asks host.%s, which %s does not name in About().Uses", name, sel.Sel.Name, owner)
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

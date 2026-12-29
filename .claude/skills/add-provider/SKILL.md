@@ -22,8 +22,8 @@ Code that talks to the vendor and knows nothing of kam goes in
    only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
    that host's kind in `Accounts`. Notification channels are the point
    `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). A chat provider answers all that its
-   service sends, its bot's messages included, and asks `chat.Core` for the rest: the rules that read a message,
-   Pilot AI as a service, and the work items, never an area of `internal/core`.
+   service sends, its bot's messages included, and asks `chat.Core` for the rules that read a message and Pilot AI
+   as a service, and the host services it names for the work items, never an area of `internal/core`.
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
    tables), `About()` (its name and points, such as `Points: []string{codehost.Families.Name}`) and `Register(*provider.Plug)`,
    which gives each of its points its implementation: `codehost.Implement(kind, Family)` or
@@ -52,10 +52,14 @@ Code that talks to the vendor and knows nothing of kam goes in
 A provider with addresses, webhooks or jobs of its own gets them through what each kam hands it in `provider.Plug`, as
 GitHub's code host does in `internal/integrations/github` and Slack in `internal/integrations/slack`:
 
-- **Core:** `Plug.Cores` are what its points ask of core, one for each of its points that has one. Take each out
-  once, in the provider's `Bind`, with `provider.CoreOf[chat.Core](p)` or `provider.CoreOf[codehost.Core](p)`: it is
+- **Core:** `Plug.Cores` are what its points ask of core, one for each of its points that has one, and the host
+  services of `internal/contracts/host` it names in `About().Uses`, whatever its points: `host.People`, `host.Items`
+  (read and choose), `host.Edits` (change and undo), `host.Files`, `host.Reminders` and `host.Brand`. Name only those
+  it asks (`TestProviderUsesNamedHosts`). Take each out once, in the provider's `Bind`, with
+  `provider.CoreOf[chat.Core](p)`, `provider.CoreOf[codehost.Core](p)` or `provider.CoreOf[host.Items](p)`: it is
   typed, and stops at once if the Plug hands none of that type. `core/app` builds the Plug (`App.Plug`); the point's
-  area in `internal/core` (`core/chat`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`.
+  area in `internal/core` (`core/chat`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`,
+  and `core/host` the host services, listed in `App.Hosts`.
 - **Addresses:** `provider.Addressed`, mounted once however many points the provider has, in the area of the first
   of them with controllers in core, else under its own kind. `Hooks` adds webhooks below `/api/webhooks`, signed; `Routes` adds a person's own
   account below `/integrations/<kind>/account` and the settings below `/integrations/<kind>`, for who may manage
@@ -79,13 +83,14 @@ in kam:
   events, buttons and forms, each a signed hook), the bot's replies and cards there, and the sending of what core queues
   for it (notifications, thread posts, files), each a job of its own or a hook core runs. Its store knows whose account
   a member of the service is.
-- **Everything else through `chat.Core`**, with the person of kam: whether they are active and what they may do, the
-  work items (find, create, change, comment, move), the thread posts to send and finishing them,
-  storing files, the rules that read a message (`internal/core/chat/intent`, no AI), and Pilot AI when the rules cannot read one. Never an area of `internal/core`
+- **Everything else through core**, with the person of kam: through the host services, whether they are active and
+  what they may do, the work items (find, create, change, comment, move), the thread posts to send, storing files,
+  their reminders and the icon of this kam; through `chat.Core`, the rules that read a message
+  (`internal/core/chat/intent`, no AI) and Pilot AI when the rules cannot read one. Never an area of `internal/core`
   or the database.
 - **Hooks** on its `chat.Family`, for what core starts: `FetchFile` (core's file work), `Connected` (the first steps of
   setup) and `Forget` (a deleted person's accounts, in core's transaction).
-- **Item routes** in `ItemRoutes`, such as Slack's tracked threads of an item. `chat.Core.ItemAccess` says whether the
+- **Item routes** in `ItemRoutes`, such as Slack's tracked threads of an item. `host.Items.ItemAccess` says whether the
   person may read or edit the item.
 
 ## A notification channel
