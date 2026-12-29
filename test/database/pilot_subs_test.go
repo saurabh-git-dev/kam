@@ -82,9 +82,9 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	// The page shows the sub session as itself: the step that started it names it, its result is tied to it, and
 	// its own page says what it was told, how it stands and which session opened it. Nobody else reads any of it.
 	sub := one(t, s, "SELECT id::text FROM pilot_sessions WHERE parent_id=$1", parent)
-	s.check(s.call("member", "GET", "/ai/chats/"+parent.String(), "", 200), true, `"text":"Started a sub session","sub":"`+sub+`"`, `"parts":[{"text":"Done."}]`, `"sub":"`+sub+`"}`, `"state":"done"`)
+	s.check(s.call("member", "GET", "/ai/chats/"+parent.String(), "", 200), true, `"text":"Started a sub session","sub":"`+sub+`"`, `"parts":[{"text":"Done."}]`, `"sub":"`+sub+`"}`, `"state":"done"`, `"elsewhere":true`)
 	s.check(s.call("member", "GET", "/ai/chats/"+parent.String()+"/subs", "", 200), true, `"id":"`+sub+`","title":"Go through every open item of TST","kind":"sub","state":"done","failure":""`, `"resultStart":"Done."`)
-	s.check(s.call("member", "GET", "/ai/chats/"+sub, "", 200), true, `"parent":{"id":"`+parent.String()+`"`, `"task":"Go through every open item of TST"`, `"kind":"sub","state":"done"`)
+	s.check(s.call("member", "GET", "/ai/chats/"+sub, "", 200), true, `"parent":{"id":"`+parent.String()+`"`, `"task":"Go through every open item of TST"`, `"kind":"sub","state":"done"`, `"elsewhere":false`)
 	s.check(s.call("member", "GET", "/ai/chats?sessions=true&place=subplace", "", 200), true, sub, `"state":"done"`, `"kind":"sub"`)
 	s.check(s.call("member", "GET", "/ai/chats?sessions=true&place=slack", "", 200), false, sub)
 	s.check(s.call("member", "GET", "/ai/chats?sessions=true&attention=true", "", 200), false, sub)

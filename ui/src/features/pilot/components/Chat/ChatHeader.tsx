@@ -9,11 +9,13 @@ import {
 import {
     Archive,
     ArchiveRestore,
+    ChevronLeft,
     MessageSquare,
     MoreHorizontal,
     Pencil,
     Trash2,
 } from "@kam/ui/icons"
+import { AppLink } from "../../../../shared/components/AppLink"
 import { confirm } from "../../../../shared/lib/confirm"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import { TipButton } from "../../TipButton"
@@ -27,6 +29,16 @@ export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () =
             <TipButton label="Show chats" className="md:hidden" onClick={showList}>
                 <MessageSquare />
             </TipButton>
+            {id && data?.parent && (
+                <AppLink
+                    href={"/pilot?chat=" + data.parent.id}
+                    className="flex max-w-[40%] shrink-0 items-center gap-0.5 text-sm text-muted hover:text-foreground"
+                    aria-label={"Back to " + chatTitle(data.parent.title)}
+                >
+                    <ChevronLeft size={15} aria-hidden />
+                    <span className="truncate">{chatTitle(data.parent.title)}</span>
+                </AppLink>
+            )}
             <h2 className="truncate text-sm font-semibold">
                 {id ? (data ? chatTitle(data.title) : "") : "New chat"}
             </h2>
