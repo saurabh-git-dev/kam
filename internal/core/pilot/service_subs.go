@@ -160,10 +160,7 @@ func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessi
 		log.Printf("The parent of a sub session could not be read: %v", err)
 		return
 	}
-	text := fmt.Sprintf("The sub session “%s” finished:\n\n%s", session.Title, answer.Text)
-	if answer.Failed {
-		text = fmt.Sprintf("The sub session “%s” stopped without a result: %s", session.Title, answer.Text)
-	}
+	text := assistant.SubResult(session.Title, answer.Text, answer.Failed)
 	until, err := s.Queries.LastMessage(ctx, session.ID)
 	if err == nil {
 		err = s.Queries.AddSubResult(ctx, queries.AddSubResultParams{SessionID: parent.ID, Content: assistant.Said(text).Content, Text: text, Refers: session.ID, Until: until})

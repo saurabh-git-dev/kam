@@ -398,7 +398,31 @@ func Describe(call Call, result *Result) Step {
 	case "forget_memory":
 		step.Text = "Forgot a memory"
 	case "open_sub_session":
-		step.Text = "Started a sub session"
+		step.Text, step.Sub = "Started a sub session", startedSub(result)
+	case "retry_sub_session":
+		step.Text, step.Session, step.Sub = "Started a sub session again with a narrower task", short(input.Session), startedSub(result)
+	case "list_sub_sessions":
+		step.Text = "Looked at your sub sessions"
+	case "read_sub_session":
+		step.Text, step.Session = "Read a sub session", short(input.Session)
+	case "collect":
+		step.Text = "Sent collectors"
+		if result != nil && !result.Failed {
+			for _, found := range collectorID.FindAllStringSubmatch(result.Text, MaxCollectors) {
+				step.Subs = append(step.Subs, found[1])
+			}
+		}
+	case "ask_advisor":
+		var asked struct{ Question string }
+		_ = json.Unmarshal(call.Input, &asked)
+		step.Text, step.Advice = "Asked the advisor", &inference.Advice{Question: asked.Question}
+		if result != nil && !result.Failed {
+			step.Advice.Answer = strings.TrimPrefix(result.Text, adviceTitle)
+		}
+	case "save_note":
+		step.Text = "Kept a note"
+	case "list_notes":
+		step.Text = "Read its notes"
 	case "check_sub_session":
 		step.Text, step.Session = "Checked a sub session", short(input.Session)
 	case "tell_sub_session":
@@ -517,6 +541,16 @@ func Describe(call Call, result *Result) Step {
 	return step
 }
 
+// startedSub is the sub session that a tool's result says it started.
+func startedSub(result *Result) string {
+	if result == nil || result.Failed {
+		return ""
+	}
+	return startedID.FindString(result.Text)
+}
+
+var startedID = regexp.MustCompile(`[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}`)
+
 type Entry struct {
 	// A summary stands for the messages before it, which the model no longer reads.
 	Role   string     `json:"role" enum:"user,assistant,summary"`
@@ -531,6 +565,8 @@ type Entry struct {
 	Waiting bool `json:"waiting,omitempty"`
 	// Used is what the request that wrote an answer used, all its calls together.
 	Used *Used `json:"used,omitempty"`
+	// Sub is the sub session whose result this answer is.
+	Sub string `json:"sub,omitempty"`
 }
 
 type Used struct {

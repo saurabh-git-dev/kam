@@ -22,6 +22,9 @@ const AdvisorSystem = "You advise Pilot, the assistant of a team's work tracker,
 	"missing or uncertain, and what Pilot should check before it acts. Be brief and concrete; cite the findings by " +
 	"their keys or files."
 
+// adviceTitle comes before the advisor's answer in the tool's result.
+const adviceTitle = "The advisor's answer:\n\n"
+
 // adviceLimit is how long a question or the findings given to the advisor may be, in characters.
 const adviceLimit = 60_000
 
@@ -48,7 +51,7 @@ func adviseTool(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (
 	if err != nil {
 		return "", err
 	}
-	return "The advisor's answer:\n\n" + advice, nil
+	return adviceTitle + advice, nil
 }
 
 // AdvicePrompt is what the advisor reads.

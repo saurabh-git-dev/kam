@@ -238,10 +238,22 @@ ORDER BY c.used_at DESC,c.id LIMIT 1;
 -- A sub session is listed with the session that opened it, whichever list that is in.
 -- Unread is an answer since the chat was last opened. One that was stopped or failed is none, and an archived chat,
 -- such as a summary, was read where it was asked for.
+-- State is how each stands, as SessionFacts says it. Place narrows the list to the sessions of one surface, and
+-- attention to those that ended badly, or have a sub session that did, with their sub sessions.
+WITH st AS NOT MATERIALIZED (SELECT s.id,s.parent_id,
+ (CASE WHEN coalesce(s.working_until>now(),false) OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting') THEN 'working'
+  ELSE coalesce((SELECT CASE e.ending WHEN 'empty' THEN 'empty' WHEN 'stopped' THEN 'stopped' WHEN 'failed' THEN 'failed' WHEN 'declined' THEN 'failed'
+     WHEN 'limit' THEN CASE WHEN s.parent_id IS NULL THEN 'failed' ELSE 'timed_out' END END
+    FROM pilot_messages e WHERE e.session_id=s.id AND e.role='assistant' ORDER BY e.id DESC LIMIT 1),
+   (SELECT CASE q.status WHEN 'running' THEN 'interrupted' ELSE q.status END FROM pilot_requests q
+    WHERE q.session_id=s.id AND q.kind='answer' ORDER BY q.id DESC LIMIT 1),'done') END)::text AS state
+ FROM pilot_sessions s WHERE s.person_id=sqlc.arg(actor)::uuid)
 SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,c.surface,c.parent_id,
  coalesce(c.working_until>now(),false)::boolean AS working,
- (c.archived_at IS NULL AND coalesce(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at,false))::boolean AS unread
-FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
+ (c.archived_at IS NULL AND coalesce(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at,false))::boolean AS unread,
+ st.state,EXISTS(SELECT 1 FROM pilot_requests q WHERE q.session_id=c.id AND q.model_list='collector')::boolean AS collector,
+ (SELECT o.origin FROM pilot_messages o WHERE o.session_id=root.id AND o.origin IS NOT NULL ORDER BY o.id LIMIT 1) AS origin
+FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id JOIN st ON st.id=c.id
 LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.session_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
 LEFT JOIN pilot_sessions up ON up.id=c.parent_id
 JOIN pilot_sessions root ON root.id=coalesce(up.id,c.id)
@@ -249,6 +261,9 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM
  AND (CASE WHEN sqlc.arg(sessions)::boolean THEN NOT (root.surface=ANY(sqlc.arg(web)::text[]) OR root.surface='summary' AND root.archived_at IS NULL)
   ELSE (root.surface=ANY(sqlc.arg(web)::text[]) OR root.surface='summary' AND root.archived_at IS NULL) AND (root.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean END)
  AND (sqlc.arg(search)::text='' OR strpos(lower(c.title),lower(sqlc.arg(search)::text))>0)
+ AND (sqlc.arg(place)::text='' OR root.surface=sqlc.arg(place)::text)
+ AND (NOT sqlc.arg(attention)::boolean OR EXISTS(SELECT 1 FROM st x WHERE (x.id=root.id OR x.parent_id=root.id)
+  AND x.state IN ('failed','empty','interrupted','timed_out')))
  AND (sqlc.narg(page_id)::uuid IS NULL OR c.page_id=sqlc.narg(page_id)::uuid)
  AND (sqlc.narg(used_before)::timestamptz IS NULL OR c.used_at<sqlc.narg(used_before)::timestamptz
   OR c.used_at=sqlc.narg(used_before)::timestamptz AND c.id>sqlc.narg(after_id)::uuid)
@@ -264,15 +279,16 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM
 
 -- name: AIChatFilters :one
 -- Whether any of the person's web chats is archived, and whether they have sessions in other places, which their
--- chat list can show instead.
+-- chat list can show instead, with the surfaces of those.
 SELECT coalesce(bool_or(c.archived_at IS NOT NULL AND c.surface=ANY(sqlc.arg(web)::text[])),false)::boolean AS archived,
- coalesce(bool_or(coalesce(up.surface,c.surface)<>ALL(sqlc.arg(web)::text[])),false)::boolean AS sessions
+ coalesce(bool_or(coalesce(up.surface,c.surface)<>ALL(sqlc.arg(web)::text[])),false)::boolean AS sessions,
+ coalesce(array_agg(DISTINCT coalesce(up.surface,c.surface)) FILTER (WHERE coalesce(up.surface,c.surface)<>ALL(sqlc.arg(web)::text[])),'{}')::text[] AS places
 FROM pilot_sessions c LEFT JOIN pilot_sessions up ON up.id=c.parent_id WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id));
 
 -- name: AIChat :one
 -- A chat belongs to one person. Nobody else can open it, admins included.
 -- It is locked when the person can no longer read a project whose content is in it.
-SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.surface,c.research,c.model_id,c.effort,c.context_tokens,c.context_estimated,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
+SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.surface,c.research,c.parent_id,coalesce((SELECT up.title FROM pilot_sessions up WHERE up.id=c.parent_id),'')::text AS parent_title,c.model_id,c.effort,c.context_tokens,c.context_estimated,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
  c.web,EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))::boolean AS locked,
  -- A sub session of the chat still answers, or is about to: its result comes into the chat when it ends.
@@ -297,7 +313,9 @@ WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
 DELETE FROM pilot_sessions WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
 -- name: AIMessages :many
-SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,m.state,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note
+-- Sub is the sub session whose result a reference message keeps.
+SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,m.state,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note,
+ coalesce((SELECT s.id::text FROM pilot_sessions s WHERE s.id=m.refers_session_id AND s.parent_id=m.session_id),'')::text AS sub
 FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id LEFT JOIN pilot_ratings r ON r.message_id=m.id
 WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND m.role<>'note'
 -- A summary comes right after the last message it stands for, also when it was written later, during an answer.
@@ -938,3 +956,43 @@ SELECT coalesce(a.answer_lookups,15)::integer AS answer_lookups,coalesce(a.sub_s
  coalesce(a.answer_tokens,4000000)::bigint AS answer_tokens,coalesce(a.answer_minutes,10)::integer AS answer_minutes,
  coalesce(a.sub_session_minutes,30)::integer AS sub_session_minutes
 FROM instance_settings i LEFT JOIN pilot_settings a ON true;
+
+-- name: SessionFacts :many
+-- How the person's sessions with the ids given stand, or the sub sessions of one, oldest first, and what each used.
+-- State is working while an answer runs or a message waits; else how its last answer ended: done, empty (it wrote
+-- nothing), failed, stopped, timed_out (a sub session whose minutes ran out) or interrupted (its app stopped). A
+-- collector is a sub session that asked the collector list. Working is what its answer wrote last, while it runs.
+SELECT s.id,s.title,s.surface,s.used_at,coalesce(last.created_at,s.created_at)::timestamptz AS started_at,last.ended_at,
+ (CASE WHEN coalesce(s.working_until>now(),false) OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting') THEN 'working'
+  ELSE coalesce((SELECT CASE e.ending WHEN 'empty' THEN 'empty' WHEN 'stopped' THEN 'stopped' WHEN 'failed' THEN 'failed' WHEN 'declined' THEN 'failed'
+     WHEN 'limit' THEN CASE WHEN s.parent_id IS NULL THEN 'failed' ELSE 'timed_out' END END
+    FROM pilot_messages e WHERE e.session_id=s.id AND e.role='assistant' ORDER BY e.id DESC LIMIT 1),
+   (SELECT CASE q.status WHEN 'running' THEN 'interrupted' ELSE q.status END FROM pilot_requests q
+    WHERE q.session_id=s.id AND q.kind='answer' ORDER BY q.id DESC LIMIT 1),'done') END)::text AS state,
+ EXISTS(SELECT 1 FROM pilot_requests q WHERE q.session_id=s.id AND q.model_list='collector')::boolean AS collector,
+ coalesce(last.model_list,'')::text AS role,coalesce(last.failure,'')::text AS failure,
+ used.tokens,used.cost,coalesce(used.model,'')::text AS model,
+ coalesce((SELECT m.text FROM pilot_messages m WHERE m.session_id=s.id AND m.role='user' AND m.text<>'' ORDER BY m.id LIMIT 1),'')::text AS task,
+ left(coalesce((SELECT m.text FROM pilot_messages m WHERE m.session_id=s.id AND m.role='assistant' AND m.text<>'' ORDER BY m.id DESC LIMIT 1),''),300)::text AS answer,
+ (SELECT count(*) FROM pilot_messages m WHERE m.session_id=s.id AND m.role='note')::integer AS notes,
+ (SELECT m.origin FROM pilot_messages m WHERE m.session_id=s.id AND m.origin IS NOT NULL ORDER BY m.id LIMIT 1) AS origin,
+ (CASE WHEN s.working_until>now() THEN (SELECT m.content FROM pilot_messages m WHERE m.session_id=s.id AND m.role='assistant' ORDER BY m.id DESC LIMIT 1) END)::json AS working
+FROM pilot_sessions s
+LEFT JOIN LATERAL (SELECT q.model_list,q.failure,q.created_at,q.ended_at FROM pilot_requests q
+ WHERE q.session_id=s.id AND q.kind='answer' ORDER BY q.id DESC LIMIT 1) last ON true
+LEFT JOIN LATERAL (SELECT coalesce(sum(u.input_tokens+u.output_tokens),0)::bigint AS tokens,coalesce(sum(u.cost),0)::double precision AS cost,
+  (array_agg(u.model ORDER BY u.id DESC))[1]::text AS model
+ FROM pilot_requests q JOIN pilot_request_calls c ON c.request_id=q.id JOIN ai_usage u ON u.id=c.usage_id WHERE q.session_id=s.id) used ON true
+WHERE s.person_id=sqlc.arg(actor)::uuid AND (s.id=ANY(sqlc.arg(ids)::uuid[]) OR s.parent_id=sqlc.narg(parent)::uuid)
+ORDER BY s.created_at,s.id;
+
+-- name: ReopenInterrupted :one
+-- Run again: the messages that the last answer of the person's session took wait once more, when its app stopped
+-- while it ran. What it had written goes. It says how many wait again.
+WITH newest AS (SELECT q.id,q.status FROM pilot_requests q JOIN pilot_sessions c ON c.id=q.session_id
+  WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND q.kind='answer' ORDER BY q.id DESC LIMIT 1),
+reopened AS (UPDATE pilot_messages m SET state='waiting' FROM newest
+ WHERE newest.status='interrupted' AND m.request_id=newest.id AND m.role='user' AND m.text<>'' RETURNING m.id,m.session_id),
+dropped AS (DELETE FROM pilot_messages d USING (SELECT session_id,min(id) AS first FROM reopened GROUP BY session_id) r
+ WHERE d.session_id=r.session_id AND d.id>r.first AND d.state='' AND d.id NOT IN (SELECT id FROM reopened) RETURNING d.id)
+SELECT count(*)::bigint FROM reopened;

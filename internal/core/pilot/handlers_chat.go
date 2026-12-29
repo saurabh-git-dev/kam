@@ -43,7 +43,7 @@ func (s Handlers) ListChats(c *gin.Context) {
 		return
 	}
 	rows, err := s.Queries.AIChats(c.Request.Context(), queries.AIChatsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after,
-		Archived: c.Query("archived") == "true", Sessions: c.Query("sessions") == "true", Web: WebChats})
+		Archived: c.Query("archived") == "true", Sessions: c.Query("sessions") == "true", Web: WebChats, Place: c.Query("place"), Attention: c.Query("attention") == "true"})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -54,15 +54,35 @@ func (s Handlers) ListChats(c *gin.Context) {
 	}
 	listed := make([]ChatRow, len(rows))
 	for i, row := range rows {
-		listed[i] = ChatRow{AIChatsRow: row, Place: placeLabel(row.Surface)}
+		listed[i] = ChatRow{ID: row.ID, Title: row.Title, UsedAt: row.UsedAt.Time, Archived: row.Archived, Surface: row.Surface, Working: row.Working,
+			Unread: row.Unread, State: row.State, Kind: "session", Place: placeLabel(row.Surface)}
+		listed[i].PlaceName, _ = placeOf(row.Surface, row.Origin)
+		if row.ParentID.Valid {
+			parent := uuid.UUID(row.ParentID.Bytes)
+			listed[i].ParentID, listed[i].Kind = &parent, "sub"
+		}
+		if row.Collector {
+			listed[i].Kind = "collector"
+		}
 	}
 	base.List(c, listed, next)
 }
 
-// ChatRow is a chat or session in the person's list, with the name of the place it is in.
+// ChatRow is a chat or session in the person's list, with the name of the place it is in and how it stands.
 type ChatRow struct {
-	queries.AIChatsRow
-	Place string `json:"place"`
+	ID       uuid.UUID  `json:"id"`
+	Title    string     `json:"title"`
+	UsedAt   time.Time  `json:"usedAt"`
+	Archived bool       `json:"archived"`
+	Surface  string     `json:"surface"`
+	ParentID *uuid.UUID `json:"parentId" nullable:"true"`
+	Working  bool       `json:"working"`
+	Unread   bool       `json:"unread"`
+	State    string     `json:"state" enum:"working,done,empty,failed,stopped,timed_out,interrupted"`
+	Kind     string     `json:"kind" enum:"session,sub,collector"`
+	Place    string     `json:"place"`
+	// PlaceName says where in the place it was asked, in the place's own words. Empty where the place can't say.
+	PlaceName string `json:"placeName"`
 }
 
 // ChatFilters says what the person's chat list can show besides the chats in use: Archived and Pilot Sessions.
@@ -72,7 +92,11 @@ func (s Handlers) ChatFilters(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, ChatFiltersAnswer{Archived: filters.Archived, Sessions: filters.Sessions})
+	answer := ChatFiltersAnswer{Archived: filters.Archived, Sessions: filters.Sessions, Places: []ChatPlace{}}
+	for _, kind := range filters.Places {
+		answer.Places = append(answer.Places, ChatPlace{Kind: kind, Label: placeLabel(kind)})
+	}
+	c.JSON(200, answer)
 }
 
 // ChatNews says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
@@ -228,6 +252,9 @@ func (s Handlers) ShowChat(c *gin.Context) {
 				continue
 			}
 			row := rows[entries[i].Last]
+			if row.Sub != "" {
+				entries[i].Sub, entries[i].Parts = row.Sub, []assistant.Piece{{Text: assistant.ResultOf(entries[i].Parts[0].Text)}}
+			}
 			if entries[i].ID = row.ID; row.Good != nil {
 				entries[i].Rating = &assistant.Rating{Good: *row.Good, Reason: row.Reason, Note: row.Note}
 			}
@@ -252,9 +279,33 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			scope = append(scope, p.Key)
 		}
 	}
-	c.JSON(200, ShowChatAnswer{ID: chat.ID, Title: chat.Title, Place: placeLabel(chat.Surface), Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working, SubWorking: chat.SubWorking,
+	answer := ShowChatAnswer{ID: chat.ID, Title: chat.Title, Place: placeLabel(chat.Surface), Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working, SubWorking: chat.SubWorking,
 		Category: chat.Surface, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
-		ContextEstimated: estimated})
+		ContextEstimated: estimated, Notes: []string{}}
+	facts, err := s.Queries.SessionFacts(ctx, queries.SessionFactsParams{Actor: person.ID, Ids: []uuid.UUID{chat.ID}})
+	if err != nil || len(facts) != 1 {
+		base.ItemError(c, cmp.Or(err, pgx.ErrNoRows))
+		return
+	}
+	answer.About = factsOf(facts[0], chat.ParentID.Valid)
+	// A locked chat shows nothing of what it read.
+	if chat.Locked {
+		answer.About.ResultStart, answer.About.LastStep, answer.About.Failure = "", "", ""
+	}
+	answer.PlaceName, answer.PlaceLink = placeOf(chat.Surface, facts[0].Origin)
+	if chat.ParentID.Valid {
+		answer.Parent = &ChatParent{ID: chat.ParentID.Bytes, Title: chat.ParentTitle}
+		if !chat.Locked {
+			answer.Task = facts[0].Task
+		}
+	}
+	if !chat.Locked && facts[0].Notes > 0 {
+		if answer.Notes, err = s.Queries.SessionNotes(ctx, chat.ID); err != nil {
+			base.ItemError(c, err)
+			return
+		}
+	}
+	c.JSON(200, answer)
 }
 
 func modelOf(id pgtype.UUID) *uuid.UUID {
@@ -762,12 +813,30 @@ type ListChatsQuery struct {
 	Archived bool `json:"archived,omitempty"`
 	// Sessions lists the sessions of every other place instead of the web chats, archived or not.
 	Sessions bool `json:"sessions,omitempty"`
+	// Place narrows the list to the sessions of one surface, by its kind.
+	Place string `json:"place,omitempty"`
+	// Attention lists only what ended badly, or has a sub session that did: failed, without an answer, out of time or
+	// interrupted.
+	Attention bool `json:"attention,omitempty"`
 }
 
 type ChatFiltersAnswer struct {
 	Archived bool `json:"archived"`
 	// Sessions says the person has sessions in places other than Pilot Chat, which Pilot Sessions lists.
 	Sessions bool `json:"sessions"`
+	// Places are the surfaces those sessions are in.
+	Places []ChatPlace `json:"places"`
+}
+
+type ChatPlace struct {
+	Kind  string `json:"kind"`
+	Label string `json:"label"`
+}
+
+// ChatParent is the session that opened a sub session.
+type ChatParent struct {
+	ID    uuid.UUID `json:"id"`
+	Title string    `json:"title"`
 }
 
 type ChatNewsAnswer struct {
@@ -879,4 +948,15 @@ type ShowChatAnswer struct {
 	// ContextTokens is how much of the model's window the chat fills; estimated before an answer counted it.
 	ContextTokens    int32 `json:"contextTokens"`
 	ContextEstimated bool  `json:"contextEstimated"`
+	// About is how the session stands and what its last answer used.
+	About SessionFacts `json:"about"`
+	// PlaceName says where in its place it was asked, in the place's own words, and PlaceLink leads there. Both are
+	// empty where the place can't say.
+	PlaceName string `json:"placeName"`
+	PlaceLink string `json:"placeLink"`
+	// Parent is the session that opened it, and Task what it was told to do, when it is a sub session.
+	Parent *ChatParent `json:"parent" nullable:"true"`
+	Task   string      `json:"task"`
+	// Notes are the working notes it kept, oldest first.
+	Notes []string `json:"notes"`
 }

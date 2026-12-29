@@ -45,7 +45,6 @@ func present(registry *spec.Registry) {
 	registry.Present(settingsq.InstanceHistoryRow{}, "at")
 	registry.Present(backupsq.PausedSignInRow{}, "pausedAt")
 	registry.Present(settingsq.BackgroundWork{}, "ranAt")
-	registry.Present(pilotq.AIChatsRow{}, "usedAt")
 	registry.Present(pilot.ItemSummaryAnswer{}, "createdAt")
 	registry.Present(pilotq.AIRequestsByDayRow{}, "day")
 	registry.Present(pilotq.RatingNotesRow{}, "createdAt")

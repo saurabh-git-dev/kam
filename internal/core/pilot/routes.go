@@ -19,6 +19,8 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.POST("/ai/chats/:chat/remove", s.RemoveChat).Returns(204, nil).Problems(404)
 	scoped.POST("/ai/chats/:chat/compact", middleware.Need("ai.use"), s.CompactChat).Returns(204, nil).Problems(404, 409, 422, 429, 502)
 	scoped.POST("/ai/chats/:chat/stop", s.StopAnswer).Returns(204, nil).Problems(404)
+	scoped.GET("/ai/chats/:chat/subs", s.ListSubSessions).Returns(200, base.Page[SessionFacts]{}).Problems(404)
+	scoped.POST("/ai/chats/:chat/again", middleware.Need("ai.use"), s.RunSubAgain).Returns(204, nil).Problems(404, 409)
 	scoped.GET("/ai/repositories", middleware.Need("ai.use"), s.Repositories).Query(RepositoriesQuery{}).Returns(200, RepositoriesAnswer{}).Problems(409, 502)
 	scoped.POST("/ai/chats/:chat/messages", middleware.Need("ai.use"), s.AskChat).Reads(AskChatInput{}).Streams(200, "application/x-ndjson", ChatQuiet{}, ChatThinking{}, ChatThought{}, ChatText{}, ChatStep{}, ChatEnd{}).Problems(400, 404, 409, 422, 429, 502)
 	scoped.POST("/ai/chats/:chat/waiting", middleware.Need("ai.use"), s.WaitChat).Reads(WaitChatInput{}).Returns(204, nil).Problems(400, 404, 409, 429)

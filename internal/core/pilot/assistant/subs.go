@@ -25,6 +25,29 @@ type SubSessions interface {
 	Retry(ctx context.Context, session uuid.UUID, task string) (uuid.UUID, error)
 }
 
+// SubResult is what a session keeps of a sub session's end, for its next answers: which one it was, and what it
+// found or why it has no result. ResultOf is that without the line that names the sub session.
+func SubResult(title, text string, failed bool) string {
+	if failed {
+		return "The sub session “" + title + "”" + subStopped + text
+	}
+	return "The sub session “" + title + "”" + subFinished + text
+}
+
+func ResultOf(kept string) string {
+	for _, said := range []string{subFinished, subStopped} {
+		if _, result, found := strings.Cut(kept, "”"+said); found {
+			return result
+		}
+	}
+	return kept
+}
+
+const (
+	subFinished = " finished:\n\n"
+	subStopped  = " stopped without a result: "
+)
+
 // Refuse is a reason for the model why a tool did nothing, such as a limit, so that it can tell the person.
 func Refuse(text string) error { return inputError(text) }
 

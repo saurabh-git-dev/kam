@@ -117,6 +117,17 @@ type Step struct {
 	Web bool `json:"web,omitempty"`
 	// Choices are the answers Pilot offered the person to its question, which the surface shows as buttons.
 	Choices []string `json:"choices,omitempty"`
+	// Sub is the sub session the step started, and Subs are the collectors it sent, by their session IDs.
+	Sub  string   `json:"sub,omitempty"`
+	Subs []string `json:"subs,omitempty"`
+	// Advice is what the step asked the advisor and what it answered.
+	Advice *Advice `json:"advice,omitempty"`
+}
+
+// Advice is one question to the advisor with its answer, which is empty until it has answered.
+type Advice struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
 }
 
 // The tools with which a model reads the web on its side, and the limits for one call. A page takes about this many

@@ -266,8 +266,8 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		// A sub session's result goes where the person asked: not in a comment, nor in a run while they are away.
 		if !a.Sub && !who.Shared && !who.Scheduled && a.Audience == "" {
 			who.Subs = subSessions{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, reach: who.Reach.Surfaces()}
-			who.Collect = collectors{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, sent: &a.briefs, request: a.Asking.Request()}
 		}
+		sends := who.Subs != nil
 		// A collector gathers facts; judging them is for the answer that sent it.
 		if !a.Collector {
 			who.Advise = advisor{s: a.Service, who: a.Who, chat: a.Chat, request: a.Asking.Request()}
@@ -290,6 +290,16 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 				who.Do = func(ctx context.Context, suggestions []assistant.Suggestion) ([]string, string, error) {
 					return a.act(ctx, call.ID, suggestions)
 				}
+			}
+			if sends {
+				who.Collect = collectors{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, sent: &a.briefs, request: a.Asking.Request(),
+					started: func(sessions []uuid.UUID) {
+						step := assistant.Describe(call, nil)
+						for _, session := range sessions {
+							step.Subs = append(step.Subs, session.String())
+						}
+						a.Emit(ChatStep{Step: step, Running: true})
+					}}
 			}
 			var media []assistant.Media
 			who.Show = func(one assistant.Media) { media = append(media, one) }

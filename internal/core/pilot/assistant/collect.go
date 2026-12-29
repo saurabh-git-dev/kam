@@ -4,9 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 // The main model sends collectors to gather facts for it: read-only sub sessions that run at once, while it waits,
@@ -27,10 +30,19 @@ type Brief struct {
 	Stop string
 }
 
-// Collectors run the briefs at once and return the findings of each, in their order.
+// Collectors run the briefs at once and return what each found, in their order.
 type Collectors interface {
-	Collect(ctx context.Context, briefs []Brief) ([]string, error)
+	Collect(ctx context.Context, briefs []Brief) ([]Found, error)
 }
+
+// Found is what one collector returned, and the sub session it worked in.
+type Found struct {
+	Session uuid.UUID
+	Text    string
+}
+
+// collectorID finds the sub session of each collector in the result of collect.
+var collectorID = regexp.MustCompile(`(?m)^Collector \d+ · sub session ([0-9a-f-]{36}) · `)
 
 var collectTool = Tool{Name: "collect", Description: "Send read-only collectors that gather facts for you, one to five at once, each on its own area: they run while you wait, and their findings come back here. Use it when the question needs much reading in several independent areas, such as many work items, history across items, wiki pages or code. First map the area yourself (a folder list, a search), then give each collector a brief of four parts. They only read: read an item again yourself before you change it. Never send the same brief twice; after a failed or empty one, narrow it.",
 	Properties: map[string]any{"tasks": map[string]any{"type": "array", "minItems": 1, "maxItems": MaxCollectors, "description": "One brief for each collector",
@@ -75,11 +87,12 @@ func collect(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (str
 	// Each gets its share of what a result may hold.
 	share := maxResult/len(found) - 200
 	var out strings.Builder
-	for i, text := range found {
+	for i, one := range found {
+		text := one.Text
 		if len(text) > share {
 			text = strings.ToValidUTF8(text[:share], "") + "\n[Shortened. Its notes in the sub session have the rest]"
 		}
-		fmt.Fprintf(&out, "Collector %d: %s\n\n%s\n\n", i+1, line(input.Tasks[i].Question), strings.TrimSpace(text))
+		fmt.Fprintf(&out, "Collector %d · sub session %s · %s\n\n%s\n\n", i+1, one.Session, line(input.Tasks[i].Question), strings.TrimSpace(text))
 	}
 	return out.String(), nil
 }

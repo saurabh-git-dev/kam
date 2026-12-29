@@ -34,9 +34,11 @@ type collectors struct {
 	sent *[]string
 	// request is the answer's request, whose helpers share a ceiling of tokens.
 	request *int64
+	// started hears of the collectors' sub sessions once they exist, so the page can show each while it works.
+	started func([]uuid.UUID)
 }
 
-func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]string, error) {
+func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]assistant.Found, error) {
 	for _, brief := range briefs {
 		if slices.Contains(*x.sent, brief.Key()) {
 			return nil, assistant.Refuse("A collector had that brief already in this answer. Narrow it, or use what it found.")
@@ -66,10 +68,13 @@ func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]st
 		}
 		*x.sent = append(*x.sent, brief.Key())
 	}
-	found := make([]string, len(briefs))
+	x.started(sessions)
+	found := make([]assistant.Found, len(briefs))
 	var wait sync.WaitGroup
 	for i, session := range sessions {
-		wait.Go(func() { found[i] = x.s.runCollector(ctx, session, time.Duration(limits.CollectorMinutes)*time.Minute) })
+		wait.Go(func() {
+			found[i] = assistant.Found{Session: session, Text: x.s.runCollector(ctx, session, time.Duration(limits.CollectorMinutes)*time.Minute)}
+		})
 	}
 	wait.Wait()
 	return found, ctx.Err()

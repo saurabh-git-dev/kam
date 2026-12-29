@@ -256,6 +256,8 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/ai/chats/:chat/remove` | `internal/core/pilot/handlers_chat.go` `RemoveChat` |  | 204 |
 | POST `/api/v1/ai/chats/:chat/compact` | `internal/core/pilot/handlers_chat.go` `CompactChat` |  | 204 |
 | POST `/api/v1/ai/chats/:chat/stop` | `internal/core/pilot/handlers_chat.go` `StopAnswer` |  | 204 |
+| GET `/api/v1/ai/chats/:chat/subs` | `internal/core/pilot/handlers_subs.go` `ListSubSessions` |  | 200 base.Page[core/pilot.SessionFacts] |
+| POST `/api/v1/ai/chats/:chat/again` | `internal/core/pilot/handlers_subs.go` `RunSubAgain` |  | 204 |
 | GET `/api/v1/ai/repositories` | `internal/core/pilot/handlers_chat.go` `Repositories` | pilot.RepositoriesQuery | 200 pilot.RepositoriesAnswer |
 | POST `/api/v1/ai/chats/:chat/messages` | `internal/core/pilot/handlers_chat.go` `AskChat` | pilot.AskChatInput | 200 pilot.ChatQuiet |
 | POST `/api/v1/ai/chats/:chat/waiting` | `internal/core/pilot/handlers_waiting.go` `WaitChat` | pilot.WaitChatInput | 204 |
