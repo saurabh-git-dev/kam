@@ -23,6 +23,11 @@ import (
 
 var UserTransport http.RoundTripper
 
+// Forget removes a deleted person's GitHub account and what they had started: linking it, or registering the app.
+func (Provider) Forget(ctx context.Context, p *provider.Plug, tx pgx.Tx, person uuid.UUID) error {
+	return queries.New(tx).ForgetGitHubPerson(ctx, person)
+}
+
 type oauthConfig struct {
 	oauth2.Config
 	AppID int64

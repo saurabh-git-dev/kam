@@ -494,6 +494,7 @@ func TestInstance(t *testing.T) {
 		exec(`INSERT INTO wiki_drafts(page_id,revision) SELECT id,revision FROM wiki_pages WHERE id IN ($1,$2)`, earlier.ID, current.ID)
 		exec(`INSERT INTO wiki_draft_steps(draft,data) SELECT d.id,convert_to(CASE WHEN d.page_id=$1 THEN 'Ask '||$2 ELSE 'Nobody' END,'UTF8') FROM wiki_drafts d WHERE d.page_id IN ($1,$3)`, current.ID, id, earlier.ID)
 		exec("INSERT INTO sign_in_identities(issuer,subject,person_id) VALUES('https://old.example.test','gone',$1)", id)
+		exec("INSERT INTO github_app_registration_states(actor,state_hash,organization,expires_at) VALUES ($1,'\\x00','',now()+interval '1 hour')", id)
 		owner.call(409, "POST", instance+"/people/"+id+"/delete", object{})
 		if got := field(t, owner.call(200, "POST", instance+"/people/"+id+"/deactivate", object{"handTo": casey}), "moved"); got != "1" {
 			t.Fatal("moved", got)
@@ -508,6 +509,9 @@ func TestInstance(t *testing.T) {
 		owner.call(200, "POST", instance+"/people/"+id+"/deactivate", object{})
 		owner.call(409, "POST", instance+"/people/"+id+"/anonymize", object{})
 		owner.call(204, "POST", instance+"/people/"+id+"/delete", object{})
+		if got := text("SELECT count(*) FROM github_app_registration_states WHERE actor=$1", id); got != "0" {
+			t.Fatal("GitHub keeps what a deleted person started", got)
+		}
 		for _, action := range []string{"/delete", "/activate", "/password-link"} {
 			owner.call(409, "POST", instance+"/people/"+id+action, object{})
 		}
