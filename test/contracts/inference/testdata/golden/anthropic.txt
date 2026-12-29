@@ -472,9 +472,17 @@ Content-Type: application/json
             "description": "First line to read. Defaults to 1",
             "type": "integer"
           },
+          "outline": {
+            "description": "Give only the lines that declare something, with their numbers, instead of the text",
+            "type": "boolean"
+          },
           "repository": {
             "description": "Name of the repository",
             "type": "string"
+          },
+          "to": {
+            "description": "Last line to read. Defaults to 400 lines after from",
+            "type": "integer"
           }
         },
         "required": [
@@ -484,7 +492,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "read_code",
-      "description": "Read a file of a repository with line numbers, up to 400 lines at a time."
+      "description": "Read a part of a file of a repository with line numbers, up to 400 lines at a time. Start with its outline, which lists the lines that declare something, such as functions and types, then read the lines you need. Read a whole file only when that is the task."
     },
     {
       "input_schema": {
@@ -1333,6 +1341,52 @@ Content-Type: application/json
       },
       "name": "retry_sub_session",
       "description": "Start a sub session that failed, ended empty or went wrong again, with a narrower task: name fewer places to look, or a smaller question. Never the same task again. The old one stops if it still works."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "tasks": {
+            "description": "One brief for each collector",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "question": {
+                  "description": "The question to answer, not an activity: such as Which open items of ATL wait for a review?",
+                  "type": "string"
+                },
+                "returns": {
+                  "description": "What to return: findings with their work item key, or file and line, and what was not checked",
+                  "type": "string"
+                },
+                "stop": {
+                  "description": "When to stop: such as once every file named is read, or after the first ten matches",
+                  "type": "string"
+                },
+                "where": {
+                  "description": "Where to look: named projects, work items, folders or files",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "where",
+                "returns",
+                "stop"
+              ],
+              "type": "object"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks"
+        ],
+        "type": "object"
+      },
+      "name": "collect",
+      "description": "Send read-only collectors that gather facts for you, one to five at once, each on its own area: they run while you wait, and their findings come back here. Use it when the question needs much reading in several independent areas, such as many work items, history across items, wiki pages or code. First map the area yourself (a folder list, a search), then give each collector a brief of four parts. They only read: read an item again yourself before you change it. Never send the same brief twice; after a failed or empty one, narrow it."
     },
     {
       "input_schema": {
@@ -1954,9 +2008,17 @@ Content-Type: application/json
             "description": "First line to read. Defaults to 1",
             "type": "integer"
           },
+          "outline": {
+            "description": "Give only the lines that declare something, with their numbers, instead of the text",
+            "type": "boolean"
+          },
           "repository": {
             "description": "Name of the repository",
             "type": "string"
+          },
+          "to": {
+            "description": "Last line to read. Defaults to 400 lines after from",
+            "type": "integer"
           }
         },
         "required": [
@@ -1966,7 +2028,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "read_code",
-      "description": "Read a file of a repository with line numbers, up to 400 lines at a time."
+      "description": "Read a part of a file of a repository with line numbers, up to 400 lines at a time. Start with its outline, which lists the lines that declare something, such as functions and types, then read the lines you need. Read a whole file only when that is the task."
     },
     {
       "input_schema": {
@@ -2815,6 +2877,52 @@ Content-Type: application/json
       },
       "name": "retry_sub_session",
       "description": "Start a sub session that failed, ended empty or went wrong again, with a narrower task: name fewer places to look, or a smaller question. Never the same task again. The old one stops if it still works."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "tasks": {
+            "description": "One brief for each collector",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "question": {
+                  "description": "The question to answer, not an activity: such as Which open items of ATL wait for a review?",
+                  "type": "string"
+                },
+                "returns": {
+                  "description": "What to return: findings with their work item key, or file and line, and what was not checked",
+                  "type": "string"
+                },
+                "stop": {
+                  "description": "When to stop: such as once every file named is read, or after the first ten matches",
+                  "type": "string"
+                },
+                "where": {
+                  "description": "Where to look: named projects, work items, folders or files",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "where",
+                "returns",
+                "stop"
+              ],
+              "type": "object"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks"
+        ],
+        "type": "object"
+      },
+      "name": "collect",
+      "description": "Send read-only collectors that gather facts for you, one to five at once, each on its own area: they run while you wait, and their findings come back here. Use it when the question needs much reading in several independent areas, such as many work items, history across items, wiki pages or code. First map the area yourself (a folder list, a search), then give each collector a brief of four parts. They only read: read an item again yourself before you change it. Never send the same brief twice; after a failed or empty one, narrow it."
     },
     {
       "input_schema": {

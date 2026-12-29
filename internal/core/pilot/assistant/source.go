@@ -63,8 +63,12 @@ var sourceTools = []Tool{
 			"find": text("Part of a repository name, such as an owner or a word, to find repositories by name. Only with repository left out")}, run: listSource},
 	{Name: "search_code", Description: "Find text in the code of a repository. It matches the exact words without looking at upper and lower case, so search for one name or a short phrase that stands in the code. It gives files and line numbers.",
 		Properties: map[string]any{"repository": text("Name of the repository"), "query": text("A name or a phrase, such as createInvoice"), "folder": text("Only below this folder")}, Required: []string{"repository", "query"}, run: searchSource},
-	{Name: "read_code", Description: "Read a file of a repository with line numbers, up to 400 lines at a time.",
-		Properties: map[string]any{"repository": text("Name of the repository"), "file": text("Path of the file"), "from": map[string]any{"type": "integer", "description": "First line to read. Defaults to 1"}}, Required: []string{"repository", "file"}, run: readSource},
+	{Name: "read_code", Description: "Read a part of a file of a repository with line numbers, up to 400 lines at a time. Start with its outline, which lists the lines that declare something, such as functions and types, then read the lines you need. Read a whole file only when that is the task.",
+		Properties: map[string]any{"repository": text("Name of the repository"), "file": text("Path of the file"),
+			"from":    map[string]any{"type": "integer", "description": "First line to read. Defaults to 1"},
+			"to":      map[string]any{"type": "integer", "description": "Last line to read. Defaults to 400 lines after from"},
+			"outline": flag("Give only the lines that declare something, with their numbers, instead of the text")},
+		Required: []string{"repository", "file"}, run: readSource},
 	{Name: "code_history", Description: "See the newest commits that changed a file or a folder: when, who and why.",
 		Properties: map[string]any{"repository": text("Name of the repository"), "file": text("Path of the file or folder")}, Required: []string{"repository", "file"}, run: sourceHistory},
 }
@@ -440,10 +444,16 @@ func searchSource(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	return head + out.String() + base.missing(), nil
 }
 
+// declares is a line that declares something in most languages: a function, type, class, interface, constant,
+// method or section heading, at the start of the line after its indentation.
+var declares = regexp.MustCompile(`^\s*(?:#{1,4}\s|-- name:|(?:(?:export|public|private|protected|internal|static|abstract|final|async|pub|default|override|open|sealed|data)\s+)*` +
+	`(?:func|function|def|class|struct|interface|type|enum|trait|impl|module|namespace|const|var|let|fn|object|record|package|CREATE)(?:\s|\(|$))`)
+
 func readSource(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
 	input := struct {
 		Repository, File string
-		From             int
+		From, To         int
+		Outline          bool
 	}{From: 1}
 	if err := decode(raw, &input); err != nil {
 		return "", err
@@ -465,13 +475,34 @@ func readSource(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (
 	if input.From < 1 || input.From > len(lines) {
 		return "", inputError(fmt.Sprintf("This file has %d lines.", len(lines)))
 	}
+	if input.To != 0 && input.To < input.From {
+		return "", inputError("to comes before from.")
+	}
+	end := input.From - 1 + maxLines
+	if input.Outline {
+		end = len(lines)
+	}
+	if input.To != 0 {
+		end = min(end, input.To)
+	}
 	var out strings.Builder
 	last := input.From - 1
-	for ; last < len(lines) && last < input.From-1+maxLines && out.Len() < maxResult-2000; last++ {
-		fmt.Fprintf(&out, "%d\t%s\n", last+1, cutLine(strings.TrimRight(lines[last], " \t"), 500))
+	for ; last < len(lines) && last < end && out.Len() < maxResult-2000; last++ {
+		text := strings.TrimRight(lines[last], " \t")
+		if input.Outline && !declares.MatchString(text) {
+			continue
+		}
+		fmt.Fprintf(&out, "%d\t%s\n", last+1, cutLine(text, 500))
 	}
-	head := fmt.Sprintf("%s\n%s\nRepository: %s\nCommit: %.12s\nLines %d to %d of %d. Link a line by adding #L and its number to the address.\n\n",
-		line(file.Path), base.URL(file.Path, 0), line(base.Name), base.Commit, input.From, last, len(lines))
+	what := "Lines"
+	if input.Outline {
+		what = "The outline of lines"
+		if out.Len() == 0 {
+			out.WriteString("No line here declares something that the outline knows. Read the lines instead.\n")
+		}
+	}
+	head := fmt.Sprintf("%s\n%s\nRepository: %s\nCommit: %.12s\n%s %d to %d of %d. Link a line by adding #L and its number to the address.\n\n",
+		line(file.Path), base.URL(file.Path, 0), line(base.Name), base.Commit, what, input.From, last, len(lines))
 	return head + out.String(), nil
 }
 

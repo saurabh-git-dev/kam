@@ -108,7 +108,12 @@ type Answer struct {
 	// Model is the session's own model, which a sub session of a web chat has.
 	Model *Chosen
 	// Sub is an answer in a sub session, which opens none of its own.
-	Sub       bool
+	Sub bool
+	// Collector is a sub session that gathers facts for the answer that sent it: it only reads, asks the collector
+	// list and may fill more of its window.
+	Collector bool
+	// briefs are those this answer sent collectors already.
+	briefs    []string
 	compacted bool
 }
 
@@ -122,6 +127,9 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 	}
 	// What one answer looks up may fill half the model's window; the question and the chat before it need the rest.
 	mayRead := int(a.Window) / 2 * bytesPerToken
+	if a.Collector {
+		mayLook, mayRead = collectorLookups, int(float64(a.Window)*collectorRead)*bytesPerToken
+	}
 	full := func() bool {
 		return lookups >= mayLook || mayRead > 0 && read >= mayRead
 	}
@@ -235,6 +243,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		// A sub session's result goes where the person asked: not in a comment, nor in a run while they are away.
 		if !a.Sub && !who.Shared && !who.Scheduled && a.Audience == "" {
 			who.Subs = subSessions{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, reach: who.Reach.Surfaces()}
+			who.Collect = collectors{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, sent: &a.briefs}
 		}
 		who.Seen = func(project string) { seen[project] = true }
 		var results []assistant.Result
@@ -251,7 +260,9 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			who.Show = func(one assistant.Media) { media = append(media, one) }
 			a.Emit(ChatStep{Step: assistant.Describe(call, nil), Running: true})
 			result := assistant.Result{Call: call, Failed: true, Text: "The limit for this question is reached. Answer with what you have, and say what you did not read."}
-			if !full() || a.Research && strings.HasPrefix(call.Name, "suggest_") {
+			if a.Collector && !assistant.ReadOnly(call.Name) {
+				result.Text = "A collector only reads. Gather the facts, and leave changes and conclusions to the main model."
+			} else if !full() || a.Research && strings.HasPrefix(call.Name, "suggest_") {
 				var known bool
 				if result.Text, result.Failed, known = a.Outside.use(ctx, call); !known {
 					result.Text, result.Failed = assistant.Tools{Queries: a.Service.Queries, DB: a.Service.DB, Sources: a.Sources, Reminders: a.Service.Reminders}.Run(ctx, who, call.Name, call.Input)

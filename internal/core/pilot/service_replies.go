@@ -276,10 +276,13 @@ func (a *Answer) Once(ctx context.Context, category string, then ...func() error
 	// A comment is answered like a chat. What other places ask goes to the main list. A sub session has the model of
 	// its web chat.
 	task := TaskMain
-	if a.Model != nil || category == CommentCategory {
+	switch {
+	case a.Collector:
+		task = TaskCollector
+	case a.Model != nil, category == CommentCategory:
 		task = TaskChat
 	}
-	if a.Model != nil {
+	if a.Model != nil && !a.Collector {
 		a.Providers, err = a.Service.ChatProviders(ctx, a.Model.Model, a.Model.Effort)
 	} else {
 		a.Providers, err = a.Service.Providers(ctx, task, "")

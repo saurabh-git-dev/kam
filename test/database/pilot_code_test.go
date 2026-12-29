@@ -126,6 +126,11 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	if downloads != 1 {
 		t.Fatalf("one answer loaded the code %d times", downloads)
 	}
+	// An outline lists the lines that declare something; a range reads only those lines.
+	got = look("owner", newChat("owner", `{}`), block{"tool", "read_code", `{"repository":"example/shop","file":"pay/total.go","outline":true}`},
+		block{"tool", "read_code", `{"repository":"example/shop","file":"pay/total.go","from":6,"to":7}`})
+	s.check(got, true, `The outline of lines 1 to 11 of 11`, `1\tpackage pay`, `5\tfunc Total`, `Lines 6 to 7 of 11`, `7\t\t\tsum += items[i]`)
+	s.check(got, false, `8\t\t}`, "hunter2hunter2")
 	// A person without an account gets nothing.
 	s.check(look("member", newChat("member", `{}`), list, read), true, "no linked account on GitHub")
 

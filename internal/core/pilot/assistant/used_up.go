@@ -43,7 +43,7 @@ var readOnly = func() []string {
 	for _, tool := range slices.Concat(lookups, []Tool{listComments, getComment, listActivities, listReminders, listInbox, worldTime}, sourceTools, sessionTools, noteTools) {
 		names = append(names, tool.Name)
 	}
-	return append(names, "search_memories", "list_sub_sessions", "check_sub_session", "read_sub_session")
+	return append(names, "search_memories", "list_sub_sessions", "check_sub_session", "read_sub_session", "collect")
 }()
 
 // OnlyLooked reports whether these calls only read: an answer after them that has no words says nothing.

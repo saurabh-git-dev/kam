@@ -105,6 +105,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	}
 	s.exec("UPDATE pilot_settings SET sub_sessions=5")
 	testEmptyAnswers(t, s, script, sent, ask, posted)
+	testCollect(t, s, script, sent, ask, posted)
 	// A sub session goes with its parent.
 	s.exec("DELETE FROM pilot_sessions WHERE id=$1", parent)
 	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='sub' AND title='Go through every open item of TST'"); n != 0 {
@@ -215,5 +216,50 @@ func testPersonSubs(t *testing.T, s suggestionTest, script func(...string), sent
 	if all := sent(); !strings.Contains(all[len(all)-1], "This conversation goes on from session") || !strings.Contains(all[len(all)-1], "try only the bugs") ||
 		!strings.Contains(all[len(all)-1], "- The bugs are in TST") {
 		t.Fatalf("the new session did not take the old one along: %s", all[len(all)-1])
+	}
+}
+
+// testCollect sends collectors from an answer, which waits for their findings: they only read, ask the collector
+// list, and the same brief is not sent twice in one answer.
+func testCollect(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() assistant.Post) {
+	brief := `{"question":"Which open items of TST are late?","where":"Project TST","returns":"Keys with due dates, and what was not checked","stop":"Once every open item is read"}`
+	other := `{"question":"Which items of TST wait for a review?","where":"Project TST","returns":"Keys, and what was not checked","stop":"Once every open item is read"}`
+	// One collector: the answer waits, so the next replies are the collector's, in order.
+	script(scripted("tool_use", block{"tool", "collect", `{"tasks":[` + brief + `]}`}),
+		scripted("tool_use", block{"tool", "create_reminder", `{"kind":"note","title":"x","schedule":{"kind":"once","at":"2027-01-01T08:00:00Z"},"text_says_more":false}`}),
+		scripted("end_turn", block{"text", "TST-1 is late.", ""}),
+		scripted("tool_use", block{"tool", "collect", `{"tasks":[` + brief + `]}`}),
+		scripted("end_turn", block{"text", "One item is late.", ""}))
+	ask("which TST items are late?")
+	if post := posted(); post.Answer.Text != "One item is late." {
+		t.Fatalf("the answer: %+v", post.Answer)
+	}
+	all := sent()
+	all = all[len(all)-5:]
+	if collector := all[1]; !strings.Contains(collector, "You are a collector") || !strings.Contains(collector, "Question: Which open items of TST are late?") {
+		t.Fatalf("the collector was not told its brief: %s", collector)
+	}
+	if !strings.Contains(all[2], "A collector only reads") {
+		t.Fatal("a collector made a change")
+	}
+	if !strings.Contains(all[3], `Collector 1: Which open items of TST are late?\n\nTST-1 is late.`) {
+		t.Fatalf("the findings did not come back in the answer: %s", all[3])
+	}
+	if !strings.Contains(all[4], "A collector had that brief already") {
+		t.Fatal("the same brief was sent again")
+	}
+	if n := s.number("SELECT count(*) FROM pilot_requests q JOIN pilot_sessions c ON c.id=q.session_id WHERE q.model_list='collector' AND c.title LIKE 'Collect: %' AND q.status='done'"); n != 1 {
+		t.Fatalf("%d collector requests", n)
+	}
+	if n := s.number("SELECT count(*) FROM reminders WHERE title='x'"); n != 0 {
+		t.Fatal("the collector's reminder was made")
+	}
+	// Two at once: they share the replies, so both get the same.
+	script(scripted("tool_use", block{"tool", "collect", `{"tasks":[` + brief + `,` + other + `]}`}),
+		scripted("end_turn", block{"text", "Found.", ""}), scripted("end_turn", block{"text", "Found.", ""}), scripted("end_turn", block{"text", "Found.", ""}))
+	ask("late or in review?")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], `Collector 2: Which items of TST wait for a review?\n\nFound.`) {
+		t.Fatalf("both collectors should report: %s", all[len(all)-1])
 	}
 }
