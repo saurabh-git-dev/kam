@@ -8,6 +8,7 @@ import (
 	"kam/internal/core/board"
 	"kam/internal/core/host/queries"
 	"kam/internal/core/items"
+	"kam/internal/core/notifications"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -355,7 +356,8 @@ func (c hostCore) EditOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUI
 }
 
 func (c hostCore) DeleteOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64) error {
-	return c.s.Undo.DeleteOwnComment(ctx, c.db(tx), person, key, item, comment)
+	_, err := items.DeleteOwnComment(ctx, c.db(tx), items.DeleteOwnCommentParams{ID: comment, ProjectKey: key, ItemID: item, Actor: person})
+	return err
 }
 
 func (c hostCore) DeleteUntouched(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (int64, error) {
@@ -363,5 +365,5 @@ func (c hostCore) DeleteUntouched(ctx context.Context, tx pgx.Tx, person uuid.UU
 }
 
 func (c hostCore) CancelUndone(ctx context.Context, tx pgx.Tx, undone, reverted []int64) error {
-	return c.s.Undo.CancelUndone(ctx, c.db(tx), undone, reverted)
+	return notifications.CancelUndone(ctx, c.db(tx), undone, reverted)
 }

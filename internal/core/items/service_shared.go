@@ -24,6 +24,7 @@ type (
 	BulkEditItemPropertiesParams = queries.BulkEditItemPropertiesParams
 	AttachDraftParams            = queries.AttachDraftParams
 	AddCommentParams             = queries.AddCommentParams
+	DeleteOwnCommentParams       = queries.MayDeleteOwnCommentParams
 	EditCommentParams            = queries.EditCommentParams
 	EditItemParams               = queries.EditItemParams
 	ItemDetailsParams            = queries.ItemDetailsParams
@@ -120,6 +121,14 @@ func SaveTextVersion(ctx context.Context, db queries.DBTX, item uuid.UUID, comme
 // DeleteComment marks a comment deleted by the actor. The caller has checked who may.
 func DeleteComment(ctx context.Context, db queries.DBTX, id int64, actor uuid.UUID) (int64, error) {
 	return queries.New(db).DeleteComment(ctx, queries.DeleteCommentParams{ID: id, Actor: actor})
+}
+
+// DeleteOwnComment deletes a comment of the actor, as an undo does, while they may edit the item.
+func DeleteOwnComment(ctx context.Context, db queries.DBTX, arg DeleteOwnCommentParams) (int64, error) {
+	if own, err := queries.New(db).MayDeleteOwnComment(ctx, arg); err != nil || !own {
+		return 0, err
+	}
+	return DeleteComment(ctx, db, arg.ID, arg.Actor)
 }
 
 func EditItem(ctx context.Context, db queries.DBTX, arg EditItemParams) (uuid.UUID, error) {

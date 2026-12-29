@@ -22,6 +22,12 @@ func TellOnly(ctx context.Context, db queries.DBTX, activity int64, people []uui
 	return queries.New(db).QueueFor(ctx, queries.QueueForParams{ActivityID: activity, Recipients: people})
 }
 
+// CancelUndone drops the notifications of undone changes, and of the changes that undid them for whoever was not told
+// of the first.
+func CancelUndone(ctx context.Context, db queries.DBTX, undone, reverted []int64) error {
+	return queries.New(db).CancelUndoneMessages(ctx, queries.CancelUndoneMessagesParams{Undone: undone, Reverted: reverted})
+}
+
 // SendReminders tells the assignees of work due tomorrow or today, or overdue up to three days, once each by their
 // own day, and says how many it reminded. The notification job tells them as their rules say.
 func SendReminders(ctx context.Context, db Starter) (int, error) {

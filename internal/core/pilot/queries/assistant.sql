@@ -584,21 +584,6 @@ SELECT DISTINCT r.host::uuid AS host_id,r.repository_id FROM project_repositorie
  LEFT JOIN pilot_project_settings a ON a.project_id=p.id
 WHERE NOT (coalesce(a.mode,'propose')<>'off' AND coalesce(a.read_source,false));
 
--- name: MayDeleteOwnComment :one
-SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
- WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
-  AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write'))::boolean;
-
--- name: CancelUndoneMessages :exec
--- Whoever has not been told about a change does not hear about its undo either. Reassigning back is never announced.
--- The chat provider drops the posts to threads the same way (CancelUndoneThreadPosts).
-WITH people_waiting AS (
- DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(undone)::bigint[]) RETURNING n.person_id,n.provider
-)
-DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)::bigint[])
- AND (EXISTS(SELECT 1 FROM people_waiting p WHERE p.person_id=n.person_id AND p.provider=n.provider)
-  OR EXISTS(SELECT 1 FROM item_activities h WHERE h.id=n.activity_id AND h.field='assignee'));
-
 -- name: PilotOffered :one
 SELECT (can(sqlc.arg(actor)::uuid,'ai.use') AND pilot_on(p.id))::boolean FROM projects p WHERE p.key=sqlc.arg(key)::text;
 

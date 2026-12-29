@@ -3,17 +3,14 @@ package pilot
 import (
 	"context"
 
-	"kam/internal/core/items"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
 )
 
 type (
-	AIProjectsRow              = queries.AIProjectsRow
-	AISettingsRow              = queries.AISettingsRow
-	CancelUndoneMessagesParams = queries.CancelUndoneMessagesParams
-	DeleteOwnCommentParams     = queries.MayDeleteOwnCommentParams
+	AIProjectsRow = queries.AIProjectsRow
+	AISettingsRow = queries.AISettingsRow
 )
 
 func AIProjects(ctx context.Context, db queries.DBTX, actor uuid.UUID) ([]AIProjectsRow, error) {
@@ -22,17 +19,6 @@ func AIProjects(ctx context.Context, db queries.DBTX, actor uuid.UUID) ([]AIProj
 
 func AISettings(ctx context.Context, db queries.DBTX) (AISettingsRow, error) {
 	return queries.New(db).AISettings(ctx)
-}
-
-func CancelUndoneMessages(ctx context.Context, db queries.DBTX, arg CancelUndoneMessagesParams) error {
-	return queries.New(db).CancelUndoneMessages(ctx, arg)
-}
-
-func DeleteOwnComment(ctx context.Context, db queries.DBTX, arg DeleteOwnCommentParams) (int64, error) {
-	if own, err := queries.New(db).MayDeleteOwnComment(ctx, arg); err != nil || !own {
-		return 0, err
-	}
-	return items.DeleteComment(ctx, db, arg.ID, arg.Actor)
 }
 
 // DiscardOldChats deletes up to a batch of web chats nobody used for 90 days, and of archived chats and sessions in

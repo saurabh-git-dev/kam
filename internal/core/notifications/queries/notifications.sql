@@ -317,3 +317,13 @@ DELETE FROM notification_places WHERE provider=sqlc.arg(provider)::text;
 
 -- name: AddDefaultPlace :one
 INSERT INTO notification_places(person_id,provider) VALUES(NULL,sqlc.arg(provider)::text) RETURNING id;
+
+-- name: CancelUndoneMessages :exec
+-- Whoever has not been told about a change does not hear about its undo either. Reassigning back is never announced.
+-- The chat provider drops the posts to threads the same way (CancelUndoneThreadPosts).
+WITH people_waiting AS (
+ DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(undone)::bigint[]) RETURNING n.person_id,n.provider
+)
+DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)::bigint[])
+ AND (EXISTS(SELECT 1 FROM people_waiting p WHERE p.person_id=n.person_id AND p.provider=n.provider)
+  OR EXISTS(SELECT 1 FROM item_activities h WHERE h.id=n.activity_id AND h.field='assignee'));

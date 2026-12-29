@@ -158,3 +158,8 @@ LEFT JOIN people ob ON ob.id=c.on_behalf_of LEFT JOIN people db ON db.id=c.delet
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY c.id;
+
+-- name: MayDeleteOwnComment :one
+SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
+ WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
+  AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write'))::boolean;

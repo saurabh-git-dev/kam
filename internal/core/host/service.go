@@ -23,14 +23,6 @@ type Service struct {
 	Files   files.Service
 	// Reminders are the person's own, for the provider's buttons; services.New hands the one service.
 	Reminders *reminders.Service
-	Undo      Undo
-}
-
-// Undo is what Pilot's undo shares with a provider's. services.New hands Pilot's, so that this area depends on
-// nothing of Pilot.
-type Undo struct {
-	DeleteOwnComment func(ctx context.Context, db DBTX, person uuid.UUID, key string, item uuid.UUID, comment int64) error
-	CancelUndone     func(ctx context.Context, db DBTX, undone, reverted []int64) error
 }
 
 func NewService(a *app.App) Service {

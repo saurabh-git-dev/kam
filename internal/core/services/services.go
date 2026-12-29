@@ -2,8 +2,6 @@
 package services
 
 import (
-	"context"
-
 	chatpoint "kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/notify"
@@ -27,8 +25,6 @@ import (
 	"kam/internal/core/reminders"
 	"kam/internal/core/settings"
 	"kam/internal/core/webhooks"
-
-	"github.com/google/uuid"
 )
 
 type Core struct {
@@ -78,7 +74,7 @@ func New(a *app.App) *Core {
 	c.Bots = bots.NewService(a, c.Pilot.Bot())
 	c.Board.Bots = c.Bots
 	c.Host = host.NewService(a)
-	c.Host.Files, c.Host.Reminders, c.Host.Undo = c.Files, &c.Reminders, pilotUndo()
+	c.Host.Files, c.Host.Reminders = c.Files, &c.Reminders
 	c.Chat = chat.NewService(a)
 	c.Chat.Pilot = c.Pilot
 	c.Items.Sync = c.Chat
@@ -89,17 +85,4 @@ func New(a *app.App) *Core {
 		notify.Channels.Name: c.Notifications.Core}
 	a.Hosts = c.Host.Hosts()
 	return c
-}
-
-// pilotUndo is Pilot's undo, which a provider's shares.
-func pilotUndo() host.Undo {
-	return host.Undo{
-		DeleteOwnComment: func(ctx context.Context, db host.DBTX, person uuid.UUID, key string, item uuid.UUID, comment int64) error {
-			_, err := pilot.DeleteOwnComment(ctx, db, pilot.DeleteOwnCommentParams{ID: comment, ProjectKey: key, ItemID: item, Actor: person})
-			return err
-		},
-		CancelUndone: func(ctx context.Context, db host.DBTX, undone, reverted []int64) error {
-			return pilot.CancelUndoneMessages(ctx, db, pilot.CancelUndoneMessagesParams{Undone: undone, Reverted: reverted})
-		},
-	}
 }

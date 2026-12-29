@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"kam/internal/core/items"
+	"kam/internal/core/notifications"
 	"kam/internal/core/pilot/assistant"
 	"kam/internal/core/pilot/queries"
 
@@ -522,7 +523,7 @@ func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields [
 		}
 		// Only entries that are comments are removed.
 		for _, id := range row.Activity {
-			if _, err := DeleteOwnComment(ctx, d.Tx, DeleteOwnCommentParams{ID: id, ProjectKey: d.key, ItemID: item.ID, Actor: d.Actor}); err != nil {
+			if _, err := items.DeleteOwnComment(ctx, d.Tx, items.DeleteOwnCommentParams{ID: id, ProjectKey: d.key, ItemID: item.ID, Actor: d.Actor}); err != nil {
 				return err
 			}
 		}
@@ -531,7 +532,7 @@ func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields [
 	if err != nil {
 		return err
 	}
-	return d.Q.CancelUndoneMessages(ctx, queries.CancelUndoneMessagesParams{Undone: row.Activity, Reverted: reverted})
+	return notifications.CancelUndone(ctx, d.Tx, row.Activity, reverted)
 }
 
 // act carries out what Pilot does itself where the project lets it act. Each change is kept as an applied action of
