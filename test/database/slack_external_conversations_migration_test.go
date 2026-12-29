@@ -46,13 +46,11 @@ func TestSlackThreadsMove(t *testing.T) {
 		}
 		return got
 	}
-	// The move starts from before Slack's 0004: what came after it is taken back first.
+	// The move starts from before Slack's 0004: it is taken back, with all that came after it.
+	applied := "SELECT EXISTS(SELECT FROM schema_history WHERE owner='slack' AND name='0004_slack_external_conversations.sql')::text"
 	takeBack := func() {
 		t.Helper()
-		for _, name := range []string{"slack/0005_slack_keep_workspace.sql", "core/0053_notification_channel_ready.sql", "slack/0004_slack_external_conversations.sql"} {
-			if last := query("SELECT owner||'/'||name FROM schema_history ORDER BY seq DESC LIMIT 1"); last != name {
-				t.Fatalf("the last migration is %s", last)
-			}
+		for query(applied) == "true" {
 			if err := migration.Run(ctx, db, true); err != nil {
 				t.Fatal(err)
 			}
