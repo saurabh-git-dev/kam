@@ -110,6 +110,11 @@ func (h handlers) Events(c *gin.Context) {
 			chat.Source.Thread = event.TS
 		}
 	}
+	at := botPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct}
+	if MessageTS.MatchString(event.Thread) {
+		at.Thread = event.Thread
+	}
+	chat.Place = at.session()
 	claimed, err := chat.q().ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: settings.TeamID, ViewID: envelope.EventID})
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
@@ -131,9 +136,8 @@ func (h handlers) Events(c *gin.Context) {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	if reply.Text == "" {
+	if reply.Text == "" && reply.Ask == "" {
 		if reply.React != "" {
-			at := botPlace{Channel: event.Channel, Message: event.TS}
 			if err := at.react(ctx, string(token), reply.React, true); err != nil {
 				log.Printf("The Slack bot could not react to a greeting: %v", err)
 			}
@@ -143,10 +147,7 @@ func (h handlers) Events(c *gin.Context) {
 	}
 	// Pilot AI answers once too, and when it can't start, the rules answer in its place, not beside it.
 	if reply.Ask != "" {
-		at := botPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct, People: reply.People}
-		if MessageTS.MatchString(event.Thread) {
-			at.Thread = event.Thread
-		}
+		at.People = reply.People
 		// The rules answer after all when Pilot can't start, in a change of their own: this one is committed.
 		byRules := func(ctx context.Context) (botReply, error) {
 			tx, err := h.BeginChange(ctx)

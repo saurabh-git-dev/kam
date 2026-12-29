@@ -64,9 +64,24 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 		return pilotpoint.Post{}
 	}
 
+	// A place has a session to go on in only once the person wrote there.
+	talking := func() bool {
+		t.Helper()
+		going, err := pilot.Talking(ctx, nil, message(""))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return going
+	}
+	if talking() {
+		t.Fatal("a place nobody wrote at has a session")
+	}
 	// A message that comes while one waits is answered with it, once, under the last.
 	script(scripted("end_turn", block{"text", "Both answered.", ""}))
 	first, second := ask("first"), ask("second")
+	if !talking() {
+		t.Fatal("the place does not go on in its session")
+	}
 	second(ctx)
 	first(ctx)
 	post := posted()
