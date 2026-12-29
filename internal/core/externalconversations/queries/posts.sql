@@ -57,6 +57,11 @@ WITH dropped AS (
 )
 UPDATE item_external_conversation_links l SET updates_by=NULL WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.object_id=sqlc.arg(object_id)::bigint;
 
+-- name: DropProviderPosts :exec
+-- What waits for a provider that is not connected: it could not be posted, and is not posted after it connects again.
+DELETE FROM external_conversation_posts x USING external_conversation_objects o
+WHERE o.id=x.object_id AND o.provider=sqlc.arg(provider)::text AND x.sent_at IS NULL;
+
 -- name: CancelUndonePosts :exec
 -- A conversation that has not been told about a change does not hear about its undo either, as core does for people.
 WITH waiting AS (
