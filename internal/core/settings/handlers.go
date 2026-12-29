@@ -5,18 +5,18 @@ package settings
 import (
 	"kam/internal/core/accounts"
 	"kam/internal/core/base"
-	"kam/internal/core/itemexternalchat"
+	"kam/internal/core/externalconversations"
 	"kam/internal/core/settings/queries"
 )
 
 type Handlers struct {
 	base.Controller
-	Queries      *queries.Queries
-	Accounts     accounts.Service
-	ExternalChat itemexternalchat.Service
-	Releases     *Releases
+	Queries              *queries.Queries
+	Accounts             accounts.Service
+	ExternalConversation externalconversations.Service
+	Releases             *Releases
 }
 
-func NewHandlers(b base.Controller, accounts accounts.Service, externalChat itemexternalchat.Service, releases *Releases) Handlers {
-	return Handlers{Controller: b, Queries: queries.New(b.DB), Accounts: accounts, ExternalChat: externalChat, Releases: releases}
+func NewHandlers(b base.Controller, accounts accounts.Service, externalConversation externalconversations.Service, releases *Releases) Handlers {
+	return Handlers{Controller: b, Queries: queries.New(b.DB), Accounts: accounts, ExternalConversation: externalConversation, Releases: releases}
 }

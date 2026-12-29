@@ -42,8 +42,8 @@ type ThreadSource struct {
 }
 
 // place is the thread as core keeps it, linked to work items.
-func (source ThreadSource) place() host.ChatPlace {
-	return host.ChatPlace{Channel: source.Channel, Thread: source.Thread}
+func (source ThreadSource) place() host.ConversationPlace {
+	return host.ConversationPlace{Channel: source.Channel, Thread: source.Thread}
 }
 
 func (source ThreadSource) Valid() bool {

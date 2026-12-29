@@ -1,22 +1,22 @@
-# Itemexternalchat
+# Externalconversations
 
-Item external chat: conversations of chat services linked to work items, and the changes that wait for them.
+External conversations: conversations of chat services linked to work items, and the changes that wait for them.
 
-Made from the migrations of `internal/core/migrations/*_itemexternalchat_*.sql`. Written by
+Made from the migrations of `internal/core/migrations/*_externalconversations_*.sql`. Written by
 `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.
 
 ```mermaid
 erDiagram
-    external_chat_objects }o--|| item_external_chat_links : "object_id"
-    item_activities }o--|| external_chat_posts : "activity_id"
-    item_external_chat_links }o--|| external_chat_posts : "item_id, object_id"
-    people }o--|| external_chat_posts : "shared_by"
-    people }o--|| item_external_chat_links : "linked_by"
-    people }o--|| item_external_chat_links : "updates_by"
-    work_items }o--|| item_external_chat_links : "item_id"
+    external_conversation_objects }o--|| item_external_conversation_links : "object_id"
+    item_activities }o--|| external_conversation_posts : "activity_id"
+    item_external_conversation_links }o--|| external_conversation_posts : "item_id, object_id"
+    people }o--|| external_conversation_posts : "shared_by"
+    people }o--|| item_external_conversation_links : "linked_by"
+    people }o--|| item_external_conversation_links : "updates_by"
+    work_items }o--|| item_external_conversation_links : "item_id"
 ```
 
-## external_chat_objects
+## external_conversation_objects
 
 | Column | Type | Null | Default |
 |---|---|---|---|
@@ -29,7 +29,7 @@ erDiagram
 - PRIMARY KEY (id)
 - UNIQUE (provider, channel, thread, message)
 
-## external_chat_posts
+## external_conversation_posts
 
 | Column | Type | Null | Default |
 |---|---|---|---|
@@ -42,12 +42,12 @@ erDiagram
 | sent_at | timestamp with time zone | yes |  |
 
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
-- FOREIGN KEY (item_id, object_id) REFERENCES item_external_chat_links(item_id, object_id) ON DELETE CASCADE
+- FOREIGN KEY (item_id, object_id) REFERENCES item_external_conversation_links(item_id, object_id) ON DELETE CASCADE
 - FOREIGN KEY (shared_by) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (item_id, object_id, activity_id)
-- CREATE INDEX external_chat_posts_due ON external_chat_posts (due_at) WHERE (sent_at IS NULL)
+- CREATE INDEX external_conversation_posts_due ON external_conversation_posts (due_at) WHERE (sent_at IS NULL)
 
-## item_external_chat_links
+## item_external_conversation_links
 
 | Column | Type | Null | Default |
 |---|---|---|---|
@@ -59,7 +59,7 @@ erDiagram
 
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (linked_by) REFERENCES people(id) ON DELETE SET NULL
-- FOREIGN KEY (object_id) REFERENCES external_chat_objects(id) ON DELETE CASCADE
+- FOREIGN KEY (object_id) REFERENCES external_conversation_objects(id) ON DELETE CASCADE
 - FOREIGN KEY (updates_by) REFERENCES people(id) ON DELETE SET NULL
 - PRIMARY KEY (item_id, object_id)
-- CREATE INDEX item_external_chat_links_object ON item_external_chat_links (object_id)
+- CREATE INDEX item_external_conversation_links_object ON item_external_conversation_links (object_id)

@@ -11,7 +11,7 @@ package slack
 import (
 	"strings"
 
-	"kam/internal/contracts/externalchat"
+	"kam/internal/contracts/externalconversation"
 	"kam/internal/contracts/notify"
 	"kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
@@ -29,17 +29,17 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return Kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "Slack", Points: []string{externalchat.Families.Name, notify.Channels.Name, pilot.Surfaces.Name}}
+	return provider.About{Name: "Slack", Points: []string{externalconversation.Families.Name, notify.Channels.Name, pilot.Surfaces.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {
-	externalchat.Families.Implement(Kind, Family)
+	externalconversation.Families.Implement(Kind, Family)
 	notify.Channels.Implement(Kind, Channel)
 	pilot.Surfaces.Implement(Kind, Surface)
 	return nil
 }
 
-var Family = externalchat.Family{Kind: externalchat.Kind{ID: Kind, Name: serviceName}, Post: post}
+var Family = externalconversation.Family{Kind: externalconversation.Kind{ID: Kind, Name: serviceName}, Post: post}
 
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
 	h := handlers{Bind(p), web}

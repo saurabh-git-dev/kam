@@ -16,8 +16,8 @@ import (
 	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core"
 	"kam/internal/core/app"
+	"kam/internal/core/externalconversations"
 	hostservice "kam/internal/core/host"
-	"kam/internal/core/itemexternalchat"
 	pilotservice "kam/internal/core/pilot"
 	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
@@ -73,10 +73,10 @@ func TestSlackThreadPosts(t *testing.T) {
 	item := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Fix <!channel> login',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", item, project.ID, owner)
 	var thread int64
-	if err := db.QueryRow(ctx, "INSERT INTO external_chat_objects(provider,channel,thread) VALUES ('slack','C123','1234567890.000001') RETURNING id").Scan(&thread); err != nil {
+	if err := db.QueryRow(ctx, "INSERT INTO external_conversation_objects(provider,channel,thread) VALUES ('slack','C123','1234567890.000001') RETURNING id").Scan(&thread); err != nil {
 		t.Fatal(err)
 	}
-	exec("INSERT INTO item_external_chat_links(item_id,object_id,linked_by) VALUES ($1,$2,$3)", item, thread, owner)
+	exec("INSERT INTO item_external_conversation_links(item_id,object_id,linked_by) VALUES ($1,$2,$3)", item, thread, owner)
 	state := func(group string) string {
 		var id string
 		if err := db.QueryRow(ctx, "SELECT id::text FROM project_states WHERE project_id=$1 AND state_group=$2", project.ID, group).Scan(&id); err != nil {
@@ -158,10 +158,10 @@ func TestSlackThreadPosts(t *testing.T) {
 	}
 	run := func(want int) string {
 		t.Helper()
-		exec("UPDATE external_chat_posts SET due_at=now() WHERE sent_at IS NULL")
+		exec("UPDATE external_conversation_posts SET due_at=now() WHERE sent_at IS NULL")
 		posts = nil
 		for {
-			sent, err := itemexternalchat.NewService(&s).SendPosts(ctx)
+			sent, err := externalconversations.NewService(&s).SendPosts(ctx)
 			if err != nil && fail == "" {
 				t.Fatal(err)
 			}

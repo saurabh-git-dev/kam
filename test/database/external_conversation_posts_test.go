@@ -6,10 +6,10 @@ import (
 	"sync"
 	"testing"
 
-	"kam/internal/contracts/externalchat"
+	"kam/internal/contracts/externalconversation"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
-	"kam/internal/core/itemexternalchat"
+	"kam/internal/core/externalconversations"
 )
 
 // postingKind is a chat provider that only takes posts, as the test tells it to.
@@ -19,21 +19,21 @@ type posting struct{}
 
 var (
 	postingOnce     sync.Once
-	postingDelivery externalchat.Delivery
+	postingDelivery externalconversation.Delivery
 	postingErr      error
-	postingPlaces   []host.ChatPlace
-	postingChanges  [][]externalchat.Change
+	postingPlaces   []host.ConversationPlace
+	postingChanges  [][]externalconversation.Change
 )
 
 func (posting) Kind() string { return postingKind }
 func (posting) About() provider.About {
-	return provider.About{Name: "Posting", Points: []string{externalchat.Families.Name}}
+	return provider.About{Name: "Posting", Points: []string{externalconversation.Families.Name}}
 }
 
 func (posting) Register(*provider.Plug) error {
-	externalchat.Families.Implement(postingKind, externalchat.Family{Kind: externalchat.Kind{ID: postingKind, Name: "Posting"},
-		Post: func(*provider.Plug) func(context.Context, host.ChatPlace, []externalchat.Change) (externalchat.Delivery, error) {
-			return func(_ context.Context, place host.ChatPlace, changes []externalchat.Change) (externalchat.Delivery, error) {
+	externalconversation.Families.Implement(postingKind, externalconversation.Family{Kind: externalconversation.Kind{ID: postingKind, Name: "Posting"},
+		Post: func(*provider.Plug) func(context.Context, host.ConversationPlace, []externalconversation.Change) (externalconversation.Delivery, error) {
+			return func(_ context.Context, place host.ConversationPlace, changes []externalconversation.Change) (externalconversation.Delivery, error) {
 				postingPlaces, postingChanges = append(postingPlaces, place), append(postingChanges, changes)
 				return postingDelivery, postingErr
 			}
@@ -41,21 +41,21 @@ func (posting) Register(*provider.Plug) error {
 	return nil
 }
 
-func TestItemExternalChatPosts(t *testing.T) {
-	c := newExternalChatTest(t, "EXTERNAL_CHAT_POSTS")
+func TestExternalConversationPosts(t *testing.T) {
+	c := newExternalConversationTest(t, "EXTERNAL_CONVERSATION_POSTS")
 	ctx := t.Context()
 	postingOnce.Do(func() {
 		if err := provider.Register([]provider.Provider{posting{}}); err != nil {
 			t.Fatal(err)
 		}
 	})
-	s := itemexternalchat.NewService(c.s)
+	s := externalconversations.NewService(c.s)
 	links := s.For(postingKind)
 	c.links = links
 	// send runs the job until nothing is due, and says which fields each post carried.
 	send := func() [][]string {
 		t.Helper()
-		c.exec("UPDATE external_chat_posts SET due_at=now() WHERE sent_at IS NULL")
+		c.exec("UPDATE external_conversation_posts SET due_at=now() WHERE sent_at IS NULL")
 		postingPlaces, postingChanges = nil, nil
 		for {
 			sent, err := s.SendPosts(ctx)
@@ -87,14 +87,14 @@ func TestItemExternalChatPosts(t *testing.T) {
 	if got := send(); len(got) != 1 || len(got[0]) != 2 || postingPlaces[0] != c.place || postingChanges[0][0].ProjectKey != "TST" || postingChanges[0][0].ActorName != "Casey" {
 		t.Fatalf("one post with both changes: %v %+v", got, postingChanges)
 	}
-	if c.count("SELECT count(*) FROM external_chat_posts") != 0 {
+	if c.count("SELECT count(*) FROM external_conversation_posts") != 0 {
 		t.Fatal("delivered changes are forgotten")
 	}
 
 	// An undo before sending takes the change and its undo away; after sending, the undo is posted.
 	undone := c.change("state", "")
 	reverted := c.change("state", "")
-	if err := itemexternalchat.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
+	if err := externalconversations.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
 		t.Fatal(err)
 	}
 	if got := send(); len(got) != 0 {
@@ -103,7 +103,7 @@ func TestItemExternalChatPosts(t *testing.T) {
 	undone = c.change("state", "")
 	send()
 	reverted = c.change("state", "")
-	if err := itemexternalchat.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
+	if err := externalconversations.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
 		t.Fatal(err)
 	}
 	if got := send(); len(got) != 1 {
@@ -118,12 +118,12 @@ func TestItemExternalChatPosts(t *testing.T) {
 	if _, err := links.Share(ctx, c.owner, "TST", c.item, link, comment); err != nil {
 		t.Fatal(err)
 	}
-	postingDelivery, postingErr = externalchat.Failed, errors.New("try later")
-	if got := send(); len(got) != 1 || c.count("SELECT count(*) FROM external_chat_posts WHERE sent_at IS NULL AND attempts=1 AND due_at>now()") != 1 {
+	postingDelivery, postingErr = externalconversation.Failed, errors.New("try later")
+	if got := send(); len(got) != 1 || c.count("SELECT count(*) FROM external_conversation_posts WHERE sent_at IS NULL AND attempts=1 AND due_at>now()") != 1 {
 		t.Fatalf("a failed post waits for its next attempt: %v", got)
 	}
-	postingDelivery, postingErr = externalchat.Delivered, nil
-	if got := send(); len(got) != 1 || got[0][0] != "comment" || c.count("SELECT count(*) FROM external_chat_posts WHERE sent_at IS NOT NULL") != 1 {
+	postingDelivery, postingErr = externalconversation.Delivered, nil
+	if got := send(); len(got) != 1 || got[0][0] != "comment" || c.count("SELECT count(*) FROM external_conversation_posts WHERE sent_at IS NOT NULL") != 1 {
 		t.Fatalf("the shared comment is kept as sent: %v", got)
 	}
 
@@ -136,10 +136,10 @@ func TestItemExternalChatPosts(t *testing.T) {
 	c.exec("UPDATE project_members SET role='admin' WHERE person_id=$1", c.owner)
 
 	// A conversation that is gone turns updates off.
-	postingDelivery = externalchat.Gone
+	postingDelivery = externalconversation.Gone
 	c.change("state", "")
 	send()
-	postingDelivery = externalchat.Delivered
+	postingDelivery = externalconversation.Delivered
 	if listed, _ := links.Links(ctx, c.owner, "TST", c.item); len(listed) != 1 || listed[0].Updates {
 		t.Fatalf("updates are off once the conversation is gone: %+v", listed)
 	}

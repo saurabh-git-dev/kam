@@ -17,7 +17,7 @@ import (
 
 	"kam/internal/contracts/auth"
 	"kam/internal/contracts/codehost"
-	"kam/internal/contracts/externalchat"
+	"kam/internal/contracts/externalconversation"
 	"kam/internal/contracts/importer"
 	"kam/internal/contracts/inference"
 	"kam/internal/contracts/notify"
@@ -40,13 +40,13 @@ func found[T any](lookup func(string) (T, bool)) func(string) bool {
 }
 
 var points = map[string]point{
-	codehost.Families.Name:     {found(codehost.Lookup), codeHost},
-	inference.Models.Name:      {found(inference.Lookup), model},
-	auth.Families.Name:         {found(auth.Lookup), signIn},
-	externalchat.Families.Name: {found(externalchat.Lookup), chatService},
-	notify.Channels.Name:       {found(notify.Lookup), channel},
-	importer.Importers.Name:    {found(importer.Lookup), importerCheck},
-	pilot.Surfaces.Name:        {found(pilot.Lookup), surface},
+	codehost.Families.Name:             {found(codehost.Lookup), codeHost},
+	inference.Models.Name:              {found(inference.Lookup), model},
+	auth.Families.Name:                 {found(auth.Lookup), signIn},
+	externalconversation.Families.Name: {found(externalconversation.Lookup), chatService},
+	notify.Channels.Name:               {found(notify.Lookup), channel},
+	importer.Importers.Name:            {found(importer.Lookup), importerCheck},
+	pilot.Surfaces.Name:                {found(pilot.Lookup), surface},
 }
 
 // Run checks a provider on each point it names, after registering it if none of them has it yet.
@@ -350,12 +350,12 @@ func app(t *testing.T, kind string) {
 
 func chatService(t *testing.T, kind string) {
 	t.Helper()
-	family, _ := externalchat.Lookup(kind)
+	family, _ := externalconversation.Lookup(kind)
 	if family.Kind.ID != kind || family.Kind.Name == "" {
 		t.Fatalf("%s: the family names its own kind and what people call it: %+v", kind, family.Kind)
 	}
 	seen := 0
-	for _, one := range externalchat.Families.All() {
+	for _, one := range externalconversation.Families.All() {
 		if one.Impl.Kind.ID == kind {
 			seen++
 		}

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"kam/internal/contracts/externalchat"
+	"kam/internal/contracts/externalconversation"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	"kam/internal/contracts/provider"
@@ -21,21 +21,21 @@ import (
 )
 
 // post delivers the changes of a work item that core hands it into a linked thread.
-func post(p *provider.Plug) func(context.Context, host.ChatPlace, []externalchat.Change) (externalchat.Delivery, error) {
+func post(p *provider.Plug) func(context.Context, host.ConversationPlace, []externalconversation.Change) (externalconversation.Delivery, error) {
 	return Bind(p).postSlackThread
 }
 
-func (h Hub) postSlackThread(ctx context.Context, place host.ChatPlace, changes []externalchat.Change) (externalchat.Delivery, error) {
+func (h Hub) postSlackThread(ctx context.Context, place host.ConversationPlace, changes []externalconversation.Change) (externalconversation.Delivery, error) {
 	connection, err := h.store.GetSlackWorkspaceConnection(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return externalchat.Gone, nil
+		return externalconversation.Gone, nil
 	}
 	if err != nil {
-		return externalchat.Failed, err
+		return externalconversation.Failed, err
 	}
 	token, err := h.open(connection.EncryptedToken, TokenScope)
 	if err != nil {
-		return externalchat.Failed, err
+		return externalconversation.Failed, err
 	}
 	text, blocks := h.slackThreadMessage(changes, true)
 	message := support.H{"channel": place.Channel, "thread_ts": place.Thread, "text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
@@ -55,13 +55,13 @@ func (h Hub) postSlackThread(ctx context.Context, place host.ChatPlace, changes 
 		err = kit.Call(ctx, kit.Client, string(token), http.MethodPost, "chat.postMessage", message, &posted)
 	}
 	if slackThreadGone(err) && kit.RecipientGone(err) {
-		return externalchat.Gone, nil // An archived channel is no problem to note.
+		return externalconversation.Gone, nil // An archived channel is no problem to note.
 	}
 	if slackThreadGone(err) {
-		return externalchat.Gone, err
+		return externalconversation.Gone, err
 	}
 	if err != nil {
-		return externalchat.Failed, err
+		return externalconversation.Failed, err
 	}
 	origin := slackOrigin{ThreadSource{Channel: place.Channel, Thread: place.Thread}, posted.TS}
 	for _, change := range changes {
@@ -73,7 +73,7 @@ func (h Hub) postSlackThread(ctx context.Context, place host.ChatPlace, changes 
 			log.Printf("Could not remember a shared comment's Slack message: %v", err)
 		}
 	}
-	return externalchat.Delivered, nil
+	return externalconversation.Delivered, nil
 }
 
 func slackThreadGone(err error) bool {
@@ -89,7 +89,7 @@ func slackThreadGone(err error) bool {
 }
 
 // slackThreadMessage shows only the title and the changes themselves, because the whole channel can read it.
-func (h Hub) slackThreadMessage(changes []externalchat.Change, table bool) (string, []support.H) {
+func (h Hub) slackThreadMessage(changes []externalconversation.Change, table bool) (string, []support.H) {
 	item := changes[0]
 	label := support.Cut(fmt.Sprintf("%s-%d · %s", item.ProjectKey, item.Number, kit.Title(item.Title)), 150)
 	// Quick back-and-forth changes end up as one line, from where they started to the result.
@@ -125,7 +125,7 @@ func (h Hub) slackThreadMessage(changes []externalchat.Change, table bool) (stri
 	return slackEscape(label + ": " + strings.Join(text, "; ")), append([]support.H{title}, blocks...)
 }
 
-func slackThreadLine(change, first externalchat.Change) ([]support.H, string) {
+func slackThreadLine(change, first externalconversation.Change) ([]support.H, string) {
 	actor := support.Cut(strings.TrimSpace(change.ActorName), 100)
 	if actor == "" {
 		actor = "An " + product.Name + " member"

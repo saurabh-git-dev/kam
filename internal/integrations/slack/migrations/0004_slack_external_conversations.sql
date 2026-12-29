@@ -1,15 +1,15 @@
 -- description: Slack's linked threads and their waiting posts move to core, which posts an item's changes through Slack
--- needs: core/0052_itemexternalchat_functions
+-- needs: core/0052_externalconversations_functions
 -- migrate: up
-INSERT INTO external_chat_objects(provider,channel,thread)
+INSERT INTO external_conversation_objects(provider,channel,thread)
 SELECT DISTINCT 'slack',channel_id,thread_ts FROM slack_item_threads;
-INSERT INTO item_external_chat_links(item_id,object_id,linked_by,linked_at,updates_by)
+INSERT INTO item_external_conversation_links(item_id,object_id,linked_by,linked_at,updates_by)
 SELECT t.item_id,o.id,t.linked_by,t.linked_at,t.updates_by FROM slack_item_threads t
-JOIN external_chat_objects o ON o.provider='slack' AND o.channel=t.channel_id AND o.thread=t.thread_ts AND o.message='';
-INSERT INTO external_chat_posts(item_id,object_id,activity_id,shared_by,due_at,attempts,sent_at)
+JOIN external_conversation_objects o ON o.provider='slack' AND o.channel=t.channel_id AND o.thread=t.thread_ts AND o.message='';
+INSERT INTO external_conversation_posts(item_id,object_id,activity_id,shared_by,due_at,attempts,sent_at)
 SELECT t.item_id,o.id,x.activity_id,x.shared_by,x.due_at,x.attempts,x.sent_at
 FROM slack_thread_posts x JOIN slack_item_threads t ON t.id=x.thread_id
-JOIN external_chat_objects o ON o.provider='slack' AND o.channel=t.channel_id AND o.thread=t.thread_ts AND o.message='';
+JOIN external_conversation_objects o ON o.provider='slack' AND o.channel=t.channel_id AND o.thread=t.thread_ts AND o.message='';
 
 DROP TRIGGER slack_announce_delete ON slack_item_threads;
 DROP TRIGGER slack_announce_insert ON slack_item_threads;
@@ -57,13 +57,13 @@ CREATE INDEX slack_thread_posts_due ON slack_thread_posts (due_at) WHERE (sent_a
 -- A thread belongs to the connected workspace; without one there is none to keep.
 INSERT INTO slack_item_threads(team_id,channel_id,thread_ts,item_id,linked_by,linked_at,updates_by)
 SELECT c.team_id,o.channel,o.thread,l.item_id,l.linked_by,l.linked_at,l.updates_by
-FROM item_external_chat_links l JOIN external_chat_objects o ON o.id=l.object_id AND o.provider='slack' AND o.message=''
+FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id AND o.provider='slack' AND o.message=''
 CROSS JOIN slack_workspace_connections c;
 INSERT INTO slack_thread_posts(thread_id,activity_id,shared_by,due_at,attempts,sent_at)
 SELECT t.id,x.activity_id,x.shared_by,x.due_at,x.attempts,x.sent_at
-FROM external_chat_posts x JOIN external_chat_objects o ON o.id=x.object_id AND o.provider='slack'
+FROM external_conversation_posts x JOIN external_conversation_objects o ON o.id=x.object_id AND o.provider='slack'
 JOIN slack_item_threads t ON t.item_id=x.item_id AND t.channel_id=o.channel AND t.thread_ts=o.thread;
-DELETE FROM external_chat_objects WHERE provider='slack';
+DELETE FROM external_conversation_objects WHERE provider='slack';
 
 CREATE FUNCTION slack_queue_thread_post() RETURNS trigger
     LANGUAGE plpgsql

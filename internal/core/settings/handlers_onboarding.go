@@ -53,7 +53,7 @@ func (s Handlers) leftToSetUp(ctx context.Context, named, people bool) ([]string
 	if err != nil {
 		return nil, err
 	}
-	chat, err := s.ExternalChat.Connected(ctx)
+	chat, err := s.ExternalConversation.Connected(ctx)
 	if err != nil {
 		return nil, err
 	}

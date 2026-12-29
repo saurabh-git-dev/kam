@@ -1,9 +1,9 @@
-package itemexternalchat
+package externalconversations
 
 import (
 	"context"
 
-	"kam/internal/core/itemexternalchat/queries"
+	"kam/internal/core/externalconversations/queries"
 )
 
 // CancelUndone drops the waiting posts of undone changes, and the posts of the changes that undid them into the

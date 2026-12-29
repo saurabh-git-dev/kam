@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"kam/internal/contracts/externalchat"
+	"kam/internal/contracts/externalconversation"
 	"kam/internal/core/items/queries"
 	"kam/internal/core/notifications"
 
@@ -119,7 +119,7 @@ func CommentReactions(ctx context.Context, db queries.DBTX, actor uuid.UUID, key
 }
 
 type ReactionSync interface {
-	CommentReacted(ctx context.Context, reaction externalchat.Reaction)
+	CommentReacted(ctx context.Context, reaction externalconversation.Reaction)
 }
 
 // React changes a reaction made in kam, then tells the chat services. It is pgx.ErrNoRows when the person may not.
@@ -136,6 +136,6 @@ func (s Service) React(ctx context.Context, r Reaction) error {
 	if err != nil || !reacted.Changed || s.Sync == nil {
 		return err
 	}
-	s.Sync.CommentReacted(ctx, externalchat.Reaction{Comment: r.Comment, Emoji: r.Emoji, Added: r.Added, MadeHere: int(reacted.MadeHere)})
+	s.Sync.CommentReacted(ctx, externalconversation.Reaction{Comment: r.Comment, Emoji: r.Emoji, Added: r.Added, MadeHere: int(reacted.MadeHere)})
 	return nil
 }

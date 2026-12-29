@@ -11,7 +11,7 @@ here with the person's yes.
 Every change to the database is a migration, and every migration has an owner:
 
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
-  (accounts, apps, projects, items, itemexternalchat, wiki, notifications, ai, pilot, codehosts, webhooks, imports,
+  (accounts, apps, projects, items, externalconversations, wiki, notifications, ai, pilot, codehosts, webhooks, imports,
   backups, health), so `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
   A table in a file of another area says its own on the line before it (`-- area: projects`).
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
@@ -57,7 +57,7 @@ the order the migrations ran on that database, newest first.
    prefix. They make no trigger on a table that is not their own (`TestProviderTriggersOnlyOwnTables`): what must
    follow a change of core's rows, core does and asks the provider for. They never change a table of core's, and write
    core's rows in a migration only in `rules.Shared` (their triggers on their own tables keep those rows; a migration
-   may move an integration's own rows there, as Slack's linked threads moved to `item_external_chat_links`).
+   may move an integration's own rows there, as Slack's linked threads moved to `item_external_conversation_links`).
 7. **Core and what an integration uses:**
    - **Renaming is fine.** The migration that renames writes again every function that names the old name, and rewrites
      the stored text that names it: `schema_history.down` and `schema_detached`, other owners' rows included, since

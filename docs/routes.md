@@ -474,11 +474,11 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/slack/sign-in` | `internal/integrations/slack/app_sign_in.go` `ConfigureSignIn` | slack.ConfigureSignInInput | 204 |
 | POST `/api/v1/integrations/slack/commands` | `internal/integrations/slack/app_commands.go` `ConfigureCommands` | slack.ConfigureCommandsInput | 204 |
 | POST `/api/v1/integrations/slack/disconnect` | `internal/integrations/slack/app_workspace.go` `DisconnectWorkspace` |  | 204 |
-| GET `/api/v1/projects/:key/items/:item/slack-threads` | `internal/integrations/slack/externalchat_item_threads.go` `ListItemThreads` |  | 200 slack.Page[integrations/slack.ItemThread] |
-| GET `/api/v1/projects/:key/items/:item/slack-messages` | `internal/integrations/slack/externalchat_item_threads.go` `ListCommentMessages` |  | 200 slack.Page[integrations/slack.CommentMessage] |
-| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread` | `internal/integrations/slack/externalchat_thread_links.go` `SetThreadUpdates` | slack.SetThreadUpdatesInput | 204 |
-| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/share` | `internal/integrations/slack/externalchat_thread_links.go` `ShareComment` | slack.ShareCommentInput | 204 |
-| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/remove` | `internal/integrations/slack/externalchat_thread_links.go` `UnlinkThread` |  | 204 |
+| GET `/api/v1/projects/:key/items/:item/slack-threads` | `internal/integrations/slack/externalconversation_item_threads.go` `ListItemThreads` |  | 200 slack.Page[integrations/slack.ItemThread] |
+| GET `/api/v1/projects/:key/items/:item/slack-messages` | `internal/integrations/slack/externalconversation_item_threads.go` `ListCommentMessages` |  | 200 slack.Page[integrations/slack.CommentMessage] |
+| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread` | `internal/integrations/slack/externalconversation_thread_links.go` `SetThreadUpdates` | slack.SetThreadUpdatesInput | 204 |
+| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/share` | `internal/integrations/slack/externalconversation_thread_links.go` `ShareComment` | slack.ShareCommentInput | 204 |
+| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/remove` | `internal/integrations/slack/externalconversation_thread_links.go` `UnlinkThread` |  | 204 |
 
 ## spec
 

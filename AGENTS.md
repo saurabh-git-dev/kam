@@ -14,8 +14,8 @@ for the data model, the permissions model, the stack (D7) and the phase plan.
 - **Session:** one conversation with Pilot. Say "chat" only for the web app's chat with Pilot and for a chat service
   outside kam.
 - **Bot:** kam's rules bot in a chat service. It is not Pilot.
-- **External chat:** a chat service outside kam and its conversations (`contracts/externalchat`,
-  `core/itemexternalchat`).
+- **External conversation:** a conversation service outside kam and its conversations (`contracts/externalconversation`,
+  `core/externalconversations`).
 
 ## Where code belongs
 

@@ -116,7 +116,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   turns into the host's row (0022), and its people's logins in `code_host_people` for core to read. Its routes,
   webhooks, job, tables and secrets come through `provider.Plug`, which each kam builds with `codehost.Core` from `core/codehosts`; core
   reaches it only as a `codehost.Reach` and answers it as `codehost.Core`.
-- **External chat** (`externalchat.Families`): Slack is the external chat integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
+- **External conversation** (`externalconversation.Families`): Slack is the external conversation integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
   answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
@@ -132,16 +132,16 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     rights apply, in its `Plug.Host`: `host.People`, who a person is in kam and what they may do (the
     provider knows from its store whose Slack account a member is); `host.Items`, the work items as the person may read
     them and the validations of their fields; `host.Edits`, changing them and undoing the person's own changes;
-    `host.Files`; `host.Reminders`, the person's own; `host.Brand`, the icon of this kam; and `host.ItemExternalChat`,
+    `host.Files`; `host.Reminders`, the person's own; `host.Brand`, the icon of this kam; and `host.ExternalConversations`,
     the conversations of the service linked to work items. `core/host` answers them, built on the services of items,
-    files, reminders and `core/itemexternalchat`, with the rights checked in SQL as for the web app. A method that
+    files, reminders and `core/externalconversations`, with the rights checked in SQL as for the web app. A method that
     takes the provider's `pgx.Tx` runs in the same transaction as the provider's own writes.
-  - **Linked conversations** are core's (`core/itemexternalchat`): which conversation follows which item, with whose
+  - **Linked conversations** are core's (`core/externalconversations`): which conversation follows which item, with whose
     updates, and the changes that wait for it, queued by core's trigger on item activities. A core job hands them to
-    the provider's `externalchat.Family.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
+    the provider's `externalconversation.Family.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
     turns updates off for a conversation that is gone, and drops waiting posts on an undo.
-  - **Hooks**: an `externalchat.Family` gives core `Post`, for the changes it delivers. The provider itself says whether it is
-    connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`externalchat.Reactor`)
+  - **Hooks**: an `externalconversation.Family` gives core `Post`, for the changes it delivers. The provider itself says whether it is
+    connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`externalconversation.Reactor`)
     and forgets a deleted person (`provider.Forgetter`), as every provider that keeps something of people does,
     GitHub's included: deleting an account, or a machine account, asks each of them in core's transaction. No
     integration has a trigger on core's tables (`TestProviderTriggersOnlyOwnTables`): what must follow a change of

@@ -241,7 +241,7 @@ func TestSlackCollaboration(t *testing.T) {
 	check(request("interactions", form(shortcut), true), 200, "")
 	link := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V125","callback_id":"pilot_link","private_metadata":"{\"channel\":\"C123\",\"thread\":\"1234567890.000001\"}","state":{"values":{"item":{"item":{"selected_option":{"value":"TST-1"}}},"updates":{"updates":{"selected_options":[{"value":"on"}]}}}}}}`
 	check(request("interactions", form(link), true), 200, "Linked the thread to TST-1")
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM item_external_chat_links l JOIN external_chat_objects o ON o.id=l.object_id WHERE o.provider='slack' AND o.channel='C123' AND o.thread='1234567890.000001' AND l.updates_by IS NOT NULL").Scan(&count); err != nil || count != 1 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id WHERE o.provider='slack' AND o.channel='C123' AND o.thread='1234567890.000001' AND l.updates_by IS NOT NULL").Scan(&count); err != nil || count != 1 {
 		t.Fatalf("expected one thread link: count=%d err=%v", count, err)
 	}
 	card := lookup("U123", "TST-1")

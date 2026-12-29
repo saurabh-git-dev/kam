@@ -46,7 +46,7 @@ func TestSlackThreadsMove(t *testing.T) {
 		}
 		return got
 	}
-	if last := query("SELECT owner||'/'||name FROM schema_history ORDER BY seq DESC LIMIT 1"); last != "slack/0004_slack_external_chat.sql" {
+	if last := query("SELECT owner||'/'||name FROM schema_history ORDER BY seq DESC LIMIT 1"); last != "slack/0004_slack_external_conversations.sql" {
 		t.Fatalf("the last migration is %s", last)
 	}
 	if err := migration.Run(ctx, db, true); err != nil {
@@ -77,11 +77,11 @@ func TestSlackThreadsMove(t *testing.T) {
 		t.Fatal(err)
 	}
 	moved := query(`SELECT string_agg(concat_ws('|',o.provider,o.channel,o.thread,o.message,l.item_id,l.linked_by,l.linked_at AT TIME ZONE 'UTC',l.updates_by),',')
-		FROM item_external_chat_links l JOIN external_chat_objects o ON o.id=l.object_id`)
+		FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id`)
 	if want := "slack|C1|100.1||" + item.String() + "|" + owner.String() + "|2026-12-01 10:00:00|" + owner.String(); moved != want {
 		t.Fatalf("the link moved as\n%s, want\n%s", moved, want)
 	}
-	if got := query("SELECT string_agg(concat_ws('|',x.activity_id,x.shared_by,x.attempts,x.sent_at IS NOT NULL),',' ORDER BY x.activity_id) FROM external_chat_posts x"); got != waiting {
+	if got := query("SELECT string_agg(concat_ws('|',x.activity_id,x.shared_by,x.attempts,x.sent_at IS NOT NULL),',' ORDER BY x.activity_id) FROM external_conversation_posts x"); got != waiting {
 		t.Fatalf("the posts moved as %s, want %s", got, waiting)
 	}
 	if query("SELECT (to_regclass('slack_item_threads') IS NULL AND to_regclass('slack_thread_posts') IS NULL AND to_regproc('slack_queue_thread_post') IS NULL)::text") != "true" {
@@ -97,7 +97,7 @@ func TestSlackThreadsMove(t *testing.T) {
 	if got := query(posts); got != waiting {
 		t.Fatalf("the posts came back as %s, want %s", got, waiting)
 	}
-	if query("SELECT count(*)::text FROM external_chat_objects") != "0" {
+	if query("SELECT count(*)::text FROM external_conversation_objects") != "0" {
 		t.Fatal("core keeps no Slack thread once taken back")
 	}
 	// Slack's trigger queues again.

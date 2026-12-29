@@ -21,7 +21,7 @@ import (
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	"kam/internal/contracts/externalchat"
+	"kam/internal/contracts/externalconversation"
 	"kam/internal/core/ai"
 
 	"kam/internal/core"
@@ -525,7 +525,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		t.Fatal("the reply belongs in the thread")
 	}
 	linked := click("UOWNER", report, "Link thread", "Linked this thread to TST-2")
-	threads := func() string { return query("SELECT count(*)::text FROM item_external_chat_links") }
+	threads := func() string { return query("SELECT count(*)::text FROM item_external_conversation_links") }
 	again := click("UOWNER", linked, "Unlink", "Unlinked this thread from TST-2")
 	if threads() != "0" {
 		t.Fatal("the thread is still linked")
@@ -550,7 +550,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		t.Fatal("nothing should be created before the click")
 	}
 	click("UOWNER", create, "Create", "Created TST-4")
-	if got := query(`SELECT w.title||'|'||w.description||'|'||w.priority||'|'||(SELECT b.default_key FROM item_labels x JOIN labels b ON b.id=x.label_id WHERE x.item_id=w.id AND b.default_key='bug')||'|'||t.thread FROM work_items w JOIN item_external_chat_links l ON l.item_id=w.id JOIN external_chat_objects t ON t.id=l.object_id WHERE number=4`); got != "Search is slow|Steps: open search|high|bug|1700000000.000001" {
+	if got := query(`SELECT w.title||'|'||w.description||'|'||w.priority||'|'||(SELECT b.default_key FROM item_labels x JOIN labels b ON b.id=x.label_id WHERE x.item_id=w.id AND b.default_key='bug')||'|'||t.thread FROM work_items w JOIN item_external_conversation_links l ON l.item_id=w.id JOIN external_conversation_objects t ON t.id=l.object_id WHERE number=4`); got != "Search is slow|Steps: open search|high|bug|1700000000.000001" {
 		t.Fatalf("unexpected item %s", got)
 	}
 
@@ -604,7 +604,7 @@ func TestSlackPilotMessages(t *testing.T) {
 			t.Fatalf("description should not have %q: %s", part, text)
 		}
 	}
-	if query("SELECT o.thread FROM item_external_chat_links t JOIN external_chat_objects o ON o.id=t.object_id JOIN work_items w ON w.id=t.item_id WHERE number=6") != thread {
+	if query("SELECT o.thread FROM item_external_conversation_links t JOIN external_conversation_objects o ON o.id=t.object_id JOIN work_items w ON w.id=t.item_id WHERE number=6") != thread {
 		t.Fatal("the thread should be linked")
 	}
 	exec("DELETE FROM work_items WHERE number=6")
@@ -701,7 +701,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	work := func() {
 		t.Helper()
 		for {
-			found, err := slackprovider.Bind(s.PlugOn(externalchat.Families.Name, slackprovider.Kind, nil)).FetchFile(ctx)
+			found, err := slackprovider.Bind(s.PlugOn(externalconversation.Families.Name, slackprovider.Kind, nil)).FetchFile(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -752,7 +752,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if saved() != "" || len(stored.all()) != 1 || len(calls) != 1 || !strings.Contains(calls[0].raw, "seems to contain a password or key") {
 		t.Fatalf("secret was stored: %v", calls)
 	}
-	if _, err := slackprovider.Bind(s.PlugOn(externalchat.Families.Name, slackprovider.Kind, nil)).DownloadFile(ctx, "token", "https://files.slack.com.example.test/x", ""); err == nil {
+	if _, err := slackprovider.Bind(s.PlugOn(externalconversation.Families.Name, slackprovider.Kind, nil)).DownloadFile(ctx, "token", "https://files.slack.com.example.test/x", ""); err == nil {
 		t.Fatal("downloaded from another site")
 	}
 	// Losing access before the file arrives drops it.
