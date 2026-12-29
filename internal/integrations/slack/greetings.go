@@ -40,11 +40,11 @@ func (h Hub) greetBack(ctx context.Context, from askOrigin, name string) error {
 		}
 		return ReplaceCard(ctx, kit.Client, back, support.H{"response_type": "ephemeral", "text": ":" + name + ":"})
 	}
-	token, err := PilotChat{Hub: h}.botToken(ctx)
+	token, err := Bot{Hub: h}.botToken(ctx)
 	if err != nil {
 		return err
 	}
-	at := pilotPlace{Channel: from.Channel, Message: from.Message}
+	at := botPlace{Channel: from.Channel, Message: from.Message}
 	if from.Watching {
 		_ = at.react(ctx, token, "eyes", false) // The reaction below is the answer either way.
 	}

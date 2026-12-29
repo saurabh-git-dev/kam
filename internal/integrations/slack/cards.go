@@ -42,7 +42,7 @@ func (h Hub) Lookup(ctx context.Context, team, member, search string) (string, [
 		return fmt.Sprintf("%s-%d · %s · %s", item.ProjectKey, item.Number, kit.Title(item.Title), icon.Prefixed(item.StateIcon, item.State)), blocks, nil
 	}
 	if strings.HasPrefix(h.interactionURL(), "https://") {
-		blocks = append(blocks, support.H{"type": "actions", "elements": []support.H{Button("pilot_refresh", search, "Refresh results")}})
+		blocks = append(blocks, support.H{"type": "actions", "elements": []support.H{Button(refreshAction, search, "Refresh results")}})
 	}
 	return product.Name + " work item results", blocks, nil
 }
@@ -58,15 +58,15 @@ func (h Hub) slackWorkItemCard(item host.Card, refresh bool, states []host.State
 		blocks = append(blocks, slackActivityBlocks("Latest activity", item.ActivityAuthor, activity, item.ActivityAt, item.ActivityExcerpt, new(bool))...)
 	}
 	if strings.HasPrefix(h.interactionURL(), "https://") {
-		details := Button("pilot_details", key, "Details")
+		details := Button(detailsAction, key, "Details")
 		details["style"] = "primary"
 		actions := []support.H{details}
 		if item.CanEdit {
-			actions = append(actions, Button("pilot_update", key, "Edit"),
-				Button("pilot_comment", key, "Comment"))
+			actions = append(actions, Button(updateAction, key, "Edit"),
+				Button(commentAction, key, "Comment"))
 		}
 		if refresh {
-			actions = append(actions, Button("pilot_refresh", key, "Refresh"))
+			actions = append(actions, Button(refreshAction, key, "Refresh"))
 		}
 		actionBlock := support.H{"type": "actions", "elements": actions}
 		if refresh {

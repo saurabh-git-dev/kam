@@ -39,7 +39,7 @@ func plainMarks(names map[string]string) map[string]string {
 	return marks
 }
 
-func (chat PilotChat) botToken(ctx context.Context) (string, error) {
+func (chat Bot) botToken(ctx context.Context) (string, error) {
 	connection, err := chat.q().GetSlackWorkspaceConnection(ctx)
 	if err != nil {
 		return "", err
@@ -50,7 +50,7 @@ func (chat PilotChat) botToken(ctx context.Context) (string, error) {
 
 // mentionMarks is what stands for each Slack member in a text of the project: a mention of the person of kam who linked
 // the account, or a plain @Name for anyone else and for whoever may not open the project.
-func (chat PilotChat) mentionMarks(ctx context.Context, key string, members []string) (map[string]string, error) {
+func (chat Bot) mentionMarks(ctx context.Context, key string, members []string) (map[string]string, error) {
 	if len(members) == 0 {
 		return nil, nil
 	}
@@ -77,7 +77,7 @@ func (chat PilotChat) mentionMarks(ctx context.Context, key string, members []st
 }
 
 // kamText is a message as a comment or description of the project: its people are mentioned, and its items linked.
-func (chat PilotChat) kamText(ctx context.Context, key, text string) (string, error) {
+func (chat Bot) kamText(ctx context.Context, key, text string) (string, error) {
 	marks, err := chat.mentionMarks(ctx, key, commands.People(text))
 	if err != nil {
 		return "", err
@@ -85,7 +85,7 @@ func (chat PilotChat) kamText(ctx context.Context, key, text string) (string, er
 	return chat.linkItems(ctx, commands.NamePeople(text, marks))
 }
 
-func (chat PilotChat) linkItems(ctx context.Context, text string) (string, error) {
+func (chat Bot) linkItems(ctx context.Context, text string) (string, error) {
 	return chat.items.Refer(ctx, chat.tx, chat.actor.ID, text)
 }
 
@@ -98,7 +98,7 @@ func slackRichInput(id, label, prompt, project string) support.H {
 }
 
 // fillText starts a rich text box of a form with a message.
-func (chat PilotChat) fillText(ctx context.Context, blocks []support.H, field, text string) error {
+func (chat Bot) fillText(ctx context.Context, blocks []support.H, field, text string) error {
 	if text == "" {
 		return nil
 	}
@@ -133,7 +133,7 @@ func (h Hub) writtenText(ctx context.Context, account slackAccount, key, field s
 	if utf8.RuneCountInString(written.Markdown(func(member string) string { return "@" + member })) > limit {
 		return "", errTooLong
 	}
-	chat := PilotChat{Hub: h, Account: account}
+	chat := Bot{Hub: h, Account: account}
 	var err error
 	if chat.actor.ID, err = h.actor(ctx, nil, account.TeamID, account.SlackUserID); err != nil {
 		return "", err
@@ -145,7 +145,7 @@ func (h Hub) writtenText(ctx context.Context, account slackAccount, key, field s
 	return text, err
 }
 
-func (chat PilotChat) richText(ctx context.Context, key string, written kit.RichText) (string, error) {
+func (chat Bot) richText(ctx context.Context, key string, written kit.RichText) (string, error) {
 	marks, err := chat.mentionMarks(ctx, key, uniqueStrings(written.Members()))
 	if err != nil {
 		return "", err
@@ -162,8 +162,8 @@ func (chat PilotChat) richText(ctx context.Context, key string, written kit.Rich
 func (h Hub) submittedText(ctx context.Context, account slackAccount, key, action string, payload InteractionPayload) (string, error) {
 	field, limit, problem := "comment", commentLimit, "Enter a comment of up to 2,000 characters."
 	switch action {
-	case "pilot_comment":
-	case "pilot_create":
+	case commentAction:
+	case createAction:
 		field, limit, problem = "description", descriptionLimit, "Use up to 3,000 characters."
 	default:
 		return "", nil
@@ -172,7 +172,7 @@ func (h Hub) submittedText(ctx context.Context, account slackAccount, key, actio
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ItemFieldError{field, ErrLinkedActor.Error()}
 	}
-	if errors.Is(err, errTooLong) || err == nil && text == "" && action == "pilot_comment" {
+	if errors.Is(err, errTooLong) || err == nil && text == "" && action == commentAction {
 		return "", ItemFieldError{field, problem}
 	}
 	return text, err
@@ -221,7 +221,7 @@ func (h Hub) descriptionInput(ctx context.Context, account slackAccount, actor u
 	if utf8.RuneCountInString(description) > descriptionLimit {
 		return nil, "", nil
 	}
-	chat := PilotChat{Hub: h, Account: account}
+	chat := Bot{Hub: h, Account: account}
 	chat.actor.ID = actor
 	text, err := chat.withMembers(ctx, description)
 	if err != nil {
@@ -245,7 +245,7 @@ func (h Hub) descriptionInput(ctx context.Context, account slackAccount, actor u
 }
 
 // withMembers puts their Slack member in place of each mention of a person who linked an account.
-func (chat PilotChat) withMembers(ctx context.Context, text string) (string, error) {
+func (chat Bot) withMembers(ctx context.Context, text string) (string, error) {
 	var people []uuid.UUID
 	for _, match := range savedMention.FindAllStringSubmatch(text, -1) {
 		if id, err := uuid.Parse(match[1]); err == nil {

@@ -35,7 +35,7 @@ func (s handlers) slackVerificationError(c *gin.Context, err error) {
 }
 
 func (s handlers) WorkspaceStatus(c *gin.Context) {
-	urls := s.PilotURLs()
+	urls := s.ManifestURLs()
 	redirect, command, interactions, events := urls.Callback, urls.Command, urls.Interactions, urls.Events
 	public := urls.Public()
 	app, err := s.store.GetSlackApp(c.Request.Context())

@@ -27,11 +27,11 @@ func markAsked(p *provider.Plug) func(ctx context.Context, origin json.RawMessag
 			return nil
 		}
 		h := Bind(p)
-		token, err := PilotChat{Hub: h}.botToken(ctx)
+		token, err := Bot{Hub: h}.botToken(ctx)
 		if err != nil {
 			return err
 		}
-		at := pilotPlace{Channel: from.Channel, Message: from.Message}
+		at := botPlace{Channel: from.Channel, Message: from.Message}
 		if mark == "waiting" {
 			// The message that said Pilot was looking into it would only say the same as ⏳.
 			h.forgetWorking(ctx, token, from)
@@ -59,7 +59,7 @@ func (h Hub) answeredTogether(ctx context.Context, token string, taken []json.Ra
 			continue
 		}
 		h.forgetWorking(ctx, token, from)
-		at := pilotPlace{Channel: from.Channel, Message: from.Message}
+		at := botPlace{Channel: from.Channel, Message: from.Message}
 		// The marks only show progress, so one Slack refuses is left as it is.
 		_ = at.react(ctx, token, "eyes", false)
 		_ = at.react(ctx, token, mark, true)

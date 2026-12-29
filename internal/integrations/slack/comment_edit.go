@@ -19,8 +19,6 @@ import (
 
 // The Edit button under a comment that was just saved opens a form with that comment's text, which saves it again
 // through core as its next version.
-const editCommentAction = "pilot_edit_comment"
-
 // commentRef names a comment of a work item, in its Edit button and the form's metadata.
 type commentRef struct {
 	Item    string `json:"item"`
@@ -76,7 +74,7 @@ func (h handlers) commentForm(ctx context.Context, settings queries.GetSlackComm
 	if err != nil {
 		return err
 	}
-	chat := PilotChat{Hub: h.Hub, Token: string(token), Account: account}
+	chat := Bot{Hub: h.Hub, Token: string(token), Account: account}
 	blocks := append(slackContextSummary(key, number, item).blocks(), support.H{"type": "divider"},
 		slackRichInput("comment", "Comment visible in "+product.Name, "Write a comment.", key))
 	if err := chat.fillText(ctx, blocks, "comment", body); err != nil {
@@ -102,7 +100,7 @@ func (h handlers) submitCommentEdit(c *gin.Context, ctx context.Context, account
 		return
 	}
 	key, number := h.ParseWorkKey(ref.Item)
-	text, err := h.submittedText(ctx, account, key, "pilot_comment", payload)
+	text, err := h.submittedText(ctx, account, key, commentAction, payload)
 	if fieldError, ok := errors.AsType[ItemFieldError](err); ok {
 		slackFormError(c, fieldError.Field, fieldError.Message)
 		return

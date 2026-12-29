@@ -44,7 +44,7 @@ func TestUpdateInstalledSlackManifestUsesInstalledApp(t *testing.T) {
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response))}, nil
 		})}
 		base := "https://kam.example.test/api/webhooks/slack/example/"
-		result, err := UpdateInstalledManifest(t.Context(), client, botToken, "B123", configToken, name, "/bob", pilotManifestURLs{"https://kam.example.test/callback", base + "commands", base + "interactions", base + "events"})
+		result, err := UpdateInstalledManifest(t.Context(), client, botToken, "B123", configToken, name, "/bob", manifestURLs{"https://kam.example.test/callback", base + "commands", base + "interactions", base + "events"})
 		if err != nil || !result.Updated || !result.PermissionsUpdated || result.AppID != "A123" || len(calls) != 3 {
 			t.Fatalf("unexpected update result %+v, calls %v, error %v", result, calls, err)
 		}

@@ -28,8 +28,6 @@ import (
 // none waits, Undo takes back the step done, or Undo all every step done, the last first. A press redraws the
 // message in place.
 
-const planAction = "pilot_plan"
-
 // planShown is the most steps a plan shows; the rest are in kam. Slack takes no more checkboxes in one block.
 const planShown = 10
 
@@ -76,9 +74,9 @@ func planBlocks(base string, session uuid.UUID, decided pilot.Decided, pressed u
 	}
 	var blocks []support.H
 	if waits == 1 {
-		blocks = append(blocks, pilotText("*1 change to confirm*"))
+		blocks = append(blocks, textSection("*1 change to confirm*"))
 	} else if waits > 1 {
-		blocks = append(blocks, pilotText("*"+strconv.Itoa(waits)+" changes to confirm*"))
+		blocks = append(blocks, textSection("*"+strconv.Itoa(waits)+" changes to confirm*"))
 	}
 	var options, ticks []support.H
 	// Steps that wait one after another are one group of checkboxes, so the plan keeps its order. What Pilot only

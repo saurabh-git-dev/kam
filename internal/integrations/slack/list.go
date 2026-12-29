@@ -74,10 +74,10 @@ func (h Hub) ListPage(ctx context.Context, actor uuid.UUID, page ListPage) (stri
 			title := kit.RichBlock(kit.Row(kit.Link(h.slackWorkItemURL(item.ProjectKey, item.ID), key+" · "+support.Cut(kit.Title(item.Title), 110))))
 			edit := kit.TableText("—")
 			if item.CanEdit {
-				edit = slackTableAction("pilot_update", key, "Edit")
+				edit = slackTableAction(updateAction, key, "Edit")
 			}
 			rows = append(rows, []support.H{title, slackTableChips(slackStateChip(support.Cut(item.Status, 60), item.StateGroup, item.StateIcon)),
-				slackTableTag(item.Module, slackModuleColor), slackTableTag(item.Cycle, slackCycleColor), slackTableAction("pilot_details", key, "Details"), edit})
+				slackTableTag(item.Module, slackModuleColor), slackTableTag(item.Cycle, slackCycleColor), slackTableAction(detailsAction, key, "Details"), edit})
 		}
 		blocks = append(blocks, support.H{"type": "data_table", "caption": caption, "page_size": ListSize, "row_header_column_index": 0, "rows": rows})
 	}
@@ -128,5 +128,5 @@ func slackListPageButton(page ListPage, offset int32, label string) (support.H, 
 	if err != nil {
 		return nil, err
 	}
-	return support.H{"type": "button", "action_id": "pilot_list_page:" + fmt.Sprint(offset), "text": kit.Plain(label), "value": string(encoded)}, nil
+	return support.H{"type": "button", "action_id": listPageAction + fmt.Sprint(offset), "text": kit.Plain(label), "value": string(encoded)}, nil
 }

@@ -18,13 +18,13 @@ var AppID = regexp.MustCompile(`^A[A-Z0-9]{3,31}$`)
 
 var ErrAppIdentity = errors.New("could not identify the installed Slack app")
 
-type pilotManifestURLs struct{ Callback, Command, Interactions, Events string }
+type manifestURLs struct{ Callback, Command, Interactions, Events string }
 
-func (h Hub) PilotURLs() pilotManifestURLs {
-	return pilotManifestURLs{h.SignInRedirect(), h.commandURL(), h.interactionURL(), h.eventsURL()}
+func (h Hub) ManifestURLs() manifestURLs {
+	return manifestURLs{h.SignInRedirect(), h.commandURL(), h.interactionURL(), h.eventsURL()}
 }
 
-func (urls pilotManifestURLs) Public() bool {
+func (urls manifestURLs) Public() bool {
 	for _, address := range []string{urls.Callback, urls.Command, urls.Interactions, urls.Events} {
 		if !strings.HasPrefix(address, "https://") {
 			return false
@@ -56,7 +56,7 @@ func installedAppID(ctx context.Context, client *http.Client, botToken, botID st
 	return info.Bot.AppID, nil
 }
 
-func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken, botID, configToken, name, slash string, urls pilotManifestURLs) (ManifestUpdateResult, error) {
+func UpdateInstalledManifest(ctx context.Context, client *http.Client, botToken, botID, configToken, name, slash string, urls manifestURLs) (ManifestUpdateResult, error) {
 	var result ManifestUpdateResult
 	appID, err := installedAppID(ctx, client, botToken, botID)
 	if err != nil {

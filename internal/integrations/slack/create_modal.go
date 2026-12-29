@@ -164,6 +164,6 @@ func (h Hub) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMet
 	if err != nil {
 		return nil, err
 	}
-	return support.H{"type": "modal", "title": kit.Plain("Create work item"), "callback_id": "pilot_create", "close": kit.Plain("Cancel"),
+	return support.H{"type": "modal", "title": kit.Plain("Create work item"), "callback_id": createAction, "close": kit.Plain("Cancel"),
 		"submit": kit.Plain("Create"), "blocks": blocks, "private_metadata": string(encoded)}, nil
 }

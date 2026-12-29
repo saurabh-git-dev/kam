@@ -100,7 +100,7 @@ func (h handlers) warnSlackBlocked(c *gin.Context, ctx context.Context, settings
 	} else {
 		buttons = append(buttons, Button(AnywayAction, selection+" "+state.String(), "Complete anyway"))
 	}
-	buttons = append(buttons, Button("pilot_refresh", selection, "Back to the item"))
+	buttons = append(buttons, Button(refreshAction, selection, "Back to the item"))
 	content := append([]support.H{kit.CardText(text)}, lines...)
 	h.deliverSlackPrivateReply(c, ctx, settings, account, payload, text, []support.H{
 		kit.RichBlock(support.H{"type": "rich_text_section", "elements": content}), {"type": "actions", "elements": buttons}})

@@ -23,8 +23,6 @@ import (
 // An answer of Pilot that only the asker sees in a channel can be shared there for everyone, naming who shared it.
 // Where to share it is their call, as with thread updates. The shared post has no link to their own chat in kam.
 
-const shareAction = "pilot_share"
-
 // shareCancel takes back a press of Share on an answer that holds private context.
 const shareCancel = shareAction + ":cancel"
 
@@ -106,7 +104,7 @@ func (h handlers) postShared(ctx context.Context, actor slackAccount, value shar
 	if err != nil {
 		return err
 	}
-	token, err := PilotChat{Hub: h.Hub}.botToken(ctx)
+	token, err := Bot{Hub: h.Hub}.botToken(ctx)
 	if err != nil {
 		return err
 	}

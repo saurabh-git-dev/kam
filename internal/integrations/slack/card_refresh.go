@@ -51,13 +51,6 @@ func ReplaceCard(ctx context.Context, client *http.Client, destination *url.URL,
 	return nil
 }
 
-// The blocks with the buttons of a card of one work item, which can be drawn again. Slack doesn't send back a private
-// message with a click, so the block is all that tells a card from a notification or a reply with the same buttons.
-const (
-	cardBlock       = "pilot_card"
-	cardStatusBlock = "pilot_card_status"
-)
-
 // Slack refuses a form with more than 3,000 characters of private_metadata.
 const responseURLLimit = 1000
 
@@ -123,7 +116,7 @@ func (h Hub) redrawCard(ctx context.Context, account slackAccount, card cardPlac
 }
 
 func (h Hub) updateCard(ctx context.Context, card cardPlace, message support.H) error {
-	token, err := PilotChat{Hub: h}.botToken(ctx)
+	token, err := Bot{Hub: h}.botToken(ctx)
 	if err != nil {
 		return err
 	}

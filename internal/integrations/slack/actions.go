@@ -191,7 +191,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	if err != nil {
 		return err
 	}
-	chat := PilotChat{Hub: h, Token: string(token), Account: account}
+	chat := Bot{Hub: h, Token: string(token), Account: account}
 	if source.Valid() {
 		var profile struct {
 			Channel struct {
@@ -275,7 +275,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	return kit.Call(ctx, kit.Client, string(token), http.MethodPost, "views.open", support.H{
 		"trigger_id": trigger,
 		"view": support.H{"type": "modal", "title": kit.Plain(title), "submit": kit.Plain(submit), "close": kit.Plain("Cancel"),
-			"callback_id": "pilot_" + action, "private_metadata": string(encoded), "blocks": blocks},
+			"callback_id": actionPrefix + action, "private_metadata": string(encoded), "blocks": blocks},
 	}, nil)
 }
 
@@ -303,7 +303,7 @@ func (h Hub) formProblem(ctx context.Context, settings queries.GetSlackCommandSe
 // SaveItemAction saves a form. Its text is the comment, or the description of new work, as kam keeps it.
 func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount, actor uuid.UUID, action, key string, number int64, payload InteractionPayload, text string, source ThreadSource, files []string, origin slackOrigin) (uuid.UUID, int64, error) {
 	var id uuid.UUID
-	if action == "pilot_create" {
+	if action == createAction {
 		created, createdNumber, err := h.createSlackWorkItem(ctx, tx, key, actor, payload, text)
 		if err != nil {
 			return id, 0, err
@@ -316,7 +316,7 @@ func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount
 			return id, 0, err
 		}
 	}
-	if action == "pilot_comment" {
+	if action == commentAction {
 		saved, err := h.edits.Comment(ctx, tx, actor, key, id, text)
 		if err == nil {
 			err = errors.Join(h.queueSlackFiles(ctx, tx, actor, id, saved, files), origin.save(ctx, h.store.WithTx(tx), saved))

@@ -28,7 +28,7 @@ func (s handlers) UpdateApp(c *gin.Context) {
 // reports false.
 func (s handlers) updateApp(c *gin.Context) (ManifestUpdateResult, bool) {
 	var result ManifestUpdateResult
-	urls := s.PilotURLs()
+	urls := s.ManifestURLs()
 	if !strings.HasPrefix(urls.Command, "https://") || !strings.HasPrefix(urls.Interactions, "https://") || !strings.HasPrefix(urls.Events, "https://") {
 		s.web.Problem(c, http.StatusConflict, slack.ErrPublicEndpoints.Error())
 		return result, false
@@ -126,7 +126,7 @@ func (s handlers) SetAppName(c *gin.Context) {
 // appUpdatable reports whether kam can change the installed app in Slack: the app is installed with its signing secret,
 // the app's settings token is saved and Slack can reach kam's addresses.
 func (s handlers) appUpdatable(ctx context.Context) (bool, error) {
-	if !s.PilotURLs().Public() {
+	if !s.ManifestURLs().Public() {
 		return false, nil
 	}
 	token, err := s.store.HasSlackAppConfiguration(ctx)

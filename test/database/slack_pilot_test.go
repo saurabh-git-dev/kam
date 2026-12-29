@@ -312,7 +312,7 @@ func TestSlackPilotMessages(t *testing.T) {
 				}
 				shown := calls[0]
 				// Slack repeats a click it got no answer for. That must not run twice.
-				if strings.HasPrefix(button["action_id"].(string), slackprovider.PilotActionPrefix) && shown.path != "/api/views.open" && !strings.Contains(shown.raw, "nothing was created") {
+				if strings.HasPrefix(button["action_id"].(string), slackprovider.BotActionPrefix) && shown.path != "/api/views.open" && !strings.Contains(shown.raw, "nothing was created") {
 					calls = nil
 					if code := request("interactions", form); code != 200 || len(calls) != 0 {
 						t.Fatalf("repeated click %q: status %d, calls %v", label, code, calls)
@@ -975,7 +975,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	// Choosing in a menu saves nothing and sends nothing.
 	calls = nil
 	pickPayload, _ := json.Marshal(map[string]any{"type": "block_actions", "team": map[string]any{"id": "T123"}, "user": map[string]any{"id": "UOWNER"}, "channel": map[string]any{"id": channel},
-		"container": map[string]any{"type": "message", "is_ephemeral": true}, "actions": []map[string]any{{"action_id": slackprovider.PilotPickAction + "assignee", "selected_option": map[string]any{"value": quinn.String()}, "action_ts": "1700000002.000001"}}})
+		"container": map[string]any{"type": "message", "is_ephemeral": true}, "actions": []map[string]any{{"action_id": slackprovider.BotPickAction + "assignee", "selected_option": map[string]any{"value": quinn.String()}, "action_ts": "1700000002.000001"}}})
 	if code := request("interactions", url.Values{"payload": {string(pickPayload)}}.Encode()); code != 200 || len(calls) != 0 || query("SELECT count(*)::text FROM work_items") != before {
 		t.Fatalf("a menu choice did something: %d %v", code, calls)
 	}
@@ -989,9 +989,9 @@ func TestSlackPilotMessages(t *testing.T) {
 		return ""
 	}
 	cardState = map[string]any{
-		"pilot_pick_status":   map[string]any{slackprovider.PilotPickAction + "status": map[string]any{"selected_option": map[string]any{"value": value("In Progress", menu("status"))}}},
-		"pilot_pick_label_0":  map[string]any{slackprovider.PilotPickAction + "label_0": map[string]any{"selected_option": map[string]any{"value": value("Reviews", menu("label_0"))}}},
-		"pilot_pick_assignee": map[string]any{slackprovider.PilotPickAction + "assignee": map[string]any{"selected_option": map[string]any{"value": quinn.String()}}},
+		"pilot_pick_status":   map[string]any{slackprovider.BotPickAction + "status": map[string]any{"selected_option": map[string]any{"value": value("In Progress", menu("status"))}}},
+		"pilot_pick_label_0":  map[string]any{slackprovider.BotPickAction + "label_0": map[string]any{"selected_option": map[string]any{"value": value("Reviews", menu("label_0"))}}},
+		"pilot_pick_assignee": map[string]any{slackprovider.BotPickAction + "assignee": map[string]any{"selected_option": map[string]any{"value": quinn.String()}}},
 	}
 	last = newest()
 	click("UOWNER", picking, "Create", fmt.Sprintf("Created TST-%d", last+1), "Assignee: Nora Quinn", "Reviews")
@@ -1000,7 +1000,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	// A pick is checked again: a label of another project is refused, and nothing is half made.
 	otherLabel := query("SELECT l.id::text FROM labels l JOIN projects p ON p.id=l.project_id WHERE p.key='TWO' LIMIT 1")
-	cardState["pilot_pick_label_0"] = map[string]any{slackprovider.PilotPickAction + "label_0": map[string]any{"selected_option": map[string]any{"value": otherLabel}}}
+	cardState["pilot_pick_label_0"] = map[string]any{slackprovider.BotPickAction + "label_0": map[string]any{"selected_option": map[string]any{"value": otherLabel}}}
 	click("UOWNER", picking, "Create", "no longer available. Nothing was created")
 	if newest() != last+1 {
 		t.Fatal("a refused pick left work behind")

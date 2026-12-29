@@ -92,7 +92,7 @@ func (h handlers) suggestSlackCreateChoices(c *gin.Context, ctx context.Context,
 			h.web.Problem(c, http.StatusServiceUnavailable, "")
 			return
 		}
-		if payload.View.CallbackID == "pilot_update" {
+		if payload.View.CallbackID == updateAction {
 			clearLabel := map[string]string{"assignee": "Unassigned", "module": "No module", "cycle": "No cycle"}[field]
 			if clearLabel != "" && strings.Contains(strings.ToLower(clearLabel), strings.ToLower(search)) {
 				options = append(options, NamedOption("clear", clearLabel))

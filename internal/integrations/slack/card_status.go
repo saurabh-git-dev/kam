@@ -12,11 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const (
-	StatusActionPrefix = "pilot_status:"
-	AnywayAction       = "pilot_anyway"
-)
-
 func slackStatusSelect(key string, states []host.State) support.H {
 	options := make([]support.H, 0, min(len(states), slackStaticOptionLimit+1))
 	for _, state := range states[:min(len(states), slackStaticOptionLimit+1)] {

@@ -22,9 +22,9 @@ import (
 
 const slackDiscussionMessages = 200
 
-// pilotThread travels in a draft's buttons. The messages are read again on the click, so kam stores nothing from a
+// botThread travels in a draft's buttons. The messages are read again on the click, so kam stores nothing from a
 // discussion until someone creates the work item. Hash shows whether they are still the messages behind the draft.
-type pilotThread struct {
+type botThread struct {
 	Bot   string   `json:"b,omitempty"`
 	Until string   `json:"u"`
 	Hash  string   `json:"h"`
@@ -38,7 +38,7 @@ func (err DiscussionError) Error() string { return string(err) }
 
 // readDiscussion returns what people wrote in a thread before thread.Until. The bot's own messages and instructions to
 // the bot are left out. The people they mention stay Slack members, whose names it gives as well.
-func (chat PilotChat) readDiscussion(ctx context.Context, source ThreadSource, thread *pilotThread) ([]commands.Message, map[string]string, error) {
+func (chat Bot) readDiscussion(ctx context.Context, source ThreadSource, thread *botThread) ([]commands.Message, map[string]string, error) {
 	var result struct {
 		Messages []struct {
 			TS         string `json:"ts"`
@@ -149,7 +149,7 @@ func discussionProblem(err error) string {
 }
 
 // startDiscussion reads the thread for a new draft. A problem is a reply for the sender, not a failure.
-func (chat PilotChat) startDiscussion(ctx context.Context, intent commands.Intent) (*pilotThread, commands.Discussion, string, error) {
+func (chat Bot) startDiscussion(ctx context.Context, intent commands.Intent) (*botThread, commands.Discussion, string, error) {
 	kind := strings.ToLower(slackTypeLabels[intent.Type])
 	if !chat.Source.Valid() {
 		return nil, commands.Discussion{}, "I can read a discussion only in a channel thread. What should the " + kind + " be called?", nil
@@ -158,7 +158,7 @@ func (chat PilotChat) startDiscussion(ctx context.Context, intent commands.Inten
 	if chat.Source.Thread == chat.Until {
 		return nil, commands.Discussion{}, empty, nil
 	}
-	thread := &pilotThread{Bot: chat.Bot, Until: chat.Until}
+	thread := &botThread{Bot: chat.Bot, Until: chat.Until}
 	messages, names, err := chat.readDiscussion(ctx, chat.Source, thread)
 	if err != nil {
 		if problem := discussionProblem(err); problem != "" {
@@ -186,7 +186,7 @@ func discussionRoom(note string) int {
 
 // AddDiscussion fills in the description when a draft's button is clicked. The sender could read these messages when
 // they asked, and Create refuses anything that changed since.
-func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, action string, choice *PilotChoice) string {
+func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, action string, choice *BotChoice) string {
 	const failed = "I couldn't read the discussion, so nothing was created. Try again."
 	source, thread := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}, *choice.Discussion
 	if !source.Valid() || !MessageTS.MatchString(thread.Until) {
@@ -196,7 +196,7 @@ func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommand
 	if err != nil {
 		return failed
 	}
-	chat := PilotChat{Hub: h, Token: string(token), Account: account}
+	chat := Bot{Hub: h, Token: string(token), Account: account}
 	messages, _, err := chat.readDiscussion(ctx, source, &thread)
 	if err != nil {
 		log.Printf("The Slack bot could not read a discussion: %v", err)
@@ -216,7 +216,7 @@ func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommand
 }
 
 // discussionPreview shows what the rules picked out, and warns when a private conversation would reach a wider audience.
-func (chat PilotChat) discussionPreview(ctx context.Context, discussion commands.Discussion) []support.H {
+func (chat Bot) discussionPreview(ctx context.Context, discussion commands.Discussion) []support.H {
 	var blocks []support.H
 	for _, part := range []struct {
 		heading string
@@ -236,7 +236,7 @@ func (chat PilotChat) discussionPreview(ctx context.Context, discussion commands
 		blocks = append(blocks, support.H{"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": text}})
 	}
 	if !chat.openConversation(ctx) {
-		blocks = append(blocks, pilotText("This is a private channel. Everyone with access to the project will be able to read these messages."))
+		blocks = append(blocks, textSection("This is a private channel. Everyone with access to the project will be able to read these messages."))
 	}
 	return blocks
 }

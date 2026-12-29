@@ -137,7 +137,7 @@ func postAnswer(p *provider.Plug) func(ctx context.Context, post pilot.Post) (js
 		h := Bind(p)
 		kept, err := h.sendAnswer(ctx, post.Person, from, here, post.Answer)
 		if err == nil && len(post.Taken) > 0 && !post.Answer.After && !post.Answer.Progress {
-			if token, err := (PilotChat{Hub: h}).botToken(ctx); err == nil {
+			if token, err := (Bot{Hub: h}).botToken(ctx); err == nil {
 				h.answeredTogether(ctx, token, post.Taken, post.Answer.Failed)
 			}
 		}
@@ -187,15 +187,15 @@ func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, h
 			message["replace_original"] = true
 		}
 		if blocks, ok := message["blocks"].([]support.H); ok && answer.Failed && !answer.After {
-			message["blocks"] = append([]support.H{pilotText(icon.Problem.Mark(answer.Text))}, blocks...)
+			message["blocks"] = append([]support.H{textSection(icon.Problem.Mark(answer.Text))}, blocks...)
 		}
 		return kept, ReplaceCard(ctx, kit.Client, back, message)
 	}
-	token, err := PilotChat{Hub: h}.botToken(ctx)
+	token, err := Bot{Hub: h}.botToken(ctx)
 	if err != nil {
 		return nil, err
 	}
-	at := pilotPlace{Channel: from.Channel, Thread: from.Thread, Member: from.Member, Message: from.Message, Direct: from.Direct, working: from.Working}
+	at := botPlace{Channel: from.Channel, Thread: from.Thread, Member: from.Member, Message: from.Message, Direct: from.Direct, working: from.Working}
 	text, _ := message["text"].(string)
 	blocks, _ := message["blocks"].([]support.H)
 	// What comes after the answer is a message of its own, and leaves the marks on the question as they are.

@@ -61,9 +61,9 @@ func (h Hub) itemBlocks(cards []host.Card, states []host.State, total int, sessi
 		if !buttons {
 			continue
 		}
-		row := []support.H{Button("pilot_details", key, "Details")}
+		row := []support.H{Button(detailsAction, key, "Details")}
 		if card.CanEdit {
-			row = append(row, Button("pilot_update", key, "Edit"))
+			row = append(row, Button(updateAction, key, "Edit"))
 		}
 		blocks = append(blocks, support.H{"type": "actions", "elements": row})
 	}

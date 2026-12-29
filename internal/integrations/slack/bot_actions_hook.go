@@ -11,15 +11,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (h handlers) pilotAction(c *gin.Context, ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, payload InteractionPayload) {
+func (h handlers) botAction(c *gin.Context, ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, payload InteractionPayload) {
 	clicked := payload.Actions[0]
-	action, _, _ := strings.Cut(strings.TrimPrefix(clicked.ID, PilotActionPrefix), ":")
+	action, _, _ := strings.Cut(strings.TrimPrefix(clicked.ID, BotActionPrefix), ":")
 	// Choosing in a card's menu saves nothing. Create and Edit first read the choice from the card.
 	if action == "pick" {
 		c.Status(http.StatusOK)
 		return
 	}
-	var choice PilotChoice
+	var choice BotChoice
 	if json.Unmarshal([]byte(clicked.Value), &choice) != nil || !MessageTS.MatchString(clicked.Timestamp) {
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
@@ -35,20 +35,20 @@ func (h handlers) pilotAction(c *gin.Context, ctx context.Context, settings quer
 				c.Status(http.StatusOK)
 				return
 			}
-			reply := PilotChat{Hub: h.Hub, Account: account}.PlainReply(problem, PilotButton("form", "Review and create", choice))
+			reply := Bot{Hub: h.Hub, Account: account}.PlainReply(problem, BotButton("form", "Review and create", choice))
 			h.deliverSlackPrivateReply(c, ctx, settings, account, payload, reply.Text, reply.Blocks)
 			return
 		}
 	}
 	// Without an item or text there is nothing to save yet, so ask for the rest in a form.
 	if action == "form" || action == "comment" && (choice.Item == "" || choice.Text == "") || action == "create" && (choice.Text == "" || choice.Cut) {
-		if err := h.OpenPilotForm(ctx, settings, account, payload.Trigger, action, choice); err != nil {
+		if err := h.OpenBotForm(ctx, settings, account, payload.Trigger, action, choice); err != nil {
 			h.ShortcutError(ctx, settings, payload.Trigger, err)
 		}
 		c.Status(http.StatusOK)
 		return
 	}
-	reply, repeated, err := h.SavePilotClick(ctx, account, clicked.Timestamp, action, choice)
+	reply, repeated, err := h.SaveBotClick(ctx, account, clicked.Timestamp, action, choice)
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return

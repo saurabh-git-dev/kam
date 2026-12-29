@@ -22,8 +22,6 @@ import (
 // When Pilot asks the person to choose, its answer carries the choices as buttons. One pressed is their reply in the
 // same chat: the answer becomes what they chose while Pilot works, then Pilot's next answer, in place.
 
-const choiceAction = "pilot_choice"
-
 type choiceValue struct {
 	Chat   uuid.UUID    `json:"c"`
 	Choice string       `json:"t"`

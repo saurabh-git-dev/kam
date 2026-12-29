@@ -23,8 +23,6 @@ import (
 // New work Pilot files by itself starts in the backlog when nothing says it was decided. Under the plan that made it,
 // Move to Todo takes it on to the project's first to-do status while it is still in the backlog.
 
-const todoAction = "pilot_todo"
-
 type todoValue struct {
 	Key   string `json:"k"`
 	Until int64  `json:"u"`

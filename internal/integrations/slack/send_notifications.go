@@ -161,9 +161,9 @@ func (h Hub) slackItemNotification(changes []notify.Notice) (string, []support.H
 		blocks = append(blocks, slackActivityBlocks("", change.ActorName, slackNotificationText(change), change.At, "", new(bool))...)
 	}
 	if strings.HasPrefix(h.interactionURL(), "https://") {
-		buttons := []support.H{Button("pilot_details", key, "Details")}
+		buttons := []support.H{Button(detailsAction, key, "Details")}
 		if item.CanEdit {
-			buttons = append(buttons, Button("pilot_comment", key, "Comment"), Button("pilot_update", key, "Edit"))
+			buttons = append(buttons, Button(commentAction, key, "Comment"), Button(updateAction, key, "Edit"))
 		}
 		blocks = append(blocks, support.H{"type": "actions", "elements": buttons})
 	}

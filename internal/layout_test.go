@@ -141,9 +141,9 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/mycustom/store/db.go", "kam/internal/core/store", true},
 		{"signin/oidc/oidc.go", "kam/internal/signin/openid", false},
 		{"integrations/gitlab/gitlab.go", "kam/internal/signin/openid", true},
-		{"integrations/slack/chat.go", "kam/internal/libs/slack", false},
-		{"integrations/slack/chat.go", "kam/internal/contracts/externalchat", false},
-		{"integrations/slack/chat.go", "kam/internal/contracts/codehost", false},
+		{"integrations/slack/bot.go", "kam/internal/libs/slack", false},
+		{"integrations/slack/bot.go", "kam/internal/contracts/externalchat", false},
+		{"integrations/slack/bot.go", "kam/internal/contracts/codehost", false},
 		{"integrations/slack/ask.go", "kam/internal/contracts/pilot", false},
 		{"integrations/slack/ask.go", "kam/internal/core/pilot", true},
 		{"core/itemexternalchat/service_providers.go", "kam/internal/core/pilot", false},
@@ -186,7 +186,7 @@ func TestMisplaced(t *testing.T) {
 		{"contracts/commands/parse.go", "kam/internal/contracts/externalchat", true},
 		{"contracts/commands/parse.go", "kam/internal/core/app", true},
 		{"contracts/commands/parse.go", "kam/internal/contracts/host", true},
-		{"integrations/slack/chat.go", "kam/internal/contracts/commands", false},
+		{"integrations/slack/bot.go", "kam/internal/contracts/commands", false},
 	} {
 		if got := misplaced(one.name, []string{one.used}); (len(got) > 0) != one.wrong {
 			t.Errorf("%s with %s: %q", one.name, one.used, got)

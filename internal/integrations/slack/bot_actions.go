@@ -20,15 +20,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// The action and callback IDs that start with pilot_ keep that name: messages already sent in Slack carry them.
-const (
-	PilotActionPrefix = "pilot_do:"
-	slackButtonLimit  = 2000 // How much a Slack button can carry.
-)
+const slackButtonLimit = 2000 // How much a Slack button can carry.
 
-// pilotChange holds IDs and fixed values that were already matched. An assignee or due date of "none" clears the field.
+// botChange holds IDs and fixed values that were already matched. An assignee or due date of "none" clears the field.
 // The bot accepts older story and epic intents as synonyms for feature requests (classificationKey).
-type pilotChange struct {
+type botChange struct {
 	Status   string `json:"s,omitempty"`
 	Priority string `json:"p,omitempty"`
 	Type     string `json:"t,omitempty"`
@@ -36,26 +32,26 @@ type pilotChange struct {
 	Due      string `json:"u,omitempty"`
 }
 
-// PilotChoice travels in the button, so kam keeps no copy of messages that were never saved. Slack signs the click,
+// BotChoice travels in the button, so kam keeps no copy of messages that were never saved. Slack signs the click,
 // and every value is checked again with the clicker's own access.
-type PilotChoice struct {
-	Item     string       `json:"i,omitempty"`
-	Activity []int64      `json:"a,omitempty"`
-	Change   *pilotChange `json:"c,omitempty"`
-	Text     string       `json:"t,omitempty"`
-	Details  string       `json:"d,omitempty"`
-	Type     string       `json:"y,omitempty"`
-	Priority string       `json:"q,omitempty"`
-	Due      string       `json:"u,omitempty"`
-	Group    string       `json:"g,omitempty"`
-	Project  string       `json:"p,omitempty"`
-	Channel  string       `json:"h,omitempty"`
-	Thread   string       `json:"r,omitempty"`
-	Cut      bool         `json:"z,omitempty"`
-	Message  string       `json:"m,omitempty"`
-	Files    []string     `json:"f,omitempty"`
+type BotChoice struct {
+	Item     string     `json:"i,omitempty"`
+	Activity []int64    `json:"a,omitempty"`
+	Change   *botChange `json:"c,omitempty"`
+	Text     string     `json:"t,omitempty"`
+	Details  string     `json:"d,omitempty"`
+	Type     string     `json:"y,omitempty"`
+	Priority string     `json:"q,omitempty"`
+	Due      string     `json:"u,omitempty"`
+	Group    string     `json:"g,omitempty"`
+	Project  string     `json:"p,omitempty"`
+	Channel  string     `json:"h,omitempty"`
+	Thread   string     `json:"r,omitempty"`
+	Cut      bool       `json:"z,omitempty"`
+	Message  string     `json:"m,omitempty"`
+	Files    []string   `json:"f,omitempty"`
 	// New work from a thread names the messages to read again, because they do not fit in a button.
-	Discussion *pilotThread `json:"k,omitempty"`
+	Discussion *botThread `json:"k,omitempty"`
 	// New work can start in a status, with labels and an assignee that were matched by name. All are IDs.
 	Status   string   `json:"s,omitempty"`
 	Labels   []string `json:"l,omitempty"`
@@ -67,23 +63,21 @@ type PilotChoice struct {
 	picks        []support.H // Menus for what didn't match, shown on the card.
 }
 
-// PilotPickAction marks the menus on a create card. Choosing in one saves nothing: the card's state carries the choice
+// BotPickAction marks the menus on a create card. Choosing in one saves nothing: the card's state carries the choice
 // to Create or Edit first, where every value is checked again with the clicker's access.
-const PilotPickAction = PilotActionPrefix + "pick:"
-
 // Pick takes what the person chose in the card's menus. A menu they never saw changes nothing.
-func (choice *PilotChoice) Pick(state FormState) {
-	if menu, ok := state.Values["pilot_pick_status"][PilotPickAction+"status"]; ok && menu.Selected.Value != "" {
+func (choice *BotChoice) Pick(state FormState) {
+	if menu, ok := state.Values[pickBlockPrefix+"status"][BotPickAction+"status"]; ok && menu.Selected.Value != "" {
 		choice.Status = menu.Selected.Value
 	}
 	// Each label menu adds to the labels that already matched.
 	for i := range 5 {
 		kind := fmt.Sprintf("label_%d", i)
-		if menu := state.Values["pilot_pick_"+kind][PilotPickAction+kind]; menu.Selected.Value != "" && !slices.Contains(choice.Labels, menu.Selected.Value) {
+		if menu := state.Values[pickBlockPrefix+kind][BotPickAction+kind]; menu.Selected.Value != "" && !slices.Contains(choice.Labels, menu.Selected.Value) {
 			choice.Labels = append(choice.Labels, menu.Selected.Value)
 		}
 	}
-	if menu, ok := state.Values["pilot_pick_assignee"][PilotPickAction+"assignee"]; ok && menu.Selected.Value != "" {
+	if menu, ok := state.Values[pickBlockPrefix+"assignee"][BotPickAction+"assignee"]; ok && menu.Selected.Value != "" {
 		choice.Assignee = menu.Selected.Value
 	}
 }
@@ -99,7 +93,7 @@ func pickMenu(kind, label string, first, rest []support.H, chosen []string) supp
 			seen[value], options = true, append(options, option)
 		}
 	}
-	element := support.H{"type": "static_select", "action_id": PilotPickAction + kind, "placeholder": kit.Plain("Choose " + label), "options": options}
+	element := support.H{"type": "static_select", "action_id": BotPickAction + kind, "placeholder": kit.Plain("Choose " + label), "options": options}
 	var initial []support.H
 	for _, option := range options {
 		if slices.Contains(chosen, option["value"].(string)) {
@@ -109,14 +103,14 @@ func pickMenu(kind, label string, first, rest []support.H, chosen []string) supp
 	if len(initial) > 0 {
 		element["initial_option"] = initial[0]
 	}
-	return support.H{"type": "actions", "block_id": "pilot_pick_" + kind, "elements": []support.H{element}}
+	return support.H{"type": "actions", "block_id": pickBlockPrefix + kind, "elements": []support.H{element}}
 }
 
-func (choice PilotChoice) origin() slackOrigin {
+func (choice BotChoice) origin() slackOrigin {
 	return slackOrigin{ThreadSource{Channel: choice.Channel, Thread: choice.Thread}, choice.Message}
 }
 
-func (choice PilotChoice) encode() string {
+func (choice BotChoice) encode() string {
 	var out strings.Builder
 	encoder := json.NewEncoder(&out)
 	encoder.SetEscapeHTML(false)
@@ -124,8 +118,8 @@ func (choice PilotChoice) encode() string {
 	return strings.TrimSpace(out.String())
 }
 
-// PilotButton shortens text that does not fit. The click then opens a form, instead of saving part of a message unseen.
-func PilotButton(action, label string, choice PilotChoice) support.H {
+// BotButton shortens text that does not fit. The click then opens a form, instead of saving part of a message unseen.
+func BotButton(action, label string, choice BotChoice) support.H {
 	value := choice.encode()
 	if utf8.RuneCountInString(value) > slackButtonLimit {
 		choice.Cut = true
@@ -140,16 +134,16 @@ func PilotButton(action, label string, choice PilotChoice) support.H {
 		}
 		value = choice.encode()
 	}
-	return Button(PilotActionPrefix+action, value, label)
+	return Button(BotActionPrefix+action, value, label)
 }
 
-func pilotPrimary(action, label string, choice PilotChoice) support.H {
-	button := PilotButton(action, label, choice)
+func botPrimary(action, label string, choice BotChoice) support.H {
+	button := BotButton(action, label, choice)
 	button["style"] = "primary"
 	return button
 }
 
-func pilotPriority(priority string) string {
+func botPriority(priority string) string {
 	if label := slackPriorityLabels[priority]; label != "" {
 		return label
 	}
@@ -157,17 +151,17 @@ func pilotPriority(priority string) string {
 }
 
 // begin opens a savepoint, so a refused change leaves nothing half saved while the reply is still recorded.
-func (chat PilotChat) begin(ctx context.Context) (PilotChat, pgx.Tx, error) {
+func (chat Bot) begin(ctx context.Context) (Bot, pgx.Tx, error) {
 	tx, err := chat.tx.Begin(ctx)
 	if err != nil {
 		return chat, nil, err
 	}
-	saving := chat.NewPilotChat(tx, chat.Account)
+	saving := chat.NewBot(tx, chat.Account)
 	saving.actor = chat.actor
 	return saving, tx, nil
 }
 
-func (chat PilotChat) lock(ctx context.Context, selection string) (string, uuid.UUID, error) {
+func (chat Bot) lock(ctx context.Context, selection string) (string, uuid.UUID, error) {
 	key, number := chat.ParseWorkKey(selection)
 	if key == "" {
 		return "", uuid.Nil, pgx.ErrNoRows
@@ -176,7 +170,7 @@ func (chat PilotChat) lock(ctx context.Context, selection string) (string, uuid.
 	return key, id, err
 }
 
-func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change pilotChange) ([]host.OwnChange, error) {
+func (chat Bot) save(ctx context.Context, key string, id uuid.UUID, change botChange) ([]host.OwnChange, error) {
 	actor := chat.actor
 	if change.Status != "" {
 		state, err := uuid.Parse(change.Status)
@@ -255,30 +249,30 @@ func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change
 	return chat.recorded(ctx, key, id, []int64{})
 }
 
-func (chat PilotChat) recorded(ctx context.Context, key string, id uuid.UUID, activity []int64) ([]host.OwnChange, error) {
+func (chat Bot) recorded(ctx context.Context, key string, id uuid.UUID, activity []int64) ([]host.OwnChange, error) {
 	return chat.edits.OwnChanges(ctx, chat.tx, chat.actor.ID, key, id, activity)
 }
 
 // refused turns an expected failure into a reply. Anything else is a real error and rolls everything back.
-func refused(err error) (pilotReply, error) {
+func refused(err error) (botReply, error) {
 	var field ItemFieldError
 	switch {
 	case errors.As(err, &field):
-		return pilotReply{Text: field.Message + " Nothing was changed."}, nil
+		return botReply{Text: field.Message + " Nothing was changed."}, nil
 	case errors.Is(err, pgx.ErrNoRows):
-		return pilotReply{Text: ErrItemNotAvailable.Error()}, nil
+		return botReply{Text: ErrItemNotAvailable.Error()}, nil
 	}
-	return pilotReply{}, err
+	return botReply{}, err
 }
 
-func (chat PilotChat) applyChange(ctx context.Context, selection string, change pilotChange) (pilotReply, error) {
+func (chat Bot) applyChange(ctx context.Context, selection string, change botChange) (botReply, error) {
 	key, id, err := chat.lock(ctx, selection)
 	if err != nil {
 		return refused(err)
 	}
 	saving, tx, err := chat.begin(ctx)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
 	changes, err := saving.save(ctx, key, id, change)
@@ -286,17 +280,17 @@ func (chat PilotChat) applyChange(ctx context.Context, selection string, change 
 		return refused(err)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if len(changes) == 0 {
 		return chat.savedReply(ctx, selection, selection+" is already up to date.", "", nil)
 	}
-	lines, ids := pilotLines(changes, false)
+	lines, ids := botLines(changes, false)
 	return chat.savedReply(ctx, selection, "Updated "+selection, strings.Join(lines, "\n"), ids)
 }
 
-// pilotLines shows each change as "Status: In Progress → Done", reversed for an undo.
-func pilotLines(changes []host.OwnChange, reversed bool) ([]string, []int64) {
+// botLines shows each change as "Status: In Progress → Done", reversed for an undo.
+func botLines(changes []host.OwnChange, reversed bool) ([]string, []int64) {
 	var lines []string
 	var ids []int64
 	names := map[string]string{"state": "Status", "priority": "Priority", "label": "Label", "assignee": "Assignee", "due date": "Due date"}
@@ -312,7 +306,7 @@ func pilotLines(changes []host.OwnChange, reversed bool) ([]string, []int64) {
 			case change.Field == "due date":
 				*label = Day(*label)
 			case change.Field == "priority":
-				*label = pilotPriority(*label)
+				*label = botPriority(*label)
 			case change.Field == "label" && *label == "":
 				*label = "None"
 			}
@@ -322,10 +316,10 @@ func pilotLines(changes []host.OwnChange, reversed bool) ([]string, []int64) {
 	return lines, ids
 }
 
-func (chat PilotChat) applyComment(ctx context.Context, choice PilotChoice) (pilotReply, error) {
+func (chat Bot) applyComment(ctx context.Context, choice BotChoice) (botReply, error) {
 	selection, text, files := choice.Item, choice.Text, choice.Files
 	if text = strings.TrimSpace(text); text == "" || utf8.RuneCountInString(text) > 2000 {
-		return pilotReply{Text: "Use up to 2,000 characters for a comment."}, nil
+		return botReply{Text: "Use up to 2,000 characters for a comment."}, nil
 	}
 	key, id, err := chat.lock(ctx, selection)
 	if err != nil {
@@ -333,20 +327,20 @@ func (chat PilotChat) applyComment(ctx context.Context, choice PilotChoice) (pil
 	}
 	body, err := chat.kamText(ctx, key, text)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	comment, err := chat.edits.Comment(ctx, chat.tx, chat.actor.ID, key, id, body)
 	if err != nil {
 		return refused(err)
 	}
 	if err := choice.origin().save(ctx, chat.q(), comment); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if err := chat.queueSlackFiles(ctx, chat.tx, chat.actor.ID, id, comment, files); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if text, err = chat.namePeople(ctx, text); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	text = support.Cut(text, 300)
 	if len(files) > 0 {
@@ -355,22 +349,22 @@ func (chat PilotChat) applyComment(ctx context.Context, choice PilotChoice) (pil
 	return chat.savedCard(ctx, selection, "Added your comment to "+selection, "“"+text+"”", []int64{comment}, editCommentButton(selection, comment))
 }
 
-func (chat PilotChat) savedReply(ctx context.Context, selection, text, detail string, activity []int64, extra ...support.H) (pilotReply, error) {
-	return chat.savedCard(ctx, selection, text, detail, activity, Button("pilot_update", selection, "Edit"), extra...)
+func (chat Bot) savedReply(ctx context.Context, selection, text, detail string, activity []int64, extra ...support.H) (botReply, error) {
+	return chat.savedCard(ctx, selection, text, detail, activity, Button(updateAction, selection, "Edit"), extra...)
 }
 
 // savedCard is the reply to a saved change: the item, with Undo while it may be undone, edit to change what was saved
 // and Details.
-func (chat PilotChat) savedCard(ctx context.Context, selection, text, detail string, activity []int64, edit support.H, extra ...support.H) (pilotReply, error) {
+func (chat Bot) savedCard(ctx context.Context, selection, text, detail string, activity []int64, edit support.H, extra ...support.H) (botReply, error) {
 	item, err := chat.item(ctx, selection)
 	if err != nil {
 		return refused(err)
 	}
-	buttons := append(extra, edit, Button("pilot_details", selection, "Details"))
+	buttons := append(extra, edit, Button(detailsAction, selection, "Details"))
 	if len(activity) > 0 {
-		buttons = append([]support.H{PilotButton("undo", "Undo", PilotChoice{Item: selection, Activity: activity})}, buttons...)
+		buttons = append([]support.H{BotButton("undo", "Undo", BotChoice{Item: selection, Activity: activity})}, buttons...)
 	}
-	reply := pilotReply{Text: text, Saved: true, Blocks: []support.H{pilotText(text), chat.itemRow(selection, item.ID, item.Title, detail), chat.buttons(buttons...)}}
+	reply := botReply{Text: text, Saved: true, Blocks: []support.H{textSection(text), chat.itemRow(selection, item.ID, item.Title, detail), chat.buttons(buttons...)}}
 	if len(activity) > 0 {
 		reply.Blocks = append(reply.Blocks, undoNote)
 	}
@@ -392,7 +386,7 @@ func tooLateToUndo(at time.Time) bool { return Now().Sub(at) > undoLimit }
 
 const undoTooLate = "This can no longer be undone. Edit the item instead."
 
-func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply, error) {
+func (chat Bot) undo(ctx context.Context, choice BotChoice) (botReply, error) {
 	if len(choice.Activity) == 0 || len(choice.Activity) > 5 {
 		return refused(pgx.ErrNoRows)
 	}
@@ -402,7 +396,7 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	}
 	changes, err := chat.recorded(ctx, key, id, choice.Activity)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if len(changes) != len(choice.Activity) {
 		return chat.savedReply(ctx, choice.Item, "This was already undone.", "", nil)
@@ -415,11 +409,11 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	}
 	if changes[0].Field == "comment" {
 		if err := chat.edits.DeleteOwnComment(ctx, chat.tx, chat.actor.ID, key, id, changes[0].ID); err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		return chat.savedReply(ctx, choice.Item, "Removed your comment from "+choice.Item+".", "", nil)
 	}
-	var change pilotChange
+	var change botChange
 	for _, saved := range changes {
 		switch saved.Field {
 		case "state":
@@ -435,7 +429,7 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	}
 	saving, tx, err := chat.begin(ctx)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
 	// Undo only the memberships changed by this command. Other assignees stay intact.
@@ -443,7 +437,7 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 		if saved.Field == "label" {
 			labels, err := saving.items.Labels(ctx, saving.tx, chat.actor.ID, key)
 			if err != nil {
-				return pilotReply{}, err
+				return botReply{}, err
 			}
 			for _, l := range labels {
 				if l.Name == saved.NewValue {
@@ -468,7 +462,7 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 			}
 			person, err := uuid.Parse(entry.person)
 			if err != nil {
-				return pilotReply{}, err
+				return botReply{}, err
 			}
 			err = saving.edits.SetAssignee(ctx, saving.tx, chat.actor.ID, key, id, person, entry.selected)
 			if err != nil {
@@ -487,19 +481,19 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 		}
 	}
 	if err := saving.edits.CancelUndone(ctx, saving.tx, choice.Activity, reverted); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if err := saving.pilot.CountUse(ctx, saving.tx, "undone", ""); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
-	lines, _ := pilotLines(changes, true)
+	lines, _ := botLines(changes, true)
 	return chat.savedReply(ctx, choice.Item, "Undone", strings.Join(lines, "\n"), nil)
 }
 
-func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotReply, error) {
+func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) {
 	actor := chat.actor
 	if choice.Priority == "" {
 		choice.Priority = "none"
@@ -509,10 +503,10 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 	}
 	projects, err := chat.items.WritableProjects(ctx, chat.tx, actor.ID, choice.Project)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if len(projects) != 1 {
-		return pilotReply{Text: ErrNoWritableProject.Error()}, nil
+		return botReply{Text: ErrNoWritableProject.Error()}, nil
 	}
 	if len(choice.Labels) > 10 {
 		return refused(pgx.ErrNoRows)
@@ -524,21 +518,21 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 	// A label or person that is no longer available leaves nothing half made.
 	saving, tx, err := chat.begin(ctx)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
 	item, number, err := saving.edits.AddItem(ctx, saving.tx, actor.ID, host.NewItem{Key: choice.Project, State: state.ID, Title: choice.Text, Classification: classificationKey(choice.Type)})
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if choice.Details != "" || choice.Priority != "none" || choice.Due != "" {
 		description, err := saving.kamText(ctx, choice.Project, choice.Details)
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		if err := saving.edits.EditItem(ctx, saving.tx, actor.ID, choice.Project, item,
 			host.ItemEdit{Title: choice.Text, Description: &description, Priority: choice.Priority, Due: &choice.Due}); err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 	}
 	for _, label := range choice.Labels {
@@ -548,24 +542,24 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 		}
 		if err := saving.edits.AddLabel(ctx, saving.tx, actor.ID, choice.Project, item, id); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return pilotReply{Text: "One of those labels is no longer available. Nothing was created."}, nil
+				return botReply{Text: "One of those labels is no longer available. Nothing was created."}, nil
 			}
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 	}
 	if choice.Assignee != "" {
-		if _, err := saving.save(ctx, choice.Project, item, pilotChange{Assignee: choice.Assignee}); err != nil {
+		if _, err := saving.save(ctx, choice.Project, item, botChange{Assignee: choice.Assignee}); err != nil {
 			return refused(err)
 		}
 	}
 	if err := saving.linkThread(ctx, item, choice); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if err := saving.queueSlackFiles(ctx, saving.tx, actor.ID, item, 0, choice.Files); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	selection := fmt.Sprintf("%s-%d", choice.Project, number)
 	text := "Created " + selection + "." + FilesNote(choice.Files)
@@ -577,7 +571,7 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 
 // createdReply shows new work as it was saved, so the card that offered it can't create it twice. Undo deletes it
 // while nothing else has touched it.
-func (chat PilotChat) createdReply(ctx context.Context, selection, text string) (pilotReply, error) {
+func (chat Bot) createdReply(ctx context.Context, selection, text string) (botReply, error) {
 	item, err := chat.item(ctx, selection)
 	if err != nil {
 		return refused(err)
@@ -588,7 +582,7 @@ func (chat PilotChat) createdReply(ctx context.Context, selection, text string) 
 	if item.Assignee != "" {
 		detail = strings.TrimSpace(detail + "\nAssignee: " + item.Assignee)
 	}
-	reply, err := chat.savedReply(ctx, selection, text, detail, nil, PilotButton("delete", "Undo", PilotChoice{Item: selection}))
+	reply, err := chat.savedReply(ctx, selection, text, detail, nil, BotButton("delete", "Undo", BotChoice{Item: selection}))
 	if err != nil {
 		return reply, err
 	}
@@ -596,36 +590,36 @@ func (chat PilotChat) createdReply(ctx context.Context, selection, text string) 
 	return reply, nil
 }
 
-func (chat PilotChat) deleteCreated(ctx context.Context, selection string) (pilotReply, error) {
+func (chat Bot) deleteCreated(ctx context.Context, selection string) (botReply, error) {
 	key, number := chat.ParseWorkKey(selection)
 	if key == "" {
 		return refused(pgx.ErrNoRows)
 	}
 	item, err := chat.item(ctx, selection)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if err == nil && tooLateToUndo(item.CreatedAt) {
 		return chat.savedReply(ctx, selection, undoTooLate, "", nil)
 	}
 	deleted, err := chat.edits.DeleteUntouched(ctx, chat.tx, chat.actor.ID, key, number)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if deleted == 0 {
 		if _, err := chat.item(ctx, selection); errors.Is(err, pgx.ErrNoRows) {
-			return pilotReply{Text: selection + " was already removed, or you no longer have access to it."}, nil
+			return botReply{Text: selection + " was already removed, or you no longer have access to it."}, nil
 		}
 		return chat.savedReply(ctx, selection, "I left "+selection+" as it is. Only the person who created it can undo that, and only until something else changes it.", "", nil)
 	}
 	if err := chat.pilot.CountUse(ctx, chat.tx, "undone", ""); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	text := "Undone. " + selection + " was deleted."
-	return pilotReply{Text: text, Saved: true, Blocks: []support.H{pilotText(text)}}, nil
+	return botReply{Text: text, Saved: true, Blocks: []support.H{textSection(text)}}, nil
 }
 
-func (chat PilotChat) linkThread(ctx context.Context, item uuid.UUID, choice PilotChoice) error {
+func (chat Bot) linkThread(ctx context.Context, item uuid.UUID, choice BotChoice) error {
 	source := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}
 	if !source.Valid() {
 		return nil
@@ -635,7 +629,7 @@ func (chat PilotChat) linkThread(ctx context.Context, item uuid.UUID, choice Pil
 	return err
 }
 
-func (chat PilotChat) unlink(ctx context.Context, selection string, choice PilotChoice) (pilotReply, error) {
+func (chat Bot) unlink(ctx context.Context, selection string, choice BotChoice) (botReply, error) {
 	_, id, err := chat.lock(ctx, selection)
 	if err != nil {
 		return refused(err)
@@ -643,16 +637,16 @@ func (chat PilotChat) unlink(ctx context.Context, selection string, choice Pilot
 	source := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}
 	removed, err := chat.threads.Unlink(ctx, chat.tx, chat.actor.ID, id, source.place())
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if !removed {
 		return chat.savedReply(ctx, selection, "This thread isn't linked to "+selection+".", "", nil)
 	}
 	return chat.savedReply(ctx, selection, "Unlinked this thread from "+selection+". "+product.Name+" won't post updates here.", "", nil,
-		PilotButton("link", "Link again", PilotChoice{Item: selection, Channel: choice.Channel, Thread: choice.Thread}))
+		BotButton("link", "Link again", BotChoice{Item: selection, Channel: choice.Channel, Thread: choice.Thread}))
 }
 
-func (chat PilotChat) click(ctx context.Context, action string, choice PilotChoice) (pilotReply, error) {
+func (chat Bot) click(ctx context.Context, action string, choice BotChoice) (botReply, error) {
 	switch {
 	case action == "apply" && choice.Change != nil:
 		return chat.applyChange(ctx, choice.Item, *choice.Change)
@@ -672,9 +666,9 @@ func (chat PilotChat) click(ctx context.Context, action string, choice PilotChoi
 			return refused(err)
 		}
 		if err := chat.linkThread(ctx, id, choice); err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
-		return chat.savedReply(ctx, choice.Item, "Linked this thread to "+choice.Item+".", "", nil, PilotButton("unlink", "Unlink", PilotChoice{Item: choice.Item, Channel: choice.Channel, Thread: choice.Thread}))
+		return chat.savedReply(ctx, choice.Item, "Linked this thread to "+choice.Item+".", "", nil, BotButton("unlink", "Unlink", BotChoice{Item: choice.Item, Channel: choice.Channel, Thread: choice.Thread}))
 	case action == "unlink":
 		return chat.unlink(ctx, choice.Item, choice)
 	}
@@ -682,7 +676,7 @@ func (chat PilotChat) click(ctx context.Context, action string, choice PilotChoi
 }
 
 // moveToDone moves an item to its project's first completed status, as one tap under a reminder about it.
-func (chat PilotChat) moveToDone(ctx context.Context, selection string) (pilotReply, error) {
+func (chat Bot) moveToDone(ctx context.Context, selection string) (botReply, error) {
 	key, _ := chat.ParseWorkKey(selection)
 	if key == "" {
 		return refused(pgx.ErrNoRows)
@@ -693,38 +687,38 @@ func (chat PilotChat) moveToDone(ctx context.Context, selection string) (pilotRe
 	}
 	for _, state := range states {
 		if state.Group == "completed" {
-			return chat.applyChange(ctx, selection, pilotChange{Status: state.ID.String()})
+			return chat.applyChange(ctx, selection, botChange{Status: state.ID.String()})
 		}
 	}
-	return pilotReply{Text: key + " has no completed status. Choose one with Edit."}, nil
+	return botReply{Text: key + " has no completed status. Choose one with Edit."}, nil
 }
 
-func (h Hub) SavePilotClick(ctx context.Context, account slackAccount, timestamp, action string, choice PilotChoice) (pilotReply, bool, error) {
+func (h Hub) SaveBotClick(ctx context.Context, account slackAccount, timestamp, action string, choice BotChoice) (botReply, bool, error) {
 	tx, err := h.BeginChange(ctx)
 	if err != nil {
-		return pilotReply{}, false, err
+		return botReply{}, false, err
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
-	chat := h.NewPilotChat(tx, account)
+	chat := h.NewBot(tx, account)
 	chat.actor, err = h.sender(ctx, tx, account.TeamID, account.SlackUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return pilotReply{Text: ErrLinkedActor.Error()}, false, nil
+		return botReply{Text: ErrLinkedActor.Error()}, false, nil
 	}
 	if err != nil {
-		return pilotReply{}, false, err
+		return botReply{}, false, err
 	}
 	claimed, err := chat.q().ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: "pilot:" + account.SlackUserID + ":" + timestamp})
 	if err != nil || claimed == 0 {
-		return pilotReply{}, err == nil, err
+		return botReply{}, err == nil, err
 	}
 	reply, err := chat.click(ctx, action, choice)
 	if err != nil {
-		return pilotReply{}, false, err
+		return botReply{}, false, err
 	}
 	return reply, false, tx.Commit(ctx)
 }
 
-func (h Hub) OpenPilotForm(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action string, choice PilotChoice) error {
+func (h Hub) OpenBotForm(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action string, choice BotChoice) error {
 	if action == "comment" {
 		return h.OpenItemModalWith(ctx, settings, account, trigger, "comment", choice.Item, ThreadSource{}, FormStart{values: map[string]string{"comment": support.Cut(choice.Text, 2000)}, Files: choice.Files, origin: choice.origin()})
 	}

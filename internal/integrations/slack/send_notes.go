@@ -129,7 +129,7 @@ func noteBlocks(origin string, note notify.Note, now time.Time) []support.H {
 		open = "Open chat"
 	}
 	if strings.HasPrefix(origin, "https://") {
-		buttons := []support.H{{"type": "button", "action_id": "pilot_open", "text": kit.Plain(open), "url": origin + note.Path}}
+		buttons := []support.H{{"type": "button", "action_id": openAction, "text": kit.Plain(open), "url": origin + note.Path}}
 		if note.Run != 0 {
 			buttons = append(buttons, snoozeButton(note.Run, note.Until))
 		}
@@ -180,9 +180,9 @@ func writtenEarlier(note notify.Note, now time.Time) bool {
 // noteItemButtons act on the note's work item as the bot's other item buttons do, each checked again with the access
 // of the person who presses it.
 func noteItemButtons(item notify.NoteItem) []support.H {
-	buttons := []support.H{Button("pilot_comment", item.Key, "Comment"), Button("pilot_update", item.Key, "Edit"), Button("pilot_details", item.Key, "Details")}
+	buttons := []support.H{Button(commentAction, item.Key, "Comment"), Button(updateAction, item.Key, "Edit"), Button(detailsAction, item.Key, "Details")}
 	if !item.Completed {
-		buttons = append(buttons, PilotButton("done", "Move to "+icon.Done.Mark("Done"), PilotChoice{Item: item.Key}))
+		buttons = append(buttons, BotButton("done", "Move to "+icon.Done.Mark("Done"), BotChoice{Item: item.Key}))
 	}
 	return buttons
 }

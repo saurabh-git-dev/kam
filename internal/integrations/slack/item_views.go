@@ -37,7 +37,7 @@ func (h Hub) ExistingItemView(ctx context.Context, account slackAccount, actor u
 		if err != nil {
 			return nil, err
 		}
-		return support.H{"type": "modal", "title": kit.Plain("Edit work item"), "callback_id": "pilot_choose_update",
+		return support.H{"type": "modal", "title": kit.Plain("Edit work item"), "callback_id": chooseUpdateAction,
 			"submit": kit.Plain("Continue"), "close": kit.Plain("Cancel"), "blocks": []support.H{picker}}, nil
 	}
 	item, err := h.items.Item(ctx, nil, actor, key, number)
@@ -101,6 +101,6 @@ func (h Hub) slackUpdateView(ctx context.Context, account slackAccount, key stri
 	if err != nil {
 		return nil, err
 	}
-	return support.H{"type": "modal", "title": kit.Plain("Edit work item"), "callback_id": "pilot_update", "submit": kit.Plain("Save changes"),
+	return support.H{"type": "modal", "title": kit.Plain("Edit work item"), "callback_id": updateAction, "submit": kit.Plain("Save changes"),
 		"close": kit.Plain("Cancel"), "blocks": blocks, "private_metadata": string(encoded)}, nil
 }

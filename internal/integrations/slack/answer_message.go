@@ -105,7 +105,7 @@ func (h Hub) answerMessage(v answerView, buttons bool, now time.Time) (string, [
 	if len(v.Cards) > 0 {
 		// Pilot's own line says how many there are; only without one does the count stand above them.
 		if strings.TrimSpace(answer.Text) == "" && v.Kept.Total > 1 {
-			words = append(words, pilotText(support.Plural(v.Kept.Total, "work item")))
+			words = append(words, textSection(support.Plural(v.Kept.Total, "work item")))
 		}
 		words = append(words, h.itemBlocks(v.Cards, v.States, v.Kept.Total, answer.Session, buttons)...)
 	}
@@ -248,7 +248,7 @@ func onlySuggests(plan []pilot.Step) string {
 func reminderPart(r host.Reminder, kept keptReminder, done string, here *threadPlace, buttons bool, now time.Time) []support.H {
 	title := slackEscape(support.Cut(r.Title, 150))
 	if r.Removed {
-		return []support.H{pilotText("✕ ~" + title + "~"), kit.Note(icon.Done.Mark("Cancelled. You can restore it on the Reminders page in " + product.Name + "."))}
+		return []support.H{textSection("✕ ~" + title + "~"), kit.Note(icon.Done.Mark("Cancelled. You can restore it on the Reminders page in " + product.Name + "."))}
 	}
 	when := r.Schedule
 	if r.Once && r.When != "" {
@@ -257,7 +257,7 @@ func reminderPart(r host.Reminder, kept keptReminder, done string, here *threadP
 	if when != "" {
 		when = strings.ToUpper(when[:1]) + when[1:]
 	}
-	blocks := []support.H{pilotText(icon.Reminder.Mark("*" + slackEscape(when) + "* · " + title))}
+	blocks := []support.H{textSection(icon.Reminder.Mark("*" + slackEscape(when) + "* · " + title))}
 	if done != "" {
 		blocks = append(blocks, kit.Note(done))
 	}

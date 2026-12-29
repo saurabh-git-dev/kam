@@ -13,7 +13,7 @@ import (
 )
 
 func (h handlers) suggestSlackItems(c *gin.Context, ctx context.Context, account slackAccount, payload InteractionPayload) {
-	if payload.BlockID != "item" || payload.ActionID != "item" || (payload.View.CallbackID != "pilot_comment" && payload.View.CallbackID != "pilot_link" && payload.View.CallbackID != "pilot_choose_update") {
+	if payload.BlockID != "item" || payload.ActionID != "item" || (payload.View.CallbackID != commentAction && payload.View.CallbackID != linkAction && payload.View.CallbackID != chooseUpdateAction) {
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}

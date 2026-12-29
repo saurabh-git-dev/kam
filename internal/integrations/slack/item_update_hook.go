@@ -20,7 +20,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
-	if payload.View.CallbackID == "pilot_choose_update" {
+	if payload.View.CallbackID == chooseUpdateAction {
 		actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
 		if err != nil {
 			slackFormError(c, "item", ErrItemNotAvailable.Error())

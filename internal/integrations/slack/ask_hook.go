@@ -71,7 +71,7 @@ func (h Hub) privateChannel(ctx context.Context, channel string) bool {
 	if !ChannelID.MatchString(channel) {
 		return true
 	}
-	token, err := PilotChat{Hub: h}.botToken(ctx)
+	token, err := Bot{Hub: h}.botToken(ctx)
 	if err != nil {
 		return true
 	}
@@ -85,7 +85,7 @@ func (h Hub) channelPlace(ctx context.Context, channel string) *threadPlace {
 	if !ChannelID.MatchString(channel) {
 		return nil
 	}
-	token, err := PilotChat{Hub: h}.botToken(ctx)
+	token, err := Bot{Hub: h}.botToken(ctx)
 	if err != nil {
 		return nil
 	}
@@ -110,9 +110,9 @@ func channelInfo(ctx context.Context, token, channel string) (slackChannel, erro
 	return info.Channel, err
 }
 
-// pilotPlace is where a mention the rules could not read was sent, and where Pilot AI's answer goes: the same
+// botPlace is where a mention the rules could not read was sent, and where Pilot AI's answer goes: the same
 // thread, seen only by the person who asked, or the direct message.
-type pilotPlace struct {
+type botPlace struct {
 	Channel, Thread string
 	Member          string // The person who asked.
 	Message         string // Their message, which carries the bot's working reaction.
@@ -125,7 +125,7 @@ type pilotPlace struct {
 // waits for an earlier answer there, and ✅ or ⚠️ when it is done. A direct message also says it is looking into it,
 // and that message becomes the answer; one that waits posts nothing. When Pilot can't start, the rules answer after
 // all, under the reason; when it fails later, their buttons come with it.
-func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, at pilotPlace, fallback pilotReply, byRules func(context.Context) (pilotReply, error)) {
+func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, at botPlace, fallback botReply, byRules func(context.Context) (botReply, error)) {
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)
 	if err != nil || !person.MayAsk {
 		if err := at.post(ctx, token, fallback.Text, fallback.Blocks); err != nil {
@@ -171,7 +171,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 			log.Printf("The Slack bot's rules could not answer after Pilot AI: %v", err)
 		} else if reply.Text != "" {
 			from.Fallback = nil
-			message["blocks"] = append([]support.H{pilotText(reply.Text)}, reply.Blocks...)
+			message["blocks"] = append([]support.H{textSection(reply.Text)}, reply.Blocks...)
 			if len(reply.Blocks) > 0 {
 				message["blocks"] = reply.Blocks
 			}
@@ -185,11 +185,11 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 }
 
 // answer posts Pilot's answer, or why there is none with the rules' own buttons, and marks the person's message done.
-func (at pilotPlace) answer(ctx context.Context, token string, message support.H, failed bool, from askOrigin) error {
+func (at botPlace) answer(ctx context.Context, token string, message support.H, failed bool, from askOrigin) error {
 	text, _ := message["text"].(string)
 	blocks, _ := message["blocks"].([]support.H)
 	if failed {
-		blocks = append(append([]support.H{pilotText(icon.Problem.Mark(text))}, from.Fallback...), blocks...)
+		blocks = append(append([]support.H{textSection(icon.Problem.Mark(text))}, from.Fallback...), blocks...)
 	}
 	err := at.post(ctx, token, text, blocks)
 	// The reactions only show progress: the answer is sent either way, so a reaction Slack refuses is left as it is.
@@ -208,7 +208,7 @@ func (at pilotPlace) answer(ctx context.Context, token string, message support.H
 // person's mentions there are one conversation that goes on, keyed by the channel and the person; the answer and a
 // reminder asked for "here" go in the thread the message starts. A direct message is one conversation that goes on,
 // with no place to post for everyone.
-func (at pilotPlace) asked(ctx context.Context, token string) askedAt {
+func (at botPlace) asked(ctx context.Context, token string) askedAt {
 	if at.Direct {
 		return askedAt{Key: at.Channel, Ongoing: true, Private: true}
 	}
@@ -223,7 +223,7 @@ func (at pilotPlace) asked(ctx context.Context, token string) askedAt {
 }
 
 // post sends a message to the place: in a direct message the one that said Pilot is looking into it becomes it.
-func (at pilotPlace) post(ctx context.Context, token, text string, blocks []support.H) error {
+func (at botPlace) post(ctx context.Context, token, text string, blocks []support.H) error {
 	if at.Direct {
 		if !MessageTS.MatchString(at.working) {
 			_, err := at.postMessage(ctx, token, text, blocks)
@@ -243,7 +243,7 @@ func (at pilotPlace) post(ctx context.Context, token, text string, blocks []supp
 	return kit.Call(ctx, kit.Client, token, http.MethodPost, "chat.postEphemeral", message, nil)
 }
 
-func (at pilotPlace) postMessage(ctx context.Context, token, text string, blocks []support.H) (string, error) {
+func (at botPlace) postMessage(ctx context.Context, token, text string, blocks []support.H) (string, error) {
 	var sent struct {
 		TS string `json:"ts"`
 	}
@@ -251,7 +251,7 @@ func (at pilotPlace) postMessage(ctx context.Context, token, text string, blocks
 	return sent.TS, err
 }
 
-func (at pilotPlace) message(text string, blocks []support.H) support.H {
+func (at botPlace) message(text string, blocks []support.H) support.H {
 	message := support.H{"channel": at.Channel, "text": support.Cut(text, 3000), "unfurl_links": false, "unfurl_media": false}
 	if len(blocks) > 0 {
 		message["blocks"] = blocks
@@ -263,7 +263,7 @@ func (at pilotPlace) message(text string, blocks []support.H) support.H {
 }
 
 // react puts the bot's reaction on the person's message, or takes it off. An answer that leaves nothing to do is fine.
-func (at pilotPlace) react(ctx context.Context, token, name string, add bool) error {
+func (at botPlace) react(ctx context.Context, token, name string, add bool) error {
 	method := "reactions.add"
 	if !add {
 		method = "reactions.remove"

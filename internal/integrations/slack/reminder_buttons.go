@@ -239,7 +239,7 @@ func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action
 
 // channelName is a channel's name without #, or "" when Slack does not say: the place then shows its ID.
 func (h handlers) channelName(ctx context.Context, channel string) string {
-	token, err := PilotChat{Hub: h.Hub}.botToken(ctx)
+	token, err := Bot{Hub: h.Hub}.botToken(ctx)
 	if err != nil {
 		return ""
 	}

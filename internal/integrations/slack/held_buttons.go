@@ -22,8 +22,6 @@ import (
 // When Pilot could not answer, the messages it was asked wait in kam. Under "Not answered" the person runs them again,
 // which is a new answer, or removes them.
 
-const heldAction = "pilot_held"
-
 type heldValue struct {
 	Session uuid.UUID `json:"s"`
 	Until   int64     `json:"u"`

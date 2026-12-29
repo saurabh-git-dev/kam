@@ -25,16 +25,16 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// pilotHelp tells how to talk to the bot, naming the slash command kam answers now.
-func pilotHelp(command string) string {
+// botHelp tells how to talk to the bot, naming the slash command kam answers now.
+func botHelp(command string) string {
 	return "Mention me in plain words. In a thread, try `create a task from this discussion`. Elsewhere, try `mark ATL-42 as done`, `assign ATL-42 to me`, `ATL-42 the fix works on staging`, `create a task to update the docs`, `create an ATL todo item to fix the export, add a Bug label and assign it to me`, or just `ATL-42`. " +
 		"Forms are under `" + command + " create`, `" + command + " update ATL-42` and `" + command + " comment ATL-42`. " +
 		"What these rules can't read goes to Pilot AI, " + product.Name + "'s AI, when your role includes it."
 }
 
-// PilotChat answers one message. It works inside the transaction that also records the Slack event, so a retry
+// Bot answers one message. It works inside the transaction that also records the Slack event, so a retry
 // cannot save anything twice. The rules that read the message, and what it reads and changes in kam, it asks of core.
-type PilotChat struct {
+type Bot struct {
 	Hub
 	tx      pgx.Tx
 	Token   string
@@ -48,8 +48,8 @@ type PilotChat struct {
 	rulesOnly bool
 }
 
-// pilotReply is private to the sender. A saved reply confirms work that must be committed first.
-type pilotReply struct {
+// botReply is private to the sender. A saved reply confirms work that must be committed first.
+type botReply struct {
 	Text   string
 	Blocks []support.H
 	Saved  bool
@@ -63,17 +63,17 @@ type pilotReply struct {
 }
 
 // RulesOnly answers by the rules alone, for a message Pilot AI was asked first and could not start on.
-func (chat PilotChat) RulesOnly() PilotChat {
+func (chat Bot) RulesOnly() Bot {
 	chat.rulesOnly = true
 	return chat
 }
 
-// NewPilotChat sends every read through the transaction too, so one message never needs a second connection.
-func (h Hub) NewPilotChat(tx pgx.Tx, account slackAccount) PilotChat {
-	return PilotChat{Hub: h, tx: tx, Account: account}
+// NewBot sends every read through the transaction too, so one message never needs a second connection.
+func (h Hub) NewBot(tx pgx.Tx, account slackAccount) Bot {
+	return Bot{Hub: h, tx: tx, Account: account}
 }
 
-func (chat PilotChat) q() *queries.Queries {
+func (chat Bot) q() *queries.Queries {
 	if chat.tx == nil {
 		return chat.store
 	}
@@ -81,39 +81,39 @@ func (chat PilotChat) q() *queries.Queries {
 }
 
 // Reply handles the account first, because nothing can be shown or saved for someone kam does not know.
-func (chat PilotChat) Reply(ctx context.Context, message string, direct bool) (pilotReply, error) {
+func (chat Bot) Reply(ctx context.Context, message string, direct bool) (botReply, error) {
 	text, blocks, err := chat.AccountPrompt(ctx, chat.tx, chat.Account, direct && strings.EqualFold(message, "connect"))
 	if err != nil || text != "" {
-		return pilotReply{Text: text, Blocks: blocks}, err
+		return botReply{Text: text, Blocks: blocks}, err
 	}
 	if chat.actor, err = chat.sender(ctx, chat.tx, chat.Account.TeamID, chat.Account.SlackUserID); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if !chat.actor.MayAsk {
-		return pilotReply{Text: "Your role in " + product.Name + " does not include Pilot AI, which " + product.Name + " in Slack needs too. Ask an admin for it."}, nil
+		return botReply{Text: "Your role in " + product.Name + " does not include Pilot AI, which " + product.Name + " in Slack needs too. Ask an admin for it."}, nil
 	}
 	return chat.answer(ctx, message)
 }
 
-func (chat PilotChat) answer(ctx context.Context, message string) (pilotReply, error) {
+func (chat Bot) answer(ctx context.Context, message string) (botReply, error) {
 	message, others, err := chat.nameNumber(ctx, message)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	reply, err := chat.answerNamed(ctx, message)
 	return chat.alsoNumbered(reply, others), err
 }
 
-func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotReply, error) {
+func (chat Bot) answerNamed(ctx context.Context, message string) (botReply, error) {
 	message, err := chat.replaceItemLinks(ctx, message)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	known := commands.Context{Service: serviceName}
 	var missing []string
 	projects, err := chat.items.WritableProjects(ctx, chat.tx, chat.actor.ID, "")
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	for _, project := range projects {
 		known.Projects = append(known.Projects, project.Key)
@@ -131,19 +131,19 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 			continue
 		}
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		known.Items, items[key] = append(known.Items, key), item
 	}
 	if len(known.Items) == 0 && chat.Source.Valid() {
 		linked, err := chat.threadItems(ctx)
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		if len(linked) == 1 {
 			known.ThreadItem = fmt.Sprintf("%s-%d", linked[0].ProjectKey, linked[0].Number)
 			if items[known.ThreadItem], err = chat.item(ctx, known.ThreadItem); err != nil {
-				return pilotReply{}, err
+				return botReply{}, err
 			}
 		}
 	}
@@ -156,28 +156,28 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	}
 	if about != "" {
 		if err := chat.addChoices(ctx, &known, about); err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 	}
 	intent := commands.Parse(message, known)
 	if err := chat.count(ctx, intent.Action, message); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	switch intent.Action {
 	case commands.Ignore:
-		return pilotReply{React: greetingReaction(intent.Greeting)}, nil
+		return botReply{React: greetingReaction(intent.Greeting)}, nil
 	case commands.Help:
 		commands, err := readCommands(ctx, chat.q())
-		return pilotReply{Text: pilotHelp(commands.Current)}, err
+		return botReply{Text: botHelp(commands.Current)}, err
 	case commands.Secret:
-		return pilotReply{Text: "That message looks like it contains a password or key, so I didn't save it. Remove it and try again."}, nil
+		return botReply{Text: "That message looks like it contains a password or key, so I didn't save it. Remove it and try again."}, nil
 	}
 	// Pilot AI reads the message first when it is on: the rules guess from a few words, and a wrong guess saves the
 	// wrong thing. They answer only when Pilot is off or could not start.
 	if !chat.rulesOnly {
 		unsure, err := chat.unsure(ctx, message, nil)
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		if reply, err := chat.askNaming(ctx, unsure, message); err != nil || reply.Ask != "" {
 			return reply, err
@@ -187,7 +187,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	case commands.Find:
 		search, err := chat.namePeople(ctx, intent.Text)
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		return chat.find(ctx, search)
 	case commands.Create, commands.Report:
@@ -203,10 +203,10 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	item := items[key]
 	if intent.Action == commands.Show {
 		text, blocks, err := chat.Lookup(ctx, chat.Account.TeamID, chat.Account.SlackUserID, key)
-		return pilotReply{Text: text, Blocks: blocks}, err
+		return botReply{Text: text, Blocks: blocks}, err
 	}
 	if !item.CanEdit {
-		return chat.itemReply("You can view "+key+", but you don't have permission to change it.", key, item, Button("pilot_details", key, "Details")), nil
+		return chat.itemReply("You can view "+key+", but you don't have permission to change it.", key, item, Button(detailsAction, key, "Details")), nil
 	}
 	if len(known.Items) == 0 && len(missing) > 0 {
 		text := icon.Question.Mark("I can't find " + strings.Join(missing, " or ") + ", or you don't have access to it. This thread is linked to " + key + ". Is that the one you mean?")
@@ -218,7 +218,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	case commands.Comment:
 		return chat.comment(ctx, intent, key, item)
 	case commands.Unlink:
-		return chat.unlink(ctx, key, PilotChoice{Channel: chat.Source.Channel, Thread: chat.Source.Thread})
+		return chat.unlink(ctx, key, BotChoice{Channel: chat.Source.Channel, Thread: chat.Source.Thread})
 	case commands.Link:
 		return chat.offerLink(key, item), nil
 	}
@@ -227,7 +227,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 
 // nameNumber turns "234" or "#234" into the key of the most recently changed item with that number in the projects
 // the sender can read. It gives back the others, which the answer lists after the best match.
-func (chat PilotChat) nameNumber(ctx context.Context, message string) (string, []host.Found, error) {
+func (chat Bot) nameNumber(ctx context.Context, message string) (string, []host.Found, error) {
 	number, at := commands.BareNumber(message)
 	if number == "" || len(commands.Keys(message)) > 0 {
 		return message, nil, nil
@@ -243,7 +243,7 @@ func (chat PilotChat) nameNumber(ctx context.Context, message string) (string, [
 	return commands.NameNumber(message, at, fmt.Sprintf("%s-%d", items[0].ProjectKey, items[0].Number)), items[1:], nil
 }
 
-func (chat PilotChat) alsoNumbered(reply pilotReply, others []host.Found) pilotReply {
+func (chat Bot) alsoNumbered(reply botReply, others []host.Found) botReply {
 	if len(others) == 0 {
 		return reply
 	}
@@ -255,7 +255,7 @@ func (chat PilotChat) alsoNumbered(reply pilotReply, others []host.Found) pilotR
 	return reply
 }
 
-func (chat PilotChat) item(ctx context.Context, selection string) (host.Item, error) {
+func (chat Bot) item(ctx context.Context, selection string) (host.Item, error) {
 	key, number := chat.ParseWorkKey(selection)
 	if key == "" {
 		return host.Item{}, pgx.ErrNoRows
@@ -263,11 +263,11 @@ func (chat PilotChat) item(ctx context.Context, selection string) (host.Item, er
 	return chat.items.Item(ctx, chat.tx, chat.actor.ID, key, number)
 }
 
-func (chat PilotChat) threadItems(ctx context.Context) ([]host.Found, error) {
+func (chat Bot) threadItems(ctx context.Context) ([]host.Found, error) {
 	return chat.threads.LinkedItems(ctx, chat.tx, chat.actor.ID, chat.Source.place())
 }
 
-func (chat PilotChat) replaceItemLinks(ctx context.Context, message string) (string, error) {
+func (chat Bot) replaceItemLinks(ctx context.Context, message string) (string, error) {
 	links := regexp.MustCompile(regexp.QuoteMeta(chat.plug.Origin) + `/projects/([A-Z]{2,6})\?item=([0-9a-fA-F-]{36})`)
 	for i, match := range links.FindAllStringSubmatch(message, -1) {
 		id, err := uuid.Parse(match[2])
@@ -286,7 +286,7 @@ func (chat PilotChat) replaceItemLinks(ctx context.Context, message string) (str
 	return message, nil
 }
 
-func (chat PilotChat) addChoices(ctx context.Context, known *commands.Context, selection string) error {
+func (chat Bot) addChoices(ctx context.Context, known *commands.Context, selection string) error {
 	key, _ := chat.ParseWorkKey(selection)
 	states, err := chat.items.BoardStates(ctx, chat.tx, chat.actor.ID, key)
 	if err != nil {
@@ -306,7 +306,7 @@ func (chat PilotChat) addChoices(ctx context.Context, known *commands.Context, s
 }
 
 // today is the sender's own date, so "tomorrow" means what they expect. Slack knows their time zone.
-func (chat PilotChat) today(ctx context.Context) time.Time {
+func (chat Bot) today(ctx context.Context) time.Time {
 	var profile struct {
 		User struct {
 			Offset int `json:"tz_offset"`
@@ -323,7 +323,7 @@ type linkedPerson struct {
 }
 
 // linkedPeople are the people who linked these Slack accounts, while they are active in kam.
-func (chat PilotChat) linkedPeople(ctx context.Context, members []string) ([]linkedPerson, error) {
+func (chat Bot) linkedPeople(ctx context.Context, members []string) ([]linkedPerson, error) {
 	accounts, err := chat.q().LinkedSlackAccounts(ctx, queries.LinkedSlackAccountsParams{TeamID: chat.Account.TeamID, SlackUserIds: members})
 	if err != nil || len(accounts) == 0 {
 		return nil, err
@@ -351,7 +351,7 @@ func (chat PilotChat) linkedPeople(ctx context.Context, members []string) ([]lin
 
 // namePeople makes the people in a text readable as plain text, such as in a title or a reply. A comment or description
 // gets mentions instead, once it is saved (kamText).
-func (chat PilotChat) namePeople(ctx context.Context, text string) (string, error) {
+func (chat Bot) namePeople(ctx context.Context, text string) (string, error) {
 	members := commands.People(text)
 	if len(members) == 0 {
 		return text, nil
@@ -362,7 +362,7 @@ func (chat PilotChat) namePeople(ctx context.Context, text string) (string, erro
 
 // peopleNames uses kam names first, then asks Slack about a few others at the same time. An unknown name stays
 // empty, which is better than losing the message.
-func (chat PilotChat) peopleNames(ctx context.Context, members []string, lookups int) (map[string]string, error) {
+func (chat Bot) peopleNames(ctx context.Context, members []string, lookups int) (map[string]string, error) {
 	names := map[string]string{}
 	linked, err := chat.linkedPeople(ctx, members)
 	if err != nil {
@@ -406,18 +406,18 @@ func (chat PilotChat) peopleNames(ctx context.Context, members []string, lookups
 	return names, nil
 }
 
-func (chat PilotChat) change(ctx context.Context, intent commands.Intent, statuses []commands.Status, key string, item host.Item) (pilotReply, error) {
-	change := pilotChange{Status: intent.Changes.Status, Priority: intent.Changes.Priority, Type: intent.Changes.Type, Assignee: intent.Changes.Assignee, Due: intent.Changes.Due}
+func (chat Bot) change(ctx context.Context, intent commands.Intent, statuses []commands.Status, key string, item host.Item) (botReply, error) {
+	change := botChange{Status: intent.Changes.Status, Priority: intent.Changes.Priority, Type: intent.Changes.Type, Assignee: intent.Changes.Assignee, Due: intent.Changes.Due}
 	if change.Assignee == "me" {
 		change.Assignee = chat.actor.ID.String()
 	}
 	if member := intent.Changes.Member; member != "" {
 		people, err := chat.linkedPeople(ctx, []string{member})
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		if len(people) == 0 {
-			return chat.itemReply("That person hasn't connected Slack to "+product.Name+" yet, so I can't match them. Choose them with Edit. Nothing was changed.", key, item, Button("pilot_update", key, "Edit")), nil
+			return chat.itemReply("That person hasn't connected Slack to "+product.Name+" yet, so I can't match them. Choose them with Edit. Nothing was changed.", key, item, Button(updateAction, key, "Edit")), nil
 		}
 		change.Assignee = people[0].ID.String()
 	}
@@ -429,9 +429,9 @@ func (chat PilotChat) change(ctx context.Context, intent commands.Intent, status
 		for i, status := range options[:min(len(options), 4)] {
 			choice := change
 			choice.Status = status.ID
-			buttons = append(buttons, PilotButton(fmt.Sprintf("apply:%d", i), support.Cut(status.Name, 75), PilotChoice{Item: key, Change: &choice}))
+			buttons = append(buttons, BotButton(fmt.Sprintf("apply:%d", i), support.Cut(status.Name, 75), BotChoice{Item: key, Change: &choice}))
 		}
-		return chat.itemReply("Which status should "+key+" have?", key, item, append(buttons, Button("pilot_update", key, "Edit"))...), nil
+		return chat.itemReply("Which status should "+key+" have?", key, item, append(buttons, Button(updateAction, key, "Edit"))...), nil
 	}
 	var values []string
 	for _, status := range statuses {
@@ -440,7 +440,7 @@ func (chat PilotChat) change(ctx context.Context, intent commands.Intent, status
 		}
 	}
 	if change.Priority != "" {
-		values = append(values, pilotPriority(change.Priority))
+		values = append(values, botPriority(change.Priority))
 	}
 	if change.Type != "" {
 		values = append(values, slackTypeLabels[change.Type])
@@ -454,16 +454,16 @@ func (chat PilotChat) change(ctx context.Context, intent commands.Intent, status
 	if len(values) > 0 {
 		question = "Change " + key + " to " + strings.Join(values, ", ") + "?"
 	}
-	buttons = append(buttons, pilotPrimary("apply", "Apply", PilotChoice{Item: key, Change: &change}), Button("pilot_update", key, "Edit"))
+	buttons = append(buttons, botPrimary("apply", "Apply", BotChoice{Item: key, Change: &change}), Button(updateAction, key, "Edit"))
 	if intent.Text != "" {
-		buttons = append(buttons, PilotButton("comment", "Add as comment", chat.commentChoice(key, intent.Text)))
+		buttons = append(buttons, BotButton("comment", "Add as comment", chat.commentChoice(key, intent.Text)))
 	}
 	return chat.itemReply(question, key, item, buttons...), nil
 }
 
-func (chat PilotChat) comment(ctx context.Context, intent commands.Intent, key string, item host.Item) (pilotReply, error) {
+func (chat Bot) comment(ctx context.Context, intent commands.Intent, key string, item host.Item) (botReply, error) {
 	if utf8.RuneCountInString(intent.Text) > 2000 {
-		return chat.itemReply("That is too long for one comment. Use up to 2,000 characters.", key, item, Button("pilot_comment", key, "Comment")), nil
+		return chat.itemReply("That is too long for one comment. Use up to 2,000 characters.", key, item, Button(commentAction, key, "Comment")), nil
 	}
 	if !intent.Certain {
 		return chat.itemReply("Add your message to "+key+" as a comment?", key, item, chat.itemButtons(key, intent.Text)...), nil
@@ -476,7 +476,7 @@ func (chat PilotChat) comment(ctx context.Context, intent commands.Intent, key s
 
 // openConversation reports whether a message can be saved without asking about its audience. A direct message to
 // the bot counts, because the sender wrote it for the bot. When Slack cannot say, the channel is treated as private.
-func (chat PilotChat) openConversation(ctx context.Context) bool {
+func (chat Bot) openConversation(ctx context.Context) bool {
 	if !chat.Source.Valid() {
 		return true
 	}
@@ -491,48 +491,48 @@ func (chat PilotChat) openConversation(ctx context.Context) bool {
 	return err == nil && info.Channel.ID == chat.Source.Channel && info.Channel.IsChannel && !info.Channel.IsPrivate
 }
 
-func (chat PilotChat) offerLink(key string, item host.Item) pilotReply {
+func (chat Bot) offerLink(key string, item host.Item) botReply {
 	if !chat.Source.Valid() {
-		return chat.itemReply("Only threads in a channel can be linked. Mention me in the thread you want to link.", key, item, Button("pilot_details", key, "Details"))
+		return chat.itemReply("Only threads in a channel can be linked. Mention me in the thread you want to link.", key, item, Button(detailsAction, key, "Details"))
 	}
-	return chat.itemReply("Link this thread to "+key+"?", key, item, pilotPrimary("link", "Link thread", PilotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
+	return chat.itemReply("Link this thread to "+key+"?", key, item, botPrimary("link", "Link thread", BotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
 }
 
-func (chat PilotChat) offerCreate(ctx context.Context, intent commands.Intent, projects []host.Project) (pilotReply, error) {
+func (chat Bot) offerCreate(ctx context.Context, intent commands.Intent, projects []host.Project) (botReply, error) {
 	if len(projects) == 0 {
-		return pilotReply{Text: ErrNoWritableProject.Error()}, nil
+		return botReply{Text: ErrNoWritableProject.Error()}, nil
 	}
-	var thread *pilotThread
+	var thread *botThread
 	var discussion commands.Discussion
 	// Only the title is named here. The rest keeps its Slack members, whom saving it mentions.
 	message := strings.TrimSpace(intent.Text + "\n" + intent.Details)
 	var err error
 	if intent.Text, err = chat.namePeople(ctx, intent.Text); err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	named, certain := intent.Named, intent.Certain && intent.Action == commands.Create
 	if intent.FromThread {
 		read, found, problem, err := chat.startDiscussion(ctx, intent)
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		if problem != "" {
-			choice := PilotChoice{Files: chat.Files, Text: intent.Text, Details: intent.Details, Type: intent.Type, Priority: intent.Changes.Priority, Due: intent.Changes.Due, Project: intent.Project, Channel: chat.Source.Channel, Thread: chat.Source.Thread}
-			return chat.PlainReply(problem, PilotButton("form", "Create "+strings.ToLower(slackTypeLabels[intent.Type]), choice)), nil
+			choice := BotChoice{Files: chat.Files, Text: intent.Text, Details: intent.Details, Type: intent.Type, Priority: intent.Changes.Priority, Due: intent.Changes.Due, Project: intent.Project, Channel: chat.Source.Channel, Thread: chat.Source.Thread}
+			return chat.PlainReply(problem, BotButton("form", "Create "+strings.ToLower(slackTypeLabels[intent.Type]), choice)), nil
 		}
 		thread, discussion = read, found
 		due := intent.Changes.Due
 		intent = found.Intent
 		intent.Changes.Due = due
 	}
-	choice := PilotChoice{Files: chat.Files, Discussion: thread, Text: intent.Text, Details: intent.Details, Type: intent.Type, Priority: intent.Changes.Priority, Due: intent.Changes.Due, Group: intent.Group, Project: intent.Project, Channel: chat.Source.Channel, Thread: chat.Source.Thread}
+	choice := BotChoice{Files: chat.Files, Discussion: thread, Text: intent.Text, Details: intent.Details, Type: intent.Type, Priority: intent.Changes.Priority, Due: intent.Changes.Due, Group: intent.Group, Project: intent.Project, Channel: chat.Source.Channel, Thread: chat.Source.Thread}
 	if choice.Project == "" && len(projects) == 1 {
 		choice.Project = projects[0].Key
 	}
 	unknown := named.Project
 	missing, err := chat.fillNamed(ctx, &choice, named)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	// A message that names the project and only things that match is saved at once, with an undo. Words from a private
 	// channel are asked about first, because everyone in the project will read them.
@@ -548,28 +548,28 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent commands.Intent, p
 	if intent.Action == commands.Report {
 		similar, err := chat.similar(ctx, message)
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		if len(similar) > 0 {
 			text := icon.Question.Mark("Is this about one of these?")
-			reply := pilotReply{Text: text, Blocks: []support.H{pilotText(text)}}
+			reply := botReply{Text: text, Blocks: []support.H{textSection(text)}}
 			for i, item := range similar {
 				key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 				var buttons []support.H
 				if item.CanEdit && chat.Source.Valid() {
-					buttons = append(buttons, PilotButton(fmt.Sprintf("link:%d", i), "Link thread", PilotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
+					buttons = append(buttons, BotButton(fmt.Sprintf("link:%d", i), "Link thread", BotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
 				}
 				if item.CanEdit {
-					buttons = append(buttons, PilotButton(fmt.Sprintf("comment:%d", i), "Add as comment", chat.commentChoice(key, message)))
+					buttons = append(buttons, BotButton(fmt.Sprintf("comment:%d", i), "Add as comment", chat.commentChoice(key, message)))
 				}
-				reply.Blocks = append(reply.Blocks, chat.itemRow(key, item.ID, item.Title, icon.Prefixed(item.StateIcon, item.State)), chat.buttons(append(buttons, Button("pilot_details", key, "Details"))...))
+				reply.Blocks = append(reply.Blocks, chat.itemRow(key, item.ID, item.Title, icon.Prefixed(item.StateIcon, item.State)), chat.buttons(append(buttons, Button(detailsAction, key, "Details"))...))
 			}
-			reply.Blocks = append(reply.Blocks, support.H{"type": "divider"}, chat.buttons(PilotButton("form", "Create "+kind, choice)))
+			reply.Blocks = append(reply.Blocks, support.H{"type": "divider"}, chat.buttons(BotButton("form", "Create "+kind, choice)))
 			return reply, nil
 		}
 	}
 	if choice.Text == "" {
-		return chat.PlainReply(icon.Question.Mark("What should the "+kind+" be called?"), pilotPrimary("form", "Create "+kind, choice)), nil
+		return chat.PlainReply(icon.Question.Mark("What should the "+kind+" be called?"), botPrimary("form", "Create "+kind, choice)), nil
 	}
 	text := "Create this " + kind + "?"
 	switch {
@@ -595,12 +595,12 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent commands.Intent, p
 	if choice.Project != "" {
 		state, err := chat.choiceState(ctx, choice)
 		if err != nil {
-			return pilotReply{}, err
+			return botReply{}, err
 		}
 		summary.State, summary.StateGroup, summary.StateIcon = state.Name, state.Group, state.Icon
 	}
 	title := "*" + slackEscape(choice.Text) + "*"
-	blocks := []support.H{pilotText(text), {"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": title}}}
+	blocks := []support.H{textSection(text), {"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": title}}}
 	// Before a project is chosen there may be nothing to show, and Slack refuses an empty section.
 	if fields := summary.fields(); fields != "" {
 		blocks = append(blocks, slackFieldsLine(fields))
@@ -637,19 +637,19 @@ func (chat PilotChat) offerCreate(ctx context.Context, intent commands.Intent, p
 		blocks = append(blocks, support.H{"type": "context", "elements": []support.H{kit.Plain(strings.Join(notes, " · "))}})
 	}
 	if choice.Project == "" {
-		return pilotReply{Text: text, Blocks: append(blocks, chat.buttons(pilotPrimary("form", "Choose project", choice)))}, nil
+		return botReply{Text: text, Blocks: append(blocks, chat.buttons(botPrimary("form", "Choose project", choice)))}, nil
 	}
 	// The menus need Slack to reach kam, like the buttons.
 	if strings.HasPrefix(chat.interactionURL(), "https://") {
 		blocks = append(blocks, choice.picks...)
 	}
-	return pilotReply{Text: text, Blocks: append(blocks, chat.buttons(pilotPrimary("create", "Create", choice), PilotButton("form", "Edit first", choice)))}, nil
+	return botReply{Text: text, Blocks: append(blocks, chat.buttons(botPrimary("create", "Create", choice), BotButton("form", "Edit first", choice)))}, nil
 }
 
 // fillNamed matches the status, labels and assignee a message names in the chosen project, and says what it can't.
 // Without a project it lists what is left to choose in the form.
 // Nothing is looked up in a project the sender can't write to, so a hidden project is never revealed.
-func (chat PilotChat) fillNamed(ctx context.Context, choice *PilotChoice, named commands.Named) ([]string, error) {
+func (chat Bot) fillNamed(ctx context.Context, choice *BotChoice, named commands.Named) ([]string, error) {
 	var missing []string
 	named.Project = ""
 	if named.Empty() {
@@ -785,7 +785,7 @@ func (chat PilotChat) fillNamed(ctx context.Context, choice *PilotChoice, named 
 	return missing, nil
 }
 
-func (chat PilotChat) choiceState(ctx context.Context, choice PilotChoice) (host.State, error) {
+func (chat Bot) choiceState(ctx context.Context, choice BotChoice) (host.State, error) {
 	if choice.Status != "" {
 		states, err := chat.items.BoardStates(ctx, chat.tx, chat.actor.ID, choice.Project)
 		if err != nil {
@@ -820,14 +820,14 @@ func (h Hub) startingState(ctx context.Context, tx pgx.Tx, key, group string, ac
 	return states[0], nil
 }
 
-func (chat PilotChat) similar(ctx context.Context, text string) ([]host.Found, error) {
+func (chat Bot) similar(ctx context.Context, text string) ([]host.Found, error) {
 	return chat.items.SimilarItems(ctx, chat.tx, chat.actor.ID, support.Cut(text, 500), 3, false)
 }
 
 // recentWord asks for the most recently changed match, as in "is that recent restructure task done".
 var recentWord = regexp.MustCompile(`(?i)\b(?:most )?(?:recent|recently|latest|newest|last)\b`)
 
-func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, error) {
+func (chat Bot) find(ctx context.Context, search string) (botReply, error) {
 	question := search
 	recent := recentWord.MatchString(search)
 	if recent {
@@ -835,18 +835,18 @@ func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, erro
 	}
 	items, err := chat.items.SimilarItems(ctx, chat.tx, chat.actor.ID, support.Cut(search, 500), 4, recent)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	if len(items) == 0 {
-		reply := chat.PlainReply("No work items match that.", PilotButton("form", "Create work item", PilotChoice{Type: "task"}))
+		reply := chat.PlainReply("No work items match that.", BotButton("form", "Create work item", BotChoice{Type: "task"}))
 		return chat.orAsk(ctx, reply, question)
 	}
 	best := fmt.Sprintf("%s-%d", items[0].ProjectKey, items[0].Number)
 	text, blocks, err := chat.Lookup(ctx, chat.Account.TeamID, chat.Account.SlackUserID, best)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
-	reply := pilotReply{Text: text, Blocks: blocks}
+	reply := botReply{Text: text, Blocks: blocks}
 	if len(items) > 1 {
 		reply.Blocks = append(reply.Blocks, support.H{"type": "divider"}, kit.Note("Also related:"))
 	}
@@ -857,17 +857,17 @@ func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, erro
 	return reply, nil
 }
 
-func (chat PilotChat) chooseItem(intent commands.Intent, items map[string]host.Item) pilotReply {
+func (chat Bot) chooseItem(intent commands.Intent, items map[string]host.Item) botReply {
 	text := icon.Question.Mark("You mentioned more than one work item. Which one do you mean? Nothing was changed.")
 	if intent.Action == commands.Show {
 		text = icon.Question.Mark("Which one do you want to see?")
 	}
-	reply := pilotReply{Text: text, Blocks: []support.H{pilotText(text)}}
+	reply := botReply{Text: text, Blocks: []support.H{textSection(text)}}
 	for i, key := range intent.Items {
 		item := items[key]
-		buttons := []support.H{Button("pilot_details", key, "Details")}
+		buttons := []support.H{Button(detailsAction, key, "Details")}
 		if item.CanEdit && intent.Action != commands.Show {
-			buttons = append(buttons, Button("pilot_update", key, "Edit"), PilotButton(fmt.Sprintf("comment:%d", i), "Add as comment", chat.commentChoice(key, intent.Text)))
+			buttons = append(buttons, Button(updateAction, key, "Edit"), BotButton(fmt.Sprintf("comment:%d", i), "Add as comment", chat.commentChoice(key, intent.Text)))
 		}
 		reply.Blocks = append(reply.Blocks, chat.itemRow(key, item.ID, item.Title, icon.Prefixed(item.StateIcon, item.State)), chat.buttons(buttons...))
 	}
@@ -876,11 +876,11 @@ func (chat PilotChat) chooseItem(intent commands.Intent, items map[string]host.I
 
 // askNaming hands the message to Pilot AI, with the Slack members it mentions by name, so a reminder
 // posted for them can mention them.
-func (chat PilotChat) askNaming(ctx context.Context, reply pilotReply, message string) (pilotReply, error) {
+func (chat Bot) askNaming(ctx context.Context, reply botReply, message string) (botReply, error) {
 	members := slices.DeleteFunc(commands.People(message), func(member string) bool { return member == chat.Bot })
 	names, err := chat.peopleNames(ctx, members, 3)
 	if err != nil {
-		return pilotReply{}, err
+		return botReply{}, err
 	}
 	reply.People = map[string]string{}
 	for member, name := range names {
@@ -893,7 +893,7 @@ func (chat PilotChat) askNaming(ctx context.Context, reply pilotReply, message s
 
 // orAsk hands the message to Pilot AI when AI is on and the message is long enough to be a request rather than a
 // typo or a bare key. The reply is then shown only when Pilot can't answer, with its buttons.
-func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message string) (pilotReply, error) {
+func (chat Bot) orAsk(ctx context.Context, reply botReply, message string) (botReply, error) {
 	if len(strings.Fields(message)) < 3 {
 		return reply, nil
 	}
@@ -905,48 +905,48 @@ func (chat PilotChat) orAsk(ctx context.Context, reply pilotReply, message strin
 	return reply, nil
 }
 
-func (chat PilotChat) unsure(ctx context.Context, message string, missing []string) (pilotReply, error) {
+func (chat Bot) unsure(ctx context.Context, message string, missing []string) (botReply, error) {
 	text := icon.Question.Mark("I'm not sure what you'd like to do. Nothing was changed. Include a work item key such as `ATL-42`, or say `help` for examples.")
 	if len(missing) > 0 {
 		text = icon.Problem.Mark("I can't find " + strings.Join(missing, " or ") + ", or you don't have access to it.")
 	}
 	title, details := commands.NameWork(message)
 	title, err := chat.namePeople(ctx, title)
-	return chat.PlainReply(text, PilotButton("form", "Create work item", PilotChoice{Files: chat.Files, Text: title, Details: details, Type: "task", Channel: chat.Source.Channel, Thread: chat.Source.Thread}),
-		PilotButton("comment", "Comment on work", chat.commentChoice("", message))), err
+	return chat.PlainReply(text, BotButton("form", "Create work item", BotChoice{Files: chat.Files, Text: title, Details: details, Type: "task", Channel: chat.Source.Channel, Thread: chat.Source.Thread}),
+		BotButton("comment", "Comment on work", chat.commentChoice("", message))), err
 }
 
 // commentChoice remembers the message being answered, so the comment can link back to it and keep its files.
-func (chat PilotChat) commentChoice(key, text string) PilotChoice {
-	choice := PilotChoice{Item: key, Text: text, Files: chat.Files}
+func (chat Bot) commentChoice(key, text string) BotChoice {
+	choice := BotChoice{Item: key, Text: text, Files: chat.Files}
 	if chat.Source.Valid() {
 		choice.Channel, choice.Thread, choice.Message = chat.Source.Channel, chat.Source.Thread, chat.Until
 	}
 	return choice
 }
 
-func (chat PilotChat) itemButtons(key, text string) []support.H {
-	comment := Button("pilot_comment", key, "Comment")
+func (chat Bot) itemButtons(key, text string) []support.H {
+	comment := Button(commentAction, key, "Comment")
 	if text != "" {
-		comment = PilotButton("comment", "Add as comment", chat.commentChoice(key, text))
+		comment = BotButton("comment", "Add as comment", chat.commentChoice(key, text))
 	}
-	return []support.H{comment, Button("pilot_update", key, "Edit"), Button("pilot_details", key, "Details")}
+	return []support.H{comment, Button(updateAction, key, "Edit"), Button(detailsAction, key, "Details")}
 }
 
-func pilotText(text string) support.H {
+func textSection(text string) support.H {
 	return support.H{"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": slackEscape(text)}}
 }
 
-func (chat PilotChat) compactRow(key string, id uuid.UUID, title, state string) support.H {
+func (chat Bot) compactRow(key string, id uuid.UUID, title, state string) support.H {
 	project, _ := chat.ParseWorkKey(key)
 	text := "<" + chat.slackWorkItemURL(project, id) + "|" + slackEscape(support.Cut(key+" · "+kit.Title(title), 110)) + ">"
 	if state != "" {
 		text += "  ·  " + slackEscape(state)
 	}
-	return support.H{"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": text}, "accessory": Button("pilot_details", key, "Details")}
+	return support.H{"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": text}, "accessory": Button(detailsAction, key, "Details")}
 }
 
-func (chat PilotChat) itemRow(selection string, id uuid.UUID, title, detail string) support.H {
+func (chat Bot) itemRow(selection string, id uuid.UUID, title, detail string) support.H {
 	key, _ := chat.ParseWorkKey(selection)
 	var text strings.Builder
 	text.WriteString("*<" + chat.slackWorkItemURL(key, id) + "|" + slackEscape(support.Cut(selection+" · "+kit.Title(title), 150)) + ">*")
@@ -963,17 +963,17 @@ func (chat PilotChat) itemRow(selection string, id uuid.UUID, title, detail stri
 }
 
 // buttons shows a hint when Slack cannot reach kam, so a reply never offers a button that does nothing.
-func (chat PilotChat) buttons(elements ...support.H) support.H {
+func (chat Bot) buttons(elements ...support.H) support.H {
 	if !strings.HasPrefix(chat.interactionURL(), "https://") {
 		return support.H{"type": "context", "elements": []support.H{kit.Plain("Open " + product.Name + " to continue.")}}
 	}
 	return support.H{"type": "actions", "elements": elements}
 }
 
-func (chat PilotChat) PlainReply(text string, buttons ...support.H) pilotReply {
-	return pilotReply{Text: text, Blocks: []support.H{pilotText(text), chat.buttons(buttons...)}}
+func (chat Bot) PlainReply(text string, buttons ...support.H) botReply {
+	return botReply{Text: text, Blocks: []support.H{textSection(text), chat.buttons(buttons...)}}
 }
 
-func (chat PilotChat) itemReply(text, key string, item host.Item, buttons ...support.H) pilotReply {
-	return pilotReply{Text: text, Blocks: []support.H{pilotText(text), chat.itemRow(key, item.ID, item.Title, icon.Prefixed(item.StateIcon, item.State)), chat.buttons(buttons...)}}
+func (chat Bot) itemReply(text, key string, item host.Item, buttons ...support.H) botReply {
+	return botReply{Text: text, Blocks: []support.H{textSection(text), chat.itemRow(key, item.ID, item.Title, icon.Prefixed(item.StateIcon, item.State)), chat.buttons(buttons...)}}
 }

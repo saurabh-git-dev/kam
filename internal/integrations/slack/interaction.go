@@ -44,9 +44,9 @@ func (h handlers) Interaction(c *gin.Context) {
 		action := ""
 		var files []string
 		switch payload.CallbackID {
-		case "pilot_create_from_message":
+		case createFromMessageAction:
 			action, files = "create", h.FileIDs(payload.Message.Files)
-		case "pilot_link_thread":
+		case linkThreadAction:
 			action = "link"
 		}
 		thread := payload.Message.ThreadTS
@@ -64,7 +64,7 @@ func (h handlers) Interaction(c *gin.Context) {
 		}
 		c.Status(http.StatusOK)
 	case "view_submission":
-		if payload.View.CallbackID == "pilot_update" || payload.View.CallbackID == "pilot_choose_update" {
+		if payload.View.CallbackID == updateAction || payload.View.CallbackID == chooseUpdateAction {
 			h.submitSlackUpdate(c, ctx, actor, payload)
 			return
 		}
@@ -78,13 +78,13 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.suggestSlackCardStatuses(c, ctx, actor, payload)
 			return
 		}
-		if (payload.View.CallbackID == "pilot_create" || payload.View.CallbackID == "pilot_update") && payload.BlockID == payload.ActionID && payload.ActionID != "" {
+		if (payload.View.CallbackID == createAction || payload.View.CallbackID == updateAction) && payload.BlockID == payload.ActionID && payload.ActionID != "" {
 			h.suggestSlackCreateChoices(c, ctx, actor, payload)
 			return
 		}
 		h.suggestSlackItems(c, ctx, actor, payload)
 	case "block_actions":
-		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, "pilot_list_page:") {
+		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, listPageAction) {
 			h.changeSlackListPage(c, ctx, settings, actor, payload)
 			return
 		}
@@ -116,23 +116,23 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.reminderAction(c, ctx, actor, payload)
 			return
 		}
-		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, PilotActionPrefix) {
-			h.pilotAction(c, ctx, settings, actor, payload)
+		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, BotActionPrefix) {
+			h.botAction(c, ctx, settings, actor, payload)
 			return
 		}
 		if len(payload.Actions) == 1 && payload.Actions[0].ID == editCommentAction {
 			h.openCommentEdit(c, ctx, settings, actor, payload)
 			return
 		}
-		if len(payload.Actions) == 1 && payload.Actions[0].ID == "pilot_refresh" {
+		if len(payload.Actions) == 1 && payload.Actions[0].ID == refreshAction {
 			h.refreshSlackCard(c, ctx, settings, actor, payload)
 			return
 		}
-		if payload.View.CallbackID == "pilot_create" && len(payload.Actions) == 1 && payload.Actions[0].ID == "project" {
+		if payload.View.CallbackID == createAction && len(payload.Actions) == 1 && payload.Actions[0].ID == "project" {
 			h.updateSlackCreateView(c, ctx, settings, actor, payload)
 			return
 		}
-		if len(payload.Actions) == 1 && (payload.Actions[0].ID == "pilot_connect" || payload.Actions[0].ID == "pilot_open") {
+		if len(payload.Actions) == 1 && (payload.Actions[0].ID == connectAction || payload.Actions[0].ID == openAction) {
 			c.Status(http.StatusOK)
 			return
 		}
@@ -140,7 +140,7 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.web.Problem(c, http.StatusBadRequest, "")
 			return
 		}
-		action, rowKey, isRow := strings.Cut(strings.TrimPrefix(payload.Actions[0].ID, "pilot_"), ":")
+		action, rowKey, isRow := strings.Cut(strings.TrimPrefix(payload.Actions[0].ID, actionPrefix), ":")
 		if isRow && (rowKey != payload.Actions[0].Value || action != "details" && action != "update") {
 			h.web.Problem(c, http.StatusBadRequest, "")
 			return
@@ -164,27 +164,27 @@ func slackFormError(c *gin.Context, field, message string) {
 
 func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, account slackAccount, payload InteractionPayload) {
 	action, field := payload.View.CallbackID, "item"
-	if action == "pilot_create" {
+	if action == createAction {
 		field = "project"
 	}
-	if !ViewID.MatchString(payload.View.ID) || (action != "pilot_create" && action != "pilot_link" && action != "pilot_comment") {
+	if !ViewID.MatchString(payload.View.ID) || (action != createAction && action != linkAction && action != commentAction) {
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
 	var metadata ItemMetadata
 	err := json.Unmarshal([]byte(payload.View.Metadata), &metadata)
 	source := metadata.ThreadSource
-	if action == "pilot_comment" && metadata.Item != "" {
+	if action == commentAction && metadata.Item != "" {
 		field = "comment"
 	}
-	if err != nil || (source != (ThreadSource{}) && !source.Valid()) || (action == "pilot_link" && !source.Valid()) {
+	if err != nil || (source != (ThreadSource{}) && !source.Valid()) || (action == linkAction && !source.Valid()) {
 		slackFormError(c, field, "Open a fresh form and try again.")
 		return
 	}
 	var key string
 	var number int64
 
-	if action == "pilot_create" {
+	if action == createAction {
 		key = strings.ToUpper(payload.Input("project"))
 		if title := payload.Input("title"); title == "" || utf8.RuneCountInString(title) > 250 {
 			slackFormError(c, "title", "Enter a title of up to 250 characters.")
@@ -200,7 +200,7 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		key, numberText, _ = strings.Cut(strings.ToUpper(selection), "-")
 		number, _ = strconv.ParseInt(numberText, 10, 64)
 	}
-	if !h.items.ValidProjectKey(key) || (action != "pilot_create" && number < 1) {
+	if !h.items.ValidProjectKey(key) || (action != createAction && number < 1) {
 		slackFormError(c, field, "Enter a valid "+product.Name+" project or work item key.")
 		return
 	}
@@ -258,13 +258,13 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		return
 	}
 	result := key + "-" + strconv.FormatInt(number, 10)
-	if action == "pilot_comment" {
+	if action == commentAction {
 		c.Status(http.StatusOK)
 		go h.redrawCard(context.WithoutCancel(ctx), account, metadata.Card, result, "Comment added")
 		return
 	}
-	title := map[string]string{"pilot_create": "Work item created", "pilot_link": "Thread linked"}[action]
-	message := map[string]string{"pilot_create": "Created ", "pilot_link": "Linked the thread to "}[action] + result + "." + FilesNote(files)
+	title := map[string]string{createAction: "Work item created", linkAction: "Thread linked"}[action]
+	message := map[string]string{createAction: "Created ", linkAction: "Linked the thread to "}[action] + result + "." + FilesNote(files)
 	view := h.SavedView(ctx, actor, key, number, id, title, message)
 	c.JSON(http.StatusOK, support.H{"response_action": "update", "view": view})
 }
