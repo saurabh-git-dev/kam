@@ -73,4 +73,19 @@ describe("Pilot's places and limits", () => {
         await userEvent.click(screen.getByRole("switch", { name: /Pilot remembers/ }))
         await waitFor(() => expect(save).toHaveBeenLastCalledWith({ body: { memory: false } }))
     })
+
+    it("explains every setting in a guide", async () => {
+        vi.spyOn(pilotApi, "pilotRules").mockResolvedValue(rules)
+        renderPage(<PilotRules />)
+        // Each limit of the page is in the guide under the name it has there, without what it adds after a comma
+        // or in brackets.
+        const names = (await screen.findAllByRole("spinbutton")).map((field) =>
+            (field.closest("label")?.textContent ?? "").replace(/[,(].*$/, "").trim(),
+        )
+        await userEvent.click(screen.getByRole("button", { name: "Guide" }))
+        const guide = await screen.findByRole("dialog", { hidden: true })
+        expect(guide.textContent).toContain("Guide to places and limits")
+        expect(names.length).toBeGreaterThan(5)
+        for (const name of names) expect(guide.textContent).toContain(name)
+    })
 })

@@ -4,6 +4,7 @@ import { pilotRulesOptions, savePilotRulesOptions } from "../../../../shared/api
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Advanced, Listed, SwitchRow } from "../../SettingsParts"
 import { usePilotSettingsSave } from "../../hooks/usePilotSettingsSave"
+import { Guide } from "./Guide"
 import { Numbers } from "./Numbers"
 import { HighestMode } from "./HighestMode"
 
@@ -16,7 +17,10 @@ export function PilotRules() {
             {(d: Rules) => (
                 <div className="grid gap-8">
                     <section className="grid gap-3">
-                        <h3 className="font-semibold">Places</h3>
+                        <div className="flex items-center justify-between gap-3">
+                            <h3 className="font-semibold">Places</h3>
+                            <Guide />
+                        </div>
                         <p className="text-muted">Where people can ask Pilot.</p>
                         <div className="overflow-hidden rounded-xl border border-line bg-panel">
                             {d.places.map((place) => (
