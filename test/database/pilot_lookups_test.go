@@ -41,6 +41,13 @@ func testPilotLookups(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(results(), true, earlier, "rotates on Fridays", "You: Noted", "moved to the vault")
 	s.check(results(), false, others, "Jordan")
 
+	// Not every word needs to match, and those that match the most words come first.
+	script(scripted("tool_use", block{"tool", "search_sessions", `{"query":"vault deploy key quantum"}`}), scripted("end_turn", block{"text", "Found it.", ""}))
+	s.call("owner", "POST", "/ai/chats/"+now+"/messages", `{"text":"Where is the deploy key now?"}`, 200)
+	if got := results(); !strings.Contains(got, "rotates on Fridays") || strings.Index(got, "moved to the vault") > strings.Index(got, "rotates on Fridays") {
+		t.Fatalf("the best match should come first: %s", got)
+	}
+
 	read := block{"tool", "read_session", `{"session":"` + earlier + `"}`}
 	script(scripted("tool_use", read), scripted("end_turn", block{"text", "Fridays.", ""}))
 	s.call("owner", "POST", "/ai/chats/"+now+"/messages", `{"text":"Read it"}`, 200)

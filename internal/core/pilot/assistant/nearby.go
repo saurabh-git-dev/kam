@@ -12,6 +12,8 @@ type Exchange struct {
 	At          time.Time
 	Asked, Said string
 	Changed     []string // The work items it changed, by key.
+	// Subs are the sub sessions it started: ID, state and title.
+	Subs []string
 }
 
 // The lengths an exchange is cut to, in characters.
@@ -36,6 +38,9 @@ func Nearby(exchanges []Exchange, now time.Time) string {
 		}
 		if len(one.Changed) > 0 {
 			out.WriteString(" Changed: " + strings.Join(one.Changed, ", ") + ".")
+		}
+		if len(one.Subs) > 0 {
+			out.WriteString(" Sub sessions it started (ID · state · task): " + nearbyLine(strings.Join(one.Subs, "; "), nearbySaid) + ".")
 		}
 		out.WriteByte('\n')
 	}

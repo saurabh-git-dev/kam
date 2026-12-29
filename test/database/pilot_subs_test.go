@@ -11,6 +11,8 @@ import (
 	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/services"
+
+	"github.com/google/uuid"
 )
 
 var subPlace sync.Once
@@ -30,15 +32,16 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	})
 	ctx := t.Context()
 	pilot := services.New(&s.server).Pilot
-	ask := func(text string) {
+	askAt := func(place, text string) {
 		t.Helper()
-		run, err := pilot.Ask(ctx, assistant.Message{Asker: assistant.Asker{ID: s.member, Name: "Jordan"}, Text: text, Surface: "subplace", PlaceKey: "subs",
+		run, err := pilot.Ask(ctx, assistant.Message{Asker: assistant.Asker{ID: s.member, Name: "Jordan"}, Text: text, Surface: "subplace", PlaceKey: place,
 			Origin: json.RawMessage(`{"asked":"` + text + `"}`), Ongoing: true})
 		if err != nil {
 			t.Fatal(err)
 		}
 		run(ctx)
 	}
+	ask := func(text string) { t.Helper(); askAt("subs", text) }
 	posted := func() assistant.Post {
 		t.Helper()
 		select {
@@ -82,6 +85,8 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.check(numbers, false, "Go through every open item")
 	s.call("member", "GET", "/integrations/ai/numbers?days=7", "", 403)
 
+	testPersonSubs(t, s, script, sent, askAt, posted, parent)
+
 	// The parent's next answer reads the result.
 	script(scripted("end_turn", block{"text", "As found.", ""}))
 	ask("what did it find?")
@@ -109,7 +114,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	testEmptyAnswers(t, s, script, sent, ask, posted)
 	// A sub session goes with its parent.
 	s.exec("DELETE FROM pilot_sessions WHERE id=$1", parent)
-	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='sub'"); n != 0 {
+	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='sub' AND title='Go through every open item of TST'"); n != 0 {
 		t.Fatal("the sub session stayed after its parent")
 	}
 }
@@ -158,4 +163,46 @@ func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), se
 		t.Fatal("the notes were not read back, or went to the model as a message")
 	}
 	s.check(s.call("member", "GET", "/ai/chats/"+post.Session.String(), "", 200), false, `"role":"note"`)
+}
+
+// testPersonSubs uses a sub session from another conversation of the person at a place near: the nearby context
+// names it, and it can be listed, checked, read and retried with a narrower task, never the same one.
+func testPersonSubs(t *testing.T, s suggestionTest, script func(...string), sent func() []string, askAt func(string, string), posted func() assistant.Post, parent uuid.UUID) {
+	var sub string
+	if err := s.db.QueryRow(t.Context(), "SELECT id::text FROM pilot_sessions WHERE parent_id=$1", parent).Scan(&sub); err != nil {
+		t.Fatal(err)
+	}
+	// The sub session is freed right after its result is posted.
+	for range 50 {
+		if s.number("SELECT count(*) FROM pilot_sessions WHERE id=$1 AND working_until>now()", sub) == 0 {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	script(scripted("tool_use", block{"tool", "list_sub_sessions", `{}`}, block{"tool", "check_sub_session", `{"session":"` + sub + `"}`},
+		block{"tool", "read_sub_session", `{"session":"` + sub + `"}`}), scripted("end_turn", block{"text", "It is done.", ""}))
+	askAt("subs/other", "how is the sub session I started?")
+	posted()
+	all := sent()
+	if first := all[len(all)-2]; !strings.Contains(first, "Sub sessions it started (ID · state · task): "+sub+" · done · Go through every open item of TST") {
+		t.Fatalf("the nearby context does not name the sub session: %s", first)
+	}
+	if last := all[len(all)-1]; !strings.Contains(last, sub+" · done · ") || !strings.Contains(last, "It is done. Another conversation of the person started it.") ||
+		!strings.Contains(last, "Told: Go through every open item of TST") {
+		t.Fatalf("the sub session was not listed, checked and read: %s", last)
+	}
+	script(scripted("tool_use", block{"tool", "retry_sub_session", `{"session":"` + sub + `","task":"Go through every open item of TST"}`}), scripted("end_turn", block{"text", "No.", ""}))
+	askAt("subs/other", "try it again")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], "That is the same task") {
+		t.Fatal("a retry with the same task was not refused")
+	}
+	script(scripted("tool_use", block{"tool", "retry_sub_session", `{"session":"` + sub + `","task":"Go through the open bugs of TST"}`}),
+		scripted("end_turn", block{"text", "Done.", ""}), scripted("end_turn", block{"text", "Done.", ""}))
+	askAt("subs/other", "try only the bugs")
+	posted()
+	posted()
+	if n := s.number("SELECT count(*) FROM pilot_sessions c JOIN pilot_sessions p ON p.id=c.parent_id WHERE p.place_key='subs/other' AND c.title='Go through the open bugs of TST'"); n != 1 {
+		t.Fatalf("%d retried sub sessions in this conversation", n)
+	}
 }

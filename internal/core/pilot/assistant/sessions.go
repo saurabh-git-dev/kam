@@ -71,7 +71,7 @@ func searchSessions(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 		return "", inputError("Use between 1 and 200 characters.")
 	}
 	rows, err := t.Queries.SearchSessions(ctx, queries.SearchSessionsParams{Actor: who.Person, Current: who.Session, Query: query,
-		Surfaces: who.Reach.surfaces(), Near: nonNilKeys(who.Reach.Near), Surface: who.Reach.Surface})
+		Surfaces: who.Reach.Surfaces(), Near: nonNilKeys(who.Reach.Near), Surface: who.Reach.Surface})
 	if err != nil {
 		return "", err
 	}
@@ -112,7 +112,7 @@ func readSession(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 	if err != nil {
 		return "", err
 	}
-	rows, err := t.Queries.SessionPassages(ctx, queries.SessionPassagesParams{SessionID: session, Actor: who.Person, After: after, Surfaces: who.Reach.surfaces()})
+	rows, err := t.Queries.SessionPassages(ctx, queries.SessionPassagesParams{SessionID: session, Actor: who.Person, After: after, Surfaces: who.Reach.Surfaces()})
 	if err != nil {
 		return "", err
 	}

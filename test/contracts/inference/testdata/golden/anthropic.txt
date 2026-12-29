@@ -1238,9 +1238,17 @@ Content-Type: application/json
     },
     {
       "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_sub_sessions",
+      "description": "List the person's recent sub sessions, from any of their conversations within reach, those started nearest this place first: their IDs, states (working, done, failed, ended empty, stopped, interrupted) and the start of each result."
+    },
+    {
+      "input_schema": {
         "properties": {
           "session": {
-            "description": "The sub session ID from open_sub_session",
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
             "type": "string"
           }
         },
@@ -1250,13 +1258,33 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "check_sub_session",
-      "description": "See whether a sub session of this conversation still works, its notes so far and what it answered last."
+      "description": "See how one of the person's sub sessions is doing: its state, its notes so far and what it answered last."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "part": {
+            "description": "Which part to read. Defaults to 1",
+            "type": "integer"
+          },
+          "session": {
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "name": "read_sub_session",
+      "description": "Read what one of the person's sub sessions was told and answered. A long one comes in parts."
     },
     {
       "input_schema": {
         "properties": {
           "session": {
-            "description": "The sub session ID from open_sub_session",
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
             "type": "string"
           },
           "text": {
@@ -1271,13 +1299,13 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "tell_sub_session",
-      "description": "Send a sub session of this conversation an instruction from the person, which it takes after what it is doing."
+      "description": "Send one of the person's sub sessions an instruction from the person, which it takes after what it is doing."
     },
     {
       "input_schema": {
         "properties": {
           "session": {
-            "description": "The sub session ID from open_sub_session",
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
             "type": "string"
           }
         },
@@ -1287,7 +1315,28 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "stop_sub_session",
-      "description": "Stop a sub session of this conversation when the person asks for it."
+      "description": "Stop one of the person's sub sessions when the person asks for it."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
+            "type": "string"
+          },
+          "task": {
+            "description": "The narrower task, complete in itself",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "task"
+        ],
+        "type": "object"
+      },
+      "name": "retry_sub_session",
+      "description": "Start a sub session that failed, ended empty or went wrong again, with a narrower task: name fewer places to look, or a smaller question. Never the same task again. The old one stops if it still works."
     },
     {
       "input_schema": {
@@ -2675,9 +2724,17 @@ Content-Type: application/json
     },
     {
       "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_sub_sessions",
+      "description": "List the person's recent sub sessions, from any of their conversations within reach, those started nearest this place first: their IDs, states (working, done, failed, ended empty, stopped, interrupted) and the start of each result."
+    },
+    {
+      "input_schema": {
         "properties": {
           "session": {
-            "description": "The sub session ID from open_sub_session",
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
             "type": "string"
           }
         },
@@ -2687,13 +2744,33 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "check_sub_session",
-      "description": "See whether a sub session of this conversation still works, its notes so far and what it answered last."
+      "description": "See how one of the person's sub sessions is doing: its state, its notes so far and what it answered last."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "part": {
+            "description": "Which part to read. Defaults to 1",
+            "type": "integer"
+          },
+          "session": {
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session"
+        ],
+        "type": "object"
+      },
+      "name": "read_sub_session",
+      "description": "Read what one of the person's sub sessions was told and answered. A long one comes in parts."
     },
     {
       "input_schema": {
         "properties": {
           "session": {
-            "description": "The sub session ID from open_sub_session",
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
             "type": "string"
           },
           "text": {
@@ -2708,13 +2785,13 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "tell_sub_session",
-      "description": "Send a sub session of this conversation an instruction from the person, which it takes after what it is doing."
+      "description": "Send one of the person's sub sessions an instruction from the person, which it takes after what it is doing."
     },
     {
       "input_schema": {
         "properties": {
           "session": {
-            "description": "The sub session ID from open_sub_session",
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
             "type": "string"
           }
         },
@@ -2724,7 +2801,28 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "stop_sub_session",
-      "description": "Stop a sub session of this conversation when the person asks for it."
+      "description": "Stop one of the person's sub sessions when the person asks for it."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "session": {
+            "description": "The sub session ID, from open_sub_session, list_sub_sessions or the context",
+            "type": "string"
+          },
+          "task": {
+            "description": "The narrower task, complete in itself",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "task"
+        ],
+        "type": "object"
+      },
+      "name": "retry_sub_session",
+      "description": "Start a sub session that failed, ended empty or went wrong again, with a narrower task: name fewer places to look, or a smaller question. Never the same task again. The old one stops if it still works."
     },
     {
       "input_schema": {

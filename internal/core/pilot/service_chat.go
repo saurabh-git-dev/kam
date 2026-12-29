@@ -235,7 +235,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		}
 		// A sub session's result goes where the person asked: not in a comment, nor in a run while they are away.
 		if !a.Sub && !who.Shared && !who.Scheduled && a.Audience == "" {
-			who.Subs = subSessions{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin}
+			who.Subs = subSessions{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, reach: who.Reach.Surfaces()}
 		}
 		who.Seen = func(project string) { seen[project] = true }
 		var results []assistant.Result

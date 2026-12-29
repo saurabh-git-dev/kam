@@ -115,8 +115,8 @@ type Reach struct {
 	Near    []string
 }
 
-// surfaces are the surfaces it reaches, nil for all.
-func (r Reach) surfaces() []string {
+// Surfaces are the surfaces it reaches, nil for all.
+func (r Reach) Surfaces() []string {
 	if r.All {
 		return nil
 	}

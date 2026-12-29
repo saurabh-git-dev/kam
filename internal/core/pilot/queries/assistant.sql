@@ -689,7 +689,7 @@ SELECT c.id,c.person_id,c.surface,c.place,c.title,c.parent_id,c.model_id,c.effor
 -- and a slash. Each is what the person asked, what Pilot said last, and the work items it changed that they can still
 -- read. A session that read a project the person can no longer read is left out.
 WITH near AS (SELECT n.key,n.i FROM unnest(sqlc.arg(near)::text[]) WITH ORDINALITY AS n(key,i)),
-asked AS (SELECT r.id,r.created_at,
+asked AS (SELECT r.id,r.created_at,r.session_id,r.ended_at,
   (SELECT min(n.i) FROM near n WHERE c.place_key=n.key OR starts_with(c.place_key,n.key||'/')) AS nearness
  FROM pilot_requests r JOIN pilot_sessions c ON c.id=r.session_id
  WHERE c.person_id=sqlc.arg(actor)::uuid AND c.surface=sqlc.arg(surface)::text AND c.id<>sqlc.arg(current)::uuid AND c.parent_id IS NULL
@@ -701,7 +701,11 @@ SELECT a.id,a.created_at,
  coalesce((SELECT m.text FROM pilot_messages m WHERE m.request_id=a.id AND m.role='assistant' AND m.text<>'' ORDER BY m.id DESC LIMIT 1),'')::text AS said,
  coalesce((SELECT array_agg(DISTINCT p.key || '-' || w.number) FROM pilot_actions x JOIN work_items w ON w.id=x.item_id JOIN projects p ON p.id=w.project_id
   WHERE x.request_id=a.id AND x.status='applied' AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')),'{}')::text[] AS changed,
- EXISTS(SELECT 1 FROM pilot_messages m WHERE m.request_id=a.id AND m.role IN ('user','assistant') AND m.text<>'' AND m.audience='private')::boolean AS private
+ EXISTS(SELECT 1 FROM pilot_messages m WHERE m.request_id=a.id AND m.role IN ('user','assistant') AND m.text<>'' AND m.audience='private')::boolean AS private,
+ coalesce((SELECT array_agg(s.id::text||' · '||(CASE WHEN coalesce(s.working_until>now(),false) OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting') THEN 'working'
+  WHEN (SELECT e.ending FROM pilot_messages e WHERE e.session_id=s.id AND e.role='assistant' ORDER BY e.id DESC LIMIT 1)='empty' THEN 'ended empty'
+  ELSE coalesce((SELECT CASE q.status WHEN 'running' THEN 'interrupted' ELSE q.status END FROM pilot_requests q WHERE q.session_id=s.id ORDER BY q.id DESC LIMIT 1),'working') END)||' · '||s.title ORDER BY s.created_at) FROM pilot_sessions s
+  WHERE s.parent_id=a.session_id AND s.created_at>=a.created_at AND s.created_at<=coalesce(a.ended_at,now())),'{}')::text[] AS subs
 FROM asked a WHERE a.nearness IS NOT NULL
 ORDER BY a.nearness,a.created_at DESC LIMIT sqlc.arg(max)::integer;
 
@@ -752,16 +756,19 @@ DELETE FROM pilot_messages d USING (SELECT session_id,min(id) AS first FROM reop
 WHERE d.session_id=r.session_id AND d.id>r.first AND d.state='' AND d.id NOT IN (SELECT id FROM reopened);
 
 -- name: SearchSessions :many
--- What the person and Pilot said in the person's other sessions that matches words, of the surfaces in reach (all
--- when none are given): first the sessions at the places near the current one, nearest first, then the others of its
--- surface, then the rest, each newest first. A session that read a project the person can no longer read is left out.
+-- What the person and Pilot said in the person's other sessions that matches any of the words, of the surfaces in
+-- reach (all when none are given): those that match the most words first; among them the sessions at the places near
+-- the current one, nearest first, then the others of its surface, then the rest, each newest first. A session that
+-- read a project the person can no longer read is left out.
 SELECT m.session_id,m.id,m.role,m.text,m.created_at,c.title,c.surface,(m.audience='private')::boolean AS private FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
 WHERE c.person_id=sqlc.arg(actor)::uuid AND c.id<>sqlc.arg(current)::uuid AND m.text<>'' AND m.state='' AND m.role IN ('user','assistant')
  AND (sqlc.narg(surfaces)::text[] IS NULL OR c.surface=ANY(sqlc.narg(surfaces)::text[]))
- AND to_tsvector('english',m.text) @@ websearch_to_tsquery('english',sqlc.arg(query)::text)
+ AND to_tsvector('english',m.text) @@ replace(plainto_tsquery('english',sqlc.arg(query)::text)::text,'&','|')::tsquery
  AND NOT EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))
-ORDER BY coalesce((SELECT min(n.i) FROM unnest(sqlc.arg(near)::text[]) WITH ORDINALITY AS n(key,i)
+ORDER BY (SELECT count(*) FROM unnest(tsvector_to_array(to_tsvector('english',sqlc.arg(query)::text))) AS w(word)
+  WHERE to_tsvector('english',m.text) @@ quote_literal(w.word)::tsquery) DESC,
+ coalesce((SELECT min(n.i) FROM unnest(sqlc.arg(near)::text[]) WITH ORDINALITY AS n(key,i)
   WHERE c.place_key=n.key OR starts_with(c.place_key,n.key||'/')),CASE WHEN c.surface=sqlc.arg(surface)::text THEN 1000 ELSE 2000 END),
  m.created_at DESC LIMIT 20;
 
@@ -792,12 +799,36 @@ SELECT count(*)::integer AS busy,(count(*) FILTER (WHERE c.research))::integer A
 WHERE c.person_id=sqlc.arg(actor)::uuid AND c.parent_id IS NOT NULL
  AND (c.working_until>now() OR EXISTS(SELECT 1 FROM pilot_messages m WHERE m.session_id=c.id AND m.state='waiting'));
 
--- name: SubSession :one
--- A sub session of one of the person's sessions.
-SELECT c.id,c.title,coalesce(c.working_until>now(),false)::boolean AS working,
- EXISTS(SELECT 1 FROM pilot_messages m WHERE m.session_id=c.id AND m.state<>'')::boolean AS waiting,
- coalesce((SELECT m.text FROM pilot_messages m WHERE m.session_id=c.id AND m.role='assistant' AND m.text<>'' ORDER BY m.id DESC LIMIT 1),'')::text AS answer
-FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid AND c.parent_id=sqlc.arg(parent_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
+-- name: PersonSubSession :one
+-- A sub session the person started from a session of a surface in reach (all when none are given), with its state:
+-- working, done, failed, ended empty, stopped or interrupted. Its task is the first message it was given.
+SELECT s.id,s.title,s.parent_id,s.research,
+ (CASE WHEN coalesce(s.working_until>now(),false) OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting') THEN 'working'
+  WHEN (SELECT e.ending FROM pilot_messages e WHERE e.session_id=s.id AND e.role='assistant' ORDER BY e.id DESC LIMIT 1)='empty' THEN 'ended empty'
+  ELSE coalesce((SELECT CASE q.status WHEN 'running' THEN 'interrupted' ELSE q.status END FROM pilot_requests q WHERE q.session_id=s.id ORDER BY q.id DESC LIMIT 1),'working') END)::text AS state,
+ coalesce((SELECT m.text FROM pilot_messages m WHERE m.session_id=s.id AND m.role='user' AND m.text<>'' ORDER BY m.id LIMIT 1),'')::text AS task,
+ coalesce((SELECT m.text FROM pilot_messages m WHERE m.session_id=s.id AND m.role='assistant' AND m.text<>'' ORDER BY m.id DESC LIMIT 1),'')::text AS answer
+FROM pilot_sessions s JOIN pilot_sessions p ON p.id=s.parent_id
+WHERE s.id=sqlc.arg(id)::uuid AND s.person_id=sqlc.arg(actor)::uuid AND (sqlc.narg(surfaces)::text[] IS NULL OR p.surface=ANY(sqlc.narg(surfaces)::text[]));
+
+-- name: PersonSubSessions :many
+-- The person's recent sub sessions from sessions of the surfaces in reach (all when none are given): those started at
+-- the places near first, nearest first, then the newest, with their state and the start of their last answer.
+SELECT s.id,s.title,s.created_at,
+ (CASE WHEN coalesce(s.working_until>now(),false) OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting') THEN 'working'
+  WHEN (SELECT e.ending FROM pilot_messages e WHERE e.session_id=s.id AND e.role='assistant' ORDER BY e.id DESC LIMIT 1)='empty' THEN 'ended empty'
+  ELSE coalesce((SELECT CASE q.status WHEN 'running' THEN 'interrupted' ELSE q.status END FROM pilot_requests q WHERE q.session_id=s.id ORDER BY q.id DESC LIMIT 1),'working') END)::text AS state,
+ left(coalesce((SELECT m.text FROM pilot_messages m WHERE m.session_id=s.id AND m.role='assistant' AND m.text<>'' ORDER BY m.id DESC LIMIT 1),''),300)::text AS answer
+FROM pilot_sessions s JOIN pilot_sessions p ON p.id=s.parent_id
+WHERE s.person_id=sqlc.arg(actor)::uuid AND (sqlc.narg(surfaces)::text[] IS NULL OR p.surface=ANY(sqlc.narg(surfaces)::text[]))
+ORDER BY coalesce((SELECT min(n.i) FROM unnest(sqlc.arg(near)::text[]) WITH ORDINALITY AS n(key,i)
+  WHERE p.place_key=n.key OR starts_with(p.place_key,n.key||'/')),1000),s.created_at DESC LIMIT sqlc.arg(max)::integer;
+
+-- name: SubPassages :many
+-- What was said in a sub session after a message, in order. The caller checked that the person may read it.
+SELECT m.id,m.role,m.text,m.created_at,(m.audience='private')::boolean AS private FROM pilot_messages m
+WHERE m.session_id=sqlc.arg(session_id)::uuid AND m.text<>'' AND m.state='' AND m.role IN ('user','assistant') AND m.id>sqlc.arg(after)::bigint
+ORDER BY m.id;
 
 -- name: SetSubSession :exec
 -- A sub session reads what its parent reads, with the model and title given.

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	asked "kam/internal/contracts/assistant"
@@ -27,6 +28,8 @@ type subSessions struct {
 	s      Service
 	parent uuid.UUID
 	person uuid.UUID
+	// reach are the surfaces of the sessions whose sub sessions this one may use, nil for all.
+	reach []string
 	// origin is the message that asked, where the result and the progress lines go.
 	origin json.RawMessage
 }
@@ -83,8 +86,9 @@ func (x subSessions) Open(ctx context.Context, task string, reasoning bool) (uui
 	return child, nil
 }
 
-func (x subSessions) find(ctx context.Context, session uuid.UUID) (queries.SubSessionRow, error) {
-	sub, err := x.s.Queries.SubSession(ctx, queries.SubSessionParams{ID: session, ParentID: x.parent, Actor: x.person})
+// find is one of the person's sub sessions within reach, from any of their sessions.
+func (x subSessions) find(ctx context.Context, session uuid.UUID) (queries.PersonSubSessionRow, error) {
+	sub, err := x.s.Queries.PersonSubSession(ctx, queries.PersonSubSessionParams{ID: session, Actor: x.person, Surfaces: x.reach})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sub, assistant.ErrNotFound
 	}
@@ -96,9 +100,9 @@ func (x subSessions) Check(ctx context.Context, session uuid.UUID) (string, erro
 	if err != nil {
 		return "", err
 	}
-	state := "It has finished."
-	if sub.Working || sub.Waiting {
-		state = "It still works."
+	state := "It is " + sub.State + "."
+	if sub.ParentID.Bytes != x.parent {
+		state += " Another conversation of the person started it."
 	}
 	notes, err := x.s.Queries.SessionNotes(ctx, session)
 	if err != nil {
@@ -133,6 +137,22 @@ func (x subSessions) Stop(ctx context.Context, session uuid.UUID) error {
 	}
 	_, err := x.s.Queries.StopAnswer(ctx, queries.StopAnswerParams{ID: session, Actor: x.person})
 	return err
+}
+
+func (x subSessions) Retry(ctx context.Context, session uuid.UUID, task string) (uuid.UUID, error) {
+	sub, err := x.find(ctx, session)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if strings.EqualFold(strings.Join(strings.Fields(task), " "), strings.Join(strings.Fields(sub.Task), " ")) {
+		return uuid.Nil, assistant.Refuse("That is the same task. Narrow it: name fewer places to look, or ask a smaller question.")
+	}
+	if sub.State == "working" {
+		if _, err := x.s.Queries.StopAnswer(ctx, queries.StopAnswerParams{ID: session, Actor: x.person}); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return x.Open(ctx, task, sub.Research)
 }
 
 // subFinished keeps a sub session's result in its parent and posts it where the person asked.

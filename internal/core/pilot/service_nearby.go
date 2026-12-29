@@ -33,7 +33,7 @@ func (s Service) nearby(ctx context.Context, session queries.AnsweringSessionRow
 			private.Read(row.Asked + "\n" + row.Said)
 		}
 		if row.Asked != "" {
-			exchanges = append(exchanges, assistant.Exchange{At: row.CreatedAt.Time, Asked: row.Asked, Said: row.Said, Changed: row.Changed})
+			exchanges = append(exchanges, assistant.Exchange{At: row.CreatedAt.Time, Asked: row.Asked, Said: row.Said, Changed: row.Changed, Subs: row.Subs})
 		}
 	}
 	return assistant.Nearby(exchanges, time.Now()), nil
