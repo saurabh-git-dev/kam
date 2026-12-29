@@ -1,4 +1,4 @@
-package chat
+package host
 
 import (
 	"bytes"
@@ -23,7 +23,7 @@ const (
 	iconLargest = 4096
 )
 
-func (c chatCore) AppIcon(ctx context.Context) ([]byte, error) {
+func (c hostCore) AppIcon(ctx context.Context) ([]byte, error) {
 	logo, err := c.s.Queries.WorkspaceLogo(ctx, appIcon)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return web.File(appIcon)
@@ -32,7 +32,7 @@ func (c chatCore) AppIcon(ctx context.Context) ([]byte, error) {
 }
 
 // SquareIcon draws the picture again, which leaves out all that the file had besides it, such as where a photo was taken.
-func (chatCore) SquareIcon(file []byte) ([]byte, error) {
+func (hostCore) SquareIcon(file []byte) ([]byte, error) {
 	config, _, err := image.DecodeConfig(bytes.NewReader(file))
 	if err != nil {
 		return nil, err

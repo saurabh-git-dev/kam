@@ -1,0 +1,367 @@
+package host
+
+import (
+	"context"
+	"errors"
+
+	"kam/internal/contracts/host"
+	"kam/internal/core/board"
+	"kam/internal/core/host/queries"
+	"kam/internal/core/items"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// What a provider's cards, forms and bot replies ask of core about people and work items. The rights of the person are
+// checked in SQL. A tx is the provider's.
+
+func (c hostCore) db(tx pgx.Tx) queries.DBTX {
+	if tx == nil {
+		return c.s.DB
+	}
+	return tx
+}
+
+func (c hostCore) queries(tx pgx.Tx) *queries.Queries {
+	if tx == nil {
+		return c.s.Queries
+	}
+	return c.s.Queries.WithTx(tx)
+}
+
+func (c hostCore) StoresFiles() bool { return c.s.Attachments != nil }
+
+func (c hostCore) Sender(ctx context.Context, tx pgx.Tx, person uuid.UUID) (host.Sender, error) {
+	actor, err := c.queries(tx).ChatSender(ctx, person)
+	return host.Sender{ID: actor.ID, MayAsk: actor.MayAsk}, err
+}
+
+func (c hostCore) ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUID) ([]host.PersonName, error) {
+	rows, err := c.queries(tx).ChatActivePeople(ctx, people)
+	names := make([]host.PersonName, len(rows))
+	for i, row := range rows {
+		names[i] = host.PersonName{ID: row.ID, Name: row.Name}
+	}
+	return names, err
+}
+
+func (c hostCore) Mentions(ctx context.Context, tx pgx.Tx, key string, people []uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := c.queries(tx).ChatMentionable(ctx, queries.ChatMentionableParams{ProjectKey: key, Ids: people})
+	mentions := make(map[uuid.UUID]string, len(rows))
+	for _, row := range rows {
+		mentions[row.ID] = items.Mention(row.Name, row.ID)
+	}
+	return mentions, err
+}
+
+func (c hostCore) Refer(ctx context.Context, tx pgx.Tx, person uuid.UUID, text string) (string, error) {
+	return items.Refer(ctx, c.db(tx), person, text)
+}
+
+func (c hostCore) Names(ctx context.Context, people []uuid.UUID) ([]host.PersonName, error) {
+	rows, err := c.s.Queries.ChatPeopleNames(ctx, people)
+	names := make([]host.PersonName, len(rows))
+	for i, row := range rows {
+		names[i] = host.PersonName{ID: row.ID, Name: row.Name}
+	}
+	return names, err
+}
+
+func (c hostCore) Item(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (host.Item, error) {
+	row, err := c.queries(tx).ItemContext(ctx, queries.ItemContextParams{ProjectKey: key, ItemNumber: number, Actor: person})
+	return host.Item{ID: row.ID, CreatedAt: row.CreatedAt.Time, Title: row.Title, Description: row.Description, Labels: row.Labels, Priority: row.Priority, StateID: row.StateID,
+		ModuleID: row.ModuleID, CycleID: row.CycleID, State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Assignee: row.Assignee, DueDate: row.DueDate,
+		Archived: row.Archived, Module: row.Module, Cycle: row.Cycle, ParentNumber: row.ParentNumber, ParentID: row.ParentID, CanEdit: row.CanEdit}, err
+}
+
+func (c hostCore) ItemNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID) (int64, error) {
+	row, err := items.ItemDetails(ctx, c.db(tx), items.ItemDetailsParams{Key: key, ItemID: item, Actor: person})
+	return row.Number, err
+}
+
+func (c hostCore) ReadableItems(ctx context.Context, tx pgx.Tx, person uuid.UUID, items []uuid.UUID) ([]host.Found, error) {
+	rows, err := c.queries(tx).ChatReadableItems(ctx, queries.ChatReadableItemsParams{ItemIds: items, Actor: person})
+	found := make([]host.Found, len(rows))
+	for i, row := range rows {
+		found[i] = host.Found{ID: row.ID, ProjectKey: row.ProjectKey, Number: row.Number}
+	}
+	return found, err
+}
+
+func (c hostCore) ItemsByNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, number int64) ([]host.Found, error) {
+	rows, err := c.queries(tx).ItemsByNumber(ctx, queries.ItemsByNumberParams{ItemNumber: number, Actor: person})
+	found := make([]host.Found, len(rows))
+	for i, row := range rows {
+		found[i] = host.Found{ID: row.ID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, State: row.State, StateIcon: row.StateIcon}
+	}
+	return found, err
+}
+
+func (c hostCore) SimilarItems(ctx context.Context, tx pgx.Tx, person uuid.UUID, search string, limit int32, recent bool) ([]host.Found, error) {
+	rows, err := c.queries(tx).SimilarWorkItems(ctx, queries.SimilarWorkItemsParams{Actor: person, Search: search, MaxItems: limit, Recent: recent})
+	found := make([]host.Found, len(rows))
+	for i, row := range rows {
+		found[i] = host.Found{ID: row.ID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, State: row.State, StateIcon: row.StateIcon, CanEdit: row.CanEdit}
+	}
+	return found, err
+}
+
+func (c hostCore) WritableItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (uuid.UUID, error) {
+	return c.queries(tx).WritableItem(ctx, queries.WritableItemParams{ProjectKey: key, ItemNumber: number, Actor: person})
+}
+
+func (c hostCore) CanEdit(ctx context.Context, tx pgx.Tx, person, item uuid.UUID) (bool, error) {
+	can, err := c.queries(tx).ChatItemWritable(ctx, queries.ChatItemWritableParams{ItemID: item, Actor: person})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return can, err
+}
+
+func (c hostCore) ItemAccess(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) (host.ItemAccess, error) {
+	row, err := c.s.Queries.ChatItemAccess(ctx, queries.ChatItemAccessParams{Actor: person, ProjectKey: key, ItemID: item})
+	return host.ItemAccess{Read: row.CanRead, Edit: row.CanEdit, Active: row.Active}, err
+}
+
+func (c hostCore) ItemActivities(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) ([]int64, error) {
+	return c.s.Queries.ChatItemActivities(ctx, queries.ChatItemActivitiesParams{Actor: person, ProjectKey: key, ItemID: item})
+}
+
+func (c hostCore) IsComment(ctx context.Context, item uuid.UUID, activity int64) (bool, error) {
+	return c.s.Queries.ChatItemComment(ctx, queries.ChatItemCommentParams{ItemID: item, ActivityID: activity})
+}
+
+func (c hostCore) WritableItems(ctx context.Context, person uuid.UUID, search string, filter bool, limit int32) ([]host.ItemChoice, error) {
+	rows, err := c.s.Queries.SearchWritableItems(ctx, queries.SearchWritableItemsParams{Actor: person, Search: search, Filter: filter, MaxItems: limit})
+	found := make([]host.ItemChoice, len(rows))
+	for i, row := range rows {
+		found[i] = host.ItemChoice{ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, State: row.State}
+	}
+	return found, err
+}
+
+func (c hostCore) SearchItems(ctx context.Context, person uuid.UUID, search string) ([]host.Card, error) {
+	rows, err := c.s.Queries.SearchChatWorkItems(ctx, queries.SearchChatWorkItemsParams{Actor: person, Search: search})
+	found := make([]host.Card, len(rows))
+	for i, row := range rows {
+		found[i] = host.Card{ID: row.ID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, Description: row.Description,
+			State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Priority: row.Priority, Labels: row.Labels, CanEdit: row.CanEdit, Assignee: row.Assignee,
+			DueDate: row.DueDate, Archived: row.Archived, Module: row.Module, Cycle: row.Cycle, ActivityField: row.ActivityField,
+			ActivityAuthor: row.ActivityAuthor, ActivityAt: row.ActivityAt, ActivityExcerpt: row.ActivityExcerpt}
+	}
+	return found, err
+}
+
+func (c hostCore) Details(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) (host.Details, error) {
+	var details host.Details
+	scope := items.ListItemLinksParams{Key: key, ItemID: item, Actor: person}
+	links, err := items.ListItemLinks(ctx, c.s.DB, items.ListItemLinksParams(scope))
+	if err != nil {
+		return details, err
+	}
+	relations, err := items.ListItemRelations(ctx, c.s.DB, items.ListItemRelationsParams{Key: key, ItemID: item, Actor: person})
+	if err != nil {
+		return details, err
+	}
+	attachments, err := items.ListAttachments(ctx, c.s.DB, items.ListAttachmentsParams(scope))
+	if err != nil {
+		return details, err
+	}
+	children, err := c.s.Queries.ChildItems(ctx, queries.ChildItemsParams{ProjectKey: key, ItemID: item, Actor: person})
+	if err != nil {
+		return details, err
+	}
+	history, err := c.s.Queries.RecentItemActivity(ctx, queries.RecentItemActivityParams{ProjectKey: key, ItemID: item, Actor: person})
+	if err != nil {
+		return details, err
+	}
+	for _, link := range links {
+		title := link.Url
+		if link.Title != nil {
+			title = *link.Title
+		}
+		details.Links = append(details.Links, host.Link{URL: link.Url, Title: title})
+	}
+	for _, relation := range relations {
+		details.Relations = append(details.Relations, host.Relation{Kind: relation.Kind, Outgoing: relation.Outgoing, OtherID: relation.OtherID,
+			OtherKey: relation.OtherKey, Number: relation.Number, Title: relation.Title})
+	}
+	for _, attachment := range attachments {
+		details.Files = append(details.Files, host.File{ID: attachment.ID, Name: attachment.FileName})
+	}
+	for _, child := range children {
+		details.Children = append(details.Children, host.Child{ID: child.ID, Number: child.Number, Title: child.Title, State: child.State,
+			StateGroup: child.StateGroup, StateIcon: child.StateIcon, Total: child.Total})
+	}
+	for _, entry := range history {
+		details.Activity = append(details.Activity, host.Activity{Field: entry.Field, At: entry.At, Name: entry.Name, Comment: entry.Comment,
+			ChangedState: entry.ChangedState, ChangedIcon: entry.ChangedIcon, Total: entry.Total})
+	}
+	return details, nil
+}
+
+func (c hostCore) BoardStates(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]host.State, error) {
+	rows, err := board.BoardStates(ctx, c.db(tx), board.BoardStatesParams{Key: key, Actor: person})
+	states := make([]host.State, len(rows))
+	for i, row := range rows {
+		states[i] = host.State{ID: row.ID, Name: row.Name, Group: row.StateGroup, Icon: row.Icon, Aliases: row.Aliases, CanEdit: row.CanEdit}
+	}
+	return states, err
+}
+
+func (c hostCore) Labels(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]host.Label, error) {
+	rows, err := board.ProjectLabels(ctx, c.db(tx), board.ProjectLabelsParams{Key: key, Actor: person})
+	labels := make([]host.Label, len(rows))
+	for i, row := range rows {
+		labels[i] = host.Label{ID: row.ID, Name: row.Name, DefaultKey: row.DefaultKey, Icon: row.Icon}
+	}
+	return labels, err
+}
+
+func (c hostCore) WritableProjects(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]host.Project, error) {
+	rows, err := c.queries(tx).WritableProjects(ctx, queries.WritableProjectsParams{Actor: person, ProjectKey: key})
+	projects := make([]host.Project, len(rows))
+	for i, row := range rows {
+		projects[i] = host.Project{Key: row.Key, Name: row.Name, StateID: row.StateID}
+	}
+	return projects, err
+}
+
+func (c hostCore) Choices(ctx context.Context, tx pgx.Tx, person uuid.UUID, key, field, search string, limit int32) ([]host.Choice, error) {
+	rows, err := c.queries(tx).CreateChoices(ctx, queries.CreateChoicesParams{ProjectKey: key, Actor: person, Field: field, Search: search, MaxOptions: limit})
+	choices := make([]host.Choice, len(rows))
+	for i, row := range rows {
+		choices[i] = host.Choice{Field: row.Field, ID: row.ID, Name: row.Name}
+	}
+	return choices, err
+}
+
+func (c hostCore) Assignable(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, assignee uuid.UUID) error {
+	_, err := c.queries(tx).CreateAssignable(ctx, queries.CreateAssignableParams{ProjectKey: key, Actor: person, Assignee: assignee})
+	return err
+}
+
+func (c hostCore) ListNames(ctx context.Context, person uuid.UUID, candidates []string) ([]host.Name, error) {
+	rows, err := c.s.Queries.ListFilterNames(ctx, queries.ListFilterNamesParams{Actor: person, Candidates: candidates})
+	names := make([]host.Name, len(rows))
+	for i, row := range rows {
+		names[i] = host.Name{Kind: row.Kind, Name: row.Name}
+	}
+	return names, err
+}
+
+func (c hostCore) ListItems(ctx context.Context, person uuid.UUID, query host.ListQuery) ([]host.ListItem, error) {
+	rows, err := c.s.Queries.ListWorkItems(ctx, queries.ListWorkItemsParams{Actor: person, Status: query.Status,
+		Module: query.Module, Cycle: query.Cycle, Hints: query.Hints, PageOffset: query.Offset})
+	found := make([]host.ListItem, len(rows))
+	for i, row := range rows {
+		found[i] = host.ListItem{ID: row.ID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, Status: row.Status,
+			StateGroup: row.StateGroup, StateIcon: row.StateIcon, Module: row.Module, Cycle: row.Cycle, CanEdit: row.CanEdit}
+	}
+	return found, err
+}
+
+func (c hostCore) MarkChange(ctx context.Context, tx pgx.Tx) error {
+	return c.queries(tx).MarkChatSource(ctx, c.kind)
+}
+
+func (c hostCore) AddItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, item host.NewItem) (uuid.UUID, int64, error) {
+	row, err := items.AddItem(ctx, c.db(tx), items.AddItemParams{Actor: person, Key: item.Key, StateID: item.State, Title: item.Title,
+		ClassificationKey: item.Classification, Parent: item.Parent})
+	return row.ID, row.Number, err
+}
+
+func (c hostCore) EditItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, edit host.ItemEdit) error {
+	_, err := items.EditItem(ctx, c.db(tx), items.EditItemParams{Key: key, Actor: person, ItemID: item,
+		Title: edit.Title, Description: edit.Description, Priority: edit.Priority, Assignee: edit.Assignee, DueDate: edit.Due})
+	return err
+}
+
+func (c hostCore) BulkEdit(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, priority string, setAssignee bool, assignee pgtype.UUID, due *string) (int32, error) {
+	return items.BulkEditItemProperties(ctx, c.db(tx), items.BulkEditItemPropertiesParams{Key: key, Actor: person,
+		ItemIds: []uuid.UUID{item}, Priority: priority, SetAssignee: setAssignee, Assignee: assignee, DueDate: due})
+}
+
+func (c hostCore) PlanItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, module, cycle pgtype.UUID) error {
+	_, err := items.PlanItem(ctx, c.db(tx), items.PlanItemParams{Key: key, Actor: person, ItemID: item, ModuleID: module, CycleID: cycle})
+	return err
+}
+
+func (c hostCore) AddLabel(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item, label uuid.UUID) error {
+	_, err := items.ToggleItemLabel(ctx, c.db(tx), items.ToggleItemLabelParams{Key: key, Actor: person, ItemID: item, LabelID: label, Selected: true})
+	return err
+}
+
+func (c hostCore) RemoveLabel(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item, label uuid.UUID) error {
+	_, err := items.ToggleItemLabel(ctx, c.db(tx), items.ToggleItemLabelParams{Key: key, Actor: person, ItemID: item, LabelID: label, Selected: false})
+	return err
+}
+
+func (c hostCore) SetAssignee(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item, assignee uuid.UUID, assigned bool) error {
+	_, err := items.ToggleItemAssignee(ctx, c.db(tx), items.ToggleItemAssigneeParams{Key: key, Actor: person, ItemID: item, PersonID: assignee, Selected: assigned})
+	return err
+}
+
+func (c hostCore) MoveItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item, state uuid.UUID, anyway bool) (int32, error) {
+	count, err := items.MoveItems(ctx, c.db(tx), items.MoveItemsParams{Key: key, Actor: person, ItemIds: []uuid.UUID{item}, StateID: state}, anyway)
+	if blocked, ok := errors.AsType[*items.BlockedWork](err); ok {
+		refused := &host.BlockedWork{Rule: blocked.Rule, Message: blocked.Error()}
+		if len(blocked.Items) > 0 {
+			for _, one := range blocked.Items[0].Blockers {
+				refused.Blockers = append(refused.Blockers, host.Blocker{Key: one.Key, Title: one.Title})
+			}
+		}
+		return count, refused
+	}
+	return count, err
+}
+
+func (c hostCore) Comment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, body string) (int64, error) {
+	return items.CommentItem(ctx, c.db(tx), items.CommentItemParams{Actor: person, Key: key, ItemID: item, Body: body})
+}
+
+func (hostCore) ValidProjectKey(key string) bool { return items.ProjectKey.MatchString(key) }
+
+func (hostCore) ValidDay(day *string) bool { return items.ValidDay(day) }
+
+func (hostCore) ValidPriority(priority string) bool { return items.ValidPriority(priority) }
+
+func (hostCore) WrongDates(err error) bool { return items.WrongDates(err) }
+
+func (c hostCore) OwnChanges(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, ids []int64) ([]host.OwnChange, error) {
+	rows, err := c.queries(tx).OwnItemActivity(ctx, queries.OwnItemActivityParams{ProjectKey: key, ItemID: item, Actor: person, Ids: ids})
+	changes := make([]host.OwnChange, len(rows))
+	for i, row := range rows {
+		changes[i] = host.OwnChange{ID: row.ID, Field: row.Field, OldValue: row.OldValue, NewValue: row.NewValue, OldLabel: row.OldLabel, NewLabel: row.NewLabel,
+			IsCurrent: row.IsCurrent, At: row.At.Time, ChangedSince: row.ChangedSince}
+	}
+	return changes, err
+}
+
+func (c hostCore) OwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64) (string, error) {
+	return c.queries(tx).OwnCommentText(ctx, queries.OwnCommentTextParams{ID: comment, ItemID: item, Actor: person, ProjectKey: key})
+}
+
+func (c hostCore) EditOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64, body string) error {
+	if !items.ValidComment(body) {
+		return pgx.ErrNoRows
+	}
+	if _, err := c.OwnComment(ctx, tx, person, key, item, comment); err != nil {
+		return err
+	}
+	return items.EditComment(ctx, c.db(tx), item, items.EditCommentParams{ID: comment, Body: body}, person)
+}
+
+func (c hostCore) DeleteOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64) error {
+	return c.s.Undo.DeleteOwnComment(ctx, c.db(tx), person, key, item, comment)
+}
+
+func (c hostCore) DeleteUntouched(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (int64, error) {
+	return c.queries(tx).DeleteUntouchedItem(ctx, queries.DeleteUntouchedItemParams{ProjectKey: key, ItemNumber: number, Actor: person})
+}
+
+func (c hostCore) CancelUndone(ctx context.Context, tx pgx.Tx, undone, reverted []int64) error {
+	return c.s.Undo.CancelUndone(ctx, c.db(tx), undone, reverted)
+}

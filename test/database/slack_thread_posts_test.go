@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	chatq "kam/internal/core/chat/queries"
+	hostq "kam/internal/core/host/queries"
 	projectsq "kam/internal/core/projects/queries"
 
 	"kam/internal/core"
@@ -254,11 +254,11 @@ func TestSlackThreadPosts(t *testing.T) {
 	exec(addComments("SELECT $1::uuid AS item_id,$2::uuid AS author,'Latest work' AS body,now()-interval '1 hour' AS at"), item, owner)
 	exec("INSERT INTO item_activities(item_id,actor,field,new_value,at) VALUES ($1,$2,'state',$3,now()-interval '30 minutes')", other, owner, state("started"))
 	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value,at) VALUES ($1,pilot(),'reminder','due','2026-01-01',now())", item)
-	found, err := q.SearchChatWorkItems(ctx, chatq.SearchChatWorkItemsParams{Actor: owner, Search: "TST-1"})
+	found, err := q.SearchChatWorkItems(ctx, hostq.SearchChatWorkItemsParams{Actor: owner, Search: "TST-1"})
 	if err != nil || len(found) != 1 || found[0].ActivityField != "comment" || found[0].ActivityAuthor != "Casey" {
 		t.Fatalf("the latest activity is the comment before the reminder: %v %+v", err, found)
 	}
-	listed, err := q.ListWorkItems(ctx, chatq.ListWorkItemsParams{Actor: owner})
+	listed, err := q.ListWorkItems(ctx, hostq.ListWorkItemsParams{Actor: owner})
 	if err != nil || len(listed) < 2 || listed[0].Number != 2 {
 		t.Fatalf("a reminder does not move an item up: %v %+v", err, listed)
 	}

@@ -1,4 +1,4 @@
-package chat
+package host
 
 import (
 	"testing"

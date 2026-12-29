@@ -11,6 +11,7 @@ import (
 	chatq "kam/internal/core/chat/queries"
 	codehostsq "kam/internal/core/codehosts/queries"
 	filesq "kam/internal/core/files/queries"
+	hostq "kam/internal/core/host/queries"
 	importsq "kam/internal/core/imports/queries"
 	inboxq "kam/internal/core/inbox/queries"
 	itemsq "kam/internal/core/items/queries"
@@ -35,6 +36,7 @@ type calendarQueries = calendarq.Queries
 type chatQueries = chatq.Queries
 type codehostsQueries = codehostsq.Queries
 type filesQueries = filesq.Queries
+type hostQueries = hostq.Queries
 type importsQueries = importsq.Queries
 type inboxQueries = inboxq.Queries
 type itemsQueries = itemsq.Queries
@@ -58,6 +60,7 @@ type testQueries struct {
 	*chatQueries
 	*codehostsQueries
 	*filesQueries
+	*hostQueries
 	*importsQueries
 	*inboxQueries
 	*itemsQueries
@@ -72,5 +75,5 @@ type testQueries struct {
 }
 
 func newTestQueries(db accessq.DBTX) testQueries {
-	return testQueries{accessq.New(db), accountsq.New(db), appq.New(db), appsq.New(db), backupsq.New(db), boardq.New(db), calendarq.New(db), chatq.New(db), codehostsq.New(db), filesq.New(db), importsq.New(db), inboxq.New(db), itemsq.New(db), middlewareq.New(db), notificationsq.New(db), peopleq.New(db), pilotq.New(db), projectsq.New(db), settingsq.New(db), webhooksq.New(db), wikiq.New(db)}
+	return testQueries{accessq.New(db), accountsq.New(db), appq.New(db), appsq.New(db), backupsq.New(db), boardq.New(db), calendarq.New(db), chatq.New(db), codehostsq.New(db), filesq.New(db), hostq.New(db), importsq.New(db), inboxq.New(db), itemsq.New(db), middlewareq.New(db), notificationsq.New(db), peopleq.New(db), pilotq.New(db), projectsq.New(db), settingsq.New(db), webhooksq.New(db), wikiq.New(db)}
 }
