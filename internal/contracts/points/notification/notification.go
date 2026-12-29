@@ -1,7 +1,7 @@
-// Package notify is the extension point of the channels that tell people of changes, such as Slack. Core decides who
+// Package notification is the extension point of the channels that tell people of changes, such as Slack. Core decides who
 // hears of what and when, by each person's rules; a channel says what it can do and sends what core hands it, in its
 // own format. Core's own channels, the inbox, email and web push, are made the same way. Delivery never asks an AI.
-package notify
+package notification
 
 import (
 	"context"

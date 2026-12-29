@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"strings"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 )
 
 // Key is an item's key, such as KAM-12.
-func Key(n notify.Notice) string { return fmt.Sprintf("%s-%d", n.ProjectKey, n.Number) }
+func Key(n notification.Notice) string { return fmt.Sprintf("%s-%d", n.ProjectKey, n.Number) }
 
 // What says what happened to the item, such as "Dana commented on KAM-12".
-func What(n notify.Notice) string {
+func What(n notification.Notice) string {
 	who, key := name(n.ActorName), Key(n)
 	if n.Mentioned {
 		return who + " mentioned you on " + key
@@ -51,7 +51,7 @@ func What(n notify.Notice) string {
 }
 
 // Did says what happened under the item's own heading, so without its key, such as "Dana commented".
-func Did(n notify.Notice) string {
+func Did(n notification.Notice) string {
 	who := name(n.ActorName)
 	if n.Mentioned {
 		return who + " mentioned you"
@@ -90,7 +90,7 @@ func Did(n notify.Notice) string {
 }
 
 // Line is what happened with the item's title, cut to a line.
-func Line(n notify.Notice) string { return Cut(What(n)+" · "+n.Title, 160) }
+func Line(n notification.Notice) string { return Cut(What(n)+" · "+n.Title, 160) }
 
 func name(actor string) string {
 	if actor == "" {

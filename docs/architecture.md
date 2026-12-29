@@ -120,7 +120,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
   answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
-  the bot's replies and cards, delivers notifications (as a channel on `notify.Channels`) and the changes of items to
+  the bot's replies and cards, delivers notifications (as a channel on `notification.Channels`) and the changes of items to
   their linked threads, fetches the files people keep in a job of its own, and answers the web app's addresses about
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
   - **The rules that read a message** are a library, `internal/contracts/kit/commands` (no AI, and nothing of kam's data:
@@ -153,13 +153,13 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   own are web chats, comments, summaries and reminders; Slack declares its own. A surface says what it can show and
   posts Pilot's answers; core keeps each session's place and each message's origin as the provider's own JSON and
   never looks inside.
-- **Notification channels** (`notify.Channels`, `internal/contracts/notify`): the inbox, email and web push are
+- **Notification channels** (`notification.Channels`, `internal/contracts/points/notification`): the inbox, email and web push are
   channels of core, each in `internal/core/notifications/channels/<name>`, and Slack registers one from its integration.
   A channel declares its name, its timing (the least minutes of a bundle, how long it gathers, whether it bundles per
   item or all together, the digests it offers), its default rules, `Ready` and how it sends. At start-up core copies the
   timing into the channel's row of `notification_providers`, which the database functions read, hides the row of a
   channel no longer registered, and starts one that comes back afresh from its defaults. Core hands a channel only the
-  notices the person may still read, as `notify.Notice`; the channel words them itself and answers sent, later or
+  notices the person may still read, as `notification.Notice`; the channel words them itself and answers sent, later or
   failed for good, and keeps its own retries. Root turns each channel but the inbox on or off for everyone. Nothing in
   notifications calls AI (`TestLayout`).
 - **The cores of its points** are in `provider.Plug.Cores`: `App.Plug` (`internal/core/app`) hands a provider the core

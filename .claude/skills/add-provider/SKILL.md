@@ -21,7 +21,7 @@ Code that talks to the vendor and knows nothing of kam goes in
    (implement `importer.Importer`, as `imports/jira` does): its `Open` checks the fields it needs and gives a source that
    only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
    that host's kind in `Accounts`. Notification channels are the point
-   `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). An external conversation provider answers all that its
+   `notification` (implement `notification.Channel`, see [A notification channel](#a-notification-channel)). An external conversation provider answers all that its
    service sends, its bot's messages included, reads a message with the rules of `internal/contracts/kit/commands`, asks
    `pilot.Core` for Pilot as a service, and the host services of its Plug for the work items, never an area of
    `internal/core`.
@@ -107,8 +107,8 @@ in kam:
 
 ## A notification channel
 
-Implement `notify.Channel` (`internal/contracts/notify`) and register it with `notify.Channels.Implement(kind, Channel)`,
-naming `notify.Channels.Name` in `About().Points`, as Slack does in `integrations/slack/notify_send.go`. The
+Implement `notification.Channel` (`internal/contracts/points/notification`) and register it with `notification.Channels.Implement(kind, Channel)`,
+naming `notification.Channels.Name` in `About().Points`, as Slack does in `integrations/slack/notify_send.go`. The
 inbox, email and web push are channels of core in `internal/core/notifications/channels/<name>`, registered the same way.
 
 - **What it declares:** its `Name`, `NeedsAccount` (a linked account of the person), its `Timing` (`LeastMinutes` of a
@@ -120,9 +120,9 @@ inbox, email and web push are channels of core in `internal/core/notifications/c
   `-- needs: core/<the core migration it relies on>` (`internal/integrations/slack/migrations`); the notification
   tables are in `rules.Shared`. A channel whose provider is no longer registered is hidden at start-up; registered
   again, it starts afresh from its defaults and people's own rules of it go.
-- **Sending:** `Send` gets a `notify.Batch` (the person, the notices they may still read, the attempts so far, and
-  whether it is a bundle) and words the notices itself; it answers `notify.Sent()`, `notify.Later(after, err)` or
-  `notify.Failed(err)`. Retries are its own: core only records the outcome. A channel that delivers by itself, as web
-  push does, gives `Deliver` and asks the point's core (`notify.Core`) for what it needs.
-- **Never AI:** `internal/layout_test.go` keeps `contracts/notify`, `core/notifications` and channel code away from
+- **Sending:** `Send` gets a `notification.Batch` (the person, the notices they may still read, the attempts so far, and
+  whether it is a bundle) and words the notices itself; it answers `notification.Sent()`, `notification.Later(after, err)` or
+  `notification.Failed(err)`. Retries are its own: core only records the outcome. A channel that delivers by itself, as web
+  push does, gives `Deliver` and asks the point's core (`notification.Core`) for what it needs.
+- **Never AI:** `internal/layout_test.go` keeps `contracts/points/notification`, `core/notifications` and channel code away from
   Pilot and the AI contracts. A channel never reads items itself; core rechecks access before it hands notices over.

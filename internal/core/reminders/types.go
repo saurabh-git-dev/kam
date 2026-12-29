@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/reminders/queries"
 
 	"github.com/google/uuid"
@@ -109,7 +109,7 @@ func placesOf(raw []byte) map[string]json.RawMessage {
 func placesView(places map[string]json.RawMessage) map[string]Place {
 	out := make(map[string]Place, len(places))
 	for kind, raw := range places {
-		channel, _ := notify.Lookup(kind)
+		channel, _ := notification.Lookup(kind)
 		var at postedAt
 		_ = json.Unmarshal(raw, &at) // A place that is not core's shape still shows, by its channel's name.
 		name := channel.Name
@@ -118,7 +118,7 @@ func placesView(places map[string]json.RawMessage) map[string]Place {
 				name = named
 			}
 		}
-		out[kind] = Place{Name: name, Thread: at.Thread, OnlyMe: at.OnlyMe, Fades: at.OnlyMe && !channel.Has(notify.OnlyMeKept)}
+		out[kind] = Place{Name: name, Thread: at.Thread, OnlyMe: at.OnlyMe, Fades: at.OnlyMe && !channel.Has(notification.OnlyMeKept)}
 	}
 	return out
 }

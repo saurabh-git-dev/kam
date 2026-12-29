@@ -1,7 +1,7 @@
 package notifications
 
 import (
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"reflect"
 	"strconv"
 	"strings"
@@ -9,8 +9,8 @@ import (
 )
 
 func TestPlaceValidate(t *testing.T) {
-	timing := map[string]notify.Timing{"inbox": {}, "chat": {Bundle: notify.Item, Digests: []string{notify.EveryDay, notify.EveryWeek}}, "web": {Bundle: notify.All},
-		"email": {LeastMinutes: 15, Bundle: notify.All, Digests: []string{notify.EveryDay, notify.EveryWeek, notify.EveryMonth}}}
+	timing := map[string]notification.Timing{"inbox": {}, "chat": {Bundle: notification.Item, Digests: []string{notification.EveryDay, notification.EveryWeek}}, "web": {Bundle: notification.All},
+		"email": {LeastMinutes: 15, Bundle: notification.All, Digests: []string{notification.EveryDay, notification.EveryWeek, notification.EveryMonth}}}
 	ok := func(provider string, p Place) {
 		t.Helper()
 		if err := p.Validate(timing[provider]); err != nil {

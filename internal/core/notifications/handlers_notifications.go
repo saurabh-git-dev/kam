@@ -6,7 +6,7 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 
 	"kam/internal/core/base"
 	"kam/internal/core/inbox"
@@ -117,7 +117,7 @@ func (s Handlers) SetNotificationPlace(c *gin.Context) {
 		return
 	}
 	provider := c.Param("provider")
-	channel, found := notify.Lookup(provider)
+	channel, found := notification.Lookup(provider)
 	if !found {
 		base.Problem(c, base.BadRequest, "")
 		return
@@ -172,7 +172,7 @@ func (s Handlers) SetNotificationPlace(c *gin.Context) {
 
 func (s Handlers) ResetNotificationPlace(c *gin.Context) {
 	provider := c.Param("provider")
-	if _, found := notify.Lookup(provider); !found {
+	if _, found := notification.Lookup(provider); !found {
 		base.Problem(c, base.BadRequest, "")
 		return
 	}
@@ -278,7 +278,7 @@ func (s Handlers) SetPlaceReminders(c *gin.Context) {
 		return
 	}
 	provider := c.Param("provider")
-	channel, found := notify.Lookup(provider)
+	channel, found := notification.Lookup(provider)
 	if !found || channel.Keeps || channel.SendNote == nil {
 		base.Problem(c, base.BadRequest, "Reminders can't go to that channel.")
 		return

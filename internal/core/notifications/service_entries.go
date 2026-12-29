@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/notifications/queries"
 
@@ -262,7 +262,7 @@ func Hold(ctx context.Context, db queries.DBTX, person uuid.UUID) error {
 	}
 	for _, p := range pending {
 		i := slices.IndexFunc(channels, func(c decide.Channel) bool { return c.Kind == p.Provider })
-		if i < 0 || p.Schedule != notify.EveryMinute || !p.DueAt.Time.After(now.Time) {
+		if i < 0 || p.Schedule != notification.EveryMinute || !p.DueAt.Time.After(now.Time) {
 			continue
 		}
 		var until *time.Time

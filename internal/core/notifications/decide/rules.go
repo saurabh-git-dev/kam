@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 
 	"github.com/google/uuid"
 )
@@ -31,7 +31,7 @@ type Channel struct {
 	Hidden       bool
 	Keeps        bool
 	NeedsAccount bool
-	Timing       notify.Timing
+	Timing       notification.Timing
 }
 
 // Item is what a rule filters a changed item by.
@@ -57,7 +57,7 @@ func (r Rule) Takes(event string, item Item) bool {
 // Allows tells whether the channel can send as the rule asks: right away only where it takes no least bundle, and only
 // the digests it offers.
 func (c Channel) Allows(r Rule) bool {
-	if r.Schedule != notify.EveryMinute {
+	if r.Schedule != notification.EveryMinute {
 		return slices.Contains(c.Timing.Digests, r.Schedule)
 	}
 	if c.Timing.LeastMinutes == 0 {
@@ -95,7 +95,7 @@ func Choose(c Channel, rules []Rule, event string, item Item, relations []string
 // rightAwayRank orders as `schedule='every_minute' AND minutes=0 DESC` does in SQL, where NULL sorts first.
 func rightAwayRank(r Rule) int {
 	switch {
-	case r.Schedule != notify.EveryMinute:
+	case r.Schedule != notification.EveryMinute:
 		return 0
 	case r.Minutes == nil:
 		return 2
@@ -107,7 +107,7 @@ func rightAwayRank(r Rule) int {
 
 // sortDue is when a rule would send, as the choice compares them. A digest with no time sorts last, as NULL does.
 func sortDue(c Channel, r Rule, now time.Time, zone *time.Location) time.Time {
-	if r.Schedule == notify.EveryMinute {
+	if r.Schedule == notification.EveryMinute {
 		return NextBundle(now, zone, max(minutes(r.Minutes), c.Timing.LeastMinutes, 15))
 	}
 	due, ok := NextDigest(now, zone, r.Schedule, r.Day, r.At)

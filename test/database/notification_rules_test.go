@@ -2,7 +2,7 @@ package database
 
 import (
 	"fmt"
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/integrations/all"
 	"os"
 	"strconv"
@@ -300,7 +300,7 @@ func TestNotificationRules(t *testing.T) {
 	exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='email'")
 	sendEmail := func() error {
 		service := notifications.NewService(&s)
-		channel, _ := notify.Lookup("email")
+		channel, _ := notification.Lookup("email")
 		return service.SendChannel(ctx, "email", channel)
 	}
 	if err := sendEmail(); err != nil || len(mails) != 0 {

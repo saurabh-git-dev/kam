@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/app"
 
@@ -112,7 +112,7 @@ func (s Service) PushNote(ctx context.Context, client *http.Client, user uuid.UU
 }
 
 // PushTo pushes to the person's browsers what is due for them and the open page has not shown, worded by message.
-func (s Service) PushTo(ctx context.Context, client *http.Client, user uuid.UUID, message func([]notify.Notice) []byte) error {
+func (s Service) PushTo(ctx context.Context, client *http.Client, user uuid.UUID, message func([]notification.Notice) []byte) error {
 	scope := queries.PushDevicesParams{PersonID: user}
 	devices, err := s.Queries.PushDevices(ctx, scope)
 	if err != nil || len(devices) == 0 {

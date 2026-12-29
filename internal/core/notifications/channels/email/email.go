@@ -5,7 +5,7 @@ import (
 	"context"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/provider"
 	"kam/internal/platform/email"
 
@@ -28,11 +28,11 @@ type Mail interface {
 // attempts is how often an email is tried before it is dropped.
 const attempts = 5
 
-var Channel = notify.Channel{Name: "Email", Words: []string{"mail"},
-	Can: []notify.Capability{notify.Notes},
-	Timing: notify.Timing{LeastMinutes: 15, Bundle: notify.All, Expire: 24 * time.Hour,
-		Digests: []string{notify.EveryDay, notify.EveryWeek, notify.EveryMonth}},
-	Defaults: []notify.Rule{
+var Channel = notification.Channel{Name: "Email", Words: []string{"mail"},
+	Can: []notification.Capability{notification.Notes},
+	Timing: notification.Timing{LeastMinutes: 15, Bundle: notification.All, Expire: 24 * time.Hour,
+		Digests: []string{notification.EveryDay, notification.EveryWeek, notification.EveryMonth}},
+	Defaults: []notification.Rule{
 		{Minutes: 60, Events: []string{"mention watched", "mention unwatched", "assignment", "unblocked", "comment", "state", "due date", "priority"}, Relations: []string{"assigned"}},
 		{Minutes: 15, Events: []string{"due_reminder", "overdue_reminder"}},
 	},
@@ -46,19 +46,19 @@ var Channel = notify.Channel{Name: "Email", Words: []string{"mail"},
 			return "Your account has no email address to send to.", nil
 		}
 	},
-	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {
+	Send: func(p *provider.Plug) func(context.Context, notification.Batch) notification.Outcome {
 		return sender{provider.CoreOf[Mail](p), p.Origin}.send
 	},
-	SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notify.Note) notify.Outcome {
+	SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notification.Note) notification.Outcome {
 		return sender{provider.CoreOf[Mail](p), p.Origin}.note
 	},
 }
 
 // note mails a reminder with when it was set and the item it is about.
-func (s sender) note(ctx context.Context, person uuid.UUID, note notify.Note) notify.Outcome {
+func (s sender) note(ctx context.Context, person uuid.UUID, note notification.Note) notification.Outcome {
 	to, err := s.mail.Address(ctx, person)
 	if err == nil && to == "" {
-		return notify.Failed(nil)
+		return notification.Failed(nil)
 	}
 	if err == nil {
 		err = s.mail.SendLetter(ctx, to, s.noteLetter(note, time.Now()))
@@ -66,14 +66,14 @@ func (s sender) note(ctx context.Context, person uuid.UUID, note notify.Note) no
 	return s.outcome(err, note.Attempts)
 }
 
-func (s sender) outcome(err error, tried int32) notify.Outcome {
+func (s sender) outcome(err error, tried int32) notification.Outcome {
 	switch {
 	case err == nil:
-		return notify.Sent()
+		return notification.Sent()
 	case tried < attempts:
-		return notify.Later(0, err)
+		return notification.Later(0, err)
 	}
-	return notify.Failed(err)
+	return notification.Failed(err)
 }
 
 type sender struct {
@@ -81,10 +81,10 @@ type sender struct {
 	origin string
 }
 
-func (s sender) send(ctx context.Context, batch notify.Batch) notify.Outcome {
+func (s sender) send(ctx context.Context, batch notification.Batch) notification.Outcome {
 	to, err := s.mail.Address(ctx, batch.Person)
 	if err == nil && to == "" {
-		return notify.Failed(nil)
+		return notification.Failed(nil)
 	}
 	if err == nil {
 		err = s.mail.SendLetter(ctx, to, s.letter(batch, s.mail.Brand(ctx)))

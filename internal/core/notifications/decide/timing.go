@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 )
 
 const day = 24 * time.Hour
@@ -38,14 +38,14 @@ func NextDigest(now time.Time, zone *time.Location, schedule string, weekday *in
 	wall := wallClock(now, zone)
 	var next time.Time
 	switch schedule {
-	case notify.EveryDay:
+	case notification.EveryDay:
 		next = bin(wall, day, time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC).Add(*at))
-	case notify.EveryWeek:
+	case notification.EveryWeek:
 		if weekday == nil {
 			return time.Time{}, false
 		}
 		next = bin(wall, 7*day, time.Date(2000, 1, 2+*weekday, 0, 0, 0, 0, time.UTC).Add(*at))
-	case notify.EveryMonth:
+	case notification.EveryMonth:
 		next = nextMonthly(wall, weekday, *at)
 	default:
 		return time.Time{}, false
@@ -146,7 +146,7 @@ type Delivery struct {
 // for the quiet to end, or gathers with the batch that started at gathering (nil: a new batch). Then the others of that
 // batch move to the same Due.
 func Schedule(c Channel, r Rule, quiet *time.Time, gathering *time.Time, now time.Time, zone *time.Location) (Delivery, bool) {
-	if r.Schedule != notify.EveryMinute {
+	if r.Schedule != notification.EveryMinute {
 		due, ok := NextDigest(now, zone, r.Schedule, r.Day, r.At)
 		return Delivery{Due: due, BatchStarted: now}, ok
 	}
@@ -195,8 +195,8 @@ type Pending struct {
 // JoinsBatch tells whether a new notice sent right away gathers with a pending one: both right away, not tried yet, due
 // within the minute, and of the same item when the channel bundles each item apart.
 func JoinsBatch(c Channel, p Pending, now time.Time) bool {
-	return p.Schedule == notify.EveryMinute && p.Minutes != nil && *p.Minutes == 0 && p.Attempts == 0 &&
-		p.Due.After(now) && !p.Due.After(now.Add(time.Minute)) && (c.Timing.Bundle != notify.Item || p.SameItem)
+	return p.Schedule == notification.EveryMinute && p.Minutes != nil && *p.Minutes == 0 && p.Attempts == 0 &&
+		p.Due.After(now) && !p.Due.After(now.Add(time.Minute)) && (c.Timing.Bundle != notification.Item || p.SameItem)
 }
 
 // ShownAt is when an inbox entry shows, by the minutes of the inbox rule that took it: false when no rule did, now

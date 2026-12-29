@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/app"
 	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/decide"
@@ -170,7 +170,7 @@ func TestNotificationDigests(t *testing.T) {
 	send := func() {
 		t.Helper()
 		service := notifications.NewService(&s)
-		channel, _ := notify.Lookup("email")
+		channel, _ := notification.Lookup("email")
 		if err := service.SendChannel(ctx, "email", channel); err != nil {
 			t.Fatal(err)
 		}

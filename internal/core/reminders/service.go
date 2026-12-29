@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/app"
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/reminders/queries"
@@ -48,7 +48,7 @@ type Service struct {
 	// Pilot answers a Pilot reminder's run; services.New hands Pilot's own.
 	Pilot func(ctx context.Context, turn PilotTurn) (PilotAnswer, error)
 	// Send sends a note through a channel; services.New hands the notifications' own.
-	Send func(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome
+	Send func(ctx context.Context, kind string, person uuid.UUID, note notification.Note) notification.Outcome
 	// Ready says whether a channel is set up in this kam; services.New hands the notifications' own.
 	Ready func(ctx context.Context, kind string) (bool, error)
 	// Reach says why a channel can't reach the person now, or "" when it can; services.New hands the notifications'
@@ -63,8 +63,8 @@ func NewService(a *app.App) Service {
 		Pilot: func(context.Context, PilotTurn) (PilotAnswer, error) {
 			return PilotAnswer{}, Skipped{Reason: "Pilot is not available."}
 		},
-		Send: func(context.Context, string, uuid.UUID, notify.Note) notify.Outcome {
-			return notify.Failed(errors.New("no channel sends notes"))
+		Send: func(context.Context, string, uuid.UUID, notification.Note) notification.Outcome {
+			return notification.Failed(errors.New("no channel sends notes"))
 		},
 		Ready: func(context.Context, string) (bool, error) { return false, nil },
 	}
@@ -448,8 +448,8 @@ func (s Service) item(ctx context.Context, person uuid.UUID, key string, out *ch
 // channels' own values stay theirs.
 func checkPlaces(places map[string]json.RawMessage) ([]byte, error) {
 	for kind, place := range places {
-		channel, ok := notify.Lookup(kind)
-		if !ok || !slices.Contains(noteKinds(), kind) || !channel.Has(notify.Place) {
+		channel, ok := notification.Lookup(kind)
+		if !ok || !slices.Contains(noteKinds(), kind) || !channel.Has(notification.Place) {
 			return nil, Refusal{Field: "places", Detail: "There is no channel " + kind + " that posts reminders where they were asked."}
 		}
 		var at postedAt
@@ -467,13 +467,13 @@ func checkPlaces(places map[string]json.RawMessage) ([]byte, error) {
 }
 
 // placeRefusal says what of a place its channel can't do, in words for the person, or "" when it can do it all.
-func placeRefusal(channel notify.Channel, at postedAt) string {
+func placeRefusal(channel notification.Channel, at postedAt) string {
 	switch {
-	case at.Thread && !channel.Has(notify.Thread):
+	case at.Thread && !channel.Has(notification.Thread):
 		return channel.Name + " can't post a reminder in the thread it was asked in, only in the channel itself."
-	case len(at.Mention) > 0 && !channel.Has(notify.Mention):
+	case len(at.Mention) > 0 && !channel.Has(notification.Mention):
 		return channel.Name + " can't mention others in a reminder."
-	case at.OnlyMe && !channel.Has(notify.OnlyMe):
+	case at.OnlyMe && !channel.Has(notification.OnlyMe):
 		return channel.Name + " can't show a reminder there to you alone. It can post it there for everyone, or send it to you directly."
 	}
 	return ""

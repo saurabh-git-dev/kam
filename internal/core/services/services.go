@@ -2,8 +2,8 @@
 package services
 
 import (
-	"kam/internal/contracts/notify"
 	"kam/internal/contracts/points/codehost"
+	"kam/internal/contracts/points/notification"
 	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core/access"
 	"kam/internal/core/accounts"
@@ -81,7 +81,7 @@ func New(a *app.App) *Core {
 	c.Reminders.Send, c.Reminders.Ready, c.Reminders.Reach = c.Notifications.SendNote, c.Notifications.ChannelReady, c.Notifications.Reach
 	c.Reminders.Pilot = c.Pilot.RunReminder
 	a.Cores = map[string]func(kind string) any{pilotpoint.Surfaces.Name: c.Pilot.Core, codehost.Families.Name: c.CodeHosts.Core,
-		notify.Channels.Name: c.Notifications.Core}
+		notification.Channels.Name: c.Notifications.Core}
 	a.HostServices = c.Host.Services
 	return c
 }

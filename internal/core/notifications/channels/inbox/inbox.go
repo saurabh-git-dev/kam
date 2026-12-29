@@ -2,12 +2,12 @@
 // other channels are told. It is always on, and core shows it itself.
 package inbox
 
-import "kam/internal/contracts/notify"
+import "kam/internal/contracts/points/notification"
 
 const Kind = "inbox"
 
-var Channel = notify.Channel{Name: "Inbox", Keeps: true,
+var Channel = notification.Channel{Name: "Inbox", Keeps: true,
 	// Core shows the inbox itself, with Markdown and buttons such as Snooze.
-	Can: []notify.Capability{notify.Actions, notify.RichText}, Defaults: []notify.Rule{{
+	Can: []notification.Capability{notification.Actions, notification.RichText}, Defaults: []notification.Rule{{
 		Events: []string{"assignee", "assignment", "comment", "due date", "mention unwatched", "mention watched", "due_reminder", "overdue_reminder", "state", "unblocked", "reply", "reaction", "other"},
 	}}}

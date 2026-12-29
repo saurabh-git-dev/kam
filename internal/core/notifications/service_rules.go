@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -89,7 +89,7 @@ func within(list, allowed []string) bool {
 // Validate checks a place of a channel with these boundaries before it is saved. Each place has up to ten rules, and
 // none means the place is off. A rule is right away or a bundle of up to three hours; a channel that always bundles,
 // such as email, takes bundles of its least minutes up to a day.
-func (p *Place) Validate(timing notify.Timing) error {
+func (p *Place) Validate(timing notification.Timing) error {
 	var wrong Invalid
 	once := "Use each one once, from the list."
 	if len(p.Rules) > MaxRules {
@@ -133,12 +133,12 @@ func (p *Place) Validate(timing notify.Timing) error {
 
 // checkTiming checks when a rule sends against what its channel offers: minutes for every_minute, a time for a digest,
 // and a weekday or a day of the month for a weekly or monthly one. Nothing else is kept.
-func (r *Rule) checkTiming(at string, timing notify.Timing) []Wrong {
+func (r *Rule) checkTiming(at string, timing notification.Timing) []Wrong {
 	var wrong []Wrong
 	if r.Schedule == "" {
-		r.Schedule = notify.EveryMinute
+		r.Schedule = notification.EveryMinute
 	}
-	if r.Schedule == notify.EveryMinute {
+	if r.Schedule == notification.EveryMinute {
 		every := []int32{0, 15, 30, 60, 180}
 		if timing.LeastMinutes > 0 {
 			every = slices.DeleteFunc(every, func(m int32) bool { return m < int32(timing.LeastMinutes) })
@@ -160,13 +160,13 @@ func (r *Rule) checkTiming(at string, timing notify.Timing) []Wrong {
 		wrong = append(wrong, Wrong{at + "at", "Use a time such as 08:00."})
 	}
 	switch {
-	case r.Schedule == notify.EveryDay:
+	case r.Schedule == notification.EveryDay:
 		r.Day = nil
 	case r.Day == nil:
 		wrong = append(wrong, Wrong{at + "day", "Pick a day."})
-	case r.Schedule == notify.EveryWeek && (*r.Day < 0 || *r.Day > 6):
+	case r.Schedule == notification.EveryWeek && (*r.Day < 0 || *r.Day > 6):
 		wrong = append(wrong, Wrong{at + "day", "Use a weekday from 0, Sunday, to 6, Saturday."})
-	case r.Schedule == notify.EveryMonth && (*r.Day < 1 || *r.Day > 31):
+	case r.Schedule == notification.EveryMonth && (*r.Day < 1 || *r.Day > 31):
 		wrong = append(wrong, Wrong{at + "day", "Use a day of the month from 1 to 31."})
 	}
 	return wrong

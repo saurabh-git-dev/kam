@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/notifications/channels/say"
 	"kam/internal/platform/email"
 )
@@ -21,7 +21,7 @@ const (
 )
 
 // letter is the email of a batch: one change with its item, or several under their items.
-func (s sender) letter(batch notify.Batch, brand string) email.Letter {
+func (s sender) letter(batch notification.Batch, brand string) email.Letter {
 	rules := []email.Link{{Label: "Change what you are emailed about", URL: s.origin + "/settings/notifications"}}
 	if len(batch.Notices) == 1 {
 		n := batch.Notices[0]
@@ -67,13 +67,13 @@ func (s sender) letter(batch notify.Batch, brand string) email.Letter {
 }
 
 var digests = map[string]struct{ kind, span, every string }{
-	notify.EveryDay:   {"Daily digest", "day", "every day"},
-	notify.EveryWeek:  {"Weekly digest", "week", "every week"},
-	notify.EveryMonth: {"Monthly digest", "month", "every month"},
+	notification.EveryDay:   {"Daily digest", "day", "every day"},
+	notification.EveryWeek:  {"Weekly digest", "week", "every week"},
+	notification.EveryMonth: {"Monthly digest", "month", "every month"},
 }
 
 // kindOf is the word an email leads with for a change, and its tone.
-func kindOf(n notify.Notice) (string, email.Tone) {
+func kindOf(n notification.Notice) (string, email.Tone) {
 	if n.Mentioned {
 		return "Mention", email.Info
 	}
@@ -101,7 +101,7 @@ func kindOf(n notify.Notice) (string, email.Tone) {
 }
 
 // item is the work item of a change as it is now.
-func (s sender) item(n notify.Notice) *email.Item {
+func (s sender) item(n notification.Notice) *email.Item {
 	item := email.Item{Above: say.Key(n), Title: n.Title, URL: s.itemURL(n)}
 	if n.State != "" {
 		item.Facts = append(item.Facts, n.State)
@@ -118,13 +118,13 @@ func (s sender) item(n notify.Notice) *email.Item {
 	return &item
 }
 
-func (s sender) itemURL(n notify.Notice) string {
+func (s sender) itemURL(n notification.Notice) string {
 	return s.origin + "/projects/" + url.PathEscape(n.ProjectKey) + "?item=" + url.QueryEscape(say.Key(n))
 }
 
 // groups are the changes by item, in the order each item first came up.
-func groups(notices []notify.Notice) [][]notify.Notice {
-	var out [][]notify.Notice
+func groups(notices []notification.Notice) [][]notification.Notice {
+	var out [][]notification.Notice
 	at := map[string]int{}
 	for _, n := range notices {
 		key := say.Key(n)
@@ -138,7 +138,7 @@ func groups(notices []notify.Notice) [][]notify.Notice {
 	return out
 }
 
-func mentions(notices []notify.Notice) int {
+func mentions(notices []notification.Notice) int {
 	count := 0
 	for _, n := range notices {
 		if n.Mentioned {
@@ -169,7 +169,7 @@ func day(date string) string {
 
 // noteLetter is the email of a reminder. It says that it is one, when it was set and how often it runs, and shows
 // the item it is about as it is now.
-func (s sender) noteLetter(note notify.Note, now time.Time) email.Letter {
+func (s sender) noteLetter(note notification.Note, now time.Time) email.Letter {
 	pilot := strings.HasPrefix(note.Path, "/pilot")
 	letter := email.Letter{Subject: "Reminder: " + say.Cut(note.Title, 110), Kind: "Reminder", Tone: email.Warn, Title: say.Cut(note.Title, 150), Button: email.Link{Label: "Open reminders", URL: s.origin + note.Path},
 		Why: "You get this because you set this reminder.", Links: []email.Link{{Label: "Pause or change your reminders", URL: s.origin + "/reminders"}}}

@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 
 	"kam/internal/contracts/kit/icon"
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -23,29 +23,29 @@ import (
 
 // SendNote sends a person's own note, such as a reminder they set: as a direct message with a link back to kam, or in
 // the thread it was asked in, for everyone there or for them alone.
-func (h Hub) SendNote(ctx context.Context, person uuid.UUID, note notify.Note) notify.Outcome {
+func (h Hub) SendNote(ctx context.Context, person uuid.UUID, note notification.Note) notification.Outcome {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	moved, err := h.deliverNote(ctx, person, note)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		// No linked Slack account any more.
-		return notify.Failed(nil)
+		return notification.Failed(nil)
 	case err == nil && moved:
-		return notify.Sent().Noting("posted to the person's direct message, not the thread")
+		return notification.Sent().Noting("posted to the person's direct message, not the thread")
 	case err == nil:
-		return notify.Sent()
+		return notification.Sent()
 	case kit.RateLimited(err):
-		return notify.Later(30*time.Second, nil)
+		return notification.Later(30*time.Second, nil)
 	case kit.RecipientGone(err):
 		log.Printf("Slack note not sent: %v", err)
-		return notify.Failed(nil)
+		return notification.Failed(nil)
 	}
 	h.plug.Note(ctx, "Sending a reminder", err)
 	if note.Attempts < NotificationAttempts {
-		return notify.Later(0, err)
+		return notification.Later(0, err)
 	}
-	return notify.Failed(err)
+	return notification.Failed(err)
 }
 
 // placeGone are Slack's answers when the bot can't post in a thread any more, or the person is not in its channel
@@ -54,7 +54,7 @@ var placeGone = []kit.APIError{"not_in_channel", "channel_not_found", "is_archiv
 
 // deliverNote posts the note in its thread, or else sends it to the person. moved says it was meant for a thread the
 // bot can't post in any more.
-func (h Hub) deliverNote(ctx context.Context, person uuid.UUID, note notify.Note) (moved bool, err error) {
+func (h Hub) deliverNote(ctx context.Context, person uuid.UUID, note notification.Note) (moved bool, err error) {
 	connection, err := h.store.GetSlackWorkspaceConnection(ctx)
 	if err != nil {
 		return false, err
@@ -104,7 +104,7 @@ const noteBlockLength = 2900
 
 // noteBlocks is the person's own message: what it is and when it was set, the linked title, the item it is about,
 // its whole text, and a link to open it in kam.
-func noteBlocks(origin string, note notify.Note, now time.Time) []support.H {
+func noteBlocks(origin string, note notification.Note, now time.Time) []support.H {
 	about := icon.Reminder.Mark("*Reminder*")
 	if !note.SetAt.IsZero() {
 		about += " · set " + setWords(note.SetAt, now)
@@ -143,7 +143,7 @@ func noteBlocks(origin string, note notify.Note, now time.Time) []support.H {
 
 // threadNoteBlocks is the post for everyone in the thread: who it is for, its title and text, and the item it is
 // about. It has no link to the person's own reminder or chat, which nobody else can open.
-func threadNoteBlocks(origin string, note notify.Note, place threadPlace, owner string, now time.Time) []support.H {
+func threadNoteBlocks(origin string, note notification.Note, place threadPlace, owner string, now time.Time) []support.H {
 	var who []string
 	if owner != "" {
 		who = append(who, "<@"+owner+">")
@@ -173,13 +173,13 @@ func threadNoteBlocks(origin string, note notify.Note, place threadPlace, owner 
 
 // writtenEarlier is a note delivered well after its text was written, by a snooze or a retry: its text may say what
 // was true then, while the item row says what is true now.
-func writtenEarlier(note notify.Note, now time.Time) bool {
+func writtenEarlier(note notification.Note, now time.Time) bool {
 	return !note.WrittenAt.IsZero() && now.Sub(note.WrittenAt) > 5*time.Minute
 }
 
 // noteItemButtons act on the note's work item as the bot's other item buttons do, each checked again with the access
 // of the person who presses it.
-func noteItemButtons(item notify.NoteItem) []support.H {
+func noteItemButtons(item notification.NoteItem) []support.H {
 	buttons := []support.H{Button(commentAction, item.Key, "Comment"), Button(updateAction, item.Key, "Edit"), Button(detailsAction, item.Key, "Details")}
 	if !item.Completed {
 		buttons = append(buttons, BotButton("done", "Move to "+icon.Done.Mark("Done"), BotChoice{Item: item.Key}))
@@ -189,7 +189,7 @@ func noteItemButtons(item notify.NoteItem) []support.H {
 
 // noteItemRow is the work item a note is about, with its state. Next to text written earlier it says the state is the
 // one it has now.
-func noteItemRow(origin string, item notify.NoteItem, late bool) support.H {
+func noteItemRow(origin string, item notification.NoteItem, late bool) support.H {
 	text := "<" + origin + item.Path + "|" + slackEscape(support.Cut(item.Key+" · "+kit.Title(item.Title), 110)) + ">"
 	if item.State != "" {
 		text += "  ·  " + slackEscape(icon.Prefixed(item.StateIcon, item.State))

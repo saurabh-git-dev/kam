@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 
 	"github.com/google/uuid"
 )
@@ -49,10 +49,10 @@ func TestTakes(t *testing.T) {
 }
 
 func TestAllows(t *testing.T) {
-	right := Rule{Schedule: notify.EveryMinute, Minutes: ptr(0)}
-	unset := Rule{Schedule: notify.EveryMinute}
-	bundle := Rule{Schedule: notify.EveryMinute, Minutes: ptr(15)}
-	monthly := Rule{Schedule: notify.EveryMonth}
+	right := Rule{Schedule: notification.EveryMinute, Minutes: ptr(0)}
+	unset := Rule{Schedule: notification.EveryMinute}
+	bundle := Rule{Schedule: notification.EveryMinute, Minutes: ptr(15)}
+	monthly := Rule{Schedule: notification.EveryMonth}
 	for _, one := range []struct {
 		name string
 		c    Channel
@@ -82,12 +82,12 @@ func TestChoose(t *testing.T) {
 	rule := func(position int, schedule string, minutes *int, at *time.Duration) Rule {
 		return Rule{Position: position, Enabled: true, Scope: "all", Events: []string{"state"}, Schedule: schedule, Minutes: minutes, At: at}
 	}
-	right := rule(3, notify.EveryMinute, ptr(0), nil)
-	hour := rule(1, notify.EveryMinute, ptr(60), nil)
-	quarter := rule(2, notify.EveryMinute, ptr(15), nil)
-	soon := rule(0, notify.EveryDay, nil, ptr(clock(15, 10)))
-	late := rule(0, notify.EveryDay, nil, ptr(clock(23, 0)))
-	unset := rule(5, notify.EveryMinute, nil, nil)
+	right := rule(3, notification.EveryMinute, ptr(0), nil)
+	hour := rule(1, notification.EveryMinute, ptr(60), nil)
+	quarter := rule(2, notification.EveryMinute, ptr(15), nil)
+	soon := rule(0, notification.EveryDay, nil, ptr(clock(15, 10)))
+	late := rule(0, notification.EveryDay, nil, ptr(clock(23, 0)))
+	unset := rule(5, notification.EveryMinute, nil, nil)
 	for _, one := range []struct {
 		name  string
 		c     Channel
@@ -100,7 +100,7 @@ func TestChoose(t *testing.T) {
 		{"the soonest bundle", email, []Rule{hour, quarter}, 2, true},
 		{"a digest sooner than a bundle", email, []Rule{hour, soon}, 0, true},
 		{"a bundle sooner than a digest", email, []Rule{late, hour}, 1, true},
-		{"the first of two alike", email, []Rule{rule(4, notify.EveryMinute, ptr(60), nil), hour}, 1, true},
+		{"the first of two alike", email, []Rule{rule(4, notification.EveryMinute, ptr(60), nil), hour}, 1, true},
 		{"one the channel cannot send", email, []Rule{right}, 0, false},
 		{"minutes left out sort before right away, as NULL", web, []Rule{right, unset}, 5, true},
 		{"a channel that is off", Channel{Kind: "off"}, []Rule{right}, 0, false},

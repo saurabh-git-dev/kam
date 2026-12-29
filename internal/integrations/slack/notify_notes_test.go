@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 )
 
 func TestNoteBlocks(t *testing.T) {
@@ -19,7 +19,7 @@ func TestNoteBlocks(t *testing.T) {
 		strings.Repeat("- ATL-1 a line of work that goes on for a while\n", 100): {"context", "section", "rich_text", "rich_text", "actions"},
 	} {
 		var got []string
-		for _, block := range noteBlocks("https://kam.example", notify.Note{Title: "Call", Path: "/inbox", Markdown: markdown}, time.Now()) {
+		for _, block := range noteBlocks("https://kam.example", notification.Note{Title: "Call", Path: "/inbox", Markdown: markdown}, time.Now()) {
 			got = append(got, block["type"].(string))
 		}
 		if !reflect.DeepEqual(got, want) {
@@ -31,8 +31,8 @@ func TestNoteBlocks(t *testing.T) {
 func TestReminderNoteSaysWhatItIs(t *testing.T) {
 	zone := time.FixedZone("Berlin", 3600)
 	now := time.Date(2026, 12, 26, 13, 0, 0, 0, zone)
-	note := notify.Note{Title: "Check the release", Path: "/pilot?chat=1", Markdown: "Go", SetAt: now.Add(-9 * time.Minute), Repeat: "one-time",
-		Item: &notify.NoteItem{Key: "KAM-52", Title: "Release", State: "Review", StateIcon: "review", Path: "/projects/KAM?item=KAM-52"}}
+	note := notification.Note{Title: "Check the release", Path: "/pilot?chat=1", Markdown: "Go", SetAt: now.Add(-9 * time.Minute), Repeat: "one-time",
+		Item: &notification.NoteItem{Key: "KAM-52", Title: "Release", State: "Review", StateIcon: "review", Path: "/projects/KAM?item=KAM-52"}}
 	raw, _ := json.Marshal(noteBlocks("https://kam.example", note, now))
 	for _, want := range []string{"⏰ *Reminder* · set today at 12:51 · one-time", "KAM-52 · Release", "👀 Review", "Open chat"} {
 		if !strings.Contains(string(raw), want) {

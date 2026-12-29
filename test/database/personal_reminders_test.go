@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/app"
 	"kam/internal/core/notifications/channels"
 	projectsq "kam/internal/core/projects/queries"
@@ -235,11 +235,11 @@ func TestReminderDeliveries(t *testing.T) {
 	emailReady := true
 	s.Ready = func(_ context.Context, kind string) (bool, error) { return kind != "email" || emailReady, nil }
 	var sent []string
-	answer := notify.Later(0, errors.New("try later"))
-	s.Send = func(_ context.Context, kind string, to uuid.UUID, note notify.Note) notify.Outcome {
+	answer := notification.Later(0, errors.New("try later"))
+	s.Send = func(_ context.Context, kind string, to uuid.UUID, note notification.Note) notification.Outcome {
 		// Runs of other tests in this database go too.
 		if to != person {
-			return notify.Sent()
+			return notification.Sent()
 		}
 		sent = append(sent, kind+":"+note.Title+":"+note.Path)
 		return answer
@@ -361,7 +361,7 @@ func TestReminderDeliveries(t *testing.T) {
 		t.Fatalf("a retried run left the inbox: %v", err)
 	}
 	exec("UPDATE reminder_runs SET retry_at=now() WHERE reminder_id=$1", r.ID)
-	answer = notify.Sent()
+	answer = notification.Sent()
 	if err := s.Deliver(ctx); err != nil || len(sent) != 2 {
 		t.Fatalf("sent %v: %v", sent, err)
 	}
@@ -373,7 +373,7 @@ func TestReminderDeliveries(t *testing.T) {
 	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
 		t.Fatal(err)
 	}
-	answer = notify.Failed(nil)
+	answer = notification.Failed(nil)
 	if err := s.Deliver(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -384,7 +384,7 @@ func TestReminderDeliveries(t *testing.T) {
 	if status != "sent" || !strings.HasSuffix(reason, ": not delivered") {
 		t.Fatalf("after a channel gave up: %s, %q", status, reason)
 	}
-	answer = notify.Sent()
+	answer = notification.Sent()
 
 	// Quiet hours and a snooze of everything do not hold a reminder: the person asked for it at that time.
 	exec(`INSERT INTO quiet_hours(person_id,enabled,start_time,end_time,snoozed_until) VALUES ($1,true,'00:00','23:59',now()+interval '1 day')`, person)

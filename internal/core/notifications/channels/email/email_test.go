@@ -5,17 +5,17 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 )
 
-func notice(number int64, field string) notify.Notice {
-	return notify.Notice{ProjectKey: "KAM", Number: number, Title: "Fix login", Field: field, ActorName: "Dana", ChangedState: "Done", State: "Review", Priority: "high",
+func notice(number int64, field string) notification.Notice {
+	return notification.Notice{ProjectKey: "KAM", Number: number, Title: "Fix login", Field: field, ActorName: "Dana", ChangedState: "Done", State: "Review", Priority: "high",
 		DueDate: "2026-12-29", Comment: "can you confirm " + strings.Repeat("this ", 100)}
 }
 
 func TestOneChange(t *testing.T) {
 	s := sender{origin: "https://kam.test"}
-	letter := s.letter(notify.Batch{Notices: []notify.Notice{notice(12, "comment")}}, "Acme")
+	letter := s.letter(notification.Batch{Notices: []notification.Notice{notice(12, "comment")}}, "Acme")
 	_, text, err := letter.Render()
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ func TestOneChange(t *testing.T) {
 	}
 
 	// Only a comment or a mention is quoted, and a reminder of kam itself names nobody.
-	letter = s.letter(notify.Batch{Notices: []notify.Notice{notice(7, "overdue")}}, "Acme")
+	letter = s.letter(notification.Batch{Notices: []notification.Notice{notice(7, "overdue")}}, "Acme")
 	if letter.Subject != "KAM-7 was due 2026-12-29 and is not done yet · Fix login" || letter.Kind != "Overdue" || letter.Meta != "" || len(letter.Parts) != 1 {
 		t.Errorf("overdue: %+v", letter)
 	}
@@ -42,12 +42,12 @@ func TestOneChange(t *testing.T) {
 
 func TestSeveralChanges(t *testing.T) {
 	s := sender{origin: "https://kam.test"}
-	var many []notify.Notice
+	var many []notification.Notice
 	for i := range 8 {
 		many = append(many, notice(int64(i%3+1), "comment"))
 	}
 	many[0].Mentioned = true
-	letter := s.letter(notify.Batch{Notices: many, Bundled: true}, "Acme")
+	letter := s.letter(notification.Batch{Notices: many, Bundled: true}, "Acme")
 	_, text, _ := letter.Render()
 	if letter.Subject != "8 updates in Acme" || letter.Title != "8 updates on 3 items" {
 		t.Errorf("subject %q, title %q", letter.Subject, letter.Title)
@@ -57,7 +57,7 @@ func TestSeveralChanges(t *testing.T) {
 		t.Errorf("several: %s", text)
 	}
 
-	letter = s.letter(notify.Batch{Notices: many, Bundled: true, Digest: notify.EveryWeek}, "Acme")
+	letter = s.letter(notification.Batch{Notices: many, Bundled: true, Digest: notification.EveryWeek}, "Acme")
 	_, text, _ = letter.Render()
 	if letter.Subject != "Your week in Acme: 8 updates on 3 items" || letter.Kind != "Weekly digest" || !strings.Contains(text, "8 updates · 3 items · 1 mentions") || strings.Count(text, "\n- ") != 8 {
 		t.Errorf("digest: %q %s", letter.Subject, text)
@@ -68,8 +68,8 @@ func TestReminder(t *testing.T) {
 	s := sender{origin: "https://kam.test"}
 	zone := time.FixedZone("Berlin", 3600)
 	now := time.Date(2026, 12, 26, 13, 0, 0, 0, zone)
-	note := notify.Note{Title: "Check the release", Path: "/reminders", Markdown: "Confirm **the build**.", SetAt: now.Add(-9 * time.Minute), Repeat: "one-time",
-		Item: &notify.NoteItem{Key: "KAM-52", Title: "Release", State: "Review", Path: "/projects/KAM?item=KAM-52"}}
+	note := notification.Note{Title: "Check the release", Path: "/reminders", Markdown: "Confirm **the build**.", SetAt: now.Add(-9 * time.Minute), Repeat: "one-time",
+		Item: &notification.NoteItem{Key: "KAM-52", Title: "Release", State: "Review", Path: "/projects/KAM?item=KAM-52"}}
 	letter := s.noteLetter(note, now.UTC())
 	_, text, _ := letter.Render()
 	if letter.Subject != "Reminder: Check the release" {

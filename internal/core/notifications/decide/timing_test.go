@@ -5,7 +5,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 )
 
 // The fixed clock: Tuesday 22 December 2026, 15:07 UTC, which is 20:37 in Kolkata and 10:07 in New York.
@@ -76,32 +76,32 @@ func TestNextDigest(t *testing.T) {
 		at       *time.Duration
 		want     time.Time
 	}{
-		{"daily, later today", now, time.UTC, notify.EveryDay, nil, ptr(clock(16, 0)), utc(12, 22, 16, 0)},
-		{"daily, passed", now, time.UTC, notify.EveryDay, nil, ptr(clock(9, 0)), utc(12, 23, 9, 0)},
-		{"daily, at this minute is tomorrow", now, time.UTC, notify.EveryDay, nil, ptr(clock(15, 7)), utc(12, 23, 15, 7)},
-		{"daily in Kolkata", now, kolkata, notify.EveryDay, nil, ptr(clock(21, 0)), utc(12, 22, 15, 30)},
-		{"daily in New York", now, newYork, notify.EveryDay, nil, ptr(clock(9, 0)), utc(12, 23, 14, 0)},
-		{"weekly on Monday", now, time.UTC, notify.EveryWeek, ptr(1), ptr(clock(9, 0)), utc(12, 28, 9, 0)},
-		{"weekly today, later", now, time.UTC, notify.EveryWeek, ptr(2), ptr(clock(16, 0)), utc(12, 22, 16, 0)},
-		{"weekly today, passed", now, time.UTC, notify.EveryWeek, ptr(2), ptr(clock(9, 0)), utc(12, 29, 9, 0)},
-		{"weekly on Sunday", now, time.UTC, notify.EveryWeek, ptr(0), ptr(clock(8, 0)), utc(12, 27, 8, 0)},
-		{"monthly later this month", now, time.UTC, notify.EveryMonth, ptr(31), ptr(clock(9, 0)), utc(12, 31, 9, 0)},
-		{"monthly passed", now, time.UTC, notify.EveryMonth, ptr(22), ptr(clock(9, 0)), time.Date(2027, 1, 22, 9, 0, 0, 0, time.UTC)},
-		{"monthly past the month's end", time.Date(2027, 2, 10, 0, 0, 0, 0, time.UTC), time.UTC, notify.EveryMonth, ptr(31), ptr(clock(9, 0)), time.Date(2027, 2, 28, 9, 0, 0, 0, time.UTC)},
+		{"daily, later today", now, time.UTC, notification.EveryDay, nil, ptr(clock(16, 0)), utc(12, 22, 16, 0)},
+		{"daily, passed", now, time.UTC, notification.EveryDay, nil, ptr(clock(9, 0)), utc(12, 23, 9, 0)},
+		{"daily, at this minute is tomorrow", now, time.UTC, notification.EveryDay, nil, ptr(clock(15, 7)), utc(12, 23, 15, 7)},
+		{"daily in Kolkata", now, kolkata, notification.EveryDay, nil, ptr(clock(21, 0)), utc(12, 22, 15, 30)},
+		{"daily in New York", now, newYork, notification.EveryDay, nil, ptr(clock(9, 0)), utc(12, 23, 14, 0)},
+		{"weekly on Monday", now, time.UTC, notification.EveryWeek, ptr(1), ptr(clock(9, 0)), utc(12, 28, 9, 0)},
+		{"weekly today, later", now, time.UTC, notification.EveryWeek, ptr(2), ptr(clock(16, 0)), utc(12, 22, 16, 0)},
+		{"weekly today, passed", now, time.UTC, notification.EveryWeek, ptr(2), ptr(clock(9, 0)), utc(12, 29, 9, 0)},
+		{"weekly on Sunday", now, time.UTC, notification.EveryWeek, ptr(0), ptr(clock(8, 0)), utc(12, 27, 8, 0)},
+		{"monthly later this month", now, time.UTC, notification.EveryMonth, ptr(31), ptr(clock(9, 0)), utc(12, 31, 9, 0)},
+		{"monthly passed", now, time.UTC, notification.EveryMonth, ptr(22), ptr(clock(9, 0)), time.Date(2027, 1, 22, 9, 0, 0, 0, time.UTC)},
+		{"monthly past the month's end", time.Date(2027, 2, 10, 0, 0, 0, 0, time.UTC), time.UTC, notification.EveryMonth, ptr(31), ptr(clock(9, 0)), time.Date(2027, 2, 28, 9, 0, 0, 0, time.UTC)},
 		// As Postgres reads them: a time in the spring gap at the offset before it, one in the autumn overlap as standard time.
-		{"daily in the spring gap", time.Date(2027, 3, 13, 12, 0, 0, 0, time.UTC), newYork, notify.EveryDay, nil, ptr(clock(2, 30)), time.Date(2027, 3, 14, 7, 30, 0, 0, time.UTC)},
-		{"daily in the autumn overlap", time.Date(2027, 11, 6, 12, 0, 0, 0, time.UTC), newYork, notify.EveryDay, nil, ptr(clock(1, 30)), time.Date(2027, 11, 7, 6, 30, 0, 0, time.UTC)},
-		{"monthly with no day is the last", now, time.UTC, notify.EveryMonth, nil, ptr(clock(9, 0)), utc(12, 31, 9, 0)},
+		{"daily in the spring gap", time.Date(2027, 3, 13, 12, 0, 0, 0, time.UTC), newYork, notification.EveryDay, nil, ptr(clock(2, 30)), time.Date(2027, 3, 14, 7, 30, 0, 0, time.UTC)},
+		{"daily in the autumn overlap", time.Date(2027, 11, 6, 12, 0, 0, 0, time.UTC), newYork, notification.EveryDay, nil, ptr(clock(1, 30)), time.Date(2027, 11, 7, 6, 30, 0, 0, time.UTC)},
+		{"monthly with no day is the last", now, time.UTC, notification.EveryMonth, nil, ptr(clock(9, 0)), utc(12, 31, 9, 0)},
 	} {
 		got, ok := NextDigest(one.now, one.zone, one.schedule, one.day, one.at)
 		if !ok || !got.Equal(one.want) {
 			t.Errorf("%s: got %v %v, want %v", one.name, got.UTC(), ok, one.want)
 		}
 	}
-	if _, ok := NextDigest(now, time.UTC, notify.EveryDay, nil, nil); ok {
+	if _, ok := NextDigest(now, time.UTC, notification.EveryDay, nil, nil); ok {
 		t.Error("a digest with no time has no moment")
 	}
-	if _, ok := NextDigest(now, time.UTC, notify.EveryWeek, nil, ptr(clock(9, 0))); ok {
+	if _, ok := NextDigest(now, time.UTC, notification.EveryWeek, nil, ptr(clock(9, 0))); ok {
 		t.Error("a weekly digest with no day has no moment")
 	}
 }
@@ -143,16 +143,16 @@ func TestQuietUntil(t *testing.T) {
 }
 
 var (
-	web   = Channel{Kind: "web", Enabled: true, Timing: notify.Timing{Gather: 10 * time.Second, Bundle: notify.All}}
-	email = Channel{Kind: "email", Enabled: true, Timing: notify.Timing{LeastMinutes: 15, Bundle: notify.All,
-		Digests: []string{notify.EveryDay, notify.EveryWeek, notify.EveryMonth}}}
-	chat = Channel{Kind: "chat", Enabled: true, Timing: notify.Timing{Bundle: notify.Item, Digests: []string{notify.EveryDay}}}
+	web   = Channel{Kind: "web", Enabled: true, Timing: notification.Timing{Gather: 10 * time.Second, Bundle: notification.All}}
+	email = Channel{Kind: "email", Enabled: true, Timing: notification.Timing{LeastMinutes: 15, Bundle: notification.All,
+		Digests: []string{notification.EveryDay, notification.EveryWeek, notification.EveryMonth}}}
+	chat = Channel{Kind: "chat", Enabled: true, Timing: notification.Timing{Bundle: notification.Item, Digests: []string{notification.EveryDay}}}
 )
 
 func TestSchedule(t *testing.T) {
-	right := Rule{Schedule: notify.EveryMinute, Minutes: ptr(0)}
-	hourly := Rule{Schedule: notify.EveryMinute, Minutes: ptr(60)}
-	daily := Rule{Schedule: notify.EveryDay, At: ptr(clock(9, 0))}
+	right := Rule{Schedule: notification.EveryMinute, Minutes: ptr(0)}
+	hourly := Rule{Schedule: notification.EveryMinute, Minutes: ptr(60)}
+	daily := Rule{Schedule: notification.EveryDay, At: ptr(clock(9, 0))}
 	slow := web
 	slow.Timing.Gather = 30 * time.Second
 	sec := func(s int) time.Time { return now.Add(time.Duration(s) * time.Second) }
@@ -205,22 +205,22 @@ func TestHeld(t *testing.T) {
 }
 
 func TestJoinsBatch(t *testing.T) {
-	soon := Pending{Schedule: notify.EveryMinute, Minutes: ptr(0), Due: now.Add(20 * time.Second)}
+	soon := Pending{Schedule: notification.EveryMinute, Minutes: ptr(0), Due: now.Add(20 * time.Second)}
 	if !JoinsBatch(web, soon, now) {
 		t.Error("a pending notice due soon gathers")
 	}
 	for name, p := range map[string]Pending{
-		"tried":           {Schedule: notify.EveryMinute, Minutes: ptr(0), Due: soon.Due, Attempts: 1},
-		"due":             {Schedule: notify.EveryMinute, Minutes: ptr(0), Due: now},
-		"past the minute": {Schedule: notify.EveryMinute, Minutes: ptr(0), Due: now.Add(61 * time.Second)},
-		"bundled":         {Schedule: notify.EveryMinute, Minutes: ptr(60), Due: soon.Due},
-		"digest":          {Schedule: notify.EveryDay, Minutes: ptr(0), Due: soon.Due},
+		"tried":           {Schedule: notification.EveryMinute, Minutes: ptr(0), Due: soon.Due, Attempts: 1},
+		"due":             {Schedule: notification.EveryMinute, Minutes: ptr(0), Due: now},
+		"past the minute": {Schedule: notification.EveryMinute, Minutes: ptr(0), Due: now.Add(61 * time.Second)},
+		"bundled":         {Schedule: notification.EveryMinute, Minutes: ptr(60), Due: soon.Due},
+		"digest":          {Schedule: notification.EveryDay, Minutes: ptr(0), Due: soon.Due},
 	} {
 		if JoinsBatch(web, p, now) {
 			t.Errorf("%s joins", name)
 		}
 	}
-	if JoinsBatch(chat, soon, now) || !JoinsBatch(chat, Pending{Schedule: notify.EveryMinute, Minutes: ptr(0), Due: soon.Due, SameItem: true}, now) {
+	if JoinsBatch(chat, soon, now) || !JoinsBatch(chat, Pending{Schedule: notification.EveryMinute, Minutes: ptr(0), Due: soon.Due, SameItem: true}, now) {
 		t.Error("a channel that bundles each item gathers only the same item")
 	}
 }

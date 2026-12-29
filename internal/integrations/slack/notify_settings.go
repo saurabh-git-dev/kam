@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
@@ -45,7 +45,7 @@ func (h Hub) setNotifications(ctx context.Context, person uuid.UUID, enabled boo
 	}
 	defer tx.Rollback(ctx)
 	if !enabled {
-		if err := provider.CoreOf[notify.Core](h.plug).Drop(ctx, tx, person); err != nil {
+		if err := provider.CoreOf[notification.Core](h.plug).Drop(ctx, tx, person); err != nil {
 			return 0, err
 		}
 	}

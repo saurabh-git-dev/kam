@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"kam/internal/contracts/extension"
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/notifications/queries"
 	"kam/internal/platform/email"
@@ -18,7 +18,9 @@ import (
 )
 
 // Channels are the registered channels: core's own, in notifications/channels, and the providers'.
-func (s Service) Channels() []extension.Kinded[notify.Channel] { return notify.Channels.All() }
+func (s Service) Channels() []extension.Kinded[notification.Channel] {
+	return notification.Channels.All()
+}
 
 // ChannelInfo is a channel as people and Root see it.
 type ChannelInfo struct {
@@ -74,13 +76,13 @@ func (s Service) ChannelList(ctx context.Context) ([]ChannelInfo, error) {
 	return list, nil
 }
 
-// ChannelPlug is what this kam hands the channel of kind, with notify.Core.
+// ChannelPlug is what this kam hands the channel of kind, with notification.Core.
 func (s Service) ChannelPlug(kind string) *provider.Plug {
-	return s.PlugOn(notify.Channels.Name, kind, s.Core(kind))
+	return s.PlugOn(notification.Channels.Name, kind, s.Core(kind))
 }
 
 // Ready says whether the channel is set up in this kam.
-func (s Service) Ready(ctx context.Context, kind string, channel notify.Channel) (bool, error) {
+func (s Service) Ready(ctx context.Context, kind string, channel notification.Channel) (bool, error) {
 	if channel.Ready == nil {
 		return true, nil
 	}
@@ -89,7 +91,7 @@ func (s Service) Ready(ctx context.Context, kind string, channel notify.Channel)
 
 // ChannelReady says whether the channel of kind is set up in this kam.
 func (s Service) ChannelReady(ctx context.Context, kind string) (bool, error) {
-	channel, ok := notify.Lookup(kind)
+	channel, ok := notification.Lookup(kind)
 	if !ok {
 		return false, nil
 	}
@@ -100,7 +102,7 @@ func (s Service) ChannelReady(ctx context.Context, kind string) (bool, error) {
 // reasons first, then the channel's. What only an admin can change is just not available; what the person can do
 // about it themselves, they are told.
 func (s Service) Reach(ctx context.Context, kind string, person uuid.UUID) (string, error) {
-	channel, ok := notify.Lookup(kind)
+	channel, ok := notification.Lookup(kind)
 	if !ok {
 		return unknown(kind), nil
 	}
@@ -133,22 +135,22 @@ func (s Service) Reach(ctx context.Context, kind string, person uuid.UUID) (stri
 func unknown(word string) string { return "Reminders can't be sent by " + word + "." }
 
 // SendNote sends a person's own note through a channel that can.
-func (s Service) SendNote(ctx context.Context, kind string, person uuid.UUID, note notify.Note) notify.Outcome {
-	channel, ok := notify.Lookup(kind)
+func (s Service) SendNote(ctx context.Context, kind string, person uuid.UUID, note notification.Note) notification.Outcome {
+	channel, ok := notification.Lookup(kind)
 	if !ok || channel.SendNote == nil {
-		return notify.Failed(nil)
+		return notification.Failed(nil)
 	}
 	ready, err := s.Ready(ctx, kind, channel)
 	if err != nil {
-		return notify.Later(0, err)
+		return notification.Later(0, err)
 	}
 	if !ready {
-		return notify.Failed(nil)
+		return notification.Failed(nil)
 	}
 	return channel.SendNote(s.ChannelPlug(kind))(ctx, person, note)
 }
 
-// Core is what notify.Core answers the channel of kind.
+// Core is what notification.Core answers the channel of kind.
 func (s Service) Core(kind string) any { return channelCore{s, kind} }
 
 type channelCore struct {
@@ -196,7 +198,7 @@ func (c channelCore) DuePush(ctx context.Context) ([]uuid.UUID, error) {
 	return people, err
 }
 
-func (c channelCore) Push(ctx context.Context, person uuid.UUID, message func([]notify.Notice) []byte) error {
+func (c channelCore) Push(ctx context.Context, person uuid.UUID, message func([]notification.Notice) []byte) error {
 	return c.s.PushTo(ctx, c.s.PushClient(), person, message)
 }
 
@@ -204,7 +206,7 @@ func (c channelCore) PushNote(ctx context.Context, person uuid.UUID, body []byte
 	return c.s.PushNote(ctx, c.s.PushClient(), person, body)
 }
 
-func (c channelCore) Notices(ctx context.Context, person uuid.UUID, activities []int64) ([]notify.Notice, error) {
+func (c channelCore) Notices(ctx context.Context, person uuid.UUID, activities []int64) ([]notification.Notice, error) {
 	return c.s.notices(ctx, "", person, activities)
 }
 
@@ -213,11 +215,11 @@ func (c channelCore) Drop(ctx context.Context, tx pgx.Tx, person uuid.UUID) erro
 }
 
 // notices are the changes as the person may read them now. With a channel, only those still waiting for it and unseen.
-func (s Service) notices(ctx context.Context, channel string, person uuid.UUID, activities []int64) ([]notify.Notice, error) {
+func (s Service) notices(ctx context.Context, channel string, person uuid.UUID, activities []int64) ([]notification.Notice, error) {
 	rows, err := s.Queries.ChannelNotices(ctx, queries.ChannelNoticesParams{Provider: channel, PersonID: person, ActivityIds: activities})
-	notices := make([]notify.Notice, len(rows))
+	notices := make([]notification.Notice, len(rows))
 	for i, row := range rows {
-		notices[i] = notify.Notice{ActivityID: row.ActivityID, ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title,
+		notices[i] = notification.Notice{ActivityID: row.ActivityID, ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title,
 			State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Priority: row.Priority, Labels: row.Labels, Assignee: row.Assignee, DueDate: row.DueDate,
 			Module: row.Module, Cycle: row.Cycle, Field: row.Field, ActorName: row.ActorName, At: row.At, ChangedState: row.ChangedState, ChangedIcon: row.ChangedIcon,
 			PriorPriority: row.PriorPriority, NextPriority: row.NextPriority, Comment: row.Comment, Reaction: row.Reaction, Mentioned: row.Mentioned, CanEdit: row.CanEdit}
@@ -230,7 +232,7 @@ const batchesPerRound = 100
 
 // SendChannel sends what is due in one channel while it is set up, batch by batch, and returns the last error. It
 // notes whether the channel is set up, so that nothing waits for one that is not.
-func (s Service) SendChannel(ctx context.Context, kind string, channel notify.Channel) error {
+func (s Service) SendChannel(ctx context.Context, kind string, channel notification.Channel) error {
 	if channel.Send == nil {
 		return nil
 	}
@@ -257,13 +259,13 @@ func (s Service) SendChannel(ctx context.Context, kind string, channel notify.Ch
 
 // sendBatch leases one batch, hands the channel what the person may still read, and keeps what it says of it. It says
 // whether to go on with the next.
-func (s Service) sendBatch(ctx context.Context, kind string, timing notify.Timing, send func(context.Context, notify.Batch) notify.Outcome) (bool, error) {
-	leased, err := s.Queries.LeaseChannel(ctx, queries.LeaseChannelParams{Provider: kind, Expire: int32(timing.Expire / time.Second), PerItem: timing.Bundle == notify.Item})
+func (s Service) sendBatch(ctx context.Context, kind string, timing notification.Timing, send func(context.Context, notification.Batch) notification.Outcome) (bool, error) {
+	leased, err := s.Queries.LeaseChannel(ctx, queries.LeaseChannelParams{Provider: kind, Expire: int32(timing.Expire / time.Second), PerItem: timing.Bundle == notification.Item})
 	if err != nil || len(leased) == 0 {
 		return false, err
 	}
-	batch := notify.Batch{Person: leased[0].PersonID, Bundled: leased[0].Bundled != nil && *leased[0].Bundled}
-	if leased[0].Schedule != notify.EveryMinute {
+	batch := notification.Batch{Person: leased[0].PersonID, Bundled: leased[0].Bundled != nil && *leased[0].Bundled}
+	if leased[0].Schedule != notification.EveryMinute {
 		batch.Digest = leased[0].Schedule
 	}
 	ids := make([]int64, len(leased))
@@ -278,7 +280,7 @@ func (s Service) sendBatch(ctx context.Context, kind string, timing notify.Timin
 	if batch.Notices, err = s.notices(ctx, kind, batch.Person, ids); err != nil {
 		return true, err
 	}
-	outcome := notify.Sent()
+	outcome := notification.Sent()
 	if len(batch.Notices) > 0 {
 		outcome = send(ctx, batch)
 	}
@@ -295,7 +297,7 @@ func (s Service) sendBatch(ctx context.Context, kind string, timing notify.Timin
 }
 
 // Deliver runs the round of a channel that claims what is due itself, while it is set up.
-func (s Service) Deliver(ctx context.Context, kind string, channel notify.Channel) error {
+func (s Service) Deliver(ctx context.Context, kind string, channel notification.Channel) error {
 	if channel.Deliver == nil {
 		return nil
 	}
@@ -362,13 +364,13 @@ func (s Service) SyncChannels(ctx context.Context) error {
 	return tx.Commit(ctx)
 }
 
-func addDefaults(ctx context.Context, q *queries.Queries, kind string, rules []notify.Rule) error {
+func addDefaults(ctx context.Context, q *queries.Queries, kind string, rules []notification.Rule) error {
 	place, err := q.AddDefaultPlace(ctx, kind)
 	for i, r := range rules {
 		if err != nil {
 			break
 		}
-		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: place, Position: int32(i), Schedule: notify.EveryMinute, Minutes: new(int32(r.Minutes)),
+		err = q.AddNotificationRule(ctx, queries.AddNotificationRuleParams{PlaceID: place, Position: int32(i), Schedule: notification.EveryMinute, Minutes: new(int32(r.Minutes)),
 			Events: r.Events, Priorities: orEmpty(r.Priorities), Relations: orEmpty(r.Relations), Projects: []uuid.UUID{}, Scope: "all", Enabled: true})
 	}
 	return err

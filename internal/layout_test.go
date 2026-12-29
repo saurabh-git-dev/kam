@@ -166,11 +166,11 @@ func TestMisplaced(t *testing.T) {
 		{"contracts/points/inference/model.go", "kam/internal/contracts/extension", false},
 		{"contracts/points/codehost/codehost.go", "kam/internal/core/store", true},
 		{"contracts/points/codehost/codehost.go", "kam/internal/platform/outside", false},
-		{"core/notifications/service_channels.go", "kam/internal/contracts/notify", false},
+		{"core/notifications/service_channels.go", "kam/internal/contracts/points/notification", false},
 		{"core/notifications/channels/email/email.go", "kam/internal/contracts/points/inference", true},
 		{"core/notifications/service_channels.go", "kam/internal/core/pilot", true},
-		{"contracts/notify/notify.go", "kam/internal/contracts/points/pilot", true},
-		{"integrations/slack/notify_send.go", "kam/internal/contracts/notify", false},
+		{"contracts/points/notification/notification.go", "kam/internal/contracts/points/pilot", true},
+		{"integrations/slack/notify_send.go", "kam/internal/contracts/points/notification", false},
 		{"imports/jira/jira.go", "kam/internal/contracts/points/importer", false},
 		{"imports/jira/jira.go", "kam/internal/platform/outside", false},
 		{"imports/jira/jira.go", "kam/internal/core/imports", true},
@@ -230,7 +230,7 @@ func misplaced(name string, imports []string) (problems []string) {
 		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/points/externalconversation" || used == own+"contracts/kit/commands" || within(strings.TrimPrefix(used, own), "core/externalconversations")):
 			problems = append(problems, "Pilot knows nothing of an external conversation, so it may not use "+used)
 		// Telling people of changes never asks an AI (AGENTS.md): not the point, nor core's delivery, nor a channel.
-		case (within(dir, "contracts/notify") || within(dir, "core/notifications") || isProvider && strings.Contains(path.Base(name), "notif")) &&
+		case (within(dir, "contracts/points/notification") || within(dir, "core/notifications") || isProvider && strings.Contains(path.Base(name), "notif")) &&
 			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/points/pilot" || used == own+"contracts/points/inference"):
 			problems = append(problems, "delivering notifications never asks an AI, so it may not use "+used)
 		case strings.HasPrefix(dir, "platform/") && strings.HasPrefix(used, own) &&
@@ -269,7 +269,7 @@ func providerOf(dir string) (owner, point string, shared, ok bool) {
 	return "", "", false, false
 }
 
-var points = []string{"contracts/points/auth", "contracts/points/externalconversation", "contracts/points/codehost", "contracts/points/importer", "contracts/points/inference", "contracts/notify"}
+var points = []string{"contracts/points/auth", "contracts/points/externalconversation", "contracts/points/codehost", "contracts/points/importer", "contracts/points/inference", "contracts/points/notification"}
 
 // providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,
 // the app or another point's providers; only integrations/all lists providers; the inference point knows no Pilot.

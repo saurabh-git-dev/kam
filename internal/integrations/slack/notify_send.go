@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"kam/internal/contracts/kit/icon"
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
@@ -34,23 +34,23 @@ const (
 
 // Channel is Slack as a notification channel: a direct message per item, sent right away after changes settle for a
 // while, to people who linked their Slack account and want its messages.
-var Channel = notify.Channel{Name: "Slack", Words: []string{"DM", "Slack message"}, NeedsAccount: true,
+var Channel = notification.Channel{Name: "Slack", Words: []string{"DM", "Slack message"}, NeedsAccount: true,
 	// Slack shows a message to one person alone in a channel, but drops it when the app reloads: no OnlyMeKept.
-	Can:      []notify.Capability{notify.Notes, notify.Place, notify.Thread, notify.Mention, notify.OnlyMe, notify.Actions, notify.Update, notify.RichText},
-	Timing:   notify.Timing{Gather: 30 * time.Second, Bundle: notify.Item, Digests: []string{notify.EveryDay, notify.EveryWeek}},
-	Defaults: []notify.Rule{{Events: []string{"assignment", "comment", "mention unwatched", "mention watched", "due_reminder", "overdue_reminder", "state", "unblocked", "reply"}}},
+	Can:      []notification.Capability{notification.Notes, notification.Place, notification.Thread, notification.Mention, notification.OnlyMe, notification.Actions, notification.Update, notification.RichText},
+	Timing:   notification.Timing{Gather: 30 * time.Second, Bundle: notification.Item, Digests: []string{notification.EveryDay, notification.EveryWeek}},
+	Defaults: []notification.Rule{{Events: []string{"assignment", "comment", "mention unwatched", "mention watched", "due_reminder", "overdue_reminder", "state", "unblocked", "reply"}}},
 	Ready:    connected,
-	Send: func(p *provider.Plug) func(context.Context, notify.Batch) notify.Outcome {
+	Send: func(p *provider.Plug) func(context.Context, notification.Batch) notification.Outcome {
 		return Bind(p).SendNotifications
 	},
-	SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notify.Note) notify.Outcome {
+	SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notification.Note) notification.Outcome {
 		return Bind(p).SendNote
 	},
 	PlaceName: placeName,
 }
 
 // SendNotifications sends one batch of core's: the changes of one item. Retries are Slack's to decide.
-func (h Hub) SendNotifications(ctx context.Context, batch notify.Batch) notify.Outcome {
+func (h Hub) SendNotifications(ctx context.Context, batch notification.Batch) notification.Outcome {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	deliver := h.deliverSlackNotifications
@@ -60,25 +60,25 @@ func (h Hub) SendNotifications(ctx context.Context, batch notify.Batch) notify.O
 	err := deliver(ctx, batch.Person, batch.Notices)
 	switch {
 	case err == nil:
-		return notify.Sent()
+		return notification.Sent()
 	case kit.RateLimited(err):
 		// Slack asked to slow down: this item waits a little, and nothing more is sent this round.
-		return notify.Later(30*time.Second, nil)
+		return notification.Later(30*time.Second, nil)
 	case kit.RecipientGone(err):
 		log.Printf("Slack notification not sent: %v", err)
-		return notify.Failed(nil)
+		return notification.Failed(nil)
 	}
 	h.plug.Note(ctx, "Sending a message", err)
 	if batch.Attempts < NotificationAttempts {
-		return notify.Later(0, err)
+		return notification.Later(0, err)
 	}
-	return notify.Failed(err)
+	return notification.Failed(err)
 }
 
 // deliverSlackNotifications tells someone of changes to one item. Each item has one message in their direct messages:
 // later changes edit it, and mentions and new comments also get a short reply in its thread, so Slack still notifies.
 // A message that is gone, can no longer be edited or is older than a week is followed by a new one.
-func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, changes []notify.Notice) error {
+func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, changes []notification.Notice) error {
 	// Access, the seen check and the recipient's setting are checked now, not when the change was made.
 	member, err := h.store.SlackRecipient(ctx, person)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -115,7 +115,7 @@ func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, ch
 		shown := slices.DeleteFunc(slices.Clone(prior.ActivityIds), func(id int64) bool { return slices.Contains(sent, id) })
 		shown = append(shown, sent...)
 		shown = shown[max(0, len(shown)-slackMessageMemory):]
-		all, err := provider.CoreOf[notify.Core](h.plug).Notices(ctx, person, shown)
+		all, err := provider.CoreOf[notification.Core](h.plug).Notices(ctx, person, shown)
 		if err != nil {
 			return err
 		}
@@ -138,7 +138,7 @@ func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, ch
 }
 
 func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *queries.SlackItemMessageRow,
-	changes []notify.Notice) (channel, ts string, err error) {
+	changes []notification.Notice) (channel, ts string, err error) {
 	text, blocks := h.slackItemNotification(changes)
 	message := support.H{"text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
 	if edit != nil {
@@ -148,7 +148,7 @@ func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *qu
 	return kit.PostDM(ctx, kit.Client, token, member, message)
 }
 
-func (h Hub) slackItemNotification(changes []notify.Notice) (string, []support.H) {
+func (h Hub) slackItemNotification(changes []notification.Notice) (string, []support.H) {
 	item := changes[len(changes)-1]
 	key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 	blocks := slackItemSummary{Key: key, Title: item.Title, State: item.State, StateGroup: item.StateGroup, StateIcon: item.StateIcon, Priority: item.Priority,
@@ -170,7 +170,7 @@ func (h Hub) slackItemNotification(changes []notify.Notice) (string, []support.H
 	return slackEscape(slackNotificationText(item) + " · " + key + " · " + support.Cut(kit.Title(item.Title), 150)), append(blocks, h.slackOpenLink(item.ProjectKey, item.ItemID))
 }
 
-func slackNotificationText(change notify.Notice) string {
+func slackNotificationText(change notification.Notice) string {
 	if change.Mentioned {
 		if change.Field == "comment" {
 			return support.Cut(change.ActorName, 100) + " commented and mentioned you"
@@ -206,7 +206,7 @@ func slackNotificationText(change notify.Notice) string {
 const bundleLines = 10
 
 // deliverBundle tells someone of the changes a rule of theirs gathered, of any number of items, in one message.
-func (h Hub) deliverBundle(ctx context.Context, person uuid.UUID, changes []notify.Notice) error {
+func (h Hub) deliverBundle(ctx context.Context, person uuid.UUID, changes []notification.Notice) error {
 	member, err := h.store.SlackRecipient(ctx, person)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -228,7 +228,7 @@ func (h Hub) deliverBundle(ctx context.Context, person uuid.UUID, changes []noti
 	return err
 }
 
-func (h Hub) slackBundle(changes []notify.Notice) (string, []support.H) {
+func (h Hub) slackBundle(changes []notification.Notice) (string, []support.H) {
 	summary := fmt.Sprintf("%d updates in %s", len(changes), product.Name)
 	if len(changes) == 1 {
 		summary = "1 update in " + product.Name

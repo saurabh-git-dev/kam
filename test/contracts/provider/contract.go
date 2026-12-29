@@ -15,12 +15,12 @@ import (
 	"sync"
 	"testing"
 
-	"kam/internal/contracts/notify"
 	"kam/internal/contracts/points/auth"
 	"kam/internal/contracts/points/codehost"
 	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/contracts/points/importer"
 	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/points/pilot"
 	"kam/internal/contracts/provider"
 
@@ -44,7 +44,7 @@ var points = map[string]point{
 	inference.Models.Name:              {found(inference.Lookup), model},
 	auth.Families.Name:                 {found(auth.Lookup), signIn},
 	externalconversation.Families.Name: {found(externalconversation.Lookup), chatService},
-	notify.Channels.Name:               {found(notify.Lookup), channel},
+	notification.Channels.Name:         {found(notification.Lookup), channel},
 	importer.Importers.Name:            {found(importer.Lookup), importerCheck},
 	pilot.Surfaces.Name:                {found(pilot.Lookup), surface},
 }
@@ -370,15 +370,15 @@ func chatService(t *testing.T, kind string) {
 
 func channel(t *testing.T, kind string) {
 	t.Helper()
-	ch, _ := notify.Lookup(kind)
+	ch, _ := notification.Lookup(kind)
 	if ch.Name == "" || ch.Send == nil || ch.Keeps {
 		t.Errorf("%s: a channel names itself and sends; only core's inbox keeps notices", kind)
 	}
-	if b := ch.Timing.Bundle; b != notify.Item && b != notify.All {
+	if b := ch.Timing.Bundle; b != notification.Item && b != notification.All {
 		t.Errorf("%s: bundles %q, not item or all", kind, b)
 	}
 	for _, d := range ch.Timing.Digests {
-		if d != notify.EveryDay && d != notify.EveryWeek && d != notify.EveryMonth {
+		if d != notification.EveryDay && d != notification.EveryWeek && d != notification.EveryMonth {
 			t.Errorf("%s: no digest %q", kind, d)
 		}
 	}

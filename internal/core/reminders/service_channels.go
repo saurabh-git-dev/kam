@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/reminders/queries"
 
@@ -20,8 +20,8 @@ import (
 // noteKinds are the channels that can send a note. The inbox is not one: it always shows every run.
 func noteKinds() []string {
 	kinds := []string{}
-	for _, one := range notify.Channels.All() {
-		if one.Impl.Has(notify.Notes) && !one.Impl.Keeps {
+	for _, one := range notification.Channels.All() {
+		if one.Impl.Has(notification.Notes) && !one.Impl.Keeps {
 			kinds = append(kinds, one.Kind)
 		}
 	}
@@ -120,7 +120,7 @@ func (s Service) Channels(ctx context.Context, person uuid.UUID) ([]Channel, err
 	list := make([]Channel, len(rows))
 	for i, row := range rows {
 		kind := row.Provider
-		channel, _ := notify.Lookup(kind)
+		channel, _ := notification.Lookup(kind)
 		why, err := s.reach(ctx, kind, person)
 		if err != nil {
 			return nil, err
@@ -173,7 +173,7 @@ func (s Service) cantReach(ctx context.Context, person uuid.UUID, kind string) e
 	return Refusal{Field: "channels", Detail: detail, Instead: instead}
 }
 
-func capabilityNames(channel notify.Channel) []string {
+func capabilityNames(channel notification.Channel) []string {
 	names := []string{}
 	for _, one := range channel.Can {
 		names = append(names, string(one))
@@ -271,7 +271,7 @@ func notDelivered(reason string, lost []string) string {
 }
 
 func channelName(kind string) string {
-	if channel, ok := notify.Lookup(kind); ok && channel.Name != "" {
+	if channel, ok := notification.Lookup(kind); ok && channel.Name != "" {
 		return channel.Name
 	}
 	return kind
@@ -285,16 +285,16 @@ func nonEmpty(text string) []string {
 }
 
 // noteOf is what every channel gets of a run; a channel with a place for it gets that too.
-func noteOf(run queries.ClaimDeliveriesRow) notify.Note {
+func noteOf(run queries.ClaimDeliveriesRow) notification.Note {
 	var schedule Schedule
 	// The stored schedule was checked when it was saved.
 	_ = json.Unmarshal(run.Schedule, &schedule)
-	note := notify.Note{Title: run.Title, Markdown: run.Body, Path: notePath(run.Kind, run.SessionID), Attempts: run.Attempts + 1, Run: run.ID,
+	note := notification.Note{Title: run.Title, Markdown: run.Body, Path: notePath(run.Kind, run.SessionID), Attempts: run.Attempts + 1, Run: run.ID,
 		SetAt: run.SetAt.Time.In(decide.Zone(run.Zone)), Repeat: schedule.Repeat(), WrittenAt: run.CreatedAt.Time.In(decide.Zone(run.Zone)),
 		Until: noteUntil(run.NextAt, time.Now())}
 	if run.ItemKey != "" {
 		project, _, _ := strings.Cut(run.ItemKey, "-")
-		note.Item = &notify.NoteItem{Key: run.ItemKey, Title: run.ItemTitle, State: run.ItemState, StateIcon: run.ItemIcon,
+		note.Item = &notification.NoteItem{Key: run.ItemKey, Title: run.ItemTitle, State: run.ItemState, StateIcon: run.ItemIcon,
 			Path: "/projects/" + url.PathEscape(project) + "?item=" + url.QueryEscape(run.ItemKey), ID: run.ItemID, ProjectID: run.ProjectID,
 			Completed: run.ItemCompleted}
 	}

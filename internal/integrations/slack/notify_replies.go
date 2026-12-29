@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -25,8 +25,8 @@ const (
 // replyInThread tells of mentions, new comments and reactions to the person's comments under the item's message, which
 // only names them. The reply names the person: Slack is silent about replies in a thread that someone does not follow,
 // and nobody follows the thread of a message from the app until they are named in it.
-func (h Hub) replyInThread(ctx context.Context, token, member, channel, ts string, changes []notify.Notice) error {
-	told := slices.DeleteFunc(slices.Clone(changes), func(c notify.Notice) bool {
+func (h Hub) replyInThread(ctx context.Context, token, member, channel, ts string, changes []notification.Notice) error {
+	told := slices.DeleteFunc(slices.Clone(changes), func(c notification.Notice) bool {
 		return c.Field != "comment" && c.Field != "reaction" && !c.Mentioned
 	})
 	if len(told) == 0 {
@@ -57,7 +57,7 @@ func blocksRefused(err error) bool {
 
 // replyText has each change in bold and the start of its comment on the next line. A star in someone's name would end
 // the bold early, so it becomes one that Slack takes as a letter.
-func replyText(member string, changes []notify.Notice) string {
+func replyText(member string, changes []notification.Notice) string {
 	var lines []string
 	for i, change := range changes {
 		mention := ""
@@ -72,7 +72,7 @@ func replyText(member string, changes []notify.Notice) string {
 	return strings.Join(lines, "\n")
 }
 
-func (h Hub) replyBlocks(member string, changes []notify.Notice, table bool) []support.H {
+func (h Hub) replyBlocks(member string, changes []notification.Notice, table bool) []support.H {
 	comments := 0
 	for _, change := range changes {
 		if change.Field == "comment" {

@@ -3,7 +3,7 @@ package registry
 import (
 	"testing"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/notifications/channels"
 	"kam/internal/integrations/all"
 )
@@ -12,12 +12,12 @@ import (
 func TestChannelCapabilities(t *testing.T) {
 	all.MustRegister()
 	channels.Register()
-	for _, one := range notify.Channels.All() {
+	for _, one := range notification.Channels.All() {
 		if problem := one.Impl.Problem(); problem != "" {
 			t.Errorf("%s: %s", one.Kind, problem)
 		}
 	}
-	broken := notify.Channel{Can: []notify.Capability{notify.OnlyMe}}
+	broken := notification.Channel{Can: []notification.Capability{notification.OnlyMe}}
 	if broken.Problem() == "" {
 		t.Error("only_me without a place passed")
 	}

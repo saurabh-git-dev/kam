@@ -16,7 +16,7 @@ import (
 	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core"
 	"kam/internal/core/accounts/oauth"
@@ -390,7 +390,7 @@ func TestSlackNotifications(t *testing.T) {
 	if preferences("POST", "/web", "{}", 200) != emptyList {
 		t.Fatal("early browser alert")
 	}
-	emailChannel, _ := notify.Lookup("email")
+	emailChannel, _ := notification.Lookup("email")
 	sendEmail := func() error { return notifications.NewService(&s).SendChannel(ctx, "email", emailChannel) }
 	if err := sendEmail(); err != nil || len(mails) != 0 {
 		t.Fatal("early email", err)

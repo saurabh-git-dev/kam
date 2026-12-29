@@ -5,7 +5,7 @@ package channels
 import (
 	"sync"
 
-	"kam/internal/contracts/notify"
+	"kam/internal/contracts/points/notification"
 	"kam/internal/core/notifications/channels/email"
 	"kam/internal/core/notifications/channels/inbox"
 	"kam/internal/core/notifications/channels/web"
@@ -16,8 +16,8 @@ var once sync.Once
 // Register registers core's channels once per process, however many kams it runs.
 func Register() {
 	once.Do(func() {
-		notify.Channels.Implement(inbox.Kind, inbox.Channel)
-		notify.Channels.Implement(email.Kind, email.Channel)
-		notify.Channels.Implement(web.Kind, web.Channel)
+		notification.Channels.Implement(inbox.Kind, inbox.Channel)
+		notification.Channels.Implement(email.Kind, email.Channel)
+		notification.Channels.Implement(web.Kind, web.Channel)
 	})
 }
