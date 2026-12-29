@@ -1030,7 +1030,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if asked.path != "/api/reactions.add" || asked.body["timestamp"] != sent {
 		t.Fatalf("Pilot's work is not shown on the message: %s", asked.raw)
 	}
-	askedIn := sent
+
 	// answered waits for Pilot's answer and the calls that finish it, and returns every call since the question.
 	answered := func(mark string) []call {
 		t.Helper()
@@ -1140,8 +1140,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 			t.Fatalf("the waiting direct message was not answered: %d answers", done)
 		}
 	}
-	if got := query("SELECT count(*)::text FROM pilot_sessions WHERE surface='slack' AND place_key=$1", "C123/"+askedIn); got != "1" {
-		t.Fatalf("the mention's session is not named by its thread: %s", got)
+	// A mention at the top of a channel belongs to the person's conversation there, which the provider names.
+	if got := query("SELECT count(*)::text FROM pilot_sessions WHERE surface='slack' AND place_key='C123/top-UOWNER'"); got != "1" {
+		t.Fatalf("the mention's session is not named by the channel and the person: %s", got)
 	}
 	channel = "C123"
 	// Pilot AI is asked first, also where the rules could show the item, find the words, save a comment or offer a
@@ -1155,14 +1156,17 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 			t.Fatalf("the rules answered %q: %v", text, got)
 		}
 	}
-	// Each of those started its own thread and session, yet the last came with what the person said to Pilot in the
-	// channel a moment ago, which a direct message is not part of.
+	// Each of those started its own thread, yet they went on in the person's one conversation at the top of the
+	// channel, which a direct message is not part of.
 	callsLock.Lock()
 	model := lastModelBody
 	callsLock.Unlock()
-	if !strings.Contains(model, "The person: “TST-1 urgent please, and hand it to someone else” You: “Releases go out on Thursdays after review.”") ||
+	if !strings.Contains(model, "TST-1 urgent please, and hand it to someone else") || !strings.Contains(model, "how do our releases usually go out") ||
 		strings.Contains(model, "and when is the next one") {
-		t.Fatalf("the channel's recent exchanges did not come with the question: %s", model)
+		t.Fatalf("the person's earlier mentions in the channel did not go on: %s", model)
+	}
+	if got := query("SELECT count(*)::text FROM pilot_sessions WHERE surface='slack' AND place_key LIKE 'C123/%'"); got != "1" {
+		t.Fatalf("%s sessions for the person's mentions at the top of the channel", got)
 	}
 	// From Slack, a search reaches only the person's Slack sessions, never a web chat, and gives the nearest first.
 	for _, one := range [][]string{{"chat", "", "The deploy key moved to the vault"}, {"slack", "C999/1.000001", "The deploy key rotates on Fridays"},

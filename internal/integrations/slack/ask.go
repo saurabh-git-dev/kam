@@ -92,6 +92,9 @@ type askedAt struct {
 // threadKey names a thread of a channel, which a top-level message starts.
 func threadKey(channel, thread string) string { return channel + "/" + thread }
 
+// topKey names one person's conversation at the top of a channel. It sits under the channel, beside its threads.
+func topKey(channel, member string) string { return channel + "/top-" + member }
+
 // ask hands a message to Pilot.
 func (h Hub) ask(ctx context.Context, person assistant.Asker, text string, from askOrigin, at askedAt) (func(context.Context), error) {
 	here := at.Here

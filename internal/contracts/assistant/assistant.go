@@ -107,8 +107,10 @@ type Message struct {
 	Place json.RawMessage
 	// Origin is where the message was written, in the provider's words: the answer goes under it.
 	Origin json.RawMessage
-	// Ongoing says the place is one conversation that goes on, such as a direct message: a new message continues its
-	// session until it rests for the team's gap. Otherwise each place key is one session.
+	// Ongoing says the place is one conversation that goes on, such as a direct message or a person's mentions at the
+	// top of a channel: a new message continues its session until it rests for the team's gap, or until it fills its
+	// share of the model's window, when a new session takes along its end and notes. Otherwise each place key is one
+	// session.
 	Ongoing bool
 	// Shared says others read the place, and OnlyAsker that only the asker sees the answer there. Private says what
 	// is said there stays among few, such as in a direct message or a channel only its members read: an answer that

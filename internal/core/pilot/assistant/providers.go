@@ -58,6 +58,8 @@ type Providers struct {
 	HTTP         *http.Client
 	List         []Provider
 	Instructions string
+	// Window is the context window of the first model, in tokens; 0 when it is not known.
+	Window int32
 	// Report hears how each one did. The error is nil when it answered. The failure is empty when another one would not help.
 	Report func(one Provider, failure string, err error)
 	// Used hears of every call that was made, with the model that answered, what it used and how long it took, also

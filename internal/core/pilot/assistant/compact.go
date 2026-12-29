@@ -2,9 +2,12 @@ package assistant
 
 import (
 	"encoding/json"
+	"fmt"
 	"kam/internal/contracts/inference"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 // CompactSystem asks for a summary that can stand for the conversation so far.
@@ -107,4 +110,20 @@ func Chunks(transcript string, size int) []string {
 // SoFar is what a model summarises after the first part of a long chat: its summary until now, then the next part.
 func SoFar(summary, part string) string {
 	return "Summary of what came before:\n" + summary + "\n\n" + part
+}
+
+// carried is how much of the end of a full conversation a new one takes along, in characters.
+const carried = 6000
+
+// CarriedOver is what a conversation that goes on in a new session reads of the old one: the end of what was said,
+// and the notes kept there.
+func CarriedOver(from uuid.UUID, transcript string, notes []string) string {
+	if runes := []rune(transcript); len(runes) > carried {
+		transcript = "…" + string(runes[len(runes)-carried:])
+	}
+	out := fmt.Sprintf("This conversation goes on from session %s at this place, which had grown too long. What was said there, at its end:\n\n%s", from, strings.TrimSpace(transcript))
+	if len(notes) > 0 {
+		out += "\n\nThe working notes kept there:\n" + NoteList(notes)
+	}
+	return out
 }

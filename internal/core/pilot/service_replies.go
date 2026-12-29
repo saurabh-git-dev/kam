@@ -290,6 +290,10 @@ func (a *Answer) Once(ctx context.Context, category string, then ...func() error
 	if err != nil {
 		return err
 	}
+	// Where no chat set it, the window is the model's that the list tries first.
+	if a.Window == 0 {
+		a.Window = a.Providers.Window
+	}
 	if a.Asking, err = a.Service.Begin(ctx, &a.Providers, a.Who, Request{Kind: KindAnswer, Chat: a.Chat, Trigger: a.Trigger, ModelList: task}); err != nil {
 		return err
 	}

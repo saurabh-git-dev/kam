@@ -837,7 +837,8 @@ UPDATE pilot_sessions c SET scope=p.scope,read_only=true,model_id=sqlc.narg(mode
 FROM pilot_sessions p WHERE c.id=sqlc.arg(id)::uuid AND p.id=c.parent_id;
 
 -- name: AddSubResult :exec
--- A sub session's result, kept in its parent as a reference message that the parent's next answers read.
+-- A sub session's result, kept in its parent as a reference message that the parent's next answers read. Also what a
+-- session that goes on from a full one takes along from it.
 INSERT INTO pilot_messages(session_id,role,content,text,refers_session_id,refers_until_id)
 VALUES(sqlc.arg(session_id)::uuid,'reference',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.arg(refers)::uuid,sqlc.arg(until)::bigint);
 
@@ -899,3 +900,7 @@ WHERE (SELECT count(*) FROM pilot_messages WHERE session_id=sqlc.arg(session_id)
 
 -- name: SessionNotes :many
 SELECT text FROM pilot_messages WHERE session_id=sqlc.arg(session_id)::uuid AND role='note' ORDER BY id;
+
+-- name: SetSessionPlace :exec
+-- Where anything of a session that goes on belongs: the place of its latest message.
+UPDATE pilot_sessions SET place=sqlc.narg(place)::jsonb WHERE id=sqlc.arg(id)::uuid AND sqlc.narg(place)::jsonb IS NOT NULL;

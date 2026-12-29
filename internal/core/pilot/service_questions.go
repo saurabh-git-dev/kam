@@ -74,6 +74,19 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 			return nil, err
 		}
 	}
+	// A conversation that goes on and fills its share of the model's window goes on in a new session, which takes
+	// along the end of the old one and its notes.
+	var from uuid.UUID
+	var carried string
+	if session != uuid.Nil && message.Session == uuid.Nil && message.Ongoing {
+		var err error
+		if carried, err = s.carryOver(ctx, person, session); err != nil {
+			return nil, err
+		}
+		if carried != "" {
+			from, session = session, uuid.Nil
+		}
+	}
 	var added int64
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
@@ -84,6 +97,15 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 				return err
 			}
 			if err := q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: session, Title: ChatTitle(message.Text)}); err != nil {
+				return err
+			}
+		} else if message.Ongoing {
+			if err := q.SetSessionPlace(ctx, queries.SetSessionPlaceParams{ID: session, Place: message.Place}); err != nil {
+				return err
+			}
+		}
+		if from != uuid.Nil {
+			if err := q.AddSubResult(ctx, queries.AddSubResultParams{SessionID: session, Content: assistant.Said(carried).Content, Text: carried, Refers: from}); err != nil {
 				return err
 			}
 		}
@@ -593,4 +615,27 @@ func (s Service) LastAnswer(ctx context.Context, person, chat uuid.UUID) (string
 		return strings.Join(parts, "\n\n"), nil
 	}
 	return "", pgx.ErrNoRows
+}
+
+// carryOver is what a session that goes on takes along from the person's session at the place, when that one fills
+// its share of the window of the model that answers there: the end of what was said and its notes. It is empty while
+// the session has room.
+func (s Service) carryOver(ctx context.Context, person, session uuid.UUID) (string, error) {
+	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: session, Actor: person})
+	if err != nil {
+		return "", err
+	}
+	models, err := s.TaskModels(ctx, TaskGeneral)
+	if err != nil || len(models) == 0 || !Full(about.ContextTokens, models[0].ContextWindow) {
+		return "", err
+	}
+	history, _, _, err := s.ChatHistory(ctx, session, person, false, false)
+	if err != nil {
+		return "", err
+	}
+	notes, err := s.Queries.SessionNotes(ctx, session)
+	if err != nil {
+		return "", err
+	}
+	return assistant.CarriedOver(session, assistant.Transcript(history), notes), nil
 }

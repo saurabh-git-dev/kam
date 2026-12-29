@@ -204,19 +204,21 @@ func (at pilotPlace) answer(ctx context.Context, token string, message support.H
 	return err
 }
 
-// asked is where a mention belongs: its thread, which a message at the top starts, where a reminder asked for in it
-// posts for everyone. A direct message is one conversation that goes on, with no place to post for everyone.
+// asked is where a mention belongs. In a thread it is the thread's own conversation. At the top of a channel, the
+// person's mentions there are one conversation that goes on, keyed by the channel and the person; the answer and a
+// reminder asked for "here" go in the thread the message starts. A direct message is one conversation that goes on,
+// with no place to post for everyone.
 func (at pilotPlace) asked(ctx context.Context, token string) askedAt {
 	if at.Direct {
 		return askedAt{Key: at.Channel, Ongoing: true, Private: true}
 	}
-	thread := at.Thread
+	thread, key, ongoing := at.Thread, threadKey(at.Channel, at.Thread), false
 	if thread == "" {
-		thread = at.Message
+		thread, key, ongoing = at.Message, topKey(at.Channel, at.Member), true
 	}
 	// The name only says where it goes; without it the place still works, and counts as private.
 	info, err := channelInfo(ctx, token, at.Channel)
-	return askedAt{Key: threadKey(at.Channel, thread), Here: &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People},
+	return askedAt{Key: key, Ongoing: ongoing, Here: &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People},
 		Private: err != nil || info.IsPrivate}
 }
 

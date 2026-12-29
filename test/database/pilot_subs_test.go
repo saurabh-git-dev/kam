@@ -205,4 +205,22 @@ func testPersonSubs(t *testing.T, s suggestionTest, script func(...string), sent
 	if n := s.number("SELECT count(*) FROM pilot_sessions c JOIN pilot_sessions p ON p.id=c.parent_id WHERE p.place_key='subs/other' AND c.title='Go through the open bugs of TST'"); n != 1 {
 		t.Fatalf("%d retried sub sessions in this conversation", n)
 	}
+
+	// A conversation that goes on and fills its share of the model's window goes on in a new session, with the end
+	// of the old one and its notes.
+	window := s.number("SELECT coalesce(context_window,0) FROM ai_models WHERE provider='anthropic' AND model='claude-opus-5-5'")
+	s.exec("UPDATE ai_models SET context_window=1000 WHERE provider='anthropic' AND model='claude-opus-5-5'")
+	defer s.exec("UPDATE ai_models SET context_window=nullif($1::integer,0) WHERE provider='anthropic' AND model='claude-opus-5-5'", window)
+	s.exec("UPDATE pilot_sessions SET context_tokens=900 WHERE place_key='subs/other'")
+	s.exec("INSERT INTO pilot_messages(session_id,role,content,text) SELECT id,'note','[]','The bugs are in TST' FROM pilot_sessions WHERE place_key='subs/other'")
+	script(scripted("end_turn", block{"text", "Going on.", ""}))
+	askAt("subs/other", "and now?")
+	posted()
+	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE place_key='subs/other' AND parent_id IS NULL"); n != 2 {
+		t.Fatalf("%d sessions at the place", n)
+	}
+	if all := sent(); !strings.Contains(all[len(all)-1], "This conversation goes on from session") || !strings.Contains(all[len(all)-1], "try only the bugs") ||
+		!strings.Contains(all[len(all)-1], "- The bugs are in TST") {
+		t.Fatalf("the new session did not take the old one along: %s", all[len(all)-1])
+	}
 }

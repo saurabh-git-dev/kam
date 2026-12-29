@@ -76,6 +76,9 @@ func (s Service) ChatModel(ctx context.Context, own pgtype.UUID, effort string) 
 
 func (s Service) providersFor(ctx context.Context, out assistant.Providers, models []TaskModel, effort string) (assistant.Providers, error) {
 	failed := map[uuid.UUID]bool{}
+	if len(models) > 0 && models[0].ContextWindow != nil {
+		out.Window = *models[0].ContextWindow
+	}
 	for _, model := range models {
 		seats, err := s.AI.Seats(ctx, model.ID)
 		if err != nil {
