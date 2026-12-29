@@ -21,11 +21,11 @@ import (
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
 
+	"kam/internal/contracts/externalchat"
 	"kam/internal/core/ai"
 
 	"kam/internal/core"
 	"kam/internal/core/app"
-	chatservice "kam/internal/core/chat"
 	fileservice "kam/internal/core/files"
 	hostservice "kam/internal/core/host"
 	"kam/internal/core/reminders"
@@ -701,7 +701,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	work := func() {
 		t.Helper()
 		for {
-			found, err := slackprovider.Bind(chatservice.NewService(&s).Plug(slackprovider.Kind)).FetchFile(ctx)
+			found, err := slackprovider.Bind(s.PlugOn(externalchat.Families.Name, slackprovider.Kind, nil)).FetchFile(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -752,7 +752,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if saved() != "" || len(stored.all()) != 1 || len(calls) != 1 || !strings.Contains(calls[0].raw, "seems to contain a password or key") {
 		t.Fatalf("secret was stored: %v", calls)
 	}
-	if _, err := slackprovider.Bind(chatservice.NewService(&s).Plug(slackprovider.Kind)).DownloadFile(ctx, "token", "https://files.slack.com.example.test/x", ""); err == nil {
+	if _, err := slackprovider.Bind(s.PlugOn(externalchat.Families.Name, slackprovider.Kind, nil)).DownloadFile(ctx, "token", "https://files.slack.com.example.test/x", ""); err == nil {
 		t.Fatal("downloaded from another site")
 	}
 	// Losing access before the file arrives drops it.

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/externalchat"
 	"kam/internal/contracts/provider"
 )
 
@@ -18,7 +18,7 @@ type host struct{ codehost.Host }
 
 func (both) Kind() string { return bothKind }
 func (both) About() provider.About {
-	return provider.About{Name: "Both", Points: []string{codehost.Families.Name, chat.Families.Name}}
+	return provider.About{Name: "Both", Points: []string{codehost.Families.Name, externalchat.Families.Name}}
 }
 
 func (both) Register(*provider.Plug) error {
@@ -28,7 +28,7 @@ func (both) Register(*provider.Plug) error {
 		Find:     func(context.Context, string, string) (string, error) { return "", nil },
 		FilePath: func(string) (string, string, string, bool) { return "", "", "", false },
 	})
-	chat.Families.Implement(bothKind, chat.Family{Kind: chat.Kind{ID: bothKind, Name: "Both"}})
+	externalchat.Families.Implement(bothKind, externalchat.Family{Kind: externalchat.Kind{ID: bothKind, Name: "Both"}})
 	return nil
 }
 
@@ -37,10 +37,10 @@ func TestSeveralPoints(t *testing.T) {
 	if _, ok := codehost.Lookup(bothKind); !ok {
 		t.Error("the code hosts do not list it")
 	}
-	if _, ok := chat.Lookup(bothKind); !ok {
+	if _, ok := externalchat.Lookup(bothKind); !ok {
 		t.Error("the chat services do not list it")
 	}
-	for _, point := range []string{codehost.Families.Name, chat.Families.Name} {
+	for _, point := range []string{codehost.Families.Name, externalchat.Families.Name} {
 		if _, ok := provider.Lookup(point, bothKind); !ok {
 			t.Errorf("provider.Lookup(%s) does not find it", point)
 		}

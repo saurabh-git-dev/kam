@@ -10,7 +10,7 @@ import (
 )
 
 // ItemExternalChat keeps which conversations of the provider's service are linked to work items, and core posts the
-// changes of an item into those with updates on, through the provider's chat.Family.Post. Each call is about the
+// changes of an item into those with updates on, through the provider's externalchat.Family.Post. Each call is about the
 // provider it was handed to, and checks the person's right on the item itself. A tx is the provider's transaction,
 // or nil for none.
 type ItemExternalChat interface {

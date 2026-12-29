@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/externalchat"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/itemexternalchat/queries"
@@ -33,7 +33,7 @@ func (s Service) SendPosts(ctx context.Context) (bool, error) {
 		attempts = max(attempts, row.Attempts)
 	}
 	delivery, err := s.deliver(ctx, item, object, ids)
-	if delivery == chat.Gone {
+	if delivery == externalchat.Gone {
 		// The provider can no longer post here, so updates show as off instead of failing on every change.
 		err = errors.Join(err, s.Queries.StopExternalChatUpdates(ctx, queries.StopExternalChatUpdatesParams{ItemID: item, ObjectID: object}))
 	} else if err != nil && attempts < postAttempts {
@@ -41,21 +41,21 @@ func (s Service) SendPosts(ctx context.Context) (bool, error) {
 		return true, err
 	}
 	return true, errors.Join(err, s.Queries.FinishExternalChatPosts(ctx, queries.FinishExternalChatPostsParams{ItemID: item, ObjectID: object,
-		ActivityIds: ids, Delivered: delivery == chat.Delivered && err == nil}))
+		ActivityIds: ids, Delivered: delivery == externalchat.Delivered && err == nil}))
 }
 
 // deliver hands the changes to the provider of the conversation. Whoever turned updates on, or shared a comment, must
 // still be able to edit the item; otherwise the change is dropped. With nothing left, nothing is delivered.
-func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids []int64) (chat.Delivery, error) {
+func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids []int64) (externalchat.Delivery, error) {
 	posts, err := s.Queries.ExternalChatPosts(ctx, queries.ExternalChatPostsParams{ItemID: item, ObjectID: object, ActivityIds: ids})
 	if err != nil || len(posts) == 0 {
-		return chat.Failed, err
+		return externalchat.Failed, err
 	}
 	kind := posts[0].Provider
-	family, found := chat.Lookup(kind)
-	p, plugged := provider.Lookup(chat.Families.Name, kind)
+	family, found := externalchat.Lookup(kind)
+	p, plugged := provider.Lookup(externalchat.Families.Name, kind)
 	if !found || !plugged || family.Post == nil {
-		return chat.Failed, nil
+		return externalchat.Failed, nil
 	}
 	activities, sharers := make([]int64, len(posts)), make([]uuid.UUID, len(posts))
 	for i, post := range posts {
@@ -63,11 +63,11 @@ func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids 
 	}
 	rows, err := s.Queries.ExternalChatChanges(ctx, queries.ExternalChatChangesParams{ItemID: item, ActivityIds: activities, Sharers: sharers})
 	if err != nil || len(rows) == 0 {
-		return chat.Failed, err
+		return externalchat.Failed, err
 	}
-	changes := make([]chat.Change, len(rows))
+	changes := make([]externalchat.Change, len(rows))
 	for i, row := range rows {
-		changes[i] = chat.Change{ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, ActivityID: row.ActivityID,
+		changes[i] = externalchat.Change{ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, ActivityID: row.ActivityID,
 			Field: row.Field, At: row.At.Time, ActorName: row.ActorName, ChangedState: row.ChangedState, ChangedGroup: row.ChangedGroup,
 			ChangedIcon: row.ChangedIcon, OldState: row.OldState, OldGroup: row.OldGroup, OldIcon: row.OldIcon, ChangedAssignee: row.ChangedAssignee,
 			SelfAssigned: row.SelfAssigned, Comment: row.Comment}

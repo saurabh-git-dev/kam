@@ -1,4 +1,4 @@
-package chat
+package externalchat
 
 import (
 	"context"

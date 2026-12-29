@@ -1,6 +1,7 @@
-// Package itemexternalchat keeps the conversations of chat services linked to work items, and posts an item's changes
-// into those with updates on: the provider of the service only links them and delivers. It has no routes: a provider
-// answers for its own, through host.ItemExternalChat.
+// Package itemexternalchat is what core answers the providers of external chats, such as Slack. It keeps the
+// conversations linked to work items, and posts an item's changes into those with updates on: the provider only links
+// them and delivers. It also passes a reaction made in kam on, and says whether one is connected. It has no routes: a
+// provider answers for its own, through host.ItemExternalChat.
 package itemexternalchat
 
 import (

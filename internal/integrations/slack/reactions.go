@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/externalchat"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
@@ -24,9 +24,9 @@ import (
 // reactionLeftAlone are the answers of Slack that leave nothing to do: already so, or the message is gone.
 var reactionLeftAlone = []kit.APIError{"already_reacted", "no_reaction", "message_not_found", "channel_not_found", "not_in_channel", "is_archived"}
 
-var _ chat.Reactor = Provider{}
+var _ externalchat.Reactor = Provider{}
 
-func (Provider) Reacted(ctx context.Context, p *provider.Plug, reaction chat.Reaction) error {
+func (Provider) Reacted(ctx context.Context, p *provider.Plug, reaction externalchat.Reaction) error {
 	name, ok := slackName(reaction.Emoji)
 	if !ok || !reaction.Added && reaction.MadeHere > 0 {
 		return nil

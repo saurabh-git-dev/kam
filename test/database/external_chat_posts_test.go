@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/externalchat"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/itemexternalchat"
@@ -19,21 +19,21 @@ type posting struct{}
 
 var (
 	postingOnce     sync.Once
-	postingDelivery chat.Delivery
+	postingDelivery externalchat.Delivery
 	postingErr      error
 	postingPlaces   []host.ChatPlace
-	postingChanges  [][]chat.Change
+	postingChanges  [][]externalchat.Change
 )
 
 func (posting) Kind() string { return postingKind }
 func (posting) About() provider.About {
-	return provider.About{Name: "Posting", Points: []string{chat.Families.Name}}
+	return provider.About{Name: "Posting", Points: []string{externalchat.Families.Name}}
 }
 
 func (posting) Register(*provider.Plug) error {
-	chat.Families.Implement(postingKind, chat.Family{Kind: chat.Kind{ID: postingKind, Name: "Posting"},
-		Post: func(*provider.Plug) func(context.Context, host.ChatPlace, []chat.Change) (chat.Delivery, error) {
-			return func(_ context.Context, place host.ChatPlace, changes []chat.Change) (chat.Delivery, error) {
+	externalchat.Families.Implement(postingKind, externalchat.Family{Kind: externalchat.Kind{ID: postingKind, Name: "Posting"},
+		Post: func(*provider.Plug) func(context.Context, host.ChatPlace, []externalchat.Change) (externalchat.Delivery, error) {
+			return func(_ context.Context, place host.ChatPlace, changes []externalchat.Change) (externalchat.Delivery, error) {
 				postingPlaces, postingChanges = append(postingPlaces, place), append(postingChanges, changes)
 				return postingDelivery, postingErr
 			}
@@ -118,11 +118,11 @@ func TestItemExternalChatPosts(t *testing.T) {
 	if _, err := links.Share(ctx, c.owner, "TST", c.item, link, comment); err != nil {
 		t.Fatal(err)
 	}
-	postingDelivery, postingErr = chat.Failed, errors.New("try later")
+	postingDelivery, postingErr = externalchat.Failed, errors.New("try later")
 	if got := send(); len(got) != 1 || c.count("SELECT count(*) FROM external_chat_posts WHERE sent_at IS NULL AND attempts=1 AND due_at>now()") != 1 {
 		t.Fatalf("a failed post waits for its next attempt: %v", got)
 	}
-	postingDelivery, postingErr = chat.Delivered, nil
+	postingDelivery, postingErr = externalchat.Delivered, nil
 	if got := send(); len(got) != 1 || got[0][0] != "comment" || c.count("SELECT count(*) FROM external_chat_posts WHERE sent_at IS NOT NULL") != 1 {
 		t.Fatalf("the shared comment is kept as sent: %v", got)
 	}
@@ -136,10 +136,10 @@ func TestItemExternalChatPosts(t *testing.T) {
 	c.exec("UPDATE project_members SET role='admin' WHERE person_id=$1", c.owner)
 
 	// A conversation that is gone turns updates off.
-	postingDelivery = chat.Gone
+	postingDelivery = externalchat.Gone
 	c.change("state", "")
 	send()
-	postingDelivery = chat.Delivered
+	postingDelivery = externalchat.Delivered
 	if listed, _ := links.Links(ctx, c.owner, "TST", c.item); len(listed) != 1 || listed[0].Updates {
 		t.Fatalf("updates are off once the conversation is gone: %+v", listed)
 	}

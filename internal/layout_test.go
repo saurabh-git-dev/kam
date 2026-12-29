@@ -15,8 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
+	"kam/internal/contracts/externalchat"
 	"kam/internal/contracts/importer"
 	"kam/internal/database/migration/rules"
 	"kam/internal/integrations/all"
@@ -142,20 +142,20 @@ func TestMisplaced(t *testing.T) {
 		{"signin/oidc/oidc.go", "kam/internal/signin/openid", false},
 		{"integrations/gitlab/gitlab.go", "kam/internal/signin/openid", true},
 		{"integrations/slack/chat.go", "kam/internal/libs/slack", false},
-		{"integrations/slack/chat.go", "kam/internal/contracts/chat", false},
+		{"integrations/slack/chat.go", "kam/internal/contracts/externalchat", false},
 		{"integrations/slack/chat.go", "kam/internal/contracts/codehost", false},
 		{"integrations/slack/ask.go", "kam/internal/contracts/pilot", false},
 		{"integrations/slack/ask.go", "kam/internal/core/pilot", true},
-		{"core/chat/service_bot.go", "kam/internal/core/pilot", false},
-		{"core/chat/service_bot.go", "kam/internal/core/pilot/engine", true},
+		{"core/itemexternalchat/service_providers.go", "kam/internal/core/pilot", false},
+		{"core/itemexternalchat/service_providers.go", "kam/internal/core/pilot/engine", true},
 		{"core/pilot/service_questions.go", "kam/internal/contracts/pilot", false},
-		{"core/pilot/service_questions.go", "kam/internal/contracts/chat", true},
+		{"core/pilot/service_questions.go", "kam/internal/contracts/externalchat", true},
 		{"core/pilot/engine/chat.go", "kam/internal/libs/slack", true},
 		{"core/pilot/engine/chat.go", "kam/internal/contracts/commands", true},
-		{"core/chat/service_rules.go", "kam/internal/contracts/commands", false},
-		{"core/chat/service_rules.go", "kam/internal/core/pilot/intent", true},
+		{"core/itemexternalchat/service_rules.go", "kam/internal/contracts/commands", false},
+		{"core/itemexternalchat/service_rules.go", "kam/internal/core/pilot/intent", true},
 		{"libs/slack/blocks.go", "kam/internal/platform/support", false},
-		{"libs/slack/blocks.go", "kam/internal/contracts/chat", false},
+		{"libs/slack/blocks.go", "kam/internal/contracts/externalchat", false},
 		{"libs/slack/blocks.go", "kam/internal/core/app", true},
 		{"libs/slack/blocks.go", "kam/internal/integrations/slack/store", true},
 		{"libs/gitea/client.go", "kam/internal/libs/openaicompat", false},
@@ -183,7 +183,7 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/all/all.go", "kam/internal/imports/csv", false},
 		{"integrations/slack/send_notifications.go", "kam/internal/contracts/pilot", true},
 		{"contracts/commands/parse.go", "kam/internal/platform/support", false},
-		{"contracts/commands/parse.go", "kam/internal/contracts/chat", true},
+		{"contracts/commands/parse.go", "kam/internal/contracts/externalchat", true},
 		{"contracts/commands/parse.go", "kam/internal/core/app", true},
 		{"contracts/commands/parse.go", "kam/internal/contracts/host", true},
 		{"integrations/slack/chat.go", "kam/internal/contracts/commands", false},
@@ -224,11 +224,11 @@ func misplaced(name string, imports []string) (problems []string) {
 		case !test && strings.HasPrefix(dir, "contracts/") && strings.HasPrefix(used, own) && !strings.HasPrefix(used, own+"contracts/") &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
 			problems = append(problems, "a contract is interfaces and registries, and uses only contracts, platform and libs, never "+used)
-		// kam's chat bot asks Pilot only through contracts/pilot, and Pilot knows nothing of a chat service.
-		case within(dir, "core/chat") && strings.HasPrefix(used, own+"core/pilot/"):
-			problems = append(problems, "the chat bot asks Pilot through contracts/pilot, never "+used)
-		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/chat" || used == own+"contracts/commands" || within(strings.TrimPrefix(used, own), "core/chat")):
-			problems = append(problems, "Pilot knows nothing of a chat service, so it may not use "+used)
+		// kam's bot asks Pilot only through contracts/pilot, and Pilot knows nothing of an external chat.
+		case within(dir, "core/itemexternalchat") && strings.HasPrefix(used, own+"core/pilot/"):
+			problems = append(problems, "the bot asks Pilot through contracts/pilot, never "+used)
+		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/externalchat" || used == own+"contracts/commands" || within(strings.TrimPrefix(used, own), "core/itemexternalchat")):
+			problems = append(problems, "Pilot knows nothing of an external chat, so it may not use "+used)
 		// Telling people of changes never asks an AI (AGENTS.md): not the point, nor core's delivery, nor a channel.
 		case (within(dir, "contracts/notify") || within(dir, "core/notifications") || isProvider && strings.Contains(path.Base(name), "notif")) &&
 			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/pilot" || used == own+"contracts/inference"):
@@ -269,7 +269,7 @@ func providerOf(dir string) (owner, point string, shared, ok bool) {
 	return "", "", false, false
 }
 
-var points = []string{"contracts/auth", "contracts/chat", "contracts/codehost", "contracts/importer", "contracts/inference", "contracts/notify"}
+var points = []string{"contracts/auth", "contracts/externalchat", "contracts/codehost", "contracts/importer", "contracts/inference", "contracts/notify"}
 
 // providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,
 // the app or another point's providers; only integrations/all lists providers; the inference point knows no Pilot.
@@ -684,16 +684,16 @@ func TestCoreNamesNoCodeHost(t *testing.T) {
 	}
 }
 
-// TestCoreNamesNoChatService keeps the chat services out of core, which knows them only through contracts/chat: no
+// TestCoreNamesNoChatService keeps the chat services out of core, which knows them only through contracts/externalchat: no
 // name there, nor a string outside a test, says the kind of a registered chat service, and no query does outside its
 // comments. A test may still write one in a sample message. The migrations keep the history as it was.
 func TestCoreNamesNoChatService(t *testing.T) {
 	all.MustRegister()
 	var kinds []string
-	for _, family := range chat.Families.All() {
+	for _, family := range externalchat.Families.All() {
 		kinds = append(kinds, family.Kind)
 	}
-	coreNamesNone(t, "chat service", "chat.Families", kinds, nil)
+	coreNamesNone(t, "chat service", "externalchat.Families", kinds, nil)
 }
 
 // importersInCore are the places in core that name an importer's tracker for something else than its import: a vendor

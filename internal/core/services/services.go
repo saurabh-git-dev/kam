@@ -13,7 +13,6 @@ import (
 	"kam/internal/core/backups"
 	"kam/internal/core/board"
 	"kam/internal/core/bots"
-	"kam/internal/core/chat"
 	"kam/internal/core/codehosts"
 	"kam/internal/core/files"
 	"kam/internal/core/host"
@@ -34,7 +33,6 @@ type Core struct {
 	Backups       backups.Service
 	Board         board.Service
 	Bots          bots.Service
-	Chat          chat.Service
 	CodeHosts     codehosts.Service
 	Files         files.Service
 	Host          host.Service
@@ -78,8 +76,7 @@ func New(a *app.App) *Core {
 	c.Board.Bots = c.Bots
 	c.Host = host.NewService(a)
 	c.Host.Files, c.Host.Reminders, c.Host.ExternalChat = c.Files, &c.Reminders, c.ExternalChat
-	c.Chat = chat.NewService(a)
-	c.Items.Sync = c.Chat
+	c.Items.Sync = c.ExternalChat
 	c.Backups.Secrets = c
 	c.Reminders.Send, c.Reminders.Ready, c.Reminders.Reach = c.Notifications.SendNote, c.Notifications.ChannelReady, c.Notifications.Reach
 	c.Reminders.Pilot = c.Pilot.RunReminder

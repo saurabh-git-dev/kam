@@ -1,8 +1,8 @@
-// Package chat is the extension point of the services where people talk, such as Slack. Its provider is all of the
-// service in kam: the app there, sign-in with it and people's own accounts, and kam's bot there with its commands,
-// cards and replies. It reads a message with the rules of contracts/commands, asks Pilot through pilot.Core, and reads
+// Package externalchat is the extension point of the chat services outside kam, such as Slack. Its provider is all of
+// the service in kam: the app there, sign-in with it and people's own accounts, and kam's bot there with its
+// commands, cards and replies. It reads a message with the rules of contracts/commands, asks Pilot through pilot.Core, and reads
 // and changes kam through the host services of its Plug (contracts/host).
-package chat
+package externalchat
 
 import (
 	"context"
@@ -55,7 +55,7 @@ type Change struct {
 	Comment string
 }
 
-var Families = extension.Point[Family]{Name: "chat"}
+var Families = extension.Point[Family]{Name: "externalchat"}
 
 func Lookup(kind string) (Family, bool) {
 	for _, one := range Families.All() {
