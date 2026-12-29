@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/importer"
+	"kam/internal/database/migration/rules"
 	"kam/internal/integrations/all"
 	"kam/internal/platform/product"
 )
@@ -406,6 +408,49 @@ func TestProviderAsksGrantedHosts(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+var (
+	createdTrigger = regexp.MustCompile(`(?is)\bcreate\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\s+"?([a-z0-9_]+)"?\s.*?\bon\s+(?:only\s+)?"?([a-z0-9_]+)"?`)
+	droppedTrigger = regexp.MustCompile(`(?i)\bdrop\s+trigger\s+(?:if\s+exists\s+)?"?([a-z0-9_]+)"?\s+on\s+"?([a-z0-9_]+)"?`)
+)
+
+// TestProviderTriggersOnlyOwnTables keeps an integration's triggers on its own tables: what must happen when core's
+// rows change, core does itself and asks the provider for (such as provider.Forgetter, or the posts of
+// itemexternalchat). The migrations applied before this rule may have made one, as long as a later one of the same
+// integration drops it.
+func TestProviderTriggersOnlyOwnTables(t *testing.T) {
+	owners, err := os.ReadDir("integrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, owner := range owners {
+		files, _ := filepath.Glob(filepath.Join("integrations", owner.Name(), "migrations", "*.sql"))
+		slices.Sort(files)
+		prefix := rules.Prefix(owner.Name())
+		left := map[string]string{}
+		for _, file := range files {
+			text, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			up, _, err := rules.Split(filepath.Base(file), string(text))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, m := range createdTrigger.FindAllStringSubmatch(up, -1) {
+				if !strings.HasPrefix(strings.ToLower(m[2]), prefix) {
+					left[strings.ToLower(m[1]+" on "+m[2])] = file
+				}
+			}
+			for _, m := range droppedTrigger.FindAllStringSubmatch(up, -1) {
+				delete(left, strings.ToLower(m[1]+" on "+m[2]))
+			}
+		}
+		for trigger, file := range left {
+			t.Errorf("%s: makes the trigger %s, on a table that is not %s's own: let core do it and ask the provider", filepath.ToSlash(file), trigger, owner.Name())
+		}
 	}
 }
 

@@ -11,8 +11,8 @@ here with the person's yes.
 Every change to the database is a migration, and every migration has an owner:
 
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
-  (accounts, apps, projects, items, wiki, notifications, ai, pilot, codehosts, webhooks, imports, backups, health), so
-  `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
+  (accounts, apps, projects, items, itemexternalchat, wiki, notifications, ai, pilot, codehosts, webhooks, imports,
+  backups, health), so `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
   A table in a file of another area says its own on the line before it (`-- area: projects`).
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
   Every name it makes (table, index, view, function, trigger, constraint, type) starts with `<kind>_`, such as
@@ -53,9 +53,11 @@ the order the migrations ran on that database, newest first.
 4. Anything that comes from outside keeps the visibility of its source. Add a column for it if there is none.
 5. Kinds and statuses stay text, with no enum or `CHECK` on their values: the app checks them. A new provider needs no
    migration of core's.
-6. **What integrations may do to core:** only foreign keys from their own tables into core's, and triggers on core's
-   tables, each named with their prefix. They never change a table of core's, and never write core's rows in a
-   migration (their triggers keep the rows of `rules.Shared`).
+6. **What integrations may do to core:** only foreign keys from their own tables into core's, each named with their
+   prefix. They make no trigger on a table that is not their own (`TestProviderTriggersOnlyOwnTables`): what must
+   follow a change of core's rows, core does and asks the provider for. They never change a table of core's, and write
+   core's rows in a migration only in `rules.Shared` (their triggers on their own tables keep those rows; a migration
+   may move an integration's own rows there, as Slack's linked threads moved to `item_external_chat_links`).
 7. **Core and what an integration uses:**
    - **Renaming is fine.** The migration that renames writes again every function that names the old name, and rewrites
      the stored text that names it: `schema_history.down` and `schema_detached`, other owners' rows included, since

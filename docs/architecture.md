@@ -120,7 +120,8 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
   answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
-  the bot's replies and cards, sends notifications (as a channel on `notify.Channels`), thread posts and files in the background, and answers the web app's addresses about
+  the bot's replies and cards, delivers notifications (as a channel on `notify.Channels`) and the changes of items to
+  their linked threads, fetches the files people keep in a job of its own, and answers the web app's addresses about
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
   - **The rules that read a message** are a library, `internal/contracts/commands` (no AI, and nothing of kam's data:
     `TestMisplaced`), which the provider calls itself with what it read with the person's rights.
@@ -129,17 +130,24 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   - **Host services** (`internal/contracts/host`) are everything else the provider asks of core, with the person whose
     rights apply, in its `Plug.Host`: `host.People`, who a person is in kam and what they may do (the
     provider knows from its store whose Slack account a member is); `host.Items`, the work items as the person may read
-    them, the validations of their fields and the thread posts core queues; `host.Edits`, changing them and undoing
-    the person's own changes; `host.Files`; `host.Reminders`, the person's own; and `host.Brand`, the icon of this kam. `core/host` answers
-    them, built on the services of items, files and reminders, with the rights checked in SQL as for the web app. A
-    method that takes the provider's `pgx.Tx` runs in the same transaction as the provider's own writes.
-  - **Hooks**: a `chat.Family` gives core what core starts: `FetchFile` in core's file work and `Reacted` for a
-    reaction made in kam. The provider itself says whether it is connected (`provider.Connector`, for the first steps
-    of setup) and forgets a deleted person (`provider.Forgetter`), as every provider that keeps something of people
-    does, GitHub's included: deleting an account, or a machine account, asks each of them in core's transaction.
+    them and the validations of their fields; `host.Edits`, changing them and undoing the person's own changes;
+    `host.Files`; `host.Reminders`, the person's own; `host.Brand`, the icon of this kam; and `host.ItemExternalChat`,
+    the conversations of the service linked to work items. `core/host` answers them, built on the services of items,
+    files, reminders and `core/itemexternalchat`, with the rights checked in SQL as for the web app. A method that
+    takes the provider's `pgx.Tx` runs in the same transaction as the provider's own writes.
+  - **Linked conversations** are core's (`core/itemexternalchat`): which conversation follows which item, with whose
+    updates, and the changes that wait for it, queued by core's trigger on item activities. A core job hands them to
+    the provider's `chat.Family.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
+    turns updates off for a conversation that is gone, and drops waiting posts on an undo.
+  - **Hooks**: a `chat.Family` gives core `Post`, for the changes it delivers. The provider itself says whether it is
+    connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`chat.Reactor`)
+    and forgets a deleted person (`provider.Forgetter`), as every provider that keeps something of people does,
+    GitHub's included: deleting an account, or a machine account, asks each of them in core's transaction. No
+    integration has a trigger on core's tables (`TestProviderTriggersOnlyOwnTables`): what must follow a change of
+    core's rows, core does and asks the provider for.
   - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
-    middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; each handler asks
-    `host.Items.ItemAccess` what the person may do with the item.
+    middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; they read the item's
+    links and activity through the host services, which check what the person may do with the item.
 - **Pilot surfaces** (`assistant.Surfaces`, `internal/contracts/assistant`): a place where people talk with Pilot. Core's
   own are web chats, comments, summaries and reminders; Slack declares its own. A surface says what it can show and
   posts Pilot's answers; core keeps each session's place and each message's origin as the provider's own JSON and

@@ -15,7 +15,7 @@ addresses are in its own folder under `internal/integrations`.
 |---|---|
 | `cmd/kam` | The binary: `serve`, `migration …`, `account …`, `restore`, and `routes` and `jobs`, which list every address and the background work |
 | `internal/app` | Start-up (`app.Start`) and the one schedule of background work in `jobs_schedule.go` |
-| `internal/core/<area>` | One folder per area: `board`, `items`, `projects`, `wiki`, `inbox`, `notifications`, `pilot`, `accounts`, `people`, `settings`, `backups`, `webhooks`, `codehosts`, `chat`, `host`, `mcp` …, each with its `routes.go`, `handlers*.go`, `service*.go` and `<area>.sql` |
+| `internal/core/<area>` | One folder per area: `board`, `items`, `projects`, `wiki`, `inbox`, `notifications`, `pilot`, `accounts`, `people`, `settings`, `backups`, `webhooks`, `codehosts`, `chat`, `host`, `itemexternalchat`, `mcp` …, each with its `routes.go`, `handlers*.go`, `service*.go` and `<area>.sql` |
 | `internal/core/notifications/channels/<name>` | Core's own notification channels, `inbox`, `email` and `web`, each on the `notify` point like a provider's, with what it declares and how it sends; `internal/core/notifications` keeps the pipeline they share: rules, scheduling and delivery |
 | `internal/core/router.go` | Mounts every area's routes on its group with its middleware. `base`, `middleware` and `spec` are what all handlers share |
 | `internal/core/spec` | Turns the route declarations into the OpenAPI description (`kam openapi`), from which `pnpm generate` in `ui/` writes `docs/openapi.json` and the web app's client in `ui/packages/api`, neither in git, and checks real answers against them. `docs/routes.md` lists every route with its file |
