@@ -204,7 +204,7 @@ func (s handlers) finishSlackInstall(c *gin.Context) bool {
 		return finish("failed", "missing authorization code")
 	}
 	// The callback is shared with personal account linking, so the permission check happens here.
-	allowed, err := s.core.Can(ctx, actor.ID, "integrations.manage")
+	allowed, err := s.people.Can(ctx, actor.ID, "integrations.manage")
 	if err != nil || !allowed {
 		return finish("failed", "not allowed to manage integrations")
 	}

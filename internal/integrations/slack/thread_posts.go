@@ -4,17 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
-	"net/http"
-	"strings"
-	"time"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
+	"log"
+	"net/http"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -64,11 +63,11 @@ func (h Hub) postSlackThread(ctx context.Context, thread uuid.UUID, ids []int64)
 	}
 	first := posts[0]
 	// Whoever turned updates on, or shared the comment, must still have access; otherwise the post is dropped.
-	wanted := make([]chat.ThreadPost, len(posts))
+	wanted := make([]host.ThreadPost, len(posts))
 	for i, post := range posts {
-		wanted[i] = chat.ThreadPost{Activity: post.ActivityID, Sharer: post.SharerID}
+		wanted[i] = host.ThreadPost{Activity: post.ActivityID, Sharer: post.SharerID}
 	}
-	changes, err := h.core.ThreadChanges(ctx, first.ItemID, wanted)
+	changes, err := h.items.ThreadChanges(ctx, first.ItemID, wanted)
 	if err != nil || len(changes) == 0 {
 		return false, err
 	}
@@ -110,7 +109,7 @@ func (h Hub) postSlackThread(ctx context.Context, thread uuid.UUID, ids []int64)
 }
 
 // slackThreadMessage shows only the title and the changes themselves, because the whole channel can read it.
-func (h Hub) slackThreadMessage(changes []chat.ThreadChange, table bool) (string, []support.H) {
+func (h Hub) slackThreadMessage(changes []host.ThreadChange, table bool) (string, []support.H) {
 	item := changes[0]
 	label := support.Cut(fmt.Sprintf("%s-%d · %s", item.ProjectKey, item.Number, kit.Title(item.Title)), 150)
 	// Quick back-and-forth changes end up as one line, from where they started to the result.
@@ -146,7 +145,7 @@ func (h Hub) slackThreadMessage(changes []chat.ThreadChange, table bool) (string
 	return slackEscape(label + ": " + strings.Join(text, "; ")), append([]support.H{title}, blocks...)
 }
 
-func slackThreadLine(change, first chat.ThreadChange) ([]support.H, string) {
+func slackThreadLine(change, first host.ThreadChange) ([]support.H, string) {
 	actor := support.Cut(strings.TrimSpace(change.ActorName), 100)
 	if actor == "" {
 		actor = "An " + product.Name + " member"

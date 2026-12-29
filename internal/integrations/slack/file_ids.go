@@ -25,7 +25,7 @@ type slackFile struct {
 
 // FileIDs picks the files kam can keep. Deleted files and links to other services have no content in Slack.
 func (h Hub) FileIDs(files []slackFile) []string {
-	if !h.core.StoresFiles() {
+	if !h.files.StoresFiles() {
 		return nil
 	}
 	var ids []string
@@ -64,7 +64,7 @@ func (h Hub) queueSlackFiles(ctx context.Context, tx pgx.Tx, actor uuid.UUID, it
 	if len(files) == 0 {
 		return nil
 	}
-	if can, err := h.core.CanEdit(ctx, tx, actor, item); err != nil || !can {
+	if can, err := h.items.CanEdit(ctx, tx, actor, item); err != nil || !can {
 		return err
 	}
 	var linked *int64

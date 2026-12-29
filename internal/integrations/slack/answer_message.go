@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 
 	"kam/internal/contracts/assistant"
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -44,10 +44,10 @@ type keptReminder struct {
 type answerView struct {
 	Answer    assistant.Answer
 	Kept      answerKept
-	Reminders map[uuid.UUID]chat.Reminder
+	Reminders map[uuid.UUID]host.Reminder
 	// Cards are the work items the answer named, and States the statuses of one alone.
-	Cards  []chat.Card
-	States []chat.State
+	Cards  []host.Card
+	States []host.State
 	// Done is a line under a reminder that a button just changed.
 	Done map[uuid.UUID]string
 	// Backlog are the work items the plan made that are still in a backlog status, which can move on to a to-do one,
@@ -245,7 +245,7 @@ func onlySuggests(plan []assistant.Step) string {
 
 // reminderPart is a reminder Pilot made, in one line, when and what, with its buttons. Where it is sent follows the
 // person's settings, and is not repeated.
-func reminderPart(r chat.Reminder, kept keptReminder, done string, here *threadPlace, buttons bool, now time.Time) []support.H {
+func reminderPart(r host.Reminder, kept keptReminder, done string, here *threadPlace, buttons bool, now time.Time) []support.H {
 	title := slackEscape(support.Cut(r.Title, 150))
 	if r.Removed {
 		return []support.H{pilotText("✕ ~" + title + "~"), kit.Note(icon.Done.Mark("Cancelled. You can restore it on the Reminders page in " + product.Name + "."))}

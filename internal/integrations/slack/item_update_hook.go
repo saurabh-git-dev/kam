@@ -40,7 +40,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 		return
 	}
 	var metadata UpdateMetadata
-	if json.Unmarshal([]byte(payload.View.Metadata), &metadata) != nil || !h.core.ValidProjectKey(metadata.Project) || metadata.Number < 1 {
+	if json.Unmarshal([]byte(payload.View.Metadata), &metadata) != nil || !h.items.ValidProjectKey(metadata.Project) || metadata.Number < 1 {
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}

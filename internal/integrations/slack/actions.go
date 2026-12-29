@@ -238,7 +238,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	case "comment":
 		title, submit = "Comment on work item", "Comment"
 		key, number := h.ParseWorkKey(initial)
-		item, err := h.core.Item(ctx, nil, actor, key, number)
+		item, err := h.items.Item(ctx, nil, actor, key, number)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
@@ -305,13 +305,13 @@ func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount
 		id, number = created, createdNumber
 	} else {
 		var err error
-		id, err = h.core.WritableItem(ctx, tx, actor, key, number)
+		id, err = h.items.WritableItem(ctx, tx, actor, key, number)
 		if err != nil {
 			return id, 0, err
 		}
 	}
 	if action == "pilot_comment" {
-		saved, err := h.core.Comment(ctx, tx, actor, key, id, text)
+		saved, err := h.edits.Comment(ctx, tx, actor, key, id, text)
 		if err == nil {
 			err = errors.Join(h.queueSlackFiles(ctx, tx, actor, id, saved, files), origin.save(ctx, h.store.WithTx(tx), saved))
 		}
@@ -322,7 +322,7 @@ func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount
 	}
 	if source.Valid() {
 		// The thread is linked only for who may edit the item.
-		can, err := h.core.CanEdit(ctx, tx, actor, id)
+		can, err := h.items.CanEdit(ctx, tx, actor, id)
 		if err == nil && can {
 			err = h.store.WithTx(tx).LinkSlackItemThread(ctx, queries.LinkSlackItemThreadParams{TeamID: account.TeamID, Actor: actor, ItemID: id, ChannelID: source.Channel, ThreadTs: source.Thread,
 				Updates: len(payload.View.State.Values["updates"]["updates"].Selections) > 0})

@@ -4,8 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -35,7 +34,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 	if err := json.Unmarshal([]byte(payload.View.Metadata), &metadata); err != nil || (metadata.Project != "" && metadata.Project != key) {
 		return item, number, ItemFieldError{"project", "Wait for the project fields to load, then try again."}
 	}
-	projects, err := h.core.WritableProjects(ctx, tx, actor, key)
+	projects, err := h.items.WritableProjects(ctx, tx, actor, key)
 	if err != nil {
 		return item, number, err
 	}
@@ -62,11 +61,11 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 	if priority == "" {
 		priority = "none"
 	}
-	if !h.core.ValidPriority(priority) {
+	if !h.items.ValidPriority(priority) {
 		return item, number, ItemFieldError{"priority", "Choose a priority from the list."}
 	}
 	due := payload.Input("due")
-	if !h.core.ValidDay(&due) {
+	if !h.items.ValidDay(&due) {
 		return item, number, ItemFieldError{"due", "Choose a day from the calendar."}
 	}
 	assignee, err := slackItemChoice(payload, "assignee_"+key)
@@ -85,18 +84,18 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 		return item, number, err
 	}
 	title, itemType := payload.Input("title"), payload.Input("type")
-	item, number, err = h.core.AddItem(ctx, tx, actor, chat.NewItem{Key: key, State: state, Title: title, Classification: classificationKey(itemType), Parent: parentID})
+	item, number, err = h.edits.AddItem(ctx, tx, actor, host.NewItem{Key: key, State: state, Title: title, Classification: classificationKey(itemType), Parent: parentID})
 	if err != nil {
 		return item, number, err
 	}
 	if description != "" || priority != "none" || assignee.Valid || due != "" {
-		err = h.core.EditItem(ctx, tx, actor, key, item, chat.ItemEdit{Title: title, Description: &description, Priority: priority, Assignee: assignee, Due: &due})
+		err = h.edits.EditItem(ctx, tx, actor, key, item, host.ItemEdit{Title: title, Description: &description, Priority: priority, Assignee: assignee, Due: &due})
 		if err != nil {
 			return item, number, err
 		}
 	}
 	if module.Valid || cycle.Valid {
-		err = h.core.PlanItem(ctx, tx, actor, key, item, module, cycle)
+		err = h.edits.PlanItem(ctx, tx, actor, key, item, module, cycle)
 		if err != nil {
 			return item, number, err
 		}
@@ -107,7 +106,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 		if err != nil || id == uuid.Nil {
 			return item, number, ItemFieldError{field, "Choose labels from the list."}
 		}
-		err = h.core.AddLabel(ctx, tx, actor, key, item, id)
+		err = h.edits.AddLabel(ctx, tx, actor, key, item, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return item, number, ItemFieldError{field, "One of the selected labels is no longer available."}
 		}
@@ -122,7 +121,7 @@ func (h Hub) slackAssignable(ctx context.Context, tx pgx.Tx, key string, actor u
 	if !assignee.Valid {
 		return nil
 	}
-	err := h.core.Assignable(ctx, tx, actor, key, assignee.Bytes)
+	err := h.people.Assignable(ctx, tx, actor, key, assignee.Bytes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ItemFieldError{"assignee_" + key, "This person is no longer assignable in the project."}
 	}

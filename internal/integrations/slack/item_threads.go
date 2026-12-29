@@ -40,7 +40,7 @@ func (h handlers) ListCommentMessages(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2500*time.Millisecond)
 	defer cancel()
 	links := make([]CommentMessage, 0)
-	activities, err := h.core.ItemActivities(ctx, scope.Actor, scope.Key, scope.Item)
+	activities, err := h.items.ItemActivities(ctx, scope.Actor, scope.Key, scope.Item)
 	if err != nil {
 		h.itemError(c, err)
 		return
@@ -81,7 +81,7 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2500*time.Millisecond)
 	defer cancel()
 	links := make([]ItemThread, 0)
-	access, err := h.core.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
+	access, err := h.items.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && (!access.Read || !access.Active) {
 		c.JSON(http.StatusOK, Page[ItemThread]{Items: links})
 		return
@@ -110,7 +110,7 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 			linkers = append(linkers, thread.LinkedBy.Bytes)
 		}
 	}
-	people, err := h.core.Names(ctx, linkers)
+	people, err := h.people.Names(ctx, linkers)
 	if err != nil {
 		h.itemError(c, err)
 		return

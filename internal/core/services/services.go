@@ -80,7 +80,7 @@ func New(a *app.App) *Core {
 	c.Host = host.NewService(a)
 	c.Host.Files, c.Host.Reminders, c.Host.Undo = c.Files, &c.Reminders, pilotUndo()
 	c.Chat = chat.NewService(a)
-	c.Chat.Pilot, c.Chat.Host = c.Pilot, c.Host
+	c.Chat.Pilot = c.Pilot
 	c.Items.Sync = c.Chat
 	c.Backups.Secrets = c
 	c.Reminders.Send, c.Reminders.Ready, c.Reminders.Reach = c.Notifications.SendNote, c.Notifications.ChannelReady, c.Notifications.Reach

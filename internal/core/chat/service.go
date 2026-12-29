@@ -6,7 +6,6 @@ package chat
 import (
 	"kam/internal/core/app"
 	"kam/internal/core/chat/queries"
-	"kam/internal/core/host"
 	"kam/internal/core/pilot"
 )
 
@@ -14,9 +13,8 @@ type Service struct {
 	*app.App
 	Queries *queries.Queries
 	Pilot   pilot.Service
-	Host    host.Service
 }
 
 func NewService(a *app.App) Service {
-	return Service{App: a, Queries: queries.New(a.DB), Pilot: pilot.NewService(a), Host: host.NewService(a)}
+	return Service{App: a, Queries: queries.New(a.DB), Pilot: pilot.NewService(a)}
 }

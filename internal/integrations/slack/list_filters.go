@@ -103,7 +103,7 @@ func (h Hub) ResolveListFilters(ctx context.Context, input string, actor uuid.UU
 	if len(names) == 0 {
 		return slackListFilters{}, ErrListMissing
 	}
-	options, err := h.core.ListNames(ctx, actor, names)
+	options, err := h.items.ListNames(ctx, actor, names)
 	if err != nil {
 		return slackListFilters{}, err
 	}

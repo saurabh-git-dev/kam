@@ -3,14 +3,13 @@ package slack
 import (
 	"context"
 	"fmt"
-	"strings"
-	"time"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -22,7 +21,7 @@ type slackItemSummary struct {
 	Archived                                                                         bool
 }
 
-func slackContextSummary(key string, number int64, item chat.Item) slackItemSummary {
+func slackContextSummary(key string, number int64, item host.Item) slackItemSummary {
 	return slackItemSummary{Key: fmt.Sprintf("%s-%d", key, number), Title: item.Title, State: item.State, StateGroup: item.StateGroup, StateIcon: item.StateIcon,
 		Priority: item.Priority, Labels: item.Labels, Module: item.Module, Cycle: item.Cycle, Assignee: item.Assignee, Due: item.DueDate, Archived: item.Archived}
 }
@@ -159,7 +158,7 @@ func slackDateInput(placeholder string) support.H {
 
 func (h Hub) SavedView(ctx context.Context, actor uuid.UUID, key string, number int64, id [16]byte, title, message string) support.H {
 	blocks := []support.H{{"type": "section", "text": kit.Plain(message)}}
-	item, err := h.core.Item(ctx, nil, actor, key, number)
+	item, err := h.items.Item(ctx, nil, actor, key, number)
 	if err == nil {
 		// The change is already committed, so a failed read only drops the summary.
 		blocks = append(append(blocks, support.H{"type": "divider"}), slackContextSummary(key, number, item).blocks()...)

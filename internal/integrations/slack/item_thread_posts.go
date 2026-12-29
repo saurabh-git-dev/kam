@@ -25,7 +25,7 @@ func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, sco
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return id, false
 	}
-	access, err := h.core.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
+	access, err := h.items.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
 	if err == nil && !access.Edit {
 		err = pgx.ErrNoRows
 	}
@@ -103,7 +103,7 @@ func (h handlers) UnlinkThread(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	var removed int64
-	access, err := h.core.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
+	access, err := h.items.ItemAccess(ctx, scope.Actor, scope.Key, scope.Item)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil
 	} else if err == nil && access.Edit {
@@ -136,7 +136,7 @@ func (h handlers) ShareComment(c *gin.Context) {
 		return
 	}
 	var shared int64
-	comment, err := h.core.IsComment(ctx, scope.Item, input.CommentID)
+	comment, err := h.items.IsComment(ctx, scope.Item, input.CommentID)
 	if err == nil && comment {
 		shared, err = h.store.ShareSlackComment(ctx, queries.ShareSlackCommentParams{Actor: scope.Actor, ThreadID: thread, ActivityID: input.CommentID})
 	}

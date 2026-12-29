@@ -16,6 +16,7 @@ import (
 	"kam/internal/core"
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
+	hostservice "kam/internal/core/host"
 	"kam/internal/database/migration"
 	slackprovider "kam/internal/integrations/slack"
 	slackkit "kam/internal/libs/slack"
@@ -129,6 +130,7 @@ func TestSlackThreadPosts(t *testing.T) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
 	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	s.Hosts = hostservice.NewService(&s).Hosts()
 	defer allOpen(t, &s)
 	handler := core.Handler(s)
 	send := func(session, method, path, body string, status int, fragment string) {

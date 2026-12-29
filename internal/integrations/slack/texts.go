@@ -6,14 +6,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"regexp"
-	"strings"
-	"unicode/utf8"
-
-	point "kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
+	"regexp"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -67,7 +66,7 @@ func (chat PilotChat) mentionMarks(ctx context.Context, key string, members []st
 	for i, person := range linked {
 		people[i] = person.ID
 	}
-	mentions, err := chat.core.Mentions(ctx, chat.tx, key, people)
+	mentions, err := chat.people.Mentions(ctx, chat.tx, key, people)
 	for _, person := range linked {
 		if mention := mentions[person.ID]; mention != "" {
 			marks[person.SlackUserID] = mention
@@ -86,7 +85,7 @@ func (chat PilotChat) kamText(ctx context.Context, key, text string) (string, er
 }
 
 func (chat PilotChat) linkItems(ctx context.Context, text string) (string, error) {
-	return chat.core.Refer(ctx, chat.tx, chat.actor.ID, text)
+	return chat.items.Refer(ctx, chat.tx, chat.actor.ID, text)
 }
 
 func slackRichInput(id, label, prompt, project string) support.H {
@@ -139,7 +138,7 @@ func (h Hub) writtenText(ctx context.Context, account slackAccount, key, field s
 		return "", err
 	}
 	text, err := chat.richText(ctx, key, *written)
-	if err == nil && utf8.RuneCountInString(text) > point.TextLimit {
+	if err == nil && utf8.RuneCountInString(text) > host.TextLimit {
 		err = errTooLong
 	}
 	return text, err

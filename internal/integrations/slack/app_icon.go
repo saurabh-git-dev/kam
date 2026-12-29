@@ -33,7 +33,7 @@ func (s handlers) AppIcon(c *gin.Context) {
 
 // SetAppIcon gives the installed app the picture of this kam, and forgets an uploaded one.
 func (s handlers) SetAppIcon(c *gin.Context) {
-	icon, err := s.core.AppIcon(c.Request.Context())
+	icon, err := s.brand.AppIcon(c.Request.Context())
 	if err != nil {
 		s.itemError(c, err)
 		return
@@ -52,7 +52,7 @@ func (s handlers) UploadAppIcon(c *gin.Context) {
 		s.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
-	icon, err := s.core.SquareIcon(data)
+	icon, err := s.brand.SquareIcon(data)
 	if err != nil {
 		s.web.Refuse(c, provider.FieldError{Pointer: "#", Detail: "Choose a PNG or JPEG picture whose longer side is at most 4096 pixels."})
 		return
@@ -121,7 +121,7 @@ func (s handlers) installedApp(ctx context.Context) (string, error) {
 func (s handlers) icon(ctx context.Context) ([]byte, error) {
 	own, err := s.store.SlackAppIcon(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return s.core.AppIcon(ctx)
+		return s.brand.AppIcon(ctx)
 	}
 	return own, err
 }

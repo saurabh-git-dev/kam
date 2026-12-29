@@ -3,22 +3,21 @@ package slack
 import (
 	"context"
 	"fmt"
-	"net/url"
-	"strings"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
+	"net/url"
+	"strings"
 
 	"github.com/google/uuid"
 )
 
 const slackDetailsListLimit = 5
 
-func (h Hub) slackDetailsView(ctx context.Context, key string, number int64, actor uuid.UUID, item chat.Item) (support.H, error) {
-	details, err := h.core.Details(ctx, actor, key, item.ID)
+func (h Hub) slackDetailsView(ctx context.Context, key string, number int64, actor uuid.UUID, item host.Item) (support.H, error) {
+	details, err := h.items.Details(ctx, actor, key, item.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +87,7 @@ func appendSlackDetailList(blocks []support.H, label string, rows []support.H, t
 	return blocks
 }
 
-func appendSlackDetailsActivity(blocks []support.H, history []chat.Activity) []support.H {
+func appendSlackDetailsActivity(blocks []support.H, history []host.Activity) []support.H {
 	if len(history) == 0 {
 		return blocks
 	}

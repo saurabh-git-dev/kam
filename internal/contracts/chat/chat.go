@@ -1,14 +1,13 @@
 // Package chat is the extension point of the services where people talk, such as Slack. Its provider is all of the
 // service in kam: the app there, sign-in with it and people's own accounts, and kam's bot there with its commands,
-// cards and replies. What it reads and changes in kam, the rules that read a message and Pilot AI, it
-// asks of core through Core.
+// cards and replies. The rules that read a message and Pilot AI it asks of core through Core; what it reads and
+// changes in kam, through the host services it names (contracts/host).
 package chat
 
 import (
 	"context"
 
 	"kam/internal/contracts/extension"
-	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
 
 	"github.com/google/uuid"
@@ -43,17 +42,10 @@ func Lookup(kind string) (Family, bool) {
 	return Family{}, false
 }
 
-// Core is what a chat provider asks of the core of kam, handed in provider.Plug.Cores: the provider takes it out with
-// provider.CoreOf[chat.Core]. Who a person is in the service, the provider knows from its own store; core is asked
-// about the person of kam.
+// Core is what a chat provider asks of the core of kam for its bot, handed in provider.Plug.Cores: the provider takes
+// it out with provider.CoreOf[chat.Core]. Who a person is in the service, the provider knows from its own store; core
+// is asked about the person of kam.
 type Core interface {
-	host.People
-	host.Items
-	host.Edits
-	host.Files
-	host.Reminders
-	host.Brand
-
 	Bot
 
 	// LeaveOutSecrets is the text without what looks like a password or key, by the rules that read a message.

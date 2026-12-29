@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"kam/internal/contracts/assistant"
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
 
 	"github.com/google/uuid"
@@ -27,7 +27,7 @@ func TestAnswerIsOneMessage(t *testing.T) {
 	if len(kept.Reminders) != 1 || kept.Here.People != nil {
 		t.Fatalf("a reminder changed twice should be kept once, without the names of the question: %+v", kept)
 	}
-	view := answerView{Answer: answer, Kept: kept, Reminders: map[uuid.UUID]chat.Reminder{reminder: {ID: reminder, Title: "Check PCK-2", When: "tomorrow at 10:00 (in 20 h)", Once: true}}}
+	view := answerView{Answer: answer, Kept: kept, Reminders: map[uuid.UUID]host.Reminder{reminder: {ID: reminder, Title: "Check PCK-2", When: "tomorrow at 10:00 (in 20 h)", Once: true}}}
 	_, blocks := h.answerMessage(view, true, time.Now())
 	var kinds []string
 	for _, block := range blocks {
@@ -62,11 +62,11 @@ func TestAnswerIsOneMessage(t *testing.T) {
 func TestAnswerShowsItems(t *testing.T) {
 	h := Hub{plug: &provider.Plug{Origin: "https://kam.test"}}
 	session := uuid.New()
-	card := func(n int64, title string) chat.Card {
-		return chat.Card{ID: uuid.New(), ProjectKey: "PCK", Number: n, Title: title, State: "Todo", Priority: "urgent", CanEdit: true}
+	card := func(n int64, title string) host.Card {
+		return host.Card{ID: uuid.New(), ProjectKey: "PCK", Number: n, Title: title, State: "Todo", Priority: "urgent", CanEdit: true}
 	}
 	view := answerView{Answer: assistant.Answer{Session: session, Number: 3, Text: "7 open items have no owner."},
-		Kept: answerKept{Items: []string{"PCK-10", "PCK-11"}, Total: 7}, Cards: []chat.Card{card(10, "Checkout is slow"), card(11, "Checkout fails")}}
+		Kept: answerKept{Items: []string{"PCK-10", "PCK-11"}, Total: 7}, Cards: []host.Card{card(10, "Checkout is slow"), card(11, "Checkout fails")}}
 	_, blocks := h.answerMessage(view, true, time.Now())
 	raw, _ := json.Marshal(blocks)
 	for _, want := range []string{"PCK-10 · Checkout is slow", "Todo · Urgent", "And 5 more.", "Open the list in kam"} {
@@ -86,7 +86,7 @@ func TestAnswerShowsItems(t *testing.T) {
 	if raw, _ = json.Marshal(blocks); !strings.Contains(string(raw), "7 work items") {
 		t.Errorf("without Pilot's line the count should stand above the rows: %s", raw)
 	}
-	view.Kept, view.Cards = answerKept{Items: []string{"PCK-2"}, Total: 1}, []chat.Card{card(2, "Made by Claude")}
+	view.Kept, view.Cards = answerKept{Items: []string{"PCK-2"}, Total: 1}, []host.Card{card(2, "Made by Claude")}
 	_, blocks = h.answerMessage(view, true, time.Now())
 	if raw, _ = json.Marshal(blocks); !strings.Contains(string(raw), "Comment") || strings.Contains(string(raw), "more.") {
 		t.Errorf("one item should be its card: %s", raw)

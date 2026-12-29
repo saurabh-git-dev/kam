@@ -2,8 +2,7 @@ package slack
 
 import (
 	"context"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
@@ -18,7 +17,7 @@ const (
 	AnywayAction       = "pilot_anyway"
 )
 
-func slackStatusSelect(key string, states []chat.State) support.H {
+func slackStatusSelect(key string, states []host.State) support.H {
 	options := make([]support.H, 0, min(len(states), slackStaticOptionLimit+1))
 	for _, state := range states[:min(len(states), slackStaticOptionLimit+1)] {
 		options = append(options, Option(state.ID.String(), icon.Prefixed(state.Icon, state.Name)))
@@ -38,7 +37,7 @@ func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key strin
 	if err != nil {
 		return err
 	}
-	item, err := h.core.WritableItem(ctx, tx, actor, key, number)
+	item, err := h.items.WritableItem(ctx, tx, actor, key, number)
 	if err != nil {
 		return err
 	}
@@ -46,7 +45,7 @@ func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key strin
 	if err != nil || claimed == 0 {
 		return err
 	}
-	count, err := h.core.MoveItem(ctx, tx, actor, key, item, state, anyway)
+	count, err := h.edits.MoveItem(ctx, tx, actor, key, item, state, anyway)
 	if err != nil {
 		return err
 	}
@@ -62,7 +61,7 @@ func (h Hub) BeginChange(ctx context.Context) (pgx.Tx, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := h.core.MarkChange(ctx, tx); err != nil {
+	if err := h.edits.MarkChange(ctx, tx); err != nil {
 		_ = tx.Rollback(context.WithoutCancel(ctx))
 		return nil, err
 	}

@@ -5,19 +5,18 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"kam/internal/contracts/host"
+	"kam/internal/contracts/provider"
+	"kam/internal/integrations/slack/queries"
+	kit "kam/internal/libs/slack"
+	"kam/internal/platform/product"
+	"kam/internal/platform/support"
 	"log"
 	"mime"
 	"net/http"
 	"net/url"
 	"strings"
 	"unicode"
-
-	"kam/internal/contracts/chat"
-	"kam/internal/contracts/provider"
-	"kam/internal/integrations/slack/queries"
-	kit "kam/internal/libs/slack"
-	"kam/internal/platform/product"
-	"kam/internal/platform/support"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -55,7 +54,7 @@ func (h Hub) FetchFile(ctx context.Context) (bool, error) {
 	if err != nil {
 		return true, err
 	}
-	_, wait := h.core.FileLimits()
+	_, wait := h.files.FileLimits()
 	download, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
 	err = h.saveSlackFile(download, string(token), job)
@@ -78,7 +77,7 @@ func (h Hub) FetchFile(ctx context.Context) (bool, error) {
 	if err != nil {
 		return true, err
 	}
-	key, number, err := h.core.ItemKey(ctx, gone.ItemID)
+	key, number, err := h.items.ItemKey(ctx, gone.ItemID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, nil // The item is gone, and its files with it.
 	}
@@ -121,7 +120,7 @@ func (h Hub) saveSlackFile(ctx context.Context, token string, job queries.LeaseS
 	if name == "" {
 		name = "Slack file"
 	}
-	if limit, _ := h.core.FileLimits(); file.Size > limit {
+	if limit, _ := h.files.FileLimits(); file.Size > limit {
 		return slackFileProblem{"“" + name + "” is larger than 200 MB.", false}
 	}
 	address := file.URL
@@ -148,20 +147,20 @@ func (h Hub) saveSlackFile(ctx context.Context, token string, job queries.LeaseS
 			return slackFileProblem{"“" + name + "” seems to contain a password or key, so I left it out. You can still upload it in " + product.Name + ".", false}
 		}
 	}
-	id, err := h.core.PutFile(ctx, received)
+	id, err := h.files.PutFile(ctx, received)
 	if err != nil {
 		return err
 	}
-	attached, err := h.attach(ctx, job.ID, chat.Attachment{ID: id, Name: name, Size: received.Size, MediaType: received.MediaType, Digest: received.Digest})
+	attached, err := h.attach(ctx, job.ID, host.Attachment{ID: id, Name: name, Size: received.Size, MediaType: received.MediaType, Digest: received.Digest})
 	if err == nil && !attached {
 		// The comment was deleted or access was lost in the meantime.
-		return h.core.DeleteObject(context.WithoutCancel(ctx), id)
+		return h.files.DeleteObject(context.WithoutCancel(ctx), id)
 	}
 	return err
 }
 
 // attach stops the file waiting and adds it to its item, together: without access it is only dropped.
-func (h Hub) attach(ctx context.Context, job int64, file chat.Attachment) (bool, error) {
+func (h Hub) attach(ctx context.Context, job int64, file host.Attachment) (bool, error) {
 	tx, err := h.plug.DB.Begin(ctx)
 	if err != nil {
 		return false, err
@@ -175,7 +174,7 @@ func (h Hub) attach(ctx context.Context, job int64, file chat.Attachment) (bool,
 		return false, err
 	}
 	file.Item, file.Comment, file.By = taken.ItemID, taken.CommentID, taken.Actor
-	attached, err := h.core.Attach(ctx, tx, file)
+	attached, err := h.files.Attach(ctx, tx, file)
 	if err != nil {
 		return false, err
 	}
@@ -189,7 +188,7 @@ func (h Hub) slackFileName(name string) string {
 		}
 		return r
 	}, strings.TrimSpace(strings.ToValidUTF8(name, "")))
-	if name = support.Cut(support.ScrubSecrets(name), 200); !h.core.ValidFileName(name) {
+	if name = support.Cut(support.ScrubSecrets(name), 200); !h.files.ValidFileName(name) {
 		return ""
 	}
 	return name
@@ -200,14 +199,14 @@ func slackFileHost(address *url.URL) bool {
 }
 
 // DownloadFile sends the bot token, so it only ever talks to Slack.
-func (h Hub) DownloadFile(ctx context.Context, token, address, mimeType string) (chat.ReceivedFile, error) {
+func (h Hub) DownloadFile(ctx context.Context, token, address, mimeType string) (host.ReceivedFile, error) {
 	parsed, err := url.Parse(address)
 	if err != nil || !slackFileHost(parsed) {
-		return chat.ReceivedFile{}, errors.New("Slack returned an unexpected file address")
+		return host.ReceivedFile{}, errors.New("Slack returned an unexpected file address")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
 	if err != nil {
-		return chat.ReceivedFile{}, errors.New("Slack returned an unexpected file address")
+		return host.ReceivedFile{}, errors.New("Slack returned an unexpected file address")
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	client := http.Client{Transport: kit.Client.Transport, CheckRedirect: func(next *http.Request, via []*http.Request) error {
@@ -218,19 +217,19 @@ func (h Hub) DownloadFile(ctx context.Context, token, address, mimeType string) 
 	}}
 	response, err := client.Do(req)
 	if err != nil {
-		return chat.ReceivedFile{}, err
+		return host.ReceivedFile{}, err
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return chat.ReceivedFile{}, fmt.Errorf("Slack file download returned %d", response.StatusCode)
+		return host.ReceivedFile{}, fmt.Errorf("Slack file download returned %d", response.StatusCode)
 	}
 	// Without permission Slack answers with its sign-in page instead of an error.
 	kind, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	if kind == "text/html" && mimeType != "text/html" {
-		return chat.ReceivedFile{}, errors.New("Slack returned a page instead of a file")
+		return host.ReceivedFile{}, errors.New("Slack returned a page instead of a file")
 	}
-	limit, _ := h.core.FileLimits()
-	return h.core.ReceiveFile(http.MaxBytesReader(nil, response.Body, limit))
+	limit, _ := h.files.FileLimits()
+	return h.files.ReceiveFile(http.MaxBytesReader(nil, response.Body, limit))
 }
 
 // holdsSecret reads the text in overlapping parts, so a secret across two parts is still found.

@@ -3,11 +3,10 @@ package slack
 import (
 	"context"
 	"encoding/json"
-	"strings"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -31,7 +30,7 @@ func slackPriorityOptions() []support.H {
 	return []support.H{NamedOption("none", "None"), NamedOption("low", "Low"), NamedOption("medium", "Medium"), NamedOption("high", "High"), NamedOption("urgent", "Urgent")}
 }
 
-func ProjectOption(project chat.Project) support.H {
+func ProjectOption(project host.Project) support.H {
 	return NamedOption(project.Key, project.Key+" · "+project.Name)
 }
 
@@ -87,7 +86,7 @@ func fillSlackForm(blocks []support.H, values map[string]string) {
 }
 
 func (h Hub) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMetadata, initialTitle string) (support.H, error) {
-	projects, err := h.core.WritableProjects(ctx, nil, actor, "")
+	projects, err := h.items.WritableProjects(ctx, nil, actor, "")
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +96,7 @@ func (h Hub) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMet
 	if metadata.Project == "" && len(projects) == 1 {
 		metadata.Project = projects[0].Key
 	}
-	var selected chat.Project
+	var selected host.Project
 	projectOptions := make([]support.H, 0, min(len(projects), slackStaticOptionLimit+1))
 	for _, project := range projects {
 		if len(projectOptions) <= slackStaticOptionLimit {
@@ -123,7 +122,7 @@ func (h Hub) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMet
 	priority["element"].(support.H)["initial_option"] = priorities[0]
 	blocks := []support.H{projectInput, slackTextInput("title", "Title", support.Cut(initialTitle, 250), 250, false), description, priority, slackDateInput("Choose a day")}
 	if selected.Key != "" {
-		choices, err := h.core.Choices(ctx, nil, actor, selected.Key, "", "", slackStaticOptionLimit+1)
+		choices, err := h.items.Choices(ctx, nil, actor, selected.Key, "", "", slackStaticOptionLimit+1)
 		if err != nil {
 			return nil, err
 		}

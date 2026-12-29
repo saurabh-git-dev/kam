@@ -3,13 +3,12 @@ package slack
 import (
 	"context"
 	"fmt"
-	"strings"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
+	"strings"
 )
 
 func (h Hub) Lookup(ctx context.Context, team, member, search string) (string, []support.H, error) {
@@ -21,13 +20,13 @@ func (h Hub) Lookup(ctx context.Context, team, member, search string) (string, [
 		return "No matching work items available. Check your Slack account link in " + product.Name + " if you haven't linked it yet.", nil, nil
 	}
 	blocks := make([]support.H, 0, len(items)*6)
-	var states []chat.State
+	var states []host.State
 	if len(items) == 1 && items[0].CanEdit && strings.HasPrefix(h.interactionURL(), "https://") {
 		actor, err := h.actor(ctx, nil, team, member)
 		if err != nil {
 			return "", nil, err
 		}
-		states, err = h.core.BoardStates(ctx, nil, actor, items[0].ProjectKey)
+		states, err = h.items.BoardStates(ctx, nil, actor, items[0].ProjectKey)
 		if err != nil {
 			return "", nil, err
 		}
@@ -48,7 +47,7 @@ func (h Hub) Lookup(ctx context.Context, team, member, search string) (string, [
 	return product.Name + " work item results", blocks, nil
 }
 
-func (h Hub) slackWorkItemCard(item chat.Card, refresh bool, states []chat.State) []support.H {
+func (h Hub) slackWorkItemCard(item host.Card, refresh bool, states []host.State) []support.H {
 	key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 	blocks := slackItemSummary{Key: key, Title: item.Title, State: item.State, StateGroup: item.StateGroup, StateIcon: item.StateIcon,
 		Priority: item.Priority, Labels: item.Labels, Module: item.Module, Cycle: item.Cycle, Assignee: item.Assignee, Due: item.DueDate, Archived: item.Archived}.blocks()

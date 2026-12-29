@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 
 	"kam/internal/contracts/assistant"
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -27,7 +27,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	case text == "":
 		slackEphemeral(c, "Write your question for Pilot AI after `"+command+" ask`, such as `"+command+" ask what is blocked this week?`")
 		return
-	case utf8.RuneCountInString(text) > chat.TextLimit || strings.ContainsRune(text, 0):
+	case utf8.RuneCountInString(text) > host.TextLimit || strings.ContainsRune(text, 0):
 		slackEphemeral(c, "This question is too long.")
 		return
 	case back == nil:

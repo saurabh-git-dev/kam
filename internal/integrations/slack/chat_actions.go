@@ -5,16 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
-	"strings"
-	"time"
-	"unicode/utf8"
-
-	point "kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -173,19 +172,19 @@ func (chat PilotChat) lock(ctx context.Context, selection string) (string, uuid.
 	if key == "" {
 		return "", uuid.Nil, pgx.ErrNoRows
 	}
-	id, err := chat.core.WritableItem(ctx, chat.tx, chat.actor.ID, key, number)
+	id, err := chat.items.WritableItem(ctx, chat.tx, chat.actor.ID, key, number)
 	return key, id, err
 }
 
-func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change pilotChange) ([]point.OwnChange, error) {
+func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change pilotChange) ([]host.OwnChange, error) {
 	actor := chat.actor
 	if change.Status != "" {
 		state, err := uuid.Parse(change.Status)
 		if err != nil {
 			return nil, pgx.ErrNoRows
 		}
-		count, err := chat.core.MoveItem(ctx, chat.tx, actor.ID, key, id, state, false)
-		if blocked, ok := errors.AsType[*point.BlockedWork](err); ok {
+		count, err := chat.edits.MoveItem(ctx, chat.tx, actor.ID, key, id, state, false)
+		if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
 			return nil, ItemFieldError{"status", blocked.Error()}
 		}
 		if err != nil {
@@ -200,7 +199,7 @@ func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change
 		if keyName == "" {
 			return nil, pgx.ErrNoRows
 		}
-		labels, err := chat.core.Labels(ctx, chat.tx, actor.ID, key)
+		labels, err := chat.items.Labels(ctx, chat.tx, actor.ID, key)
 		if err != nil {
 			return nil, err
 		}
@@ -214,12 +213,12 @@ func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change
 		if labelID == uuid.Nil {
 			return nil, ItemFieldError{"labels", "That label is unavailable in this project."}
 		}
-		if err = chat.core.AddLabel(ctx, chat.tx, actor.ID, key, id, labelID); err != nil {
+		if err = chat.edits.AddLabel(ctx, chat.tx, actor.ID, key, id, labelID); err != nil {
 			return nil, err
 		}
 	}
 	if change.Priority != "" || change.Assignee != "" || change.Due != "" {
-		if change.Priority != "" && !chat.core.ValidPriority(change.Priority) {
+		if change.Priority != "" && !chat.items.ValidPriority(change.Priority) {
 			return nil, pgx.ErrNoRows
 		}
 		var due *string
@@ -228,7 +227,7 @@ func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change
 		} else if change.Due != "" {
 			due = &change.Due
 		}
-		if !chat.core.ValidDay(due) {
+		if !chat.items.ValidDay(due) {
 			return nil, pgx.ErrNoRows
 		}
 		var assignee pgtype.UUID
@@ -242,8 +241,8 @@ func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change
 				return nil, err
 			}
 		}
-		count, err := chat.core.BulkEdit(ctx, chat.tx, actor.ID, key, id, change.Priority, change.Assignee != "", assignee, due)
-		if chat.core.WrongDates(err) {
+		count, err := chat.edits.BulkEdit(ctx, chat.tx, actor.ID, key, id, change.Priority, change.Assignee != "", assignee, due)
+		if chat.items.WrongDates(err) {
 			return nil, ItemFieldError{"due", "The due date can't be before the start date."}
 		}
 		if err != nil {
@@ -256,8 +255,8 @@ func (chat PilotChat) save(ctx context.Context, key string, id uuid.UUID, change
 	return chat.recorded(ctx, key, id, []int64{})
 }
 
-func (chat PilotChat) recorded(ctx context.Context, key string, id uuid.UUID, activity []int64) ([]point.OwnChange, error) {
-	return chat.core.OwnChanges(ctx, chat.tx, chat.actor.ID, key, id, activity)
+func (chat PilotChat) recorded(ctx context.Context, key string, id uuid.UUID, activity []int64) ([]host.OwnChange, error) {
+	return chat.edits.OwnChanges(ctx, chat.tx, chat.actor.ID, key, id, activity)
 }
 
 // refused turns an expected failure into a reply. Anything else is a real error and rolls everything back.
@@ -297,7 +296,7 @@ func (chat PilotChat) applyChange(ctx context.Context, selection string, change 
 }
 
 // pilotLines shows each change as "Status: In Progress → Done", reversed for an undo.
-func pilotLines(changes []point.OwnChange, reversed bool) ([]string, []int64) {
+func pilotLines(changes []host.OwnChange, reversed bool) ([]string, []int64) {
 	var lines []string
 	var ids []int64
 	names := map[string]string{"state": "Status", "priority": "Priority", "label": "Label", "assignee": "Assignee", "due date": "Due date"}
@@ -336,7 +335,7 @@ func (chat PilotChat) applyComment(ctx context.Context, choice PilotChoice) (pil
 	if err != nil {
 		return pilotReply{}, err
 	}
-	comment, err := chat.core.Comment(ctx, chat.tx, chat.actor.ID, key, id, body)
+	comment, err := chat.edits.Comment(ctx, chat.tx, chat.actor.ID, key, id, body)
 	if err != nil {
 		return refused(err)
 	}
@@ -411,11 +410,11 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	if tooLateToUndo(changes[0].At) {
 		return chat.savedReply(ctx, choice.Item, undoTooLate, "", nil)
 	}
-	if slices.ContainsFunc(changes, func(saved point.OwnChange) bool { return saved.ChangedSince || !saved.IsCurrent }) {
+	if slices.ContainsFunc(changes, func(saved host.OwnChange) bool { return saved.ChangedSince || !saved.IsCurrent }) {
 		return chat.savedReply(ctx, choice.Item, choice.Item+" has changed since then, so this can no longer be undone.", "", nil)
 	}
 	if changes[0].Field == "comment" {
-		if err := chat.core.DeleteOwnComment(ctx, chat.tx, chat.actor.ID, key, id, changes[0].ID); err != nil {
+		if err := chat.edits.DeleteOwnComment(ctx, chat.tx, chat.actor.ID, key, id, changes[0].ID); err != nil {
 			return pilotReply{}, err
 		}
 		return chat.savedReply(ctx, choice.Item, "Removed your comment from "+choice.Item+".", "", nil)
@@ -442,13 +441,13 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 	// Undo only the memberships changed by this command. Other assignees stay intact.
 	for _, saved := range changes {
 		if saved.Field == "label" {
-			labels, err := saving.core.Labels(ctx, saving.tx, chat.actor.ID, key)
+			labels, err := saving.items.Labels(ctx, saving.tx, chat.actor.ID, key)
 			if err != nil {
 				return pilotReply{}, err
 			}
 			for _, l := range labels {
 				if l.Name == saved.NewValue {
-					err = saving.core.RemoveLabel(ctx, saving.tx, chat.actor.ID, key, id, l.ID)
+					err = saving.edits.RemoveLabel(ctx, saving.tx, chat.actor.ID, key, id, l.ID)
 					if err != nil {
 						return refused(err)
 					}
@@ -471,7 +470,7 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 			if err != nil {
 				return pilotReply{}, err
 			}
-			err = saving.core.SetAssignee(ctx, saving.tx, chat.actor.ID, key, id, person, entry.selected)
+			err = saving.edits.SetAssignee(ctx, saving.tx, chat.actor.ID, key, id, person, entry.selected)
 			if err != nil {
 				return refused(err)
 			}
@@ -487,7 +486,7 @@ func (chat PilotChat) undo(ctx context.Context, choice PilotChoice) (pilotReply,
 			reverted = append(reverted, row.ID)
 		}
 	}
-	if err := saving.core.CancelUndone(ctx, saving.tx, choice.Activity, reverted); err != nil {
+	if err := saving.edits.CancelUndone(ctx, saving.tx, choice.Activity, reverted); err != nil {
 		return pilotReply{}, err
 	}
 	if err := saving.q().CancelUndoneThreadPosts(ctx, queries.CancelUndoneThreadPostsParams{Undone: choice.Activity, Reverted: reverted}); err != nil {
@@ -508,10 +507,10 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 	if choice.Priority == "" {
 		choice.Priority = "none"
 	}
-	if !chat.core.ValidProjectKey(choice.Project) || utf8.RuneCountInString(choice.Text) > 250 || utf8.RuneCountInString(choice.Details) > 3000 || slackTypeLabels[choice.Type] == "" || !chat.core.ValidPriority(choice.Priority) || !chat.core.ValidDay(&choice.Due) {
+	if !chat.items.ValidProjectKey(choice.Project) || utf8.RuneCountInString(choice.Text) > 250 || utf8.RuneCountInString(choice.Details) > 3000 || slackTypeLabels[choice.Type] == "" || !chat.items.ValidPriority(choice.Priority) || !chat.items.ValidDay(&choice.Due) {
 		return refused(pgx.ErrNoRows)
 	}
-	projects, err := chat.core.WritableProjects(ctx, chat.tx, actor.ID, choice.Project)
+	projects, err := chat.items.WritableProjects(ctx, chat.tx, actor.ID, choice.Project)
 	if err != nil {
 		return pilotReply{}, err
 	}
@@ -531,7 +530,7 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 		return pilotReply{}, err
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
-	item, number, err := saving.core.AddItem(ctx, saving.tx, actor.ID, point.NewItem{Key: choice.Project, State: state.ID, Title: choice.Text, Classification: classificationKey(choice.Type)})
+	item, number, err := saving.edits.AddItem(ctx, saving.tx, actor.ID, host.NewItem{Key: choice.Project, State: state.ID, Title: choice.Text, Classification: classificationKey(choice.Type)})
 	if err != nil {
 		return pilotReply{}, err
 	}
@@ -540,8 +539,8 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 		if err != nil {
 			return pilotReply{}, err
 		}
-		if err := saving.core.EditItem(ctx, saving.tx, actor.ID, choice.Project, item,
-			point.ItemEdit{Title: choice.Text, Description: &description, Priority: choice.Priority, Due: &choice.Due}); err != nil {
+		if err := saving.edits.EditItem(ctx, saving.tx, actor.ID, choice.Project, item,
+			host.ItemEdit{Title: choice.Text, Description: &description, Priority: choice.Priority, Due: &choice.Due}); err != nil {
 			return pilotReply{}, err
 		}
 	}
@@ -550,7 +549,7 @@ func (chat PilotChat) create(ctx context.Context, choice PilotChoice) (pilotRepl
 		if err != nil {
 			return refused(pgx.ErrNoRows)
 		}
-		if err := saving.core.AddLabel(ctx, saving.tx, actor.ID, choice.Project, item, id); err != nil {
+		if err := saving.edits.AddLabel(ctx, saving.tx, actor.ID, choice.Project, item, id); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return pilotReply{Text: "One of those labels is no longer available. Nothing was created."}, nil
 			}
@@ -612,7 +611,7 @@ func (chat PilotChat) deleteCreated(ctx context.Context, selection string) (pilo
 	if err == nil && tooLateToUndo(item.CreatedAt) {
 		return chat.savedReply(ctx, selection, undoTooLate, "", nil)
 	}
-	deleted, err := chat.core.DeleteUntouched(ctx, chat.tx, chat.actor.ID, key, number)
+	deleted, err := chat.edits.DeleteUntouched(ctx, chat.tx, chat.actor.ID, key, number)
 	if err != nil {
 		return pilotReply{}, err
 	}
@@ -635,7 +634,7 @@ func (chat PilotChat) linkThread(ctx context.Context, item uuid.UUID, choice Pil
 		return nil
 	}
 	// The thread is linked only for who may edit the item.
-	if can, err := chat.core.CanEdit(ctx, chat.tx, chat.actor.ID, item); err != nil || !can {
+	if can, err := chat.items.CanEdit(ctx, chat.tx, chat.actor.ID, item); err != nil || !can {
 		return err
 	}
 	return chat.q().LinkSlackItemThread(ctx, queries.LinkSlackItemThreadParams{TeamID: chat.Account.TeamID, Actor: chat.actor.ID, ItemID: item, ChannelID: source.Channel, ThreadTs: source.Thread})
@@ -692,7 +691,7 @@ func (chat PilotChat) moveToDone(ctx context.Context, selection string) (pilotRe
 	if key == "" {
 		return refused(pgx.ErrNoRows)
 	}
-	states, err := chat.core.BoardStates(ctx, chat.tx, chat.actor.ID, key)
+	states, err := chat.items.BoardStates(ctx, chat.tx, chat.actor.ID, key)
 	if err != nil {
 		return refused(err)
 	}
@@ -743,7 +742,7 @@ func (h Hub) OpenPilotForm(ctx context.Context, settings queries.GetSlackCommand
 		if err != nil {
 			return err
 		}
-		labels, err := h.core.Labels(ctx, nil, actor, choice.Project)
+		labels, err := h.items.Labels(ctx, nil, actor, choice.Project)
 		if err != nil {
 			return err
 		}

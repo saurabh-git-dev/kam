@@ -4,13 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"math"
-	"strings"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
+	"math"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -30,7 +29,7 @@ func (h Hub) ListPage(ctx context.Context, actor uuid.UUID, page ListPage) (stri
 			hints = append(hints, name)
 		}
 	}
-	items, err := h.core.ListItems(ctx, actor, chat.ListQuery{
+	items, err := h.items.ListItems(ctx, actor, host.ListQuery{
 		Status: strings.ToLower(filters.Status),
 		Module: strings.ToLower(filters.Module), Cycle: strings.ToLower(filters.Cycle), Hints: hints, Offset: page.Offset,
 	})

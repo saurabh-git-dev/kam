@@ -200,7 +200,7 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		key, numberText, _ = strings.Cut(strings.ToUpper(selection), "-")
 		number, _ = strconv.ParseInt(numberText, 10, 64)
 	}
-	if !h.core.ValidProjectKey(key) || (action != "pilot_create" && number < 1) {
+	if !h.items.ValidProjectKey(key) || (action != "pilot_create" && number < 1) {
 		slackFormError(c, field, "Enter a valid "+product.Name+" project or work item key.")
 		return
 	}

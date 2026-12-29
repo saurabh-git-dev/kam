@@ -22,6 +22,7 @@ import (
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
+	hostservice "kam/internal/core/host"
 	itemsservice "kam/internal/core/items"
 	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/channels/web"
@@ -132,6 +133,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Cores = map[string]func(string) any{chatpoint.Families.Name: chatservice.NewService(&s).Core}
+	s.Hosts = hostservice.NewService(&s).Hosts()
 	defer allOpen(t, &s)
 	run := func(want int) []string {
 		t.Helper()

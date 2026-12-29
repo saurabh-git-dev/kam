@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"kam/internal/contracts/assistant"
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	"kam/internal/contracts/provider"
 	kit "kam/internal/libs/slack"
@@ -207,10 +207,10 @@ func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, h
 }
 
 // reminders are the reminders an answer made, as they are now. One that can't be read is left out of the message.
-func (h Hub) reminders(ctx context.Context, person uuid.UUID, kept answerKept) map[uuid.UUID]chat.Reminder {
-	shown := map[uuid.UUID]chat.Reminder{}
+func (h Hub) reminders(ctx context.Context, person uuid.UUID, kept answerKept) map[uuid.UUID]host.Reminder {
+	shown := map[uuid.UUID]host.Reminder{}
 	for _, one := range kept.Reminders {
-		r, err := h.core.Reminder(ctx, person, one.ID)
+		r, err := h.remind.Reminder(ctx, person, one.ID)
 		if err != nil {
 			log.Printf("A reminder of Pilot's answer could not be read for Slack: %v", err)
 			continue

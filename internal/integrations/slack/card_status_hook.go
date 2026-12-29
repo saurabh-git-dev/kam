@@ -3,13 +3,12 @@ package slack
 import (
 	"context"
 	"errors"
-	"net/http"
-	"strings"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
+	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -32,7 +31,7 @@ func (h handlers) suggestSlackCardStatuses(c *gin.Context, ctx context.Context, 
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	item, err := h.core.Item(ctx, nil, actor, key, number)
+	item, err := h.items.Item(ctx, nil, actor, key, number)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && !item.CanEdit {
 		c.JSON(http.StatusOK, support.H{"options": options})
 		return
@@ -41,7 +40,7 @@ func (h handlers) suggestSlackCardStatuses(c *gin.Context, ctx context.Context, 
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	choices, err := h.core.Choices(ctx, nil, actor, key, "status", support.Cut(strings.TrimSpace(payload.Value), 250), 30)
+	choices, err := h.items.Choices(ctx, nil, actor, key, "status", support.Cut(strings.TrimSpace(payload.Value), 250), 30)
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
@@ -74,7 +73,7 @@ func (h handlers) changeSlackCardStatus(c *gin.Context, ctx context.Context, set
 		return
 	}
 	err = h.SaveCardStatus(ctx, account, key, number, state, action.Timestamp, anyway)
-	if blocked, ok := errors.AsType[*chat.BlockedWork](err); ok {
+	if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
 		h.warnSlackBlocked(c, ctx, settings, account, payload, selection, state, blocked)
 		return
 	}
@@ -90,7 +89,7 @@ func (h handlers) changeSlackCardStatus(c *gin.Context, ctx context.Context, set
 }
 
 // warnSlackBlocked shows what is still open. Where the project only warns, it can be completed anyway.
-func (h handlers) warnSlackBlocked(c *gin.Context, ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, payload InteractionPayload, selection string, state uuid.UUID, blocked *chat.BlockedWork) {
+func (h handlers) warnSlackBlocked(c *gin.Context, ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, payload InteractionPayload, selection string, state uuid.UUID, blocked *host.BlockedWork) {
 	lines := []support.H{}
 	for _, one := range blocked.Blockers[:min(10, len(blocked.Blockers))] {
 		lines = append(lines, kit.CardText("\n• "+one.Key+" "+support.Cut(one.Title, 150)))

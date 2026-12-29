@@ -3,7 +3,8 @@
 // queues: notifications, changes to tracked threads, and the files people keep from Slack. It answers what Slack sends:
 // its slash command, mentions of the bot and direct messages to it, and the buttons, menus and forms of its cards and replies. It
 // shows the web app an item's tracked threads and the Slack messages of its comments. The rules that read a message,
-// Pilot AI (kam's AI, which the bot asks for what its rules cannot read) and the work items themselves are core's, which it reaches through chat.Core.
+// Pilot AI (kam's AI, which the bot asks for what its rules cannot read) and the work items themselves are core's, which it reaches through chat.Core
+// and the host services it names in About.
 package slack
 
 import (

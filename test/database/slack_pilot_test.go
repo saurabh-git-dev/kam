@@ -27,6 +27,7 @@ import (
 	"kam/internal/core/app"
 	chatservice "kam/internal/core/chat"
 	fileservice "kam/internal/core/files"
+	hostservice "kam/internal/core/host"
 	"kam/internal/core/reminders"
 	"kam/internal/core/services"
 	"kam/internal/database/migration"
@@ -186,6 +187,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	})}
 	bucket, stored := newTestStorage(t)
 	s := app.App{Attachments: bucket, DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	s.Hosts = hostservice.NewService(&s).Hosts()
 	defer allOpen(t, &s)
 	var modelCalls int
 	modelFails, remindHere, offered, silent := false, "", "", false

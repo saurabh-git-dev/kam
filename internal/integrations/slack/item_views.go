@@ -4,13 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strconv"
-	"strings"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -18,7 +17,7 @@ import (
 func (h Hub) ParseWorkKey(value string) (string, int64) {
 	key, number, _ := strings.Cut(strings.ToUpper(strings.TrimSpace(value)), "-")
 	parsed, err := strconv.ParseInt(number, 10, 64)
-	if err != nil || !h.core.ValidProjectKey(key) || parsed < 1 {
+	if err != nil || !h.items.ValidProjectKey(key) || parsed < 1 {
 		return "", 0
 	}
 	return key, parsed
@@ -41,7 +40,7 @@ func (h Hub) ExistingItemView(ctx context.Context, account slackAccount, actor u
 		return support.H{"type": "modal", "title": kit.Plain("Edit work item"), "callback_id": "pilot_choose_update",
 			"submit": kit.Plain("Continue"), "close": kit.Plain("Cancel"), "blocks": []support.H{picker}}, nil
 	}
-	item, err := h.core.Item(ctx, nil, actor, key, number)
+	item, err := h.items.Item(ctx, nil, actor, key, number)
 	if err != nil {
 		return nil, errors.Join(ErrItemNotAvailable, err)
 	}
@@ -64,8 +63,8 @@ type UpdateMetadata struct {
 	Shown       string `json:"shown,omitempty"`
 }
 
-func (h Hub) slackUpdateView(ctx context.Context, account slackAccount, key string, number int64, actor uuid.UUID, item chat.Item, card cardPlace) (support.H, error) {
-	choices, err := h.core.Choices(ctx, nil, actor, key, "", "", slackStaticOptionLimit+1)
+func (h Hub) slackUpdateView(ctx context.Context, account slackAccount, key string, number int64, actor uuid.UUID, item host.Item, card cardPlace) (support.H, error) {
+	choices, err := h.items.Choices(ctx, nil, actor, key, "", "", slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err
 	}

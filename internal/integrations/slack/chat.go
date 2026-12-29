@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	point "kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
@@ -39,7 +40,7 @@ type PilotChat struct {
 	tx      pgx.Tx
 	Token   string
 	Account slackAccount
-	actor   point.Sender
+	actor   host.Sender
 	Source  ThreadSource // Empty in a direct message, where there is no thread to link.
 	Bot     string       // The bot's own Slack member ID.
 	Until   string       // When the message being answered was sent.
@@ -111,7 +112,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 	}
 	var known point.Known
 	var missing []string
-	projects, err := chat.core.WritableProjects(ctx, chat.tx, chat.actor.ID, "")
+	projects, err := chat.items.WritableProjects(ctx, chat.tx, chat.actor.ID, "")
 	if err != nil {
 		return pilotReply{}, err
 	}
@@ -119,7 +120,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 		known.Projects = append(known.Projects, project.Key)
 	}
 	message = chat.core.TidyKeys(message, known.Projects)
-	items := map[string]point.Item{}
+	items := map[string]host.Item{}
 	for i, key := range chat.core.Keys(message) {
 		if i == 5 {
 			known.Unknown = true
@@ -227,7 +228,7 @@ func (chat PilotChat) answerNamed(ctx context.Context, message string) (pilotRep
 
 // nameNumber turns "234" or "#234" into the key of the most recently changed item with that number in the projects
 // the sender can read. It gives back the others, which the answer lists after the best match.
-func (chat PilotChat) nameNumber(ctx context.Context, message string) (string, []point.Found, error) {
+func (chat PilotChat) nameNumber(ctx context.Context, message string) (string, []host.Found, error) {
 	number, at := chat.core.BareNumber(message)
 	if number == "" || len(chat.core.Keys(message)) > 0 {
 		return message, nil, nil
@@ -236,14 +237,14 @@ func (chat PilotChat) nameNumber(ctx context.Context, message string) (string, [
 	if err != nil {
 		return message, nil, nil
 	}
-	items, err := chat.core.ItemsByNumber(ctx, chat.tx, chat.actor.ID, n)
+	items, err := chat.items.ItemsByNumber(ctx, chat.tx, chat.actor.ID, n)
 	if err != nil || len(items) == 0 {
 		return message, nil, err
 	}
 	return chat.core.NameNumber(message, at, fmt.Sprintf("%s-%d", items[0].ProjectKey, items[0].Number)), items[1:], nil
 }
 
-func (chat PilotChat) alsoNumbered(reply pilotReply, others []point.Found) pilotReply {
+func (chat PilotChat) alsoNumbered(reply pilotReply, others []host.Found) pilotReply {
 	if len(others) == 0 {
 		return reply
 	}
@@ -255,20 +256,20 @@ func (chat PilotChat) alsoNumbered(reply pilotReply, others []point.Found) pilot
 	return reply
 }
 
-func (chat PilotChat) item(ctx context.Context, selection string) (point.Item, error) {
+func (chat PilotChat) item(ctx context.Context, selection string) (host.Item, error) {
 	key, number := chat.ParseWorkKey(selection)
 	if key == "" {
-		return point.Item{}, pgx.ErrNoRows
+		return host.Item{}, pgx.ErrNoRows
 	}
-	return chat.core.Item(ctx, chat.tx, chat.actor.ID, key, number)
+	return chat.items.Item(ctx, chat.tx, chat.actor.ID, key, number)
 }
 
-func (chat PilotChat) threadItems(ctx context.Context) ([]point.Found, error) {
+func (chat PilotChat) threadItems(ctx context.Context) ([]host.Found, error) {
 	ids, err := chat.q().SlackThreadItems(ctx, queries.SlackThreadItemsParams{TeamID: chat.Account.TeamID, ChannelID: chat.Source.Channel, ThreadTs: chat.Source.Thread})
 	if err != nil || len(ids) == 0 {
 		return nil, err
 	}
-	return chat.core.ReadableItems(ctx, chat.tx, chat.actor.ID, ids)
+	return chat.items.ReadableItems(ctx, chat.tx, chat.actor.ID, ids)
 }
 
 func (chat PilotChat) replaceItemLinks(ctx context.Context, message string) (string, error) {
@@ -278,7 +279,7 @@ func (chat PilotChat) replaceItemLinks(ctx context.Context, message string) (str
 		if err != nil || i == 5 {
 			break
 		}
-		number, err := chat.core.ItemNumber(ctx, chat.tx, chat.actor.ID, match[1], id)
+		number, err := chat.items.ItemNumber(ctx, chat.tx, chat.actor.ID, match[1], id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}
@@ -292,14 +293,14 @@ func (chat PilotChat) replaceItemLinks(ctx context.Context, message string) (str
 
 func (chat PilotChat) addChoices(ctx context.Context, known *point.Known, selection string) error {
 	key, _ := chat.ParseWorkKey(selection)
-	states, err := chat.core.BoardStates(ctx, chat.tx, chat.actor.ID, key)
+	states, err := chat.items.BoardStates(ctx, chat.tx, chat.actor.ID, key)
 	if err != nil {
 		return err
 	}
 	for _, state := range states {
 		known.Statuses = append(known.Statuses, point.Status{ID: state.ID.String(), Name: state.Name, Group: state.Group, Aliases: state.Aliases})
 	}
-	people, err := chat.core.Choices(ctx, chat.tx, chat.actor.ID, key, "assignee", "", 500)
+	people, err := chat.items.Choices(ctx, chat.tx, chat.actor.ID, key, "assignee", "", 500)
 	if err != nil {
 		return err
 	}
@@ -336,7 +337,7 @@ func (chat PilotChat) linkedPeople(ctx context.Context, members []string) ([]lin
 	for i, account := range accounts {
 		ids[i] = account.PersonID
 	}
-	active, err := chat.core.ActivePeople(ctx, chat.tx, ids)
+	active, err := chat.people.ActivePeople(ctx, chat.tx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -410,7 +411,7 @@ func (chat PilotChat) peopleNames(ctx context.Context, members []string, lookups
 	return names, nil
 }
 
-func (chat PilotChat) change(ctx context.Context, intent point.Intent, statuses []point.Status, key string, item point.Item) (pilotReply, error) {
+func (chat PilotChat) change(ctx context.Context, intent point.Intent, statuses []point.Status, key string, item host.Item) (pilotReply, error) {
 	change := pilotChange{Status: intent.Changes.Status, Priority: intent.Changes.Priority, Type: intent.Changes.Type, Assignee: intent.Changes.Assignee, Due: intent.Changes.Due}
 	if change.Assignee == "me" {
 		change.Assignee = chat.actor.ID.String()
@@ -465,7 +466,7 @@ func (chat PilotChat) change(ctx context.Context, intent point.Intent, statuses 
 	return chat.itemReply(question, key, item, buttons...), nil
 }
 
-func (chat PilotChat) comment(ctx context.Context, intent point.Intent, key string, item point.Item) (pilotReply, error) {
+func (chat PilotChat) comment(ctx context.Context, intent point.Intent, key string, item host.Item) (pilotReply, error) {
 	if utf8.RuneCountInString(intent.Text) > 2000 {
 		return chat.itemReply("That is too long for one comment. Use up to 2,000 characters.", key, item, Button("pilot_comment", key, "Comment")), nil
 	}
@@ -495,14 +496,14 @@ func (chat PilotChat) openConversation(ctx context.Context) bool {
 	return err == nil && info.Channel.ID == chat.Source.Channel && info.Channel.IsChannel && !info.Channel.IsPrivate
 }
 
-func (chat PilotChat) offerLink(key string, item point.Item) pilotReply {
+func (chat PilotChat) offerLink(key string, item host.Item) pilotReply {
 	if !chat.Source.Valid() {
 		return chat.itemReply("Only threads in a channel can be linked. Mention me in the thread you want to link.", key, item, Button("pilot_details", key, "Details"))
 	}
 	return chat.itemReply("Link this thread to "+key+"?", key, item, pilotPrimary("link", "Link thread", PilotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
 }
 
-func (chat PilotChat) offerCreate(ctx context.Context, intent point.Intent, projects []point.Project) (pilotReply, error) {
+func (chat PilotChat) offerCreate(ctx context.Context, intent point.Intent, projects []host.Project) (pilotReply, error) {
 	if len(projects) == 0 {
 		return pilotReply{Text: ErrNoWritableProject.Error()}, nil
 	}
@@ -679,7 +680,7 @@ func (chat PilotChat) fillNamed(ctx context.Context, choice *PilotChoice, named 
 	key := choice.Project
 	choices := point.Choices{Project: key, Me: chat.actor.ID.String(), Members: map[string]point.Person{}}
 	if named.Status != "" {
-		states, err := chat.core.BoardStates(ctx, chat.tx, chat.actor.ID, key)
+		states, err := chat.items.BoardStates(ctx, chat.tx, chat.actor.ID, key)
 		if err != nil {
 			return nil, err
 		}
@@ -689,7 +690,7 @@ func (chat PilotChat) fillNamed(ctx context.Context, choice *PilotChoice, named 
 	}
 	labelIcons := map[string]string{}
 	if len(named.Labels) > 0 {
-		labels, err := chat.core.Labels(ctx, chat.tx, chat.actor.ID, key)
+		labels, err := chat.items.Labels(ctx, chat.tx, chat.actor.ID, key)
 		if err != nil {
 			return nil, err
 		}
@@ -699,7 +700,7 @@ func (chat PilotChat) fillNamed(ctx context.Context, choice *PilotChoice, named 
 		}
 	}
 	if named.Assignee != "" {
-		people, err := chat.core.Choices(ctx, chat.tx, chat.actor.ID, key, "assignee", "", 500)
+		people, err := chat.items.Choices(ctx, chat.tx, chat.actor.ID, key, "assignee", "", 500)
 		if err != nil {
 			return nil, err
 		}
@@ -789,27 +790,27 @@ func (chat PilotChat) fillNamed(ctx context.Context, choice *PilotChoice, named 
 	return missing, nil
 }
 
-func (chat PilotChat) choiceState(ctx context.Context, choice PilotChoice) (point.State, error) {
+func (chat PilotChat) choiceState(ctx context.Context, choice PilotChoice) (host.State, error) {
 	if choice.Status != "" {
-		states, err := chat.core.BoardStates(ctx, chat.tx, chat.actor.ID, choice.Project)
+		states, err := chat.items.BoardStates(ctx, chat.tx, chat.actor.ID, choice.Project)
 		if err != nil {
-			return point.State{}, err
+			return host.State{}, err
 		}
 		for _, state := range states {
 			if state.ID.String() == choice.Status {
 				return state, nil
 			}
 		}
-		return point.State{}, pgx.ErrNoRows
+		return host.State{}, pgx.ErrNoRows
 	}
 	return chat.startingState(ctx, chat.tx, choice.Project, choice.Group, chat.actor.ID)
 }
 
 // startingState is the first status of the suggested kind, or the project's usual one for new work.
-func (h Hub) startingState(ctx context.Context, tx pgx.Tx, key, group string, actor uuid.UUID) (point.State, error) {
-	states, err := h.core.BoardStates(ctx, tx, actor, key)
+func (h Hub) startingState(ctx context.Context, tx pgx.Tx, key, group string, actor uuid.UUID) (host.State, error) {
+	states, err := h.items.BoardStates(ctx, tx, actor, key)
 	if err != nil {
-		return point.State{}, err
+		return host.State{}, err
 	}
 	for _, wanted := range []string{group, "unstarted", "backlog"} {
 		for _, state := range states {
@@ -819,13 +820,13 @@ func (h Hub) startingState(ctx context.Context, tx pgx.Tx, key, group string, ac
 		}
 	}
 	if len(states) == 0 {
-		return point.State{}, pgx.ErrNoRows
+		return host.State{}, pgx.ErrNoRows
 	}
 	return states[0], nil
 }
 
-func (chat PilotChat) similar(ctx context.Context, text string) ([]point.Found, error) {
-	return chat.core.SimilarItems(ctx, chat.tx, chat.actor.ID, support.Cut(text, 500), 3, false)
+func (chat PilotChat) similar(ctx context.Context, text string) ([]host.Found, error) {
+	return chat.items.SimilarItems(ctx, chat.tx, chat.actor.ID, support.Cut(text, 500), 3, false)
 }
 
 // recentWord asks for the most recently changed match, as in "is that recent restructure task done".
@@ -837,7 +838,7 @@ func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, erro
 	if recent {
 		search = recentWord.ReplaceAllString(search, " ")
 	}
-	items, err := chat.core.SimilarItems(ctx, chat.tx, chat.actor.ID, support.Cut(search, 500), 4, recent)
+	items, err := chat.items.SimilarItems(ctx, chat.tx, chat.actor.ID, support.Cut(search, 500), 4, recent)
 	if err != nil {
 		return pilotReply{}, err
 	}
@@ -861,7 +862,7 @@ func (chat PilotChat) find(ctx context.Context, search string) (pilotReply, erro
 	return reply, nil
 }
 
-func (chat PilotChat) chooseItem(intent point.Intent, items map[string]point.Item) pilotReply {
+func (chat PilotChat) chooseItem(intent point.Intent, items map[string]host.Item) pilotReply {
 	text := icon.Question.Mark("You mentioned more than one work item. Which one do you mean? Nothing was changed.")
 	if intent.Action == point.ActionShow {
 		text = icon.Question.Mark("Which one do you want to see?")
@@ -978,6 +979,6 @@ func (chat PilotChat) PlainReply(text string, buttons ...support.H) pilotReply {
 	return pilotReply{Text: text, Blocks: []support.H{pilotText(text), chat.buttons(buttons...)}}
 }
 
-func (chat PilotChat) itemReply(text, key string, item point.Item, buttons ...support.H) pilotReply {
+func (chat PilotChat) itemReply(text, key string, item host.Item, buttons ...support.H) pilotReply {
 	return pilotReply{Text: text, Blocks: []support.H{pilotText(text), chat.itemRow(key, item.ID, item.Title, icon.Prefixed(item.StateIcon, item.State)), chat.buttons(buttons...)}}
 }

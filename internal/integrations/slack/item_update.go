@@ -3,8 +3,7 @@ package slack
 import (
 	"context"
 	"errors"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -23,7 +22,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 	if value := payload.Input("due"); value != "" {
 		due = &value
 	}
-	if !h.core.ValidDay(due) {
+	if !h.items.ValidDay(due) {
 		return ItemFieldError{"due", "Choose a day from the calendar."}
 	}
 	status, err := slackItemChoice(payload, stateField)
@@ -33,16 +32,16 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 	if priority == "" && !setAssignee && !setModule && !setCycle && !status.Valid && due == nil && description == nil {
 		return ItemFieldError{updateLastField, "Choose at least one field to change."}
 	}
-	if priority != "" && !h.core.ValidPriority(priority) {
+	if priority != "" && !h.items.ValidPriority(priority) {
 		return ItemFieldError{"priority", "Choose a priority from the list."}
 	}
-	id, err := h.core.WritableItem(ctx, tx, actor, key, metadata.Number)
+	id, err := h.items.WritableItem(ctx, tx, actor, key, metadata.Number)
 	if err != nil {
 		return err
 	}
 	if status.Valid {
-		count, err := h.core.MoveItem(ctx, tx, actor, key, id, status.Bytes, false)
-		if blocked, ok := errors.AsType[*chat.BlockedWork](err); ok {
+		count, err := h.edits.MoveItem(ctx, tx, actor, key, id, status.Bytes, false)
+		if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
 			if blocked.Rule == "strict" {
 				return ItemFieldError{stateField, blocked.Error() + " Finish that first."}
 			}
@@ -63,8 +62,8 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		if err := h.slackAssignable(ctx, tx, key, actor, assignee); err != nil {
 			return err
 		}
-		count, err := h.core.BulkEdit(ctx, tx, actor, key, id, priority, setAssignee, assignee, due)
-		if h.core.WrongDates(err) {
+		count, err := h.edits.BulkEdit(ctx, tx, actor, key, id, priority, setAssignee, assignee, due)
+		if h.items.WrongDates(err) {
 			return ItemFieldError{"due", "The due date can't be before the start date."}
 		}
 		if err != nil {
@@ -75,19 +74,19 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		}
 	}
 	if description != nil {
-		current, err := h.core.Item(ctx, tx, actor, key, metadata.Number)
+		current, err := h.items.Item(ctx, tx, actor, key, metadata.Number)
 		if err != nil {
 			return err
 		}
 		if textMark(current.Description) != metadata.Description {
 			return ItemFieldError{"description", "Someone changed the description after you opened this form. Copy your text, then open the form again."}
 		}
-		if err := h.core.EditItem(ctx, tx, actor, key, id, chat.ItemEdit{Title: current.Title, Description: description, Priority: current.Priority}); err != nil {
+		if err := h.edits.EditItem(ctx, tx, actor, key, id, host.ItemEdit{Title: current.Title, Description: description, Priority: current.Priority}); err != nil {
 			return err
 		}
 	}
 	if setModule || setCycle {
-		current, err := h.core.Item(ctx, tx, actor, key, metadata.Number)
+		current, err := h.items.Item(ctx, tx, actor, key, metadata.Number)
 		if err != nil {
 			return err
 		}
@@ -103,7 +102,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 				return err
 			}
 		}
-		err = h.core.PlanItem(ctx, tx, actor, key, id, current.ModuleID, current.CycleID)
+		err = h.edits.PlanItem(ctx, tx, actor, key, id, current.ModuleID, current.CycleID)
 		if err != nil {
 			return err
 		}

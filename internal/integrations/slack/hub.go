@@ -7,6 +7,7 @@ import (
 
 	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	"kam/internal/platform/support"
@@ -22,13 +23,21 @@ const (
 )
 
 type Hub struct {
-	plug  *provider.Plug
-	store *queries.Queries
-	core  chat.Core
+	plug   *provider.Plug
+	store  *queries.Queries
+	core   chat.Core
+	people host.People
+	items  host.Items
+	edits  host.Edits
+	files  host.Files
+	remind host.Reminders
+	brand  host.Brand
 }
 
 func Bind(p *provider.Plug) Hub {
-	return Hub{plug: p, store: queries.New(p.DB), core: provider.CoreOf[chat.Core](p)}
+	return Hub{plug: p, store: queries.New(p.DB), core: provider.CoreOf[chat.Core](p), people: provider.CoreOf[host.People](p),
+		items: provider.CoreOf[host.Items](p), edits: provider.CoreOf[host.Edits](p), files: provider.CoreOf[host.Files](p),
+		remind: provider.CoreOf[host.Reminders](p), brand: provider.CoreOf[host.Brand](p)}
 }
 
 // The people of kam behind Slack accounts. Which account is whose, the provider's store knows; whether the person is
@@ -41,16 +50,16 @@ func (h Hub) actor(ctx context.Context, tx pgx.Tx, team, member string) (uuid.UU
 	return sender.ID, err
 }
 
-func (h Hub) sender(ctx context.Context, tx pgx.Tx, team, member string) (chat.Sender, error) {
+func (h Hub) sender(ctx context.Context, tx pgx.Tx, team, member string) (host.Sender, error) {
 	q := h.store
 	if tx != nil {
 		q = q.WithTx(tx)
 	}
 	person, err := q.LockSlackPerson(ctx, queries.LockSlackPersonParams{TeamID: team, SlackUserID: member})
 	if err != nil {
-		return chat.Sender{}, err
+		return host.Sender{}, err
 	}
-	return h.core.Sender(ctx, tx, person)
+	return h.people.Sender(ctx, tx, person)
 }
 
 // asker is the person whose Slack account this member is, to ask Pilot AI as. It is pgx.ErrNoRows for anyone who is
@@ -65,7 +74,7 @@ func (h Hub) asker(ctx context.Context, team, member string) (assistant.Asker, e
 
 // searchItems are the cards of up to five items that a member finds by key or title: none for someone kam does not
 // know.
-func (h Hub) searchItems(ctx context.Context, team, member, search string) ([]chat.Card, error) {
+func (h Hub) searchItems(ctx context.Context, team, member, search string) ([]host.Card, error) {
 	person, err := h.store.SlackPerson(ctx, queries.SlackPersonParams{TeamID: team, SlackUserID: member})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -73,7 +82,7 @@ func (h Hub) searchItems(ctx context.Context, team, member, search string) ([]ch
 	if err != nil {
 		return nil, err
 	}
-	return h.core.SearchItems(ctx, person, search)
+	return h.items.SearchItems(ctx, person, search)
 }
 
 type handlers struct {

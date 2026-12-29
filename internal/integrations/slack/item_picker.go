@@ -2,26 +2,25 @@ package slack
 
 import (
 	"context"
-	"strconv"
-	"strings"
-
-	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 )
 
 const slackStaticOptionLimit = 100
 
-func ItemOption(item chat.ItemChoice) support.H {
+func ItemOption(item host.ItemChoice) support.H {
 	key := item.ProjectKey + "-" + strconv.FormatInt(item.Number, 10)
 	return support.H{"text": kit.Plain(support.Cut(key+" · "+kit.Title(item.Title), 75)), "value": key,
 		"description": kit.Plain(support.Cut(item.State, 75))}
 }
 
 func (h Hub) slackItemPicker(ctx context.Context, actor uuid.UUID, initial string) (support.H, error) {
-	items, err := h.core.WritableItems(ctx, actor, initial, false, slackStaticOptionLimit+1)
+	items, err := h.items.WritableItems(ctx, actor, initial, false, slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err
 	}
