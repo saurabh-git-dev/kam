@@ -11,6 +11,7 @@ import (
 
 	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/notify"
 	"kam/internal/contracts/provider"
 )
@@ -24,7 +25,8 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return Kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "Slack", Points: []string{chat.Families.Name, notify.Channels.Name, assistant.Surfaces.Name}}
+	return provider.About{Name: "Slack", Points: []string{chat.Families.Name, notify.Channels.Name, assistant.Surfaces.Name},
+		Uses: []string{host.UsesPeople, host.UsesItems, host.UsesEdits, host.UsesFiles, host.UsesReminders, host.UsesBrand}}
 }
 
 func (Provider) Register(*provider.Plug) error {

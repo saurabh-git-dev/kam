@@ -284,7 +284,7 @@ func providerProblems(dir, owner, point string, isProvider, test bool, used stri
 	case isProvider && usedProvider && !(usedShared && point == "contracts/auth"):
 		return []string{"an integration or provider may not use another; share code in internal/libs instead"}
 	case isProvider && !usedProvider && !lib && !slices.Contains(allowed, inner) &&
-		!(point == "" && (slices.Contains(points, inner) || inner == "contracts/assistant")) && inner != point:
+		!(point == "" && (slices.Contains(points, inner) || inner == "contracts/assistant" || inner == "contracts/host")) && inner != point:
 		return []string{"an integration gets what Plug hands it, never " + used + " (the plan's §4.3)"}
 	case !isProvider && usedProvider && dir != "integrations/all":
 		return []string{"only integrations/all lists providers; use the extension point instead of " + used}

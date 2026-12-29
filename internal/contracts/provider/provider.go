@@ -26,6 +26,9 @@ type About struct {
 	// Points are the extension points the provider serves, such as codehost and chat, each once. Register implements
 	// each of them; the provider's addresses are in the area of the first that has its own in core.
 	Points []string
+	// Uses are the host services the provider asks of core (contracts/host), whatever its points: Plug.Cores hands
+	// it each of them, and no other.
+	Uses []string
 }
 
 // kindShape is what a kind may look like: it names tables, secret scopes and addresses.

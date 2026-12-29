@@ -7,8 +7,8 @@ import (
 	"kam/internal/contracts/provider"
 )
 
-// Plug is what this kam hands the provider p: its store, its secrets, its addresses, and the core of each of its
-// points that has one.
+// Plug is what this kam hands the provider p: its store, its secrets, its addresses, the core of each of its
+// points that has one, and the host services it uses.
 func (s *App) Plug(p provider.Provider) *provider.Plug {
 	plug := s.plug(p.Kind())
 	for _, point := range p.About().Points {
@@ -16,11 +16,13 @@ func (s *App) Plug(p provider.Provider) *provider.Plug {
 			plug.Cores = append(plug.Cores, core(p.Kind()))
 		}
 	}
+	s.handHosts(plug, p.About())
 	return plug
 }
 
 // PlugOn is the Plug that the service of a point hands the provider of kind there, with own, the point's core. The
-// cores of the provider's other points come from Cores. A kind that no provider registered on the point gets own alone.
+// cores of the provider's other points come from Cores, and its host services from Hosts. A kind that no provider
+// registered on the point gets own alone.
 func (s *App) PlugOn(point, kind string, own any) *provider.Plug {
 	plug := s.plug(kind)
 	plug.Cores = []any{own}
@@ -33,7 +35,16 @@ func (s *App) PlugOn(point, kind string, own any) *provider.Plug {
 			plug.Cores = append(plug.Cores, core(kind))
 		}
 	}
+	s.handHosts(plug, p.About())
 	return plug
+}
+
+func (s *App) handHosts(plug *provider.Plug, about provider.About) {
+	for _, name := range about.Uses {
+		if service, ok := s.Hosts[name]; ok {
+			plug.Cores = append(plug.Cores, service(plug.Kind))
+		}
+	}
 }
 
 func (s *App) plug(kind string) *provider.Plug {
