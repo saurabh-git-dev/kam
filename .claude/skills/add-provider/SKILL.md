@@ -22,8 +22,9 @@ Code that talks to the vendor and knows nothing of kam goes in
    only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
    that host's kind in `Accounts`. Notification channels are the point
    `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). A chat provider answers all that its
-   service sends, its bot's messages included, and asks `chat.Core` for the rules that read a message and Pilot AI
-   as a service, and the host services of its Plug for the work items, never an area of `internal/core`.
+   service sends, its bot's messages included, reads a message with the rules of `internal/contracts/commands`, asks
+   `chat.Core` for Pilot AI as a service, and the host services of its Plug for the work items, never an area of
+   `internal/core`.
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
    tables), `About()` (its name and points, such as `Points: []string{codehost.Families.Name}`) and `Register(*provider.Plug)`,
    which gives each of its points its implementation: `codehost.Implement(kind, Family)` or
@@ -69,6 +70,9 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   add-route skill), and `Web` holds the helpers of a handler. A handler about an item asks the point's core what the
   person may do with it before it reads its own tables.
 - **Jobs:** `provider.Scheduled`. Its jobs run on the one schedule in `internal/app` and are listed by `kam jobs`.
+- **People:** `provider.Forgetter`, for a provider that keeps something of people. Deleting an account asks it to forget
+  the person in core's transaction, with its Plug; it never uses a trigger on core's `people` for this.
+  `provider.Connector` says whether its service is connected, for the first steps of setup.
 - **Tables:** its own queries in `queries/*.sql`; `go generate ./...` writes their Go beside them (`*.gen.go`, gitignored), on
   `Plug.DB`. They touch only its own tables, never core's nor a view over them
   (`TestProviderQueriesUseOwnTables`). What it links to items it asks the point's core for, through `Plug.Cores`. Where it writes its own rows and
@@ -84,13 +88,15 @@ in kam:
   events, buttons and forms, each a signed hook), the bot's replies and cards there, and the sending of what core queues
   for it (notifications, thread posts, files), each a job of its own or a hook core runs. Its store knows whose account
   a member of the service is.
+- **Reading a message** with the rules of `internal/contracts/commands` (no AI), which it calls itself, with its own
+  name where the rules name the service, after turning its markup into plain text (`commands.Member` for a mention).
 - **Everything else through core**, with the person of kam: through the host services, whether they are active and
   what they may do, the work items (find, create, change, comment, move), the thread posts to send, storing files,
-  their reminders and the icon of this kam; through `chat.Core`, the rules that read a message
-  (`internal/core/chat/intent`, no AI) and Pilot AI when the rules cannot read one. Never an area of `internal/core`
-  or the database.
-- **Hooks** on its `chat.Family`, for what core starts: `FetchFile` (core's file work), `Connected` (the first steps of
-  setup) and `Forget` (a deleted person's accounts, in core's transaction).
+  their reminders and the icon of this kam; through `chat.Core`, Pilot AI when the rules cannot read a message. Never
+  an area of `internal/core` or the database.
+- **Hooks** on its `chat.Family`, for what core starts: `FetchFile` (core's file work) and `Reacted` (a reaction made in
+  kam). Whether it is connected and forgetting a deleted person are the provider's own (`provider.Connector`,
+  `provider.Forgetter`).
 - **Item routes** in `ItemRoutes`, such as Slack's tracked threads of an item. `host.Items.ItemAccess` says whether the
   person may read or edit the item.
 

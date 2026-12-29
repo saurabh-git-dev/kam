@@ -180,6 +180,11 @@ func TestMisplaced(t *testing.T) {
 		{"core/imports/service.go", "kam/internal/imports/csv", true},
 		{"integrations/all/all.go", "kam/internal/imports/csv", false},
 		{"integrations/slack/send_notifications.go", "kam/internal/contracts/assistant", true},
+		{"contracts/commands/parse.go", "kam/internal/platform/support", false},
+		{"contracts/commands/parse.go", "kam/internal/contracts/chat", true},
+		{"contracts/commands/parse.go", "kam/internal/core/app", true},
+		{"contracts/commands/parse.go", "kam/internal/contracts/host", true},
+		{"integrations/slack/chat.go", "kam/internal/contracts/commands", false},
 	} {
 		if got := misplaced(one.name, []string{one.used}); (len(got) > 0) != one.wrong {
 			t.Errorf("%s with %s: %q", one.name, one.used, got)
@@ -290,6 +295,8 @@ func providerProblems(dir, owner, point string, isProvider, test bool, used stri
 		return []string{"only integrations/all lists providers; use the extension point instead of " + used}
 	case dir == "contracts/inference" && inner != "contracts/extension":
 		return []string{"inference is what Pilot needs from a model and uses nothing of kam but extension"}
+	case dir == "contracts/commands" && inner != "platform/support" && inner != "platform/product":
+		return []string{"the commands library reads only the text and what the provider hands it, so it uses nothing of kam but support and product"}
 	}
 	return nil
 }
