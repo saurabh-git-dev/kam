@@ -7,12 +7,12 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "@kam/ui"
-import { Archive, Filter, Layers, MessageSquare } from "@kam/ui/icons"
+import { Archive, ChevronDown, Filter, Layers, MessageSquare } from "@kam/ui/icons"
 import { chatFiltersOptions, type ChatFilter } from "../../../../shared/api/hooks/pilot"
 
 export function filterName(filter: ChatFilter) {
-    if (filter.sessions) return "Pilot Sessions: every other place"
-    return filter.archived ? "Archived" : ""
+    if (filter.sessions) return "Other sessions"
+    return filter.archived ? "Archived Chats" : ""
 }
 
 const value = (filter: ChatFilter) =>
@@ -62,16 +62,91 @@ export function ChatFilterMenu({
                         <MessageSquare size={15} />
                         Chats
                     </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="archived">
-                        <Archive size={15} />
-                        Archived
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="sessions">
-                        <Layers size={15} />
-                        Pilot Sessions
-                    </DropdownMenuRadioItem>
+                    {(filters.data?.archived || filter.archived) && (
+                        <DropdownMenuRadioItem value="archived">
+                            <Archive size={15} />
+                            Archived Chats
+                        </DropdownMenuRadioItem>
+                    )}
+                    {(filters.data?.sessions || filter.sessions) && (
+                        <DropdownMenuRadioItem value="sessions">
+                            <Layers size={15} />
+                            Other sessions
+                        </DropdownMenuRadioItem>
+                    )}
                 </DropdownMenuRadioGroup>
             </DropdownMenuContent>
         </DropdownMenu>
+    )
+}
+
+/**
+ * Narrows the list: to one place, among the sessions of other places, and to what needs a look. Each shows only when
+ * it would change the list, or is on.
+ */
+export function ChatChips({
+    workspace,
+    filter,
+    setFilter,
+    attention,
+}: {
+    workspace: string
+    filter: ChatFilter
+    setFilter: (filter: ChatFilter) => void
+    /** Something in the list ended badly. */
+    attention: boolean
+}) {
+    const filters = useQuery(chatFiltersOptions(workspace))
+    const places = filters.data?.places ?? []
+    const byPlace = !!filter.sessions && (places.length > 1 || !!filter.place)
+    const byAttention = attention || !!filter.attention
+    if (!byPlace && !byAttention) return null
+    return (
+        <div className="flex flex-wrap gap-1.5 px-0.5">
+            {byPlace && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <Button
+                                size="xs"
+                                variant={filter.place ? "secondary" : "outline"}
+                                aria-label="Place"
+                            />
+                        }
+                    >
+                        {places.find((place) => place.kind === filter.place)?.label ??
+                            "Every place"}
+                        <ChevronDown />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-auto min-w-40">
+                        <DropdownMenuRadioGroup
+                            value={filter.place ?? ""}
+                            onValueChange={(place) =>
+                                setFilter({ ...filter, place: place || undefined })
+                            }
+                        >
+                            <DropdownMenuRadioItem value="">Every place</DropdownMenuRadioItem>
+                            {places.map((place) => (
+                                <DropdownMenuRadioItem key={place.kind} value={place.kind}>
+                                    {place.label}
+                                </DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
+            {byAttention && (
+                <Button
+                    size="xs"
+                    variant={filter.attention ? "secondary" : "outline"}
+                    aria-pressed={!!filter.attention}
+                    onClick={() =>
+                        setFilter({ ...filter, attention: filter.attention ? undefined : true })
+                    }
+                >
+                    Needs attention
+                </Button>
+            )}
+        </div>
     )
 }

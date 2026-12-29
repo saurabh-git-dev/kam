@@ -1,0 +1,82 @@
+import type { ChatRow as Row } from "@kam/api"
+import { sidePanelLink } from "@kam/ui"
+import { AppLink } from "../../../../shared/components/AppLink"
+import { agoText } from "../../../../shared/lib/dates"
+import { chatTitle } from "../../chatTitle"
+import { pilotHere } from "../../hooks/usePilotChat"
+import { useAnswer } from "../../pilotAnswer"
+import { AnswerDot } from "../../PilotDot"
+import { SubState } from "../Subs/SubState"
+import { needsAttention, states, worst } from "../Subs/states"
+
+/** One chat, session or sub session in the list. */
+export function ChatRow({
+    chat,
+    subs = [],
+    open,
+    places,
+    close,
+}: {
+    chat: Row
+    /** Its sub sessions, when it is listed with them. */
+    subs?: Row[]
+    /** It is the chat on screen. */
+    open: boolean
+    /** The list is of other places' sessions, so each row says where it was asked. */
+    places: boolean
+    close: () => void
+}) {
+    const sub = !!chat.parentId
+    const under = [
+        sub ? chat.kind === "collector" && "Collector" : places && chat.place,
+        !sub && places && chat.placeName,
+        (sub || places) && agoText(chat.usedAt),
+    ].filter(Boolean)
+    return (
+        <AppLink
+            className={sidePanelLink + (subs.length ? " pr-8" : "")}
+            href={pilotHere + "?chat=" + chat.id}
+            aria-current={open ? "page" : undefined}
+            title={chatTitle(chat.title)}
+            onClick={close}
+        >
+            {sub && <SubState state={chat.state} size={13} />}
+            <span className="grow truncate">
+                {chatTitle(chat.title)}
+                {under.length > 0 && (
+                    <small className="block truncate text-muted">{under.join(" · ")}</small>
+                )}
+            </span>
+            {subs.length > 0 && <SubCount subs={subs} />}
+            {!sub && <ChatMark chat={chat} open={open} />}
+        </AppLink>
+    )
+}
+
+/** How many sub sessions a session has, with the worst state among them. Nothing more when all are done. */
+function SubCount({ subs }: { subs: Row[] }) {
+    const state = worst(subs.map((sub) => sub.state))
+    return (
+        <span
+            className="flex shrink-0 items-center gap-1 text-xs text-muted tabular-nums"
+            aria-label={
+                subs.length +
+                (subs.length === 1 ? " sub session" : " sub sessions") +
+                (state ? ", " + states[state].label.toLowerCase() : "")
+            }
+        >
+            {state && <SubState state={state} size={12} />}
+            {subs.length}
+        </span>
+    )
+}
+
+/** What a session's own row shows at its end: that Pilot works, how it ended when that was badly, or a new answer. */
+function ChatMark({ chat, open }: { chat: Row; open: boolean }) {
+    const working = !!useAnswer(chat.id) || chat.working
+    if (working) return <AnswerDot working />
+    if (needsAttention(chat.state)) return <SubState state={chat.state} size={13} />
+    // An open chat shows its answer itself.
+    if (!chat.unread || open) return null
+    return <AnswerDot working={false} />
+}

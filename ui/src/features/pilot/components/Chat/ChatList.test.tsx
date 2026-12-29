@@ -87,7 +87,7 @@ describe("the list of chats", () => {
         render(list(client))
         await userEvent.click(await screen.findByRole("button", { name: "Show chats" }))
         await userEvent.click(
-            await screen.findByRole("menuitemradio", { name: /Pilot Sessions/, hidden: true }),
+            await screen.findByRole("menuitemradio", { name: /Other sessions/, hidden: true }),
         )
         await waitFor(() =>
             expect(pilotApi.listChats).toHaveBeenLastCalledWith(
@@ -96,12 +96,14 @@ describe("the list of chats", () => {
             ),
         )
         expect(await titles()).toEqual(["Chat x", "Chat p"])
-        expect(within(await link("p")).getByText("Slack")).toBeTruthy()
+        expect(within(await link("p")).getByText(/^Slack/)).toBeTruthy()
         const fold = screen.getByRole("button", { name: "Sub sessions of Chat p" })
         expect(fold.getAttribute("aria-expanded")).toBe("false")
         fireEvent.click(fold) // The filter menu is still open over the list.
         expect(await titles()).toEqual(["Chat x", "Chat p", "Chat s"])
-        expect(within(await link("s")).getByText("Sub session")).toBeTruthy()
+        expect(within(await link("s")).getByRole("img", { name: "Done" })).toBeTruthy()
+        expect(screen.getByText("Other sessions", { selector: "p" })).toBeTruthy()
+        expect(screen.queryByRole("menuitemradio", { name: /Archived/, hidden: true })).toBeNull()
         fireEvent.click(fold)
         expect(await titles()).toEqual(["Chat x", "Chat p"])
     })
@@ -115,6 +117,33 @@ describe("the list of chats", () => {
                 .getByRole("button", { name: "Sub sessions of Chat p" })
                 .getAttribute("aria-expanded"),
         ).toBe("true")
+    })
+
+    it("opens a group by itself while a sub session works or needs a look, and counts them", async () => {
+        rows = [
+            row("s", { surface: "sub", parentId: "p", kind: "sub", state: "empty" }),
+            row("c", { surface: "sub", parentId: "p", kind: "collector" }),
+            row("p"),
+            row("f", { state: "failed" }),
+        ]
+        render(list(client))
+        const fold = await screen.findByRole("button", { name: "Sub sessions of Chat p" })
+        expect(fold.getAttribute("aria-expanded")).toBe("true")
+        expect(
+            within(await link("p")).getByLabelText("2 sub sessions, ended without an answer"),
+        ).toBeTruthy()
+        expect(within(await link("c")).getByText(/^Collector/)).toBeTruthy()
+        expect(within(await link("f")).getByRole("img", { name: "Failed" })).toBeTruthy()
+        fireEvent.click(fold)
+        expect(fold.getAttribute("aria-expanded")).toBe("false")
+        // Something ended badly, so the list offers to show only that.
+        await userEvent.click(screen.getByRole("button", { name: "Needs attention" }))
+        await waitFor(() =>
+            expect(pilotApi.listChats).toHaveBeenLastCalledWith(
+                { attention: true },
+                expect.anything(),
+            ),
+        )
     })
 
     it("asks for the list again only while a chat is at work", async () => {
@@ -178,9 +207,9 @@ describe("the list of chats", () => {
         )
         expect(await dot("a")).toBeNull()
         await waitFor(() =>
-            expect(
-                client.getQueryData<ChatRow[]>([...pilotKeys.chats("w"), false, false])?.[0].unread,
-            ).toBe(false),
+            expect(client.getQueryData<ChatRow[]>(pilotKeys.chatList("w", {}))?.[0].unread).toBe(
+                false,
+            ),
         )
         view.rerender(list(client))
         expect(await dot("a")).toBeNull()

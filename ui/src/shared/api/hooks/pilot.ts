@@ -23,14 +23,22 @@ export const aIStatusOptions = (workspace: string) =>
     })
 
 /** The person's chats with Pilot, or those that wrote text for one wiki page. Without a filter, the unarchived ones. */
-export const listChatsOptions = (workspace: string, page?: string, filter: ChatFilter = {}) =>
+export const listChatsOptions = (
+    workspace: string,
+    page?: string,
+    filter: ChatFilter = {},
+    q?: string,
+) =>
     queryOptions({
         queryKey: page
             ? pilotKeys.pageChats(workspace, page)
-            : [...pilotKeys.chats(workspace), filter.archived ?? false, filter.sessions ?? false],
+            : pilotKeys.chatList(workspace, filter, q),
         queryFn: async ({ signal }) =>
-            (await pilotApi.listChats({ page, ...filter }, { signal })).items,
+            (await pilotApi.listChats({ page, ...filter, ...(q ? { q } : {}) }, { signal })).items,
     })
+
+/** How many chats one read of the list holds at most. A list this long may have more, so its search asks kam. */
+export const chatListLimit = 200
 
 /** Whether the person has archived chats to show. */
 export const chatFiltersOptions = (workspace: string) =>
@@ -47,7 +55,14 @@ export const chatNewsOptions = (workspace: string) =>
     })
 
 /** Pilot Chat in use, its archived chats, or Pilot Sessions: the sessions of every other place. */
-export type ChatFilter = { archived?: boolean; sessions?: boolean }
+export type ChatFilter = {
+    archived?: boolean
+    sessions?: boolean
+    /** Only the sessions of one place, by its kind. */
+    place?: string
+    /** Only what ended badly, or has a sub session that did. */
+    attention?: boolean
+}
 
 export const showChatOptions = (workspace: string, chat: string) =>
     queryOptions({
