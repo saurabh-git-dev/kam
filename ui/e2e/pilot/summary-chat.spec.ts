@@ -67,8 +67,31 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
                 working: false,
                 category: "summary",
                 archived: true,
+                about: {
+                    id: chat,
+                    title: "Summary of project " + kam.project,
+                    kind: "session",
+                    state: "done",
+                    failure: "",
+                    role: "main",
+                    model: "",
+                    startedAt: now,
+                    endedAt: now,
+                    usedAt: now,
+                    tokens: 0,
+                    cost: 0,
+                    lastStep: "",
+                    resultStart: "",
+                    notes: 0,
+                },
+                parent: null,
+                elsewhere: false,
+                notes: [],
             },
         }),
+    )
+    await page.route(`**/api/v1/ai/chats/${chat}/subs`, (route) =>
+        route.fulfill({ json: { items: [], next: "" } }),
     )
     await page.goto(`/projects/${kam.project}`)
     await page.getByRole("button", { name: "Pilot" }).first().click()

@@ -40,13 +40,10 @@ function Chat({
                 <SessionStrip chat={chat} />
                 <Thread chat={chat} ask={(idea) => chat.submit(idea, composer.pointing.sources)} />
             </SubsContext>
-            {parent && place.id ? (
-                <SubFooter workspace={workspace} sub={place.id} />
-            ) : elsewhere ? (
-                <Elsewhere chat={chat} />
-            ) : (
-                writable &&
-                !(!place.id && place.start) && <Composer chat={chat} composer={composer} />
+            {parent && place.id && <SubFooter workspace={workspace} sub={place.id} />}
+            {elsewhere && <Elsewhere chat={chat} />}
+            {!parent && !elsewhere && writable && !(!place.id && place.start) && (
+                <Composer chat={chat} composer={composer} />
             )}
             {place.sub && (
                 <SubPanel workspace={workspace} sub={place.sub} close={() => openSub()} />

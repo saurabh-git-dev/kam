@@ -88,20 +88,14 @@ export function AdviceCard({
     failed?: boolean
     open: () => void
 }) {
-    const state = running ? "working" : failed ? "failed" : "done"
-    return (
-        <Shell
-            mark={
-                state === "done" ? (
-                    <Check size={14} aria-label="Answered" className="text-muted" />
-                ) : (
-                    <SubState state={state} />
-                )
-            }
-            title={advice.question}
-            kind="Advisor"
-            line={running ? "Thinking it over…" : failed ? "It gave no advice." : advice.answer}
-            open={open}
-        />
-    )
+    const mark = () => {
+        if (running) return <SubState state="working" />
+        if (failed) return <SubState state="failed" />
+        return <Check size={14} aria-label="Answered" className="text-muted" />
+    }
+    const line = () => {
+        if (running) return "Thinking it over…"
+        return failed ? "It gave no advice." : advice.answer
+    }
+    return <Shell mark={mark()} title={advice.question} kind="Advisor" line={line()} open={open} />
 }

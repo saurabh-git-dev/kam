@@ -54,6 +54,9 @@ describe("a sub session's card", () => {
         expect(lineOf(sub("a", { state: "failed", failure: "The model is not reachable." }))).toBe(
             "The model is not reachable.",
         )
+        expect(lineOf(sub("a", { resultStart: "PCK has **5 open** items.\n\n| Key |" }))).toBe(
+            "PCK has 5 open items. Key",
+        )
         expect(lineOf(sub("a", { state: "working", lastStep: "Read ATL-212" }))).toBe(
             "Read ATL-212",
         )

@@ -52,6 +52,13 @@ export function took(ms: number) {
 export const ranFor = (sub: SessionFacts, now = Date.now()) =>
     took((sub.endedAt ? new Date(sub.endedAt).getTime() : now) - new Date(sub.startedAt).getTime())
 
+/** The start of a result as one plain line: a card has no room for headings, bold or tables. */
+const plain = (text: string) =>
+    text
+        .replace(/[*_`#|]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+
 /** The one line under a card's task: what it does now, what it found, or why it has nothing. */
 export function lineOf(sub: SessionFacts) {
     const notes = sub.notes ? ` It kept ${sub.notes} ${sub.notes === 1 ? "note" : "notes"}.` : ""
@@ -59,7 +66,7 @@ export function lineOf(sub: SessionFacts) {
         case "working":
             return sub.lastStep || "Starting…"
         case "done":
-            return sub.resultStart
+            return plain(sub.resultStart)
         case "empty":
             return "It looked things up and wrote nothing." + notes
         case "timed_out":
@@ -67,7 +74,7 @@ export function lineOf(sub: SessionFacts) {
         case "interrupted":
             return "It stopped when the app restarted."
         case "stopped":
-            return sub.resultStart || "Stopped before it had an answer." + notes
+            return plain(sub.resultStart) || "Stopped before it had an answer." + notes
         case "failed":
             return (sub.failure || "It could not finish.") + notes
     }

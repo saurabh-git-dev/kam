@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	asked "kam/internal/contracts/assistant"
 	"kam/internal/core/ai"
 	"kam/internal/core/base"
 	"kam/internal/core/items"
@@ -293,7 +294,9 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		answer.About.ResultStart, answer.About.LastStep, answer.About.Failure = "", "", ""
 	}
 	answer.PlaceName, answer.PlaceLink = placeOf(chat.Surface, facts[0].Origin)
-	answer.Elsewhere = !chat.ParentID.Valid && !slices.Contains(WebChats, chat.Surface)
+	if surface, ok := asked.Lookup(chat.Surface); ok {
+		answer.Elsewhere = surface.Post != nil
+	}
 	if chat.ParentID.Valid {
 		answer.Parent = &ChatParent{ID: chat.ParentID.Bytes, Title: chat.ParentTitle}
 		if !chat.Locked {
@@ -955,7 +958,7 @@ type ShowChatAnswer struct {
 	// empty where the place can't say.
 	PlaceName string `json:"placeName"`
 	PlaceLink string `json:"placeLink"`
-	// Elsewhere says the session belongs to another place than Pilot Chat, where it is continued.
+	// Elsewhere says the session's place posts its answers outside kam, so it is continued there and read only here.
 	Elsewhere bool `json:"elsewhere"`
 	// Parent is the session that opened it, and Task what it was told to do, when it is a sub session.
 	Parent *ChatParent `json:"parent" nullable:"true"`

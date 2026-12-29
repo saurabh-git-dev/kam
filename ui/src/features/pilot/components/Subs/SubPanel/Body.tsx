@@ -78,11 +78,9 @@ function Task({ text }: { text: string }) {
 
 /** Why there is no result, in plain words, and what the person can do. */
 function reasonOf(about: SessionFacts, canRunAgain: boolean) {
-    const next = canRunAgain
-        ? " Run it again, or ask Pilot for a narrower task."
-        : about.kind === "collector"
-          ? " Pilot answered with what the other collectors found."
-          : ""
+    const others =
+        about.kind === "collector" ? " Pilot answered with what the other collectors found." : ""
+    const next = canRunAgain ? " Run it again, or ask Pilot for a narrower task." : others
     const notes = about.notes ? " Its notes are below." : ""
     switch (about.state) {
         case "empty":
@@ -117,7 +115,8 @@ export function Body({ chat, canRunAgain }: { chat: ShowChatAnswer; canRunAgain:
     const reason = result ? "" : reasonOf(about, canRunAgain)
     return (
         <>
-            {chat.task && <Task text={chat.task} />}
+            {/* A collector's title is its question; what it was told besides is the same for every collector. */}
+            {chat.task && about.kind !== "collector" && <Task text={chat.task} />}
             {result && (
                 <Section title={about.state === "done" ? "Result" : "What it had"}>
                     <Markdown text={result} pilot />
