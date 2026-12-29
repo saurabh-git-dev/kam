@@ -10,6 +10,7 @@ const names: Record<string, string> = {
     stopped: "Stopped",
     interrupted: "Interrupted",
     cut_off: "Cut off",
+    empty: "Ended without an answer",
     direct: "Done directly",
     card: "On a card",
     undone: "Undone",

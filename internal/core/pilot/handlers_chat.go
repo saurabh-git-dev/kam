@@ -667,6 +667,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 		switch ending {
 		case "stopped", "failed":
 			settle(ending)
+		case "empty":
+			settle("failed")
 		default:
 			settle("done")
 		}
@@ -685,6 +687,8 @@ func (s Handlers) AskChat(c *gin.Context) {
 		ending, message = "limit", "This took too long."
 	case errors.As(err, &refusal):
 		ending, message = "limit", refusal.Message
+	case errors.Is(err, ErrEmpty):
+		ending = "empty"
 	case errors.Is(err, assistant.ErrDeclined):
 		// What a declined answer said so far is not meant to be read.
 		ending, partial = "declined", ""

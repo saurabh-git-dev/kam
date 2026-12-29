@@ -265,6 +265,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 	if err != nil {
 		answer.Text, answer.Failed, answer.Held = WhyNoAnswer(err, session.Surface), true, true
 		answer.Actions, answer.Choices = nil, nil
+		ending := endingOf(err)
 		if request != 0 {
 			if err := s.Queries.FailRequest(late, queries.FailRequestParams{ID: request, Failure: answer.Text}); err != nil {
 				log.Print("Why an answer failed could not be kept")
@@ -276,6 +277,17 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		}
 		if len(held) > 0 {
 			origin = held[len(held)-1].Origin
+		}
+		// The session's page says how it ended, not that it was interrupted. After the hold, which takes back what the answer wrote.
+		if session.ParentID.Valid || ending == "empty" {
+			var asking *int64
+			if request != 0 {
+				asking = &request
+			}
+			if err := s.Queries.AddAIMessage(late, queries.AddAIMessageParams{SessionID: id, Role: "assistant", Content: assistant.PartialAnswer("").Content,
+				Ending: ending, RequestID: asking}); err != nil {
+				log.Print("How an answer ended could not be saved")
+			}
 		}
 	}
 	if session.ParentID.Valid {
@@ -289,6 +301,19 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		}
 	}
 	s.Post(late, session.Surface, request, post)
+}
+
+// endingOf is how an answer that failed with err ended, as its session's page says it.
+func endingOf(err error) string {
+	switch {
+	case errors.Is(err, ErrEmpty):
+		return "empty"
+	case errors.Is(err, context.Canceled) || errors.Is(err, ErrStopped):
+		return "stopped"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "limit"
+	}
+	return "failed"
 }
 
 // failedHere ends an answer that failed in one of core's own places, where the person reads the session itself: the

@@ -140,6 +140,8 @@ describe("Pilot's chat screen", () => {
             expect(screen.queryByRole("button", { name: "Continue" })).toBeNull()
             expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()
         }
+        rerender(thread(ended("empty", "")))
+        expect(screen.getByText(/ended without an answer/)).toBeTruthy()
     })
 
     it("offers Pilot's choices under its latest answer only, and sends one as the reply", async () => {

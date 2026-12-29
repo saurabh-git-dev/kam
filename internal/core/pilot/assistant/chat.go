@@ -513,7 +513,7 @@ type Entry struct {
 	Last   int        `json:"-"`
 	ID     int64      `json:"id,omitempty"`
 	Rating *Rating    `json:"rating,omitempty"`
-	Ending string     `json:"ending,omitempty" enum:"stopped,limit,declined,cut_off,failed"`
+	Ending string     `json:"ending,omitempty" enum:"stopped,limit,declined,cut_off,failed,empty"`
 	At     time.Time  `json:"at"`
 	// Waiting is a message of the person that no answer has taken yet.
 	Waiting bool `json:"waiting,omitempty"`

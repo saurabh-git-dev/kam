@@ -38,7 +38,7 @@ type (
 	// ChatEnd is the last line. Ending is empty for a finished answer.
 	ChatEnd struct {
 		End     bool   `json:"end"`
-		Ending  string `json:"ending" enum:",stopped,limit,declined,cut_off,failed"`
+		Ending  string `json:"ending" enum:",stopped,limit,declined,cut_off,failed,empty"`
 		Message string `json:"message"`
 	}
 )
@@ -62,6 +62,9 @@ const (
 )
 
 var ErrStopped = errors.New("stopped by the person")
+
+// ErrEmpty is an answer that only looked things up and then twice said nothing.
+var ErrEmpty = errors.New("the model ended without an answer after its lookups")
 
 type Answer struct {
 	Service   Service
@@ -125,17 +128,24 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 	}
 	text := written{gap: "\n\n"}
 	var question string
+	// told is whether the model heard that its lookups are used up, and reasked whether an empty answer was asked again.
+	told, reasked := false, false
 	for round := 0; ; round++ {
 		if round > 0 {
 			if err := a.Asking.Within(ctx); err != nil {
 				return "", err
 			}
 		}
-		last := a.NoLookups || full()
-		if last && a.Research {
+		last := a.NoLookups || full() || reasked
+		if last && a.Research && !reasked {
 			// A plan is worth little without its card, so that may still be prepared.
 			after++
 			last = after > moreRounds
+		}
+		// Without a word, the model can't tell why its tools are gone, and may end with none of its findings.
+		if n := len(a.History) - 1; full() && !told && !a.NoLookups && a.History[n].Role == "user" {
+			told = true
+			a.History[n] = assistant.UsedUp(a.History[n], a.Research && !last)
 		}
 		hears := assistant.Hears{
 			Said:   func(text string) { a.Emit(ChatText{Text: text}) },
@@ -157,8 +167,18 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 				continue
 			}
 		}
-		// After lookups or changes, an answer may end without words: what it did is all there is to show.
 		if errors.Is(err, assistant.ErrNothing) && round > 0 && ctx.Err() == nil {
+			// After lookups only, no words say nothing: the model is asked once more for what it found.
+			if found := cmp.Or(strings.TrimSpace(text.said), question); found == "" && assistant.OnlyLooked(a.Calls) {
+				if reasked {
+					return "", ErrEmpty
+				}
+				reasked = true
+				n := len(a.History) - 1
+				a.History[n] = assistant.AskFindings(a.History[n])
+				continue
+			}
+			// After changes, an answer may end without words: what it did is all there is to show.
 			a.Final = cmp.Or(strings.TrimSpace(text.said), question)
 			return "", nil
 		}

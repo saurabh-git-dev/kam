@@ -11,6 +11,7 @@ export const endings: Record<string, string> = {
     declined: "The model declined to answer this.",
     limit: "A limit was reached before this answer was finished.",
     failed: "The model did not finish this answer.",
+    empty: "This ended without an answer: the model looked things up and then wrote nothing.",
 }
 
 type Step = NonNullable<Piece["step"]>

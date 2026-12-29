@@ -106,9 +106,38 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 		t.Fatal("sub sessions that are off still started")
 	}
 	s.exec("UPDATE pilot_settings SET sub_sessions=5,reasoning_at_once=3")
+	testEmptyAnswers(t, s, script, sent, ask, posted)
 	// A sub session goes with its parent.
 	s.exec("DELETE FROM pilot_sessions WHERE id=$1", parent)
 	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='sub'"); n != 0 {
 		t.Fatal("the sub session stayed after its parent")
 	}
+}
+
+// testEmptyAnswers asks once more after an answer that only looked things up and then said nothing, and ends it as
+// failed with a reason, and as ended without an answer on its page, when it says nothing again.
+func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() assistant.Post) {
+	look := block{"tool", "get_item", `{"key":"TST-1"}`}
+	script(scripted("tool_use", look), scripted("end_turn"), scripted("end_turn", block{"text", "Found it.", ""}))
+	ask("look at TST-1")
+	if post := posted(); post.Answer.Failed || post.Answer.Text != "Found it." {
+		t.Fatalf("the findings should be the answer: %+v", post.Answer)
+	}
+	if all := sent(); !strings.Contains(all[len(all)-1], "Your last reply had no words") || strings.Contains(all[len(all)-2], "Your last reply had no words") {
+		t.Fatal("the empty answer was not asked once more")
+	}
+	script(scripted("tool_use", look), scripted("end_turn"), scripted("end_turn"))
+	ask("look at TST-1 again")
+	post := posted()
+	if !post.Answer.Failed || !strings.Contains(post.Answer.Text, "ended without an answer") {
+		t.Fatalf("a second empty answer should fail with its reason: %+v", post.Answer)
+	}
+	if n := s.number("SELECT count(*) FROM pilot_messages WHERE session_id=$1 AND ending='empty'", post.Session); n != 1 {
+		t.Fatalf("%d messages say that the answer ended empty", n)
+	}
+	if n := s.number("SELECT count(*) FROM pilot_requests WHERE session_id=$1 AND status='failed'", post.Session); n != 1 {
+		t.Fatalf("%d failed requests", n)
+	}
+	numbers := s.call("owner", "GET", "/integrations/ai/numbers?days=7", "", 200)
+	s.check(numbers, true, `{"topic":"answer","name":"empty","count":1}`)
 }

@@ -162,6 +162,8 @@ func WhyNoAnswer(err error, feature string) string {
 	switch {
 	case errors.As(err, &refusal):
 		return refusal.Message
+	case errors.Is(err, ErrEmpty):
+		return "Pilot looked things up and then ended without an answer. Try again with a narrower question."
 	case errors.Is(err, assistant.ErrDeclined):
 		return "Pilot can't help with this question."
 	case errors.Is(err, assistant.ErrCutOff):

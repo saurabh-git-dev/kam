@@ -240,7 +240,6 @@ erDiagram
 | refers_session_id | uuid | yes |  |
 | refers_until_id | bigint | yes |  |
 
-- CHECK ((ending = ANY (ARRAY[''::text, 'stopped'::text, 'cut_off'::text, 'declined'::text, 'limit'::text, 'failed'::text])))
 - CHECK (((origin IS NULL) OR (jsonb_typeof(origin) = 'object'::text)))
 - CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text, 'summary'::text, 'reference'::text])))
 - FOREIGN KEY (refers_session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
