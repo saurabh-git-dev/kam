@@ -168,17 +168,19 @@ export function ReminderRow({
                             <Play size={14} />
                             Run now
                         </Button>
-                        {r.chatId && (
+                        {r.sessionId && (
                             <AppLink
                                 className="inline-flex items-center gap-1.5 px-2 text-sm font-medium text-accent"
-                                href={"/pilot?chat=" + r.chatId}
+                                href={"/pilot?chat=" + r.sessionId}
                             >
                                 <MessageSquare size={14} />
                                 Open chat
                             </AppLink>
                         )}
                     </div>
-                    {open && <RunHistory workspace={workspace} reminder={r.id} chatId={r.chatId} />}
+                    {open && (
+                        <RunHistory workspace={workspace} reminder={r.id} chatId={r.sessionId} />
+                    )}
                 </details>
             )}
         </li>

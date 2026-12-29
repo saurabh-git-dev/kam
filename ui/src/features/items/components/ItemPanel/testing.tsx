@@ -69,7 +69,7 @@ function commentsOf(fixture: Fixture, revised: number[]): Comment[] {
                           answerId: asked.answerId,
                           askedBy: { id: asked.personId, name: asked.person },
                           message: asked.message || null,
-                          chat: asked.chat || null,
+                          session: asked.chat || null,
                           suggests: asked.suggests,
                           privateAnswer: asked.privateAnswer || null,
                       }

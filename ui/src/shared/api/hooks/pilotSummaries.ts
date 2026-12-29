@@ -12,7 +12,7 @@ import { pilotKeys } from "./pilotKeys"
 
 type ItemSummary =
     | ItemSummaryAnswer
-    | (NoItemSummary & { createdAt?: undefined; changed?: undefined; chat?: undefined })
+    | (NoItemSummary & { createdAt?: undefined; changed?: undefined; session?: undefined })
 
 export const itemSummaryOptions = (workspace: string, key: string, item: string, version: string) =>
     queryOptions({
@@ -29,7 +29,7 @@ export const refreshItemSummaryOptions = (key: string, item: string) =>
 
 type ProjectSummary =
     | ProjectSummaryAnswer
-    | (NoProjectSummary & { createdAt?: undefined; changed?: undefined; chat?: undefined })
+    | (NoProjectSummary & { createdAt?: undefined; changed?: undefined; session?: undefined })
 
 export const projectSummaryOptions = (workspace: string, key: string) =>
     queryOptions({

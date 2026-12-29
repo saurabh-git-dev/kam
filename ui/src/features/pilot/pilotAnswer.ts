@@ -1,4 +1,11 @@
-import type { ChatEnd, ChatStep, ChatText, ChatThinking, ChatThought, Step } from "@kam/api"
+import type {
+    SessionEnd,
+    SessionStep,
+    SessionText,
+    SessionThinking,
+    SessionThought,
+    Step,
+} from "@kam/api"
 import { useSyncExternalStore } from "react"
 import type { QueryClient } from "@tanstack/react-query"
 import type { Source } from "./usePointing"
@@ -61,8 +68,8 @@ export type Writing = {
     look?: boolean
 }
 
-/** One line of the answer as it is written: one of ChatQuiet, ChatThinking, ChatThought, ChatText, ChatStep and, last, ChatEnd. */
-type Line = Partial<ChatThinking & ChatThought & ChatText & ChatStep & ChatEnd>
+/** One line of the answer as it is written: one of SessionQuiet, SessionThinking, SessionThought, SessionText, SessionStep and, last, SessionEnd. */
+type Line = Partial<SessionThinking & SessionThought & SessionText & SessionStep & SessionEnd>
 
 function add(parts: Piece[], { text, thought, step, running: busy }: Line): Piece[] {
     const last = parts[parts.length - 1]

@@ -27,7 +27,7 @@ const asked = {
     answerId: 3,
     askedBy: { id: "ada", name: "Ada" },
     message: null,
-    chat: null,
+    session: null,
     suggests: false,
     privateAnswer: null,
 }

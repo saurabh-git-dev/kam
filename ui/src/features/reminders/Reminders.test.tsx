@@ -35,7 +35,7 @@ const reminder = (change: Partial<Reminder> = {}): Reminder => ({
     channels: [],
     paused: false,
     nextAt: new Date(Date.now() + 3600_000).toISOString(),
-    chatId: null,
+    sessionId: null,
     createdAt: new Date().toISOString(),
     deletedAt: null,
     lastAt: null,

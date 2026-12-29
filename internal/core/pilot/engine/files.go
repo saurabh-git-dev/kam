@@ -104,7 +104,7 @@ func (t Tools) fileFor(ctx context.Context, who Caller, id uuid.UUID) (aFile, er
 	return aFile{own.FileName, own.MediaType, "Added by the person to the chat", "", own.SizeBytes}, err
 }
 
-type ChatFile struct {
+type SessionFile struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	MediaType string    `json:"mediaType"`
@@ -115,7 +115,7 @@ const filesTag = "<files>\n"
 
 var chatFileLine = regexp.MustCompile(`(?m)^- ID ([0-9a-f-]{36}) · (.+) · (\S+) · (\d+) bytes$`)
 
-func WithFiles(question Message, files []ChatFile) Message {
+func WithFiles(question Message, files []SessionFile) Message {
 	if len(files) == 0 {
 		return question
 	}
@@ -134,18 +134,18 @@ func WithFiles(question Message, files []ChatFile) Message {
 	return Message{Role: question.Role, Content: pack(append(blocks, inference.TextBlock(out.String()))...)}
 }
 
-func filesOf(text string) []ChatFile {
+func filesOf(text string) []SessionFile {
 	if !strings.HasPrefix(text, filesTag) {
 		return nil
 	}
-	var files []ChatFile
+	var files []SessionFile
 	for _, found := range chatFileLine.FindAllStringSubmatch(text, -1) {
 		size, _ := strconv.ParseInt(found[4], 10, 64)
 		kind := found[3]
 		if kind == "unknown" {
 			kind = ""
 		}
-		files = append(files, ChatFile{ID: uuid.MustParse(found[1]), Name: found[2], MediaType: kind, Size: size})
+		files = append(files, SessionFile{ID: uuid.MustParse(found[1]), Name: found[2], MediaType: kind, Size: size})
 	}
 	return files
 }

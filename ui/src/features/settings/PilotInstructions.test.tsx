@@ -8,7 +8,7 @@ import { PilotInstructions } from "./PilotInstructions"
 
 const answer = (change: Partial<InstructionsAnswer> = {}) =>
     ({
-        chats: "",
+        sessions: "",
         summaries: "",
         most: 4000,
         rules: [{ name: "chat", text: "Never share a password." }],
@@ -28,7 +28,7 @@ describe("Pilot's instructions", () => {
     })
 
     it("saves what was written and says that Pilot uses it", async () => {
-        vi.spyOn(pilotApi, "instructions").mockResolvedValue(answer({ chats: "Be short." }))
+        vi.spyOn(pilotApi, "instructions").mockResolvedValue(answer({ sessions: "Be short." }))
         const save = vi.spyOn(pilotApi, "saveInstructions").mockResolvedValue()
         renderPage(<PilotInstructions />)
         expect(await screen.findByText("Pilot uses your instructions")).toBeTruthy()
@@ -38,7 +38,7 @@ describe("Pilot's instructions", () => {
         await userEvent.click(button)
         await waitFor(() =>
             expect(save).toHaveBeenCalledWith(
-                { body: { chats: "Be short.", summaries: "Say who." } },
+                { body: { sessions: "Be short.", summaries: "Say who." } },
                 expect.anything(),
             ),
         )

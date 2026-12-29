@@ -86,7 +86,7 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 			c.JSON(200, NoItemSummary{})
 			return
 		}
-		c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: saved.CreatedAt, Changed: !current, Chat: saved.ID})
+		c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: saved.CreatedAt, Changed: !current, Session: saved.ID})
 		return
 	}
 	if note, err = s.writeItemNote(c, who, project, source, settings.SummaryInstructions); err != nil {
@@ -103,7 +103,7 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: created, Changed: false, Chat: chat})
+	c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: created, Changed: false, Session: chat})
 }
 
 // ProjectSummary shows the person's last summary of the project, and whether the project changed since.
@@ -146,7 +146,7 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 			c.JSON(200, NoProjectSummary{})
 			return
 		}
-		c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: saved.CreatedAt, Changed: !current, Chat: saved.ID})
+		c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: saved.CreatedAt, Changed: !current, Session: saved.ID})
 		return
 	}
 	body, err := s.askModel(c, who, project, "project_summary", engine.ProjectSummary(source, settings.SummaryInstructions, s.Service.Today(ctx, who.Person)))
@@ -163,7 +163,7 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: created, Changed: false, Chat: chat})
+	c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: created, Changed: false, Session: chat})
 }
 
 // lastSummary reads the person's summary chat and its last summary. A summary in an older format counts as missing,
@@ -229,12 +229,12 @@ type ItemSummaryAnswer struct {
 	Note      engine.ItemNote    `json:"note"`
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 	Changed   bool               `json:"changed"`
-	Chat      uuid.UUID          `json:"chat"`
+	Session   uuid.UUID          `json:"session"`
 }
 
 type ProjectSummaryAnswer struct {
 	Note      engine.ProjectNote `json:"note"`
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 	Changed   bool               `json:"changed"`
-	Chat      uuid.UUID          `json:"chat"`
+	Session   uuid.UUID          `json:"session"`
 }

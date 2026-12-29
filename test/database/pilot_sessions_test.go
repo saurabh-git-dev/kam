@@ -767,16 +767,16 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		settings(100)
 		path := "/pilot/settings/instructions"
 		call("member", "GET", path, "", 403)
-		call("member", "POST", path, `{"chats":"Mine"}`, 403)
-		call("owner", "POST", path, `{"chats":"`+strings.Repeat("é", engine.MaxInstructions+1)+`"}`, 422)
+		call("member", "POST", path, `{"sessions":"Mine"}`, 403)
+		call("owner", "POST", path, `{"sessions":"`+strings.Repeat("é", engine.MaxInstructions+1)+`"}`, 422)
 		call("owner", "POST", path, `{"summaries":"password=hunter2hunter2"}`, 422)
-		check(call("owner", "GET", path, "", 200), true, `"chats":""`, "You are Pilot", `"name":"project"`)
-		call("owner", "POST", path, `{"chats":" Call customers partners. ","summaries":"Be short."}`, 204)
+		check(call("owner", "GET", path, "", 200), true, `"sessions":""`, "You are Pilot", `"name":"project"`)
+		call("owner", "POST", path, `{"sessions":" Call customers partners. ","summaries":"Be short."}`, 204)
 		if n := number("SELECT count(*) FROM instance_history WHERE action='Changed the instructions for Pilot' AND detail LIKE 'Chats: Call customers partners.%Summaries: Be short.'"); n != 1 {
 			t.Fatal("the history does not show the change")
 		}
 		settings(100)
-		check(call("owner", "GET", path, "", 200), true, `"chats":"Call customers partners."`)
+		check(call("owner", "GET", path, "", 200), true, `"sessions":"Call customers partners."`)
 
 		// They come after the fixed rules, which stay whole.
 		rated := start("member", `{}`)

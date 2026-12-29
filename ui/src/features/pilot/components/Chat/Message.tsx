@@ -1,4 +1,4 @@
-import type { ChatFile, Entry } from "@kam/api"
+import type { Entry, SessionFile } from "@kam/api"
 import type { ReactNode } from "react"
 import { buttonVariants, cn } from "@kam/ui"
 import { chatFileURL } from "../../../../shared/api/hooks/pilotFiles"
@@ -32,7 +32,7 @@ export function Question({
     waiting,
 }: {
     text?: string
-    files?: ChatFile[]
+    files?: SessionFile[]
     chat?: string
     /** No answer has taken it yet. */
     waiting?: boolean

@@ -308,7 +308,7 @@ type StatusAnswer struct {
 	CodeHosts []string         `json:"codeHosts"`
 	// Models are what a chat may ask; ChatDefault is what a new chat starts with, null when none is set.
 	Models      []ai.Available `json:"models"`
-	ChatDefault *ChatChoice    `json:"chatDefault" nullable:"true"`
+	ChatDefault *SessionChoice `json:"chatDefault" nullable:"true"`
 	// Web is whether a chat may be let read the web. Only models with web tools then use it.
 	Web bool `json:"web"`
 }

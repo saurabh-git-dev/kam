@@ -58,14 +58,14 @@ type CommentReaction struct {
 	People []Person `json:"people"`
 }
 
-// PilotState is Pilot's answer to a comment that asked it. Message, Chat, Suggests and PrivateAnswer are only for the
+// PilotState is Pilot's answer to a comment that asked it. Message, Session, Suggests and PrivateAnswer are only for the
 // person who asked.
 type PilotState struct {
 	Status        string  `json:"status" enum:"running,done,failed"`
 	AnswerID      *int64  `json:"answerId"`
 	AskedBy       Person  `json:"askedBy"`
 	Message       *string `json:"message"`
-	Chat          *string `json:"chat"`
+	Session       *string `json:"session"`
 	Suggests      bool    `json:"suggests"`
 	PrivateAnswer *string `json:"privateAnswer"`
 }
@@ -131,7 +131,7 @@ func commentOf(row queries.ThreadCommentsRow, reactions []queries.CommentReactio
 	}
 	if pilot != nil {
 		one.Pilot = &PilotState{Status: pilot.Status, AnswerID: pilot.AnswerID, AskedBy: Person{pilot.PersonID, pilot.Person},
-			Message: optional(pilot.Message), Chat: optional(pilot.Chat), Suggests: pilot.Suggests, PrivateAnswer: optional(pilot.PrivateAnswer)}
+			Message: optional(pilot.Message), Session: optional(pilot.Chat), Suggests: pilot.Suggests, PrivateAnswer: optional(pilot.PrivateAnswer)}
 	}
 	return one
 }

@@ -16,15 +16,15 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ChatChoice is a model a chat asks and how hard it thinks there. An empty effort is the model's own.
-type ChatChoice struct {
+// SessionChoice is a model a chat asks and how hard it thinks there. An empty effort is the model's own.
+type SessionChoice struct {
 	Model  uuid.UUID `json:"model"`
 	Effort string    `json:"effort"`
 }
 
 // ChatChoices are the models a person may pick for a chat: those that can answer now and use Pilot's tools. The
 // first one set for chats is what a new chat starts with, when it is one of them.
-func (s Service) ChatChoices(ctx context.Context) ([]ai.Available, *ChatChoice, error) {
+func (s Service) ChatChoices(ctx context.Context) ([]ai.Available, *SessionChoice, error) {
 	available, err := ai.AvailableModels(ctx, s.DB)
 	if err != nil {
 		return nil, nil, err
@@ -35,7 +35,7 @@ func (s Service) ChatChoices(ctx context.Context) ([]ai.Available, *ChatChoice, 
 		return nil, nil, err
 	}
 	if list := taskModels(set[TaskChat], available); len(list) > 0 {
-		return available, &ChatChoice{Model: list[0].ID, Effort: list[0].Effort}, nil
+		return available, &SessionChoice{Model: list[0].ID, Effort: list[0].Effort}, nil
 	}
 	return available, nil, nil
 }

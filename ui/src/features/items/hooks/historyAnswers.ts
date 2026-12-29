@@ -117,7 +117,7 @@ export function commentParts(comments: Comment[]) {
                       person: one.pilot.askedBy.name,
                       status: one.pilot.status,
                       message: one.pilot.message ?? "",
-                      chat: one.pilot.chat ?? "",
+                      chat: one.pilot.session ?? "",
                       suggests: one.pilot.suggests,
                       privateAnswer: one.pilot.privateAnswer ?? "",
                   },

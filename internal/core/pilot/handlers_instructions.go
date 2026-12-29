@@ -21,7 +21,7 @@ func (s Handlers) Instructions(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, InstructionsAnswer{Chats: settings.ChatInstructions, Summaries: settings.SummaryInstructions, Most: engine.MaxInstructions, Rules: engine.Rules()})
+	c.JSON(200, InstructionsAnswer{Sessions: settings.ChatInstructions, Summaries: settings.SummaryInstructions, Most: engine.MaxInstructions, Rules: engine.Rules()})
 }
 
 func (s Handlers) SaveInstructions(c *gin.Context) {
@@ -30,7 +30,7 @@ func (s Handlers) SaveInstructions(c *gin.Context) {
 	if !ok {
 		return
 	}
-	for i, one := range []*string{&input.Chats, &input.Summaries} {
+	for i, one := range []*string{&input.Sessions, &input.Summaries} {
 		*one = strings.TrimSpace(strings.ReplaceAll(*one, "\r\n", "\n"))
 		at := []string{"#/chats", "#/summaries"}[i]
 		switch {
@@ -50,7 +50,7 @@ func (s Handlers) SaveInstructions(c *gin.Context) {
 			return "", err
 		}
 		var changed []string
-		for _, one := range []struct{ name, before, after string }{{"Chats", old.ChatInstructions, input.Chats}, {"Summaries", old.SummaryInstructions, input.Summaries}} {
+		for _, one := range []struct{ name, before, after string }{{"Chats", old.ChatInstructions, input.Sessions}, {"Summaries", old.SummaryInstructions, input.Summaries}} {
 			if one.before == one.after {
 				continue
 			}
@@ -60,7 +60,7 @@ func (s Handlers) SaveInstructions(c *gin.Context) {
 			}
 			changed = append(changed, one.name+": "+text)
 		}
-		return strings.Join(changed, " · "), q.SetInstructions(ctx, queries.SetInstructionsParams{Chats: input.Chats, Summaries: input.Summaries})
+		return strings.Join(changed, " · "), q.SetInstructions(ctx, queries.SetInstructionsParams{Chats: input.Sessions, Summaries: input.Summaries})
 	}) {
 		c.Status(204)
 	}
@@ -111,7 +111,7 @@ func (s Handlers) RateAnswer(c *gin.Context) {
 }
 
 type SaveInstructionsInput struct {
-	Chats     string `json:"chats,omitempty" check:"max=8000" doc:"Up to 4000 characters once line ends and outer spaces are tidied."`
+	Sessions  string `json:"sessions,omitempty" check:"max=8000" doc:"Up to 4000 characters once line ends and outer spaces are tidied."`
 	Summaries string `json:"summaries,omitempty" check:"max=8000" doc:"Up to 4000 characters once line ends and outer spaces are tidied."`
 }
 
@@ -122,7 +122,7 @@ type RateAnswerInput struct {
 }
 
 type InstructionsAnswer struct {
-	Chats     string        `json:"chats"`
+	Sessions  string        `json:"sessions"`
 	Summaries string        `json:"summaries"`
 	Most      int           `json:"most"`
 	Rules     []engine.Rule `json:"rules"`

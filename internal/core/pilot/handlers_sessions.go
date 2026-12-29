@@ -610,9 +610,9 @@ func (s Handlers) Ask(c *gin.Context) {
 			base.Refuse(c, base.FieldError{Pointer: "#/files", Detail: "A file is no longer in this chat. Add it again."})
 			return
 		}
-		files := make([]engine.ChatFile, 0, len(added))
+		files := make([]engine.SessionFile, 0, len(added))
 		for _, file := range added {
-			files = append(files, engine.ChatFile{ID: file.ID, Name: file.FileName, MediaType: file.MediaType, Size: file.SizeBytes})
+			files = append(files, engine.SessionFile{ID: file.ID, Name: file.FileName, MediaType: file.MediaType, Size: file.SizeBytes})
 		}
 		memory, err := s.Service.remember(ctx, &a.Who, engine.RememberedAt{Surface: chat.Surface})
 		if err != nil {
@@ -697,7 +697,7 @@ func (s Handlers) Ask(c *gin.Context) {
 	defer cancel()
 	ended := s.Service.KeepWorking(work, chat.ID, a.Asking.Number, func() { stop(ErrStopped) })
 	// Empty pieces keep proxies from closing a quiet connection while the model thinks.
-	a.Emit(ChatQuiet{})
+	a.Emit(SessionQuiet{})
 	quiet := make(chan struct{})
 	var pinging sync.WaitGroup
 	pinging.Go(func() {
@@ -708,7 +708,7 @@ func (s Handlers) Ask(c *gin.Context) {
 			case <-quiet:
 				return
 			case <-ticker.C:
-				a.Emit(ChatQuiet{})
+				a.Emit(SessionQuiet{})
 			}
 		}
 	})
@@ -729,7 +729,7 @@ func (s Handlers) Ask(c *gin.Context) {
 		default:
 			settle("done")
 		}
-		a.Emit(ChatEnd{End: true, Ending: ending, Message: message})
+		a.Emit(SessionEnd{End: true, Ending: ending, Message: message})
 	}()
 
 	partial, err := a.Run(run)

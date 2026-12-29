@@ -26,7 +26,7 @@ export function PilotInstructions() {
             {(data) => (
                 <div className="grid gap-6">
                     <Now data={data} />
-                    <Write key={data.chats + "\n\n" + data.summaries} data={data} />
+                    <Write key={data.sessions + "\n\n" + data.summaries} data={data} />
                     <Advanced className="" title="Fixed rules">
                         <p className="text-muted">
                             Pilot always gets these too. They keep your data safe and the answers
@@ -49,7 +49,7 @@ export function PilotInstructions() {
 }
 
 function Now({ data }: { data: Instructions }) {
-    if (!data.chats && !data.summaries)
+    if (!data.sessions && !data.summaries)
         return (
             <Summary tone="off" title="No instructions yet">
                 Pilot follows only its fixed rules.
@@ -58,7 +58,7 @@ function Now({ data }: { data: Instructions }) {
     return (
         <Summary tone="ok" title="Pilot uses your instructions">
             <span>
-                {data.chats.length.toLocaleString()} characters for chats,{" "}
+                {data.sessions.length.toLocaleString()} characters for chats,{" "}
                 {data.summaries.length.toLocaleString()} for summaries.
             </span>
         </Summary>
@@ -66,16 +66,16 @@ function Now({ data }: { data: Instructions }) {
 }
 
 function Write({ data }: { data: Instructions }) {
-    const [chats, setChats] = useState(data.chats)
+    const [chats, setChats] = useState(data.sessions)
     const [summaries, setSummaries] = useState(data.summaries)
     const save = useAction(saveInstructionsOptions(), [pilotSettingsKeys.all])
-    const same = chats === data.chats && summaries === data.summaries
+    const same = chats === data.sessions && summaries === data.summaries
     return (
         <form
             className="grid gap-5"
             onSubmit={(event) => {
                 event.preventDefault()
-                save.mutate({ chats, summaries })
+                save.mutate({ sessions: chats, summaries })
             }}
         >
             <p className="text-muted">

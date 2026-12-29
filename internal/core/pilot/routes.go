@@ -22,7 +22,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/pilot/sessions/:session/subs", s.ListSubSessions).Returns(200, base.Page[SessionFacts]{}).Problems(404)
 	scoped.POST("/pilot/sessions/:session/again", middleware.Need("ai.use"), s.RunSubAgain).Returns(204, nil).Problems(404, 409)
 	scoped.GET("/pilot/repositories", middleware.Need("ai.use"), s.Repositories).Query(RepositoriesQuery{}).Returns(200, RepositoriesAnswer{}).Problems(409, 502)
-	scoped.POST("/pilot/sessions/:session/messages", middleware.Need("ai.use"), s.Ask).Reads(AskInput{}).Streams(200, "application/x-ndjson", ChatQuiet{}, ChatThinking{}, ChatThought{}, ChatText{}, ChatStep{}, ChatEnd{}).Problems(400, 404, 409, 422, 429, 502)
+	scoped.POST("/pilot/sessions/:session/messages", middleware.Need("ai.use"), s.Ask).Reads(AskInput{}).Streams(200, "application/x-ndjson", SessionQuiet{}, SessionThinking{}, SessionThought{}, SessionText{}, SessionStep{}, SessionEnd{}).Problems(400, 404, 409, 422, 429, 502)
 	scoped.POST("/pilot/sessions/:session/waiting", middleware.Need("ai.use"), s.WaitSession).Reads(WaitSessionInput{}).Returns(204, nil).Problems(400, 404, 409, 429)
 	scoped.POST("/pilot/sessions/:session/files", middleware.Need("ai.use"), s.AddSessionFile).ReadsRaw("application/octet-stream").Query(AddSessionFileQuery{}).Returns(201, base.Uploaded{}).Problems(400, 404, 413, 503)
 	scoped.GET("/pilot/sessions/:session/files/:file", s.SessionFile).Query(base.FileQuery{}).Raw(200, "application/octet-stream").Raw(206, "application/octet-stream").Problems(404, 410, 502, 503)

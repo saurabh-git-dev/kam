@@ -259,7 +259,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/pilot/sessions/:session/subs` | `internal/core/pilot/handlers_subs.go` `ListSubSessions` |  | 200 base.Page[core/pilot.SessionFacts] |
 | POST `/api/v1/pilot/sessions/:session/again` | `internal/core/pilot/handlers_subs.go` `RunSubAgain` |  | 204 |
 | GET `/api/v1/pilot/repositories` | `internal/core/pilot/handlers_sessions.go` `Repositories` | pilot.RepositoriesQuery | 200 pilot.RepositoriesAnswer |
-| POST `/api/v1/pilot/sessions/:session/messages` | `internal/core/pilot/handlers_sessions.go` `Ask` | pilot.AskInput | 200 pilot.ChatQuiet |
+| POST `/api/v1/pilot/sessions/:session/messages` | `internal/core/pilot/handlers_sessions.go` `Ask` | pilot.AskInput | 200 pilot.SessionQuiet |
 | POST `/api/v1/pilot/sessions/:session/waiting` | `internal/core/pilot/handlers_waiting.go` `WaitSession` | pilot.WaitSessionInput | 204 |
 | POST `/api/v1/pilot/sessions/:session/files` | `internal/core/pilot/handlers_files.go` `AddSessionFile` | pilot.AddSessionFileQuery, application/octet-stream | 201 base.Uploaded |
 | GET `/api/v1/pilot/sessions/:session/files/:file` | `internal/core/pilot/handlers_files.go` `SessionFile` | base.FileQuery | 200 application/octet-stream, 206 application/octet-stream |

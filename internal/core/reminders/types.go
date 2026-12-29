@@ -29,7 +29,7 @@ type Reminder struct {
 	Paused        bool      `json:"paused"`
 	// NextAt is null when it is paused, ended or deleted.
 	NextAt     pgtype.Timestamptz `json:"nextAt" doc:"The next run, or null when it is paused, ended or deleted."`
-	SessionID  pgtype.UUID        `json:"chatId" doc:"The Pilot chat of a Pilot reminder, once it ran."`
+	SessionID  pgtype.UUID        `json:"sessionId" doc:"The Pilot session of a Pilot reminder, once it ran."`
 	CreatedAt  time.Time          `json:"createdAt"`
 	DeletedAt  pgtype.Timestamptz `json:"deletedAt" doc:"When it was deleted, or null."`
 	LastAt     pgtype.Timestamptz `json:"lastAt" doc:"When it last ran, or null."`

@@ -19,26 +19,26 @@ import (
 	"kam/internal/core/pilot/queries"
 )
 
-// The lines of an answer as it is written (application/x-ndjson): ChatQuiet, ChatThinking, ChatThought, ChatText, ChatStep and last ChatEnd.
+// The lines of an answer as it is written (application/x-ndjson): SessionQuiet, ChatThinking, ChatThought, SessionText, SessionStep and last ChatEnd.
 type (
-	ChatQuiet struct{}
-	// ChatThinking says that the model starts to think, or stops.
-	ChatThinking struct {
+	SessionQuiet struct{}
+	// SessionThinking says that the model starts to think, or stops.
+	SessionThinking struct {
 		Thinking bool `json:"thinking"`
 	}
-	// ChatThought is a piece of the summary of what it thinks.
-	ChatThought struct {
+	// SessionThought is a piece of the summary of what it thinks.
+	SessionThought struct {
 		Thought string `json:"thought"`
 	}
-	ChatText struct {
+	SessionText struct {
 		Text string `json:"text"`
 	}
-	ChatStep struct {
+	SessionStep struct {
 		Step    engine.Step `json:"step"`
 		Running bool        `json:"running,omitempty"`
 	}
-	// ChatEnd is the last line. Ending is empty for a finished answer.
-	ChatEnd struct {
+	// SessionEnd is the last line. Ending is empty for a finished answer.
+	SessionEnd struct {
 		End     bool   `json:"end"`
 		Ending  string `json:"ending" enum:",stopped,limit,declined,cut_off,failed,empty"`
 		Message string `json:"message"`
@@ -184,13 +184,13 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			a.History[n] = engine.UsedUp(a.History[n], a.Research && !last)
 		}
 		hears := engine.Hears{
-			Said:   func(text string) { a.Emit(ChatText{Text: text}) },
-			Thinks: func(now bool) { a.Emit(ChatThinking{Thinking: now}) },
-			Looked: func(step engine.Step, running bool) { a.Emit(ChatStep{Step: step, Running: running}) },
+			Said:   func(text string) { a.Emit(SessionText{Text: text}) },
+			Thinks: func(now bool) { a.Emit(SessionThinking{Thinking: now}) },
+			Looked: func(step engine.Step, running bool) { a.Emit(SessionStep{Step: step, Running: running}) },
 		}
 		// Between two halves of a sentence, it would only be in the way.
 		if a.Thoughts && !engine.AsksToGoOn(a.History[len(a.History)-1]) {
-			hears.Thought = func(text string) { a.Emit(ChatThought{Thought: text}) }
+			hears.Thought = func(text string) { a.Emit(SessionThought{Thought: text}) }
 		}
 		reply, err := a.Providers.Chat(ctx, a.History, a.Web, a.Outside.Offers, last, hears)
 		read += reply.Read
@@ -304,14 +304,14 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 						for _, session := range sessions {
 							step.Subs = append(step.Subs, session.String())
 						}
-						a.Emit(ChatStep{Step: step, Running: true})
+						a.Emit(SessionStep{Step: step, Running: true})
 					}}
 			}
 			var media []engine.Media
 			who.Show = func(one engine.Media) { media = append(media, one) }
 			quiet := engine.Quiet(call.Name)
 			if !quiet {
-				a.Emit(ChatStep{Step: engine.Describe(call, nil), Running: true})
+				a.Emit(SessionStep{Step: engine.Describe(call, nil), Running: true})
 			}
 			result := engine.Result{Call: call, Failed: true, Text: "The limit for this question is reached. Answer with what you have, and say what you did not read."}
 			if a.Collector && !engine.ReadOnly(call.Name) {
@@ -336,7 +336,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 				// Its card can only be used once it is saved.
 				ready = append(ready, step)
 			default:
-				a.Emit(ChatStep{Step: step})
+				a.Emit(SessionStep{Step: step})
 			}
 			results = append(results, result)
 		}
@@ -351,7 +351,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			return reply.Text, err
 		}
 		for _, step := range ready {
-			a.Emit(ChatStep{Step: step})
+			a.Emit(SessionStep{Step: step})
 		}
 		a.History = append(a.History, spoken, found)
 		if read >= mayRead {
@@ -398,7 +398,7 @@ func (a *Answer) shorten(ctx context.Context) (int, error) {
 	}
 	history[last] = engine.Shortened(history[last], notes)
 	a.History = history
-	a.Emit(ChatStep{Step: engine.Step{ID: "shorten", Text: "Made room by shortening older lookups"}})
+	a.Emit(SessionStep{Step: engine.Step{ID: "shorten", Text: "Made room by shortening older lookups"}})
 	return engine.Size(history[last]), nil
 }
 
@@ -430,12 +430,12 @@ func (a *Answer) compact(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	a.Asking.Track(&providers)
-	a.Emit(ChatStep{Step: engine.Step{ID: "compact", Text: "Summarising the chat so far"}, Running: true})
+	a.Emit(SessionStep{Step: engine.Step{ID: "compact", Text: "Summarising the chat so far"}, Running: true})
 	summary, err := a.Service.summarise(ctx, &providers, a.Asking, a.Chat, rows, rows[question-1].ID)
 	if err != nil {
 		return false, err
 	}
-	a.Emit(ChatStep{Step: engine.Step{ID: "compact", Text: "Summarised the chat so far"}})
+	a.Emit(SessionStep{Step: engine.Step{ID: "compact", Text: "Summarised the chat so far"}})
 	notes, err := a.Service.Queries.SessionNotes(ctx, a.Chat)
 	if err != nil {
 		return false, err

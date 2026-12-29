@@ -557,14 +557,14 @@ var startedID = regexp.MustCompile(`[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}`
 
 type Entry struct {
 	// A summary stands for the messages before it, which the model no longer reads.
-	Role   string     `json:"role" enum:"user,assistant,summary"`
-	Parts  []Piece    `json:"parts"`
-	Files  []ChatFile `json:"files,omitempty"`
-	Last   int        `json:"-"`
-	ID     int64      `json:"id,omitempty"`
-	Rating *Rating    `json:"rating,omitempty"`
-	Ending string     `json:"ending,omitempty" enum:"stopped,limit,declined,cut_off,failed,empty"`
-	At     time.Time  `json:"at"`
+	Role   string        `json:"role" enum:"user,assistant,summary"`
+	Parts  []Piece       `json:"parts"`
+	Files  []SessionFile `json:"files,omitempty"`
+	Last   int           `json:"-"`
+	ID     int64         `json:"id,omitempty"`
+	Rating *Rating       `json:"rating,omitempty"`
+	Ending string        `json:"ending,omitempty" enum:"stopped,limit,declined,cut_off,failed,empty"`
+	At     time.Time     `json:"at"`
 	// Waiting is a message of the person that no answer has taken yet.
 	Waiting bool `json:"waiting,omitempty"`
 	// Used is what the request that wrote an answer used, all its calls together.

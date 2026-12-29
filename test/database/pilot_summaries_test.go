@@ -218,7 +218,7 @@ func TestPilotSummaries(t *testing.T) {
 
 	// A summary is the person's own chat, archived, which they can open and go on in.
 	var summarized struct {
-		Chat string `json:"chat"`
+		Chat string `json:"session"`
 	}
 	if err := json.Unmarshal([]byte(call("member", "GET", summary, "", 200)), &summarized); err != nil || summarized.Chat == "" {
 		t.Fatalf("a summary names its chat: %v", err)
@@ -242,7 +242,7 @@ func TestPilotSummaries(t *testing.T) {
 	// Another person's summary stays as they had it.
 	has(call("member", "GET", summary, "", 200), "in progress", `"changed":true`)
 	// New instructions make it out of date, and do not write anything by themselves.
-	call("owner", "POST", "/pilot/settings/instructions", `{"chats":"Only for chats","summaries":"Say first who waits."}`, 204)
+	call("owner", "POST", "/pilot/settings/instructions", `{"sessions":"Only for chats","summaries":"Say first who waits."}`, 204)
 	has(call("viewer", "GET", summary, "", 200), `"changed":true`)
 
 	// No access and missing look the same.

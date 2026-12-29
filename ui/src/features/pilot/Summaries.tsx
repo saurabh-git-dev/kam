@@ -96,7 +96,7 @@ export function ItemSummary({
                 error={write.error ?? saved.error}
                 retry={() => write.mutate(write.variables ?? false)}
                 written={summary?.note ? summary.createdAt : undefined}
-                chat={summary?.chat}
+                chat={summary?.session}
             >
                 {summary?.note && (
                     <ItemNoteView note={summary.note} work={closing(work, () => setOpen(false))} />
@@ -186,7 +186,7 @@ export function ProjectSummary({
                 retry={() => write.mutate(write.variables ?? false)}
                 before={<ProjectFacts work={work} blocked={blocked} />}
                 written={(summary?.note && summary.createdAt) || undefined}
-                chat={summary?.chat}
+                chat={summary?.session}
             >
                 {summary?.note && (
                     <ProjectNoteView

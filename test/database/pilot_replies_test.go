@@ -73,7 +73,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	mine, others := s.call("owner", "GET", details+"/comments", "", 200), s.call("member", "GET", details+"/comments", "", 200)
 	asked := `"askedBy":{"id":"` + s.owner.String() + `","name":"Casey"}`
 	s.check(mine, true, `"status":"done"`, asked, `"suggests":true`, "See SEC-1", `"privateAnswer":"SEC-1 is about the checkout too."`)
-	s.check(others, true, `"status":"done"`, asked, `"suggests":false`, `"chat":null`, "See SEC-1")
+	s.check(others, true, `"status":"done"`, asked, `"suggests":false`, `"session":null`, "See SEC-1")
 	chat := one("SELECT q.session_id::text FROM pilot_replies r JOIN pilot_requests q ON q.id=r.request_id ORDER BY r.question_id DESC LIMIT 1")
 	s.check(mine+others, false, "Thought about checkout")
 	s.check(others, false, chat, "about the checkout too")
