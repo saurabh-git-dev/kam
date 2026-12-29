@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"kam/internal/contracts/points/inference"
+	aipoint "kam/internal/contracts/points/ai"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/ai/queries"
 	"kam/internal/core/app"
@@ -46,19 +46,19 @@ func (s Service) Key(ctx context.Context, q *queries.Queries, kind string, id uu
 
 // CheckKey asks the provider whether it takes a key. It uses no tokens.
 func (s Service) CheckKey(ctx context.Context, kind, key string) error {
-	model, ok := inference.Lookup(kind)
+	model, ok := aipoint.Lookup(kind)
 	if !ok {
 		return Refusal{404, ""}
 	}
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
-	err := model.Check(ctx, inference.Settings{HTTP: s.AIHTTP, Key: key})
+	err := model.Check(ctx, aipoint.Settings{HTTP: s.AIHTTP, Key: key})
 	if err == nil {
 		return nil
 	}
-	s.NoteError(ctx, kind, "Checking the key", inference.Explain(err))
+	s.NoteError(ctx, kind, "Checking the key", aipoint.Explain(err))
 	name := ProviderName(kind)
-	if errors.Is(err, inference.ErrKey) {
+	if errors.Is(err, aipoint.ErrKey) {
 		return Refusal{422, name + " rejected this API key. Check it and try again."}
 	}
 	return Refusal{502, product.Name + " could not check the key with " + name + ". Try again shortly."}

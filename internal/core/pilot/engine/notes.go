@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/support"
 
@@ -49,7 +49,7 @@ func saveNote(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 	if note == "" || utf8.RuneCountInString(note) > NoteLimit || strings.ContainsRune(note, 0) {
 		return "", inputError("Write the note in 1 to 2000 characters.")
 	}
-	added, err := t.Queries.AddNote(ctx, queries.AddNoteParams{SessionID: who.Session, Content: pack(inference.TextBlock(note)), Text: note, Max: maxNotes})
+	added, err := t.Queries.AddNote(ctx, queries.AddNoteParams{SessionID: who.Session, Content: pack(ai.TextBlock(note)), Text: note, Max: maxNotes})
 	if err != nil {
 		return "", err
 	}

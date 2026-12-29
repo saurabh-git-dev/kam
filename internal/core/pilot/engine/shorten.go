@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 )
 
 // When the lookups of one answer fill their share of the model's window, the older results are replaced, in what is
@@ -27,13 +27,13 @@ func Shorten(history []Message, keep int) ([]Message, int) {
 		if out[i].Role != "user" {
 			continue
 		}
-		blocks, err := inference.Unpack(out[i].Content)
+		blocks, err := ai.Unpack(out[i].Content)
 		if err != nil {
 			continue
 		}
 		changed := false
 		for j, block := range blocks {
-			if block.Kind != inference.KindResult || strings.HasPrefix(block.Text, shortenedMark) || len(block.Text) < shortest && len(block.Attached) == 0 {
+			if block.Kind != ai.KindResult || strings.HasPrefix(block.Text, shortenedMark) || len(block.Text) < shortest && len(block.Attached) == 0 {
 				continue
 			}
 			record := fmt.Sprintf("%s: %d characters were read here. Your notes keep what you found; look it up again when you need it.]", shortenedMark, len(block.Text))
@@ -60,13 +60,13 @@ func Shortened(results Message, notes []string) Message {
 
 // Size is about how many bytes of lookup results a message holds that were not shortened.
 func Size(message Message) int {
-	blocks, err := inference.Unpack(message.Content)
+	blocks, err := ai.Unpack(message.Content)
 	if err != nil {
 		return 0
 	}
 	sum := 0
 	for _, block := range blocks {
-		if block.Kind == inference.KindResult && !strings.HasPrefix(block.Text, shortenedMark) {
+		if block.Kind == ai.KindResult && !strings.HasPrefix(block.Text, shortenedMark) {
 			sum += len(block.Text) + 15_000*len(block.Attached)
 		}
 	}

@@ -1,7 +1,7 @@
-// Package inference is what Pilot needs from an AI model, and nothing else: Pilot builds the turn, a provider under
+// Package ai is what Pilot needs from an AI model, and nothing else: Pilot builds the turn, a provider under
 // internal/integrations answers it. A provider sees only what Pilot sends; it gets no job, no webhook and no data of
 // kam (the plan's §4.3c). This package imports neither Pilot nor a provider.
-package inference
+package ai
 
 import (
 	"context"
@@ -24,7 +24,7 @@ type Model interface {
 	Defaults() []ModelInfo
 }
 
-var Models = extension.Point[Model]{Name: "inference"}
+var Models = extension.Point[Model]{Name: "ai"}
 
 func Lookup(kind string) (Model, bool) {
 	for _, one := range Models.All() {

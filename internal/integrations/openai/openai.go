@@ -5,7 +5,7 @@ package openai
 import (
 	_ "embed"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/contracts/provider"
 	"kam/internal/libs/openaicompat"
 )
@@ -18,16 +18,16 @@ var models []byte
 type Provider struct{ openaicompat.Adapter }
 
 func New() Provider {
-	return Provider{openaicompat.Adapter{Address: "https://api.openai.com/v1", Catalog: inference.ReadDefaults(models)}}
+	return Provider{openaicompat.Adapter{Address: "https://api.openai.com/v1", Catalog: ai.ReadDefaults(models)}}
 }
 
 func (Provider) Kind() string { return kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "OpenAI", Points: []string{inference.Models.Name}}
+	return provider.About{Name: "OpenAI", Points: []string{ai.Models.Name}}
 }
 
 func (p Provider) Register(*provider.Plug) error {
-	inference.Models.Implement(kind, p)
+	ai.Models.Implement(kind, p)
 	return nil
 }

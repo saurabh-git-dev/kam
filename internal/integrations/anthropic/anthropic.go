@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/contracts/provider"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -34,23 +34,23 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "Anthropic", Points: []string{inference.Models.Name}}
+	return provider.About{Name: "Anthropic", Points: []string{ai.Models.Name}}
 }
 
 func (p Provider) Register(*provider.Plug) error {
-	inference.Models.Implement(kind, p)
+	ai.Models.Implement(kind, p)
 	return nil
 }
 
 // model is the one a call asks: the one it was given, or Model.
-func model(s inference.Settings) string { return cmp.Or(s.Model, Model) }
+func model(s ai.Settings) string { return cmp.Or(s.Model, Model) }
 
 //go:embed models.json
 var models []byte
 
-func (Provider) Defaults() []inference.ModelInfo { return inference.ReadDefaults(models) }
+func (Provider) Defaults() []ai.ModelInfo { return ai.ReadDefaults(models) }
 
-func client(s inference.Settings) anthropic.Client {
+func client(s ai.Settings) anthropic.Client {
 	way := s.HTTP
 	if way == nil {
 		way = &http.Client{Timeout: 90 * time.Second}
@@ -58,13 +58,13 @@ func client(s inference.Settings) anthropic.Client {
 	return anthropic.NewClient(option.WithoutEnvironmentDefaults(), option.WithAPIKey(s.Key), option.WithHTTPClient(way), option.WithMaxRetries(1))
 }
 
-func (Provider) Check(ctx context.Context, s inference.Settings) error {
+func (Provider) Check(ctx context.Context, s ai.Settings) error {
 	client := client(s)
 	_, err := client.Models.Get(ctx, model(s), anthropic.ModelGetParams{})
 	return refusal(err)
 }
 
-func (Provider) Models(context.Context, inference.Settings) ([]inference.ModelInfo, error) {
+func (Provider) Models(context.Context, ai.Settings) ([]ai.ModelInfo, error) {
 	return nil, nil
 }
 
@@ -74,12 +74,12 @@ func refusal(err error) error {
 		return err
 	}
 	if apiErr.StatusCode == 401 || apiErr.StatusCode == 403 {
-		return inference.ErrKey
+		return ai.ErrKey
 	}
-	return &inference.APIError{Status: apiErr.StatusCode, Text: apiErr.RawJSON(), RequestID: apiErr.RequestID, Err: err}
+	return &ai.APIError{Status: apiErr.StatusCode, Text: apiErr.RawJSON(), RequestID: apiErr.RequestID, Err: err}
 }
 
-func (Provider) Complete(ctx context.Context, s inference.Settings, request inference.Request) (inference.Answer, error) {
+func (Provider) Complete(ctx context.Context, s ai.Settings, request ai.Request) (ai.Answer, error) {
 	client := client(s)
 	output := anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffort(request.Effort)}
 	// A format without a schema is refused, so plain text asks for none.
@@ -97,9 +97,9 @@ func (Provider) Complete(ctx context.Context, s inference.Settings, request infe
 		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
 	})
 	if err != nil {
-		return inference.Answer{}, refusal(err)
+		return ai.Answer{}, refusal(err)
 	}
-	answer := inference.Answer{Model: string(message.Model)}
+	answer := ai.Answer{Model: string(message.Model)}
 	answer.Usage = usage(message)
 	var out strings.Builder
 	for _, block := range message.Content {
@@ -110,17 +110,17 @@ func (Provider) Complete(ctx context.Context, s inference.Settings, request infe
 	answer.Text = strings.TrimSpace(out.String())
 	switch {
 	case message.StopReason == anthropic.BetaStopReasonRefusal:
-		return answer, inference.ErrDeclined
+		return answer, ai.ErrDeclined
 	case message.StopReason != anthropic.BetaStopReasonEndTurn || answer.Text == "":
-		return answer, inference.ErrCutOff
+		return answer, ai.ErrCutOff
 	}
 	return answer, nil
 }
 
 // usage adds up the tokens of a reply. With a fallback there is one entry per attempt. The API counts cached input
 // apart from the rest, and Usage counts it as input too. It reports no cost.
-func usage(message *anthropic.BetaMessage) inference.Usage {
-	var used inference.Usage
+func usage(message *anthropic.BetaMessage) ai.Usage {
+	var used ai.Usage
 	add := func(in, out, cacheRead, cacheWrite int64) {
 		used.Input += in + cacheRead + cacheWrite
 		used.Output += out
@@ -133,12 +133,12 @@ func usage(message *anthropic.BetaMessage) inference.Usage {
 	if len(message.Usage.Iterations) == 0 {
 		add(message.Usage.InputTokens, message.Usage.OutputTokens, message.Usage.CacheReadInputTokens, message.Usage.CacheCreationInputTokens)
 	}
-	used.Count(inference.WebSearch, message.Usage.ServerToolUse.WebSearchRequests)
-	used.Count(inference.WebFetch, message.Usage.ServerToolUse.WebFetchRequests)
+	used.Count(ai.WebSearch, message.Usage.ServerToolUse.WebSearchRequests)
+	used.Count(ai.WebFetch, message.Usage.ServerToolUse.WebFetchRequests)
 	return used
 }
 
-func tools(turn inference.Turn) []anthropic.BetaToolUnionParam {
+func tools(turn ai.Turn) []anthropic.BetaToolUnionParam {
 	tools := make([]anthropic.BetaToolUnionParam, 0, len(turn.Tools)+len(turn.Offers)+2)
 	for _, tool := range turn.Tools {
 		tools = append(tools, anthropic.BetaToolUnionParam{OfTool: &anthropic.BetaToolParam{Name: tool.Name, Description: anthropic.String(tool.Description),
@@ -171,13 +171,13 @@ func tools(turn inference.Turn) []anthropic.BetaToolUnionParam {
 		direct := []string{"direct"}
 		sites := turn.Web.Sites
 		tools = append(tools,
-			anthropic.BetaToolUnionParam{OfWebSearchTool20260318: &anthropic.BetaWebSearchTool20260318Param{MaxUses: anthropic.Int(inference.WebSearches), AllowedDomains: sites, AllowedCallers: direct}},
-			anthropic.BetaToolUnionParam{OfWebFetchTool20260318: &anthropic.BetaWebFetchTool20260318Param{MaxUses: anthropic.Int(inference.WebPages), MaxContentTokens: anthropic.Int(inference.WebPageTokens), AllowedDomains: sites, AllowedCallers: direct}})
+			anthropic.BetaToolUnionParam{OfWebSearchTool20260318: &anthropic.BetaWebSearchTool20260318Param{MaxUses: anthropic.Int(ai.WebSearches), AllowedDomains: sites, AllowedCallers: direct}},
+			anthropic.BetaToolUnionParam{OfWebFetchTool20260318: &anthropic.BetaWebFetchTool20260318Param{MaxUses: anthropic.Int(ai.WebPages), MaxContentTokens: anthropic.Int(ai.WebPageTokens), AllowedDomains: sites, AllowedCallers: direct}})
 	}
 	return tools
 }
 
-func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.Turn) (inference.Reply, error) {
+func (Provider) Chat(ctx context.Context, s ai.Settings, turn ai.Turn) (ai.Reply, error) {
 	if s.HTTP == nil {
 		// The context sets the time limit. A client timeout would also cut off a long answer.
 		s.HTTP = &http.Client{}
@@ -187,7 +187,7 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 	for _, message := range turn.History {
 		content, err := toClaude(message.Content)
 		if err != nil {
-			return inference.Reply{}, err
+			return ai.Reply{}, err
 		}
 		if len(content) == 0 {
 			continue
@@ -265,7 +265,7 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 			done = true
 		}
 	}
-	reply := inference.Reply{Text: text.String(), Model: string(message.Model), Stop: string(message.StopReason)}
+	reply := ai.Reply{Text: text.String(), Model: string(message.Model), Stop: string(message.StopReason)}
 	if failure == nil {
 		failure = stream.Err()
 	}
@@ -288,15 +288,15 @@ func (Provider) Chat(ctx context.Context, s inference.Settings, turn inference.T
 	case anthropic.BetaStopReasonPauseTurn:
 		reply.Paused = true
 	case anthropic.BetaStopReasonRefusal:
-		return reply, inference.ErrDeclined
+		return reply, ai.ErrDeclined
 	case anthropic.BetaStopReasonMaxTokens:
 		reply.Full = true
 		if kept := unfinished(message.Content); len(kept) > 0 {
 			failure = compose(&reply, kept)
 		}
-		return reply, cmp.Or(failure, inference.ErrCutOff)
+		return reply, cmp.Or(failure, ai.ErrCutOff)
 	default:
-		return reply, inference.ErrCutOff
+		return reply, ai.ErrCutOff
 	}
 	failure = compose(&reply, message.Content)
 	return reply, failure
@@ -316,7 +316,7 @@ func unfinished(content []anthropic.BetaContentBlockUnion) []anthropic.BetaConte
 }
 
 // compose fills in what the reply says and asks for, and how it is sent back.
-func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) error {
+func compose(reply *ai.Reply, content []anthropic.BetaContentBlockUnion) error {
 	// When another model took over halfway, only text from before that point may be sent back.
 	switched := -1
 	for i, block := range content {
@@ -330,9 +330,9 @@ func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) 
 			continue
 		}
 		if block.Type == "tool_use" {
-			call := inference.Call{ID: block.ID, Name: block.Name, Input: json.RawMessage(block.Input)}
+			call := ai.Call{ID: block.ID, Name: block.Name, Input: json.RawMessage(block.Input)}
 			if !json.Valid(call.Input) {
-				return inference.ErrCutOff
+				return ai.ErrCutOff
 			}
 			reply.Calls = append(reply.Calls, call)
 		}
@@ -353,13 +353,13 @@ func compose(reply *inference.Reply, content []anthropic.BetaContentBlockUnion) 
 		blocks = append(blocks, raw)
 	}
 	if len(reply.Calls) == 0 && strings.TrimSpace(reply.Text) == "" && !reply.Paused && !reply.Full {
-		return inference.ErrNothing
+		return ai.ErrNothing
 	}
 	kept, err := fromClaude(blocks)
 	if err != nil {
 		return err
 	}
-	reply.Content = inference.Pack(kept...)
+	reply.Content = ai.Pack(kept...)
 	return nil
 }
 
@@ -368,7 +368,7 @@ func afterText(content []anthropic.BetaContentBlockUnion, at int) bool {
 }
 
 // webProgress is the step of a web lookup whose block just ended: running when it was asked, done with its result.
-func webProgress(message *anthropic.BetaMessage, index int) (step inference.Step, running, ok bool) {
+func webProgress(message *anthropic.BetaMessage, index int) (step ai.Step, running, ok bool) {
 	if index < 0 || index >= len(message.Content) {
 		return step, false, false
 	}
@@ -378,7 +378,7 @@ func webProgress(message *anthropic.BetaMessage, index int) (step inference.Step
 	}
 	block := message.Content[index]
 	switch {
-	case block.Type == "server_tool_use" && (block.Name == inference.WebSearch || block.Name == inference.WebFetch):
+	case block.Type == "server_tool_use" && (block.Name == ai.WebSearch || block.Name == ai.WebFetch):
 		if asked, err := lookup(raw(index), nil); err == nil {
 			return asked.Step(), true, true
 		}

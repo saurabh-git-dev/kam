@@ -6,7 +6,7 @@ import (
 	"errors"
 	"slices"
 
-	"kam/internal/contracts/points/inference"
+	aipoint "kam/internal/contracts/points/ai"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/ai/queries"
 
@@ -22,17 +22,17 @@ var Efforts = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max
 
 // ProviderName is the name of a provider of AI models, or empty when kam has none of that kind.
 func ProviderName(kind string) string {
-	if _, ok := inference.Lookup(kind); !ok {
+	if _, ok := aipoint.Lookup(kind); !ok {
 		return ""
 	}
-	if p, ok := provider.Lookup(inference.Models.Name, kind); ok {
+	if p, ok := provider.Lookup(aipoint.Models.Name, kind); ok {
 		return p.About().Name
 	}
 	return ""
 }
 
 // Priced says whether what a model costs is known, which it must be before it is turned on.
-func Priced(m inference.ModelInfo) bool { return m.InputPrice != nil && m.OutputPrice != nil }
+func Priced(m aipoint.ModelInfo) bool { return m.InputPrice != nil && m.OutputPrice != nil }
 
 // FillRegistry gives every provider that has no model yet the ones it ships with. It runs when kam starts, so a
 // provider added to the build has its models without a migration.
@@ -41,7 +41,7 @@ func (s Service) FillRegistry(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, one := range inference.Models.All() {
+	for _, one := range aipoint.Models.All() {
 		if !slices.Contains(have, one.Kind) {
 			if _, err := LoadDefaults(ctx, s.Queries, one.Kind); err != nil {
 				return err
@@ -70,7 +70,7 @@ func (s Service) FillRegistry(ctx context.Context) error {
 // LoadDefaults adds the models a provider ships with that its registry does not have, and says how many. Those it
 // has stay as they are.
 func LoadDefaults(ctx context.Context, q *queries.Queries, kind string) (int, error) {
-	model, ok := inference.Lookup(kind)
+	model, ok := aipoint.Lookup(kind)
 	if !ok {
 		return 0, nil
 	}
@@ -87,7 +87,7 @@ func LoadDefaults(ctx context.Context, q *queries.Queries, kind string) (int, er
 	return added, nil
 }
 
-func addParams(kind string, m inference.ModelInfo, origin string) queries.AddAIModelParams {
+func addParams(kind string, m aipoint.ModelInfo, origin string) queries.AddAIModelParams {
 	return queries.AddAIModelParams{Provider: kind, Model: m.ID, Name: m.Name, ContextWindow: m.ContextWindow, MaxInputTokens: m.MaxInputTokens,
 		MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Vision: m.Vision, InputPrice: m.InputPrice,
 		OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice, PriceTiers: tiers(m.PriceTiers), Origin: origin,
@@ -95,7 +95,7 @@ func addParams(kind string, m inference.ModelInfo, origin string) queries.AddAIM
 }
 
 // builtinTools keeps "not known" apart from "none", as efforts does.
-func builtinTools(list []inference.BuiltinTool) []byte {
+func builtinTools(list []aipoint.BuiltinTool) []byte {
 	if list == nil {
 		return nil
 	}
@@ -110,7 +110,7 @@ func efforts(levels []string) []byte {
 	return encode(levels, "[]")
 }
 
-func tiers(list []inference.PriceTier) []byte { return encode(list, "[]") }
+func tiers(list []aipoint.PriceTier) []byte { return encode(list, "[]") }
 
 func encode[T any](list []T, empty string) []byte {
 	if len(list) == 0 {
@@ -124,7 +124,7 @@ func encode[T any](list []T, empty string) []byte {
 }
 
 // Add puts a model in a provider's registry. It answers uuid.Nil when the provider has that model already.
-func Add(ctx context.Context, q *queries.Queries, kind string, m inference.ModelInfo, enabled bool) (uuid.UUID, error) {
+func Add(ctx context.Context, q *queries.Queries, kind string, m aipoint.ModelInfo, enabled bool) (uuid.UUID, error) {
 	if enabled && !Priced(m) {
 		return uuid.Nil, ErrNoPrice
 	}
@@ -138,7 +138,7 @@ func Add(ctx context.Context, q *queries.Queries, kind string, m inference.Model
 }
 
 // Change saves what an admin set for a model. One whose price was taken away is turned off with it.
-func Change(ctx context.Context, q *queries.Queries, kind string, id uuid.UUID, m inference.ModelInfo, enabled bool) (string, error) {
+func Change(ctx context.Context, q *queries.Queries, kind string, id uuid.UUID, m aipoint.ModelInfo, enabled bool) (string, error) {
 	return q.ChangeAIModel(ctx, queries.ChangeAIModelParams{ID: id, Provider: kind, Name: m.Name, ContextWindow: m.ContextWindow,
 		MaxInputTokens: m.MaxInputTokens, MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Vision: m.Vision,
 		InputPrice: m.InputPrice, OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice,

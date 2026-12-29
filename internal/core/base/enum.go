@@ -5,19 +5,19 @@ import (
 	"strings"
 
 	"kam/internal/contracts/kit/icon"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/contracts/points/auth"
 	"kam/internal/contracts/points/codehost"
 	"kam/internal/contracts/points/importer"
-	"kam/internal/contracts/points/inference"
 )
 
 // lists are the values that an enum tag names with @, such as enum:"draft,@codehost". They come from the registries,
 // so a new kind of host needs no change to the tags.
 var lists = map[string]func() []string{
 	"codehost": codehost.Kinds,
-	"inference": func() []string {
+	"ai": func() []string {
 		var kinds []string
-		for _, one := range inference.Models.All() {
+		for _, one := range ai.Models.All() {
 			kinds = append(kinds, one.Kind)
 		}
 		return kinds

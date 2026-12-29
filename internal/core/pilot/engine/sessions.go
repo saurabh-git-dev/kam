@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -29,13 +29,13 @@ var sessionTools = []Tool{
 
 // TextOf is what a message of Pilot says, without its lookups, for the person's sessions to be searched.
 func TextOf(message Message) string {
-	blocks, err := inference.Unpack(message.Content)
+	blocks, err := ai.Unpack(message.Content)
 	if err != nil {
 		return ""
 	}
 	var said []string
 	for _, block := range blocks {
-		if block.Kind == inference.KindText && strings.TrimSpace(block.Text) != "" {
+		if block.Kind == ai.KindText && strings.TrimSpace(block.Text) != "" {
 			said = append(said, block.Text)
 		}
 	}

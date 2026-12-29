@@ -15,11 +15,11 @@ import (
 	"sync"
 	"testing"
 
+	"kam/internal/contracts/points/ai"
 	"kam/internal/contracts/points/auth"
 	"kam/internal/contracts/points/codehost"
 	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/contracts/points/importer"
-	"kam/internal/contracts/points/inference"
 	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/points/pilot"
 	"kam/internal/contracts/provider"
@@ -41,7 +41,7 @@ func found[T any](lookup func(string) (T, bool)) func(string) bool {
 
 var points = map[string]point{
 	codehost.Families.Name:             {found(codehost.Lookup), codeHost},
-	inference.Models.Name:              {found(inference.Lookup), model},
+	ai.Models.Name:                     {found(ai.Lookup), model},
 	auth.Families.Name:                 {found(auth.Lookup), signIn},
 	externalconversation.Families.Name: {found(externalconversation.Lookup), chatService},
 	notification.Channels.Name:         {found(notification.Lookup), channel},
@@ -222,15 +222,15 @@ func (r *refusing) RoundTrip(req *http.Request) (*http.Response, error) {
 
 func model(t *testing.T, kind string) {
 	t.Helper()
-	m, _ := inference.Lookup(kind)
+	m, _ := ai.Lookup(kind)
 	way := &refusing{}
-	s := inference.Settings{HTTP: &http.Client{Transport: way}, Key: "wrong-key-for-tests", Model: "some-model"}
-	turn := inference.Turn{Rules: "Rules", History: []inference.Message{{Role: "user", Content: inference.Pack(inference.Block{Kind: inference.KindText, Text: "Hi"})}},
-		MaxTokens: 100, Effort: "medium", Said: func(string) {}, Looked: func(inference.Step, bool) {}}
+	s := ai.Settings{HTTP: &http.Client{Transport: way}, Key: "wrong-key-for-tests", Model: "some-model"}
+	turn := ai.Turn{Rules: "Rules", History: []ai.Message{{Role: "user", Content: ai.Pack(ai.Block{Kind: ai.KindText, Text: "Hi"})}},
+		MaxTokens: 100, Effort: "medium", Said: func(string) {}, Looked: func(ai.Step, bool) {}}
 	reply, chat := m.Chat(t.Context(), s, turn)
-	answer, complete := m.Complete(t.Context(), s, inference.Request{System: "S", Prompt: "P", MaxTokens: 100, Schema: map[string]any{"type": "object"}})
+	answer, complete := m.Complete(t.Context(), s, ai.Request{System: "S", Prompt: "P", MaxTokens: 100, Schema: map[string]any{"type": "object"}})
 	for what, err := range map[string]error{"Check": m.Check(t.Context(), s), "Chat": chat, "Complete": complete} {
-		if !errors.Is(err, inference.ErrKey) || inference.Failure(err) != "key" {
+		if !errors.Is(err, ai.ErrKey) || ai.Failure(err) != "key" {
 			t.Errorf("%s: %s with a wrong key gives %v, not the key failure", kind, what, err)
 		}
 	}
@@ -250,7 +250,7 @@ func model(t *testing.T, kind string) {
 
 // defaults checks the models a provider ships with, which fill its registry: each named once, with limits and prices
 // that can be true, and price steps that rise.
-func defaults(t *testing.T, kind string, list []inference.ModelInfo) {
+func defaults(t *testing.T, kind string, list []ai.ModelInfo) {
 	t.Helper()
 	efforts := []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
 	seen := map[string]bool{}

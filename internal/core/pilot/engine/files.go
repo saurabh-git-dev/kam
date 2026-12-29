@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -40,7 +40,7 @@ type Media struct {
 func Weight(media []Media) int {
 	sum := 0
 	for _, one := range media {
-		if one.Kind == inference.KindImage {
+		if one.Kind == ai.KindImage {
 			sum += 15_000
 		} else {
 			sum += max(1, one.Pages) * 9_000
@@ -65,12 +65,12 @@ func look(name, kind string, data []byte) (Media, error) {
 		if pages > maxPages {
 			return Media{}, inputError(fmt.Sprintf("Only PDFs of up to %d pages can be read.", maxPages))
 		}
-		return Media{Kind: inference.KindFile, MediaType: kind, Name: name, Data: data, Pages: pages}, nil
+		return Media{Kind: ai.KindFile, MediaType: kind, Name: name, Data: data, Pages: pages}, nil
 	}
 	if http.DetectContentType(data) != kind {
 		return Media{}, inputError("This image can't be read.")
 	}
-	return Media{Kind: inference.KindImage, MediaType: kind, Name: name, Data: data}, nil
+	return Media{Kind: ai.KindImage, MediaType: kind, Name: name, Data: data}, nil
 }
 
 type aFile struct {
@@ -119,7 +119,7 @@ func WithFiles(question Message, files []SessionFile) Message {
 	if len(files) == 0 {
 		return question
 	}
-	var blocks []inference.Block
+	var blocks []ai.Block
 	_ = json.Unmarshal(question.Content, &blocks)
 	var out strings.Builder
 	out.WriteString(filesTag + "The person added these files to the question. Open them with read_file when the question needs them, and attach them to work by their IDs in a suggestion when asked:\n")
@@ -131,7 +131,7 @@ func WithFiles(question Message, files []SessionFile) Message {
 		fmt.Fprintf(&out, "- ID %s · %s · %s · %d bytes\n", file.ID, file.Name, kind, file.Size)
 	}
 	out.WriteString("</files>")
-	return Message{Role: question.Role, Content: pack(append(blocks, inference.TextBlock(out.String()))...)}
+	return Message{Role: question.Role, Content: pack(append(blocks, ai.TextBlock(out.String()))...)}
 }
 
 func filesOf(text string) []SessionFile {
@@ -210,10 +210,10 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 }
 
 // attached are the images and PDFs that a result shows the model beside its text.
-func attached(media []Media) []inference.Block {
-	blocks := make([]inference.Block, 0, len(media))
+func attached(media []Media) []ai.Block {
+	blocks := make([]ai.Block, 0, len(media))
 	for _, one := range media {
-		blocks = append(blocks, inference.Block{Kind: one.Kind, MediaType: one.MediaType, Title: one.Name, Data: one.Data})
+		blocks = append(blocks, ai.Block{Kind: one.Kind, MediaType: one.MediaType, Title: one.Name, Data: one.Data})
 	}
 	return blocks
 }

@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 
 	"github.com/google/uuid"
 )
@@ -26,12 +26,12 @@ type Adapter struct {
 	// Limit puts the most tokens of an answer, and anything else the service wants, in a request.
 	Limit func(body map[string]any, limit int64)
 	// Catalog is the service's own list of default models, when it has one.
-	Catalog []inference.ModelInfo
+	Catalog []ai.ModelInfo
 }
 
-func (a Adapter) Defaults() []inference.ModelInfo { return a.Catalog }
+func (a Adapter) Defaults() []ai.ModelInfo { return a.Catalog }
 
-func (a Adapter) Check(ctx context.Context, s inference.Settings) error {
+func (a Adapter) Check(ctx context.Context, s ai.Settings) error {
 	models, err := a.Models(ctx, s)
 	if err != nil {
 		return err
@@ -45,7 +45,7 @@ func (a Adapter) Check(ctx context.Context, s inference.Settings) error {
 			return nil
 		}
 	}
-	return inference.ErrModel
+	return ai.ErrModel
 }
 
 type chatMessage struct {
@@ -66,7 +66,7 @@ type chatCall struct {
 }
 
 // Send makes a request with the key, and turns an answer other than 200 into an error.
-func (a Adapter) Send(ctx context.Context, s inference.Settings, method, path string, body any) (*http.Response, error) {
+func (a Adapter) Send(ctx context.Context, s ai.Settings, method, path string, body any) (*http.Response, error) {
 	var raw io.Reader
 	if body != nil {
 		text, err := json.Marshal(body)
@@ -94,14 +94,14 @@ func (a Adapter) Send(ctx context.Context, s inference.Settings, method, path st
 	}
 	defer res.Body.Close()
 	text, _ := io.ReadAll(io.LimitReader(res.Body, 8<<10))
-	failure := &inference.APIError{Status: res.StatusCode, Text: string(text)}
-	if (res.StatusCode == 401 || res.StatusCode == 403) && inference.Failure(failure) != "balance" {
-		return nil, inference.ErrKey
+	failure := &ai.APIError{Status: res.StatusCode, Text: string(text)}
+	if (res.StatusCode == 401 || res.StatusCode == 403) && ai.Failure(failure) != "balance" {
+		return nil, ai.ErrKey
 	}
 	return nil, failure
 }
 
-func (a Adapter) Models(ctx context.Context, s inference.Settings) ([]inference.ModelInfo, error) {
+func (a Adapter) Models(ctx context.Context, s ai.Settings) ([]ai.ModelInfo, error) {
 	res, err := a.Send(ctx, s, "GET", "/models", nil)
 	if err != nil {
 		return nil, err
@@ -115,35 +115,35 @@ func (a Adapter) Models(ctx context.Context, s inference.Settings) ([]inference.
 	if err := json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&got); err != nil {
 		return nil, err
 	}
-	list := []inference.ModelInfo{}
+	list := []ai.ModelInfo{}
 	for _, one := range got.Data {
-		list = append(list, inference.ModelInfo{ID: one.ID, Name: one.Name})
+		list = append(list, ai.ModelInfo{ID: one.ID, Name: one.Name})
 	}
-	slices.SortFunc(list, func(x, y inference.ModelInfo) int { return strings.Compare(x.ID, y.ID) })
+	slices.SortFunc(list, func(x, y ai.ModelInfo) int { return strings.Compare(x.ID, y.ID) })
 	return list, nil
 }
 
 // otherFormat turns a saved conversation into this format. Thinking and the web pages read stay behind.
-func otherFormat(system string, history []inference.Message) ([]chatMessage, error) {
+func otherFormat(system string, history []ai.Message) ([]chatMessage, error) {
 	out := []chatMessage{{Role: "system", Content: system}}
 	for _, message := range history {
-		blocks, err := inference.Unpack(message.Content)
+		blocks, err := ai.Unpack(message.Content)
 		if err != nil {
 			return nil, err
 		}
 		one := chatMessage{Role: message.Role}
 		for i, block := range blocks {
 			switch block.Kind {
-			case inference.KindText:
-				if one.Content != "" && (message.Role == "user" || blocks[i-1].Kind != inference.KindText) {
+			case ai.KindText:
+				if one.Content != "" && (message.Role == "user" || blocks[i-1].Kind != ai.KindText) {
 					one.Content += "\n\n"
 				}
 				one.Content += block.Text
-			case inference.KindCall:
+			case ai.KindCall:
 				call := chatCall{ID: block.ID, Type: "function"}
 				call.Function.Name, call.Function.Arguments = block.Name, string(block.Input)
 				one.Calls = append(one.Calls, call)
-			case inference.KindResult:
+			case ai.KindResult:
 				out = append(out, chatMessage{Role: "tool", CallID: block.ID, Content: ResultText(block)})
 			}
 		}
@@ -156,7 +156,7 @@ func otherFormat(system string, history []inference.Message) ([]chatMessage, err
 
 // ResultText is the text of a tool's result. An image or a PDF beside it is left out, because a tool's answer is only
 // text in this format.
-func ResultText(result inference.Block) string {
+func ResultText(result ai.Block) string {
 	if len(result.Attached) == 0 {
 		return result.Text
 	}
@@ -167,7 +167,7 @@ func ResultText(result inference.Block) string {
 	return strings.Join(out, "\n")
 }
 
-func (a Adapter) body(s inference.Settings, messages []chatMessage, limit int64) map[string]any {
+func (a Adapter) body(s ai.Settings, messages []chatMessage, limit int64) map[string]any {
 	body := map[string]any{"model": s.Model, "messages": messages}
 	a.Limit(body, limit)
 	return body
@@ -178,7 +178,7 @@ func reported(usage json.RawMessage) bool {
 }
 
 // used reads the usage of an answer. Its prompt tokens count the cached ones too.
-func (a Adapter) used(raw json.RawMessage) inference.Usage {
+func (a Adapter) used(raw json.RawMessage) ai.Usage {
 	var usage struct {
 		Prompt     int64 `json:"prompt_tokens"`
 		Completion int64 `json:"completion_tokens"`
@@ -188,16 +188,16 @@ func (a Adapter) used(raw json.RawMessage) inference.Usage {
 		} `json:"prompt_tokens_details"`
 	}
 	if !reported(raw) || json.Unmarshal(raw, &usage) != nil {
-		return inference.Usage{}
+		return ai.Usage{}
 	}
-	return inference.Usage{Input: usage.Prompt, Output: usage.Completion, CacheRead: usage.Details.Cached, CacheWrite: usage.Details.Write}
+	return ai.Usage{Input: usage.Prompt, Output: usage.Completion, CacheRead: usage.Details.Cached, CacheWrite: usage.Details.Write}
 }
 
 // SmallLimit is for models that can't write as much as Pilot allows. The service only says so when it is asked for more.
 const SmallLimit = 16_000
 
 func TooManyTokens(err error) bool {
-	var refusal *inference.APIError
+	var refusal *ai.APIError
 	return errors.As(err, &refusal) && refusal.Status == 400 &&
 		(strings.Contains(refusal.Text, "max_tokens") || strings.Contains(refusal.Text, "max_completion_tokens") || strings.Contains(refusal.Text, "max_output_tokens"))
 }
@@ -207,14 +207,14 @@ func says(reasoning json.RawMessage) bool {
 }
 
 // Chat asks for the next reply. This format has no web reading of its own, so the model is told so.
-func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.Turn) (inference.Reply, error) {
+func (a Adapter) Chat(ctx context.Context, s ai.Settings, turn ai.Turn) (ai.Reply, error) {
 	rules := turn.Rules
 	if turn.Web.On {
 		rules += "\n\nweb_search and web_fetch are not available at the moment, whatever a context block says. Say so when a question needs them."
 	}
 	messages, err := otherFormat(rules, turn.History)
 	if err != nil {
-		return inference.Reply{}, err
+		return ai.Reply{}, err
 	}
 	body := a.body(s, messages, turn.MaxTokens)
 	body["stream"], body["stream_options"] = true, map[string]any{"include_usage": true}
@@ -243,11 +243,11 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 		res, err = a.Send(ctx, s, "POST", "/chat/completions", body)
 	}
 	if err != nil {
-		return inference.Reply{}, err
+		return ai.Reply{}, err
 	}
 	defer res.Body.Close()
 
-	var reply inference.Reply
+	var reply ai.Reply
 	var text strings.Builder
 	var calls []chatCall
 	var usage json.RawMessage
@@ -292,7 +292,7 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 			break
 		}
 		if chunk.Error != nil {
-			err = &inference.APIError{Status: 502, Text: chunk.Error.Message}
+			err = &ai.APIError{Status: 502, Text: chunk.Error.Message}
 			break
 		}
 		if chunk.Model != "" {
@@ -354,17 +354,17 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 	case err != nil:
 		return reply, err
 	case refused || finish == "content_filter":
-		return reply, inference.ErrDeclined
+		return reply, ai.ErrDeclined
 	}
-	var parts []inference.Block
+	var parts []ai.Block
 	if strings.TrimSpace(reply.Text) != "" {
-		parts = append(parts, inference.Block{Kind: inference.KindText, Text: reply.Text})
+		parts = append(parts, ai.Block{Kind: ai.KindText, Text: reply.Text})
 	}
 	if finish == "length" {
 		if reply.Full = true; len(parts) > 0 {
-			reply.Content = inference.Pack(parts...)
+			reply.Content = ai.Pack(parts...)
 		}
-		return reply, inference.ErrCutOff
+		return reply, ai.ErrCutOff
 	}
 	for _, one := range calls {
 		if one.Function.Name == "" {
@@ -375,21 +375,21 @@ func (a Adapter) Chat(ctx context.Context, s inference.Settings, turn inference.
 			one.Function.Arguments = "{}"
 		}
 		if json.Unmarshal([]byte(one.Function.Arguments), &input) != nil || input == nil {
-			return reply, inference.ErrCutOff
+			return reply, ai.ErrCutOff
 		}
 		// An own ID, because not every provider accepts those of another.
-		call := inference.Call{ID: "call_" + strings.ReplaceAll(uuid.NewString(), "-", ""), Name: one.Function.Name, Input: json.RawMessage(one.Function.Arguments)}
+		call := ai.Call{ID: "call_" + strings.ReplaceAll(uuid.NewString(), "-", ""), Name: one.Function.Name, Input: json.RawMessage(one.Function.Arguments)}
 		reply.Calls = append(reply.Calls, call)
-		parts = append(parts, inference.Block{Kind: inference.KindCall, ID: call.ID, Name: call.Name, Input: call.Input})
+		parts = append(parts, ai.Block{Kind: ai.KindCall, ID: call.ID, Name: call.Name, Input: call.Input})
 	}
 	if len(parts) == 0 {
-		return reply, inference.ErrCutOff
+		return reply, ai.ErrCutOff
 	}
-	reply.Content = inference.Pack(parts...)
+	reply.Content = ai.Pack(parts...)
 	return reply, nil
 }
 
-func (a Adapter) Complete(ctx context.Context, s inference.Settings, request inference.Request) (inference.Answer, error) {
+func (a Adapter) Complete(ctx context.Context, s ai.Settings, request ai.Request) (ai.Answer, error) {
 	// Some of these models think first, and that counts towards the limit too.
 	body := a.body(s, []chatMessage{{Role: "system", Content: request.System}, {Role: "user", Content: request.Prompt}}, request.MaxTokens)
 	// Plain text asks for no format.
@@ -398,7 +398,7 @@ func (a Adapter) Complete(ctx context.Context, s inference.Settings, request inf
 	}
 	res, err := a.Send(ctx, s, "POST", "/chat/completions", body)
 	if err != nil {
-		return inference.Answer{}, err
+		return ai.Answer{}, err
 	}
 	defer res.Body.Close()
 	var got struct {
@@ -411,23 +411,23 @@ func (a Adapter) Complete(ctx context.Context, s inference.Settings, request inf
 		}
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&got); err != nil {
-		return inference.Answer{}, fmt.Errorf("read the answer: %w", err)
+		return ai.Answer{}, fmt.Errorf("read the answer: %w", err)
 	}
 	if got.Error != nil {
-		return inference.Answer{}, &inference.APIError{Status: 502, Text: got.Error.Message}
+		return ai.Answer{}, &ai.APIError{Status: 502, Text: got.Error.Message}
 	}
-	answer := inference.Answer{Model: got.Model}
+	answer := ai.Answer{Model: got.Model}
 	answer.Usage = a.used(got.Usage)
 	if len(got.Choices) == 0 {
-		return answer, inference.ErrCutOff
+		return answer, ai.ErrCutOff
 	}
 	one := got.Choices[0]
 	answer.Text = strings.TrimSpace(one.Message.Content)
 	switch {
 	case one.Message.Refusal != "" || one.Finish == "content_filter":
-		return answer, inference.ErrDeclined
+		return answer, ai.ErrDeclined
 	case one.Finish != "stop" || answer.Text == "":
-		return answer, inference.ErrCutOff
+		return answer, ai.ErrCutOff
 	}
 	return answer, nil
 }

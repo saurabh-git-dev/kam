@@ -7,14 +7,14 @@ import (
 	"errors"
 	"strings"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 )
 
 // toClaude turns the blocks of a saved message into Claude's. Thinking, web lookups and other blocks go back only when
 // Claude wrote them, because it refuses what it did not write; a web lookup of another provider becomes a note of
 // what it did. The result of Claude's lookup is a block of its own, where Claude put it.
 func toClaude(content json.RawMessage) ([]json.RawMessage, error) {
-	blocks, err := inference.Unpack(content)
+	blocks, err := ai.Unpack(content)
 	if err != nil {
 		return nil, err
 	}
@@ -22,25 +22,25 @@ func toClaude(content json.RawMessage) ([]json.RawMessage, error) {
 	for _, b := range blocks {
 		own := b.OwnFor(kind)
 		switch b.Kind {
-		case inference.KindText:
+		case ai.KindText:
 			// Claude refuses a text block without text, which an answer that is only its steps can end with.
 			if strings.TrimSpace(b.Text) != "" {
 				out = append(out, spliced(object("type", "text", "text", b.Text), own))
 			}
-		case inference.KindThought:
+		case ai.KindThought:
 			if own != nil {
 				out = append(out, spliced(object("type", "thinking", "thinking", b.Text), own))
 			}
-		case inference.KindCall:
+		case ai.KindCall:
 			out = append(out, spliced(object("type", "tool_use", "id", b.ID, "name", b.Name, "input", b.Input), own))
-		case inference.KindResult:
+		case ai.KindResult:
 			out = append(out, result(b))
-		case inference.KindSearch, inference.KindPage:
+		case ai.KindSearch, ai.KindPage:
 			if own == nil {
 				own = object("type", "text", "text", b.Note())
 			}
 			out = append(out, own)
-		case inference.KindOpaque:
+		case ai.KindOpaque:
 			if own != nil {
 				out = append(out, own)
 			}
@@ -50,7 +50,7 @@ func toClaude(content json.RawMessage) ([]json.RawMessage, error) {
 }
 
 // result is what a tool answered, with the images and PDFs it read beside its text.
-func result(b inference.Block) json.RawMessage {
+func result(b ai.Block) json.RawMessage {
 	if len(b.Attached) == 0 {
 		pairs := []any{"type", "tool_result", "tool_use_id", b.ID}
 		if b.Text != "" {
@@ -64,7 +64,7 @@ func result(b inference.Block) json.RawMessage {
 	content := []any{map[string]any{"type": "text", "text": b.Text}}
 	for _, one := range b.Attached {
 		block := map[string]any{"type": "image", "source": map[string]any{"type": "base64", "media_type": one.MediaType, "data": base64.StdEncoding.EncodeToString(one.Data)}}
-		if one.Kind == inference.KindFile {
+		if one.Kind == ai.KindFile {
 			block["type"], block["title"] = "document", one.Title
 		}
 		content = append(content, block)
@@ -74,37 +74,37 @@ func result(b inference.Block) json.RawMessage {
 
 // fromClaude turns the blocks of Claude's reply into kam's. What kam does not read of a block stays in Own, in the order
 // Claude wrote it, so that the block goes back as it came.
-func fromClaude(content []json.RawMessage) ([]inference.Block, error) {
-	out := make([]inference.Block, 0, len(content))
+func fromClaude(content []json.RawMessage) ([]ai.Block, error) {
+	out := make([]ai.Block, 0, len(content))
 	for _, raw := range content {
 		var head struct{ Type, ID, Name string }
 		if err := json.Unmarshal(raw, &head); err != nil {
 			return nil, err
 		}
-		var b inference.Block
+		var b ai.Block
 		var rest json.RawMessage
 		var err error
 		switch {
 		case head.Type == "text":
-			b.Kind = inference.KindText
+			b.Kind = ai.KindText
 			rest, err = split(raw, map[string]any{"text": &b.Text})
 		case head.Type == "thinking":
-			b.Kind = inference.KindThought
+			b.Kind = ai.KindThought
 			rest, err = split(raw, map[string]any{"thinking": &b.Text})
 		case head.Type == "tool_use":
-			b.Kind = inference.KindCall
+			b.Kind = ai.KindCall
 			rest, err = split(raw, map[string]any{"id": &b.ID, "name": &b.Name, "input": &b.Input})
-		case head.Type == "server_tool_use" && (head.Name == inference.WebSearch || head.Name == inference.WebFetch):
+		case head.Type == "server_tool_use" && (head.Name == ai.WebSearch || head.Name == ai.WebFetch):
 			b, err = lookup(raw, answerTo(content, head.ID))
 		default:
 			// Also the result of a web lookup: kam reads it with the lookup, and Claude wants it back where it was.
-			b = inference.Block{Kind: inference.KindOpaque, Own: &inference.Own{Provider: kind, Data: raw}}
+			b = ai.Block{Kind: ai.KindOpaque, Own: &ai.Own{Provider: kind, Data: raw}}
 		}
 		if err != nil {
 			return nil, err
 		}
 		if rest != nil {
-			b.Own = &inference.Own{Provider: kind, Data: rest}
+			b.Own = &ai.Own{Provider: kind, Data: rest}
 		}
 		out = append(out, b)
 	}
@@ -113,17 +113,17 @@ func fromClaude(content []json.RawMessage) ([]inference.Block, error) {
 
 // lookup is a web search or a page read: what was asked, and what came back when it came in the same reply. Claude's
 // block of what was asked is its own data.
-func lookup(asked, answer json.RawMessage) (inference.Block, error) {
+func lookup(asked, answer json.RawMessage) (ai.Block, error) {
 	var call struct {
 		ID, Name string
 		Input    struct{ Query, URL string }
 	}
 	if err := json.Unmarshal(asked, &call); err != nil {
-		return inference.Block{}, err
+		return ai.Block{}, err
 	}
-	b := inference.Block{Kind: inference.KindSearch, ID: call.ID, Query: call.Input.Query, Pending: answer == nil}
-	if call.Name == inference.WebFetch {
-		b = inference.Block{Kind: inference.KindPage, ID: call.ID, URL: call.Input.URL, Pending: answer == nil}
+	b := ai.Block{Kind: ai.KindSearch, ID: call.ID, Query: call.Input.Query, Pending: answer == nil}
+	if call.Name == ai.WebFetch {
+		b = ai.Block{Kind: ai.KindPage, ID: call.ID, URL: call.Input.URL, Pending: answer == nil}
 	}
 	if answer != nil {
 		// Search results are a list, and only an error has a type.
@@ -131,15 +131,15 @@ func lookup(asked, answer json.RawMessage) (inference.Block, error) {
 			Content json.RawMessage
 		}
 		if err := json.Unmarshal(answer, &got); err != nil {
-			return inference.Block{}, err
+			return ai.Block{}, err
 		}
 		var page struct {
 			Type    string
 			Content struct{ Title string }
 		}
-		var found []inference.Found
+		var found []ai.Found
 		switch {
-		case b.Kind == inference.KindPage:
+		case b.Kind == ai.KindPage:
 			_ = json.Unmarshal(got.Content, &page)
 			b.Failed, b.Title = page.Type != "web_fetch_result", page.Content.Title
 		case json.Unmarshal(got.Content, &found) == nil:
@@ -148,7 +148,7 @@ func lookup(asked, answer json.RawMessage) (inference.Block, error) {
 			b.Failed = true
 		}
 	}
-	b.Own = &inference.Own{Provider: kind, Data: asked}
+	b.Own = &ai.Own{Provider: kind, Data: asked}
 	return b, nil
 }
 

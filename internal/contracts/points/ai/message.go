@@ -1,4 +1,4 @@
-package inference
+package ai
 
 import (
 	"bytes"
@@ -98,7 +98,7 @@ func ReadDefaults(file []byte) []ModelInfo {
 	read := json.NewDecoder(bytes.NewReader(file))
 	read.DisallowUnknownFields()
 	if err := read.Decode(&list); err != nil {
-		panic("inference: a provider's default models cannot be read: " + err.Error())
+		panic("ai: a provider's default models cannot be read: " + err.Error())
 	}
 	return list
 }

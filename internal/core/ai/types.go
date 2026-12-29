@@ -3,7 +3,7 @@ package ai
 import (
 	"encoding/json"
 
-	"kam/internal/contracts/points/inference"
+	aipoint "kam/internal/contracts/points/ai"
 	"kam/internal/core/ai/queries"
 
 	"github.com/google/uuid"
@@ -12,45 +12,45 @@ import (
 
 // Model is one model of a provider's registry. A limit, an ability or a price that is null is not known.
 type Model struct {
-	ID              uuid.UUID             `json:"id"`
-	Provider        string                `json:"provider" enum:"@inference"`
-	Model           string                `json:"model" doc:"The name the provider knows it by."`
-	Name            string                `json:"name"`
-	ContextWindow   *int32                `json:"contextWindow" nullable:"true"`
-	MaxInputTokens  *int32                `json:"maxInputTokens" nullable:"true"`
-	MaxOutputTokens *int32                `json:"maxOutputTokens" nullable:"true"`
-	CompactAt       *int32                `json:"compactAt" nullable:"true" doc:"Tokens a chat on it may hold before it is summarised. Null uses 60% of the window, at most 200,000."`
-	EffortLevels    []string              `json:"effortLevels" nullable:"true" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Null when not known, empty when the model has none."`
-	Tools           *bool                 `json:"tools" nullable:"true"`
-	Vision          *bool                 `json:"vision" nullable:"true"`
-	InputPrice      *float64              `json:"inputPrice" nullable:"true" doc:"US dollars per million tokens, as every price here."`
-	OutputPrice     *float64              `json:"outputPrice" nullable:"true"`
-	CacheReadPrice  *float64              `json:"cacheReadPrice" nullable:"true"`
-	CacheWritePrice *float64              `json:"cacheWritePrice" nullable:"true"`
-	PriceTiers      []inference.PriceTier `json:"priceTiers"`
-	BuiltinTools    []BuiltinTool         `json:"builtinTools" nullable:"true" doc:"The tools the provider runs itself. Null when not known."`
-	Enabled         bool                  `json:"enabled" doc:"Only a model with an input and an output price can be on."`
-	Origin          string                `json:"origin" enum:"default,provider,manual"`
-	UpdatedAt       pgtype.Timestamptz    `json:"updatedAt"`
+	ID              uuid.UUID           `json:"id"`
+	Provider        string              `json:"provider" enum:"@ai"`
+	Model           string              `json:"model" doc:"The name the provider knows it by."`
+	Name            string              `json:"name"`
+	ContextWindow   *int32              `json:"contextWindow" nullable:"true"`
+	MaxInputTokens  *int32              `json:"maxInputTokens" nullable:"true"`
+	MaxOutputTokens *int32              `json:"maxOutputTokens" nullable:"true"`
+	CompactAt       *int32              `json:"compactAt" nullable:"true" doc:"Tokens a chat on it may hold before it is summarised. Null uses 60% of the window, at most 200,000."`
+	EffortLevels    []string            `json:"effortLevels" nullable:"true" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Null when not known, empty when the model has none."`
+	Tools           *bool               `json:"tools" nullable:"true"`
+	Vision          *bool               `json:"vision" nullable:"true"`
+	InputPrice      *float64            `json:"inputPrice" nullable:"true" doc:"US dollars per million tokens, as every price here."`
+	OutputPrice     *float64            `json:"outputPrice" nullable:"true"`
+	CacheReadPrice  *float64            `json:"cacheReadPrice" nullable:"true"`
+	CacheWritePrice *float64            `json:"cacheWritePrice" nullable:"true"`
+	PriceTiers      []aipoint.PriceTier `json:"priceTiers"`
+	BuiltinTools    []BuiltinTool       `json:"builtinTools" nullable:"true" doc:"The tools the provider runs itself. Null when not known."`
+	Enabled         bool                `json:"enabled" doc:"Only a model with an input and an output price can be on."`
+	Origin          string              `json:"origin" enum:"default,provider,manual"`
+	UpdatedAt       pgtype.Timestamptz  `json:"updatedAt"`
 }
 
 type ModelInput struct {
-	Model           string                `json:"model,omitempty" check:"max=200" doc:"Only when adding one; it cannot change."`
-	Name            string                `json:"name,omitempty" check:"max=200"`
-	ContextWindow   *int32                `json:"contextWindow,omitempty" check:"min=1,max=100000000"`
-	MaxInputTokens  *int32                `json:"maxInputTokens,omitempty" check:"min=1,max=100000000"`
-	MaxOutputTokens *int32                `json:"maxOutputTokens,omitempty" check:"min=1,max=100000000"`
-	CompactAt       *int32                `json:"compactAt,omitempty" check:"min=1000,max=100000000" doc:"No more than the context window."`
-	EffortLevels    []string              `json:"effortLevels,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" check:"max=7"`
-	Tools           *bool                 `json:"tools,omitempty"`
-	Vision          *bool                 `json:"vision,omitempty"`
-	InputPrice      *float64              `json:"inputPrice,omitempty" check:"min=0,max=100000"`
-	OutputPrice     *float64              `json:"outputPrice,omitempty" check:"min=0,max=100000"`
-	CacheReadPrice  *float64              `json:"cacheReadPrice,omitempty" check:"min=0,max=100000"`
-	CacheWritePrice *float64              `json:"cacheWritePrice,omitempty" check:"min=0,max=100000"`
-	PriceTiers      []inference.PriceTier `json:"priceTiers,omitempty" check:"max=10"`
-	BuiltinTools    []BuiltinTool         `json:"builtinTools,omitempty" check:"max=10" doc:"Left out, they are not known."`
-	Enabled         bool                  `json:"enabled,omitempty"`
+	Model           string              `json:"model,omitempty" check:"max=200" doc:"Only when adding one; it cannot change."`
+	Name            string              `json:"name,omitempty" check:"max=200"`
+	ContextWindow   *int32              `json:"contextWindow,omitempty" check:"min=1,max=100000000"`
+	MaxInputTokens  *int32              `json:"maxInputTokens,omitempty" check:"min=1,max=100000000"`
+	MaxOutputTokens *int32              `json:"maxOutputTokens,omitempty" check:"min=1,max=100000000"`
+	CompactAt       *int32              `json:"compactAt,omitempty" check:"min=1000,max=100000000" doc:"No more than the context window."`
+	EffortLevels    []string            `json:"effortLevels,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" check:"max=7"`
+	Tools           *bool               `json:"tools,omitempty"`
+	Vision          *bool               `json:"vision,omitempty"`
+	InputPrice      *float64            `json:"inputPrice,omitempty" check:"min=0,max=100000"`
+	OutputPrice     *float64            `json:"outputPrice,omitempty" check:"min=0,max=100000"`
+	CacheReadPrice  *float64            `json:"cacheReadPrice,omitempty" check:"min=0,max=100000"`
+	CacheWritePrice *float64            `json:"cacheWritePrice,omitempty" check:"min=0,max=100000"`
+	PriceTiers      []aipoint.PriceTier `json:"priceTiers,omitempty" check:"max=10"`
+	BuiltinTools    []BuiltinTool       `json:"builtinTools,omitempty" check:"max=10" doc:"Left out, they are not known."`
+	Enabled         bool                `json:"enabled,omitempty"`
 }
 
 // BuiltinTool is a tool the provider runs itself, with what 1,000 calls of it cost on top of the tokens.
@@ -59,13 +59,13 @@ type BuiltinTool struct {
 	PricePer1kCalls *float64 `json:"pricePer1kCalls,omitempty" nullable:"true" check:"min=0,max=100000" doc:"US dollars per 1,000 calls. None when the provider counts only tokens."`
 }
 
-func builtins(list []BuiltinTool) []inference.BuiltinTool {
+func builtins(list []BuiltinTool) []aipoint.BuiltinTool {
 	if list == nil {
 		return nil
 	}
-	out := make([]inference.BuiltinTool, len(list))
+	out := make([]aipoint.BuiltinTool, len(list))
 	for i, one := range list {
-		out[i] = inference.BuiltinTool{Name: one.Name, PricePer1kCalls: one.PricePer1kCalls}
+		out[i] = aipoint.BuiltinTool{Name: one.Name, PricePer1kCalls: one.PricePer1kCalls}
 	}
 	return out
 }
@@ -80,8 +80,8 @@ func readBuiltins(raw []byte) []BuiltinTool {
 	return list
 }
 
-func (in ModelInput) info() inference.ModelInfo {
-	return inference.ModelInfo{ID: in.Model, Name: in.Name, ContextWindow: in.ContextWindow, MaxInputTokens: in.MaxInputTokens,
+func (in ModelInput) info() aipoint.ModelInfo {
+	return aipoint.ModelInfo{ID: in.Model, Name: in.Name, ContextWindow: in.ContextWindow, MaxInputTokens: in.MaxInputTokens,
 		MaxOutputTokens: in.MaxOutputTokens, CompactAt: in.CompactAt, EffortLevels: in.EffortLevels, Tools: in.Tools, Vision: in.Vision, InputPrice: in.InputPrice,
 		OutputPrice: in.OutputPrice, CacheReadPrice: in.CacheReadPrice, CacheWritePrice: in.CacheWritePrice, PriceTiers: in.PriceTiers,
 		BuiltinTools: builtins(in.BuiltinTools)}
@@ -98,7 +98,7 @@ type LoadDefaultsAnswer struct {
 func modelOf(row queries.AiModel) Model {
 	m := Model{ID: row.ID, Provider: row.Provider, Model: row.Model, Name: row.Name, ContextWindow: row.ContextWindow,
 		MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, CompactAt: row.CompactAt, Tools: row.Tools, Vision: row.Vision, InputPrice: row.InputPrice,
-		OutputPrice: row.OutputPrice, CacheReadPrice: row.CacheReadPrice, CacheWritePrice: row.CacheWritePrice, PriceTiers: []inference.PriceTier{},
+		OutputPrice: row.OutputPrice, CacheReadPrice: row.CacheReadPrice, CacheWritePrice: row.CacheWritePrice, PriceTiers: []aipoint.PriceTier{},
 		Enabled: row.Enabled, Origin: row.Origin, UpdatedAt: row.UpdatedAt}
 	// What is stored was written by kam, so it always reads. No levels at all stay null, which means not known.
 	if row.EffortLevels != nil {
@@ -113,7 +113,7 @@ func modelOf(row queries.AiModel) Model {
 // Account is one key of a provider. The key itself is never sent back, only its last characters.
 type Account struct {
 	ID        uuid.UUID          `json:"id"`
-	Provider  string             `json:"provider" enum:"@inference"`
+	Provider  string             `json:"provider" enum:"@ai"`
 	Name      string             `json:"name"`
 	KeyHint   string             `json:"keyHint"`
 	AllModels bool               `json:"allModels" doc:"Whether it may use every model of its provider, also those added later."`

@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/libs/openaicompat"
 )
 
@@ -16,7 +16,7 @@ import (
 const maxSites = 100
 
 // request is the body of one request to the Responses API. Nothing of it is stored at OpenAI.
-func request(s inference.Settings, rules string, input []any, limit int64, effort string, summary bool) map[string]any {
+func request(s ai.Settings, rules string, input []any, limit int64, effort string, summary bool) map[string]any {
 	body := map[string]any{"model": s.Model, "instructions": rules, "input": input, "max_output_tokens": limit, "store": false}
 	if effort != "" {
 		reasoning := map[string]any{"effort": effort}
@@ -28,7 +28,7 @@ func request(s inference.Settings, rules string, input []any, limit int64, effor
 	return body
 }
 
-func tools(turn inference.Turn) []any {
+func tools(turn ai.Turn) []any {
 	list := []any{}
 	for _, tool := range turn.Tools {
 		required := tool.Required
@@ -52,7 +52,7 @@ func tools(turn inference.Turn) []any {
 }
 
 // post sends a request, and once more with a smaller limit when the model can't write as much as Pilot allows.
-func (p Provider) post(ctx context.Context, s inference.Settings, body map[string]any, limit int64) (io.ReadCloser, error) {
+func (p Provider) post(ctx context.Context, s ai.Settings, body map[string]any, limit int64) (io.ReadCloser, error) {
 	res, err := p.Send(ctx, s, "POST", "/responses", body)
 	if openaicompat.TooManyTokens(err) && limit > openaicompat.SmallLimit {
 		body["max_output_tokens"] = openaicompat.SmallLimit
@@ -88,15 +88,15 @@ type item struct {
 }
 
 // usage counts what a response used, and every web search it ran, which OpenAI prices by the call.
-func (r response) usage() inference.Usage {
-	var used inference.Usage
+func (r response) usage() ai.Usage {
+	var used ai.Usage
 	if r.Usage != nil {
-		used = inference.Usage{Input: r.Usage.Input, Output: r.Usage.Output, CacheRead: r.Usage.Details.Cached}
+		used = ai.Usage{Input: r.Usage.Input, Output: r.Usage.Output, CacheRead: r.Usage.Details.Cached}
 	}
 	for _, raw := range r.Output {
 		var one item
 		if json.Unmarshal(raw, &one) == nil && one.Type == "web_search_call" {
-			used.Count(inference.WebSearch, 1)
+			used.Count(ai.WebSearch, 1)
 		}
 	}
 	return used
@@ -106,11 +106,11 @@ func (r response) usage() inference.Usage {
 func (r response) ended() error {
 	switch {
 	case r.Error != nil:
-		return &inference.APIError{Status: 502, Text: r.Error.Code + ": " + r.Error.Message}
+		return &ai.APIError{Status: 502, Text: r.Error.Code + ": " + r.Error.Message}
 	case r.Incomplete != nil && r.Incomplete.Reason == "content_filter":
-		return inference.ErrDeclined
+		return ai.ErrDeclined
 	case r.Status == "incomplete" || r.Status != "" && r.Status != "completed":
-		return inference.ErrCutOff
+		return ai.ErrCutOff
 	}
 	return nil
 }
@@ -119,7 +119,7 @@ func (r response) full() bool {
 	return r.Incomplete != nil && r.Incomplete.Reason == "max_output_tokens"
 }
 
-func (p Provider) Complete(ctx context.Context, s inference.Settings, asked inference.Request) (inference.Answer, error) {
+func (p Provider) Complete(ctx context.Context, s ai.Settings, asked ai.Request) (ai.Answer, error) {
 	body := request(s, asked.System, []any{map[string]any{"role": "user", "content": asked.Prompt}}, asked.MaxTokens, asked.Effort, false)
 	// Plain text asks for no format.
 	if asked.Schema != nil {
@@ -127,14 +127,14 @@ func (p Provider) Complete(ctx context.Context, s inference.Settings, asked infe
 	}
 	got, err := p.post(ctx, s, body, asked.MaxTokens)
 	if err != nil {
-		return inference.Answer{}, err
+		return ai.Answer{}, err
 	}
 	defer got.Close()
 	var r response
 	if err := json.NewDecoder(io.LimitReader(got, 4<<20)).Decode(&r); err != nil {
-		return inference.Answer{}, fmt.Errorf("read the answer: %w", err)
+		return ai.Answer{}, fmt.Errorf("read the answer: %w", err)
 	}
-	answer := inference.Answer{Model: r.Model, Usage: r.usage()}
+	answer := ai.Answer{Model: r.Model, Usage: r.usage()}
 	var text strings.Builder
 	refused := false
 	for _, raw := range r.Output {
@@ -153,9 +153,9 @@ func (p Provider) Complete(ctx context.Context, s inference.Settings, asked infe
 	}
 	switch {
 	case refused:
-		return answer, inference.ErrDeclined
+		return answer, ai.ErrDeclined
 	case answer.Text == "":
-		return answer, inference.ErrCutOff
+		return answer, ai.ErrCutOff
 	}
 	return answer, nil
 }

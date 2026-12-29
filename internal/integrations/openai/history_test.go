@@ -4,22 +4,22 @@ import (
 	"encoding/json"
 	"testing"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 )
 
 // A chat that Claude began goes on here: its thinking and own blocks stay behind, its lookups become notes, and a
 // result's images are named in its text.
 func TestItemsOfAnotherProvidersChat(t *testing.T) {
-	claude := &inference.Own{Provider: "anthropic", Data: json.RawMessage(`{"signature":"s"}`)}
-	history := []inference.Message{
-		{Role: "user", Content: inference.Pack(inference.TextBlock("<context>today</context>"), inference.TextBlock("Hi"))},
-		{Role: "assistant", Content: inference.Pack(inference.Block{Kind: inference.KindThought, Text: "Hmm", Own: claude},
-			inference.Block{Kind: inference.KindSearch, ID: "srvtoolu_1", Query: "kam", Own: claude}, inference.Block{Kind: inference.KindOpaque, Own: claude},
-			inference.TextBlock("Found"), inference.TextBlock(" it."),
-			inference.Block{Kind: inference.KindCall, ID: "toolu_1", Name: "read_file", Input: json.RawMessage(`{"id":"f"}`)})},
-		{Role: "user", Content: inference.Pack(inference.Block{Kind: inference.KindResult, ID: "toolu_1", Text: "A shot", Failed: true,
-			Attached: []inference.Block{{Kind: inference.KindImage, MediaType: "image/png", Data: []byte("p")}}})},
-		{Role: "assistant", Content: inference.Pack(inference.Block{Kind: inference.KindPage, ID: "ws_1", URL: "https://a.example"}, inference.TextBlock("Read."))},
+	claude := &ai.Own{Provider: "anthropic", Data: json.RawMessage(`{"signature":"s"}`)}
+	history := []ai.Message{
+		{Role: "user", Content: ai.Pack(ai.TextBlock("<context>today</context>"), ai.TextBlock("Hi"))},
+		{Role: "assistant", Content: ai.Pack(ai.Block{Kind: ai.KindThought, Text: "Hmm", Own: claude},
+			ai.Block{Kind: ai.KindSearch, ID: "srvtoolu_1", Query: "kam", Own: claude}, ai.Block{Kind: ai.KindOpaque, Own: claude},
+			ai.TextBlock("Found"), ai.TextBlock(" it."),
+			ai.Block{Kind: ai.KindCall, ID: "toolu_1", Name: "read_file", Input: json.RawMessage(`{"id":"f"}`)})},
+		{Role: "user", Content: ai.Pack(ai.Block{Kind: ai.KindResult, ID: "toolu_1", Text: "A shot", Failed: true,
+			Attached: []ai.Block{{Kind: ai.KindImage, MediaType: "image/png", Data: []byte("p")}}})},
+		{Role: "assistant", Content: ai.Pack(ai.Block{Kind: ai.KindPage, ID: "ws_1", URL: "https://a.example"}, ai.TextBlock("Read."))},
 	}
 	got, err := items(history)
 	if err != nil {
@@ -41,12 +41,12 @@ func TestWebCallBlocks(t *testing.T) {
 	search.Action.Type, search.Action.Query = "search", "kam"
 	search.Action.Sources = []struct{ URL, Title string }{{URL: "https://a.example"}, {URL: "https://b.example", Title: "B"}}
 	got := search.block(map[string]string{"https://a.example": "A"})
-	if got.Kind != inference.KindSearch || got.Query != "kam" || got.Failed || len(got.Found) != 2 || got.Found[0].Title != "A" || got.Found[1].Title != "B" || got.Own != nil {
+	if got.Kind != ai.KindSearch || got.Query != "kam" || got.Failed || len(got.Found) != 2 || got.Found[0].Title != "A" || got.Found[1].Title != "B" || got.Own != nil {
 		t.Errorf("search: %+v", got)
 	}
 	page := webCall{ID: "ws_2", Status: "failed"}
 	page.Action.Type, page.Action.URL = "open_page", "https://a.example/p"
-	if got := page.block(nil); got.Kind != inference.KindPage || got.URL != "https://a.example/p" || !got.Failed {
+	if got := page.block(nil); got.Kind != ai.KindPage || got.URL != "https://a.example/p" || !got.Failed {
 		t.Errorf("page: %+v", got)
 	}
 	if step := (webCall{ID: "ws_3"}).step(false); step.Text != "Searching the web" || step.Failed {

@@ -2,7 +2,7 @@ package engine
 
 import (
 	"encoding/json"
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"maps"
 	"slices"
 )
@@ -78,12 +78,12 @@ func CallsIn(messages []Message) []Call {
 		if message.Role != "assistant" {
 			continue
 		}
-		blocks, err := inference.Unpack(message.Content)
+		blocks, err := ai.Unpack(message.Content)
 		if err != nil {
 			continue
 		}
 		for _, block := range blocks {
-			if block.Kind == inference.KindCall {
+			if block.Kind == ai.KindCall {
 				calls = append(calls, Call{ID: block.ID, Name: block.Name, Input: block.Input})
 			}
 		}

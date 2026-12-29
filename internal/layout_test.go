@@ -127,14 +127,14 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/gitlab/gitlab.go", "kam/internal/core/store", true},
 		{"integrations/gitlab/gitlab.go", "kam/internal/core/app", true},
 		{"integrations/gitlab/gitlab.go", "kam/internal/core/items", true},
-		{"integrations/gitlab/gitlab.go", "kam/internal/contracts/points/inference", false},
+		{"integrations/gitlab/gitlab.go", "kam/internal/contracts/points/ai", false},
 		{"integrations/gitlab/gitlab.go", "kam/internal/integrations/anthropic", true},
 		{"integrations/openai/openai.go", "kam/internal/libs/openaicompat", false},
 		{"integrations/openai/openai.go", "kam/internal/integrations/anthropic", true},
 		{"integrations/anthropic/anthropic.go", "kam/internal/core/pilot", true},
 		{"integrations/anthropic/anthropic.go", "github.com/anthropics/anthropic-sdk-go/v2", false},
 		{"core/pilot/engine/providers.go", "kam/internal/integrations/anthropic", true},
-		{"core/pilot/engine/providers.go", "kam/internal/contracts/points/inference", false},
+		{"core/pilot/engine/providers.go", "kam/internal/contracts/points/ai", false},
 		{"integrations/all/all.go", "kam/internal/integrations/anthropic", false},
 		{"integrations/mycustom/mycustom.go", "kam/internal/contracts/points/codehost", false},
 		{"integrations/mycustom/mycustom.go", "kam/internal/core/app", true},
@@ -160,14 +160,14 @@ func TestMisplaced(t *testing.T) {
 		{"libs/slack/blocks.go", "kam/internal/integrations/slack/store", true},
 		{"libs/gitea/client.go", "kam/internal/libs/openaicompat", false},
 		{"signin/google/google.go", "kam/internal/contracts/points/codehost", true},
-		{"libs/openaicompat/client.go", "kam/internal/contracts/points/inference", false},
+		{"libs/openaicompat/client.go", "kam/internal/contracts/points/ai", false},
 		{"libs/openaicompat/client.go", "kam/internal/core/store", true},
-		{"contracts/points/inference/model.go", "kam/internal/core/pilot/engine", true},
-		{"contracts/points/inference/model.go", "kam/internal/contracts/extension", false},
+		{"contracts/points/ai/model.go", "kam/internal/core/pilot/engine", true},
+		{"contracts/points/ai/model.go", "kam/internal/contracts/extension", false},
 		{"contracts/points/codehost/codehost.go", "kam/internal/core/store", true},
 		{"contracts/points/codehost/codehost.go", "kam/internal/platform/outside", false},
 		{"core/notifications/service_channels.go", "kam/internal/contracts/points/notification", false},
-		{"core/notifications/channels/email/email.go", "kam/internal/contracts/points/inference", true},
+		{"core/notifications/channels/email/email.go", "kam/internal/contracts/points/ai", true},
 		{"core/notifications/service_channels.go", "kam/internal/core/pilot", true},
 		{"contracts/points/notification/notification.go", "kam/internal/contracts/points/pilot", true},
 		{"integrations/slack/notify_send.go", "kam/internal/contracts/points/notification", false},
@@ -231,7 +231,7 @@ func misplaced(name string, imports []string) (problems []string) {
 			problems = append(problems, "Pilot knows nothing of an external conversation, so it may not use "+used)
 		// Telling people of changes never asks an AI (AGENTS.md): not the point, nor core's delivery, nor a channel.
 		case (within(dir, "contracts/points/notification") || within(dir, "core/notifications") || isProvider && strings.Contains(path.Base(name), "notif")) &&
-			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/points/pilot" || used == own+"contracts/points/inference"):
+			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/points/pilot" || used == own+"contracts/points/ai"):
 			problems = append(problems, "delivering notifications never asks an AI, so it may not use "+used)
 		case strings.HasPrefix(dir, "platform/") && strings.HasPrefix(used, own) &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
@@ -269,10 +269,10 @@ func providerOf(dir string) (owner, point string, shared, ok bool) {
 	return "", "", false, false
 }
 
-var points = []string{"contracts/points/auth", "contracts/points/externalconversation", "contracts/points/codehost", "contracts/points/importer", "contracts/points/inference", "contracts/points/notification"}
+var points = []string{"contracts/points/auth", "contracts/points/externalconversation", "contracts/points/codehost", "contracts/points/importer", "contracts/points/ai", "contracts/points/notification"}
 
 // providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,
-// the app or another point's providers; only integrations/all lists providers; the inference point knows no Pilot.
+// the app or another point's providers; only integrations/all lists providers; the ai point knows no Pilot.
 func providerProblems(dir, owner, point string, isProvider, test bool, used string) []string {
 	inner, ours := strings.CutPrefix(used, "kam/internal/")
 	if !ours || test {
@@ -295,8 +295,8 @@ func providerProblems(dir, owner, point string, isProvider, test bool, used stri
 		return []string{"an integration gets what Plug hands it, never " + used + " (the plan's §4.3)"}
 	case !isProvider && usedProvider && dir != "integrations/all":
 		return []string{"only integrations/all lists providers; use the extension point instead of " + used}
-	case dir == "contracts/points/inference" && inner != "contracts/extension":
-		return []string{"inference is what Pilot needs from a model and uses nothing of kam but extension"}
+	case dir == "contracts/points/ai" && inner != "contracts/extension":
+		return []string{"ai is what Pilot needs from a model and uses nothing of kam but extension"}
 	case dir == "contracts/kit/commands" && inner != "platform/support" && inner != "platform/product":
 		return []string{"the commands library reads only the text and what the provider hands it, so it uses nothing of kam but support and product"}
 	}
@@ -515,8 +515,8 @@ func TestProviderTriggersOnlyOwnTables(t *testing.T) {
 	}
 }
 
-// TestCoreKnowsNoAIProvider keeps core's own tests to the inference contract: they may not register the providers
-// or reach into an AI provider. A test of what a provider sends goes in test/contracts/inference.
+// TestCoreKnowsNoAIProvider keeps core's own tests to the ai contract: they may not register the providers
+// or reach into an AI provider. A test of what a provider sends goes in test/contracts/ai.
 func TestCoreKnowsNoAIProvider(t *testing.T) {
 	speaks := map[string]bool{}
 	readsInference := func(dir string) bool {
@@ -533,7 +533,7 @@ func TestCoreKnowsNoAIProvider(t *testing.T) {
 				continue
 			}
 			for _, one := range parsed.Imports {
-				if used, _ := strconv.Unquote(one.Path.Value); used == "kam/internal/contracts/points/inference" {
+				if used, _ := strconv.Unquote(one.Path.Value); used == "kam/internal/contracts/points/ai" {
 					speaks[dir] = true
 					return true
 				}
@@ -859,7 +859,7 @@ func TestCoreNamesNoAIBlock(t *testing.T) {
 			if one, ok := n.(*ast.BasicLit); ok && one.Kind == token.STRING {
 				for _, block := range aiBlockNames {
 					if strings.Contains(one.Value, block) {
-						t.Errorf("%s: %s names the block %s of an AI provider; use kam's blocks of contracts/points/inference", name, one.Value, block)
+						t.Errorf("%s: %s names the block %s of an AI provider; use kam's blocks of contracts/points/ai", name, one.Value, block)
 					}
 				}
 			}

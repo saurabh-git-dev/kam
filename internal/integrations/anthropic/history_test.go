@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 )
 
 // Claude's own blocks go back as they came and where they were, whatever kam reads of them. Each result of a web
@@ -42,27 +42,27 @@ func TestClaudesBlocksGoBackAsTheyCame(t *testing.T) {
 	if b := blocks[4]; b.URL != "https://a.example/b" || b.Title != "B" || b.Failed {
 		t.Errorf("page: %+v", b)
 	}
-	back, err := toClaude(inference.Pack(blocks...))
+	back, err := toClaude(ai.Pack(blocks...))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !sameJSON(t, back, raws) {
-		t.Errorf("went back as\n%s", inference.Pack(blocks...))
+		t.Errorf("went back as\n%s", ai.Pack(blocks...))
 	}
 }
 
 // Thinking and lookups of another provider stay behind, except as a note of what a lookup did.
 func TestOthersBlocksStayBehind(t *testing.T) {
-	other := &inference.Own{Provider: "other", Data: json.RawMessage(`{"signature":"theirs"}`)}
-	blocks := []inference.Block{
-		{Kind: inference.KindThought, Text: "Hmm", Own: other},
-		{Kind: inference.KindText, Text: "Hi", Own: other},
-		{Kind: inference.KindSearch, ID: "ws_1", Query: "q"},
-		{Kind: inference.KindPage, ID: "ws_2", URL: "https://a.example"},
-		{Kind: inference.KindOpaque, Own: other},
-		{Kind: inference.KindCall, ID: "call_1", Name: "get_item", Input: json.RawMessage(`{"key":"TST-1"}`)},
+	other := &ai.Own{Provider: "other", Data: json.RawMessage(`{"signature":"theirs"}`)}
+	blocks := []ai.Block{
+		{Kind: ai.KindThought, Text: "Hmm", Own: other},
+		{Kind: ai.KindText, Text: "Hi", Own: other},
+		{Kind: ai.KindSearch, ID: "ws_1", Query: "q"},
+		{Kind: ai.KindPage, ID: "ws_2", URL: "https://a.example"},
+		{Kind: ai.KindOpaque, Own: other},
+		{Kind: ai.KindCall, ID: "call_1", Name: "get_item", Input: json.RawMessage(`{"key":"TST-1"}`)},
 	}
-	back, err := toClaude(inference.Pack(blocks...))
+	back, err := toClaude(ai.Pack(blocks...))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,12 +73,12 @@ func TestOthersBlocksStayBehind(t *testing.T) {
 }
 
 func TestResults(t *testing.T) {
-	blocks := []inference.Block{
-		{Kind: inference.KindResult, ID: "t1", Text: "Done"},
-		{Kind: inference.KindResult, ID: "t2", Failed: true},
-		{Kind: inference.KindResult, ID: "t3", Text: "A shot", Attached: []inference.Block{{Kind: inference.KindImage, MediaType: "image/png", Data: []byte("p")}, {Kind: inference.KindFile, Title: "a.pdf", MediaType: "application/pdf", Data: []byte("d")}}},
+	blocks := []ai.Block{
+		{Kind: ai.KindResult, ID: "t1", Text: "Done"},
+		{Kind: ai.KindResult, ID: "t2", Failed: true},
+		{Kind: ai.KindResult, ID: "t3", Text: "A shot", Attached: []ai.Block{{Kind: ai.KindImage, MediaType: "image/png", Data: []byte("p")}, {Kind: ai.KindFile, Title: "a.pdf", MediaType: "application/pdf", Data: []byte("d")}}},
 	}
-	back, err := toClaude(inference.Pack(blocks...))
+	back, err := toClaude(ai.Pack(blocks...))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestPendingLookup(t *testing.T) {
 	if err != nil || len(blocks) != 1 || !blocks[0].Pending {
 		t.Fatalf("%+v, %v", blocks, err)
 	}
-	back, _ := toClaude(inference.Pack(blocks...))
+	back, _ := toClaude(ai.Pack(blocks...))
 	if !sameJSON(t, back, []json.RawMessage{asked}) {
 		t.Errorf("got %s", encode(back))
 	}
@@ -113,7 +113,7 @@ func sameJSON(t *testing.T, got, want []json.RawMessage) bool {
 
 // An answer that is only its steps ends without text, which Claude would refuse when it reads the chat again.
 func TestEmptyTextStaysBehind(t *testing.T) {
-	back, err := toClaude(inference.Pack(inference.Block{Kind: inference.KindText, Text: " \n"}))
+	back, err := toClaude(ai.Pack(ai.Block{Kind: ai.KindText, Text: " \n"}))
 	if err != nil {
 		t.Fatal(err)
 	}

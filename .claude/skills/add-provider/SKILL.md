@@ -15,7 +15,7 @@ Code that talks to the vendor and knows nothing of kam goes in
    a code host and a chat service is one provider on both. Each point's contract, one folder of
    `internal/contracts/points`, defines what a provider implements there, and `internal/contracts/kit` holds the
    libraries a provider may import; core only lets a provider claim several. Today: `codehost` (implement `codehost.Family`, and `codehost.Host` and `codehost.Code` for
-   what it opens) and `inference` (implement `inference.Model`). The existing providers of the point are the
+   what it opens) and `ai` (implement `ai.Model`). The existing providers of the point are the
    examples: `integrations/gitlab`, `integrations/openai`. Sign-in is the point `auth` (implement
    `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services outside kam are
    the point `externalconversation` (implement `externalconversation.Family`, as `integrations/slack` does). Importers are the point `importer`
@@ -29,15 +29,15 @@ Code that talks to the vendor and knows nothing of kam goes in
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
    tables), `About()` (its name and points, such as `Points: []string{codehost.Families.Name}`) and `Register(*provider.Plug)`,
    which gives each of its points its implementation: `codehost.Implement(kind, Family)` or
-   `inference.Models.Implement(kind, p)`. A kind is unique on each point; the same kind on two points is one provider
+   `ai.Models.Implement(kind, p)`. A kind is unique on each point; the same kind on two points is one provider
    on both, or a provider for each where AGENTS.md keeps them apart (sign-in). Calls go out through
    `outside` or the HTTP client in the settings, never a client of its own.
 3. **Use only what it is handed.** A provider imports its points, `provider`, `extension`, `outside` and `support`, and
    the libraries in `internal/libs`. Never the database, `core/app`, an area of `internal/core` or another
    provider: `internal/layout_test.go` fails when it does (the plan's §4.3).
 4. **No kind checks anywhere else.** Nothing outside the provider's folder says `if kind == "<vendor>"`: names,
-   enums (`enum:"@codehost"`, `enum:"@inference"`), the Pilot settings and the rights to integration errors ask the
-   registry. A difference between vendors is a field of the point's interface, such as `inference.Model.Fixed`.
+   enums (`enum:"@codehost"`, `enum:"@ai"`), the Pilot settings and the rights to integration errors ask the
+   registry. A difference between vendors is a field of the point's interface, such as `ai.Model.Fixed`.
 5. **List it once** in `internal/integrations/all/all.go`. The order there is the order the point asks its providers in.
 6. **Test it.** `contract.Run(t, New())` (from `test/contracts/provider`) in its `contract_test.go` checks what
    kam relies on for every provider of each point it names; `internal/layout_test.go` fails without that file. Its end-to-end

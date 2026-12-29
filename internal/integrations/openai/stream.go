@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 )
 
 // event is one event of a stream of the Responses API.
@@ -21,10 +21,10 @@ type event struct {
 }
 
 // Chat asks for the next reply and passes on its text, its thinking and its web searches as they arrive.
-func (p Provider) Chat(ctx context.Context, s inference.Settings, turn inference.Turn) (inference.Reply, error) {
+func (p Provider) Chat(ctx context.Context, s ai.Settings, turn ai.Turn) (ai.Reply, error) {
 	input, err := items(turn.History)
 	if err != nil {
-		return inference.Reply{}, err
+		return ai.Reply{}, err
 	}
 	body := request(s, turn.Rules, input, turn.MaxTokens, turn.Effort, turn.Thought != nil)
 	body["stream"], body["tools"] = true, tools(turn)
@@ -34,11 +34,11 @@ func (p Provider) Chat(ctx context.Context, s inference.Settings, turn inference
 	started := time.Now()
 	stream, err := p.post(ctx, s, body, turn.MaxTokens)
 	if err != nil {
-		return inference.Reply{}, err
+		return ai.Reply{}, err
 	}
 	defer stream.Close()
 
-	var reply inference.Reply
+	var reply ai.Reply
 	var text strings.Builder
 	var final *response
 	var output []json.RawMessage
@@ -109,7 +109,7 @@ func (p Provider) Chat(ctx context.Context, s inference.Settings, turn inference
 		case "response.completed", "response.incomplete", "response.failed":
 			final = e.Response
 		case "error":
-			err = &inference.APIError{Status: 502, Text: e.Code + ": " + e.Message}
+			err = &ai.APIError{Status: 502, Text: e.Code + ": " + e.Message}
 		}
 	}
 	if err == nil {
@@ -146,8 +146,8 @@ func (p Provider) Chat(ctx context.Context, s inference.Settings, turn inference
 }
 
 // compose fills in what the reply says and asks for, and how it is saved.
-func compose(reply inference.Reply, output []json.RawMessage, final *response) (inference.Reply, error) {
-	var blocks []inference.Block
+func compose(reply ai.Reply, output []json.RawMessage, final *response) (ai.Reply, error) {
+	var blocks []ai.Block
 	refused := false
 	titles := cited(output)
 	for _, raw := range output {
@@ -169,7 +169,7 @@ func compose(reply inference.Reply, output []json.RawMessage, final *response) (
 				reply.Final += "\n\n"
 			}
 			reply.Final += said.String()
-			blocks = append(blocks, inference.Block{Kind: inference.KindText, Text: said.String()})
+			blocks = append(blocks, ai.Block{Kind: ai.KindText, Text: said.String()})
 		case "web_search_call":
 			var call webCall
 			_ = json.Unmarshal(raw, &call)
@@ -181,15 +181,15 @@ func compose(reply inference.Reply, output []json.RawMessage, final *response) (
 			}
 			var input map[string]any
 			if json.Unmarshal([]byte(one.Arguments), &input) != nil || input == nil {
-				return reply, inference.ErrCutOff
+				return reply, ai.ErrCutOff
 			}
-			call := inference.Call{ID: one.CallID, Name: one.Name, Input: json.RawMessage(one.Arguments)}
+			call := ai.Call{ID: one.CallID, Name: one.Name, Input: json.RawMessage(one.Arguments)}
 			reply.Calls = append(reply.Calls, call)
-			blocks = append(blocks, inference.Block{Kind: inference.KindCall, ID: call.ID, Name: call.Name, Input: call.Input})
+			blocks = append(blocks, ai.Block{Kind: ai.KindCall, ID: call.ID, Name: call.Name, Input: call.Input})
 		}
 	}
 	if refused {
-		return reply, inference.ErrDeclined
+		return reply, ai.ErrDeclined
 	}
 	if err := final.ended(); err != nil {
 		if !final.full() {
@@ -199,19 +199,19 @@ func compose(reply inference.Reply, output []json.RawMessage, final *response) (
 		reply.Full, reply.Calls = true, nil
 		kept := blocks[:0]
 		for _, one := range blocks {
-			if one.Kind != inference.KindCall {
+			if one.Kind != ai.KindCall {
 				kept = append(kept, one)
 			}
 		}
 		if len(kept) > 0 {
-			reply.Content = inference.Pack(kept...)
+			reply.Content = ai.Pack(kept...)
 		}
-		return reply, inference.ErrCutOff
+		return reply, ai.ErrCutOff
 	}
 	if len(blocks) == 0 || len(reply.Calls) == 0 && strings.TrimSpace(reply.Text) == "" {
-		return reply, inference.ErrNothing
+		return reply, ai.ErrNothing
 	}
-	reply.Content = inference.Pack(blocks...)
+	reply.Content = ai.Pack(blocks...)
 	return reply, nil
 }
 

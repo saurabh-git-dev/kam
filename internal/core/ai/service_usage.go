@@ -3,7 +3,7 @@ package ai
 import (
 	"encoding/json"
 
-	"kam/internal/contracts/points/inference"
+	aipoint "kam/internal/contracts/points/ai"
 	"kam/internal/core/ai/queries"
 )
 
@@ -11,7 +11,7 @@ import (
 type Rates struct{ Input, Output, CacheRead, CacheWrite float64 }
 
 // Cost is what a call cost in dollars.
-func (r Rates) Cost(used inference.Usage) float64 {
+func (r Rates) Cost(used aipoint.Usage) float64 {
 	fresh := used.Input - used.CacheRead - used.CacheWrite
 	return (float64(fresh)*r.Input + float64(used.CacheRead)*r.CacheRead + float64(used.CacheWrite)*r.CacheWrite + float64(used.Output)*r.Output) / 1_000_000
 }
@@ -31,9 +31,9 @@ func toolCost(stored []byte, calls map[string]int64) float64 {
 // rates are the prices of a model for one call. The prices of the highest step that the prompt reaches count for the
 // whole call. A cached token without a price of its own costs what any other input token does. Without an input and
 // an output price there are none.
-func rates(m queries.AIModelPricesRow, used inference.Usage) *Rates {
+func rates(m queries.AIModelPricesRow, used aipoint.Usage) *Rates {
 	in, out, read, write := m.InputPrice, m.OutputPrice, m.CacheReadPrice, m.CacheWritePrice
-	var tiers []inference.PriceTier
+	var tiers []aipoint.PriceTier
 	_ = json.Unmarshal(m.PriceTiers, &tiers)
 	reached := int32(-1)
 	for _, tier := range tiers {

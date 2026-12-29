@@ -4,17 +4,17 @@ import (
 	"cmp"
 	"strings"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/libs/openaicompat"
 )
 
 // items turns a saved conversation into the input of the Responses API. Thinking stays behind, because nothing is
 // stored at OpenAI and another provider's cannot be read here. A web lookup becomes a note of what it did: what was
 // found is in the text that followed.
-func items(history []inference.Message) ([]any, error) {
+func items(history []ai.Message) ([]any, error) {
 	var out []any
 	for _, message := range history {
-		blocks, err := inference.Unpack(message.Content)
+		blocks, err := ai.Unpack(message.Content)
 		if err != nil {
 			return nil, err
 		}
@@ -27,20 +27,20 @@ func items(history []inference.Message) ([]any, error) {
 		}
 		for i, one := range blocks {
 			switch one.Kind {
-			case inference.KindText:
-				if text.Len() > 0 && (message.Role == "user" || blocks[i-1].Kind != inference.KindText) {
+			case ai.KindText:
+				if text.Len() > 0 && (message.Role == "user" || blocks[i-1].Kind != ai.KindText) {
 					text.WriteString("\n\n")
 				}
 				text.WriteString(one.Text)
-			case inference.KindSearch, inference.KindPage:
+			case ai.KindSearch, ai.KindPage:
 				if text.Len() > 0 {
 					text.WriteString("\n\n")
 				}
 				text.WriteString(one.Note())
-			case inference.KindCall:
+			case ai.KindCall:
 				flush()
 				out = append(out, map[string]any{"type": "function_call", "call_id": one.ID, "name": one.Name, "arguments": string(one.Input)})
-			case inference.KindResult:
+			case ai.KindResult:
 				flush()
 				out = append(out, map[string]any{"type": "function_call_output", "call_id": one.ID, "output": openaicompat.ResultText(one)})
 			}
@@ -63,20 +63,20 @@ func (w webCall) reads() bool { return w.Action.Type == "open_page" || w.Action.
 
 // block is the web search as kam saves it. Opening a page is reading it. The titles are those the answer gave the
 // pages it cited.
-func (w webCall) block(titles map[string]string) inference.Block {
+func (w webCall) block(titles map[string]string) ai.Block {
 	failed := w.Status != "completed"
 	if w.reads() {
-		return inference.Block{Kind: inference.KindPage, ID: w.ID, URL: w.Action.URL, Failed: failed}
+		return ai.Block{Kind: ai.KindPage, ID: w.ID, URL: w.Action.URL, Failed: failed}
 	}
-	b := inference.Block{Kind: inference.KindSearch, ID: w.ID, Query: w.Action.Query, Failed: failed}
+	b := ai.Block{Kind: ai.KindSearch, ID: w.ID, Query: w.Action.Query, Failed: failed}
 	for _, source := range w.Action.Sources {
-		b.Found = append(b.Found, inference.Found{URL: source.URL, Title: cmp.Or(source.Title, titles[source.URL])})
+		b.Found = append(b.Found, ai.Found{URL: source.URL, Title: cmp.Or(source.Title, titles[source.URL])})
 	}
 	return b
 }
 
 // step is how the search is shown while it runs, and once it is done.
-func (w webCall) step(done bool) inference.Step {
+func (w webCall) step(done bool) ai.Step {
 	b := w.block(nil)
 	if !done {
 		b.Failed = false

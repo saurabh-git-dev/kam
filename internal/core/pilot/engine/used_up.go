@@ -3,7 +3,7 @@ package engine
 import (
 	"slices"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 )
 
 // usedUp tells the model, in the turn where its lookups end, why it gets no more tools.
@@ -29,11 +29,11 @@ func AskFindings(results Message) Message { return withText(results, askFindings
 
 // withText adds a text to a message of the person, such as one with the results of lookups. Only the model reads it.
 func withText(message Message, text string) Message {
-	blocks, err := inference.Unpack(message.Content)
+	blocks, err := ai.Unpack(message.Content)
 	if err != nil || message.Role != "user" {
 		return message
 	}
-	return Message{Role: message.Role, Content: pack(append(blocks, inference.TextBlock(text))...)}
+	return Message{Role: message.Role, Content: pack(append(blocks, ai.TextBlock(text))...)}
 }
 
 // readOnly are the tools that only read, whatever they are given.

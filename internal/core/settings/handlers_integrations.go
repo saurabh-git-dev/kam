@@ -10,7 +10,7 @@ import (
 type Integration struct {
 	Kind   string   `json:"kind"`
 	Name   string   `json:"name"`
-	Points []string `json:"points" doc:"The extension points it serves, such as codehost or inference."`
+	Points []string `json:"points" doc:"The extension points it serves, such as codehost or ai."`
 }
 
 func (s Handlers) ListIntegrations(c *gin.Context) {

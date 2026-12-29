@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"kam/internal/contracts/kit/icon"
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/contracts/points/pilot"
 	"kam/internal/platform/product"
 	"regexp"
@@ -99,10 +99,10 @@ func signalRule() string {
 		". One on a line at most, and no other emoji. A status keeps the emoji the tools give with it, such as 👀 Review."
 }
 
-var tools = func() []inference.Tool {
-	tools := make([]inference.Tool, 0, len(List))
+var tools = func() []ai.Tool {
+	tools := make([]ai.Tool, 0, len(List))
 	for _, tool := range List {
-		tools = append(tools, inference.Tool{Name: tool.Name, Description: tool.Description, Properties: tool.Properties, Required: tool.Required})
+		tools = append(tools, ai.Tool{Name: tool.Name, Description: tool.Description, Properties: tool.Properties, Required: tool.Required})
 	}
 	return tools
 }()
@@ -142,7 +142,7 @@ func PrivatePart(name string, suggests, acts []string) Message {
 		text.WriteString("Projects where you may act: " + strings.Join(acts, ", ") + "\n")
 	}
 	text.WriteString("If there is nothing to add, answer with only " + NothingPrivate + "\n</context>")
-	return Message{Role: "user", Content: pack(inference.TextBlock(text.String()))}
+	return Message{Role: "user", Content: pack(ai.TextBlock(text.String()))}
 }
 
 type Source struct {
@@ -277,7 +277,7 @@ func InZone(now time.Time, zone string) time.Time {
 
 // Said is a message of the person as they wrote it, such as one that waited for an answer with others.
 func Said(text string) Message {
-	return Message{Role: "user", Content: pack(inference.TextBlock(text))}
+	return Message{Role: "user", Content: pack(ai.TextBlock(text))}
 }
 
 func Question(text string, today time.Time, name string, projects, suggests, acts []string, place string, earlier []string) Message {
@@ -303,7 +303,7 @@ func Question(text string, today time.Time, name string, projects, suggests, act
 	}
 	context.WriteString(place)
 	context.WriteString("</context>")
-	return Message{Role: "user", Content: pack(inference.TextBlock(context.String()), inference.TextBlock(text))}
+	return Message{Role: "user", Content: pack(ai.TextBlock(context.String()), ai.TextBlock(text))}
 }
 
 const goOn = "Your answer reached its length limit and stopped there. Go on exactly where it stopped, also in the middle of a sentence or a word: " +
@@ -311,13 +311,13 @@ const goOn = "Your answer reached its length limit and stopped there. Go on exac
 
 // GoOn asks for the rest of an answer that reached its limit. The person does not see it.
 func GoOn() Message {
-	return Message{Role: "user", Content: pack(inference.TextBlock(goOn))}
+	return Message{Role: "user", Content: pack(ai.TextBlock(goOn))}
 }
 
 // AsksToGoOn reports whether a message is one of GoOn. A message of the person that waited is one text too.
 func AsksToGoOn(message Message) bool {
 	var blocks []struct{ Kind, Text string }
-	return message.Role == "user" && json.Unmarshal(message.Content, &blocks) == nil && len(blocks) == 1 && blocks[0].Kind == inference.KindText &&
+	return message.Role == "user" && json.Unmarshal(message.Content, &blocks) == nil && len(blocks) == 1 && blocks[0].Kind == ai.KindText &&
 		blocks[0].Text == goOn
 }
 
@@ -325,7 +325,7 @@ func PartialAnswer(text string) Message {
 	if strings.TrimSpace(text) == "" {
 		return Message{Role: "assistant", Content: json.RawMessage("[]")}
 	}
-	return Message{Role: "assistant", Content: pack(inference.TextBlock(text))}
+	return Message{Role: "assistant", Content: pack(ai.TextBlock(text))}
 }
 
 type Result struct {
@@ -341,10 +341,10 @@ const shownBefore = "\n[It was shown to you while you wrote an earlier answer. R
 // Results goes back to the model. Every request needs one, in the same message. send has the images and PDFs that
 // were read; keep, for later answers, says that they were.
 func Results(results []Result) (send, keep Message) {
-	sent := make([]inference.Block, 0, len(results))
-	kept := make([]inference.Block, 0, len(results))
+	sent := make([]ai.Block, 0, len(results))
+	kept := make([]ai.Block, 0, len(results))
 	for _, result := range results {
-		block := inference.Block{Kind: inference.KindResult, ID: result.Call.ID, Text: result.Text, Failed: result.Failed}
+		block := ai.Block{Kind: ai.KindResult, ID: result.Call.ID, Text: result.Text, Failed: result.Failed}
 		sent = append(sent, block)
 		if len(result.Media) > 0 {
 			sent[len(sent)-1].Attached = attached(result.Media)
@@ -419,7 +419,7 @@ func Describe(call Call, result *Result) Step {
 	case "ask_advisor":
 		var asked struct{ Question string }
 		_ = json.Unmarshal(call.Input, &asked)
-		step.Text, step.Advice = "Asked the advisor", &inference.Advice{Question: asked.Question}
+		step.Text, step.Advice = "Asked the advisor", &ai.Advice{Question: asked.Question}
 		if result != nil && !result.Failed {
 			step.Advice.Answer = strings.TrimPrefix(result.Text, adviceTitle)
 		}
@@ -598,7 +598,7 @@ type Piece struct {
 func Show(messages []Message, endings []string, times []time.Time) ([]Entry, error) {
 	shown := []Entry{}
 	for i, message := range messages {
-		parts, err := inference.Unpack(message.Content)
+		parts, err := ai.Unpack(message.Content)
 		if err != nil {
 			return nil, err
 		}
@@ -614,7 +614,7 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 			continue
 		}
 		if message.Role == "user" {
-			if (len(parts) == 2 || len(parts) == 3 && parts[2].Kind == inference.KindText) && parts[0].Kind == inference.KindText && parts[1].Kind == inference.KindText {
+			if (len(parts) == 2 || len(parts) == 3 && parts[2].Kind == ai.KindText) && parts[0].Kind == ai.KindText && parts[1].Kind == ai.KindText {
 				entry := Entry{Role: "user", At: times[i], Parts: []Piece{{Text: parts[1].Text}}}
 				if len(parts) == 3 {
 					entry.Files = filesOf(parts[2].Text)
@@ -623,7 +623,7 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 			} else if len(shown) > 0 && AsksToGoOn(message) {
 				// It is being written again.
 				shown[len(shown)-1].Ending = ""
-			} else if len(parts) == 1 && parts[0].Kind == inference.KindText && !AsksToGoOn(message) && strings.TrimSpace(parts[0].Text) != "" {
+			} else if len(parts) == 1 && parts[0].Kind == ai.KindText && !AsksToGoOn(message) && strings.TrimSpace(parts[0].Text) != "" {
 				// A message that waited, which an answer took together with a later one.
 				shown = append(shown, Entry{Role: "user", At: times[i], Parts: []Piece{{Text: parts[0].Text}}})
 			}
@@ -637,16 +637,16 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 		answer.At, answer.Ending, answer.Last = times[i], endings[i], i
 		// The rest of a text that was cut off belongs to the same sentence.
 		rest := i > 0 && AsksToGoOn(messages[i-1]) && len(answer.Parts) > 0 && answer.Parts[len(answer.Parts)-1].Step == nil
-		var results []inference.Block
+		var results []ai.Block
 		if i+1 < len(messages) && messages[i+1].Role == "user" {
 			var err error
-			if results, err = inference.Unpack(messages[i+1].Content); err != nil {
+			if results, err = ai.Unpack(messages[i+1].Content); err != nil {
 				return nil, err
 			}
 		}
 		for at, p := range parts {
 			switch p.Kind {
-			case inference.KindThought:
+			case ai.KindThought:
 				if p.Text == "" {
 					continue
 				}
@@ -655,23 +655,23 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 				} else {
 					answer.Parts = append(answer.Parts, Piece{Thought: p.Text})
 				}
-			case inference.KindText:
-				if rest || at > 0 && parts[at-1].Kind == inference.KindText {
+			case ai.KindText:
+				if rest || at > 0 && parts[at-1].Kind == ai.KindText {
 					rest = false
 					answer.Parts[len(answer.Parts)-1].Text += p.Text
 					continue
 				}
 				answer.Parts = append(answer.Parts, Piece{Text: p.Text})
-			case inference.KindSearch, inference.KindPage:
+			case ai.KindSearch, ai.KindPage:
 				step := p.Step()
 				answer.Parts = append(answer.Parts, Piece{Step: &step})
-			case inference.KindCall:
+			case ai.KindCall:
 				if Quiet(p.Name) {
 					continue
 				}
 				call := Call{ID: p.ID, Name: p.Name, Input: p.Input}
 				var result *Result
-				if at := slices.IndexFunc(results, func(r inference.Block) bool { return r.Kind == inference.KindResult && r.ID == p.ID }); at >= 0 {
+				if at := slices.IndexFunc(results, func(r ai.Block) bool { return r.Kind == ai.KindResult && r.ID == p.ID }); at >= 0 {
 					result = &Result{Call: call, Text: results[at].Text, Failed: results[at].Failed}
 				}
 				step := Describe(call, result)

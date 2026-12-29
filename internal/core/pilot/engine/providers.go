@@ -3,7 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"net/http"
 	"slices"
 	"time"
@@ -13,7 +13,7 @@ import (
 
 // Provider is one way to ask: a model through one account of its provider.
 type Provider struct {
-	// Kind is the provider's kind in inference.Models, as its provider registered it.
+	// Kind is the provider's kind in ai.Models, as its provider registered it.
 	Kind, Key string
 	// Model is the name the provider knows the model by.
 	Model string
@@ -25,12 +25,12 @@ type Provider struct {
 	MaxOutput int64
 }
 
-func (p Provider) settings(client *http.Client) inference.Settings {
-	return inference.Settings{HTTP: client, Key: p.Key, Model: p.Model}
+func (p Provider) settings(client *http.Client) ai.Settings {
+	return ai.Settings{HTTP: client, Key: p.Key, Model: p.Model}
 }
 
-func (p Provider) model() inference.Model {
-	if model, ok := inference.Lookup(p.Kind); ok {
+func (p Provider) model() ai.Model {
+	if model, ok := ai.Lookup(p.Kind); ok {
 		return model
 	}
 	return unknown{}
@@ -40,17 +40,17 @@ type unknown struct{}
 
 var errUnknown = errors.New("no provider of this kind")
 
-func (unknown) Chat(context.Context, inference.Settings, inference.Turn) (inference.Reply, error) {
-	return inference.Reply{}, errUnknown
+func (unknown) Chat(context.Context, ai.Settings, ai.Turn) (ai.Reply, error) {
+	return ai.Reply{}, errUnknown
 }
-func (unknown) Complete(context.Context, inference.Settings, inference.Request) (inference.Answer, error) {
-	return inference.Answer{}, errUnknown
+func (unknown) Complete(context.Context, ai.Settings, ai.Request) (ai.Answer, error) {
+	return ai.Answer{}, errUnknown
 }
-func (unknown) Check(context.Context, inference.Settings) error { return errUnknown }
-func (unknown) Models(context.Context, inference.Settings) ([]inference.ModelInfo, error) {
+func (unknown) Check(context.Context, ai.Settings) error { return errUnknown }
+func (unknown) Models(context.Context, ai.Settings) ([]ai.ModelInfo, error) {
 	return nil, errUnknown
 }
-func (unknown) Defaults() []inference.ModelInfo { return nil }
+func (unknown) Defaults() []ai.ModelInfo { return nil }
 
 // Providers are asked in order. The next one is asked only when one cannot answer at all, and never because of what it said.
 // The order is Pilot's: the models of the task, and for each the accounts that may run it.
@@ -66,7 +66,7 @@ type Providers struct {
 	Report func(one Provider, failure string, err error)
 	// Used hears of every call that was made, with the model that answered, what it used and how long it took, also
 	// when it failed.
-	Used func(ctx context.Context, one Provider, model string, used inference.Usage, took time.Duration, err error)
+	Used func(ctx context.Context, one Provider, model string, used ai.Usage, took time.Duration, err error)
 }
 
 // try asks one after the other until one answers. Ask returns whether the person has read something of the answer already.
@@ -78,7 +78,7 @@ func (p Providers) try(ctx context.Context, ask func(Provider) (begun bool, err 
 			return err
 		}
 		failure := Failure(err)
-		if p.Report != nil && (err == nil || failure != "" || inference.Refused(err)) {
+		if p.Report != nil && (err == nil || failure != "" || ai.Refused(err)) {
 			p.Report(one, failure, err)
 		}
 		if failure == "" || begun {
@@ -92,7 +92,7 @@ func (p Providers) try(ctx context.Context, ask func(Provider) (begun bool, err 
 	return err
 }
 
-func (p Providers) used(ctx context.Context, one Provider, model string, used inference.Usage, began time.Time, err error) {
+func (p Providers) used(ctx context.Context, one Provider, model string, used ai.Usage, began time.Time, err error) {
 	if p.Used != nil {
 		p.Used(ctx, one, model, used, time.Since(began), err)
 	}
@@ -120,9 +120,9 @@ type Hears struct {
 // Chat asks for the next reply and passes its text on as it arrives. With `last`, the model must answer without more lookups.
 // A reply that ended early still returns its text and its usage.
 func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers []Offer, last bool, hears Hears) (reply Reply, err error) {
-	var before inference.Usage
-	turn := inference.Turn{Rules: instructed(chatRules, p.Instructions), History: history, Tools: tools, Offers: offerTurn(offers),
-		Web: inference.Web{On: web.On, Sites: web.Sites}, Last: last, Thinks: hears.Thinks, Thought: hears.Thought}
+	var before ai.Usage
+	turn := ai.Turn{Rules: instructed(chatRules, p.Instructions), History: history, Tools: tools, Offers: offerTurn(offers),
+		Web: ai.Web{On: web.On, Sites: web.Sites}, Last: last, Thinks: hears.Thinks, Thought: hears.Thought}
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		begun := false
 		turn.Said = func(text string) { begun = true; hears.Said(text) }
@@ -143,7 +143,7 @@ func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers 
 
 // Complete asks one question. A declined or cut-off answer still returns its usage.
 func (p Providers) Complete(ctx context.Context, request Request) (answer Answer, err error) {
-	var before inference.Usage
+	var before ai.Usage
 	err = p.try(ctx, func(one Provider) (bool, error) {
 		var err error
 		request.Effort = one.Effort

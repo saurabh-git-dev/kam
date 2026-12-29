@@ -1,4 +1,4 @@
-package inference
+package ai
 
 // Usage is what a call used. What it cost is worked out by kam's AI service, from the prices of the model.
 type Usage struct {

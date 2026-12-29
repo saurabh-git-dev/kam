@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core/base"
 	"kam/internal/core/pilot/engine"
@@ -60,9 +60,9 @@ func factsOf(row queries.SessionFactsRow, parent bool) SessionFacts {
 		// A sub session's reason is followed by the notes it kept, which the page shows on their own.
 		facts.Failure, _, _ = strings.Cut(row.Failure, "\n\n")
 	}
-	if blocks, err := inference.Unpack(row.Working); err == nil {
+	if blocks, err := ai.Unpack(row.Working); err == nil {
 		for _, block := range blocks {
-			if block.Kind == inference.KindCall && !engine.Quiet(block.Name) {
+			if block.Kind == ai.KindCall && !engine.Quiet(block.Name) {
 				step := engine.Describe(engine.Call{ID: block.ID, Name: block.Name, Input: block.Input}, nil)
 				facts.LastStep = strings.TrimSpace(step.Text + " " + step.Item)
 			}

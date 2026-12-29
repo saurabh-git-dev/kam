@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/integrations/all"
 )
@@ -74,12 +74,12 @@ var randomCall = regexp.MustCompile(`call_[0-9a-f]{32}`)
 
 func init() { all.MustRegister() }
 
-func settings(one engine.Provider, client *http.Client) inference.Settings {
-	return inference.Settings{HTTP: client, Key: one.Key, Model: one.Model}
+func settings(one engine.Provider, client *http.Client) ai.Settings {
+	return ai.Settings{HTTP: client, Key: one.Key, Model: one.Model}
 }
 
-func model(one engine.Provider) inference.Model {
-	found, _ := inference.Lookup(one.Kind)
+func model(one engine.Provider) ai.Model {
+	found, _ := ai.Lookup(one.Kind)
 	return found
 }
 

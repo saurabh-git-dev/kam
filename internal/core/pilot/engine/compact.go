@@ -3,7 +3,7 @@ package engine
 import (
 	"encoding/json"
 	"fmt"
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"strings"
 	"unicode/utf8"
 
@@ -19,22 +19,22 @@ const CompactSystem = "You summarise a conversation between a person and Pilot, 
 const summaryIntro = "The conversation so far was summarised to leave room. Go on from this summary:"
 
 // Summary is the saved form of a summary message.
-func Summary(text string) json.RawMessage { return pack(inference.TextBlock(text)) }
+func Summary(text string) json.RawMessage { return pack(ai.TextBlock(text)) }
 
 // FromSummary is what a model reads in place of the messages a summary stands for: the summary, and that it was read.
 func FromSummary(content json.RawMessage) []Message {
 	return []Message{
-		{Role: "user", Content: pack(inference.TextBlock(summaryIntro), inference.TextBlock(summaryText(content)))},
-		{Role: "assistant", Content: pack(inference.TextBlock("Understood."))},
+		{Role: "user", Content: pack(ai.TextBlock(summaryIntro), ai.TextBlock(summaryText(content)))},
+		{Role: "assistant", Content: pack(ai.TextBlock("Understood."))},
 	}
 }
 
 func summaryText(content json.RawMessage) string {
 	// A row that can't be read is an empty summary rather than a chat that fails.
-	blocks, _ := inference.Unpack(content)
+	blocks, _ := ai.Unpack(content)
 	var texts []string
 	for _, b := range blocks {
-		if b.Kind == inference.KindText {
+		if b.Kind == ai.KindText {
 			texts = append(texts, b.Text)
 		}
 	}
@@ -46,7 +46,7 @@ func summaryText(content json.RawMessage) string {
 func Transcript(history []Message) string {
 	var out strings.Builder
 	for _, message := range history {
-		parts, err := inference.Unpack(message.Content)
+		parts, err := ai.Unpack(message.Content)
 		if err != nil {
 			continue
 		}
@@ -54,12 +54,12 @@ func Transcript(history []Message) string {
 		switch {
 		case message.Role == "user" && len(parts) >= 2 && parts[0].Text == summaryIntro:
 			text = "Summary of what came before:\n" + parts[1].Text
-		case message.Role == "user" && len(parts) >= 2 && parts[0].Kind == inference.KindText && parts[1].Kind == inference.KindText:
+		case message.Role == "user" && len(parts) >= 2 && parts[0].Kind == ai.KindText && parts[1].Kind == ai.KindText:
 			text = "Person: " + parts[1].Text
 		case message.Role == "assistant":
 			var said []string
 			for _, p := range parts {
-				if p.Kind == inference.KindText && strings.TrimSpace(p.Text) != "" {
+				if p.Kind == ai.KindText && strings.TrimSpace(p.Text) != "" {
 					said = append(said, p.Text)
 				}
 			}

@@ -99,9 +99,9 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   and how to read the address of a file. `Open`, `Find`, `ReadLink`, the Pilot settings and the API's enums
   (`enum:"@codehost"`, `enum:"@codehost-family"`, read by `base.EnumValues`) ask it. The database keeps the kind as
   text (0065).
-- **AI models** (`inference.Models`): Claude and OpenAI, each an integration;
+- **AI models** (`ai.Models`): Claude and OpenAI, each an integration;
   `internal/libs/openaicompat` is the Chat Completions adapter the last two share. Pilot (`internal/core/pilot/engine`) builds a turn and
-  asks the providers in the admin's order; it imports `inference` only, and a provider sees only what Pilot sends.
+  asks the providers in the admin's order; it imports the `ai` contract only, and a provider sees only what Pilot sends.
   Golden files in `test/contracts/inference/testdata/golden` pin every request they send. The database keeps the kind as
   text (0066).
 - **Sign-in** (`auth.Families`): OpenID Connect, Google and GitHub, in `internal/signin`; `openid` is the

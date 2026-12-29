@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"kam/internal/contracts/points/inference"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/platform/product"
 	"slices"
 	"strings"
@@ -34,11 +34,11 @@ func (w Web) Context() string {
 // can names the web tools the model has, so it is never told of one it cannot call.
 func (w Web) can() string {
 	var can []string
-	if len(w.Tools) == 0 || slices.Contains(w.Tools, inference.WebSearch) {
-		can = append(can, "search the web with "+inference.WebSearch)
+	if len(w.Tools) == 0 || slices.Contains(w.Tools, ai.WebSearch) {
+		can = append(can, "search the web with "+ai.WebSearch)
 	}
-	if len(w.Tools) == 0 || slices.Contains(w.Tools, inference.WebFetch) {
-		can = append(can, "read pages with "+inference.WebFetch)
+	if len(w.Tools) == 0 || slices.Contains(w.Tools, ai.WebFetch) {
+		can = append(can, "read pages with "+ai.WebFetch)
 	}
 	return strings.Join(can, " and ")
 }

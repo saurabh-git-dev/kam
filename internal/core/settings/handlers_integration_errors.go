@@ -3,7 +3,7 @@ package settings
 import (
 	"strings"
 
-	"kam/internal/contracts/points/inference"
+	aipoint "kam/internal/contracts/points/ai"
 	"kam/internal/core/access"
 	"kam/internal/core/base"
 	"kam/internal/core/settings/queries"
@@ -14,7 +14,7 @@ import (
 // rightFor is the right to manage an integration. Only people who have it read its errors.
 func rightFor(integration string) string {
 	kind, _, _ := strings.Cut(integration, ":")
-	if _, ai := inference.Lookup(kind); ai {
+	if _, ai := aipoint.Lookup(kind); ai {
 		return "ai.manage"
 	}
 	switch kind {

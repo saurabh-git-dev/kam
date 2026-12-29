@@ -50,7 +50,7 @@ point in its own folder and nothing else declaring one.
 
 | Kind | What it is for |
 |---|---|
-| `points/<point>` | One extension point per folder, the one `extension.Point` a provider can implement and its types: `auth`, `bot`, `codehost`, `externalconversation`, `importer`, `inference`, `notification` and `pilot`, Pilot's surfaces and Pilot as a service that core hands a chat service's bot |
+| `points/<point>` | One extension point per folder, the one `extension.Point` a provider can implement and its types: `ai`, `auth`, `bot`, `codehost`, `externalconversation`, `importer`, `notification` and `pilot`, Pilot's surfaces and Pilot as a service that core hands a chat service's bot |
 | `kit/<name>` | Libraries a provider may import: `commands`, the rules that read a message to the bot, and `icon` |
 | `host` | The services core offers every provider in its Plug |
 | `provider`, `extension` | The mechanism: how a provider registers, is plugged and mounted, and what a point is |
