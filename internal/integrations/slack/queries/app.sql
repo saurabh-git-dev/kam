@@ -25,16 +25,31 @@ RETURNING config_id;
 
 -- name: SaveReinstalledSlackBot :execrows
 UPDATE slack_workspace_connections SET encrypted_token=sqlc.arg(encrypted_token)::bytea,team_name=sqlc.arg(team_name)::text,verified_at=now()
-WHERE team_id=sqlc.arg(team_id)::text AND bot_id=sqlc.arg(bot_id)::text;
+WHERE team_id=sqlc.arg(team_id)::text AND bot_id=sqlc.arg(bot_id)::text AND disconnected_at IS NULL;
 
 -- name: SavePendingSlackApp :exec
 INSERT INTO slack_pending_apps(app_id,client_id,encrypted_client_secret,encrypted_signing_secret)
 VALUES ($1,$2,$3,$4)
 ON CONFLICT(one) DO UPDATE SET config_id=gen_random_uuid(),app_id=excluded.app_id,client_id=excluded.client_id,
- encrypted_client_secret=excluded.encrypted_client_secret,encrypted_signing_secret=excluded.encrypted_signing_secret;
+ encrypted_client_secret=excluded.encrypted_client_secret,encrypted_signing_secret=excluded.encrypted_signing_secret,
+ team_id=NULL,team_name=NULL,bot_id=NULL,encrypted_token=NULL;
 
 -- name: GetPendingSlackApp :one
 SELECT config_id,app_id,client_id,encrypted_client_secret,encrypted_signing_secret FROM slack_pending_apps;
+
+-- name: HoldSlackInstall :execrows
+-- The new app was installed in another workspace than the one kept: it waits until an admin says to replace that one.
+UPDATE slack_pending_apps SET team_id=sqlc.arg(team_id)::text,team_name=sqlc.arg(team_name)::text,bot_id=sqlc.arg(bot_id)::text,
+ encrypted_token=sqlc.arg(encrypted_token)::bytea
+WHERE config_id=sqlc.arg(config_id)::uuid;
+
+-- name: HeldSlackInstall :one
+SELECT config_id,app_id,client_id,encrypted_client_secret,encrypted_signing_secret,
+ team_id::text AS team_id,team_name::text AS team_name,bot_id::text AS bot_id,encrypted_token
+FROM slack_pending_apps WHERE encrypted_token IS NOT NULL;
+
+-- name: DropHeldSlackInstall :exec
+UPDATE slack_pending_apps SET team_id=NULL,team_name=NULL,bot_id=NULL,encrypted_token=NULL;
 
 -- name: DeletePendingSlackApp :exec
 DELETE FROM slack_pending_apps;

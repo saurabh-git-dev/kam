@@ -70,6 +70,10 @@ func (l links) Share(ctx context.Context, person uuid.UUID, key string, item uui
 	return shared > 0, err
 }
 
+func (l links) Count(ctx context.Context) (int64, error) {
+	return l.s.Queries.CountExternalConversations(ctx, l.kind)
+}
+
 func (l links) Clear(ctx context.Context, tx pgx.Tx) error {
 	return l.s.queries(tx).ClearExternalConversation(ctx, l.kind)
 }

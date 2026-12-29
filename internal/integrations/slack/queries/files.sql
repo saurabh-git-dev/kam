@@ -1,7 +1,9 @@
 -- name: LeaseSlackFile :one
--- The lease outlasts the longest download. A failure sets an earlier retry.
+-- The lease outlasts the longest download. A failure sets an earlier retry. While the workspace is disconnected the
+-- files wait.
 UPDATE slack_files f SET attempts=f.attempts+1,due_at=now()+interval '15 minutes'
-WHERE f.id=(SELECT x.id FROM slack_files x WHERE x.due_at<=now() ORDER BY x.due_at,x.id LIMIT 1 FOR UPDATE SKIP LOCKED)
+WHERE f.id=(SELECT x.id FROM slack_files x JOIN slack_workspace_connections c ON c.one=x.one AND c.disconnected_at IS NULL
+ WHERE x.due_at<=now() ORDER BY x.due_at,x.id LIMIT 1 FOR UPDATE OF x SKIP LOCKED)
 RETURNING f.id,f.file_id,f.attempts;
 
 -- name: RetrySlackFile :exec

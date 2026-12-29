@@ -32,7 +32,9 @@ type ExternalConversations interface {
 	// Share posts a comment of the item into a linked conversation now, as the person, and says whether it was not
 	// shared there before.
 	Share(ctx context.Context, person uuid.UUID, key string, item uuid.UUID, link int64, comment int64) (bool, error)
-	// Clear forgets every conversation of the provider, as when its service is disconnected.
+	// Count is how many conversations of the provider are linked to work items.
+	Count(ctx context.Context) (int64, error)
+	// Clear forgets every conversation of the provider, as when its service's data is removed.
 	Clear(ctx context.Context, tx pgx.Tx) error
 }
 

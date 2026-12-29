@@ -173,6 +173,10 @@ erDiagram
 | client_id | text |  |  |
 | encrypted_client_secret | bytea |  |  |
 | encrypted_signing_secret | bytea |  |  |
+| team_id | text | yes |  |
+| team_name | text | yes |  |
+| bot_id | text | yes |  |
+| encrypted_token | bytea | yes |  |
 
 - CHECK (one)
 - PRIMARY KEY (one)
@@ -217,9 +221,11 @@ erDiagram
 | team_id | text |  |  |
 | team_name | text |  |  |
 | bot_id | text |  |  |
-| encrypted_token | bytea |  |  |
+| encrypted_token | bytea | yes |  |
 | verified_at | timestamp with time zone |  | now() |
 | encrypted_signing_secret | bytea | yes |  |
+| disconnected_at | timestamp with time zone | yes |  |
 
+- CHECK (((encrypted_token IS NULL) = (disconnected_at IS NOT NULL)))
 - CHECK (one)
 - PRIMARY KEY (one)

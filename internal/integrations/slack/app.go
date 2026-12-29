@@ -236,8 +236,12 @@ func (s handlers) finishSlackInstall(c *gin.Context) bool {
 		if app.Pending.AppID != "" && installed.AppID != app.Pending.AppID {
 			return finish("mismatch", "Slack approved a different app")
 		}
-		if err := s.SaveNewApp(ctx, *app.Pending, identity, installed.AccessToken); err != nil {
+		change, err := s.SaveNewApp(ctx, *app.Pending, identity, s.seal(installed.AccessToken, TokenScope), false)
+		if err != nil {
 			return finish("failed", "could not save the installed app")
+		}
+		if change != nil {
+			return finish("replace", "")
 		}
 		return finish("done"+s.iconAfterInstall(c.Request.Context(), installed.AppID), "")
 	}

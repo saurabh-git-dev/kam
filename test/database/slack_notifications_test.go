@@ -202,6 +202,22 @@ func TestSlackNotifications(t *testing.T) {
 	due()
 	contains(run(1)[0], `"channel":"D123"`, "*Jordan* commented")
 
+	// While Slack is disconnected nothing waits for it, and people's settings stay: changes after it is connected
+	// again reach Slack.
+	change(items[0], owner, "comment", "Before disconnecting")
+	queued(1)
+	exec("UPDATE slack_workspace_connections SET encrypted_token=NULL,encrypted_signing_secret=NULL,disconnected_at=now()")
+	run(0)
+	queued(0)
+	change(items[0], owner, "comment", "While disconnected")
+	queued(0)
+	exec("UPDATE slack_workspace_connections SET encrypted_token=$1,disconnected_at=NULL",
+		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)))
+	run(0)
+	change(items[0], owner, "comment", "After connecting again")
+	due()
+	contains(run(1)[0], `"channel":"D456"`, "*Casey* commented")
+
 	// A separate interactive message for each item.
 	for _, item := range items {
 		change(item, owner, "comment", "Bulk")

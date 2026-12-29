@@ -54,8 +54,9 @@ type Route interface {
 
 type Web interface {
 	Me(c *gin.Context) Person
-	// Problem answers with the problem of a status and stops the request. An empty detail says the kind's own.
-	Problem(c *gin.Context, status int, detail string)
+	// Problem answers with the problem of a status and stops the request. An empty detail says the kind's own; extras
+	// are more members for a client that needs them.
+	Problem(c *gin.Context, status int, detail string, extras ...map[string]any)
 	// Read reads a JSON body of at most limit bytes and gives what is wrong with its fields by their tags. It answers by
 	// itself, with ok false, only for a body it cannot read.
 	Read(c *gin.Context, v any, limit int64) (problems []FieldError, ok bool)

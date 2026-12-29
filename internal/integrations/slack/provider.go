@@ -72,7 +72,7 @@ func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
 	own.POST("/unlink", h.UnlinkAccount).Returns(204, nil)
 	integration := at.Settings
 	integration.GET("", h.WorkspaceStatus).Returns(200, WorkspaceStatusAnswer{})
-	integration.POST("", h.ConnectWorkspace).Reads(ConnectWorkspaceInput{}).Returns(204, nil).Problems(400, 422, 502)
+	integration.POST("", h.ConnectWorkspace).Reads(ConnectWorkspaceInput{}).Returns(204, nil).Problems(400, 409, 422, 502)
 	integration.POST("/verify", h.VerifyWorkspace).Returns(204, nil).Problems(409, 422, 500, 502)
 	integration.POST("/name", h.SetAppName).Reads(SetAppNameInput{}).Returns(200, AppNameAnswer{}).Problems(400, 403, 409, 422, 424, 429, 502)
 	integration.POST("/update-app", h.UpdateApp).Returns(200, ManifestUpdateResult{}).Problems(409, 422, 424, 429, 502)
@@ -88,4 +88,6 @@ func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
 	integration.POST("/sign-in", h.ConfigureSignIn).Reads(ConfigureSignInInput{}).Returns(204, nil).Problems(400, 409)
 	integration.POST("/commands", h.ConfigureCommands).Reads(ConfigureCommandsInput{}).Returns(204, nil).Problems(400, 409)
 	integration.POST("/disconnect", h.DisconnectWorkspace).Returns(204, nil)
+	integration.POST("/remove", h.RemoveWorkspace).Returns(204, nil)
+	integration.POST("/replace", h.ReplaceWorkspace).Reads(ReplaceWorkspaceInput{}).Returns(204, nil).Problems(400, 409)
 }

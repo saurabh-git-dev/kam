@@ -5,7 +5,7 @@ WHERE link.person_id=sqlc.arg(person_id)::uuid;
 
 -- name: SlackRecipient :one
 SELECT link.slack_user_id FROM slack_account_links link
-JOIN slack_workspace_connections conn ON conn.team_id=link.team_id
+JOIN slack_workspace_connections conn ON conn.team_id=link.team_id AND conn.disconnected_at IS NULL
 WHERE link.person_id=sqlc.arg(person_id)::uuid AND link.notify;
 
 -- name: SlackItemMessage :one

@@ -473,7 +473,9 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/slack/install` | `internal/integrations/slack/app.go` `StartInstall` |  | 200 provider.AuthorizeAnswer |
 | POST `/api/v1/integrations/slack/sign-in` | `internal/integrations/slack/app_sign_in.go` `ConfigureSignIn` | slack.ConfigureSignInInput | 204 |
 | POST `/api/v1/integrations/slack/commands` | `internal/integrations/slack/app_commands.go` `ConfigureCommands` | slack.ConfigureCommandsInput | 204 |
-| POST `/api/v1/integrations/slack/disconnect` | `internal/integrations/slack/app_workspace.go` `DisconnectWorkspace` |  | 204 |
+| POST `/api/v1/integrations/slack/disconnect` | `internal/integrations/slack/app_workspace_kept.go` `DisconnectWorkspace` |  | 204 |
+| POST `/api/v1/integrations/slack/remove` | `internal/integrations/slack/app_workspace_kept.go` `RemoveWorkspace` |  | 204 |
+| POST `/api/v1/integrations/slack/replace` | `internal/integrations/slack/app_workspace_kept.go` `ReplaceWorkspace` | slack.ReplaceWorkspaceInput | 204 |
 | GET `/api/v1/projects/:key/items/:item/slack-threads` | `internal/integrations/slack/externalconversation_item_threads.go` `ListItemThreads` |  | 200 slack.Page[integrations/slack.ItemThread] |
 | GET `/api/v1/projects/:key/items/:item/slack-messages` | `internal/integrations/slack/externalconversation_item_threads.go` `ListCommentMessages` |  | 200 slack.Page[integrations/slack.CommentMessage] |
 | POST `/api/v1/projects/:key/items/:item/slack-threads/:thread` | `internal/integrations/slack/externalconversation_thread_links.go` `SetThreadUpdates` | slack.SetThreadUpdatesInput | 204 |

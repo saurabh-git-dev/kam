@@ -58,7 +58,12 @@ func (s handlers) WorkspaceStatus(c *gin.Context) {
 			return
 		}
 		created := err == nil
-		c.JSON(http.StatusOK, WorkspaceStatusAnswer{AppConnected: appConnected, AppCreated: &created, AppCommand: slash, AppliedCommand: app.AppliedCommand, AppName: name, OwnIcon: app.HasIcon, CreateAppURL: createAppURL, PublicEndpoints: public})
+		answer := WorkspaceStatusAnswer{AppConnected: appConnected, AppCreated: &created, AppCommand: slash, AppliedCommand: app.AppliedCommand, AppName: name, OwnIcon: app.HasIcon, CreateAppURL: createAppURL, PublicEndpoints: public}
+		if err := s.keptStatus(c.Request.Context(), &answer); err != nil {
+			s.itemError(c, err)
+			return
+		}
+		c.JSON(http.StatusOK, answer)
 		return
 	}
 	if err != nil {
@@ -77,6 +82,10 @@ func (s handlers) WorkspaceStatus(c *gin.Context) {
 	}
 	if connection.VerifiedAt.Valid {
 		answer.VerifiedAt = &connection.VerifiedAt.Time
+	}
+	if err := s.keptStatus(c.Request.Context(), &answer); err != nil {
+		s.itemError(c, err)
+		return
 	}
 	c.JSON(http.StatusOK, answer)
 }
@@ -100,10 +109,26 @@ func (s handlers) ConnectWorkspace(c *gin.Context) {
 		s.slackVerificationError(c, err)
 		return
 	}
-	err = s.store.SaveSlackWorkspaceConnection(ctx, queries.SaveSlackWorkspaceConnectionParams{
-		TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID,
-		EncryptedToken: s.seal(token, TokenScope),
-	})
+	tx, err := s.plug.DB.Begin(ctx)
+	if err != nil {
+		s.itemError(c, err)
+		return
+	}
+	defer tx.Rollback(context.WithoutCancel(ctx))
+	change, err := s.makeRoom(ctx, tx, identity, input.Replace)
+	if change != nil {
+		s.refuseChange(c, change)
+		return
+	}
+	if err == nil {
+		err = s.store.WithTx(tx).SaveSlackWorkspaceConnection(ctx, queries.SaveSlackWorkspaceConnectionParams{
+			TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID,
+			EncryptedToken: s.seal(token, TokenScope),
+		})
+	}
+	if err == nil {
+		err = tx.Commit(ctx)
+	}
 	if err != nil {
 		s.itemError(c, err)
 		return
@@ -146,48 +171,30 @@ func (s handlers) VerifyWorkspace(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// DisconnectWorkspace also forgets the threads linked to work items, which were of that workspace.
-func (s handlers) DisconnectWorkspace(c *gin.Context) {
-	ctx := c.Request.Context()
-	tx, err := s.plug.DB.Begin(ctx)
-	if err == nil {
-		defer tx.Rollback(context.WithoutCancel(ctx))
-		err = s.store.WithTx(tx).DeleteSlackWorkspaceConnection(ctx)
-	}
-	if err == nil {
-		err = s.threads.Clear(ctx, tx)
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
-	if err != nil {
-		s.itemError(c, err)
-		return
-	}
-	c.Status(http.StatusNoContent)
-}
-
 type ConnectWorkspaceInput struct {
 	BotToken string `json:"botToken,omitempty" check:"required,max=4000" doc:"The Bot User OAuth Token, which starts with xoxb-."`
+	Replace  bool   `json:"replace,omitempty" doc:"Connect it also when it is another workspace than the one kept, which removes that one's data. Without it, that answers 409 with workspaceChange."`
 }
 
 type WorkspaceStatusAnswer struct {
-	AppConnected       bool       `json:"appConnected"`
-	AppCreated         *bool      `json:"appCreated,omitempty"`
-	AppCommand         string     `json:"appCommand" check:"required" doc:"The app's slash command with its /: the one Root chose, or the product's name."`
-	AppliedCommand     string     `json:"appliedCommand,omitempty" doc:"The command the app in Slack has until it is next updated, when that differs from appCommand. kam answers both."`
-	AppName            string     `json:"appName" check:"required" doc:"The name of the app in Slack: the one an admin chose, or the product's."`
-	OwnIcon            bool       `json:"ownIcon" doc:"The app has an uploaded icon, and not the logo of this kam."`
-	CommandURL         string     `json:"commandUrl,omitempty"`
-	CommandsConfigured bool       `json:"commandsConfigured,omitempty"`
-	Connected          bool       `json:"connected"`
-	CreateAppURL       string     `json:"createAppURL"`
-	EventsURL          string     `json:"eventsUrl,omitempty"`
-	InteractionURL     string     `json:"interactionUrl,omitempty"`
-	PublicEndpoints    bool       `json:"publicEndpoints"`
-	SignInClientID     string     `json:"signInClientId,omitempty"`
-	SignInRedirectURL  string     `json:"signInRedirectUrl,omitempty"`
-	TeamID             string     `json:"teamId,omitempty"`
-	TeamName           string     `json:"teamName,omitempty"`
-	VerifiedAt         *time.Time `json:"verifiedAt,omitempty"`
+	AppConnected       bool             `json:"appConnected"`
+	AppCreated         *bool            `json:"appCreated,omitempty"`
+	AppCommand         string           `json:"appCommand" check:"required" doc:"The app's slash command with its /: the one Root chose, or the product's name."`
+	AppliedCommand     string           `json:"appliedCommand,omitempty" doc:"The command the app in Slack has until it is next updated, when that differs from appCommand. kam answers both."`
+	AppName            string           `json:"appName" check:"required" doc:"The name of the app in Slack: the one an admin chose, or the product's."`
+	OwnIcon            bool             `json:"ownIcon" doc:"The app has an uploaded icon, and not the logo of this kam."`
+	CommandURL         string           `json:"commandUrl,omitempty"`
+	CommandsConfigured bool             `json:"commandsConfigured,omitempty"`
+	Connected          bool             `json:"connected"`
+	CreateAppURL       string           `json:"createAppURL"`
+	EventsURL          string           `json:"eventsUrl,omitempty"`
+	InteractionURL     string           `json:"interactionUrl,omitempty"`
+	PublicEndpoints    bool             `json:"publicEndpoints"`
+	SignInClientID     string           `json:"signInClientId,omitempty"`
+	SignInRedirectURL  string           `json:"signInRedirectUrl,omitempty"`
+	TeamID             string           `json:"teamId,omitempty"`
+	TeamName           string           `json:"teamName,omitempty"`
+	VerifiedAt         *time.Time       `json:"verifiedAt,omitempty"`
+	Kept               *KeptWorkspace   `json:"kept,omitempty" doc:"The workspace that was connected, kept while Slack is disconnected."`
+	Held               *WorkspaceChange `json:"held,omitempty" doc:"The app was installed in another workspace than the one kept, and waits for a yes to replace it."`
 }

@@ -125,7 +125,13 @@ type helpers struct{}
 
 func (helpers) Me(c *gin.Context) provider.Person { return provider.Person{ID: base.Me(c).ID} }
 
-func (helpers) Problem(c *gin.Context, status int, detail string) { base.Status(c, status, detail) }
+func (helpers) Problem(c *gin.Context, status int, detail string, extras ...map[string]any) {
+	more := make([]base.Extra, len(extras))
+	for i, extra := range extras {
+		more[i] = extra
+	}
+	base.Status(c, status, detail, more...)
+}
 
 func (helpers) Read(c *gin.Context, v any, limit int64) ([]provider.FieldError, bool) {
 	problems, ok := base.Read(c, v, limit)

@@ -73,5 +73,10 @@ WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.object_id=sqlc.arg(object_id)::big
  AND o.provider=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 ON CONFLICT DO NOTHING;
 
+-- name: CountExternalConversations :one
+-- The provider's conversations that are linked to a work item.
+SELECT count(*) FROM external_conversation_objects o
+WHERE o.provider=sqlc.arg(provider)::text AND EXISTS(SELECT 1 FROM item_external_conversation_links l WHERE l.object_id=o.id);
+
 -- name: ClearExternalConversation :exec
 DELETE FROM external_conversation_objects WHERE provider=sqlc.arg(provider)::text;

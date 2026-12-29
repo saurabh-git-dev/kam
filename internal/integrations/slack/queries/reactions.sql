@@ -1,6 +1,6 @@
 -- name: SlackMessagesOfComment :many
 SELECT m.channel_id,m.message_ts,c.encrypted_token FROM slack_comment_messages m
-JOIN slack_workspace_connections c ON c.team_id=m.team_id
+JOIN slack_workspace_connections c ON c.team_id=m.team_id AND c.disconnected_at IS NULL
 WHERE m.comment_id=sqlc.arg(comment_id)::bigint ORDER BY m.message_ts LIMIT 10;
 
 -- name: SlackCommentOfMessage :one
