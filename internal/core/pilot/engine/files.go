@@ -150,10 +150,10 @@ func filesOf(text string) []SessionFile {
 	return files
 }
 
-// FileFrom says where a file to attach is, so the card can show it. Chat is set for a file of the chat, Project and
-// Item for one on work.
+// FileFrom says where a file to attach is, so the card can show it. Session is set for a file of the session, Project
+// and Item for one on work.
 type FileFrom struct {
-	Chat      string `json:"chat,omitempty"`
+	Session   string `json:"session,omitempty"`
 	Project   string `json:"project,omitempty"`
 	Item      string `json:"item,omitempty"`
 	MediaType string `json:"mediaType"`
@@ -199,7 +199,7 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 		case who.Shared:
 			return nil, ErrNotFound
 		default:
-			from.Chat = uuid.UUID(file.SessionID.Bytes).String()
+			from.Session = uuid.UUID(file.SessionID.Bytes).String()
 		}
 		if !file.Draft && file.SizeBytes > MaxCopy {
 			return nil, inputError(fmt.Sprintf("%s is larger than %d MB, so it can't be attached here. Tell the person to attach it themselves.", line(file.FileName), MaxCopy>>20))
