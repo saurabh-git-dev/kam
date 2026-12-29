@@ -1,6 +1,6 @@
 import { cn } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
-import { chatNewsOptions } from "../../shared/api/hooks/pilot"
+import { sessionStatusOptions } from "../../shared/api/hooks/pilot"
 import { useWorking } from "./pilotAnswer"
 
 /** Pulses while Pilot works, and stays still for an answer the person has not seen. */
@@ -20,11 +20,11 @@ export function AnswerDot({ working, className }: { working: boolean; className?
 
 /** One dot for all of the person's chats, on every page. */
 export function PilotDot({ workspace, className }: { workspace: string; className?: string }) {
-    const news = useQuery({
-        ...chatNewsOptions(workspace),
+    const status = useQuery({
+        ...sessionStatusOptions(workspace),
         refetchInterval: (query) => (query.state.data?.working ? 3000 : false),
     })
-    const working = useWorking() || !!news.data?.working
-    if (!working && !news.data?.unread) return null
+    const working = useWorking() || !!status.data?.working
+    if (!working && !status.data?.unread) return null
     return <AnswerDot working={working} className={className} />
 }

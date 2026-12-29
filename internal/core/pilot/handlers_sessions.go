@@ -100,14 +100,14 @@ func (s Handlers) SessionFilters(c *gin.Context) {
 	c.JSON(200, answer)
 }
 
-// SessionNews says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
-func (s Handlers) SessionNews(c *gin.Context) {
-	news, err := s.Queries.SessionNews(c.Request.Context(), base.Me(c).ID)
+// SessionStatus says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
+func (s Handlers) SessionStatus(c *gin.Context) {
+	status, err := s.Queries.SessionStatus(c.Request.Context(), base.Me(c).ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, SessionNewsAnswer{Working: news.Working, Unread: news.Unread})
+	c.JSON(200, SessionStatusAnswer{Working: status.Working, Unread: status.Unread})
 }
 
 // chatScope turns project keys into a scope. No keys means every project the person can read, also later ones.
@@ -848,7 +848,7 @@ type SessionParent struct {
 	Title string    `json:"title"`
 }
 
-type SessionNewsAnswer struct {
+type SessionStatusAnswer struct {
 	Working bool `json:"working"`
 	Unread  bool `json:"unread"`
 }

@@ -182,8 +182,8 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	stream(nil)
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"working":true`)
 	s.check(s.call("owner", "GET", "/pilot/sessions", "", 200), true, `"working":true`)
-	s.check(s.call("owner", "GET", "/pilot/session-news", "", 200), true, `"working":true`)
-	s.check(s.call("member", "GET", "/pilot/session-news", "", 200), true, `"working":false`)
+	s.check(s.call("owner", "GET", "/pilot/session-status", "", 200), true, `"working":true`)
+	s.check(s.call("member", "GET", "/pilot/session-status", "", 200), true, `"working":false`)
 	s.call("owner", "POST", chat+"/messages", `{"text":"And?"}`, 409)
 	second := newChat("owner", `{"start":"cause","item":"TST-1"}`)
 	s.call("owner", "POST", second+"/messages", `{"text":"Find"}`, 409)
@@ -201,7 +201,7 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 		t.Fatal("research went on after Stop")
 	}
 	s.check(s.call("owner", "GET", "/pilot/sessions", "", 200), false, `"working":true`)
-	s.check(s.call("owner", "GET", "/pilot/session-news", "", 200), true, `"working":false`)
+	s.check(s.call("owner", "GET", "/pilot/session-status", "", 200), true, `"working":false`)
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"working":false`, `"ending":"stopped"`)
 	if n := s.number("SELECT count(*) FROM pilot_requests WHERE status='running'"); n != 0 {
 		t.Fatal("a stopped answer still counts as running")

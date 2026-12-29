@@ -49,10 +49,10 @@ export const chatFiltersOptions = (workspace: string) =>
     })
 
 /** Whether any of the person's chats is working or has an answer they have not seen. */
-export const chatNewsOptions = (workspace: string) =>
+export const sessionStatusOptions = (workspace: string) =>
     queryOptions({
-        queryKey: [...pilotKeys.chats(workspace), "news"],
-        queryFn: ({ signal }) => pilotApi.sessionNews({ signal }),
+        queryKey: [...pilotKeys.chats(workspace), "status"],
+        queryFn: ({ signal }) => pilotApi.sessionStatus({ signal }),
     })
 
 /** Pilot Chat in use, its archived chats, or Pilot Sessions: the sessions of every other place. */

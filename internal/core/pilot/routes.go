@@ -11,7 +11,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/pilot", s.Status).Returns(200, StatusAnswer{})
 	scoped.GET("/pilot/people", middleware.Need("ai.use"), s.People).Returns(200, base.Page[queries.PeopleRow]{})
 	scoped.GET("/pilot/sessions", s.ListSessions).Query(ListSessionsQuery{}).Returns(200, base.Page[SessionRow]{}).Problems(400)
-	scoped.GET("/pilot/session-news", s.SessionNews).Returns(200, SessionNewsAnswer{})
+	scoped.GET("/pilot/session-status", s.SessionStatus).Returns(200, SessionStatusAnswer{})
 	scoped.GET("/pilot/session-filters", s.SessionFilters).Returns(200, SessionFiltersAnswer{})
 	scoped.POST("/pilot/sessions", middleware.Need("ai.use"), s.NewSession).Reads(NewSessionInput{}).Returns(201, NewSessionAnswer{}).Problems(400, 404, 409)
 	scoped.GET("/pilot/sessions/:session", s.ShowSession).Returns(200, ShowSessionAnswer{}).Problems(404)

@@ -12,14 +12,14 @@ vi.mock("@tanstack/react-router", async (original) => ({
 vi.mock("../shared/lib/readSync", () => ({ useReadSync: () => {} }))
 
 /** The app's frame with its side bar open, or closed as on a phone. */
-async function frame(news: { working: boolean; unread: boolean }, open = true) {
+async function frame(status: { working: boolean; unread: boolean }, open = true) {
     vi.stubGlobal("innerWidth", open ? 1280 : 400)
     vi.stubGlobal("matchMedia", () => ({
         matches: open,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
     }))
-    const asked = vi.spyOn(pilotApi, "sessionNews").mockImplementation(async () => news)
+    const asked = vi.spyOn(pilotApi, "sessionStatus").mockImplementation(async () => status)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
         <QueryClientProvider client={client}>
@@ -37,7 +37,7 @@ async function frame(news: { working: boolean; unread: boolean }, open = true) {
         </QueryClientProvider>,
     )
     await waitFor(() =>
-        expect(client.getQueryData([...pilotKeys.chats("w"), "news"])).toEqual(news),
+        expect(client.getQueryData([...pilotKeys.chats("w"), "status"])).toEqual(status),
     )
     return { client, asked }
 }
@@ -71,8 +71,8 @@ describe("the dot after Pilot in the side bar", () => {
     it("pulses for an answer written in this tab, and is read again when it ends", async () => {
         let send!: ReadableStreamDefaultController<Uint8Array>
         const body = new ReadableStream<Uint8Array>({ start: (control) => void (send = control) })
-        const news = { working: false, unread: false }
-        const { client, asked } = await frame(news)
+        const status = { working: false, unread: false }
+        const { client, asked } = await frame(status)
         vi.stubGlobal(
             "fetch",
             vi.fn(async () => new Response(body)),

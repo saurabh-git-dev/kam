@@ -405,7 +405,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	// The dot in the sidebar stands for all chats in the list.
 	news := func(want bool) {
 		t.Helper()
-		check(call("member", "GET", "/pilot/session-news", "", 200), true, fmt.Sprintf(`{"working":false,"unread":%v}`, want))
+		check(call("member", "GET", "/pilot/session-status", "", 200), true, fmt.Sprintf(`{"working":false,"unread":%v}`, want))
 	}
 	exec("UPDATE pilot_sessions SET seen_at=now() WHERE person_id=$1", member)
 	news(false)
@@ -417,7 +417,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatal("a new answer is not marked")
 	}
 	news(true)
-	check(call("owner", "GET", "/pilot/session-news", "", 200), true, `"unread":false`)
+	check(call("owner", "GET", "/pilot/session-status", "", 200), true, `"unread":false`)
 	call("member", "GET", chat, "", 200)
 	if marked(chat, "") {
 		t.Fatal("an answer is still marked after its chat was opened")

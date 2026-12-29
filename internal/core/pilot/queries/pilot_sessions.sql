@@ -78,7 +78,7 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM
   OR c.used_at=sqlc.narg(used_before)::timestamptz AND c.id>sqlc.narg(after_id)::uuid)
 ORDER BY c.used_at DESC,c.id LIMIT 200;
 
--- name: SessionNews :one
+-- name: SessionStatus :one
 -- Whether any chat in the person's list is working or unread, by the rules of Sessions.
 SELECT coalesce(bool_or(c.working_until>now()),false)::boolean AS working,
  coalesce(bool_or(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at),false)::boolean AS unread

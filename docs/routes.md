@@ -248,7 +248,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/pilot` | `internal/core/pilot/handlers_settings.go` `Status` |  | 200 pilot.StatusAnswer |
 | GET `/api/v1/pilot/people` | `internal/core/pilot/handlers_sessions.go` `People` |  | 200 base.Page[core/pilot/queries.PeopleRow] |
 | GET `/api/v1/pilot/sessions` | `internal/core/pilot/handlers_sessions.go` `ListSessions` | pilot.ListSessionsQuery | 200 base.Page[core/pilot.SessionRow] |
-| GET `/api/v1/pilot/session-news` | `internal/core/pilot/handlers_sessions.go` `SessionNews` |  | 200 pilot.SessionNewsAnswer |
+| GET `/api/v1/pilot/session-status` | `internal/core/pilot/handlers_sessions.go` `SessionStatus` |  | 200 pilot.SessionStatusAnswer |
 | GET `/api/v1/pilot/session-filters` | `internal/core/pilot/handlers_sessions.go` `SessionFilters` |  | 200 pilot.SessionFiltersAnswer |
 | POST `/api/v1/pilot/sessions` | `internal/core/pilot/handlers_sessions.go` `NewSession` | pilot.NewSessionInput | 201 pilot.NewSessionAnswer |
 | GET `/api/v1/pilot/sessions/:session` | `internal/core/pilot/handlers_sessions.go` `ShowSession` |  | 200 pilot.ShowSessionAnswer |
