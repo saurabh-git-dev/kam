@@ -1,4 +1,4 @@
-import type { ChatService } from "../../registry"
+import type { ConversationService } from "../../registry"
 import { SlackMark } from "../../../shared/components/PlatformMarks"
 import { SlackSource } from "./Source"
 
@@ -7,4 +7,4 @@ export default {
     name: "Slack",
     Mark: SlackMark,
     Source: SlackSource,
-} satisfies ChatService
+} satisfies ConversationService

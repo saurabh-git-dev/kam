@@ -18,7 +18,7 @@ import {
 } from "./components/PilotNumbers/Tables"
 import { SessionNumbers } from "./components/PilotNumbers/Sessions"
 import { productName } from "../../shared/lib/product"
-import { chatServices, chatSource } from "../../providers/registry"
+import { conversationServices, chatSource } from "../../providers/registry"
 import { Filter, periods } from "./components/PilotSettings/Filter"
 import { Picker } from "./components/PilotSettings/Picker"
 
@@ -163,7 +163,8 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
             <section className="space-y-4">
                 <div>
                     <h3 className="font-semibold">
-                        Messages to Pilot in {chatServices.map((one) => one.name).join(" and ")}
+                        Messages to Pilot in{" "}
+                        {conversationServices.map((one) => one.name).join(" and ")}
                     </h3>
                     <p className="text-muted">
                         {productName} understands these by rules, without AI. Counted since this

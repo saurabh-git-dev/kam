@@ -66,7 +66,7 @@ export type SignIn = {
     tested?: string
 }
 
-export type ChatService = {
+export type ConversationService = {
     kind: string
     name: string
     Mark: Mark
@@ -98,16 +98,19 @@ export const aiModels = loaded(
     import.meta.glob<{ default: AIModel }>("./ai/*/index.ts", { eager: true }),
 ).toSorted((a, b) => a.rank - b.rank)
 
-export const chatServices = loaded(
-    import.meta.glob<{ default: ChatService }>("./chat/*/index.ts", { eager: true }),
+export const conversationServices = loaded(
+    import.meta.glob<{ default: ConversationService }>("./externalconversation/*/index.ts", {
+        eager: true,
+    }),
 )
 
-export const chatService = (kind?: string) => chatServices.find((one) => one.kind === kind)
+export const conversationService = (kind?: string) =>
+    conversationServices.find((one) => one.kind === kind)
 
-/** The chat service that a source such as chat:slack names, as changes and counts carry it. */
+/** The conversation service that a source such as chat:slack names, as changes and counts carry it. */
 export const chatSource = (source: string) =>
     source.startsWith("chat:")
-        ? { kind: source.slice(5), ...chatService(source.slice(5)) }
+        ? { kind: source.slice(5), ...conversationService(source.slice(5)) }
         : undefined
 
 export const codeHost = (kind?: string) => codeHosts.find((one) => one.kind === kind)
