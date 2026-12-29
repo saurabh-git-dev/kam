@@ -52,10 +52,10 @@ const AnswerTimeout = 10 * time.Minute
 const (
 	// ResearchTimeout is an answer in research mode.
 	ResearchTimeout = 15 * time.Minute
-	// ChatCategory is an ordinary chat, which a person starts.
-	ChatCategory = "chat"
-	// CommentCategory is the chat behind an answer to @Pilot in a comment.
-	CommentCategory = "comment"
+	// ChatSurface is an ordinary chat, which a person starts.
+	ChatSurface = "chat"
+	// CommentSurface is the chat behind an answer to @Pilot in a comment.
+	CommentSurface = "comment"
 	// researchLookups is the least an answer in research mode may look up, whatever the team's budget for an answer.
 	researchLookups = 40
 	// defaultWindow is the window of a model whose own is not known, in tokens.

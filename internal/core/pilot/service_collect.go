@@ -84,7 +84,7 @@ func (x collectors) Collect(ctx context.Context, briefs []engine.Brief) ([]engin
 func (x collectors) start(ctx context.Context, brief engine.Brief) (child uuid.UUID, err error) {
 	err = x.s.Tx(ctx, func(tx pgx.Tx) error {
 		q := x.s.Queries.WithTx(tx)
-		child, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: x.person, Surface: SubCategory, Archived: true, Place: x.origin,
+		child, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: x.person, Surface: SubSurface, Archived: true, Place: x.origin,
 			ParentID: pgtype.UUID{Bytes: x.parent, Valid: true}})
 		if err != nil {
 			return err
@@ -125,13 +125,13 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 	if err == nil {
 		defer a.Outside.Close()
 		a.Collector = true
-		if err = a.Once(ctx, SubCategory); err == nil {
+		if err = a.Once(ctx, SubSurface); err == nil {
 			return a.Final
 		}
 	}
 	late, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer done()
-	reason := WhyNoAnswer(err, SubCategory)
+	reason := WhyNoAnswer(err, SubSurface)
 	if errors.Is(err, context.DeadlineExceeded) {
 		reason = "Its time ran out."
 	}

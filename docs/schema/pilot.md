@@ -320,7 +320,7 @@ erDiagram
 | status | text |  | 'running'::text |
 | created_at | timestamp with time zone |  | now() |
 | ended_at | timestamp with time zone | yes |  |
-| category | text |  |  |
+| surface | text |  |  |
 | kind | text |  |  |
 | research | boolean |  | false |
 | delivered | jsonb | yes |  |

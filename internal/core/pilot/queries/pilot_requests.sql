@@ -1,9 +1,9 @@
 -- name: OpenRequest :one
 -- A person asks Pilot something. It is running until it ends. It keeps the surface of its session, or the one given when
 -- it has none yet.
-INSERT INTO pilot_requests(person_id,project_id,session_id,category,kind,research,trigger,model_list,sub)
+INSERT INTO pilot_requests(person_id,project_id,session_id,surface,kind,research,trigger,model_list,sub)
 VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(project_id)::uuid,sqlc.narg(session_id)::uuid,
- coalesce((SELECT c.surface FROM pilot_sessions c WHERE c.id=sqlc.narg(session_id)::uuid),sqlc.arg(category)::text),
+ coalesce((SELECT c.surface FROM pilot_sessions c WHERE c.id=sqlc.narg(session_id)::uuid),sqlc.arg(surface)::text),
  sqlc.arg(kind)::text,sqlc.arg(research)::boolean,coalesce(nullif(sqlc.arg(trigger)::text,''),'message'),
  coalesce(nullif(sqlc.arg(model_list)::text,''),'chat'),
  coalesce((SELECT c.parent_id IS NOT NULL FROM pilot_sessions c WHERE c.id=sqlc.narg(session_id)::uuid),false)) RETURNING id;
@@ -37,8 +37,8 @@ GROUP BY p.id,p.name ORDER BY coalesce(sum(u.cost),0) DESC,coalesce(sum(u.input_
 
 -- name: RefusedRequest :one
 -- A question that was refused before its answer began still gets a request, to say why.
-INSERT INTO pilot_requests(person_id,session_id,category,kind,status,ended_at,failure)
-VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(session_id)::uuid,sqlc.arg(category)::text,'answer','failed',now(),sqlc.arg(failure)::text) RETURNING id;
+INSERT INTO pilot_requests(person_id,session_id,surface,kind,status,ended_at,failure)
+VALUES(sqlc.arg(person_id)::uuid,sqlc.narg(session_id)::uuid,sqlc.arg(surface)::text,'answer','failed',now(),sqlc.arg(failure)::text) RETURNING id;
 
 -- name: SessionRequestUsage :many
 -- What each request of the chat used and cost, all its calls together, and how long it took, for the answers that it

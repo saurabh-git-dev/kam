@@ -253,7 +253,7 @@ func (s Handlers) askModel(c *gin.Context, who engine.Caller, project pgtype.UUI
 	if err != nil {
 		return "", err
 	}
-	asking, err := s.Service.Begin(ctx, &providers, who, Request{Category: "summary", Kind: KindSummary, Project: project})
+	asking, err := s.Service.Begin(ctx, &providers, who, Request{Surface: "summary", Kind: KindSummary, Project: project})
 	if err != nil {
 		return "", err
 	}

@@ -31,7 +31,7 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 	if !person.Web || !access.Can(person.Permissions, "pilot.use") {
 		return
 	}
-	if off, err := s.PlaceTurnedOff(ctx, CommentCategory); err != nil || off {
+	if off, err := s.PlaceTurnedOff(ctx, CommentSurface); err != nil || off {
 		if err != nil {
 			log.Printf("Pilot could not read where it is turned off: %v", err)
 		}
@@ -45,11 +45,11 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 		q := s.Queries.WithTx(tx)
 		// One session for each person on each item: their next question there goes on in it.
 		place := scope.ItemID.String()
-		reply.chat, err = q.SessionAt(ctx, queries.SessionAtParams{Actor: person.ID, Surface: CommentCategory, PlaceKey: place})
+		reply.chat, err = q.SessionAt(ctx, queries.SessionAtParams{Actor: person.ID, Surface: CommentSurface, PlaceKey: place})
 		if errors.Is(err, pgx.ErrNoRows) {
 			reply.created = true
 			reply.chat, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true},
-				Surface: CommentCategory, PlaceKey: place})
+				Surface: CommentSurface, PlaceKey: place})
 		}
 		if err != nil {
 			return err
@@ -143,7 +143,7 @@ func (r commentReply) failed(ctx context.Context, request *int64, message string
 	var err error
 	if request == nil {
 		var id int64
-		id, err = q.RefusedRequest(ctx, queries.RefusedRequestParams{PersonID: r.person.ID, SessionID: pgtype.UUID{Bytes: r.chat, Valid: true}, Category: CommentCategory, Failure: message})
+		id, err = q.RefusedRequest(ctx, queries.RefusedRequestParams{PersonID: r.person.ID, SessionID: pgtype.UUID{Bytes: r.chat, Valid: true}, Surface: CommentSurface, Failure: message})
 		request = &id
 	} else {
 		err = q.FailRequest(ctx, queries.FailRequestParams{ID: *request, Failure: message})
@@ -228,7 +228,7 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 	if item == "" || !slices.Contains(who.Projects, r.scope.Key) {
 		return "", "", nil, Refusal{409, "AI is turned off in this project."}
 	}
-	who.Reach = reachOf(CommentCategory, "")
+	who.Reach = reachOf(CommentSurface, "")
 	a := Answer{Service: r.s, Who: who, Chat: r.chat, Sources: &Sources{Service: r.s, Person: r.person}, Emit: func(any) {}, Audience: "public"}
 	if a.Web, err = r.s.Web(ctx); err != nil {
 		return "", "", nil, err
@@ -246,7 +246,7 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 		}
 	}
 	a.History = append(a.History, question)
-	err = a.Once(ctx, CommentCategory, func() error {
+	err = a.Once(ctx, CommentSurface, func() error {
 		public = postable(a.Final)
 		if !more {
 			return nil
@@ -271,7 +271,7 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 
 // Once answers the last message of the history. then, if given, goes on within the same request after the first
 // answer, such as the private part of an answer in a comment.
-func (a *Answer) Once(ctx context.Context, category string, then ...func() error) (err error) {
+func (a *Answer) Once(ctx context.Context, surface string, then ...func() error) (err error) {
 	q := a.Service.Queries
 	// A comment is answered like a chat. What other places ask goes to the main list. A sub session has the model of
 	// its web chat.
@@ -279,7 +279,7 @@ func (a *Answer) Once(ctx context.Context, category string, then ...func() error
 	switch {
 	case a.Collector:
 		task = TaskCollector
-	case a.Model != nil, category == CommentCategory:
+	case a.Model != nil, surface == CommentSurface:
 		task = TaskChat
 	}
 	if a.Model != nil && !a.Collector {

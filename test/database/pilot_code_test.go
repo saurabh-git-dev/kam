@@ -157,7 +157,7 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	view := s.call("owner", "GET", chat, "", 200)
 	s.check(view, true, `"category":"cause"`, `"research":true`, `"working":false`, "It starts at 1.", `"text":"Find the cause of TST-1"`)
 	s.check(view, false, "## Cause")
-	if s.number("SELECT count(*) FROM pilot_requests WHERE category='cause' AND kind='answer' AND research") != 1 {
+	if s.number("SELECT count(*) FROM pilot_requests WHERE surface='cause' AND kind='answer' AND research") != 1 {
 		t.Fatal("the research answer was not counted as research")
 	}
 

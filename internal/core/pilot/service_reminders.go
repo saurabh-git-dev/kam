@@ -17,8 +17,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// ReminderCategory is the category of a Pilot reminder's chat and of its requests.
-const ReminderCategory = "reminder"
+// ReminderSurface is the surface of a Pilot reminder's session and of its requests.
+const ReminderSurface = "reminder"
 
 // ReminderChannels is what a private question's context says of the channels this person's reminders can go to, or
 // "" when Pilot can't change their reminders.
@@ -75,7 +75,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	}
 	if answer.Chat == uuid.Nil {
 		// The chat is kept with the archived ones, as the inbox already tells of each run.
-		params := queries.CreateSessionParams{Actor: turn.Person, Surface: ReminderCategory, Archived: true}
+		params := queries.CreateSessionParams{Actor: turn.Person, Surface: ReminderSurface, Archived: true}
 		if len(turn.Projects) > 0 {
 			params.Scope = ids
 		}
@@ -88,10 +88,10 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	if err := s.Queries.TouchSession(ctx, queries.TouchSessionParams{ID: answer.Chat, Title: SessionTitle(cmp.Or(turn.Title, turn.Prompt))}); err != nil {
 		return answer, err
 	}
-	who.Reach = reachOf(ReminderCategory, "")
+	who.Reach = reachOf(ReminderSurface, "")
 	a := &Answer{Service: s, Who: who, Chat: answer.Chat, Sources: &Sources{Service: s, Person: app.Person{ID: turn.Person, Name: turn.Name}},
 		Emit: func(any) {}, Outside: s.noOutside(turn.Person)}
-	memory, err := s.remember(ctx, &a.Who, engine.RememberedAt{Surface: ReminderCategory})
+	memory, err := s.remember(ctx, &a.Who, engine.RememberedAt{Surface: ReminderSurface})
 	if err != nil {
 		return answer, err
 	}
@@ -99,7 +99,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 		reminderPlace(turn, scope)+memory, nil)}
 	ctx, cancel := context.WithTimeout(ctx, s.answerTime(ctx, false, false))
 	defer cancel()
-	err = a.Once(ctx, ReminderCategory)
+	err = a.Once(ctx, ReminderSurface)
 	if a.Asking != nil {
 		request := a.Asking.Number
 		answer.Request = &request
@@ -120,9 +120,9 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 func reminderFailure(err error) error {
 	var refusal Refusal
 	if errors.As(err, &refusal) || errors.Is(err, engine.ErrKey) || engine.Failure(err) == "balance" {
-		return reminders.Skipped{Reason: WhyNoAnswer(err, ReminderCategory)}
+		return reminders.Skipped{Reason: WhyNoAnswer(err, ReminderSurface)}
 	}
-	return errors.New(WhyNoAnswer(err, ReminderCategory))
+	return errors.New(WhyNoAnswer(err, ReminderSurface))
 }
 
 // noOutside offers no outside connections: a scheduled run never acts in another service.

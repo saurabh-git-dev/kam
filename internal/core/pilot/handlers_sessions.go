@@ -179,7 +179,7 @@ func (s Handlers) NewSession(c *gin.Context) {
 		page = pgtype.UUID{Bytes: *input.Page, Valid: true}
 	}
 	id, err := s.Queries.CreateSession(ctx, queries.CreateSessionParams{Actor: person.ID, Scope: scope, ItemID: item, ReadOnly: input.ReadOnly, PageID: page,
-		Surface: cmp.Or(input.Start, ChatCategory), Research: input.Start != ""})
+		Surface: cmp.Or(input.Start, ChatSurface), Research: input.Start != ""})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -667,7 +667,7 @@ func (s Handlers) Ask(c *gin.Context) {
 			return err
 		}
 		// Writing restores an archived chat, but a reminder's stays archived until the person restores it.
-		return q.TouchSession(ctx, queries.TouchSessionParams{ID: chat.ID, Title: title, Restore: chat.Surface != ReminderCategory})
+		return q.TouchSession(ctx, queries.TouchSessionParams{ID: chat.ID, Title: title, Restore: chat.Surface != ReminderSurface})
 	})
 	if err != nil {
 		settle("failed")

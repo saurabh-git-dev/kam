@@ -90,10 +90,10 @@ const (
 	KindAdvice = "advice"
 )
 
-// Request is what a person asks Pilot, for which project and chat. It is counted by the category of its chat.
+// Request is what a person asks Pilot, for which project and session. It is counted by the surface of its session.
 type Request struct {
-	// Category is given for a request that has no chat yet, such as a summary of an item.
-	Category string
+	// Surface is given for a request that has no session yet, such as a summary of an item.
+	Surface string
 	// Kind is what it does: answer, summary or compact.
 	Kind string
 	// Research says it answers in research mode.
@@ -156,7 +156,7 @@ func (s Service) Begin(ctx context.Context, providers *engine.Providers, who eng
 			return err
 		}
 		a.Number, err = q.OpenRequest(ctx, queries.OpenRequestParams{PersonID: who.Person, ProjectID: asked.Project, SessionID: support.Maybe(asked.Chat),
-			Category: asked.Category, Kind: asked.Kind, Research: asked.Research, Trigger: asked.Trigger, ModelList: asked.ModelList})
+			Surface: asked.Surface, Kind: asked.Kind, Research: asked.Research, Trigger: asked.Trigger, ModelList: asked.ModelList})
 		return err
 	})
 	if err != nil {

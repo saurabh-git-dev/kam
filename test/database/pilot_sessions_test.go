@@ -331,7 +331,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	check(found, true, "TST-1", "OPS-1", "Release guide")
 	check(found, false, "SEC")
 	// One row for each call, each with what it cost and the answer it was made for.
-	if n := number("SELECT count(*) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id WHERE u.status='done' AND r.category='chat' AND r.kind='answer' AND NOT r.research AND r.status='done' AND u.ai_account_id=(SELECT id FROM ai_accounts WHERE name='Default') AND abs(u.cost-0.006)<1e-9"); n != 4 {
+	if n := number("SELECT count(*) FROM ai_usage u JOIN pilot_request_calls c ON c.usage_id=u.id JOIN pilot_requests r ON r.id=c.request_id WHERE u.status='done' AND r.surface='chat' AND r.kind='answer' AND NOT r.research AND r.status='done' AND u.ai_account_id=(SELECT id FROM ai_accounts WHERE name='Default') AND abs(u.cost-0.006)<1e-9"); n != 4 {
 		t.Fatalf("want one usage row per call, got %d", n)
 	}
 	// Each message Pilot wrote names the request that wrote it, and through it the calls.
@@ -825,7 +825,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		call("member", "GET", "/pilot/settings/numbers", "", 403)
 		numbers := call("owner", "GET", "/pilot/settings/numbers", "", 200)
 		check(numbers, true, `{"good":false,"reason":"missing","count":1}`, `{"good":true,"reason":"","count":1}`, "The date.",
-			`"kind":"category","name":"chat"`, `"kind":"mode","name":"normal"`, `"kind":"model","name":"claude-opus-5-5"`, `"priced":`)
+			`"kind":"surface","name":"chat"`, `"kind":"mode","name":"normal"`, `"kind":"model","name":"claude-opus-5-5"`, `"priced":`)
 		check(numbers, false, "hunter2", "Jordan", "member@example.test")
 		// The use of each person has names, for those who manage AI only, and nothing of what was asked.
 		call("member", "GET", "/pilot/settings/numbers/people", "", 403)
@@ -834,10 +834,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		check(people, true, `"name":"Jordan","requests":`)
 		check(people, false, "member@example.test", "One", "Done.")
 		// Each filter narrows the requests; one that matches nothing leaves none.
-		check(call("owner", "GET", "/pilot/settings/numbers?category=chat&model=claude-opus-5-5&kind=answer&mode=normal", "", 200), true,
-			`"kind":"category","name":"chat"`, `"kind":"kind","name":"answer"`, `"kind":"mode","name":"normal"`)
-		check(call("owner", "GET", "/pilot/settings/numbers?mode=research&kind=compact", "", 200), false, `"kind":"category"`)
-		check(call("owner", "GET", "/pilot/settings/numbers?model=none", "", 200), false, `"kind":"category"`)
+		check(call("owner", "GET", "/pilot/settings/numbers?surface=chat&model=claude-opus-5-5&kind=answer&mode=normal", "", 200), true,
+			`"kind":"surface","name":"chat"`, `"kind":"kind","name":"answer"`, `"kind":"mode","name":"normal"`)
+		check(call("owner", "GET", "/pilot/settings/numbers?mode=research&kind=compact", "", 200), false, `"kind":"surface"`)
+		check(call("owner", "GET", "/pilot/settings/numbers?model=none", "", 200), false, `"kind":"surface"`)
 		check(call("owner", "GET", "/pilot/settings/numbers/people?person="+owner.String(), "", 200), false, `"name":"Jordan"`)
 		call("owner", "GET", "/pilot/settings/numbers?person=nobody", "", 400)
 

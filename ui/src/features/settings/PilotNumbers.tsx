@@ -33,7 +33,7 @@ export function PilotNumbers() {
         placeholderData: keepPreviousData,
     })
     const set = (change: Partial<NumbersRequest>) => setFilter({ ...filter, ...change })
-    const of = (kind: "category" | "model" | "project") =>
+    const of = (kind: "surface" | "model" | "project") =>
         (numbers.data?.by ?? [])
             .filter((one) => one.kind === kind && one.name)
             .map((one) => ({ value: one.name, label: groupName(kind, one.name) }))
@@ -56,9 +56,9 @@ export function PilotNumbers() {
                 <Filter
                     label="Category"
                     every="All categories"
-                    value={filter.category}
-                    items={of("category")}
-                    onChange={(category) => set({ category })}
+                    value={filter.surface}
+                    items={of("surface")}
+                    onChange={(surface) => set({ surface })}
                 />
                 <Filter
                     label="Model"
@@ -136,7 +136,7 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                 />
                 <Groups
                     title="By category"
-                    rows={data.by.filter((one) => one.kind === "category")}
+                    rows={data.by.filter((one) => one.kind === "surface")}
                 />
                 <Groups
                     title="By project"

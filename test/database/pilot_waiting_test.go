@@ -147,7 +147,7 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 	stopped := func(text string) {
 		t.Helper()
 		var request int64
-		if err := s.db.QueryRow(ctx, `INSERT INTO pilot_requests(person_id,session_id,category,kind,created_at)
+		if err := s.db.QueryRow(ctx, `INSERT INTO pilot_requests(person_id,session_id,surface,kind,created_at)
  VALUES($1,$2,'testplace','answer',now()-interval '3 minutes') RETURNING id`, s.member, session).Scan(&request); err != nil {
 			t.Fatal(err)
 		}
@@ -157,7 +157,7 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 	}
 	// An answer that never says it works, such as a comment's, is left alone however long it takes.
 	var long int64
-	if err := s.db.QueryRow(ctx, `INSERT INTO pilot_requests(person_id,session_id,category,kind,created_at)
+	if err := s.db.QueryRow(ctx, `INSERT INTO pilot_requests(person_id,session_id,surface,kind,created_at)
  VALUES($1,$2,'testplace','answer',now()-interval '5 minutes') RETURNING id`, s.member, session).Scan(&long); err != nil {
 		t.Fatal(err)
 	}

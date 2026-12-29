@@ -23,7 +23,7 @@ import (
 // same person, reads no more than its parent, opens none of its own and goes with its parent. Its result is posted
 // where the person asked, with no further model run, and kept in the parent as a reference message.
 
-const SubCategory = "sub"
+const SubSurface = "sub"
 
 type subSessions struct {
 	s      Service
@@ -57,7 +57,7 @@ func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, er
 	// A web chat's sub session asks the model the person chose there; elsewhere it asks the team's lists.
 	var model pgtype.UUID
 	var effort string
-	if parent.Surface == ChatCategory {
+	if parent.Surface == ChatSurface {
 		chosen, err := x.s.ChatModel(ctx, parent.ModelID, parent.Effort)
 		if err != nil {
 			return uuid.Nil, err
@@ -67,7 +67,7 @@ func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, er
 	var child uuid.UUID
 	err = x.s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := x.s.Queries.WithTx(tx)
-		child, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: x.person, Surface: SubCategory, Archived: true, Place: x.origin,
+		child, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: x.person, Surface: SubSurface, Archived: true, Place: x.origin,
 			ParentID: pgtype.UUID{Bytes: x.parent, Valid: true}})
 		if err != nil {
 			return err

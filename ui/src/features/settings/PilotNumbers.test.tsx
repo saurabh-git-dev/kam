@@ -9,7 +9,7 @@ import { PilotNumbers } from "./PilotNumbers"
 const numbers = {
     by: [
         {
-            kind: "category",
+            kind: "surface",
             name: "chat",
             requests: 4,
             failed: 1,
@@ -19,7 +19,7 @@ const numbers = {
             priced: 5,
         },
         {
-            kind: "category",
+            kind: "surface",
             name: "reminder",
             requests: 1,
             failed: 0,

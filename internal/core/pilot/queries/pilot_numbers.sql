@@ -16,12 +16,12 @@ WHERE created_at>=now()-make_interval(days=>sqlc.arg(days)::integer) AND note<>'
 -- no key here and cannot be chosen.
 WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
 picked AS (
- SELECT r.id,r.person_id,r.category,r.kind,r.research,r.status,r.created_at,
+ SELECT r.id,r.person_id,r.surface,r.kind,r.research,r.status,r.created_at,
   CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read') THEN p.key ELSE '' END AS project
  FROM pilot_requests r CROSS JOIN since LEFT JOIN projects p ON p.id=r.project_id
  WHERE r.status<>'running' AND r.created_at>=since.t
   AND (sqlc.arg(kind)::text='' OR r.kind=sqlc.arg(kind)::text)
-  AND (sqlc.arg(category)::text='' OR r.category=sqlc.arg(category)::text)
+  AND (sqlc.arg(surface)::text='' OR r.surface=sqlc.arg(surface)::text)
   AND (sqlc.arg(mode)::text='' OR (sqlc.arg(mode)::text='research')=r.research)
   AND (sqlc.narg(person)::uuid IS NULL OR r.person_id=sqlc.narg(person)::uuid)
   AND (sqlc.arg(model)::text='' OR EXISTS(SELECT 1 FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=r.id AND u.model=sqlc.arg(model)::text))
@@ -42,16 +42,16 @@ FROM generate_series((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1,
 LEFT JOIN asked ON asked.day=d.day::date GROUP BY d.day ORDER BY d.day;
 
 -- name: RequestsBy :many
--- Requests by mode, category, kind, role, kind of question, model and project, with the same filters. A
+-- Requests by mode, surface, kind, role, kind of question, model and project, with the same filters. A
 -- request that used two models counts for each. Priced counts the calls with a cost.
 WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
 picked AS (
- SELECT r.id,r.person_id,r.category,r.kind,r.research,r.status,r.created_at,r.model_list,coalesce(r.question_kind,'') AS question_kind,
+ SELECT r.id,r.person_id,r.surface,r.kind,r.research,r.status,r.created_at,r.model_list,coalesce(r.question_kind,'') AS question_kind,
   CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read') THEN p.key ELSE '' END AS project
  FROM pilot_requests r CROSS JOIN since LEFT JOIN projects p ON p.id=r.project_id
  WHERE r.status<>'running' AND r.created_at>=since.t
   AND (sqlc.arg(kind)::text='' OR r.kind=sqlc.arg(kind)::text)
-  AND (sqlc.arg(category)::text='' OR r.category=sqlc.arg(category)::text)
+  AND (sqlc.arg(surface)::text='' OR r.surface=sqlc.arg(surface)::text)
   AND (sqlc.arg(mode)::text='' OR (sqlc.arg(mode)::text='research')=r.research)
   AND (sqlc.narg(person)::uuid IS NULL OR r.person_id=sqlc.narg(person)::uuid)
   AND (sqlc.arg(model)::text='' OR EXISTS(SELECT 1 FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=r.id AND u.model=sqlc.arg(model)::text))
@@ -61,7 +61,7 @@ calls AS (
  WHERE sqlc.arg(model)::text='' OR u.model=sqlc.arg(model)::text
 ),
 used AS (
- SELECT picked.id,picked.category,picked.kind,picked.research,picked.status,picked.project,picked.model_list,picked.question_kind,calls.model,calls.input_tokens,calls.output_tokens,calls.cost
+ SELECT picked.id,picked.surface,picked.kind,picked.research,picked.status,picked.project,picked.model_list,picked.question_kind,calls.model,calls.input_tokens,calls.output_tokens,calls.cost
  FROM picked LEFT JOIN calls ON calls.request_id=picked.id
  WHERE sqlc.arg(project)::text='' OR picked.project=sqlc.arg(project)::text
 )
@@ -70,7 +70,7 @@ SELECT by.kind::text AS kind,by.name::text AS name,count(DISTINCT used.id)::bigi
  coalesce(sum(used.input_tokens),0)::bigint AS input_tokens,coalesce(sum(used.output_tokens),0)::bigint AS output_tokens,
  coalesce(sum(used.cost),0)::double precision AS cost,count(used.cost)::bigint AS priced
 FROM used CROSS JOIN LATERAL (VALUES ('mode',CASE WHEN used.research THEN 'research' ELSE 'normal' END),
- ('category',used.category),('kind',used.kind),('role',used.model_list),('question',used.question_kind),
+ ('surface',used.surface),('kind',used.kind),('role',used.model_list),('question',used.question_kind),
  ('model',coalesce(used.model,'')),('project',used.project)) AS by(kind,name)
 WHERE by.kind<>'model' OR by.name<>''
 GROUP BY by.kind,by.name ORDER BY by.kind,coalesce(sum(used.input_tokens+used.output_tokens),0) DESC,by.name;
@@ -78,12 +78,12 @@ GROUP BY by.kind,by.name ORDER BY by.kind,coalesce(sum(used.input_tokens+used.ou
 -- name: RequestsByPerson :many
 WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
 picked AS (
- SELECT r.id,r.person_id,r.category,r.kind,r.research,r.status,r.created_at,
+ SELECT r.id,r.person_id,r.surface,r.kind,r.research,r.status,r.created_at,
   CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read') THEN p.key ELSE '' END AS project
  FROM pilot_requests r CROSS JOIN since LEFT JOIN projects p ON p.id=r.project_id
  WHERE r.status<>'running' AND r.created_at>=since.t
   AND (sqlc.arg(kind)::text='' OR r.kind=sqlc.arg(kind)::text)
-  AND (sqlc.arg(category)::text='' OR r.category=sqlc.arg(category)::text)
+  AND (sqlc.arg(surface)::text='' OR r.surface=sqlc.arg(surface)::text)
   AND (sqlc.arg(mode)::text='' OR (sqlc.arg(mode)::text='research')=r.research)
   AND (sqlc.narg(person)::uuid IS NULL OR r.person_id=sqlc.narg(person)::uuid)
   AND (sqlc.arg(model)::text='' OR EXISTS(SELECT 1 FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=r.id AND u.model=sqlc.arg(model)::text))

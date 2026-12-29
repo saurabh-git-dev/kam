@@ -85,7 +85,7 @@ type RulesInput struct {
 func places(off []string) []Place {
 	var out []Place
 	for _, one := range pilotpoint.Surfaces.All() {
-		if one.Kind == SubCategory || one.Kind == "summary" || slices.ContainsFunc(out, func(p Place) bool { return p.Label == one.Impl.Label }) {
+		if one.Kind == SubSurface || one.Kind == "summary" || slices.ContainsFunc(out, func(p Place) bool { return p.Label == one.Impl.Label }) {
 			continue
 		}
 		out = append(out, Place{Kind: one.Kind, Label: one.Impl.Label, Off: placeOff(off, one.Kind)})

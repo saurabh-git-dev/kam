@@ -6,7 +6,7 @@ type Group = Omit<RequestsBy, "kind"> & {
     id?: string
 }
 
-/** The names of the groups of requests: by mode and by the category of their chat. */
+/** The names of the groups of requests: by mode and by the surface they were asked on. */
 export const groupNames: Partial<Record<RequestsBy["kind"], Record<string, string>>> = {
     mode: { normal: "Normal", research: "Research" },
     role: {
@@ -26,7 +26,7 @@ export const groupNames: Partial<Record<RequestsBy["kind"], Record<string, strin
         investigation: "Investigation",
         planning: "Planning",
     },
-    category: {
+    surface: {
         chat: "Chats",
         summary: "Summaries",
         cause: "Causes",
