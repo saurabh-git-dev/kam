@@ -1,4 +1,4 @@
-package intent
+package commands
 
 import (
 	"maps"
@@ -9,7 +9,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"kam/internal/contracts/chat"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 )
@@ -190,7 +189,7 @@ func MatchNamed(named Named, choices Choices) Matched {
 		} else {
 			found.Assignee = &person
 			if guess {
-				found.Guesses = append(found.Guesses, "“"+strings.TrimPrefix(strings.TrimPrefix(who, chat.MemberMark), "@")+"” as "+person.Name)
+				found.Guesses = append(found.Guesses, "“"+strings.TrimPrefix(strings.TrimPrefix(who, MemberMark), "@")+"” as "+person.Name)
 			}
 		}
 	}

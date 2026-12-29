@@ -1,14 +1,19 @@
-// Package intent works out what a plain message to kam's chat bot asks for. It uses rules only: no AI, database or calls
-// to the chat service. The provider turns its service's markup into plain text first.
-package intent
+// Package commands works out what a plain message to kam's chat bot asks for. It uses rules only: no AI, database or
+// calls to the chat service. The provider turns its service's markup into plain text first, and calls it directly.
+package commands
 
 import (
 	"regexp"
 	"slices"
 	"strings"
-
-	"kam/internal/contracts/chat"
 )
+
+// MemberMark comes before a member's ID in the text that a provider hands the rules, in place of its own markup for a
+// mention, such as Slack's <@U123>: Member("U123") is @member:U123. The rules give back the ID as it was written. An
+// emoji is its characters, or :name: for one that has none, such as a workspace's own.
+const MemberMark = "@member:"
+
+func Member(id string) string { return MemberMark + id }
 
 var (
 	itemKey    = regexp.MustCompile(`(?i)\b[A-Z]{2,6}-[0-9]{1,18}\b`)
@@ -17,7 +22,7 @@ var (
 	webAddress = regexp.MustCompile(`https?://\S+`)
 	// A member of the chat service, as the provider writes one for the rules.
 	personMark = regexp.MustCompile(member + `\b`)
-	member     = regexp.QuoteMeta(chat.MemberMark) + `([A-Za-z0-9_]{1,64})`
+	member     = regexp.QuoteMeta(MemberMark) + `([A-Za-z0-9_]{1,64})`
 )
 
 // visible hides code, quotes and web addresses, which say nothing about what the sender wants.
