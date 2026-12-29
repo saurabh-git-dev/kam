@@ -89,9 +89,9 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 		t.Fatal("the question was not recorded")
 	}
 	// It is kept as one of the person's sessions in other places, not among their web chats.
-	s.check(s.call("member", "GET", "/ai/chats", "", 200), false, "what is open")
-	s.check(s.call("member", "GET", "/ai/chats?archived=true", "", 200), false, "what is open")
-	s.check(s.call("member", "GET", "/ai/chats?sessions=true", "", 200), true, "what is open", `"place":"Slack"`)
+	s.check(s.call("member", "GET", "/pilot/sessions", "", 200), false, "what is open")
+	s.check(s.call("member", "GET", "/pilot/sessions?archived=true", "", 200), false, "what is open")
+	s.check(s.call("member", "GET", "/pilot/sessions?sessions=true", "", 200), true, "what is open", `"place":"Slack"`)
 	if s.number("SELECT count(*) FROM pilot_sessions WHERE surface='slack' AND archived_at IS NOT NULL") != 1 {
 		t.Fatal("the Slack chat has no category")
 	}
@@ -103,7 +103,7 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	if s.number("SELECT count(*) FROM pilot_messages WHERE state='held' AND text LIKE '%something odd'") != 1 {
 		t.Fatal("the question was not held")
 	}
-	numbers := s.call("owner", "GET", "/integrations/ai/numbers", "", 200)
+	numbers := s.call("owner", "GET", "/pilot/settings/numbers", "", 200)
 	s.check(numbers, true, `"kind":"category","name":"slack"`, `"topic":"suggestion","name":"made"`)
-	s.call("member", "GET", "/integrations/ai/numbers", "", 403)
+	s.call("member", "GET", "/pilot/settings/numbers", "", 403)
 }

@@ -79,7 +79,7 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	const busy = `{"type":"error","error":{"type":"overloaded_error","message":"busy"}}`
 	const noBalance = `{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}`
 	const spendingLimit = `{"type":"error","error":{"type":"invalid_request_error","message":"You have reached your specified API usage limits."}}`
-	const accounts, tasks = "/integrations/ai/accounts", "/integrations/ai/task-models"
+	const accounts, tasks = "/integrations/ai/accounts", "/pilot/settings/task-models"
 
 	// Claude has the account of the tests before and a spare one. OpenAI has one.
 	var first, main, opus, other, otherName string
@@ -95,13 +95,13 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 	}
 
 	var chat struct{ ID string }
-	if err := json.Unmarshal([]byte(s.call("member", "POST", "/ai/chats", "{}", 201)), &chat); err != nil {
+	if err := json.Unmarshal([]byte(s.call("member", "POST", "/pilot/sessions", "{}", 201)), &chat); err != nil {
 		t.Fatal(err)
 	}
 	ask := func(text string) string {
 		t.Helper()
 		requests = nil
-		return s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"`+text+`"}`, 200)
+		return s.call("member", "POST", "/pilot/sessions/"+chat.ID+"/messages", `{"text":"`+text+`"}`, 200)
 	}
 	asked := func(want ...string) {
 		t.Helper()
@@ -183,7 +183,7 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 
 	// When the account of the chat's model is off, nothing can answer, and the person reads that.
 	s.call("owner", "POST", accounts+"/openai/"+theirs, `{"name":"Main","allModels":true}`, 204)
-	s.check(s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"Hi"}`, 409), true, "No model is available right now.")
+	s.check(s.call("member", "POST", "/pilot/sessions/"+chat.ID+"/messages", `{"text":"Hi"}`, 409), true, "No model is available right now.")
 	s.check(s.call("owner", "GET", tasks, "", 200), true, `"task":"chat","models":[{"model":"`+other+`","effort":"","available":false}],"uses":[]`)
 
 	// With nobody else to ask, the person reads what is wrong, and not to try again.
@@ -198,8 +198,8 @@ func testAIProviders(t *testing.T, s suggestionTest) {
 
 	// Without an account that is on, AI is off.
 	s.call("owner", "POST", accounts+"/anthropic/"+first, `{"name":"Default","allModels":true}`, 204)
-	s.check(s.call("member", "GET", "/ai", "", 200), true, `"enabled":false`)
-	s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"Hi"}`, 409)
+	s.check(s.call("member", "GET", "/pilot", "", 200), true, `"enabled":false`)
+	s.call("member", "POST", "/pilot/sessions/"+chat.ID+"/messages", `{"text":"Hi"}`, 409)
 	for _, one := range []string{"/anthropic/" + first, "/anthropic/" + spare, "/openai/" + theirs} {
 		s.call("owner", "POST", accounts+one+"/remove", "", 204)
 	}

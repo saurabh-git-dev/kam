@@ -11,10 +11,30 @@ import (
 	"kam/internal/platform/support"
 )
 
-const ConnectionsPath = "/ai/connections"
+const (
+	ConnectionsPath    = "/pilot/connections"
+	oldConnectionsPath = "/ai/connections"
+)
 
+// ConnectionCallback is where a service sends a person back after signing in, as kam gives it out now.
 func (s Service) ConnectionCallback() string {
 	return s.Origin + "/api/v1" + ConnectionsPath + "/callback"
+}
+
+func (s Service) oldConnectionCallback() string {
+	return s.Origin + "/api/v1" + oldConnectionsPath + "/callback"
+}
+
+// connectionReturn is the address a sign-in with app sends the person back to: the one the app was registered with.
+// An app saved before kam kept that address was registered with the old one, which still answers.
+func (s Service) connectionReturn(app outside.App) string {
+	switch {
+	case app.Redirect != "":
+		return app.Redirect
+	case app.ID != "":
+		return s.oldConnectionCallback()
+	}
+	return s.ConnectionCallback()
 }
 
 const ConnectionDocument = "/api/pilot/client.json"
@@ -93,11 +113,17 @@ func (s Service) SealHeaders(in ConnectionInput, signIn string, id uuid.UUID) ([
 	return s.IntegrationCipher.Seal(nil, nil, outside.Pack(headers), ConnectionScope("headers", id)), nil
 }
 
-func (s Service) SealApp(in ConnectionInput, id uuid.UUID) []byte {
+// SealApp seals the app an admin typed in, with the return address the settings showed them for it. One that keeps
+// its client ID keeps the address it had.
+func (s Service) SealApp(in ConnectionInput, id uuid.UUID, had outside.App) []byte {
 	if in.ClientID == "" {
 		return nil
 	}
-	return s.IntegrationCipher.Seal(nil, nil, outside.Pack(outside.App{ID: in.ClientID, Secret: in.ClientSecret}), ConnectionScope("app", id))
+	redirect := s.ConnectionCallback()
+	if had.ID == in.ClientID {
+		redirect = had.Redirect
+	}
+	return s.IntegrationCipher.Seal(nil, nil, outside.Pack(outside.App{ID: in.ClientID, Secret: in.ClientSecret, Redirect: redirect}), ConnectionScope("app", id))
 }
 
 func (s Service) NewConnection(in ConnectionInput) (row queries.AddPilotConnectionParams, err error) {
@@ -124,7 +150,7 @@ func (s Service) NewConnection(in ConnectionInput) (row queries.AddPilotConnecti
 		}
 		row.OwnForm = outside.Pack(form)
 	case "personal", "app":
-		row.SealedApp, row.Scopes = s.SealApp(in, row.ID), in.Scopes
+		row.SealedApp, row.Scopes = s.SealApp(in, row.ID, outside.App{}), in.Scopes
 		if in.TokenURL != "" {
 			if row.TokenUrl, err = outside.Address(in.TokenURL); err != nil {
 				return row, wrongField("tokenUrl", err)

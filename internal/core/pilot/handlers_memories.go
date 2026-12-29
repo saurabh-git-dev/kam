@@ -135,7 +135,7 @@ func (s Handlers) AddMemory(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	base.Created(c, "/api/v1/ai/memories", MemoryAdded{ID: id})
+	base.Created(c, "/api/v1/pilot/memories", MemoryAdded{ID: id})
 }
 
 func (s Handlers) ChangeMemory(c *gin.Context) {

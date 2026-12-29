@@ -6,7 +6,7 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
     const chat = crypto.randomUUID()
     const now = new Date().toISOString()
     // Pilot is not set up in this kam, so its status, the summary and the chat are answered here.
-    await page.route("**/api/v1/ai", (route) =>
+    await page.route("**/api/v1/pilot", (route) =>
         route.fulfill({
             json: {
                 enabled: true,
@@ -38,7 +38,7 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
             },
         })
     })
-    await page.route(`**/api/v1/ai/chats/${chat}`, (route) =>
+    await page.route(`**/api/v1/pilot/sessions/${chat}`, (route) =>
         route.fulfill({
             json: {
                 id: chat,
@@ -90,7 +90,7 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
             },
         }),
     )
-    await page.route(`**/api/v1/ai/chats/${chat}/subs`, (route) =>
+    await page.route(`**/api/v1/pilot/sessions/${chat}/subs`, (route) =>
         route.fulfill({ json: { items: [], next: "" } }),
     )
     await page.goto(`/projects/${kam.project}`)

@@ -293,12 +293,12 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	// Access counts at the moment of Apply: the project's setting, the role, and the chat's lock.
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","priority":"urgent"}]}`))
 	s = latest(chat)
-	x.call("owner", "POST", "/projects/TST/ai", `{"mode":"read"}`, 204)
+	x.call("owner", "POST", "/projects/TST/pilot", `{"mode":"read"}`, 204)
 	want(decide(chat, "apply", s.ID), "You can't change this project any more.")
 	x.ask(chat, change(`{"changes":[{"key":"TST-1","priority":"urgent"}]}`))
 	x.check(x.sent(-2), true, "Projects where you may suggest changes: none")
 	x.check(x.sent(-1), true, "cannot be suggested in TST")
-	x.call("owner", "POST", "/projects/TST/ai", `{"mode":"propose"}`, 204)
+	x.call("owner", "POST", "/projects/TST/pilot", `{"mode":"propose"}`, 204)
 	x.exec("UPDATE project_members SET role='viewer' WHERE project_id=$1 AND person_id=$2", x.projects["TST"], x.member)
 	want(decide(chat, "apply", s.ID), "You can't change this project any more.")
 	x.exec("DELETE FROM project_members WHERE project_id=$1 AND person_id=$2", x.projects["TST"], x.member)
@@ -310,7 +310,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	want(item("priority"), "urgent")
 
 	// In a project that lets Pilot act, it does what the person said exactly, and each such act has Undo.
-	x.call("owner", "POST", "/projects/TST/ai", `{"mode":"act"}`, 204)
+	x.call("owner", "POST", "/projects/TST/pilot", `{"mode":"act"}`, 204)
 	x.ask(chat, change(`{"do":true,"changes":[{"key":"TST-1","priority":"low"}]}`))
 	x.check(x.sent(-2), true, "Projects where you may act: TST\\n")
 	x.check(x.sent(-1), true, "Done: TST-1.")
@@ -333,9 +333,9 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	x.exec("UPDATE pilot_settings SET highest_mode='propose'")
 	x.ask(chat, change(`{"do":true,"changes":[{"key":"TST-1","priority":"low"}]}`))
 	x.check(x.sent(-1), true, "Nothing is saved yet.")
-	x.check(x.call("member", "GET", "/ai", "", 200), true, `"mode":"act","allowed":"propose"`)
+	x.check(x.call("member", "GET", "/pilot", "", 200), true, `"mode":"act","allowed":"propose"`)
 	x.exec("UPDATE pilot_settings SET highest_mode='act'")
-	x.call("owner", "POST", "/projects/TST/ai", `{"mode":"propose"}`, 204)
+	x.call("owner", "POST", "/projects/TST/pilot", `{"mode":"propose"}`, 204)
 	x.ask(chat, change(`{"do":true,"changes":[{"key":"TST-1","priority":"low"}]}`))
 	x.check(x.sent(-1), true, "Nothing is saved yet.")
 

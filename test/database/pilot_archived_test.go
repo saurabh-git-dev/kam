@@ -9,13 +9,13 @@ import (
 // counted or called a duplicate, while its work named by key still reads and says that the project is archived.
 func testPilotArchived(t *testing.T, s suggestionTest, script func(...string), sent func() []string) {
 	var made struct{ ID string }
-	if err := json.Unmarshal([]byte(s.call("owner", "POST", "/ai/chats", `{}`, 201)), &made); err != nil {
+	if err := json.Unmarshal([]byte(s.call("owner", "POST", "/pilot/sessions", `{}`, 201)), &made); err != nil {
 		t.Fatal(err)
 	}
 	result := func(tool, input string) string {
 		t.Helper()
 		script(scripted("tool_use", block{"tool", tool, input}), scripted("end_turn", block{"text", "Done.", ""}))
-		s.call("owner", "POST", "/ai/chats/"+made.ID+"/messages", `{"text":"Look it up"}`, 200)
+		s.call("owner", "POST", "/pilot/sessions/"+made.ID+"/messages", `{"text":"Look it up"}`, 200)
 		all := sent()
 		var request struct{ Messages []json.RawMessage }
 		if err := json.Unmarshal([]byte(all[len(all)-1]), &request); err != nil {

@@ -136,7 +136,7 @@ func projectRight(path string) string {
 	_, path, _ = strings.Cut(path, "/")
 	item, inItem := strings.CutPrefix(path, "items/:item")
 	switch {
-	case path == "ai" || path == "summary" || item == "/summary" || strings.HasPrefix(path, "members"), path == "archived", path == "delete":
+	case path == "pilot" || path == "summary" || item == "/summary" || strings.HasPrefix(path, "members"), path == "archived", path == "delete":
 		// These cost money, change who may do what, or end a project.
 		return ""
 	case path == "items" || item == "/children":

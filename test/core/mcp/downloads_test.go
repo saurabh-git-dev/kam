@@ -36,7 +36,7 @@ func TestDownloads(t *testing.T) {
 	people := env.Seed(t)
 	allowMCP(t, people.Owner)
 	project := "/api/v1/projects/" + harness.Project
-	people.Admin.Post(t, project+"/ai", object{"readFiles": true}).Want(204)
+	people.Admin.Post(t, project+"/pilot", object{"readFiles": true}).Want(204)
 	anyone := env.NewClient("curl")
 	agent := anyone.WithToken(connect(t, env, people.Admin, []string{"project.read", "items.write", "comments.write"}))
 	curl := anyone.WithToken("")
@@ -206,10 +206,10 @@ func TestDownloads(t *testing.T) {
 		curl.Get(t, seal(keys)).Want(404)
 
 		// A project where AI may not read files any more.
-		people.Admin.Post(t, project+"/ai", object{"readFiles": false}).Want(204)
+		people.Admin.Post(t, project+"/pilot", object{"readFiles": false}).Want(204)
 		curl.Get(t, address).Want(404)
 		refused(t, agent, "read_file", object{"id": ids["notes.txt"]}, "")
-		people.Admin.Post(t, project+"/ai", object{"readFiles": true}).Want(204)
+		people.Admin.Post(t, project+"/pilot", object{"readFiles": true}).Want(204)
 		gives(t, address, names["notes.txt"])
 
 		// A file that is on no work item.

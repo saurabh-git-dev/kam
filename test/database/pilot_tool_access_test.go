@@ -44,7 +44,7 @@ func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), 
 			}
 		}
 	})
-	const admin = "/integrations/ai/connections"
+	const admin = "/pilot/settings/connections"
 	var made struct{ ID string }
 	if err := json.Unmarshal([]byte(s.call("owner", "POST", admin, `{"name":"Kept docs","url":"`+service.URL+`/mcp","signIn":"none"}`, 201)), &made); err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), 
 	answer := func(who string, times int) []string {
 		t.Helper()
 		var made struct{ ID string }
-		if err := json.Unmarshal([]byte(s.call(who, "POST", "/ai/chats", `{}`, 201)), &made); err != nil {
+		if err := json.Unmarshal([]byte(s.call(who, "POST", "/pilot/sessions", `{}`, 201)), &made); err != nil {
 			t.Fatal(err)
 		}
 		replies := []string{}
@@ -67,7 +67,7 @@ func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), 
 		}
 		script(append(replies, scripted("end_turn", block{"text", "Done.", ""}))...)
 		before := len(sent())
-		s.call(who, "POST", "/ai/chats/"+made.ID+"/messages", `{"text":"Look"}`, 200)
+		s.call(who, "POST", "/pilot/sessions/"+made.ID+"/messages", `{"text":"Look"}`, 200)
 		return sent()[before:]
 	}
 
@@ -111,10 +111,10 @@ func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), 
 	s.check(answer("member", 0)[0], true, offered)
 
 	// Every call is recorded, allowed and refused, without what was sent or answered.
-	s.call("member", "GET", "/integrations/ai/connection-calls", "", 403)
-	s.call("owner", "GET", "/integrations/ai/connection-calls?connection=nope", "", 400)
-	s.call("owner", "GET", "/integrations/ai/connection-calls?cursor=nope", "", 400)
-	activity := s.call("owner", "GET", "/integrations/ai/connection-calls?connection="+made.ID, "", 200)
+	s.call("member", "GET", "/pilot/settings/connection-calls", "", 403)
+	s.call("owner", "GET", "/pilot/settings/connection-calls?connection=nope", "", 400)
+	s.call("owner", "GET", "/pilot/settings/connection-calls?cursor=nope", "", 400)
+	activity := s.call("owner", "GET", "/pilot/settings/connection-calls?connection="+made.ID, "", 200)
 	s.check(activity, true, `"outcome":"allowed"`, `"outcome":"refused"`, `"connectionName":"Kept docs"`, `"toolTitle":"Search the docs"`, `"personName":"Jordan"`)
 	s.check(activity, false, "limits", "Found by")
 	if n := s.number("SELECT count(*) FROM pilot_tool_calls WHERE person_id=$1 AND connection_id=$2 AND outcome='allowed'", s.member, made.ID); n != 1 {
@@ -127,8 +127,8 @@ func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), 
 	s.call("owner", "POST", docs+"/tool-roles", `{"name":"search-docs","roles":[]}`, 204)
 	s.check(s.call("owner", "GET", admin, "", 200), false, `"roles":["member"]`)
 	s.call("owner", "POST", docs+"/remove", "{}", 204)
-	s.check(s.call("owner", "GET", "/integrations/ai/connection-calls", "", 200), true, `"connection":null`, `"connectionName":"Kept docs"`)
-	if !strings.Contains(s.call("owner", "GET", "/integrations/ai/connection-calls?connection="+made.ID, "", 200), `"items":[]`) {
+	s.check(s.call("owner", "GET", "/pilot/settings/connection-calls", "", 200), true, `"connection":null`, `"connectionName":"Kept docs"`)
+	if !strings.Contains(s.call("owner", "GET", "/pilot/settings/connection-calls?connection="+made.ID, "", 200), `"items":[]`) {
 		t.Fatal("calls of a removed service are still found by its id")
 	}
 }

@@ -351,7 +351,7 @@ func TestInstance(t *testing.T) {
 			member.call(403, "GET", instance+path, nil)
 			owner.call(200, "GET", instance+path, nil)
 		}
-		member.call(403, "GET", "/api/v1/integrations/ai", nil)
+		member.call(403, "GET", "/api/v1/pilot/settings", nil)
 		member.call(403, "GET", "/api/v1/integrations/github", nil)
 		for _, path := range []string{"/people", "/machines", "/email", "/history"} {
 			admin.call(200, "GET", instance+path, nil)

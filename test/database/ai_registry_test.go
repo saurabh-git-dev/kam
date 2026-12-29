@@ -138,7 +138,7 @@ func testAIAccounts(t *testing.T, s suggestionTest, registry string) {
 // Pilot's models per task: only models that can answer now, a chat takes one, and an account that is off takes its
 // models out of what can be chosen.
 func testTaskModels(t *testing.T, s suggestionTest, first, second, limited string) {
-	const tasks, accounts = "/integrations/ai/task-models", "/integrations/ai/accounts/anthropic/"
+	const tasks, accounts = "/pilot/settings/task-models", "/integrations/ai/accounts/anthropic/"
 	s.call("member", "GET", tasks, "", 403)
 	s.call("member", "POST", tasks+"/chat", `{"models":[]}`, 403)
 	s.call("owner", "POST", tasks+"/nothing", `{"models":[]}`, 404)

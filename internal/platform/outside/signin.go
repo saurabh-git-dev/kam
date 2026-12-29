@@ -29,6 +29,8 @@ func (p Problem) Error() string { return string(p) }
 type App struct {
 	// Issuer is empty for an app that an admin typed in.
 	Issuer, ID, Secret string
+	// Redirect is the return address the app was registered with. An app saved before it was kept has none.
+	Redirect string `json:",omitempty"`
 }
 
 type Way struct {
@@ -91,7 +93,7 @@ func Begin(ctx context.Context, address string, way Way, redirect, state string)
 	known := p.App.ID != "" && (p.App.Issuer == "" || p.App.Issuer == p.Issuer)
 	if !known && server.RegistrationEndpoint == "" && server.ClientIDMetadataDocumentSupported && way.Document != "" {
 		// The service reads the description of kam itself, so there is nothing to register.
-		p.App, known = App{Issuer: p.Issuer, ID: way.Document}, true
+		p.App, known = App{Issuer: p.Issuer, ID: way.Document, Redirect: redirect}, true
 	}
 	if !known {
 		if server.RegistrationEndpoint == "" {
@@ -106,7 +108,7 @@ func Begin(ctx context.Context, address string, way Way, redirect, state string)
 		if err != nil || made.ClientID == "" {
 			return "", p, Problem("This service did not accept " + product.Name + " as an app.")
 		}
-		p.App = App{Issuer: p.Issuer, ID: made.ClientID, Secret: made.ClientSecret}
+		p.App = App{Issuer: p.Issuer, ID: made.ClientID, Secret: made.ClientSecret, Redirect: redirect}
 	}
 	if p.App.Secret != "" && (len(methods) == 0 || slices.Contains(methods, "client_secret_basic")) {
 		p.Style = "header"
@@ -144,8 +146,8 @@ type ClientDocument struct {
 	TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method"`
 }
 
-func Document(address, redirect string) ClientDocument {
-	return ClientDocument{ClientID: address, ClientName: product.Name, GrantTypes: []string{"authorization_code", "refresh_token"}, RedirectURIs: []string{redirect},
+func Document(address string, redirects ...string) ClientDocument {
+	return ClientDocument{ClientID: address, ClientName: product.Name, GrantTypes: []string{"authorization_code", "refresh_token"}, RedirectURIs: redirects,
 		ResponseTypes: []string{"code"}, TokenEndpointAuthMethod: "none"}
 }
 

@@ -17,17 +17,17 @@ func testPilotMemories(t *testing.T, s suggestionTest, script func(...string), s
 	chat := func(as string) string {
 		t.Helper()
 		var made struct{ ID string }
-		if err := json.Unmarshal([]byte(s.call(as, "POST", "/ai/chats", `{}`, 201)), &made); err != nil {
+		if err := json.Unmarshal([]byte(s.call(as, "POST", "/pilot/sessions", `{}`, 201)), &made); err != nil {
 			t.Fatal(err)
 		}
 		return made.ID
 	}
 	ask := func(as, chat, text string) {
 		t.Helper()
-		s.call(as, "POST", "/ai/chats/"+chat+"/messages", `{"text":"`+text+`"}`, 200)
+		s.call(as, "POST", "/pilot/sessions/"+chat+"/messages", `{"text":"`+text+`"}`, 200)
 	}
 	s.exec("DELETE FROM pilot_memories")
-	s.call("member", "POST", "/ai/memories", `{"text":"Jordan's private note"}`, 201)
+	s.call("member", "POST", "/pilot/memories", `{"text":"Jordan's private note"}`, 201)
 
 	one := chat("owner")
 	script(scripted("tool_use", block{"tool", "save_memory", `{"text":"Release notes are in British English","project":"TST"}`}),
@@ -69,7 +69,7 @@ func testPilotMemories(t *testing.T, s suggestionTest, script func(...string), s
 
 	// Past the limit, the least recently used go.
 	s.exec("UPDATE pilot_settings SET memory_limit=1")
-	s.call("member", "POST", "/ai/memories", `{"text":"Newer note"}`, 201)
+	s.call("member", "POST", "/pilot/memories", `{"text":"Newer note"}`, 201)
 	if n := s.number("SELECT count(*) FROM pilot_memories WHERE text LIKE 'Jordan%'"); n != 0 {
 		t.Fatal("the limit kept the oldest")
 	}

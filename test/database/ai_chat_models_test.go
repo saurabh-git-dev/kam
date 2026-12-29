@@ -47,12 +47,12 @@ func testChatModels(t *testing.T, s suggestionTest) {
 	s.exec("INSERT INTO pilot_task_models(task,model_id,effort,rank) VALUES ('chat',$1,'medium',1),('main',$2,'',1)", opus, sonnet)
 
 	// The picker offers what can answer now, and a new chat starts with the model set for chats.
-	s.check(s.call("member", "GET", "/ai", "", 200), true, `"chatDefault":{"model":"`+opus+`","effort":"medium"}`, `"id":"`+sonnet+`"`)
+	s.check(s.call("member", "GET", "/pilot", "", 200), true, `"chatDefault":{"model":"`+opus+`","effort":"medium"}`, `"id":"`+sonnet+`"`)
 	var chat struct{ ID string }
-	if err := json.Unmarshal([]byte(s.call("member", "POST", "/ai/chats", "{}", 201)), &chat); err != nil {
+	if err := json.Unmarshal([]byte(s.call("member", "POST", "/pilot/sessions", "{}", 201)), &chat); err != nil {
 		t.Fatal(err)
 	}
-	path := "/ai/chats/" + chat.ID
+	path := "/pilot/sessions/" + chat.ID
 	s.check(s.call("member", "GET", path, "", 200), true, `"model":null`, `"contextTokens":0`, `"contextEstimated":true`)
 
 	// A picked model is asked and kept; the chat then counts what its last call read.

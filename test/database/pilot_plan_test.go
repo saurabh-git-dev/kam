@@ -36,7 +36,7 @@ func testPilotPlan(t *testing.T, s suggestionTest, script func(...string)) {
 	})
 	ctx := t.Context()
 	pilot := services.New(&s.server).Pilot
-	s.call("owner", "POST", "/projects/TST/ai", `{"mode":"propose"}`, 204)
+	s.call("owner", "POST", "/projects/TST/pilot", `{"mode":"propose"}`, 204)
 	ask := func(text string) {
 		t.Helper()
 		run, err := pilot.Ask(ctx, pilotpoint.Message{Asker: pilotpoint.Asker{ID: s.owner, Name: "Casey"}, Text: text, Surface: "planplace", PlaceKey: "plans",
@@ -108,8 +108,8 @@ func testPilotPlan(t *testing.T, s suggestionTest, script func(...string)) {
 func testPilotActs(t *testing.T, s suggestionTest, script func(...string), ask func(string), posted func() pilotpoint.Post) {
 	ctx := t.Context()
 	pilot := services.New(&s.server).Pilot
-	s.call("owner", "POST", "/projects/TST/ai", `{"mode":"act"}`, 204)
-	defer s.call("owner", "POST", "/projects/TST/ai", `{"mode":"propose"}`, 204)
+	s.call("owner", "POST", "/projects/TST/pilot", `{"mode":"act"}`, 204)
+	defer s.call("owner", "POST", "/projects/TST/pilot", `{"mode":"propose"}`, 204)
 	script(scripted("tool_use", block{"tool", "suggest_changes", `{"do":true,"changes":[{"key":"TST-1","priority":"high"}]}`}), scripted("end_turn"))
 	ask("set the priority of TST-1 to high")
 	post := posted()

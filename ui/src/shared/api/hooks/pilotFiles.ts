@@ -13,7 +13,8 @@ export async function addChatFile(chat: string, file: File) {
         .id
 }
 
-export const chatFileURL = (chat: string, file: string) => `/api/v1/ai/chats/${chat}/files/${file}`
+export const chatFileURL = (chat: string, file: string) =>
+    `/api/v1/pilot/sessions/${chat}/files/${file}`
 
 /** Where a file that a suggestion attaches can be opened: in the chat, or on the work it comes from. */
 export function suggestedFileURL(chat: string, field: Field) {

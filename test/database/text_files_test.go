@@ -229,11 +229,11 @@ func testTextFiles(t *testing.T, w textFilesWorld) {
 	t.Run("8 a file of the writer's Pilot chat", func(t *testing.T) {
 		chat := w.query("INSERT INTO pilot_sessions(person_id,title) SELECT id,'Files' FROM people WHERE email='member@example.test' RETURNING id::text")
 		var file struct{ ID string }
-		if err := json.Unmarshal([]byte(w.call(201, "member", http.MethodPost, "/ai/chats/"+chat+"/files?name=chat.png", "chat")), &file); err != nil {
+		if err := json.Unmarshal([]byte(w.call(201, "member", http.MethodPost, "/pilot/sessions/"+chat+"/files?name=chat.png", "chat")), &file); err != nil {
 			t.Fatal(err)
 		}
 		save("member", first, description(first)+image(file.ID))
-		if !reads("viewer", first, file.ID) || w.code(t, "member", "/ai/chats/"+chat+"/files/"+file.ID) != 200 {
+		if !reads("viewer", first, file.ID) || w.code(t, "member", "/pilot/sessions/"+chat+"/files/"+file.ID) != 200 {
 			t.Fatal("a chat's file shown in an item")
 		}
 	})

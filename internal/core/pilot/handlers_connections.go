@@ -25,7 +25,7 @@ import (
 )
 
 func (s Handlers) DescribeKam(c *gin.Context) {
-	c.JSON(200, outside.Document(s.Origin+ConnectionDocument, s.Service.ConnectionCallback()))
+	c.JSON(200, outside.Document(s.Origin+ConnectionDocument, s.Service.ConnectionCallback(), s.Service.oldConnectionCallback()))
 }
 
 func (s Handlers) Connections(c *gin.Context) {
@@ -152,7 +152,7 @@ func (s Handlers) AddConnection(c *gin.Context) {
 		// Only admins at first.
 		return in.Name, q.AddPilotConnectionAccess(ctx, queries.AddPilotConnectionAccessParams{ConnectionID: row.ID, Roles: []string{"admin"}, People: []uuid.UUID{}})
 	}) {
-		base.Created(c, "/api/v1/integrations/ai/connections", AddConnectionAnswer{ID: row.ID})
+		base.Created(c, "/api/v1/pilot/settings/connections", AddConnectionAnswer{ID: row.ID})
 	}
 }
 
@@ -175,7 +175,8 @@ func (s Handlers) ChangeConnection(c *gin.Context) {
 		return
 	}
 	if old.SignIn == "personal" || old.SignIn == "app" {
-		row.SealedApp, row.Scopes = s.Service.SealApp(in, id), in.Scopes
+		had, _ := s.Service.ConnectionWay(old)
+		row.SealedApp, row.Scopes = s.Service.SealApp(in, id, had.App), in.Scopes
 	}
 	if s.SettingsChange(c, "Changed a service of Pilot", func(ctx context.Context, tx pgx.Tx) (string, error) {
 		q := s.Queries.WithTx(tx)
@@ -367,7 +368,7 @@ func (s Handlers) StartConnection(c *gin.Context) {
 	ctx, cancel := outsideLimit(c)
 	defer cancel()
 	state := support.Token()
-	address, pending, err := outside.Begin(ctx, row.Url, way, s.Service.ConnectionCallback(), state)
+	address, pending, err := outside.Begin(ctx, row.Url, way, s.Service.connectionReturn(way.App), state)
 	if problem, ok := errors.AsType[outside.Problem](err); ok {
 		base.Problem(c, base.Conflict, string(problem))
 		return

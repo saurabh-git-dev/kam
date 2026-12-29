@@ -33,7 +33,9 @@ func (s Handlers) AddSessionFile(c *gin.Context) {
 		return
 	}
 	person := base.Me(c)
-	location := func(id uuid.UUID) string { return "/api/v1/ai/chats/" + chat.ID.String() + "/files/" + id.String() }
+	location := func(id uuid.UUID) string {
+		return "/api/v1/pilot/sessions/" + chat.ID.String() + "/files/" + id.String()
+	}
 	s.StoreUpload(c, location, func(ctx context.Context, id uuid.UUID, file files.ReceivedFile, _ int64) error {
 		_, err := s.Queries.AddSessionFile(ctx, queries.AddSessionFileParams{ID: id, SessionID: chat.ID, Actor: person.ID, FileName: name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest})
 		return err

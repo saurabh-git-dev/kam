@@ -22,10 +22,10 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	newChat := func(as string) string {
 		t.Helper()
 		var made struct{ ID string }
-		if err := json.Unmarshal([]byte(s.call(as, "POST", "/ai/chats", `{}`, 201)), &made); err != nil {
+		if err := json.Unmarshal([]byte(s.call(as, "POST", "/pilot/sessions", `{}`, 201)), &made); err != nil {
 			t.Fatal(err)
 		}
-		return "/ai/chats/" + made.ID
+		return "/pilot/sessions/" + made.ID
 	}
 	last := func() string {
 		all := sent()
@@ -47,7 +47,7 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	script(scripted("tool_use", block{"tool", "read_file", `{"id":"` + added.ID + `"}`}), scripted("end_turn", block{"text", "A screenshot.", ""}))
 	s.call("owner", "POST", chat+"/messages", `{"text":"What is this?","files":["`+added.ID+`"]}`, 200)
 	s.check(last(), true, `"type":"image"`, `"media_type":"image/png"`, "The person added these files", "shot.png")
-	s.check(one("SELECT string_agg(content::text,'') FROM pilot_messages WHERE session_id=$1::uuid", strings.TrimPrefix(chat, "/ai/chats/")), false, `"base64"`)
+	s.check(one("SELECT string_agg(content::text,'') FROM pilot_messages WHERE session_id=$1::uuid", strings.TrimPrefix(chat, "/pilot/sessions/")), false, `"base64"`)
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"files":[{"id":"`+added.ID+`","name":"shot.png","mediaType":"image/png"`)
 
 	// A new work item takes copies of the ticked files: the picture from the chat, but not the unticked log.

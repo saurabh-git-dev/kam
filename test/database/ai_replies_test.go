@@ -77,8 +77,8 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	chat := one("SELECT q.session_id::text FROM pilot_replies r JOIN pilot_requests q ON q.id=r.request_id ORDER BY r.question_id DESC LIMIT 1")
 	s.check(mine+others, false, "Thought about checkout")
 	s.check(others, false, chat, "about the checkout too")
-	s.call("member", "GET", "/ai/chats/"+chat+"/actions", "", 404)
-	s.check(s.call("owner", "GET", "/ai/chats/"+chat+"/actions", "", 200), true, `"priority"`, `"open"`)
+	s.call("member", "GET", "/pilot/sessions/"+chat+"/actions", "", 404)
+	s.check(s.call("owner", "GET", "/pilot/sessions/"+chat+"/actions", "", 200), true, `"priority"`, `"open"`)
 	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient=$1", s.owner); n != 1 {
 		t.Fatalf("the person who asked should hear of the answer once, got %d", n)
 	}
@@ -88,8 +88,8 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	}
 
 	// A project that keeps its findings out of other projects' comments is read in the private part only.
-	s.call("owner", "POST", "/projects/OPS/ai", `{"inComments":false}`, 204)
-	s.check(s.call("owner", "GET", "/ai", "", 200), true, `"key":"OPS"`, `"inComments":false`)
+	s.call("owner", "POST", "/projects/OPS/pilot", `{"inComments":false}`, 204)
+	s.check(s.call("owner", "GET", "/pilot", "", 200), true, `"key":"OPS"`, `"inComments":false`)
 	script(scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}), scripted("end_turn", block{"text", "I can't say more here.", ""}),
 		scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}), scripted("end_turn", block{"text", "OPS-1 is in progress.", ""}))
 	first = len(sent())
@@ -120,7 +120,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	}
 	s.check(s.call("owner", "GET", details+"/comments", "", 200), false, "nothing more")
 	// With the switch on, OPS is read in public too.
-	s.call("owner", "POST", "/projects/OPS/ai", `{"inComments":true}`, 204)
+	s.call("owner", "POST", "/projects/OPS/pilot", `{"inComments":true}`, 204)
 	script(scripted("tool_use", block{"tool", "get_item", `{"key":"OPS-1"}`}), scripted("end_turn", block{"text", "OPS-1 is ready.", ""}), nothing)
 	first = len(sent())
 	if status, answer = ask("owner", askPilotText+"is OPS ready too?"); status != "done " || answer != "OPS-1 is ready." {
@@ -153,12 +153,12 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 		t.Fatal("someone without the permission got an answer:", status)
 	}
 	s.exec("INSERT INTO role_permissions(kind,role,permission) VALUES('instance','member','ai.use')")
-	s.call("owner", "POST", "/projects/TST/ai", `{"mode":"off"}`, 204)
+	s.call("owner", "POST", "/projects/TST/pilot", `{"mode":"off"}`, 204)
 	board(false)
 	if status, _ := ask("owner", askPilotText+"hello"); status != "" {
 		t.Fatal("Pilot answered where AI is off:", status)
 	}
-	s.call("owner", "POST", "/projects/TST/ai", `{"mode":"propose"}`, 204)
+	s.call("owner", "POST", "/projects/TST/pilot", `{"mode":"propose"}`, 204)
 	if status, _ := ask("owner", "Pilot without a mention"); status != "" {
 		t.Fatal("Pilot answered without being asked")
 	}
@@ -187,10 +187,10 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	chat := func() string {
 		t.Helper()
 		var made struct{ ID string }
-		if err := json.Unmarshal([]byte(s.call("owner", "POST", "/ai/chats", `{}`, 201)), &made); err != nil {
+		if err := json.Unmarshal([]byte(s.call("owner", "POST", "/pilot/sessions", `{}`, 201)), &made); err != nil {
 			t.Fatal(err)
 		}
-		return "/ai/chats/" + made.ID
+		return "/pilot/sessions/" + made.ID
 	}
 	look := func(blocks ...block) string {
 		t.Helper()
@@ -212,9 +212,9 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	s.check(got, false, "github.com", "Export failed", "Title of")
 	// Files can still be attached as copies, so they are listed without being read.
 	s.check(got, true, "Not found, or not available", "export.log · 40 bytes · ID", "can be attached, but not read")
-	s.call("member", "POST", "/projects/TST/ai", `{"readFiles":true}`, 404)
-	s.call("owner", "POST", "/projects/TST/ai", `{"readFiles":true,"readCode":true}`, 204)
-	s.check(s.call("owner", "GET", "/ai", "", 200), true, `"readFiles":true`, `"mode":"propose"`, `"codeHosts":["GitHub"]`)
+	s.call("member", "POST", "/projects/TST/pilot", `{"readFiles":true}`, 404)
+	s.call("owner", "POST", "/projects/TST/pilot", `{"readFiles":true,"readCode":true}`, 204)
+	s.check(s.call("owner", "GET", "/pilot", "", 200), true, `"readFiles":true`, `"mode":"propose"`, `"codeHosts":["GitHub"]`)
 
 	got = look(item1, readLog, readPR(open), readPR(private), readPR("https://github.com/example/hidden/pull/9"), readPR("https://github.com/example/open/pull/99"),
 		block{"tool", "read_file", `{"id":"` + file.String() + `","part":2}`}, block{"tool", "read_file", `{"id":"` + picture.String() + `"}`})
@@ -241,5 +241,5 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	s.exec("DELETE FROM github_accounts WHERE person_id=$1", s.owner)
 	s.check(look(item1), true, "GitHub: this person has no linked account there")
 	s.exec("DELETE FROM item_code_links")
-	s.call("owner", "POST", "/projects/TST/ai", `{"readFiles":false,"readCode":false}`, 204)
+	s.call("owner", "POST", "/projects/TST/pilot", `{"readFiles":false,"readCode":false}`, 204)
 }

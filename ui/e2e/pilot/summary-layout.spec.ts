@@ -7,7 +7,7 @@ const long =
 test("a long project summary wraps inside its dialog", async ({ as }) => {
     const page = await as("member")
     // Pilot is not set up in this kam, so its status and the summary are answered here.
-    await page.route("**/api/v1/ai", (route) =>
+    await page.route("**/api/v1/pilot", (route) =>
         route.fulfill({
             json: {
                 enabled: true,

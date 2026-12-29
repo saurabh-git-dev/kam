@@ -176,10 +176,10 @@ func TestPilotChat(t *testing.T) {
 	start := func(as, body string) string {
 		t.Helper()
 		var made struct{ ID string }
-		if err := json.Unmarshal([]byte(call(as, "POST", "/ai/chats", body, 201)), &made); err != nil {
+		if err := json.Unmarshal([]byte(call(as, "POST", "/pilot/sessions", body, 201)), &made); err != nil {
 			t.Fatal(err)
 		}
-		return "/ai/chats/" + made.ID
+		return "/pilot/sessions/" + made.ID
 	}
 	ask := func(as, chat, text string) string {
 		t.Helper()
@@ -210,12 +210,12 @@ func TestPilotChat(t *testing.T) {
 		exec(`INSERT INTO pilot_task_models(task,model_id,effort,rank)
 SELECT t.task,m.id,t.effort,1 FROM ai_models m,(VALUES ('chat','medium'),('main','medium'),('advisor','low')) AS t(task,effort)
 WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHING`)
-		call("owner", "POST", "/integrations/ai", fmt.Sprintf(`{"enabled":true,"personDailyAllowance":%g,"teamMonthlyAllowance":500}`, day), 204)
+		call("owner", "POST", "/pilot/settings", fmt.Sprintf(`{"enabled":true,"personDailyAllowance":%g,"teamMonthlyAllowance":500}`, day), 204)
 	}
 
 	// A chat can only be about work its owner can read.
-	call("member", "POST", "/ai/chats", `{"projects":["SEC"]}`, 404)
-	call("member", "POST", "/ai/chats", `{"item":"SEC-1"}`, 404)
+	call("member", "POST", "/pilot/sessions", `{"projects":["SEC"]}`, 404)
+	call("member", "POST", "/pilot/sessions", `{"item":"SEC-1"}`, 404)
 	chat := start("member", `{"projects":["TST"],"item":"TST-1"}`)
 	call("member", "POST", chat+"/messages", `{"text":"Hi"}`, 409)
 	settings(100)
@@ -265,7 +265,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 
 	// What the question points to with # and @ goes along with it. It opens nothing, and the list has no strangers.
-	list := call("member", "GET", "/ai/people", "", 200)
+	list := call("member", "GET", "/pilot/people", "", 200)
 	check(list, true, `"name":"Jordan"`)
 	replies = []string{scripted("end_turn", block{"text", "Found.", ""})}
 	point := start("member", `{}`)
@@ -273,19 +273,19 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	check(string(sent(-1).Messages[0]), true, "- Work item TST-1", "- Wiki page Release guide, ID "+guide.String(), "- Jordan, a person with ID "+member.String())
 	check(call("member", "GET", point, "", 200), false, "The person picked these")
 	// A chat that writes for a wiki page names it, and the page lists it. A page nobody else may open stays out.
-	call("member", "POST", "/ai/chats", `{"page":"`+uuid.NewString()+`"}`, 404)
+	call("member", "POST", "/pilot/sessions", `{"page":"`+uuid.NewString()+`"}`, 404)
 	var hidden uuid.UUID
 	if err := db.QueryRow(ctx, "INSERT INTO wiki_pages(title,body,updated_by,created_by,private_to) VALUES('Mine','x',$1,$1,$1) RETURNING id", owner).Scan(&hidden); err != nil {
 		t.Fatal(err)
 	}
-	call("member", "POST", "/ai/chats", `{"page":"`+hidden.String()+`"}`, 404)
+	call("member", "POST", "/pilot/sessions", `{"page":"`+hidden.String()+`"}`, 404)
 	forPage := start("member", `{"page":"`+guide.String()+`"}`)
 	replies = []string{scripted("end_turn", block{"text", "## Steps", ""})}
 	call("member", "POST", forPage+"/messages", `{"text":"Write steps","writing":{"title":"Release guide"}}`, 200)
 	check(call("member", "GET", forPage, "", 200), true, `"page":{"id":"`+guide.String()+`","title":"Release guide"}`)
-	check(call("member", "GET", "/ai/chats?page="+guide.String(), "", 200), true, `"title":"Write steps"`)
-	check(call("member", "GET", "/ai/chats?page="+uuid.NewString(), "", 200), false, "Write steps")
-	call("member", "GET", "/ai/chats?page=x", "", 400)
+	check(call("member", "GET", "/pilot/sessions?page="+guide.String(), "", 200), true, `"title":"Write steps"`)
+	check(call("member", "GET", "/pilot/sessions?page="+uuid.NewString(), "", 200), false, "Write steps")
+	call("member", "GET", "/pilot/sessions?page=x", "", 400)
 	// Changing its own text again, or an earlier one, sends that text along.
 	replies = []string{scripted("end_turn", block{"text", "## Fewer steps", ""})}
 	call("member", "POST", forPage+"/messages", `{"text":"Shorter","writing":{"title":"Release guide","again":true,"selected":"## My steps"}}`, 200)
@@ -335,7 +335,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("want one usage row per call, got %d", n)
 	}
 	// Each message Pilot wrote names the request that wrote it, and through it the calls.
-	if n := number("SELECT count(DISTINCT m.request_id) FROM pilot_messages m JOIN pilot_requests r ON r.id=m.request_id AND r.session_id=m.session_id WHERE m.role='assistant' AND m.session_id=$1", strings.TrimPrefix(chat, "/ai/chats/")); n != 2 {
+	if n := number("SELECT count(DISTINCT m.request_id) FROM pilot_messages m JOIN pilot_requests r ON r.id=m.request_id AND r.session_id=m.session_id WHERE m.role='assistant' AND m.session_id=$1", strings.TrimPrefix(chat, "/pilot/sessions/")); n != 2 {
 		t.Fatalf("the answers name %d requests, want 2", n)
 	}
 	if n := number("SELECT sum(input_tokens+output_tokens) FROM ai_usage"); n != 4*(1000+100) {
@@ -354,9 +354,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	call("owner", "POST", chat, `{"title":"Mine"}`, 404)
 	call("owner", "POST", chat+"/messages", `{"text":"Hi"}`, 404)
 	call("owner", "POST", chat+"/remove", "{}", 404)
-	check(call("owner", "GET", "/ai/chats", "", 200), false, "My chat")
-	check(call("member", "GET", "/ai/chats?q=MY", "", 200), true, "My chat")
-	check(call("member", "GET", "/ai/chats?q=other", "", 200), false, "My chat")
+	check(call("owner", "GET", "/pilot/sessions", "", 200), false, "My chat")
+	check(call("member", "GET", "/pilot/sessions?q=MY", "", 200), true, "My chat")
+	check(call("member", "GET", "/pilot/sessions?q=other", "", 200), false, "My chat")
 
 	// A key in an answer only becomes a link for someone who can open the item.
 	check(call("member", "GET", "/item-references?key=TST-1&key=SEC-1", "", 200), true, "TST checkout")
@@ -365,9 +365,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 
 	// AI turned off in a project it has read, and then lost access to it.
 	calls := len(prompts)
-	call("owner", "POST", "/projects/OPS/ai", `{"mode":"off"}`, 204)
+	call("owner", "POST", "/projects/OPS/pilot", `{"mode":"off"}`, 204)
 	check(call("member", "POST", chat+"/messages", `{"text":"Hi"}`, 409), true, "turned off in OPS")
-	call("owner", "POST", "/projects/OPS/ai", `{"mode":"read"}`, 204)
+	call("owner", "POST", "/projects/OPS/pilot", `{"mode":"read"}`, 204)
 	exec("DELETE FROM project_members WHERE project_id=$1 AND person_id=$2", projects["OPS"], member)
 	check(call("member", "POST", chat+"/messages", `{"text":"Hi"}`, 409), true, "locked")
 	locked := call("member", "GET", chat, "", 200)
@@ -388,11 +388,11 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 				Working, Unread bool
 			}
 		}
-		if err := json.Unmarshal([]byte(call("member", "GET", "/ai/chats"+query, "", 200)), &page); err != nil {
+		if err := json.Unmarshal([]byte(call("member", "GET", "/pilot/sessions"+query, "", 200)), &page); err != nil {
 			t.Fatal(err)
 		}
 		for _, row := range page.Items {
-			if "/ai/chats/"+row.ID == chat {
+			if "/pilot/sessions/"+row.ID == chat {
 				if row.Working {
 					t.Fatal("a chat without an answer in progress is working")
 				}
@@ -405,35 +405,35 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	// The dot in the sidebar stands for all chats in the list.
 	news := func(want bool) {
 		t.Helper()
-		check(call("member", "GET", "/ai/chat-news", "", 200), true, fmt.Sprintf(`{"working":false,"unread":%v}`, want))
+		check(call("member", "GET", "/pilot/session-news", "", 200), true, fmt.Sprintf(`{"working":false,"unread":%v}`, want))
 	}
 	exec("UPDATE pilot_sessions SET seen_at=now() WHERE person_id=$1", member)
 	news(false)
 	chat = start("member", `{}`)
 	replies = []string{scripted("end_turn", block{"text", "News", ""})}
 	ask("member", chat, "Anything new?")
-	used = number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/ai/chats/'||id=$1", chat)
+	used = number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/pilot/sessions/'||id=$1", chat)
 	if !marked(chat, "") {
 		t.Fatal("a new answer is not marked")
 	}
 	news(true)
-	check(call("owner", "GET", "/ai/chat-news", "", 200), true, `"unread":false`)
+	check(call("owner", "GET", "/pilot/session-news", "", 200), true, `"unread":false`)
 	call("member", "GET", chat, "", 200)
 	if marked(chat, "") {
 		t.Fatal("an answer is still marked after its chat was opened")
 	}
 	news(false)
-	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/ai/chats/'||id=$1", chat) != used {
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/pilot/sessions/'||id=$1", chat) != used {
 		t.Fatal("opening a chat moved it in the list")
 	}
 	// An archived chat has no mark, until its person asks more in it.
-	exec("UPDATE pilot_sessions SET archived_at=now(),seen_at=now()-interval '1 day' WHERE '/ai/chats/'||id=$1", chat)
+	exec("UPDATE pilot_sessions SET archived_at=now(),seen_at=now()-interval '1 day' WHERE '/pilot/sessions/'||id=$1", chat)
 	if marked(chat, "?archived=true") {
 		t.Fatal("an archived chat is marked")
 	}
 	news(false)
 	call("member", "GET", chat, "", 200)
-	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/ai/chats/'||id=$1", chat) != used {
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/pilot/sessions/'||id=$1", chat) != used {
 		t.Fatal("opening an archived chat moved it in the list")
 	}
 	replies = []string{scripted("end_turn", block{"text", "More", ""})}
@@ -441,7 +441,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if !marked(chat, "") {
 		t.Fatal("a new answer in a restored chat is not marked")
 	}
-	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/ai/chats/'||id=$1", chat) <= used {
+	if number("SELECT extract(epoch FROM used_at)*1000000 FROM pilot_sessions WHERE '/pilot/sessions/'||id=$1", chat) <= used {
 		t.Fatal("new messages did not move the chat up the list")
 	}
 	call("member", "GET", chat, "", 200)
@@ -454,7 +454,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		{strings.Split(scripted("end_turn", block{"text", "Half", ""}), "event: message_delta")[0], "failed", "Half"},
 	} {
 		replies = []string{end.reply}
-		if number("SELECT count(*) FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id WHERE '/ai/chats/'||c.id=$1", chat) == 0 {
+		if number("SELECT count(*) FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id WHERE '/pilot/sessions/'||c.id=$1", chat) == 0 {
 			out = ask("member", chat, "Try this")
 		} else {
 			out = call("member", "POST", chat+"/messages", `{"retry":true}`, 200)
@@ -610,7 +610,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		settings(100)
 		web := func(body string, want int) string {
 			t.Helper()
-			return call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":100,"teamMonthlyAllowance":500,`+body+`}`, want)
+			return call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":100,"teamMonthlyAllowance":500,`+body+`}`, want)
 		}
 		chat := start("member", `{}`)
 		replies = []string{scripted("end_turn", block{"text", "Hello", ""})}
@@ -620,11 +620,11 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		web(`"webMode":"list","webSites":[" "]`, 422)
 		web(`"webMode":"everything","webSites":[]`, 422)
 		web(`"webMode":"list","webSites":["https://Docs.Example.org/start?x=1","*.example.com","docs.example.org"]`, 204)
-		check(call("owner", "GET", "/integrations/ai", "", 200), true, `"webSites":["docs.example.org","example.com"]`)
+		check(call("owner", "GET", "/pilot/settings", "", 200), true, `"webSites":["docs.example.org","example.com"]`)
 		settings(100)
-		check(call("owner", "GET", "/integrations/ai", "", 200), true, `"webMode":"list"`)
+		check(call("owner", "GET", "/pilot/settings", "", 200), true, `"webMode":"list"`)
 		// A chat reads the web only once the person turns it on, and keeps the choice.
-		check(call("member", "GET", "/ai", "", 200), true, `"web":true`)
+		check(call("member", "GET", "/pilot", "", 200), true, `"web":true`)
 		replies = []string{scripted("end_turn", block{"text", "Not on the web.", ""})}
 		ask("member", chat, "Without the web?")
 		check(prompts[len(prompts)-1], false, "web_fetch")
@@ -765,7 +765,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 
 	t.Run("instructions and ratings", func(t *testing.T) {
 		settings(100)
-		path := "/integrations/ai/instructions"
+		path := "/pilot/settings/instructions"
 		call("member", "GET", path, "", 403)
 		call("member", "POST", path, `{"chats":"Mine"}`, 403)
 		call("owner", "POST", path, `{"chats":"`+strings.Repeat("é", engine.MaxInstructions+1)+`"}`, 422)
@@ -822,24 +822,24 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		if got := view.Messages[1].Rating; got == nil || got.Good || got.Reason != "missing" || view.Messages[3].Rating == nil || !view.Messages[3].Rating.Good || view.Messages[3].Rating.Reason != "" {
 			t.Fatalf("unexpected ratings: %+v", view.Messages)
 		}
-		call("member", "GET", "/integrations/ai/numbers", "", 403)
-		numbers := call("owner", "GET", "/integrations/ai/numbers", "", 200)
+		call("member", "GET", "/pilot/settings/numbers", "", 403)
+		numbers := call("owner", "GET", "/pilot/settings/numbers", "", 200)
 		check(numbers, true, `{"good":false,"reason":"missing","count":1}`, `{"good":true,"reason":"","count":1}`, "The date.",
 			`"kind":"category","name":"chat"`, `"kind":"mode","name":"normal"`, `"kind":"model","name":"claude-opus-5-5"`, `"priced":`)
 		check(numbers, false, "hunter2", "Jordan", "member@example.test")
 		// The use of each person has names, for those who manage AI only, and nothing of what was asked.
-		call("member", "GET", "/integrations/ai/numbers/people", "", 403)
-		call("owner", "GET", "/integrations/ai/numbers/people?days=0", "", 400)
-		people := call("owner", "GET", "/integrations/ai/numbers/people?days=7", "", 200)
+		call("member", "GET", "/pilot/settings/numbers/people", "", 403)
+		call("owner", "GET", "/pilot/settings/numbers/people?days=0", "", 400)
+		people := call("owner", "GET", "/pilot/settings/numbers/people?days=7", "", 200)
 		check(people, true, `"name":"Jordan","requests":`)
 		check(people, false, "member@example.test", "One", "Done.")
 		// Each filter narrows the requests; one that matches nothing leaves none.
-		check(call("owner", "GET", "/integrations/ai/numbers?category=chat&model=claude-opus-5-5&kind=answer&mode=normal", "", 200), true,
+		check(call("owner", "GET", "/pilot/settings/numbers?category=chat&model=claude-opus-5-5&kind=answer&mode=normal", "", 200), true,
 			`"kind":"category","name":"chat"`, `"kind":"kind","name":"answer"`, `"kind":"mode","name":"normal"`)
-		check(call("owner", "GET", "/integrations/ai/numbers?mode=research&kind=compact", "", 200), false, `"kind":"category"`)
-		check(call("owner", "GET", "/integrations/ai/numbers?model=none", "", 200), false, `"kind":"category"`)
-		check(call("owner", "GET", "/integrations/ai/numbers/people?person="+owner.String(), "", 200), false, `"name":"Jordan"`)
-		call("owner", "GET", "/integrations/ai/numbers?person=nobody", "", 400)
+		check(call("owner", "GET", "/pilot/settings/numbers?mode=research&kind=compact", "", 200), false, `"kind":"category"`)
+		check(call("owner", "GET", "/pilot/settings/numbers?model=none", "", 200), false, `"kind":"category"`)
+		check(call("owner", "GET", "/pilot/settings/numbers/people?person="+owner.String(), "", 200), false, `"name":"Jordan"`)
+		call("owner", "GET", "/pilot/settings/numbers?person=nobody", "", 400)
 
 		// The AI service's own usage knows calls, accounts and models, and nothing of who asked or why.
 		call("member", "GET", "/integrations/ai/usage", "", 403)
@@ -879,8 +879,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		($1,'Old comment','comment',NULL,now()-interval '200 days',NULL),
 		($1,'Busy comment','comment',NULL,now()-interval '200 days',now()+interval '1 minute'),
 		($1,'Archived chat','chat',now(),now()-interval '30 days',NULL)`, member)
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":150}`, 204)
-	check(call("owner", "GET", "/integrations/ai", "", 200), true, `"archivedDays":150`)
+	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":150}`, 204)
+	check(call("owner", "GET", "/pilot/settings", "", 200), true, `"archivedDays":150`)
 	if n, err := q.DiscardArchivedSessions(ctx, pilot.WebChats); err != nil || n != 2 {
 		t.Fatalf("discarded %d archived chats: %v", n, err)
 	}
@@ -890,5 +890,5 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if n := number("SELECT count(*) FROM pilot_sessions WHERE title IN ('Kept summary','Archived chat','Busy comment')"); n != 3 {
 		t.Fatalf("%d chats are left", n)
 	}
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)
+	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)
 }

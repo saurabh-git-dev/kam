@@ -161,38 +161,38 @@ func TestAssistant(t *testing.T) {
 
 	// Off until a workspace admin adds a working key.
 	call("member", "POST", summary, "{}", 409)
-	call("member", "GET", "/integrations/ai", "", 403)
-	call("member", "POST", "/integrations/ai", settings(""), 403)
-	call("owner", "POST", "/integrations/ai", settings(""), 409)
+	call("member", "GET", "/pilot/settings", "", 403)
+	call("member", "POST", "/pilot/settings", settings(""), 403)
+	call("owner", "POST", "/pilot/settings", settings(""), 409)
 	const accounts = "/integrations/ai/accounts/anthropic"
 	call("member", "GET", accounts, "", 403)
 	call("member", "POST", accounts, `{"name":"Default","enabled":true,"key":"`+key+`"}`, 403)
 	call("owner", "POST", accounts, `{"name":"Default","enabled":true}`, 422)
 	call("owner", "POST", "/integrations/ai/accounts/other", `{"name":"Default","enabled":true,"key":"`+key+`"}`, 404)
 	call("owner", "POST", accounts, `{"name":"Default","enabled":true,"key":"sk-ant-wrong-key-for-tests-0000"}`, 422)
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":-1,"teamMonthlyAllowance":1}`, 422)
+	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":-1,"teamMonthlyAllowance":1}`, 422)
 	call("owner", "POST", "/integrations/ai/registry/anthropic/defaults", "", 200)
 	call("owner", "POST", accounts, `{"name":"Default","allModels":true,"enabled":true,"key":"`+key+`"}`, 201)
-	call("owner", "POST", "/integrations/ai", settings(""), 204)
-	has(call("owner", "GET", "/integrations/ai", "", 200), `"hasProvider":true`)
+	call("owner", "POST", "/pilot/settings", settings(""), 204)
+	has(call("owner", "GET", "/pilot/settings", "", 200), `"hasProvider":true`)
 	saved := call("owner", "GET", accounts, "", 200)
 	has(saved, `"provider":"anthropic"`, `"name":"Default"`, `"keyHint":"1234"`)
 	hasNot(saved, key)
 	// Nothing is set for a task until someone chooses: then a summary has no model.
-	has(call("owner", "GET", "/integrations/ai/task-models", "", 200), `"task":"main","models":[],"uses":[]`)
+	has(call("owner", "GET", "/pilot/settings/task-models", "", 200), `"task":"main","models":[],"uses":[]`)
 	has(call("member", "POST", summary, "{}", 409), "No model is available right now.")
 	var opus string
 	if err := db.QueryRow(ctx, "SELECT id::text FROM ai_models WHERE model='claude-opus-5-5'").Scan(&opus); err != nil {
 		t.Fatal(err)
 	}
-	call("owner", "POST", "/integrations/ai/task-models/main", `{"models":[{"model":"`+opus+`","effort":"low"}]}`, 204)
+	call("owner", "POST", "/pilot/settings/task-models/main", `{"models":[{"model":"`+opus+`","effort":"low"}]}`, 204)
 	var sealed []byte
 	var account string
 	if err := db.QueryRow(ctx, "SELECT sealed_key,id::text FROM ai_accounts").Scan(&sealed, &account); err != nil || strings.Contains(string(sealed), key) {
 		t.Fatalf("key is not sealed: %v", err)
 	}
 	call("owner", "POST", accounts+"/"+account+"/check", "", 204)
-	hasNot(call("member", "GET", "/ai", "", 200), "SEC", "1234", "Limit")
+	hasNot(call("member", "GET", "/pilot", "", 200), "SEC", "1234", "Limit")
 	calls(0)
 
 	// Opening an item never calls the model. Asking does, and the same content is not paid for twice.
@@ -223,11 +223,11 @@ func TestAssistant(t *testing.T) {
 	if err := json.Unmarshal([]byte(call("member", "GET", summary, "", 200)), &summarized); err != nil || summarized.Chat == "" {
 		t.Fatalf("a summary names its chat: %v", err)
 	}
-	has(call("member", "GET", "/ai/chats/"+summarized.Chat, "", 200), `"category":"summary"`, `"archived":true`, "in progress", "Summarize TST-")
-	call("viewer", "GET", "/ai/chats/"+summarized.Chat, "", 404)
-	hasNot(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
-	has(call("member", "GET", "/ai/chats?sessions=true", "", 200), summarized.Chat, `"unread":false`)
-	has(call("member", "GET", "/ai/chat-filters", "", 200), `"sessions":true`)
+	has(call("member", "GET", "/pilot/sessions/"+summarized.Chat, "", 200), `"category":"summary"`, `"archived":true`, "in progress", "Summarize TST-")
+	call("viewer", "GET", "/pilot/sessions/"+summarized.Chat, "", 404)
+	hasNot(call("member", "GET", "/pilot/sessions", "", 200), summarized.Chat)
+	has(call("member", "GET", "/pilot/sessions?sessions=true", "", 200), summarized.Chat, `"unread":false`)
+	has(call("member", "GET", "/pilot/session-filters", "", 200), `"sessions":true`)
 
 	// A new comment marks it out of date, and only asking again replaces it, in a new chat.
 	comment("Fixed by the new release. password=hunter2hunter2")
@@ -242,7 +242,7 @@ func TestAssistant(t *testing.T) {
 	// Another person's summary stays as they had it.
 	has(call("member", "GET", summary, "", 200), "in progress", `"changed":true`)
 	// New instructions make it out of date, and do not write anything by themselves.
-	call("owner", "POST", "/integrations/ai/instructions", `{"chats":"Only for chats","summaries":"Say first who waits."}`, 204)
+	call("owner", "POST", "/pilot/settings/instructions", `{"chats":"Only for chats","summaries":"Say first who waits."}`, 204)
 	has(call("viewer", "GET", summary, "", 200), `"changed":true`)
 
 	// No access and missing look the same.
@@ -263,7 +263,7 @@ func TestAssistant(t *testing.T) {
 	has(call("viewer", "GET", "/projects/TST/summary", "", 200), "Checkout is late", `"changed":false`)
 	call("viewer", "POST", "/projects/TST/summary", "{}", 200)
 	calls(5)
-	call("owner", "POST", "/integrations/ai/instructions", `{}`, 204)
+	call("owner", "POST", "/pilot/settings/instructions", `{}`, 204)
 	has(call("viewer", "GET", summary, "", 200), `"changed":false`)
 	var rows, answers int
 	if err := db.QueryRow(ctx, "SELECT count(DISTINCT c.id),count(m.id) FROM pilot_sessions c JOIN pilot_messages m ON m.session_id=c.id AND m.summary IS NOT NULL WHERE c.surface='summary' AND c.archived_at IS NOT NULL").Scan(&rows, &answers); err != nil || rows != 5 || answers != 5 {
@@ -271,10 +271,10 @@ func TestAssistant(t *testing.T) {
 	}
 
 	// Writing in it restores it; archiving puts it away again.
-	call("member", "POST", "/ai/chats/"+summarized.Chat, `{"archived":false}`, 204)
-	has(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
-	call("member", "POST", "/ai/chats/"+summarized.Chat, `{"archived":true}`, 204)
-	hasNot(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
+	call("member", "POST", "/pilot/sessions/"+summarized.Chat, `{"archived":false}`, 204)
+	has(call("member", "GET", "/pilot/sessions", "", 200), summarized.Chat)
+	call("member", "POST", "/pilot/sessions/"+summarized.Chat, `{"archived":true}`, 204)
+	hasNot(call("member", "GET", "/pilot/sessions", "", 200), summarized.Chat)
 
 	// The tools use the caller's access and say when an item they can see is linked to one they cannot.
 	tools := engine.Tools{Queries: pilotq.New(db), DB: db}
@@ -399,12 +399,12 @@ func TestAssistant(t *testing.T) {
 	hasNot(tool(admin, "get_item", `{"key":"TST-1"}`, false), "Confidential")
 	has(tool(admin, "search_items", `{"query":"confidential"}`, false), "No matching")
 
-	call("member", "POST", "/projects/TST/ai", `{"mode":"off"}`, 404)
-	call("owner", "POST", "/projects/TST/ai", `{"mode":"sometimes"}`, 422)
-	call("owner", "POST", "/projects/TST/ai", `{"mode":"off"}`, 204)
+	call("member", "POST", "/projects/TST/pilot", `{"mode":"off"}`, 404)
+	call("owner", "POST", "/projects/TST/pilot", `{"mode":"sometimes"}`, 422)
+	call("owner", "POST", "/projects/TST/pilot", `{"mode":"off"}`, 204)
 	call("member", "POST", summary, "{}", 409)
 	call("member", "GET", summary, "", 409)
-	call("owner", "POST", "/projects/TST/ai", `{"mode":"read"}`, 204)
+	call("owner", "POST", "/projects/TST/pilot", `{"mode":"read"}`, 204)
 	calls(5)
 
 	// A failed call uses nothing. A declined or cut-off one counts what was used and keeps the saved summary.
@@ -442,18 +442,18 @@ func TestAssistant(t *testing.T) {
 	call("member", "POST", summary, `{"again":true}`, 200)
 	calls(before + 1)
 	exec("UPDATE pilot_settings SET sessions_at_once=15")
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":0.001,"teamMonthlyAllowance":50}`, 204)
+	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":0.001,"teamMonthlyAllowance":50}`, 204)
 	has(call("member", "POST", summary, `{"again":true}`, 429), "today")
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personMonthlyAllowance":0.001}`, 204)
+	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personMonthlyAllowance":0.001}`, 204)
 	has(call("member", "POST", summary, `{"again":true}`, 429), "You have reached this month's AI limit")
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":0.001}`, 204)
+	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":0.001}`, 204)
 	has(call("member", "POST", summary, `{"again":true}`, 429), "has reached this month's AI limit")
 	// An allowance that is not set is no limit.
-	has(call("owner", "GET", "/integrations/ai", "", 200), `"personDailyAllowance":2`, `"personMonthlyAllowance":null`, `"teamMonthlyAllowance":0.001`)
+	has(call("owner", "GET", "/pilot/settings", "", 200), `"personDailyAllowance":2`, `"personMonthlyAllowance":null`, `"teamMonthlyAllowance":0.001`)
 	calls(before + 1)
 
 	// A slow answer outlives the server's normal deadlines.
-	call("owner", "POST", "/integrations/ai", settings(""), 204)
+	call("owner", "POST", "/pilot/settings", settings(""), 204)
 	slow := httptest.NewUnstartedServer(server)
 	slow.Config.ReadTimeout, slow.Config.WriteTimeout = 100*time.Millisecond, 100*time.Millisecond
 	slow.Start()
@@ -475,7 +475,7 @@ func TestAssistant(t *testing.T) {
 		t.Fatalf("slow answer: %d", res.StatusCode)
 	}
 
-	call("owner", "POST", "/integrations/ai", settings(""), 204)
+	call("owner", "POST", "/pilot/settings", settings(""), 204)
 	long.summaries(summaryStub{call: call, asked: func() []string { return prompts }, answer: func(say func(string) (int, string)) {
 		during = func() {
 			var text string
@@ -486,9 +486,9 @@ func TestAssistant(t *testing.T) {
 		}
 	}}, secret)
 
-	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":1,"teamMonthlyAllowance":1}`, 204)
+	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":1,"teamMonthlyAllowance":1}`, 204)
 	call("owner", "POST", accounts+"/"+account+"/remove", "", 204)
-	has(call("owner", "GET", "/integrations/ai", "", 200), `"hasProvider":false`)
-	has(call("owner", "GET", "/ai", "", 200), `"enabled":false`)
+	has(call("owner", "GET", "/pilot/settings", "", 200), `"hasProvider":false`)
+	has(call("owner", "GET", "/pilot", "", 200), `"enabled":false`)
 	call("member", "POST", summary, "{}", 409)
 }

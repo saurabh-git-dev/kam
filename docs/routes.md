@@ -245,57 +245,58 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | Route | Handler | Reads | Answers |
 | --- | --- | --- | --- |
 | GET `/api/pilot/client.json` | `internal/core/pilot/handlers_connections.go` `DescribeKam` |  | 200 outside.ClientDocument |
-| GET `/api/v1/ai` | `internal/core/pilot/handlers_settings.go` `Status` |  | 200 pilot.StatusAnswer |
-| GET `/api/v1/ai/people` | `internal/core/pilot/handlers_sessions.go` `People` |  | 200 base.Page[core/pilot/queries.PeopleRow] |
-| GET `/api/v1/ai/chats` | `internal/core/pilot/handlers_sessions.go` `ListSessions` | pilot.ListSessionsQuery | 200 base.Page[core/pilot.SessionRow] |
-| GET `/api/v1/ai/chat-news` | `internal/core/pilot/handlers_sessions.go` `SessionNews` |  | 200 pilot.SessionNewsAnswer |
-| GET `/api/v1/ai/chat-filters` | `internal/core/pilot/handlers_sessions.go` `SessionFilters` |  | 200 pilot.SessionFiltersAnswer |
-| POST `/api/v1/ai/chats` | `internal/core/pilot/handlers_sessions.go` `NewSession` | pilot.NewSessionInput | 201 pilot.NewSessionAnswer |
-| GET `/api/v1/ai/chats/:session` | `internal/core/pilot/handlers_sessions.go` `ShowSession` |  | 200 pilot.ShowSessionAnswer |
-| POST `/api/v1/ai/chats/:session` | `internal/core/pilot/handlers_sessions.go` `ChangeSession` | pilot.ChangeSessionInput | 204 |
-| POST `/api/v1/ai/chats/:session/remove` | `internal/core/pilot/handlers_sessions.go` `RemoveSession` |  | 204 |
-| POST `/api/v1/ai/chats/:session/compact` | `internal/core/pilot/handlers_sessions.go` `CompactSession` |  | 204 |
-| POST `/api/v1/ai/chats/:session/stop` | `internal/core/pilot/handlers_sessions.go` `StopAnswer` |  | 204 |
-| GET `/api/v1/ai/chats/:session/subs` | `internal/core/pilot/handlers_subs.go` `ListSubSessions` |  | 200 base.Page[core/pilot.SessionFacts] |
-| POST `/api/v1/ai/chats/:session/again` | `internal/core/pilot/handlers_subs.go` `RunSubAgain` |  | 204 |
-| GET `/api/v1/ai/repositories` | `internal/core/pilot/handlers_sessions.go` `Repositories` | pilot.RepositoriesQuery | 200 pilot.RepositoriesAnswer |
-| POST `/api/v1/ai/chats/:session/messages` | `internal/core/pilot/handlers_sessions.go` `Ask` | pilot.AskInput | 200 pilot.ChatQuiet |
-| POST `/api/v1/ai/chats/:session/waiting` | `internal/core/pilot/handlers_waiting.go` `WaitSession` | pilot.WaitSessionInput | 204 |
-| POST `/api/v1/ai/chats/:session/files` | `internal/core/pilot/handlers_files.go` `AddSessionFile` | pilot.AddSessionFileQuery, application/octet-stream | 201 base.Uploaded |
-| GET `/api/v1/ai/chats/:session/files/:file` | `internal/core/pilot/handlers_files.go` `SessionFile` | base.FileQuery | 200 application/octet-stream, 206 application/octet-stream |
-| POST `/api/v1/ai/chats/:session/messages/:message/rating` | `internal/core/pilot/handlers_instructions.go` `RateAnswer` | pilot.RateAnswerInput | 204 |
-| GET `/api/v1/ai/chats/:session/actions` | `internal/core/pilot/handlers_actions.go` `ListActions` |  | 200 base.Page[core/pilot.ShownAction] |
-| POST `/api/v1/ai/chats/:session/actions` | `internal/core/pilot/handlers_actions.go` `DecideActions` | pilot.DecideActionsInput | 200 pilot.DecideActionsAnswer |
-| POST `/api/v1/ai/chats/:session/actions/:action` | `internal/core/pilot/handlers_actions.go` `EditAction` | pilot.EditActionInput | 204 |
-| GET `/api/v1/ai/memories` | `internal/core/pilot/handlers_memories.go` `Memories` | pilot.MemoriesQuery | 200 pilot.MemoriesAnswer |
-| POST `/api/v1/ai/memories` | `internal/core/pilot/handlers_memories.go` `AddMemory` | pilot.MemoryInput | 201 pilot.MemoryAdded |
-| POST `/api/v1/ai/memories/switch` | `internal/core/pilot/handlers_memories.go` `SwitchMemory` | pilot.MemorySwitchInput | 204 |
-| POST `/api/v1/ai/memories/remove-all` | `internal/core/pilot/handlers_memories.go` `RemoveAllMemories` |  | 204 |
-| POST `/api/v1/ai/memories/:memory` | `internal/core/pilot/handlers_memories.go` `ChangeMemory` | pilot.MemoryInput | 204 |
-| POST `/api/v1/ai/memories/:memory/remove` | `internal/core/pilot/handlers_memories.go` `RemoveMemory` |  | 204 |
-| GET `/api/v1/integrations/ai` | `internal/core/pilot/handlers_settings.go` `Settings` |  | 200 pilot.SettingsAnswer |
-| POST `/api/v1/integrations/ai` | `internal/core/pilot/handlers_settings.go` `SaveSettings` | pilot.SaveSettingsInput | 204 |
-| GET `/api/v1/integrations/ai/rules` | `internal/core/pilot/handlers_rules.go` `PilotRules` |  | 200 pilot.Rules |
-| POST `/api/v1/integrations/ai/rules` | `internal/core/pilot/handlers_rules.go` `SavePilotRules` | pilot.RulesInput | 204 |
-| GET `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `Instructions` |  | 200 pilot.InstructionsAnswer |
-| POST `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `SaveInstructions` | pilot.SaveInstructionsInput | 204 |
-| GET `/api/v1/integrations/ai/numbers` | `internal/core/pilot/handlers_numbers.go` `Numbers` | pilot.UsageFilter | 200 pilot.NumbersAnswer |
-| GET `/api/v1/integrations/ai/numbers/people` | `internal/core/pilot/handlers_numbers.go` `NumbersByPerson` | pilot.UsageFilter | 200 base.Page[core/pilot/queries.RequestsByPersonRow] |
-| GET `/api/v1/integrations/ai/task-models` | `internal/core/pilot/handlers_tasks.go` `TaskModels` |  | 200 pilot.TaskModelsAnswer |
-| POST `/api/v1/integrations/ai/task-models/:task` | `internal/core/pilot/handlers_tasks.go` `SaveTaskModels` | pilot.SaveTaskModelsInput | 204 |
-| GET `/api/v1/ai/connections` | `internal/core/pilot/handlers_connections.go` `OwnConnections` |  | 200 base.Page[core/pilot.OwnConnection] |
+| GET `/api/v1/pilot` | `internal/core/pilot/handlers_settings.go` `Status` |  | 200 pilot.StatusAnswer |
+| GET `/api/v1/pilot/people` | `internal/core/pilot/handlers_sessions.go` `People` |  | 200 base.Page[core/pilot/queries.PeopleRow] |
+| GET `/api/v1/pilot/sessions` | `internal/core/pilot/handlers_sessions.go` `ListSessions` | pilot.ListSessionsQuery | 200 base.Page[core/pilot.SessionRow] |
+| GET `/api/v1/pilot/session-news` | `internal/core/pilot/handlers_sessions.go` `SessionNews` |  | 200 pilot.SessionNewsAnswer |
+| GET `/api/v1/pilot/session-filters` | `internal/core/pilot/handlers_sessions.go` `SessionFilters` |  | 200 pilot.SessionFiltersAnswer |
+| POST `/api/v1/pilot/sessions` | `internal/core/pilot/handlers_sessions.go` `NewSession` | pilot.NewSessionInput | 201 pilot.NewSessionAnswer |
+| GET `/api/v1/pilot/sessions/:session` | `internal/core/pilot/handlers_sessions.go` `ShowSession` |  | 200 pilot.ShowSessionAnswer |
+| POST `/api/v1/pilot/sessions/:session` | `internal/core/pilot/handlers_sessions.go` `ChangeSession` | pilot.ChangeSessionInput | 204 |
+| POST `/api/v1/pilot/sessions/:session/remove` | `internal/core/pilot/handlers_sessions.go` `RemoveSession` |  | 204 |
+| POST `/api/v1/pilot/sessions/:session/compact` | `internal/core/pilot/handlers_sessions.go` `CompactSession` |  | 204 |
+| POST `/api/v1/pilot/sessions/:session/stop` | `internal/core/pilot/handlers_sessions.go` `StopAnswer` |  | 204 |
+| GET `/api/v1/pilot/sessions/:session/subs` | `internal/core/pilot/handlers_subs.go` `ListSubSessions` |  | 200 base.Page[core/pilot.SessionFacts] |
+| POST `/api/v1/pilot/sessions/:session/again` | `internal/core/pilot/handlers_subs.go` `RunSubAgain` |  | 204 |
+| GET `/api/v1/pilot/repositories` | `internal/core/pilot/handlers_sessions.go` `Repositories` | pilot.RepositoriesQuery | 200 pilot.RepositoriesAnswer |
+| POST `/api/v1/pilot/sessions/:session/messages` | `internal/core/pilot/handlers_sessions.go` `Ask` | pilot.AskInput | 200 pilot.ChatQuiet |
+| POST `/api/v1/pilot/sessions/:session/waiting` | `internal/core/pilot/handlers_waiting.go` `WaitSession` | pilot.WaitSessionInput | 204 |
+| POST `/api/v1/pilot/sessions/:session/files` | `internal/core/pilot/handlers_files.go` `AddSessionFile` | pilot.AddSessionFileQuery, application/octet-stream | 201 base.Uploaded |
+| GET `/api/v1/pilot/sessions/:session/files/:file` | `internal/core/pilot/handlers_files.go` `SessionFile` | base.FileQuery | 200 application/octet-stream, 206 application/octet-stream |
+| POST `/api/v1/pilot/sessions/:session/messages/:message/rating` | `internal/core/pilot/handlers_instructions.go` `RateAnswer` | pilot.RateAnswerInput | 204 |
+| GET `/api/v1/pilot/sessions/:session/actions` | `internal/core/pilot/handlers_actions.go` `ListActions` |  | 200 base.Page[core/pilot.ShownAction] |
+| POST `/api/v1/pilot/sessions/:session/actions` | `internal/core/pilot/handlers_actions.go` `DecideActions` | pilot.DecideActionsInput | 200 pilot.DecideActionsAnswer |
+| POST `/api/v1/pilot/sessions/:session/actions/:action` | `internal/core/pilot/handlers_actions.go` `EditAction` | pilot.EditActionInput | 204 |
+| GET `/api/v1/pilot/memories` | `internal/core/pilot/handlers_memories.go` `Memories` | pilot.MemoriesQuery | 200 pilot.MemoriesAnswer |
+| POST `/api/v1/pilot/memories` | `internal/core/pilot/handlers_memories.go` `AddMemory` | pilot.MemoryInput | 201 pilot.MemoryAdded |
+| POST `/api/v1/pilot/memories/switch` | `internal/core/pilot/handlers_memories.go` `SwitchMemory` | pilot.MemorySwitchInput | 204 |
+| POST `/api/v1/pilot/memories/remove-all` | `internal/core/pilot/handlers_memories.go` `RemoveAllMemories` |  | 204 |
+| POST `/api/v1/pilot/memories/:memory` | `internal/core/pilot/handlers_memories.go` `ChangeMemory` | pilot.MemoryInput | 204 |
+| POST `/api/v1/pilot/memories/:memory/remove` | `internal/core/pilot/handlers_memories.go` `RemoveMemory` |  | 204 |
+| GET `/api/v1/pilot/settings` | `internal/core/pilot/handlers_settings.go` `Settings` |  | 200 pilot.SettingsAnswer |
+| POST `/api/v1/pilot/settings` | `internal/core/pilot/handlers_settings.go` `SaveSettings` | pilot.SaveSettingsInput | 204 |
+| GET `/api/v1/pilot/settings/rules` | `internal/core/pilot/handlers_rules.go` `PilotRules` |  | 200 pilot.Rules |
+| POST `/api/v1/pilot/settings/rules` | `internal/core/pilot/handlers_rules.go` `SavePilotRules` | pilot.RulesInput | 204 |
+| GET `/api/v1/pilot/settings/instructions` | `internal/core/pilot/handlers_instructions.go` `Instructions` |  | 200 pilot.InstructionsAnswer |
+| POST `/api/v1/pilot/settings/instructions` | `internal/core/pilot/handlers_instructions.go` `SaveInstructions` | pilot.SaveInstructionsInput | 204 |
+| GET `/api/v1/pilot/settings/numbers` | `internal/core/pilot/handlers_numbers.go` `Numbers` | pilot.UsageFilter | 200 pilot.NumbersAnswer |
+| GET `/api/v1/pilot/settings/numbers/people` | `internal/core/pilot/handlers_numbers.go` `NumbersByPerson` | pilot.UsageFilter | 200 base.Page[core/pilot/queries.RequestsByPersonRow] |
+| GET `/api/v1/pilot/settings/task-models` | `internal/core/pilot/handlers_tasks.go` `TaskModels` |  | 200 pilot.TaskModelsAnswer |
+| POST `/api/v1/pilot/settings/task-models/:task` | `internal/core/pilot/handlers_tasks.go` `SaveTaskModels` | pilot.SaveTaskModelsInput | 204 |
+| GET `/api/v1/pilot/connections` | `internal/core/pilot/handlers_connections.go` `OwnConnections` |  | 200 base.Page[core/pilot.OwnConnection] |
+| GET `/api/v1/pilot/connections/callback` | `internal/core/pilot/handlers_connections.go` `FinishConnection` | pilot.FinishConnectionQuery | 303 |
 | GET `/api/v1/ai/connections/callback` | `internal/core/pilot/handlers_connections.go` `FinishConnection` | pilot.FinishConnectionQuery | 303 |
-| POST `/api/v1/ai/connections/:connection/sign-in` | `internal/core/pilot/handlers_connections.go` `StartConnection` | pilot.StartConnectionInput | 200 pilot.StartConnectionAnswer |
-| POST `/api/v1/ai/connections/:connection/sign-out` | `internal/core/pilot/handlers_connections.go` `LeaveConnection` |  | 204 |
-| GET `/api/v1/integrations/ai/connections` | `internal/core/pilot/handlers_connections.go` `Connections` |  | 200 pilot.ConnectionsAnswer |
-| POST `/api/v1/integrations/ai/connections` | `internal/core/pilot/handlers_connections.go` `AddConnection` | pilot.ConnectionInput | 201 pilot.AddConnectionAnswer |
-| POST `/api/v1/integrations/ai/connections/:connection` | `internal/core/pilot/handlers_connections.go` `ChangeConnection` | pilot.ConnectionInput | 204 |
-| POST `/api/v1/integrations/ai/connections/:connection/load` | `internal/core/pilot/handlers_connections.go` `LoadConnection` |  | 204 |
-| POST `/api/v1/integrations/ai/connections/:connection/tool` | `internal/core/pilot/handlers_connections.go` `AllowConnectionTool` | pilot.AllowConnectionToolInput | 204 |
-| POST `/api/v1/integrations/ai/connections/:connection/tool-roles` | `internal/core/pilot/handlers_connections_tools.go` `KeepConnectionTool` | pilot.KeepConnectionToolInput | 204 |
-| GET `/api/v1/integrations/ai/connection-calls` | `internal/core/pilot/handlers_connections_tools.go` `ToolCalls` | pilot.ToolCallsQuery | 200 base.Page[core/pilot.ToolCall] |
-| POST `/api/v1/integrations/ai/connections/:connection/remove` | `internal/core/pilot/handlers_connections.go` `RemoveConnection` |  | 204 |
-| POST `/api/v1/projects/:key/ai` | `internal/core/pilot/handlers_settings.go` `SetProjectSettings` | pilot.SetProjectSettingsInput | 204 |
+| POST `/api/v1/pilot/connections/:connection/sign-in` | `internal/core/pilot/handlers_connections.go` `StartConnection` | pilot.StartConnectionInput | 200 pilot.StartConnectionAnswer |
+| POST `/api/v1/pilot/connections/:connection/sign-out` | `internal/core/pilot/handlers_connections.go` `LeaveConnection` |  | 204 |
+| GET `/api/v1/pilot/settings/connections` | `internal/core/pilot/handlers_connections.go` `Connections` |  | 200 pilot.ConnectionsAnswer |
+| POST `/api/v1/pilot/settings/connections` | `internal/core/pilot/handlers_connections.go` `AddConnection` | pilot.ConnectionInput | 201 pilot.AddConnectionAnswer |
+| POST `/api/v1/pilot/settings/connections/:connection` | `internal/core/pilot/handlers_connections.go` `ChangeConnection` | pilot.ConnectionInput | 204 |
+| POST `/api/v1/pilot/settings/connections/:connection/load` | `internal/core/pilot/handlers_connections.go` `LoadConnection` |  | 204 |
+| POST `/api/v1/pilot/settings/connections/:connection/tool` | `internal/core/pilot/handlers_connections.go` `AllowConnectionTool` | pilot.AllowConnectionToolInput | 204 |
+| POST `/api/v1/pilot/settings/connections/:connection/tool-roles` | `internal/core/pilot/handlers_connections_tools.go` `KeepConnectionTool` | pilot.KeepConnectionToolInput | 204 |
+| GET `/api/v1/pilot/settings/connection-calls` | `internal/core/pilot/handlers_connections_tools.go` `ToolCalls` | pilot.ToolCallsQuery | 200 base.Page[core/pilot.ToolCall] |
+| POST `/api/v1/pilot/settings/connections/:connection/remove` | `internal/core/pilot/handlers_connections.go` `RemoveConnection` |  | 204 |
+| POST `/api/v1/projects/:key/pilot` | `internal/core/pilot/handlers_settings.go` `SetProjectSettings` | pilot.SetProjectSettingsInput | 204 |
 | GET `/api/v1/projects/:key/summary` | `internal/core/pilot/handlers_summaries.go` `ProjectSummary` |  | 200 pilot.ProjectSummaryAnswer |
 | POST `/api/v1/projects/:key/summary` | `internal/core/pilot/handlers_summaries.go` `RefreshProjectSummary` | pilot.SummarizeInput | 200 pilot.ProjectSummaryAnswer |
 | GET `/api/v1/projects/:key/items/:item/summary` | `internal/core/pilot/handlers_summaries.go` `ItemSummary` |  | 200 pilot.ItemSummaryAnswer |

@@ -130,7 +130,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
                 }
                 const before = entries.filter((entry) => entry.role === "user").length
                 await ask(
-                    "/api/v1/ai/chats/" + to,
+                    "/api/v1/pilot/sessions/" + to,
                     to,
                     body,
                     "text" in body ? before : before - 1,

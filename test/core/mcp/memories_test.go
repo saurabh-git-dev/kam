@@ -42,26 +42,26 @@ func TestMemories(t *testing.T) {
 		Count int
 		Items []struct{ ID, Text, Learned string }
 	}
-	people.Admin.Get(t, "/api/v1/ai/memories").Want(200).JSON(&page)
+	people.Admin.Get(t, "/api/v1/pilot/memories").Want(200).JSON(&page)
 	if !page.On || page.Count != 1 || page.Items[0].Learned != "A connected app" {
 		t.Fatalf("the page: %+v", page)
 	}
 	var theirs struct{ ID string }
-	people.Owner.Post(t, "/api/v1/ai/memories", object{"text": "Owner's own"}).Want(201).JSON(&theirs)
+	people.Owner.Post(t, "/api/v1/pilot/memories", object{"text": "Owner's own"}).Want(201).JSON(&theirs)
 	refused(t, agent, "remove_memory", object{"id": theirs.ID}, "Not found")
-	people.Admin.Post(t, "/api/v1/ai/memories/"+theirs.ID, object{"text": "Mine now"}).Want(404)
+	people.Admin.Post(t, "/api/v1/pilot/memories/"+theirs.ID, object{"text": "Mine now"}).Want(404)
 	if got := mustUse(t, reader, "list_memories", object{}); strings.Contains(got, "Owner's own") {
 		t.Fatalf("another person's memory: %s", got)
 	}
 
 	// The person's own switch stops the tools; what is remembered stays.
-	people.Admin.Post(t, "/api/v1/ai/memories/switch", object{"on": false}).Want(204)
+	people.Admin.Post(t, "/api/v1/pilot/memories/switch", object{"on": false}).Want(204)
 	refused(t, agent, "save_memory", object{"text": "More"}, "turned off")
-	people.Admin.Post(t, "/api/v1/ai/memories/switch", object{"on": true}).Want(204)
+	people.Admin.Post(t, "/api/v1/pilot/memories/switch", object{"on": true}).Want(204)
 	if got := mustUse(t, agent, "remove_memory", object{"id": id}); !strings.Contains(got, "Forgotten") {
 		t.Fatalf("removing: %s", got)
 	}
-	people.Admin.Get(t, "/api/v1/ai/memories").Want(200).JSON(&page)
+	people.Admin.Get(t, "/api/v1/pilot/memories").Want(200).JSON(&page)
 	if page.Count != 0 {
 		t.Fatalf("still remembered: %+v", page)
 	}

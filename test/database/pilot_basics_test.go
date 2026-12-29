@@ -42,12 +42,12 @@ func testBasics(t *testing.T, s suggestionTest, script func(...string), sent fun
 
 	// The web chat.
 	var chat struct{ ID string }
-	if err := json.Unmarshal([]byte(s.call("member", "POST", "/ai/chats", `{}`, 201)), &chat); err != nil {
+	if err := json.Unmarshal([]byte(s.call("member", "POST", "/pilot/sessions", `{}`, 201)), &chat); err != nil {
 		t.Fatal(err)
 	}
 	from = len(sent())
 	script(scripted("tool_use", look), done)
-	s.call("member", "POST", "/ai/chats/"+chat.ID+"/messages", `{"text":"what is TST-1?"}`, 200)
+	s.call("member", "POST", "/pilot/sessions/"+chat.ID+"/messages", `{"text":"what is TST-1?"}`, 200)
 	budgeted("the web chat", from, any)
 
 	// A comment, in its public part and its private one.

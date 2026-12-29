@@ -184,7 +184,7 @@ func (s Handlers) NewSession(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	base.Created(c, "/api/v1/ai/chats/"+id.String(), NewSessionAnswer{ID: id})
+	base.Created(c, "/api/v1/pilot/sessions/"+id.String(), NewSessionAnswer{ID: id})
 }
 
 func chatPage(chat queries.SessionRow) *SessionPage {

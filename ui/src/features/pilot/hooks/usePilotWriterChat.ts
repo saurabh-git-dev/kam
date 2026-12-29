@@ -51,7 +51,7 @@ export function usePilotWriterChat(editor: Editor, title: string, page?: string)
             const key = pilotKeys.chat(workspace, id)
             try {
                 await ask(
-                    "/api/v1/ai/chats/" + id,
+                    "/api/v1/pilot/sessions/" + id,
                     id,
                     { text, writing, sources },
                     0,

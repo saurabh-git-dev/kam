@@ -75,10 +75,10 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	newChat := func(as, body string) string {
 		t.Helper()
 		var made struct{ ID string }
-		if err := json.Unmarshal([]byte(s.call(as, "POST", "/ai/chats", body, 201)), &made); err != nil {
+		if err := json.Unmarshal([]byte(s.call(as, "POST", "/pilot/sessions", body, 201)), &made); err != nil {
 			t.Fatal(err)
 		}
-		return "/ai/chats/" + made.ID
+		return "/pilot/sessions/" + made.ID
 	}
 	type request struct {
 		Messages []json.RawMessage
@@ -103,20 +103,20 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	read := block{"tool", "read_code", `{"repository":"example/shop","file":"pay/total.go"}`}
 
 	// Reading code is off until someone who manages the project allows it. Linked pull requests are another yes.
-	s.call("owner", "POST", "/projects/TST/ai", `{"readCode":true}`, 204)
+	s.call("owner", "POST", "/projects/TST/pilot", `{"readCode":true}`, 204)
 	// A private chat lists the other repositories that the person can open, but not those of projects that keep Pilot out.
 	got := look("owner", newChat("owner", `{}`), list, read)
 	s.check(got, true, "No project that this chat may use lets Pilot read code", "example/tools", "Pilot can't read example/shop")
 	s.check(got, false, "func Total", "example/ops")
-	s.check(s.call("owner", "GET", "/ai/repositories?project=TST", "", 200), true, `"key":"TST","allowed":false`, `"repositories":[]`)
-	s.call("member", "POST", "/projects/TST/ai", `{"readSource":true}`, 404)
-	s.call("owner", "POST", "/projects/TST/ai", `{"readSource":true}`, 204)
+	s.check(s.call("owner", "GET", "/pilot/repositories?project=TST", "", 200), true, `"key":"TST","allowed":false`, `"repositories":[]`)
+	s.call("member", "POST", "/projects/TST/pilot", `{"readSource":true}`, 404)
+	s.call("owner", "POST", "/projects/TST/pilot", `{"readSource":true}`, 204)
 
-	found := s.call("owner", "GET", "/ai/repositories?project=TST", "", 200)
+	found := s.call("owner", "GET", "/pilot/repositories?project=TST", "", 200)
 	s.check(found, true, `"key":"TST","allowed":true`, `"missing":false`, "example/shop", "example/back")
-	s.check(s.call("member", "GET", "/ai/repositories?project=TST", "", 200), true, `"missing":true`, `"repositories":[]`)
-	s.check(s.call("member", "GET", "/ai/repositories?project=SEC", "", 200), true, `"projects":[]`, `"missing":false`)
-	s.check(s.call("member", "GET", "/ai/repositories", "", 200), false, "SEC")
+	s.check(s.call("member", "GET", "/pilot/repositories?project=TST", "", 200), true, `"missing":true`, `"repositories":[]`)
+	s.check(s.call("member", "GET", "/pilot/repositories?project=SEC", "", 200), true, `"projects":[]`, `"missing":false`)
+	s.check(s.call("member", "GET", "/pilot/repositories", "", 200), false, "SEC")
 
 	got = look("owner", newChat("owner", `{}`), list, read, block{"tool", "search_code", `{"repository":"EXAMPLE/shop","query":"total("}`},
 		block{"tool", "search_code", `{"repository":"example/shop","query":"hunter2"}`}, block{"tool", "read_code", `{"repository":"example/shop","file":".env"}`},
@@ -144,8 +144,8 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.check(got, true, "example/tools", "https://github.com/example/tools/blob/"+commit+"/pay/total.go", "func Total(items", "Pilot can't read example/ops", "Pilot can't read example/nothing")
 	s.check(s.call("owner", "GET", wide, "", 200), true, `"repository":"example/tools"`, `"repository":"example/shop"`)
 
-	s.call("owner", "POST", "/ai/chats", `{"start":"cause"}`, 422)
-	s.call("owner", "POST", "/ai/chats", `{"start":"other","item":"TST-1"}`, 422)
+	s.call("owner", "POST", "/pilot/sessions", `{"start":"cause"}`, 422)
+	s.call("owner", "POST", "/pilot/sessions", `{"start":"other","item":"TST-1"}`, 422)
 	chat := newChat("owner", `{"start":"cause","item":"TST-1"}`)
 	script(scripted("tool_use", read), scripted("end_turn", block{"text", "It starts at 1.", ""}))
 	s.call("owner", "POST", chat+"/messages", `{"text":"Find the cause of TST-1","repositories":["example/shop"]}`, 200)
@@ -181,9 +181,9 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	<-waiting
 	stream(nil)
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"working":true`)
-	s.check(s.call("owner", "GET", "/ai/chats", "", 200), true, `"working":true`)
-	s.check(s.call("owner", "GET", "/ai/chat-news", "", 200), true, `"working":true`)
-	s.check(s.call("member", "GET", "/ai/chat-news", "", 200), true, `"working":false`)
+	s.check(s.call("owner", "GET", "/pilot/sessions", "", 200), true, `"working":true`)
+	s.check(s.call("owner", "GET", "/pilot/session-news", "", 200), true, `"working":true`)
+	s.check(s.call("member", "GET", "/pilot/session-news", "", 200), true, `"working":false`)
 	s.call("owner", "POST", chat+"/messages", `{"text":"And?"}`, 409)
 	second := newChat("owner", `{"start":"cause","item":"TST-1"}`)
 	s.call("owner", "POST", second+"/messages", `{"text":"Find"}`, 409)
@@ -200,8 +200,8 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	case <-time.After(20 * time.Second):
 		t.Fatal("research went on after Stop")
 	}
-	s.check(s.call("owner", "GET", "/ai/chats", "", 200), false, `"working":true`)
-	s.check(s.call("owner", "GET", "/ai/chat-news", "", 200), true, `"working":false`)
+	s.check(s.call("owner", "GET", "/pilot/sessions", "", 200), false, `"working":true`)
+	s.check(s.call("owner", "GET", "/pilot/session-news", "", 200), true, `"working":false`)
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"working":false`, `"ending":"stopped"`)
 	if n := s.number("SELECT count(*) FROM pilot_requests WHERE status='running'"); n != 0 {
 		t.Fatal("a stopped answer still counts as running")

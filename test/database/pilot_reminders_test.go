@@ -95,7 +95,7 @@ func TestPilotReminders(t *testing.T) {
 	}
 	allowance := func(day float64) {
 		t.Helper()
-		call("rem-owner", "POST", "/integrations/ai", fmt.Sprintf(`{"enabled":true,"personDailyAllowance":%g,"teamMonthlyAllowance":500}`, day), 204)
+		call("rem-owner", "POST", "/pilot/settings", fmt.Sprintf(`{"enabled":true,"personDailyAllowance":%g,"teamMonthlyAllowance":500}`, day), 204)
 	}
 	// The tests share this database: another may have added the account already.
 	var accounts int
@@ -116,14 +116,14 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	call("rem-member", "POST", "/reminders", `{"kind":"pilot","title":"Morning","body":"What moved?","projects":["HID"],`+daily+`}`, 422)
 	// In a chat, Pilot makes the person's own reminders at once.
 	var chatID struct{ ID string }
-	if err := json.Unmarshal([]byte(call("rem-member", "POST", "/ai/chats", `{}`, 201)), &chatID); err != nil {
+	if err := json.Unmarshal([]byte(call("rem-member", "POST", "/pilot/sessions", `{}`, 201)), &chatID); err != nil {
 		t.Fatal(err)
 	}
 	replies = []string{
 		scripted("tool_use", block{"tool", "create_reminder", `{"kind":"pilot","title":"Morning","body":"What moved in REM?","projects":["rem"],"schedule":{"kind":"day","at":"08:00"}}`}),
 		scripted("end_turn", block{"text", "Done: every day at 08:00.", ""}),
 	}
-	call("rem-member", "POST", "/ai/chats/"+chatID.ID+"/messages", `{"text":"Remind me each morning what moved in REM"}`, 200)
+	call("rem-member", "POST", "/pilot/sessions/"+chatID.ID+"/messages", `{"text":"Remind me each morning what moved in REM"}`, 200)
 	if !strings.Contains(prompts[len(prompts)-1], "Created the reminder") || !strings.Contains(prompts[len(prompts)-1], "Every day at 08:00") {
 		t.Fatalf("no reminder was made: %s", prompts[len(prompts)-1])
 	}

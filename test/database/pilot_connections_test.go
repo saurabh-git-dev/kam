@@ -99,7 +99,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	about.Store("Finds pages in the docs")
 	want.Store("")
 	service := testService(t, func() string { return want.Load().(string) }, &about, &calls)
-	const admin = "/integrations/ai/connections"
+	const admin = "/pilot/settings/connections"
 	add := func(body string) string {
 		t.Helper()
 		var made struct{ ID string }
@@ -111,10 +111,10 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	chat := func(who string) string {
 		t.Helper()
 		var made struct{ ID string }
-		if err := json.Unmarshal([]byte(s.call(who, "POST", "/ai/chats", `{}`, 201)), &made); err != nil {
+		if err := json.Unmarshal([]byte(s.call(who, "POST", "/pilot/sessions", `{}`, 201)), &made); err != nil {
 			t.Fatal(err)
 		}
-		return "/ai/chats/" + made.ID
+		return "/pilot/sessions/" + made.ID
 	}
 	ask := func(who, tool string) (first, second, shown string) {
 		t.Helper()
@@ -240,13 +240,13 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	// Pilot's findings out of other projects' comments. Allowed for all of them, it is.
 	change(docs, `{"name":"Docs","enabled":true,"allProjects":false,"projects":["TST"],"forEveryone":true}`)
 	s.check(comment(), false, offered)
-	s.call("owner", "POST", "/projects/OPS/ai", `{"inComments":false}`, 204)
-	s.call("owner", "POST", "/projects/SEC/ai", `{"inComments":false}`, 204)
+	s.call("owner", "POST", "/projects/OPS/pilot", `{"inComments":false}`, 204)
+	s.call("owner", "POST", "/projects/SEC/pilot", `{"inComments":false}`, 204)
 	s.check(comment(), false, offered)
 	change(docs, `{"name":"Docs","enabled":true,"allProjects":false,"projects":["TST","OPS","SEC"],"forEveryone":true}`)
 	s.check(comment(), true, offered)
-	s.call("owner", "POST", "/projects/OPS/ai", `{"inComments":true}`, 204)
-	s.call("owner", "POST", "/projects/SEC/ai", `{"inComments":true}`, 204)
+	s.call("owner", "POST", "/projects/OPS/pilot", `{"inComments":true}`, 204)
+	s.call("owner", "POST", "/projects/SEC/pilot", `{"inComments":true}`, 204)
 	// A chat that has read OPS keeps it in mind after its scope is narrowed to TST.
 	change(docs, `{"name":"Docs","enabled":true,"allProjects":false,"projects":["TST"],"forEveryone":true}`)
 	read := chat("owner")
@@ -268,27 +268,28 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	mine := add(`{"name":"Docs","url":"` + service.URL + `/mcp","signIn":"personal"}`)
 	id := strings.TrimPrefix(mine, admin+"/")
 	s.check(s.call("owner", "POST", mine+"/load", "{}", 409), true, "Sign in to this service first")
-	s.call("member", "POST", "/ai/connections/"+id+"/sign-in", "{}", 403)
-	s.check(s.call("member", "GET", "/ai/connections", "", 200), false, id)
+	s.call("member", "POST", "/pilot/connections/"+id+"/sign-in", "{}", 403)
+	s.check(s.call("member", "GET", "/pilot/connections", "", 200), false, id)
 	s.call("owner", "POST", mine, `{"name":"Docs","enabled":true,"allProjects":true,"roles":["admin","member"],"people":[]}`, 204)
 	signIn := func(who string) url.Values {
 		t.Helper()
 		var got struct{ Address string }
-		if err := json.Unmarshal([]byte(s.call(who, "POST", "/ai/connections/"+id+"/sign-in", "{}", 200)), &got); err != nil {
+		if err := json.Unmarshal([]byte(s.call(who, "POST", "/pilot/connections/"+id+"/sign-in", "{}", 200)), &got); err != nil {
 			t.Fatal(err)
 		}
 		u, _ := url.Parse(got.Address)
 		return u.Query()
 	}
 	asked := signIn("owner")
-	if asked.Get("client_id") != "kam-there" || asked.Get("scope") != "docs.read" || asked.Get("resource") != service.URL+"/mcp" || asked.Get("code_challenge_method") != "S256" {
+	if asked.Get("client_id") != "kam-there" || asked.Get("scope") != "docs.read" || asked.Get("resource") != service.URL+"/mcp" || asked.Get("code_challenge_method") != "S256" ||
+		!strings.HasSuffix(asked.Get("redirect_uri"), "/api/v1/pilot/connections/callback") {
 		t.Fatal(asked)
 	}
-	back := "/ai/connections/callback?code=good-code&state=" + asked.Get("state")
+	back := "/pilot/connections/callback?code=good-code&state=" + asked.Get("state")
 	s.call("member", "GET", back, "", 303)
-	s.check(s.call("member", "GET", "/ai/connections", "", 200), true, `"signedIn":false`)
+	s.check(s.call("member", "GET", "/pilot/connections", "", 200), true, `"signedIn":false`)
 	s.call("owner", "GET", back, "", 303)
-	s.check(s.call("owner", "GET", "/ai/connections", "", 200), true, `"signedIn":true`)
+	s.check(s.call("owner", "GET", "/pilot/connections", "", 200), true, `"signedIn":true`)
 	s.call("owner", "POST", mine+"/load", "{}", 204)
 	s.call("owner", "POST", mine+"/tool", `{"name":"search-docs","on":true}`, 204)
 	for range 2 {
@@ -300,7 +301,7 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	s.check(first, true, "has not signed in to these services", "Docs")
 	change(mine, `{"name":"Docs","enabled":true,"allProjects":true,"forEveryone":true}`)
 	s.check(comment(), false, offered)
-	s.call("owner", "POST", "/ai/connections/"+id+"/sign-out", "{}", 204)
+	s.call("owner", "POST", "/pilot/connections/"+id+"/sign-out", "{}", 204)
 	first, _, _ = ask("owner", search)
 	s.check(first, false, offered)
 	change(mine+"/remove", `{}`)
@@ -331,8 +332,8 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 
 	each := add(start + `"signIn":"own_key","way":"headers","names":["X_API_KEY","X-App-Key"]}`)
 	id = strings.TrimPrefix(each, admin+"/")
-	s.call("owner", "POST", "/ai/connections/"+id+"/sign-in", `{"values":["only one"]}`, 422)
-	s.call("owner", "POST", "/ai/connections/"+id+"/sign-in", `{"values":["mine","too"]}`, 200)
+	s.call("owner", "POST", "/pilot/connections/"+id+"/sign-in", `{"values":["only one"]}`, 422)
+	s.call("owner", "POST", "/pilot/connections/"+id+"/sign-in", `{"values":["mine","too"]}`, 200)
 	works(each, "two mine too ")
 	change(each, `{"name":"Docs","enabled":true,"allProjects":true,"forEveryone":true,"roles":["member"],"people":[]}`)
 	s.check(comment(), false, offered)
@@ -348,6 +349,8 @@ func testPilotConnections(t *testing.T, s suggestionTest, script func(...string)
 	if asked.Get("client_id") != "typed" || asked.Get("scope") != "docs" || asked.Has("resource") {
 		t.Fatal(asked)
 	}
+	// A service sends people back where kam was registered with it, which for an app saved before Pilot's addresses
+	// moved is the old one.
 	s.call("owner", "GET", "/ai/connections/callback?code=good-code&state="+asked.Get("state"), "", 303)
 	works(typed, "Bearer as-typed")
 	change(typed+"/remove", `{}`)

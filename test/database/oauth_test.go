@@ -329,7 +329,7 @@ func TestOAuth(t *testing.T) {
 		api(200, "GET", projects, got.Access)
 		api(200, "GET", "/api/me", got.Access)
 		// The token is not the person: settings, approvals, other accounts and paid work are out of reach.
-		for _, path := range []string{"/api/two-step", "/api/connected-apps", "/api/oauth/request?" + query(), "/api/v1/integrations/slack", "/api/v1/notifications", "/api/v1/ai/chats"} {
+		for _, path := range []string{"/api/two-step", "/api/connected-apps", "/api/oauth/request?" + query(), "/api/v1/integrations/slack", "/api/v1/notifications", "/api/v1/pilot/sessions"} {
 			api(403, "GET", path, got.Access)
 		}
 		for _, path := range []string{"/api/v1/members", projects + "/X/ai", projects + "/X/summary", projects + "/X/items/1/summary", projects + "/X/members"} {

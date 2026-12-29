@@ -16,10 +16,10 @@ import (
 )
 
 const (
-	ai       = "/api/v1/integrations/ai"
-	accounts = ai + "/accounts"
-	registry = ai + "/registry"
-	chats    = "/api/v1/ai/chats"
+	ai       = "/api/v1/pilot/settings"
+	accounts = "/api/v1/integrations/ai/accounts"
+	registry = "/api/v1/integrations/ai/registry"
+	chats    = "/api/v1/pilot/sessions"
 	project  = "/api/v1/projects/" + harness.Project
 )
 
@@ -251,12 +251,12 @@ func TestOnlyWhenAsked(t *testing.T) {
 	people := env.Seed(t)
 	saveProvider(t, env, true)
 	people.Admin.Post(t, ai, map[string]any{"enabled": true, "personDailyAllowance": 100, "teamMonthlyAllowance": 1000}).Want(204)
-	people.Admin.Post(t, project+"/ai", map[string]any{"mode": "read"}).Want(204)
+	people.Admin.Post(t, project+"/pilot", map[string]any{"mode": "read"}).Want(204)
 
 	var status struct {
 		Enabled bool `json:"enabled"`
 	}
-	people.Member.Get(t, "/api/v1/ai").Want(200).JSON(&status)
+	people.Member.Get(t, "/api/v1/pilot").Want(200).JSON(&status)
 	if !status.Enabled {
 		t.Fatal("AI is not on for the member, so this proves nothing")
 	}
@@ -282,7 +282,7 @@ func TestOnlyWhenAsked(t *testing.T) {
 	t.Run("opening the board, an item, its summary, a chat and the AI status asks no model", func(t *testing.T) {
 		_, mark := outside.Since(0)
 		for _, path := range []string{project + "/board", project + "/items/" + item.ID, project + "/items/" + item.ID + "/summary",
-			project + "/summary", "/api/v1/ai/chat-filters", "/api/v1/ai/chat-news", "/api/v1/ai", chats, chats + "/" + chat.ID, "/api/v1/projects", project + "/changes"} {
+			project + "/summary", "/api/v1/pilot/session-filters", "/api/v1/pilot/session-news", "/api/v1/pilot", chats, chats + "/" + chat.ID, "/api/v1/projects", project + "/changes"} {
 			people.Member.Get(t, path).Want(200)
 		}
 		people.Admin.Get(t, ai).Want(200)

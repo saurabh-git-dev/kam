@@ -75,29 +75,29 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 		t.Fatal("the parent does not keep the result")
 	}
 	// Pilot Chat lists web chats only; Pilot Sessions lists the place's session with its sub session and their places.
-	s.check(s.call("member", "GET", "/ai/chats", "", 200), false, parent.String())
-	sessions := s.call("member", "GET", "/ai/chats?sessions=true", "", 200)
+	s.check(s.call("member", "GET", "/pilot/sessions", "", 200), false, parent.String())
+	sessions := s.call("member", "GET", "/pilot/sessions?sessions=true", "", 200)
 	s.check(sessions, true, parent.String(), `"place":"Sub place"`, `"place":"Sub sessions"`, `"parentId":"`+parent.String()+`"`)
-	s.check(s.call("member", "GET", "/ai/chat-filters", "", 200), true, `"sessions":true`, `{"kind":"subplace","label":"Sub place"}`)
+	s.check(s.call("member", "GET", "/pilot/session-filters", "", 200), true, `"sessions":true`, `{"kind":"subplace","label":"Sub place"}`)
 	// The page shows the sub session as itself: the step that started it names it, its result is tied to it, and
 	// its own page says what it was told, how it stands and which session opened it. Nobody else reads any of it.
 	sub := one(t, s, "SELECT id::text FROM pilot_sessions WHERE parent_id=$1", parent)
-	s.check(s.call("member", "GET", "/ai/chats/"+parent.String(), "", 200), true, `"text":"Started a sub session","sub":"`+sub+`"`, `"parts":[{"text":"Done."}]`, `"sub":"`+sub+`"}`, `"state":"done"`, `"elsewhere":true`)
-	s.check(s.call("member", "GET", "/ai/chats/"+parent.String()+"/subs", "", 200), true, `"id":"`+sub+`","title":"Go through every open item of TST","kind":"sub","state":"done","failure":""`, `"resultStart":"Done."`)
-	s.check(s.call("member", "GET", "/ai/chats/"+sub, "", 200), true, `"parent":{"id":"`+parent.String()+`"`, `"task":"Go through every open item of TST"`, `"kind":"sub","state":"done"`, `"elsewhere":false`)
-	s.check(s.call("member", "GET", "/ai/chats?sessions=true&place=subplace", "", 200), true, sub, `"state":"done"`, `"kind":"sub"`)
-	s.check(s.call("member", "GET", "/ai/chats?sessions=true&place=slack", "", 200), false, sub)
-	s.check(s.call("member", "GET", "/ai/chats?sessions=true&attention=true", "", 200), false, sub)
-	s.call("owner", "GET", "/ai/chats/"+parent.String()+"/subs", "", 404)
-	s.call("owner", "POST", "/ai/chats/"+sub+"/again", "", 404)
+	s.check(s.call("member", "GET", "/pilot/sessions/"+parent.String(), "", 200), true, `"text":"Started a sub session","sub":"`+sub+`"`, `"parts":[{"text":"Done."}]`, `"sub":"`+sub+`"}`, `"state":"done"`, `"elsewhere":true`)
+	s.check(s.call("member", "GET", "/pilot/sessions/"+parent.String()+"/subs", "", 200), true, `"id":"`+sub+`","title":"Go through every open item of TST","kind":"sub","state":"done","failure":""`, `"resultStart":"Done."`)
+	s.check(s.call("member", "GET", "/pilot/sessions/"+sub, "", 200), true, `"parent":{"id":"`+parent.String()+`"`, `"task":"Go through every open item of TST"`, `"kind":"sub","state":"done"`, `"elsewhere":false`)
+	s.check(s.call("member", "GET", "/pilot/sessions?sessions=true&place=subplace", "", 200), true, sub, `"state":"done"`, `"kind":"sub"`)
+	s.check(s.call("member", "GET", "/pilot/sessions?sessions=true&place=slack", "", 200), false, sub)
+	s.check(s.call("member", "GET", "/pilot/sessions?sessions=true&attention=true", "", 200), false, sub)
+	s.call("owner", "GET", "/pilot/sessions/"+parent.String()+"/subs", "", 404)
+	s.call("owner", "POST", "/pilot/sessions/"+sub+"/again", "", 404)
 	// Only what ended badly runs again.
-	s.call("member", "POST", "/ai/chats/"+sub+"/again", "", 409)
-	s.call("member", "POST", "/ai/chats/"+parent.String()+"/again", "", 409)
+	s.call("member", "POST", "/pilot/sessions/"+sub+"/again", "", 409)
+	s.call("member", "POST", "/pilot/sessions/"+parent.String()+"/again", "", 409)
 	// Admins see how sessions went, in counts only.
-	numbers := s.call("owner", "GET", "/integrations/ai/numbers?days=7", "", 200)
+	numbers := s.call("owner", "GET", "/pilot/settings/numbers?days=7", "", 200)
 	s.check(numbers, true, `{"topic":"session","name":"sub sessions","count":1}`, `{"topic":"place","name":"Sub place","count":1}`, `"topic":"lookup","name":"main"`)
 	s.check(numbers, false, "Go through every open item")
-	s.call("member", "GET", "/integrations/ai/numbers?days=7", "", 403)
+	s.call("member", "GET", "/pilot/settings/numbers?days=7", "", 403)
 
 	testPersonSubs(t, s, script, sent, askAt, posted, parent)
 
@@ -161,12 +161,12 @@ func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), se
 		t.Fatalf("%d messages say that the answer ended empty", n)
 	}
 	// Its page and the list say so, and it is among what needs attention.
-	s.check(s.call("member", "GET", "/ai/chats/"+post.Session.String(), "", 200), true, `"state":"empty"`)
-	s.check(s.call("member", "GET", "/ai/chats?sessions=true&attention=true", "", 200), true, post.Session.String(), `"state":"empty"`)
+	s.check(s.call("member", "GET", "/pilot/sessions/"+post.Session.String(), "", 200), true, `"state":"empty"`)
+	s.check(s.call("member", "GET", "/pilot/sessions?sessions=true&attention=true", "", 200), true, post.Session.String(), `"state":"empty"`)
 	if n := s.number("SELECT count(*) FROM pilot_requests WHERE session_id=$1 AND status='failed'", post.Session); n != 1 {
 		t.Fatalf("%d failed requests", n)
 	}
-	numbers := s.call("owner", "GET", "/integrations/ai/numbers?days=7", "", 200)
+	numbers := s.call("owner", "GET", "/pilot/settings/numbers?days=7", "", 200)
 	s.check(numbers, true, `{"topic":"answer","name":"empty","count":1}`)
 
 	// A session keeps notes; an answer that ends empty has them as its result, and the model reads them back.
@@ -185,7 +185,7 @@ func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), se
 	if all := sent(); !strings.Contains(all[len(all)-1], "- TST-1 is late, from get_item") || strings.Contains(all[len(all)-2], `"role":"note"`) {
 		t.Fatal("the notes were not read back, or went to the model as a message")
 	}
-	s.check(s.call("member", "GET", "/ai/chats/"+post.Session.String(), "", 200), false, `"role":"note"`)
+	s.check(s.call("member", "GET", "/pilot/sessions/"+post.Session.String(), "", 200), false, `"role":"note"`)
 }
 
 // testPersonSubs uses a sub session from another conversation of the person at a place near: the nearby context
@@ -294,9 +294,9 @@ func testCollect(t *testing.T, s suggestionTest, script func(...string), sent fu
 	// The page shows each collector as itself: the step names their sub sessions, and the list says how each stands.
 	parent := one(t, s, "SELECT c.parent_id::text FROM pilot_sessions c WHERE c.title LIKE 'Collect: Which items of TST wait%' ORDER BY c.created_at DESC LIMIT 1")
 	collector := one(t, s, "SELECT c.id::text FROM pilot_sessions c WHERE c.title LIKE 'Collect: Which items of TST wait%' ORDER BY c.created_at DESC LIMIT 1")
-	s.check(s.call("member", "GET", "/ai/chats/"+parent, "", 200), true, `"text":"Sent collectors"`, `"subs":["`, collector)
-	s.check(s.call("member", "GET", "/ai/chats/"+parent+"/subs", "", 200), true, `"id":"`+collector+`","title":"Collect: Which items of TST wait for a review?","kind":"collector","state":"done"`, `"role":"collector"`, `"resultStart":"Found."`)
-	s.call("member", "POST", "/ai/chats/"+collector+"/again", "", 409)
+	s.check(s.call("member", "GET", "/pilot/sessions/"+parent, "", 200), true, `"text":"Sent collectors"`, `"subs":["`, collector)
+	s.check(s.call("member", "GET", "/pilot/sessions/"+parent+"/subs", "", 200), true, `"id":"`+collector+`","title":"Collect: Which items of TST wait for a review?","kind":"collector","state":"done"`, `"role":"collector"`, `"resultStart":"Found."`)
+	s.call("member", "POST", "/pilot/sessions/"+collector+"/again", "", 409)
 }
 
 // testAdvisor asks the advisor list once, without tools, and the answer goes on with its advice. The team limits how
@@ -324,7 +324,7 @@ func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent fu
 	if n := s.number("SELECT count(*) FROM pilot_requests WHERE question_kind='planning' AND model_list='main'"); n != 1 {
 		t.Fatalf("%d questions kept as planning", n)
 	}
-	s.check(s.call("owner", "GET", "/integrations/ai/numbers?days=7", "", 200), true, `"kind":"question","name":"planning","requests":1`, `"kind":"role","name":"advisor","requests":1`)
+	s.check(s.call("owner", "GET", "/pilot/settings/numbers?days=7", "", 200), true, `"kind":"question","name":"planning","requests":1`, `"kind":"role","name":"advisor","requests":1`)
 	// Once the helpers of a question used the tokens it may take, none is asked any more.
 	s.exec("UPDATE pilot_settings SET helper_tokens=0")
 	script(scripted("tool_use", advise), scripted("end_turn", block{"text", "Myself.", ""}))
