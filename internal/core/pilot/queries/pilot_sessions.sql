@@ -277,22 +277,29 @@ UPDATE pilot_sessions c SET scope=p.scope,read_only=true,model_id=sqlc.narg(mode
  title=sqlc.arg(title)::text,web=p.web
 FROM pilot_sessions p WHERE c.id=sqlc.arg(id)::uuid AND p.id=c.parent_id;
 
+-- name: LockSubResults :exec
+-- Locks the parent of sub sessions, so that two that end together post their results once. It is its own statement,
+-- so that SubResultsToPost, which follows it, sees what the one before posted.
+SELECT 1 FROM pilot_sessions WHERE id=sqlc.arg(parent)::uuid FOR UPDATE;
+
 -- name: SubResultsToPost :many
 -- The sub sessions a session started for one message, oldest first, whose results were not posted yet: whether each
--- still works, and the result it handed its parent. The parent's row is locked, so that two that end together are
--- posted once. The one that ends now counts as ended. One whose answer stopped without handing over a result, as on a
--- restart, is not waited for.
-WITH parent AS (SELECT p.id FROM pilot_sessions p WHERE p.id=sqlc.arg(parent)::uuid FOR UPDATE)
-SELECT c.id,c.title,coalesce(r.id,0)::bigint AS request,(res.text IS NOT NULL)::boolean AS ended,coalesce(res.text,'')::text AS result,
- (c.id<>sqlc.arg(ended)::uuid AND (coalesce(c.working_until>now(),false)
-  OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=c.id AND w.state='waiting')
-  OR res.text IS NULL AND coalesce(r.status='running',false)))::boolean AS working
+-- still works, and the result it handed its parent. LockSubResults comes first. The one that ends now counts as ended, and so does one that handed its result while its answer still
+-- closes. One that waits to start counts as working. One whose answer stopped without handing over a result, as on a
+-- restart, is not waited for. The parent works while its answer that may open more of them still runs.
+WITH parent AS (SELECT p.id,coalesce(p.working_until>now(),false)
+  AND EXISTS(SELECT 1 FROM pilot_requests q WHERE q.session_id=p.id AND q.kind='answer' AND q.status='running') AS working
+ FROM pilot_sessions p WHERE p.id=sqlc.arg(parent)::uuid)
+SELECT c.id,c.title,c.place,parent.working::boolean AS parent_working,coalesce(r.id,0)::bigint AS request,
+ (res.text IS NOT NULL)::boolean AS ended,coalesce(res.text,'')::text AS result,
+ (c.id<>sqlc.arg(ended)::uuid AND (EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=c.id AND w.state='waiting')
+  OR res.text IS NULL AND (coalesce(c.working_until>now(),false) OR coalesce(r.status='running',false))))::boolean AS working
 FROM parent JOIN pilot_sessions c ON c.parent_id=parent.id
 LEFT JOIN LATERAL (SELECT q.id,q.status,q.delivered FROM pilot_requests q WHERE q.session_id=c.id AND q.kind='answer' ORDER BY q.id DESC LIMIT 1) r ON true
 LEFT JOIN LATERAL (SELECT m.text FROM pilot_messages m WHERE m.session_id=parent.id AND m.role='reference' AND m.refers_session_id=c.id
   AND (r.id IS NULL OR m.created_at>=(SELECT q.created_at FROM pilot_requests q WHERE q.id=r.id)) ORDER BY m.id DESC LIMIT 1) res ON true
 WHERE c.surface='sub' AND c.place IS NOT DISTINCT FROM sqlc.narg(place)::jsonb AND r.delivered IS NULL
- AND (r.id IS NOT NULL OR c.id=sqlc.arg(ended)::uuid)
+ AND (r.id IS NOT NULL OR c.id=sqlc.arg(ended)::uuid OR res.text IS NULL)
  AND NOT EXISTS(SELECT 1 FROM pilot_requests k WHERE k.session_id=c.id AND k.model_list='collector')
 ORDER BY c.created_at,c.id;
 

@@ -331,6 +331,9 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		}
 	}
 	s.Post(late, session.Surface, request, post)
+	if surface, _ := pilotpoint.Lookup(session.Surface); !surface.Shows.Workings {
+		s.postEndResult(late, session, uuid.Nil, origin)
+	}
 }
 
 // endingOf is how an answer that failed with err ended, as its session's page says it.

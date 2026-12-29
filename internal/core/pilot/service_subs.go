@@ -170,32 +170,42 @@ func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessi
 	if err != nil {
 		log.Printf("The result of a sub session could not be kept: %v", err)
 	}
-	failed := answer.Failed
 	if surface, _ := pilotpoint.Lookup(parent.Surface); !surface.Shows.Workings {
-		var ready bool
-		if text, failed, ready = s.endResult(ctx, parent.ID, session); !ready {
-			return
-		}
+		s.postEndResult(ctx, parent, session.ID, session.Place)
+		return
 	} else if stopped {
 		return
 	}
 	s.Post(ctx, parent.Surface, 0, pilotpoint.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
-		Answer: pilotpoint.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: failed, After: true}})
+		Answer: pilotpoint.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: answer.Failed, After: true}})
+}
+
+// postEndResult posts the end result of the sub sessions asked for at a place, when it is ready. A sub session calls
+// it as it ends, and their parent as its answer ends, because that answer may still open more of them: ended is the
+// sub session that ends, or none.
+func (s Service) postEndResult(ctx context.Context, parent queries.AnsweringSessionRow, ended uuid.UUID, place []byte) {
+	if text, failed, asked, ready := s.endResult(ctx, parent.ID, ended, place); ready {
+		s.Post(ctx, parent.Surface, 0, pilotpoint.Post{Session: parent.ID, Person: parent.PersonID, Origin: place, Place: parent.Place,
+			Answer: pilotpoint.Answer{Session: parent.ID, Asked: asked, Text: text, Failed: failed, After: true}})
+	}
 }
 
 // endResult is the one message a place gets for the sub sessions of a question, once the last of them has ended: it
-// is not ready while another still works. Each result is posted once.
-func (s Service) endResult(ctx context.Context, parent uuid.UUID, ended queries.AnsweringSessionRow) (text string, failed, ready bool) {
+// is not ready while another still works, nor while their parent's answer runs. Each result is posted once.
+func (s Service) endResult(ctx context.Context, parent, ended uuid.UUID, place []byte) (text string, failed bool, asked string, ready bool) {
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		subs, err := q.SubResultsToPost(ctx, queries.SubResultsToPostParams{Parent: parent, Ended: ended.ID, Place: ended.Place})
+		if err := q.LockSubResults(ctx, parent); err != nil {
+			return err
+		}
+		subs, err := q.SubResultsToPost(ctx, queries.SubResultsToPostParams{Parent: parent, Ended: ended, Place: place})
 		if err != nil {
 			return err
 		}
 		var ends []engine.SubEnd
 		var requests []int64
 		for _, sub := range subs {
-			if sub.Working {
+			if sub.Working || sub.ParentWorking {
 				return nil
 			}
 			if !sub.Ended {
@@ -211,14 +221,14 @@ func (s Service) endResult(ctx context.Context, parent uuid.UUID, ended queries.
 		}
 		// Nothing is posted when the person stopped them all; they still count as done with.
 		text, failed = engine.EndResult(ends)
-		ready = text != ""
+		asked, ready = ends[0].Task, text != ""
 		return q.SubResultsPosted(ctx, requests)
 	})
 	if err != nil {
 		log.Printf("The results of sub sessions could not be put together: %v", err)
-		return "", false, false
+		return "", false, "", false
 	}
-	return text, failed, ready
+	return text, failed, asked, ready
 }
 
 // progress says where the person asked that a sub session still works, every so often until it ends, in a place that
