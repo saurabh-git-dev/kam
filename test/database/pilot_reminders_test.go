@@ -27,9 +27,9 @@ import (
 // that no model is called when the run can't be paid for or has nothing to read, and that it pauses after 3 runs in a
 // row that did not happen.
 func TestPilotReminders(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_CHAT_DATABASE_URL")
+	dsn := os.Getenv("KAM_TEST_PILOT_SESSIONS_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set KAM_TEST_CHAT_DATABASE_URL to an empty test database")
+		t.Skip("set KAM_TEST_PILOT_SESSIONS_DATABASE_URL to an empty test database")
 	}
 	ctx := t.Context()
 	db, err := pgxpool.New(ctx, dsn)

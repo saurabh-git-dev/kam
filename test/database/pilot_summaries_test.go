@@ -24,10 +24,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func TestAssistant(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_ASSISTANT_DATABASE_URL")
+func TestPilotSummaries(t *testing.T) {
+	dsn := os.Getenv("KAM_TEST_PILOT_SUMMARIES_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set KAM_TEST_ASSISTANT_DATABASE_URL to an empty test database")
+		t.Skip("set KAM_TEST_PILOT_SUMMARIES_DATABASE_URL to an empty test database")
 	}
 	ctx := t.Context()
 	db, err := pgxpool.New(ctx, dsn)

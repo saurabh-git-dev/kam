@@ -68,10 +68,10 @@ func scripted(stop string, blocks ...block) string {
 	return out.String()
 }
 
-func TestPilotChat(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_CHAT_DATABASE_URL")
+func TestPilotSessions(t *testing.T) {
+	dsn := os.Getenv("KAM_TEST_PILOT_SESSIONS_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set KAM_TEST_CHAT_DATABASE_URL to an empty test database")
+		t.Skip("set KAM_TEST_PILOT_SESSIONS_DATABASE_URL to an empty test database")
 	}
 	ctx := t.Context()
 	db, err := pgxpool.New(ctx, dsn)
@@ -705,7 +705,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	})
 	t.Run("the model of a chat, and its summary", func(t *testing.T) {
 		settings(100)
-		testChatModels(t, suggestionTest{db: db, server: s, exec: exec, number: number, call: call, check: check})
+		testSessionModels(t, suggestionTest{db: db, server: s, exec: exec, number: number, call: call, check: check})
 	})
 	t.Run("several providers", func(t *testing.T) {
 		settings(100)

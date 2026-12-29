@@ -116,7 +116,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   turns into the host's row (0022), and its people's logins in `code_host_people` for core to read. Its routes,
   webhooks, job, tables and secrets come through `provider.Plug`, which each kam builds with `codehost.Core` from `core/codehosts`; core
   reaches it only as a `codehost.Reach` and answers it as `codehost.Core`.
-- **Chat** (`chat.Families`): Slack is the chat integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
+- **External chat** (`externalchat.Families`): Slack is the external chat integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
   answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
@@ -125,8 +125,9 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
   - **The rules that read a message** are a library, `internal/contracts/commands` (no AI, and nothing of kam's data:
     `TestMisplaced`), which the provider calls itself with what it read with the person's rights.
-  - **`chat.Core`** is Pilot AI, which the bot asks only for what its rules cannot read, through `pilot.Service`
-    (`internal/contracts/pilot`), which `core/pilot` answers, and counting the bot's use. `core/chat` answers it.
+  - **`pilot.Core`** (`internal/contracts/pilot`) is Pilot, which the bot asks only for what its rules cannot read: the
+    person's `pilot.Asker`, `pilot.Service` and counting the bot's use. `core/pilot` answers it on the point
+    `pilot.Surfaces`.
   - **Host services** (`internal/contracts/host`) are everything else the provider asks of core, with the person whose
     rights apply, in its `Plug.Host`: `host.People`, who a person is in kam and what they may do (the
     provider knows from its store whose Slack account a member is); `host.Items`, the work items as the person may read
@@ -137,10 +138,10 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     takes the provider's `pgx.Tx` runs in the same transaction as the provider's own writes.
   - **Linked conversations** are core's (`core/itemexternalchat`): which conversation follows which item, with whose
     updates, and the changes that wait for it, queued by core's trigger on item activities. A core job hands them to
-    the provider's `chat.Family.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
+    the provider's `externalchat.Family.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
     turns updates off for a conversation that is gone, and drops waiting posts on an undo.
-  - **Hooks**: a `chat.Family` gives core `Post`, for the changes it delivers. The provider itself says whether it is
-    connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`chat.Reactor`)
+  - **Hooks**: an `externalchat.Family` gives core `Post`, for the changes it delivers. The provider itself says whether it is
+    connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`externalchat.Reactor`)
     and forgets a deleted person (`provider.Forgetter`), as every provider that keeps something of people does,
     GitHub's included: deleting an account, or a machine account, asks each of them in core's transaction. No
     integration has a trigger on core's tables (`TestProviderTriggersOnlyOwnTables`): what must follow a change of
@@ -163,7 +164,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   notifications calls AI (`TestLayout`).
 - **The cores of its points** are in `provider.Plug.Cores`: `App.Plug` (`internal/core/app`) hands a provider the core
   of each point it names and nothing else, as each point's own type, from what its service answers (`App.Cores`, set
-  by `services.New`). The provider takes each out with `provider.CoreOf[chat.Core](p)` or
+  by `services.New`). The provider takes each out with `provider.CoreOf[pilot.Core](p)` or
   `provider.CoreOf[codehost.Core](p)`, which stops at once if the Plug hands none of that type.
 - **The host services** are in `provider.Plug.Host`, the same typed `host.Services` for every provider, from
   `core/host` (`App.HostServices`, set by `services.New`). Which provider may ask which is the allow-list `hostGrants`

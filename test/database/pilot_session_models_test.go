@@ -11,9 +11,9 @@ import (
 	"kam/test/fakes"
 )
 
-// testChatModels: a chat asks the model its person picked, keeps it, shows how full the model's window is and what
+// testSessionModels: a chat asks the model its person picked, keeps it, shows how full the model's window is and what
 // each answer used, and can be summarised so that the model reads the summary in place of what came before.
-func testChatModels(t *testing.T, s suggestionTest) {
+func testSessionModels(t *testing.T, s suggestionTest) {
 	var prompts, replies []string
 	old := s.server.AIHTTP.Transport
 	defer func() { s.server.AIHTTP.Transport = old }()

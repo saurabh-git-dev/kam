@@ -16,14 +16,14 @@ Code that talks to the vendor and knows nothing of kam goes in
    there; core only lets a provider claim several. Today: `codehost` (implement `codehost.Family`, and `codehost.Host` and `codehost.Code` for
    what it opens) and `inference` (implement `inference.Model`). The existing providers of the point are the
    examples: `integrations/gitlab`, `integrations/openai`. Sign-in is the point `auth` (implement
-   `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services are
-   the point `chat` (implement `chat.Family`, as `integrations/slack` does). Importers are the point `importer`
+   `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services outside kam are
+   the point `externalchat` (implement `externalchat.Family`, as `integrations/slack` does). Importers are the point `importer`
    (implement `importer.Importer`, as `imports/jira` does): its `Open` checks the fields it needs and gives a source that
    only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
    that host's kind in `Accounts`. Notification channels are the point
-   `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). A chat provider answers all that its
+   `notification` (implement `notify.Channel`, see [A notification channel](#a-notification-channel)). An external chat provider answers all that its
    service sends, its bot's messages included, reads a message with the rules of `internal/contracts/commands`, asks
-   `chat.Core` for Pilot AI as a service, and the host services of its Plug for the work items, never an area of
+   `pilot.Core` for Pilot as a service, and the host services of its Plug for the work items, never an area of
    `internal/core`.
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
    tables), `About()` (its name and points, such as `Points: []string{codehost.Families.Name}`) and `Register(*provider.Plug)`,
@@ -54,9 +54,9 @@ A provider with addresses, webhooks or jobs of its own gets them through what ea
 GitHub's code host does in `internal/integrations/github` and Slack in `internal/integrations/slack`:
 
 - **Core:** `Plug.Cores` are what its points ask of core, one for each of its points that has one. Take each out
-  once, in the provider's `Bind`, with `provider.CoreOf[chat.Core](p)` or `provider.CoreOf[codehost.Core](p)`: it is
+  once, in the provider's `Bind`, with `provider.CoreOf[pilot.Core](p)` or `provider.CoreOf[codehost.Core](p)`: it is
   typed, and stops at once if the Plug hands none of that type. `core/app` builds the Plug (`App.Plug`); the point's
-  area in `internal/core` (`core/chat`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`.
+  area in `internal/core` (`core/pilot`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`.
 - **Host services:** `Plug.Host` holds the services of `internal/contracts/host` that core offers every provider,
   whatever its points: `People`, `Items` (read and choose), `Edits` (change and undo), `Files`, `Reminders`, `Brand`
   and `ItemExternalChat` (the conversations of a chat service linked to work items), answered by `core/host`
@@ -82,9 +82,9 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   core's together, the core method takes its `pgx.Tx`.
 - **Secrets:** `Plug.Secrets`, with `Plug.SealScope` in each scope, so what was sealed before still opens.
 
-## A chat provider
+## An external chat provider
 
-Implement `chat.Family` and register it on `chat.Families`, as `integrations/slack` does. It is all of its service
+Implement `externalchat.Family` and register it on `externalchat.Families`, as `integrations/slack` does. It is all of its service
 in kam:
 
 - **What it owns:** the connection and its settings, people's own accounts there, what the service sends (commands,
@@ -96,11 +96,11 @@ in kam:
 - **Everything else through core**, with the person of kam: through the host services, whether they are active and
   what they may do, the work items (find, create, change, comment, move), the conversations linked to them
   (`ItemExternalChat`: link, unlink, updates, share a comment), storing files, their reminders and the icon of this
-  kam; through `chat.Core`, Pilot AI when the rules cannot read a message. Never
+  kam; through `pilot.Core`, Pilot when the rules cannot read a message. Never
   an area of `internal/core` or the database.
-- **Hooks:** `Post` on its `chat.Family` delivers an item's changes into a linked conversation and says delivered,
+- **Hooks:** `Post` on its `externalchat.Family` delivers an item's changes into a linked conversation and says delivered,
   gone or failed; core decides what and when, retries, and turns updates off when it is gone. A reaction made in kam,
-  whether it is connected and forgetting a deleted person are the provider's own (`chat.Reactor`,
+  whether it is connected and forgetting a deleted person are the provider's own (`externalchat.Reactor`,
   `provider.Connector`, `provider.Forgetter`).
 - **Item routes** in `ItemRoutes`, such as Slack's linked threads of an item. The host services it reads them through
   check whether the person may read or edit the item.

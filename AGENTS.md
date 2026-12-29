@@ -6,6 +6,17 @@ database, with Slack as the place people talk and one query layer that every sur
 which reads messages by rules and asks Pilot as a service only for what its rules cannot read. When available, read the local [.progress/design.md](.progress/design.md) before changing anything. It is the source
 for the data model, the permissions model, the stack (D7) and the phase plan.
 
+## Words
+
+- **AI:** models, provider accounts, usage and cost (`core/ai`, `contracts/inference`, the `ai_*` tables).
+- **Pilot:** kam's assistant, with its sessions, messages, requests, actions, memories, connections and rules
+  (`core/pilot`, `contracts/pilot`, the `pilot_*` tables, `/api/v1/pilot`).
+- **Session:** one conversation with Pilot. Say "chat" only for the web app's chat with Pilot and for a chat service
+  outside kam.
+- **Bot:** kam's rules bot in a chat service. It is not Pilot.
+- **External chat:** a chat service outside kam and its conversations (`contracts/externalchat`,
+  `core/itemexternalchat`).
+
 ## Where code belongs
 
 Read the skill before you start: [add-feature](.claude/skills/add-feature/SKILL.md) for the backend,
