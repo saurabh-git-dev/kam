@@ -34,7 +34,7 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
                 note: { headline: "Checkout is late", attention: [], progress: [] },
                 createdAt: now,
                 changed: false,
-                chat,
+                session: chat,
             },
         })
     })
