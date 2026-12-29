@@ -3,8 +3,10 @@ import { BookOpen } from "@kam/ui/icons"
 import { useState } from "react"
 import { Popup } from "../../SettingsParts"
 
+type Group = { title: string; about?: string; settings: [name: string, does: string][] }
+
 /** Each setting of the page by the name it has there, with what it does and what happens when it is reached. */
-const guide: { title: string; about?: string; settings: [name: string, does: string][] }[] = [
+const groups: Group[] = [
     {
         title: "Words used here",
         settings: [
@@ -152,17 +154,23 @@ export function Guide() {
                         <DialogDescription>
                             What each setting does, in the order of the page.
                         </DialogDescription>
-                        <div className="grid gap-5 text-sm">
-                            {guide.map((part) => (
-                                <section key={part.title} className="grid gap-2">
-                                    <h3 className="font-semibold">{part.title}</h3>
-                                    {part.about && <p className="text-muted">{part.about}</p>}
-                                    {part.settings.length > 0 && (
-                                        <dl className="grid gap-2">
-                                            {part.settings.map(([name, does]) => (
-                                                <div key={name}>
+                        {/* The title stays in view; with it the dialog takes at most three quarters of the height. */}
+                        <div className="-mr-2 grid max-h-[calc(75dvh-7rem)] content-start gap-6 overflow-y-auto pr-2 text-sm">
+                            {groups.map((group) => (
+                                <section key={group.title} className="grid gap-2">
+                                    <h3 className="font-semibold">{group.title}</h3>
+                                    {group.about && <p className="text-muted">{group.about}</p>}
+                                    {group.settings.length > 0 && (
+                                        <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+                                            {group.settings.map(([name, does]) => (
+                                                <div
+                                                    key={name}
+                                                    className="grid gap-0.5 px-3.5 py-2.5"
+                                                >
                                                     <dt className="font-medium">{name}</dt>
-                                                    <dd className="text-muted">{does}</dd>
+                                                    <dd className="text-[13px] text-muted">
+                                                        {does}
+                                                    </dd>
                                                 </div>
                                             ))}
                                         </dl>
