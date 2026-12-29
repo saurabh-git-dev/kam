@@ -241,6 +241,13 @@ UPDATE notification_deliveries SET attempts=CASE WHEN sqlc.arg(counted)::boolean
  due_at=now()+make_interval(secs=>sqlc.arg(after_seconds)::int)
 WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid AND activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
 
+-- name: SetChannelReady :exec
+-- Whether the channel is set up now. One that is not keeps nothing waiting: it could not send it.
+WITH dropped AS (
+ DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND NOT sqlc.arg(ready)::boolean
+)
+UPDATE notification_providers SET ready=sqlc.arg(ready)::boolean WHERE provider=sqlc.arg(provider)::text AND ready<>sqlc.arg(ready)::boolean;
+
 -- name: DropChannel :exec
 DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid;
 

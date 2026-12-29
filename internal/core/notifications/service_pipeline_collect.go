@@ -114,7 +114,9 @@ func loadChannels(ctx context.Context, q *queries.Queries) ([]decide.Channel, er
 	}
 	out := make([]decide.Channel, 0, len(rows))
 	for _, r := range rows {
-		c := decide.Channel{Kind: r.Provider, Enabled: r.Enabled, Hidden: r.Hidden, Keeps: r.Keeps, NeedsAccount: r.NeedsAccount}
+		// A channel that core sends through and that is not set up, such as Slack while it is disconnected, is off
+		// until it is: nothing waits for it.
+		c := decide.Channel{Kind: r.Provider, Enabled: r.Enabled && r.Ready, Hidden: r.Hidden, Keeps: r.Keeps, NeedsAccount: r.NeedsAccount}
 		c.Timing.LeastMinutes, c.Timing.Bundle, c.Timing.Digests = int(r.LeastMinutes), r.Bundle, r.Digests
 		c.Timing.Gather = time.Duration(r.GatherSeconds) * time.Second
 		out = append(out, c)

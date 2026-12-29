@@ -148,6 +148,7 @@ erDiagram
 | gather_seconds | integer |  | 0 |
 | bundle | text |  | ''::text |
 | digests | text[] |  | '{}'::text[] |
+| ready | boolean |  | true |
 
 - PRIMARY KEY (provider)
 

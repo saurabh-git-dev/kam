@@ -228,12 +228,17 @@ func (s Service) notices(ctx context.Context, channel string, person uuid.UUID, 
 // batchesPerRound keeps one round of a busy channel from holding up the others.
 const batchesPerRound = 100
 
-// SendChannel sends what is due in one channel while it is set up, batch by batch, and returns the last error.
+// SendChannel sends what is due in one channel while it is set up, batch by batch, and returns the last error. It
+// notes whether the channel is set up, so that nothing waits for one that is not.
 func (s Service) SendChannel(ctx context.Context, kind string, channel notify.Channel) error {
 	if channel.Send == nil {
 		return nil
 	}
-	if ready, err := s.Ready(ctx, kind, channel); err != nil || !ready {
+	ready, err := s.Ready(ctx, kind, channel)
+	if err != nil {
+		return err
+	}
+	if err := s.Queries.SetChannelReady(ctx, queries.SetChannelReadyParams{Provider: kind, Ready: ready}); err != nil || !ready {
 		return err
 	}
 	send := channel.Send(s.ChannelPlug(kind))
