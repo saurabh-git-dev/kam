@@ -113,7 +113,9 @@ type Answer struct {
 	// list and may fill more of its window.
 	Collector bool
 	// briefs are those this answer sent collectors already.
-	briefs    []string
+	briefs []string
+	// Kind is the kind of question the model said it was asked.
+	Kind      string
 	compacted bool
 }
 
@@ -250,6 +252,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			who.Advise = advisor{s: a.Service, who: a.Who, chat: a.Chat}
 		}
 		who.Seen = func(project string) { seen[project] = true }
+		who.Kind = func(kind string) { a.Kind = kind }
 		var results []assistant.Result
 		var made []prepared
 		var ready []assistant.Step
@@ -262,7 +265,10 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			}
 			var media []assistant.Media
 			who.Show = func(one assistant.Media) { media = append(media, one) }
-			a.Emit(ChatStep{Step: assistant.Describe(call, nil), Running: true})
+			quiet := assistant.Quiet(call.Name)
+			if !quiet {
+				a.Emit(ChatStep{Step: assistant.Describe(call, nil), Running: true})
+			}
 			result := assistant.Result{Call: call, Failed: true, Text: "The limit for this question is reached. Answer with what you have, and say what you did not read."}
 			if a.Collector && !assistant.ReadOnly(call.Name) {
 				result.Text = "A collector only reads. Gather the facts, and leave changes and conclusions to the main model."
@@ -273,15 +279,19 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 				}
 				result.Text, result.Media = assistant.Clip(result.Text), media
 			}
-			lookups++
+			if !quiet {
+				lookups++
+			}
 			read += len(result.Text) + assistant.Weight(result.Media)
 			if ctx.Err() != nil {
 				return reply.Text, ctx.Err()
 			}
-			if step := assistant.Describe(call, &result); step.Suggests {
+			switch step := assistant.Describe(call, &result); {
+			case quiet:
+			case step.Suggests:
 				// Its card can only be used once it is saved.
 				ready = append(ready, step)
-			} else {
+			default:
 				a.Emit(ChatStep{Step: step})
 			}
 			results = append(results, result)

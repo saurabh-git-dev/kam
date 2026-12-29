@@ -43,6 +43,8 @@ type Caller struct {
 	// one that is named by its key is still read, and says that it is archived.
 	Archived []string
 	Seen     func(project string)
+	// Kind keeps the kind of question that the model says it was asked.
+	Kind     func(string)
 	Suggests []string
 	// Shared means that others read the answer. Hidden are then the projects that this person can read and some readers of the
 	// answer cannot. Their work is named by its key only. Private wiki pages count as hidden, and all pages with WikiHidden.
@@ -236,7 +238,7 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = withSaysMore(slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, []Tool{collectTool, askAdvisor}, memoryTools, noteTools))
+var List = withSaysMore(slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, []Tool{questionKind, collectTool, askAdvisor}, memoryTools, noteTools))
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders}, MemoryLookups)
