@@ -38,7 +38,7 @@ func (Provider) Register(*provider.Plug) error {
 	return nil
 }
 
-var Family = chat.Family{Kind: chat.Kind{ID: Kind, Name: serviceName}, FetchFile: fetchFile, Reacted: reacted, Post: post}
+var Family = chat.Family{Kind: chat.Kind{ID: Kind, Name: serviceName}, FetchFile: fetchFile, Post: post}
 
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
 	h := handlers{Bind(p), web}

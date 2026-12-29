@@ -25,9 +25,6 @@ type Family struct {
 	// FetchFile, when set, fetches one file that people asked to keep from the service, with the Plug of this kam.
 	// It says whether there was one. Core runs it with its own file work, while this kam stores files.
 	FetchFile func(p *provider.Plug) func(ctx context.Context) (bool, error)
-	// Reacted, when set, passes on a reaction made in kam to the messages of the comment in the service, when there
-	// are any. Core calls it after the change is saved.
-	Reacted func(p *provider.Plug) func(ctx context.Context, reaction Reaction) error
 	// Post, when set, delivers changes of one work item into a conversation linked to it (host.ItemExternalChat), with
 	// the Plug of this kam. Core decides what to post and when, tries again after a failure and turns the link's
 	// updates off when the conversation is gone. An error is noted in the integration's errors.

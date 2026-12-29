@@ -24,37 +24,37 @@ import (
 // reactionLeftAlone are the answers of Slack that leave nothing to do: already so, or the message is gone.
 var reactionLeftAlone = []kit.APIError{"already_reacted", "no_reaction", "message_not_found", "channel_not_found", "not_in_channel", "is_archived"}
 
-func reacted(p *provider.Plug) func(ctx context.Context, reaction chat.Reaction) error {
-	return func(ctx context.Context, reaction chat.Reaction) error {
-		name, ok := slackName(reaction.Emoji)
-		if !ok || !reaction.Added && reaction.MadeHere > 0 {
-			return nil
-		}
-		h := Bind(p)
-		messages, err := h.store.SlackMessagesOfComment(ctx, reaction.Comment)
-		if err != nil || len(messages) == 0 {
-			return err
-		}
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		method := "reactions.add"
-		if !reaction.Added {
-			method = "reactions.remove"
-		}
-		for _, message := range messages {
-			token, err := h.open(message.EncryptedToken, TokenScope)
-			if err != nil {
-				return err
-			}
-			err = kit.Call(ctx, kit.Client, string(token), http.MethodPost, method,
-				support.H{"channel": message.ChannelID, "timestamp": message.MessageTs, "name": name}, nil)
-			var answer kit.APIError
-			if err != nil && !(errors.As(err, &answer) && slices.Contains(reactionLeftAlone, answer)) {
-				return err
-			}
-		}
+var _ chat.Reactor = Provider{}
+
+func (Provider) Reacted(ctx context.Context, p *provider.Plug, reaction chat.Reaction) error {
+	name, ok := slackName(reaction.Emoji)
+	if !ok || !reaction.Added && reaction.MadeHere > 0 {
 		return nil
 	}
+	h := Bind(p)
+	messages, err := h.store.SlackMessagesOfComment(ctx, reaction.Comment)
+	if err != nil || len(messages) == 0 {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	method := "reactions.add"
+	if !reaction.Added {
+		method = "reactions.remove"
+	}
+	for _, message := range messages {
+		token, err := h.open(message.EncryptedToken, TokenScope)
+		if err != nil {
+			return err
+		}
+		err = kit.Call(ctx, kit.Client, string(token), http.MethodPost, method,
+			support.H{"channel": message.ChannelID, "timestamp": message.MessageTs, "name": name}, nil)
+		var answer kit.APIError
+		if err != nil && !(errors.As(err, &answer) && slices.Contains(reactionLeftAlone, answer)) {
+			return err
+		}
+	}
+	return nil
 }
 
 type slackReaction struct {
