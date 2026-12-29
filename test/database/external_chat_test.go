@@ -30,10 +30,10 @@ type externalChatTest struct {
 	links                   host.ItemExternalChat
 }
 
-func newExternalChatTest(t *testing.T) externalChatTest {
-	dsn := os.Getenv("KAM_TEST_EXTERNAL_CHAT_DATABASE_URL")
+func newExternalChatTest(t *testing.T, database string) externalChatTest {
+	dsn := os.Getenv("KAM_TEST_" + database + "_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set KAM_TEST_EXTERNAL_CHAT_DATABASE_URL to an empty test database")
+		t.Skipf("set KAM_TEST_%s_DATABASE_URL to an empty test database", database)
 	}
 	ctx := t.Context()
 	db, err := pgxpool.New(ctx, dsn)
@@ -103,7 +103,7 @@ func (c externalChatTest) link() int64 {
 }
 
 func TestItemExternalChat(t *testing.T) {
-	c := newExternalChatTest(t)
+	c := newExternalChatTest(t, "EXTERNAL_CHAT")
 	ctx := t.Context()
 	links := c.links
 

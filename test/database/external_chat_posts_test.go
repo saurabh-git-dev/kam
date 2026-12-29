@@ -1,0 +1,150 @@
+package database
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+
+	"kam/internal/contracts/chat"
+	"kam/internal/contracts/host"
+	"kam/internal/contracts/provider"
+	"kam/internal/core/itemexternalchat"
+)
+
+// postingKind is a chat provider that only takes posts, as the test tells it to.
+const postingKind = "chatposting"
+
+type posting struct{}
+
+var (
+	postingOnce     sync.Once
+	postingDelivery chat.Delivery
+	postingErr      error
+	postingPlaces   []host.ChatPlace
+	postingChanges  [][]chat.Change
+)
+
+func (posting) Kind() string { return postingKind }
+func (posting) About() provider.About {
+	return provider.About{Name: "Posting", Points: []string{chat.Families.Name}}
+}
+
+func (posting) Register(*provider.Plug) error {
+	chat.Families.Implement(postingKind, chat.Family{Kind: chat.Kind{ID: postingKind, Name: "Posting"},
+		Post: func(*provider.Plug) func(context.Context, host.ChatPlace, []chat.Change) (chat.Delivery, error) {
+			return func(_ context.Context, place host.ChatPlace, changes []chat.Change) (chat.Delivery, error) {
+				postingPlaces, postingChanges = append(postingPlaces, place), append(postingChanges, changes)
+				return postingDelivery, postingErr
+			}
+		}})
+	return nil
+}
+
+func TestItemExternalChatPosts(t *testing.T) {
+	c := newExternalChatTest(t, "EXTERNAL_CHAT_POSTS")
+	ctx := t.Context()
+	postingOnce.Do(func() {
+		if err := provider.Register([]provider.Provider{posting{}}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	s := itemexternalchat.NewService(c.s)
+	links := s.For(postingKind)
+	c.links = links
+	// send runs the job until nothing is due, and says which fields each post carried.
+	send := func() [][]string {
+		t.Helper()
+		c.exec("UPDATE external_chat_posts SET due_at=now() WHERE sent_at IS NULL")
+		postingPlaces, postingChanges = nil, nil
+		for {
+			sent, err := s.SendPosts(ctx)
+			if err != nil && postingErr == nil {
+				t.Fatal(err)
+			}
+			if !sent {
+				break
+			}
+		}
+		var fields [][]string
+		for _, changes := range postingChanges {
+			var post []string
+			for _, change := range changes {
+				post = append(post, change.Field)
+			}
+			fields = append(fields, post)
+		}
+		return fields
+	}
+	if _, err := links.Link(ctx, nil, c.owner, c.item, c.place, true); err != nil {
+		t.Fatal(err)
+	}
+	link := c.link()
+
+	// Quick changes go together, into the linked conversation.
+	c.change("state", "")
+	c.change("assignee", "")
+	if got := send(); len(got) != 1 || len(got[0]) != 2 || postingPlaces[0] != c.place || postingChanges[0][0].ProjectKey != "TST" || postingChanges[0][0].ActorName != "Casey" {
+		t.Fatalf("one post with both changes: %v %+v", got, postingChanges)
+	}
+	if c.count("SELECT count(*) FROM external_chat_posts") != 0 {
+		t.Fatal("delivered changes are forgotten")
+	}
+
+	// An undo before sending takes the change and its undo away; after sending, the undo is posted.
+	undone := c.change("state", "")
+	reverted := c.change("state", "")
+	if err := itemexternalchat.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
+		t.Fatal(err)
+	}
+	if got := send(); len(got) != 0 {
+		t.Fatalf("nothing of an undone change is posted: %v", got)
+	}
+	undone = c.change("state", "")
+	send()
+	reverted = c.change("state", "")
+	if err := itemexternalchat.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
+		t.Fatal(err)
+	}
+	if got := send(); len(got) != 1 {
+		t.Fatalf("the undo of a posted change is posted: %v", got)
+	}
+
+	// A shared comment is kept once delivered; a failure is tried again later.
+	var comment int64
+	if err := c.db.QueryRow(ctx, addComment, c.item, c.owner, "A note").Scan(&comment); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := links.Share(ctx, c.owner, "TST", c.item, link, comment); err != nil {
+		t.Fatal(err)
+	}
+	postingDelivery, postingErr = chat.Failed, errors.New("try later")
+	if got := send(); len(got) != 1 || c.count("SELECT count(*) FROM external_chat_posts WHERE sent_at IS NULL AND attempts=1 AND due_at>now()") != 1 {
+		t.Fatalf("a failed post waits for its next attempt: %v", got)
+	}
+	postingDelivery, postingErr = chat.Delivered, nil
+	if got := send(); len(got) != 1 || got[0][0] != "comment" || c.count("SELECT count(*) FROM external_chat_posts WHERE sent_at IS NOT NULL") != 1 {
+		t.Fatalf("the shared comment is kept as sent: %v", got)
+	}
+
+	// Whoever turned updates on must still be able to edit the item.
+	c.exec("UPDATE project_members SET role='viewer' WHERE person_id=$1", c.owner)
+	c.change("state", "")
+	if got := send(); len(got) != 0 || c.waiting() != 0 {
+		t.Fatalf("nothing is posted for who lost access: %v", got)
+	}
+	c.exec("UPDATE project_members SET role='admin' WHERE person_id=$1", c.owner)
+
+	// A conversation that is gone turns updates off.
+	postingDelivery = chat.Gone
+	c.change("state", "")
+	send()
+	postingDelivery = chat.Delivered
+	if listed, _ := links.Links(ctx, c.owner, "TST", c.item); len(listed) != 1 || listed[0].Updates {
+		t.Fatalf("updates are off once the conversation is gone: %+v", listed)
+	}
+	c.change("state", "")
+	if c.waiting() != 0 {
+		t.Fatal("nothing waits with updates off")
+	}
+}

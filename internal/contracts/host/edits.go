@@ -45,6 +45,7 @@ type Edits interface {
 	// it deleted.
 	DeleteUntouched(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (int64, error)
 	// CancelUndone drops the notifications of undone changes, and of the changes that undid them for whoever was not
-	// told of the first. Reassigning back is never announced.
+	// told of the first. Reassigning back is never announced. The same goes for the posts waiting for linked
+	// conversations (ItemExternalChat).
 	CancelUndone(ctx context.Context, tx pgx.Tx, undone, reverted []int64) error
 }

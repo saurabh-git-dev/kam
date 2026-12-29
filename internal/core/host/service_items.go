@@ -7,6 +7,7 @@ import (
 	"kam/internal/contracts/host"
 	"kam/internal/core/board"
 	"kam/internal/core/host/queries"
+	"kam/internal/core/itemexternalchat"
 	"kam/internal/core/items"
 	"kam/internal/core/notifications"
 
@@ -365,5 +366,8 @@ func (c hostCore) DeleteUntouched(ctx context.Context, tx pgx.Tx, person uuid.UU
 }
 
 func (c hostCore) CancelUndone(ctx context.Context, tx pgx.Tx, undone, reverted []int64) error {
-	return notifications.CancelUndone(ctx, c.db(tx), undone, reverted)
+	if err := notifications.CancelUndone(ctx, c.db(tx), undone, reverted); err != nil {
+		return err
+	}
+	return itemexternalchat.CancelUndone(ctx, c.db(tx), undone, reverted)
 }

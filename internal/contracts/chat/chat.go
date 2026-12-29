@@ -6,10 +6,12 @@ package chat
 
 import (
 	"context"
+	"time"
 
 	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/commands"
 	"kam/internal/contracts/extension"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
 
 	"github.com/google/uuid"
@@ -26,6 +28,40 @@ type Family struct {
 	// Reacted, when set, passes on a reaction made in kam to the messages of the comment in the service, when there
 	// are any. Core calls it after the change is saved.
 	Reacted func(p *provider.Plug) func(ctx context.Context, reaction Reaction) error
+	// Post, when set, delivers changes of one work item into a conversation linked to it (host.ItemExternalChat), with
+	// the Plug of this kam. Core decides what to post and when, tries again after a failure and turns the link's
+	// updates off when the conversation is gone. An error is noted in the integration's errors.
+	Post func(p *provider.Plug) func(ctx context.Context, place host.ChatPlace, changes []Change) (Delivery, error)
+}
+
+// Delivery is how posting into a conversation went.
+type Delivery int
+
+const (
+	Delivered Delivery = iota
+	// Gone says that the service will not take posts there any more, such as when the bot left the channel.
+	Gone
+	Failed
+)
+
+// Change is one change of a work item to post, as the item's activity says it.
+type Change struct {
+	ItemID     uuid.UUID
+	ProjectKey string
+	Number     int64
+	Title      string
+	ActivityID int64
+	// Field is state, assignee or comment.
+	Field     string
+	At        time.Time
+	ActorName string
+	// The status the item changed to and from, with its group and icon.
+	ChangedState, ChangedGroup, ChangedIcon string
+	OldState, OldGroup, OldIcon             string
+	ChangedAssignee                         string
+	SelfAssigned                            bool
+	// Comment is the shared comment's text, with its mentions as plain names.
+	Comment string
 }
 
 var Families = extension.Point[Family]{Name: "chat"}
