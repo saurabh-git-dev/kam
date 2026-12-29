@@ -30,6 +30,9 @@ type Service interface {
 	// can show at once that the message will wait. It is only a hint: when that answer ends first, the message is
 	// taken up as any other, and Mark says so.
 	Answering(ctx context.Context, message Message) (bool, error)
+	// Talking says whether the person has a session at the message's place that their next message there goes on in,
+	// so that a few words there, such as a yes, are read as a reply to Pilot. tx may be nil.
+	Talking(ctx context.Context, tx pgx.Tx, message Message) (bool, error)
 	// RunAgain answers the messages that were held in one of the person's sessions, as Ask does. Remove takes them
 	// away. Both are pgx.ErrNoRows when none are held there.
 	RunAgain(ctx context.Context, person, session uuid.UUID) (func(context.Context), error)

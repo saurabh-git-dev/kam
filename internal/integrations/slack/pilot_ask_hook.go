@@ -128,6 +128,9 @@ type botPlace struct {
 func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, at botPlace, fallback botReply, byRules func(context.Context) (botReply, error)) {
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)
 	if err != nil || !person.MayAsk {
+		if fallback.Text == "" {
+			return
+		}
 		if err := at.post(ctx, token, fallback.Text, fallback.Blocks); err != nil {
 			log.Printf("The Slack bot could not send its answer: %v", err)
 		}
@@ -210,16 +213,27 @@ func (at botPlace) answer(ctx context.Context, token string, message support.H, 
 // with no place to post for everyone.
 func (at botPlace) asked(ctx context.Context, token string) askedAt {
 	if at.Direct {
-		return askedAt{Key: at.Channel, Ongoing: true, Private: true}
+		return at.session()
 	}
-	thread, key, ongoing := at.Thread, threadKey(at.Channel, at.Thread), false
+	thread, among := at.Thread, at.session()
 	if thread == "" {
-		thread, key, ongoing = at.Message, topKey(at.Channel, at.Member), true
+		thread = at.Message
 	}
 	// The name only says where it goes; without it the place still works, and counts as private.
 	info, err := channelInfo(ctx, token, at.Channel)
-	return askedAt{Key: key, Ongoing: ongoing, Here: &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People},
+	return askedAt{Key: among.Key, Ongoing: among.Ongoing, Here: &threadPlace{Channel: at.Channel, Name: info.Name, Thread: thread, People: at.People},
 		Private: err != nil || info.IsPrivate}
+}
+
+// session is the place's key among the person's sessions with Pilot, and whether it is one that goes on.
+func (at botPlace) session() askedAt {
+	switch {
+	case at.Direct:
+		return askedAt{Key: at.Channel, Ongoing: true, Private: true}
+	case at.Thread == "":
+		return askedAt{Key: topKey(at.Channel, at.Member), Ongoing: true}
+	}
+	return askedAt{Key: threadKey(at.Channel, at.Thread)}
 }
 
 // post sends a message to the place: in a direct message the one that said Pilot is looking into it becomes it.

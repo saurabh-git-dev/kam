@@ -151,6 +151,19 @@ func (s Service) Answering(ctx context.Context, message pilotpoint.Message) (boo
 	return s.Queries.SessionAnswering(ctx, queries.SessionAnsweringParams{ID: session, Actor: message.Asker.ID})
 }
 
+// Talking says whether the person has a session at the message's place that their next message there goes on in.
+func (s Service) Talking(ctx context.Context, tx pgx.Tx, message pilotpoint.Message) (bool, error) {
+	q := s.Queries
+	if tx != nil {
+		q = q.WithTx(tx)
+	}
+	_, err := q.SessionAt(ctx, queries.SessionAtParams{Actor: message.Asker.ID, Surface: message.Surface, PlaceKey: message.PlaceKey, Ongoing: message.Ongoing})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // Waiting and taken are the marks a surface shows on a message that waits for an earlier answer, and once an answer
 // takes it.
 const (

@@ -7,6 +7,7 @@ import (
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/kit/commands"
 	"kam/internal/contracts/kit/icon"
+	"kam/internal/contracts/points/pilot"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -44,6 +45,10 @@ type Bot struct {
 	Bot     string       // The bot's own Slack member ID.
 	Until   string       // When the message being answered was sent.
 	Files   []string     // Slack files sent with that message.
+	// Place is where the message belongs among the person's sessions with Pilot, and unclear says the rules can't
+	// read the message: a few such words there are a reply to Pilot.
+	Place   askedAt
+	unclear bool
 	// rulesOnly keeps the message from Pilot AI, which was asked first and could not start.
 	rulesOnly bool
 }
@@ -165,6 +170,11 @@ func (chat Bot) answerNamed(ctx context.Context, message string) (botReply, erro
 	}
 	switch intent.Action {
 	case commands.Ignore:
+		// A bare yes, no or ok is an answer to Pilot where the person's session with it goes on.
+		if intent.Greeting == "" && !chat.rulesOnly {
+			chat.unclear = true
+			return chat.orAsk(ctx, botReply{}, message)
+		}
 		return botReply{React: greetingReaction(intent.Greeting)}, nil
 	case commands.Help:
 		commands, err := readCommands(ctx, chat.q())
@@ -175,6 +185,7 @@ func (chat Bot) answerNamed(ctx context.Context, message string) (botReply, erro
 	// Pilot AI reads the message first when it is on: the rules guess from a few words, and a wrong guess saves the
 	// wrong thing. They answer only when Pilot is off or could not start.
 	if !chat.rulesOnly {
+		chat.unclear = intent.Action == commands.Unsure
 		unsure, err := chat.unsure(ctx, message, nil)
 		if err != nil {
 			return botReply{}, err
@@ -892,14 +903,22 @@ func (chat Bot) askNaming(ctx context.Context, reply botReply, message string) (
 }
 
 // orAsk hands the message to Pilot AI when AI is on and the message is long enough to be a request rather than a
-// typo or a bare key. The reply is then shown only when Pilot can't answer, with its buttons.
+// typo or a bare key. A shorter one that the rules can't read, such as "yes, do", goes to Pilot where the person's
+// session with it goes on. The reply is then shown only when Pilot can't answer, with its buttons.
 func (chat Bot) orAsk(ctx context.Context, reply botReply, message string) (botReply, error) {
-	if len(strings.Fields(message)) < 3 {
+	short := len(strings.Fields(message)) < 3
+	if short && (!chat.unclear || strings.TrimSpace(message) == "") {
 		return reply, nil
 	}
 	ready, err := chat.pilot.Service().Ready(ctx, chat.tx)
 	if err != nil || !ready {
 		return reply, err
+	}
+	if short {
+		talking, err := chat.pilot.Service().Talking(ctx, chat.tx, pilot.Message{Asker: pilot.Asker{ID: chat.actor.ID}, Surface: Kind, PlaceKey: chat.Place.Key, Ongoing: chat.Place.Ongoing})
+		if err != nil || !talking {
+			return reply, err
+		}
 	}
 	reply.Ask = message
 	return reply, nil
