@@ -12,8 +12,9 @@ Code that talks to the vendor and knows nothing of kam goes in
 `internal/libs/<name>`, which two integrations can share (`libs/gitea` for Gitea and Forgejo).
 
 1. **Pick the points.** A provider serves every point it names in `About().Points`, one or several: a vendor that is
-   a code host and a chat service is one provider on both. Each point's contract defines what a provider implements
-   there; core only lets a provider claim several. Today: `codehost` (implement `codehost.Family`, and `codehost.Host` and `codehost.Code` for
+   a code host and a chat service is one provider on both. Each point's contract, one folder of
+   `internal/contracts/points`, defines what a provider implements there, and `internal/contracts/kit` holds the
+   libraries a provider may import; core only lets a provider claim several. Today: `codehost` (implement `codehost.Family`, and `codehost.Host` and `codehost.Code` for
    what it opens) and `inference` (implement `inference.Model`). The existing providers of the point are the
    examples: `integrations/gitlab`, `integrations/openai`. Sign-in is the point `auth` (implement
    `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services outside kam are

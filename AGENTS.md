@@ -27,7 +27,7 @@ One feature is one folder, `internal/core/<area>`: its `routes.go`, `handlers*.g
 An area reads only its own queries; another area's data comes through what that area offers in `service_shared.go`.
 `go generate ./...` writes the Go code of every query (`*.gen.go`, never committed) before a build.
 `internal/core/router.go` only mounts the areas, and `docs/routes.md` says which file answers each address. Vendors are
-in `internal/integrations`, contracts with them in `internal/contracts`, technical blocks in `internal/platform`, and
+in `internal/integrations`, contracts with them in `internal/contracts` (its extension points in `points`, the libraries a provider may use in `kit`), technical blocks in `internal/platform`, and
 start-up and the background schedule in `internal/app`. Tests bigger than a unit test go in `test/`.
 
 ## Rules

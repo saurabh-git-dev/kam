@@ -61,7 +61,8 @@ address with the file that answers it.
 
 Code that is not an area goes elsewhere: start-up and the schedule in `internal/app`, what every part shares in
 `internal/core/app`, technical blocks with no rules of kam in `internal/platform`, the contracts between core and
-integrations in `internal/contracts`, vendors in `internal/integrations/<vendor>`.
+integrations in `internal/contracts` (one folder per extension point in `points`, the libraries a provider may use in
+`kit`, core's services for providers in `host`), vendors in `internal/integrations/<vendor>`.
 
 [docs/architecture.md](../../../docs/architecture.md) follows a request through these layers.
 

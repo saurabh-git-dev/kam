@@ -87,7 +87,7 @@ foreign keys into them kept aside in `schema_detached` until it comes back or `k
 Something from outside kam plugs in as a provider: one vendor, in `internal/integrations/<vendor>`, on
 every extension point it serves; sign-in providers are in `internal/signin/<vendor>`. `internal/integrations/all` is the one list; `provider.Register` registers each
 once at start (the server, the routes and the test support call `all.Register`), and its order is the order each point
-asks its providers in. A point is a variable of `extension.Point[T]` in the package that uses it. A provider names its points in `About().Points`, one or several, and is
+asks its providers in. A point is a variable of `extension.Point[T]`, one in each folder of `internal/contracts/points`. A provider names its points in `About().Points`, one or several, and is
 registered, mounted and scheduled once; each point's contract defines what it implements there. A provider uses only
 its points, `provider`, `extension` and `outside`, never the database, a service or another provider, and nothing
 outside its folder checks its kind: `internal/layout_test.go` enforces both. `contract.Run` (`test/contracts/provider`)

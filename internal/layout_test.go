@@ -372,6 +372,67 @@ var hostGrants = map[string][]string{
 
 // TestProviderAsksGrantedHosts keeps a provider to the host services hostGrants gives it. The Plug hands every provider
 // all of them, so a new use of one is a choice to make here, where it shows in review.
+// contractKinds are the folders of internal/contracts: the extension points, the libraries a provider may use, what core
+// offers every provider, and the mechanism of providers and points.
+var contractKinds = []string{"points", "kit", "host", "provider", "extension"}
+
+// TestContractKinds keeps internal/contracts grouped by kind: every folder directly under contracts/points declares
+// exactly one extension.Point, and nothing else in contracts declares one.
+func TestContractKinds(t *testing.T) {
+	declared := map[string]int{}
+	err := walkGo(func(name, file string) error {
+		rest, found := strings.CutPrefix(name, "contracts/")
+		if !found || strings.HasSuffix(name, "_test.go") {
+			return nil
+		}
+		kind, inner, _ := strings.Cut(rest, "/")
+		if !slices.Contains(contractKinds, kind) || (kind == "points" || kind == "kit") && !strings.Contains(inner, "/") {
+			t.Errorf("%s: a contract goes in a folder of contracts/points or contracts/kit, or in contracts/host, contracts/provider or contracts/extension", name)
+		}
+		folder := path.Dir(name)
+		if kind == "points" {
+			point, _, _ := strings.Cut(inner, "/")
+			folder = "contracts/points/" + point
+			declared[folder] += 0
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			lit, ok := n.(*ast.CompositeLit)
+			if !ok {
+				return true
+			}
+			index, ok := lit.Type.(*ast.IndexExpr)
+			if !ok {
+				return true
+			}
+			if sel, ok := index.X.(*ast.SelectorExpr); ok && sel.Sel.Name == "Point" {
+				if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "extension" {
+					declared[folder]++
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(declared) == 0 {
+		t.Fatal("read no contracts")
+	}
+	for folder, n := range declared {
+		switch points := strings.HasPrefix(folder, "contracts/points/"); {
+		case points && n != 1:
+			t.Errorf("%s declares %d extension points; a folder of contracts/points declares exactly one", folder, n)
+		case !points && n > 0:
+			t.Errorf("%s declares an extension point; points go in contracts/points", folder)
+		}
+	}
+}
+
 func TestProviderAsksGrantedHosts(t *testing.T) {
 	err := walkGo(func(name, file string) error {
 		owner, _, _, ok := providerOf(path.Dir(name))
