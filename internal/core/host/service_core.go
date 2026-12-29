@@ -41,7 +41,7 @@ func (c hostCore) DeleteObject(ctx context.Context, id uuid.UUID) error {
 }
 
 func (c hostCore) Attach(ctx context.Context, tx pgx.Tx, file host.Attachment) (bool, error) {
-	_, err := c.s.Queries.WithTx(tx).AttachChatFile(ctx, queries.AttachChatFileParams{AttachmentID: file.ID, CommentID: file.Comment,
+	_, err := c.s.Queries.WithTx(tx).AttachFetchedFile(ctx, queries.AttachFetchedFileParams{AttachmentID: file.ID, CommentID: file.Comment,
 		FileName: file.Name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest, Actor: file.By, ItemID: file.Item})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil

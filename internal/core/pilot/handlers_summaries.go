@@ -54,7 +54,7 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		return
 	}
 	ctx, key := c.Request.Context(), c.Param("key")
-	item, err := s.Queries.AIItem(ctx, queries.AIItemParams{Key: key, ItemID: pgtype.UUID{Bytes: id, Valid: true}, Actor: who.Person})
+	item, err := s.Queries.Item(ctx, queries.ItemParams{Key: key, ItemID: pgtype.UUID{Bytes: id, Valid: true}, Actor: who.Person})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -67,7 +67,7 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	settings, err := s.Queries.AISettings(ctx)
+	settings, err := s.Queries.Settings(ctx)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -128,7 +128,7 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	settings, err := s.Queries.AISettings(ctx)
+	settings, err := s.Queries.Settings(ctx)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -168,17 +168,17 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 
 // lastSummary reads the person's summary chat and its last summary. A summary in an older format counts as missing,
 // so the next request replaces it. Reading it keeps an archived chat from being cleaned up.
-func lastSummary[Note any](s Handlers, c *gin.Context, of summaryOf, parse func(string) (Note, error)) (queries.SummaryChatRow, Note, bool, error) {
+func lastSummary[Note any](s Handlers, c *gin.Context, of summaryOf, parse func(string) (Note, error)) (queries.SummarySessionRow, Note, bool, error) {
 	var note Note
 	ctx, person := c.Request.Context(), base.Me(c)
-	saved, err := s.Queries.SummaryChat(ctx, queries.SummaryChatParams{Actor: person.ID, Key: of.Key, ItemID: of.Item})
+	saved, err := s.Queries.SummarySession(ctx, queries.SummarySessionParams{Actor: person.ID, Key: of.Key, ItemID: of.Item})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return saved, note, false, nil
 	}
 	if err != nil {
 		return saved, note, false, err
 	}
-	if err := s.Queries.OpenedAIChat(ctx, queries.OpenedAIChatParams{ID: saved.ID, Actor: person.ID}); err != nil {
+	if err := s.Queries.OpenedSession(ctx, queries.OpenedSessionParams{ID: saved.ID, Actor: person.ID}); err != nil {
 		return saved, note, false, err
 	}
 	note, err = parse(string(saved.Summary))
@@ -192,21 +192,21 @@ func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (
 	defer cancel()
 	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
-		start := queries.CreateAIChatParams{Actor: person.ID, ItemID: of.Item, Surface: "summary", Archived: true}
+		start := queries.CreateSessionParams{Actor: person.ID, ItemID: of.Item, Surface: "summary", Archived: true}
 		if !of.Item.Valid {
 			start.Scope = []uuid.UUID{of.Project.Bytes}
 		}
-		if chat, err = q.CreateAIChat(ctx, start); err != nil {
+		if chat, err = q.CreateSession(ctx, start); err != nil {
 			return err
 		}
-		if err = q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat, Title: ChatTitle(of.Title)}); err != nil {
+		if err = q.TouchSession(ctx, queries.TouchSessionParams{ID: chat, Title: ChatTitle(of.Title)}); err != nil {
 			return err
 		}
 		asked := engine.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, nil, engine.FromItem(of.ItemKey), nil)
-		if err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: chat, Role: "user", Content: asked.Content}); err != nil {
+		if err = q.AddMessage(ctx, queries.AddMessageParams{SessionID: chat, Role: "user", Content: asked.Content}); err != nil {
 			return err
 		}
-		created, err = q.AddAISummary(ctx, queries.AddAISummaryParams{SessionID: chat, Content: engine.PartialAnswer(text).Content, Summary: json.RawMessage(body), SourceHash: of.Mark})
+		created, err = q.AddSummaryAnswer(ctx, queries.AddSummaryAnswerParams{SessionID: chat, Content: engine.PartialAnswer(text).Content, Summary: json.RawMessage(body), SourceHash: of.Mark})
 		return err
 	})
 	return chat, created, err

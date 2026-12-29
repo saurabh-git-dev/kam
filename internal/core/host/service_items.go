@@ -36,12 +36,12 @@ func (c hostCore) queries(tx pgx.Tx) *queries.Queries {
 func (c hostCore) StoresFiles() bool { return c.s.Attachments != nil }
 
 func (c hostCore) Sender(ctx context.Context, tx pgx.Tx, person uuid.UUID) (host.Sender, error) {
-	actor, err := c.queries(tx).ChatSender(ctx, person)
+	actor, err := c.queries(tx).Sender(ctx, person)
 	return host.Sender{ID: actor.ID, MayAsk: actor.MayAsk}, err
 }
 
 func (c hostCore) ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUID) ([]host.PersonName, error) {
-	rows, err := c.queries(tx).ChatActivePeople(ctx, people)
+	rows, err := c.queries(tx).ActivePeople(ctx, people)
 	names := make([]host.PersonName, len(rows))
 	for i, row := range rows {
 		names[i] = host.PersonName{ID: row.ID, Name: row.Name}
@@ -50,7 +50,7 @@ func (c hostCore) ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUI
 }
 
 func (c hostCore) Mentions(ctx context.Context, tx pgx.Tx, key string, people []uuid.UUID) (map[uuid.UUID]string, error) {
-	rows, err := c.queries(tx).ChatMentionable(ctx, queries.ChatMentionableParams{ProjectKey: key, Ids: people})
+	rows, err := c.queries(tx).Mentionable(ctx, queries.MentionableParams{ProjectKey: key, Ids: people})
 	mentions := make(map[uuid.UUID]string, len(rows))
 	for _, row := range rows {
 		mentions[row.ID] = items.Mention(row.Name, row.ID)
@@ -63,7 +63,7 @@ func (c hostCore) Refer(ctx context.Context, tx pgx.Tx, person uuid.UUID, text s
 }
 
 func (c hostCore) Names(ctx context.Context, people []uuid.UUID) ([]host.PersonName, error) {
-	rows, err := c.s.Queries.ChatPeopleNames(ctx, people)
+	rows, err := c.s.Queries.PeopleNames(ctx, people)
 	names := make([]host.PersonName, len(rows))
 	for i, row := range rows {
 		names[i] = host.PersonName{ID: row.ID, Name: row.Name}
@@ -84,7 +84,7 @@ func (c hostCore) ItemNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, k
 }
 
 func (c hostCore) ReadableItems(ctx context.Context, tx pgx.Tx, person uuid.UUID, items []uuid.UUID) ([]host.Found, error) {
-	rows, err := c.queries(tx).ChatReadableItems(ctx, queries.ChatReadableItemsParams{ItemIds: items, Actor: person})
+	rows, err := c.queries(tx).ReadableItems(ctx, queries.ReadableItemsParams{ItemIds: items, Actor: person})
 	found := make([]host.Found, len(rows))
 	for i, row := range rows {
 		found[i] = host.Found{ID: row.ID, ProjectKey: row.ProjectKey, Number: row.Number}
@@ -115,7 +115,7 @@ func (c hostCore) WritableItem(ctx context.Context, tx pgx.Tx, person uuid.UUID,
 }
 
 func (c hostCore) CanEdit(ctx context.Context, tx pgx.Tx, person, item uuid.UUID) (bool, error) {
-	can, err := c.queries(tx).ChatItemWritable(ctx, queries.ChatItemWritableParams{ItemID: item, Actor: person})
+	can, err := c.queries(tx).ItemWritable(ctx, queries.ItemWritableParams{ItemID: item, Actor: person})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -123,7 +123,7 @@ func (c hostCore) CanEdit(ctx context.Context, tx pgx.Tx, person, item uuid.UUID
 }
 
 func (c hostCore) ItemActivities(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) ([]int64, error) {
-	return c.s.Queries.ChatItemActivities(ctx, queries.ChatItemActivitiesParams{Actor: person, ProjectKey: key, ItemID: item})
+	return c.s.Queries.ItemActivities(ctx, queries.ItemActivitiesParams{Actor: person, ProjectKey: key, ItemID: item})
 }
 
 func (c hostCore) WritableItems(ctx context.Context, person uuid.UUID, search string, filter bool, limit int32) ([]host.ItemChoice, error) {
@@ -136,7 +136,7 @@ func (c hostCore) WritableItems(ctx context.Context, person uuid.UUID, search st
 }
 
 func (c hostCore) SearchItems(ctx context.Context, person uuid.UUID, search string) ([]host.Card, error) {
-	rows, err := c.s.Queries.SearchChatWorkItems(ctx, queries.SearchChatWorkItemsParams{Actor: person, Search: search})
+	rows, err := c.s.Queries.SearchItems(ctx, queries.SearchItemsParams{Actor: person, Search: search})
 	found := make([]host.Card, len(rows))
 	for i, row := range rows {
 		found[i] = host.Card{ID: row.ID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, Description: row.Description,
@@ -257,7 +257,7 @@ func (c hostCore) ListItems(ctx context.Context, person uuid.UUID, query host.Li
 }
 
 func (c hostCore) MarkChange(ctx context.Context, tx pgx.Tx) error {
-	return c.queries(tx).MarkChatSource(ctx, c.kind)
+	return c.queries(tx).MarkProviderSource(ctx, c.kind)
 }
 
 func (c hostCore) AddItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, item host.NewItem) (uuid.UUID, int64, error) {

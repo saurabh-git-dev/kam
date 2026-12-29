@@ -35,7 +35,7 @@ func (s Handlers) AddChatFile(c *gin.Context) {
 	person := base.Me(c)
 	location := func(id uuid.UUID) string { return "/api/v1/ai/chats/" + chat.ID.String() + "/files/" + id.String() }
 	s.StoreUpload(c, location, func(ctx context.Context, id uuid.UUID, file files.ReceivedFile, _ int64) error {
-		_, err := s.Queries.AddChatFile(ctx, queries.AddChatFileParams{ID: id, SessionID: chat.ID, Actor: person.ID, FileName: name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest})
+		_, err := s.Queries.AddSessionFile(ctx, queries.AddSessionFileParams{ID: id, SessionID: chat.ID, Actor: person.ID, FileName: name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest})
 		return err
 	})
 }
@@ -47,7 +47,7 @@ func (s Handlers) ChatFile(c *gin.Context) {
 		base.ItemError(c, pgx.ErrNoRows)
 		return
 	}
-	file, err := s.Queries.ChatFile(c.Request.Context(), queries.ChatFileParams{ID: id, SessionID: chat, Actor: base.Me(c).ID})
+	file, err := s.Queries.SessionFile(c.Request.Context(), queries.SessionFileParams{ID: id, SessionID: chat, Actor: base.Me(c).ID})
 	if err != nil {
 		base.ItemError(c, err)
 		return

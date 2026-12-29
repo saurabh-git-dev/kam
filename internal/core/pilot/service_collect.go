@@ -84,7 +84,7 @@ func (x collectors) Collect(ctx context.Context, briefs []engine.Brief) ([]engin
 func (x collectors) start(ctx context.Context, brief engine.Brief) (child uuid.UUID, err error) {
 	err = x.s.Tx(ctx, func(tx pgx.Tx) error {
 		q := x.s.Queries.WithTx(tx)
-		child, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: x.person, Surface: SubCategory, Archived: true, Place: x.origin,
+		child, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: x.person, Surface: SubCategory, Archived: true, Place: x.origin,
 			ParentID: pgtype.UUID{Bytes: x.parent, Valid: true}})
 		if err != nil {
 			return err
@@ -142,7 +142,7 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 			log.Print("Why a collector failed could not be kept")
 		}
 	}
-	if err := s.Queries.AddAIMessage(late, queries.AddAIMessageParams{SessionID: id, Role: "assistant", Content: engine.PartialAnswer("").Content,
+	if err := s.Queries.AddMessage(late, queries.AddMessageParams{SessionID: id, Role: "assistant", Content: engine.PartialAnswer("").Content,
 		Ending: endingOf(err), RequestID: request}); err != nil {
 		log.Print("How a collector ended could not be saved")
 	}

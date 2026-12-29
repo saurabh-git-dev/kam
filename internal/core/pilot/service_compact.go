@@ -49,7 +49,7 @@ func Full(used *int32, compactAt int32) bool {
 // CompactChat writes a summary that stands for the chat so far: the model reads it in place of the messages before
 // it, and the person still sees them. The models set for summaries write it.
 func (s Service) CompactChat(ctx context.Context, who engine.Caller, chat uuid.UUID) error {
-	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat, Actor: who.Person})
+	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat, Actor: who.Person})
 	if err != nil {
 		return err
 	}
@@ -72,8 +72,8 @@ func (s Service) CompactChat(ctx context.Context, who engine.Caller, chat uuid.U
 // summarise writes the summary of a chat's messages up to and with upTo, for the request asking. A chat longer than
 // the summary models can read at once is summarised a part at a time, each part with the summary until then.
 func (s Service) summarise(ctx context.Context, providers *engine.Providers, asking *Asking, chat uuid.UUID,
-	rows []queries.AIMessagesRow, upTo int64) (json.RawMessage, error) {
-	at := slices.IndexFunc(rows, func(r queries.AIMessagesRow) bool { return r.ID == upTo })
+	rows []queries.MessagesRow, upTo int64) (json.RawMessage, error) {
+	at := slices.IndexFunc(rows, func(r queries.MessagesRow) bool { return r.ID == upTo })
 	history, _ := historyOf(rows[:at+1])
 	transcript := engine.Transcript(history)
 	if transcript == "" {
@@ -103,10 +103,10 @@ func (s Service) summarise(ctx context.Context, providers *engine.Providers, ask
 	}
 	return content, s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		if err := q.AddChatSummary(ctx, queries.AddChatSummaryParams{SessionID: chat, Content: content, CoversID: upTo, RequestID: asking.Request()}); err != nil {
+		if err := q.AddSessionSummary(ctx, queries.AddSessionSummaryParams{SessionID: chat, Content: content, CoversID: upTo, RequestID: asking.Request()}); err != nil {
 			return err
 		}
-		return q.EstimateChatContext(ctx, queries.EstimateChatContextParams{Tokens: estimate(len(summary) + after), ID: chat})
+		return q.EstimateSessionContext(ctx, queries.EstimateSessionContextParams{Tokens: estimate(len(summary) + after), ID: chat})
 	})
 }
 
@@ -148,7 +148,7 @@ const bytesPerToken = 3
 
 // ContextOf is how much of a model's window a chat fills: what its last answer counted, else a guess from the
 // messages after its latest summary.
-func ContextOf(counted *int32, rows []queries.AIMessagesRow) (tokens int32, estimated bool) {
+func ContextOf(counted *int32, rows []queries.MessagesRow) (tokens int32, estimated bool) {
 	if counted != nil {
 		return *counted, false
 	}

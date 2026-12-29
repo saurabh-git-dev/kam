@@ -16,7 +16,7 @@ import (
 )
 
 func (s Handlers) Instructions(c *gin.Context) {
-	settings, err := s.Queries.AISettings(c.Request.Context())
+	settings, err := s.Queries.Settings(c.Request.Context())
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -45,7 +45,7 @@ func (s Handlers) SaveInstructions(c *gin.Context) {
 	}
 	if s.SettingsChange(c, "Changed the instructions for Pilot", func(ctx context.Context, tx pgx.Tx) (string, error) {
 		q := s.Queries.WithTx(tx)
-		old, err := q.AISettings(ctx)
+		old, err := q.Settings(ctx)
 		if err != nil {
 			return "", err
 		}
@@ -60,7 +60,7 @@ func (s Handlers) SaveInstructions(c *gin.Context) {
 			}
 			changed = append(changed, one.name+": "+text)
 		}
-		return strings.Join(changed, " · "), q.SetAIInstructions(ctx, queries.SetAIInstructionsParams{Chats: input.Chats, Summaries: input.Summaries})
+		return strings.Join(changed, " · "), q.SetInstructions(ctx, queries.SetInstructionsParams{Chats: input.Chats, Summaries: input.Summaries})
 	}) {
 		c.Status(204)
 	}

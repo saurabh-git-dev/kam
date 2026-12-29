@@ -9,7 +9,7 @@ import (
 
 func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/ai", s.AIStatus).Returns(200, AIStatusAnswer{})
-	scoped.GET("/ai/people", middleware.Need("ai.use"), s.People).Returns(200, base.Page[queries.AIPeopleRow]{})
+	scoped.GET("/ai/people", middleware.Need("ai.use"), s.People).Returns(200, base.Page[queries.PeopleRow]{})
 	scoped.GET("/ai/chats", s.ListChats).Query(ListChatsQuery{}).Returns(200, base.Page[ChatRow]{}).Problems(400)
 	scoped.GET("/ai/chat-news", s.ChatNews).Returns(200, ChatNewsAnswer{})
 	scoped.GET("/ai/chat-filters", s.ChatFilters).Returns(200, ChatFiltersAnswer{})
@@ -45,7 +45,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	ai.GET("/instructions", s.Instructions).Returns(200, InstructionsAnswer{})
 	ai.POST("/instructions", s.SaveInstructions).Reads(SaveInstructionsInput{}).Returns(204, nil).Problems(400, 422)
 	ai.GET("/numbers", s.Numbers).Query(UsageFilter{}).Returns(200, NumbersAnswer{}).Problems(400)
-	ai.GET("/numbers/people", s.NumbersByPerson).Query(UsageFilter{}).Returns(200, base.Page[queries.AIRequestsByPersonRow]{}).Problems(400)
+	ai.GET("/numbers/people", s.NumbersByPerson).Query(UsageFilter{}).Returns(200, base.Page[queries.RequestsByPersonRow]{}).Problems(400)
 	ai.GET("/task-models", s.TaskModels).Returns(200, TaskModelsAnswer{})
 	ai.POST("/task-models/:task", s.SaveTaskModels).Reads(SaveTaskModelsInput{}).Returns(204, nil).Problems(400, 404, 422)
 	own := scoped.Group(ConnectionsPath, middleware.Need("ai.use"))

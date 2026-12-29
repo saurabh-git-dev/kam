@@ -99,7 +99,7 @@ ORDER BY CASE
  p.key,w.number DESC
 LIMIT sqlc.arg(max_items)::int;
 
--- name: MarkChatSource :exec
+-- name: MarkProviderSource :exec
 SELECT set_config('app.via','chat:'||sqlc.arg(kind)::text,true);
 
 -- name: ItemsByNumber :many
@@ -108,7 +108,7 @@ FROM projects p JOIN work_items w ON w.project_id=p.id JOIN project_states s ON 
 WHERE w.number=sqlc.arg(item_number)::bigint AND w.archived_at IS NULL
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY w.updated_at DESC,p.key LIMIT 6;
--- name: SearchChatWorkItems :many
+-- name: SearchItems :many
 SELECT w.id,p.key AS project_key,w.number,w.title,w.description,st.name AS state,st.state_group,st.icon AS state_icon,w.priority,ARRAY(SELECT l.icon||':'||l.name FROM labels l JOIN item_labels il ON il.label_id=l.id
  WHERE il.item_id=w.id ORDER BY l.position,l.name)::text[] AS labels,
  project_can(p.id,actor.id,'items.write')::boolean AS can_edit,
@@ -136,24 +136,24 @@ WHERE actor.id=sqlc.arg(actor)::uuid AND actor.active
       OR (sqlc.arg(search)::text !~* '^[a-z]{2,6}-[0-9]+$' AND w.archived_at IS NULL AND strpos(lower(w.title),lower(sqlc.arg(search)::text))>0))
 ORDER BY (upper(p.key || '-' || w.number::text)=upper(sqlc.arg(search)::text)) DESC,p.key,w.number DESC
 LIMIT 5;
--- name: ChatItemWritable :one
+-- name: ItemWritable :one
 SELECT project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean
 FROM work_items w JOIN projects p ON p.id=w.project_id WHERE w.id=sqlc.arg(item_id)::uuid;
 
--- name: ChatReadableItems :many
+-- name: ReadableItems :many
 SELECT w.id,p.key AS project_key,w.number FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY w.number;
 
--- name: ChatActivePeople :many
+-- name: ActivePeople :many
 SELECT u.id,u.name FROM people u WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active;
 
--- name: ChatMentionable :many
+-- name: Mentionable :many
 -- Whom a comment or description in the project may mention: those whom the mention would also tell.
 SELECT u.id,u.name FROM people u JOIN projects p ON p.key=sqlc.arg(project_key)::text
 WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active AND NOT u.machine AND project_can(p.id,u.id,'project.read');
 
--- name: ChatSender :one
+-- name: Sender :one
 -- A person while they are active, with whether their role includes Pilot AI. The provider knows whose account in the
 -- service it is. In a transaction, the person stays as they are until it ends.
 SELECT actor.id,can(actor.id,'ai.use')::boolean AS may_ask
@@ -161,10 +161,10 @@ FROM people actor JOIN members wm ON wm.person_id=actor.id
 WHERE actor.id=sqlc.arg(person_id)::uuid AND actor.active
 FOR SHARE OF actor,wm;
 
--- name: ChatPeopleNames :many
+-- name: PeopleNames :many
 SELECT u.id,u.name FROM people u WHERE u.id=ANY(sqlc.arg(ids)::uuid[]);
 
--- name: ChatItemActivities :many
+-- name: ItemActivities :many
 SELECT h.id FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
 
@@ -263,7 +263,7 @@ WHERE p.id=w.project_id AND p.key=sqlc.arg(project_key)::text AND w.number=sqlc.
  AND NOT EXISTS (SELECT 1 FROM item_activities h WHERE h.item_id=w.id AND (h.actor<>w.created_by OR h.at<>w.created_at))
  AND NOT EXISTS (SELECT 1 FROM item_relations r WHERE w.id IN (r.source_id,r.target_id))
  AND NOT EXISTS (SELECT 1 FROM item_attachments a WHERE a.item_id=w.id);
--- name: AttachChatFile :one
+-- name: AttachFetchedFile :one
 -- A file fetched from a chat service. Access is checked now, not when the file was asked for. Without it nothing is
 -- returned.
 WITH target AS (

@@ -32,7 +32,7 @@ type Refusal struct {
 func (e Refusal) Error() string { return e.Message }
 
 func (s Service) Web(ctx context.Context) (engine.Web, error) {
-	settings, err := s.Queries.AISettings(ctx)
+	settings, err := s.Queries.Settings(ctx)
 	web := engine.Web{On: err == nil && settings.WebMode != "off"}
 	if settings.WebMode == "list" {
 		web.Sites = settings.WebSites
@@ -42,7 +42,7 @@ func (s Service) Web(ctx context.Context) (engine.Web, error) {
 	return web, err
 }
 
-func AllowProjects(who *engine.Caller, projects []queries.AIProjectsRow) {
+func AllowProjects(who *engine.Caller, projects []queries.ProjectSettingsRow) {
 	for _, p := range projects {
 		if p.Mode == "off" {
 			continue
@@ -62,7 +62,7 @@ func AllowProjects(who *engine.Caller, projects []queries.AIProjectsRow) {
 
 // LeaveOutArchived keeps the work of archived projects out of what Pilot searches and lists, such as when it looks
 // for work that already exists. Agents over MCP list them as before.
-func LeaveOutArchived(who *engine.Caller, projects []queries.AIProjectsRow) {
+func LeaveOutArchived(who *engine.Caller, projects []queries.ProjectSettingsRow) {
 	for _, p := range projects {
 		if p.Archived && slices.Contains(who.Projects, p.Key) {
 			who.Archived = append(who.Archived, p.Key)
@@ -72,7 +72,7 @@ func LeaveOutArchived(who *engine.Caller, projects []queries.AIProjectsRow) {
 
 // AllowChanges lets Pilot suggest changes to a project the person may edit where the project allows it, and make
 // clear ones itself where it lets Pilot act.
-func AllowChanges(who *engine.Caller, p queries.AIProjectsRow) {
+func AllowChanges(who *engine.Caller, p queries.ProjectSettingsRow) {
 	if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
 		who.Suggests = append(who.Suggests, p.Key)
 		if p.Allowed == "act" {
@@ -126,7 +126,7 @@ func (s Service) Begin(ctx context.Context, providers *engine.Providers, who eng
 	}
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		limits, err := q.LockAISettings(ctx)
+		limits, err := q.LockSettings(ctx)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Refusal{409, "AI is turned off in this " + product.Name + "."}
 		}
@@ -242,7 +242,7 @@ func (a *Asking) called(ctx context.Context, chat uuid.UUID, one engine.Provider
 		q := a.s.Queries.WithTx(tx)
 		if chat != uuid.Nil && failure == nil && used.Input > 0 {
 			// The next call reads this prompt and this answer again.
-			if err := q.SetChatContext(ctx, queries.SetChatContextParams{Tokens: int32(min(used.Input+used.Output, math.MaxInt32)), ID: chat}); err != nil {
+			if err := q.SetSessionContext(ctx, queries.SetSessionContextParams{Tokens: int32(min(used.Input+used.Output, math.MaxInt32)), ID: chat}); err != nil {
 				return err
 			}
 		}

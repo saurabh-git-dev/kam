@@ -33,7 +33,7 @@ func readMembers(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 	if err != nil {
 		return "", err
 	}
-	rows, err := t.Queries.AIMembers(ctx, queries.AIMembersParams{Key: key, Actor: who.Person})
+	rows, err := t.Queries.Members(ctx, queries.MembersParams{Key: key, Actor: who.Person})
 	if err != nil {
 		return "", err
 	}

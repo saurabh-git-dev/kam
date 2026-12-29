@@ -30,7 +30,7 @@ func (s Service) Plan(ctx context.Context, person uuid.UUID, request int64) ([]p
 	if err != nil || len(rows) == 0 {
 		return nil, err
 	}
-	projects, err := s.Queries.AIProjects(ctx, person)
+	projects, err := s.Queries.ProjectSettings(ctx, person)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +149,7 @@ func (s Service) Decide(ctx context.Context, person uuid.UUID, pressed pilotpoin
 		return pilotpoint.Decided{}, err
 	}
 	var decided pilotpoint.Decided
-	if about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: pressed.Session, Actor: person}); err != nil || about.Locked {
+	if about, err := s.Queries.Session(ctx, queries.SessionParams{ID: pressed.Session, Actor: person}); err != nil || about.Locked {
 		decided.Problem = "You can no longer open this session."
 	} else if !map[string]bool{"apply": true, "dismiss": true, "undo": true, "undo_anyway": true, "refresh": true}[pressed.Press] {
 		return pilotpoint.Decided{}, errors.New("pilot: an unknown press on a plan")
@@ -175,7 +175,7 @@ func (s Service) Decide(ctx context.Context, person uuid.UUID, pressed pilotpoin
 // Shown is one of the person's answers as it is now: its text, what was asked, its plan and what the surface
 // delivered for it.
 func (s Service) Shown(ctx context.Context, person, session uuid.UUID, number int64) (pilotpoint.Post, error) {
-	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: session, Actor: person})
+	about, err := s.Queries.Session(ctx, queries.SessionParams{ID: session, Actor: person})
 	if err == nil && about.Locked {
 		err = pgx.ErrNoRows
 	}
@@ -186,11 +186,11 @@ func (s Service) Shown(ctx context.Context, person, session uuid.UUID, number in
 	if err != nil {
 		return pilotpoint.Post{}, err
 	}
-	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: session, Actor: person})
+	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: session, Actor: person})
 	if err != nil {
 		return pilotpoint.Post{}, err
 	}
-	rows = slices.DeleteFunc(rows, func(row queries.AIMessagesRow) bool { return row.RequestID == nil || *row.RequestID != number })
+	rows = slices.DeleteFunc(rows, func(row queries.MessagesRow) bool { return row.RequestID == nil || *row.RequestID != number })
 	asking, text, calls, err := answerOf(rows)
 	if err != nil {
 		return pilotpoint.Post{}, err
@@ -205,7 +205,7 @@ func (s Service) Shown(ctx context.Context, person, session uuid.UUID, number in
 
 // answerOf is what the person asked in these messages, and the text of the last answer, as they read them in kam,
 // with the tools it called.
-func answerOf(rows []queries.AIMessagesRow) (asking, text string, calls []engine.Call, err error) {
+func answerOf(rows []queries.MessagesRow) (asking, text string, calls []engine.Call, err error) {
 	messages, endings, times := make([]engine.Message, len(rows)), make([]string, len(rows)), make([]time.Time, len(rows))
 	for i, row := range rows {
 		messages[i], endings[i], times[i] = engine.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time

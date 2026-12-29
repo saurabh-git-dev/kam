@@ -260,7 +260,7 @@ func listProjects(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	if err := decode(raw, &input); err != nil {
 		return "", err
 	}
-	rows, err := t.Queries.AIProjects(ctx, who.Person)
+	rows, err := t.Queries.ProjectSettings(ctx, who.Person)
 	if err != nil {
 		return "", err
 	}
@@ -428,10 +428,10 @@ func getItem(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (str
 	if _, err := fmt.Sscanf(digits, "%d", &number); err != nil || !ok || number < 1 {
 		return "", inputError("Use a work item key such as ATL-42.")
 	}
-	return t.item(ctx, who, project, queries.AIItemParams{Number: &number})
+	return t.item(ctx, who, project, queries.ItemParams{Number: &number})
 }
 
-func (t Tools) item(ctx context.Context, who Caller, project string, find queries.AIItemParams) (string, error) {
+func (t Tools) item(ctx context.Context, who Caller, project string, find queries.ItemParams) (string, error) {
 	item, about, err := t.aboutItem(ctx, who, project, find, false)
 	if err != nil {
 		return "", err
@@ -461,7 +461,7 @@ func (t Tools) item(ctx context.Context, who Caller, project string, find querie
 
 // aboutItem gives the fields, the description and the links of an item. Shared leaves out what some readers of the
 // project cannot see, and gives the whole description.
-func (t Tools) aboutItem(ctx context.Context, who Caller, project string, find queries.AIItemParams, shared bool) (item queries.AIItemRow, about string, err error) {
+func (t Tools) aboutItem(ctx context.Context, who Caller, project string, find queries.ItemParams, shared bool) (item queries.ItemRow, about string, err error) {
 	if slices.Contains(who.Hidden, project) {
 		return item, "", onlyNamed(project)
 	}
@@ -469,14 +469,14 @@ func (t Tools) aboutItem(ctx context.Context, who Caller, project string, find q
 		return item, "", ErrNotFound
 	}
 	find.Key, find.Actor = project, who.Person
-	item, err = t.Queries.AIItem(ctx, find)
+	item, err = t.Queries.Item(ctx, find)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return item, "", ErrNotFound
 	}
 	if err != nil {
 		return item, "", err
 	}
-	relations, err := t.Queries.AIItemRelations(ctx, queries.AIItemRelationsParams{Key: project, ItemID: item.ID, Actor: who.Person})
+	relations, err := t.Queries.ItemRelations(ctx, queries.ItemRelationsParams{Key: project, ItemID: item.ID, Actor: who.Person})
 	if err != nil {
 		return item, "", err
 	}
@@ -543,9 +543,9 @@ func relationLabel(kind string, outgoing bool) string {
 	return pair[1]
 }
 
-func (t Tools) list(ctx context.Context, who Caller, p queries.AIListItemsParams) (string, int64, error) {
+func (t Tools) list(ctx context.Context, who Caller, p queries.ListItemsParams) (string, int64, error) {
 	p.Actor, p.MaxRows = who.Person, maxRows
-	rows, err := t.Queries.AIListItems(ctx, p)
+	rows, err := t.Queries.ListItems(ctx, p)
 	if err != nil || len(rows) == 0 {
 		return "None.\n", 0, err
 	}
@@ -602,7 +602,7 @@ func listItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (s
 		}
 		keys = []string{key}
 	}
-	result, _, err := t.list(ctx, who, queries.AIListItemsParams{Keys: keys, StateGroup: input.Status, Due: input.Due, Blocked: input.Blocked, Unassigned: input.Unassigned, Mine: input.Mine, Assignee: strings.TrimSpace(input.Assignee),
+	result, _, err := t.list(ctx, who, queries.ListItemsParams{Keys: keys, StateGroup: input.Status, Due: input.Due, Blocked: input.Blocked, Unassigned: input.Unassigned, Mine: input.Mine, Assignee: strings.TrimSpace(input.Assignee),
 		Module: strings.TrimSpace(input.Module), Cycle: strings.TrimSpace(input.Cycle), ChangedSince: since})
 	return result, err
 }
@@ -619,7 +619,7 @@ func (t Tools) Project(ctx context.Context, who Caller, key string) (string, err
 	if !who.listed(key) {
 		return "", who.unlisted(key)
 	}
-	counts, err := t.Queries.AIProjectCounts(ctx, queries.AIProjectCountsParams{Key: key, Actor: who.Person})
+	counts, err := t.Queries.ProjectCounts(ctx, queries.ProjectCountsParams{Key: key, Actor: who.Person})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotFound
 	}
@@ -632,13 +632,13 @@ func (t Tools) Project(ctx context.Context, who Caller, key string) (string, err
 		line(counts.Name), key, counts.Backlog+counts.Unstarted+counts.Started, counts.Backlog, counts.Unstarted, counts.Started, counts.Completed, counts.Cancelled, counts.CreatedThisWeek, counts.CompletedThisWeek)
 	for _, section := range []struct {
 		title string
-		query queries.AIListItemsParams
+		query queries.ListItemsParams
 	}{
-		{"Overdue", queries.AIListItemsParams{StateGroup: "open", Due: "overdue"}},
-		{"Blocked", queries.AIListItemsParams{StateGroup: "open", Due: "any", Blocked: true}},
-		{"In progress", queries.AIListItemsParams{StateGroup: "started", Due: "any"}},
-		{"Due in the next 7 days", queries.AIListItemsParams{StateGroup: "open", Due: "next_7_days"}},
-		{"Open and unassigned", queries.AIListItemsParams{StateGroup: "open", Due: "any", Unassigned: true}},
+		{"Overdue", queries.ListItemsParams{StateGroup: "open", Due: "overdue"}},
+		{"Blocked", queries.ListItemsParams{StateGroup: "open", Due: "any", Blocked: true}},
+		{"In progress", queries.ListItemsParams{StateGroup: "started", Due: "any"}},
+		{"Due in the next 7 days", queries.ListItemsParams{StateGroup: "open", Due: "next_7_days"}},
+		{"Open and unassigned", queries.ListItemsParams{StateGroup: "open", Due: "any", Unassigned: true}},
 	} {
 		section.query.Keys = []string{key}
 		rows, total, err := t.list(ctx, who, section.query)
@@ -647,7 +647,7 @@ func (t Tools) Project(ctx context.Context, who Caller, key string) (string, err
 		}
 		fmt.Fprintf(&out, "\n%s (%d):\n%s", section.title, total, rows)
 	}
-	changes, err := t.Queries.AIProjectChanges(ctx, queries.AIProjectChangesParams{Key: key, Actor: who.Person})
+	changes, err := t.Queries.ProjectChanges(ctx, queries.ProjectChangesParams{Key: key, Actor: who.Person})
 	if err != nil {
 		return "", err
 	}
@@ -720,7 +720,7 @@ func readableProject(who Caller, project string) (string, error) {
 
 // nothingIn answers an empty list. No rows can also mean no access, and the project itself tells them apart.
 func (t Tools) nothingIn(ctx context.Context, who Caller, key, what string) (string, error) {
-	_, err := t.Queries.AIProjectCounts(ctx, queries.AIProjectCountsParams{Key: key, Actor: who.Person})
+	_, err := t.Queries.ProjectCounts(ctx, queries.ProjectCountsParams{Key: key, Actor: who.Person})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotFound
 	}
@@ -739,7 +739,7 @@ func listModules(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 	if err != nil {
 		return "", err
 	}
-	rows, err := t.Queries.AIModules(ctx, queries.AIModulesParams{Key: key, Actor: who.Person})
+	rows, err := t.Queries.Modules(ctx, queries.ModulesParams{Key: key, Actor: who.Person})
 	if err != nil {
 		return "", err
 	}

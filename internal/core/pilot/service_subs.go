@@ -67,7 +67,7 @@ func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, er
 	var child uuid.UUID
 	err = x.s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := x.s.Queries.WithTx(tx)
-		child, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: x.person, Surface: SubCategory, Archived: true, Place: x.origin,
+		child, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: x.person, Surface: SubCategory, Archived: true, Place: x.origin,
 			ParentID: pgtype.UUID{Bytes: x.parent, Valid: true}})
 		if err != nil {
 			return err

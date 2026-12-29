@@ -104,7 +104,7 @@ func readSession(ctx context.Context, t Tools, who Caller, raw json.RawMessage) 
 	if err != nil || session == who.Session {
 		return "", ErrNotFound
 	}
-	about, err := t.Queries.AIChat(ctx, queries.AIChatParams{ID: session, Actor: who.Person})
+	about, err := t.Queries.Session(ctx, queries.SessionParams{ID: session, Actor: who.Person})
 	if err != nil || about.Locked || !who.Reach.reaches(about.Surface) {
 		return "", ErrNotFound
 	}

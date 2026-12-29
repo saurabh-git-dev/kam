@@ -864,7 +864,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	call("member", "POST", chat+"/remove", "{}", 204)
 	call("member", "GET", chat, "", 404)
 	exec("UPDATE pilot_sessions SET used_at=now()-interval '91 days' WHERE title='My chat'")
-	if n, err := q.DiscardOldChats(ctx, pilot.WebChats); err != nil || n != 1 {
+	if n, err := q.DiscardOldSessions(ctx, pilot.WebChats); err != nil || n != 1 {
 		t.Fatalf("discarded %d chats: %v", n, err)
 	}
 	if n := number("SELECT count(*) FROM pilot_messages WHERE session_id NOT IN (SELECT id FROM pilot_sessions)"); n != 0 {
@@ -881,10 +881,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		($1,'Archived chat','chat',now(),now()-interval '30 days',NULL)`, member)
 	call("owner", "POST", "/integrations/ai", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":150}`, 204)
 	check(call("owner", "GET", "/integrations/ai", "", 200), true, `"archivedDays":150`)
-	if n, err := q.DiscardArchivedChats(ctx, pilot.WebChats); err != nil || n != 2 {
+	if n, err := q.DiscardArchivedSessions(ctx, pilot.WebChats); err != nil || n != 2 {
 		t.Fatalf("discarded %d archived chats: %v", n, err)
 	}
-	if n, err := q.DiscardOldChats(ctx, pilot.WebChats); err != nil || n != 0 {
+	if n, err := q.DiscardOldSessions(ctx, pilot.WebChats); err != nil || n != 0 {
 		t.Fatalf("an archived chat went after 90 days: %d %v", n, err)
 	}
 	if n := number("SELECT count(*) FROM pilot_sessions WHERE title IN ('Kept summary','Archived chat','Busy comment')"); n != 3 {

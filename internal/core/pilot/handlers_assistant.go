@@ -41,12 +41,12 @@ func aiError(c *gin.Context, err error) {
 // AIStatus tells the web app where to offer AI. It holds no key details, spending or limits.
 func (s Handlers) AIStatus(c *gin.Context) {
 	person := base.Me(c)
-	settings, err := s.Queries.AISettings(c.Request.Context())
+	settings, err := s.Queries.Settings(c.Request.Context())
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	projects, err := s.Queries.AIProjects(c.Request.Context(), person.ID)
+	projects, err := s.Queries.ProjectSettings(c.Request.Context(), person.ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -93,7 +93,7 @@ func (s Handlers) codeHostKinds(c *gin.Context) ([]string, error) {
 }
 
 func (s Handlers) AISettings(c *gin.Context) {
-	settings, err := s.Queries.AISettings(c.Request.Context())
+	settings, err := s.Queries.Settings(c.Request.Context())
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -134,7 +134,7 @@ func (s Handlers) SaveAISettings(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	old, err := s.Queries.AISettings(ctx)
+	old, err := s.Queries.Settings(ctx)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -143,11 +143,11 @@ func (s Handlers) SaveAISettings(c *gin.Context) {
 		aiError(c, Refusal{Status: 409, Message: "Add an AI provider under Integrations before turning AI on."})
 		return
 	}
-	params := queries.ConfigureAIParams{Enabled: input.Enabled, PersonDailyAllowance: input.PersonDailyAllowance, PersonMonthlyAllowance: input.PersonMonthlyAllowance,
+	params := queries.ConfigureParams{Enabled: input.Enabled, PersonDailyAllowance: input.PersonDailyAllowance, PersonMonthlyAllowance: input.PersonMonthlyAllowance,
 		TeamMonthlyAllowance: input.TeamMonthlyAllowance, WebMode: input.WebMode, WebSites: input.WebSites, ArchivedDays: input.ArchivedDays}
 	if err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		if err := q.ConfigureAI(ctx, params); err != nil {
+		if err := q.Configure(ctx, params); err != nil {
 			return err
 		}
 		return backups.SettleAdminNotice(ctx, tx, tokenLimitsNotice)
@@ -194,7 +194,7 @@ func (s Handlers) SetAIProject(c *gin.Context) {
 		return
 	}
 	person := base.Me(c)
-	count, err := s.Queries.SetAIProject(c.Request.Context(), queries.SetAIProjectParams{Key: c.Param("key"), Mode: input.Mode, ReadFiles: input.ReadFiles, ReadCode: input.ReadCode, ReadSource: input.ReadSource, InComments: input.InComments, Actor: person.ID})
+	count, err := s.Queries.SetProjectSettings(c.Request.Context(), queries.SetProjectSettingsParams{Key: c.Param("key"), Mode: input.Mode, ReadFiles: input.ReadFiles, ReadCode: input.ReadCode, ReadSource: input.ReadSource, InComments: input.InComments, Actor: person.ID})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -206,17 +206,17 @@ func (s Handlers) SetAIProject(c *gin.Context) {
 	c.Status(204)
 }
 
-func (s Handlers) aiProjects(c *gin.Context) (engine.Caller, []queries.AIProjectsRow, error) {
+func (s Handlers) aiProjects(c *gin.Context) (engine.Caller, []queries.ProjectSettingsRow, error) {
 	person := base.Me(c)
 	who := engine.Caller{Person: person.ID}
-	settings, err := s.Queries.AISettings(c.Request.Context())
+	settings, err := s.Queries.Settings(c.Request.Context())
 	if err != nil {
 		return who, nil, err
 	}
 	if !settings.Enabled || !settings.HasProvider {
 		return who, nil, Refusal{Status: 409, Message: "AI is turned off in this " + product.Name + "."}
 	}
-	projects, err := s.Queries.AIProjects(c.Request.Context(), who.Person)
+	projects, err := s.Queries.ProjectSettings(c.Request.Context(), who.Person)
 	AllowProjects(&who, projects)
 	LeaveOutArchived(&who, projects)
 	return who, projects, err

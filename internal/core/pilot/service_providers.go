@@ -17,7 +17,7 @@ var ErrNoModel = Refusal{409, "No model is available right now."}
 // run it. A chat and a summary ask one model only, and a collector the main models when it has none of its own. With an effort, each model thinks that hard when it can.
 func (s Service) Providers(ctx context.Context, task, effort string) (engine.Providers, error) {
 	out := engine.Providers{HTTP: s.AIHTTP}
-	settings, err := s.Queries.AISettings(ctx)
+	settings, err := s.Queries.Settings(ctx)
 	if err != nil {
 		return out, err
 	}
@@ -44,7 +44,7 @@ func (s Service) Providers(ctx context.Context, task, effort string) (engine.Pro
 // ChatProviders asks the one model a chat uses. A chat has no fallback: a model that cannot answer now is no model.
 func (s Service) ChatProviders(ctx context.Context, model uuid.UUID, effort string) (engine.Providers, error) {
 	out := engine.Providers{HTTP: s.AIHTTP}
-	settings, err := s.Queries.AISettings(ctx)
+	settings, err := s.Queries.Settings(ctx)
 	if err != nil {
 		return out, err
 	}

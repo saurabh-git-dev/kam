@@ -1,4 +1,4 @@
--- name: AddChatFile :one
+-- name: AddSessionFile :one
 WITH chat AS (
  SELECT c.id FROM pilot_sessions c WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
 ), stored AS (
@@ -7,16 +7,16 @@ WITH chat AS (
 )
 INSERT INTO pilot_session_files(id,session_id) SELECT s.id,c.id FROM stored s CROSS JOIN chat c RETURNING id;
 
--- name: ChatFile :one
+-- name: SessionFile :one
 SELECT f.id,n.file_name,n.size_bytes FROM pilot_session_files f JOIN files n ON n.id=f.id JOIN pilot_sessions c ON c.id=f.session_id
 WHERE f.id=sqlc.arg(id)::uuid AND c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 
--- name: ChatFiles :many
+-- name: SessionFiles :many
 SELECT f.id,s.file_name,s.size_bytes,s.media_type FROM unnest(sqlc.arg(ids)::uuid[]) WITH ORDINALITY x(id,n)
 JOIN pilot_session_files f ON f.id=x.id JOIN files s ON s.id=f.id JOIN pilot_sessions c ON c.id=f.session_id
 WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid ORDER BY x.n;
 
--- name: AIChatFile :one
+-- name: OwnSessionFile :one
 SELECT n.file_name,n.size_bytes,n.media_type FROM pilot_session_files f JOIN files n ON n.id=f.id JOIN pilot_sessions c ON c.id=f.session_id
 WHERE f.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid LIMIT 1;
 

@@ -10,7 +10,7 @@ WHERE created_at>=now()-make_interval(days=>sqlc.arg(days)::integer) GROUP BY go
 SELECT good,reason,note,created_at FROM pilot_ratings
 WHERE created_at>=now()-make_interval(days=>sqlc.arg(days)::integer) AND note<>'' ORDER BY created_at DESC,id DESC LIMIT 100;
 
--- name: AIRequestsByDay :many
+-- name: RequestsByDay :many
 -- A request is something a person asked Pilot; its tokens are those of every call it made. Each filter narrows when
 -- given; a model keeps the requests that called it, and only those calls. A project that the reader cannot open has
 -- no key here and cannot be chosen.
@@ -41,7 +41,7 @@ SELECT d.day::date AS day,count(asked.id)::bigint AS requests,(count(asked.id) F
 FROM generate_series((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1,(now() AT TIME ZONE 'UTC')::date,interval '1 day') AS d(day)
 LEFT JOIN asked ON asked.day=d.day::date GROUP BY d.day ORDER BY d.day;
 
--- name: AIRequestsBy :many
+-- name: RequestsBy :many
 -- Requests by mode, category, kind, role, kind of question, model and project, with the same filters. A
 -- request that used two models counts for each. Priced counts the calls with a cost.
 WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
@@ -75,7 +75,7 @@ FROM used CROSS JOIN LATERAL (VALUES ('mode',CASE WHEN used.research THEN 'resea
 WHERE by.kind<>'model' OR by.name<>''
 GROUP BY by.kind,by.name ORDER BY by.kind,coalesce(sum(used.input_tokens+used.output_tokens),0) DESC,by.name;
 
--- name: AIRequestsByPerson :many
+-- name: RequestsByPerson :many
 WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
 picked AS (
  SELECT r.id,r.person_id,r.category,r.kind,r.research,r.status,r.created_at,

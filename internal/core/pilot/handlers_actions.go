@@ -36,7 +36,7 @@ func (s Handlers) ListActions(c *gin.Context) {
 	base.List(c, actions, "")
 }
 
-func (s Handlers) openChat(c *gin.Context) (queries.AIChatRow, bool) {
+func (s Handlers) openChat(c *gin.Context) (queries.SessionRow, bool) {
 	chat, err := s.ownChat(c)
 	if err != nil {
 		base.ItemError(c, err)

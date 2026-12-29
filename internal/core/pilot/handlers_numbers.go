@@ -21,12 +21,12 @@ func (s Handlers) Numbers(c *gin.Context) {
 	}
 	days := filter.Days
 	ctx := c.Request.Context()
-	daily, err := s.Queries.AIRequestsByDay(ctx, filter)
+	daily, err := s.Queries.RequestsByDay(ctx, filter)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	by, err := s.Queries.AIRequestsBy(ctx, queries.AIRequestsByParams(filter))
+	by, err := s.Queries.RequestsBy(ctx, queries.RequestsByParams(filter))
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -88,7 +88,7 @@ func (s Handlers) NumbersByPerson(c *gin.Context) {
 	if !ok {
 		return
 	}
-	people, err := s.Queries.AIRequestsByPerson(c.Request.Context(), queries.AIRequestsByPersonParams{Project: filter.Project, Days: filter.Days, Actor: filter.Actor, Kind: filter.Kind, Category: filter.Category, Mode: filter.Mode, Person: filter.Person, Model: filter.Model})
+	people, err := s.Queries.RequestsByPerson(c.Request.Context(), queries.RequestsByPersonParams{Project: filter.Project, Days: filter.Days, Actor: filter.Actor, Kind: filter.Kind, Category: filter.Category, Mode: filter.Mode, Person: filter.Person, Model: filter.Model})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -97,9 +97,9 @@ func (s Handlers) NumbersByPerson(c *gin.Context) {
 }
 
 // usageFilter reads which requests to count: those of the last so many days, narrowed by each filter that is given.
-func usageFilter(c *gin.Context) (queries.AIRequestsByDayParams, bool) {
+func usageFilter(c *gin.Context) (queries.RequestsByDayParams, bool) {
 	days, err := strconv.Atoi(c.DefaultQuery("days", "30"))
-	filter := queries.AIRequestsByDayParams{Days: int32(days), Actor: base.Me(c).ID, Kind: c.Query("kind"), Category: c.Query("category"), Mode: c.Query("mode"),
+	filter := queries.RequestsByDayParams{Days: int32(days), Actor: base.Me(c).ID, Kind: c.Query("kind"), Category: c.Query("category"), Mode: c.Query("mode"),
 		Model: c.Query("model"), Project: c.Query("project")}
 	if one := c.Query("person"); one != "" && err == nil {
 		var id uuid.UUID
@@ -134,9 +134,9 @@ type PilotCount struct {
 }
 
 type NumbersAnswer struct {
-	Daily  []queries.AIRequestsByDayRow `json:"daily"`
-	By     []AIRequestsBy               `json:"by"`
-	Counts []PilotCount                 `json:"counts"`
+	Daily  []queries.RequestsByDayRow `json:"daily"`
+	By     []AIRequestsBy             `json:"by"`
+	Counts []PilotCount               `json:"counts"`
 	// Sessions counts how sessions went: place, session (sub sessions), lookup (by model list), answer (by how it
 	// ended), action (direct, card or undone), memory (saved) and waiting (now). Counts only, never content.
 	Sessions []PilotCount               `json:"sessions"`

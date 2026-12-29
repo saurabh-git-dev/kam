@@ -27,7 +27,7 @@ func (s Service) Ready(ctx context.Context, tx pgx.Tx) (bool, error) {
 	if tx != nil {
 		q = q.WithTx(tx)
 	}
-	settings, err := q.AISettings(ctx)
+	settings, err := q.Settings(ctx)
 	return err == nil && settings.Enabled && settings.HasProvider, err
 }
 
@@ -60,7 +60,7 @@ func (s Service) ask(ctx context.Context, message pilotpoint.Message) (func(cont
 	person, session, trigger := message.Asker.ID, message.Session, "message"
 	if session != uuid.Nil {
 		trigger = "choice"
-		about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: session, Actor: person})
+		about, err := s.Queries.Session(ctx, queries.SessionParams{ID: session, Actor: person})
 		if errors.Is(err, pgx.ErrNoRows) || err == nil && about.Locked {
 			return nil, Refusal{Status: 404, Message: "That session is no longer there. Ask again."}
 		}
@@ -91,12 +91,12 @@ func (s Service) ask(ctx context.Context, message pilotpoint.Message) (func(cont
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
 		if session == uuid.Nil {
-			session, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person, Surface: message.Surface, Archived: true,
+			session, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: person, Surface: message.Surface, Archived: true,
 				PlaceKey: message.PlaceKey, Place: message.Place})
 			if err != nil {
 				return err
 			}
-			if err := q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: session, Title: ChatTitle(message.Text)}); err != nil {
+			if err := q.TouchSession(ctx, queries.TouchSessionParams{ID: session, Title: ChatTitle(message.Text)}); err != nil {
 				return err
 			}
 		} else if message.Ongoing {
@@ -314,7 +314,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 			if request != 0 {
 				asking = &request
 			}
-			if err := s.Queries.AddAIMessage(late, queries.AddAIMessageParams{SessionID: id, Role: "assistant", Content: engine.PartialAnswer("").Content,
+			if err := s.Queries.AddMessage(late, queries.AddMessageParams{SessionID: id, Role: "assistant", Content: engine.PartialAnswer("").Content,
 				Ending: ending, RequestID: asking}); err != nil {
 				log.Print("How an answer ended could not be saved")
 			}
@@ -362,7 +362,7 @@ func (s Service) failedHere(ctx context.Context, session uuid.UUID, request int6
 	if _, err := s.Queries.TakeMessages(ctx, queries.TakeMessagesParams{Ids: ids, RequestID: asking}); err != nil {
 		log.Printf("The messages of a failed answer could not be kept: %v", err)
 	}
-	if err := s.Queries.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: session, Role: "assistant", Content: engine.PartialAnswer("").Content,
+	if err := s.Queries.AddMessage(ctx, queries.AddMessageParams{SessionID: session, Role: "assistant", Content: engine.PartialAnswer("").Content,
 		Ending: "failed", RequestID: asking}); err != nil {
 		log.Print("A failed answer could not be saved")
 	}
@@ -446,13 +446,13 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	if len(session.Place) > 0 {
 		who.Here = engine.Here{Kind: session.Surface, Place: session.Place}
 	}
-	projects, err := s.Queries.AIProjects(ctx, person.ID)
+	projects, err := s.Queries.ProjectSettings(ctx, person.ID)
 	if err != nil {
 		return nil, err
 	}
 	// A sub session of a chat about some projects reads only those.
 	if session.Scope != nil {
-		projects = slices.DeleteFunc(projects, func(p queries.AIProjectsRow) bool { return !slices.Contains(session.Scope, p.ID) })
+		projects = slices.DeleteFunc(projects, func(p queries.ProjectSettingsRow) bool { return !slices.Contains(session.Scope, p.ID) })
 	}
 	AllowProjects(&who, projects)
 	LeaveOutArchived(&who, projects)
@@ -567,7 +567,7 @@ func (s Service) Post(ctx context.Context, kind string, request int64, post pilo
 // answer is finished.
 func (s Service) goOnIn(ctx context.Context, chat, person uuid.UUID) ([]engine.Message, error) {
 	gone := Refusal{Status: 404, Message: "That chat is no longer there. Ask again."}
-	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: chat, Actor: person})
+	about, err := s.Queries.Session(ctx, queries.SessionParams{ID: chat, Actor: person})
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && about.Locked {
 		return nil, gone
 	}
@@ -586,14 +586,14 @@ func (s Service) goOnIn(ctx context.Context, chat, person uuid.UUID) ([]engine.M
 
 // LastAnswer is the text of Pilot's last answer in one of the person's chats, as they read it in kam.
 func (s Service) LastAnswer(ctx context.Context, person, chat uuid.UUID) (string, error) {
-	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: chat, Actor: person})
+	about, err := s.Queries.Session(ctx, queries.SessionParams{ID: chat, Actor: person})
 	if err != nil {
 		return "", err
 	}
 	if about.Locked {
 		return "", pgx.ErrNoRows
 	}
-	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat, Actor: person})
+	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat, Actor: person})
 	if err != nil {
 		return "", err
 	}
@@ -624,7 +624,7 @@ func (s Service) LastAnswer(ctx context.Context, person, chat uuid.UUID) (string
 // its share of the window of the model that answers there: the end of what was said and its notes. It is empty while
 // the session has room.
 func (s Service) carryOver(ctx context.Context, person, session uuid.UUID) (string, error) {
-	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: session, Actor: person})
+	about, err := s.Queries.Session(ctx, queries.SessionParams{ID: session, Actor: person})
 	if err != nil {
 		return "", err
 	}

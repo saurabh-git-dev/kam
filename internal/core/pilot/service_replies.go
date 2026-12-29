@@ -48,13 +48,13 @@ func (s Service) AskPilot(ctx context.Context, person app.Person, scope items.It
 		reply.chat, err = q.SessionAt(ctx, queries.SessionAtParams{Actor: person.ID, Surface: CommentCategory, PlaceKey: place})
 		if errors.Is(err, pgx.ErrNoRows) {
 			reply.created = true
-			reply.chat, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true},
+			reply.chat, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: person.ID, ItemID: pgtype.UUID{Bytes: scope.ItemID, Valid: true},
 				Surface: CommentCategory, PlaceKey: place})
 		}
 		if err != nil {
 			return err
 		}
-		if err := q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: reply.chat, Title: ChatTitle(strings.ReplaceAll(text, "@Pilot", ""))}); err != nil {
+		if err := q.TouchSession(ctx, queries.TouchSessionParams{ID: reply.chat, Title: ChatTitle(strings.ReplaceAll(text, "@Pilot", ""))}); err != nil {
 			return err
 		}
 		count, err := q.StartPilotReply(ctx, queries.StartPilotReplyParams{QuestionID: comment, ItemID: scope.ItemID, PersonID: person.ID})
@@ -220,7 +220,7 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 			}
 		}
 	}
-	chat, err := q.AIChat(ctx, queries.AIChatParams{ID: r.chat, Actor: r.person.ID})
+	chat, err := q.Session(ctx, queries.SessionParams{ID: r.chat, Actor: r.person.ID})
 	if err != nil {
 		return "", "", nil, err
 	}
@@ -255,7 +255,7 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 		a.Audience = "private"
 		ask := engine.PrivatePart(r.person.Name, suggests, acts)
 		a.History = append(a.History, engine.Said(a.Final), ask)
-		if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: r.chat, Role: "user", Content: ask.Content, RequestID: a.Asking.Request(), Audience: a.Audience}); err != nil {
+		if err := q.AddMessage(ctx, queries.AddMessageParams{SessionID: r.chat, Role: "user", Content: ask.Content, RequestID: a.Asking.Request(), Audience: a.Audience}); err != nil {
 			return err
 		}
 		if _, err := a.Run(ctx); err != nil {
@@ -317,7 +317,7 @@ func (a *Answer) Once(ctx context.Context, category string, then ...func() error
 			return q.SetQuestion(ctx, queries.SetQuestionParams{ID: taken[n-1], Content: question})
 		})
 	} else {
-		err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: a.Chat, Role: "user", Content: question, Origin: a.Origin, Audience: a.Audience})
+		err = q.AddMessage(ctx, queries.AddMessageParams{SessionID: a.Chat, Role: "user", Content: question, Origin: a.Origin, Audience: a.Audience})
 	}
 	if err != nil {
 		return err
@@ -348,7 +348,7 @@ func postable(text string) string {
 // list; one that went on keeps what came before, so the next question there goes on from its last answer.
 func (s Service) dropFailed(ctx context.Context, session, person uuid.UUID, created bool, before int64) {
 	if created {
-		if _, err := s.Queries.DeleteAIChat(ctx, queries.DeleteAIChatParams{ID: session, Actor: person}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		if _, err := s.Queries.DeleteSession(ctx, queries.DeleteSessionParams{ID: session, Actor: person}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			log.Print("The session of a failed answer could not be deleted")
 		}
 		return

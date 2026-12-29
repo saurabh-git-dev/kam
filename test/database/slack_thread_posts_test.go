@@ -269,7 +269,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	exec(addComments("SELECT $1::uuid AS item_id,$2::uuid AS author,'Latest work' AS body,now()-interval '1 hour' AS at"), item, owner)
 	exec("INSERT INTO item_activities(item_id,actor,field,new_value,at) VALUES ($1,$2,'state',$3,now()-interval '30 minutes')", other, owner, state("started"))
 	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value,at) VALUES ($1,pilot(),'reminder','due','2026-01-01',now())", item)
-	found, err := q.SearchChatWorkItems(ctx, hostq.SearchChatWorkItemsParams{Actor: owner, Search: "TST-1"})
+	found, err := q.SearchItems(ctx, hostq.SearchItemsParams{Actor: owner, Search: "TST-1"})
 	if err != nil || len(found) != 1 || found[0].ActivityField != "comment" || found[0].ActivityAuthor != "Casey" {
 		t.Fatalf("the latest activity is the comment before the reminder: %v %+v", err, found)
 	}

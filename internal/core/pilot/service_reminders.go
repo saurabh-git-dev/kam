@@ -47,7 +47,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 		}
 		return answer, err
 	}
-	projects, err := s.Queries.AIProjects(ctx, turn.Person)
+	projects, err := s.Queries.ProjectSettings(ctx, turn.Person)
 	if err != nil {
 		return answer, err
 	}
@@ -75,17 +75,17 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	}
 	if answer.Chat == uuid.Nil {
 		// The chat is kept with the archived ones, as the inbox already tells of each run.
-		params := queries.CreateAIChatParams{Actor: turn.Person, Surface: ReminderCategory, Archived: true}
+		params := queries.CreateSessionParams{Actor: turn.Person, Surface: ReminderCategory, Archived: true}
 		if len(turn.Projects) > 0 {
 			params.Scope = ids
 		}
-		if answer.Chat, err = s.Queries.CreateAIChat(ctx, params); err != nil {
+		if answer.Chat, err = s.Queries.CreateSession(ctx, params); err != nil {
 			return answer, err
 		}
 	} else if err := s.Queries.DismissOpenActions(ctx, answer.Chat); err != nil {
 		return answer, err
 	}
-	if err := s.Queries.TouchAIChat(ctx, queries.TouchAIChatParams{ID: answer.Chat, Title: ChatTitle(cmp.Or(turn.Title, turn.Prompt))}); err != nil {
+	if err := s.Queries.TouchSession(ctx, queries.TouchSessionParams{ID: answer.Chat, Title: ChatTitle(cmp.Or(turn.Title, turn.Prompt))}); err != nil {
 		return answer, err
 	}
 	who.Reach = reachOf(ReminderCategory, "")

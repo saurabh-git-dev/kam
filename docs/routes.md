@@ -246,7 +246,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | --- | --- | --- | --- |
 | GET `/api/pilot/client.json` | `internal/core/pilot/handlers_connections.go` `DescribeKam` |  | 200 outside.ClientDocument |
 | GET `/api/v1/ai` | `internal/core/pilot/handlers_assistant.go` `AIStatus` |  | 200 pilot.AIStatusAnswer |
-| GET `/api/v1/ai/people` | `internal/core/pilot/handlers_chat.go` `People` |  | 200 base.Page[core/pilot/queries.AIPeopleRow] |
+| GET `/api/v1/ai/people` | `internal/core/pilot/handlers_chat.go` `People` |  | 200 base.Page[core/pilot/queries.PeopleRow] |
 | GET `/api/v1/ai/chats` | `internal/core/pilot/handlers_chat.go` `ListChats` | pilot.ListChatsQuery | 200 base.Page[core/pilot.ChatRow] |
 | GET `/api/v1/ai/chat-news` | `internal/core/pilot/handlers_chat.go` `ChatNews` |  | 200 pilot.ChatNewsAnswer |
 | GET `/api/v1/ai/chat-filters` | `internal/core/pilot/handlers_chat.go` `ChatFilters` |  | 200 pilot.ChatFiltersAnswer |
@@ -280,7 +280,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `Instructions` |  | 200 pilot.InstructionsAnswer |
 | POST `/api/v1/integrations/ai/instructions` | `internal/core/pilot/handlers_instructions.go` `SaveInstructions` | pilot.SaveInstructionsInput | 204 |
 | GET `/api/v1/integrations/ai/numbers` | `internal/core/pilot/handlers_numbers.go` `Numbers` | pilot.UsageFilter | 200 pilot.NumbersAnswer |
-| GET `/api/v1/integrations/ai/numbers/people` | `internal/core/pilot/handlers_numbers.go` `NumbersByPerson` | pilot.UsageFilter | 200 base.Page[core/pilot/queries.AIRequestsByPersonRow] |
+| GET `/api/v1/integrations/ai/numbers/people` | `internal/core/pilot/handlers_numbers.go` `NumbersByPerson` | pilot.UsageFilter | 200 base.Page[core/pilot/queries.RequestsByPersonRow] |
 | GET `/api/v1/integrations/ai/task-models` | `internal/core/pilot/handlers_tasks.go` `TaskModels` |  | 200 pilot.TaskModelsAnswer |
 | POST `/api/v1/integrations/ai/task-models/:task` | `internal/core/pilot/handlers_tasks.go` `SaveTaskModels` | pilot.SaveTaskModelsInput | 204 |
 | GET `/api/v1/ai/connections` | `internal/core/pilot/handlers_connections.go` `OwnConnections` |  | 200 base.Page[core/pilot.OwnConnection] |

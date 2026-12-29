@@ -17,7 +17,7 @@ func TestAChatIsSummarisedWhereItsModelSays(t *testing.T) {
 			t.Errorf("%v of %v", c.used, c.compactAt)
 		}
 	}
-	rows := []queries.AIMessagesRow{{Role: "user", Content: make([]byte, 4000)}, {Role: "summary", Content: make([]byte, 400)}, {Role: "user", Content: make([]byte, 40)}}
+	rows := []queries.MessagesRow{{Role: "user", Content: make([]byte, 4000)}, {Role: "summary", Content: make([]byte, 400)}, {Role: "user", Content: make([]byte, 40)}}
 	if tokens, estimated := ContextOf(nil, rows); tokens != 110 || !estimated {
 		t.Fatal(tokens, estimated)
 	}

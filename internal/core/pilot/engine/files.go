@@ -84,7 +84,7 @@ func (t Tools) fileFor(ctx context.Context, who Caller, id uuid.UUID) (aFile, er
 	if t.Sources == nil {
 		return aFile{}, ErrNotFound
 	}
-	file, err := t.Queries.AIFile(ctx, queries.AIFileParams{ID: id, Actor: who.Person})
+	file, err := t.Queries.ItemFile(ctx, queries.ItemFileParams{ID: id, Actor: who.Person})
 	if err == nil {
 		if !who.allows(file.ProjectKey) || !slices.Contains(who.Files, file.ProjectKey) {
 			return aFile{}, ErrNotFound
@@ -97,7 +97,7 @@ func (t Tools) fileFor(ctx context.Context, who Caller, id uuid.UUID) (aFile, er
 	if who.Shared {
 		return aFile{}, ErrNotFound
 	}
-	own, err := t.Queries.AIChatFile(ctx, queries.AIChatFileParams{ID: id, Actor: who.Person})
+	own, err := t.Queries.OwnSessionFile(ctx, queries.OwnSessionFileParams{ID: id, Actor: who.Person})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return aFile{}, ErrNotFound
 	}

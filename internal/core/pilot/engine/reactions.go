@@ -34,7 +34,7 @@ func commentItem(ctx context.Context, t Tools, who Caller, key string) (string, 
 	if !who.allows(project) {
 		return "", uuid.Nil, ErrNotFound
 	}
-	item, err := t.Queries.AIItem(ctx, queries.AIItemParams{Key: project, Actor: who.Person, Number: &number})
+	item, err := t.Queries.Item(ctx, queries.ItemParams{Key: project, Actor: who.Person, Number: &number})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", uuid.Nil, ErrNotFound
 	}

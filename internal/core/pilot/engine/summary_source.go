@@ -42,7 +42,7 @@ type Parts struct {
 }
 
 func (t Tools) ItemSource(ctx context.Context, who Caller, project string, id uuid.UUID) (ItemSource, error) {
-	_, about, err := t.aboutItem(ctx, who, project, queries.AIItemParams{ItemID: pgtype.UUID{Bytes: id, Valid: true}}, true)
+	_, about, err := t.aboutItem(ctx, who, project, queries.ItemParams{ItemID: pgtype.UUID{Bytes: id, Valid: true}}, true)
 	if err != nil {
 		return ItemSource{}, err
 	}

@@ -43,7 +43,7 @@ func (s Handlers) ListChats(c *gin.Context) {
 	if !ok {
 		return
 	}
-	rows, err := s.Queries.AIChats(c.Request.Context(), queries.AIChatsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after,
+	rows, err := s.Queries.Sessions(c.Request.Context(), queries.SessionsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after,
 		Archived: c.Query("archived") == "true", Sessions: c.Query("sessions") == "true", Web: WebChats, Place: c.Query("place"), Attention: c.Query("attention") == "true"})
 	if err != nil {
 		base.ItemError(c, err)
@@ -88,7 +88,7 @@ type ChatRow struct {
 
 // ChatFilters says what the person's chat list can show besides the chats in use: Archived and Pilot Sessions.
 func (s Handlers) ChatFilters(c *gin.Context) {
-	filters, err := s.Queries.AIChatFilters(c.Request.Context(), queries.AIChatFiltersParams{Actor: base.Me(c).ID, Web: WebChats})
+	filters, err := s.Queries.SessionFilters(c.Request.Context(), queries.SessionFiltersParams{Actor: base.Me(c).ID, Web: WebChats})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -102,7 +102,7 @@ func (s Handlers) ChatFilters(c *gin.Context) {
 
 // ChatNews says whether Pilot is working on any of the person's chats, and whether any has an answer they have not seen.
 func (s Handlers) ChatNews(c *gin.Context) {
-	news, err := s.Queries.AIChatNews(c.Request.Context(), base.Me(c).ID)
+	news, err := s.Queries.SessionNews(c.Request.Context(), base.Me(c).ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -116,13 +116,13 @@ func (s Handlers) chatScope(c *gin.Context, keys []string) ([]uuid.UUID, error) 
 		return nil, nil
 	}
 	person := base.Me(c)
-	projects, err := s.Queries.AIProjects(c.Request.Context(), person.ID)
+	projects, err := s.Queries.ProjectSettings(c.Request.Context(), person.ID)
 	if err != nil {
 		return nil, err
 	}
 	scope := make([]uuid.UUID, 0, len(keys))
 	for _, key := range keys {
-		i := slices.IndexFunc(projects, func(p queries.AIProjectsRow) bool { return p.Key == key })
+		i := slices.IndexFunc(projects, func(p queries.ProjectSettingsRow) bool { return p.Key == key })
 		if i < 0 {
 			return nil, pgx.ErrNoRows
 		}
@@ -134,7 +134,7 @@ func (s Handlers) chatScope(c *gin.Context, keys []string) ([]uuid.UUID, error) 
 // People lists who a question can point to: those this person already sees in projects and the wiki.
 func (s Handlers) People(c *gin.Context) {
 	person := base.Me(c)
-	people, err := s.Queries.AIPeople(c.Request.Context(), person.ID)
+	people, err := s.Queries.People(c.Request.Context(), person.ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -178,7 +178,7 @@ func (s Handlers) NewChat(c *gin.Context) {
 	if input.Page != nil {
 		page = pgtype.UUID{Bytes: *input.Page, Valid: true}
 	}
-	id, err := s.Queries.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: person.ID, Scope: scope, ItemID: item, ReadOnly: input.ReadOnly, PageID: page,
+	id, err := s.Queries.CreateSession(ctx, queries.CreateSessionParams{Actor: person.ID, Scope: scope, ItemID: item, ReadOnly: input.ReadOnly, PageID: page,
 		Surface: cmp.Or(input.Start, ChatCategory), Research: input.Start != ""})
 	if err != nil {
 		base.ItemError(c, err)
@@ -187,20 +187,20 @@ func (s Handlers) NewChat(c *gin.Context) {
 	base.Created(c, "/api/v1/ai/chats/"+id.String(), NewChatAnswer{ID: id})
 }
 
-func chatPage(chat queries.AIChatRow) *ChatPage {
+func chatPage(chat queries.SessionRow) *ChatPage {
 	if !chat.PageID.Valid {
 		return nil
 	}
 	return &ChatPage{ID: uuid.UUID(chat.PageID.Bytes), Title: chat.PageTitle}
 }
 
-func (s Handlers) ownChat(c *gin.Context) (queries.AIChatRow, error) {
+func (s Handlers) ownChat(c *gin.Context) (queries.SessionRow, error) {
 	person := base.Me(c)
 	id, err := uuid.Parse(c.Param("chat"))
 	if err != nil {
-		return queries.AIChatRow{}, pgx.ErrNoRows
+		return queries.SessionRow{}, pgx.ErrNoRows
 	}
-	return s.Queries.AIChat(c.Request.Context(), queries.AIChatParams{ID: id, Actor: person.ID})
+	return s.Queries.Session(c.Request.Context(), queries.SessionParams{ID: id, Actor: person.ID})
 }
 
 func (s Handlers) ShowChat(c *gin.Context) {
@@ -211,7 +211,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	if err := s.Queries.OpenedAIChat(ctx, queries.OpenedAIChatParams{ID: chat.ID, Actor: person.ID}); err != nil {
+	if err := s.Queries.OpenedSession(ctx, queries.OpenedSessionParams{ID: chat.ID, Actor: person.ID}); err != nil {
 		base.ItemError(c, err)
 		return
 	}
@@ -219,7 +219,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 	var filled int32
 	estimated := true
 	if !chat.Locked {
-		rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat.ID, Actor: person.ID})
+		rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat.ID, Actor: person.ID})
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -228,8 +228,8 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		var endings []string
 		var times []time.Time
 		// What waits for an answer is shown after everything else, where its answer will follow.
-		var waiting []queries.AIMessagesRow
-		rows = slices.DeleteFunc(rows, func(row queries.AIMessagesRow) bool {
+		var waiting []queries.MessagesRow
+		rows = slices.DeleteFunc(rows, func(row queries.MessagesRow) bool {
 			if row.State == "" {
 				return false
 			}
@@ -243,7 +243,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			base.ItemError(c, err)
 			return
 		}
-		used, err := s.Queries.ChatRequestUsage(ctx, chat.ID)
+		used, err := s.Queries.SessionRequestUsage(ctx, chat.ID)
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -259,7 +259,9 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			if entries[i].ID = row.ID; row.Good != nil {
 				entries[i].Rating = &engine.Rating{Good: *row.Good, Reason: row.Reason, Note: row.Note}
 			}
-			if at := slices.IndexFunc(used, func(u queries.ChatRequestUsageRow) bool { return row.RequestID != nil && u.RequestID == *row.RequestID }); at >= 0 {
+			if at := slices.IndexFunc(used, func(u queries.SessionRequestUsageRow) bool {
+				return row.RequestID != nil && u.RequestID == *row.RequestID
+			}); at >= 0 {
 				entries[i].Used = &engine.Used{Tokens: used[at].Tokens, Cost: used[at].Cost, Model: used[at].Model, DurationMs: used[at].DurationMs}
 			}
 		}
@@ -269,7 +271,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			entries = append(entries, engine.Entry{Role: "user", At: row.CreatedAt.Time, Waiting: true, Parts: []engine.Piece{{Text: text}}})
 		}
 	}
-	projects, err := s.Queries.AIProjects(ctx, person.ID)
+	projects, err := s.Queries.ProjectSettings(ctx, person.ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -372,7 +374,7 @@ func (s Handlers) ChangeChat(c *gin.Context) {
 	if !ok {
 		return
 	}
-	change := queries.ChangeAIChatParams{ID: id, Actor: person.ID, ReadOnly: input.ReadOnly, Archived: input.Archived}
+	change := queries.ChangeSessionParams{ID: id, Actor: person.ID, ReadOnly: input.ReadOnly, Archived: input.Archived}
 	if input.Title != nil {
 		title := strings.Join(strings.Fields(*input.Title), " ")
 		if !support.ValidName(title) {
@@ -390,7 +392,7 @@ func (s Handlers) ChangeChat(c *gin.Context) {
 			return
 		}
 	}
-	count, err := s.Queries.ChangeAIChat(c.Request.Context(), change)
+	count, err := s.Queries.ChangeSession(c.Request.Context(), change)
 	if err == nil && count == 0 {
 		err = pgx.ErrNoRows
 	}
@@ -408,7 +410,7 @@ func (s Handlers) RemoveChat(c *gin.Context) {
 		base.Problem(c, base.NotFound, "")
 		return
 	}
-	count, err := s.Queries.DeleteAIChat(c.Request.Context(), queries.DeleteAIChatParams{ID: id, Actor: person.ID})
+	count, err := s.Queries.DeleteSession(c.Request.Context(), queries.DeleteSessionParams{ID: id, Actor: person.ID})
 	if err == nil && count == 0 {
 		err = pgx.ErrNoRows
 	}
@@ -508,7 +510,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	ctx := c.Request.Context()
 	var names []string
 	who.Projects = slices.DeleteFunc(who.Projects, func(key string) bool {
-		i := slices.IndexFunc(projects, func(p queries.AIProjectsRow) bool { return p.Key == key })
+		i := slices.IndexFunc(projects, func(p queries.ProjectSettingsRow) bool { return p.Key == key })
 		if chat.Scope != nil && !slices.Contains(chat.Scope, projects[i].ID) {
 			return true
 		}
@@ -599,7 +601,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 			}
 			place += channels
 		}
-		added, err := s.Queries.ChatFiles(ctx, queries.ChatFilesParams{Ids: input.Files, SessionID: chat.ID, Actor: person.ID})
+		added, err := s.Queries.SessionFiles(ctx, queries.SessionFilesParams{Ids: input.Files, SessionID: chat.ID, Actor: person.ID})
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -643,21 +645,21 @@ func (s Handlers) AskChat(c *gin.Context) {
 			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{SessionID: chat.ID, First: drop}); err != nil {
 				return err
 			}
-		} else if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content, Text: input.Text}); err != nil {
+		} else if err := q.AddMessage(ctx, queries.AddMessageParams{SessionID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content, Text: input.Text}); err != nil {
 			return err
 		}
 		if input.Model != nil {
-			if err := q.SetChatModel(ctx, queries.SetChatModelParams{ModelID: *input.Model, Effort: input.Effort, ID: chat.ID}); err != nil {
+			if err := q.SetSessionModel(ctx, queries.SetSessionModelParams{ModelID: *input.Model, Effort: input.Effort, ID: chat.ID}); err != nil {
 				return err
 			}
 		}
 		if research != chat.Research {
-			if err := q.SetChatResearch(ctx, queries.SetChatResearchParams{Research: research, ID: chat.ID}); err != nil {
+			if err := q.SetSessionResearch(ctx, queries.SetSessionResearchParams{Research: research, ID: chat.ID}); err != nil {
 				return err
 			}
 		}
 		if web != chat.Web {
-			if err := q.SetChatWeb(ctx, queries.SetChatWebParams{Web: web, ID: chat.ID}); err != nil {
+			if err := q.SetSessionWeb(ctx, queries.SetSessionWebParams{Web: web, ID: chat.ID}); err != nil {
 				return err
 			}
 		}
@@ -665,7 +667,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 			return err
 		}
 		// Writing restores an archived chat, but a reminder's stays archived until the person restores it.
-		return q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat.ID, Title: title, Restore: chat.Surface != ReminderCategory})
+		return q.TouchSession(ctx, queries.TouchSessionParams{ID: chat.ID, Title: title, Restore: chat.Surface != ReminderCategory})
 	})
 	if err != nil {
 		settle("failed")
@@ -760,7 +762,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	save, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer done()
 	// The chat may have been deleted meanwhile.
-	if err := s.Queries.AddAIMessage(save, queries.AddAIMessageParams{SessionID: chat.ID, Role: "assistant", Content: engine.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
+	if err := s.Queries.AddMessage(save, queries.AddMessageParams{SessionID: chat.ID, Role: "assistant", Content: engine.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
 		log.Print("A chat answer could not be saved")
 	}
 }

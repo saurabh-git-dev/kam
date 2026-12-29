@@ -410,13 +410,13 @@ func (a *Answer) compact(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	a.compacted = true
-	rows, err := a.Service.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: a.Chat, Actor: a.Who.Person})
+	rows, err := a.Service.Queries.Messages(ctx, queries.MessagesParams{SessionID: a.Chat, Actor: a.Who.Person})
 	if err != nil {
 		return false, err
 	}
 	// This answer's messages are the last ones; the question is saved right before them, or is the last message when
 	// nothing of the answer is saved yet.
-	ours := slices.IndexFunc(rows, func(r queries.AIMessagesRow) bool { return r.RequestID != nil && *r.RequestID == *a.Asking.Request() })
+	ours := slices.IndexFunc(rows, func(r queries.MessagesRow) bool { return r.RequestID != nil && *r.RequestID == *a.Asking.Request() })
 	if ours < 0 {
 		ours = len(rows)
 	}
@@ -506,16 +506,16 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 	return a.Service.Tx(ctx, func(tx pgx.Tx) error {
 		q := a.Service.Queries.WithTx(tx)
 		if len(projects) > 0 {
-			if err := q.NoteChatProjects(ctx, queries.NoteChatProjectsParams{SessionID: a.Chat, Keys: projects}); err != nil {
+			if err := q.NoteSessionProjects(ctx, queries.NoteSessionProjectsParams{SessionID: a.Chat, Keys: projects}); err != nil {
 				return err
 			}
 		}
 		for _, message := range messages {
-			row := queries.AddAIMessageParams{SessionID: a.Chat, Role: message.Role, Content: message.Content, Audience: a.Audience}
+			row := queries.AddMessageParams{SessionID: a.Chat, Role: message.Role, Content: message.Content, Audience: a.Audience}
 			if message.Role == "assistant" {
 				row.RequestID, row.Text = a.Asking.Request(), engine.TextOf(message)
 			}
-			if err := q.AddAIMessage(ctx, row); err != nil {
+			if err := q.AddMessage(ctx, row); err != nil {
 				return err
 			}
 		}
@@ -547,7 +547,7 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 // the messages before it. A retry leaves out the answer that ended early,
 // whose first message is drop. To go on with a cut-off answer, only a last part without any text is left out.
 func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool) (history []engine.Message, last string, drop int64, err error) {
-	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat, Actor: person})
+	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat, Actor: person})
 	if err != nil {
 		return nil, "", 0, err
 	}
@@ -565,7 +565,7 @@ func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry,
 		rows, drop = rows[:n], rows[n].ID
 	}
 	history, last = historyOf(rows)
-	if slices.ContainsFunc(rows, func(row queries.AIMessagesRow) bool { return row.Role == "summary" }) {
+	if slices.ContainsFunc(rows, func(row queries.MessagesRow) bool { return row.Role == "summary" }) {
 		// The notes stay, whatever the summary kept of them.
 		notes, err := s.Queries.SessionNotes(ctx, chat)
 		if err != nil {
@@ -582,7 +582,7 @@ func NotesAnswer(notes []string) string {
 }
 
 // historyOf is what a model reads of these messages: from the latest summary on, which stands for those before it.
-func historyOf(rows []queries.AIMessagesRow) (history []engine.Message, last string) {
+func historyOf(rows []queries.MessagesRow) (history []engine.Message, last string) {
 	for _, row := range rows {
 		// A message that waits for an answer, or is held, is not read until an answer takes it.
 		if row.State != "" {
@@ -610,7 +610,7 @@ func historyOf(rows []queries.AIMessagesRow) (history []engine.Message, last str
 }
 
 // firstPart finds where the last answer began when it went on after the limit of a reply.
-func firstPart(rows []queries.AIMessagesRow) int {
+func firstPart(rows []queries.MessagesRow) int {
 	n := len(rows) - 1
 	for n >= 2 && rows[n-2].Role == "assistant" && engine.AsksToGoOn(engine.Message{Role: rows[n-1].Role, Content: rows[n-1].Content}) {
 		n -= 2

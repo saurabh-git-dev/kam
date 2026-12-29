@@ -292,7 +292,7 @@ func readCode(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 	if t.Sources == nil || !who.allows(project) || !slices.Contains(who.Code, project) {
 		return "", ErrNotFound
 	}
-	item, err := t.Queries.AIItem(ctx, queries.AIItemParams{Key: project, Number: &number, Actor: who.Person})
+	item, err := t.Queries.Item(ctx, queries.ItemParams{Key: project, Number: &number, Actor: who.Person})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotFound
 	}

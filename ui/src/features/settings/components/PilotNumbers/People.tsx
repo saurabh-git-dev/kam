@@ -1,4 +1,4 @@
-import type { AIRequestsByPersonRow, NumbersRequest } from "@kam/api"
+import type { RequestsByPersonRow, NumbersRequest } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Button, DialogDescription, DialogTitle } from "@kam/ui"
@@ -6,7 +6,7 @@ import { numbersByPersonOptions } from "../../../../shared/api/hooks/pilot"
 import { Popup } from "../../SettingsParts"
 import { Groups } from "./Tables"
 
-type Person = AIRequestsByPersonRow
+type Person = RequestsByPersonRow
 
 const fewPeople = 5
 
