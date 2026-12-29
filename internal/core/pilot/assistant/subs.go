@@ -43,6 +43,30 @@ func ResultOf(kept string) string {
 	return kept
 }
 
+// SubEnd is how one sub session ended: its task and the result it handed over, as its parent keeps it.
+type SubEnd struct{ Task, Kept string }
+
+// EndResult is what a place that shows only the end result gets once every sub session of a question has ended: what
+// they found, with no word of sub sessions. One alone is its result; several come each under its task. It is failed
+// when none of them has a result.
+func EndResult(ends []SubEnd) (text string, failed bool) {
+	failed = true
+	parts := make([]string, len(ends))
+	for i, end := range ends {
+		stopped := strings.Contains(end.Kept, "”"+subStopped)
+		failed = failed && stopped
+		parts[i] = ResultOf(end.Kept)
+		if len(ends) == 1 {
+			break
+		}
+		if stopped {
+			parts[i] = "This part has no result. " + parts[i]
+		}
+		parts[i] = "**" + end.Task + "**\n\n" + parts[i]
+	}
+	return strings.Join(parts, "\n\n"), failed
+}
+
 const (
 	subFinished = " finished:\n\n"
 	subStopped  = " stopped without a result: "

@@ -8,7 +8,7 @@ import asked "kam/internal/contracts/assistant"
 var WebChats = []string{ChatCategory, "cause", "plan"}
 
 func init() {
-	web := asked.Shows{Buttons: true, Update: true, Private: true, Markup: "markdown"}
+	web := asked.Shows{Buttons: true, Update: true, Private: true, Markup: "markdown", Workings: true}
 	for _, kind := range WebChats {
 		asked.Surfaces.Implement(kind, asked.Surface{Label: "Pilot Chat", Shows: web, SearchesAll: true})
 	}

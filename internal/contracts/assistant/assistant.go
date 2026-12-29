@@ -78,6 +78,10 @@ type Shows struct {
 	TextLimit int
 	// Markup is how text is written there: markdown, or plain.
 	Markup string
+	// Workings says the place shows how Pilot works on a question: each sub session's result as it ends, and that one
+	// still runs. Where it is false, people get the end result only, as one message, with no word of how the work
+	// was split.
+	Workings bool
 }
 
 var Surfaces = extension.Point[Surface]{Name: "assistant"}

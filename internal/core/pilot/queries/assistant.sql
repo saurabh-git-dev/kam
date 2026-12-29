@@ -860,6 +860,29 @@ FROM pilot_sessions p WHERE c.id=sqlc.arg(id)::uuid AND p.id=c.parent_id;
 INSERT INTO pilot_messages(session_id,role,content,text,refers_session_id,refers_until_id)
 VALUES(sqlc.arg(session_id)::uuid,'reference',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.arg(refers)::uuid,sqlc.arg(until)::bigint);
 
+-- name: SubResultsToPost :many
+-- The sub sessions a session started for one message, oldest first, whose results were not posted yet: whether each
+-- still works, and the result it handed its parent. The parent's row is locked, so that two that end together are
+-- posted once. The one that ends now counts as ended. One whose answer stopped without handing over a result, as on a
+-- restart, is not waited for.
+WITH parent AS (SELECT p.id FROM pilot_sessions p WHERE p.id=sqlc.arg(parent)::uuid FOR UPDATE)
+SELECT c.id,c.title,coalesce(r.id,0)::bigint AS request,(res.text IS NOT NULL)::boolean AS ended,coalesce(res.text,'')::text AS result,
+ (c.id<>sqlc.arg(ended)::uuid AND (coalesce(c.working_until>now(),false)
+  OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=c.id AND w.state='waiting')
+  OR res.text IS NULL AND coalesce(r.status='running',false)))::boolean AS working
+FROM parent JOIN pilot_sessions c ON c.parent_id=parent.id
+LEFT JOIN LATERAL (SELECT q.id,q.status,q.delivered FROM pilot_requests q WHERE q.session_id=c.id AND q.kind='answer' ORDER BY q.id DESC LIMIT 1) r ON true
+LEFT JOIN LATERAL (SELECT m.text FROM pilot_messages m WHERE m.session_id=parent.id AND m.role='reference' AND m.refers_session_id=c.id
+  AND (r.id IS NULL OR m.created_at>=(SELECT q.created_at FROM pilot_requests q WHERE q.id=r.id)) ORDER BY m.id DESC LIMIT 1) res ON true
+WHERE c.surface='sub' AND c.place IS NOT DISTINCT FROM sqlc.narg(place)::jsonb AND r.delivered IS NULL
+ AND (r.id IS NOT NULL OR c.id=sqlc.arg(ended)::uuid)
+ AND NOT EXISTS(SELECT 1 FROM pilot_requests k WHERE k.session_id=c.id AND k.model_list='collector')
+ORDER BY c.created_at,c.id;
+
+-- name: SubResultsPosted :exec
+-- Marks the results of sub sessions as posted where the person asked, together in one message.
+UPDATE pilot_requests SET delivered='{"together":true}'::jsonb WHERE id=ANY(sqlc.arg(requests)::bigint[]);
+
 -- name: PilotRules :one
 -- The team's rules for Pilot, with their defaults before anything was saved.
 SELECT coalesce(a.surfaces_off,'{}')::text[] AS surfaces_off,coalesce(a.highest_mode,'act')::text AS highest_mode,

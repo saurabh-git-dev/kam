@@ -60,7 +60,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	if first.Answer.After {
 		first, second = second, first
 	}
-	if first.Answer.Text != "Done." || !second.Answer.After || second.Session != first.Session || !strings.Contains(second.Answer.Text, "finished:\n\nDone.") ||
+	if first.Answer.Text != "Done." || !second.Answer.After || second.Session != first.Session || second.Answer.Text != "Done." ||
 		string(second.Origin) != `{"asked": "go through TST on your own"}` {
 		t.Fatalf("the result should come after the answer, where it was asked: %+v / %+v %s", first.Answer, second.Answer, second.Origin)
 	}
@@ -122,6 +122,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	testCollect(t, s, script, sent, ask, posted)
 	testAdvisor(t, s, script, sent, ask, posted)
 	testBasics(t, s, script, sent, ask, posted)
+	testEndResult(t, s, script, ask, posted, posts)
 	// A sub session goes with its parent.
 	s.exec("DELETE FROM pilot_sessions WHERE id=$1", parent)
 	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='sub' AND title='Go through every open item of TST'"); n != 0 {
@@ -348,5 +349,32 @@ func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent fu
 	posted()
 	if all := sent(); !strings.Contains(all[len(all)-1], "No advisor model is set") {
 		t.Fatal("an advisor was asked without a list")
+	}
+}
+
+// testEndResult asks for two sub sessions in one message, at a place that shows only the end result: it gets one
+// message once both have ended, with what each found under its task and no word of sub sessions.
+func testEndResult(t *testing.T, s suggestionTest, script func(...string), ask func(string), posted func() assistant.Post, posts chan assistant.Post) {
+	two := []block{{"tool", "open_sub_session", `{"task":"Count the open bugs"}`}, {"tool", "open_sub_session", `{"task":"Count the late items"}`}}
+	found := scripted("end_turn", block{"text", "Found.", ""})
+	script(scripted("tool_use", two...), found, found, found)
+	ask("count the bugs and the late items on your own")
+	first, second := posted(), posted()
+	if first.Answer.After {
+		first, second = second, first
+	}
+	want := "**Count the open bugs**\n\nFound.\n\n**Count the late items**\n\nFound."
+	if first.Answer.Text != "Found." || !second.Answer.After || second.Answer.Failed || second.Answer.Progress || second.Answer.Text != want ||
+		string(second.Origin) != `{"asked": "count the bugs and the late items on your own"}` {
+		t.Fatalf("two sub sessions should end in one message, where it was asked: %+v / %+v %s", first.Answer, second.Answer, second.Origin)
+	}
+	select {
+	case more := <-posts:
+		t.Fatalf("the place heard more than the end result: %+v", more.Answer)
+	case <-time.After(time.Second):
+	}
+	if n := s.number(`SELECT count(*) FROM pilot_requests q JOIN pilot_sessions c ON c.id=q.session_id
+	 WHERE c.title IN ('Count the open bugs','Count the late items') AND q.delivered='{"together":true}'`); n != 2 {
+		t.Fatalf("%d results marked as posted", n)
 	}
 }

@@ -168,12 +168,63 @@ func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessi
 	if err != nil {
 		log.Printf("The result of a sub session could not be kept: %v", err)
 	}
+	failed := answer.Failed
+	if surface, _ := asked.Lookup(parent.Surface); !surface.Shows.Workings {
+		var ready bool
+		if text, failed, ready = s.endResult(ctx, parent.ID, session); !ready {
+			return
+		}
+	}
 	s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
-		Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: answer.Failed, After: true}})
+		Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: failed, After: true}})
 }
 
-// progress says where the person asked that a sub session still works, every so often until it ends.
+// endResult is the one message a place gets for the sub sessions of a question, once the last of them has ended: it
+// is not ready while another still works. Each result is posted once.
+func (s Service) endResult(ctx context.Context, parent uuid.UUID, ended queries.AnsweringSessionRow) (text string, failed, ready bool) {
+	err := s.Tx(ctx, func(tx pgx.Tx) error {
+		q := s.Queries.WithTx(tx)
+		subs, err := q.SubResultsToPost(ctx, queries.SubResultsToPostParams{Parent: parent, Ended: ended.ID, Place: ended.Place})
+		if err != nil {
+			return err
+		}
+		var ends []assistant.SubEnd
+		var requests []int64
+		for _, sub := range subs {
+			if sub.Working {
+				return nil
+			}
+			if !sub.Ended {
+				continue
+			}
+			ends = append(ends, assistant.SubEnd{Task: sub.Title, Kept: sub.Result})
+			if sub.Request != 0 {
+				requests = append(requests, sub.Request)
+			}
+		}
+		if len(ends) == 0 {
+			return nil
+		}
+		text, failed = assistant.EndResult(ends)
+		ready = true
+		return q.SubResultsPosted(ctx, requests)
+	})
+	if err != nil {
+		log.Printf("The results of sub sessions could not be put together: %v", err)
+		return "", false, false
+	}
+	return text, failed, ready
+}
+
+// progress says where the person asked that a sub session still works, every so often until it ends, in a place that
+// shows how Pilot works. Any other place hears nothing until the result.
 func (s Service) progress(ctx context.Context, session queries.AnsweringSessionRow, every time.Duration) {
+	if parent, err := s.Queries.AnsweringSession(ctx, session.ParentID.Bytes); err != nil {
+		log.Printf("The parent of a sub session could not be read: %v", err)
+		return
+	} else if surface, _ := asked.Lookup(parent.Surface); !surface.Shows.Workings {
+		return
+	}
 	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {

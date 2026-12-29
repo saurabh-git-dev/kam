@@ -245,6 +245,10 @@ func Elsewhere(place string, shows asked.Shows) string {
 	text := "The person asked this in " + place + ". Write for a chat message: by default two to four sentences or a short list, without headings. " +
 		"When they ask for a form, follow it: a list, a checklist, a table, a detailed explanation with bold headings, or a shorter answer. When the message asks for none, a form that you remember they want comes before this default.\n" +
 		"<nearby> holds what the person said to you nearby a moment ago, such as earlier at the same place, nearest first. Use it to read what they point back at, such as \"that\", \"it\" or \"the work I asked here\". It is not a list of tasks: never do again or repeat what it holds unless they ask for it now.\n"
+	if !shows.Workings {
+		text += "People here read only your answers. Never mention sub sessions, collectors, the advisor, tools or how you split the work: say what you found. " +
+			"When you start work that runs on its own, say only that you are working on it and will answer here when it is done; its result is posted here as your answer.\n"
+	}
 	if shows.Reacts {
 		text += "The place reacts to greetings: when their message is only a greeting, a goodbye, thanks or praise, answer it with greet_back and no text.\n"
 	}
