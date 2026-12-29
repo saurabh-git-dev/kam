@@ -20,7 +20,7 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/items"
 	"kam/internal/core/pilot"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/database/migration"
 	"kam/test/fakes"
 
@@ -344,7 +344,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	shown := call("member", "GET", chat, "", 200)
 	check(shown, true, `"title":"My chat"`, `"everything":true`, "What is the state of this?", "TST-1 is in progress.", `"text":"Let me look."`)
 	check(shown, false, "Today is", "Asked by:", "hunter2", "sig2", "THE END")
-	var view struct{ Messages []assistant.Entry }
+	var view struct{ Messages []engine.Entry }
 	if err := json.Unmarshal([]byte(shown), &view); err != nil || len(view.Messages) != 4 || len(view.Messages[1].Parts) != 5 {
 		t.Fatalf("unexpected messages: %v %s", err, shown)
 	}
@@ -496,12 +496,12 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	chat = start("member", `{}`)
 	calls = len(prompts)
 	replies = nil
-	for range assistant.MaxLookups {
+	for range engine.MaxLookups {
 		replies = append(replies, scripted("tool_use", block{"tool", "list_items", `{"due":"overdue"}`}))
 	}
 	replies = append(replies, scripted("end_turn", block{"text", "That is all", ""}))
 	check(ask("member", chat, "Everything"), true, "That is all", "Listed overdue open work items")
-	if got := len(prompts) - calls; got != assistant.MaxLookups+1 || sent(-1).ToolChoice.Type != "none" || sent(-2).ToolChoice.Type == "none" {
+	if got := len(prompts) - calls; got != engine.MaxLookups+1 || sent(-1).ToolChoice.Type != "none" || sent(-2).ToolChoice.Type == "none" {
 		t.Fatalf("unexpected limit: %d calls, %+v", got, sent(-1).ToolChoice)
 	}
 
@@ -768,7 +768,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		path := "/integrations/ai/instructions"
 		call("member", "GET", path, "", 403)
 		call("member", "POST", path, `{"chats":"Mine"}`, 403)
-		call("owner", "POST", path, `{"chats":"`+strings.Repeat("é", assistant.MaxInstructions+1)+`"}`, 422)
+		call("owner", "POST", path, `{"chats":"`+strings.Repeat("é", engine.MaxInstructions+1)+`"}`, 422)
 		call("owner", "POST", path, `{"summaries":"password=hunter2hunter2"}`, 422)
 		check(call("owner", "GET", path, "", 200), true, `"chats":""`, "You are Pilot", `"name":"project"`)
 		call("owner", "POST", path, `{"chats":" Call customers partners. ","summaries":"Be short."}`, 204)
@@ -794,7 +794,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		check(string(sent(-1).System), false, "instructions>")
 
 		// Only the person who asked can rate an answer, and the numbers do not say who it was.
-		var view struct{ Messages []assistant.Entry }
+		var view struct{ Messages []engine.Entry }
 		look := func() {
 			t.Helper()
 			view.Messages = nil

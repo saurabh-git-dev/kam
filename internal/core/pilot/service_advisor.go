@@ -5,9 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"kam/internal/core/pilot/assistant"
-
 	"github.com/google/uuid"
+	"kam/internal/core/pilot/engine"
 )
 
 // adviceTokens is the longest answer the advisor may write.
@@ -17,7 +16,7 @@ const adviceTokens = 16000
 // many of a person's answers wait for it at once.
 type advisor struct {
 	s    Service
-	who  assistant.Caller
+	who  engine.Caller
 	chat uuid.UUID
 	// request is the answer's request, whose helpers share a ceiling of tokens.
 	request *int64
@@ -36,11 +35,11 @@ func (x advisor) Advise(ctx context.Context, question, findings string) (string,
 		return "", err
 	}
 	if running >= rules.AdvisorAtOnce {
-		return "", assistant.Refuse(fmt.Sprintf("%d questions to the advisor already wait for this person, the most at once. Decide yourself, or wait.", running))
+		return "", engine.Refuse(fmt.Sprintf("%d questions to the advisor already wait for this person, the most at once. Decide yourself, or wait.", running))
 	}
 	providers, err := x.s.Providers(ctx, TaskAdvisor, "")
 	if errors.Is(err, ErrNoModel) {
-		return "", assistant.Refuse("No advisor model is set in this team. Decide yourself.")
+		return "", engine.Refuse("No advisor model is set in this team. Decide yourself.")
 	}
 	if err != nil {
 		return "", err
@@ -49,13 +48,13 @@ func (x advisor) Advise(ctx context.Context, question, findings string) (string,
 	if err != nil {
 		return "", err
 	}
-	answer, err := providers.Complete(ctx, assistant.Request{System: assistant.AdvisorSystem, Prompt: assistant.AdvicePrompt(question, findings), MaxTokens: adviceTokens})
+	answer, err := providers.Complete(ctx, engine.Request{System: engine.AdvisorSystem, Prompt: engine.AdvicePrompt(question, findings), MaxTokens: adviceTokens})
 	asking.End(ctx, Ended(err))
 	if err != nil {
 		// What went wrong is a reason for the main model, which then decides alone.
 		var refusal Refusal
 		if errors.As(completeProblem(KindAdvice, err), &refusal) {
-			return "", assistant.Refuse(refusal.Message + " Decide yourself.")
+			return "", engine.Refuse(refusal.Message + " Decide yourself.")
 		}
 		return "", err
 	}

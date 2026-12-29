@@ -8,10 +8,10 @@ import (
 	"context"
 	"time"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/commands"
 	"kam/internal/contracts/extension"
 	"kam/internal/contracts/host"
+	"kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 
 	"github.com/google/uuid"
@@ -79,9 +79,9 @@ func Lookup(kind string) (Family, bool) {
 type Core interface {
 	// Asker is a person, whose account in the service the provider knows, to ask Pilot AI as. It is pgx.ErrNoRows
 	// for anyone who is not active in kam.
-	Asker(ctx context.Context, person uuid.UUID) (assistant.Asker, error)
+	Asker(ctx context.Context, person uuid.UUID) (pilot.Asker, error)
 	// Assistant is Pilot AI, as a service the bot asks.
-	Assistant() assistant.Service
+	Assistant() pilot.Service
 	// CountUse counts how a message to the bot went, for the numbers an admin sees: the outcome, such as understood,
 	// unsure or undone, under the service's kind, and the action the bot took, if any, among the requests.
 	CountUse(ctx context.Context, tx pgx.Tx, outcome string, action commands.Action) error

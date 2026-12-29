@@ -3,25 +3,24 @@ package pilot
 import (
 	"errors"
 
-	"kam/internal/core/pilot/assistant"
-
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgtype"
+	"kam/internal/core/pilot/engine"
 )
 
 // writeItemNote reads all of a discussion in one call, or in parts when it is too long for one. When a part fails, so
 // does the summary.
-func (s Handlers) writeItemNote(c *gin.Context, who assistant.Caller, project pgtype.UUID, source assistant.ItemSource, own string) (note assistant.ItemNote, err error) {
+func (s Handlers) writeItemNote(c *gin.Context, who engine.Caller, project pgtype.UUID, source engine.ItemSource, own string) (note engine.ItemNote, err error) {
 	today := s.Service.Today(c.Request.Context(), who.Person)
-	ask := func(request assistant.Request) (string, error) {
+	ask := func(request engine.Request) (string, error) {
 		return s.askModel(c, who, project, "item_summary", request)
 	}
-	summarize := func(request assistant.Request) (note assistant.ItemNote, err error) {
+	summarize := func(request engine.Request) (note engine.ItemNote, err error) {
 		body, err := ask(request)
 		if err != nil {
 			return note, err
 		}
-		if note, err = assistant.ParseItemNote(body); err != nil {
+		if note, err = engine.ParseItemNote(body); err != nil {
 			return note, errUnreadable
 		}
 		note.Since = ""
@@ -33,7 +32,7 @@ func (s Handlers) writeItemNote(c *gin.Context, who assistant.Caller, project pg
 		return note, err
 	}
 	if room == 0 || source.Short(room) {
-		note, err = summarize(assistant.ItemSummary(source.Text(), own, today))
+		note, err = summarize(engine.ItemSummary(source.Text(), own, today))
 		if !errors.Is(err, errTooLong) {
 			return note, err
 		}
@@ -43,13 +42,13 @@ func (s Handlers) writeItemNote(c *gin.Context, who assistant.Caller, project pg
 	if err != nil && len(older) == 0 {
 		return note, err
 	}
-	notes := make([]assistant.Notes, len(older))
+	notes := make([]engine.Notes, len(older))
 	for i := range older {
 		body, err := ask(parts.NotesOn(i, own, today))
 		if err != nil {
 			return note, err
 		}
-		if notes[i], err = assistant.ParseNotes(body); err != nil {
+		if notes[i], err = engine.ParseNotes(body); err != nil {
 			return note, errUnreadable
 		}
 	}

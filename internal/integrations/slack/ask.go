@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
@@ -29,8 +29,8 @@ var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 const slackAnswerLimit = 8000
 
 // Surface is Slack as a place where people talk with Pilot: the answer goes under the message that asked.
-var Surface = assistant.Surface{Label: "Slack", Post: postAnswer, Source: askSource, Mark: markAsked,
-	Shows: assistant.Shows{Buttons: true, Update: true, Private: true, Reacts: true, TextLimit: slackAnswerLimit, Markup: "markdown"}}
+var Surface = pilot.Surface{Label: "Slack", Post: postAnswer, Source: askSource, Mark: markAsked,
+	Shows: pilot.Shows{Buttons: true, Update: true, Private: true, Reacts: true, TextLimit: slackAnswerLimit, Markup: "markdown"}}
 
 // askOrigin is where a message to Pilot was written in Slack, which kam keeps with the message: the answer goes there.
 type askOrigin struct {
@@ -96,9 +96,9 @@ func threadKey(channel, thread string) string { return channel + "/" + thread }
 func topKey(channel, member string) string { return channel + "/top-" + member }
 
 // ask hands a message to Pilot.
-func (h Hub) ask(ctx context.Context, person assistant.Asker, text string, from askOrigin, at askedAt) (func(context.Context), error) {
+func (h Hub) ask(ctx context.Context, person pilot.Asker, text string, from askOrigin, at askedAt) (func(context.Context), error) {
 	here := at.Here
-	message := assistant.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing,
+	message := pilot.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing,
 		Shared: !from.Direct, OnlyAsker: from.Private, Private: at.Private}
 	var err error
 	if message.Origin, err = json.Marshal(from); err != nil {
@@ -114,16 +114,16 @@ func (h Hub) ask(ctx context.Context, person assistant.Asker, text string, from 
 
 // answering says whether Pilot answers an earlier message at the place now, so this one will wait. As it only
 // chooses the first mark, a failure reads as not.
-func (h Hub) answering(ctx context.Context, person assistant.Asker, text string, at askedAt) bool {
-	busy, err := h.core.Assistant().Answering(ctx, assistant.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing})
+func (h Hub) answering(ctx context.Context, person pilot.Asker, text string, at askedAt) bool {
+	busy, err := h.core.Assistant().Answering(ctx, pilot.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing})
 	if err != nil {
 		log.Printf("The Slack bot could not tell whether Pilot answers there: %v", err)
 	}
 	return busy
 }
 
-func postAnswer(p *provider.Plug) func(ctx context.Context, post assistant.Post) (json.RawMessage, error) {
-	return func(ctx context.Context, post assistant.Post) (json.RawMessage, error) {
+func postAnswer(p *provider.Plug) func(ctx context.Context, post pilot.Post) (json.RawMessage, error) {
+	return func(ctx context.Context, post pilot.Post) (json.RawMessage, error) {
 		var from askOrigin
 		if err := json.Unmarshal(post.Origin, &from); err != nil {
 			return nil, err
@@ -149,7 +149,7 @@ func postAnswer(p *provider.Plug) func(ctx context.Context, post assistant.Post)
 }
 
 // sendAnswer shows an answer where it was asked, as one message, and gives what kam keeps of it to draw it again.
-func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, here *threadPlace, answer assistant.Answer) (*answerKept, error) {
+func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, here *threadPlace, answer pilot.Answer) (*answerKept, error) {
 	buttons := strings.HasPrefix(h.interactionURL(), "https://")
 	message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
 	var kept *answerKept

@@ -13,7 +13,7 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/items"
 	"kam/internal/core/notifications"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -164,15 +164,15 @@ func WhyNoAnswer(err error, feature string) string {
 		return refusal.Message
 	case errors.Is(err, ErrEmpty):
 		return "Pilot looked things up and then ended without an answer. Try again with a narrower question."
-	case errors.Is(err, assistant.ErrDeclined):
+	case errors.Is(err, engine.ErrDeclined):
 		return "Pilot can't help with this question."
-	case errors.Is(err, assistant.ErrCutOff):
+	case errors.Is(err, engine.ErrCutOff):
 		return "The answer became too long. Ask for something smaller."
-	case errors.Is(err, assistant.ErrKey):
+	case errors.Is(err, engine.ErrKey):
 		return KeyProblem
 	}
-	log.Printf("AI request failed (%s, %s)", feature, assistant.Reason(err))
-	if assistant.Failure(err) == "balance" {
+	log.Printf("AI request failed (%s, %s)", feature, engine.Reason(err))
+	if engine.Failure(err) == "balance" {
 		return BalanceProblem
 	}
 	return "Pilot could not answer. Try again in a new message."
@@ -192,7 +192,7 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 	if err != nil {
 		return "", "", nil, err
 	}
-	who := assistant.Caller{Person: r.person.ID, Shared: true, WikiHidden: !wiki}
+	who := engine.Caller{Person: r.person.ID, Shared: true, WikiHidden: !wiki}
 	var names, suggests, acts []string
 	for _, p := range projects {
 		if !p.OpenToAll || p.Key != r.scope.Key && !p.InComments {
@@ -238,8 +238,8 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 	}
 	defer a.Outside.Close()
 	more := len(suggests) > 0 || len(who.Hidden) > 0 || who.WikiHidden
-	place := assistant.InComment(item, r.person.Name, more) + a.Web.Context() + a.Outside.Context()
-	question := assistant.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, nil, nil, place, nil)
+	place := engine.InComment(item, r.person.Name, more) + a.Web.Context() + a.Outside.Context()
+	question := engine.Question(r.text, r.s.Today(ctx, r.person.ID), r.person.Name, names, nil, nil, place, nil)
 	if !r.created {
 		if a.History, err = r.s.goOnIn(ctx, r.chat, r.person.ID); err != nil {
 			return "", "", nil, err
@@ -253,15 +253,15 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 		}
 		a.Who.Shared, a.Who.Hidden, a.Who.WikiHidden, a.Who.Suggests, a.Who.Acts = false, nil, false, suggests, acts
 		a.Audience = "private"
-		ask := assistant.PrivatePart(r.person.Name, suggests, acts)
-		a.History = append(a.History, assistant.Said(a.Final), ask)
+		ask := engine.PrivatePart(r.person.Name, suggests, acts)
+		a.History = append(a.History, engine.Said(a.Final), ask)
 		if err := q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: r.chat, Role: "user", Content: ask.Content, RequestID: a.Asking.Request(), Audience: a.Audience}); err != nil {
 			return err
 		}
 		if _, err := a.Run(ctx); err != nil {
 			return err
 		}
-		if private = postable(a.Final); private == assistant.NothingPrivate {
+		if private = postable(a.Final); private == engine.NothingPrivate {
 			private = ""
 		}
 		return nil

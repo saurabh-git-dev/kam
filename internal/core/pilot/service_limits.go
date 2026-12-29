@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"kam/internal/core/ai"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -31,9 +31,9 @@ type Refusal struct {
 
 func (e Refusal) Error() string { return e.Message }
 
-func (s Service) Web(ctx context.Context) (assistant.Web, error) {
+func (s Service) Web(ctx context.Context) (engine.Web, error) {
 	settings, err := s.Queries.AISettings(ctx)
-	web := assistant.Web{On: err == nil && settings.WebMode != "off"}
+	web := engine.Web{On: err == nil && settings.WebMode != "off"}
 	if settings.WebMode == "list" {
 		web.Sites = settings.WebSites
 		// An empty list would otherwise mean any website.
@@ -42,7 +42,7 @@ func (s Service) Web(ctx context.Context) (assistant.Web, error) {
 	return web, err
 }
 
-func AllowProjects(who *assistant.Caller, projects []queries.AIProjectsRow) {
+func AllowProjects(who *engine.Caller, projects []queries.AIProjectsRow) {
 	for _, p := range projects {
 		if p.Mode == "off" {
 			continue
@@ -62,7 +62,7 @@ func AllowProjects(who *assistant.Caller, projects []queries.AIProjectsRow) {
 
 // LeaveOutArchived keeps the work of archived projects out of what Pilot searches and lists, such as when it looks
 // for work that already exists. Agents over MCP list them as before.
-func LeaveOutArchived(who *assistant.Caller, projects []queries.AIProjectsRow) {
+func LeaveOutArchived(who *engine.Caller, projects []queries.AIProjectsRow) {
 	for _, p := range projects {
 		if p.Archived && slices.Contains(who.Projects, p.Key) {
 			who.Archived = append(who.Archived, p.Key)
@@ -72,7 +72,7 @@ func LeaveOutArchived(who *assistant.Caller, projects []queries.AIProjectsRow) {
 
 // AllowChanges lets Pilot suggest changes to a project the person may edit where the project allows it, and make
 // clear ones itself where it lets Pilot act.
-func AllowChanges(who *assistant.Caller, p queries.AIProjectsRow) {
+func AllowChanges(who *engine.Caller, p queries.AIProjectsRow) {
 	if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
 		who.Suggests = append(who.Suggests, p.Key)
 		if p.Allowed == "act" {
@@ -119,7 +119,7 @@ type Asking struct {
 
 // Begin lets a request start when AI is on, the person is not being answered already and their allowance is not
 // used up. Every call the providers make for it is then written down. End closes it.
-func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who assistant.Caller, asked Request) (*Asking, error) {
+func (s Service) Begin(ctx context.Context, providers *engine.Providers, who engine.Caller, asked Request) (*Asking, error) {
 	a := &Asking{s: s, person: who.Person}
 	if asked.Kind == KindAnswer {
 		a.chat = asked.Chat
@@ -168,10 +168,10 @@ func (s Service) Begin(ctx context.Context, providers *assistant.Providers, who 
 
 // Track writes down the calls of other providers for the same request, such as the summary models while a chat is
 // answered. Their calls say nothing of how full the chat is.
-func (a *Asking) Track(providers *assistant.Providers) { providers.Used = a.recorder(uuid.Nil) }
+func (a *Asking) Track(providers *engine.Providers) { providers.Used = a.recorder(uuid.Nil) }
 
-func (a *Asking) recorder(chat uuid.UUID) func(context.Context, assistant.Provider, string, assistant.Usage, time.Duration, error) {
-	return func(ctx context.Context, one assistant.Provider, model string, used assistant.Usage, took time.Duration, failure error) {
+func (a *Asking) recorder(chat uuid.UUID) func(context.Context, engine.Provider, string, engine.Usage, time.Duration, error) {
+	return func(ctx context.Context, one engine.Provider, model string, used engine.Usage, took time.Duration, failure error) {
 		a.called(ctx, chat, one, model, used, took, failure)
 	}
 }
@@ -220,7 +220,7 @@ func (a *Asking) Within(ctx context.Context) error {
 
 // called writes a call down and names it as one of this request's, at once. It goes on when the request was
 // cancelled, because the call was made either way.
-func (a *Asking) called(ctx context.Context, chat uuid.UUID, one assistant.Provider, model string, used assistant.Usage, took time.Duration, failure error) {
+func (a *Asking) called(ctx context.Context, chat uuid.UUID, one engine.Provider, model string, used engine.Usage, took time.Duration, failure error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	call := ai.Called{Account: one.Account, Provider: one.Kind, Model: one.ModelID, Answered: cmp.Or(model, one.Model), Effort: one.Effort,
@@ -229,8 +229,8 @@ func (a *Asking) called(ctx context.Context, chat uuid.UUID, one assistant.Provi
 	case errors.Is(failure, context.Canceled):
 		call.Status = "stopped"
 	case failure != nil:
-		call.Status, call.Failure = "failed", assistant.Failure(failure)
-		if detail := assistant.Explain(failure); detail != nil {
+		call.Status, call.Failure = "failed", engine.Failure(failure)
+		if detail := engine.Explain(failure); detail != nil {
 			call.Detail = support.Cut(detail.Error(), 1000)
 		}
 	}

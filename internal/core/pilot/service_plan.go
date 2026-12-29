@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -53,7 +53,7 @@ func (d *Deciding) dropped(ctx context.Context, row queries.LockActionRow) strin
 		if one.Status == "applied" {
 			continue
 		}
-		var fields []assistant.Field
+		var fields []engine.Field
 		// A step that can't be read is named in general words below.
 		_ = json.Unmarshal(one.Input, &fields)
 		if one.Kind == "create_item" {
@@ -69,7 +69,7 @@ func (d *Deciding) dropped(ctx context.Context, row queries.LockActionRow) strin
 }
 
 // carryOut applies an action and saves what it did. It returns the key of the work item.
-func (d *Deciding) carryOut(ctx context.Context, row queries.LockActionRow, ticked []assistant.Field) (string, error) {
+func (d *Deciding) carryOut(ctx context.Context, row queries.LockActionRow, ticked []engine.Field) (string, error) {
 	if len(row.Needs) > 0 {
 		needed, err := d.Q.Needed(ctx, row.Needs)
 		if err != nil {
@@ -97,7 +97,7 @@ func (d *Deciding) carryOut(ctx context.Context, row queries.LockActionRow, tick
 	if save.Activity, err = d.Q.ActivityJustAdded(ctx, queries.ActivityJustAddedParams{ItemID: id.Bytes, Actor: d.Actor}); err != nil {
 		return "", err
 	}
-	if move, ok, _ := assistant.MoveOf(fields); ok {
+	if move, ok, _ := engine.MoveOf(fields); ok {
 		d.key = move.Target
 	}
 	item, err := d.current(ctx, id)
@@ -170,7 +170,7 @@ func (d *Deciding) alone(ctx context.Context, step func() error) error {
 }
 
 // refresh shows the card again with the values that the work item has now, and checks it again from now on.
-func (d *Deciding) refresh(ctx context.Context, row queries.LockActionRow, fields []assistant.Field) error {
+func (d *Deciding) refresh(ctx context.Context, row queries.LockActionRow, fields []engine.Field) error {
 	if row.Kind == "create_item" {
 		return d.Q.RenewAction(ctx, queries.RenewActionParams{ID: row.ID, Input: row.Input})
 	}
@@ -178,7 +178,7 @@ func (d *Deciding) refresh(ctx context.Context, row queries.LockActionRow, field
 	if err != nil {
 		return err
 	}
-	now := assistant.Values(item)
+	now := engine.Values(item)
 	for i, field := range fields {
 		if value, ok := now[field.Name]; ok && !field.Several() {
 			fields[i].Old, fields[i].OldText = value, shownValue(item, field.Name, value)
@@ -213,7 +213,7 @@ func (d *Deciding) changedSince(ctx context.Context, item queries.ItemToChangeRo
 	label := strings.Replace(field, "state", "status", 1)
 	label = strings.ToUpper(label[:1]) + label[1:]
 	text := label + " was changed"
-	if value := shownValue(item, field, assistant.Values(item)[field]); value != "" && field != "description" && field != "parent" {
+	if value := shownValue(item, field, engine.Values(item)[field]); value != "" && field != "description" && field != "parent" {
 		text += " to " + value
 	}
 	if name != "" {

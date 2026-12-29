@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/assistant"
+	"kam/internal/contracts/pilot"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -15,7 +15,7 @@ import (
 func TestReminderButtonsFollowWhatPilotDid(t *testing.T) {
 	id := uuid.New()
 	here := &threadPlace{Channel: "C1", Thread: "1.000001", People: map[string]string{"Alex": "UALEX"}}
-	raw, _ := json.Marshal(reminderButtons([]assistant.Action{{Reminder: id, Once: true, Item: "KAM-52", Others: []string{"KAM-53"}}}, here, time.Now()))
+	raw, _ := json.Marshal(reminderButtons([]pilot.Action{{Reminder: id, Once: true, Item: "KAM-52", Others: []string{"KAM-53"}}}, here, time.Now()))
 	for _, want := range []string{"Change time", "Tomorrow at 09:00", "Cancel", "Post here for everyone", "Here, only me", "💡 It is about KAM-52", "Use KAM-53"} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("the buttons miss %q: %s", want, raw)
@@ -25,11 +25,11 @@ func TestReminderButtonsFollowWhatPilotDid(t *testing.T) {
 		t.Errorf("a button carries the names of the question: %s", raw)
 	}
 	// Each place offers the other two, and a repeating reminder no new time.
-	for want, action := range map[string]assistant.Action{
+	for want, action := range map[string]pilot.Action{
 		"Here, only me|To me directly":          {Reminder: id, Posted: true},
 		"Post here for everyone|To me directly": {Reminder: id, Posted: true, OnlyMe: true},
 	} {
-		raw, _ = json.Marshal(reminderButtons([]assistant.Action{action}, here, time.Now()))
+		raw, _ = json.Marshal(reminderButtons([]pilot.Action{action}, here, time.Now()))
 		var labels []string
 		for _, label := range []string{"Post here for everyone", "Here, only me", "To me directly"} {
 			if strings.Contains(string(raw), label) {
@@ -46,7 +46,7 @@ func TestReminderButtonsFollowWhatPilotDid(t *testing.T) {
 func TestReminderButtonsExpire(t *testing.T) {
 	now := time.Now()
 	here := &threadPlace{Channel: "C0123456789", Name: "a-long-channel-name-of-a-team", Thread: "1700000500.000001"}
-	blocks := reminderButtons([]assistant.Action{{Reminder: uuid.New(), Once: true, Others: []string{"KAM-53"}}}, here, now)
+	blocks := reminderButtons([]pilot.Action{{Reminder: uuid.New(), Once: true, Others: []string{"KAM-53"}}}, here, now)
 	for _, block := range blocks {
 		elements, _ := block["elements"].([]support.H)
 		for _, element := range elements {

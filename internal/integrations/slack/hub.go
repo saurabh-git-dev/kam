@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/host"
+	"kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	"kam/internal/platform/support"
@@ -65,10 +65,10 @@ func (h Hub) sender(ctx context.Context, tx pgx.Tx, team, member string) (host.S
 
 // asker is the person whose Slack account this member is, to ask Pilot AI as. It is pgx.ErrNoRows for anyone who is
 // not active in kam.
-func (h Hub) asker(ctx context.Context, team, member string) (assistant.Asker, error) {
+func (h Hub) asker(ctx context.Context, team, member string) (pilot.Asker, error) {
 	person, err := h.store.SlackPerson(ctx, queries.SlackPersonParams{TeamID: team, SlackUserID: member})
 	if err != nil {
-		return assistant.Asker{}, err
+		return pilot.Asker{}, err
 	}
 	return h.core.Asker(ctx, person)
 }

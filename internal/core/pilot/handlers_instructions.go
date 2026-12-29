@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 
 	"kam/internal/core/base"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/support"
 
@@ -21,7 +21,7 @@ func (s Handlers) Instructions(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, InstructionsAnswer{Chats: settings.ChatInstructions, Summaries: settings.SummaryInstructions, Most: assistant.MaxInstructions, Rules: assistant.Rules()})
+	c.JSON(200, InstructionsAnswer{Chats: settings.ChatInstructions, Summaries: settings.SummaryInstructions, Most: engine.MaxInstructions, Rules: engine.Rules()})
 }
 
 func (s Handlers) SaveInstructions(c *gin.Context) {
@@ -34,8 +34,8 @@ func (s Handlers) SaveInstructions(c *gin.Context) {
 		*one = strings.TrimSpace(strings.ReplaceAll(*one, "\r\n", "\n"))
 		at := []string{"#/chats", "#/summaries"}[i]
 		switch {
-		case utf8.RuneCountInString(*one) > assistant.MaxInstructions:
-			problems = append(problems, base.FieldError{Pointer: at, Detail: "Instructions can have " + strconv.Itoa(assistant.MaxInstructions) + " characters at most."})
+		case utf8.RuneCountInString(*one) > engine.MaxInstructions:
+			problems = append(problems, base.FieldError{Pointer: at, Detail: "Instructions can have " + strconv.Itoa(engine.MaxInstructions) + " characters at most."})
 		case support.ScrubSecrets(*one) != *one:
 			problems = append(problems, base.FieldError{Pointer: at, Detail: "This seems to hold a password or a key. It would be sent to the AI provider with every question, so it was not saved."})
 		}
@@ -122,8 +122,8 @@ type RateAnswerInput struct {
 }
 
 type InstructionsAnswer struct {
-	Chats     string           `json:"chats"`
-	Summaries string           `json:"summaries"`
-	Most      int              `json:"most"`
-	Rules     []assistant.Rule `json:"rules"`
+	Chats     string        `json:"chats"`
+	Summaries string        `json:"summaries"`
+	Most      int           `json:"most"`
+	Rules     []engine.Rule `json:"rules"`
 }

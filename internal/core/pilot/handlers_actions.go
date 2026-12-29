@@ -9,7 +9,7 @@ import (
 
 	"kam/internal/core/base"
 	"kam/internal/core/items"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/product"
 
@@ -144,7 +144,7 @@ func (s Handlers) EditAction(c *gin.Context) {
 			}
 			fields[i].New = strings.TrimSpace(*text)
 			if field.Name != "title" {
-				if fields[i].New, err = items.Refer(c.Request.Context(), tx, person.ID, assistant.Mention(people, fields[i].New)); err != nil {
+				if fields[i].New, err = items.Refer(c.Request.Context(), tx, person.ID, engine.Mention(people, fields[i].New)); err != nil {
 					return err
 				}
 			}

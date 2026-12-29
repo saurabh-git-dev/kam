@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/assistant"
+	"kam/internal/contracts/pilot"
 )
 
 const usedUpText = "Your lookups for this question are used up"
 
 // testBasics starts an answer in every way one starts, and each gets the team's budgets; a collector that reads past
 // its share of the window goes on with its older results shortened, and one whose budget ends still returns a result.
-func testBasics(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() assistant.Post) {
+func testBasics(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() pilot.Post) {
 	look := block{"tool", "get_item", `{"key":"TST-1"}`}
 	done := scripted("end_turn", block{"text", "Done.", ""})
 	budgeted := func(name string, from int, want func(string) bool) {

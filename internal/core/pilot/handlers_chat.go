@@ -13,11 +13,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	asked "kam/internal/contracts/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core/ai"
 	"kam/internal/core/base"
 	"kam/internal/core/items"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/support"
 
@@ -215,7 +215,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	entries := []assistant.Entry{}
+	entries := []engine.Entry{}
 	var filled int32
 	estimated := true
 	if !chat.Locked {
@@ -224,7 +224,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			base.ItemError(c, err)
 			return
 		}
-		var messages []assistant.Message
+		var messages []engine.Message
 		var endings []string
 		var times []time.Time
 		// What waits for an answer is shown after everything else, where its answer will follow.
@@ -237,9 +237,9 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			return true
 		})
 		for _, row := range rows {
-			messages, endings, times = append(messages, assistant.Message{Role: row.Role, Content: row.Content}), append(endings, row.Ending), append(times, row.CreatedAt.Time)
+			messages, endings, times = append(messages, engine.Message{Role: row.Role, Content: row.Content}), append(endings, row.Ending), append(times, row.CreatedAt.Time)
 		}
-		if entries, err = assistant.Show(messages, endings, times); err != nil {
+		if entries, err = engine.Show(messages, endings, times); err != nil {
 			base.ItemError(c, err)
 			return
 		}
@@ -254,19 +254,19 @@ func (s Handlers) ShowChat(c *gin.Context) {
 			}
 			row := rows[entries[i].Last]
 			if row.Sub != "" {
-				entries[i].Sub, entries[i].Parts = row.Sub, []assistant.Piece{{Text: assistant.ResultOf(entries[i].Parts[0].Text)}}
+				entries[i].Sub, entries[i].Parts = row.Sub, []engine.Piece{{Text: engine.ResultOf(entries[i].Parts[0].Text)}}
 			}
 			if entries[i].ID = row.ID; row.Good != nil {
-				entries[i].Rating = &assistant.Rating{Good: *row.Good, Reason: row.Reason, Note: row.Note}
+				entries[i].Rating = &engine.Rating{Good: *row.Good, Reason: row.Reason, Note: row.Note}
 			}
 			if at := slices.IndexFunc(used, func(u queries.ChatRequestUsageRow) bool { return row.RequestID != nil && u.RequestID == *row.RequestID }); at >= 0 {
-				entries[i].Used = &assistant.Used{Tokens: used[at].Tokens, Cost: used[at].Cost, Model: used[at].Model, DurationMs: used[at].DurationMs}
+				entries[i].Used = &engine.Used{Tokens: used[at].Tokens, Cost: used[at].Cost, Model: used[at].Model, DurationMs: used[at].DurationMs}
 			}
 		}
 		filled, estimated = ContextOf(chat.ContextTokens, rows)
 		for _, row := range waiting {
-			text := assistant.TextOf(assistant.Message{Role: row.Role, Content: row.Content})
-			entries = append(entries, assistant.Entry{Role: "user", At: row.CreatedAt.Time, Waiting: true, Parts: []assistant.Piece{{Text: text}}})
+			text := engine.TextOf(engine.Message{Role: row.Role, Content: row.Content})
+			entries = append(entries, engine.Entry{Role: "user", At: row.CreatedAt.Time, Waiting: true, Parts: []engine.Piece{{Text: text}}})
 		}
 	}
 	projects, err := s.Queries.AIProjects(ctx, person.ID)
@@ -294,7 +294,7 @@ func (s Handlers) ShowChat(c *gin.Context) {
 		answer.About.ResultStart, answer.About.LastStep, answer.About.Failure = "", "", ""
 	}
 	answer.PlaceName, answer.PlaceLink = placeOf(chat.Surface, facts[0].Origin)
-	if surface, ok := asked.Lookup(chat.Surface); ok {
+	if surface, ok := pilotpoint.Lookup(chat.Surface); ok {
 		answer.Elsewhere = surface.Post != nil
 	}
 	if chat.ParentID.Valid {
@@ -437,14 +437,14 @@ func (s Handlers) AskChat(c *gin.Context) {
 	if input.Retry && input.Continue {
 		problems = append(problems, base.FieldError{Pointer: "#/continue", Detail: "Either try again or continue."})
 	}
-	pointed, ok := assistant.PointedTo(input.Sources)
+	pointed, ok := engine.PointedTo(input.Sources)
 	if !ok {
 		problems = append(problems, base.FieldError{Pointer: "#/sources", Detail: "Point to work items by their keys, and to pages and people by their ids."})
 	}
 	var page string
 	if input.Writing != nil {
 		var err error
-		if page, err = assistant.InPage(input.Writing.Passage); err != nil {
+		if page, err = engine.InPage(input.Writing.Passage); err != nil {
 			problems = append(problems, base.FieldError{Pointer: "#/writing/selected", Detail: "The selected text seems to hold a password or a key, so it was not sent. Select the text without it."})
 		}
 	}
@@ -459,7 +459,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	place := assistant.FromItem(chat.Item)
+	place := engine.FromItem(chat.Item)
 	if input.Writing != nil {
 		place = page
 		chat.ReadOnly = true
@@ -521,7 +521,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		return false
 	})
 	who.Reach = reachOf(chat.Surface, "")
-	who.Private = &assistant.Privately{Asked: input.Text}
+	who.Private = &engine.Privately{Asked: input.Text}
 	a := Answer{Service: s.Service, Who: who, Chat: chat.ID, Research: research, Thoughts: input.Writing == nil, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
 	if a.Web, err = s.Service.Web(ctx); err != nil {
 		base.ItemError(c, err)
@@ -580,11 +580,11 @@ func (s Handlers) AskChat(c *gin.Context) {
 		}
 	case input.Continue:
 		if drop == 0 {
-			a.History = append(a.History, assistant.GoOn())
+			a.History = append(a.History, engine.GoOn())
 		}
 	default:
 		if len(a.History) == 0 && start != "" && chat.Item != "" {
-			place += assistant.Researching(start, chat.Item, input.Repositories)
+			place += engine.Researching(start, chat.Item, input.Repositories)
 		}
 		earlier, err := s.Service.EarlierActions(ctx, chat.ID)
 		if err != nil {
@@ -608,17 +608,17 @@ func (s Handlers) AskChat(c *gin.Context) {
 			base.Refuse(c, base.FieldError{Pointer: "#/files", Detail: "A file is no longer in this chat. Add it again."})
 			return
 		}
-		files := make([]assistant.ChatFile, 0, len(added))
+		files := make([]engine.ChatFile, 0, len(added))
 		for _, file := range added {
-			files = append(files, assistant.ChatFile{ID: file.ID, Name: file.FileName, MediaType: file.MediaType, Size: file.SizeBytes})
+			files = append(files, engine.ChatFile{ID: file.ID, Name: file.FileName, MediaType: file.MediaType, Size: file.SizeBytes})
 		}
-		memory, err := s.Service.remember(ctx, &a.Who, assistant.RememberedAt{Surface: chat.Surface})
+		memory, err := s.Service.remember(ctx, &a.Who, engine.RememberedAt{Surface: chat.Surface})
 		if err != nil {
 			base.ItemError(c, err)
 			return
 		}
-		question := assistant.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place+pointed+a.Web.Context()+a.Outside.Context()+memory, earlier)
-		a.History = append(a.History, assistant.WithFiles(question, files))
+		question := engine.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place+pointed+a.Web.Context()+a.Outside.Context()+memory, earlier)
+		a.History = append(a.History, engine.WithFiles(question, files))
 	}
 	// The server's normal deadlines are shorter than an answer. A passed read deadline would also cancel the request.
 	longest := s.Service.answerTime(ctx, false, research)
@@ -634,7 +634,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 	}
 	title := ChatTitle(input.Text)
 	if start != "" && chat.Item != "" {
-		title = assistant.ResearchTitle(start, chat.Item)
+		title = engine.ResearchTitle(start, chat.Item)
 	}
 	settle := func(status string) { a.Asking.End(ctx, status) }
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
@@ -744,23 +744,23 @@ func (s Handlers) AskChat(c *gin.Context) {
 		ending, message = "limit", refusal.Message
 	case errors.Is(err, ErrEmpty):
 		ending = "empty"
-	case errors.Is(err, assistant.ErrDeclined):
+	case errors.Is(err, engine.ErrDeclined):
 		// What a declined answer said so far is not meant to be read.
 		ending, partial = "declined", ""
-	case errors.Is(err, assistant.ErrCutOff):
+	case errors.Is(err, engine.ErrCutOff):
 		ending = "cut_off"
-	case errors.Is(err, assistant.ErrKey):
+	case errors.Is(err, engine.ErrKey):
 		ending, message = "failed", KeyProblem
 	default:
-		if ending = "failed"; assistant.Failure(err) == "balance" {
+		if ending = "failed"; engine.Failure(err) == "balance" {
 			message = BalanceProblem
 		}
-		log.Printf("AI request failed (chat, %s)", assistant.Reason(err))
+		log.Printf("AI request failed (chat, %s)", engine.Reason(err))
 	}
 	save, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer done()
 	// The chat may have been deleted meanwhile.
-	if err := s.Queries.AddAIMessage(save, queries.AddAIMessageParams{SessionID: chat.ID, Role: "assistant", Content: assistant.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
+	if err := s.Queries.AddAIMessage(save, queries.AddAIMessageParams{SessionID: chat.ID, Role: "assistant", Content: engine.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
 		log.Print("A chat answer could not be saved")
 	}
 }
@@ -874,9 +874,9 @@ type AskChatInput struct {
 	// Continue goes on with an answer that was cut off, and keeps what it has.
 	Continue bool `json:"continue,omitempty"`
 	// Files were added to the chat for this question. Not with retry or continue.
-	Files        []uuid.UUID        `json:"files,omitempty" check:"max=10"`
-	Sources      []assistant.Source `json:"sources,omitempty" check:"max=20"`
-	Repositories []string           `json:"repositories,omitempty" check:"max=20" doc:"Each of 1 to 300 bytes."`
+	Files        []uuid.UUID     `json:"files,omitempty" check:"max=10"`
+	Sources      []engine.Source `json:"sources,omitempty" check:"max=20"`
+	Repositories []string        `json:"repositories,omitempty" check:"max=20" doc:"Each of 1 to 300 bytes."`
 	// Writing asks for text for a wiki page. Without Look, Pilot only works with the text it gets.
 	Writing *AskChatWriting `json:"writing,omitempty"`
 	// Model is the model to ask from now on, which the chat keeps, with how hard it thinks. Left out, the chat's own
@@ -892,7 +892,7 @@ type AskChatInput struct {
 }
 
 type AskChatWriting struct {
-	assistant.Passage
+	engine.Passage
 	Look bool `json:"look,omitempty"`
 }
 
@@ -929,15 +929,15 @@ type ChatPage struct {
 
 // ShowChatAnswer is a chat with its messages. A locked chat shows none.
 type ShowChatAnswer struct {
-	ID         uuid.UUID         `json:"id"`
-	Title      string            `json:"title"`
-	Item       string            `json:"item"`
-	Page       *ChatPage         `json:"page"`
-	Locked     bool              `json:"locked"`
-	Everything bool              `json:"everything"`
-	ReadOnly   bool              `json:"readOnly"`
-	Projects   []string          `json:"projects"`
-	Messages   []assistant.Entry `json:"messages"`
+	ID         uuid.UUID      `json:"id"`
+	Title      string         `json:"title"`
+	Item       string         `json:"item"`
+	Page       *ChatPage      `json:"page"`
+	Locked     bool           `json:"locked"`
+	Everything bool           `json:"everything"`
+	ReadOnly   bool           `json:"readOnly"`
+	Projects   []string       `json:"projects"`
+	Messages   []engine.Entry `json:"messages"`
 	// Category is how the chat started, and Place names where it is, such as Pilot Chat or Slack.
 	Category string `json:"category" doc:"Such as chat, summary, cause, plan or comment."`
 	Place    string `json:"place"`

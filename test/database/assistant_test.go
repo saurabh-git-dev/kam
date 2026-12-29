@@ -15,7 +15,7 @@ import (
 
 	"kam/internal/core"
 	"kam/internal/core/app"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	pilotq "kam/internal/core/pilot/queries"
 	"kam/internal/database/migration"
 	"kam/test/fakes"
@@ -277,9 +277,9 @@ func TestAssistant(t *testing.T) {
 	hasNot(call("member", "GET", "/ai/chats", "", 200), summarized.Chat)
 
 	// The tools use the caller's access and say when an item they can see is linked to one they cannot.
-	tools := assistant.Tools{Queries: pilotq.New(db), DB: db}
-	who := assistant.Caller{Person: member, Projects: []string{"TST"}}
-	tool := func(who assistant.Caller, name, input string, failed bool) string {
+	tools := engine.Tools{Queries: pilotq.New(db), DB: db}
+	who := engine.Caller{Person: member, Projects: []string{"TST"}}
+	tool := func(who engine.Caller, name, input string, failed bool) string {
 		t.Helper()
 		out, bad := tools.Run(ctx, who, name, json.RawMessage(input))
 		if bad != failed {
@@ -309,7 +309,7 @@ func TestAssistant(t *testing.T) {
 	hasNot(tool(who, "list_activities", `{"key":"TST-1"}`, false), "Checkout fails")
 	has(tool(who, "list_comments", `{"key":"TST-1","before":1}`, false), "No comments.")
 	tool(who, "list_comments", `{"key":"SEC-1"}`, true)
-	tool(assistant.Caller{Person: member, Projects: []string{"TST"}, Shared: true, Hidden: []string{"TST"}}, "list_activities", `{"key":"TST-1"}`, true)
+	tool(engine.Caller{Person: member, Projects: []string{"TST"}, Shared: true, Hidden: []string{"TST"}}, "list_activities", `{"key":"TST-1"}`, true)
 	var firstComment int64
 	if err := db.QueryRow(ctx, "SELECT min(id) FROM item_comments WHERE item_id=$1", item).Scan(&firstComment); err != nil {
 		t.Fatal(err)
@@ -324,15 +324,15 @@ func TestAssistant(t *testing.T) {
 		(VALUES ('Old',-30,-16),('Now',-3,10),('Next',11,24)) c(name,a,b) WHERE p.key IN ('TST','SEC')`)
 	has(tool(who, "list_cycles", `{"project":"TST"}`, false), "Old · ", "· ended", "Now · ", "· running now", "Next · ", "· upcoming")
 	tool(who, "list_cycles", `{"project":"SEC"}`, true)
-	tool(assistant.Caller{Person: member, Projects: []string{"TST", "SEC"}}, "list_cycles", `{"project":"SEC"}`, true)
-	tool(assistant.Caller{Person: member, Projects: []string{"TST"}, Shared: true, Hidden: []string{"TST"}}, "list_cycles", `{"project":"TST"}`, true)
+	tool(engine.Caller{Person: member, Projects: []string{"TST", "SEC"}}, "list_cycles", `{"project":"SEC"}`, true)
+	tool(engine.Caller{Person: member, Projects: []string{"TST"}, Shared: true, Hidden: []string{"TST"}}, "list_cycles", `{"project":"TST"}`, true)
 	has(tool(who, "list_modules", `{"project":"TST"}`, false), "TST has no modules")
 	exec(`INSERT INTO modules(project_id,name) SELECT p.id,m FROM projects p,(VALUES ('Checkout'),('Search')) v(m) WHERE p.key IN ('TST','SEC')`)
 	exec(`UPDATE work_items w SET module_id=m.id,cycle_id=c.id FROM projects p,modules m,cycles c
 		WHERE w.project_id=p.id AND m.project_id=p.id AND c.project_id=p.id AND p.key='TST' AND w.number=1 AND m.name='Checkout' AND c.name='Now'`)
 	has(tool(who, "list_modules", `{"project":"tst"}`, false), "Checkout · 1 open · 0 completed", "Search · 0 open · 0 completed")
 	tool(who, "list_modules", `{"project":"SEC"}`, true)
-	tool(assistant.Caller{Person: member, Projects: []string{"TST", "SEC"}}, "list_modules", `{"project":"SEC"}`, true)
+	tool(engine.Caller{Person: member, Projects: []string{"TST", "SEC"}}, "list_modules", `{"project":"SEC"}`, true)
 	has(tool(who, "list_items", `{"project":"TST","module":"checkout"}`, false), "TST-1")
 	has(tool(who, "list_items", `{"project":"TST","module":"Search"}`, false), "None")
 	has(tool(who, "list_items", `{"cycle":"current"}`, false), "TST-1")
@@ -351,8 +351,8 @@ func TestAssistant(t *testing.T) {
 		($1,'Utc',(now() AT TIME ZONE 'UTC')::date,(now() AT TIME ZONE 'UTC')::date)`, day, member)
 	mine, utc := newItem(day, 1, "On my day"), newItem(day, 2, "On the UTC day")
 	exec("UPDATE work_items w SET cycle_id=c.id FROM cycles c WHERE c.project_id=w.project_id AND (w.id=$1 AND c.name='Mine' OR w.id=$2 AND c.name='Utc')", mine, utc)
-	inDay := assistant.Caller{Person: member, Projects: []string{"DAY"}}
-	personDay := assistant.InZone(time.Now(), zone).Format(time.DateOnly)
+	inDay := engine.Caller{Person: member, Projects: []string{"DAY"}}
+	personDay := engine.InZone(time.Now(), zone).Format(time.DateOnly)
 	got = tool(inDay, "list_cycles", `{"project":"DAY"}`, false)
 	has(got, "Today is "+personDay+" ("+zone+")", "Mine · "+personDay+" to "+personDay+" · running now")
 	hasNot(got, "Utc · "+time.Now().UTC().Format(time.DateOnly)+" to "+time.Now().UTC().Format(time.DateOnly)+" · running now")
@@ -382,8 +382,8 @@ func TestAssistant(t *testing.T) {
 	hasNot(first, "inbox-old")
 	next := first[strings.LastIndex(first, "before=")+len("before=") : strings.LastIndex(first, ".")]
 	has(tool(who, "list_inbox", `{"unread":true,"limit":2,"before":`+next+`}`, false), "inbox-old")
-	hasNot(tool(assistant.Caller{Person: member, Projects: []string{"DAY"}}, "list_inbox", `{}`, false), "inbox-new")
-	tool(assistant.Caller{Person: member, Projects: []string{"TST"}, Shared: true}, "list_inbox", `{}`, true)
+	hasNot(tool(engine.Caller{Person: member, Projects: []string{"DAY"}}, "list_inbox", `{}`, false), "inbox-new")
+	tool(engine.Caller{Person: member, Projects: []string{"TST"}, Shared: true}, "list_inbox", `{}`, true)
 	// The person's own reminder runs come with it, and nobody else's.
 	exec(`WITH r AS (INSERT INTO reminders(person_id,kind,title,schedule) VALUES ($1,'note','inbox-nap','{"kind":"day"}'),($2,'note','inbox-theirs','{"kind":"day"}') RETURNING id,person_id)
 		INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,deliver_at) SELECT id,person_id,now(),'sent','Lie down',now() FROM r`, member, owner)
@@ -393,9 +393,9 @@ func TestAssistant(t *testing.T) {
 	tool(who, "get_item", `{"key":"TST-1","person":"`+owner.String()+`"}`, true)
 	tool(who, "delete_item", `{"key":"TST-1"}`, true)
 	// Claiming a project in the caller is not enough: the database checks access too.
-	tool(assistant.Caller{Person: member, Projects: []string{"TST", "SEC"}}, "get_item", `{"key":"SEC-1"}`, true)
+	tool(engine.Caller{Person: member, Projects: []string{"TST", "SEC"}}, "get_item", `{"key":"SEC-1"}`, true)
 	// An admin can read SEC, but AI is off there for this caller.
-	admin := assistant.Caller{Person: owner, Projects: []string{"TST"}}
+	admin := engine.Caller{Person: owner, Projects: []string{"TST"}}
 	hasNot(tool(admin, "get_item", `{"key":"TST-1"}`, false), "Confidential")
 	has(tool(admin, "search_items", `{"query":"confidential"}`, false), "No matching")
 

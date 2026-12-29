@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	asked "kam/internal/contracts/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core/base"
 	"kam/internal/core/pilot/queries"
 
@@ -84,7 +84,7 @@ type RulesInput struct {
 // something else, so they are not places of their own.
 func places(off []string) []Place {
 	var out []Place
-	for _, one := range asked.Surfaces.All() {
+	for _, one := range pilotpoint.Surfaces.All() {
 		if one.Kind == SubCategory || one.Kind == "summary" || slices.ContainsFunc(out, func(p Place) bool { return p.Label == one.Impl.Label }) {
 			continue
 		}
@@ -96,9 +96,9 @@ func places(off []string) []Place {
 
 // placeOff says whether a surface is turned off, by its own kind or by another of the same label.
 func placeOff(off []string, kind string) bool {
-	surface, _ := asked.Lookup(kind)
+	surface, _ := pilotpoint.Lookup(kind)
 	return slices.ContainsFunc(off, func(one string) bool {
-		other, known := asked.Lookup(one)
+		other, known := pilotpoint.Lookup(one)
 		return one == kind || known && other.Label == surface.Label
 	})
 }
@@ -139,7 +139,7 @@ func (s Handlers) SavePilotRules(c *gin.Context) {
 	if input.SetPlaces {
 		off = []string{}
 		for _, kind := range input.PlacesOff {
-			if _, known := asked.Lookup(kind); !known {
+			if _, known := pilotpoint.Lookup(kind); !known {
 				problems = append(problems, base.FieldError{Pointer: "#/placesOff", Detail: "There is no place " + kind + "."})
 			} else if !slices.Contains(off, kind) {
 				off = append(off, kind)

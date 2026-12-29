@@ -10,7 +10,7 @@ import (
 
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/codehosts"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/product"
 
@@ -37,12 +37,12 @@ type repositoryKey struct {
 type knownCode struct {
 	listed       bool
 	missing      bool
-	all          []assistant.Repository
+	all          []engine.Repository
 	keys         map[string]repositoryKey
 	readers      map[uuid.UUID]codehost.Code
-	bases        map[repositoryKey]*assistant.Codebase
+	bases        map[repositoryKey]*engine.Codebase
 	othersListed bool
-	others       []assistant.Repository
+	others       []engine.Repository
 	unlinked     []string
 }
 
@@ -67,11 +67,11 @@ func (p *Sources) reader(ctx context.Context, host uuid.UUID) (codehost.Code, er
 	return reader, nil
 }
 
-func (p *Sources) Repositories(ctx context.Context, who assistant.Caller) ([]assistant.Repository, bool, error) {
+func (p *Sources) Repositories(ctx context.Context, who engine.Caller) ([]engine.Repository, bool, error) {
 	if p.code.listed {
 		return p.code.all, p.code.missing, nil
 	}
-	p.code = knownCode{keys: map[string]repositoryKey{}, readers: map[uuid.UUID]codehost.Code{}, bases: map[repositoryKey]*assistant.Codebase{}}
+	p.code = knownCode{keys: map[string]repositoryKey{}, readers: map[uuid.UUID]codehost.Code{}, bases: map[repositoryKey]*engine.Codebase{}}
 	rows, err := p.Service.Queries.ProjectRepositories(ctx, queries.ProjectRepositoriesParams{Keys: who.Source, Actor: p.Person.ID})
 	if err != nil {
 		return nil, false, err
@@ -109,7 +109,7 @@ func (p *Sources) Repositories(ctx context.Context, who assistant.Caller) ([]ass
 			}
 			continue
 		}
-		one := assistant.Repository{Source: source, Name: source.Path, Projects: []string{row.Key}}
+		one := engine.Repository{Source: source, Name: source.Path, Projects: []string{row.Key}}
 		switch {
 		case errors.Is(err, codehost.ErrEmpty):
 			one.Broken = "It has no code yet."
@@ -137,7 +137,7 @@ func (p *Sources) Repositories(ctx context.Context, who assistant.Caller) ([]ass
 // OtherRepositories lists by name what the workspace's hosts reach and the person's own accounts can open, besides the
 // repositories of the chat's projects and those of projects where Pilot may not read code. Each is checked only when it
 // is read.
-func (p *Sources) OtherRepositories(ctx context.Context, who assistant.Caller) ([]assistant.Repository, []string, error) {
+func (p *Sources) OtherRepositories(ctx context.Context, who engine.Caller) ([]engine.Repository, []string, error) {
 	if _, _, err := p.Repositories(ctx, who); err != nil {
 		return nil, nil, err
 	}
@@ -166,7 +166,7 @@ func (p *Sources) OtherRepositories(ctx context.Context, who assistant.Caller) (
 			continue
 		}
 		known[key] = true
-		other := assistant.Repository{ID: one.ID, Path: one.Name, Name: one.Name, Other: true}
+		other := engine.Repository{ID: one.ID, Path: one.Name, Name: one.Name, Other: true}
 		for n := 2; ; n++ {
 			if _, taken := p.code.keys[strings.ToLower(other.Name)]; !taken {
 				break
@@ -180,10 +180,10 @@ func (p *Sources) OtherRepositories(ctx context.Context, who assistant.Caller) (
 	return p.code.others, p.code.unlinked, nil
 }
 
-func (p *Sources) Codebase(ctx context.Context, who assistant.Caller, from assistant.Repository) (*assistant.Codebase, error) {
+func (p *Sources) Codebase(ctx context.Context, who engine.Caller, from engine.Repository) (*engine.Codebase, error) {
 	key, ok := p.code.keys[strings.ToLower(from.Name)]
 	if !ok {
-		return nil, assistant.ErrNotFound
+		return nil, engine.ErrNotFound
 	}
 	if found := p.code.bases[key]; found != nil {
 		return found, nil
@@ -200,14 +200,14 @@ func (p *Sources) Codebase(ctx context.Context, who assistant.Caller, from assis
 			return nil, err
 		}
 		if reader == nil {
-			return nil, assistant.ErrNoAccount
+			return nil, engine.ErrNoAccount
 		}
 		source, err := reader.Source(ctx, key.id)
 		if source.Path == "" {
 			if errors.Is(err, codehost.ErrSignIn) {
 				return nil, err
 			}
-			return nil, assistant.ErrCannotRead
+			return nil, engine.ErrCannotRead
 		}
 		if err != nil {
 			return nil, err
@@ -226,19 +226,19 @@ func (p *Sources) Codebase(ctx context.Context, who assistant.Caller, from assis
 		return nil, err
 	}
 	defer packed.Close()
-	files, more, err := codehost.ReadTree(packed, assistant.NotKept)
+	files, more, err := codehost.ReadTree(packed, engine.NotKept)
 	if err != nil {
 		return nil, err
 	}
-	base := &assistant.Codebase{Repository: from, Files: files, More: more, URL: func(file string, line int) string { return reader.FileURL(from.Source, file, line) }}
+	base := &engine.Codebase{Repository: from, Files: files, More: more, URL: func(file string, line int) string { return reader.FileURL(from.Source, file, line) }}
 	p.code.bases[key] = base
 	return base, nil
 }
 
-func (p *Sources) SourceHistory(ctx context.Context, who assistant.Caller, from assistant.Repository, file string) ([]codehost.Past, error) {
+func (p *Sources) SourceHistory(ctx context.Context, who engine.Caller, from engine.Repository, file string) ([]codehost.Past, error) {
 	key, ok := p.code.keys[strings.ToLower(from.Name)]
 	if !ok {
-		return nil, assistant.ErrNotFound
+		return nil, engine.ErrNotFound
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()

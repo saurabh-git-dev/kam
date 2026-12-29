@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/services"
 )
@@ -21,11 +21,11 @@ var planPlace sync.Once
 // comes back through the contract and goes through the same rules as a card on the web. An answer the place refuses
 // stays in the session, marked as not posted.
 func testPilotPlan(t *testing.T, s suggestionTest, script func(...string)) {
-	posts, refuse := make(chan assistant.Post, 10), make(chan bool, 10)
+	posts, refuse := make(chan pilotpoint.Post, 10), make(chan bool, 10)
 	planPlace.Do(func() {
-		assistant.Surfaces.Implement("planplace", assistant.Surface{Label: "Plan place", Shows: assistant.Shows{Buttons: true, Markup: "markdown"},
-			Post: func(*provider.Plug) func(context.Context, assistant.Post) (json.RawMessage, error) {
-				return func(_ context.Context, post assistant.Post) (json.RawMessage, error) {
+		pilotpoint.Surfaces.Implement("planplace", pilotpoint.Surface{Label: "Plan place", Shows: pilotpoint.Shows{Buttons: true, Markup: "markdown"},
+			Post: func(*provider.Plug) func(context.Context, pilotpoint.Post) (json.RawMessage, error) {
+				return func(_ context.Context, post pilotpoint.Post) (json.RawMessage, error) {
 					if len(refuse) > 0 && <-refuse {
 						return nil, errors.New("the place is down")
 					}
@@ -39,14 +39,14 @@ func testPilotPlan(t *testing.T, s suggestionTest, script func(...string)) {
 	s.call("owner", "POST", "/projects/TST/ai", `{"mode":"propose"}`, 204)
 	ask := func(text string) {
 		t.Helper()
-		run, err := pilot.Ask(ctx, assistant.Message{Asker: assistant.Asker{ID: s.owner, Name: "Casey"}, Text: text, Surface: "planplace", PlaceKey: "plans",
+		run, err := pilot.Ask(ctx, pilotpoint.Message{Asker: pilotpoint.Asker{ID: s.owner, Name: "Casey"}, Text: text, Surface: "planplace", PlaceKey: "plans",
 			Origin: json.RawMessage(`{}`), Ongoing: true})
 		if err != nil {
 			t.Fatal(err)
 		}
 		run(ctx)
 	}
-	posted := func() assistant.Post {
+	posted := func() pilotpoint.Post {
 		t.Helper()
 		select {
 		case post := <-posts:
@@ -54,7 +54,7 @@ func testPilotPlan(t *testing.T, s suggestionTest, script func(...string)) {
 		case <-time.After(10 * time.Second):
 			t.Fatal("nothing was posted")
 		}
-		return assistant.Post{}
+		return pilotpoint.Post{}
 	}
 
 	script(scripted("tool_use", block{"tool", "suggest_changes", `{"changes":[{"key":"TST-1","priority":"low"}]}`}), scripted("end_turn", block{"text", "Lower it?", ""}))
@@ -67,20 +67,20 @@ func testPilotPlan(t *testing.T, s suggestionTest, script func(...string)) {
 		t.Fatalf("a step that waits because the project lets Pilot only suggest should say so: %+v", post)
 	}
 	step := post.Answer.Plan[0].ID
-	if _, err := pilot.Decide(ctx, s.member, assistant.Pressed{Session: post.Session, Step: step, Press: "apply"}); err == nil {
+	if _, err := pilot.Decide(ctx, s.member, pilotpoint.Pressed{Session: post.Session, Step: step, Press: "apply"}); err == nil {
 		t.Fatal("someone else pressed a step of the plan")
 	}
-	decided, err := pilot.Decide(ctx, s.owner, assistant.Pressed{Session: post.Session, Step: step, Press: "apply"})
+	decided, err := pilot.Decide(ctx, s.owner, pilotpoint.Pressed{Session: post.Session, Step: step, Press: "apply"})
 	if err != nil || decided.Problem != "" || decided.Plan[0].State != "applied" {
 		t.Fatalf("Apply did not apply: %+v %v", decided, err)
 	}
 	if n := s.number("SELECT count(*) FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1 AND w.priority='low'"); n != 1 {
 		t.Fatal("the change was not saved")
 	}
-	if decided, err = pilot.Decide(ctx, s.owner, assistant.Pressed{Session: post.Session, Step: step, Press: "apply"}); err != nil || decided.Problem == "" {
+	if decided, err = pilot.Decide(ctx, s.owner, pilotpoint.Pressed{Session: post.Session, Step: step, Press: "apply"}); err != nil || decided.Problem == "" {
 		t.Fatalf("a step applied twice: %+v %v", decided, err)
 	}
-	if decided, err = pilot.Decide(ctx, s.owner, assistant.Pressed{Session: post.Session, Step: step, Press: "undo"}); err != nil || decided.Plan[0].State != "undone" {
+	if decided, err = pilot.Decide(ctx, s.owner, pilotpoint.Pressed{Session: post.Session, Step: step, Press: "undo"}); err != nil || decided.Plan[0].State != "undone" {
 		t.Fatalf("Undo did not undo: %+v %v", decided, err)
 	}
 
@@ -105,7 +105,7 @@ func testPilotPlan(t *testing.T, s suggestionTest, script func(...string)) {
 
 // testPilotActs answers where the project lets Pilot act: a change the person named is done at once, and the answer is
 // its steps alone, done, with Undo. What Pilot adds by itself waits unticked, and a change much like open work asks.
-func testPilotActs(t *testing.T, s suggestionTest, script func(...string), ask func(string), posted func() assistant.Post) {
+func testPilotActs(t *testing.T, s suggestionTest, script func(...string), ask func(string), posted func() pilotpoint.Post) {
 	ctx := t.Context()
 	pilot := services.New(&s.server).Pilot
 	s.call("owner", "POST", "/projects/TST/ai", `{"mode":"act"}`, 204)
@@ -157,7 +157,7 @@ func testPilotActs(t *testing.T, s suggestionTest, script func(...string), ask f
 	if n := s.number("SELECT count(*) FROM work_items w JOIN project_states x ON x.id=w.state_id JOIN projects p ON p.id=w.project_id WHERE p.key='TST' AND w.number=1 AND x.name='Completed'"); n != 0 {
 		t.Fatal("the status Pilot only offered was saved")
 	}
-	decided, err := pilot.Decide(ctx, s.owner, assistant.Pressed{Session: post.Session, Step: plan[1].ID, Press: "apply"})
+	decided, err := pilot.Decide(ctx, s.owner, pilotpoint.Pressed{Session: post.Session, Step: plan[1].ID, Press: "apply"})
 	if err != nil || decided.Problem != "" || decided.Plan[1].State != "applied" {
 		t.Fatalf("the offered status was not applied: %+v %v", decided, err)
 	}

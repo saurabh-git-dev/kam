@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/host"
+	"kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 
 	"github.com/google/uuid"
@@ -18,10 +18,10 @@ import (
 func TestAnswerIsOneMessage(t *testing.T) {
 	h := Hub{plug: &provider.Plug{Origin: "https://kam.test"}}
 	session, reminder := uuid.New(), uuid.New()
-	answer := assistant.Answer{Session: session, Number: 7, Text: "**[PCK-2](PCK-2)** is In Progress.",
-		Plan: []assistant.Step{{ID: uuid.New(), Line: "PCK-3 · Basket", Details: "Priority: None → High", State: "open", OnlySuggests: "Pilot check"}},
+	answer := pilot.Answer{Session: session, Number: 7, Text: "**[PCK-2](PCK-2)** is In Progress.",
+		Plan: []pilot.Step{{ID: uuid.New(), Line: "PCK-3 · Basket", Details: "Priority: None → High", State: "open", OnlySuggests: "Pilot check"}},
 		// Pilot made the reminder and then changed it: it is one part.
-		Actions: []assistant.Action{{Reminder: reminder, Once: true}, {Reminder: reminder, Once: true}}}
+		Actions: []pilot.Action{{Reminder: reminder, Once: true}, {Reminder: reminder, Once: true}}}
 	here := &threadPlace{Channel: "C1", Thread: "1.2", People: map[string]string{"Max": "U2"}}
 	kept := keptOf(answer, true, here)
 	if len(kept.Reminders) != 1 || kept.Here.People != nil {
@@ -50,7 +50,7 @@ func TestAnswerIsOneMessage(t *testing.T) {
 		t.Error("the answer is not read back from its block")
 	}
 	// An answer that is only its steps has no words and no empty block.
-	view = answerView{Answer: assistant.Answer{Session: session, Number: 8, Plan: []assistant.Step{{ID: uuid.New(), Line: "PCK-3 · Basket", State: "applied", Direct: true}}}}
+	view = answerView{Answer: pilot.Answer{Session: session, Number: 8, Plan: []pilot.Step{{ID: uuid.New(), Line: "PCK-3 · Basket", State: "applied", Direct: true}}}}
 	text, blocks := h.answerMessage(view, true, time.Now())
 	if text != "PCK-3 · Basket" || blocks[0]["type"] != "rich_text" || blocks[1]["type"] != "actions" {
 		raw, _ = json.Marshal(blocks)
@@ -65,7 +65,7 @@ func TestAnswerShowsItems(t *testing.T) {
 	card := func(n int64, title string) host.Card {
 		return host.Card{ID: uuid.New(), ProjectKey: "PCK", Number: n, Title: title, State: "Todo", Priority: "urgent", CanEdit: true}
 	}
-	view := answerView{Answer: assistant.Answer{Session: session, Number: 3, Text: "7 open items have no owner."},
+	view := answerView{Answer: pilot.Answer{Session: session, Number: 3, Text: "7 open items have no owner."},
 		Kept: answerKept{Items: []string{"PCK-10", "PCK-11"}, Total: 7}, Cards: []host.Card{card(10, "Checkout is slow"), card(11, "Checkout fails")}}
 	_, blocks := h.answerMessage(view, true, time.Now())
 	raw, _ := json.Marshal(blocks)
@@ -96,7 +96,7 @@ func TestAnswerShowsItems(t *testing.T) {
 // New work Pilot filed in the backlog can move on to Todo from under the plan.
 func TestMoveToTodo(t *testing.T) {
 	h := Hub{plug: &provider.Plug{Origin: "https://kam.test"}}
-	view := answerView{Answer: assistant.Answer{Session: uuid.New(), Number: 4, Plan: []assistant.Step{{ID: uuid.New(), Line: "New item PCK-17 · Plan look",
+	view := answerView{Answer: pilot.Answer{Session: uuid.New(), Number: 4, Plan: []pilot.Step{{ID: uuid.New(), Line: "New item PCK-17 · Plan look",
 		Details: "State: Backlog", State: "applied", Direct: true, Item: "PCK-17", Made: true}}}, Backlog: []string{"PCK-17"}}
 	_, blocks := h.answerMessage(view, true, time.Now())
 	raw, _ := json.Marshal(blocks)

@@ -5,9 +5,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	asked "kam/internal/contracts/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core/base"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/support"
 
@@ -59,7 +59,7 @@ type MemorySwitchInput struct {
 }
 
 func memoryProblems(input MemoryInput) []base.FieldError {
-	if n := utf8.RuneCountInString(strings.TrimSpace(input.Text)); n == 0 || n > assistant.MemoryLimit {
+	if n := utf8.RuneCountInString(strings.TrimSpace(input.Text)); n == 0 || n > engine.MemoryLimit {
 		return []base.FieldError{{Pointer: "#/text", Detail: "Write it in 1 to 500 characters."}}
 	}
 	return nil
@@ -101,7 +101,7 @@ const MCPSurface = "mcp"
 // learned is where a memory was learned, as a label and a link: the session on the web, or what the provider of the
 // place makes of the message.
 func learned(row queries.MemoriesRow) (label, link string) {
-	surface, ok := asked.Lookup(row.Surface)
+	surface, ok := pilotpoint.Lookup(row.Surface)
 	switch {
 	case row.Surface == "":
 		return "Added on this page", ""

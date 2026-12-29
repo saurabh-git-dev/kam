@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -22,7 +22,7 @@ func (s Service) Remembers(ctx context.Context, person uuid.UUID) (bool, error) 
 
 // remember lets an answer use what Pilot remembers for the person, where the team and the person let it, and says
 // where a new memory is learned. It gives the short list of the most recently used for the context.
-func (s Service) remember(ctx context.Context, who *assistant.Caller, learned assistant.RememberedAt) (string, error) {
+func (s Service) remember(ctx context.Context, who *engine.Caller, learned engine.RememberedAt) (string, error) {
 	on, err := s.Queries.MemoryOn(ctx, who.Person)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && !on.Remembers {
 		return "", nil
@@ -38,5 +38,5 @@ func (s Service) remember(ctx context.Context, who *assistant.Caller, learned as
 	if len(rows) == 0 {
 		return "You remember nothing for this person yet. Remember something only when they ask you to.\n", nil
 	}
-	return "What you remember for this person, most recently used first. search_memories finds more:\n" + assistant.MemoryLines(rows) + assistant.MemoryRules, nil
+	return "What you remember for this person, most recently used first. search_memories finds more:\n" + engine.MemoryLines(rows) + engine.MemoryRules, nil
 }

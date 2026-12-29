@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	asked "kam/internal/contracts/assistant"
 	"kam/internal/contracts/inference"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core/base"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/gin-gonic/gin"
@@ -62,8 +62,8 @@ func factsOf(row queries.SessionFactsRow, parent bool) SessionFacts {
 	}
 	if blocks, err := inference.Unpack(row.Working); err == nil {
 		for _, block := range blocks {
-			if block.Kind == inference.KindCall && !assistant.Quiet(block.Name) {
-				step := assistant.Describe(assistant.Call{ID: block.ID, Name: block.Name, Input: block.Input}, nil)
+			if block.Kind == inference.KindCall && !engine.Quiet(block.Name) {
+				step := engine.Describe(engine.Call{ID: block.ID, Name: block.Name, Input: block.Input}, nil)
 				facts.LastStep = strings.TrimSpace(step.Text + " " + step.Item)
 			}
 		}
@@ -73,7 +73,7 @@ func factsOf(row queries.SessionFactsRow, parent bool) SessionFacts {
 
 // placeOf names where a session was asked, in the words of its surface, with a link there when the surface has one.
 func placeOf(surface string, origin []byte) (name, link string) {
-	if one, ok := asked.Lookup(surface); ok && one.Source != nil && len(origin) > 0 {
+	if one, ok := pilotpoint.Lookup(surface); ok && one.Source != nil && len(origin) > 0 {
 		return one.Source(origin)
 	}
 	return "", ""

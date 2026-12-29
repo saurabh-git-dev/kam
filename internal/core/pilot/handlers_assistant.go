@@ -13,7 +13,7 @@ import (
 	"kam/internal/core/ai"
 	"kam/internal/core/backups"
 	"kam/internal/core/base"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -206,9 +206,9 @@ func (s Handlers) SetAIProject(c *gin.Context) {
 	c.Status(204)
 }
 
-func (s Handlers) aiProjects(c *gin.Context) (assistant.Caller, []queries.AIProjectsRow, error) {
+func (s Handlers) aiProjects(c *gin.Context) (engine.Caller, []queries.AIProjectsRow, error) {
 	person := base.Me(c)
-	who := assistant.Caller{Person: person.ID}
+	who := engine.Caller{Person: person.ID}
 	settings, err := s.Queries.AISettings(c.Request.Context())
 	if err != nil {
 		return who, nil, err
@@ -222,7 +222,7 @@ func (s Handlers) aiProjects(c *gin.Context) (assistant.Caller, []queries.AIProj
 	return who, projects, err
 }
 
-func (s Handlers) aiCaller(c *gin.Context) (assistant.Caller, pgtype.UUID, error) {
+func (s Handlers) aiCaller(c *gin.Context) (engine.Caller, pgtype.UUID, error) {
 	who, projects, err := s.aiProjects(c)
 	if err != nil {
 		return who, pgtype.UUID{}, err
@@ -241,7 +241,7 @@ func (s Handlers) aiCaller(c *gin.Context) (assistant.Caller, pgtype.UUID, error
 
 // askModel makes one model call within the workspace's limits and records what it cost.
 // It keeps going when the person closes the page, because the call is billed either way.
-func (s Handlers) askModel(c *gin.Context, who assistant.Caller, project pgtype.UUID, feature string, request assistant.Request) (string, error) {
+func (s Handlers) askModel(c *gin.Context, who engine.Caller, project pgtype.UUID, feature string, request engine.Request) (string, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), aiTimeout)
 	defer cancel()
 	// The server's normal deadlines are shorter than a model call.

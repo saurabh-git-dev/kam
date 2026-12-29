@@ -6,10 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/core/pilot/assistant"
-
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"kam/internal/core/pilot/engine"
 )
 
 // longItem is an item of a project READ, which reader can read, for what the tools and the summaries read of it.
@@ -18,13 +17,13 @@ type longItem struct {
 	db     *pgxpool.Pool
 	id     uuid.UUID
 	author uuid.UUID
-	tools  assistant.Tools
-	who    assistant.Caller
+	tools  engine.Tools
+	who    engine.Caller
 }
 
-func newLongItem(t *testing.T, db *pgxpool.Pool, tools assistant.Tools, project, author, reader uuid.UUID) longItem {
+func newLongItem(t *testing.T, db *pgxpool.Pool, tools engine.Tools, project, author, reader uuid.UUID) longItem {
 	t.Helper()
-	x := longItem{t: t, db: db, id: uuid.New(), author: author, tools: tools, who: assistant.Caller{Person: reader, Projects: []string{"READ"}}}
+	x := longItem{t: t, db: db, id: uuid.New(), author: author, tools: tools, who: engine.Caller{Person: reader, Projects: []string{"READ"}}}
 	x.exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member')", project, reader)
 	x.exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Long talk',id,$3 FROM project_states WHERE project_id=$2 AND state_group='started' ORDER BY position LIMIT 1", x.id, project, author)
 	return x
@@ -49,7 +48,7 @@ func (x longItem) comment(body string, thread int64) (id int64) {
 	return id
 }
 
-func (x longItem) use(who assistant.Caller, name, input string, failed bool) string {
+func (x longItem) use(who engine.Caller, name, input string, failed bool) string {
 	x.t.Helper()
 	out, bad := x.tools.Run(x.t.Context(), who, name, json.RawMessage(input))
 	if bad != failed {

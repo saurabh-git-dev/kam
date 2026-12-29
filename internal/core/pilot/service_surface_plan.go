@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	asked "kam/internal/contracts/assistant"
-	"kam/internal/core/pilot/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -25,7 +25,7 @@ import (
 // the steps that are open. A press comes back through Decide and goes through the same rules as a card on the web.
 
 // Plan is what one answer of the person changes, step by step.
-func (s Service) Plan(ctx context.Context, person uuid.UUID, request int64) ([]asked.Step, error) {
+func (s Service) Plan(ctx context.Context, person uuid.UUID, request int64) ([]pilotpoint.Step, error) {
 	rows, err := s.Queries.RequestActions(ctx, request)
 	if err != nil || len(rows) == 0 {
 		return nil, err
@@ -40,9 +40,9 @@ func (s Service) Plan(ctx context.Context, person uuid.UUID, request int64) ([]a
 			suggests[p.Key] = p.Name
 		}
 	}
-	steps := make([]asked.Step, 0, len(rows))
+	steps := make([]pilotpoint.Step, 0, len(rows))
 	for _, row := range rows {
-		var fields []assistant.Field
+		var fields []engine.Field
 		if err := json.Unmarshal(row.Input, &fields); err != nil {
 			return nil, err
 		}
@@ -50,8 +50,8 @@ func (s Service) Plan(ctx context.Context, person uuid.UUID, request int64) ([]a
 		if row.Number > 0 {
 			item = fmt.Sprintf("%s-%d", row.ProjectKey, row.Number)
 		}
-		step := asked.Step{ID: row.ID, State: row.Status, Direct: !row.NeedsApproval, Note: row.Reason, Item: item, Made: row.Kind == "create_item",
-			Offered: len(fields) > 0 && !slices.ContainsFunc(fields, func(f assistant.Field) bool { return !f.Optional })}
+		step := pilotpoint.Step{ID: row.ID, State: row.Status, Direct: !row.NeedsApproval, Note: row.Reason, Item: item, Made: row.Kind == "create_item",
+			Offered: len(fields) > 0 && !slices.ContainsFunc(fields, func(f engine.Field) bool { return !f.Optional })}
 		if row.Status == "open" && row.Reason == "" {
 			step.OnlySuggests = suggests[row.ProjectKey]
 		}
@@ -72,7 +72,7 @@ const stepValueLimit = 60
 
 // stepLine names what a step is about and says what it does there: each field with its old and new value, and long
 // text by its first words. What Pilot only offers is not saved from a plan, so it is counted and left to the card.
-func stepLine(kind, project, item, title string, fields []assistant.Field) (string, string) {
+func stepLine(kind, project, item, title string, fields []engine.Field) (string, string) {
 	shown := func(text, value string) string {
 		if text == "" && value != "" {
 			text = strings.ToUpper(value[:1]) + value[1:] // A value kept as its own name, such as a priority.
@@ -82,9 +82,9 @@ func stepLine(kind, project, item, title string, fields []assistant.Field) (stri
 	var details []string
 	offered := 0
 	// A step that is only what Pilot offers shows it, as the step is the offer.
-	whole := !slices.ContainsFunc(fields, func(f assistant.Field) bool { return !f.Optional })
+	whole := !slices.ContainsFunc(fields, func(f engine.Field) bool { return !f.Optional })
 	// An owner or a label put in place of the only one taken away reads as one change.
-	added, removed := map[string]int{}, map[string][]assistant.Field{}
+	added, removed := map[string]int{}, map[string][]engine.Field{}
 	for _, field := range fields {
 		switch {
 		case !field.Several() || field.Optional && !whole:
@@ -143,16 +143,16 @@ func stepLine(kind, project, item, title string, fields []assistant.Field) (stri
 }
 
 // Decide carries out a press on a step of a plan in one of the person's sessions, and gives back the plan after it.
-func (s Service) Decide(ctx context.Context, person uuid.UUID, pressed asked.Pressed) (asked.Decided, error) {
+func (s Service) Decide(ctx context.Context, person uuid.UUID, pressed pilotpoint.Pressed) (pilotpoint.Decided, error) {
 	request, err := s.Queries.ActionRequest(ctx, queries.ActionRequestParams{ID: pressed.Step, SessionID: pressed.Session, Actor: person})
 	if err != nil {
-		return asked.Decided{}, err
+		return pilotpoint.Decided{}, err
 	}
-	var decided asked.Decided
+	var decided pilotpoint.Decided
 	if about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: pressed.Session, Actor: person}); err != nil || about.Locked {
 		decided.Problem = "You can no longer open this session."
 	} else if !map[string]bool{"apply": true, "dismiss": true, "undo": true, "undo_anyway": true, "refresh": true}[pressed.Press] {
-		return asked.Decided{}, errors.New("pilot: an unknown press on a plan")
+		return pilotpoint.Decided{}, errors.New("pilot: an unknown press on a plan")
 	} else {
 		d := Deciding{Actor: person, Files: s}
 		err = s.Tx(ctx, func(tx pgx.Tx) error {
@@ -174,43 +174,43 @@ func (s Service) Decide(ctx context.Context, person uuid.UUID, pressed asked.Pre
 
 // Shown is one of the person's answers as it is now: its text, what was asked, its plan and what the surface
 // delivered for it.
-func (s Service) Shown(ctx context.Context, person, session uuid.UUID, number int64) (asked.Post, error) {
+func (s Service) Shown(ctx context.Context, person, session uuid.UUID, number int64) (pilotpoint.Post, error) {
 	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: session, Actor: person})
 	if err == nil && about.Locked {
 		err = pgx.ErrNoRows
 	}
 	if err != nil {
-		return asked.Post{}, err
+		return pilotpoint.Post{}, err
 	}
 	delivered, err := s.Queries.ShownRequest(ctx, queries.ShownRequestParams{ID: number, SessionID: session, Actor: person})
 	if err != nil {
-		return asked.Post{}, err
+		return pilotpoint.Post{}, err
 	}
 	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: session, Actor: person})
 	if err != nil {
-		return asked.Post{}, err
+		return pilotpoint.Post{}, err
 	}
 	rows = slices.DeleteFunc(rows, func(row queries.AIMessagesRow) bool { return row.RequestID == nil || *row.RequestID != number })
 	asking, text, calls, err := answerOf(rows)
 	if err != nil {
-		return asked.Post{}, err
+		return pilotpoint.Post{}, err
 	}
 	text = shownText(about.Surface, text, calls)
-	answer := asked.Answer{Session: session, Number: number, Asked: asking, Text: text, Private: delivered.PrivateContext}
+	answer := pilotpoint.Answer{Session: session, Number: number, Asked: asking, Text: text, Private: delivered.PrivateContext}
 	if answer.Plan, err = s.Plan(ctx, person, number); err != nil {
-		return asked.Post{}, err
+		return pilotpoint.Post{}, err
 	}
-	return asked.Post{Session: session, Person: person, Delivered: delivered.Delivered, Answer: answer}, nil
+	return pilotpoint.Post{Session: session, Person: person, Delivered: delivered.Delivered, Answer: answer}, nil
 }
 
 // answerOf is what the person asked in these messages, and the text of the last answer, as they read them in kam,
 // with the tools it called.
-func answerOf(rows []queries.AIMessagesRow) (asking, text string, calls []assistant.Call, err error) {
-	messages, endings, times := make([]assistant.Message, len(rows)), make([]string, len(rows)), make([]time.Time, len(rows))
+func answerOf(rows []queries.AIMessagesRow) (asking, text string, calls []engine.Call, err error) {
+	messages, endings, times := make([]engine.Message, len(rows)), make([]string, len(rows)), make([]time.Time, len(rows))
 	for i, row := range rows {
-		messages[i], endings[i], times[i] = assistant.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time
+		messages[i], endings[i], times[i] = engine.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time
 	}
-	entries, err := assistant.Show(messages, endings, times)
+	entries, err := engine.Show(messages, endings, times)
 	if err != nil {
 		return "", "", nil, err
 	}
@@ -229,13 +229,13 @@ func answerOf(rows []queries.AIMessagesRow) (asking, text string, calls []assist
 			text = strings.Join(parts, "\n\n")
 		}
 	}
-	return strings.Join(asked, "\n\n"), text, assistant.CallsIn(messages), nil
+	return strings.Join(asked, "\n\n"), text, engine.CallsIn(messages), nil
 }
 
 // shownText is the text of an answer as a place outside kam shows it. Where its steps and reminders come with their
 // own buttons, a text that only repeats them is left out. kam's own chat shows the session itself, with its text.
-func shownText(surface, text string, calls []assistant.Call) string {
-	if place, ok := asked.Lookup(surface); ok && place.Post != nil && place.Shows.Buttons && assistant.OnlyRepeats(calls) {
+func shownText(surface, text string, calls []engine.Call) string {
+	if place, ok := pilotpoint.Lookup(surface); ok && place.Post != nil && place.Shows.Buttons && engine.OnlyRepeats(calls) {
 		return ""
 	}
 	return text

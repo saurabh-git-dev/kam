@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	asked "kam/internal/contracts/assistant"
-	"kam/internal/core/pilot/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -38,10 +38,10 @@ type collectors struct {
 	started func([]uuid.UUID)
 }
 
-func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]assistant.Found, error) {
+func (x collectors) Collect(ctx context.Context, briefs []engine.Brief) ([]engine.Found, error) {
 	for _, brief := range briefs {
 		if slices.Contains(*x.sent, brief.Key()) {
-			return nil, assistant.Refuse("A collector had that brief already in this answer. Narrow it, or use what it found.")
+			return nil, engine.Refuse("A collector had that brief already in this answer. Narrow it, or use what it found.")
 		}
 	}
 	if err := x.s.helpersLeft(ctx, x.request); err != nil {
@@ -57,9 +57,9 @@ func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]as
 	}
 	switch {
 	case limits.SubSessions == 0:
-		return nil, assistant.Refuse("Sub sessions are turned off in this team, collectors with them. Read what you need yourself.")
+		return nil, engine.Refuse("Sub sessions are turned off in this team, collectors with them. Read what you need yourself.")
 	case int(busy)+len(briefs) > int(limits.SubSessions):
-		return nil, assistant.Refuse(fmt.Sprintf("%d sub sessions already work for this person, and %d may work at once. Send fewer collectors, or read it yourself.", busy, limits.SubSessions))
+		return nil, engine.Refuse(fmt.Sprintf("%d sub sessions already work for this person, and %d may work at once. Send fewer collectors, or read it yourself.", busy, limits.SubSessions))
 	}
 	sessions := make([]uuid.UUID, len(briefs))
 	for i, brief := range briefs {
@@ -69,11 +69,11 @@ func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]as
 		*x.sent = append(*x.sent, brief.Key())
 	}
 	x.started(sessions)
-	found := make([]assistant.Found, len(briefs))
+	found := make([]engine.Found, len(briefs))
 	var wait sync.WaitGroup
 	for i, session := range sessions {
 		wait.Go(func() {
-			found[i] = assistant.Found{Session: session, Text: x.s.runCollector(ctx, session, time.Duration(limits.CollectorMinutes)*time.Minute)}
+			found[i] = engine.Found{Session: session, Text: x.s.runCollector(ctx, session, time.Duration(limits.CollectorMinutes)*time.Minute)}
 		})
 	}
 	wait.Wait()
@@ -81,7 +81,7 @@ func (x collectors) Collect(ctx context.Context, briefs []assistant.Brief) ([]as
 }
 
 // start makes a collector's sub session, with its brief waiting to be answered.
-func (x collectors) start(ctx context.Context, brief assistant.Brief) (child uuid.UUID, err error) {
+func (x collectors) start(ctx context.Context, brief engine.Brief) (child uuid.UUID, err error) {
 	err = x.s.Tx(ctx, func(tx pgx.Tx) error {
 		q := x.s.Queries.WithTx(tx)
 		child, err = q.CreateAIChat(ctx, queries.CreateAIChatParams{Actor: x.person, Surface: SubCategory, Archived: true, Place: x.origin,
@@ -92,8 +92,8 @@ func (x collectors) start(ctx context.Context, brief assistant.Brief) (child uui
 		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, Title: ChatTitle("Collect: " + brief.Question)}); err != nil {
 			return err
 		}
-		task := assistant.CollectorTask(brief)
-		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: child, Content: assistant.Said(task).Content, Text: task})
+		task := engine.CollectorTask(brief)
+		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: child, Content: engine.Said(task).Content, Text: task})
 		return err
 	})
 	return child, err
@@ -120,7 +120,7 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 		return "It could not start."
 	}
 	go s.keepWorking(ctx, id, cancel)
-	var answer asked.Answer
+	var answer pilotpoint.Answer
 	a, err := s.prepareAnswer(ctx, session, taken, "message", &answer)
 	if err == nil {
 		defer a.Outside.Close()
@@ -142,7 +142,7 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 			log.Print("Why a collector failed could not be kept")
 		}
 	}
-	if err := s.Queries.AddAIMessage(late, queries.AddAIMessageParams{SessionID: id, Role: "assistant", Content: assistant.PartialAnswer("").Content,
+	if err := s.Queries.AddAIMessage(late, queries.AddAIMessageParams{SessionID: id, Role: "assistant", Content: engine.PartialAnswer("").Content,
 		Ending: endingOf(err), RequestID: request}); err != nil {
 		log.Print("How a collector ended could not be saved")
 	}
@@ -164,7 +164,7 @@ func (s Service) helpersLeft(ctx context.Context, request *int64) error {
 		return err
 	}
 	if tokens.Used >= tokens.Ceiling {
-		return assistant.Refuse("The collectors and the advisor used the tokens this question may take. Answer with what you have, and say what you did not read.")
+		return engine.Refuse("The collectors and the advisor used the tokens this question may take. Answer with what you have, and say what you did not read.")
 	}
 	return nil
 }

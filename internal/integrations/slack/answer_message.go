@@ -8,9 +8,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/pilot"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -42,7 +42,7 @@ type keptReminder struct {
 
 // answerView is an answer's message as it is now.
 type answerView struct {
-	Answer    assistant.Answer
+	Answer    pilot.Answer
 	Kept      answerKept
 	Reminders map[uuid.UUID]host.Reminder
 	// Cards are the work items the answer named, and States the statuses of one alone.
@@ -62,7 +62,7 @@ type answerView struct {
 }
 
 // keptOf is what kam keeps of an answer's message. A reminder that Pilot changed twice in one answer is one part.
-func keptOf(answer assistant.Answer, private bool, here *threadPlace) answerKept {
+func keptOf(answer pilot.Answer, private bool, here *threadPlace) answerKept {
 	kept := answerKept{Choices: answer.Choices, Items: answer.Items, Total: answer.Total, Private: private, Here: here}
 	if here != nil {
 		kept.Here = &threadPlace{Channel: here.Channel, Name: here.Name, Thread: here.Thread}
@@ -117,7 +117,7 @@ func (h Hub) answerMessage(v answerView, buttons bool, now time.Time) (string, [
 	}
 	suggests := ""
 	if len(answer.Plan) > 0 {
-		decided := assistant.Decided{Plan: answer.Plan, Problem: v.Problem, Offer: v.Offer}
+		decided := pilot.Decided{Plan: answer.Plan, Problem: v.Problem, Offer: v.Offer}
 		var follow []support.H
 		if buttons {
 			follow = todoButtons(v.Backlog, now)
@@ -174,7 +174,7 @@ func (h Hub) answerMessage(v answerView, buttons bool, now time.Time) (string, [
 }
 
 // answerText is the message's text for notifications: the start of the answer, or of what it changed.
-func answerText(answer assistant.Answer, v answerView) string {
+func answerText(answer pilot.Answer, v answerView) string {
 	if strings.TrimSpace(answer.Text) != "" {
 		return support.Cut(answer.Text, 300)
 	}
@@ -229,7 +229,7 @@ func answerWords(base, text string) ([]support.H, bool) {
 }
 
 // onlySuggests is the project whose mode alone keeps every open step waiting, or "".
-func onlySuggests(plan []assistant.Step) string {
+func onlySuggests(plan []pilot.Step) string {
 	project := ""
 	for _, step := range plan {
 		if step.State != "open" {
@@ -264,8 +264,8 @@ func reminderPart(r host.Reminder, kept keptReminder, done string, here *threadP
 	if !buttons {
 		return blocks
 	}
-	action := assistant.Action{Reminder: r.ID, Once: r.Once, Posted: r.Posted, OnlyMe: r.OnlyMe, Item: r.Item, Others: kept.Others}
-	return append(blocks, reminderButtons([]assistant.Action{action}, here, now)...)
+	action := pilot.Action{Reminder: r.ID, Once: r.Once, Posted: r.Posted, OnlyMe: r.OnlyMe, Item: r.Item, Others: kept.Others}
+	return append(blocks, reminderButtons([]pilot.Action{action}, here, now)...)
 }
 
 func (k answerKept) raw() json.RawMessage {

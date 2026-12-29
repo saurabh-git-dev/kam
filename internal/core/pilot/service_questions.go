@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	asked "kam/internal/contracts/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core/app"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/product"
 
@@ -20,7 +20,7 @@ import (
 
 // Pilot as a service of the rest of kam, such as a chat bot that asks it about a message its rules could not read.
 
-var _ asked.Service = Service{}
+var _ pilotpoint.Service = Service{}
 
 func (s Service) Ready(ctx context.Context, tx pgx.Tx) (bool, error) {
 	q := s.Queries
@@ -33,16 +33,16 @@ func (s Service) Ready(ctx context.Context, tx pgx.Tx) (bool, error) {
 
 // Ask keeps a message handed over by a surface in the session of its place, where it waits for an answer. The answer
 // takes every message that waits there, and goes through the surface.
-func (s Service) Ask(ctx context.Context, message asked.Message) (func(context.Context), error) {
+func (s Service) Ask(ctx context.Context, message pilotpoint.Message) (func(context.Context), error) {
 	answer, err := s.ask(ctx, message)
 	if refusal, ok := errors.AsType[Refusal](err); ok {
-		return nil, asked.Refusal{Message: refusal.Message}
+		return nil, pilotpoint.Refusal{Message: refusal.Message}
 	}
 	return answer, err
 }
 
-func (s Service) ask(ctx context.Context, message asked.Message) (func(context.Context), error) {
-	if _, known := asked.Lookup(message.Surface); !known {
+func (s Service) ask(ctx context.Context, message pilotpoint.Message) (func(context.Context), error) {
+	if _, known := pilotpoint.Lookup(message.Surface); !known {
 		return nil, errors.New("pilot: no surface " + message.Surface)
 	}
 	if ready, err := s.Ready(ctx, nil); err != nil || !ready {
@@ -105,7 +105,7 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 			}
 		}
 		if from != uuid.Nil {
-			if err := q.AddSubResult(ctx, queries.AddSubResultParams{SessionID: session, Content: assistant.Said(carried).Content, Text: carried, Refers: from}); err != nil {
+			if err := q.AddSubResult(ctx, queries.AddSubResultParams{SessionID: session, Content: engine.Said(carried).Content, Text: carried, Refers: from}); err != nil {
 				return err
 			}
 		}
@@ -114,7 +114,7 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 		if message.Shared && !message.Private {
 			audience = "public"
 		}
-		added, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: assistant.Said(message.Text).Content, Audience: audience,
+		added, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: engine.Said(message.Text).Content, Audience: audience,
 			Text: message.Text, Origin: message.Origin})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Refusal{Status: 429, Message: "Too many of your messages wait for Pilot here. Wait for its answer."}
@@ -136,7 +136,7 @@ func (s Service) ask(ctx context.Context, message asked.Message) (func(context.C
 }
 
 // Answering says whether an answer runs now in the person's session at the message's place.
-func (s Service) Answering(ctx context.Context, message asked.Message) (bool, error) {
+func (s Service) Answering(ctx context.Context, message pilotpoint.Message) (bool, error) {
 	session := message.Session
 	if session == uuid.Nil {
 		var err error
@@ -160,11 +160,11 @@ const (
 
 // mark shows on a message where it stands, where its surface can. Only the person sees it, so a failure is only logged.
 func (s Service) mark(ctx context.Context, kind string, origin []byte, mark string) {
-	surface, ok := asked.Lookup(kind)
+	surface, ok := pilotpoint.Lookup(kind)
 	if !ok || surface.Mark == nil || len(origin) == 0 {
 		return
 	}
-	if err := surface.Mark(s.PlugOn(asked.Surfaces.Name, kind, s))(ctx, origin, mark); err != nil {
+	if err := surface.Mark(s.PlugOn(pilotpoint.Surfaces.Name, kind, s))(ctx, origin, mark); err != nil {
 		log.Printf("A message to Pilot could not be marked %s: %v", mark, err)
 	}
 }
@@ -247,7 +247,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 	for i, one := range taken {
 		texts[i] = one.Text
 	}
-	answer := asked.Answer{Session: id, Asked: strings.Join(texts, "\n\n")}
+	answer := pilotpoint.Answer{Session: id, Asked: strings.Join(texts, "\n\n")}
 	a, err := s.prepareAnswer(ctx, session, taken, trigger, &answer)
 	if err == nil {
 		defer a.Outside.Close()
@@ -275,7 +275,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		}
 		answer.Plan = plan
 	}
-	if surface, _ := asked.Lookup(session.Surface); err != nil && surface.Post == nil && !session.ParentID.Valid {
+	if surface, _ := pilotpoint.Lookup(session.Surface); err != nil && surface.Post == nil && !session.ParentID.Valid {
 		s.failedHere(late, id, request, taken, err)
 		return
 	}
@@ -284,7 +284,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		ending := endingOf(err)
 		// A sub session the person stopped did not fail: nothing is logged, and no place hears of it.
 		if stopped = session.ParentID.Valid && ending == "stopped"; stopped {
-			answer.Text = assistant.StoppedByPerson
+			answer.Text = engine.StoppedByPerson
 		} else {
 			answer.Text = WhyNoAnswer(err, session.Surface)
 		}
@@ -314,7 +314,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 			if request != 0 {
 				asking = &request
 			}
-			if err := s.Queries.AddAIMessage(late, queries.AddAIMessageParams{SessionID: id, Role: "assistant", Content: assistant.PartialAnswer("").Content,
+			if err := s.Queries.AddAIMessage(late, queries.AddAIMessageParams{SessionID: id, Role: "assistant", Content: engine.PartialAnswer("").Content,
 				Ending: ending, RequestID: asking}); err != nil {
 				log.Print("How an answer ended could not be saved")
 			}
@@ -324,7 +324,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		s.subFinished(late, session, answer, stopped)
 		return
 	}
-	post := asked.Post{Session: id, Person: session.PersonID, Origin: origin, Place: session.Place, Answer: answer}
+	post := pilotpoint.Post{Session: id, Person: session.PersonID, Origin: origin, Place: session.Place, Answer: answer}
 	for _, one := range taken[:len(taken)-1] {
 		if len(one.Origin) > 0 {
 			post.Taken = append(post.Taken, one.Origin)
@@ -349,7 +349,7 @@ func endingOf(err error) string {
 // failedHere ends an answer that failed in one of core's own places, where the person reads the session itself: the
 // messages it took stay asked, and the session says that the answer failed, so the person can try again there.
 func (s Service) failedHere(ctx context.Context, session uuid.UUID, request int64, taken []queries.ClaimSessionRow, failure error) {
-	log.Printf("AI request failed (session, %s)", assistant.Reason(failure))
+	log.Printf("AI request failed (session, %s)", engine.Reason(failure))
 	ids := make([]int64, len(taken))
 	for i, one := range taken {
 		ids[i] = one.ID
@@ -362,7 +362,7 @@ func (s Service) failedHere(ctx context.Context, session uuid.UUID, request int6
 	if _, err := s.Queries.TakeMessages(ctx, queries.TakeMessagesParams{Ids: ids, RequestID: asking}); err != nil {
 		log.Printf("The messages of a failed answer could not be kept: %v", err)
 	}
-	if err := s.Queries.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: session, Role: "assistant", Content: assistant.PartialAnswer("").Content,
+	if err := s.Queries.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: session, Role: "assistant", Content: engine.PartialAnswer("").Content,
 		Ending: "failed", RequestID: asking}); err != nil {
 		log.Print("A failed answer could not be saved")
 	}
@@ -399,7 +399,7 @@ func (s Service) Interrupted(ctx context.Context) error {
 		return err
 	}
 	for _, one := range stopped {
-		surface, _ := asked.Lookup(one.Surface)
+		surface, _ := pilotpoint.Lookup(one.Surface)
 		// Only an answer runs again; a summary or a question to the advisor ends with the answer it was for.
 		if surface.Post == nil || one.Kind != KindAnswer {
 			continue
@@ -422,8 +422,8 @@ func (s Service) Interrupted(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		answer := asked.Answer{Session: one.SessionID, Text: "Pilot stopped before it answered.", Failed: true, Held: true}
-		s.Post(ctx, one.Surface, one.ID, asked.Post{Session: one.SessionID, Person: session.PersonID, Origin: held[len(held)-1].Origin, Place: session.Place, Answer: answer})
+		answer := pilotpoint.Answer{Session: one.SessionID, Text: "Pilot stopped before it answered.", Failed: true, Held: true}
+		s.Post(ctx, one.Surface, one.ID, pilotpoint.Post{Session: one.SessionID, Person: session.PersonID, Origin: held[len(held)-1].Origin, Place: session.Place, Answer: answer})
 	}
 	return nil
 }
@@ -431,8 +431,8 @@ func (s Service) Interrupted(ctx context.Context) error {
 // prepareAnswer is what an answer in a session reads: the person as they are now, the projects they may read, and
 // the messages it took after those before them. The last carries what kam tells the model with it.
 func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSessionRow, taken []queries.ClaimSessionRow, trigger string,
-	answer *asked.Answer) (*Answer, error) {
-	surface, _ := asked.Lookup(session.Surface)
+	answer *pilotpoint.Answer) (*Answer, error) {
+	surface, _ := pilotpoint.Lookup(session.Surface)
 	asker, err := s.Queries.Asker(ctx, session.PersonID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, Refusal{Status: 403, Message: "You can no longer use Pilot."}
@@ -441,10 +441,10 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 		return nil, err
 	}
 	person := app.Person{ID: asker.ID, Email: asker.Email, Name: asker.Name, Role: asker.Role, Permissions: asker.Permissions}
-	who := assistant.Caller{Person: person.ID}
+	who := engine.Caller{Person: person.ID}
 	// A reminder asked for "here" is posted for everyone at the session's place; a surface gives one only where it can.
 	if len(session.Place) > 0 {
-		who.Here = assistant.Here{Kind: session.Surface, Place: session.Place}
+		who.Here = engine.Here{Kind: session.Surface, Place: session.Place}
 	}
 	projects, err := s.Queries.AIProjects(ctx, person.ID)
 	if err != nil {
@@ -471,13 +471,13 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	for i, one := range taken {
 		asking[i] = one.Text
 	}
-	who.Private = &assistant.Privately{Asked: strings.Join(asking, "\n")}
+	who.Private = &engine.Privately{Asked: strings.Join(asking, "\n")}
 	a := &Answer{Service: s, Who: who, Chat: session.ID, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {},
 		Origin: taken[len(taken)-1].Origin, Trigger: trigger, Sub: session.ParentID.Valid}
 	if session.ModelID.Valid {
 		a.Model = &Chosen{Model: session.ModelID.Bytes, Effort: session.Effort}
 	}
-	a.Did = func(action asked.Action) { answer.Actions = append(answer.Actions, action) }
+	a.Did = func(action pilotpoint.Action) { answer.Actions = append(answer.Actions, action) }
 	a.Offer = func(offered []string) { answer.Choices = offered }
 	a.Items = func(keys []string, total int) { answer.Items, answer.Total = keys, total }
 	if surface.Shows.Reacts {
@@ -496,19 +496,19 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	if err == nil {
 		var channels, memory string
 		if channels, err = s.ReminderChannels(ctx, person.ID); err == nil {
-			memory, err = s.remember(ctx, &a.Who, assistant.RememberedAt{Surface: session.Surface, Source: a.Origin})
+			memory, err = s.remember(ctx, &a.Who, engine.RememberedAt{Surface: session.Surface, Source: a.Origin})
 		}
 		var near string
 		if err == nil {
 			near, err = s.nearby(ctx, session, who.Private)
 		}
 		if err == nil {
-			place := assistant.Elsewhere(surface.Label, surface.Shows) + a.Web.Context() + a.Outside.Context() + channels + memory + near
+			place := engine.Elsewhere(surface.Label, surface.Shows) + a.Web.Context() + a.Outside.Context() + channels + memory + near
 			for _, one := range taken[:len(taken)-1] {
-				history = append(history, assistant.Said(one.Text))
+				history = append(history, engine.Said(one.Text))
 			}
 			last := taken[len(taken)-1].Text
-			a.History = append(history, assistant.Question(last, s.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place, nil))
+			a.History = append(history, engine.Question(last, s.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place, nil))
 		}
 	}
 	if err != nil {
@@ -521,15 +521,15 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 // Post shows an answer through its surface, and keeps what the surface posted for the request. A place that refuses
 // is tried again in the background, after 15 seconds and then every minute, for the team's post_retry_minutes; then
 // the answer stays in the session, marked as not posted.
-func (s Service) Post(ctx context.Context, kind string, request int64, post asked.Post) {
-	surface, ok := asked.Lookup(kind)
+func (s Service) Post(ctx context.Context, kind string, request int64, post pilotpoint.Post) {
+	surface, ok := pilotpoint.Lookup(kind)
 	if !ok || surface.Post == nil {
 		return
 	}
 	send := func(ctx context.Context) error {
 		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
-		delivered, err := surface.Post(s.PlugOn(asked.Surfaces.Name, kind, s))(ctx, post)
+		delivered, err := surface.Post(s.PlugOn(pilotpoint.Surfaces.Name, kind, s))(ctx, post)
 		if err == nil && request != 0 && len(delivered) > 0 {
 			if err := s.Queries.Delivered(ctx, queries.DeliveredParams{ID: request, Delivered: delivered}); err != nil {
 				log.Printf("What was posted for an answer could not be kept: %v", err)
@@ -565,7 +565,7 @@ func (s Service) Post(ctx context.Context, kind string, request int64, post aske
 
 // goOnIn is what came before in one of the person's chats, to go on in it: only one they may still open, whose last
 // answer is finished.
-func (s Service) goOnIn(ctx context.Context, chat, person uuid.UUID) ([]assistant.Message, error) {
+func (s Service) goOnIn(ctx context.Context, chat, person uuid.UUID) ([]engine.Message, error) {
 	gone := Refusal{Status: 404, Message: "That chat is no longer there. Ask again."}
 	about, err := s.Queries.AIChat(ctx, queries.AIChatParams{ID: chat, Actor: person})
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && about.Locked {
@@ -597,11 +597,11 @@ func (s Service) LastAnswer(ctx context.Context, person, chat uuid.UUID) (string
 	if err != nil {
 		return "", err
 	}
-	messages, endings, times := make([]assistant.Message, len(rows)), make([]string, len(rows)), make([]time.Time, len(rows))
+	messages, endings, times := make([]engine.Message, len(rows)), make([]string, len(rows)), make([]time.Time, len(rows))
 	for i, row := range rows {
-		messages[i], endings[i], times[i] = assistant.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time
+		messages[i], endings[i], times[i] = engine.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time
 	}
-	entries, err := assistant.Show(messages, endings, times)
+	entries, err := engine.Show(messages, endings, times)
 	if err != nil {
 		return "", err
 	}
@@ -640,5 +640,5 @@ func (s Service) carryOver(ctx context.Context, person, session uuid.UUID) (stri
 	if err != nil {
 		return "", err
 	}
-	return assistant.CarriedOver(session, assistant.Transcript(history), notes), nil
+	return engine.CarriedOver(session, engine.Transcript(history), notes), nil
 }

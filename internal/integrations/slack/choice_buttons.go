@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"time"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/pilot"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -82,7 +82,7 @@ func (h handlers) chooseAnswer(c *gin.Context, ctx context.Context, actor slackA
 	}
 	from := askOrigin{Reply: back.String(), Team: actor.TeamID, Replace: true, Private: true}
 	answer, err := h.ask(ctx, person, value.Choice, from, askedAt{Here: value.Place, Session: value.Chat, Private: true})
-	if refusal, ok := errors.AsType[assistant.Refusal](err); ok {
+	if refusal, ok := errors.AsType[pilot.Refusal](err); ok {
 		replace(icon.Problem.Mark(refusal.Message))
 		return
 	}

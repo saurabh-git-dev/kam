@@ -4,11 +4,10 @@ import (
 	"context"
 	"log"
 
-	"kam/internal/core/ai"
-	"kam/internal/core/pilot/assistant"
-
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"kam/internal/core/ai"
+	"kam/internal/core/pilot/engine"
 )
 
 // ErrNoModel is the answer when a task has no model that can answer now.
@@ -16,8 +15,8 @@ var ErrNoModel = Refusal{409, "No model is available right now."}
 
 // Providers are the ways to ask for a task, in the order to try them: its models, and for each the accounts that may
 // run it. A chat and a summary ask one model only, and a collector the main models when it has none of its own. With an effort, each model thinks that hard when it can.
-func (s Service) Providers(ctx context.Context, task, effort string) (assistant.Providers, error) {
-	out := assistant.Providers{HTTP: s.AIHTTP}
+func (s Service) Providers(ctx context.Context, task, effort string) (engine.Providers, error) {
+	out := engine.Providers{HTTP: s.AIHTTP}
 	settings, err := s.Queries.AISettings(ctx)
 	if err != nil {
 		return out, err
@@ -43,8 +42,8 @@ func (s Service) Providers(ctx context.Context, task, effort string) (assistant.
 }
 
 // ChatProviders asks the one model a chat uses. A chat has no fallback: a model that cannot answer now is no model.
-func (s Service) ChatProviders(ctx context.Context, model uuid.UUID, effort string) (assistant.Providers, error) {
-	out := assistant.Providers{HTTP: s.AIHTTP}
+func (s Service) ChatProviders(ctx context.Context, model uuid.UUID, effort string) (engine.Providers, error) {
+	out := engine.Providers{HTTP: s.AIHTTP}
 	settings, err := s.Queries.AISettings(ctx)
 	if err != nil {
 		return out, err
@@ -73,7 +72,7 @@ func (s Service) ChatModel(ctx context.Context, own pgtype.UUID, effort string) 
 	return set[TaskChat][0], nil
 }
 
-func (s Service) providersFor(ctx context.Context, out assistant.Providers, models []TaskModel, effort string) (assistant.Providers, error) {
+func (s Service) providersFor(ctx context.Context, out engine.Providers, models []TaskModel, effort string) (engine.Providers, error) {
 	failed := map[uuid.UUID]bool{}
 	if len(models) > 0 && models[0].ContextWindow != nil {
 		out.Window = *models[0].ContextWindow
@@ -91,7 +90,7 @@ func (s Service) providersFor(ctx context.Context, out assistant.Providers, mode
 		}
 		for _, seat := range seats {
 			failed[seat.Account] = seat.Failed
-			one := assistant.Provider{Kind: seat.Provider, Key: seat.Key, Model: model.Model, Effort: model.Effort, Account: seat.Account, ModelID: model.ID}
+			one := engine.Provider{Kind: seat.Provider, Key: seat.Key, Model: model.Model, Effort: model.Effort, Account: seat.Account, ModelID: model.ID}
 			if model.MaxOutputTokens != nil {
 				one.MaxOutput = int64(*model.MaxOutputTokens)
 			}
@@ -101,8 +100,8 @@ func (s Service) providersFor(ctx context.Context, out assistant.Providers, mode
 	if len(out.List) == 0 {
 		return out, ErrNoModel
 	}
-	out.Report = func(one assistant.Provider, failure string, err error) {
-		s.NoteError(ctx, one.Kind, "Asking the model", assistant.Explain(err))
+	out.Report = func(one engine.Provider, failure string, err error) {
+		s.NoteError(ctx, one.Kind, "Asking the model", engine.Explain(err))
 		// A model the provider does not have says nothing about the account.
 		if failure == "model" || failure == "" && (err != nil || !failed[one.Account]) {
 			return

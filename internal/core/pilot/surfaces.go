@@ -1,6 +1,6 @@
 package pilot
 
-import asked "kam/internal/contracts/assistant"
+import pilotpoint "kam/internal/contracts/pilot"
 
 // Core's own surfaces: the places in kam where people talk with Pilot. A web chat that starts with a search for a cause
 // or a plan is a web chat too. A provider declares any other.
@@ -8,19 +8,19 @@ import asked "kam/internal/contracts/assistant"
 var WebChats = []string{ChatCategory, "cause", "plan"}
 
 func init() {
-	web := asked.Shows{Buttons: true, Update: true, Private: true, Markup: "markdown", Workings: true}
+	web := pilotpoint.Shows{Buttons: true, Update: true, Private: true, Markup: "markdown", Workings: true}
 	for _, kind := range WebChats {
-		asked.Surfaces.Implement(kind, asked.Surface{Label: "Pilot Chat", Shows: web, SearchesAll: true})
+		pilotpoint.Surfaces.Implement(kind, pilotpoint.Surface{Label: "Pilot Chat", Shows: web, SearchesAll: true})
 	}
-	asked.Surfaces.Implement(CommentCategory, asked.Surface{Label: "Comments", Shows: web})
-	asked.Surfaces.Implement("summary", asked.Surface{Label: "Summaries", Shows: asked.Shows{Markup: "markdown"}})
-	asked.Surfaces.Implement(SubCategory, asked.Surface{Label: "Sub sessions", Shows: asked.Shows{Markup: "markdown"}})
-	asked.Surfaces.Implement(ReminderCategory, asked.Surface{Label: "Reminders", Shows: asked.Shows{Markup: "markdown"}})
+	pilotpoint.Surfaces.Implement(CommentCategory, pilotpoint.Surface{Label: "Comments", Shows: web})
+	pilotpoint.Surfaces.Implement("summary", pilotpoint.Surface{Label: "Summaries", Shows: pilotpoint.Shows{Markup: "markdown"}})
+	pilotpoint.Surfaces.Implement(SubCategory, pilotpoint.Surface{Label: "Sub sessions", Shows: pilotpoint.Shows{Markup: "markdown"}})
+	pilotpoint.Surfaces.Implement(ReminderCategory, pilotpoint.Surface{Label: "Reminders", Shows: pilotpoint.Shows{Markup: "markdown"}})
 }
 
 // placeLabel names a surface for people.
 func placeLabel(surface string) string {
-	if one, ok := asked.Lookup(surface); ok {
+	if one, ok := pilotpoint.Lookup(surface); ok {
 		return one.Label
 	}
 	return surface

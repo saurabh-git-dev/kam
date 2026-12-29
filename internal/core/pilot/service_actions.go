@@ -9,7 +9,7 @@ import (
 
 	"kam/internal/core/items"
 	"kam/internal/core/notifications"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -55,11 +55,11 @@ type ShownAction struct {
 	ProjectName string `json:"projectName"`
 	Status      string `json:"status" enum:"open,waiting,applied,dismissed,cancelled,failed,undone,expired"`
 	// Direct is an action that Pilot did itself, or carried out after an earlier step, without a card.
-	Direct  bool              `json:"direct"`
-	Needs   []uuid.UUID       `json:"needs"`
-	Reason  string            `json:"reason,omitempty"`
-	Failure string            `json:"failure,omitempty"`
-	Fields  []assistant.Field `json:"fields"`
+	Direct  bool           `json:"direct"`
+	Needs   []uuid.UUID    `json:"needs"`
+	Reason  string         `json:"reason,omitempty"`
+	Failure string         `json:"failure,omitempty"`
+	Fields  []engine.Field `json:"fields"`
 }
 
 func (s Service) SessionActions(ctx context.Context, session uuid.UUID) ([]ShownAction, error) {
@@ -153,7 +153,7 @@ func NotSaved(err error) string {
 const noRight = "You can't change this project any more."
 
 // SaveFor stores what an agent changes for a person, all of it or nothing. History names the app.
-func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made []assistant.Suggestion) (keys []string, problem string, err error) {
+func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made []engine.Suggestion) (keys []string, problem string, err error) {
 	d := Deciding{Actor: person, Files: s}
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
@@ -172,7 +172,7 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 			if err != nil {
 				return err
 			}
-			if move, ok, _ := assistant.MoveOf(one.Fields); ok {
+			if move, ok, _ := engine.MoveOf(one.Fields); ok {
 				d.key = move.Target
 			}
 			item, err := d.current(ctx, id)
@@ -194,7 +194,7 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 }
 
 // fillParent gives a parent that an earlier step creates its work item, once there is one.
-func fillParent(fields []assistant.Field, item pgtype.UUID, key string) {
+func fillParent(fields []engine.Field, item pgtype.UUID, key string) {
 	for i, field := range fields {
 		if field.Name == "parent" && field.New == "" && item.Valid {
 			fields[i].New, fields[i].NewText = uuid.UUID(item.Bytes).String(), key
@@ -202,7 +202,7 @@ func fillParent(fields []assistant.Field, item pgtype.UUID, key string) {
 	}
 }
 
-func (d *Deciding) Lock(ctx context.Context, session, id uuid.UUID) (queries.LockActionRow, []assistant.Field, error) {
+func (d *Deciding) Lock(ctx context.Context, session, id uuid.UUID) (queries.LockActionRow, []engine.Field, error) {
 	row, err := d.Q.LockAction(ctx, queries.LockActionParams{ID: id, SessionID: session})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, nil, RefusedAction("This card is no longer available.")
@@ -211,7 +211,7 @@ func (d *Deciding) Lock(ctx context.Context, session, id uuid.UUID) (queries.Loc
 		return row, nil, err
 	}
 	d.key, d.fresh = row.ProjectKey, row.Fresh
-	var fields []assistant.Field
+	var fields []engine.Field
 	return row, fields, json.Unmarshal(row.Input, &fields)
 }
 
@@ -246,12 +246,12 @@ func (d *Deciding) Decide(ctx context.Context, session, id uuid.UUID, action str
 		}
 		return d.Q.SaveAction(ctx, save)
 	}
-	ticked := []assistant.Field{}
+	ticked := []engine.Field{}
 	// A step that is only what Pilot offered is taken whole, as its one checkbox was ticked.
-	offered := !slices.ContainsFunc(fields, func(f assistant.Field) bool { return !f.Optional })
+	offered := !slices.ContainsFunc(fields, func(f engine.Field) bool { return !f.Optional })
 	for i, field := range fields {
 		required := row.Kind == "create_item" && (field.Name == "title" || field.Name == "state" || field.Name == "parent" && field.New == "") ||
-			slices.ContainsFunc(fields, isMove) && (field.Name == assistant.MoveField || field.Name == "state")
+			slices.ContainsFunc(fields, isMove) && (field.Name == engine.MoveField || field.Name == "state")
 		if required || d.Chosen && slices.Contains(d.Take, i) || !d.Chosen && (!field.Optional || offered) {
 			ticked = append(ticked, field)
 		}
@@ -276,11 +276,11 @@ func (d *Deciding) current(ctx context.Context, id pgtype.UUID) (queries.ItemToC
 	return item, err
 }
 
-func isMove(field assistant.Field) bool { return field.Name == assistant.MoveField }
+func isMove(field engine.Field) bool { return field.Name == engine.MoveField }
 
-func (d *Deciding) apply(ctx context.Context, row queries.LockActionRow, fields []assistant.Field) ([]assistant.Field, pgtype.UUID, error) {
+func (d *Deciding) apply(ctx context.Context, row queries.LockActionRow, fields []engine.Field) ([]engine.Field, pgtype.UUID, error) {
 	id := row.ItemID
-	if move, ok, err := assistant.MoveOf(fields); ok || err != nil {
+	if move, ok, err := engine.MoveOf(fields); ok || err != nil {
 		if err != nil {
 			return nil, id, err
 		}
@@ -332,13 +332,13 @@ func (d *Deciding) apply(ctx context.Context, row queries.LockActionRow, fields 
 
 // write saves fields and returns the ones that really changed something. Work that someone changed in the meantime is
 // left alone, except for new work, which nobody else has seen yet.
-func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fields []assistant.Field, isNew bool) ([]assistant.Field, error) {
-	now := assistant.Values(item)
+func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fields []engine.Field, isNew bool) ([]engine.Field, error) {
+	now := engine.Values(item)
 	edit := items.EditItemParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, Title: item.Title, Priority: item.Priority}
 	plan := items.PlanItemParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, ModuleID: item.ModuleID, CycleID: item.CycleID}
 	edits, plans := false, false
-	saved := []assistant.Field{}
-	var files []assistant.Field
+	saved := []engine.Field{}
+	var files []engine.Field
 	var comment int64
 	for _, field := range fields {
 		if field.Name == "parent" && isNew {
@@ -477,7 +477,7 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 	return append(saved, attached...), err
 }
 
-func (d *Deciding) relate(ctx context.Context, item queries.ItemToChangeRow, field assistant.Field) error {
+func (d *Deciding) relate(ctx context.Context, item queries.ItemToChangeRow, field engine.Field) error {
 	id, err := uuid.Parse(field.Old + field.New)
 	if err != nil {
 		return err
@@ -493,7 +493,7 @@ func (d *Deciding) relate(ctx context.Context, item queries.ItemToChangeRow, fie
 	return err
 }
 
-func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields []assistant.Field) error {
+func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields []engine.Field) error {
 	if slices.ContainsFunc(fields, isMove) {
 		return RefusedAction("A move is not undone here. Move the work back from its panel.")
 	}
@@ -513,7 +513,7 @@ func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields [
 			return err
 		}
 	} else {
-		reversed := make([]assistant.Field, 0, len(fields))
+		reversed := make([]engine.Field, 0, len(fields))
 		for _, field := range fields {
 			reversed = append(reversed, field.Reverse())
 		}
@@ -537,7 +537,7 @@ func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields [
 
 // act carries out what Pilot does itself where the project lets it act. Each change is kept as an applied action of
 // the session, so that it has Undo like a card. All of them or none.
-func (a *Answer) act(ctx context.Context, call string, made []assistant.Suggestion) (keys []string, problem string, err error) {
+func (a *Answer) act(ctx context.Context, call string, made []engine.Suggestion) (keys []string, problem string, err error) {
 	d := Deciding{Actor: a.Who.Person, Files: a.Service}
 	err = a.Service.Tx(ctx, func(tx pgx.Tx) error {
 		d.Q, d.Tx = a.Service.Queries.WithTx(tx), tx

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"kam/internal/core/base"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/gin-gonic/gin"
@@ -59,8 +59,8 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	source, err := assistant.Tools{Queries: s.Queries, DB: s.DB}.ItemSource(ctx, who, key, id)
-	if errors.Is(err, assistant.ErrNotFound) {
+	source, err := engine.Tools{Queries: s.Queries, DB: s.DB}.ItemSource(ctx, who, key, id)
+	if errors.Is(err, engine.ErrNotFound) {
 		err = pgx.ErrNoRows
 	}
 	if err != nil {
@@ -73,9 +73,9 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		return
 	}
 	full := key + "-" + strconv.FormatInt(item.Number, 10)
-	of := summaryOf{Key: key, Item: pgtype.UUID{Bytes: id, Valid: true}, ItemKey: full, Project: project, Mark: assistant.Fingerprint(source.Text(), settings.SummaryInstructions),
+	of := summaryOf{Key: key, Item: pgtype.UUID{Bytes: id, Valid: true}, ItemKey: full, Project: project, Mark: engine.Fingerprint(source.Text(), settings.SummaryInstructions),
 		Title: "Summary of " + full + ": " + item.Title, Asked: "Summarize " + full + "."}
-	saved, note, found, err := lastSummary(s, c, of, assistant.ParseItemNote)
+	saved, note, found, err := lastSummary(s, c, of, engine.ParseItemNote)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -123,7 +123,7 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 		return
 	}
 	ctx, key := c.Request.Context(), c.Param("key")
-	source, err := assistant.Tools{Queries: s.Queries, DB: s.DB}.Project(ctx, who, key)
+	source, err := engine.Tools{Queries: s.Queries, DB: s.DB}.Project(ctx, who, key)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -133,9 +133,9 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	of := summaryOf{Key: key, Project: project, Mark: assistant.ProjectFingerprint(source, settings.SummaryInstructions),
+	of := summaryOf{Key: key, Project: project, Mark: engine.ProjectFingerprint(source, settings.SummaryInstructions),
 		Title: "Summary of project " + key, Asked: "Summarize project " + key + "."}
-	saved, note, found, err := lastSummary(s, c, of, assistant.ParseProjectNote)
+	saved, note, found, err := lastSummary(s, c, of, engine.ParseProjectNote)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -149,12 +149,12 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 		c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: saved.CreatedAt, Changed: !current, Chat: saved.ID})
 		return
 	}
-	body, err := s.askModel(c, who, project, "project_summary", assistant.ProjectSummary(source, settings.SummaryInstructions, s.Service.Today(ctx, who.Person)))
+	body, err := s.askModel(c, who, project, "project_summary", engine.ProjectSummary(source, settings.SummaryInstructions, s.Service.Today(ctx, who.Person)))
 	if err != nil {
 		aiError(c, err)
 		return
 	}
-	if note, err = assistant.ParseProjectNote(body); err != nil {
+	if note, err = engine.ParseProjectNote(body); err != nil {
 		aiError(c, errUnreadable)
 		return
 	}
@@ -202,11 +202,11 @@ func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (
 		if err = q.TouchAIChat(ctx, queries.TouchAIChatParams{ID: chat, Title: ChatTitle(of.Title)}); err != nil {
 			return err
 		}
-		asked := assistant.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, nil, assistant.FromItem(of.ItemKey), nil)
+		asked := engine.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, nil, engine.FromItem(of.ItemKey), nil)
 		if err = q.AddAIMessage(ctx, queries.AddAIMessageParams{SessionID: chat, Role: "user", Content: asked.Content}); err != nil {
 			return err
 		}
-		created, err = q.AddAISummary(ctx, queries.AddAISummaryParams{SessionID: chat, Content: assistant.PartialAnswer(text).Content, Summary: json.RawMessage(body), SourceHash: of.Mark})
+		created, err = q.AddAISummary(ctx, queries.AddAISummaryParams{SessionID: chat, Content: engine.PartialAnswer(text).Content, Summary: json.RawMessage(body), SourceHash: of.Mark})
 		return err
 	})
 	return chat, created, err
@@ -217,24 +217,24 @@ type SummarizeInput struct {
 }
 
 type NoItemSummary struct {
-	Note *assistant.ItemNote `json:"note"`
+	Note *engine.ItemNote `json:"note"`
 }
 
 type NoProjectSummary struct {
-	Note *assistant.ProjectNote `json:"note"`
+	Note *engine.ProjectNote `json:"note"`
 }
 
 // The chat is the person's own, where they can go on from the summary.
 type ItemSummaryAnswer struct {
-	Note      assistant.ItemNote `json:"note"`
+	Note      engine.ItemNote    `json:"note"`
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 	Changed   bool               `json:"changed"`
 	Chat      uuid.UUID          `json:"chat"`
 }
 
 type ProjectSummaryAnswer struct {
-	Note      assistant.ProjectNote `json:"note"`
-	CreatedAt pgtype.Timestamptz    `json:"createdAt"`
-	Changed   bool                  `json:"changed"`
-	Chat      uuid.UUID             `json:"chat"`
+	Note      engine.ProjectNote `json:"note"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+	Changed   bool               `json:"changed"`
+	Chat      uuid.UUID          `json:"chat"`
 }

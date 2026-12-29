@@ -11,9 +11,9 @@ package slack
 import (
 	"strings"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/notify"
+	"kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 )
 
@@ -29,13 +29,13 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return Kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "Slack", Points: []string{chat.Families.Name, notify.Channels.Name, assistant.Surfaces.Name}}
+	return provider.About{Name: "Slack", Points: []string{chat.Families.Name, notify.Channels.Name, pilot.Surfaces.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {
 	chat.Families.Implement(Kind, Family)
 	notify.Channels.Implement(Kind, Channel)
-	assistant.Surfaces.Implement(Kind, Surface)
+	pilot.Surfaces.Implement(Kind, Surface)
 	return nil
 }
 

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/pilot"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -47,7 +47,7 @@ type planValue struct {
 var stepMarks = map[string]string{"waiting": "◌", "applied": "✅", "dismissed": "✕", "cancelled": "✕", "failed": icon.Problem.Emoji, "undone": "↩️", "expired": "✕"}
 
 // planMessage is the plan of an answer alone, for a message drawn before its parts were one.
-func planMessage(base string, session uuid.UUID, decided assistant.Decided, pressed uuid.UUID, buttons bool, now time.Time) []support.H {
+func planMessage(base string, session uuid.UUID, decided pilot.Decided, pressed uuid.UUID, buttons bool, now time.Time) []support.H {
 	return append(planBlocks(base, session, decided, pressed, buttons, now),
 		support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": "<" + base + "/pilot?chat=" + session.String() + "|Open in " + product.Name + ">"}}})
 }
@@ -55,7 +55,7 @@ func planMessage(base string, session uuid.UUID, decided assistant.Decided, pres
 // planBlocks are the steps of an answer's plan, with a note under them when the press on a step did nothing. Without
 // buttons, where Slack can't send their presses, the open steps are plain lines. The buttons that follow up on what
 // was done, such as Move to Todo, come in the same row as Undo.
-func planBlocks(base string, session uuid.UUID, decided assistant.Decided, pressed uuid.UUID, buttons bool, now time.Time, follow ...support.H) []support.H {
+func planBlocks(base string, session uuid.UUID, decided pilot.Decided, pressed uuid.UUID, buttons bool, now time.Time, follow ...support.H) []support.H {
 	until := lasts(now, answerLife)
 	value := func(step uuid.UUID, all []uuid.UUID) string {
 		raw, _ := json.Marshal(planValue{Session: session, Step: step, Until: until, All: all}) // Plain fields always marshal.
@@ -170,20 +170,20 @@ func ticked(state FormState) ([]uuid.UUID, bool) {
 
 // decide carries out a press on the steps it is for, in the plan's order unless kept, and stops at the first that
 // can't be done.
-func (h handlers) decide(ctx context.Context, person uuid.UUID, session uuid.UUID, press string, steps []uuid.UUID, kept bool) (assistant.Decided, uuid.UUID, error) {
-	var decided assistant.Decided
+func (h handlers) decide(ctx context.Context, person uuid.UUID, session uuid.UUID, press string, steps []uuid.UUID, kept bool) (pilot.Decided, uuid.UUID, error) {
+	var decided pilot.Decided
 	var last uuid.UUID
 	for len(steps) > 0 {
 		last, steps = steps[0], steps[1:]
 		var err error
-		if decided, err = h.core.Assistant().Decide(ctx, person, assistant.Pressed{Session: session, Step: last, Press: press}); err != nil || decided.Problem != "" {
+		if decided, err = h.core.Assistant().Decide(ctx, person, pilot.Pressed{Session: session, Step: last, Press: press}); err != nil || decided.Problem != "" {
 			return decided, last, err
 		}
 		if kept {
 			continue
 		}
 		at := func(id uuid.UUID) int {
-			return slices.IndexFunc(decided.Plan, func(step assistant.Step) bool { return step.ID == id })
+			return slices.IndexFunc(decided.Plan, func(step pilot.Step) bool { return step.ID == id })
 		}
 		slices.SortFunc(steps, func(a, b uuid.UUID) int { return cmp.Compare(at(a), at(b)) })
 	}
@@ -230,7 +230,7 @@ func (h handlers) pressPlan(c *gin.Context, ctx context.Context, actor slackAcco
 		steps = picked
 	}
 	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
-	var decided assistant.Decided
+	var decided pilot.Decided
 	last := value.Step
 	if err == nil {
 		decided, last, err = h.decide(ctx, person, value.Session, press, steps, all)

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"kam/internal/core/app"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/core/reminders"
 	"kam/internal/platform/outside"
@@ -33,7 +33,7 @@ func (s Service) ReminderChannels(ctx context.Context, person uuid.UUID) (string
 	if err != nil {
 		return "", err
 	}
-	return assistant.ReminderChannels(list), nil
+	return engine.ReminderChannels(list), nil
 }
 
 // RunReminder runs a person's own Pilot reminder: a fresh turn in the reminder's chat, made on its first run, with
@@ -51,7 +51,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	if err != nil {
 		return answer, err
 	}
-	who := assistant.Caller{Person: turn.Person, Scheduled: true}
+	who := engine.Caller{Person: turn.Person, Scheduled: true}
 	var names, scope []string
 	var ids []uuid.UUID
 	for _, p := range projects {
@@ -91,11 +91,11 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	who.Reach = reachOf(ReminderCategory, "")
 	a := &Answer{Service: s, Who: who, Chat: answer.Chat, Sources: &Sources{Service: s, Person: app.Person{ID: turn.Person, Name: turn.Name}},
 		Emit: func(any) {}, Outside: s.noOutside(turn.Person)}
-	memory, err := s.remember(ctx, &a.Who, assistant.RememberedAt{Surface: ReminderCategory})
+	memory, err := s.remember(ctx, &a.Who, engine.RememberedAt{Surface: ReminderCategory})
 	if err != nil {
 		return answer, err
 	}
-	a.History = []assistant.Message{assistant.Question(turn.Prompt, s.Today(ctx, turn.Person), turn.Name, names, who.Suggests, nil,
+	a.History = []engine.Message{engine.Question(turn.Prompt, s.Today(ctx, turn.Person), turn.Name, names, who.Suggests, nil,
 		reminderPlace(turn, scope)+memory, nil)}
 	ctx, cancel := context.WithTimeout(ctx, s.answerTime(ctx, false, false))
 	defer cancel()
@@ -119,7 +119,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 // reminderFailure tells a run that did not happen, such as with AI off or the allowance used up, from one that failed.
 func reminderFailure(err error) error {
 	var refusal Refusal
-	if errors.As(err, &refusal) || errors.Is(err, assistant.ErrKey) || assistant.Failure(err) == "balance" {
+	if errors.As(err, &refusal) || errors.Is(err, engine.ErrKey) || engine.Failure(err) == "balance" {
 		return reminders.Skipped{Reason: WhyNoAnswer(err, ReminderCategory)}
 	}
 	return errors.New(WhyNoAnswer(err, ReminderCategory))

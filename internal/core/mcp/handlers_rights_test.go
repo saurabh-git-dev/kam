@@ -5,16 +5,16 @@ import (
 	"testing"
 
 	"kam/internal/core/accounts/oauth"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 )
 
 // A tool whose permission nobody can tick would never show, and a permission without a tool would promise too much.
 func TestEveryToolHasAPermission(t *testing.T) {
 	used := map[string]bool{}
-	for _, one := range assistant.Lookups {
-		used[assistant.LookupRight(one)] = true
+	for _, one := range engine.Lookups {
+		used[engine.LookupRight(one)] = true
 	}
-	for _, one := range assistant.AgentChanges {
+	for _, one := range engine.AgentChanges {
 		used[one.Right] = true
 	}
 	for right := range used {

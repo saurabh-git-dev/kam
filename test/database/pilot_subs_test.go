@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/services"
 
@@ -20,11 +20,11 @@ var subPlace sync.Once
 // testPilotSubs opens a sub session from a place: it works on its own, its result is posted where the person asked
 // with no further model run, and its parent keeps it. The team's limits refuse more of them.
 func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent func() []string) {
-	posts := make(chan assistant.Post, 10)
+	posts := make(chan pilotpoint.Post, 10)
 	subPlace.Do(func() {
-		assistant.Surfaces.Implement("subplace", assistant.Surface{Label: "Sub place", Shows: assistant.Shows{Markup: "plain"},
-			Post: func(*provider.Plug) func(context.Context, assistant.Post) (json.RawMessage, error) {
-				return func(_ context.Context, post assistant.Post) (json.RawMessage, error) {
+		pilotpoint.Surfaces.Implement("subplace", pilotpoint.Surface{Label: "Sub place", Shows: pilotpoint.Shows{Markup: "plain"},
+			Post: func(*provider.Plug) func(context.Context, pilotpoint.Post) (json.RawMessage, error) {
+				return func(_ context.Context, post pilotpoint.Post) (json.RawMessage, error) {
 					posts <- post
 					return nil, nil
 				}
@@ -34,7 +34,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	pilot := services.New(&s.server).Pilot
 	askAt := func(place, text string) {
 		t.Helper()
-		run, err := pilot.Ask(ctx, assistant.Message{Asker: assistant.Asker{ID: s.member, Name: "Jordan"}, Text: text, Surface: "subplace", PlaceKey: place,
+		run, err := pilot.Ask(ctx, pilotpoint.Message{Asker: pilotpoint.Asker{ID: s.member, Name: "Jordan"}, Text: text, Surface: "subplace", PlaceKey: place,
 			Origin: json.RawMessage(`{"asked":"` + text + `"}`), Ongoing: true})
 		if err != nil {
 			t.Fatal(err)
@@ -42,7 +42,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 		run(ctx)
 	}
 	ask := func(text string) { t.Helper(); askAt("subs", text) }
-	posted := func() assistant.Post {
+	posted := func() pilotpoint.Post {
 		t.Helper()
 		select {
 		case post := <-posts:
@@ -50,7 +50,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 		case <-time.After(10 * time.Second):
 			t.Fatal("nothing was posted")
 		}
-		return assistant.Post{}
+		return pilotpoint.Post{}
 	}
 	open := block{"tool", "open_sub_session", `{"task":"Go through every open item of TST"}`}
 	// The parent and the sub session ask the model at the same time, so either may take either reply.
@@ -141,7 +141,7 @@ func one(t *testing.T, s suggestionTest, query string, args ...any) (text string
 
 // testEmptyAnswers asks once more after an answer that only looked things up and then said nothing, and ends it as
 // failed with a reason, and as ended without an answer on its page, when it says nothing again.
-func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() assistant.Post) {
+func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() pilotpoint.Post) {
 	look := block{"tool", "get_item", `{"key":"TST-1"}`}
 	script(scripted("tool_use", look), scripted("end_turn"), scripted("end_turn", block{"text", "Found it.", ""}))
 	ask("look at TST-1")
@@ -190,7 +190,7 @@ func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), se
 
 // testPersonSubs uses a sub session from another conversation of the person at a place near: the nearby context
 // names it, and it can be listed, checked, read and retried with a narrower task, never the same one.
-func testPersonSubs(t *testing.T, s suggestionTest, script func(...string), sent func() []string, askAt func(string, string), posted func() assistant.Post, parent uuid.UUID) {
+func testPersonSubs(t *testing.T, s suggestionTest, script func(...string), sent func() []string, askAt func(string, string), posted func() pilotpoint.Post, parent uuid.UUID) {
 	var sub string
 	if err := s.db.QueryRow(t.Context(), "SELECT id::text FROM pilot_sessions WHERE parent_id=$1", parent).Scan(&sub); err != nil {
 		t.Fatal(err)
@@ -250,7 +250,7 @@ func testPersonSubs(t *testing.T, s suggestionTest, script func(...string), sent
 
 // testCollect sends collectors from an answer, which waits for their findings: they only read, ask the collector
 // list, and the same brief is not sent twice in one answer.
-func testCollect(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() assistant.Post) {
+func testCollect(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() pilotpoint.Post) {
 	brief := `{"question":"Which open items of TST are late?","where":"Project TST","returns":"Keys with due dates, and what was not checked","stop":"Once every open item is read"}`
 	other := `{"question":"Which items of TST wait for a review?","where":"Project TST","returns":"Keys, and what was not checked","stop":"Once every open item is read"}`
 	// One collector: the answer waits, so the next replies are the collector's, in order.
@@ -301,7 +301,7 @@ func testCollect(t *testing.T, s suggestionTest, script func(...string), sent fu
 
 // testAdvisor asks the advisor list once, without tools, and the answer goes on with its advice. The team limits how
 // many questions to it wait at once, and without an advisor list it is not asked.
-func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() assistant.Post) {
+func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent func() []string, ask func(string), posted func() pilotpoint.Post) {
 	advise := block{"tool", "ask_advisor", `{"question":"Should TST ship this week?","findings":"TST-1 is late; TST-2 is done."}`}
 	advice := `{"id":"msg_9","type":"message","role":"assistant","model":"claude-opus-5-5","stop_reason":"end_turn","content":[{"type":"text","text":"Wait for TST-1."}],"usage":{"input_tokens":50,"output_tokens":5,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}}`
 	kind := block{"tool", "question_kind", `{"kind":"planning"}`}
@@ -354,7 +354,7 @@ func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent fu
 
 // testEndResult asks for two sub sessions in one message, at a place that shows only the end result: it gets one
 // message once both have ended, with what each found under its task and no word of sub sessions.
-func testEndResult(t *testing.T, s suggestionTest, script func(...string), ask func(string), posted func() assistant.Post, posts chan assistant.Post) {
+func testEndResult(t *testing.T, s suggestionTest, script func(...string), ask func(string), posted func() pilotpoint.Post, posts chan pilotpoint.Post) {
 	two := []block{{"tool", "open_sub_session", `{"task":"Count the open bugs","name":"Open bugs"}`}, {"tool", "open_sub_session", `{"task":"Count the late items"}`}}
 	found := scripted("end_turn", block{"text", "Found.", ""})
 	script(scripted("tool_use", two...), found, found, found)

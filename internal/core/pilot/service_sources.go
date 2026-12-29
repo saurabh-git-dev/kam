@@ -10,12 +10,11 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
 	"kam/internal/contracts/codehost"
 	"kam/internal/core/app"
 	"kam/internal/core/codehosts"
-	"kam/internal/core/pilot/assistant"
-
-	"github.com/google/uuid"
+	"kam/internal/core/pilot/engine"
 )
 
 type Sources struct {
@@ -54,8 +53,8 @@ type linkedRow struct {
 	kind, title, state string
 }
 
-func (p *Sources) Code(ctx context.Context, who assistant.Caller, project string, item uuid.UUID) (assistant.CodeLinks, error) {
-	var found assistant.CodeLinks
+func (p *Sources) Code(ctx context.Context, who engine.Caller, project string, item uuid.UUID) (engine.CodeLinks, error) {
+	var found engine.CodeLinks
 	linked, err := codehosts.ItemCodeLinks(ctx, p.Service.DB, codehosts.ItemCodeLinksParams{Key: project, ItemID: item, Actor: who.Person})
 	if err != nil || len(linked) == 0 {
 		return found, err
@@ -90,7 +89,7 @@ func (p *Sources) Code(ctx context.Context, who assistant.Caller, project string
 	for _, host := range hosts {
 		links, err := p.linkedOn(ctx, host, names[host], rows)
 		switch {
-		case errors.Is(err, assistant.ErrNoAccount):
+		case errors.Is(err, engine.ErrNoAccount):
 			found.Unlinked = append(found.Unlinked, names[host])
 		case err != nil:
 			log.Printf("Pilot could not look up linked work on %s: %v", names[host], err)
@@ -104,13 +103,13 @@ func (p *Sources) Code(ctx context.Context, who assistant.Caller, project string
 
 // linkedOn gives what is linked on one host and what the person can read there. What they cannot open is not even
 // mentioned, as in the web app.
-func (p *Sources) linkedOn(ctx context.Context, host uuid.UUID, name string, rows []linkedRow) ([]assistant.CodeLink, error) {
+func (p *Sources) linkedOn(ctx context.Context, host uuid.UUID, name string, rows []linkedRow) ([]engine.CodeLink, error) {
 	reader, err := p.reader(ctx, host)
 	if err != nil {
 		return nil, err
 	}
 	if reader == nil {
-		return nil, assistant.ErrNoAccount
+		return nil, engine.ErrNoAccount
 	}
 	ctx, cancel := codehosts.CodeHostContext(ctx)
 	defer cancel()
@@ -152,25 +151,25 @@ func (p *Sources) linkedOn(ctx context.Context, host uuid.UUID, name string, row
 			}
 		}
 	}
-	var links []assistant.CodeLink
+	var links []engine.CodeLink
 	for _, row := range rows {
 		if row.host != host || !slices.Contains(readable[group{row.repository, row.kind}], row.number) {
 			continue
 		}
 		known := p.repositories[repositoryKey{host, row.repository}]
-		links = append(links, assistant.CodeLink{Host: host, HostName: name, Path: known.path, Repository: row.repository, Number: row.number, Kind: row.kind,
+		links = append(links, engine.CodeLink{Host: host, HostName: name, Path: known.path, Repository: row.repository, Number: row.number, Kind: row.kind,
 			Title: row.title, State: row.state, URL: reader.SubjectURL(known.path, row.kind, row.number), Open: known.open})
 	}
 	return links, nil
 }
 
-func (p *Sources) ReadCode(ctx context.Context, who assistant.Caller, link assistant.CodeLink) (assistant.CodeWork, error) {
+func (p *Sources) ReadCode(ctx context.Context, who engine.Caller, link engine.CodeLink) (engine.CodeWork, error) {
 	reader, err := p.reader(ctx, link.Host)
 	if err != nil {
-		return assistant.CodeWork{}, err
+		return engine.CodeWork{}, err
 	}
 	if reader == nil {
-		return assistant.CodeWork{}, assistant.ErrNoAccount
+		return engine.CodeWork{}, engine.ErrNoAccount
 	}
 	ctx, cancel := codehosts.CodeHostContext(ctx)
 	defer cancel()

@@ -13,9 +13,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	asked "kam/internal/contracts/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/core/ai"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 )
 
@@ -34,8 +34,8 @@ type (
 		Text string `json:"text"`
 	}
 	ChatStep struct {
-		Step    assistant.Step `json:"step"`
-		Running bool           `json:"running,omitempty"`
+		Step    engine.Step `json:"step"`
+		Running bool        `json:"running,omitempty"`
 	}
 	// ChatEnd is the last line. Ending is empty for a finished answer.
 	ChatEnd struct {
@@ -73,14 +73,14 @@ var ErrEmpty = errors.New("the model ended without an answer after its lookups")
 
 type Answer struct {
 	Service   Service
-	Who       assistant.Caller
+	Who       engine.Caller
 	Chat      uuid.UUID
-	Providers assistant.Providers
+	Providers engine.Providers
 	Asking    *Asking
-	Used      assistant.Usage
-	History   []assistant.Message
-	Web       assistant.Web
-	Sources   assistant.Sources
+	Used      engine.Usage
+	History   []engine.Message
+	Web       engine.Web
+	Sources   engine.Sources
 	Outside   *pilotOutside
 	NoLookups bool
 	Research  bool
@@ -90,9 +90,9 @@ type Answer struct {
 	Emit     func(any)
 	Final    string
 	// Calls are the tools the model called in this answer.
-	Calls []assistant.Call
+	Calls []engine.Call
 	// Did hears of what the tools did, for a surface's buttons.
-	Did func(asked.Action)
+	Did func(pilotpoint.Action)
 	// Offer hears of the answers Pilot offered the person to choose from.
 	Offer func([]string)
 	// Items hears of the work items the answer is about, where the place shows them.
@@ -181,21 +181,21 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		// Without a word, the model can't tell why its tools are gone, and may end with none of its findings.
 		if n := len(a.History) - 1; full() && !told && !a.NoLookups && a.History[n].Role == "user" {
 			told = true
-			a.History[n] = assistant.UsedUp(a.History[n], a.Research && !last)
+			a.History[n] = engine.UsedUp(a.History[n], a.Research && !last)
 		}
-		hears := assistant.Hears{
+		hears := engine.Hears{
 			Said:   func(text string) { a.Emit(ChatText{Text: text}) },
 			Thinks: func(now bool) { a.Emit(ChatThinking{Thinking: now}) },
-			Looked: func(step assistant.Step, running bool) { a.Emit(ChatStep{Step: step, Running: running}) },
+			Looked: func(step engine.Step, running bool) { a.Emit(ChatStep{Step: step, Running: running}) },
 		}
 		// Between two halves of a sentence, it would only be in the way.
-		if a.Thoughts && !assistant.AsksToGoOn(a.History[len(a.History)-1]) {
+		if a.Thoughts && !engine.AsksToGoOn(a.History[len(a.History)-1]) {
 			hears.Thought = func(text string) { a.Emit(ChatThought{Thought: text}) }
 		}
 		reply, err := a.Providers.Chat(ctx, a.History, a.Web, a.Outside.Offers, last, hears)
 		read += reply.Read
 		a.Used = a.Used.Add(reply.Usage)
-		if err != nil && assistant.TooLong(err) && ctx.Err() == nil {
+		if err != nil && engine.TooLong(err) && ctx.Err() == nil {
 			// The model could not read it all: the chat before this question is summarised, and it is asked again.
 			if done, cerr := a.compact(ctx); cerr != nil {
 				return reply.Text, cerr
@@ -203,9 +203,9 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 				continue
 			}
 		}
-		if errors.Is(err, assistant.ErrNothing) && round > 0 && ctx.Err() == nil {
+		if errors.Is(err, engine.ErrNothing) && round > 0 && ctx.Err() == nil {
 			// After lookups only, no words say nothing: the model is asked once more for what it found.
-			if found := cmp.Or(strings.TrimSpace(text.said), question); found == "" && assistant.OnlyLooked(a.Calls) {
+			if found := cmp.Or(strings.TrimSpace(text.said), question); found == "" && engine.OnlyLooked(a.Calls) {
 				if reasked {
 					// What it noted on the way is what it found.
 					notes, err := a.Service.Queries.SessionNotes(ctx, a.Chat)
@@ -217,7 +217,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 				}
 				reasked = true
 				n := len(a.History) - 1
-				a.History[n] = assistant.AskFindings(a.History[n])
+				a.History[n] = engine.AskFindings(a.History[n])
 				continue
 			}
 			// After changes, an answer may end without words: what it did is all there is to show.
@@ -236,12 +236,12 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			return reply.Text, err
 		}
 		text.tried = false
-		spoken := assistant.Message{Role: "assistant", Content: reply.Content}
+		spoken := engine.Message{Role: "assistant", Content: reply.Content}
 		if reply.Paused {
 			// The model stopped in the middle of reading pages. It goes on when it gets its own words back.
 			if pauses++; pauses > 5 {
-				a.logEarly(ctx, reply, assistant.ErrCutOff)
-				return reply.Text, assistant.ErrCutOff
+				a.logEarly(ctx, reply, engine.ErrCutOff)
+				return reply.Text, engine.ErrCutOff
 			}
 			if err := a.save(ctx, nil, nil, spoken); err != nil {
 				return reply.Text, err
@@ -255,7 +255,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			return "", a.save(ctx, nil, nil, spoken)
 		}
 		// The question that comes with its choices is the answer when nothing follows them.
-		if slices.ContainsFunc(reply.Calls, func(call assistant.Call) bool { return call.Name == "offer_choices" }) {
+		if slices.ContainsFunc(reply.Calls, func(call engine.Call) bool { return call.Name == "offer_choices" }) {
 			question = strings.TrimSpace(reply.Final)
 		}
 		a.Calls = append(a.Calls, reply.Calls...)
@@ -287,50 +287,50 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			}
 			a.Kind = kind
 		}
-		var results []assistant.Result
+		var results []engine.Result
 		var made []prepared
-		var ready []assistant.Step
+		var ready []engine.Step
 		for _, call := range reply.Calls {
-			who.Suggest = func(suggestions []assistant.Suggestion) { made = append(made, prepared{call.ID, suggestions}) }
+			who.Suggest = func(suggestions []engine.Suggestion) { made = append(made, prepared{call.ID, suggestions}) }
 			if len(who.Acts) > 0 {
-				who.Do = func(ctx context.Context, suggestions []assistant.Suggestion) ([]string, string, error) {
+				who.Do = func(ctx context.Context, suggestions []engine.Suggestion) ([]string, string, error) {
 					return a.act(ctx, call.ID, suggestions)
 				}
 			}
 			if sends {
 				who.Collect = collectors{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, sent: &a.briefs, request: a.Asking.Request(),
 					started: func(sessions []uuid.UUID) {
-						step := assistant.Describe(call, nil)
+						step := engine.Describe(call, nil)
 						for _, session := range sessions {
 							step.Subs = append(step.Subs, session.String())
 						}
 						a.Emit(ChatStep{Step: step, Running: true})
 					}}
 			}
-			var media []assistant.Media
-			who.Show = func(one assistant.Media) { media = append(media, one) }
-			quiet := assistant.Quiet(call.Name)
+			var media []engine.Media
+			who.Show = func(one engine.Media) { media = append(media, one) }
+			quiet := engine.Quiet(call.Name)
 			if !quiet {
-				a.Emit(ChatStep{Step: assistant.Describe(call, nil), Running: true})
+				a.Emit(ChatStep{Step: engine.Describe(call, nil), Running: true})
 			}
-			result := assistant.Result{Call: call, Failed: true, Text: "The limit for this question is reached. Answer with what you have, and say what you did not read."}
-			if a.Collector && !assistant.ReadOnly(call.Name) {
+			result := engine.Result{Call: call, Failed: true, Text: "The limit for this question is reached. Answer with what you have, and say what you did not read."}
+			if a.Collector && !engine.ReadOnly(call.Name) {
 				result.Text = "A collector only reads. Gather the facts, and leave changes and conclusions to the main model."
 			} else if !full() || a.Research && strings.HasPrefix(call.Name, "suggest_") {
 				var known bool
 				if result.Text, result.Failed, known = a.Outside.use(ctx, call); !known {
-					result.Text, result.Failed = assistant.Tools{Queries: a.Service.Queries, DB: a.Service.DB, Sources: a.Sources, Reminders: a.Service.Reminders}.Run(ctx, who, call.Name, call.Input)
+					result.Text, result.Failed = engine.Tools{Queries: a.Service.Queries, DB: a.Service.DB, Sources: a.Sources, Reminders: a.Service.Reminders}.Run(ctx, who, call.Name, call.Input)
 				}
-				result.Text, result.Media = assistant.Clip(result.Text), media
+				result.Text, result.Media = engine.Clip(result.Text), media
 			}
 			if !quiet {
 				lookups++
 			}
-			read += len(result.Text) + assistant.Weight(result.Media)
+			read += len(result.Text) + engine.Weight(result.Media)
 			if ctx.Err() != nil {
 				return reply.Text, ctx.Err()
 			}
-			switch step := assistant.Describe(call, &result); {
+			switch step := engine.Describe(call, &result); {
 			case quiet:
 			case step.Suggests:
 				// Its card can only be used once it is saved.
@@ -345,7 +345,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			projects = append(projects, key)
 		}
 		// Images and PDFs go to the model for this answer only. The saved chat says that they were shown.
-		found, kept := assistant.Results(results)
+		found, kept := engine.Results(results)
 		// A request and its results are saved together, because the model refuses one without the other.
 		if err := a.save(ctx, projects, made, spoken, kept); err != nil {
 			return reply.Text, err
@@ -387,19 +387,19 @@ func (a *Answer) lacks() []string {
 // shorten replaces the older lookup results in what is sent to the model by a short record, keeping the newest round
 // whole, and tells the model so with the session's notes. It returns how much of the lookups is read now.
 func (a *Answer) shorten(ctx context.Context) (int, error) {
-	history, freed := assistant.Shorten(a.History, 2)
+	history, freed := engine.Shorten(a.History, 2)
 	last := len(history) - 1
 	if freed == 0 {
-		return assistant.Size(history[last]), nil
+		return engine.Size(history[last]), nil
 	}
 	notes, err := a.Service.Queries.SessionNotes(ctx, a.Chat)
 	if err != nil {
 		return 0, err
 	}
-	history[last] = assistant.Shortened(history[last], notes)
+	history[last] = engine.Shortened(history[last], notes)
 	a.History = history
-	a.Emit(ChatStep{Step: assistant.Step{ID: "shorten", Text: "Made room by shortening older lookups"}})
-	return assistant.Size(history[last]), nil
+	a.Emit(ChatStep{Step: engine.Step{ID: "shorten", Text: "Made room by shortening older lookups"}})
+	return engine.Size(history[last]), nil
 }
 
 // compact summarises the chat before this question, once in an answer, so that its next rounds fit the model's
@@ -430,18 +430,18 @@ func (a *Answer) compact(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	a.Asking.Track(&providers)
-	a.Emit(ChatStep{Step: assistant.Step{ID: "compact", Text: "Summarising the chat so far"}, Running: true})
+	a.Emit(ChatStep{Step: engine.Step{ID: "compact", Text: "Summarising the chat so far"}, Running: true})
 	summary, err := a.Service.summarise(ctx, &providers, a.Asking, a.Chat, rows, rows[question-1].ID)
 	if err != nil {
 		return false, err
 	}
-	a.Emit(ChatStep{Step: assistant.Step{ID: "compact", Text: "Summarised the chat so far"}})
+	a.Emit(ChatStep{Step: engine.Step{ID: "compact", Text: "Summarised the chat so far"}})
 	notes, err := a.Service.Queries.SessionNotes(ctx, a.Chat)
 	if err != nil {
 		return false, err
 	}
 	// The notes stay, whatever the summary kept of them.
-	a.History = append(assistant.WithNotes(assistant.FromSummary(summary), notes), a.History[len(a.History)-kept:]...)
+	a.History = append(engine.WithNotes(engine.FromSummary(summary), notes), a.History[len(a.History)-kept:]...)
 	return true, nil
 }
 
@@ -461,7 +461,7 @@ func (w *written) add(text, gap string) {
 }
 
 // goOn prepares another reply after one that reached its limit. It reports false when there have been enough.
-func (a *Answer) goOn(ctx context.Context, reply assistant.Reply, text *written) (bool, error) {
+func (a *Answer) goOn(ctx context.Context, reply engine.Reply, text *written) (bool, error) {
 	if reply.Content == nil {
 		// Nothing of it can be used. A second try often thinks less.
 		first := !text.tried
@@ -471,7 +471,7 @@ func (a *Answer) goOn(ctx context.Context, reply assistant.Reply, text *written)
 	if text.more == goesOn {
 		return false, nil
 	}
-	spoken, next := assistant.Message{Role: "assistant", Content: reply.Content}, assistant.GoOn()
+	spoken, next := engine.Message{Role: "assistant", Content: reply.Content}, engine.GoOn()
 	if err := a.save(ctx, nil, nil, spoken, next); err != nil {
 		return false, err
 	}
@@ -482,7 +482,7 @@ func (a *Answer) goOn(ctx context.Context, reply assistant.Reply, text *written)
 }
 
 // logEarly says why a reply ended before it was finished, without any of its text. Pressing Stop is no reason to log.
-func (a *Answer) logEarly(ctx context.Context, reply assistant.Reply, err error) {
+func (a *Answer) logEarly(ctx context.Context, reply engine.Reply, err error) {
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return
 	}
@@ -491,15 +491,15 @@ func (a *Answer) logEarly(ctx context.Context, reply assistant.Reply, err error)
 		mode = "research"
 	}
 	log.Printf("Pilot's reply ended early (%s, %s): stop reason %q, %s %s, %d input and %d output tokens",
-		mode, assistant.Reason(err), reply.Stop, reply.Usage.Provider, reply.Model, reply.Usage.Input, reply.Usage.Output)
+		mode, engine.Reason(err), reply.Stop, reply.Usage.Provider, reply.Model, reply.Usage.Input, reply.Usage.Output)
 }
 
 type prepared struct {
 	call        string
-	suggestions []assistant.Suggestion
+	suggestions []engine.Suggestion
 }
 
-func (a *Answer) save(ctx context.Context, projects []string, made []prepared, messages ...assistant.Message) error {
+func (a *Answer) save(ctx context.Context, projects []string, made []prepared, messages ...engine.Message) error {
 	// Finished work is kept even when the person stops at this moment.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
@@ -513,7 +513,7 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 		for _, message := range messages {
 			row := queries.AddAIMessageParams{SessionID: a.Chat, Role: message.Role, Content: message.Content, Audience: a.Audience}
 			if message.Role == "assistant" {
-				row.RequestID, row.Text = a.Asking.Request(), assistant.TextOf(message)
+				row.RequestID, row.Text = a.Asking.Request(), engine.TextOf(message)
 			}
 			if err := q.AddAIMessage(ctx, row); err != nil {
 				return err
@@ -546,7 +546,7 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 // ChatHistory returns the conversation to send, and who spoke last. It starts at the latest summary, which stands for
 // the messages before it. A retry leaves out the answer that ended early,
 // whose first message is drop. To go on with a cut-off answer, only a last part without any text is left out.
-func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool) (history []assistant.Message, last string, drop int64, err error) {
+func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool) (history []engine.Message, last string, drop int64, err error) {
 	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat, Actor: person})
 	if err != nil {
 		return nil, "", 0, err
@@ -571,39 +571,39 @@ func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry,
 		if err != nil {
 			return nil, "", 0, err
 		}
-		history = assistant.WithNotes(history, notes)
+		history = engine.WithNotes(history, notes)
 	}
 	return history, last, drop, nil
 }
 
 // NotesAnswer is the answer of a session that ended without one: the notes it kept on the way.
 func NotesAnswer(notes []string) string {
-	return "No answer was written. The notes kept on the way:\n\n" + assistant.NoteList(notes)
+	return "No answer was written. The notes kept on the way:\n\n" + engine.NoteList(notes)
 }
 
 // historyOf is what a model reads of these messages: from the latest summary on, which stands for those before it.
-func historyOf(rows []queries.AIMessagesRow) (history []assistant.Message, last string) {
+func historyOf(rows []queries.AIMessagesRow) (history []engine.Message, last string) {
 	for _, row := range rows {
 		// A message that waits for an answer, or is held, is not read until an answer takes it.
 		if row.State != "" {
 			continue
 		}
 		if row.Role == "summary" {
-			history, last = assistant.FromSummary(row.Content), "assistant"
+			history, last = engine.FromSummary(row.Content), "assistant"
 			continue
 		}
 		// What an answer read of another session is in its lookup's result already.
 		// A sub session's result is read like a message of the person.
 		if row.Role == "reference" {
 			if string(row.Content) != "[]" {
-				history = append(history, assistant.Message{Role: "user", Content: row.Content})
+				history = append(history, engine.Message{Role: "user", Content: row.Content})
 			}
 			continue
 		}
 		last = row.Role
 		// An answer that was stopped before its first word has nothing to send.
 		if string(row.Content) != "[]" {
-			history = append(history, assistant.Message{Role: row.Role, Content: row.Content})
+			history = append(history, engine.Message{Role: row.Role, Content: row.Content})
 		}
 	}
 	return history, last
@@ -612,7 +612,7 @@ func historyOf(rows []queries.AIMessagesRow) (history []assistant.Message, last 
 // firstPart finds where the last answer began when it went on after the limit of a reply.
 func firstPart(rows []queries.AIMessagesRow) int {
 	n := len(rows) - 1
-	for n >= 2 && rows[n-2].Role == "assistant" && assistant.AsksToGoOn(assistant.Message{Role: rows[n-1].Role, Content: rows[n-1].Content}) {
+	for n >= 2 && rows[n-2].Role == "assistant" && engine.AsksToGoOn(engine.Message{Role: rows[n-1].Role, Content: rows[n-1].Content}) {
 		n -= 2
 	}
 	return n

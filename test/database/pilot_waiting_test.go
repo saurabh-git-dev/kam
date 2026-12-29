@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"kam/internal/contracts/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/services"
 )
@@ -19,11 +19,11 @@ var testPlace sync.Once
 // testPilotWaiting answers the messages of a session together, holds them when the answer fails, and runs an
 // answer again by itself once after its app stopped. It uses a surface of its own, which keeps what it is handed.
 func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
-	posts := make(chan assistant.Post, 10)
+	posts := make(chan pilotpoint.Post, 10)
 	var marks []string
 	var marksLock sync.Mutex
 	testPlace.Do(func() {
-		assistant.Surfaces.Implement("testplace", assistant.Surface{Label: "Test place", Shows: assistant.Shows{Markup: "plain"},
+		pilotpoint.Surfaces.Implement("testplace", pilotpoint.Surface{Label: "Test place", Shows: pilotpoint.Shows{Markup: "plain"},
 			Mark: func(*provider.Plug) func(context.Context, json.RawMessage, string) error {
 				return func(_ context.Context, origin json.RawMessage, mark string) error {
 					marksLock.Lock()
@@ -32,8 +32,8 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 					return nil
 				}
 			},
-			Post: func(*provider.Plug) func(context.Context, assistant.Post) (json.RawMessage, error) {
-				return func(_ context.Context, post assistant.Post) (json.RawMessage, error) {
+			Post: func(*provider.Plug) func(context.Context, pilotpoint.Post) (json.RawMessage, error) {
+				return func(_ context.Context, post pilotpoint.Post) (json.RawMessage, error) {
 					posts <- post
 					return json.RawMessage(`{"posted":true}`), nil
 				}
@@ -41,8 +41,8 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 	})
 	ctx := t.Context()
 	pilot := services.New(&s.server).Pilot
-	message := func(text string) assistant.Message {
-		return assistant.Message{Asker: assistant.Asker{ID: s.member, Name: "Jordan"}, Text: text, Surface: "testplace", PlaceKey: "room",
+	message := func(text string) pilotpoint.Message {
+		return pilotpoint.Message{Asker: pilotpoint.Asker{ID: s.member, Name: "Jordan"}, Text: text, Surface: "testplace", PlaceKey: "room",
 			Origin: json.RawMessage(`{"said":"` + text + `"}`), Ongoing: true}
 	}
 	ask := func(text string) func(context.Context) {
@@ -53,7 +53,7 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 		}
 		return run
 	}
-	posted := func() assistant.Post {
+	posted := func() pilotpoint.Post {
 		t.Helper()
 		select {
 		case post := <-posts:
@@ -61,7 +61,7 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 		case <-time.After(10 * time.Second):
 			t.Fatal("nothing was posted")
 		}
-		return assistant.Post{}
+		return pilotpoint.Post{}
 	}
 
 	// A message that comes while one waits is answered with it, once, under the last.

@@ -4,7 +4,7 @@ kam's MCP server, for coding agents such as Claude Code and Codex. [guide.md](..
 person connects one and what they allow it. This folder describes what goes over the wire: the protocol here, and each tool
 on its own page.
 
-The code is `internal/core/mcp/handlers_mcp.go` for the protocol and `internal/core/pilot/assistant` for the tools.
+The code is `internal/core/mcp/handlers_mcp.go` for the protocol and `internal/core/pilot/engine` for the tools.
 
 ## The endpoint
 

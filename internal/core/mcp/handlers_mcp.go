@@ -14,7 +14,7 @@ import (
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/base"
 	"kam/internal/core/pilot"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/platform/product"
 
 	"github.com/gin-gonic/gin"
@@ -100,14 +100,14 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 		return
 	}
 	rights := base.Me(c).Rights
-	var lookups []assistant.Tool
-	for _, one := range assistant.Lookups {
-		if slices.Contains(rights, assistant.LookupRight(one)) {
+	var lookups []engine.Tool
+	for _, one := range engine.Lookups {
+		if slices.Contains(rights, engine.LookupRight(one)) {
 			lookups = append(lookups, one)
 		}
 	}
-	var allowed []assistant.Change
-	for _, one := range assistant.AgentChanges {
+	var allowed []engine.Change
+	for _, one := range engine.AgentChanges {
 		if slices.Contains(rights, one.Right) {
 			allowed = append(allowed, one)
 		}
@@ -183,10 +183,10 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 			Arguments json.RawMessage
 		}
 		wrong := json.Unmarshal(request.Params, &params) != nil
-		change := slices.IndexFunc(allowed, func(one assistant.Change) bool { return one.Name == params.Name })
-		named := func(one assistant.Tool) bool { return one.Name == params.Name }
+		change := slices.IndexFunc(allowed, func(one engine.Change) bool { return one.Name == params.Name })
+		named := func(one engine.Tool) bool { return one.Name == params.Name }
 		if wrong || change < 0 && !slices.ContainsFunc(lookups, named) {
-			if slices.ContainsFunc(assistant.Lookups, named) || slices.ContainsFunc(assistant.AgentChanges, func(one assistant.Change) bool { return named(one.Tool) }) {
+			if slices.ContainsFunc(engine.Lookups, named) || slices.ContainsFunc(engine.AgentChanges, func(one engine.Change) bool { return named(one.Tool) }) {
 				fail(200, request.ID, -32602, "This connection may not do that. The person can allow it under Linked Apps in their "+product.Name+" settings, if their role does.")
 				return
 			}
@@ -202,19 +202,19 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 			fail(200, request.ID, -32603, product.Name+" could not complete this request.")
 			return
 		}
-		tools := assistant.Tools{Queries: s.Pilot.Queries, DB: s.DB, Sources: &pilot.Sources{Service: s.Pilot, Person: base.Me(c)}, Reminders: s.Pilot.Reminders}
+		tools := engine.Tools{Queries: s.Pilot.Queries, DB: s.DB, Sources: &pilot.Sources{Service: s.Pilot, Person: base.Me(c)}, Reminders: s.Pilot.Reminders}
 		if app := base.Me(c).App; app != "" {
 			who.Via = "app:" + app
 		}
 		var text string
 		var failed bool
-		var media []assistant.Media
-		who.Show = func(one assistant.Media) { media = append(media, one) }
+		var media []engine.Media
+		who.Show = func(one engine.Media) { media = append(media, one) }
 		who.Download = s.download(c)
 		if change < 0 {
 			text, failed = tools.Run(c.Request.Context(), who, params.Name, params.Arguments)
 		} else {
-			who.Save = func(ctx context.Context, made []assistant.Suggestion) ([]string, string, error) {
+			who.Save = func(ctx context.Context, made []engine.Suggestion) ([]string, string, error) {
 				return s.Pilot.SaveFor(ctx, who.Person, base.Me(c).App, made)
 			}
 			who.React = s.Items.React
@@ -231,7 +231,7 @@ func (s Handlers) AnswerMCP(c *gin.Context) {
 	}
 }
 
-func shown(tool assistant.Tool, hints gin.H) gin.H {
+func shown(tool engine.Tool, hints gin.H) gin.H {
 	required := tool.Required
 	if required == nil {
 		required = []string{}
@@ -245,8 +245,8 @@ func shown(tool assistant.Tool, hints gin.H) gin.H {
 
 // mcpCaller finds what the connected person may look up. A project where AI is off stays closed to agents too, but the
 // workspace's own AI account is not needed, because the agent brings its own model.
-func (s Handlers) mcpCaller(ctx context.Context, person uuid.UUID) (assistant.Caller, error) {
-	who := assistant.Caller{Person: person}
+func (s Handlers) mcpCaller(ctx context.Context, person uuid.UUID) (engine.Caller, error) {
+	who := engine.Caller{Person: person}
 	who.Address = s.Origin
 	projects, err := pilot.AIProjects(ctx, s.DB, who.Person)
 	if err != nil {
@@ -256,7 +256,7 @@ func (s Handlers) mcpCaller(ctx context.Context, person uuid.UUID) (assistant.Ca
 	if who.Remembers, err = s.Pilot.Remembers(ctx, person); err != nil {
 		return who, errors.New("memory: " + err.Error())
 	}
-	who.Learned = assistant.RememberedAt{Surface: pilot.MCPSurface}
+	who.Learned = engine.RememberedAt{Surface: pilot.MCPSurface}
 	for _, p := range projects {
 		if (p.Allowed == "propose" || p.Allowed == "act") && p.CanEdit {
 			who.Suggests = append(who.Suggests, p.Key)

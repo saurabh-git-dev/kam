@@ -3,7 +3,7 @@ package pilot
 import (
 	"testing"
 
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/platform/product"
 )
 
@@ -11,23 +11,23 @@ import (
 func TestStepLine(t *testing.T) {
 	for _, c := range []struct {
 		kind, item, title string
-		fields            []assistant.Field
+		fields            []engine.Field
 		line, details     string
 	}{
-		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "priority", Old: "none", New: "high"}, {Name: "state", Old: "a", New: "b", OldText: "Todo", NewText: "In Progress"}},
+		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "priority", Old: "none", New: "high"}, {Name: "state", Old: "a", New: "b", OldText: "Todo", NewText: "In Progress"}},
 			"TST-3 · Login page", "Priority: None → High · State: Todo → In Progress"},
-		{"create_item", "", "", []assistant.Field{{Name: "title", New: "Dark mode"}, {Name: "state", New: "b", NewText: "Backlog"}}, "New item in Test work · Dark mode", "State: Backlog"},
-		{"create_item", "TST-9", "Dark mode", []assistant.Field{{Name: "title", New: "Dark mode"}}, "New item TST-9 · Dark mode", ""},
-		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "state", Old: "a", New: "b", NewText: "Done", Optional: true}, {Name: "comment", New: "It works"}},
+		{"create_item", "", "", []engine.Field{{Name: "title", New: "Dark mode"}, {Name: "state", New: "b", NewText: "Backlog"}}, "New item in Test work · Dark mode", "State: Backlog"},
+		{"create_item", "TST-9", "Dark mode", []engine.Field{{Name: "title", New: "Dark mode"}}, "New item TST-9 · Dark mode", ""},
+		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "state", Old: "a", New: "b", NewText: "Done", Optional: true}, {Name: "comment", New: "It works"}},
 			"TST-3 · Login page", "Comment: “It works” · 1 more option in " + product.Name},
-		{"comment", "TST-3", "Login page", []assistant.Field{{Name: "comment", New: "It works\nnow, on every browser that we checked this week and the one before."}},
+		{"comment", "TST-3", "Login page", []engine.Field{{Name: "comment", New: "It works\nnow, on every browser that we checked this week and the one before."}},
 			"TST-3 · Login page", "Comment: “It works now, on every browser that we checked this week an…”"},
 		// One owner in place of another is one change; one added or taken away says which.
-		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "assignee", Old: "max", OldText: "Max Member"}, {Name: "assignee", New: "nora", NewText: "Nora Shah"}},
+		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "assignee", Old: "max", OldText: "Max Member"}, {Name: "assignee", New: "nora", NewText: "Nora Shah"}},
 			"TST-3 · Login page", "Assignee: Max Member → Nora Shah"},
-		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "assignee", New: "nora", NewText: "Nora Shah"}}, "TST-3 · Login page", "Assignee: + Nora Shah"},
-		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "assignee", Old: "max", OldText: "Max Member"}}, "TST-3 · Login page", "Assignee: − Max Member"},
-		{"update_item", "TST-3", "Login page", []assistant.Field{{Name: "label", Old: "a", OldText: "Bug"}, {Name: "label", Old: "b", OldText: "UI"}, {Name: "label", New: "c", NewText: "Docs"}},
+		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "assignee", New: "nora", NewText: "Nora Shah"}}, "TST-3 · Login page", "Assignee: + Nora Shah"},
+		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "assignee", Old: "max", OldText: "Max Member"}}, "TST-3 · Login page", "Assignee: − Max Member"},
+		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "label", Old: "a", OldText: "Bug"}, {Name: "label", Old: "b", OldText: "UI"}, {Name: "label", New: "c", NewText: "Docs"}},
 			"TST-3 · Login page", "Label: − Bug · Label: − UI · Label: + Docs"},
 	} {
 		line, details := stepLine(c.kind, "Test work", c.item, c.title, c.fields)

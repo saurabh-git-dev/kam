@@ -9,7 +9,7 @@ import (
 	"kam/internal/core/ai"
 	"kam/internal/core/app"
 	"kam/internal/core/codehosts"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -30,5 +30,5 @@ func NewService(a *app.App) Service {
 
 func (s Service) Today(ctx context.Context, person uuid.UUID) time.Time {
 	zone, _ := accounts.MyTimeZone(ctx, s.DB, person)
-	return assistant.InZone(time.Now(), zone)
+	return engine.InZone(time.Now(), zone)
 }

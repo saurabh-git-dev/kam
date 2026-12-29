@@ -133,8 +133,8 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/openai/openai.go", "kam/internal/integrations/anthropic", true},
 		{"integrations/anthropic/anthropic.go", "kam/internal/core/pilot", true},
 		{"integrations/anthropic/anthropic.go", "github.com/anthropics/anthropic-sdk-go/v2", false},
-		{"core/pilot/assistant/providers.go", "kam/internal/integrations/anthropic", true},
-		{"core/pilot/assistant/providers.go", "kam/internal/contracts/inference", false},
+		{"core/pilot/engine/providers.go", "kam/internal/integrations/anthropic", true},
+		{"core/pilot/engine/providers.go", "kam/internal/contracts/inference", false},
 		{"integrations/all/all.go", "kam/internal/integrations/anthropic", false},
 		{"integrations/mycustom/mycustom.go", "kam/internal/contracts/codehost", false},
 		{"integrations/mycustom/mycustom.go", "kam/internal/core/app", true},
@@ -144,14 +144,14 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/slack/chat.go", "kam/internal/libs/slack", false},
 		{"integrations/slack/chat.go", "kam/internal/contracts/chat", false},
 		{"integrations/slack/chat.go", "kam/internal/contracts/codehost", false},
-		{"integrations/slack/ask.go", "kam/internal/contracts/assistant", false},
+		{"integrations/slack/ask.go", "kam/internal/contracts/pilot", false},
 		{"integrations/slack/ask.go", "kam/internal/core/pilot", true},
 		{"core/chat/service_bot.go", "kam/internal/core/pilot", false},
-		{"core/chat/service_bot.go", "kam/internal/core/pilot/assistant", true},
-		{"core/pilot/service_questions.go", "kam/internal/contracts/assistant", false},
+		{"core/chat/service_bot.go", "kam/internal/core/pilot/engine", true},
+		{"core/pilot/service_questions.go", "kam/internal/contracts/pilot", false},
 		{"core/pilot/service_questions.go", "kam/internal/contracts/chat", true},
-		{"core/pilot/assistant/chat.go", "kam/internal/libs/slack", true},
-		{"core/pilot/assistant/chat.go", "kam/internal/contracts/commands", true},
+		{"core/pilot/engine/chat.go", "kam/internal/libs/slack", true},
+		{"core/pilot/engine/chat.go", "kam/internal/contracts/commands", true},
 		{"core/chat/service_rules.go", "kam/internal/contracts/commands", false},
 		{"core/chat/service_rules.go", "kam/internal/core/pilot/intent", true},
 		{"libs/slack/blocks.go", "kam/internal/platform/support", false},
@@ -162,14 +162,14 @@ func TestMisplaced(t *testing.T) {
 		{"signin/google/google.go", "kam/internal/contracts/codehost", true},
 		{"libs/openaicompat/client.go", "kam/internal/contracts/inference", false},
 		{"libs/openaicompat/client.go", "kam/internal/core/store", true},
-		{"contracts/inference/model.go", "kam/internal/core/pilot/assistant", true},
+		{"contracts/inference/model.go", "kam/internal/core/pilot/engine", true},
 		{"contracts/inference/model.go", "kam/internal/contracts/extension", false},
 		{"contracts/codehost/codehost.go", "kam/internal/core/store", true},
 		{"contracts/codehost/codehost.go", "kam/internal/platform/outside", false},
 		{"core/notifications/service_channels.go", "kam/internal/contracts/notify", false},
 		{"core/notifications/channels/email/email.go", "kam/internal/contracts/inference", true},
 		{"core/notifications/service_channels.go", "kam/internal/core/pilot", true},
-		{"contracts/notify/notify.go", "kam/internal/contracts/assistant", true},
+		{"contracts/notify/notify.go", "kam/internal/contracts/pilot", true},
 		{"integrations/slack/send_notifications.go", "kam/internal/contracts/notify", false},
 		{"imports/jira/jira.go", "kam/internal/contracts/importer", false},
 		{"imports/jira/jira.go", "kam/internal/platform/outside", false},
@@ -181,7 +181,7 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/github/hub.go", "kam/internal/imports/github", true},
 		{"core/imports/service.go", "kam/internal/imports/csv", true},
 		{"integrations/all/all.go", "kam/internal/imports/csv", false},
-		{"integrations/slack/send_notifications.go", "kam/internal/contracts/assistant", true},
+		{"integrations/slack/send_notifications.go", "kam/internal/contracts/pilot", true},
 		{"contracts/commands/parse.go", "kam/internal/platform/support", false},
 		{"contracts/commands/parse.go", "kam/internal/contracts/chat", true},
 		{"contracts/commands/parse.go", "kam/internal/core/app", true},
@@ -224,14 +224,14 @@ func misplaced(name string, imports []string) (problems []string) {
 		case !test && strings.HasPrefix(dir, "contracts/") && strings.HasPrefix(used, own) && !strings.HasPrefix(used, own+"contracts/") &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
 			problems = append(problems, "a contract is interfaces and registries, and uses only contracts, platform and libs, never "+used)
-		// kam's chat bot asks Pilot only through contracts/assistant, and Pilot knows nothing of a chat service.
+		// kam's chat bot asks Pilot only through contracts/pilot, and Pilot knows nothing of a chat service.
 		case within(dir, "core/chat") && strings.HasPrefix(used, own+"core/pilot/"):
-			problems = append(problems, "the chat bot asks Pilot through contracts/assistant, never "+used)
+			problems = append(problems, "the chat bot asks Pilot through contracts/pilot, never "+used)
 		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/chat" || used == own+"contracts/commands" || within(strings.TrimPrefix(used, own), "core/chat")):
 			problems = append(problems, "Pilot knows nothing of a chat service, so it may not use "+used)
 		// Telling people of changes never asks an AI (AGENTS.md): not the point, nor core's delivery, nor a channel.
 		case (within(dir, "contracts/notify") || within(dir, "core/notifications") || isProvider && strings.Contains(path.Base(name), "notif")) &&
-			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/assistant" || used == own+"contracts/inference"):
+			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/pilot" || used == own+"contracts/inference"):
 			problems = append(problems, "delivering notifications never asks an AI, so it may not use "+used)
 		case strings.HasPrefix(dir, "platform/") && strings.HasPrefix(used, own) &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
@@ -291,7 +291,7 @@ func providerProblems(dir, owner, point string, isProvider, test bool, used stri
 	case isProvider && usedProvider && !(usedShared && point == "contracts/auth"):
 		return []string{"an integration or provider may not use another; share code in internal/libs instead"}
 	case isProvider && !usedProvider && !lib && !slices.Contains(allowed, inner) &&
-		!(point == "" && (slices.Contains(points, inner) || inner == "contracts/assistant" || inner == "contracts/host")) && inner != point:
+		!(point == "" && (slices.Contains(points, inner) || inner == "contracts/pilot" || inner == "contracts/host")) && inner != point:
 		return []string{"an integration gets what Plug hands it, never " + used + " (the plan's §4.3)"}
 	case !isProvider && usedProvider && dir != "integrations/all":
 		return []string{"only integrations/all lists providers; use the extension point instead of " + used}
@@ -629,7 +629,7 @@ var vendorsInCore = []string{
 	"core/settings/service_releases.go",
 	"core/settings/routes.go",
 	"core/settings/handlers_providers.go",
-	"core/pilot/assistant/source.go",
+	"core/pilot/engine/source.go",
 }
 
 // TestCoreNamesNoCodeHost keeps the vendors of code hosts out of core: no string or name there says the kind of a
@@ -698,7 +698,7 @@ func TestCoreNamesNoChatService(t *testing.T) {
 
 // importersInCore are the places in core that name an importer's tracker for something else than its import: a vendor
 // of code hosts (vendorsInCore), and CSV as the format of backups and a kind of text file.
-var importersInCore = append(slices.Clone(vendorsInCore), "core/backups/", "core/pilot/assistant/sources.go")
+var importersInCore = append(slices.Clone(vendorsInCore), "core/backups/", "core/pilot/engine/sources.go")
 
 // TestCoreNamesNoImporter keeps the importers out of core, which knows them only through contracts/importer, by the
 // rules of TestCoreNamesNoChatService: neither their kinds nor the names of their trackers.

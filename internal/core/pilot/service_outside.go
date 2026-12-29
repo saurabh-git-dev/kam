@@ -17,7 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"golang.org/x/oauth2"
 	"kam/internal/contracts/provider"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/platform/outside"
 )
@@ -36,7 +36,7 @@ const (
 type pilotOutside struct {
 	s       Service
 	person  uuid.UUID
-	Offers  []assistant.Offer
+	Offers  []engine.Offer
 	tools   map[string]outsideTool
 	missing []string
 	open    map[uuid.UUID]*outside.Session
@@ -51,7 +51,7 @@ type outsideTool struct {
 // OutsideFor finds what may be used for one answer. Every project that the answer may read, and every one that the chat has
 // read already, must be allowed, because anything from them could be sent along. In a comment, which everyone on the item
 // reads, only services that an admin marked as fine for everyone count.
-func (s Service) OutsideFor(ctx context.Context, who assistant.Caller, comment bool, read []string) (*pilotOutside, error) {
+func (s Service) OutsideFor(ctx context.Context, who engine.Caller, comment bool, read []string) (*pilotOutside, error) {
 	rows, err := s.Queries.PilotConnections(ctx, who.Person)
 	if err != nil {
 		return nil, err
@@ -81,7 +81,7 @@ func (s Service) OutsideFor(ctx context.Context, who assistant.Caller, comment b
 			size += more
 			name := offerName(row.Name, tool.Name, func(name string) bool { _, taken := p.tools[name]; return taken })
 			p.tools[name] = outsideTool{row, tool}
-			p.Offers = append(p.Offers, assistant.Offer{Name: name, From: row.Name, About: about, Schema: tool.Schema})
+			p.Offers = append(p.Offers, engine.Offer{Name: name, From: row.Name, About: about, Schema: tool.Schema})
 		}
 	}
 	return p, nil
@@ -96,7 +96,7 @@ func offerName(service, tool string, taken func(string) bool) string {
 		text = strings.Trim(notInName.ReplaceAllString(text, "_"), "_")
 		return strings.ToLower(text[:min(len(text), limit)])
 	}
-	base := assistant.OfferPrefix + part(service, 18) + "_" + part(tool, 38)
+	base := engine.OfferPrefix + part(service, 18) + "_" + part(tool, 38)
 	name := base
 	for i := 2; taken(name); i++ {
 		name = fmt.Sprintf("%s_%d", base, i)
@@ -104,9 +104,9 @@ func offerName(service, tool string, taken func(string) bool) string {
 	return name
 }
 
-func (p *pilotOutside) Context() string { return assistant.OffersContext(p.Offers, p.missing) }
+func (p *pilotOutside) Context() string { return engine.OffersContext(p.Offers, p.missing) }
 
-func (p *pilotOutside) use(ctx context.Context, call assistant.Call) (text string, failed, known bool) {
+func (p *pilotOutside) use(ctx context.Context, call engine.Call) (text string, failed, known bool) {
 	one, ok := p.tools[call.Name]
 	if !ok {
 		return "", false, false
@@ -114,7 +114,7 @@ func (p *pilotOutside) use(ctx context.Context, call assistant.Call) (text strin
 	id := one.connection.ID
 	ctx, cancel := context.WithTimeout(ctx, outsideTime)
 	defer cancel()
-	defer func() { text = assistant.FromOutside(one.connection.Name, one.tool.Title, text) }()
+	defer func() { text = engine.FromOutside(one.connection.Name, one.tool.Title, text) }()
 	// A role, an access or a setting may have changed since the tool was offered, also during this answer.
 	allowed, err := p.s.Queries.PilotToolAllowed(ctx, queries.PilotToolAllowedParams{ConnectionID: id, Tool: one.tool.Name, Actor: p.person})
 	if err != nil || !allowed {

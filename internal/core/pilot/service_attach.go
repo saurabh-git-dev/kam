@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"kam/internal/core/items"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -61,8 +61,8 @@ func (s Service) Forget(ctx context.Context, ids []uuid.UUID) {
 
 // attach puts files on a work item, or on the comment that was just added, and takes them back on undo. The person's own
 // draft is linked, any other file is copied. Access to each file is checked again for the person who applies.
-func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant.Field, comment int64) ([]assistant.Field, error) {
-	var saved []assistant.Field
+func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []engine.Field, comment int64) ([]engine.Field, error) {
+	var saved []engine.Field
 	var added []uuid.UUID
 	for _, field := range files {
 		if field.New == "" {
@@ -108,7 +108,7 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant
 		}
 		added = append(added, attached)
 		field.Old, field.New = "", attached.String()
-		field.File = &assistant.FileFrom{Project: d.key, Item: item.String(), MediaType: file.MediaType, Size: file.SizeBytes}
+		field.File = &engine.FileFrom{Project: d.key, Item: item.String(), MediaType: file.MediaType, Size: file.SizeBytes}
 		saved = append(saved, field)
 	}
 	if comment != 0 && len(added) > 0 {
@@ -120,7 +120,7 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []assistant
 }
 
 func (d *Deciding) attachCopy(ctx context.Context, item, from uuid.UUID, name string, file queries.FileToAttachRow) (uuid.UUID, error) {
-	if file.SizeBytes > assistant.MaxCopy {
+	if file.SizeBytes > engine.MaxCopy {
 		return uuid.Nil, RefusedAction(fmt.Sprintf("%s is too large to attach here.", name))
 	}
 	copied, err := d.Files.Copy(ctx, from, file.SizeBytes, file.Sha256)

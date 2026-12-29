@@ -15,13 +15,13 @@ import (
 	"sync"
 	"testing"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/auth"
 	"kam/internal/contracts/chat"
 	"kam/internal/contracts/codehost"
 	"kam/internal/contracts/importer"
 	"kam/internal/contracts/inference"
 	"kam/internal/contracts/notify"
+	"kam/internal/contracts/pilot"
 	"kam/internal/contracts/provider"
 
 	"github.com/gin-gonic/gin"
@@ -46,7 +46,7 @@ var points = map[string]point{
 	chat.Families.Name:      {found(chat.Lookup), chatService},
 	notify.Channels.Name:    {found(notify.Lookup), channel},
 	importer.Importers.Name: {found(importer.Lookup), importerCheck},
-	assistant.Surfaces.Name: {found(assistant.Lookup), surface},
+	pilot.Surfaces.Name:     {found(pilot.Lookup), surface},
 }
 
 // Run checks a provider on each point it names, after registering it if none of them has it yet.
@@ -393,7 +393,7 @@ func channel(t *testing.T, kind string) {
 // writes text.
 func surface(t *testing.T, kind string) {
 	t.Helper()
-	one, _ := assistant.Lookup(kind)
+	one, _ := pilot.Lookup(kind)
 	if one.Label == "" || one.Post == nil {
 		t.Errorf("%s: a surface has a label and posts its answers", kind)
 	}

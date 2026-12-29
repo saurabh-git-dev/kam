@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	contract "kam/internal/contracts/assistant"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/contracts/pilot"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/reminders"
 	"kam/internal/integrations/all"
 )
@@ -47,7 +47,7 @@ var refuse = map[string]string{
 	"email": "Email is currently not available. Nothing was saved. It can go to Slack or Web push instead, or to the inbox alone.",
 }
 
-func providers(t *testing.T) assistant.Providers {
+func providers(t *testing.T) engine.Providers {
 	key := os.Getenv("KAM_EVAL_ANTHROPIC_KEY")
 	if key == "" {
 		t.Skip("set KAM_EVAL_ANTHROPIC_KEY to run the evals against the real model")
@@ -59,18 +59,18 @@ func providers(t *testing.T) assistant.Providers {
 	if model == "" {
 		model = "claude-opus-5-5"
 	}
-	return assistant.Providers{HTTP: &http.Client{Timeout: 3 * time.Minute},
-		List: []assistant.Provider{{Kind: "anthropic", Key: key, Model: model, Effort: "medium", MaxOutput: 16_000}}}
+	return engine.Providers{HTTP: &http.Client{Timeout: 3 * time.Minute},
+		List: []engine.Provider{{Kind: "anthropic", Key: key, Model: model, Effort: "medium", MaxOutput: 16_000}}}
 }
 
 // ask asks Pilot as it is asked in a Slack channel, and answers its other lookups with nothing, for a few rounds.
-func ask(t *testing.T, p assistant.Providers, request string) asked {
+func ask(t *testing.T, p engine.Providers, request string) asked {
 	t.Helper()
-	place := assistant.Elsewhere("Slack", contract.Shows{Buttons: true}) + assistant.ReminderChannels(channels)
-	history := []assistant.Message{assistant.Question(request, time.Date(2027, 1, 11, 9, 0, 0, 0, time.UTC), "Rae Owner", []string{"Kam (KAM)"}, nil, nil, place, nil)}
+	place := engine.Elsewhere("Slack", pilot.Shows{Buttons: true}) + engine.ReminderChannels(channels)
+	history := []engine.Message{engine.Question(request, time.Date(2027, 1, 11, 9, 0, 0, 0, time.UTC), "Rae Owner", []string{"Kam (KAM)"}, nil, nil, place, nil)}
 	var out asked
 	for range 4 {
-		reply, err := p.Chat(t.Context(), history, assistant.Web{}, nil, false, assistant.Hears{Said: func(string) {}, Looked: func(assistant.Step, bool) {}})
+		reply, err := p.Chat(t.Context(), history, engine.Web{}, nil, false, engine.Hears{Said: func(string) {}, Looked: func(engine.Step, bool) {}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -78,9 +78,9 @@ func ask(t *testing.T, p assistant.Providers, request string) asked {
 		if len(reply.Calls) == 0 {
 			return out
 		}
-		var results []assistant.Result
+		var results []engine.Result
 		for _, call := range reply.Calls {
-			result := assistant.Result{Call: call, Text: "Nothing found."}
+			result := engine.Result{Call: call, Text: "Nothing found."}
 			switch call.Name {
 			case "create_reminder":
 				var made reminderCall
@@ -108,8 +108,8 @@ func ask(t *testing.T, p assistant.Providers, request string) asked {
 			}
 			results = append(results, result)
 		}
-		sent, _ := assistant.Results(results)
-		history = append(history, assistant.Message{Role: "assistant", Content: reply.Content}, sent)
+		sent, _ := engine.Results(results)
+		history = append(history, engine.Message{Role: "assistant", Content: reply.Content}, sent)
 	}
 	return out
 }

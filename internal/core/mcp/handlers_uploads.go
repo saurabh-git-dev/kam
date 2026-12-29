@@ -19,7 +19,7 @@ const UploadPath = "/api/uploads/"
 
 const uploadEnded = "This upload address does not work. It was used already, or it is too old. Ask for a new one with upload_file."
 
-// upload gives assistant.Caller its Upload. It is nil when this kam has nowhere to store files.
+// upload gives engine.Caller its Upload. It is nil when this kam has nowhere to store files.
 func (s Handlers) upload(c *gin.Context) func(string, int64) (string, error) {
 	if s.Attachments == nil {
 		return nil

@@ -10,13 +10,12 @@ import (
 	accountsq "kam/internal/core/accounts/queries"
 	projectsq "kam/internal/core/projects/queries"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"kam/internal/core/accounts/oauth"
 	"kam/internal/core/app"
 	"kam/internal/core/mcp"
-	"kam/internal/core/pilot/assistant"
-
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"kam/internal/core/pilot/engine"
 )
 
 func testMCP(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, origin string, web *browser, robin uuid.UUID, exec func(string, ...any), text func(string, ...any) string) {
@@ -106,8 +105,8 @@ func testMCP(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, or
 	}
 	// Robin's token reads projects and the wiki, not reminders or memories.
 	readable := 0
-	for _, one := range assistant.Lookups {
-		if right := assistant.LookupRight(one); right != "reminders.read" && right != "memories.read" {
+	for _, one := range engine.Lookups {
+		if right := engine.LookupRight(one); right != "reminders.read" && right != "memories.read" {
 			readable++
 		}
 	}

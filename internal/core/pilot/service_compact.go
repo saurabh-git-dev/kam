@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"kam/internal/core/ai"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -48,7 +48,7 @@ func Full(used *int32, compactAt int32) bool {
 
 // CompactChat writes a summary that stands for the chat so far: the model reads it in place of the messages before
 // it, and the person still sees them. The models set for summaries write it.
-func (s Service) CompactChat(ctx context.Context, who assistant.Caller, chat uuid.UUID) error {
+func (s Service) CompactChat(ctx context.Context, who engine.Caller, chat uuid.UUID) error {
 	rows, err := s.Queries.AIMessages(ctx, queries.AIMessagesParams{SessionID: chat, Actor: who.Person})
 	if err != nil {
 		return err
@@ -71,11 +71,11 @@ func (s Service) CompactChat(ctx context.Context, who assistant.Caller, chat uui
 
 // summarise writes the summary of a chat's messages up to and with upTo, for the request asking. A chat longer than
 // the summary models can read at once is summarised a part at a time, each part with the summary until then.
-func (s Service) summarise(ctx context.Context, providers *assistant.Providers, asking *Asking, chat uuid.UUID,
+func (s Service) summarise(ctx context.Context, providers *engine.Providers, asking *Asking, chat uuid.UUID,
 	rows []queries.AIMessagesRow, upTo int64) (json.RawMessage, error) {
 	at := slices.IndexFunc(rows, func(r queries.AIMessagesRow) bool { return r.ID == upTo })
 	history, _ := historyOf(rows[:at+1])
-	transcript := assistant.Transcript(history)
+	transcript := engine.Transcript(history)
 	if transcript == "" {
 		return nil, Refusal{409, "There is nothing new to summarise."}
 	}
@@ -84,18 +84,18 @@ func (s Service) summarise(ctx context.Context, providers *assistant.Providers, 
 		return nil, err
 	}
 	summary := ""
-	for _, part := range assistant.Chunks(transcript, room) {
+	for _, part := range engine.Chunks(transcript, room) {
 		prompt := part
 		if summary != "" {
-			prompt = assistant.SoFar(summary, part)
+			prompt = engine.SoFar(summary, part)
 		}
-		answer, failure := providers.Complete(ctx, assistant.Request{System: assistant.CompactSystem, Prompt: prompt, MaxTokens: summaryTokens})
+		answer, failure := providers.Complete(ctx, engine.Request{System: engine.CompactSystem, Prompt: prompt, MaxTokens: summaryTokens})
 		if failure != nil {
 			return nil, completeProblem(KindCompact, failure)
 		}
 		summary = answer.Text
 	}
-	content := assistant.Summary(summary)
+	content := engine.Summary(summary)
 	// Until the next answer counts it, the chat is about as long as its summary and the messages after it.
 	after := 0
 	for _, row := range rows[at+1:] {
@@ -165,15 +165,15 @@ func ContextOf(counted *int32, rows []queries.AIMessagesRow) (tokens int32, esti
 // completeProblem says why a single call to the model did not answer, in words for the person.
 func completeProblem(feature string, failure error) error {
 	switch {
-	case errors.Is(failure, assistant.ErrKey):
+	case errors.Is(failure, engine.ErrKey):
 		return Refusal{Status: 502, Message: KeyProblem}
-	case errors.Is(failure, assistant.ErrDeclined):
+	case errors.Is(failure, engine.ErrDeclined):
 		return Refusal{Status: 422, Message: "The AI declined to answer this."}
-	case assistant.TooLong(failure):
+	case engine.TooLong(failure):
 		return errTooLong
 	}
-	log.Printf("AI request failed (%s, %s)", feature, assistant.Reason(failure))
-	if assistant.Failure(failure) == "balance" {
+	log.Printf("AI request failed (%s, %s)", feature, engine.Reason(failure))
+	if engine.Failure(failure) == "balance" {
 		return Refusal{Status: 502, Message: BalanceProblem}
 	}
 	return Refusal{Status: 502, Message: "The AI did not answer. Try again shortly."}

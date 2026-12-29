@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/pilot"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -52,7 +52,7 @@ var snoozeWords = map[string]string{"10m": "In 10 min", "1h": "In 1 hour", "3h":
 // reminderButtons are a block of buttons for each reminder Pilot made or changed: change its time, cancel it, move it
 // to one of the other two of here for everyone, here for the person alone and to them directly, and the other work
 // items Pilot considered.
-func reminderButtons(actions []assistant.Action, here *threadPlace, now time.Time) []support.H {
+func reminderButtons(actions []pilot.Action, here *threadPlace, now time.Time) []support.H {
 	until := lasts(now, answerLife)
 	var blocks []support.H
 	// Every button carries where it was asked, so the answer it redraws still offers here. The names of the question
@@ -95,7 +95,7 @@ func reminderButtons(actions []assistant.Action, here *threadPlace, now time.Tim
 
 // placeButtons move a reminder to the two places it is not in now. Here is the place it was asked in, without which
 // it can only go to the person directly.
-func placeButtons(action assistant.Action, at *threadPlace, until int64) []support.H {
+func placeButtons(action pilot.Action, at *threadPlace, until int64) []support.H {
 	place := func(choice, label string) support.H {
 		return Button(reminderAction("place", action.Reminder, choice), reminderValue{Reminder: action.Reminder, Place: at, Choice: choice, Until: until}.String(), label)
 	}
@@ -272,8 +272,8 @@ func reminderCard(r host.Reminder, done string, at *threadPlace) []support.H {
 		kit.Note(facts),
 		kit.Note(where),
 	}
-	action := assistant.Action{Reminder: r.ID, Once: r.Once, Posted: r.Posted, OnlyMe: r.OnlyMe, Item: r.Item}
-	return append(blocks, reminderButtons([]assistant.Action{action}, at, time.Now())...)
+	action := pilot.Action{Reminder: r.ID, Once: r.Once, Posted: r.Posted, OnlyMe: r.OnlyMe, Item: r.Item}
+	return append(blocks, reminderButtons([]pilot.Action{action}, at, time.Now())...)
 }
 
 // placeWords say where a reminder goes now.

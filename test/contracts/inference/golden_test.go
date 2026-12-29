@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"kam/internal/contracts/inference"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/integrations/all"
 )
 
@@ -74,11 +74,11 @@ var randomCall = regexp.MustCompile(`call_[0-9a-f]{32}`)
 
 func init() { all.MustRegister() }
 
-func settings(one assistant.Provider, client *http.Client) inference.Settings {
+func settings(one engine.Provider, client *http.Client) inference.Settings {
 	return inference.Settings{HTTP: client, Key: one.Key, Model: one.Model}
 }
 
-func model(one assistant.Provider) inference.Model {
+func model(one engine.Provider) inference.Model {
 	found, _ := inference.Lookup(one.Kind)
 	return found
 }
@@ -142,7 +142,7 @@ func chunks(list ...string) string {
 	return out + "data: [DONE]\n\n"
 }
 
-var goldenHistory = []assistant.Message{
+var goldenHistory = []engine.Message{
 	{Role: "user", Content: json.RawMessage(`[{"kind":"text","text":"<context>today</context>"},{"kind":"text","text":"What is TST-1?"}]`)},
 	{Role: "assistant", Content: json.RawMessage(`[{"kind":"thought","own":{"provider":"anthropic","data":{"signature":"sig"}}},{"kind":"text","text":"Looking."},{"kind":"call","id":"toolu_1","name":"get_item","input":{"key":"TST-1"}}]`)},
 	{Role: "user", Content: json.RawMessage(`[{"kind":"result","id":"toolu_1","text":"TST-1: Start"}]`)},
@@ -150,11 +150,11 @@ var goldenHistory = []assistant.Message{
 	{Role: "user", Content: json.RawMessage(`[{"kind":"text","text":"And now?"}]`)},
 }
 
-var goldenOffers = []assistant.Offer{{Name: assistant.OfferPrefix + "tickets_find", From: "Tickets", About: "Find a ticket.",
+var goldenOffers = []engine.Offer{{Name: engine.OfferPrefix + "tickets_find", From: "Tickets", About: "Find a ticket.",
 	Schema: json.RawMessage(`{"type":"object","properties":{"query":{"type":"string"}},"required":["query"],"additionalProperties":false}`)}}
 
-func goldenRequest() assistant.Request {
-	return assistant.Request{System: "Summarize.", Prompt: "Text", Effort: "low", MaxTokens: 500,
+func goldenRequest() engine.Request {
+	return engine.Request{System: "Summarize.", Prompt: "Text", Effort: "low", MaxTokens: 500,
 		Schema: map[string]any{"type": "object", "properties": map[string]any{"summary": map[string]any{"type": "string"}}, "required": []string{"summary"}, "additionalProperties": false}}
 }
 
@@ -173,19 +173,19 @@ func TestGoldenClaude(t *testing.T) {
 		`401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}`,
 	}}
 	var heard []string
-	var steps []assistant.Step
+	var steps []engine.Step
 	var thought []bool
-	p := assistant.Providers{HTTP: &http.Client{Transport: g}, List: []assistant.Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "high", MaxOutput: 64_000}}, Instructions: "Be brief."}
-	reply, err := p.Chat(t.Context(), goldenHistory, assistant.Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
-		assistant.Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step assistant.Step, running bool) { steps = append(steps, step) }})
+	p := engine.Providers{HTTP: &http.Client{Transport: g}, List: []engine.Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "high", MaxOutput: 64_000}}, Instructions: "Be brief."}
+	reply, err := p.Chat(t.Context(), goldenHistory, engine.Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
+		engine.Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step engine.Step, running bool) { steps = append(steps, step) }})
 	p.List[0].MaxOutput, p.List[0].Effort = 0, "medium"
-	last, lastErr := p.Chat(t.Context(), goldenHistory, assistant.Web{}, nil, true, assistant.Hears{Said: func(string) {}})
+	last, lastErr := p.Chat(t.Context(), goldenHistory, engine.Web{}, nil, true, engine.Hears{Said: func(string) {}})
 	p.List[0].Effort = "low"
 	answer, answerErr := p.Complete(t.Context(), goldenRequest())
 	one := p.List[0]
 	checkErr := model(one).Check(t.Context(), settings(one, p.HTTP))
 	badErr := model(one).Check(t.Context(), settings(one, p.HTTP))
-	golden(t, "anthropic", g, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, checkErr, badErr, assistant.Failure(badErr), errors.Is(badErr, assistant.ErrKey))
+	golden(t, "anthropic", g, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, checkErr, badErr, engine.Failure(badErr), errors.Is(badErr, engine.ErrKey))
 }
 
 func responsesStream(events ...string) string {
@@ -237,23 +237,23 @@ func TestGoldenOpenAI(t *testing.T) {
 		`{"model":"gpt-6.2-sol-2026-11-01","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"refusal","refusal":"No."}]}],"usage":{"input_tokens":50,"output_tokens":3}}`,
 		`429 {"error":{"message":"Slow down"}}`,
 	}}
-	history := append(slices.Clone(goldenHistory), assistant.Message{Role: "assistant", Content: json.RawMessage(`[{"kind":"search","id":"ws_0","query":"kam","found":[{"url":"https://kam.example.com"}]},{"kind":"text","text":"It is kam."}]`)},
-		assistant.Message{Role: "user", Content: json.RawMessage(`[{"kind":"text","text":"Thanks."}]`)})
-	one := assistant.Provider{Kind: "openai", Key: "sk-golden", Model: "gpt-6.2-sol", Effort: "high", MaxOutput: 64_000}
-	p := assistant.Providers{HTTP: &http.Client{Transport: g}, List: []assistant.Provider{one}, Instructions: "Be brief."}
+	history := append(slices.Clone(goldenHistory), engine.Message{Role: "assistant", Content: json.RawMessage(`[{"kind":"search","id":"ws_0","query":"kam","found":[{"url":"https://kam.example.com"}]},{"kind":"text","text":"It is kam."}]`)},
+		engine.Message{Role: "user", Content: json.RawMessage(`[{"kind":"text","text":"Thanks."}]`)})
+	one := engine.Provider{Kind: "openai", Key: "sk-golden", Model: "gpt-6.2-sol", Effort: "high", MaxOutput: 64_000}
+	p := engine.Providers{HTTP: &http.Client{Transport: g}, List: []engine.Provider{one}, Instructions: "Be brief."}
 	models, modelsErr := model(one).Models(t.Context(), settings(one, p.HTTP))
 	var heard []string
-	var steps []assistant.Step
+	var steps []engine.Step
 	var thought []bool
-	reply, err := p.Chat(t.Context(), history, assistant.Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
-		assistant.Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step assistant.Step, running bool) { steps = append(steps, step) }})
+	reply, err := p.Chat(t.Context(), history, engine.Web{On: true, Sites: []string{"docs.example.com"}}, goldenOffers, false,
+		engine.Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step engine.Step, running bool) { steps = append(steps, step) }})
 	p.List[0].Effort = ""
-	last, lastErr := p.Chat(t.Context(), goldenHistory, assistant.Web{}, nil, true, assistant.Hears{Said: func(string) {}})
+	last, lastErr := p.Chat(t.Context(), goldenHistory, engine.Web{}, nil, true, engine.Hears{Said: func(string) {}})
 	p.List[0].Effort = "low"
 	answer, answerErr := p.Complete(t.Context(), goldenRequest())
 	declined, declinedErr := p.Complete(t.Context(), goldenRequest())
 	_, busyErr := p.Complete(t.Context(), goldenRequest())
-	golden(t, "openai", g, models, modelsErr, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, declined, declinedErr, busyErr, assistant.Failure(busyErr), assistant.Explain(busyErr), assistant.Reason(busyErr))
+	golden(t, "openai", g, models, modelsErr, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, declined, declinedErr, busyErr, engine.Failure(busyErr), engine.Explain(busyErr), engine.Reason(busyErr))
 }
 
 func TestGoldenFallback(t *testing.T) {
@@ -263,9 +263,9 @@ func TestGoldenFallback(t *testing.T) {
 		`{"model":"gpt-6.2-sol-2026-11-01","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"summary\":\"S\"}"}]}],"usage":{"input_tokens":50,"output_tokens":10}}`,
 	}}
 	var reports []string
-	p := assistant.Providers{HTTP: &http.Client{Transport: g}, List: []assistant.Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "low"}, {Kind: "openai", Key: "sk-golden", Model: "gpt-6.2-sol"}},
-		Report: func(one assistant.Provider, failure string, err error) {
-			reports = append(reports, fmt.Sprintf("%s %q %v", one.Kind, failure, assistant.Reason(err)))
+	p := engine.Providers{HTTP: &http.Client{Transport: g}, List: []engine.Provider{{Kind: "anthropic", Key: "sk-ant-golden", Effort: "low"}, {Kind: "openai", Key: "sk-golden", Model: "gpt-6.2-sol"}},
+		Report: func(one engine.Provider, failure string, err error) {
+			reports = append(reports, fmt.Sprintf("%s %q %v", one.Kind, failure, engine.Reason(err)))
 		}}
 	answer, err := p.Complete(t.Context(), goldenRequest())
 	golden(t, "fallback", g, answer, err, reports)

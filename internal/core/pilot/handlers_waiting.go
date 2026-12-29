@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"kam/internal/core/base"
-	"kam/internal/core/pilot/assistant"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/gin-gonic/gin"
@@ -46,7 +46,7 @@ func (s Handlers) WaitChat(c *gin.Context) {
 		aiError(c, err)
 		return
 	}
-	_, err = s.Queries.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: chat.ID, Content: assistant.Said(text).Content, Text: text})
+	_, err = s.Queries.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: chat.ID, Content: engine.Said(text).Content, Text: text})
 	if errors.Is(err, pgx.ErrNoRows) {
 		aiError(c, Refusal{Status: 429, Message: "Too many of your messages wait for Pilot here. Wait for its answer."})
 		return

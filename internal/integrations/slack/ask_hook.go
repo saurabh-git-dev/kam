@@ -9,9 +9,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"kam/internal/contracts/assistant"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/icon"
+	"kam/internal/contracts/pilot"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -43,7 +43,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	if err == nil {
 		ask, err = h.ask(ctx, person, text, askOrigin{Reply: back.String(), Team: actor.TeamID, Private: true}, h.commandAt(ctx, channel))
 	}
-	if refusal, ok := errors.AsType[assistant.Refusal](err); ok {
+	if refusal, ok := errors.AsType[pilot.Refusal](err); ok {
 		slackEphemeral(c, refusal.Message)
 		return
 	}
@@ -160,7 +160,7 @@ func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, a
 		if waits {
 			_ = at.react(ctx, token, "hourglass_flowing_sand", false)
 		}
-		refusal, refused := errors.AsType[assistant.Refusal](err)
+		refusal, refused := errors.AsType[pilot.Refusal](err)
 		if !refused {
 			log.Printf("Pilot AI could not start an answer to a Slack mention: %v", err)
 			refusal.Message = product.Name + " is unavailable. Try again shortly."

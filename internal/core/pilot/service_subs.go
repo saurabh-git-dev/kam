@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	asked "kam/internal/contracts/assistant"
-	"kam/internal/core/pilot/assistant"
+	pilotpoint "kam/internal/contracts/pilot"
+	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
 	"github.com/google/uuid"
@@ -46,9 +46,9 @@ func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, er
 	}
 	switch {
 	case limits.SubSessions == 0:
-		return uuid.Nil, assistant.Refuse("Sub sessions are turned off in this team. Do the work here, or say it can't run on its own.")
+		return uuid.Nil, engine.Refuse("Sub sessions are turned off in this team. Do the work here, or say it can't run on its own.")
 	case busy >= limits.SubSessions:
-		return uuid.Nil, assistant.Refuse(fmt.Sprintf("%d sub sessions already work for this person, the most at once. Check or stop one first.", busy))
+		return uuid.Nil, engine.Refuse(fmt.Sprintf("%d sub sessions already work for this person, the most at once. Check or stop one first.", busy))
 	}
 	parent, err := x.s.Queries.AnsweringSession(ctx, x.parent)
 	if err != nil {
@@ -75,7 +75,7 @@ func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, er
 		if err := q.SetSubSession(ctx, queries.SetSubSessionParams{ID: child, ModelID: model, Effort: effort, Title: ChatTitle(cmp.Or(strings.TrimSpace(name), task))}); err != nil {
 			return err
 		}
-		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: child, Content: assistant.Said(task).Content, Text: task})
+		_, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: child, Content: engine.Said(task).Content, Text: task})
 		return err
 	})
 	if err != nil {
@@ -89,7 +89,7 @@ func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, er
 func (x subSessions) find(ctx context.Context, session uuid.UUID) (queries.PersonSubSessionRow, error) {
 	sub, err := x.s.Queries.PersonSubSession(ctx, queries.PersonSubSessionParams{ID: session, Actor: x.person, Surfaces: x.reach})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return sub, assistant.ErrNotFound
+		return sub, engine.ErrNotFound
 	}
 	return sub, err
 }
@@ -108,7 +108,7 @@ func (x subSessions) Check(ctx context.Context, session uuid.UUID) (string, erro
 		return "", err
 	}
 	if len(notes) > 0 {
-		state += " Its notes so far:\n" + assistant.NoteList(notes) + "\n"
+		state += " Its notes so far:\n" + engine.NoteList(notes) + "\n"
 	}
 	if sub.Answer == "" {
 		return state + " It has not answered yet.", nil
@@ -120,9 +120,9 @@ func (x subSessions) Tell(ctx context.Context, session uuid.UUID, text string) e
 	if _, err := x.find(ctx, session); err != nil {
 		return err
 	}
-	_, err := x.s.Queries.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: assistant.Said(text).Content, Text: text})
+	_, err := x.s.Queries.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: engine.Said(text).Content, Text: text})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return assistant.Refuse("Too many instructions wait for that sub session already.")
+		return engine.Refuse("Too many instructions wait for that sub session already.")
 	}
 	if err == nil {
 		go x.s.answerSession(context.WithoutCancel(ctx), session, "message")
@@ -144,7 +144,7 @@ func (x subSessions) Retry(ctx context.Context, session uuid.UUID, task, name st
 		return uuid.Nil, err
 	}
 	if strings.EqualFold(strings.Join(strings.Fields(task), " "), strings.Join(strings.Fields(sub.Task), " ")) {
-		return uuid.Nil, assistant.Refuse("That is the same task. Narrow it: name fewer places to look, or ask a smaller question.")
+		return uuid.Nil, engine.Refuse("That is the same task. Narrow it: name fewer places to look, or ask a smaller question.")
 	}
 	if sub.State == "working" {
 		if _, err := x.s.Queries.StopAnswer(ctx, queries.StopAnswerParams{ID: session, Actor: x.person}); err != nil {
@@ -156,22 +156,22 @@ func (x subSessions) Retry(ctx context.Context, session uuid.UUID, task, name st
 
 // subFinished keeps a sub session's result in its parent and posts it where the person asked. One the person stopped
 // is kept and not posted.
-func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessionRow, answer asked.Answer, stopped bool) {
+func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessionRow, answer pilotpoint.Answer, stopped bool) {
 	parent, err := s.Queries.AnsweringSession(ctx, session.ParentID.Bytes)
 	if err != nil {
 		log.Printf("The parent of a sub session could not be read: %v", err)
 		return
 	}
-	text := assistant.SubResult(session.Title, answer.Text, answer.Failed)
+	text := engine.SubResult(session.Title, answer.Text, answer.Failed)
 	until, err := s.Queries.LastMessage(ctx, session.ID)
 	if err == nil {
-		err = s.Queries.AddSubResult(ctx, queries.AddSubResultParams{SessionID: parent.ID, Content: assistant.Said(text).Content, Text: text, Refers: session.ID, Until: until})
+		err = s.Queries.AddSubResult(ctx, queries.AddSubResultParams{SessionID: parent.ID, Content: engine.Said(text).Content, Text: text, Refers: session.ID, Until: until})
 	}
 	if err != nil {
 		log.Printf("The result of a sub session could not be kept: %v", err)
 	}
 	failed := answer.Failed
-	if surface, _ := asked.Lookup(parent.Surface); !surface.Shows.Workings {
+	if surface, _ := pilotpoint.Lookup(parent.Surface); !surface.Shows.Workings {
 		var ready bool
 		if text, failed, ready = s.endResult(ctx, parent.ID, session); !ready {
 			return
@@ -179,8 +179,8 @@ func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessi
 	} else if stopped {
 		return
 	}
-	s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
-		Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: failed, After: true}})
+	s.Post(ctx, parent.Surface, 0, pilotpoint.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
+		Answer: pilotpoint.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: failed, After: true}})
 }
 
 // endResult is the one message a place gets for the sub sessions of a question, once the last of them has ended: it
@@ -192,7 +192,7 @@ func (s Service) endResult(ctx context.Context, parent uuid.UUID, ended queries.
 		if err != nil {
 			return err
 		}
-		var ends []assistant.SubEnd
+		var ends []engine.SubEnd
 		var requests []int64
 		for _, sub := range subs {
 			if sub.Working {
@@ -201,7 +201,7 @@ func (s Service) endResult(ctx context.Context, parent uuid.UUID, ended queries.
 			if !sub.Ended {
 				continue
 			}
-			ends = append(ends, assistant.SubEnd{Task: sub.Title, Kept: sub.Result})
+			ends = append(ends, engine.SubEnd{Task: sub.Title, Kept: sub.Result})
 			if sub.Request != 0 {
 				requests = append(requests, sub.Request)
 			}
@@ -210,7 +210,7 @@ func (s Service) endResult(ctx context.Context, parent uuid.UUID, ended queries.
 			return nil
 		}
 		// Nothing is posted when the person stopped them all; they still count as done with.
-		text, failed = assistant.EndResult(ends)
+		text, failed = engine.EndResult(ends)
 		ready = text != ""
 		return q.SubResultsPosted(ctx, requests)
 	})
@@ -227,7 +227,7 @@ func (s Service) progress(ctx context.Context, session queries.AnsweringSessionR
 	if parent, err := s.Queries.AnsweringSession(ctx, session.ParentID.Bytes); err != nil {
 		log.Printf("The parent of a sub session could not be read: %v", err)
 		return
-	} else if surface, _ := asked.Lookup(parent.Surface); !surface.Shows.Workings {
+	} else if surface, _ := pilotpoint.Lookup(parent.Surface); !surface.Shows.Workings {
 		return
 	}
 	tick := time.NewTicker(every)
@@ -242,8 +242,8 @@ func (s Service) progress(ctx context.Context, session queries.AnsweringSessionR
 				log.Printf("The parent of a sub session could not be read: %v", err)
 				return
 			}
-			s.Post(ctx, parent.Surface, 0, asked.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
-				Answer: asked.Answer{Session: parent.ID, Asked: session.Title, Text: fmt.Sprintf("The sub session “%s” is still working…", session.Title), After: true, Progress: true}})
+			s.Post(ctx, parent.Surface, 0, pilotpoint.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
+				Answer: pilotpoint.Answer{Session: parent.ID, Asked: session.Title, Text: fmt.Sprintf("The sub session “%s” is still working…", session.Title), After: true, Progress: true}})
 		}
 	}
 }

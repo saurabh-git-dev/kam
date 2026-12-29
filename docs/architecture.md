@@ -100,7 +100,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   (`enum:"@codehost"`, `enum:"@codehost-family"`, read by `base.EnumValues`) ask it. The database keeps the kind as
   text (0065).
 - **AI models** (`inference.Models`): Claude and OpenAI, each an integration;
-  `internal/libs/openaicompat` is the Chat Completions adapter the last two share. Pilot (`internal/core/pilot/assistant`) builds a turn and
+  `internal/libs/openaicompat` is the Chat Completions adapter the last two share. Pilot (`internal/core/pilot/engine`) builds a turn and
   asks the providers in the admin's order; it imports `inference` only, and a provider sees only what Pilot sends.
   Golden files in `test/contracts/inference/testdata/golden` pin every request they send. The database keeps the kind as
   text (0066).
@@ -125,8 +125,8 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   an item's Slack threads. Its store reads and writes only its own `slack_*` tables (`TestProviderQueriesUseOwnTables`).
   - **The rules that read a message** are a library, `internal/contracts/commands` (no AI, and nothing of kam's data:
     `TestMisplaced`), which the provider calls itself with what it read with the person's rights.
-  - **`chat.Core`** is Pilot AI, which the bot asks only for what its rules cannot read, through `assistant.Service`
-    (`internal/contracts/assistant`), which `core/pilot` answers, and counting the bot's use. `core/chat` answers it.
+  - **`chat.Core`** is Pilot AI, which the bot asks only for what its rules cannot read, through `pilot.Service`
+    (`internal/contracts/pilot`), which `core/pilot` answers, and counting the bot's use. `core/chat` answers it.
   - **Host services** (`internal/contracts/host`) are everything else the provider asks of core, with the person whose
     rights apply, in its `Plug.Host`: `host.People`, who a person is in kam and what they may do (the
     provider knows from its store whose Slack account a member is); `host.Items`, the work items as the person may read
@@ -148,7 +148,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
     middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; they read the item's
     links and activity through the host services, which check what the person may do with the item.
-- **Pilot surfaces** (`assistant.Surfaces`, `internal/contracts/assistant`): a place where people talk with Pilot. Core's
+- **Pilot surfaces** (`pilot.Surfaces`, `internal/contracts/pilot`): a place where people talk with Pilot. Core's
   own are web chats, comments, summaries and reminders; Slack declares its own. A surface says what it can show and
   posts Pilot's answers; core keeps each session's place and each message's origin as the provider's own JSON and
   never looks inside.
